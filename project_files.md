@@ -1,0 +1,17 @@
+agents.md
+agents-log.md
+todo.md
+\docs
+    00_readme.md
+    01_product_vision.md
+    02_tech_stack.md
+    03_database_schema.md
+    04_ranking_algorithm.md
+    05_design_system.md
+    06_ui_specs.md
+    \adr
+        000_template.md
+\frontend
+\backend
+\database
+    er_diagram.erd

@@ -1,0 +1,401 @@
+# Database schema — Music Rankings
+
+## Purpose
+
+This document defines the **database schema used by the application**.
+
+It is the **source of truth for AI agents implementing or interacting with the database**.
+The schema supports:
+
+* multiple users
+* playlist imports from Deezer
+* Elo-based ranking within playlists
+* reconstruction of rating evolution through stored comparison history
+
+Tracks are **global entities**, while ranking data is **scoped to playlists owned by users**.
+
+# Entity Overview
+
+Core tables:
+
+* `App_User`
+* `Playlist`
+* `Track`
+* `Playlist_Track`
+* `Comparison`
+
+Relationships:
+
+```
+App_User 1 ────< Playlist
+Playlist >──< Track      (via Playlist_Track)
+Playlist 1 ────< Comparison
+```
+
+Design principles:
+
+* **Tracks are global**
+* **Rankings are playlist-scoped**
+* **Playlists are user-owned**
+* **Comparison history enables Elo evolution reconstruction**
+
+# Table Summary
+
+## App_User
+
+Stores application users.
+Supports authentication, acivity tracking, and profile display.
+
+### Columns
+
+| column        | type        | notes                    |
+| ------------- | ----------- | ------------------------ |
+| user_id       | PK          | internal user identifier |
+| username      | TEXT        | unique username          |
+| email         | TEXT        | unique email             |
+| password_hash | TEXT        | hashed password          |
+| avatar_url    | TEXT        | optional profile image   |
+| last_login_at | TIMESTAMPTZ | last successful login    |
+| is_active     | BOOLEAN     | account enabled state    |
+| created_at    | TIMESTAMPTZ | account creation time    |
+| updated_at    | TIMESTAMPTZ | last update time         |
+
+### Constraints
+
+```
+PRIMARY KEY (user_id)
+UNIQUE (username)
+UNIQUE (email)
+```
+
+## Playlist
+
+Represents a playlist imported by a user.
+
+A playlist is **owned by exactly one user**.
+
+Multiple users may import the same Deezer playlist.
+The Deezer identifier is therefore stored separately (`deezer_playlist_id`)
+while `playlist_id` remains the internal primary key.
+
+### Columns
+
+| column             | type              | notes                               |
+| ------------------ | ----------------- | ----------------------------------- |
+| playlist_id        | PK                | internal playlist identifier        |
+| user_id            | FK → User.user_id | owner of the playlist               |
+| deezer_playlist_id | BIGINT            | original Deezer playlist id         |
+| title              | TEXT              | playlist title                      |
+| description        | TEXT              | playlist description                |
+| nb_tracks          | INTEGER           | number of tracks reported by Deezer |
+| duration_sec       | INTEGER           | total duration in seconds           |
+| picture_med        | TEXT              | playlist image                      |
+| picture_big        | TEXT              | playlist image                      |
+| created_at         | TIMESTAMPTZ       | record creation                     |
+| updated_at         | TIMESTAMPTZ       | last update                         |
+
+### Constraints
+
+```
+PRIMARY KEY (playlist_id)
+
+FOREIGN KEY (user_id)
+    REFERENCES User(user_id)
+
+UNIQUE (user_id, deezer_playlist_id)
+```
+
+This prevents a user from importing the same playlist twice while still allowing multiple users to import the same Deezer playlist.
+
+## Track
+
+Stores track metadata.
+
+Tracks are **global entities** shared by all users.
+
+The primary key is the **Deezer track identifier**.
+
+### Columns
+
+| column       | type    | notes               |
+| ------------ | ------- | ------------------- |
+| track_id     | PK      | Deezer track id     |
+| title        | TEXT    | track title         |
+| artist       | TEXT    | main artist         |
+| album        | TEXT    | album name          |
+| duration_sec | INTEGER | duration in seconds |
+| preview_url  | TEXT    | preview audio url   |
+
+### Constraints
+
+```
+PRIMARY KEY (track_id)
+```
+
+## Playlist_Track
+
+Association table linking tracks to playlists.
+
+This table also stores **ranking data specific to a playlist**.
+
+A track may appear in many playlists, but **only once per playlist**.
+
+### Columns
+
+| column         | type                      | notes                 |
+| -------------- | ------------------------- | --------------------- |
+| playlist_id    | FK → Playlist.playlist_id | playlist              |
+| track_id       | FK → Track.track_id       | track                 |
+| elo_rating     | DOUBLE PRECISION          | current Elo rating    |
+| matches_played | INTEGER                   | number of comparisons |
+| wins           | INTEGER                   | wins                  |
+| losses         | INTEGER                   | losses                |
+| draws          | INTEGER                   | draws                 |
+
+### Constraints
+
+```
+PRIMARY KEY (playlist_id, track_id)
+
+FOREIGN KEY (playlist_id)
+    REFERENCES Playlist(playlist_id)
+
+FOREIGN KEY (track_id)
+    REFERENCES Track(track_id)
+```
+
+Ranking is always **scoped to a playlist**.
+
+## Comparison
+
+Stores the **history of comparisons between tracks**.
+
+This table stores the history of track comparisons and enables reconstruction of Elo rating evolution.
+
+Each record contains the ratings of both tracks before and after the match.
+
+### Columns
+
+| column          | type                      | notes                              |
+| --------------- | ------------------------- | ---------------------------------- |
+| comparison_id   | PK                        | comparison identifier              |
+| playlist_id     | FK → Playlist.playlist_id | playlist where comparison occurred |
+| track_a_id      | FK → Track.track_id       | first track                        |
+| track_b_id      | FK → Track.track_id       | second track                       |
+| result          | TEXT                      | `A`, `B`, or `D` (draw)            |
+| rating_a_before | DOUBLE PRECISION          | rating before match                |
+| rating_b_before | DOUBLE PRECISION          | rating before match                |
+| rating_a_after  | DOUBLE PRECISION          | rating after match                 |
+| rating_b_after  | DOUBLE PRECISION          | rating after match                 |
+| created_at      | TIMESTAMPTZ               | match timestamp                    |
+
+### Constraints
+
+```
+PRIMARY KEY (comparison_id)
+
+FOREIGN KEY (playlist_id)
+    REFERENCES Playlist(playlist_id)
+
+FOREIGN KEY (track_a_id)
+    REFERENCES Track(track_id)
+
+FOREIGN KEY (track_b_id)
+    REFERENCES Track(track_id)
+```
+
+`result` values:
+
+```
+A → track_a wins
+B → track_b wins
+D → draw
+```
+
+The winning track can be inferred from `result`.
+
+# Ranking Scope
+
+Elo ratings are **not global**. They are stored in `Playlist_Track` and scoped to:
+
+```
+playlist_id + track_id
+```
+
+The same track appearing in multiple playlists maintains **independent ratings**.
+
+# Data Ownership Rule
+
+User isolation is enforced through playlist ownership.
+
+All operations must operate on playlists satisfying:
+
+```
+Playlist.user_id = current_user
+```
+
+Ranking, comparisons, and track associations must always be executed within a playlist belonging to the authenticated user.
+
+# SQL DDL (PostgreSQL)
+
+The following DDL is the **authoritative schema definition**.
+
+```sql
+CREATE TABLE app_user (
+    user_id INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    username TEXT NOT NULL UNIQUE,
+    email TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    avatar_url TEXT,
+    last_login_at TIMESTAMPTZ,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE playlist (
+    playlist_id INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    deezer_playlist_id BIGINT NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT,
+    nb_tracks INTEGER NOT NULL,
+    duration_sec INTEGER NOT NULL,
+    picture_med TEXT,
+    picture_big TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_playlist_user
+        FOREIGN KEY (user_id)
+        REFERENCES app_user(user_id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT uq_playlist_user_deezer
+        UNIQUE (user_id, deezer_playlist_id)
+);
+
+CREATE TABLE track (
+    track_id BIGINT PRIMARY KEY,
+    title TEXT NOT NULL,
+    artist TEXT NOT NULL,
+    album TEXT NOT NULL,
+    duration_sec INTEGER NOT NULL,
+    preview_url TEXT
+);
+
+CREATE TABLE playlist_track (
+    playlist_id INTEGER NOT NULL,
+    track_id BIGINT NOT NULL,
+    elo_rating DOUBLE PRECISION NOT NULL DEFAULT 800,
+    matches_played INTEGER NOT NULL DEFAULT 0,
+    wins INTEGER NOT NULL DEFAULT 0,
+    losses INTEGER NOT NULL DEFAULT 0,
+    draws INTEGER NOT NULL DEFAULT 0,
+
+    PRIMARY KEY (playlist_id, track_id),
+
+    CONSTRAINT fk_playlist_track_playlist
+        FOREIGN KEY (playlist_id)
+        REFERENCES playlist(playlist_id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_playlist_track_track
+        FOREIGN KEY (track_id)
+        REFERENCES track(track_id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT chk_playlist_track_elo_nonnegative
+        CHECK (elo_rating >= 0),
+
+    CONSTRAINT chk_playlist_track_match_counts
+        CHECK (wins + losses + draws = matches_played)
+);
+
+CREATE TABLE comparison (
+    comparison_id INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    playlist_id INTEGER NOT NULL,
+    track_a_id BIGINT NOT NULL,
+    track_b_id BIGINT NOT NULL,
+    result TEXT NOT NULL,
+    rating_a_before DOUBLE PRECISION NOT NULL,
+    rating_b_before DOUBLE PRECISION NOT NULL,
+    rating_a_after DOUBLE PRECISION NOT NULL,
+    rating_b_after DOUBLE PRECISION NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_comparison_playlist
+        FOREIGN KEY (playlist_id)
+        REFERENCES playlist(playlist_id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_comparison_track_a
+        FOREIGN KEY (track_a_id)
+        REFERENCES track(track_id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_comparison_track_b
+        FOREIGN KEY (track_b_id)
+        REFERENCES track(track_id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT chk_comparison_result
+        CHECK (result IN ('A', 'B', 'D')),
+
+    CONSTRAINT chk_comparison_distinct_tracks
+        CHECK (track_a_id <> track_b_id),
+
+    CONSTRAINT chk_comparison_rating_before_nonnegative
+        CHECK (rating_a_before >= 0 AND rating_b_before >= 0),
+
+    CONSTRAINT chk_comparison_rating_after_nonnegative
+        CHECK (rating_a_after >= 0 AND rating_b_after >= 0)
+);
+
+CREATE INDEX idx_playlist_user_id
+    ON playlist(user_id);
+
+CREATE INDEX idx_playlist_track_playlist_id
+    ON playlist_track(playlist_id);
+
+CREATE INDEX idx_playlist_track_track_id
+    ON playlist_track(track_id);
+
+CREATE INDEX idx_playlist_track_playlist_elo
+    ON playlist_track(playlist_id, elo_rating DESC);
+
+CREATE INDEX idx_comparison_playlist_id
+    ON comparison(playlist_id);
+
+CREATE INDEX idx_comparison_playlist_created_at
+    ON comparison(playlist_id, created_at DESC);
+```
+
+# Index Strategy
+
+Indexes prioritize the most frequent operations:
+
+* loading playlists for a user
+* retrieving ranked tracks within a playlist
+* accessing comparison history
+
+Key index patterns:
+
+```
+Playlist(user_id)
+Playlist_Track(playlist_id)
+Playlist_Track(playlist_id, elo_rating)
+Comparison(playlist_id)
+Comparison(playlist_id, created_at)
+```
+
+These support ranking queries, matchmaking logic, and historical analysis without excessive indexing.
+
+# Implementation Notes
+
+* `Track.track_id` corresponds directly to the **Deezer track id**.
+* `Playlist.playlist_id` is an **internal identifier**, distinct from `deezer_playlist_id`.
+* Elo ratings default to **800**.
+* Comparison records store ratings **before and after updates** to enable historical reconstruction.
+
+The schema intentionally remains **minimal and implementation-focused** to avoid unnecessary database complexity while supporting the ranking system and multi-user architecture.
