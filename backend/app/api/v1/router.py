@@ -1,0 +1,10 @@
+from fastapi import APIRouter
+
+from app.api.v1.endpoints.auth import router as auth_router
+from app.api.v1.endpoints.matchups import router as matchups_router
+from app.api.v1.endpoints.playlists import router as playlists_router
+
+router = APIRouter()
+router.include_router(auth_router, prefix="/auth", tags=["auth"])
+router.include_router(playlists_router, prefix="/playlists", tags=["playlists"])
+router.include_router(matchups_router, prefix="/matchups", tags=["matchups"])

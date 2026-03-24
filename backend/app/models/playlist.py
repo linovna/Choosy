@@ -1,0 +1,47 @@
+from datetime import datetime
+from typing import TYPE_CHECKING
+
+from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, Integer, Text, UniqueConstraint, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db.base import Base
+
+if TYPE_CHECKING:
+    from app.models.app_user import AppUser
+    from app.models.comparison import Comparison
+    from app.models.playlist_track import PlaylistTrack
+
+
+class Playlist(Base):
+    __tablename__ = "playlist"
+    __table_args__ = (
+        UniqueConstraint("user_id", "deezer_playlist_id", name="uq_playlist_user_deezer"),
+        Index("idx_playlist_user_id", "user_id"),
+    )
+
+    playlist_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("app_user.user_id", ondelete="CASCADE", name="fk_playlist_user"), nullable=False
+    )
+    deezer_playlist_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    nb_tracks: Mapped[int] = mapped_column(Integer, nullable=False)
+    duration_sec: Mapped[int] = mapped_column(Integer, nullable=False)
+    picture_med: Mapped[str | None] = mapped_column(Text, nullable=True)
+    picture_big: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.current_timestamp()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.current_timestamp()
+    )
+
+    user: Mapped["AppUser"] = relationship("AppUser", back_populates="playlists")
+    playlist_tracks: Mapped[list["PlaylistTrack"]] = relationship(
+        "PlaylistTrack", back_populates="playlist", cascade="all, delete-orphan"
+    )
+    comparisons: Mapped[list["Comparison"]] = relationship(
+        "Comparison", back_populates="playlist", cascade="all, delete-orphan"
+    )
+
