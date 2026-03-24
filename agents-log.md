@@ -25,6 +25,15 @@ Summary: <short description>
 
 ## Logs
 
+2026-03-24 14:52
+
+Agent: architecture-agent  
+Type: infrastructure  
+Scope: repository foundation and Docker development stack  
+Summary: created backend/frontend scaffold structure, added docker-compose with backend/frontend/postgres services, added root .env.example and .gitignore, and no blocking architectural ambiguity was identified from current docs.
+
+---
+
 2026-03-16 11:32
 
 Agent: backend-agent  

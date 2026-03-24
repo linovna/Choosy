@@ -14,4 +14,3 @@ todo.md
 \frontend
 \backend
 \database
-    er_diagram.erd
