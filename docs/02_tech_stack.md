@@ -235,7 +235,71 @@ Required variables:
 * Minimal testing for v1
 * Focus on integration stability
 
-# 7. Non-Goals
+# 7. Production Hosting
+
+## 7.1 Hosting Strategy
+
+* The application is deployed on a **single Linux VPS** (e.g. OVH, Hetzner).
+* Deployment is fully **Docker-based**, consistent with the development environment.
+* No PaaS (Render, Railway, etc.) is used.
+
+## 7.2 Deployment Architecture
+
+The application runs as a set of Docker containers:
+
+* `frontend` → React application (built static files served via nginx)
+* `backend` → FastAPI application (Uvicorn ASGI server)
+* `postgres` → PostgreSQL database
+* `nginx` → reverse proxy and entrypoint
+
+All services are orchestrated via a **production Docker Compose configuration**.
+
+## 7.3 Networking and Routing
+
+* **nginx is the only public entrypoint**
+* Internal services are not exposed directly
+
+Routing rules:
+
+```
+/        → frontend
+/api/    → backend
+```
+
+* The backend must only be reachable through nginx.
+
+## 7.4 Domain and HTTPS
+
+* The application is served via a custom domain
+* HTTPS is enforced using **Let’s Encrypt (Certbot)**
+
+## 7.5 Environment Configuration
+
+Environment variables are managed via:
+
+* `.env.development`
+* `.env.production`
+
+## 7.6 Database Persistence
+
+* PostgreSQL runs in a Docker container with a **persistent volume**
+* Data must survive container restarts
+* Backup strategy is not handled by the application
+
+## 7.7 Deployment Process
+
+Typical deployment flow:
+
+1. Build Docker images
+2. Start services with:
+
+```
+docker compose -f docker-compose.prod.yml up -d
+```
+
+3. Run database migrations via Alembic
+
+# 8. Non-Goals
 
 To maintain simplicity:
 
@@ -243,19 +307,24 @@ To maintain simplicity:
 * No GraphQL
 * No server-side rendering
 * No Kubernetes
+* No autoscaling
+* No serverless infrastructure
 * No complex event systems
-* No caching layer
+
+Add the following section at the end of **`02_tech_stack.md`**:
 
 # Final Stack Summary
 
 ## Backend
 
 | layer               | technology        |
-|-------------------- |------------------ |
+| ------------------- | ----------------- |
 | Backend runtime     | Python 3.11+      |
 | Backend framework   | FastAPI           |
+| ASGI server         | Uvicorn           |
 | ORM                 | SQLAlchemy 2.0    |
 | Database            | PostgreSQL        |
+| Database driver     | psycopg (v3)      |
 | Database migrations | Alembic           |
 | Authentication      | JWT (python-jose) |
 | Password hashing    | passlib (bcrypt)  |
@@ -263,19 +332,22 @@ To maintain simplicity:
 
 ## Frontend
 
-| layer               | technology   |
-|-------------------- | -----------  |
-| Frontend framework  | React 18     |
-| Frontend build tool | Vite         |
-| Styling system      | Tailwind CSS |
-| API communication   | Native fetch |
+| layer               | technology         |
+| ------------------- | ------------------ |
+| Frontend framework  | React 18           |
+| Frontend build tool | Vite               |
+| Styling system      | Tailwind CSS       |
+| API communication   | Native fetch       |
+| Static serving      | nginx (production) |
 
 ## Infrastructure
 
-* Docker Compose
-* PostgreSQL
-* Environment-based configuration
-
----
-
-This document is the authoritative reference for all implementation decisions regarding technology selection in the Music Rankings project.
+| layer            | technology                     |
+| ---------------- | ------------------------------ |
+| Containerization | Docker                         |
+| Orchestration    | Docker Compose                 |
+| Reverse proxy    | nginx                          |
+| Database         | PostgreSQL                     |
+| Hosting          | Linux VPS (OVH / Hetzner)      |
+| HTTPS            | Let’s Encrypt (Certbot)        |
+| Configuration    | Environment variables (`.env`) |

@@ -19,7 +19,7 @@ This document defines the **product intent**.
 Lists the **technologies, frameworks, and tools** used in the project, including:
 - backend technologies
 - frontend stack
-- infrastructure choices
+- infrastructure and hosting
 - Deezer API usage
 
 ### 03_database_schema.md
