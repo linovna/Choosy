@@ -1,5 +1,5 @@
-agents.md
-agents-log.md
+AGENTS.md
+AGENTS-LOG.md
 todo.md
 \docs
     00_readme.md
