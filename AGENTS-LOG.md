@@ -25,6 +25,13 @@ Summary: <short description>
 
 ## Logs
 
+2026-03-27 23:59
+
+Agent: codebase-agent  
+Type: tooling  
+Scope: `scripts/init-db.sh`  
+Summary: added a bash script that creates/uses repo-root `.venv`, installs `backend/requirements.txt`, and runs `python -m alembic -c alembic.ini upgrade head` to avoid PEP 668 externally-managed-environment errors and CLI vs `./alembic` folder confusion.
+
 2026-03-27 18:05
 
 Agent: frontend-agent  

@@ -5,3 +5,5 @@ Esuite il faudra tester le nombre moyen de versus pour atteindre la convergence 
 - le matchmaking : random vs. optimisé avec un ou plusieurs des 4 concepts principaux décrits dans la doc
 - le nombre de tracks dans la playlist
 - la distrubtion des élos réels cachés : entre 400 et 1600 elo ou bien entre 10 et 3200 ?
+
+## Check all devTools errors

@@ -36,7 +36,8 @@ Each page is described in detail below.
 The Login / Landing Page has two objectives:
 
 1. Allow existing users to **authenticate and access the application**
-2. Present a **brief explanation of the Music Rankings concept** to visitors
+2. Allow new users to **create a new account**
+3. Present a **brief explanation of the Music Rankings concept** to visitors
 
 This page acts as the **entry point of the application**.
 
