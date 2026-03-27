@@ -1,11 +1,16 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import { App } from "./App";
+import { AuthProvider } from "./context/AuthContext";
+import { HistoryRouter } from "./router/HistoryRouter";
 import "./index.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <main className="min-h-screen bg-black text-white flex items-center justify-center">
-      <p className="text-base">Music Rankings frontend scaffold</p>
-    </main>
+    <HistoryRouter>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </HistoryRouter>
   </React.StrictMode>
 );

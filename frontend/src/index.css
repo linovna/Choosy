@@ -1,3 +1,80 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Design tokens — docs/05_design_system.md */
+:root {
+  --colors-primary: #a238ff;
+  --colors-primary-hovered: #b560ff;
+  --colors-primary-pressed: #ca97ff;
+  --colors-primary-disabled: #2e2c30;
+
+  --colors-background: #000000;
+  --colors-surface-main: #0f0d13;
+  --colors-surface-accent: #232426;
+  --colors-surface-contrast: #ffffff;
+
+  --colors-text-secondary: #6f6d71;
+  --colors-text-primary-default: #fdfbff;
+  --colors-text-primary-disabled: var(--colors-text-secondary);
+
+  --colors-text-accent-default: var(--colors-text-primary-default);
+  --colors-text-main: var(--colors-text-secondary);
+
+  --colors-icon-primary: #ffffff;
+  --colors-icon-secondary: #a19fa4;
+  --colors-icon-active: var(--colors-primary);
+
+  --colors-icon-disk-hovered: #2d2d2f;
+  --colors-icon-disk-pressed: #2e2c30;
+
+  --colors-divider-main: #c2c0c4;
+
+  --fonts-heading: "Helvetica", "Arial", sans-serif;
+  --fonts-body: "Inter", "Arial", sans-serif;
+
+  --fontSizes-2xs: 0.625rem;
+  --fontSizes-xs: 0.75rem;
+  --fontSizes-s: 0.875rem;
+  --fontSizes-m: 1rem;
+  --fontSizes-l: 1.125rem;
+  --fontSizes-xl: 1.25rem;
+  --fontSizes-2xl: 1.5rem;
+  --fontSizes-3xl: 1.875rem;
+  --fontSizes-4xl: 2.25rem;
+  --fontSizes-5xl: 3rem;
+  --fontSizes-6xl: 3.75rem;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  --radius-xs: 2px;
+  --radius-s: 4px;
+  --radius-m: 8px;
+  --radius-l: 12px;
+  --radius-xl: 16px;
+  --radius-pill: 999px;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+@layer base {
+  body {
+    @apply bg-background text-text-accent font-body antialiased;
+    font-size: var(--fontSizes-m);
+  }
+}
+
+@layer components {
+  .modal-overlay {
+    background: color-mix(in srgb, var(--colors-background) 80%, transparent);
+  }
+}

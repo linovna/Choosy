@@ -25,6 +25,13 @@ Summary: <short description>
 
 ## Logs
 
+2026-03-27 18:05
+
+Agent: frontend-agent  
+Type: frontend-ui  
+Scope: `frontend/src/**/*`, `frontend/index.html`, `frontend/tailwind.config.js`  
+Summary: implemented full v1 UI per `docs/06_ui_specs.md`: design tokens in `index.css` + Tailwind theme extensions; centralized `api/client.js` (JWT storage, `api.*` helpers aligned with `docs/07_api_frontend_usage.md`); lightweight `HistoryRouter` (no extra routing dependency); `AuthContext`; pages Login/Landing (with register toggle), Dashboard (import with overwrite prompt, playlist cards, play vs navigate), Settings (PATCH username/email, logout), Playlist (ranked tracks table, start ranking), Versus (symmetrical panels, preview audio, A/B/D + optional keyboard). Reusable components under `components/`. Assumption: error copy uses primary accent where no error token exists in design system; long track titles use expand-on-hover in table as a stand-in for marquee until a token-safe animation is specified.
+
 2026-03-27 17:21
 
 Agent: backend-api-agent  

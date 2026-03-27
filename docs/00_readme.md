@@ -56,6 +56,13 @@ Describes the **structure and behavior of each page** in the application:
 - interactions
 - navigation
 
+### 07_api_frontend_usage.md
+Describes how the **frontend interacts with the backend API**:
+- available endpoints and their usage
+- request / response formats
+- authentication handling (JWT)
+- error handling and edge cases
+
 This document defines the expected **user interface behavior**.
 
 ### \adr Folder
