@@ -1,1 +1,5 @@
 Single-database Alembic configuration for Music Rankings.
+
+- Config: `alembic.ini` at repo root (`script_location = alembic`, `prepend_sys_path = backend`).
+- Environment: `alembic/env.py` uses `app.db.base.Base.metadata` and imports all models so metadata is complete.
+- Run migrations from the repo root; see `backend/README.md` (Database and migrations).

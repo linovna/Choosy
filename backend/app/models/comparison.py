@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, Text, desc, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Identity, Index, Integer, Text, desc, func
 from sqlalchemy.dialects.postgresql import DOUBLE_PRECISION
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -22,7 +22,7 @@ class Comparison(Base):
         Index("idx_comparison_playlist_created_at", "playlist_id", desc("created_at")),
     )
 
-    comparison_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    comparison_id: Mapped[int] = mapped_column(Integer, Identity(always=False), primary_key=True)
     playlist_id: Mapped[int] = mapped_column(
         ForeignKey("playlist.playlist_id", ondelete="CASCADE", name="fk_comparison_playlist"), nullable=False
     )

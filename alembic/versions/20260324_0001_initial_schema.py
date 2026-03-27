@@ -4,6 +4,7 @@ from typing import Sequence, Union
 
 import sqlalchemy as sa
 from alembic import op
+from sqlalchemy import Identity
 from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
@@ -16,7 +17,7 @@ depends_on: Union[str, Sequence[str], None] = None
 def upgrade() -> None:
     op.create_table(
         "app_user",
-        sa.Column("user_id", sa.Integer(), autoincrement=True, nullable=False),
+        sa.Column("user_id", sa.Integer(), Identity(always=False), nullable=False),
         sa.Column("username", sa.Text(), nullable=False),
         sa.Column("email", sa.Text(), nullable=False),
         sa.Column("password_hash", sa.Text(), nullable=False),
@@ -43,7 +44,7 @@ def upgrade() -> None:
 
     op.create_table(
         "playlist",
-        sa.Column("playlist_id", sa.Integer(), autoincrement=True, nullable=False),
+        sa.Column("playlist_id", sa.Integer(), Identity(always=False), nullable=False),
         sa.Column("user_id", sa.Integer(), nullable=False),
         sa.Column("deezer_playlist_id", sa.BigInteger(), nullable=False),
         sa.Column("title", sa.Text(), nullable=False),
@@ -82,13 +83,14 @@ def upgrade() -> None:
     op.create_index(
         "idx_playlist_track_playlist_elo",
         "playlist_track",
-        ["playlist_id", sa.text("elo_rating DESC")],
+        ["playlist_id", "elo_rating"],
         unique=False,
+        postgresql_ops={"elo_rating": "DESC"},
     )
 
     op.create_table(
         "comparison",
-        sa.Column("comparison_id", sa.Integer(), autoincrement=True, nullable=False),
+        sa.Column("comparison_id", sa.Integer(), Identity(always=False), nullable=False),
         sa.Column("playlist_id", sa.Integer(), nullable=False),
         sa.Column("track_a_id", sa.BigInteger(), nullable=False),
         sa.Column("track_b_id", sa.BigInteger(), nullable=False),
@@ -115,8 +117,9 @@ def upgrade() -> None:
     op.create_index(
         "idx_comparison_playlist_created_at",
         "comparison",
-        ["playlist_id", sa.text("created_at DESC")],
+        ["playlist_id", "created_at"],
         unique=False,
+        postgresql_ops={"created_at": "DESC"},
     )
 
 

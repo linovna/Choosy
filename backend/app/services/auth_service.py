@@ -1,8 +1,51 @@
-from app.core.security import verify_password
+from datetime import UTC, datetime
+
+from fastapi import HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.security import create_access_token, get_password_hash, verify_password
+from app.models.app_user import AppUser
 
 
 class AuthService:
-    """Authentication service skeleton for future DB-backed credential checks."""
+    def register_user(self, db: Session, *, username: str, email: str, password: str) -> AppUser:
+        existing_username = db.scalar(select(AppUser).where(AppUser.username == username))
+        if existing_username:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Username already in use")
 
-    def verify_user_password(self, plain_password: str, password_hash: str) -> bool:
-        return verify_password(plain_password, password_hash)
+        existing_email = db.scalar(select(AppUser).where(AppUser.email == email))
+        if existing_email:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already in use")
+
+        user = AppUser(
+            username=username,
+            email=email,
+            password_hash=get_password_hash(password),
+            is_active=True,
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        return user
+
+    def authenticate_and_issue_token(self, db: Session, *, email: str, password: str) -> str:
+        user = db.scalar(select(AppUser).where(AppUser.email == email))
+        if not user or not user.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid credentials",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        if not verify_password(password, user.password_hash):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid credentials",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
+        user.last_login_at = datetime.now(UTC)
+        db.add(user)
+        db.commit()
+
+        return create_access_token(subject=str(user.user_id))

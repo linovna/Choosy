@@ -1,0 +1,138 @@
+# API usage for frontend development
+
+This document summarizes the backend endpoints required by the frontend UI flows.
+
+Base path: `/api/v1`
+
+## Authentication
+
+- `POST /auth/register`
+  - Request:
+    - `username` (string, required)
+    - `email` (email, required)
+    - `password` (string, min 8, required)
+  - Response `201`: user object (`user_id`, `username`, `email`, `avatar_url`)
+- `POST /auth/login`
+  - Request: `email`, `password`
+  - Response `200`: `{ "access_token": "...", "token_type": "bearer" }`
+- `POST /auth/logout`
+  - Response `200`: `{ "ok": true }`
+- `GET /auth/me`
+  - Protected, returns current user payload
+
+### Auth header for protected routes
+
+`Authorization: Bearer <access_token>`
+
+## Users / settings
+
+- `GET /users/me` (protected)
+- `PATCH /users/me` (protected)
+  - Request (partial): `username`, `email`
+  - Response: updated user object
+
+## Playlists
+
+- `GET /playlists` (protected)
+- `GET /playlists/{playlist_id}` (protected)
+- `PATCH /playlists/{playlist_id}` (protected)
+  - Request (partial): `title`, `picture_med`, `picture_big`
+- `DELETE /playlists/{playlist_id}` (protected)
+  - Response `200`: `{ "ok": true }`
+- `POST /playlists/import` (protected)
+  - Request:
+    - `playlist_url_or_id` (Deezer URL or Deezer playlist id)
+    - `overwrite` (boolean, default false)
+  - Response:
+    - `status = "imported"` for new/overwritten import
+    - `status = "exists"` if playlist already exists and `overwrite=false`
+    - includes playlist metadata in both cases
+- `GET /playlists/{playlist_id}/tracks` (protected)
+  - Returns playlist tracks ordered by Elo descending
+
+## Matchups / ranking loop
+
+- `GET /matchups/next?playlist_id={id}` (protected)
+  - Returns 2 candidate tracks for versus view:
+    - `track_a`, `track_b`
+    - each contains `track` metadata + `elo_rating` + `matches_played` + `cover_image_url`
+- `POST /matchups/result` (protected)
+  - Request:
+    - `playlist_id`
+    - `track_a_id`
+    - `track_b_id`
+    - `result`: `"A"` (A wins), `"B"` (B wins), or `"D"` (draw)
+  - Response:
+    - persisted comparison payload with ratings before/after
+
+## Example flow (frontend)
+
+1. `POST /auth/register` (first time only)
+2. `POST /auth/login`
+3. Store `access_token`
+4. `GET /playlists`
+5. `GET /playlists/{playlist_id}/tracks` (playlist page)
+6. `GET /matchups/next?playlist_id={playlist_id}`
+7. `POST /matchups/result`
+8. Repeat steps 6-7
+
+## Notes for frontend integration
+
+- Protected endpoints require `Authorization: Bearer <access_token>`.
+- `GET /matchups/next` expects `playlist_id` as a query parameter (not path parameter).
+- `POST /matchups/result` supports only `"A"`, `"B"`, `"D"` for `result`.
+- `POST /playlists/import` can return `status: "exists"` when `overwrite=false`; frontend should prompt user to confirm overwrite.
+- `POST /auth/logout` is stateless; frontend should clear stored token.
+
+## Common errors
+
+- `400` bad request:
+  - invalid Deezer playlist URL/id
+  - not enough tracks to rank
+  - invalid matchup result or same track sent twice
+- `401` unauthorized:
+  - missing/invalid/expired token
+  - invalid login credentials
+  - payload often includes: `{ "detail": "Could not validate credentials" }` or `{ "detail": "Invalid credentials" }`
+- `403` forbidden:
+  - inactive user
+- `404` not found:
+  - playlist not owned by authenticated user or unknown id
+  - track not found in selected playlist
+- `409` conflict:
+  - register/update uses existing username/email
+- `422` validation (FastAPI/Pydantic request validation):
+  - payload shape: `{ "detail": [ ... ] }`
+
+## Minimal request examples
+
+### Register
+
+```json
+{
+  "username": "alice",
+  "email": "alice@example.com",
+  "password": "password123"
+}
+```
+
+### Login
+
+```json
+{
+  "email": "alice@example.com",
+  "password": "password123"
+}
+```
+
+### Submit matchup result
+
+```json
+{
+  "playlist_id": 1,
+  "track_a_id": 123,
+  "track_b_id": 456,
+  "result": "A"
+}
+```
+

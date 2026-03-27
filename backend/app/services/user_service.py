@@ -1,0 +1,33 @@
+from fastapi import HTTPException, status
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models.app_user import AppUser
+
+
+class UserService:
+    def get_user_by_id(self, db: Session, *, user_id: int) -> AppUser:
+        user = db.scalar(select(AppUser).where(AppUser.user_id == user_id))
+        if not user:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+        if not user.is_active:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="User is inactive")
+        return user
+
+    def update_me(self, db: Session, *, user: AppUser, username: str | None, email: str | None) -> AppUser:
+        if username is not None:
+            user.username = username
+        if email is not None:
+            user.email = email
+
+        db.add(user)
+        try:
+            db.commit()
+        except IntegrityError as exc:
+            db.rollback()
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Username or email already in use") from exc
+
+        db.refresh(user)
+        return user
+

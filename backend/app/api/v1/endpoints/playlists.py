@@ -1,5 +1,97 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, Path
+from sqlalchemy.orm import Session
+
+from app.core.dependencies import get_current_user
+from app.db.session import get_db
+from app.models.app_user import AppUser
+from app.schemas.playlists import (
+    ImportPlaylistRequest,
+    ImportPlaylistResponse,
+    PlaylistPublic,
+    PlaylistUpdateRequest,
+)
+from app.schemas.tracks import PlaylistTrackPublic, TrackPublic
+from app.services.deezer_service import DeezerService
+from app.services.playlist_service import PlaylistService
 
 router = APIRouter()
 
-# Endpoint placeholders only. Playlist behavior will be implemented in follow-up tasks.
+
+@router.get("", response_model=list[PlaylistPublic])
+def list_playlists(
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+) -> list:
+    return PlaylistService().list_playlists(db, user_id=current_user.user_id)
+
+
+@router.get("/{playlist_id}", response_model=PlaylistPublic)
+def get_playlist(
+    playlist_id: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+):
+    return PlaylistService().get_playlist(db, user_id=current_user.user_id, playlist_id=playlist_id)
+
+
+@router.patch("/{playlist_id}", response_model=PlaylistPublic)
+def update_playlist(
+    payload: PlaylistUpdateRequest,
+    playlist_id: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+):
+    return PlaylistService().update_playlist(
+        db,
+        user_id=current_user.user_id,
+        playlist_id=playlist_id,
+        title=payload.title,
+        picture_med=payload.picture_med,
+        picture_big=payload.picture_big,
+    )
+
+
+@router.delete("/{playlist_id}")
+def delete_playlist(
+    playlist_id: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+) -> dict:
+    PlaylistService().delete_playlist(db, user_id=current_user.user_id, playlist_id=playlist_id)
+    return {"ok": True}
+
+
+@router.post("/import", response_model=ImportPlaylistResponse)
+def import_playlist(
+    payload: ImportPlaylistRequest,
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+) -> ImportPlaylistResponse:
+    status_value, playlist = PlaylistService().import_from_deezer(
+        db,
+        user_id=current_user.user_id,
+        playlist_url_or_id=payload.playlist_url_or_id,
+        overwrite=payload.overwrite,
+        deezer=DeezerService(),
+    )
+    return ImportPlaylistResponse(status=status_value, playlist=playlist)
+
+
+@router.get("/{playlist_id}/tracks", response_model=list[PlaylistTrackPublic])
+def list_playlist_tracks(
+    playlist_id: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+) -> list[PlaylistTrackPublic]:
+    rows = PlaylistService().list_ranked_tracks(db, user_id=current_user.user_id, playlist_id=playlist_id)
+    return [
+        PlaylistTrackPublic(
+            track=TrackPublic.model_validate(pt.track),
+            elo_rating=pt.elo_rating,
+            matches_played=pt.matches_played,
+            wins=pt.wins,
+            losses=pt.losses,
+            draws=pt.draws,
+        )
+        for pt in rows
+    ]
