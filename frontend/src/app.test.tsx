@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { session, type RankedTrack } from "@/lib/api";
 import { player } from "@/lib/player";
@@ -49,11 +49,21 @@ describe("duel", () => {
     ["{ArrowLeft}", "A"],
     ["{ArrowRight}", "B"],
     ["{ArrowDown}", "D"],
+    ["[KeyA]", "A"],
+    ["[KeyD]", "B"],
+    ["[KeyS]", "D"],
   ])("key %s answers %s, even with the focus on a play button", async (key, result) => {
     const { answers } = setup();
     (await screen.findByRole("button", { name: "Play Song 11" })).focus();
     await userEvent.keyboard(key);
     expect(answers()).toMatchObject([{ result }]);
+  });
+
+  test("keys are read by their place: Q on a French keyboard answers like the left arrow", async () => {
+    const { answers } = setup();
+    await screen.findByRole("button", { name: /Prefer Song 11/ });
+    fireEvent.keyDown(document.body, { key: "q", code: "KeyA" });
+    await waitFor(() => expect(answers()).toMatchObject([{ result: "A" }]));
   });
 
   test("a duel is answered only once", async () => {
@@ -90,6 +100,86 @@ describe("autoplay", () => {
     await open();
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(play).not.toHaveBeenCalled();
+  });
+
+  test("the headphones button says what it does, and its state", async () => {
+    await open();
+    const headphones = screen.getByRole("button", { name: "Autoplay previews" });
+    await userEvent.hover(headphones);
+    expect(await screen.findByText("Autoplay is off")).toBeInTheDocument();
+    await userEvent.click(headphones);
+    expect(await screen.findByText("Autoplay is on")).toBeInTheDocument();
+    expect(screen.getByText(/then the other one follows/)).toBeInTheDocument();
+  });
+
+  /** The app's audio element, once it has been asked to play. */
+  async function audioElement() {
+    const play = vi.spyOn(window.HTMLMediaElement.prototype, "play").mockResolvedValue();
+    await open();
+    return { play, audio: () => play.mock.contexts.at(-1) as HTMLAudioElement };
+  }
+  const end = (audio: HTMLAudioElement) => audio.dispatchEvent(new Event("ended"));
+
+  test("a preview that ends starts the other one, back and forth", async () => {
+    preferences.set({ autoplay: true });
+    const { play, audio } = await audioElement();
+    await waitFor(() => expect(play).toHaveBeenCalledOnce());
+    const first = player.getState().trackId!;
+    const other = first === 11 ? 12 : 11;
+
+    end(audio());
+    await waitFor(() => expect(play).toHaveBeenCalledTimes(2));
+    expect(player.getState().trackId).toBe(other);
+    expect(audio().src).toBe(`https://p.test/${other}.mp3`);
+
+    end(audio());
+    await waitFor(() => expect(play).toHaveBeenCalledTimes(3));
+    expect(player.getState().trackId).toBe(first);
+  });
+
+  test("Space pauses the preview and brings the same one back", async () => {
+    preferences.set({ autoplay: true });
+    const { play } = await audioElement();
+    const pause = vi.spyOn(window.HTMLMediaElement.prototype, "pause");
+    await waitFor(() => expect(play).toHaveBeenCalledOnce());
+    const first = player.getState().trackId;
+    pause.mockClear();
+
+    await userEvent.keyboard(" ");
+    expect(pause).toHaveBeenCalledOnce();
+    expect(play).toHaveBeenCalledOnce();
+    expect(player.getState()).toMatchObject({ trackId: first, status: "paused" });
+
+    await userEvent.keyboard(" ");
+    expect(play).toHaveBeenCalledTimes(2);
+    expect(player.getState().trackId).toBe(first);
+  });
+
+  test.each(["{ArrowUp}", "[KeyW]"])("key %s plays the other preview", async (key) => {
+    preferences.set({ autoplay: true });
+    const { play } = await audioElement();
+    await waitFor(() => expect(play).toHaveBeenCalledOnce());
+    const first = player.getState().trackId;
+    await userEvent.keyboard(key);
+    await waitFor(() => expect(play).toHaveBeenCalledTimes(2));
+    expect(player.getState().trackId).toBe(first === 11 ? 12 : 11);
+  });
+
+  test("turned off, Space starts a preview", async () => {
+    const { play } = await audioElement();
+    await userEvent.keyboard(" ");
+    await waitFor(() => expect(play).toHaveBeenCalledOnce());
+    expect(player.getState().trackId).toBe(11);
+  });
+
+  test("turned off, a preview that ends leaves silence", async () => {
+    const { play, audio } = await audioElement();
+    await userEvent.click(screen.getByRole("button", { name: "Play Song 11" }));
+    await waitFor(() => expect(play).toHaveBeenCalledOnce());
+    end(audio());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(play).toHaveBeenCalledOnce();
+    expect(player.getState()).toMatchObject({ trackId: 11, status: "paused" });
   });
 });
 

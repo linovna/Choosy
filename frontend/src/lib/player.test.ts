@@ -93,3 +93,27 @@ test("a track counts as playing only while it is heard", async () => {
   audio.dispatchEvent(new Event("ended"));
   expect(player.getPlayingTrackId()).toBeNull();
 });
+
+test("a preview that reaches its end tells its listeners, a paused or stopped one does not", async () => {
+  const { audio, player } = setup();
+  const ended = vi.fn();
+  const unsubscribe = player.onEnded(ended);
+
+  await player.play(1, "https://p.test/1.mp3");
+  player.toggle(1, "https://p.test/1.mp3");
+  expect(ended).not.toHaveBeenCalled();
+
+  player.toggle(1, "https://p.test/1.mp3");
+  audio.dispatchEvent(new Event("ended"));
+  expect(ended).toHaveBeenCalledExactlyOnceWith(1);
+  expect(player.getState()).toMatchObject({ trackId: 1, status: "paused", progress: 0 });
+
+  player.stop();
+  audio.dispatchEvent(new Event("ended"));
+  expect(ended).toHaveBeenCalledOnce();
+
+  unsubscribe();
+  await player.play(2, "https://p.test/2.mp3");
+  audio.dispatchEvent(new Event("ended"));
+  expect(ended).toHaveBeenCalledOnce();
+});

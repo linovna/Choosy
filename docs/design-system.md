@@ -12,15 +12,12 @@ pages is in [`pages.md`](pages.md).
   left, fading into the next one when it changes.
 - **Space and few words.** No sentence that explains the interface, no filler content, no crowded page.
 - **One purple action per screen.** Other buttons are neutral.
+- **Two covers side by side** (`DuelIcon`) mark every button that starts a duel.
 - Ratings, counters and durations use tabular figures.
 - Counters stay short: exact up to 999, then three figures at most, one of them after the point when
   there is room: `4.2K`, `23.6K`, `460K`, `1.2M` (`compact` in `lib/format.ts`), with the exact figure
   on hover. This covers wins, draws and losses. Ranks and ratings are never shortened: their columns widen
   instead. Sentences in dialogs give the exact figure.
-- Counters stay short: exact up to 999, then three figures at most, one of them after the point when
-  there is room: `4.2K`, `23.6K`, `460K`, `1.2M` (`compact` in `lib/format.ts`), with the exact figure
-  on hover. This covers wins, draws and losses. Ranks and ratings are never shortened: their columns widen instead. Sentences
-  in dialogs give the exact figure.
 
 ## Tokens
 
@@ -48,6 +45,13 @@ Names follow shadcn, so its recipes work unchanged.
 - Every list has a loading skeleton, an empty state that says what to do, and an error with "Try again".
 - Actions shown on hover are always visible on touch screens.
 - With "reduce motion" set in the system, transitions and animations are cut.
+
+## Tooltips
+
+An icon-only button whose icon does not say everything gets a tooltip (`components/ui/tooltip.tsx`): a few
+words, shown on hover or keyboard focus. A toggle names its state in bold, then what it does. The button
+keeps its own accessible name. Not on a button that opens a menu or a dialog, and nothing that is only said
+there: a touch screen never shows it.
 
 ## Long texts
 

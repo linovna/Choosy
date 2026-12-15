@@ -20,6 +20,7 @@ export class PreviewPlayer {
   private audio: HTMLAudioElement;
   private state = IDLE;
   private listeners = new Set<() => void>();
+  private endedListeners = new Set<(trackId: number) => void>();
   /** Bumped by each play or stop, so a slow URL lookup cannot start an abandoned track. */
   private request = 0;
 
@@ -33,7 +34,11 @@ export class PreviewPlayer {
       audio.volume = preferences.get().volume;
     });
     audio.addEventListener("playing", () => this.update({ status: "playing" }));
-    audio.addEventListener("ended", () => this.update({ status: "paused", progress: 0 }));
+    audio.addEventListener("ended", () => {
+      const { trackId } = this.state;
+      this.update({ status: "paused", progress: 0 });
+      if (trackId !== null) this.endedListeners.forEach((l) => l(trackId));
+    });
     audio.addEventListener("timeupdate", () => {
       if (audio.duration > 0 && !audio.ended) this.update({ progress: audio.currentTime / audio.duration });
     });
@@ -57,6 +62,14 @@ export class PreviewPlayer {
     this.listeners.add(listener);
     return () => {
       this.listeners.delete(listener);
+    };
+  };
+
+  /** Called when a preview reaches its end, not when it is paused or replaced. */
+  onEnded = (listener: (trackId: number) => void) => {
+    this.endedListeners.add(listener);
+    return () => {
+      this.endedListeners.delete(listener);
     };
   };
 

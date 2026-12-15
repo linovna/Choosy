@@ -42,8 +42,8 @@ export function SettingsPage() {
         {me?.is_guest && account}
         <Section title="Listening">
           <SwitchField
-            label="Play a preview when a duel opens"
-            description="One of the two songs, at random."
+            label="Keep a preview playing during duels"
+            description="One of the two songs at random, then the other."
             checked={prefs.autoplay}
             onCheckedChange={(autoplay) => preferences.set({ autoplay })}
           />

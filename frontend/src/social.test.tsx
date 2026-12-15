@@ -109,7 +109,7 @@ describe("profile", () => {
   test("shows the figures, and asks to be friends", async () => {
     const { calls } = setup(profile());
     expect(await screen.findByRole("heading", { name: "max/é 1" })).toBeInTheDocument();
-    expect(screen.getByText("1,234")).toBeInTheDocument();
+    expect(screen.getByText("1.2K")).toHaveAttribute("title", "1,234");
     expect(screen.queryByRole("region", { name: "Playlists" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /1 in common/ }));
     expect(within(await screen.findByRole("dialog")).getByRole("link", { name: "zoe" })).toHaveAttribute("href", "/u/zoe");

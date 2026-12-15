@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { SearchIcon, SwordsIcon, XIcon } from "lucide-react";
+import { SearchIcon, XIcon } from "lucide-react";
 import { type CSSProperties, useDeferredValue, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { Avatar, profilePath } from "@/components/avatar";
+import { DuelIcon } from "@/components/brand";
 import { Count } from "@/components/count";
 import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
 import { Cover, Equalizer, Halo, PreviewButton } from "@/components/media";
@@ -87,7 +88,7 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
             {role === "viewer" && <RankItToo playlist={playlist} />}
             {role !== "viewer" && nb_tracks >= 2 && (
               <Link to={`/playlists/${playlist.playlist_id}/duel`} className={buttonVariants({ size: "lg" })}>
-                <SwordsIcon /> {nb_comparisons === 0 ? "Start ranking" : "Keep ranking"}
+                <DuelIcon className="size-7" /> {nb_comparisons === 0 ? "Start ranking" : "Keep ranking"}
               </Link>
             )}
             <ShareButton key={`share-${playlist.playlist_id}`} playlist={playlist} />
@@ -123,7 +124,7 @@ function RankItToo({ playlist }: { playlist: Playlist }) {
         })
       }
     >
-      <SwordsIcon /> Rank it too
+      <DuelIcon className="size-7" /> Rank it too
     </Button>
   );
 }

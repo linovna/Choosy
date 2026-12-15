@@ -7,6 +7,7 @@ import { Count } from "@/components/count";
 import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
 import { Cover, EASE_OUT_SOFT, Halo, PreviewButton } from "@/components/media";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Tooltip } from "@/components/ui/tooltip";
 import { Volume } from "@/components/ui/volume";
 import type { Contender, Matchup, Verdict } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -45,6 +46,13 @@ function Duel({ playlistId }: { playlistId: number }) {
     const pick = audible[Math.floor(Math.random() * audible.length)];
     if (pick?.track.preview_url) void player.play(pick.track.track_id, pick.track.preview_url);
   }, [matchup]);
+  // A duel is never silent: a preview that ends starts the other one, back and forth.
+  useEffect(() => {
+    if (!matchup) return;
+    return player.onEnded(() => {
+      if (preferences.get().autoplay) switchPreview(matchup);
+    });
+  }, [matchup]);
 
   // Someone else's playlist, only to look at.
   if (playlist?.role === "viewer") return <Navigate to={`/playlists/${playlistId}`} replace />;
@@ -52,7 +60,7 @@ function Duel({ playlistId }: { playlistId: number }) {
   return (
     <div
       className="relative isolate flex min-h-dvh flex-col overflow-hidden"
-      // A clicked button keeps the focus, and Space would then press it instead of switching previews.
+      // A clicked button keeps the focus, and Space would then press it instead of pausing the preview.
       onPointerUp={() => (document.activeElement as HTMLElement | null)?.blur()}
     >
       <title>{`Which do you prefer? · ${playlist?.title ?? "Music Rankings"}`}</title>
@@ -76,17 +84,29 @@ function Duel({ playlistId }: { playlistId: number }) {
           )}
         </div>
         <div className="ml-auto flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-pressed={autoplay}
-            aria-label="Autoplay previews"
-            title="Play a preview when a duel opens"
-            onClick={() => preferences.set({ autoplay: !autoplay })}
-            className={cn(autoplay && "bg-primary/25 text-primary-text hover:bg-primary/35 hover:text-primary-text")}
+          <Tooltip
+            content={
+              <>
+                <strong className="block font-semibold">Autoplay is {autoplay ? "on" : "off"}</strong>
+                <span className="text-muted-foreground">
+                  {autoplay
+                    ? "A preview starts with each duel, then the other one follows."
+                    : "Previews play only when you press play."}
+                </span>
+              </>
+            }
           >
-            <HeadphonesIcon />
-          </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-pressed={autoplay}
+              aria-label="Autoplay previews"
+              onClick={() => preferences.set({ autoplay: !autoplay })}
+              className={cn(autoplay && "bg-primary/25 text-primary-text hover:bg-primary/35 hover:text-primary-text")}
+            >
+              <HeadphonesIcon />
+            </Button>
+          </Tooltip>
           <Volume className="max-sm:hidden" />
         </div>
       </header>
@@ -113,7 +133,8 @@ function Duel({ playlistId }: { playlistId: number }) {
             <p className="flex items-center gap-x-5 text-sm text-muted-foreground pointer-coarse:hidden">
               <Hint keys="← →">choose</Hint>
               <Hint keys="↓">can't choose</Hint>
-              <Hint keys="Space">switch preview</Hint>
+              <Hint keys="↑">other preview</Hint>
+              <Hint keys="Space">pause</Hint>
             </p>
             <p className="text-sm text-muted-foreground pointer-fine:hidden">Tap a cover, or swipe towards it</p>
           </>
@@ -363,6 +384,21 @@ function Hint({ keys, children }: { keys: string; children: ReactNode }) {
   );
 }
 
+/**
+ * The arrows, and the cross under the left hand. Keys are read by their place on the keyboard:
+ * Z Q S D on a French layout, W A S D on a QWERTY one.
+ */
+const KEYS: Partial<Record<string, Verdict | "other">> = {
+  ArrowLeft: "A",
+  KeyA: "A",
+  ArrowRight: "B",
+  KeyD: "B",
+  ArrowDown: "D",
+  KeyS: "D",
+  ArrowUp: "other",
+  KeyW: "other",
+};
+
 /** Keys work wherever the focus is, except where they already mean something. */
 function useShortcuts(matchup: Matchup | undefined, decide: (verdict: Verdict) => void) {
   useEffect(() => {
@@ -372,13 +408,16 @@ function useShortcuts(matchup: Matchup | undefined, decide: (verdict: Verdict) =
       const target = event.target as HTMLElement;
       if (target.closest("input, textarea, [role='dialog'], [role='slider']")) return;
 
-      const verdict = ({ ArrowLeft: "A", ArrowRight: "B", ArrowDown: "D", d: "D", D: "D" } as const)[event.key];
-      if (verdict) {
-        event.preventDefault();
-        decide(verdict);
-      } else if (event.key === " " && !target.closest("button, a")) {
+      const action = KEYS[event.code];
+      if (action === "other") {
         event.preventDefault();
         switchPreview(matchup);
+      } else if (action) {
+        event.preventDefault();
+        decide(action);
+      } else if (event.code === "Space" && !target.closest("button, a")) {
+        event.preventDefault();
+        togglePreview(matchup);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -386,7 +425,15 @@ function useShortcuts(matchup: Matchup | undefined, decide: (verdict: Verdict) =
   }, [matchup, decide]);
 }
 
-/** Plays the left preview, then the right one, and so on. */
+/** Pauses the preview of this duel, or brings it back; without one, starts a preview. */
+function togglePreview(matchup: Matchup) {
+  const { trackId, status } = player.getState();
+  const current = [matchup.track_a, matchup.track_b].find((c) => c.track.track_id === trackId)?.track;
+  if (current?.preview_url && status !== "error") player.toggle(current.track_id, current.preview_url);
+  else switchPreview(matchup);
+}
+
+/** Plays the left preview, then the right one, and so on; the same one again when the other track has none. */
 function switchPreview({ track_a, track_b }: Matchup) {
   const current = player.getState().trackId;
   const order = current === track_a.track.track_id ? [track_b, track_a] : [track_a, track_b];

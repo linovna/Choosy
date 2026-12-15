@@ -65,12 +65,18 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 
 | Action | Mouse or touch | Keyboard |
 |---|---|---|
-| Prefer left or right | click or tap the cover, or swipe towards it from anywhere below the header | ← → |
-| Can't choose (draw) | button | ↓ or D |
-| Play a preview, then the other | play buttons | Space |
+| Prefer left or right | click or tap the cover, or swipe towards it from anywhere below the header | ← → or Q D |
+| Can't choose (draw) | button | ↓ or S |
+| Play the other preview | play buttons | ↑ or Z |
+| Pause the preview, bring it back | pause button | Space |
 
+- Z Q S D do what the arrows do. Keys are read by their place on the keyboard, so they are W A S D on a
+  QWERTY layout.
 - Shortcuts work wherever the focus is, except on the volume slider (and Space on a focused button).
-- One preview at a time. A random side plays as soon as a duel opens; the headphones button turns this off.
+- One preview at a time, and always one while a duel is open: a random side plays as soon as it opens, and
+  a preview that ends starts the other one, back and forth (the same one again when the other track has no
+  preview). The headphones button turns both off, and its tooltip says whether it is on and what it does.
+  A paused preview stays paused.
 - Ratings are hidden until the answer, so that they cannot influence it.
 - The next pair loads while the result is shown, and appears with its covers ready.
 - A duel is answered once, even with repeated keys. If saving fails, the pair stays, with a message.
