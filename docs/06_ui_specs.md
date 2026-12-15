@@ -49,7 +49,7 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 
 | Action | Mouse or touch | Keyboard |
 |---|---|---|
-| Prefer left or right | click or tap the cover, or drag the pair towards it | ← → |
+| Prefer left or right | click or tap the cover, or swipe towards it from anywhere below the header | ← → |
 | Can't choose (draw) | button | ↓ or D |
 | Play a preview, then the other | play buttons | Space |
 

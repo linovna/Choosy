@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeftIcon, EqualIcon, HeadphonesIcon } from "lucide-react";
-import { AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue, type PanInfo } from "motion/react";
+import { AnimatePresence, motion, useDragControls, useMotionValue, useReducedMotion, useTransform, type DragControls, type MotionValue, type PanInfo } from "motion/react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
@@ -15,8 +15,12 @@ import { preferences, usePreferences } from "@/lib/preferences";
 import { playlistQuery } from "@/lib/queries";
 import { useDuel, type Outcome } from "@/lib/use-duel";
 
-const SWIPE_DISTANCE = 90;
-const SWIPE_VELOCITY = 500;
+/** How far the finger goes to choose, in pixels; a quick flick can be shorter. */
+const SWIPE_DISTANCE = 60;
+const SWIPE_VELOCITY = 300;
+/** The pair follows the finger at half its speed. */
+const DRAG_ELASTIC = 0.5;
+const FULL_LEAN = SWIPE_DISTANCE * DRAG_ELASTIC;
 
 export function DuelPage() {
   const id = Number(useParams().playlistId);
@@ -27,6 +31,7 @@ function Duel({ playlistId }: { playlistId: number }) {
   const { matchup, outcome, decide, error, retry } = useDuel(playlistId);
   const { data: playlist } = useQuery(playlistQuery(playlistId));
   const { autoplay } = usePreferences();
+  const dragControls = useDragControls();
   const from = (useLocation().state as { from?: string } | null)?.from ?? `/playlists/${playlistId}`;
 
   useShortcuts(matchup, decide);
@@ -80,7 +85,11 @@ function Duel({ playlistId }: { playlistId: number }) {
         </div>
       </header>
 
-      <main className="flex flex-1 flex-col items-center justify-center gap-6 px-3 pb-6 sm:gap-8 sm:px-6">
+      {/* A swipe can start anywhere below the header: the thumb rests under the covers. */}
+      <main
+        className="flex flex-1 touch-pan-y flex-col items-center justify-center gap-6 px-3 pb-6 select-none sm:gap-8 sm:px-6"
+        onPointerDown={(event) => dragControls.start(event)}
+      >
         <h1 className="text-center text-3xl sm:text-5xl">Which do you prefer?</h1>
         {error && !matchup ? (
           <ErrorState error={error} onRetry={retry} />
@@ -91,7 +100,7 @@ function Duel({ playlistId }: { playlistId: number }) {
           </div>
         ) : (
           <>
-            <Arena matchup={matchup} outcome={outcome} onDecide={decide} />
+            <Arena matchup={matchup} outcome={outcome} onDecide={decide} dragControls={dragControls} />
             <Button variant="secondary" size="lg" onClick={() => void decide("D")} aria-disabled={outcome !== null}>
               <EqualIcon /> Can't choose
             </Button>
@@ -115,13 +124,14 @@ interface ArenaProps {
   matchup: Matchup;
   outcome: Outcome | null;
   onDecide: (verdict: Verdict) => void;
+  dragControls: DragControls;
 }
 
 /** Both contenders. Dragging the pair leans towards one side; letting go far enough picks it. */
-function Arena({ matchup, outcome, onDecide }: ArenaProps) {
+function Arena({ matchup, outcome, onDecide, dragControls }: ArenaProps) {
   const reduced = useReducedMotion();
   const x = useMotionValue(0);
-  const lean = useTransform(x, [-SWIPE_DISTANCE, 0, SWIPE_DISTANCE], [-1, 0, 1]);
+  const lean = useTransform(x, [-FULL_LEAN, 0, FULL_LEAN], [-1, 0, 1]);
   const dragged = useRef(false);
 
   const onDragEnd = (_: unknown, { offset, velocity }: PanInfo) => {
@@ -141,13 +151,15 @@ function Arena({ matchup, outcome, onDecide }: ArenaProps) {
   return (
     <motion.div
       drag="x"
+      dragControls={dragControls}
+      dragListener={false}
       style={{ x }}
       dragConstraints={{ left: 0, right: 0 }}
-      dragElastic={0.5}
+      dragElastic={DRAG_ELASTIC}
       dragMomentum={false}
       onDragStart={() => (dragged.current = true)}
       onDragEnd={onDragEnd}
-      className={cn(ARENA, "touch-pan-y select-none")}
+      className={ARENA}
     >
       <AnimatePresence mode="popLayout" initial={false}>
         {(["A", "B"] as const).map((side) => (

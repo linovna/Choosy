@@ -25,6 +25,15 @@ Summary: <short description>
 
 ## Logs
 
+2026-12-15 13:06
+
+Agent: Claude Code  
+Type: frontend-fix  
+Scope: duel page, swipe on phones  
+Summary: a swipe was ignored unless it started on the pair; it now starts anywhere below the header. Choosing takes 60 px instead of 90, or a shorter flick, and the ring is complete exactly when letting go would choose. Checked with emulated touch events in Chromium, not on a real phone.
+
+---
+
 2026-12-15 12:48
 
 Agent: Claude Code (Claude Opus 5.5)  
