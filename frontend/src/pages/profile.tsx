@@ -14,9 +14,10 @@ import { cn } from "@/lib/cn";
 import { formatMonth, normalize, percent, plural } from "@/lib/format";
 import { profilePlaylistsQuery, profileQuery, useFriendsMutation } from "@/lib/queries";
 
+/** Albums first, as everywhere (ADR-008). */
 const KINDS = [
-  { path: "playlists", title: "Playlists" },
   { path: "albums", title: "Albums" },
+  { path: "playlists", title: "Playlists" },
 ] as const;
 
 export function ProfilePage() {

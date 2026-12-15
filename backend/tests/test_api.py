@@ -422,7 +422,7 @@ def test_demo_sample_has_one_clean_song_per_artist(client, deezer):
         deezer_track(104),
     ]
     sample = client.get(f"{API}/auth/demo/sample").json()
-    assert sample["playlist_title"] == "Road trip"
+    assert sample["title"] == "Road trip"
     assert [t["title"] for t in sample["tracks"]] == ["Track 101", "Track 104"]
 
     deezer.down = True

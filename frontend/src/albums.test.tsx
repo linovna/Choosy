@@ -3,8 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { session } from "@/lib/api";
 import { fakeApi, playlist, renderApp } from "@/test/render";
 
-const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, is_guest: false, is_suggested: true };
-const album = (over = {}) => playlist({ playlist_id: 2, kind: "album", deezer_playlist_id: 302127, title: "Discovery", artist: "Daft Punk", ...over });
+const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, is_guest: false, is_suggested: true, visibility: "public" };
+const album = (over = {}) => playlist({ playlist_id: 2, kind: "album", deezer_id: 302127, title: "Discovery", artist: "Daft Punk", release_date: "2001-03-07", ...over });
 const base = {
   "GET /users/me": () => lea,
   "GET /friends": () => ({ friends: [], received: [], sent: [] }),
@@ -25,11 +25,17 @@ test("albums and playlists are apart on the home page", async () => {
 });
 
 test("an album shows its artist, and no update date", async () => {
-  fakeApi({ ...base, "GET /playlists": () => [album()], "GET /playlists/2": () => album() });
+  const calls = fakeApi({ ...base, "GET /playlists": () => [album()], "GET /playlists/2": () => album(), "PATCH /playlists/2": () => album() });
   renderApp("/playlists/2");
-  expect(await screen.findByText("Daft Punk")).toBeInTheDocument();
+  expect(await screen.findByText("Daft Punk, 2001")).toBeInTheDocument();
   expect(screen.queryByText(/^updated/)).not.toBeInTheDocument();
   expect(screen.getByPlaceholderText("Search in this album")).toBeInTheDocument();
+  // Its title and its cover are the same for everyone.
+  await userEvent.click(screen.getByRole("button", { name: "Options for Discovery" }));
+  const hide = await screen.findByRole("menuitem", { name: "Hide from profile" });
+  expect(screen.queryByRole("menuitem", { name: "Edit" })).not.toBeInTheDocument();
+  await userEvent.click(hide);
+  await waitFor(() => expect(calls.find((c) => c.key === "PATCH /playlists/2")?.body).toEqual({ is_hidden: true }));
 });
 
 test("a visitor ranks the same album, not the playlist with that number", async () => {

@@ -18,9 +18,9 @@ Base path: `/api/v1`
 - `GET /auth/demo`
   - Response `200`: `{ "enabled": true }` when the demo is available
 - `GET /auth/demo/sample`
-  - Response `200`: `playlist_title` and up to 5 `tracks` (`title`, `artist`, `cover_url`) for the landing page; `404` when the demo is disabled
+  - Response `200`: `title` and up to 5 `tracks` (`title`, `artist`, `cover_url`) for the landing page; `404` when the demo is disabled
 - `POST /auth/demo`
-  - Creates a guest account with a sample playlist. Response `201`: same as login; `404` when disabled
+  - Creates a guest account with an album and a playlist to rank. Response `201`: same as login; `404` when disabled
 - `POST /auth/convert` (protected, guests only)
   - Turns the guest into a real account, which keeps its playlists and rankings. Request: same as register
   - Response `200`: same as login, with a new token; `403` for a real account, `409` when the username or email is taken
@@ -65,8 +65,9 @@ Base path: `/api/v1`
   - Takes the latest tracks from Deezer and keeps the ranking. Title and cover do not change
   - Response: `playlist`, and the tracks `added`, `returned` (with their former rating) and `gone` (`track_id`, `title`, `artist`, `cover_url`)
 
-An album is a playlist with `kind = "album"` and an `artist`: every `/playlists` and `/matchups` route works on it. `deezer_playlist_id` is
-then the id of the album, and means nothing without the kind.
+A playlist here is someone's ranking of a Deezer playlist or of an album: `kind` is `playlist` or `album`, and every
+`/playlists` and `/matchups` route works on both. `deezer_id` means nothing without the kind. An album also has an
+`artist` and a `release_date`; changing its title or its cover answers `400`, since they are the same for everyone.
 
 A playlist carries `owner` (`user_id`, `username`, `avatar_url`), `nb_members` (people who rank it with the owner, 0
 for a personal one), `synced_at` (last time its tracks were taken from Deezer), `nb_comparisons` and `placement_progress` (share of the placement matches played, 0 to 1).

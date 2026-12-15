@@ -8,10 +8,11 @@ least favourite.
 
 - **Rank** by clicking, swiping or with the arrow keys, with a 30-second preview of each song.
 - **Import** any album or public playlist from Deezer. Tracks that cannot be imported are listed with the reason.
+- **Albums first**: everyone ranks the same ones, so friends can compare. Playlists work the same way.
 - **Update** a playlist when it changes on Deezer, without losing its ranking.
-- **Rank together**: add friends and share a playlist with them; everyone's duels move the same ranking.
-- **Compare**: profiles show the playlists and albums people rank, and how much you agree with them.
-- **Try it without an account**: a guest gets a sample playlist, deleted after 24 hours unless they
+- **Rank together**: add friends and share an album or a playlist with them; everyone's duels move the same ranking.
+- **Compare**: profiles show the albums and playlists people rank, and how much you agree with them.
+- **Try it without an account**: a guest gets an album and a playlist to rank, deleted after 24 hours unless they
   create an account, which keeps their ranking.
 
 | Your ranking | Landing page |
@@ -35,7 +36,7 @@ The full specification is in [`docs/04_ranking_algorithm.md`](docs/04_ranking_al
 |---|---|
 | Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic, PostgreSQL |
 | Frontend | TypeScript, React, Vite, Tailwind CSS, Base UI, TanStack Query, Motion |
-| Data | public Deezer API: playlists, covers, previews |
+| Data | public Deezer API: albums, playlists, covers, previews |
 | Delivery | Docker Compose, nginx, GitHub Actions |
 
 ## Run it

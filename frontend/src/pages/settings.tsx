@@ -56,7 +56,7 @@ export function SettingsPage() {
             <Volume />
           </div>
         </Section>
-        <Section title="Playlists">
+        <Section title="Rankings">
           <SwitchField
             label="Ask before removing a track"
             checked={prefs.confirmTrackRemoval}

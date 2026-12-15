@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -12,9 +12,10 @@ Role = Literal["owner", "member", "viewer"]
 class PlaylistPublic(BaseModel):
     playlist_id: int
     kind: Kind
-    deezer_playlist_id: int = Field(description="Id on Deezer of the playlist, or of the album")
+    deezer_id: int = Field(description="Id on Deezer of the album or of the playlist, according to the kind")
     title: str
     artist: str | None = Field(default=None, description="Of an album only")
+    release_date: date | None = Field(default=None, description="Of an album only")
     description: str | None = None
     nb_tracks: int
     duration_sec: int

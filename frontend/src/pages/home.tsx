@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ListMusicIcon, PlusIcon, SwordsIcon, UsersIcon } from "lucide-react";
+import { Disc3Icon, PlusIcon, SwordsIcon, UsersIcon } from "lucide-react";
 import { Link } from "react-router";
 import { useShell } from "@/components/app-shell";
 import { EmptyState, ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
@@ -9,6 +9,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import type { Playlist } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { percent, plural } from "@/lib/format";
+import { byKind } from "@/lib/kinds";
 import { playlistsQuery } from "@/lib/queries";
 
 const GRID = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 xl:grid-cols-4";
@@ -16,10 +17,7 @@ const GRID = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 xl:grid
 export function HomePage() {
   const { openImport } = useShell();
   const { data: playlists, error, refetch } = useQuery(playlistsQuery);
-  const groups = [
-    { title: "Albums", items: playlists?.filter((p) => p.kind === "album") ?? [] },
-    { title: "Playlists", items: playlists?.filter((p) => p.kind === "playlist") ?? [] },
-  ].filter((group) => group.items.length > 0);
+  const groups = byKind(playlists ?? []);
 
   return (
     <>
@@ -46,7 +44,7 @@ export function HomePage() {
         </div>
       ) : playlists.length === 0 ? (
         <EmptyState
-          icon={<ListMusicIcon />}
+          icon={<Disc3Icon />}
           title="Bring your first album"
           action={
             <Button size="lg" onClick={openImport}>

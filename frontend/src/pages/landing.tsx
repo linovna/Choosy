@@ -13,7 +13,7 @@ import { ranked, useSampleRanking } from "@/lib/sample-ranking";
 type Song = { title: string; cover_url: string | null };
 
 const SONGS = 5;
-/** Shown when there is no demo playlist, or when Deezer does not answer. */
+/** Shown when there is no demo, or when Deezer does not answer. */
 const CLASSICS: Song[] = ["Clair de lune", "Gymnopédie No. 1", "Boléro", "Für Elise", "Habanera"].map((title) => ({
   title,
   cover_url: null,
@@ -91,7 +91,7 @@ function DemoButton() {
   if (!demo?.enabled) return null;
   return (
     <Button variant="outline" size="lg" onClick={() => start.mutate()} busy={start.isPending}>
-      {start.isPending ? "Preparing a playlist…" : "Try it without an account"}
+      {start.isPending ? "Preparing an album…" : "Try it without an account"}
     </Button>
   );
 }

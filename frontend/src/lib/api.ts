@@ -91,21 +91,22 @@ export interface SampleTrack {
   cover_url: string;
 }
 
-/** A few songs of the demo playlist, for the landing page. */
+/** A few songs of the demo album, for the landing page. */
 export interface DemoSample {
-  playlist_title: string;
+  title: string;
   tracks: SampleTrack[];
 }
 
-/** A playlist, or an album: both are ranked the same way. */
+/** Someone's ranking of an album or of a playlist: both work the same way. */
 export interface Playlist {
   playlist_id: number;
   kind: "playlist" | "album";
-  /** Id on Deezer of the playlist, or of the album. */
-  deezer_playlist_id: number;
+  /** Id on Deezer of the album or of the playlist, according to the kind. */
+  deezer_id: number;
   title: string;
-  /** Of an album only. */
+  /** Of an album only, like its date. */
   artist: string | null;
+  release_date: string | null;
   description: string | null;
   nb_tracks: number;
   duration_sec: number;

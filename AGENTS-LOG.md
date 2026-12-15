@@ -34,21 +34,21 @@ Summary: who sees a profile is one choice for the account, plus hiding a playlis
 
 ---
 
+2026-12-15 20:15
+
+Agent: Claude Code (Claude Opus 5.5)  
+Type: feature  
+Scope: `album` table (migration 0008, before 0009), `catalog_service`, import, demo, home, side bar and profile pages  
+Summary: albums come first and playlists second, on Lino's decision. An album is stored once for everyone and taken from Deezer once; a `playlist` row is someone's ranking of an album or of a Deezer playlist. The demo gives an album too (`DEMO_ALBUM_ID`). The import dialog starts afresh each time it opens. Diagram of the database in docs 03. ADR-008; docs 01, 02, 03, 06, 07 updated.
+
+---
+
 2026-12-15 19:17
 
 Agent: Claude Code (Claude Opus 5.5)  
 Type: feature  
 Scope: `app_user.is_private` (migration 0009), profiles, default visibility  
-Summary: profiles are public and can be made private, for friends only; new imports are public; one's own profile lists private playlists too, on Lino's decision. Migration 0008 belongs to the albums branch: chain 0009 after it when both are merged. ADR-007; docs 01, 03, 06, 07 updated.
-
----
-
-2026-12-15 14:45
-
-Agent: Claude Code (Claude Opus 5.5)  
-Type: feature  
-Scope: albums (`playlist.kind`, `playlist.artist`, migration 0008), import, home and profile pages  
-Summary: an album is imported from its Deezer link and ranked like a playlist; agreement between friends counts it. The import dialog starts afresh each time it opens. Migration checked both ways on PostgreSQL, screens in Chromium with two accounts and a 227-track album. ADR-008; docs 01, 03, 06, 07 updated.
+Summary: profiles are public and can be made private, for friends only; new imports are public; one's own profile lists private playlists too, on Lino's decision. ADR-007; docs 01, 03, 06, 07 updated.
 
 ---
 

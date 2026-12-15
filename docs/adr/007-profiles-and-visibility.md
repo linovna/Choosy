@@ -35,7 +35,7 @@ before: an account that showed nothing became `private`, and playlists narrower 
 
 - Username, arrival date, friends, duels played, friends in common. The duels include those of hidden playlists,
   without naming them.
-- The first page is an overview: agreement, favourites, and the five most ranked playlists and albums. Each kind then has
+- The first page is an overview: agreement, favourites, and the five most ranked albums and playlists. Each kind then has
   its own page with everything, a search and an order, since a regular has dozens of playlists and hundreds of albums.
 - The playlists and albums this person owns. A shared one is on its owner's profile only. One sees one's own hidden
   ones, marked as such.

@@ -32,12 +32,12 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse
 @router.get("/demo", response_model=DemoStatus)
 def demo_status() -> DemoStatus:
     """Whether the sign-in page should offer the demo."""
-    return DemoStatus(enabled=get_settings().demo_playlist_id is not None)
+    return DemoStatus(enabled=get_settings().demo_enabled)
 
 
 @router.get("/demo/sample", response_model=DemoSample)
 def demo_sample() -> DemoSample:
-    """Songs of the demo playlist, shown on the landing page."""
+    """Songs of the demo album, shown on the landing page."""
     return DemoService().sample(deezer=DemoDeezer())
 
 

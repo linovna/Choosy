@@ -29,9 +29,10 @@ export const contender = (id: number): Contender => ({
 export const playlist = (over: Partial<Playlist> = {}): Playlist => ({
   playlist_id: 1,
   kind: "playlist",
-  deezer_playlist_id: 99,
+  deezer_id: 99,
   title: "Road trip",
   artist: null,
+  release_date: null,
   description: null,
   nb_tracks: 4,
   duration_sec: 800,

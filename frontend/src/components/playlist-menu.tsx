@@ -64,9 +64,12 @@ function OwnerMenu({ playlist, onGone, canHide }: PlaylistMenuProps & { canHide:
           <EllipsisIcon />
         </MenuTrigger>
         <MenuContent>
-          <MenuItem onClick={() => setDialog("edit")}>
-            <PencilIcon /> Edit
-          </MenuItem>
+          {/* The title and the cover of an album are the same for everyone. */}
+          {playlist.kind === "playlist" && (
+            <MenuItem onClick={() => setDialog("edit")}>
+              <PencilIcon /> Edit
+            </MenuItem>
+          )}
           {canHide && (
             <MenuItem onClick={() => hide.mutate(!playlist.is_hidden, { onError: (error) => toast.error(error.message) })}>
               {playlist.is_hidden ? <EyeIcon /> : <EyeOffIcon />} {playlist.is_hidden ? "Show on profile" : "Hide from profile"}
@@ -119,11 +122,11 @@ function EditDialog({ playlist, ...dialog }: { playlist: Playlist; open: boolean
     // Not through the options of mutate: the new title gives this dialog a new key, and they are dropped with it.
     save.mutateAsync(undefined).then(
       () => dialog.onOpenChange(false),
-      () => undefined, // shown under the field
+      () => undefined, // shown in the dialog
     );
   };
   return (
-    <Dialog {...dialog} title={`Edit ${playlist.kind}`} description="Only here: nothing changes on Deezer.">
+    <Dialog {...dialog} title="Edit playlist" description="Only here: nothing changes on Deezer.">
       <form onSubmit={onSubmit} className="flex flex-col gap-5">
         <Field label="Title" name="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required />
         <Field

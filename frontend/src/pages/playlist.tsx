@@ -56,7 +56,7 @@ function Header({ playlist }: { playlist: Playlist }) {
         <Cover src={playlist.picture_big ?? playlist.picture_med} className="w-48 shadow-2xl sm:w-56" />
         <div className="min-w-0 flex-1">
           <h1 className="text-4xl leading-[1.05] wrap-break-word sm:text-5xl xl:text-6xl">{playlist.title}</h1>
-          {playlist.artist && <p className="mt-2 text-xl font-semibold text-muted-foreground">{playlist.artist}</p>}
+          {playlist.artist && <p className="mt-2 text-xl font-semibold text-muted-foreground">{[playlist.artist, playlist.release_date?.slice(0, 4)].filter(Boolean).join(", ")}</p>}
           {role !== "owner" && (
             <Link
               to={profilePath(playlist.owner.username)}
@@ -104,7 +104,7 @@ function Header({ playlist }: { playlist: Playlist }) {
 /** Someone else's playlist or album: the same one from Deezer, to rank on one's own side. */
 function RankItToo({ playlist }: { playlist: Playlist }) {
   const navigate = useNavigate();
-  const copy = usePlaylistMutation(() => api.importPlaylist(`https://www.deezer.com/${playlist.kind}/${playlist.deezer_playlist_id}`, false));
+  const copy = usePlaylistMutation(() => api.importPlaylist(`https://www.deezer.com/${playlist.kind}/${playlist.deezer_id}`, false));
   return (
     <Button
       size="lg"

@@ -8,18 +8,125 @@ It is the **source of truth for AI agents implementing or interacting with the d
 The schema supports:
 
 * multiple users
-* playlist imports from Deezer
+* albums and playlists from Deezer
 * Elo-based ranking within playlists
 * reconstruction of rating evolution through stored comparison history
 
-Tracks are **global entities**, while ranking data is **scoped to playlists owned by users**. An owner can
+Tracks and albums are **global entities**, while ranking data is **scoped to playlists owned by users**. An owner can
 share a playlist with friends, who rank it with them.
+
+# Diagram
+
+What everyone shares is on one side (`album`, `track`), what belongs to people on the other. `playlist` is someone's
+ranking, of an album or of a Deezer playlist.
+
+```mermaid
+erDiagram
+    app_user ||--o{ playlist : owns
+    app_user ||--o{ playlist_member : "joins as"
+    app_user |o--o{ comparison : plays
+    app_user ||--o{ friendship : "is in"
+    album |o--o{ playlist : "is ranked in"
+    album |o--o{ track : contains
+    playlist ||--o{ playlist_member : "is shared with"
+    playlist ||--o{ playlist_track : rates
+    playlist ||--o{ comparison : "is ranked by"
+    track ||--o{ playlist_track : "is rated in"
+    track ||--o{ comparison : "meets another in"
+
+    app_user {
+        int user_id PK
+        text username UK
+        text email UK
+        text password_hash
+        text avatar_url
+        bool is_active
+        bool is_guest
+        bool is_suggested
+        text visibility "private, friends, public"
+        timestamptz last_login_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    friendship {
+        int user_low_id PK, FK
+        int user_high_id PK, FK
+        int requested_by_id FK
+        timestamptz created_at
+        timestamptz accepted_at "null: still a request"
+    }
+    album {
+        bigint album_id PK "Deezer id"
+        text title
+        text artist
+        date release_date
+        text cover_med
+        text cover_big
+        timestamptz synced_at
+    }
+    track {
+        bigint track_id PK "Deezer id"
+        text title
+        text artist
+        text album
+        bigint album_id FK "when its album is ranked"
+        int album_position
+        int duration_sec
+        text preview_url
+        text cover_url
+    }
+    playlist {
+        int playlist_id PK
+        int user_id FK
+        bigint album_id FK "either this one"
+        bigint deezer_playlist_id "or that one"
+        text title "null for an album"
+        text description
+        text picture_med
+        text picture_big
+        int nb_tracks
+        int duration_sec
+        bool is_hidden "left out of the profile"
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz synced_at
+    }
+    playlist_member {
+        int playlist_id PK, FK
+        int user_id PK, FK
+        timestamptz joined_at
+    }
+    playlist_track {
+        int playlist_id PK, FK
+        bigint track_id PK, FK
+        float elo_rating "800 at first"
+        int matches_played
+        int wins
+        int losses
+        int draws
+        text hidden "gone or removed"
+    }
+    comparison {
+        int comparison_id PK
+        int playlist_id FK
+        int user_id FK "null: deleted account"
+        bigint track_a_id FK
+        bigint track_b_id FK
+        text result "A, B or D"
+        float rating_a_before
+        float rating_b_before
+        float rating_a_after
+        float rating_b_after
+        timestamptz created_at
+    }
+```
 
 # Entity Overview
 
 Core tables:
 
 * `App_User`
+* `Album`
 * `Playlist`
 * `Track`
 * `Playlist_Track`
@@ -31,6 +138,8 @@ Relationships:
 
 ```
 App_User 1 ────< Playlist
+Album 1 ────< Playlist   (a ranking of that album)
+Album 1 ────< Track
 Playlist >──< Track      (via Playlist_Track)
 Playlist 1 ────< Comparison
 Playlist >──< App_User   (via Playlist_Member, the owner excluded)
@@ -40,7 +149,7 @@ App_User 1 ────< Comparison
 
 Design principles:
 
-* **Tracks are global**
+* **Tracks and albums are global**
 * **Rankings are playlist-scoped**
 * **Playlists are user-owned**, and can have members
 * **Comparison history enables Elo evolution reconstruction**
@@ -77,9 +186,28 @@ UNIQUE (username)
 UNIQUE (email)
 ```
 
+## Album
+
+An album of Deezer, **shared by everyone** who ranks it (ADR-008). Nobody owns it, and it holds no rating.
+
+### Columns
+
+| column       | type        | notes                                             |
+| ------------ | ----------- | ------------------------------------------------- |
+| album_id     | PK          | Deezer album id                                   |
+| title        | TEXT        | album title                                       |
+| artist       | TEXT        | main artist                                       |
+| release_date | DATE        | empty when Deezer does not know                   |
+| cover_med    | TEXT        | cover image                                       |
+| cover_big    | TEXT        | cover image                                       |
+| synced_at    | TIMESTAMPTZ | last time the album and its tracks were taken from Deezer |
+
+Its tracks are those whose `album_id` is this one, in the order of `album_position`.
+
 ## Playlist
 
-Represents a playlist or an album imported by a user: both are ranked the same way (ADR-008).
+Someone's ranking, either of an album (`album_id`) or of a Deezer playlist (`deezer_playlist_id`). Both work the same
+way (ADR-008).
 
 A playlist is **owned by exactly one user**. Without `Playlist_Member` rows, it is personal.
 
@@ -93,15 +221,14 @@ while `playlist_id` remains the internal primary key.
 | ------------------ | ----------------- | ----------------------------------- |
 | playlist_id        | PK                | internal playlist identifier        |
 | user_id            | FK → User.user_id | owner of the playlist               |
-| kind               | TEXT              | `playlist` or `album` (migration 0008) |
-| deezer_playlist_id | BIGINT            | Deezer id of the playlist or album, unique only along with `kind` |
-| title              | TEXT              | playlist title                      |
-| artist             | TEXT              | of an album only (migration 0008)   |
+| album_id           | FK → Album.album_id | the album it ranks, or null (migration 0008) |
+| deezer_playlist_id | BIGINT            | original Deezer playlist id, null for an album |
+| title              | TEXT              | playlist title; null for an album, which has its own |
 | description        | TEXT              | playlist description                |
 | nb_tracks          | INTEGER           | number of tracks in the ranking     |
 | duration_sec       | INTEGER           | total duration in seconds           |
-| picture_med        | TEXT              | playlist image                      |
-| picture_big        | TEXT              | playlist image                      |
+| picture_med        | TEXT              | playlist image; null for an album   |
+| picture_big        | TEXT              | playlist image; null for an album   |
 | created_at         | TIMESTAMPTZ       | record creation                     |
 | updated_at         | TIMESTAMPTZ       | last change of this row; duels do not count |
 | is_hidden          | BOOLEAN           | left out of the profile, only open to those who rank it, see ADR-007 (migration 0010) |
@@ -115,12 +242,17 @@ PRIMARY KEY (playlist_id)
 FOREIGN KEY (user_id)
     REFERENCES User(user_id)
 
-UNIQUE (user_id, kind, deezer_playlist_id)
+UNIQUE (user_id, deezer_playlist_id)
+UNIQUE (user_id, album_id)
 
-CHECK (kind IN ('playlist', 'album'))
+FOREIGN KEY (album_id)
+    REFERENCES Album(album_id)
+
+CHECK ((album_id IS NULL) = (deezer_playlist_id IS NOT NULL))
+CHECK ((album_id IS NULL) = (title IS NOT NULL))
 ```
 
-This prevents a user from importing the same playlist twice while still allowing multiple users to import the same Deezer playlist.
+This prevents a user from importing the same playlist or album twice while still allowing multiple users to import it.
 
 ## Track
 
@@ -137,7 +269,9 @@ The primary key is the **Deezer track identifier**.
 | track_id     | PK      | Deezer track id     |
 | title        | TEXT    | track title         |
 | artist       | TEXT    | main artist         |
-| album        | TEXT    | album name          |
+| album        | TEXT    | album name, known even when nobody ranks the album |
+| album_id     | FK → Album.album_id | filled once someone ranks the album (migration 0008) |
+| album_position | INTEGER | place on the album  |
 | duration_sec | INTEGER | duration in seconds |
 | preview_url  | TEXT    | preview audio url   |
 | cover_url    | TEXT    | album cover url (nullable, added in migration 0002) |
@@ -146,6 +280,10 @@ The primary key is the **Deezer track identifier**.
 
 ```
 PRIMARY KEY (track_id)
+
+FOREIGN KEY (album_id)
+    REFERENCES Album(album_id)
+    ON DELETE SET NULL
 ```
 
 ## Playlist_Track
@@ -303,13 +441,22 @@ CREATE TABLE app_user (
         CHECK (visibility IN ('private', 'friends', 'public'))
 );
 
+CREATE TABLE album (
+    album_id BIGINT PRIMARY KEY,
+    title TEXT NOT NULL,
+    artist TEXT NOT NULL,
+    release_date DATE,
+    cover_med TEXT,
+    cover_big TEXT,
+    synced_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE playlist (
     playlist_id INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
     user_id INTEGER NOT NULL,
-    kind TEXT NOT NULL DEFAULT 'playlist',
-    deezer_playlist_id BIGINT NOT NULL,
-    title TEXT NOT NULL,
-    artist TEXT,
+    album_id BIGINT,
+    deezer_playlist_id BIGINT,
+    title TEXT,
     description TEXT,
     nb_tracks INTEGER NOT NULL,
     duration_sec INTEGER NOT NULL,
@@ -326,10 +473,20 @@ CREATE TABLE playlist (
         ON DELETE CASCADE,
 
     CONSTRAINT uq_playlist_user_deezer
-        UNIQUE (user_id, kind, deezer_playlist_id),
+        UNIQUE (user_id, deezer_playlist_id),
 
-    CONSTRAINT chk_playlist_kind
-        CHECK (kind IN ('playlist', 'album'))
+    CONSTRAINT uq_playlist_user_album
+        UNIQUE (user_id, album_id),
+
+    CONSTRAINT fk_playlist_album
+        FOREIGN KEY (album_id)
+        REFERENCES album(album_id),
+
+    CONSTRAINT chk_playlist_source
+        CHECK ((album_id IS NULL) = (deezer_playlist_id IS NOT NULL)),
+
+    CONSTRAINT chk_playlist_title
+        CHECK ((album_id IS NULL) = (title IS NOT NULL))
 );
 
 CREATE TABLE track (
@@ -337,8 +494,16 @@ CREATE TABLE track (
     title TEXT NOT NULL,
     artist TEXT NOT NULL,
     album TEXT NOT NULL,
+    album_id BIGINT,
+    album_position INTEGER,
     duration_sec INTEGER NOT NULL,
-    preview_url TEXT
+    preview_url TEXT,
+    cover_url TEXT,
+
+    CONSTRAINT fk_track_album
+        FOREIGN KEY (album_id)
+        REFERENCES album(album_id)
+        ON DELETE SET NULL
 );
 
 CREATE TABLE playlist_track (
@@ -468,6 +633,12 @@ CREATE TABLE friendship (
         CHECK (requested_by_id IN (user_low_id, user_high_id))
 );
 
+CREATE INDEX idx_track_album_id
+    ON track(album_id);
+
+CREATE INDEX idx_playlist_album_id
+    ON playlist(album_id);
+
 CREATE INDEX idx_playlist_member_user_id
     ON playlist_member(user_id);
 
@@ -498,7 +669,10 @@ Indexes prioritize the most frequent operations:
 Key index patterns:
 
 ```
-Playlist(user_id, kind, deezer_playlist_id)   unique constraint
+Playlist(user_id, deezer_playlist_id)   unique constraint
+Playlist(user_id, album_id)             unique constraint
+Playlist(album_id)
+Track(album_id)
 Playlist_Track(playlist_id, track_id)   primary key
 Playlist_Track(playlist_id, elo_rating)
 Playlist_Track(track_id)

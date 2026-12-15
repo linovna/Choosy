@@ -2,9 +2,11 @@
 
 ## Purpose
 
-**Music Rankings** is a web application designed to help users rank the songs in their playlists according to personal preference.
+**Music Rankings** is a web application designed to help users rank the songs of the albums they love, and of their playlists, according to personal preference.
 
-The goal of this application is simple: rank the songs in my playlists so that my favorite tracks appear at the top, and as the user scrolls down the list, the tracks reflect progressively lower personal preference.
+The goal of this application is simple: rank the songs of an album so that my favorite tracks appear at the top, and as the user scrolls down the list, the tracks reflect progressively lower personal preference.
+
+**Albums come first.** They are what the app is expected to rank: everyone knows the same ones, so friends can compare how they rate each song. Playlists come second, and work exactly the same way. In the rest of this documentation, "playlist" covers both unless stated otherwise. See `adr/008-albums.md`.
 
 The system achieves this through a structured ranking process based on **pairwise comparisons and an Elo rating system**.
 
@@ -91,12 +93,12 @@ When implementing features, modifying behavior, or generating code, agents shoul
 
 Music Rankings focuses on the following core capabilities:
 
-- Importing playlists
+- Importing albums and playlists
 - Storing tracks and associated Elo ratings
 - Running ranking sessions based on pairwise comparisons
 - Updating track rankings using the Elo algorithm
-- Displaying playlists ordered by preference
-- Being friends with other users, and ranking a playlist together
+- Displaying albums and playlists ordered by preference
+- Being friends with other users, and ranking an album or a playlist together
 - Seeing how others rank, as far as they allow it, and comparing with them
 
 Additional features may be added later, but they must remain consistent with the **core ranking philosophy defined in this document**.

@@ -1,5 +1,5 @@
-from datetime import datetime
-from typing import TYPE_CHECKING
+from datetime import date, datetime
+from typing import TYPE_CHECKING, Literal
 
 from sqlalchemy import (
     BigInteger,
@@ -8,6 +8,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Identity,
+    Index,
     Integer,
     Text,
     UniqueConstraint,
@@ -17,6 +18,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+from app.models.album import Album
 
 if TYPE_CHECKING:
     from app.models.app_user import AppUser
@@ -26,28 +28,31 @@ if TYPE_CHECKING:
 
 
 class Playlist(Base):
+    """Someone's ranking of an album or of a Deezer playlist."""
+
     __tablename__ = "playlist"
     __table_args__ = (
-        UniqueConstraint("user_id", "kind", "deezer_playlist_id", name="uq_playlist_user_deezer"),
-        CheckConstraint("kind IN ('playlist', 'album')", name="chk_playlist_kind"),
+        UniqueConstraint("user_id", "deezer_playlist_id", name="uq_playlist_user_deezer"),
+        UniqueConstraint("user_id", "album_id", name="uq_playlist_user_album"),
+        Index("idx_playlist_album_id", "album_id"),
+        # It ranks either an album or a Deezer playlist. An album has its own title.
+        CheckConstraint("(album_id IS NULL) = (deezer_playlist_id IS NOT NULL)", name="chk_playlist_source"),
+        CheckConstraint("(album_id IS NULL) = (title IS NOT NULL)", name="chk_playlist_title"),
     )
 
     playlist_id: Mapped[int] = mapped_column(Integer, Identity(always=False), primary_key=True)
     user_id: Mapped[int] = mapped_column(
         ForeignKey("app_user.user_id", ondelete="CASCADE", name="fk_playlist_user"), nullable=False
     )
-    # What it is on Deezer. An album is ranked exactly like a playlist.
-    kind: Mapped[str] = mapped_column(Text, nullable=False, server_default="playlist")
-    # Deezer id of the playlist or of the album: only unique along with the kind.
-    deezer_playlist_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
-    title: Mapped[str] = mapped_column(Text, nullable=False)
-    # Of an album only.
-    artist: Mapped[str | None] = mapped_column(Text, nullable=True)
+    album_id: Mapped[int | None] = mapped_column(ForeignKey("album.album_id", name="fk_playlist_album"), nullable=True)
+    deezer_playlist_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    # Title and pictures of a Deezer playlist, which its owner can change; those of an album are in `album`.
+    own_title: Mapped[str | None] = mapped_column("title", Text, nullable=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     nb_tracks: Mapped[int] = mapped_column(Integer, nullable=False)
     duration_sec: Mapped[int] = mapped_column(Integer, nullable=False)
-    picture_med: Mapped[str | None] = mapped_column(Text, nullable=True)
-    picture_big: Mapped[str | None] = mapped_column(Text, nullable=True)
+    own_picture_med: Mapped[str | None] = mapped_column("picture_med", Text, nullable=True)
+    own_picture_big: Mapped[str | None] = mapped_column("picture_big", Text, nullable=True)
     # Left out of the profile: only the people who rank it can open it.
     is_hidden: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(
@@ -65,6 +70,7 @@ class Playlist(Base):
     )
 
     user: Mapped["AppUser"] = relationship("AppUser", back_populates="playlists")
+    album: Mapped[Album | None] = relationship(lazy="joined")
     # The people who rank it along with the owner; none for a personal playlist.
     members: Mapped[list["PlaylistMember"]] = relationship(
         "PlaylistMember", back_populates="playlist", cascade="all, delete-orphan"
@@ -79,3 +85,32 @@ class Playlist(Base):
     @property
     def owner(self) -> "AppUser":
         return self.user
+
+    @property
+    def kind(self) -> Literal["album", "playlist"]:
+        return "album" if self.album_id is not None else "playlist"
+
+    @property
+    def deezer_id(self) -> int:
+        """Of the album or of the playlist: means nothing without the kind."""
+        return self.album_id if self.album_id is not None else self.deezer_playlist_id
+
+    @property
+    def title(self) -> str:
+        return self.album.title if self.album else self.own_title
+
+    @property
+    def artist(self) -> str | None:
+        return self.album.artist if self.album else None
+
+    @property
+    def release_date(self) -> date | None:
+        return self.album.release_date if self.album else None
+
+    @property
+    def picture_med(self) -> str | None:
+        return self.album.cover_med if self.album else self.own_picture_med
+
+    @property
+    def picture_big(self) -> str | None:
+        return self.album.cover_big if self.album else self.own_picture_big

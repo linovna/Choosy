@@ -36,7 +36,7 @@ class SampleTrack(BaseModel):
 
 
 class DemoSample(BaseModel):
-    """A few songs of the demo playlist, for the landing page."""
+    """A few songs of the demo album, or else of the demo playlist, for the landing page."""
 
-    playlist_title: str
+    title: str
     tracks: list[SampleTrack]

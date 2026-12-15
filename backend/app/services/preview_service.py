@@ -59,7 +59,7 @@ class PreviewService:
         """Never raises: a duel works without sound."""
         if not any(is_stale(t) for t in tracks):
             return
-        with _locks[playlist.kind, playlist.deezer_playlist_id]:
+        with _locks[playlist.kind, playlist.deezer_id]:
             # Another request may have renewed them while this one waited.
             for track in tracks:
                 db.refresh(track)
@@ -74,7 +74,7 @@ class PreviewService:
             db.commit()
 
     def _refresh_playlist(self, db: Session, *, playlist: Playlist, deezer: DeezerService) -> None:
-        key = playlist.kind, playlist.deezer_playlist_id
+        key = playlist.kind, playlist.deezer_id
         if time.monotonic() - _refreshed_at.get(key, float("-inf")) < PLAYLIST_REFRESH_SECONDS:
             return
         _refreshed_at[key] = time.monotonic()
