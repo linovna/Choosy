@@ -25,6 +25,15 @@ Summary: <short description>
 
 ## Logs
 
+2026-12-15 19:25
+
+Agent: Claude Code (Claude Opus 5.5)  
+Type: refactor  
+Scope: `frontend/src/lib/sign-out.ts`, side bar, settings page  
+Summary: reviewed every component for duplicates; signing out, written twice, is now one `signOut` function. No visible change.
+
+---
+
 2026-12-15 12:00
 
 Agent: Claude Code (Claude Opus 5.5)  
