@@ -47,7 +47,7 @@ has no "Edit": its title and cover are the same for everyone.
 
 - Cover, title, number of tracks, length, duels played, last update from Deezer, progress.
 - Podium, once each track has played two duels on average.
-- Tracks by rating, with search, preview, record and rating. A track without any duel shows no rank.
+- Tracks by rating, then in the order of Deezer when ratings are equal, with search, preview, record and rating. A track without any duel shows no rank.
 - The update button takes the latest tracks from Deezer and keeps the ranking. It then lists the new tracks,
   those that are back with their rating, and those that left.
 - The share button, next to the update one, opens the list of people who rank the playlist, with the duels each

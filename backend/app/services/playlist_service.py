@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.models.app_user import AppUser
 from app.models.playlist import Playlist
 from app.models.playlist_member import PlaylistMember
-from app.models.playlist_track import PlaylistTrack
+from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
 from app.models.track import Track
 from app.schemas.playlists import Role
 from app.services.catalog_service import (
@@ -189,7 +189,10 @@ class PlaylistService:
             db.flush()
 
             save_tracks(db, rows)
-            db.add_all(PlaylistTrack(playlist_id=playlist.playlist_id, track_id=track_id) for track_id in durations)
+            db.add_all(
+                PlaylistTrack(playlist_id=playlist.playlist_id, track_id=track_id, position=position)
+                for position, track_id in enumerate(durations, start=1)
+            )
             db.add_all(PlaylistMember(playlist_id=playlist.playlist_id, user_id=member_id) for member_id in member_ids)
             db.commit()
         except Exception as exc:
@@ -237,10 +240,16 @@ class PlaylistService:
             )
         }
 
+        positions = {track_id: position for position, track_id in enumerate(rows, start=1)}
         added = [track_id for track_id in rows if track_id not in links]
         returned = [pt for pt in links.values() if pt.hidden and pt.track_id in rows]
         gone = [pt for pt in links.values() if pt.hidden is None and pt.track_id not in rows]
-        db.add_all(PlaylistTrack(playlist_id=playlist_id, track_id=track_id) for track_id in added)
+        db.add_all(
+            PlaylistTrack(playlist_id=playlist_id, track_id=track_id, position=positions[track_id])
+            for track_id in added
+        )
+        for track_id in links.keys() & positions.keys():
+            links[track_id].position = positions[track_id]
         for pt in returned:
             pt.hidden = None
         for pt in gone:
@@ -294,6 +303,6 @@ class PlaylistService:
             select(PlaylistTrack)
             .where(PlaylistTrack.playlist_id == playlist_id, PlaylistTrack.hidden.is_(None))
             .options(joinedload(PlaylistTrack.track))
-            .order_by(PlaylistTrack.elo_rating.desc(), PlaylistTrack.track_id.asc())
+            .order_by(*RANKING_ORDER)
         )
         return list(rows)

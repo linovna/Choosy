@@ -25,6 +25,15 @@ Summary: <short description>
 
 ## Logs
 
+2026-12-15 20:27
+
+Agent: Claude Code (Claude Opus 5.5)  
+Type: fix  
+Scope: `playlist_track.position` (migration 0011), ranking order  
+Summary: tracks with the same rating follow the order of the album or playlist on Deezer, instead of their Deezer id. Set on import and on update; an album already imported gets it from the migration, a playlist from its next update. Docs 03 and 06 updated.
+
+---
+
 2026-12-15 19:48
 
 Agent: Claude Code (Claude Opus 5.5)  

@@ -9,7 +9,7 @@ from app.core.ranking import COMPARABLE_FROM, PLACEMENT_MATCH_THRESHOLD, PODIUM_
 from app.models.app_user import AppUser
 from app.models.comparison import Comparison
 from app.models.playlist import Playlist
-from app.models.playlist_track import PlaylistTrack
+from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
 from app.models.track import Track
 from app.schemas.playlists import Kind
 from app.schemas.profiles import (
@@ -107,7 +107,7 @@ class ProfileService:
                 func.row_number()
                 .over(
                     partition_by=PlaylistTrack.playlist_id,
-                    order_by=(PlaylistTrack.elo_rating.desc(), PlaylistTrack.track_id),
+                    order_by=RANKING_ORDER,
                 )
                 .label("place"),
             )
