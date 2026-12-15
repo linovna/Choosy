@@ -1,4 +1,4 @@
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, desc
+from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, Text, desc
 from sqlalchemy.dialects.postgresql import DOUBLE_PRECISION
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -10,6 +10,7 @@ class PlaylistTrack(Base):
     __table_args__ = (
         CheckConstraint("elo_rating >= 0", name="chk_playlist_track_elo_nonnegative"),
         CheckConstraint("wins + losses + draws = matches_played", name="chk_playlist_track_match_counts"),
+        CheckConstraint("hidden IN ('gone', 'removed')", name="chk_playlist_track_hidden"),
         Index("idx_playlist_track_playlist_id", "playlist_id"),
         Index("idx_playlist_track_track_id", "track_id"),
         Index("idx_playlist_track_playlist_elo", "playlist_id", desc("elo_rating")),
@@ -28,6 +29,9 @@ class PlaylistTrack(Base):
     wins: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     losses: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     draws: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    # Null for a track in the ranking. "gone": it left the Deezer playlist, and gets its rating back if it
+    # returns. "removed": the user took it out, and an update must not bring it back.
+    hidden: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     playlist = relationship("Playlist", back_populates="playlist_tracks")
     track = relationship("Track", back_populates="playlist_tracks")

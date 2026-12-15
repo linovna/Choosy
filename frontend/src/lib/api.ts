@@ -90,6 +90,16 @@ export interface ImportReport {
   without_preview: ImportIssue[];
 }
 
+export type SyncedTrack = Pick<Track, "track_id" | "title" | "artist" | "cover_url">;
+
+/** What changed on Deezer since the last update. */
+export interface SyncReport {
+  playlist: Playlist;
+  added: SyncedTrack[];
+  returned: SyncedTrack[];
+  gone: SyncedTrack[];
+}
+
 export class ApiError extends Error {
   readonly status: number;
   constructor(message: string, status: number) {
@@ -183,6 +193,7 @@ export const api = {
   updatePlaylist: (id: number, body: { title?: string; picture_med?: string; picture_big?: string }) =>
     request<Playlist>("PATCH", `/playlists/${id}`, body),
   deletePlaylist: (id: number) => request<{ ok: true }>("DELETE", `/playlists/${id}`),
+  syncPlaylist: (id: number) => request<SyncReport>("POST", `/playlists/${id}/sync`),
   removeTrack: (id: number, trackId: number) => request<Playlist>("DELETE", `/playlists/${id}/tracks/${trackId}`),
 
   trackPreview: (trackId: number) => request<{ preview_url: string }>("GET", `/tracks/${trackId}/preview`),

@@ -25,6 +25,15 @@ Summary: <short description>
 
 ## Logs
 
+2026-12-15 12:48
+
+Agent: Claude Code (Claude Opus 5.5)  
+Type: feature  
+Scope: playlist service and endpoint, `playlist_track.hidden` (migration 0003), playlist page  
+Summary: added the playlist update on demand, which follows Deezer and keeps ratings and duels (ADR-005). A track removed by the user stays out. Docs 03, 06, 07, README and to-do updated.
+
+---
+
 2026-12-15 12:28
 
 Agent: Claude Code (Claude Opus 5.5)  

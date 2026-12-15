@@ -57,7 +57,10 @@ Base path: `/api/v1`
 - `GET /playlists/{playlist_id}/tracks` (protected)
   - Returns playlist tracks ordered by Elo descending
 - `DELETE /playlists/{playlist_id}/tracks/{track_id}` (protected)
-  - Removes the track and its comparisons, returns the updated playlist
+  - Removes the track and its comparisons, returns the updated playlist. An update does not bring it back
+- `POST /playlists/{playlist_id}/sync` (protected)
+  - Takes the latest tracks from Deezer and keeps the ranking. Title and cover do not change
+  - Response: `playlist`, and the tracks `added`, `returned` (with their former rating) and `gone` (`track_id`, `title`, `artist`, `cover_url`)
 
 A playlist carries `nb_comparisons` and `placement_progress` (share of the placement matches played, 0 to 1).
 

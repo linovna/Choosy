@@ -60,7 +60,7 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
   if (report?.status === "exists") {
     const { playlist } = report;
     return (
-      <Dialog {...common} title="You already have this playlist" description="Importing it again takes the latest tracks from Deezer and starts the ranking over.">
+      <Dialog {...common} title="You already have this playlist" description="Starting over erases its ranking. To get the latest tracks and keep it, open it and update.">
         <div className="flex items-center gap-4 rounded-2xl bg-foreground/5 p-3">
           <Cover src={playlist.picture_med} className="size-16" />
           <div className="min-w-0">

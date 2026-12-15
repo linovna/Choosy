@@ -26,7 +26,11 @@ def get_track_preview(
         select(Track, Playlist)
         .join(PlaylistTrack, PlaylistTrack.track_id == Track.track_id)
         .join(Playlist, Playlist.playlist_id == PlaylistTrack.playlist_id)
-        .where(Track.track_id == track_id, Playlist.user_id == current_user.user_id)
+        .where(
+            Track.track_id == track_id,
+            Playlist.user_id == current_user.user_id,
+            PlaylistTrack.hidden.is_(None),
+        )
         .limit(1)
     ).first()
     if row:

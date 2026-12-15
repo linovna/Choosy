@@ -172,6 +172,27 @@ describe("playlist", () => {
     expect(screen.getByText("Été indien")).toBeInTheDocument();
   });
 
+  test("updating from Deezer lists what changed", async () => {
+    let changes = { added: [track(3)], returned: [], gone: [track(2)] } as Record<string, unknown>;
+    fakeApi({
+      ...base,
+      "GET /playlists": () => [playlist()],
+      "GET /playlists/1": () => playlist(),
+      "GET /playlists/1/tracks": () => [row(1)],
+      "POST /playlists/1/sync": () => ({ playlist: playlist(), ...changes }),
+    });
+    renderApp("/playlists/1");
+    await userEvent.click(await screen.findByRole("button", { name: "Update from Deezer" }));
+    const dialog = await screen.findByRole("dialog", { name: "Playlist updated" });
+    expect(within(dialog).getByRole("heading", { name: "New (1)" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("heading", { name: "No longer on Deezer (1)" })).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Done" }));
+
+    changes = { added: [], returned: [], gone: [] };
+    await userEvent.click(await screen.findByRole("button", { name: "Update from Deezer" }));
+    expect(await screen.findByText("Already up to date")).toBeInTheDocument();
+  });
+
   test("removing a track asks first, and can stop asking", async () => {
     setup();
     await userEvent.click(await screen.findByRole("button", { name: "Remove Song 2" }));

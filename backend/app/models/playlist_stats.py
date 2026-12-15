@@ -32,7 +32,7 @@ Playlist.placement_progress = column_property(
             0.0,
         )
     )
-    .where(PlaylistTrack.playlist_id == Playlist.playlist_id)
+    .where(PlaylistTrack.playlist_id == Playlist.playlist_id, PlaylistTrack.hidden.is_(None))
     .correlate_except(PlaylistTrack)
     .scalar_subquery()
 )

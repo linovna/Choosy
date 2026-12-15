@@ -87,7 +87,7 @@ while `playlist_id` remains the internal primary key.
 | deezer_playlist_id | BIGINT            | original Deezer playlist id         |
 | title              | TEXT              | playlist title                      |
 | description        | TEXT              | playlist description                |
-| nb_tracks          | INTEGER           | number of tracks reported by Deezer |
+| nb_tracks          | INTEGER           | number of tracks in the ranking     |
 | duration_sec       | INTEGER           | total duration in seconds           |
 | picture_med        | TEXT              | playlist image                      |
 | picture_big        | TEXT              | playlist image                      |
@@ -152,6 +152,7 @@ A track may appear in many playlists, but **only once per playlist**.
 | wins           | INTEGER                   | wins                  |
 | losses         | INTEGER                   | losses                |
 | draws          | INTEGER                   | draws                 |
+| hidden         | TEXT                      | null when ranked; `gone` (left the Deezer playlist) or `removed` (by the user), see ADR-005. Added in migration 0003 |
 
 ### Constraints
 
@@ -293,6 +294,7 @@ CREATE TABLE playlist_track (
     wins INTEGER NOT NULL DEFAULT 0,
     losses INTEGER NOT NULL DEFAULT 0,
     draws INTEGER NOT NULL DEFAULT 0,
+    hidden TEXT,
 
     PRIMARY KEY (playlist_id, track_id),
 
@@ -310,7 +312,10 @@ CREATE TABLE playlist_track (
         CHECK (elo_rating >= 0),
 
     CONSTRAINT chk_playlist_track_match_counts
-        CHECK (wins + losses + draws = matches_played)
+        CHECK (wins + losses + draws = matches_played),
+
+    CONSTRAINT chk_playlist_track_hidden
+        CHECK (hidden IN ('gone', 'removed'))
 );
 
 CREATE TABLE comparison (

@@ -19,18 +19,14 @@ Ce qui manque aujourd'hui dans le schéma :
 - le poids de chacun, pour qu'une personne très active n'impose pas ses goûts
 - ce que voit un compte invité de la démo
 
-## Mettre à jour une playlist sans perdre son classement
+## Conditions d'utilisation de Deezer
 
-Aujourd'hui, les titres d'une playlist sont figés à l'import. Le seul moyen de récupérer les changements faits sur
-Deezer est de réimporter, ce qui efface tous les Elo et tous les duels.
+À régler avant de mettre la démo en ligne. Les [conditions](https://developers.deezer.com/termsofuse) (27 octobre 2026)
+n'autorisent l'écoute des extraits que par le widget Deezer (III.3) et interdisent toute copie locale du contenu (III.4).
+L'application lit les extraits avec son propre lecteur, et garde titres, artistes et liens en base.
 
-- bouton « Mettre à jour » sur la playlist, avec le bilan : titres ajoutés, titres partis
-- un nouveau titre entre à 800 ; ceux qui restent gardent leur Elo et leurs duels
-- un titre parti de Deezer est masqué, pas supprimé : s'il revient, il retrouve son Elo (demande une colonne dans
-  `PlaylistTrack`)
-- coût : environ deux requêtes Deezer par clic
-
-À décider : un titre retiré à la main dans l'application doit-il revenir à la mise à jour ?
+- demander à Deezer ce qui est accepté pour un projet personnel non commercial
+- sinon, étudier le widget officiel pour l'écoute
 
 ## Simulation
 Simulation python pour estimer le nombre moyen de versus nécessaires pour être proche à environ 5/10% des élos cibles,
@@ -49,3 +45,5 @@ Demande l'OAuth Deezer, retiré pour l'instant (`adr/001-OAuth_removal.md`).
 - annuler le dernier duel
 - transformer un compte invité en vrai compte sans perdre son classement
 - raccourcis clavier configurables
+- relancer tout seul un extrait dont le lien a expiré, quand un duel reste ouvert trop longtemps (le lien tient entre 2 et 15 minutes)
+- remettre un titre retiré par erreur

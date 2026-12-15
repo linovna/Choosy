@@ -185,6 +185,83 @@ def test_removing_a_track(client, auth, playlist_id, session_factory):
     assert client.delete(f"{API}/playlists/{playlist_id}/tracks/{gone}", headers=auth).status_code == 404
 
 
+# --- update from Deezer ---
+
+
+def sync(client, auth, playlist_id) -> dict:
+    res = client.post(f"{API}/playlists/{playlist_id}/sync", headers=auth)
+    assert res.status_code == 200, res.text
+    body = res.json()
+    return body | {kind: [t["track_id"] for t in body[kind]] for kind in ("added", "returned", "gone")}
+
+
+def ranking(client, auth, playlist_id) -> dict[int, dict]:
+    rows = client.get(f"{API}/playlists/{playlist_id}/tracks", headers=auth).json()
+    return {r["track"]["track_id"]: {k: v for k, v in r.items() if k != "track"} for r in rows}
+
+
+def test_update_keeps_the_ranking_and_follows_deezer(client, auth, deezer, playlist_id):
+    for _ in range(6):
+        play(client, auth, playlist_id)
+    before = ranking(client, auth, playlist_id)
+    everything = deezer.tracks
+    deezer.calls.clear()
+
+    deezer.tracks = [*everything[1:], deezer_track(105, duration=100)]
+    body = sync(client, auth, playlist_id)
+    assert (body["added"], body["returned"], body["gone"]) == ([105], [], [101])
+    assert body["playlist"]["nb_tracks"] == 4
+    assert body["playlist"]["duration_sec"] == 700
+    assert body["playlist"]["nb_comparisons"] == 6
+    assert deezer.calls == ["tracks"], "one request per update"
+    after = ranking(client, auth, playlist_id)
+    assert after.pop(105)["elo_rating"] == 800
+    assert after == {i: before[i] for i in (102, 103, 104)}
+
+    deezer.tracks = everything
+    body = sync(client, auth, playlist_id)
+    assert (body["added"], body["returned"], body["gone"]) == ([], [101], [105])
+    assert ranking(client, auth, playlist_id) == before, "the returning track has its rating back"
+
+
+def test_hidden_tracks_are_out_of_duels_and_progress(client, auth, deezer, playlist_id):
+    deezer.tracks = deezer.tracks[:2]
+    sync(client, auth, playlist_id)
+    for _ in range(5):
+        pair, _ = play(client, auth, playlist_id)
+        assert {pair[s]["track"]["track_id"] for s in ("track_a", "track_b")} == {101, 102}
+    assert client.get(f"{API}/playlists/{playlist_id}", headers=auth).json()["placement_progress"] == 1
+
+
+def test_update_does_not_bring_back_a_removed_track(client, auth, deezer, playlist_id):
+    client.delete(f"{API}/playlists/{playlist_id}/tracks/101", headers=auth)
+    body = sync(client, auth, playlist_id)
+    assert (body["added"], body["returned"], body["gone"]) == ([], [], [])
+    assert 101 not in ranking(client, auth, playlist_id)
+    assert client.get(f"{API}/tracks/101/preview", headers=auth).status_code == 404
+
+
+def test_update_keeps_the_title_chosen_here(client, auth, playlist_id):
+    client.patch(f"{API}/playlists/{playlist_id}", json={"title": "Mine"}, headers=auth)
+    assert sync(client, auth, playlist_id)["playlist"]["title"] == "Mine"
+
+
+def test_a_duel_on_screen_counts_even_if_its_track_just_left(client, auth, deezer, playlist_id):
+    deezer.tracks = deezer.tracks[1:]
+    sync(client, auth, playlist_id)
+    answer = {"playlist_id": playlist_id, "track_a_id": 101, "track_b_id": 102, "result": "A"}
+    assert client.post(f"{API}/matchups/result", json=answer, headers=auth).status_code == 200
+    client.delete(f"{API}/playlists/{playlist_id}/tracks/102", headers=auth)
+    assert client.post(f"{API}/matchups/result", json=answer, headers=auth).status_code == 404
+
+
+def test_failed_update_changes_nothing(client, auth, deezer, playlist_id):
+    before = ranking(client, auth, playlist_id)
+    deezer.down = True
+    assert client.post(f"{API}/playlists/{playlist_id}/sync", headers=auth).status_code == 502
+    assert ranking(client, auth, playlist_id) == before
+
+
 def test_playlists_are_private(client, auth, playlist_id):
     other = sign_up(client, "max")
     assert client.get(f"{API}/playlists", headers=other).json() == []
@@ -192,6 +269,7 @@ def test_playlists_are_private(client, auth, playlist_id):
         ("GET", f"/playlists/{playlist_id}"),
         ("GET", f"/playlists/{playlist_id}/tracks"),
         ("DELETE", f"/playlists/{playlist_id}"),
+        ("POST", f"/playlists/{playlist_id}/sync"),
         ("DELETE", f"/playlists/{playlist_id}/tracks/101"),
         ("GET", f"/matchups/next?playlist_id={playlist_id}"),
     ]:

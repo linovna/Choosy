@@ -36,7 +36,7 @@ class MatchupService:
         pts = list(
             db.scalars(
                 select(PlaylistTrack)
-                .where(PlaylistTrack.playlist_id == playlist_id)
+                .where(PlaylistTrack.playlist_id == playlist_id, PlaylistTrack.hidden.is_(None))
                 .options(joinedload(PlaylistTrack.track))
             )
         )
@@ -95,7 +95,8 @@ class MatchupService:
             .where(PlaylistTrack.playlist_id == playlist_id, PlaylistTrack.track_id == track_b_id)
             .options(joinedload(PlaylistTrack.track))
         )
-        if not pt_a or not pt_b:
+        # A track gone from Deezer while its duel was on screen keeps its rating: the answer still counts.
+        if not pt_a or not pt_b or "removed" in (pt_a.hidden, pt_b.hidden):
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Track not found in playlist")
 
         rating_a_before = float(pt_a.elo_rating)

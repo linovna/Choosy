@@ -40,6 +40,22 @@ class ImportIssuePublic(BaseModel):
     reason: str
 
 
+class SyncedTrackPublic(BaseModel):
+    track_id: int
+    title: str
+    artist: str
+    cover_url: str | None = None
+
+    model_config = {"from_attributes": True}
+
+
+class SyncPlaylistResponse(BaseModel):
+    playlist: PlaylistPublic
+    added: list[SyncedTrackPublic] = Field(description="New tracks, not ranked yet")
+    returned: list[SyncedTrackPublic] = Field(description="Tracks back in the playlist, with their former rating")
+    gone: list[SyncedTrackPublic] = Field(description="Tracks that left the playlist; their rating is kept")
+
+
 class ImportPlaylistResponse(BaseModel):
     status: Literal["imported", "exists"]
     playlist: PlaylistPublic

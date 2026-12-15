@@ -9,6 +9,7 @@ from app.schemas.playlists import (
     ImportPlaylistResponse,
     PlaylistPublic,
     PlaylistUpdateRequest,
+    SyncPlaylistResponse,
 )
 from app.schemas.tracks import PlaylistTrackPublic, TrackPublic
 from app.services.deezer_service import DeezerService
@@ -75,6 +76,19 @@ def import_playlist(
         deezer=DeezerService(),
     )
     return ImportPlaylistResponse.model_validate(result, from_attributes=True)
+
+
+@router.post("/{playlist_id}/sync", response_model=SyncPlaylistResponse)
+def sync_playlist(
+    playlist_id: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+) -> SyncPlaylistResponse:
+    """Takes the latest tracks from Deezer and keeps the ranking."""
+    result = PlaylistService().sync_from_deezer(
+        db, user_id=current_user.user_id, playlist_id=playlist_id, deezer=DeezerService()
+    )
+    return SyncPlaylistResponse.model_validate(result, from_attributes=True)
 
 
 @router.delete("/{playlist_id}/tracks/{track_id}", response_model=PlaylistPublic)
