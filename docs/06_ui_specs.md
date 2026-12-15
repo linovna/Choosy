@@ -63,4 +63,5 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 ## Settings
 
 - Listening: autoplay, volume. Playlists: confirmation before removing a track. Kept in the browser.
-- Account: username, email, sign out. A guest sees when the account will be deleted instead.
+- Account: username, email, sign out. A guest sees a form to create an account and keep
+  the rankings instead, first on the page; the account menu leads to it.

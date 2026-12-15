@@ -61,6 +61,7 @@ class DemoService:
             # Nobody knows this password: the session lives in the token only.
             password_hash=get_password_hash(secrets.token_urlsafe(32)),
             is_active=True,
+            is_guest=True,
         )
         db.add(user)
         db.commit()
@@ -100,5 +101,5 @@ class DemoService:
     @staticmethod
     def _purge_expired(db: Session, *, ttl: timedelta) -> None:
         cutoff = datetime.now(UTC) - ttl
-        db.execute(delete(AppUser).where(AppUser.email.like(f"%@{GUEST_EMAIL_DOMAIN}"), AppUser.created_at < cutoff))
+        db.execute(delete(AppUser).where(AppUser.is_guest, AppUser.created_at < cutoff))
         db.commit()

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ChevronsUpDownIcon, HouseIcon, LogOutIcon, PlusIcon, SettingsIcon } from "lucide-react";
+import { ChevronsUpDownIcon, HouseIcon, LogOutIcon, PlusIcon, SettingsIcon, UserPlusIcon } from "lucide-react";
 import { useState } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration, useNavigate, useOutletContext } from "react-router";
 import { Logo } from "@/components/brand";
@@ -111,6 +111,11 @@ function UserMenu({ user, compact, side }: { user: User; compact?: boolean; side
         )}
       </MenuTrigger>
       <MenuContent side={side}>
+        {user.is_guest && (
+          <MenuItem onClick={() => void navigate("/settings")}>
+            <UserPlusIcon /> Create an account
+          </MenuItem>
+        )}
         <MenuItem onClick={() => void navigate("/settings")}>
           <SettingsIcon /> Settings
         </MenuItem>

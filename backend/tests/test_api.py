@@ -331,6 +331,43 @@ def test_old_guests_are_purged_but_not_real_accounts(client, auth, deezer, sessi
     assert sorted(u.is_guest for u in users) == [False, True]
 
 
+def guest(client) -> dict[str, str]:
+    return {"Authorization": f"Bearer {client.post(f'{API}/auth/demo').json()['access_token']}"}
+
+
+NEW_ACCOUNT = {"username": "nina", "email": "Nina@Example.com", "password": "password123"}
+
+
+def test_a_guest_becomes_an_account_and_keeps_everything(client, deezer, session_factory):
+    headers = guest(client)
+    playlist_id = client.get(f"{API}/playlists", headers=headers).json()[0]["playlist_id"]
+    play(client, headers, playlist_id)
+    before = ranking(client, headers, playlist_id)
+
+    res = client.post(f"{API}/auth/convert", json=NEW_ACCOUNT, headers=headers)
+    assert res.status_code == 200, res.text
+    new = {"Authorization": f"Bearer {res.json()['access_token']}"}
+    me = client.get(f"{API}/auth/me", headers=new).json()
+    assert (me["username"], me["email"], me["is_guest"]) == ("nina", "nina@example.com", False)
+
+    with session_factory() as db:
+        db.execute(update(AppUser).values(created_at=datetime.now(UTC) - timedelta(days=3)))
+        db.commit()
+    guest(client)  # purges the old guests
+    res = client.post(f"{API}/auth/login", json={"email": "nina@example.com", "password": "password123"})
+    signed_in = {"Authorization": f"Bearer {res.json()['access_token']}"}
+    assert ranking(client, signed_in, playlist_id) == before
+
+
+def test_conversion_refusals(client, auth, deezer):
+    assert client.post(f"{API}/auth/convert", json=NEW_ACCOUNT).status_code == 401
+    assert client.post(f"{API}/auth/convert", json=NEW_ACCOUNT, headers=auth).status_code == 403
+    headers = guest(client)
+    taken = client.post(f"{API}/auth/convert", json=NEW_ACCOUNT | {"email": "lea@example.com"}, headers=headers)
+    assert taken.status_code == 409
+    assert client.get(f"{API}/auth/me", headers=headers).json()["is_guest"] is True
+
+
 def test_demo_status(client):
     assert client.get(f"{API}/auth/demo").json() == {"enabled": True}
 

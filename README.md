@@ -9,7 +9,8 @@ least favourite.
 - **Rank** by clicking, swiping or with the arrow keys, with a 30-second preview of each song.
 - **Import** any public Deezer playlist. Tracks that cannot be imported are listed with the reason.
 - **Update** a playlist when it changes on Deezer, without losing its ranking.
-- **Try it without an account**: a guest gets a sample playlist, deleted after 24 hours.
+- **Try it without an account**: a guest gets a sample playlist, deleted after 24 hours unless they
+  create an account, which keeps their ranking.
 
 | Your ranking | Landing page |
 |---|---|

@@ -25,6 +25,15 @@ Summary: <short description>
 
 ## Logs
 
+2026-12-15 13:28
+
+Agent: Claude Code (Claude Opus 5.5)  
+Type: feature  
+Scope: accounts, settings page, migration 0004  
+Summary: a guest can become a real account and keeps playlists and duels (ADR-004, `POST /auth/convert`, `app_user.is_guest`). Dropped three indexes covered by others. Docs 03, 06, 07, README and to-do updated.
+
+---
+
 2026-12-15 13:21
 
 Agent: Claude Code (Claude Opus 5.5)  

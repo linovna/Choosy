@@ -182,6 +182,8 @@ export const api = {
   demoStatus: () => request<{ enabled: boolean }>("GET", "/auth/demo"),
   demoSample: () => request<DemoSample>("GET", "/auth/demo/sample"),
   startDemo: () => request<Token>("POST", "/auth/demo"),
+  convertGuest: (body: { username: string; email: string; password: string }) =>
+    request<Token>("POST", "/auth/convert", body),
   me: () => request<User>("GET", "/users/me"),
   updateMe: (body: { username?: string; email?: string }) => request<User>("PATCH", "/users/me", body),
 

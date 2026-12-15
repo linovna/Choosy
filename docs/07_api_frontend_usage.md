@@ -21,6 +21,9 @@ Base path: `/api/v1`
   - Response `200`: `playlist_title` and up to 5 `tracks` (`title`, `artist`, `cover_url`) for the landing page; `404` when the demo is disabled
 - `POST /auth/demo`
   - Creates a guest account with a sample playlist. Response `201`: same as login; `404` when disabled
+- `POST /auth/convert` (protected, guests only)
+  - Turns the guest into a real account, which keeps its playlists and rankings. Request: same as register
+  - Response `200`: same as login, with a new token; `403` for a real account, `409` when the username or email is taken
 - `POST /auth/logout`
   - Response `200`: `{ "ok": true }`
 - `GET /auth/me`

@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Identity, Index, Integer, Text, UniqueConstraint, func
+from sqlalchemy import BigInteger, DateTime, ForeignKey, Identity, Integer, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -14,10 +14,7 @@ if TYPE_CHECKING:
 
 class Playlist(Base):
     __tablename__ = "playlist"
-    __table_args__ = (
-        UniqueConstraint("user_id", "deezer_playlist_id", name="uq_playlist_user_deezer"),
-        Index("idx_playlist_user_id", "user_id"),
-    )
+    __table_args__ = (UniqueConstraint("user_id", "deezer_playlist_id", name="uq_playlist_user_deezer"),)
 
     playlist_id: Mapped[int] = mapped_column(Integer, Identity(always=False), primary_key=True)
     user_id: Mapped[int] = mapped_column(

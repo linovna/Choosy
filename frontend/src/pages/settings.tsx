@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
+import { ConvertGuestForm } from "@/components/account-form";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { SwitchField } from "@/components/ui/switch";
@@ -18,11 +19,30 @@ export function SettingsPage() {
     session.clear();
   };
 
+  const account = me && (
+    <Section title={me.is_guest ? "Keep your rankings" : "Account"}>
+      {me.is_guest ? (
+        <>
+          <p className="text-sm text-muted-foreground">Without an account, they are deleted after 24 hours, or when you sign out.</p>
+          <ConvertGuestForm />
+        </>
+      ) : (
+        <ProfileForm key={me.user_id} user={me} />
+      )}
+      <div>
+        <Button variant="outline" onClick={signOut}>
+          Sign out
+        </Button>
+      </div>
+    </Section>
+  );
+
   return (
     <div className="max-w-2xl">
       <title>Settings · Music Rankings</title>
       <h1 className="py-6 text-3xl sm:text-4xl">Settings</h1>
       <div className="flex flex-col gap-5">
+        {me?.is_guest && account}
         <Section title="Listening">
           <SwitchField
             label="Play a preview when a duel opens"
@@ -42,22 +62,7 @@ export function SettingsPage() {
             onCheckedChange={(confirmTrackRemoval) => preferences.set({ confirmTrackRemoval })}
           />
         </Section>
-        {me && (
-          <Section title="Account">
-            {me.is_guest ? (
-              <p className="text-sm text-muted-foreground">
-                You are using the demo. This guest account and its rankings are deleted after 24 hours, or lost if you sign out.
-              </p>
-            ) : (
-              <ProfileForm key={me.user_id} user={me} />
-            )}
-            <div>
-              <Button variant="outline" onClick={signOut}>
-                Sign out
-              </Button>
-            </div>
-          </Section>
-        )}
+        {!me?.is_guest && account}
       </div>
     </div>
   );

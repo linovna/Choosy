@@ -2,6 +2,7 @@ from datetime import UTC, datetime
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.security import create_access_token, get_password_hash, verify_password
@@ -28,6 +29,24 @@ class AuthService:
         db.commit()
         db.refresh(user)
         return user
+
+    def convert_guest(self, db: Session, *, user: AppUser, username: str, email: str, password: str) -> str:
+        """The same account, with its playlists and duels, under a real identity. Returns a new token."""
+        if not user.is_guest:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This account is not a guest account")
+        user.username = username
+        user.email = email
+        user.password_hash = get_password_hash(password)
+        user.is_guest = False
+        user.last_login_at = datetime.now(UTC)
+        try:
+            db.commit()
+        except IntegrityError as exc:
+            db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT, detail="Username or email already in use"
+            ) from exc
+        return create_access_token(subject=str(user.user_id))
 
     def authenticate_and_issue_token(self, db: Session, *, email: str, password: str) -> str:
         user = db.scalar(select(AppUser).where(AppUser.email == email))

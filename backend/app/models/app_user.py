@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, DateTime, Identity, Integer, Text, func
+from sqlalchemy import Boolean, DateTime, Identity, Integer, Text, false, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -10,8 +10,7 @@ if TYPE_CHECKING:
     from app.models.playlist import Playlist
 
 
-# Guest accounts are recognised by this reserved domain (RFC 2606). Sign-up rejects it, so a
-# real account can never be mistaken for a guest.
+# Placeholder address of the guests, on a reserved domain (RFC 2606) that sign-up rejects.
 GUEST_EMAIL_DOMAIN = "guest.invalid"
 
 
@@ -25,6 +24,8 @@ class AppUser(Base):
     avatar_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
+    # Deleted after a while, unless the visitor turns it into a real account.
+    is_guest: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.current_timestamp()
     )
@@ -33,7 +34,3 @@ class AppUser(Base):
     )
 
     playlists: Mapped[list["Playlist"]] = relationship("Playlist", back_populates="user", cascade="all, delete-orphan")
-
-    @property
-    def is_guest(self) -> bool:
-        return self.email.endswith(f"@{GUEST_EMAIL_DOMAIN}")

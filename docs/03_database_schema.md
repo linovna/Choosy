@@ -57,6 +57,7 @@ Supports authentication, acivity tracking, and profile display.
 | avatar_url    | TEXT        | optional profile image   |
 | last_login_at | TIMESTAMPTZ | last successful login    |
 | is_active     | BOOLEAN     | account enabled state    |
+| is_guest      | BOOLEAN     | demo account, deleted after 24 hours unless converted (migration 0004) |
 | created_at    | TIMESTAMPTZ | account creation time    |
 | updated_at    | TIMESTAMPTZ | last update time         |
 
@@ -251,6 +252,7 @@ CREATE TABLE app_user (
     avatar_url TEXT,
     last_login_at TIMESTAMPTZ,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    is_guest BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -358,20 +360,11 @@ CREATE TABLE comparison (
         CHECK (rating_a_after >= 0 AND rating_b_after >= 0)
 );
 
-CREATE INDEX idx_playlist_user_id
-    ON playlist(user_id);
-
-CREATE INDEX idx_playlist_track_playlist_id
-    ON playlist_track(playlist_id);
-
 CREATE INDEX idx_playlist_track_track_id
     ON playlist_track(track_id);
 
 CREATE INDEX idx_playlist_track_playlist_elo
     ON playlist_track(playlist_id, elo_rating DESC);
-
-CREATE INDEX idx_comparison_playlist_id
-    ON comparison(playlist_id);
 
 CREATE INDEX idx_comparison_playlist_created_at
     ON comparison(playlist_id, created_at DESC);
@@ -388,14 +381,15 @@ Indexes prioritize the most frequent operations:
 Key index patterns:
 
 ```
-Playlist(user_id)
-Playlist_Track(playlist_id)
+Playlist(user_id, deezer_playlist_id)   unique constraint
+Playlist_Track(playlist_id, track_id)   primary key
 Playlist_Track(playlist_id, elo_rating)
-Comparison(playlist_id)
+Playlist_Track(track_id)
 Comparison(playlist_id, created_at)
 ```
 
 These support ranking queries, matchmaking logic, and historical analysis without excessive indexing.
+An index also serves queries on its first column alone: no separate index on `user_id` or `playlist_id`.
 
 # Implementation Notes
 
