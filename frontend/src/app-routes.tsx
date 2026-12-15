@@ -4,9 +4,11 @@ import { AppShell } from "@/components/app-shell";
 import { EmptyState, ErrorState } from "@/components/feedback";
 import { buttonVariants } from "@/components/ui/button";
 import { useIsSignedIn } from "@/lib/queries";
+import { FriendsPage } from "@/pages/friends";
 import { HomePage } from "@/pages/home";
 import { LandingPage } from "@/pages/landing";
 import { PlaylistPage } from "@/pages/playlist";
+import { ProfileList, ProfileOverview, ProfilePage } from "@/pages/profile";
 import { SettingsPage } from "@/pages/settings";
 
 /** Signed out, "/" is the landing page and everything else leads to it. */
@@ -47,6 +49,16 @@ export const createRoutes = (): RouteObject[] => [
         children: [
           { path: "/", element: <HomePage /> },
           { path: "/playlists/:playlistId", element: <PlaylistPage /> },
+          { path: "/friends", element: <FriendsPage /> },
+          {
+            path: "/u/:username",
+            element: <ProfilePage />,
+            children: [
+              { index: true, element: <ProfileOverview /> },
+              { path: "albums", element: <ProfileList key="album" kind="album" /> },
+              { path: "playlists", element: <ProfileList key="playlist" kind="playlist" /> },
+            ],
+          },
           { path: "/settings", element: <SettingsPage /> },
           { path: "*", element: <NotFound /> },
         ],

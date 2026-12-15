@@ -31,6 +31,57 @@ Agent: Claude Code (Claude Fable 5.2)
 Type: frontend  
 Scope: `frontend/src/components/media.tsx`, `pages/duel.tsx`, `pages/playlist.tsx`, `lib/player.ts`, `docs/05_design_system.md`, `docs/06_ui_specs.md`  
 Summary: added a shared `Halo` component (blurred cover, crossfading) used by the duel and playlist pages; the duel backdrop now follows the drag and lets the winner's colours spread over the screen; the playlist halo takes the cover of the track being heard. Two tests added.
+2026-12-15 19:48
+
+Agent: Claude Code (Claude Opus 5.5)  
+Type: feature  
+Scope: `app_user.visibility` and `playlist.is_hidden` (migration 0010), profile pages  
+Summary: who sees a profile is one choice for the account, plus hiding a playlist or an album, on Lino's decision; it replaces the levels per playlist. Profiles have an overview and one page per kind, with search and order, tried with 60 playlists and 140 albums. ADR-007 rewritten; docs 01, 03, 06, 07 updated.
+
+---
+
+2026-12-15 20:15
+
+Agent: Claude Code (Claude Opus 5.5)  
+Type: feature  
+Scope: `album` table (migration 0008, before 0009), `catalog_service`, import, demo, home, side bar and profile pages  
+Summary: albums come first and playlists second, on Lino's decision. An album is stored once for everyone and taken from Deezer once; a `playlist` row is someone's ranking of an album or of a Deezer playlist. The demo gives an album too (`DEMO_ALBUM_ID`). The import dialog starts afresh each time it opens. Diagram of the database in docs 03. ADR-008; docs 01, 02, 03, 06, 07 updated.
+
+---
+
+2026-12-15 19:17
+
+Agent: Claude Code (Claude Opus 5.5)  
+Type: feature  
+Scope: `app_user.is_private` (migration 0009), profiles, default visibility  
+Summary: profiles are public and can be made private, for friends only; new imports are public; one's own profile lists private playlists too, on Lino's decision. ADR-007; docs 01, 03, 06, 07 updated.
+
+---
+
+2026-12-15 14:20
+
+Agent: Claude Code (Claude Opus 5.5)  
+Type: feature  
+Scope: `playlist.visibility` and `app_user.is_suggested` (migration 0007), profiles, agreement, friend suggestions  
+Summary: playlists are private, for friends or public; profile page at `/u/:username`; friends of friends suggested. Looking at a playlist goes through `visible_to`, ranking it through `accessible_to`. A removed track comes back on update if Deezer still has it. The edit dialog closes again after a change. Migrations checked both ways on PostgreSQL, screens in Chromium with four accounts and a guest. ADR-007; docs 01, 03, 06, 07 updated.
+
+---
+
+2026-12-15 13:33
+
+Agent: Claude Code (Claude Opus 5.5)  
+Type: permissions  
+Scope: shared playlists  
+Summary: only the owner can update a shared playlist from Deezer or remove a track, on Lino's decision. ADR-006, docs 06 and 07 updated.
+
+---
+
+2026-12-15 13:24
+
+Agent: Claude Code (Claude Opus 5.5)  
+Type: feature  
+Scope: friends, shared playlists, `comparison.user_id` (migration 0006), friends page, share dialog  
+Summary: one playlist table for both uses: `playlist_member` lists the people who rank a playlist with its owner, and every duel moves the same ratings. Checked in Chromium with two accounts, including 120 duels sent at once: no duel lost, rating history unbroken. ADR-006; docs 01, 03, 04, 06, 07 updated.
 
 ---
 

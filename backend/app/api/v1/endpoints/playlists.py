@@ -4,16 +4,20 @@ from sqlalchemy.orm import Session
 from app.core.dependencies import get_current_user
 from app.db.session import get_db
 from app.models.app_user import AppUser
+from app.models.playlist import Playlist
 from app.schemas.playlists import (
     ImportPlaylistRequest,
     ImportPlaylistResponse,
     PlaylistPublic,
     PlaylistUpdateRequest,
+    Role,
     SyncPlaylistResponse,
 )
+from app.schemas.social import AddMemberRequest, PlaylistMemberPublic
 from app.schemas.tracks import PlaylistTrackPublic, TrackPublic
 from app.services.deezer_service import DeezerService
 from app.services.playlist_service import PlaylistService
+from app.services.sharing_service import SharingService
 
 router = APIRouter()
 
@@ -22,8 +26,17 @@ router = APIRouter()
 def list_playlists(
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
-) -> list:
-    return PlaylistService().list_playlists(db, user_id=current_user.user_id)
+) -> list[PlaylistPublic]:
+    """The playlists the user ranks: their own, and those shared with them."""
+    user_id = current_user.user_id
+    return [
+        _public(p, "owner" if p.user_id == user_id else "member")
+        for p in PlaylistService().list_playlists(db, user_id=user_id)
+    ]
+
+
+def _public(playlist: Playlist, role: Role) -> PlaylistPublic:
+    return PlaylistPublic.model_validate(playlist).model_copy(update={"role": role})
 
 
 @router.get("/{playlist_id}", response_model=PlaylistPublic)
@@ -32,7 +45,7 @@ def get_playlist(
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
 ):
-    return PlaylistService().get_playlist(db, user_id=current_user.user_id, playlist_id=playlist_id)
+    return _public(*PlaylistService().get_visible_playlist(db, user=current_user, playlist_id=playlist_id))
 
 
 @router.patch("/{playlist_id}", response_model=PlaylistPublic)
@@ -49,6 +62,7 @@ def update_playlist(
         title=payload.title,
         picture_med=payload.picture_med,
         picture_big=payload.picture_big,
+        is_hidden=payload.is_hidden,
     )
 
 
@@ -107,7 +121,7 @@ def list_playlist_tracks(
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
 ) -> list[PlaylistTrackPublic]:
-    rows = PlaylistService().list_ranked_tracks(db, user_id=current_user.user_id, playlist_id=playlist_id)
+    rows = PlaylistService().list_ranked_tracks(db, user=current_user, playlist_id=playlist_id)
     return [
         PlaylistTrackPublic(
             track=TrackPublic.model_validate(pt.track),
@@ -119,3 +133,37 @@ def list_playlist_tracks(
         )
         for pt in rows
     ]
+
+
+@router.get("/{playlist_id}/members", response_model=list[PlaylistMemberPublic])
+def list_members(
+    playlist_id: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+) -> list[PlaylistMemberPublic]:
+    return SharingService().list_members(db, user_id=current_user.user_id, playlist_id=playlist_id)
+
+
+@router.post("/{playlist_id}/members", response_model=list[PlaylistMemberPublic])
+def add_member(
+    payload: AddMemberRequest,
+    playlist_id: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+) -> list[PlaylistMemberPublic]:
+    """Shares the playlist with a friend: their duels then move the same ratings."""
+    user_id = current_user.user_id
+    SharingService().add_member(db, user_id=user_id, playlist_id=playlist_id, member_id=payload.user_id)
+    return SharingService().list_members(db, user_id=user_id, playlist_id=playlist_id)
+
+
+@router.delete("/{playlist_id}/members/{member_id}")
+def remove_member(
+    playlist_id: int = Path(..., gt=0),
+    member_id: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+) -> dict:
+    """The owner takes someone out, or a member leaves."""
+    SharingService().remove_member(db, user_id=current_user.user_id, playlist_id=playlist_id, member_id=member_id)
+    return {"ok": True}

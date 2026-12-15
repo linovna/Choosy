@@ -3,23 +3,23 @@ import { SearchIcon, SwordsIcon, XIcon } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
+import { Avatar, profilePath } from "@/components/avatar";
 import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
 import { Cover, Equalizer, Halo, PreviewButton } from "@/components/media";
 import { PlaylistMenu } from "@/components/playlist-menu";
+import { ShareButton } from "@/components/share-button";
 import { SyncButton } from "@/components/sync-button";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Volume } from "@/components/ui/volume";
+import { HiddenSign } from "@/components/visibility";
 import { api, type Playlist, type RankedTrack } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { formatDaysAgo, formatPlaylistDuration, formatTrackDuration, percent, plural } from "@/lib/format";
+import { formatDaysAgo, formatPlaylistDuration, formatTrackDuration, normalize, percent, plural } from "@/lib/format";
 import { usePlayingTrackId, usePreview } from "@/lib/player";
 import { preferences } from "@/lib/preferences";
 import { playlistQuery, tracksQuery, usePlaylistMutation } from "@/lib/queries";
-
-const PLACEMENT_MATCHES = 5;
-/** Two duels per track on average: before that, the top 3 is mostly luck. */
-const PODIUM_FROM = 0.4;
+import { PLACEMENT_MATCHES, PODIUM_FROM } from "@/lib/ranking";
 
 export function PlaylistPage() {
   const id = Number(useParams().playlistId);
@@ -37,7 +37,7 @@ export function PlaylistPage() {
       <title>{`${playlist.data.title} · Music Rankings`}</title>
       <Header playlist={playlist.data} tracks={tracks.data} />
       {playlist.data.placement_progress >= PODIUM_FROM && tracks.data.length >= 3 && <Podium tracks={tracks.data.slice(0, 3)} />}
-      <TrackList key={id} playlistId={id} tracks={tracks.data} />
+      <TrackList key={id} playlist={playlist.data} tracks={tracks.data} />
     </>
   );
 }
@@ -47,7 +47,7 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
   // The halo takes the colours of the track being heard, then those of the playlist again.
   const playingId = usePlayingTrackId();
   const playing = playingId === null ? undefined : tracks.find(({ track }) => track.track_id === playingId);
-  const { nb_tracks, nb_comparisons, placement_progress } = playlist;
+  const { nb_tracks, nb_comparisons, placement_progress, role } = playlist;
   return (
     <header className="relative isolate pt-6 pb-8">
       <div className="absolute inset-x-[-50vw] -top-8 -bottom-10 -z-10 overflow-hidden mask-b-from-20%" aria-hidden>
@@ -57,19 +57,36 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
         <Cover src={playlist.picture_big ?? playlist.picture_med} className="w-48 shadow-2xl sm:w-56" />
         <div className="min-w-0 flex-1">
           <h1 className="text-4xl leading-[1.05] wrap-break-word sm:text-5xl xl:text-6xl">{playlist.title}</h1>
+          {playlist.artist && <p className="mt-2 text-xl font-semibold text-muted-foreground">{[playlist.artist, playlist.release_date?.slice(0, 4)].filter(Boolean).join(", ")}</p>}
+          {role !== "owner" && (
+            <Link
+              to={profilePath(playlist.owner.username)}
+              className="mt-4 inline-flex items-center gap-2 rounded-full pr-3 font-semibold transition-colors hover:bg-foreground/10"
+            >
+              <Avatar name={playlist.owner.username} className="size-8 text-sm" /> {playlist.owner.username}
+            </Link>
+          )}
           <p className="mt-3 text-muted-foreground">
             {plural(nb_tracks, "track")}, {formatPlaylistDuration(playlist.duration_sec)}
-            {nb_comparisons > 0 && <>, {plural(nb_comparisons, "duel")} played</>},{" "}
-            <span className="whitespace-nowrap">updated {formatDaysAgo(playlist.synced_at)}</span>
+            {nb_comparisons > 0 && <>, {plural(nb_comparisons, "duel")} played</>}
+            {/* The tracks of an album do not change. */}
+            {playlist.kind === "playlist" && (
+              <>
+                , <span className="whitespace-nowrap">updated {formatDaysAgo(playlist.synced_at)}</span>
+              </>
+            )}
+            {role === "owner" && playlist.is_hidden && <HiddenSign className="ml-2" />}
           </p>
           <div className="mt-6 flex items-center justify-center gap-2 sm:justify-start">
-            {nb_tracks >= 2 && (
+            {role === "viewer" && <RankItToo playlist={playlist} />}
+            {role !== "viewer" && nb_tracks >= 2 && (
               <Link to={`/playlists/${playlist.playlist_id}/duel`} className={buttonVariants({ size: "lg" })}>
                 <SwordsIcon /> {nb_comparisons === 0 ? "Start ranking" : "Keep ranking"}
               </Link>
             )}
-            <SyncButton key={playlist.playlist_id} playlistId={playlist.playlist_id} />
-            <PlaylistMenu playlist={playlist} onDeleted={() => void navigate("/")} />
+            <ShareButton key={`share-${playlist.playlist_id}`} playlist={playlist} />
+            {role === "owner" && <SyncButton key={playlist.playlist_id} playlistId={playlist.playlist_id} />}
+            <PlaylistMenu playlist={playlist} onGone={() => void navigate("/")} />
           </div>
         </div>
       </div>
@@ -85,9 +102,29 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
   );
 }
 
+/** Someone else's playlist or album: the same one from Deezer, to rank on one's own side. */
+function RankItToo({ playlist }: { playlist: Playlist }) {
+  const navigate = useNavigate();
+  const copy = usePlaylistMutation(() => api.importPlaylist(`https://www.deezer.com/${playlist.kind}/${playlist.deezer_id}`, false));
+  return (
+    <Button
+      size="lg"
+      busy={copy.isPending}
+      onClick={() =>
+        copy.mutate(undefined, {
+          onSuccess: (report) => void navigate(`/playlists/${report.playlist.playlist_id}`),
+          onError: (error) => toast.error(error.message),
+        })
+      }
+    >
+      <SwordsIcon /> Rank it too
+    </Button>
+  );
+}
+
 function Podium({ tracks }: { tracks: RankedTrack[] }) {
   return (
-    <section aria-label="Your top 3" className="mb-10 grid grid-cols-3 items-end gap-3 sm:gap-6">
+    <section aria-label="Top 3" className="mb-10 grid grid-cols-3 items-end gap-3 sm:gap-6">
       {tracks.map(({ track, elo_rating }, i) => (
         <article
           key={track.track_id}
@@ -118,12 +155,12 @@ function Podium({ tracks }: { tracks: RankedTrack[] }) {
 const ROW =
   "grid grid-cols-[1.75rem_minmax(0,1fr)_auto_2rem] items-center gap-x-3 px-2 sm:grid-cols-[2rem_minmax(0,5fr)_4.5rem_4rem_2rem] sm:gap-x-4 sm:px-3 xl:grid-cols-[2rem_minmax(0,5fr)_minmax(0,3fr)_5.5rem_4.5rem_4rem_2rem]";
 
-function TrackList({ playlistId, tracks }: { playlistId: number; tracks: RankedTrack[] }) {
+function TrackList({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[] }) {
   const [search, setSearch] = useState("");
   const needle = normalize(useDeferredValue(search));
   const [toRemove, setToRemove] = useState<RankedTrack | null>(null);
   const [dontAsk, setDontAsk] = useState(false);
-  const remove = usePlaylistMutation((trackId: number) => api.removeTrack(playlistId, trackId));
+  const remove = usePlaylistMutation((trackId: number) => api.removeTrack(playlist.playlist_id, trackId));
 
   const confirmRemoval = ({ track }: RankedTrack) =>
     remove.mutate(track.track_id, {
@@ -151,13 +188,13 @@ function TrackList({ playlistId, tracks }: { playlistId: number; tracks: RankedT
     <section aria-label="Tracks">
       <div className="mb-3 flex items-center justify-between gap-4">
         <label className="relative flex-1 sm:max-w-xs">
-          <span className="sr-only">Search in this playlist</span>
+          <span className="sr-only">Search in this {playlist.kind}</span>
           <SearchIcon className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search in this playlist"
+            placeholder={`Search in this ${playlist.kind}`}
             className="h-10 w-full rounded-full bg-muted pr-4 pl-10 text-base placeholder:text-muted-foreground sm:text-sm"
           />
         </label>
@@ -176,7 +213,7 @@ function TrackList({ playlistId, tracks }: { playlistId: number; tracks: RankedT
       </div>
       <ol className="pt-1">
         {rows.map(({ row, rank }) => (
-          <TrackRow key={row.track.track_id} row={row} rank={rank} onRemove={() => askRemoval(row)} />
+          <TrackRow key={row.track.track_id} row={row} rank={rank} onRemove={playlist.role === "owner" ? () => askRemoval(row) : undefined} />
         ))}
       </ol>
       {rows.length === 0 && <p className="py-12 text-center text-muted-foreground">No track matches “{search}”.</p>}
@@ -185,7 +222,7 @@ function TrackList({ playlistId, tracks }: { playlistId: number; tracks: RankedT
         open={toRemove !== null}
         onOpenChange={(open) => !open && setToRemove(null)}
         title={`Remove ${toRemove?.track.title ?? "this track"}?`}
-        description="The playlist on Deezer is not touched."
+        description={`It comes back at the next update if it is still in the Deezer ${playlist.kind}.`}
         confirmLabel="Remove"
         busy={remove.isPending}
         error={remove.error?.message}
@@ -200,7 +237,7 @@ function TrackList({ playlistId, tracks }: { playlistId: number; tracks: RankedT
   );
 }
 
-function TrackRow({ row, rank, onRemove }: { row: RankedTrack; rank: number | null; onRemove: () => void }) {
+function TrackRow({ row, rank, onRemove }: { row: RankedTrack; rank: number | null; onRemove?: () => void }) {
   const { track } = row;
   const { status } = usePreview(track.track_id);
   const playing = status === "playing";
@@ -236,15 +273,17 @@ function TrackRow({ row, rank, onRemove }: { row: RankedTrack; rank: number | nu
       </span>
       <span className="text-right text-sm text-muted-foreground tabular-nums max-sm:hidden">{formatTrackDuration(track.duration_sec)}</span>
       <Rating row={row} />
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        onClick={onRemove}
-        aria-label={`Remove ${track.title}`}
-        className="pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100"
-      >
-        <XIcon />
-      </Button>
+      {onRemove && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={onRemove}
+          aria-label={`Remove ${track.title}`}
+          className="pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100"
+        >
+          <XIcon />
+        </Button>
+      )}
     </li>
   );
 }
@@ -260,10 +299,6 @@ function Rating({ row }: { row: RankedTrack }) {
       {row.matches_played > 0 ? Math.round(row.elo_rating) : "–"}
     </span>
   );
-}
-
-function normalize(text: string) {
-  return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 }
 
 function PlaylistSkeleton() {

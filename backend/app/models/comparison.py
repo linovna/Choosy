@@ -16,12 +16,17 @@ class Comparison(Base):
             "rating_a_before >= 0 AND rating_b_before >= 0", name="chk_comparison_rating_before_nonnegative"
         ),
         CheckConstraint("rating_a_after >= 0 AND rating_b_after >= 0", name="chk_comparison_rating_after_nonnegative"),
+        Index("idx_comparison_user_id", "user_id"),
         Index("idx_comparison_playlist_created_at", "playlist_id", desc("created_at")),
     )
 
     comparison_id: Mapped[int] = mapped_column(Integer, Identity(always=False), primary_key=True)
     playlist_id: Mapped[int] = mapped_column(
         ForeignKey("playlist.playlist_id", ondelete="CASCADE", name="fk_comparison_playlist"), nullable=False
+    )
+    # Who played the duel. Null once that account is deleted: the ratings still depend on the duel.
+    user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("app_user.user_id", ondelete="SET NULL", name="fk_comparison_user"), nullable=True
     )
     track_a_id: Mapped[int] = mapped_column(
         ForeignKey("track.track_id", ondelete="CASCADE", name="fk_comparison_track_a"), nullable=False

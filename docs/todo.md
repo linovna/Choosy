@@ -1,23 +1,12 @@
 ## Dimension sociale
 
-Idées à cadrer, rien n'est décidé. Elles changent la vision du produit (`01_product_vision.md`) et le schéma :
-un ADR avant de coder.
+En place : amis et playlists partagées (`adr/006-friends-and-shared-playlists.md`), profils, visibilité, accord entre
+deux personnes et suggestions d'amis (`adr/007-profiles-and-visibility.md`). La suite, à cadrer :
 
-- **Comparer son classement avec ses amis.** Le plus simple pour commencer : deux comptes qui ont importé la même
-  playlist Deezer (`deezer_playlist_id`) ont déjà des classements comparables. Titres en commun, plus gros
-  désaccords, score de compatibilité.
-- **Classement collaboratif.** Plusieurs personnes jugent la même playlist et leurs duels font bouger un Elo commun.
-- **Amis.** Invitation par lien ou par pseudo, et choix de qui voit un classement.
-
-Ce qui manque aujourd'hui dans le schéma :
-- une playlist appartient à un seul compte, et l'Elo est rangé dans cette playlist (`PlaylistTrack`)
-- `Comparison` ne dit pas qui a voté
-- il n'y a ni lien d'amitié, ni réglage de visibilité
-
-À décider :
-- collaboratif : un seul Elo commun, ou un Elo par personne et un classement commun calculé à partir d'eux ?
-- le poids de chacun, pour qu'une personne très active n'impose pas ses goûts
-- ce que voit un compte invité de la démo
+- **Le goût de chacun dans une playlist partagée.** `comparison.user_id` permet de recalculer un classement par
+  personne depuis l'historique.
+- **Le poids de chacun**, pour qu'une personne très active n'impose pas ses goûts.
+- **Invitation par lien**, pour quelqu'un qui n'a pas encore de compte.
 
 ## Conditions d'utilisation de Deezer
 
@@ -57,4 +46,3 @@ Demande l'OAuth Deezer, retiré pour l'instant (`adr/001-OAuth_removal.md`).
 
 - annuler le dernier duel
 - raccourcis clavier configurables
-- remettre un titre retiré par erreur (son Elo et ses duels sont gardés)

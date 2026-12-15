@@ -11,6 +11,8 @@ from typing import Any
 import httpx
 from fastapi import HTTPException, status
 
+from app.schemas.playlists import Kind
+
 logger = logging.getLogger(__name__)
 
 DEEZER_API_BASE = "https://api.deezer.com"
@@ -96,29 +98,51 @@ class DeezerService:
             code = error.get("code") if isinstance(error, dict) else None
             if code in (QUOTA_ERROR_CODE, SERVICE_BUSY_ERROR_CODE):
                 raise _gate.close(QUOTA_PAUSE_SECONDS)
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deezer playlist not found or not public")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found on Deezer, or not public")
         return data
 
     @staticmethod
-    def parse_playlist_id(playlist_url_or_id: str) -> int:
+    def parse_link(playlist_url_or_id: str) -> tuple[Kind, int]:
+        """The kind and the Deezer id. A bare number is a playlist."""
         raw = playlist_url_or_id.strip()
         if raw.isdigit():
-            return int(raw)
+            return "playlist", int(raw)
 
-        match = re.search(r"/playlist/(\d+)", raw)
+        match = re.search(r"/(playlist|album)/(\d+)", raw)
         if match:
-            return int(match.group(1))
+            return match.group(1), int(match.group(2))
 
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Paste a Deezer playlist link or its numeric id",
+            detail="Paste the Deezer link of a playlist or an album",
         )
 
     def get_playlist(self, deezer_playlist_id: int) -> dict[str, Any]:
         return self._get_json(f"{DEEZER_API_BASE}/playlist/{deezer_playlist_id}")
 
     def get_playlist_tracks(self, deezer_playlist_id: int) -> list[dict[str, Any]]:
-        url = f"{DEEZER_API_BASE}/playlist/{deezer_playlist_id}/tracks?limit={PAGE_SIZE}"
+        return self._get_all(f"{DEEZER_API_BASE}/playlist/{deezer_playlist_id}/tracks?limit={PAGE_SIZE}")
+
+    def get_album(self, album_id: int) -> dict[str, Any]:
+        return self._get_json(f"{DEEZER_API_BASE}/album/{album_id}")
+
+    def get_album_with_tracks(self, album_id: int) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+        """The album, and every track with its album, like those of a playlist."""
+        album = self.get_album(album_id)
+        embedded = album.get("tracks") if isinstance(album.get("tracks"), dict) else {}
+        tracks = embedded.get("data") or []
+        # The album comes with its first 25 tracks only.
+        if len(tracks) < int(album.get("nb_tracks") or 0):
+            tracks = self._get_all(f"{DEEZER_API_BASE}/album/{album_id}/tracks?limit={PAGE_SIZE}")
+        # Those of the longer list do not say which album they are from.
+        return album, [{**t, "album": album} for t in tracks]
+
+    def get_tracks(self, kind: Kind, deezer_id: int) -> list[dict[str, Any]]:
+        if kind == "album":
+            return self.get_album_with_tracks(deezer_id)[1]
+        return self.get_playlist_tracks(deezer_id)
+
+    def _get_all(self, url: str) -> list[dict[str, Any]]:
         tracks: list[dict[str, Any]] = []
         while url:
             payload = self._get_json(url)

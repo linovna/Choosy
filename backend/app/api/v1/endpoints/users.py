@@ -22,5 +22,10 @@ def update_me(
     current_user: AppUser = Depends(get_current_user),
 ) -> AppUser:
     return UserService().update_me(
-        db, user=current_user, username=payload.username, email=str(payload.email) if payload.email else None
+        db,
+        user=current_user,
+        username=payload.username,
+        email=str(payload.email) if payload.email else None,
+        is_suggested=payload.is_suggested,
+        visibility=payload.visibility,
     )

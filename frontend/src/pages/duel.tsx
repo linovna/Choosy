@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeftIcon, EqualIcon, HeadphonesIcon } from "lucide-react";
 import { AnimatePresence, motion, useDragControls, useMotionValue, useReducedMotion, useTransform, type DragControls, type MotionValue, type PanInfo } from "motion/react";
 import { useEffect, useRef, type ReactNode } from "react";
-import { Link, useLocation, useParams } from "react-router";
+import { Link, Navigate, useLocation, useParams } from "react-router";
 import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
 import { Cover, EASE_OUT_SOFT, Halo, PreviewButton } from "@/components/media";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -45,6 +45,9 @@ function Duel({ playlistId }: { playlistId: number }) {
     const pick = audible[Math.floor(Math.random() * audible.length)];
     if (pick?.track.preview_url) void player.play(pick.track.track_id, pick.track.preview_url);
   }, [matchup]);
+
+  // Someone else's playlist, only to look at.
+  if (playlist?.role === "viewer") return <Navigate to={`/playlists/${playlistId}`} replace />;
 
   return (
     <div

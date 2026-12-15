@@ -40,7 +40,7 @@ export function SyncButton({ playlistId }: { playlistId: number }) {
       >
         <RefreshCwIcon className={sync.isPending ? "animate-spin" : undefined} />
       </Button>
-      <Dialog open={open} onOpenChange={setOpen} title="Playlist updated">
+      <Dialog open={open} onOpenChange={setOpen} title="Updated from Deezer">
         {report && (
           <>
             <TrackGroup title="New" tracks={report.added} />

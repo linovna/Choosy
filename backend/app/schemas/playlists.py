@@ -1,18 +1,30 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.schemas.social import UserSummary
+
+Kind = Literal["playlist", "album"]
+Role = Literal["owner", "member", "viewer"]
+
 
 class PlaylistPublic(BaseModel):
     playlist_id: int
-    deezer_playlist_id: int
+    kind: Kind
+    deezer_id: int = Field(description="Id on Deezer of the album or of the playlist, according to the kind")
     title: str
+    artist: str | None = Field(default=None, description="Of an album only")
+    release_date: date | None = Field(default=None, description="Of an album only")
     description: str | None = None
     nb_tracks: int
     duration_sec: int
     picture_med: str | None = None
     picture_big: str | None = None
+    owner: UserSummary
+    role: Role = Field(default="owner", description="What the current user is in this playlist; a viewer only looks")
+    is_hidden: bool = Field(description="Left out of the profile of its owner")
+    nb_members: int = Field(default=0, description="People who rank it with the owner; 0 for a personal playlist")
     synced_at: datetime = Field(description="Last time the tracks were taken from Deezer")
     nb_comparisons: int = 0
     placement_progress: float = Field(default=0, description="Share of the placement matches played, 0 to 1")
@@ -24,12 +36,13 @@ class PlaylistUpdateRequest(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
     picture_med: str | None = None
     picture_big: str | None = None
+    is_hidden: bool | None = None
 
 
 class ImportPlaylistRequest(BaseModel):
     playlist_url_or_id: str = Field(
         ...,
-        description="Deezer playlist URL or playlist id",
+        description="Deezer link of a playlist or an album, or a playlist id",
         min_length=1,
         max_length=500,
     )

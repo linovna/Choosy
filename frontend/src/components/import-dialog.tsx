@@ -26,11 +26,6 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
     close();
     void navigate(`/playlists/${id}`);
   };
-  const reset = () => {
-    setLink("");
-    setReport(null);
-    run.reset();
-  };
 
   const submit = (overwrite: boolean) =>
     run.mutate(overwrite, {
@@ -49,18 +44,12 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
     submit(false);
   };
 
-  const common = {
-    open,
-    onOpenChange: (next: boolean) => {
-      onOpenChange(next);
-      if (next) reset();
-    },
-  };
+  const common = { open, onOpenChange };
 
   if (report?.status === "exists") {
     const { playlist } = report;
     return (
-      <Dialog {...common} title="You already have this playlist" description="Starting over erases its ranking. To get the latest tracks and keep it, open it and update.">
+      <Dialog {...common} title={`You already have this ${playlist.kind}`} description={`Starting over erases its ranking${playlist.nb_members > 0 ? " for everyone" : ""}.${playlist.kind === "playlist" ? " To get the latest tracks and keep it, open it and update." : ""}`}>
         <div className="flex items-center gap-4 rounded-2xl bg-foreground/5 p-3">
           <Cover src={playlist.picture_med} className="size-16" />
           <div className="min-w-0">
@@ -89,21 +78,21 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
         <IssueList title="Left out" issues={report.skipped} />
         <IssueList title="Imported without a preview" issues={report.without_preview} />
         <DialogFooter>
-          <Button onClick={() => openPlaylist(report.playlist.playlist_id)}>Open the playlist</Button>
+          <Button onClick={() => openPlaylist(report.playlist.playlist_id)}>Open the {report.playlist.kind}</Button>
         </DialogFooter>
       </Dialog>
     );
   }
 
   return (
-    <Dialog {...common} title="Import a playlist" description="On Deezer, open a public playlist and copy its link.">
+    <Dialog {...common} title="Import from Deezer" description="Copy the link of an album or a public playlist.">
       <form onSubmit={onSubmit} className="flex flex-col gap-5">
         <Field
-          label="Playlist link or id"
+          label="Deezer link"
           name="link"
           value={link}
           onChange={(e) => setLink(e.target.value)}
-          placeholder="https://www.deezer.com/playlist/…"
+          placeholder="https://www.deezer.com/album/…"
           error={run.error?.message}
           autoComplete="off"
           autoFocus

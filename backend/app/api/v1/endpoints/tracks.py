@@ -10,6 +10,7 @@ from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
 from app.schemas.tracks import TrackPreview
 from app.services.deezer_service import DeezerService
+from app.services.playlist_service import visible_to
 from app.services.preview_service import PreviewService, is_stale
 
 router = APIRouter()
@@ -21,14 +22,14 @@ def get_track_preview(
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
 ) -> TrackPreview:
-    """A preview URL that plays now, for a track of one of the user's playlists."""
+    """A preview URL that plays now, for a track of a playlist the user may look at."""
     row = db.execute(
         select(Track, Playlist)
         .join(PlaylistTrack, PlaylistTrack.track_id == Track.track_id)
         .join(Playlist, Playlist.playlist_id == PlaylistTrack.playlist_id)
         .where(
             Track.track_id == track_id,
-            Playlist.user_id == current_user.user_id,
+            visible_to(current_user),
             PlaylistTrack.hidden.is_(None),
         )
         .limit(1)

@@ -14,9 +14,14 @@ class Settings(BaseModel):
     jwt_algorithm: str = "HS256"
     jwt_access_token_expire_minutes: int = 60 * 24
     cors_origins: list[str] = Field(default_factory=list)
-    # Deezer playlist given to guest accounts by POST /auth/demo; the endpoint is off when unset.
+    # Given to guest accounts by POST /auth/demo, which is off when both are unset.
+    demo_album_id: int | None = None
     demo_playlist_id: int | None = None
     demo_account_ttl_hours: int = 24
+
+    @property
+    def demo_enabled(self) -> bool:
+        return self.demo_album_id is not None or self.demo_playlist_id is not None
 
 
 def _parse_cors_origins(raw_value: str | None) -> list[str]:
@@ -25,9 +30,13 @@ def _parse_cors_origins(raw_value: str | None) -> list[str]:
     return [origin.strip() for origin in raw_value.split(",") if origin.strip()]
 
 
+def _parse_id(raw_value: str | None) -> int | None:
+    value = (raw_value or "").strip()
+    return int(value) if value.isdigit() else None
+
+
 @lru_cache
 def get_settings() -> Settings:
-    demo_playlist = os.getenv("DEMO_PLAYLIST_ID", "").strip()
     settings = Settings(
         app_name=os.getenv("APP_NAME", "Music Rankings API"),
         app_version=os.getenv("APP_VERSION", "1.1.0"),
@@ -36,7 +45,8 @@ def get_settings() -> Settings:
         jwt_algorithm=os.getenv("JWT_ALGORITHM", "HS256"),
         jwt_access_token_expire_minutes=int(os.getenv("JWT_ACCESS_TOKEN_EXPIRE_MINUTES", str(60 * 24))),
         cors_origins=_parse_cors_origins(os.getenv("CORS_ORIGINS")),
-        demo_playlist_id=int(demo_playlist) if demo_playlist.isdigit() else None,
+        demo_album_id=_parse_id(os.getenv("DEMO_ALBUM_ID")),
+        demo_playlist_id=_parse_id(os.getenv("DEMO_PLAYLIST_ID")),
         demo_account_ttl_hours=int(os.getenv("DEMO_ACCOUNT_TTL_HOURS", "24")),
     )
     if settings.app_env == "production" and (

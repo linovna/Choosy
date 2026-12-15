@@ -19,21 +19,21 @@ Application behavior is defined in the project documentation, in the /docs folde
 
 # Project Overview
 
-**Music Rankings** is a web application allowing users to rank the tracks in their playlists using **pairwise comparisons and an Elo rating system**.
+**Music Rankings** is a web application allowing users to rank the tracks of albums, first of all, and of their playlists using **pairwise comparisons and an Elo rating system**.
 
 The system repeatedly asks the user:
 
 > "Which of these two tracks do you prefer?"
 
-Each comparison updates track ratings and progressively converges toward a stable ranking of the playlist.
+Each comparison updates track ratings and progressively converges toward a stable ranking of the album or playlist.
 
 The application supports:
 
-- playlist import from **Deezer**
+- album and playlist import from **Deezer**
 - storage of tracks and rankings
 - Elo-based rating updates
 - a comparison interface for ranking tracks
-- displaying playlists ordered by preference
+- displaying albums and playlists ordered by preference
 
 The core product behavior is defined in the product vision documentation.
 
@@ -122,9 +122,10 @@ The database schema is defined in `03_database_schema.md`.
 
 Important rules:
 
-- Tracks are **global entities**
+- Tracks and albums are **global entities**
 - Rankings are **playlist-scoped**
-- Playlists are **user-owned**
+- A playlist row is someone's ranking, of an album or of a Deezer playlist (ADR-008)
+- Playlists are **user-owned**, and can be shared with members (ADR-006)
 - Elo ratings are stored in `PlaylistTrack`
 - Comparison history is stored in `Comparison`
 
@@ -159,6 +160,8 @@ The application includes the following pages:
 - Home
 - Playlist page
 - Duel page
+- Friends page
+- Profile page
 - Settings page
 
 These pages define the full interaction model of the system.

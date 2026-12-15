@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ListMusicIcon, PlusIcon, SwordsIcon } from "lucide-react";
+import { Disc3Icon, PlusIcon, SwordsIcon, UsersIcon } from "lucide-react";
 import { Link } from "react-router";
 import { useShell } from "@/components/app-shell";
 import { EmptyState, ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
@@ -9,6 +9,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import type { Playlist } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { percent, plural } from "@/lib/format";
+import { byKind } from "@/lib/kinds";
 import { playlistsQuery } from "@/lib/queries";
 
 const GRID = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 xl:grid-cols-4";
@@ -16,12 +17,13 @@ const GRID = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 xl:grid
 export function HomePage() {
   const { openImport } = useShell();
   const { data: playlists, error, refetch } = useQuery(playlistsQuery);
+  const groups = byKind(playlists ?? []);
 
   return (
     <>
-      <title>Your playlists · Music Rankings</title>
+      <title>Your music · Music Rankings</title>
       <div className="flex items-center justify-between gap-4 py-6">
-        <h1 className="text-3xl sm:text-4xl">Your playlists</h1>
+        <h1 className="text-3xl sm:text-4xl">Your music</h1>
         {playlists && playlists.length > 0 && (
           <Button onClick={openImport}>
             <PlusIcon /> Import
@@ -42,22 +44,27 @@ export function HomePage() {
         </div>
       ) : playlists.length === 0 ? (
         <EmptyState
-          icon={<ListMusicIcon />}
-          title="Bring your first playlist"
+          icon={<Disc3Icon />}
+          title="Bring your first album"
           action={
             <Button size="lg" onClick={openImport}>
               Import from Deezer
             </Button>
           }
         >
-          Paste the link of a public Deezer playlist, then pick your favourite, two songs at a time.
+          Paste the Deezer link of an album or a public playlist, then pick your favourite, two songs at a time.
         </EmptyState>
       ) : (
-        <ul className={GRID}>
-          {playlists.map((p) => (
-            <PlaylistCard key={p.playlist_id} playlist={p} />
-          ))}
-        </ul>
+        groups.map(({ title, items }) => (
+          <section key={title} aria-label={title} className="mb-12">
+            {groups.length > 1 && <h2 className="mb-5 text-2xl">{title}</h2>}
+            <ul className={GRID}>
+              {items.map((p) => (
+                <PlaylistCard key={p.playlist_id} playlist={p} />
+              ))}
+            </ul>
+          </section>
+        ))
       )}
     </>
   );
@@ -92,7 +99,9 @@ function PlaylistCard({ playlist }: { playlist: Playlist }) {
             {title}
           </Link>
           <p className="truncate text-sm text-muted-foreground">
-            {nb_comparisons === 0 ? plural(nb_tracks, "track") : placement_progress >= 1 ? "Ranked" : `${percent(placement_progress)} ranked`}
+            {playlist.nb_members > 0 && <UsersIcon className="mr-1.5 inline size-3.5 align-[-0.125em]" aria-label="Shared" />}
+            {playlist.artist && `${playlist.artist}, `}
+            {nb_comparisons === 0 ? plural(nb_tracks, "track") : placement_progress >= 1 ? (playlist.artist ? "ranked" : "Ranked") : `${percent(placement_progress)} ranked`}
           </p>
         </div>
         <div className="relative z-10 -mt-1.5 -mr-2">

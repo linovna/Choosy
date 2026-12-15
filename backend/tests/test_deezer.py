@@ -65,3 +65,40 @@ def test_unknown_playlist_is_not_a_quota_problem(answers):
     with pytest.raises(HTTPException) as caught:
         DeezerService().get_playlist(1)
     assert caught.value.status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("ref", "expected"),
+    [
+        ("12", ("playlist", 12)),
+        ("https://www.deezer.com/fr/playlist/12?utm=x", ("playlist", 12)),
+        ("https://www.deezer.com/en/album/302127", ("album", 302127)),
+        (" www.deezer.com/album/302127#top ", ("album", 302127)),
+    ],
+)
+def test_parse_link(ref, expected):
+    assert DeezerService.parse_link(ref) == expected
+
+
+@pytest.mark.parametrize("ref", ["hello", "https://www.deezer.com/track/12", "https://www.deezer.com/album/"])
+def test_other_links_are_refused(ref):
+    with pytest.raises(HTTPException) as caught:
+        DeezerService.parse_link(ref)
+    assert caught.value.status_code == 400
+
+
+def album(nb_tracks: int, embedded: int) -> httpx.Response:
+    tracks = [{"id": i} for i in range(1, embedded + 1)]
+    return httpx.Response(200, json={"title": "Mozart", "nb_tracks": nb_tracks, "tracks": {"data": tracks}})
+
+
+def test_a_short_album_takes_one_request(answers):
+    answers.append(album(12, embedded=12))
+    assert len(DeezerService().get_album_with_tracks(1)[1]) == 12
+
+
+def test_a_long_album_is_complete_and_its_tracks_know_their_album(answers):
+    answers += [album(40, embedded=25), httpx.Response(200, json={"data": [{"id": i} for i in range(1, 41)]})]
+    _, tracks = DeezerService().get_album_with_tracks(1)
+    assert [t["id"] for t in tracks] == list(range(1, 41))
+    assert {t["album"]["title"] for t in tracks} == {"Mozart"}

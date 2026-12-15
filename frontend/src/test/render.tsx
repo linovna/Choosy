@@ -28,13 +28,20 @@ export const contender = (id: number): Contender => ({
 
 export const playlist = (over: Partial<Playlist> = {}): Playlist => ({
   playlist_id: 1,
-  deezer_playlist_id: 99,
+  kind: "playlist",
+  deezer_id: 99,
   title: "Road trip",
+  artist: null,
+  release_date: null,
   description: null,
   nb_tracks: 4,
   duration_sec: 800,
   picture_med: null,
   picture_big: null,
+  owner: { user_id: 1, username: "lea", avatar_url: null },
+  role: "owner",
+  is_hidden: false,
+  nb_members: 0,
   synced_at: new Date().toISOString(),
   nb_comparisons: 0,
   placement_progress: 0,
@@ -52,7 +59,7 @@ export function fakeApi(handlers: Record<string, Handler>) {
     calls.push({ key, body });
     const handler = handlers[key];
     if (!handler) return Response.json({ detail: `No handler for ${key}` }, { status: 404 });
-    const answer = handler(body);
+    const answer = await handler(body);
     return answer instanceof Response ? answer : Response.json(answer);
   });
   return calls;

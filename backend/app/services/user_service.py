@@ -15,7 +15,16 @@ class UserService:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="User is inactive")
         return user
 
-    def update_me(self, db: Session, *, user: AppUser, username: str | None, email: str | None) -> AppUser:
+    def update_me(
+        self,
+        db: Session,
+        *,
+        user: AppUser,
+        username: str | None,
+        email: str | None,
+        is_suggested: bool | None,
+        visibility: str | None,
+    ) -> AppUser:
         if user.is_guest:
             # A guest has no password: it gets one by creating its account.
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Guest accounts can't be edited")
@@ -23,6 +32,10 @@ class UserService:
             user.username = username
         if email is not None:
             user.email = email.lower()
+        if is_suggested is not None:
+            user.is_suggested = is_suggested
+        if visibility is not None:
+            user.visibility = visibility
 
         db.add(user)
         try:

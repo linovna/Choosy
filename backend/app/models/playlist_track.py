@@ -28,8 +28,8 @@ class PlaylistTrack(Base):
     wins: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     losses: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     draws: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
-    # Null for a track in the ranking. "gone": it left the Deezer playlist, and gets its rating back if it
-    # returns. "removed": the user took it out, and an update must not bring it back.
+    # Null for a track in the ranking. "gone": it left the Deezer playlist. "removed": the owner
+    # took it out here. An update brings both back, with their rating, if they are in the Deezer playlist.
     hidden: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     playlist = relationship("Playlist", back_populates="playlist_tracks")
