@@ -56,7 +56,7 @@ export function fakeApi(handlers: Record<string, Handler>) {
     calls.push({ key, body });
     const handler = handlers[key];
     if (!handler) return Response.json({ detail: `No handler for ${key}` }, { status: 404 });
-    const answer = handler(body);
+    const answer = await handler(body);
     return answer instanceof Response ? answer : Response.json(answer);
   });
   return calls;

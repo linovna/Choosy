@@ -114,7 +114,11 @@ function EditDialog({ playlist, canShow, ...dialog }: { playlist: Playlist; canS
   );
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    save.mutate(undefined, { onSuccess: () => dialog.onOpenChange(false) });
+    // Not through the options of mutate: the new title gives this dialog a new key, and they are dropped with it.
+    save.mutateAsync(undefined).then(
+      () => dialog.onOpenChange(false),
+      () => undefined, // shown under the field
+    );
   };
   return (
     <Dialog {...dialog} title="Edit playlist" description="Only here: nothing changes on Deezer.">

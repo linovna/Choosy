@@ -151,12 +151,14 @@ test("a visitor only looks at a playlist, and can rank it on their side", async 
 });
 
 test("the owner chooses who sees a playlist", async () => {
+  let current = playlist();
   const calls = fakeApi({
     "GET /users/me": () => lea,
-    "GET /playlists": () => [playlist()],
-    "GET /playlists/1": () => playlist(),
-    "GET /playlists/1/tracks": () => [],
-    "PATCH /playlists/1": () => playlist({ visibility: "public" }),
+    "GET /playlists": () => [current],
+    "GET /playlists/1": () => current,
+    // Slower than the playlist, as for real: the page shows the new one before everything is fresh.
+    "GET /playlists/1/tracks": () => new Promise((resolve) => setTimeout(() => resolve([]), 50)),
+    "PATCH /playlists/1": () => (current = playlist({ visibility: "public" })),
   });
   renderApp("/playlists/1");
   await userEvent.click(await screen.findByRole("button", { name: "Options for Road trip" }));
@@ -165,6 +167,8 @@ test("the owner chooses who sees a playlist", async () => {
   await userEvent.click(screen.getByRole("radio", { name: "Public" }));
   await userEvent.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(calls.find((c) => c.key === "PATCH /playlists/1")?.body).toEqual({ title: "Road trip", visibility: "public" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(screen.getByTitle("Who can see this playlist")).toHaveTextContent("Public");
 });
 
 describe("shared playlist", () => {

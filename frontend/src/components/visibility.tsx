@@ -11,8 +11,8 @@ const CHOICES = {
 export function VisibilitySign({ visibility, className }: { visibility: Visibility; className?: string }) {
   const { label, Icon } = CHOICES[visibility];
   return (
-    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap", className)} title="Who can see this playlist">
-      <Icon className="size-4" aria-hidden /> {label}
+    <span className={cn("whitespace-nowrap", className)} title="Who can see this playlist">
+      <Icon className="mr-1 inline size-4 align-[-0.125em]" aria-hidden /> {label}
     </span>
   );
 }

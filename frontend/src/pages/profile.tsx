@@ -27,9 +27,9 @@ export function ProfilePage() {
         {profile.agreement && <AgreementPanel agreement={profile.agreement} name={profile.user.username} />}
         {profile.favourites.length > 0 && (
           <Section title="Favourites">
-            <ol className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-5">
+            <ol className="-mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-6 sm:px-0">
               {profile.favourites.map((track) => (
-                <li key={track.track_id} className="min-w-0">
+                <li key={track.track_id} className="w-40 min-w-0 shrink-0 snap-start sm:w-auto">
                   <TrackCover track={track} />
                 </li>
               ))}
@@ -223,7 +223,7 @@ function PlaylistCard({ playlist }: { playlist: ProfilePlaylist }) {
         src={playlist.picture_big ?? playlist.picture_med}
         className="w-full transition duration-300 ease-out-soft group-hover:brightness-75"
       />
-      <div className="mt-3 flex items-center gap-3">
+      <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
           <Link to={`/playlists/${playlist.playlist_id}`} className="block truncate font-semibold after:absolute after:inset-0 after:rounded-cover">
             {playlist.title}
