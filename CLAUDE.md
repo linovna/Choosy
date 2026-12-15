@@ -11,6 +11,19 @@ laid out: [`README.md`](README.md).
 - Never commit `.env`, and never send personal data to an outside service.
 - The README says what was done by AI and what was done by Lino: keep that statement exact.
 
+## Reporting to Lino
+
+Lino follows several tasks at once: a report must be understood in under a minute.
+
+- Start with the outcome in one or two sentences. Then only what changes something for Lino: a visible behaviour,
+  a choice made on Lino's behalf, a risk, a decision to take. A small task needs nothing after the outcome.
+- Success is the default, so do not report it: checks that pass, steps followed, files touched, nothing pushed. Report
+  what failed, what could not be checked, and what differs from the request.
+- Say each thing once, and do not bring back what an earlier message already said.
+- Other branches and sessions are background. Mention them only when they block or change what Lino has to do, in
+  one sentence.
+- Prefer a few plain sentences to sections and lists. Details come when Lino asks.
+
 ## One source per fact
 
 Every fact is written in one place. Read the source for your task, not all of them.
