@@ -3,9 +3,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
+from app.core.ranking import PLACEMENT_MATCH_THRESHOLD
+
 REGULAR_K_FACTOR = 32.0
 PLACEMENT_K_FACTOR = 64.0
-PLACEMENT_MATCH_THRESHOLD = 5
 
 MatchResult = Literal["A", "B", "D", "draw"]
 

@@ -8,6 +8,7 @@ class TrackPublic(BaseModel):
     album: str
     duration_sec: int
     preview_url: str | None = None
+    cover_url: str | None = None
 
     model_config = {"from_attributes": True}
 
@@ -20,3 +21,6 @@ class PlaylistTrackPublic(BaseModel):
     losses: int
     draws: int
 
+
+class TrackPreview(BaseModel):
+    preview_url: str

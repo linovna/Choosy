@@ -11,10 +11,14 @@ Base path: `/api/v1`
     - `username` (string, required)
     - `email` (email, required)
     - `password` (string, min 8, required)
-  - Response `201`: user object (`user_id`, `username`, `email`, `avatar_url`)
+  - Response `201`: user object (`user_id`, `username`, `email`, `avatar_url`, `is_guest`)
 - `POST /auth/login`
   - Request: `email`, `password`
   - Response `200`: `{ "access_token": "...", "token_type": "bearer" }`
+- `GET /auth/demo`
+  - Response `200`: `{ "enabled": true }` when the demo is available
+- `POST /auth/demo`
+  - Creates a guest account with a sample playlist. Response `201`: same as login; `404` when disabled
 - `POST /auth/logout`
   - Response `200`: `{ "ok": true }`
 - `GET /auth/me`
@@ -47,8 +51,18 @@ Base path: `/api/v1`
     - `status = "imported"` for new/overwritten import
     - `status = "exists"` if playlist already exists and `overwrite=false`
     - includes playlist metadata in both cases
+    - `skipped`: tracks left out, `without_preview`: tracks imported without sound (`title`, `artist`, `reason`)
 - `GET /playlists/{playlist_id}/tracks` (protected)
   - Returns playlist tracks ordered by Elo descending
+- `DELETE /playlists/{playlist_id}/tracks/{track_id}` (protected)
+  - Removes the track and its comparisons, returns the updated playlist
+
+A playlist carries `nb_comparisons` and `placement_progress` (share of the placement matches played, 0 to 1).
+
+## Tracks
+
+- `GET /tracks/{track_id}/preview` (protected)
+  - Response `200`: `{ "preview_url": "..." }`, a URL that plays now; `404` when Deezer has none
 
 ## Matchups / ranking loop
 
@@ -96,13 +110,17 @@ Base path: `/api/v1`
   - payload often includes: `{ "detail": "Could not validate credentials" }` or `{ "detail": "Invalid credentials" }`
 - `403` forbidden:
   - inactive user
+  - guest account trying to change its profile
 - `404` not found:
   - playlist not owned by authenticated user or unknown id
+  - Deezer playlist that is private or does not exist
   - track not found in selected playlist
 - `409` conflict:
   - register/update uses existing username/email
 - `422` validation (FastAPI/Pydantic request validation):
-  - payload shape: `{ "detail": [ ... ] }`
+  - payload shape: `{ "detail": "Validation error", "errors": [ ... ] }`
+- `429` too many sign-in, sign-up or demo requests (production, from nginx)
+- `502` Deezer does not answer
 
 ## Minimal request examples
 

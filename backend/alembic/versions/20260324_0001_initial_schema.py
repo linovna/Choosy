@@ -1,17 +1,18 @@
 """Initial schema for music rankings v1."""
 
-from typing import Sequence, Union
+from collections.abc import Sequence
 
 import sqlalchemy as sa
-from alembic import op
 from sqlalchemy import Identity
 from sqlalchemy.dialects import postgresql
 
+from alembic import op
+
 # revision identifiers, used by Alembic.
 revision: str = "20260324_0001"
-down_revision: Union[str, None] = None
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = None
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
@@ -24,8 +25,12 @@ def upgrade() -> None:
         sa.Column("avatar_url", sa.Text(), nullable=True),
         sa.Column("last_login_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("is_active", sa.Boolean(), server_default=sa.text("true"), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("CURRENT_TIMESTAMP"), nullable=False),
-        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.text("CURRENT_TIMESTAMP"), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.text("CURRENT_TIMESTAMP"), nullable=False
+        ),
+        sa.Column(
+            "updated_at", sa.DateTime(timezone=True), server_default=sa.text("CURRENT_TIMESTAMP"), nullable=False
+        ),
         sa.PrimaryKeyConstraint("user_id"),
         sa.UniqueConstraint("username"),
         sa.UniqueConstraint("email"),
@@ -53,8 +58,12 @@ def upgrade() -> None:
         sa.Column("duration_sec", sa.Integer(), nullable=False),
         sa.Column("picture_med", sa.Text(), nullable=True),
         sa.Column("picture_big", sa.Text(), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("CURRENT_TIMESTAMP"), nullable=False),
-        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.text("CURRENT_TIMESTAMP"), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.text("CURRENT_TIMESTAMP"), nullable=False
+        ),
+        sa.Column(
+            "updated_at", sa.DateTime(timezone=True), server_default=sa.text("CURRENT_TIMESTAMP"), nullable=False
+        ),
         sa.ForeignKeyConstraint(["user_id"], ["app_user.user_id"], name="fk_playlist_user", ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("playlist_id"),
         sa.UniqueConstraint("user_id", "deezer_playlist_id", name="uq_playlist_user_deezer"),
@@ -65,7 +74,9 @@ def upgrade() -> None:
         "playlist_track",
         sa.Column("playlist_id", sa.Integer(), nullable=False),
         sa.Column("track_id", sa.BigInteger(), nullable=False),
-        sa.Column("elo_rating", postgresql.DOUBLE_PRECISION(precision=53), server_default=sa.text("800"), nullable=False),
+        sa.Column(
+            "elo_rating", postgresql.DOUBLE_PRECISION(precision=53), server_default=sa.text("800"), nullable=False
+        ),
         sa.Column("matches_played", sa.Integer(), server_default=sa.text("0"), nullable=False),
         sa.Column("wins", sa.Integer(), server_default=sa.text("0"), nullable=False),
         sa.Column("losses", sa.Integer(), server_default=sa.text("0"), nullable=False),
@@ -99,7 +110,9 @@ def upgrade() -> None:
         sa.Column("rating_b_before", postgresql.DOUBLE_PRECISION(precision=53), nullable=False),
         sa.Column("rating_a_after", postgresql.DOUBLE_PRECISION(precision=53), nullable=False),
         sa.Column("rating_b_after", postgresql.DOUBLE_PRECISION(precision=53), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("CURRENT_TIMESTAMP"), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.text("CURRENT_TIMESTAMP"), nullable=False
+        ),
         sa.CheckConstraint("result IN ('A', 'B', 'D')", name="chk_comparison_result"),
         sa.CheckConstraint("track_a_id <> track_b_id", name="chk_comparison_distinct_tracks"),
         sa.CheckConstraint(
@@ -108,7 +121,9 @@ def upgrade() -> None:
         sa.CheckConstraint(
             "rating_a_after >= 0 AND rating_b_after >= 0", name="chk_comparison_rating_after_nonnegative"
         ),
-        sa.ForeignKeyConstraint(["playlist_id"], ["playlist.playlist_id"], name="fk_comparison_playlist", ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(
+            ["playlist_id"], ["playlist.playlist_id"], name="fk_comparison_playlist", ondelete="CASCADE"
+        ),
         sa.ForeignKeyConstraint(["track_a_id"], ["track.track_id"], name="fk_comparison_track_a", ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["track_b_id"], ["track.track_id"], name="fk_comparison_track_b", ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("comparison_id"),
@@ -138,4 +153,3 @@ def downgrade() -> None:
 
     op.drop_table("track")
     op.drop_table("app_user")
-

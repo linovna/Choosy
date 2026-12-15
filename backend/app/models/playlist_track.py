@@ -31,4 +31,3 @@ class PlaylistTrack(Base):
 
     playlist = relationship("Playlist", back_populates="playlist_tracks")
     track = relationship("Track", back_populates="playlist_tracks")
-

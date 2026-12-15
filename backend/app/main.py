@@ -19,8 +19,8 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+        allow_headers=["Authorization", "Content-Type"],
     )
 
     @app.exception_handler(HTTPException)
@@ -33,6 +33,10 @@ def create_app() -> FastAPI:
             status_code=422,
             content={"detail": "Validation error", "errors": exc.errors()},
         )
+
+    @app.get("/api/health", include_in_schema=False)
+    def health() -> dict:
+        return {"status": "ok", "version": settings.app_version}
 
     app.include_router(api_router)
     return app

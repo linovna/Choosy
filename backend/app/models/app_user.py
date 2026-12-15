@@ -10,6 +10,11 @@ if TYPE_CHECKING:
     from app.models.playlist import Playlist
 
 
+# Guest accounts are recognised by this reserved domain (RFC 2606). Sign-up rejects it, so a
+# real account can never be mistaken for a guest.
+GUEST_EMAIL_DOMAIN = "guest.invalid"
+
+
 class AppUser(Base):
     __tablename__ = "app_user"
 
@@ -29,3 +34,6 @@ class AppUser(Base):
 
     playlists: Mapped[list["Playlist"]] = relationship("Playlist", back_populates="user", cascade="all, delete-orphan")
 
+    @property
+    def is_guest(self) -> bool:
+        return self.email.endswith(f"@{GUEST_EMAIL_DOMAIN}")

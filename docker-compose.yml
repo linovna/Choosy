@@ -1,3 +1,4 @@
+# Development: hot reload on both sides. Production: docker-compose.prod.yml.
 services:
   postgres:
     image: postgres:16
@@ -8,31 +9,29 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
 
   backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
+    build: ./backend
     container_name: music-rankings-backend
     restart: unless-stopped
-    env_file:
-      - .env
+    # Your own user, so that generated migrations belong to you.
+    user: "${UID:-1000}:${GID:-1000}"
+    command: sh -c "python -m alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
     environment:
       DATABASE_URL: ${DATABASE_URL}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY}
-      DEEZER_APP_ID: ${DEEZER_APP_ID}
-      DEEZER_SECRET: ${DEEZER_SECRET}
-      CORS_ORIGINS: ${CORS_ORIGINS}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      DEMO_PLAYLIST_ID: ${DEMO_PLAYLIST_ID:-}
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
       - ./backend:/app
     depends_on:
@@ -42,15 +41,13 @@ services:
   frontend:
     build:
       context: ./frontend
-      dockerfile: Dockerfile
+      target: dev
     container_name: music-rankings-frontend
     restart: unless-stopped
-    env_file:
-      - .env
     environment:
-      VITE_API_BASE_URL: ${VITE_API_BASE_URL}
+      API_PROXY_TARGET: http://backend:8000
     ports:
-      - "5173:5173"
+      - "127.0.0.1:5173:5173"
     volumes:
       - ./frontend:/app
       - /app/node_modules

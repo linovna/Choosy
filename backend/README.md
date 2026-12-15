@@ -1,62 +1,24 @@
-# Music Rankings — backend
+# Backend
 
-## Database and migrations
+FastAPI app. `app/api` holds the routes, `app/services` the logic (Elo and matchmaking are pure
+functions, without database), `app/models` the tables.
 
-Schema is defined in `docs/03_database_schema.md`. Changes are applied with **Alembic** from the **repository root** (where `alembic.ini` lives).
-
-### Prerequisites
-
-- PostgreSQL running and a database created (e.g. via `docker compose up -d postgres`).
-- `DATABASE_URL` using the **psycopg3** driver, for example:
-  - From the host (against published port 5432):  
-    `postgresql+psycopg://music_rankings:music_rankings@localhost:5432/music_rankings`
-  - Inside Docker Compose (backend service):  
-    `postgresql+psycopg://music_rankings:music_rankings@postgres:5432/music_rankings`  
-    (as in `.env.example`)
-
-If `DATABASE_URL` is not exported, Alembic loads a **repo-root** `.env` when present (same keys as the app).
-
-### Commands (run from repo root)
-
-Apply all pending migrations:
+## Checks
 
 ```bash
-alembic upgrade head
-```
-
-**Expected result:** all tables (`app_user`, `playlist`, `track`, `playlist_track`, `comparison`), constraints, and indexes exist; PostgreSQL has an `alembic_version` table with revision `20260324_0001`.
-
-Optional check (tear down one revision, then re-apply):
-
-```bash
-alembic downgrade -1
-alembic upgrade head
-```
-
-Create a new migration after model changes (autogenerate; review the file before committing):
-
-```bash
-alembic revision --autogenerate -m "describe change"
-```
-
-Dependencies: install from this directory with `pip install -r requirements.txt` (includes `alembic`, `sqlalchemy`, `psycopg`).
-
-## Smoke tests (one command)
-
-Install backend + dev dependencies once:
-
-```bash
+python3 -m venv ../.venv && source ../.venv/bin/activate
 pip install -r requirements-dev.txt
+pytest                    # in-memory SQLite, Deezer faked
+ruff check . && ruff format --check .
 ```
 
-Run API smoke tests:
+## Migrations
+
+The schema is described in `docs/03_database_schema.md`. Pending migrations run each time the container
+starts. To create one after changing a model, with the development stack running:
 
 ```bash
-./scripts/smoke.sh
+docker compose exec backend python -m alembic revision --autogenerate -m "describe change"
 ```
 
-This executes:
-
-```bash
-python3 -m pytest -q tests/test_api_smoke.py
-```
+Read the generated file before committing it.

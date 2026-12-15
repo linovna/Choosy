@@ -1,12 +1,15 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.dependencies import get_current_user
 from app.db.session import get_db
 from app.models.app_user import AppUser
-from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse
+from app.schemas.auth import DemoStatus, LoginRequest, RegisterRequest, TokenResponse
 from app.schemas.users import UserPublic
 from app.services.auth_service import AuthService
+from app.services.deezer_service import DeezerService
+from app.services.demo_service import DemoService
 
 router = APIRouter()
 
@@ -16,15 +19,27 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> AppUser
     return AuthService().register_user(
         db,
         username=payload.username.strip(),
-        email=str(payload.email),
+        email=str(payload.email).lower(),
         password=payload.password,
     )
 
 
 @router.post("/login", response_model=TokenResponse)
 def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
-    token = AuthService().authenticate_and_issue_token(db, email=str(payload.email), password=payload.password)
+    token = AuthService().authenticate_and_issue_token(db, email=str(payload.email).lower(), password=payload.password)
     return TokenResponse(access_token=token)
+
+
+@router.get("/demo", response_model=DemoStatus)
+def demo_status() -> DemoStatus:
+    """Whether the sign-in page should offer the demo."""
+    return DemoStatus(enabled=get_settings().demo_playlist_id is not None)
+
+
+@router.post("/demo", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
+def demo(db: Session = Depends(get_db)) -> TokenResponse:
+    """Create a temporary guest account holding a sample playlist, and sign it in."""
+    return TokenResponse(access_token=DemoService().create_guest(db, deezer=DeezerService()))
 
 
 @router.post("/logout")

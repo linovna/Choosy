@@ -44,4 +44,3 @@ class Playlist(Base):
     comparisons: Mapped[list["Comparison"]] = relationship(
         "Comparison", back_populates="playlist", cascade="all, delete-orphan"
     )
-
