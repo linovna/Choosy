@@ -3,7 +3,7 @@ import time
 
 os.environ["DATABASE_URL"] = "sqlite+pysqlite:///:memory:"
 os.environ["JWT_SECRET_KEY"] = "test-secret-key-that-is-long-enough-for-hs256"
-os.environ["DEMO_PLAYLIST_ID"] = "777"
+os.environ["DEMO_PLAYLIST_IDS"] = "777"
 
 import pytest
 from fastapi import HTTPException
