@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ListMusicIcon, PlusIcon, SwordsIcon } from "lucide-react";
+import { ListMusicIcon, PlusIcon, SwordsIcon, UsersIcon } from "lucide-react";
 import { Link } from "react-router";
 import { useShell } from "@/components/app-shell";
 import { EmptyState, ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
@@ -92,6 +92,7 @@ function PlaylistCard({ playlist }: { playlist: Playlist }) {
             {title}
           </Link>
           <p className="truncate text-sm text-muted-foreground">
+            {playlist.nb_members > 0 && <UsersIcon className="mr-1.5 inline size-3.5 align-[-0.125em]" aria-label="Shared" />}
             {nb_comparisons === 0 ? plural(nb_tracks, "track") : placement_progress >= 1 ? "Ranked" : `${percent(placement_progress)} ranked`}
           </p>
         </div>

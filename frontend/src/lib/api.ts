@@ -8,6 +8,22 @@ export interface User {
   is_guest: boolean;
 }
 
+/** What other people see of an account. */
+export type Person = Pick<User, "user_id" | "username" | "avatar_url">;
+
+export interface Friends {
+  friends: Person[];
+  /** Waiting for my answer. */
+  received: Person[];
+  /** Waiting for theirs. */
+  sent: Person[];
+}
+
+export interface Member extends Person {
+  is_owner: boolean;
+  nb_comparisons: number;
+}
+
 export interface SampleTrack {
   title: string;
   artist: string;
@@ -29,6 +45,9 @@ export interface Playlist {
   duration_sec: number;
   picture_med: string | null;
   picture_big: string | null;
+  owner: Person;
+  /** People who rank it with the owner; 0 for a personal playlist. */
+  nb_members: number;
   nb_comparisons: number;
   /** Share of the placement duels played, 0 to 1: the ranking is meaningful at 1. */
   placement_progress: number;
@@ -195,6 +214,17 @@ export const api = {
   deletePlaylist: (id: number) => request<{ ok: true }>("DELETE", `/playlists/${id}`),
   syncPlaylist: (id: number) => request<SyncReport>("POST", `/playlists/${id}/sync`),
   removeTrack: (id: number, trackId: number) => request<Playlist>("DELETE", `/playlists/${id}/tracks/${trackId}`),
+
+  members: (id: number) => request<Member[]>("GET", `/playlists/${id}/members`),
+  addMember: (id: number, userId: number) => request<Member[]>("POST", `/playlists/${id}/members`, { user_id: userId }),
+  removeMember: (id: number, userId: number) => request<{ ok: true }>("DELETE", `/playlists/${id}/members/${userId}`),
+
+  friends: () => request<Friends>("GET", "/friends"),
+  /** Sends a request, or accepts the one this person already sent. */
+  addFriend: (username: string) => request<Friends>("POST", "/friends", { username }),
+  acceptFriend: (userId: number) => request<Friends>("POST", `/friends/${userId}/accept`),
+  /** Ends a friendship, declines a request or takes one back. */
+  removeFriend: (userId: number) => request<Friends>("DELETE", `/friends/${userId}`),
 
   trackPreview: (trackId: number) => request<{ preview_url: string }>("GET", `/tracks/${trackId}/preview`),
   nextMatchup: (id: number) => request<Matchup>("GET", `/matchups/next?playlist_id=${id}`),

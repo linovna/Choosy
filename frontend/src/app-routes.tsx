@@ -4,6 +4,7 @@ import { AppShell } from "@/components/app-shell";
 import { EmptyState, ErrorState } from "@/components/feedback";
 import { buttonVariants } from "@/components/ui/button";
 import { useIsSignedIn } from "@/lib/queries";
+import { FriendsPage } from "@/pages/friends";
 import { HomePage } from "@/pages/home";
 import { LandingPage } from "@/pages/landing";
 import { PlaylistPage } from "@/pages/playlist";
@@ -47,6 +48,7 @@ export const createRoutes = (): RouteObject[] => [
         children: [
           { path: "/", element: <HomePage /> },
           { path: "/playlists/:playlistId", element: <PlaylistPage /> },
+          { path: "/friends", element: <FriendsPage /> },
           { path: "/settings", element: <SettingsPage /> },
           { path: "*", element: <NotFound /> },
         ],

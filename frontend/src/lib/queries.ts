@@ -20,6 +20,9 @@ export const playlistQuery = (id: number) =>
   queryOptions({ queryKey: ["playlists", id], queryFn: () => api.playlist(id) });
 export const tracksQuery = (id: number) =>
   queryOptions({ queryKey: ["playlists", id, "tracks"], queryFn: () => api.playlistTracks(id) });
+export const membersQuery = (id: number) =>
+  queryOptions({ queryKey: ["playlists", id, "members"], queryFn: () => api.members(id) });
+export const friendsQuery = queryOptions({ queryKey: ["friends"], queryFn: api.friends });
 
 export function useIsSignedIn() {
   return useSyncExternalStore(session.subscribe, () => session.get() !== null);
@@ -27,6 +30,13 @@ export function useIsSignedIn() {
 
 export function useMe() {
   return useQuery({ ...meQuery, enabled: useIsSignedIn() });
+}
+
+/** Friend requests waiting for an answer. */
+export function usePendingRequests() {
+  const { data: me } = useMe();
+  const { data } = useQuery({ ...friendsQuery, enabled: me !== undefined && !me.is_guest });
+  return data?.received.length ?? 0;
 }
 
 /** A mutation that refreshes every playlist view when it succeeds. */

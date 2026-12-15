@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { ChevronsUpDownIcon, HouseIcon, LogOutIcon, PlusIcon, SettingsIcon } from "lucide-react";
+import { ChevronsUpDownIcon, HouseIcon, LogOutIcon, PlusIcon, SettingsIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration, useNavigate, useOutletContext } from "react-router";
+import { Avatar } from "@/components/avatar";
 import { Logo } from "@/components/brand";
 import { ImportDialog } from "@/components/import-dialog";
 import { Cover } from "@/components/media";
@@ -9,8 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { session, type User } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { plural } from "@/lib/format";
 import { player } from "@/lib/player";
-import { playlistsQuery, useMe } from "@/lib/queries";
+import { playlistsQuery, useMe, usePendingRequests } from "@/lib/queries";
 
 interface ShellContext {
   openImport: () => void;
@@ -34,6 +36,12 @@ export function AppShell() {
           <NavLink to="/" end className={navClass}>
             <HouseIcon className="size-5" aria-hidden /> Home
           </NavLink>
+          {me && !me.is_guest && (
+            <NavLink to="/friends" className={navClass}>
+              <UsersIcon className="size-5" aria-hidden /> Friends
+              <PendingRequests className="ml-auto" />
+            </NavLink>
+          )}
           <NavLink to="/settings" className={navClass}>
             <SettingsIcon className="size-5" aria-hidden /> Settings
           </NavLink>
@@ -49,6 +57,7 @@ export function AppShell() {
                 <NavLink to={`/playlists/${p.playlist_id}`} className={navClass}>
                   <Cover src={p.picture_med} className="size-9 rounded-lg" />
                   <span className="min-w-0 truncate">{p.title}</span>
+                  {p.nb_members > 0 && <UsersIcon className="ml-auto size-4 shrink-0" aria-label="Shared" />}
                 </NavLink>
               </li>
             ))}
@@ -84,6 +93,19 @@ function navClass({ isActive }: { isActive: boolean }) {
   );
 }
 
+function PendingRequests({ className }: { className?: string }) {
+  const count = usePendingRequests();
+  if (count === 0) return null;
+  return (
+    <span
+      className={cn("grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground tabular-nums", className)}
+      aria-label={plural(count, "friend request")}
+    >
+      {count}
+    </span>
+  );
+}
+
 function UserMenu({ user, compact, side }: { user: User; compact?: boolean; side?: "top" }) {
   const navigate = useNavigate();
   const signOut = () => {
@@ -97,8 +119,10 @@ function UserMenu({ user, compact, side }: { user: User; compact?: boolean; side
         aria-label="Your account"
         className="flex items-center gap-3 rounded-2xl p-1 text-left transition-colors hover:bg-foreground/5 data-popup-open:bg-foreground/10 lg:p-2"
       >
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/25 font-display font-extrabold text-primary-text">
-          {name.charAt(0).toUpperCase()}
+        <span className="relative">
+          <Avatar name={name} />
+          {/* The menu is the only way to the requests on small screens. */}
+          {compact && <PendingRequests className="absolute -top-1 -right-1" />}
         </span>
         {!compact && (
           <>
@@ -111,6 +135,11 @@ function UserMenu({ user, compact, side }: { user: User; compact?: boolean; side
         )}
       </MenuTrigger>
       <MenuContent side={side}>
+        {!user.is_guest && (
+          <MenuItem onClick={() => void navigate("/friends")}>
+            <UsersIcon /> Friends
+          </MenuItem>
+        )}
         <MenuItem onClick={() => void navigate("/settings")}>
           <SettingsIcon /> Settings
         </MenuItem>

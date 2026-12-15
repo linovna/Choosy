@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
 import { Cover, Equalizer, PreviewButton } from "@/components/media";
 import { PlaylistMenu } from "@/components/playlist-menu";
+import { ShareButton } from "@/components/share-button";
 import { SyncButton } from "@/components/sync-button";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
@@ -66,8 +67,9 @@ function Header({ playlist }: { playlist: Playlist }) {
                 <SwordsIcon /> {nb_comparisons === 0 ? "Start ranking" : "Keep ranking"}
               </Link>
             )}
+            <ShareButton key={`share-${playlist.playlist_id}`} playlist={playlist} />
             <SyncButton key={playlist.playlist_id} playlistId={playlist.playlist_id} />
-            <PlaylistMenu playlist={playlist} onDeleted={() => void navigate("/")} />
+            <PlaylistMenu playlist={playlist} onGone={() => void navigate("/")} />
           </div>
         </div>
       </div>

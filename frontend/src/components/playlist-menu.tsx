@@ -1,4 +1,4 @@
-import { EllipsisIcon, PencilIcon, Trash2Icon } from "lucide-react";
+import { EllipsisIcon, LogOutIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -7,10 +7,51 @@ import { Field } from "@/components/ui/field";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { api, type Playlist } from "@/lib/api";
 import { plural } from "@/lib/format";
-import { usePlaylistMutation } from "@/lib/queries";
+import { useMe, usePlaylistMutation } from "@/lib/queries";
 
-/** "…" button of a playlist: edit, delete. */
-export function PlaylistMenu({ playlist, onDeleted }: { playlist: Playlist; onDeleted?: () => void }) {
+interface PlaylistMenuProps {
+  playlist: Playlist;
+  /** The playlist is no longer theirs to see: deleted or left. */
+  onGone?: () => void;
+}
+
+/** "…" button of a playlist: its owner edits or deletes it, a member leaves it. */
+export function PlaylistMenu(props: PlaylistMenuProps) {
+  const { data: me } = useMe();
+  if (!me) return null;
+  return props.playlist.owner.user_id === me.user_id ? <OwnerMenu {...props} /> : <MemberMenu {...props} userId={me.user_id} />;
+}
+
+function MemberMenu({ playlist, onGone, userId }: PlaylistMenuProps & { userId: number }) {
+  const [leaving, setLeaving] = useState(false);
+  const leave = usePlaylistMutation(() => api.removeMember(playlist.playlist_id, userId));
+  return (
+    <>
+      <Menu>
+        <MenuTrigger render={<Button variant="ghost" size="icon" />} aria-label={`Options for ${playlist.title}`}>
+          <EllipsisIcon />
+        </MenuTrigger>
+        <MenuContent>
+          <MenuItem destructive onClick={() => setLeaving(true)}>
+            <LogOutIcon /> Leave
+          </MenuItem>
+        </MenuContent>
+      </Menu>
+      <ConfirmDialog
+        open={leaving}
+        onOpenChange={setLeaving}
+        title={`Leave ${playlist.title}?`}
+        description={`Your duels stay in the ranking. Only ${playlist.owner.username} can add you again.`}
+        confirmLabel="Leave"
+        busy={leave.isPending}
+        error={leave.error?.message}
+        onConfirm={() => leave.mutate(undefined, { onSuccess: onGone })}
+      />
+    </>
+  );
+}
+
+function OwnerMenu({ playlist, onGone }: PlaylistMenuProps) {
   const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
   const remove = usePlaylistMutation(() => api.deletePlaylist(playlist.playlist_id));
 
@@ -40,7 +81,7 @@ export function PlaylistMenu({ playlist, onDeleted }: { playlist: Playlist; onDe
         open={dialog === "delete"}
         onOpenChange={(open) => setDialog(open ? "delete" : null)}
         title={`Delete ${playlist.title}?`}
-        description={`Its ranking and ${plural(playlist.nb_comparisons, "duel")} will be lost. The playlist on Deezer is not touched.`}
+        description={`Its ranking and ${plural(playlist.nb_comparisons, "duel")} will be lost${playlist.nb_members > 0 ? " for everyone" : ""}. The playlist on Deezer is not touched.`}
         confirmLabel="Delete"
         busy={remove.isPending}
         error={remove.error?.message}
@@ -48,7 +89,7 @@ export function PlaylistMenu({ playlist, onDeleted }: { playlist: Playlist; onDe
           remove.mutate(undefined, {
             onSuccess: () => {
               toast.success(`${playlist.title} deleted`);
-              onDeleted?.();
+              onGone?.();
             },
           })
         }
