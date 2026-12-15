@@ -5,6 +5,9 @@ from pydantic import BaseModel, Field
 
 from app.schemas.social import UserSummary
 
+Visibility = Literal["private", "friends", "public"]
+Role = Literal["owner", "member", "viewer"]
+
 
 class PlaylistPublic(BaseModel):
     playlist_id: int
@@ -16,6 +19,8 @@ class PlaylistPublic(BaseModel):
     picture_med: str | None = None
     picture_big: str | None = None
     owner: UserSummary
+    role: Role = Field(default="owner", description="What the current user is in this playlist; a viewer only looks")
+    visibility: Visibility
     nb_members: int = Field(default=0, description="People who rank it with the owner; 0 for a personal playlist")
     synced_at: datetime = Field(description="Last time the tracks were taken from Deezer")
     nb_comparisons: int = 0
@@ -28,6 +33,7 @@ class PlaylistUpdateRequest(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
     picture_med: str | None = None
     picture_big: str | None = None
+    visibility: Visibility | None = None
 
 
 class ImportPlaylistRequest(BaseModel):

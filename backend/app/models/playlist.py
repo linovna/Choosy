@@ -1,7 +1,17 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Identity, Integer, Text, UniqueConstraint, func
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Identity,
+    Integer,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -15,7 +25,10 @@ if TYPE_CHECKING:
 
 class Playlist(Base):
     __tablename__ = "playlist"
-    __table_args__ = (UniqueConstraint("user_id", "deezer_playlist_id", name="uq_playlist_user_deezer"),)
+    __table_args__ = (
+        UniqueConstraint("user_id", "deezer_playlist_id", name="uq_playlist_user_deezer"),
+        CheckConstraint("visibility IN ('private', 'friends', 'public')", name="chk_playlist_visibility"),
+    )
 
     playlist_id: Mapped[int] = mapped_column(Integer, Identity(always=False), primary_key=True)
     user_id: Mapped[int] = mapped_column(
@@ -28,6 +41,8 @@ class Playlist(Base):
     duration_sec: Mapped[int] = mapped_column(Integer, nullable=False)
     picture_med: Mapped[str | None] = mapped_column(Text, nullable=True)
     picture_big: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Who can look at it, besides the people who rank it.
+    visibility: Mapped[str] = mapped_column(Text, nullable=False, server_default="private")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.current_timestamp()
     )

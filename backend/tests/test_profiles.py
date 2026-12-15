@@ -1,0 +1,240 @@
+import random
+import time
+
+import pytest
+from conftest import deezer_track, sign_up
+from sqlalchemy import update
+from test_api import API, guest, import_playlist, play, playlist_id  # noqa: F401  (playlist_id is a fixture)
+from test_social import add, ask, my_id
+
+from app.models import AppUser, PlaylistTrack
+from app.services.agreement_service import count_pairs, ranks
+
+VISIBILITIES = ("private", "friends", "public")
+
+
+def befriend(client, a, b) -> None:
+    for who, other in ((a, b), (b, a)):
+        name = client.get(f"{API}/users/me", headers=other).json()["username"]
+        assert ask(client, who, name).status_code == 200
+
+
+def profile(client, auth, username) -> dict:
+    res = client.get(f"{API}/profiles", params={"username": username}, headers=auth)
+    assert res.status_code == 200, res.text
+    return res.json()
+
+
+def show(client, auth, playlist_id, visibility) -> None:  # noqa: F811
+    res = client.patch(f"{API}/playlists/{playlist_id}", json={"visibility": visibility}, headers=auth)
+    assert res.status_code == 200 and res.json()["visibility"] == visibility
+
+
+def rate(session_factory, playlist_id, ratings, matches=5) -> None:  # noqa: F811
+    with session_factory() as db:
+        for track_id, rating in ratings.items():
+            db.execute(
+                update(PlaylistTrack)
+                .where(PlaylistTrack.playlist_id == playlist_id, PlaylistTrack.track_id == track_id)
+                .values(elo_rating=rating, matches_played=matches, wins=matches, losses=0, draws=0)
+            )
+        db.commit()
+
+
+@pytest.fixture
+def people(client, auth) -> dict[str, dict[str, str]]:
+    """Lea and Max are friends, Max and Zoe too. Tom knows nobody."""
+    who = {"lea": auth} | {name: sign_up(client, name) for name in ("max", "zoe", "tom")}
+    befriend(client, who["lea"], who["max"])
+    befriend(client, who["max"], who["zoe"])
+    return who
+
+
+# --- visibility ---
+
+
+@pytest.mark.parametrize(("visibility", "readers"), zip(VISIBILITIES, ([], ["max"], ["max", "tom"]), strict=True))
+def test_who_can_look(client, auth, people, playlist_id, visibility, readers):  # noqa: F811
+    show(client, auth, playlist_id, visibility)
+    url = f"{API}/playlists/{playlist_id}"
+    visitors = {"max": people["max"], "tom": people["tom"], "guest": guest(client)}
+    for name, who in visitors.items():
+        expected = 200 if name in readers else 404
+        assert client.get(url, headers=who).status_code == expected, name
+        assert client.get(f"{url}/tracks", headers=who).status_code == expected, name
+        assert client.get(f"{API}/playlists", headers=who).json() == [] or name == "guest"
+        # Looking is all they can do.
+        assert client.get(f"{url}/members", headers=who).status_code == 404
+        assert client.get(f"{API}/matchups/next?playlist_id={playlist_id}", headers=who).status_code == 404
+        assert client.post(f"{url}/sync", headers=who).status_code == 404
+        assert client.patch(url, json={"visibility": "public"}, headers=who).status_code == 404
+        assert client.delete(url, headers=who).status_code == 404
+        if name != "guest":
+            assert client.get(f"{API}/tracks/101/preview", headers=who).status_code == expected, name
+            shown = [p["playlist_id"] for p in profile(client, who, "lea")["playlists"]]
+            assert shown == ([playlist_id] if name in readers else [])
+
+
+def test_roles(client, auth, people, playlist_id):  # noqa: F811
+    show(client, auth, playlist_id, "public")
+    add(client, auth, playlist_id, my_id(client, people["max"]))
+    roles = {"lea": "owner", "max": "member", "tom": "viewer"}
+    for name, role in roles.items():
+        assert client.get(f"{API}/playlists/{playlist_id}", headers=people[name]).json()["role"] == role
+    assert [p["role"] for p in client.get(f"{API}/playlists", headers=people["max"]).json()] == ["member"]
+
+
+def test_imports_are_for_friends_and_starting_over_keeps_the_choice(client, auth, playlist_id):  # noqa: F811
+    assert client.get(f"{API}/playlists/{playlist_id}", headers=auth).json()["visibility"] == "friends"
+    show(client, auth, playlist_id, "private")
+    assert import_playlist(client, auth, overwrite=True).json()["playlist"]["visibility"] == "private"
+    assert client.patch(f"{API}/playlists/{playlist_id}", json={"visibility": "all"}, headers=auth).status_code == 422
+
+
+def test_ending_a_friendship_closes_the_playlists_for_friends(client, auth, people, playlist_id):  # noqa: F811
+    assert client.get(f"{API}/playlists/{playlist_id}", headers=people["max"]).status_code == 200
+    client.delete(f"{API}/friends/{my_id(client, people['max'])}", headers=auth)
+    assert client.get(f"{API}/playlists/{playlist_id}", headers=people["max"]).status_code == 404
+
+
+# --- profiles ---
+
+
+def test_profile(client, auth, people, playlist_id, session_factory):  # noqa: F811
+    for _ in range(3):
+        play(client, auth, playlist_id)
+    befriend(client, auth, people["zoe"])
+    body = profile(client, people["zoe"], "lea")
+    assert body["user"] == {"user_id": my_id(client, auth), "username": "lea", "avatar_url": None}
+    assert (body["relation"], body["nb_friends"], body["nb_comparisons"], body["nb_playlists"]) == ("friends", 2, 3, 1)
+    assert [u["username"] for u in body["mutual_friends"]] == ["max"]
+    [shown] = body["playlists"]
+    order = [r["track"]["track_id"] for r in client.get(f"{API}/playlists/{playlist_id}/tracks", headers=auth).json()]
+    assert [t["track_id"] for t in shown["podium"]] == order[:3]
+    assert body["favourites"] == [], "still in placement"
+
+    rate(session_factory, playlist_id, {101: 900, 102: 1000, 103: 700, 104: 800})
+    assert [t["track_id"] for t in profile(client, people["zoe"], "lea")["favourites"]] == [102, 101, 104, 103]
+    add(client, auth, playlist_id, my_id(client, people["max"]))
+    assert profile(client, people["zoe"], "lea")["favourites"] == [], "the ratings of a group"
+
+
+def test_own_profile_shows_what_friends_see(client, auth, playlist_id):  # noqa: F811
+    assert len(profile(client, auth, "lea")["playlists"]) == 1
+    show(client, auth, playlist_id, "private")
+    body = profile(client, auth, "lea")
+    assert (body["relation"], body["playlists"], body["agreement"]) == ("self", [], None)
+
+
+def test_relations(client, auth, people):
+    assert profile(client, auth, "tom")["relation"] == "none"
+    ask(client, auth, "tom")
+    assert profile(client, auth, "tom")["relation"] == "sent"
+    assert profile(client, people["tom"], "lea")["relation"] == "received"
+
+
+def test_profiles_and_guests(client, auth, deezer):
+    headers = guest(client)
+    name = client.get(f"{API}/users/me", headers=headers).json()["username"]
+    get = lambda who, username: client.get(f"{API}/profiles", params={"username": username}, headers=who)  # noqa: E731
+    assert get(headers, "lea").status_code == 403
+    assert get(auth, name).status_code == 404
+    assert get(auth, "nobody").status_code == 404
+
+
+@pytest.mark.parametrize("name", ["a/b c", "me", "é?&#%"])
+def test_any_username_has_a_profile(client, auth, name):
+    client.patch(f"{API}/users/me", json={"username": name}, headers=auth)
+    assert profile(client, auth, name)["user"]["username"] == name
+
+
+# --- agreement ---
+
+
+def test_agreement(client, auth, people, deezer, session_factory):
+    deezer.tracks = [deezer_track(i) for i in range(1, 9)]
+    lea = import_playlist(client, auth).json()["playlist"]["playlist_id"]
+    max_ = import_playlist(client, people["max"]).json()["playlist"]["playlist_id"]
+    assert profile(client, people["max"], "lea")["agreement"] is None, "nothing ranked yet"
+
+    rate(session_factory, lea, {i: 1000 - i for i in range(1, 9)}, matches=2)
+    # The first stays first, and the second becomes last.
+    rate(session_factory, max_, {1: 1000, 2: 100, **{i: 1000 - i for i in range(3, 9)}}, matches=2)
+    for viewer, other in (("max", "lea"), ("lea", "max")):
+        agreement = profile(client, people[viewer], other)["agreement"]
+        assert agreement["share"] == pytest.approx(22 / 28)
+        assert agreement["nb_tracks"] == 8
+        assert [t["track_id"] for t in agreement["both_love"]] == [1]
+        assert [d["track"]["track_id"] for d in agreement["disagreements"]] == [2]
+    assert (agreement["disagreements"][0]["my_rank"], agreement["disagreements"][0]["their_rank"]) == (2, 8)
+
+
+def test_agreement_does_not_reveal_a_private_playlist(client, auth, people, deezer, session_factory):
+    deezer.tracks = [deezer_track(i) for i in range(1, 9)]
+    ids = {name: import_playlist(client, people[name]).json()["playlist"]["playlist_id"] for name in ("lea", "max")}
+    for playlist in ids.values():
+        rate(session_factory, playlist, {i: 1000 - i for i in range(1, 9)})
+    show(client, auth, ids["lea"], "private")
+    assert profile(client, people["max"], "lea")["agreement"] is None
+    assert profile(client, auth, "max")["agreement"]["share"] == 1, "her own playlist can stay private"
+
+
+def test_count_pairs():
+    up = {i: float(i) for i in range(5)}
+    down = {i: -float(i) for i in range(5)}
+    assert count_pairs(up, up) == (10, 0)
+    assert count_pairs(up, down) == (0, 10)
+    assert count_pairs({1: 1, 2: 1, 3: 2}, {1: 1, 2: 5, 3: 5}) == (1, 0), "ties do not count"
+    assert count_pairs({1: 1, 2: 2}, {3: 1, 4: 2}) == (0, 0)
+    assert ranks({1: 5, 2: 9, 3: 5, 4: 99}, {1, 2, 3}) == {2: 1, 1: 2, 3: 3}
+
+
+def test_count_pairs_matches_the_definition_and_is_fast():
+    rng = random.Random(1)
+    a, b = ({i: rng.randrange(20) for i in range(60)} for _ in range(2))
+    signs = [(a[i] - a[j]) * (b[i] - b[j]) for i in range(60) for j in range(i)]
+    assert count_pairs(a, b) == (sum(s > 0 for s in signs), sum(s < 0 for s in signs))
+    a, b = ({i: rng.random() for i in range(10_000)} for _ in range(2))
+    start = time.perf_counter()
+    count_pairs(a, b)
+    assert time.perf_counter() - start < 1
+
+
+# --- suggestions ---
+
+
+def suggested(client, auth) -> dict[str, list[str]]:
+    res = client.get(f"{API}/friends/suggestions", headers=auth)
+    assert res.status_code == 200 and "@" not in res.text
+    return {s["username"]: [m["username"] for m in s["mutual_friends"]] for s in res.json()}
+
+
+def test_friends_of_friends_are_suggested(client, auth, people):
+    assert suggested(client, auth) == {"zoe": ["max"]}
+    assert suggested(client, people["zoe"]) == {"lea": ["max"]}
+    assert suggested(client, people["max"]) == suggested(client, people["tom"]) == {}
+
+    # Tom becomes a closer match than Zoe.
+    ann = sign_up(client, "ann")
+    for friend in ("lea", "tom"):
+        befriend(client, ann, people[friend])
+    befriend(client, people["max"], people["tom"])
+    assert list(suggested(client, auth).items()) == [("tom", ["ann", "max"]), ("zoe", ["max"])]
+
+
+def test_who_is_not_suggested(client, auth, people, session_factory):
+    ask(client, people["zoe"], "tom")
+    assert "tom" not in suggested(client, people["max"]), "a request is not a friendship"
+    ask(client, auth, "zoe")
+    assert suggested(client, auth) == suggested(client, people["zoe"]) == {}, "already asked"
+    client.delete(f"{API}/friends/{my_id(client, people['zoe'])}", headers=auth)
+    assert "zoe" in suggested(client, auth)
+
+    res = client.patch(f"{API}/users/me", json={"is_suggested": False}, headers=people["zoe"])
+    assert res.json()["is_suggested"] is False
+    assert suggested(client, auth) == {}
+    client.patch(f"{API}/users/me", json={"is_suggested": True}, headers=people["zoe"])
+    with session_factory() as db:
+        db.execute(update(AppUser).where(AppUser.username == "zoe").values(is_active=False))
+        db.commit()
+    assert suggested(client, auth) == {}

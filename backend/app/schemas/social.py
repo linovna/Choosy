@@ -1,4 +1,8 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field
+
+Relation = Literal["self", "friends", "received", "sent", "none"]
 
 
 class UserSummary(BaseModel):
@@ -15,6 +19,10 @@ class FriendsResponse(BaseModel):
     friends: list[UserSummary]
     received: list[UserSummary] = Field(description="People waiting for the current user's answer")
     sent: list[UserSummary] = Field(description="People who have not answered the current user yet")
+
+
+class SuggestedFriend(UserSummary):
+    mutual_friends: list[UserSummary]
 
 
 class FriendRequest(BaseModel):

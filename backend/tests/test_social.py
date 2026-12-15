@@ -88,7 +88,13 @@ def test_either_side_can_end_it(client, auth, max_auth, friends):
 
 
 def test_emails_stay_private(client, auth, max_auth, shared):
-    for path in ("/friends", "/playlists", f"/playlists/{shared}", f"/playlists/{shared}/members"):
+    for path in (
+        "/friends",
+        "/playlists",
+        f"/playlists/{shared}",
+        f"/playlists/{shared}/members",
+        "/profiles?username=lea",
+    ):
         assert "@" not in client.get(f"{API}{path}", headers=max_auth).text, path
 
 
@@ -144,6 +150,7 @@ def test_what_a_member_can_do(client, auth, max_auth, shared):
 
 @pytest.mark.parametrize("who_removes", ["owner", "member"])
 def test_someone_who_left_sees_nothing_but_their_duels_count(client, auth, max_auth, shared, who_removes):
+    client.patch(f"{API}/playlists/{shared}", json={"visibility": "private"}, headers=auth)
     play(client, max_auth, shared)
     url = f"{API}/playlists/{shared}/members/{my_id(client, max_auth)}"
     assert client.delete(url, headers=auth if who_removes == "owner" else max_auth).status_code == 200

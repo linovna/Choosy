@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app.core.dependencies import get_registered_user
 from app.db.session import get_db
 from app.models.app_user import AppUser
-from app.schemas.social import FriendRequest, FriendsResponse
+from app.schemas.social import FriendRequest, FriendsResponse, SuggestedFriend
 from app.services.friend_service import FriendService
 
 router = APIRouter()
@@ -15,6 +15,14 @@ def list_friends(
     db: Session = Depends(get_db), current_user: AppUser = Depends(get_registered_user)
 ) -> FriendsResponse:
     return FriendService().list_friends(db, user_id=current_user.user_id)
+
+
+@router.get("/suggestions", response_model=list[SuggestedFriend])
+def suggest_friends(
+    db: Session = Depends(get_db), current_user: AppUser = Depends(get_registered_user)
+) -> list[SuggestedFriend]:
+    """Friends of friends, most friends in common first."""
+    return FriendService().suggestions(db, user_id=current_user.user_id)
 
 
 @router.post("", response_model=FriendsResponse)

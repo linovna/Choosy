@@ -1,13 +1,24 @@
 from datetime import UTC, datetime
 
 from fastapi import HTTPException, status
-from sqlalchemy import or_, select
+from sqlalchemy import CompoundSelect, func, or_, select, union, union_all
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.app_user import AppUser
 from app.models.friendship import Friendship
-from app.schemas.social import FriendsResponse, UserSummary
+from app.schemas.social import FriendsResponse, Relation, SuggestedFriend, UserSummary
+
+SUGGESTIONS = 10
+
+
+def friends_of(user_id: int) -> CompoundSelect:
+    """Ids of someone's friends, to use in an IN clause. Requests do not count."""
+    accepted = Friendship.accepted_at.is_not(None)
+    return union(
+        select(Friendship.user_high_id).where(Friendship.user_low_id == user_id, accepted),
+        select(Friendship.user_low_id).where(Friendship.user_high_id == user_id, accepted),
+    )
 
 
 class FriendService:
@@ -67,6 +78,62 @@ class FriendService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Friend not found")
         db.delete(link)
         db.commit()
+
+    def suggestions(self, db: Session, *, user_id: int) -> list[SuggestedFriend]:
+        """Friends of friends, most friends in common first."""
+        accepted = Friendship.accepted_at.is_not(None)
+        # Each friendship in both directions.
+        pairs = union_all(
+            select(Friendship.user_low_id.label("friend_id"), Friendship.user_high_id.label("person_id")).where(
+                accepted
+            ),
+            select(Friendship.user_high_id, Friendship.user_low_id).where(accepted),
+        ).subquery()
+        # Friends already, or a request waiting on either side.
+        linked = union(
+            select(Friendship.user_high_id).where(Friendship.user_low_id == user_id),
+            select(Friendship.user_low_id).where(Friendship.user_high_id == user_id),
+        )
+        people = db.scalars(
+            select(AppUser)
+            .join(pairs, pairs.c.person_id == AppUser.user_id)
+            .where(
+                pairs.c.friend_id.in_(friends_of(user_id)),
+                AppUser.user_id != user_id,
+                AppUser.user_id.not_in(linked),
+                AppUser.is_active,
+                AppUser.is_suggested,
+                AppUser.is_guest.is_(False),
+            )
+            .group_by(AppUser.user_id)
+            .order_by(func.count().desc(), AppUser.username)
+            .limit(SUGGESTIONS)
+        ).all()
+        return [
+            SuggestedFriend(
+                **UserSummary.model_validate(person).model_dump(),
+                mutual_friends=self.mutual_friends(db, user_id, person.user_id),
+            )
+            for person in people
+        ]
+
+    def mutual_friends(self, db: Session, user_id: int, other_id: int) -> list[UserSummary]:
+        people = db.scalars(
+            select(AppUser)
+            .where(AppUser.user_id.in_(friends_of(user_id)), AppUser.user_id.in_(friends_of(other_id)))
+            .order_by(AppUser.username)
+        )
+        return [UserSummary.model_validate(p) for p in people]
+
+    def relation(self, db: Session, user_id: int, other_id: int) -> Relation:
+        if user_id == other_id:
+            return "self"
+        link = self._link(db, user_id, other_id)
+        if not link:
+            return "none"
+        if link.accepted_at:
+            return "friends"
+        return "sent" if link.requested_by_id == user_id else "received"
 
     def are_friends(self, db: Session, user_id: int, other_id: int) -> bool:
         link = self._link(db, user_id, other_id)

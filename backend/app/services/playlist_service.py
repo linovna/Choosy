@@ -4,14 +4,17 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
+from app.models.app_user import AppUser
 from app.models.playlist import Playlist
 from app.models.playlist_member import PlaylistMember
 from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
+from app.schemas.playlists import Role
 from app.services.deezer_service import DeezerService
+from app.services.friend_service import friends_of
 from app.services.preview_service import expires_at, media_of
 
 
@@ -98,6 +101,17 @@ def accessible_to(user_id: int) -> ColumnElement[bool]:
     return or_(Playlist.user_id == user_id, Playlist.members.any(PlaylistMember.user_id == user_id))
 
 
+def visible_to(user: AppUser) -> ColumnElement[bool]:
+    """The playlists someone may look at: those they rank, and those their owner shows them."""
+    if user.is_guest:
+        return accessible_to(user.user_id)
+    return or_(
+        accessible_to(user.user_id),
+        Playlist.visibility == "public",
+        and_(Playlist.visibility == "friends", Playlist.user_id.in_(friends_of(user.user_id))),
+    )
+
+
 class PlaylistService:
     def list_playlists(self, db: Session, *, user_id: int) -> list[Playlist]:
         return list(
@@ -115,6 +129,15 @@ class PlaylistService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Playlist not found")
         return playlist
 
+    def get_visible_playlist(self, db: Session, *, user: AppUser, playlist_id: int) -> tuple[Playlist, Role]:
+        """To look at only. Anything else goes through get_playlist or get_owned_playlist."""
+        playlist = db.scalar(select(Playlist).where(visible_to(user), Playlist.playlist_id == playlist_id))
+        if not playlist:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Playlist not found")
+        if playlist.user_id == user.user_id:
+            return playlist, "owner"
+        return playlist, "member" if db.get(PlaylistMember, (playlist_id, user.user_id)) else "viewer"
+
     def get_owned_playlist(self, db: Session, *, user_id: int, playlist_id: int) -> Playlist:
         playlist = self.get_playlist(db, user_id=user_id, playlist_id=playlist_id)
         if playlist.user_id != user_id:
@@ -130,6 +153,7 @@ class PlaylistService:
         title: str | None,
         picture_med: str | None,
         picture_big: str | None,
+        visibility: str | None,
     ) -> Playlist:
         playlist = self.get_owned_playlist(db, user_id=user_id, playlist_id=playlist_id)
         if title is not None:
@@ -138,6 +162,8 @@ class PlaylistService:
             playlist.picture_med = picture_med
         if picture_big is not None:
             playlist.picture_big = picture_big
+        if visibility is not None:
+            playlist.visibility = visibility
 
         db.add(playlist)
         db.commit()
@@ -184,6 +210,7 @@ class PlaylistService:
 
         try:
             # Starting over erases the duels of everyone, but those who share the playlist stay in it.
+            visibility = existing.visibility if existing else "friends"
             member_ids = [m.user_id for m in existing.members] if existing else []
             if existing:
                 db.delete(existing)
@@ -198,6 +225,7 @@ class PlaylistService:
                 duration_sec=sum(int(t.get("duration") or 0) for t in rows.values()),
                 picture_med=picture_med if isinstance(picture_med, str) else None,
                 picture_big=picture_big if isinstance(picture_big, str) else None,
+                visibility=visibility,
             )
             db.add(playlist)
             db.flush()
@@ -294,8 +322,8 @@ class PlaylistService:
             .where(PlaylistTrack.playlist_id == playlist.playlist_id, PlaylistTrack.hidden.is_(None))
         ).one()
 
-    def list_ranked_tracks(self, db: Session, *, user_id: int, playlist_id: int) -> list[PlaylistTrack]:
-        self.get_playlist(db, user_id=user_id, playlist_id=playlist_id)
+    def list_ranked_tracks(self, db: Session, *, user: AppUser, playlist_id: int) -> list[PlaylistTrack]:
+        self.get_visible_playlist(db, user=user, playlist_id=playlist_id)
         rows = db.scalars(
             select(PlaylistTrack)
             .where(PlaylistTrack.playlist_id == playlist_id, PlaylistTrack.hidden.is_(None))
