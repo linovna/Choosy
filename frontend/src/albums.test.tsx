@@ -48,7 +48,7 @@ test("a visitor ranks the same album, not the playlist with that number", async 
   const router = renderApp("/playlists/2");
   await userEvent.click(await screen.findByRole("button", { name: "Rank it too" }));
   await waitFor(() => expect(router.state.location.pathname).toBe("/playlists/3"));
-  expect(calls.find((c) => c.key === "POST /playlists/import")?.body).toEqual({ playlist_url_or_id: "https://www.deezer.com/album/302127", overwrite: false });
+  expect(calls.find((c) => c.key === "POST /playlists/import")?.body).toEqual({ link: "https://www.deezer.com/album/302127", overwrite: false });
 });
 
 test("the import dialog starts afresh each time", async () => {

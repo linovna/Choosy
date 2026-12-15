@@ -226,7 +226,7 @@ while `playlist_id` remains the internal primary key.
 | album_id           | FK → Album.album_id | the album it ranks, or null (migration 0008) |
 | deezer_playlist_id | BIGINT            | original Deezer playlist id, null for an album |
 | title              | TEXT              | playlist title; null for an album, which has its own |
-| creator            | TEXT              | who made the playlist on Deezer; null for an album, and for a playlist imported before migration 0012 until its next update |
+| creator            | TEXT              | who made the playlist on Deezer; null for an album |
 | description        | TEXT              | playlist description                |
 | nb_tracks          | INTEGER           | number of tracks in the ranking     |
 | duration_sec       | INTEGER           | total duration in seconds           |
@@ -303,7 +303,7 @@ A track may appear in many playlists, but **only once per playlist**.
 | -------------- | ------------------------- | --------------------- |
 | playlist_id    | FK → Playlist.playlist_id | playlist              |
 | track_id       | FK → Track.track_id       | track                 |
-| position       | INTEGER                   | place on Deezer, from 1: orders the tracks whose ratings are equal. Null for a playlist imported before migration 0011, until its next update |
+| position       | INTEGER                   | place on Deezer, from 1: orders the tracks whose ratings are equal. |
 | elo_rating     | DOUBLE PRECISION          | current Elo rating    |
 | matches_played | INTEGER                   | number of comparisons |
 | wins           | INTEGER                   | wins                  |
@@ -514,7 +514,7 @@ CREATE TABLE track (
 CREATE TABLE playlist_track (
     playlist_id INTEGER NOT NULL,
     track_id BIGINT NOT NULL,
-    position INTEGER,
+    position INTEGER NOT NULL,
     elo_rating DOUBLE PRECISION NOT NULL DEFAULT 800,
     matches_played INTEGER NOT NULL DEFAULT 0,
     wins INTEGER NOT NULL DEFAULT 0,

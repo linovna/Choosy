@@ -145,11 +145,11 @@ class PlaylistService:
         db: Session,
         *,
         user_id: int,
-        playlist_url_or_id: str,
+        link: str,
         overwrite: bool,
         deezer: DeezerService,
     ) -> ImportResult:
-        kind, deezer_id = deezer.parse_link(playlist_url_or_id)
+        kind, deezer_id = deezer.parse_link(link)
         source = Playlist.album_id if kind == "album" else Playlist.deezer_playlist_id
         existing = db.scalar(select(Playlist).where(Playlist.user_id == user_id, source == deezer_id))
         if existing and not overwrite:
@@ -223,8 +223,6 @@ class PlaylistService:
             info, payload = deezer.get_album_with_tracks(playlist.album_id)
         else:
             info, payload = None, deezer.get_playlist_tracks(playlist.deezer_playlist_id)
-            if playlist.creator is None:  # imported before creators were kept
-                playlist.creator = _creator(deezer.get_playlist(playlist.deezer_playlist_id))
         rows = catalog_tracks(payload, ImportIssues())
 
         self._lock(db, playlist_id)

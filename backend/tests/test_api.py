@@ -13,9 +13,7 @@ API = "/api/v1"
 
 
 def import_playlist(client, auth, overwrite=False, ref="https://www.deezer.com/fr/playlist/12345?utm=x"):
-    return client.post(
-        f"{API}/playlists/import", json={"playlist_url_or_id": ref, "overwrite": overwrite}, headers=auth
-    )
+    return client.post(f"{API}/playlists/import", json={"link": ref, "overwrite": overwrite}, headers=auth)
 
 
 @pytest.fixture

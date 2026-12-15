@@ -19,7 +19,7 @@ Deezer id, and `track` knows its album and its position there.
 **What belongs to someone stays in `playlist`**, which is a ranking: of an album (`album_id`) or of a Deezer playlist
 (`deezer_playlist_id`), never both. Ratings, duels, members and visibility work on it unchanged.
 
-- An album is imported from its Deezer link, in the same dialog. A bare number is still a playlist.
+- An album is imported from its Deezer link, in the same dialog. A bare number is refused.
 - An album is taken from Deezer the first time someone ranks it; the next people get it from the database.
 - Its title and its cover cannot be changed here, since they are everyone's. Those of a playlist still can.
 - The update button corrects the album for everyone, and the tracks of the ranking it is pressed on. Other people's

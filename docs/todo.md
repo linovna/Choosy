@@ -28,8 +28,6 @@ et après chaque duel : rien de plus à enregistrer.
 - quelques titres affichés au départ (le top 5), les autres à la demande
 - mesurer avec 50 000 duels avant d'ajouter un index ou un cache
 
-Les playlists où un titre a été retiré avant le 15 décembre 2026 ont perdu les duels de ce titre : leur courbe aura des sauts.
-
 ## Simulation
 Simulation python pour estimer le nombre moyen de versus nécessaires pour être proche à environ 5/10% des élos cibles,
 Pour ce faire il faut faire commencer tous les tracks a 800 elo et leur attribuer au préalable un elo réel caché généré selon une distribution normale réaliste
@@ -41,6 +39,11 @@ Esuite il faudra tester le nombre moyen de versus pour atteindre la convergence 
 ## Exportation des playlists back to Deezer
 
 Demande l'OAuth Deezer, retiré pour l'instant (`adr/001-OAuth_removal.md`).
+
+## Base de données
+
+- **Supprimer `playlist.updated_at` dans la prochaine migration** : rien ne la lit. `created_at` et `synced_at` restent
+  utiles. Retirer aussi la colonne du modèle, de `test_playlist_dates` et de la documentation du schéma.
 
 ## Idées
 

@@ -41,9 +41,9 @@ class PlaylistUpdateRequest(BaseModel):
 
 
 class ImportPlaylistRequest(BaseModel):
-    playlist_url_or_id: str = Field(
+    link: str = Field(
         ...,
-        description="Deezer link of a playlist or an album, or a playlist id",
+        description="Deezer link of an album or a playlist",
         min_length=1,
         max_length=500,
     )

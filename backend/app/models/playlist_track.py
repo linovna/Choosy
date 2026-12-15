@@ -24,8 +24,7 @@ class PlaylistTrack(Base):
         primary_key=True,
     )
     # Place on Deezer, from 1: the order of the tracks whose ratings are equal, hence of all of them at first.
-    # Null for a playlist imported before migration 0011, until its next update.
-    position: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
     elo_rating: Mapped[float] = mapped_column(DOUBLE_PRECISION, nullable=False, server_default="800")
     matches_played: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     wins: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
@@ -40,4 +39,4 @@ class PlaylistTrack(Base):
 
 
 # Best rating first, then the order of Deezer.
-RANKING_ORDER = (PlaylistTrack.elo_rating.desc(), PlaylistTrack.position.asc().nulls_last(), PlaylistTrack.track_id)
+RANKING_ORDER = (PlaylistTrack.elo_rating.desc(), PlaylistTrack.position, PlaylistTrack.track_id)

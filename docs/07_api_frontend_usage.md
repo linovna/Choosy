@@ -50,7 +50,7 @@ Base path: `/api/v1`
   - Response `200`: `{ "ok": true }`
 - `POST /playlists/import` (protected)
   - Request:
-    - `playlist_url_or_id` (Deezer URL of a playlist or an album, or Deezer playlist id)
+    - `link` (Deezer link of an album or a playlist)
     - `overwrite` (boolean, default false)
   - Response:
     - `status = "imported"` for new/overwritten import

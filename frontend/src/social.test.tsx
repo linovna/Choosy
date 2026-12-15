@@ -190,7 +190,7 @@ test("a visitor only looks at a playlist, and can rank it on their side", async 
   expect(calls.some((c) => c.key.endsWith("/members"))).toBe(false);
   await userEvent.click(screen.getByRole("button", { name: "Rank it too" }));
   await waitFor(() => expect(router.state.location.pathname).toBe("/playlists/2"));
-  expect(calls.find((c) => c.key === "POST /playlists/import")?.body).toEqual({ playlist_url_or_id: "https://www.deezer.com/playlist/99", overwrite: false });
+  expect(calls.find((c) => c.key === "POST /playlists/import")?.body).toEqual({ link: "https://www.deezer.com/playlist/99", overwrite: false });
 });
 
 test("one choice says who sees the profile", async () => {

@@ -85,7 +85,7 @@ def import_playlist(
     result = PlaylistService().import_from_deezer(
         db,
         user_id=current_user.user_id,
-        playlist_url_or_id=payload.playlist_url_or_id,
+        link=payload.link,
         overwrite=payload.overwrite,
         deezer=DeezerService(),
     )

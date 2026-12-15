@@ -1,7 +1,5 @@
 """Add playlist.creator: who made the playlist on Deezer.
 
-Null for the playlists already here, until their next update.
-
 Revision ID: 20261215_0012
 Revises: 20261215_0011
 Create Date: 2026-12-15

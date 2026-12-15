@@ -28,8 +28,7 @@ a rule on who sees what.
 - Guests are outside of all this: they see no profile and nobody sees theirs.
 
 This replaced, on the day it was written, three levels on each playlist plus a private profile: the two crossed, and a
-"public" playlist of a private profile was in fact for friends. Migration 0010 shows nothing to more people than
-before: an account that showed nothing became `private`, and playlists narrower than their account became hidden.
+"public" playlist of a private profile was in fact for friends.
 
 **Profiles** are reached by username, like friend requests: user ids would let anyone list the accounts.
 

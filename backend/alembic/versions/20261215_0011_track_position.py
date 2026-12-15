@@ -18,16 +18,7 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.add_column("playlist_track", sa.Column("position", sa.Integer(), nullable=True))
-    # The order of an album is known. That of a playlist comes with its next update from Deezer.
-    op.execute(
-        """
-        UPDATE playlist_track SET position = t.album_position
-        FROM playlist p, track t
-        WHERE p.playlist_id = playlist_track.playlist_id AND t.track_id = playlist_track.track_id
-          AND t.album_id = p.album_id
-        """
-    )
+    op.add_column("playlist_track", sa.Column("position", sa.Integer(), nullable=False))
 
 
 def downgrade() -> None:

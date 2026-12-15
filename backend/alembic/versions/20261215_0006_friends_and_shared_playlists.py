@@ -55,11 +55,6 @@ def upgrade() -> None:
     op.create_index("idx_playlist_member_user_id", "playlist_member", ["user_id"])
 
     op.add_column("comparison", sa.Column("user_id", sa.Integer(), nullable=True))
-    # Until now, only the owner of a playlist could rank it.
-    op.execute(
-        "UPDATE comparison SET user_id = playlist.user_id FROM playlist "
-        "WHERE playlist.playlist_id = comparison.playlist_id"
-    )
     op.create_foreign_key("fk_comparison_user", "comparison", "app_user", ["user_id"], ["user_id"], ondelete="SET NULL")
     op.create_index("idx_comparison_user_id", "comparison", ["user_id"])
 
