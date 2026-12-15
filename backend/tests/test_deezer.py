@@ -94,11 +94,11 @@ def album(nb_tracks: int, embedded: int) -> httpx.Response:
 
 def test_a_short_album_takes_one_request(answers):
     answers.append(album(12, embedded=12))
-    assert len(DeezerService().get_album_tracks(1)) == 12
+    assert len(DeezerService().get_album_with_tracks(1)[1]) == 12
 
 
 def test_a_long_album_is_complete_and_its_tracks_know_their_album(answers):
     answers += [album(40, embedded=25), httpx.Response(200, json={"data": [{"id": i} for i in range(1, 41)]})]
-    tracks = DeezerService().get_album_tracks(1)
+    _, tracks = DeezerService().get_album_with_tracks(1)
     assert [t["id"] for t in tracks] == list(range(1, 41))
     assert {t["album"]["title"] for t in tracks} == {"Mozart"}

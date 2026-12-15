@@ -111,7 +111,7 @@ function FriendLists() {
         open={toRemove !== null}
         onOpenChange={(open) => !open && setToRemove(null)}
         title={`Remove ${toRemove?.username ?? "this friend"}?`}
-        description="The playlists you already share stay shared."
+        description="The rankings you already share stay shared."
         confirmLabel="Remove"
         busy={remove.isPending}
         error={remove.error?.message}

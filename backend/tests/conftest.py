@@ -58,6 +58,7 @@ class FakeDeezer:
             "id": album_id,
             "title": "Discovery",
             "artist": {"name": "Daft Punk"},
+            "release_date": "2001-03-07",
             "cover_medium": "https://covers.test/a-med.jpg",
             "cover_big": "https://covers.test/a-big.jpg",
             "nb_tracks": len(self.tracks),

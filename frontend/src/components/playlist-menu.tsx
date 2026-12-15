@@ -2,7 +2,7 @@ import { EllipsisIcon, LogOutIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog, Dialog, DialogFooter } from "@/components/ui/dialog";
+import { ConfirmDialog, Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { VisibilityField } from "@/components/visibility";
@@ -63,9 +63,11 @@ function OwnerMenu({ playlist, onGone, canShow }: PlaylistMenuProps & { canShow:
           <EllipsisIcon />
         </MenuTrigger>
         <MenuContent>
-          <MenuItem onClick={() => setDialog("edit")}>
-            <PencilIcon /> Edit
-          </MenuItem>
+          {(playlist.kind === "playlist" || canShow) && (
+            <MenuItem onClick={() => setDialog("edit")}>
+              <PencilIcon /> Edit
+            </MenuItem>
+          )}
           <MenuItem destructive onClick={() => setDialog("delete")}>
             <Trash2Icon /> Delete
           </MenuItem>
@@ -100,16 +102,17 @@ function OwnerMenu({ playlist, onGone, canShow }: PlaylistMenuProps & { canShow:
   );
 }
 
-/** `canShow`: a guest has no friends and no profile, hence no choice of visibility. */
+/** The title and the cover of an album are the same for everyone. `canShow`: a guest has no friends and no profile, hence no choice of visibility. */
 function EditDialog({ playlist, canShow, ...dialog }: { playlist: Playlist; canShow: boolean; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const isAlbum = playlist.kind === "album";
   const [title, setTitle] = useState(playlist.title);
   const [picture, setPicture] = useState(playlist.picture_big ?? "");
   const [visibility, setVisibility] = useState(playlist.visibility);
   const save = usePlaylistMutation(() =>
     api.updatePlaylist(playlist.playlist_id, {
-      title: title.trim(),
+      ...(!isAlbum && { title: title.trim() }),
       ...(canShow && { visibility }),
-      ...(picture.trim() && picture !== playlist.picture_big ? { picture_med: picture.trim(), picture_big: picture.trim() } : {}),
+      ...(!isAlbum && picture.trim() && picture !== playlist.picture_big ? { picture_med: picture.trim(), picture_big: picture.trim() } : {}),
     }),
   );
   const onSubmit = (event: FormEvent) => {
@@ -117,22 +120,20 @@ function EditDialog({ playlist, canShow, ...dialog }: { playlist: Playlist; canS
     // Not through the options of mutate: the new title gives this dialog a new key, and they are dropped with it.
     save.mutateAsync(undefined).then(
       () => dialog.onOpenChange(false),
-      () => undefined, // shown under the field
+      () => undefined, // shown in the dialog
     );
   };
   return (
-    <Dialog {...dialog} title={`Edit ${playlist.kind}`} description="Only here: nothing changes on Deezer.">
+    <Dialog {...dialog} title={`Edit ${playlist.kind}`} description={isAlbum ? undefined : "Only here: nothing changes on Deezer."}>
       <form onSubmit={onSubmit} className="flex flex-col gap-5">
-        <Field label="Title" name="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required />
-        <Field
-          label="Cover image link"
-          name="picture"
-          type="url"
-          value={picture}
-          onChange={(e) => setPicture(e.target.value)}
-          error={save.error?.message}
-        />
+        {!isAlbum && (
+          <>
+            <Field label="Title" name="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required />
+            <Field label="Cover image link" name="picture" type="url" value={picture} onChange={(e) => setPicture(e.target.value)} />
+          </>
+        )}
         {canShow && <VisibilityField value={visibility} onChange={setVisibility} />}
+        {save.error && <ErrorText>{save.error.message}</ErrorText>}
         <DialogFooter>
           <Button type="submit" busy={save.isPending} disabled={!title.trim()}>
             Save

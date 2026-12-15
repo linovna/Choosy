@@ -193,7 +193,7 @@ Required variables:
 
 * DATABASE_URL
 * JWT_SECRET_KEY
-* DEMO_PLAYLIST_ID (optional)
+* DEMO_ALBUM_ID, DEMO_PLAYLIST_ID (optional)
 * CORS_ORIGINS (optional: the frontend calls the API on its own origin)
 
 ## 5.3 CORS

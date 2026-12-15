@@ -27,7 +27,7 @@ _demo_cache: dict[tuple[str, int], tuple[float, Any]] = {}
 
 
 class DemoDeezer(DeezerService):
-    """Every guest gets the same playlist: Deezer is asked for it once in a while, not once per guest."""
+    """Every guest gets the same album and playlist: Deezer is asked for them once in a while, not once per guest."""
 
     def _cached(self, kind: str, playlist_id: int, fetch: Callable[[int], Any]) -> Any:
         hit = _demo_cache.get((kind, playlist_id))
@@ -43,13 +43,16 @@ class DemoDeezer(DeezerService):
     def get_playlist_tracks(self, deezer_playlist_id: int) -> list[dict[str, Any]]:
         return self._cached("tracks", deezer_playlist_id, super().get_playlist_tracks)
 
+    def get_album_with_tracks(self, album_id: int) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+        return self._cached("album", album_id, super().get_album_with_tracks)
+
 
 class DemoService:
-    """Throwaway guest accounts for the public demo: no sign-up, one sample playlist."""
+    """Throwaway guest accounts for the public demo: no sign-up, one album and one playlist to rank."""
 
     def create_guest(self, db: Session, *, deezer: DeezerService) -> str:
         settings = get_settings()
-        if settings.demo_playlist_id is None:
+        if not settings.demo_enabled:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="The demo is not enabled")
         ttl = timedelta(hours=settings.demo_account_ttl_hours)
         self._purge_expired(db, ttl=ttl)
@@ -68,35 +71,43 @@ class DemoService:
         user_id = user.user_id
 
         try:
-            PlaylistService().import_from_deezer(
-                db,
-                user_id=user_id,
-                playlist_url_or_id=str(settings.demo_playlist_id),
-                overwrite=False,
-                deezer=deezer,
-            )
+            # The album last: the lists start with the latest import.
+            for kind, deezer_id in (("playlist", settings.demo_playlist_id), ("album", settings.demo_album_id)):
+                if deezer_id is not None:
+                    PlaylistService().import_from_deezer(
+                        db,
+                        user_id=user_id,
+                        playlist_url_or_id=f"https://www.deezer.com/{kind}/{deezer_id}",
+                        overwrite=False,
+                        deezer=deezer,
+                    )
         except HTTPException:
-            # No sample playlist, no demo: do not leave an empty account behind.
+            # Nothing to rank, no demo: do not leave an empty account behind.
             db.execute(delete(AppUser).where(AppUser.user_id == user_id))
             db.commit()
             raise
         return create_access_token(subject=str(user_id), expires_delta=ttl)
 
     def sample(self, *, deezer: DeezerService) -> DemoSample:
-        """The first songs of the demo playlist, one per artist, without explicit ones."""
-        playlist_id = get_settings().demo_playlist_id
-        if playlist_id is None:
+        """The first songs of the demo album, without explicit ones. Of the demo playlist, one per artist."""
+        settings = get_settings()
+        if not settings.demo_enabled:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="The demo is not enabled")
-        title = str(deezer.get_playlist(playlist_id).get("title") or "Playlist")
-        by_artist: dict[str, SampleTrack] = {}
-        for track in deezer.get_playlist_tracks(playlist_id):
+        is_album = settings.demo_album_id is not None
+        if is_album:
+            info, tracks = deezer.get_album_with_tracks(settings.demo_album_id)
+        else:
+            info = deezer.get_playlist(settings.demo_playlist_id)
+            tracks = deezer.get_playlist_tracks(settings.demo_playlist_id)
+        songs: dict[str, SampleTrack] = {}
+        for track in tracks:
             artist = (track.get("artist") or {}).get("name")
             cover = (track.get("album") or {}).get("cover_big")
             name = _CREDITS.sub("", track.get("title") or "")
             if not artist or not cover or not name or track.get("explicit_lyrics"):
                 continue
-            by_artist.setdefault(artist, SampleTrack(title=name, artist=artist, cover_url=cover))
-        return DemoSample(playlist_title=title, tracks=list(by_artist.values())[:SAMPLE_SIZE])
+            songs.setdefault(name if is_album else artist, SampleTrack(title=name, artist=artist, cover_url=cover))
+        return DemoSample(title=str(info.get("title") or ""), tracks=list(songs.values())[:SAMPLE_SIZE])
 
     @staticmethod
     def _purge_expired(db: Session, *, ttl: timedelta) -> None:

@@ -11,6 +11,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { VisibilitySign } from "@/components/visibility";
 import { api, type Agreement, type HiddenProfile, type Person, type Profile, type ProfilePlaylist, type Track } from "@/lib/api";
 import { formatMonth, percent } from "@/lib/format";
+import { byKind } from "@/lib/kinds";
 import { profileQuery, useFriendsMutation } from "@/lib/queries";
 import { PODIUM_FROM } from "@/lib/ranking";
 
@@ -45,8 +46,9 @@ function Sections({ profile }: { profile: Profile }) {
           </ol>
         </Section>
       )}
-      <PlaylistGrid title="Albums" playlists={profile.playlists.filter((p) => p.kind === "album")} isMine={isMine} />
-      <PlaylistGrid title="Playlists" playlists={profile.playlists.filter((p) => p.kind === "playlist")} isMine={isMine} />
+      {byKind(profile.playlists).map(({ title, items }) => (
+        <PlaylistGrid key={title} title={title} playlists={items} isMine={isMine} />
+      ))}
     </div>
   );
 }
@@ -226,7 +228,6 @@ function TrackCover({ track }: { track: Track }) {
 }
 
 function PlaylistGrid({ title, playlists, isMine }: { title: string; playlists: ProfilePlaylist[]; isMine: boolean }) {
-  if (playlists.length === 0) return null;
   return (
     <Section title={title}>
       <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 xl:grid-cols-4">

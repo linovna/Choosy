@@ -13,7 +13,7 @@ What each page shows and does. The look is in `05_design_system.md`.
 | Settings | `/settings` |
 
 Signed out, every path leads to the landing page. On large screens, a side bar gives access to the
-playlists, the friends, the import and the account; on small ones, a top bar. The number of friend requests
+albums, the playlists, the friends, the import and the account; on small ones, a top bar. The number of friend requests
 waiting for an answer shows next to Friends, or on the account button of small screens.
 
 ## Landing
@@ -26,10 +26,12 @@ the height left by the browser bars.
 - Right: the account form, open on "Create your account", with a link to sign in.
 - On small screens, "Create an account" and "Sign in" buttons open that form in a dialog.
 - "Try it without an account", a secondary button, when the demo is enabled.
-- The songs come from the demo playlist, one per artist, without explicit ones; classical pieces take
-  their place without a demo playlist or when Deezer does not answer.
+- The songs come from the demo album, or else from the demo playlist, one per artist; explicit ones are left out.
+  Classical pieces take their place without a demo or when Deezer does not answer.
 
 ## Home
+
+Albums come first, here as in the side bar and on profiles. Playlists follow, with the same cards and the same actions.
 
 - Grid of albums, then of playlists: cover, title, artist of an album, progress. The cover opens the playlist, the round button starts a
   duel, the menu edits (title, cover, who can see it) or deletes. Shared playlists are among the others, with a small sign; a member
@@ -40,7 +42,8 @@ the height left by the browser bars.
 
 ## Playlist
 
-An album has the same page, with its artist and without the date of the last update.
+An album has the same page, with its artist and its year, and without the date of the last update. Only who can see it can
+be edited: its title and cover are the same for everyone.
 
 - Cover, title, number of tracks, length, duels played, last update from Deezer, progress.
 - Podium, once each track has played two duels on average.

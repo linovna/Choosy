@@ -2,7 +2,7 @@ from collections import defaultdict
 from collections.abc import Iterable
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select, tuple_
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.ranking import COMPARABLE_FROM, PLACEMENT_MATCH_THRESHOLD, PODIUM_FROM
@@ -120,13 +120,16 @@ class ProfileService:
 
     def _agreement(self, db: Session, *, viewer: AppUser, playlists: list[Playlist]) -> AgreementPublic | None:
         """`playlists` are those the viewer may open: a private one must not show through the score."""
-        theirs = {(p.kind, p.deezer_playlist_id): p.playlist_id for p in playlists if p.nb_members == 0}
+        theirs = {(p.kind, p.deezer_id): p.playlist_id for p in playlists if p.nb_members == 0}
         mine = {
-            (p.kind, p.deezer_playlist_id): p.playlist_id
+            (p.kind, p.deezer_id): p.playlist_id
             for p in db.scalars(
                 select(Playlist).where(
                     Playlist.user_id == viewer.user_id,
-                    tuple_(Playlist.kind, Playlist.deezer_playlist_id).in_(theirs),
+                    or_(
+                        Playlist.album_id.in_([i for kind, i in theirs if kind == "album"]),
+                        Playlist.deezer_playlist_id.in_([i for kind, i in theirs if kind == "playlist"]),
+                    ),
                     ~Playlist.members.any(),
                 )
             )

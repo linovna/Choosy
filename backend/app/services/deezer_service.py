@@ -126,8 +126,8 @@ class DeezerService:
     def get_album(self, album_id: int) -> dict[str, Any]:
         return self._get_json(f"{DEEZER_API_BASE}/album/{album_id}")
 
-    def get_album_tracks(self, album_id: int) -> list[dict[str, Any]]:
-        """Every track with its album, like those of a playlist."""
+    def get_album_with_tracks(self, album_id: int) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+        """The album, and every track with its album, like those of a playlist."""
         album = self.get_album(album_id)
         embedded = album.get("tracks") if isinstance(album.get("tracks"), dict) else {}
         tracks = embedded.get("data") or []
@@ -135,13 +135,12 @@ class DeezerService:
         if len(tracks) < int(album.get("nb_tracks") or 0):
             tracks = self._get_all(f"{DEEZER_API_BASE}/album/{album_id}/tracks?limit={PAGE_SIZE}")
         # Those of the longer list do not say which album they are from.
-        return [{**t, "album": album} for t in tracks]
-
-    def get_info(self, kind: Kind, deezer_id: int) -> dict[str, Any]:
-        return self.get_album(deezer_id) if kind == "album" else self.get_playlist(deezer_id)
+        return album, [{**t, "album": album} for t in tracks]
 
     def get_tracks(self, kind: Kind, deezer_id: int) -> list[dict[str, Any]]:
-        return self.get_album_tracks(deezer_id) if kind == "album" else self.get_playlist_tracks(deezer_id)
+        if kind == "album":
+            return self.get_album_with_tracks(deezer_id)[1]
+        return self.get_playlist_tracks(deezer_id)
 
     def _get_all(self, url: str) -> list[dict[str, Any]]:
         tracks: list[dict[str, Any]] = []

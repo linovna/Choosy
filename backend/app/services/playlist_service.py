@@ -13,16 +13,16 @@ from app.models.playlist_member import PlaylistMember
 from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
 from app.schemas.playlists import Role
+from app.services.catalog_service import (
+    ImportIssue,
+    ImportIssues,
+    catalog_tracks,
+    get_album,
+    save_album,
+    save_tracks,
+)
 from app.services.deezer_service import DeezerService
 from app.services.friend_service import friends_of
-from app.services.preview_service import expires_at, media_of
-
-
-@dataclass
-class ImportIssue:
-    title: str
-    artist: str
-    reason: str
 
 
 @dataclass
@@ -39,61 +39,6 @@ class SyncResult:
     added: list[Track]
     returned: list[Track]
     gone: list[Track]
-
-
-def _track_label(t: dict[str, Any]) -> dict[str, str]:
-    artist = t.get("artist") if isinstance(t.get("artist"), dict) else {}
-    return {
-        "title": str(t.get("title") or "Untitled").strip(),
-        "artist": str(artist.get("name") or "Unknown artist").strip(),
-    }
-
-
-def _track_values(t: dict[str, Any]) -> dict[str, Any]:
-    track_id = t["id"]
-    artist = t.get("artist") if isinstance(t.get("artist"), dict) else {}
-    album = t.get("album") if isinstance(t.get("album"), dict) else {}
-    return {
-        "title": str(t.get("title") or "").strip() or f"Track {track_id}",
-        "artist": str(artist.get("name") or "").strip() or "Unknown artist",
-        "album": str(album.get("title") or "").strip() or "Unknown album",
-        "duration_sec": int(t.get("duration") or 0),
-        **media_of(t),
-    }
-
-
-def _catalog_tracks(payload: list[dict[str, Any]], report: ImportResult) -> dict[int, dict[str, Any]]:
-    """The tracks that can be ranked, by id; the others go to the report."""
-    rows: dict[int, dict[str, Any]] = {}
-    for t in payload:
-        track_id = t.get("id")
-        label = _track_label(t)
-        if not isinstance(track_id, int) or track_id <= 0:
-            # Files a user uploaded to their own Deezer library are not in the public catalog.
-            report.skipped.append(ImportIssue(**label, reason="Not in Deezer's public catalog"))
-            continue
-        if track_id in rows:
-            report.skipped.append(ImportIssue(**label, reason="Duplicate in the playlist"))
-            continue
-        rows[track_id] = t
-        if not t.get("preview") or t.get("readable") is False:
-            report.without_preview.append(ImportIssue(**label, reason="No audio preview on Deezer"))
-    return rows
-
-
-def _save_tracks(db: Session, rows: dict[int, dict[str, Any]]) -> None:
-    """Creates or refreshes the tracks, which all playlists share."""
-    known = {tr.track_id: tr for tr in db.scalars(select(Track).where(Track.track_id.in_(rows)))}
-    for track_id, t in rows.items():
-        values = _track_values(t)
-        track = known.get(track_id)
-        if track:
-            if track.preview_url and expires_at(track.preview_url) > expires_at(values["preview_url"]):
-                values["preview_url"] = track.preview_url
-            for key, value in values.items():
-                setattr(track, key, value)
-        else:
-            db.add(Track(track_id=track_id, **values))
 
 
 def accessible_to(user_id: int) -> ColumnElement[bool]:
@@ -162,12 +107,16 @@ class PlaylistService:
         playlist = self.get_owned_playlist(db, user_id=user.user_id, playlist_id=playlist_id)
         if visibility is not None and user.is_guest:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Create an account to show a playlist")
+        if playlist.album_id is not None and (title, picture_med, picture_big) != (None, None, None):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="An album has the same title and cover for everyone"
+            )
         if title is not None:
-            playlist.title = title
+            playlist.own_title = title
         if picture_med is not None:
-            playlist.picture_med = picture_med
+            playlist.own_picture_med = picture_med
         if picture_big is not None:
-            playlist.picture_big = picture_big
+            playlist.own_picture_big = picture_big
         if visibility is not None:
             playlist.visibility = visibility
 
@@ -190,31 +139,31 @@ class PlaylistService:
         overwrite: bool,
         deezer: DeezerService,
     ) -> ImportResult:
-        kind, deezer_playlist_id = deezer.parse_link(playlist_url_or_id)
-
-        existing = db.scalar(
-            select(Playlist).where(
-                Playlist.user_id == user_id,
-                Playlist.kind == kind,
-                Playlist.deezer_playlist_id == deezer_playlist_id,
-            )
-        )
+        kind, deezer_id = deezer.parse_link(playlist_url_or_id)
+        source = Playlist.album_id if kind == "album" else Playlist.deezer_playlist_id
+        existing = db.scalar(select(Playlist).where(Playlist.user_id == user_id, source == deezer_id))
         if existing and not overwrite:
             return ImportResult(status="exists", playlist=existing)
 
-        # Everything Deezer-side is fetched before touching the database, so a network
-        # failure never leaves the user without the playlist they asked to overwrite.
-        info = deezer.get_info(kind, deezer_playlist_id)
-        tracks_payload = deezer.get_tracks(kind, deezer_playlist_id)
-
-        report = ImportResult(status="imported", playlist=None)
-        rows = _catalog_tracks(tracks_payload, report)
-
-        title = str(info.get("title") or "").strip() or f"Deezer {kind} {deezer_playlist_id}"
-        description = info.get("description")
-        image = "cover" if kind == "album" else "picture"
-        picture_med = info.get(f"{image}_medium") or info.get(image)
-        picture_big = info.get(f"{image}_big") or info.get(f"{image}_xl")
+        # Everything Deezer-side is fetched before touching the ranking, so a network
+        # failure never leaves the user without the one they asked to overwrite.
+        issues = ImportIssues()
+        rows: dict[int, dict[str, Any]] = {}
+        if kind == "album":
+            album = get_album(db, deezer_id, deezer=deezer, issues=issues)
+            durations = {t.track_id: t.duration_sec for t in album.tracks}
+            values = {"album_id": deezer_id, "synced_at": album.synced_at}
+        else:
+            info = deezer.get_playlist(deezer_id)
+            rows = catalog_tracks(deezer.get_playlist_tracks(deezer_id), issues)
+            durations = {track_id: int(t.get("duration") or 0) for track_id, t in rows.items()}
+            values = {
+                "deezer_playlist_id": deezer_id,
+                "own_title": str(info.get("title") or "").strip() or f"Deezer playlist {deezer_id}",
+                "description": info.get("description") or None,
+                "own_picture_med": info.get("picture_medium") or info.get("picture"),
+                "own_picture_big": info.get("picture_big") or info.get("picture_xl"),
+            }
 
         try:
             # Starting over erases the duels of everyone, but those who share the playlist stay in it.
@@ -226,22 +175,16 @@ class PlaylistService:
 
             playlist = Playlist(
                 user_id=user_id,
-                kind=kind,
-                deezer_playlist_id=deezer_playlist_id,
-                title=title,
-                artist=_track_label(info)["artist"] if kind == "album" else None,
-                description=description if isinstance(description, str) else None,
-                nb_tracks=len(rows),
-                duration_sec=sum(int(t.get("duration") or 0) for t in rows.values()),
-                picture_med=picture_med if isinstance(picture_med, str) else None,
-                picture_big=picture_big if isinstance(picture_big, str) else None,
+                nb_tracks=len(durations),
+                duration_sec=sum(durations.values()),
                 visibility=visibility,
+                **values,
             )
             db.add(playlist)
             db.flush()
 
-            _save_tracks(db, rows)
-            db.add_all(PlaylistTrack(playlist_id=playlist.playlist_id, track_id=track_id) for track_id in rows)
+            save_tracks(db, rows)
+            db.add_all(PlaylistTrack(playlist_id=playlist.playlist_id, track_id=track_id) for track_id in durations)
             db.add_all(PlaylistMember(playlist_id=playlist.playlist_id, user_id=member_id) for member_id in member_ids)
             db.commit()
         except Exception as exc:
@@ -251,21 +194,29 @@ class PlaylistService:
             ) from exc
 
         db.refresh(playlist)
-        report.playlist = playlist
-        return report
+        return ImportResult(
+            status="imported", playlist=playlist, skipped=issues.skipped, without_preview=issues.without_preview
+        )
 
     def sync_from_deezer(self, db: Session, *, user_id: int, playlist_id: int, deezer: DeezerService) -> SyncResult:
         """
         Follows the Deezer playlist without losing the ranking: ratings and duels are never erased.
-        Title and cover are left alone, since the user can change them here.
+        The title and the cover of a playlist are left alone, since the user can change them here.
         """
         playlist = self.get_owned_playlist(db, user_id=user_id, playlist_id=playlist_id)
         # Asked before the lock: duels must not wait for Deezer.
-        payload = deezer.get_tracks(playlist.kind, playlist.deezer_playlist_id)
-        rows = _catalog_tracks(payload, ImportResult(status="imported", playlist=playlist))
+        if playlist.album_id is not None:
+            info, payload = deezer.get_album_with_tracks(playlist.album_id)
+        else:
+            info, payload = None, deezer.get_playlist_tracks(playlist.deezer_playlist_id)
+        rows = catalog_tracks(payload, ImportIssues())
 
         self._lock(db, playlist_id)
-        _save_tracks(db, rows)
+        if info:
+            # Corrected for everyone; the others get the change in their ranking when they update it.
+            save_album(db, playlist.album_id, info, rows)
+        else:
+            save_tracks(db, rows)
         db.flush()
         links = {
             pt.track_id: pt

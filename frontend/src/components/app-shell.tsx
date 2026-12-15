@@ -11,6 +11,7 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { session, type User } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { plural } from "@/lib/format";
+import { byKind } from "@/lib/kinds";
 import { player } from "@/lib/player";
 import { playlistsQuery, useMe, usePendingRequests } from "@/lib/queries";
 
@@ -57,7 +58,7 @@ export function AppShell() {
             </Button>
           </div>
           <ul className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
-            {playlists?.map((p) => (
+            {byKind(playlists ?? []).flatMap(({ items }) => items).map((p) => (
               <li key={p.playlist_id}>
                 <NavLink to={`/playlists/${p.playlist_id}`} className={navClass}>
                   <Cover src={p.picture_med} className="size-9 rounded-lg" />
