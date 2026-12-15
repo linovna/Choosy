@@ -1,0 +1,30 @@
+from pydantic import BaseModel, Field
+
+
+class UserSummary(BaseModel):
+    """What other people see of an account: never its email address."""
+
+    user_id: int
+    username: str
+    avatar_url: str | None = None
+
+    model_config = {"from_attributes": True}
+
+
+class FriendsResponse(BaseModel):
+    friends: list[UserSummary]
+    received: list[UserSummary] = Field(description="People waiting for the current user's answer")
+    sent: list[UserSummary] = Field(description="People who have not answered the current user yet")
+
+
+class FriendRequest(BaseModel):
+    username: str = Field(..., min_length=1, max_length=50)
+
+
+class AddMemberRequest(BaseModel):
+    user_id: int = Field(..., gt=0)
+
+
+class PlaylistMemberPublic(UserSummary):
+    is_owner: bool
+    nb_comparisons: int = Field(description="Duels this person played in the playlist")

@@ -4,10 +4,11 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, or_, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.playlist import Playlist
+from app.models.playlist_member import PlaylistMember
 from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
 from app.services.deezer_service import DeezerService
@@ -92,16 +93,32 @@ def _save_tracks(db: Session, rows: dict[int, dict[str, Any]]) -> None:
             db.add(Track(track_id=track_id, **values))
 
 
+def accessible_to(user_id: int) -> ColumnElement[bool]:
+    """The playlists someone ranks: their own, and those shared with them."""
+    return or_(Playlist.user_id == user_id, Playlist.members.any(PlaylistMember.user_id == user_id))
+
+
 class PlaylistService:
     def list_playlists(self, db: Session, *, user_id: int) -> list[Playlist]:
         return list(
-            db.scalars(select(Playlist).where(Playlist.user_id == user_id).order_by(Playlist.playlist_id.desc()))
+            db.scalars(
+                select(Playlist)
+                .where(accessible_to(user_id))
+                .options(joinedload(Playlist.user))
+                .order_by(Playlist.playlist_id.desc())
+            )
         )
 
     def get_playlist(self, db: Session, *, user_id: int, playlist_id: int) -> Playlist:
-        playlist = db.scalar(select(Playlist).where(Playlist.user_id == user_id, Playlist.playlist_id == playlist_id))
+        playlist = db.scalar(select(Playlist).where(accessible_to(user_id), Playlist.playlist_id == playlist_id))
         if not playlist:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Playlist not found")
+        return playlist
+
+    def get_owned_playlist(self, db: Session, *, user_id: int, playlist_id: int) -> Playlist:
+        playlist = self.get_playlist(db, user_id=user_id, playlist_id=playlist_id)
+        if playlist.user_id != user_id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the owner can do this")
         return playlist
 
     def update_playlist(
@@ -114,7 +131,7 @@ class PlaylistService:
         picture_med: str | None,
         picture_big: str | None,
     ) -> Playlist:
-        playlist = self.get_playlist(db, user_id=user_id, playlist_id=playlist_id)
+        playlist = self.get_owned_playlist(db, user_id=user_id, playlist_id=playlist_id)
         if title is not None:
             playlist.title = title
         if picture_med is not None:
@@ -128,7 +145,7 @@ class PlaylistService:
         return playlist
 
     def delete_playlist(self, db: Session, *, user_id: int, playlist_id: int) -> None:
-        playlist = self.get_playlist(db, user_id=user_id, playlist_id=playlist_id)
+        playlist = self.get_owned_playlist(db, user_id=user_id, playlist_id=playlist_id)
         db.delete(playlist)
         db.commit()
 
@@ -166,6 +183,8 @@ class PlaylistService:
         picture_big = playlist_payload.get("picture_big") or playlist_payload.get("picture_xl")
 
         try:
+            # Starting over erases the duels of everyone, but those who share the playlist stay in it.
+            member_ids = [m.user_id for m in existing.members] if existing else []
             if existing:
                 db.delete(existing)
                 db.flush()
@@ -185,6 +204,7 @@ class PlaylistService:
 
             _save_tracks(db, rows)
             db.add_all(PlaylistTrack(playlist_id=playlist.playlist_id, track_id=track_id) for track_id in rows)
+            db.add_all(PlaylistMember(playlist_id=playlist.playlist_id, user_id=member_id) for member_id in member_ids)
             db.commit()
         except Exception as exc:
             db.rollback()

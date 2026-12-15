@@ -9,6 +9,7 @@ from app.db.base import Base
 if TYPE_CHECKING:
     from app.models.app_user import AppUser
     from app.models.comparison import Comparison
+    from app.models.playlist_member import PlaylistMember
     from app.models.playlist_track import PlaylistTrack
 
 
@@ -38,9 +39,17 @@ class Playlist(Base):
     )
 
     user: Mapped["AppUser"] = relationship("AppUser", back_populates="playlists")
+    # The people who rank it along with the owner; none for a personal playlist.
+    members: Mapped[list["PlaylistMember"]] = relationship(
+        "PlaylistMember", back_populates="playlist", cascade="all, delete-orphan"
+    )
     playlist_tracks: Mapped[list["PlaylistTrack"]] = relationship(
         "PlaylistTrack", back_populates="playlist", cascade="all, delete-orphan", passive_deletes=True
     )
     comparisons: Mapped[list["Comparison"]] = relationship(
         "Comparison", back_populates="playlist", cascade="all, delete-orphan", passive_deletes=True
     )
+
+    @property
+    def owner(self) -> "AppUser":
+        return self.user

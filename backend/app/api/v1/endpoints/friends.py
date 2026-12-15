@@ -1,0 +1,50 @@
+from fastapi import APIRouter, Depends, Path
+from sqlalchemy.orm import Session
+
+from app.core.dependencies import get_registered_user
+from app.db.session import get_db
+from app.models.app_user import AppUser
+from app.schemas.social import FriendRequest, FriendsResponse
+from app.services.friend_service import FriendService
+
+router = APIRouter()
+
+
+@router.get("", response_model=FriendsResponse)
+def list_friends(
+    db: Session = Depends(get_db), current_user: AppUser = Depends(get_registered_user)
+) -> FriendsResponse:
+    return FriendService().list_friends(db, user_id=current_user.user_id)
+
+
+@router.post("", response_model=FriendsResponse)
+def request_friend(
+    payload: FriendRequest,
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_registered_user),
+) -> FriendsResponse:
+    """Sends a request, or accepts the one this person already sent."""
+    user_id = current_user.user_id
+    FriendService().request(db, user_id=user_id, username=payload.username.strip())
+    return FriendService().list_friends(db, user_id=user_id)
+
+
+@router.post("/{user_id}/accept", response_model=FriendsResponse)
+def accept_friend(
+    user_id: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_registered_user),
+) -> FriendsResponse:
+    FriendService().accept(db, user_id=current_user.user_id, other_id=user_id)
+    return FriendService().list_friends(db, user_id=current_user.user_id)
+
+
+@router.delete("/{user_id}", response_model=FriendsResponse)
+def remove_friend(
+    user_id: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_registered_user),
+) -> FriendsResponse:
+    """Ends a friendship, declines a request or takes one back."""
+    FriendService().remove(db, user_id=current_user.user_id, other_id=user_id)
+    return FriendService().list_friends(db, user_id=current_user.user_id)

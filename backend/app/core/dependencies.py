@@ -39,6 +39,13 @@ def get_current_user(
     return UserService().get_user_by_id(db, user_id=user_id)
 
 
+def get_registered_user(current_user: AppUser = Depends(get_current_user)) -> AppUser:
+    """Guests disappear after a day: they have no friends and share nothing."""
+    if current_user.is_guest:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Create an account to have friends")
+    return current_user
+
+
 def get_token_payload(token: str = Depends(oauth2_scheme)) -> TokenPayload:
     try:
         payload = decode_access_token(token)

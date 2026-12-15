@@ -12,12 +12,13 @@ from app.models.playlist_track import PlaylistTrack
 from app.services.deezer_service import DeezerService
 from app.services.elo_service import EloService, EloUpdateInput
 from app.services.matchmaking_service import MatchmakingCandidate, MatchmakingService, _canonical_pair_key
+from app.services.playlist_service import accessible_to
 from app.services.preview_service import PreviewService
 
 
 class MatchupService:
-    def _get_playlist_owned(self, db: Session, *, user_id: int, playlist_id: int) -> Playlist:
-        playlist = db.scalar(select(Playlist).where(Playlist.user_id == user_id, Playlist.playlist_id == playlist_id))
+    def _get_playlist(self, db: Session, *, user_id: int, playlist_id: int) -> Playlist:
+        playlist = db.scalar(select(Playlist).where(accessible_to(user_id), Playlist.playlist_id == playlist_id))
         if not playlist:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Playlist not found")
         return playlist
@@ -31,7 +32,7 @@ class MatchupService:
         recent_window: int = 50,
         deezer: DeezerService,
     ) -> tuple[PlaylistTrack, PlaylistTrack]:
-        playlist = self._get_playlist_owned(db, user_id=user_id, playlist_id=playlist_id)
+        playlist = self._get_playlist(db, user_id=user_id, playlist_id=playlist_id)
 
         pts = list(
             db.scalars(
@@ -83,7 +84,7 @@ class MatchupService:
         if track_a_id == track_b_id:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Tracks must be distinct")
 
-        self._get_playlist_owned(db, user_id=user_id, playlist_id=playlist_id)
+        self._get_playlist(db, user_id=user_id, playlist_id=playlist_id)
 
         # Both rows are locked until the commit: an answer sent at the same time from another tab waits, then
         # starts from the new ratings. Always in the same order, so that two answers cannot block each other.
@@ -129,6 +130,7 @@ class MatchupService:
 
         comparison = Comparison(
             playlist_id=playlist_id,
+            user_id=user_id,
             track_a_id=track_a_id,
             track_b_id=track_b_id,
             result=result,

@@ -2,6 +2,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.schemas.social import UserSummary
+
 
 class PlaylistPublic(BaseModel):
     playlist_id: int
@@ -12,6 +14,8 @@ class PlaylistPublic(BaseModel):
     duration_sec: int
     picture_med: str | None = None
     picture_big: str | None = None
+    owner: UserSummary
+    nb_members: int = Field(default=0, description="People who rank it with the owner; 0 for a personal playlist")
     nb_comparisons: int = 0
     placement_progress: float = Field(default=0, description="Share of the placement matches played, 0 to 1")
 

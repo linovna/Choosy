@@ -11,9 +11,11 @@ from app.schemas.playlists import (
     PlaylistUpdateRequest,
     SyncPlaylistResponse,
 )
+from app.schemas.social import AddMemberRequest, PlaylistMemberPublic
 from app.schemas.tracks import PlaylistTrackPublic, TrackPublic
 from app.services.deezer_service import DeezerService
 from app.services.playlist_service import PlaylistService
+from app.services.sharing_service import SharingService
 
 router = APIRouter()
 
@@ -119,3 +121,37 @@ def list_playlist_tracks(
         )
         for pt in rows
     ]
+
+
+@router.get("/{playlist_id}/members", response_model=list[PlaylistMemberPublic])
+def list_members(
+    playlist_id: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+) -> list[PlaylistMemberPublic]:
+    return SharingService().list_members(db, user_id=current_user.user_id, playlist_id=playlist_id)
+
+
+@router.post("/{playlist_id}/members", response_model=list[PlaylistMemberPublic])
+def add_member(
+    payload: AddMemberRequest,
+    playlist_id: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+) -> list[PlaylistMemberPublic]:
+    """Shares the playlist with a friend: their duels then move the same ratings."""
+    user_id = current_user.user_id
+    SharingService().add_member(db, user_id=user_id, playlist_id=playlist_id, member_id=payload.user_id)
+    return SharingService().list_members(db, user_id=user_id, playlist_id=playlist_id)
+
+
+@router.delete("/{playlist_id}/members/{member_id}")
+def remove_member(
+    playlist_id: int = Path(..., gt=0),
+    member_id: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+) -> dict:
+    """The owner takes someone out, or a member leaves."""
+    SharingService().remove_member(db, user_id=current_user.user_id, playlist_id=playlist_id, member_id=member_id)
+    return {"ok": True}
