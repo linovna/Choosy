@@ -1,80 +1,85 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/bricolage-grotesque";
 
-/* Design tokens — docs/05_design_system.md */
-:root {
-  --colors-primary: #a238ff;
-  --colors-primary-hovered: #b560ff;
-  --colors-primary-pressed: #ca97ff;
-  --colors-primary-disabled: #2e2c30;
+/*
+ * Design tokens. Names follow shadcn (background, card, muted, primary…) so its component
+ * recipes work as they are; values give the dark, purple look described in
+ * docs/05_design_system.md. The app is dark only.
+ *   primary       fills: main button, selection, progress
+ *   primary-text  the accent used as text: readable on page, card and muted
+ */
+@theme {
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Geist Variable", sans-serif;
 
-  --colors-background: #000000;
-  --colors-surface-main: #0f0d13;
-  --colors-surface-accent: #232426;
-  --colors-surface-contrast: #ffffff;
+  --color-page: #0f0d13;
+  --color-card: #1b191f;
+  --color-popover: #242228;
+  --color-muted: #29272e;
+  --color-elevated: #35323b;
+  --color-border: rgb(255 255 255 / 0.1);
+  --color-input: rgb(255 255 255 / 0.18);
 
-  --colors-text-secondary: #6f6d71;
-  --colors-text-primary-default: #fdfbff;
-  --colors-text-primary-disabled: var(--colors-text-secondary);
+  --color-foreground: #fdfcfe;
+  --color-muted-foreground: #a9a6aa;
 
-  --colors-text-accent-default: var(--colors-text-primary-default);
-  --colors-text-main: var(--colors-text-secondary);
+  --color-primary: #a238ff;
+  --color-primary-hover: #b15aff;
+  --color-primary-foreground: #ffffff;
+  --color-primary-text: #c78bff;
+  --color-ring: #c78bff;
 
-  --colors-icon-primary: #ffffff;
-  --colors-icon-secondary: #a19fa4;
-  --colors-icon-active: var(--colors-primary);
+  --color-destructive: #ff8f8f;
+  --color-success: #6fd7a7;
 
-  --colors-icon-disk-hovered: #2d2d2f;
-  --colors-icon-disk-pressed: #2e2c30;
+  --radius-cover: 0.75rem;
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --colors-divider-main: #c2c0c4;
-
-  --fonts-heading: "Helvetica", "Arial", sans-serif;
-  --fonts-body: "Inter", "Arial", sans-serif;
-
-  --fontSizes-2xs: 0.625rem;
-  --fontSizes-xs: 0.75rem;
-  --fontSizes-s: 0.875rem;
-  --fontSizes-m: 1rem;
-  --fontSizes-l: 1.125rem;
-  --fontSizes-xl: 1.25rem;
-  --fontSizes-2xl: 1.5rem;
-  --fontSizes-3xl: 1.875rem;
-  --fontSizes-4xl: 2.25rem;
-  --fontSizes-5xl: 3rem;
-  --fontSizes-6xl: 3.75rem;
-
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-  --space-7: 48px;
-  --space-8: 64px;
-
-  --radius-xs: 2px;
-  --radius-s: 4px;
-  --radius-m: 8px;
-  --radius-l: 12px;
-  --radius-xl: 16px;
-  --radius-pill: 999px;
-
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.35);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.4);
-}
-
-@layer base {
-  body {
-    @apply bg-background text-text-accent font-body antialiased;
-    font-size: var(--fontSizes-m);
+  --animate-equalize: equalize 900ms ease-in-out infinite;
+  @keyframes equalize {
+    0%,
+    100% {
+      transform: scaleY(0.3);
+    }
+    50% {
+      transform: scaleY(1);
+    }
   }
 }
 
-@layer components {
-  .modal-overlay {
-    background: color-mix(in srgb, var(--colors-background) 80%, transparent);
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    color-scheme: dark;
+    scrollbar-color: var(--color-elevated) transparent;
+  }
+  body {
+    @apply bg-page font-sans text-foreground antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-extrabold tracking-tight text-balance;
+  }
+  button:not(:disabled),
+  [role="button"] {
+    cursor: pointer;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *:not([data-slot="spinner"]),
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }

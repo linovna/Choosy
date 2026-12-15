@@ -1,0 +1,84 @@
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
+import { XIcon } from "lucide-react";
+import type { ComponentProps, ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/cn";
+
+interface DialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description?: ReactNode;
+  children?: ReactNode;
+  /** "alertdialog" for a confirmation: a click outside does not dismiss it. */
+  alert?: boolean;
+}
+
+export function Dialog({ open, onOpenChange, title, description, children, alert = false }: DialogProps) {
+  return (
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange} disablePointerDismissal={alert}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm duration-150 data-closed:animate-out data-closed:fade-out-0 data-open:animate-in data-open:fade-in-0" />
+        <DialogPrimitive.Popup
+          role={alert ? "alertdialog" : "dialog"}
+          className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto rounded-3xl bg-popover p-6 shadow-2xl ring-1 ring-foreground/10 duration-150 outline-none data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95"
+        >
+          <div className="flex flex-col gap-2 pr-8">
+            <DialogPrimitive.Title className="text-xl leading-tight">{title}</DialogPrimitive.Title>
+            {description && (
+              <DialogPrimitive.Description render={<div />} className="text-sm leading-relaxed text-muted-foreground">
+                {description}
+              </DialogPrimitive.Description>
+            )}
+          </div>
+          {children}
+          {!alert && (
+            <DialogPrimitive.Close
+              render={<Button variant="ghost" size="icon-sm" className="absolute top-4 right-4" />}
+              aria-label="Close"
+            >
+              <XIcon />
+            </DialogPrimitive.Close>
+          )}
+        </DialogPrimitive.Popup>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
+  );
+}
+
+export function DialogFooter({ className, ...props }: ComponentProps<"div">) {
+  return <div className={cn("flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", className)} {...props} />;
+}
+
+interface ConfirmDialogProps extends Omit<DialogProps, "alert"> {
+  confirmLabel: string;
+  onConfirm: () => void;
+  busy?: boolean;
+  error?: string | null;
+}
+
+/** Confirmation of a destructive action. It stays open, with the error, when the action fails. */
+export function ConfirmDialog({ confirmLabel, onConfirm, busy, error, children, ...props }: ConfirmDialogProps) {
+  return (
+    <Dialog alert {...props}>
+      {children}
+      {error && <ErrorText>{error}</ErrorText>}
+      <DialogFooter>
+        <Button variant="secondary" onClick={() => props.onOpenChange(false)} disabled={busy}>
+          Cancel
+        </Button>
+        <Button variant="destructive" onClick={onConfirm} busy={busy}>
+          {confirmLabel}
+        </Button>
+      </DialogFooter>
+    </Dialog>
+  );
+}
+
+export function ErrorText({ children }: { children: ReactNode }) {
+  return (
+    <p role="alert" className="rounded-xl bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive">
+      {children}
+    </p>
+  );
+}

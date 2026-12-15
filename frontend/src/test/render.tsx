@@ -1,0 +1,69 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { render } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { Toaster } from "sonner";
+import { createRoutes } from "@/app-routes";
+import type { Contender, Playlist, Track } from "@/lib/api";
+import { createQueryClient } from "@/lib/queries";
+
+export function track(id: number, over: Partial<Track> = {}): Track {
+  return {
+    track_id: id,
+    title: `Song ${id}`,
+    artist: `Artist ${id}`,
+    album: "Album",
+    duration_sec: 200,
+    preview_url: `https://p.test/${id}.mp3`,
+    cover_url: null,
+    ...over,
+  };
+}
+
+export const contender = (id: number): Contender => ({
+  track: track(id),
+  elo_rating: 800,
+  matches_played: 0,
+  cover_image_url: null,
+});
+
+export const playlist = (over: Partial<Playlist> = {}): Playlist => ({
+  playlist_id: 1,
+  deezer_playlist_id: 99,
+  title: "Road trip",
+  description: null,
+  nb_tracks: 4,
+  duration_sec: 800,
+  picture_med: null,
+  picture_big: null,
+  nb_comparisons: 0,
+  placement_progress: 0,
+  ...over,
+});
+
+type Handler = (body: unknown) => unknown;
+
+/** Answers requests by "METHOD /path"; a Response sets its own status. Returns the calls received. */
+export function fakeApi(handlers: Record<string, Handler>) {
+  const calls: { key: string; body: unknown }[] = [];
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+    const key = `${init.method} ${url.replace("/api/v1", "").split("?")[0]}`;
+    const body: unknown = init.body ? JSON.parse(init.body as string) : undefined;
+    calls.push({ key, body });
+    const handler = handlers[key];
+    if (!handler) return Response.json({ detail: `No handler for ${key}` }, { status: 404 });
+    const answer = handler(body);
+    return answer instanceof Response ? answer : Response.json(answer);
+  });
+  return calls;
+}
+
+export function renderApp(path: string) {
+  const router = createMemoryRouter(createRoutes(), { initialEntries: [path] });
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      <RouterProvider router={router} />
+      <Toaster />
+    </QueryClientProvider>,
+  );
+  return router;
+}

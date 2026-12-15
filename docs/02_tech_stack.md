@@ -84,15 +84,15 @@ Business logic must not live inside route handlers.
 ## 1.6 Authentication
 
 * **JWT-based authentication**
-* Password hashing with **passlib (bcrypt)**
-* Token generation via **python-jose**
+* Password hashing with **bcrypt**
+* Token generation via **PyJWT**
 
 ### Flow
 
 1. User logs in
 2. Backend validates credentials
 3. JWT issued
-4. Frontend stores token (HTTP-only cookie or memory)
+4. Frontend stores the token in `localStorage` (valid 24 hours)
 5. Token required for protected endpoints
 
 No session-based authentication.
@@ -101,7 +101,7 @@ No session-based authentication.
 
 ### Deezer API
 
-* Use `httpx` (async)
+* Use `httpx`
 * All Deezer calls isolated inside `services/deezer_service.py`
 * No Deezer logic inside controllers
 
@@ -122,45 +122,30 @@ All external calls must:
 Matchmaking logic:
 
 * Implemented in `services/matchmaking_service.py`
-* Select two tracks based on ranking proximity and play count
+* Select two tracks based on ranking proximity and play count; exact ties are random (ADR-003)
 
 # 3. Frontend
 
-## 3.1 Framework
+See ADR-002 for the reasons.
 
-* **React (18+)**
-* **Vite** as build tool
-* JavaScript (no TypeScript for v1 to reduce complexity)
-
-## 3.2 Styling
-
-* **Tailwind CSS**
-* Utility-first styling only
-* No component libraries (to reduce abstraction complexity)
-
-## 3.3 State Management
-
-* React built-in state (`useState`, `useEffect`, `useContext`)
-* No Redux, MobX, or complex state libraries
-
-Keep state logic simple and local when possible.
-
-## 3.4 API Communication
-
-* `fetch` API
-* Centralized API wrapper:
+* **React 19**, **TypeScript** (strict), **Vite**
+* **Tailwind CSS 4**; tokens are declared in `src/index.css`
+* **Base UI** for the behaviour of dialogs, menus, switches and sliders, styled in `src/components/ui`
+* **React Router** for pages, **TanStack Query** for server data
+* Everything else is local React state; no global state library
+* **Motion** for the duel page only
 
 ```
-src/api/client.js
+src/
+  app.tsx, app-routes.tsx
+  pages/        landing, home, playlist, duel, settings
+  components/   shell, dialogs, media (cover, preview button), feedback states
+  components/ui base components
+  lib/          api client and types, queries, audio player, preferences, duel logic
 ```
 
-Responsibilities:
-
-* Attach JWT token
-* Handle 401 responses
-* Standardize JSON parsing
-
-Frontend communicates strictly through REST endpoints.
+`src/lib/api.ts` is the only place that calls the API: it attaches the token, signs out on an expired
+session, and turns errors into readable messages.
 
 # 4. API Design
 
@@ -208,9 +193,8 @@ Required variables:
 
 * DATABASE_URL
 * JWT_SECRET_KEY
-* DEEZER_APP_ID
-* DEEZER_SECRET
-* CORS_ORIGINS
+* DEMO_PLAYLIST_ID (optional)
+* CORS_ORIGINS (optional: the frontend calls the API on its own origin)
 
 ## 5.3 CORS
 
@@ -223,17 +207,12 @@ Required variables:
 ## Backend
 
 * **pytest**
-* Test database (separate PostgreSQL instance)
-* Unit tests for:
-
-  * Elo logic
-  * Matchmaking
-  * Authentication
+* In-memory SQLite for the tests; the CI also runs the migrations on PostgreSQL
+* Unit tests for Elo and matchmaking, API tests for everything else
 
 ## Frontend
 
-* Minimal testing for v1
-* Focus on integration stability
+* **Vitest** and Testing Library: whole screens against a fake API, plus the audio player
 
 # 7. Production Hosting
 
@@ -247,16 +226,15 @@ Required variables:
 
 The application runs as a set of Docker containers:
 
-* `frontend` → React application (built static files served via nginx)
+* `web` → nginx: built React application, and proxy to the API
 * `backend` → FastAPI application (Uvicorn ASGI server)
 * `postgres` → PostgreSQL database
-* `nginx` → reverse proxy and entrypoint
 
 All services are orchestrated via a **production Docker Compose configuration**.
 
 ## 7.3 Networking and Routing
 
-* **nginx is the only public entrypoint**
+* **`web` is the only entrypoint**, published on localhost behind the HTTPS proxy of the host
 * Internal services are not exposed directly
 
 Routing rules:
@@ -271,14 +249,13 @@ Routing rules:
 ## 7.4 Domain and HTTPS
 
 * The application is served via a custom domain
-* HTTPS is enforced using **Let’s Encrypt (Certbot)**
+* HTTPS is handled by the proxy of the host (Traefik, Caddy, nginx…)
 
 ## 7.5 Environment Configuration
 
 Environment variables are managed via:
 
-* `.env.development`
-* `.env.production`
+* `.env`, from `.env.example`
 
 ## 7.6 Database Persistence
 
@@ -297,7 +274,7 @@ Typical deployment flow:
 docker compose -f docker-compose.prod.yml up -d
 ```
 
-3. Run database migrations via Alembic
+3. Migrations run when the backend starts
 
 # 8. Non-Goals
 
@@ -310,8 +287,6 @@ To maintain simplicity:
 * No autoscaling
 * No serverless infrastructure
 * No complex event systems
-
-Add the following section at the end of **`02_tech_stack.md`**:
 
 # Final Stack Summary
 
@@ -326,17 +301,22 @@ Add the following section at the end of **`02_tech_stack.md`**:
 | Database            | PostgreSQL        |
 | Database driver     | psycopg (v3)      |
 | Database migrations | Alembic           |
-| Authentication      | JWT (python-jose) |
-| Password hashing    | passlib (bcrypt)  |
+| Authentication      | JWT (PyJWT)             |
+| Password hashing    | bcrypt            |
 | HTTP client         | httpx             |
 
 ## Frontend
 
 | layer               | technology         |
 | ------------------- | ------------------ |
-| Frontend framework  | React 18           |
+| Language            | TypeScript         |
+| Frontend framework  | React 19           |
 | Frontend build tool | Vite               |
-| Styling system      | Tailwind CSS       |
+| Routing             | React Router       |
+| Server data         | TanStack Query     |
+| Component behaviour | Base UI            |
+| Animation           | Motion (duel page) |
+| Styling system      | Tailwind CSS 4     |
 | API communication   | Native fetch       |
 | Static serving      | nginx (production) |
 
@@ -346,8 +326,8 @@ Add the following section at the end of **`02_tech_stack.md`**:
 | ---------------- | ------------------------------ |
 | Containerization | Docker                         |
 | Orchestration    | Docker Compose                 |
-| Reverse proxy    | nginx                          |
+| Web server       | nginx                          |
 | Database         | PostgreSQL                     |
 | Hosting          | Linux VPS (OVH / Hetzner)      |
-| HTTPS            | Let’s Encrypt (Certbot)        |
+| HTTPS            | proxy of the host              |
 | Configuration    | Environment variables (`.env`) |
