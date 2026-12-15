@@ -19,6 +19,7 @@ class Track(Base):
     album: Mapped[str] = mapped_column(Text, nullable=False)
     duration_sec: Mapped[int] = mapped_column(Integer, nullable=False)
     preview_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    cover_url: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     playlist_tracks: Mapped[list["PlaylistTrack"]] = relationship(
         "PlaylistTrack", back_populates="track", cascade="all, delete-orphan"
@@ -29,4 +30,3 @@ class Track(Base):
     comparisons_as_b: Mapped[list["Comparison"]] = relationship(
         "Comparison", foreign_keys="Comparison.track_b_id", back_populates="track_b"
     )
-

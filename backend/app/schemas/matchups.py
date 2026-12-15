@@ -35,4 +35,3 @@ class SubmitMatchupResultResponse(BaseModel):
     rating_b_before: float
     rating_a_after: float
     rating_b_after: float
-

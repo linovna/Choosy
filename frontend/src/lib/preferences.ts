@@ -1,0 +1,43 @@
+import { useSyncExternalStore } from "react";
+
+/** Listening preferences, kept in this browser. */
+export interface Preferences {
+  volume: number;
+  /** Start one of the two previews, at random, when a duel opens. */
+  autoplay: boolean;
+  /** Ask before removing a track from a playlist. */
+  confirmTrackRemoval: boolean;
+}
+
+const KEY = "mr_settings";
+const DEFAULTS: Preferences = { volume: 0.6, autoplay: true, confirmTrackRemoval: true };
+
+function read(): Preferences {
+  try {
+    return { ...DEFAULTS, ...(JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Preferences>) };
+  } catch {
+    return DEFAULTS;
+  }
+}
+
+let current = read();
+const listeners = new Set<() => void>();
+
+export const preferences = {
+  get: () => current,
+  set(patch: Partial<Preferences>) {
+    current = { ...current, ...patch };
+    localStorage.setItem(KEY, JSON.stringify(current));
+    listeners.forEach((l) => l());
+  },
+  subscribe(listener: () => void) {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  },
+};
+
+export function usePreferences() {
+  return useSyncExternalStore(preferences.subscribe, preferences.get);
+}

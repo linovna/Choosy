@@ -1,18 +1,61 @@
 from __future__ import annotations
 
+from dataclasses import dataclass, field
+from typing import Any
+
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session, joinedload
 
+from app.models.comparison import Comparison
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
 from app.services.deezer_service import DeezerService
+from app.services.preview_service import expires_at, media_of
+
+
+@dataclass
+class ImportIssue:
+    title: str
+    artist: str
+    reason: str
+
+
+@dataclass
+class ImportResult:
+    status: str
+    playlist: Playlist | None
+    skipped: list[ImportIssue] = field(default_factory=list)
+    without_preview: list[ImportIssue] = field(default_factory=list)
+
+
+def _track_label(t: dict[str, Any]) -> dict[str, str]:
+    artist = t.get("artist") if isinstance(t.get("artist"), dict) else {}
+    return {
+        "title": str(t.get("title") or "Untitled").strip(),
+        "artist": str(artist.get("name") or "Unknown artist").strip(),
+    }
+
+
+def _track_values(t: dict[str, Any]) -> dict[str, Any]:
+    track_id = t["id"]
+    artist = t.get("artist") if isinstance(t.get("artist"), dict) else {}
+    album = t.get("album") if isinstance(t.get("album"), dict) else {}
+    return {
+        "title": str(t.get("title") or "").strip() or f"Track {track_id}",
+        "artist": str(artist.get("name") or "").strip() or "Unknown artist",
+        "album": str(album.get("title") or "").strip() or "Unknown album",
+        "duration_sec": int(t.get("duration") or 0),
+        **media_of(t),
+    }
 
 
 class PlaylistService:
     def list_playlists(self, db: Session, *, user_id: int) -> list[Playlist]:
-        return list(db.scalars(select(Playlist).where(Playlist.user_id == user_id).order_by(Playlist.playlist_id.desc())))
+        return list(
+            db.scalars(select(Playlist).where(Playlist.user_id == user_id).order_by(Playlist.playlist_id.desc()))
+        )
 
     def get_playlist(self, db: Session, *, user_id: int, playlist_id: int) -> Playlist:
         playlist = db.scalar(
@@ -60,7 +103,7 @@ class PlaylistService:
         playlist_url_or_id: str,
         overwrite: bool,
         deezer: DeezerService,
-    ) -> tuple[str, Playlist]:
+    ) -> ImportResult:
         deezer_playlist_id = deezer.parse_playlist_id(playlist_url_or_id)
 
         existing = db.scalar(
@@ -70,82 +113,94 @@ class PlaylistService:
             )
         )
         if existing and not overwrite:
-            return "exists", existing
+            return ImportResult(status="exists", playlist=existing)
 
+        # Everything Deezer-side is fetched before touching the database, so a network
+        # failure never leaves the user without the playlist they asked to overwrite.
         playlist_payload = deezer.get_playlist(deezer_playlist_id)
         tracks_payload = deezer.get_playlist_tracks(deezer_playlist_id)
+
+        report = ImportResult(status="imported", playlist=None)
+        rows: dict[int, dict] = {}
+        for t in tracks_payload:
+            track_id = t.get("id")
+            label = _track_label(t)
+            if not isinstance(track_id, int) or track_id <= 0:
+                # Files a user uploaded to their own Deezer library are not in the public catalog.
+                report.skipped.append(ImportIssue(**label, reason="Not in Deezer's public catalog"))
+                continue
+            if track_id in rows:
+                report.skipped.append(ImportIssue(**label, reason="Duplicate in the playlist"))
+                continue
+            rows[track_id] = t
+            if not t.get("preview") or t.get("readable") is False:
+                report.without_preview.append(ImportIssue(**label, reason="No audio preview on Deezer"))
 
         title = str(playlist_payload.get("title") or "").strip() or f"Deezer playlist {deezer_playlist_id}"
         description = playlist_payload.get("description")
         picture_med = playlist_payload.get("picture_medium") or playlist_payload.get("picture")
         picture_big = playlist_payload.get("picture_big") or playlist_payload.get("picture_xl")
-        duration_sec = int(playlist_payload.get("duration") or 0)
-        nb_tracks = int(playlist_payload.get("nb_tracks") or len(tracks_payload) or 0)
 
-        if existing and overwrite:
-            db.delete(existing)
-            db.commit()
-            existing = None
-
-        playlist = Playlist(
-            user_id=user_id,
-            deezer_playlist_id=deezer_playlist_id,
-            title=title,
-            description=description if isinstance(description, str) else None,
-            nb_tracks=nb_tracks,
-            duration_sec=duration_sec,
-            picture_med=picture_med if isinstance(picture_med, str) else None,
-            picture_big=picture_big if isinstance(picture_big, str) else None,
-        )
-        db.add(playlist)
-        db.commit()
-        db.refresh(playlist)
-
-        for t in tracks_payload:
-            track_id = t.get("id")
-            if not isinstance(track_id, int):
-                continue
-
-            artist = t.get("artist") or {}
-            album = t.get("album") or {}
-            track = Track(
-                track_id=track_id,
-                title=str(t.get("title") or "").strip() or f"Track {track_id}",
-                artist=str(artist.get("name") or "").strip() or "Unknown artist",
-                album=str(album.get("title") or "").strip() or "Unknown album",
-                duration_sec=int(t.get("duration") or 0),
-                preview_url=t.get("preview") if isinstance(t.get("preview"), str) else None,
-            )
-            existing_track = db.get(Track, track_id)
-            if existing_track:
-                existing_track.title = track.title
-                existing_track.artist = track.artist
-                existing_track.album = track.album
-                existing_track.duration_sec = track.duration_sec
-                existing_track.preview_url = track.preview_url
-                db.add(existing_track)
-            else:
-                db.add(track)
-
-        db.commit()
-
-        track_ids = [
-            t.get("id")
-            for t in tracks_payload
-            if isinstance(t, dict) and isinstance(t.get("id"), int)
-        ]
-        for track_id in track_ids:
-            db.add(PlaylistTrack(playlist_id=playlist.playlist_id, track_id=track_id))
         try:
+            if existing:
+                db.delete(existing)
+                db.flush()
+
+            playlist = Playlist(
+                user_id=user_id,
+                deezer_playlist_id=deezer_playlist_id,
+                title=title,
+                description=description if isinstance(description, str) else None,
+                nb_tracks=len(rows),
+                duration_sec=sum(int(t.get("duration") or 0) for t in rows.values()),
+                picture_med=picture_med if isinstance(picture_med, str) else None,
+                picture_big=picture_big if isinstance(picture_big, str) else None,
+            )
+            db.add(playlist)
+            db.flush()
+
+            known = {tr.track_id: tr for tr in db.scalars(select(Track).where(Track.track_id.in_(rows)))}
+            for track_id, t in rows.items():
+                values = _track_values(t)
+                track = known.get(track_id)
+                if track:
+                    if track.preview_url and expires_at(track.preview_url) > expires_at(values["preview_url"]):
+                        values["preview_url"] = track.preview_url
+                    for key, value in values.items():
+                        setattr(track, key, value)
+                else:
+                    db.add(Track(track_id=track_id, **values))
+                db.add(PlaylistTrack(playlist_id=playlist.playlist_id, track_id=track_id))
             db.commit()
         except Exception as exc:
             db.rollback()
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="Could not import playlist"
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Could not save the playlist"
             ) from exc
 
         db.refresh(playlist)
-        return "imported", playlist
+        report.playlist = playlist
+        return report
+
+    def remove_track(self, db: Session, *, user_id: int, playlist_id: int, track_id: int) -> Playlist:
+        playlist = self.get_playlist(db, user_id=user_id, playlist_id=playlist_id)
+        pt = db.get(PlaylistTrack, (playlist_id, track_id))
+        if not pt:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Track not found in playlist")
+        duration = int(pt.track.duration_sec or 0)
+        # Comparisons involving the track go too, so the history stays consistent with the playlist.
+        db.execute(
+            delete(Comparison).where(
+                Comparison.playlist_id == playlist_id,
+                or_(Comparison.track_a_id == track_id, Comparison.track_b_id == track_id),
+            )
+        )
+        db.delete(pt)
+        playlist.nb_tracks = max(0, playlist.nb_tracks - 1)
+        playlist.duration_sec = max(0, playlist.duration_sec - duration)
+        db.commit()
+        db.refresh(playlist)
+        return playlist
 
     def list_ranked_tracks(self, db: Session, *, user_id: int, playlist_id: int) -> list[PlaylistTrack]:
         self.get_playlist(db, user_id=user_id, playlist_id=playlist_id)
@@ -156,4 +211,3 @@ class PlaylistService:
             .order_by(PlaylistTrack.elo_rating.desc(), PlaylistTrack.track_id.asc())
         )
         return list(rows)
-

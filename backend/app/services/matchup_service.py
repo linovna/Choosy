@@ -12,6 +12,7 @@ from app.models.playlist_track import PlaylistTrack
 from app.services.deezer_service import DeezerService
 from app.services.elo_service import EloService, EloUpdateInput
 from app.services.matchmaking_service import MatchmakingCandidate, MatchmakingService, _canonical_pair_key
+from app.services.preview_service import PreviewService
 
 
 class MatchupService:
@@ -29,8 +30,8 @@ class MatchupService:
         playlist_id: int,
         recent_window: int = 50,
         deezer: DeezerService,
-    ) -> tuple[PlaylistTrack, PlaylistTrack, str | None, str | None]:
-        self._get_playlist_owned(db, user_id=user_id, playlist_id=playlist_id)
+    ) -> tuple[PlaylistTrack, PlaylistTrack]:
+        playlist = self._get_playlist_owned(db, user_id=user_id, playlist_id=playlist_id)
 
         pts = list(
             db.scalars(
@@ -64,9 +65,8 @@ class MatchupService:
         pt_a = next(pt for pt in pts if pt.track_id == a_id)
         pt_b = next(pt for pt in pts if pt.track_id == b_id)
 
-        cover_a = deezer.get_track_cover_image_url(pt_a.track_id)
-        cover_b = deezer.get_track_cover_image_url(pt_b.track_id)
-        return pt_a, pt_b, cover_a, cover_b
+        PreviewService().ensure_playable(db, playlist=playlist, tracks=(pt_a.track, pt_b.track), deezer=deezer)
+        return pt_a, pt_b
 
     def submit_result(
         self,
@@ -141,4 +141,3 @@ class MatchupService:
         db.commit()
         db.refresh(comparison)
         return comparison
-

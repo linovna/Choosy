@@ -1,0 +1,217 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { session, type RankedTrack } from "@/lib/api";
+import { player } from "@/lib/player";
+import { preferences } from "@/lib/preferences";
+import { contender, fakeApi, playlist, renderApp, track } from "@/test/render";
+
+const me = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, is_guest: false };
+const base = { "GET /users/me": () => me, "GET /auth/demo": () => ({ enabled: true }) };
+
+beforeEach(() => {
+  session.set("token");
+  preferences.set({ confirmTrackRemoval: true, autoplay: false });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe("duel", () => {
+  function setup() {
+    let round = 0;
+    const calls = fakeApi({
+      ...base,
+      "GET /playlists/1": () => playlist(),
+      "GET /matchups/next": () => {
+        round++;
+        return { playlist_id: 1, track_a: contender(round * 10 + 1), track_b: contender(round * 10 + 2) };
+      },
+      "POST /matchups/result": () => ({
+        comparison_id: 1,
+        result: "A",
+        rating_a_before: 800,
+        rating_b_before: 800,
+        rating_a_after: 832,
+        rating_b_after: 768,
+      }),
+    });
+    renderApp("/playlists/1/duel");
+    return { answers: () => calls.filter((c) => c.key === "POST /matchups/result").map((c) => c.body) };
+  }
+
+  test("clicking a song saves the choice, shows the ratings, then brings the next pair", async () => {
+    const { answers } = setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Prefer Song 12 by Artist 12" }));
+    expect(answers()).toEqual([{ playlist_id: 1, track_a_id: 11, track_b_id: 12, result: "B" }]);
+    expect(await screen.findByText("+32")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Prefer Song 21/ }, { timeout: 3000 })).toBeInTheDocument();
+  });
+
+  test.each([
+    ["{ArrowLeft}", "A"],
+    ["{ArrowRight}", "B"],
+    ["{ArrowDown}", "D"],
+  ])("key %s answers %s, even with the focus on a play button", async (key, result) => {
+    const { answers } = setup();
+    (await screen.findByRole("button", { name: "Play Song 11" })).focus();
+    await userEvent.keyboard(key);
+    expect(answers()).toMatchObject([{ result }]);
+  });
+
+  test("a duel is answered only once", async () => {
+    const { answers } = setup();
+    await screen.findByRole("button", { name: /Prefer Song 11/ });
+    await userEvent.keyboard("{ArrowLeft}{ArrowLeft}{ArrowRight}");
+    expect(answers()).toHaveLength(1);
+  });
+});
+
+describe("autoplay", () => {
+  const spy = () => vi.spyOn(player, "play").mockResolvedValue();
+
+  function open() {
+    fakeApi({
+      ...base,
+      "GET /playlists/1": () => playlist(),
+      "GET /matchups/next": () => ({ playlist_id: 1, track_a: contender(11), track_b: contender(12) }),
+    });
+    renderApp("/playlists/1/duel");
+    return screen.findByRole("button", { name: /Prefer Song 11/ });
+  }
+
+  test("a duel starts one of its two previews", async () => {
+    const play = spy();
+    preferences.set({ autoplay: true });
+    await open();
+    await waitFor(() => expect(play).toHaveBeenCalledOnce());
+    expect([11, 12]).toContain(play.mock.calls[0]![0]);
+  });
+
+  test("turned off, a duel opens in silence", async () => {
+    const play = spy();
+    await open();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(play).not.toHaveBeenCalled();
+  });
+});
+
+describe("import", () => {
+  test("lists the tracks that were left out", async () => {
+    fakeApi({
+      ...base,
+      "GET /playlists": () => [],
+      "POST /playlists/import": () => ({
+        status: "imported",
+        playlist: playlist(),
+        skipped: [{ title: "My own mp3", artist: "Me", reason: "Not in Deezer's public catalog" }],
+        without_preview: [],
+      }),
+    });
+    renderApp("/");
+    await userEvent.click(await screen.findByRole("button", { name: "Import from Deezer" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByLabelText("Playlist link or id"), "123");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Import" }));
+    expect(await screen.findByText("My own mp3")).toBeInTheDocument();
+  });
+
+  test("asks before replacing a ranked playlist", async () => {
+    const calls = fakeApi({
+      ...base,
+      "GET /playlists": () => [],
+      "GET /playlists/1": () => playlist(),
+      "GET /playlists/1/tracks": () => [],
+      "POST /playlists/import": (body) => ({
+        status: (body as { overwrite: boolean }).overwrite ? "imported" : "exists",
+        playlist: playlist({ nb_comparisons: 12 }),
+        skipped: [],
+        without_preview: [],
+      }),
+    });
+    const router = renderApp("/");
+    await userEvent.click(await screen.findByRole("button", { name: "Import from Deezer" }));
+    await userEvent.type(await screen.findByLabelText("Playlist link or id"), "123{Enter}");
+    await userEvent.click(await screen.findByRole("button", { name: "Start over" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/playlists/1"));
+    expect(calls.filter((c) => c.key === "POST /playlists/import").map((c) => c.body)).toMatchObject([
+      { overwrite: false },
+      { overwrite: true },
+    ]);
+  });
+});
+
+describe("playlist", () => {
+  const row = (id: number, over: Partial<RankedTrack> = {}): RankedTrack => ({
+    track: track(id),
+    elo_rating: 900 - id,
+    matches_played: 6,
+    wins: 3,
+    losses: 2,
+    draws: 1,
+    ...over,
+  });
+
+  function setup() {
+    const rows = [row(1, { track: track(1, { title: "Été indien" }) }), row(2)];
+    const calls = fakeApi({
+      ...base,
+      "GET /playlists": () => [playlist()],
+      "GET /playlists/1": () => playlist({ nb_comparisons: 6 }),
+      "GET /playlists/1/tracks": () => rows,
+      "DELETE /playlists/1/tracks/2": () => {
+        rows.pop();
+        return playlist();
+      },
+    });
+    renderApp("/playlists/1");
+    return calls;
+  }
+
+  test("search ignores accents and case", async () => {
+    setup();
+    await userEvent.type(await screen.findByRole("searchbox"), "ETE");
+    await waitFor(() => expect(screen.queryByText("Song 2")).not.toBeInTheDocument());
+    expect(screen.getByText("Été indien")).toBeInTheDocument();
+  });
+
+  test("removing a track asks first, and can stop asking", async () => {
+    setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Remove Song 2" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: "Don't ask again" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(screen.queryByText("Artist 2")).not.toBeInTheDocument());
+    expect(preferences.get().confirmTrackRemoval).toBe(false);
+  });
+});
+
+describe("session", () => {
+  test("an expired session leads to the sign-in page", async () => {
+    fakeApi({ "GET /auth/demo": () => ({ enabled: true }) });
+    vi.stubGlobal("fetch", async (url: string) =>
+      url.endsWith("/auth/demo") ? Response.json({ enabled: true }) : Response.json({ detail: "expired" }, { status: 401 }),
+    );
+    renderApp("/settings");
+    expect(await screen.findByRole("button", { name: "Sign in" })).toBeInTheDocument();
+    expect(session.get()).toBeNull();
+  });
+
+  test("signing in from the landing page opens the playlists", async () => {
+    session.clear();
+    const calls = fakeApi({ ...base, "GET /playlists": () => [playlist()], "POST /auth/login": () => ({ access_token: "mine" }) });
+    renderApp("/");
+    const account = within(await screen.findByRole("region", { name: "Create your account" }));
+    await userEvent.click(account.getByRole("button", { name: "Sign in instead" }));
+    await userEvent.type(account.getByLabelText("Email"), "lea@example.com");
+    await userEvent.type(account.getByLabelText("Password"), "password123{Enter}");
+    expect(await screen.findByRole("heading", { name: "Your playlists" })).toBeInTheDocument();
+    expect(calls.find((c) => c.key === "POST /auth/login")?.body).toEqual({ email: "lea@example.com", password: "password123" });
+  });
+
+  test("the demo signs a visitor in", async () => {
+    session.clear();
+    fakeApi({ ...base, "GET /playlists": () => [playlist()], "POST /auth/demo": () => ({ access_token: "guest" }) });
+    renderApp("/");
+    await userEvent.click(await screen.findByRole("button", { name: "Try it without an account" }));
+    expect(await screen.findByRole("heading", { name: "Your playlists" })).toBeInTheDocument();
+    expect(session.get()).toBe("guest");
+  });
+});

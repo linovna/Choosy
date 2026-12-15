@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -10,6 +12,8 @@ class PlaylistPublic(BaseModel):
     duration_sec: int
     picture_med: str | None = None
     picture_big: str | None = None
+    nb_comparisons: int = 0
+    placement_progress: float = Field(default=0, description="Share of the placement matches played, 0 to 1")
 
     model_config = {"from_attributes": True}
 
@@ -30,7 +34,16 @@ class ImportPlaylistRequest(BaseModel):
     overwrite: bool = False
 
 
-class ImportPlaylistResponse(BaseModel):
-    status: str = Field(..., description="'imported' or 'exists'")
-    playlist: PlaylistPublic
+class ImportIssuePublic(BaseModel):
+    title: str
+    artist: str
+    reason: str
 
+
+class ImportPlaylistResponse(BaseModel):
+    status: Literal["imported", "exists"]
+    playlist: PlaylistPublic
+    skipped: list[ImportIssuePublic] = Field(default_factory=list, description="Tracks that were not imported")
+    without_preview: list[ImportIssuePublic] = Field(
+        default_factory=list, description="Tracks imported without an audio preview"
+    )

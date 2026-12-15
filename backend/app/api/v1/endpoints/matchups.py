@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.core.dependencies import get_current_user
 from app.db.session import get_db
 from app.models.app_user import AppUser
+from app.models.playlist_track import PlaylistTrack
 from app.schemas.matchups import (
     NextMatchupResponse,
     SubmitMatchupResultRequest,
@@ -23,23 +24,22 @@ def next_matchup(
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
 ) -> NextMatchupResponse:
-    pt_a, pt_b, cover_a, cover_b = MatchupService().get_next_matchup(
+    pt_a, pt_b = MatchupService().get_next_matchup(
         db, user_id=current_user.user_id, playlist_id=playlist_id, deezer=DeezerService()
     )
     return NextMatchupResponse(
         playlist_id=playlist_id,
-        track_a=TrackInMatchup(
-            track=TrackPublic.model_validate(pt_a.track),
-            elo_rating=pt_a.elo_rating,
-            matches_played=pt_a.matches_played,
-            cover_image_url=cover_a,
-        ),
-        track_b=TrackInMatchup(
-            track=TrackPublic.model_validate(pt_b.track),
-            elo_rating=pt_b.elo_rating,
-            matches_played=pt_b.matches_played,
-            cover_image_url=cover_b,
-        ),
+        track_a=_track_in_matchup(pt_a),
+        track_b=_track_in_matchup(pt_b),
+    )
+
+
+def _track_in_matchup(pt: PlaylistTrack) -> TrackInMatchup:
+    return TrackInMatchup(
+        track=TrackPublic.model_validate(pt.track),
+        elo_rating=pt.elo_rating,
+        matches_played=pt.matches_played,
+        cover_image_url=pt.track.cover_url,
     )
 
 

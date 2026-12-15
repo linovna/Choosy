@@ -125,6 +125,7 @@ The primary key is the **Deezer track identifier**.
 | album        | TEXT    | album name          |
 | duration_sec | INTEGER | duration in seconds |
 | preview_url  | TEXT    | preview audio url   |
+| cover_url    | TEXT    | album cover url (nullable, added in migration 0002) |
 
 ### Constraints
 

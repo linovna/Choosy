@@ -4,14 +4,24 @@ Rank the songs of a playlist by answering one question over and over: *which of 
 do you prefer?* Each answer updates an Elo rating, and the playlist sorts itself from favourite to
 least favourite.
 
+![A duel between two songs](docs/screenshots/duel.jpg)
+
+- **Rank** by clicking, swiping or with the arrow keys, with a 30-second preview of each song.
+- **Import** any public Deezer playlist. Tracks that cannot be imported are listed with the reason.
+- **Try it without an account**: a guest gets a sample playlist, deleted after 24 hours.
+
+| Your ranking | Landing page |
+|---|---|
+| ![Podium and ranked tracks](docs/screenshots/playlist.jpg) | ![Landing page](docs/screenshots/landing.jpg) |
+
 ## How the ranking works
 
 - Every track starts with the same rating. After each comparison (win, loss or draw), both ratings
   move by the Elo formula.
 - A track's first 5 comparisons are placement matches: its K-factor is doubled (64 instead of 32)
   so that it finds its level quickly.
-- Matchmaking is deterministic. Tracks still in placement are paired first, against settled
-  tracks of close rating; otherwise the closest-rated pair is chosen, avoiding pairs seen recently.
+- Tracks still in placement are paired first, against settled tracks of close rating; otherwise the
+  closest-rated pair is chosen, avoiding pairs seen recently. Exact ties are broken at random.
 
 The full specification is in [`docs/04_ranking_algorithm.md`](docs/04_ranking_algorithm.md).
 
@@ -19,38 +29,44 @@ The full specification is in [`docs/04_ranking_algorithm.md`](docs/04_ranking_al
 
 | Part | Technologies |
 |---|---|
-| Backend | Python 3.11+, FastAPI, Pydantic v2, SQLAlchemy, Alembic, JWT authentication |
-| Database | PostgreSQL 16 |
-| Frontend | React 18, Vite, Tailwind CSS |
-| Data | Deezer API, to import playlists and play track previews |
-| Run | Docker Compose |
+| Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic, PostgreSQL |
+| Frontend | TypeScript, React, Vite, Tailwind CSS, Base UI, TanStack Query, Motion |
+| Data | public Deezer API: playlists, covers, previews |
+| Delivery | Docker Compose, nginx, GitHub Actions |
 
-## Run it locally
+## Run it
 
 ```bash
-cp .env.example .env        # then set JWT_SECRET_KEY, and the Deezer keys if you have them
+cp .env.example .env
 docker compose up -d
-./scripts/init-db.sh        # applies the Alembic migrations
 ```
 
-The frontend is served on <http://localhost:5173> and the API on <http://localhost:8000>.
+The app is on <http://localhost:5173>. The database is migrated when the backend starts.
 
-Backend smoke tests (in-memory SQLite, no database needed):
+In production, one container serves the app and the API on port 8080 of the host, for an HTTPS proxy
+to expose:
 
 ```bash
-cd backend
-pip install -r requirements-dev.txt
-./scripts/smoke.sh
+export POSTGRES_PASSWORD=… JWT_SECRET_KEY=$(openssl rand -base64 32)   # keep both
+docker compose -f docker-compose.prod.yml up -d --build
 ```
+
+## Checks
+
+```bash
+cd backend  && pip install -r requirements-dev.txt && ruff check . && pytest
+cd frontend && npm ci && npm run lint && npm test && npm run build
+```
+
+The [CI](.github/workflows/ci.yml) runs them on every pull request, and the migrations on PostgreSQL.
 
 ## Repository layout
 
 | Path | Content |
 |---|---|
-| `backend/` | FastAPI app: `api/` (routes), `services/` (Elo, matchmaking, Deezer import), `models/`, `schemas/` |
-| `frontend/` | React app: dashboard, playlist view, versus page |
-| `alembic/` | database migrations |
-| `docs/` | specification: product vision, stack, database schema, ranking algorithm, design system, UI and API contracts, decision records |
+| `backend/` | FastAPI app: `api/` (routes), `services/` (Elo, matchmaking, Deezer), `models/`, `schemas/`, and the migrations |
+| `frontend/` | React app: `pages/`, `components/`, `lib/` (API client, audio player, duel logic) |
+| `docs/` | specification: product, stack, database, ranking, design system, pages, API, decision records |
 | `AGENTS.md`, `AGENTS-LOG.md` | rules and activity log for the AI coding agents |
 
 ## How it was built
@@ -60,5 +76,10 @@ written by AI coding agents working from that specification, under the rules in
 [`AGENTS.md`](AGENTS.md); the prompts given to them are in
 [`docs/agent-prompts.md`](docs/agent-prompts.md).
 
-Status: version 1.0, a personal project. Ideas for later are in
-[`docs/todo.md`](docs/todo.md) (in French).
+Version 1.1 (December 2026) is a redesign and a hardening pass, also written by an AI agent, Claude Code,
+on my direction: new interface in TypeScript, tests, CI, demo. The component foundations follow shadcn and
+[`@etic-insa/ui`](https://github.com/ETIC-INSA-Technologies/etic-packages) (both MIT).
+
+Ideas for later are in [`docs/todo.md`](docs/todo.md) (in French).
+
+Not affiliated with Deezer. Covers and previews belong to their owners.

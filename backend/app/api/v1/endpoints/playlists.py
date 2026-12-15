@@ -67,14 +67,24 @@ def import_playlist(
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
 ) -> ImportPlaylistResponse:
-    status_value, playlist = PlaylistService().import_from_deezer(
+    result = PlaylistService().import_from_deezer(
         db,
         user_id=current_user.user_id,
         playlist_url_or_id=payload.playlist_url_or_id,
         overwrite=payload.overwrite,
         deezer=DeezerService(),
     )
-    return ImportPlaylistResponse(status=status_value, playlist=playlist)
+    return ImportPlaylistResponse.model_validate(result, from_attributes=True)
+
+
+@router.delete("/{playlist_id}/tracks/{track_id}", response_model=PlaylistPublic)
+def remove_playlist_track(
+    playlist_id: int = Path(..., gt=0),
+    track_id: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+):
+    return PlaylistService().remove_track(db, user_id=current_user.user_id, playlist_id=playlist_id, track_id=track_id)
 
 
 @router.get("/{playlist_id}/tracks", response_model=list[PlaylistTrackPublic])

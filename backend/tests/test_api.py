@@ -1,0 +1,266 @@
+import time
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from conftest import deezer_track, preview_url, sign_up
+from sqlalchemy import select, update
+
+from app.core import config
+from app.models import AppUser, Comparison, Track
+from app.services.preview_service import expires_at
+
+API = "/api/v1"
+
+
+def import_playlist(client, auth, overwrite=False, ref="https://www.deezer.com/fr/playlist/12345?utm=x"):
+    return client.post(
+        f"{API}/playlists/import", json={"playlist_url_or_id": ref, "overwrite": overwrite}, headers=auth
+    )
+
+
+@pytest.fixture
+def playlist_id(client, auth, deezer) -> int:
+    return import_playlist(client, auth).json()["playlist"]["playlist_id"]
+
+
+def play(client, auth, playlist_id, result="A") -> tuple[dict, dict]:
+    pair = client.get(f"{API}/matchups/next", params={"playlist_id": playlist_id}, headers=auth).json()
+    res = client.post(
+        f"{API}/matchups/result",
+        json={
+            "playlist_id": playlist_id,
+            "track_a_id": pair["track_a"]["track"]["track_id"],
+            "track_b_id": pair["track_b"]["track"]["track_id"],
+            "result": result,
+        },
+        headers=auth,
+    )
+    assert res.status_code == 200, res.text
+    return pair, res.json()
+
+
+# --- accounts ---
+
+
+def test_health(client):
+    assert client.get("/api/health").json()["status"] == "ok"
+
+
+def test_protected_routes_need_a_valid_token(client):
+    assert client.get(f"{API}/playlists").status_code == 401
+    assert client.get(f"{API}/playlists", headers={"Authorization": "Bearer nope"}).status_code == 401
+
+
+def test_login_ignores_email_case_and_rejects_bad_password(client, auth):
+    login = lambda email, pw: client.post(f"{API}/auth/login", json={"email": email, "password": pw})  # noqa: E731
+    assert login("LEA@Example.com", "password123").status_code == 200
+    assert login("lea@example.com", "wrong-password").status_code == 401
+
+
+def test_duplicate_account_is_a_conflict(client, auth):
+    body = {"username": "other", "email": "lea@example.com", "password": "password123"}
+    assert client.post(f"{API}/auth/register", json=body).status_code == 409
+
+
+def test_production_refuses_a_default_secret(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("JWT_SECRET_KEY", "change-me")
+    config.get_settings.cache_clear()
+    with pytest.raises(RuntimeError):
+        config.get_settings()
+    monkeypatch.undo()
+    config.get_settings.cache_clear()
+
+
+# --- import ---
+
+
+def test_import_reports_what_was_left_out(client, auth, deezer):
+    deezer.tracks = [
+        deezer_track(1),
+        deezer_track(2, preview=""),
+        deezer_track(1),
+        deezer_track(-5, title="My own mp3"),
+    ]
+    body = import_playlist(client, auth).json()
+    assert body["status"] == "imported"
+    assert body["playlist"]["nb_tracks"] == 2
+    assert body["playlist"]["duration_sec"] == 400
+    assert [s["title"] for s in body["skipped"]] == ["Track 1", "My own mp3"]
+    assert [s["title"] for s in body["without_preview"]] == ["Track 2"]
+
+
+def test_importing_twice_asks_before_overwriting(client, auth, playlist_id):
+    play(client, auth, playlist_id)
+    again = import_playlist(client, auth).json()
+    assert again["status"] == "exists"
+    assert again["playlist"]["nb_comparisons"] == 1
+
+    fresh = import_playlist(client, auth, overwrite=True).json()
+    assert fresh["status"] == "imported"
+    assert fresh["playlist"]["nb_comparisons"] == 0
+    assert len(client.get(f"{API}/playlists", headers=auth).json()) == 1
+
+
+def test_failed_overwrite_keeps_the_playlist(client, auth, deezer, playlist_id):
+    deezer.down = True
+    assert import_playlist(client, auth, overwrite=True).status_code == 502
+    assert len(client.get(f"{API}/playlists/{playlist_id}/tracks", headers=auth).json()) == 4
+
+
+def test_unreadable_playlist_reference(client, auth, deezer):
+    assert import_playlist(client, auth, ref="hello").status_code == 400
+
+
+# --- ranking ---
+
+
+def expire_previews(session_factory, minutes: float = -1) -> None:
+    with session_factory() as db:
+        for track in db.scalars(select(Track)):
+            track.preview_url = preview_url(track.track_id, minutes)
+        db.commit()
+
+
+def test_duels_do_not_call_deezer_while_previews_are_valid(client, auth, deezer, playlist_id):
+    deezer.calls.clear()
+    for _ in range(30):
+        play(client, auth, playlist_id)
+    assert deezer.calls == []
+
+
+def test_one_call_renews_every_preview(client, auth, deezer, playlist_id, session_factory):
+    expire_previews(session_factory)
+    deezer.tracks = [deezer_track(i) for i in (101, 102, 103, 104)]
+    deezer.calls.clear()
+    for _ in range(10):
+        pair, _ = play(client, auth, playlist_id)
+        assert expires_at(pair["track_a"]["track"]["preview_url"]) > time.time() + 600
+    assert deezer.calls == ["tracks"]
+
+
+def test_a_track_gone_from_the_deezer_playlist_is_renewed_alone(client, auth, deezer, playlist_id, session_factory):
+    expire_previews(session_factory)
+    deezer.tracks = [deezer_track(i) for i in (102, 103, 104)]
+    deezer.calls.clear()
+    for _ in range(2):
+        assert client.get(f"{API}/tracks/101/preview", headers=auth).status_code == 200
+    assert deezer.calls == ["tracks", "track"]
+
+
+def test_duel_works_when_deezer_is_down(client, auth, deezer, playlist_id, session_factory):
+    expire_previews(session_factory)
+    deezer.down = True
+    pair, _ = play(client, auth, playlist_id)
+    assert pair["track_a"]["cover_image_url"]
+
+
+def test_winner_goes_first_and_progress_moves(client, auth, playlist_id):
+    pair, result = play(client, auth, playlist_id, "B")
+    assert result["rating_b_after"] > result["rating_b_before"]
+    tracks = client.get(f"{API}/playlists/{playlist_id}/tracks", headers=auth).json()
+    assert tracks[0]["track"]["track_id"] == pair["track_b"]["track"]["track_id"]
+    assert tracks[0]["wins"] == 1
+    body = client.get(f"{API}/playlists/{playlist_id}", headers=auth).json()
+    assert body["nb_comparisons"] == 1
+    assert body["placement_progress"] == pytest.approx(2 / 20)  # two of the 4 x 5 placement matches
+
+
+def test_every_track_settles(client, auth, playlist_id):
+    for _ in range(20):
+        play(client, auth, playlist_id)
+    body = client.get(f"{API}/playlists/{playlist_id}", headers=auth).json()
+    assert body["placement_progress"] == 1
+
+
+def test_removing_a_track(client, auth, playlist_id, session_factory):
+    pair, _ = play(client, auth, playlist_id)
+    gone = pair["track_a"]["track"]["track_id"]
+    res = client.delete(f"{API}/playlists/{playlist_id}/tracks/{gone}", headers=auth)
+    assert res.status_code == 200
+    assert res.json()["nb_tracks"] == 3
+    assert res.json()["duration_sec"] == 600
+    with session_factory() as db:
+        assert db.scalars(select(Comparison)).all() == []
+    assert client.delete(f"{API}/playlists/{playlist_id}/tracks/{gone}", headers=auth).status_code == 404
+
+
+def test_playlists_are_private(client, auth, playlist_id):
+    other = sign_up(client, "max")
+    assert client.get(f"{API}/playlists", headers=other).json() == []
+    for method, path in [
+        ("GET", f"/playlists/{playlist_id}"),
+        ("GET", f"/playlists/{playlist_id}/tracks"),
+        ("DELETE", f"/playlists/{playlist_id}"),
+        ("DELETE", f"/playlists/{playlist_id}/tracks/101"),
+        ("GET", f"/matchups/next?playlist_id={playlist_id}"),
+    ]:
+        assert client.request(method, API + path, headers=other).status_code == 404, path
+
+
+def test_deleting_a_playlist_with_history(client, auth, playlist_id):
+    play(client, auth, playlist_id)
+    assert client.delete(f"{API}/playlists/{playlist_id}", headers=auth).status_code == 200
+    assert client.get(f"{API}/playlists", headers=auth).json() == []
+
+
+# --- demo ---
+
+
+def test_demo_gives_a_guest_with_a_playlist(client, deezer):
+    res = client.post(f"{API}/auth/demo")
+    assert res.status_code == 201
+    headers = {"Authorization": f"Bearer {res.json()['access_token']}"}
+    assert client.get(f"{API}/auth/me", headers=headers).json()["is_guest"] is True
+    assert client.patch(f"{API}/users/me", json={"email": "a@example.com"}, headers=headers).status_code == 403
+    assert len(client.get(f"{API}/playlists", headers=headers).json()) == 1
+
+
+def test_demo_leaves_no_account_when_deezer_is_down(client, deezer, session_factory):
+    deezer.down = True
+    assert client.post(f"{API}/auth/demo").status_code == 502
+    with session_factory() as db:
+        assert db.scalars(select(AppUser)).all() == []
+
+
+def test_old_guests_are_purged_but_not_real_accounts(client, auth, deezer, session_factory):
+    client.post(f"{API}/auth/demo")
+    with session_factory() as db:
+        db.execute(update(AppUser).values(created_at=datetime.now(UTC) - timedelta(days=3)))
+        db.commit()
+    client.post(f"{API}/auth/demo")
+    with session_factory() as db:
+        users = db.scalars(select(AppUser)).all()
+    assert sorted(u.is_guest for u in users) == [False, True]
+
+
+def test_demo_status(client):
+    assert client.get(f"{API}/auth/demo").json() == {"enabled": True}
+
+
+def test_demo_sample_has_one_clean_song_per_artist(client, deezer):
+    deezer.tracks = [
+        deezer_track(101, title="Track 101 (feat. Someone) [From a film]"),
+        deezer_track(102, artist={"name": "Artist 101"}),
+        deezer_track(103, explicit_lyrics=True),
+        deezer_track(104),
+    ]
+    sample = client.get(f"{API}/auth/demo/sample").json()
+    assert sample["playlist_title"] == "Road trip"
+    assert [t["title"] for t in sample["tracks"]] == ["Track 101", "Track 104"]
+
+    deezer.down = True
+    assert client.get(f"{API}/auth/demo/sample").json() == sample, "answered from the cache"
+
+
+def test_guests_share_one_copy_of_the_playlist(client, deezer):
+    for _ in range(5):
+        assert client.post(f"{API}/auth/demo").status_code == 201
+    client.get(f"{API}/auth/demo/sample")
+    assert deezer.calls == ["playlist", "tracks"]
+
+
+def test_track_preview(client, auth, playlist_id):
+    assert client.get(f"{API}/tracks/101/preview").status_code == 401
+    assert client.get(f"{API}/tracks/101/preview", headers=auth).json()["preview_url"]
+    assert client.get(f"{API}/tracks/999/preview", headers=auth).status_code == 404

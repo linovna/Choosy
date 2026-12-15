@@ -211,6 +211,8 @@ The exact pairing algorithm is implementation-dependent, but it should respect t
 
 A practical implementation may combine these criteria through weighted scoring, filtering, or heuristic selection.
 
+When several pairs are exactly equal under these criteria, the choice is random: breaking ties by track id made songs of the same album meet first (ADR-003).
+
 This document does not require a single strict matchmaking formula, but all implementations must preserve the above priorities.
 
 ## Summary of Required Behavior

@@ -1,0 +1,192 @@
+/** Typed client for the REST API. Types mirror backend/app/schemas. */
+
+export interface User {
+  user_id: number;
+  username: string;
+  email: string;
+  avatar_url: string | null;
+  is_guest: boolean;
+}
+
+export interface SampleTrack {
+  title: string;
+  artist: string;
+  cover_url: string;
+}
+
+/** A few songs of the demo playlist, for the landing page. */
+export interface DemoSample {
+  playlist_title: string;
+  tracks: SampleTrack[];
+}
+
+export interface Playlist {
+  playlist_id: number;
+  deezer_playlist_id: number;
+  title: string;
+  description: string | null;
+  nb_tracks: number;
+  duration_sec: number;
+  picture_med: string | null;
+  picture_big: string | null;
+  nb_comparisons: number;
+  /** Share of the placement duels played, 0 to 1: the ranking is meaningful at 1. */
+  placement_progress: number;
+}
+
+export interface Track {
+  track_id: number;
+  title: string;
+  artist: string;
+  album: string;
+  duration_sec: number;
+  preview_url: string | null;
+  cover_url: string | null;
+}
+
+export interface RankedTrack {
+  track: Track;
+  elo_rating: number;
+  matches_played: number;
+  wins: number;
+  losses: number;
+  draws: number;
+}
+
+export interface Contender {
+  track: Track;
+  elo_rating: number;
+  matches_played: number;
+  cover_image_url: string | null;
+}
+
+export interface Matchup {
+  playlist_id: number;
+  track_a: Contender;
+  track_b: Contender;
+}
+
+export type Verdict = "A" | "B" | "D";
+
+export interface MatchupResult {
+  comparison_id: number;
+  result: Verdict;
+  rating_a_before: number;
+  rating_b_before: number;
+  rating_a_after: number;
+  rating_b_after: number;
+}
+
+export interface ImportIssue {
+  title: string;
+  artist: string;
+  reason: string;
+}
+
+export interface ImportReport {
+  status: "imported" | "exists";
+  playlist: Playlist;
+  skipped: ImportIssue[];
+  without_preview: ImportIssue[];
+}
+
+export class ApiError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+// --- session token ---
+
+const TOKEN_KEY = "mr_access_token";
+const listeners = new Set<() => void>();
+
+export const session = {
+  get: () => localStorage.getItem(TOKEN_KEY),
+  set(token: string) {
+    localStorage.setItem(TOKEN_KEY, token);
+    listeners.forEach((l) => l());
+  },
+  clear() {
+    localStorage.removeItem(TOKEN_KEY);
+    listeners.forEach((l) => l());
+  },
+  subscribe(listener: () => void) {
+    listeners.add(listener);
+    window.addEventListener("storage", listener); // signed out in another tab
+    return () => {
+      listeners.delete(listener);
+      window.removeEventListener("storage", listener);
+    };
+  },
+};
+
+// --- requests ---
+
+function errorMessage(body: unknown, status: number): string {
+  if (status === 429) return "Too many attempts. Wait a minute and try again.";
+  if (body && typeof body === "object") {
+    const { detail, errors } = body as { detail?: unknown; errors?: { msg?: string }[] };
+    const first = errors?.[0]?.msg;
+    if (first) return first;
+    if (typeof detail === "string") return detail;
+  }
+  return status >= 500 ? "The server had a problem. Try again in a moment." : "Something went wrong.";
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const token = session.get();
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+
+  let response: Response;
+  try {
+    response = await fetch(`/api/v1${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError("Can't reach the server. Check your connection.", 0);
+  }
+
+  const data: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    // An expired session, not a wrong password: those requests carry no token.
+    if (response.status === 401 && token && session.get() === token) session.clear();
+    throw new ApiError(errorMessage(data, response.status), response.status);
+  }
+  return data as T;
+}
+
+type Token = { access_token: string };
+
+export const api = {
+  register: (body: { username: string; email: string; password: string }) =>
+    request<User>("POST", "/auth/register", body),
+  login: (body: { email: string; password: string }) => request<Token>("POST", "/auth/login", body),
+  demoStatus: () => request<{ enabled: boolean }>("GET", "/auth/demo"),
+  demoSample: () => request<DemoSample>("GET", "/auth/demo/sample"),
+  startDemo: () => request<Token>("POST", "/auth/demo"),
+  me: () => request<User>("GET", "/users/me"),
+  updateMe: (body: { username?: string; email?: string }) => request<User>("PATCH", "/users/me", body),
+
+  playlists: () => request<Playlist[]>("GET", "/playlists"),
+  playlist: (id: number) => request<Playlist>("GET", `/playlists/${id}`),
+  playlistTracks: (id: number) => request<RankedTrack[]>("GET", `/playlists/${id}/tracks`),
+  importPlaylist: (ref: string, overwrite: boolean) =>
+    request<ImportReport>("POST", "/playlists/import", { playlist_url_or_id: ref, overwrite }),
+  updatePlaylist: (id: number, body: { title?: string; picture_med?: string; picture_big?: string }) =>
+    request<Playlist>("PATCH", `/playlists/${id}`, body),
+  deletePlaylist: (id: number) => request<{ ok: true }>("DELETE", `/playlists/${id}`),
+  removeTrack: (id: number, trackId: number) => request<Playlist>("DELETE", `/playlists/${id}/tracks/${trackId}`),
+
+  trackPreview: (trackId: number) => request<{ preview_url: string }>("GET", `/tracks/${trackId}/preview`),
+  nextMatchup: (id: number) => request<Matchup>("GET", `/matchups/next?playlist_id=${id}`),
+  submitResult: (body: { playlist_id: number; track_a_id: number; track_b_id: number; result: Verdict }) =>
+    request<MatchupResult>("POST", "/matchups/result", body),
+};

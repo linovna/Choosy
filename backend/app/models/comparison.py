@@ -15,9 +15,7 @@ class Comparison(Base):
         CheckConstraint(
             "rating_a_before >= 0 AND rating_b_before >= 0", name="chk_comparison_rating_before_nonnegative"
         ),
-        CheckConstraint(
-            "rating_a_after >= 0 AND rating_b_after >= 0", name="chk_comparison_rating_after_nonnegative"
-        ),
+        CheckConstraint("rating_a_after >= 0 AND rating_b_after >= 0", name="chk_comparison_rating_after_nonnegative"),
         Index("idx_comparison_playlist_id", "playlist_id"),
         Index("idx_comparison_playlist_created_at", "playlist_id", desc("created_at")),
     )
@@ -44,4 +42,3 @@ class Comparison(Base):
     playlist = relationship("Playlist", back_populates="comparisons")
     track_a = relationship("Track", foreign_keys=[track_a_id], back_populates="comparisons_as_a")
     track_b = relationship("Track", foreign_keys=[track_b_id], back_populates="comparisons_as_b")
-

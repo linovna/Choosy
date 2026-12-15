@@ -1,6 +1,6 @@
 from fastapi import HTTPException, status
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models.app_user import AppUser
@@ -16,18 +16,22 @@ class UserService:
         return user
 
     def update_me(self, db: Session, *, user: AppUser, username: str | None, email: str | None) -> AppUser:
+        if user.is_guest:
+            # A guest has no password: with a real email, the account would outlive the purge unusable.
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Guest accounts can't be edited")
         if username is not None:
             user.username = username
         if email is not None:
-            user.email = email
+            user.email = email.lower()
 
         db.add(user)
         try:
             db.commit()
         except IntegrityError as exc:
             db.rollback()
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Username or email already in use") from exc
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT, detail="Username or email already in use"
+            ) from exc
 
         db.refresh(user)
         return user
-
