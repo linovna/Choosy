@@ -6,10 +6,30 @@ laid out: [`README.md`](README.md).
 ## Working with Lino
 
 - Lino owns the product and decides what it does. Answer in French; code, documents and commits are in English.
-- The repository is public. Pushing, merging, deploying or publishing needs Lino's explicit agreement, each time.
-  Local commits are free. Start a new branch for each change.
+- The repository is public. Pushing, merging into `main`, deploying or publishing needs Lino's explicit agreement, each
+  time. Local commits are free, and so is the squash merge into the local `dev` (see "Branches").
 - Never commit `.env`, and never send personal data to an outside service.
 - The README says what was done by AI and what was done by Lino: keep that statement exact.
+
+## Branches
+
+`dev` gathers all finished work, so that Lino has one branch to look at. Nobody works on it directly.
+
+- Start each task on its own branch, from `dev`. If the session opened on another base, run `git merge dev` first.
+- When the task is finished and its checks pass, squash merge it into `dev` without asking. Unfinished work, or work that
+  waits for an answer from Lino, stays on its branch.
+- `dev` may be open in another folder, so do not check it out. From your branch, with everything committed:
+
+  ```bash
+  git merge dev    # solve the conflicts here, and run the checks again if it brought anything
+  git push --receive-pack='git -c receive.denyCurrentBranch=updateInstead receive-pack' . \
+    "$(git commit-tree 'HEAD^{tree}' -p dev -m 'What changed and why')":refs/heads/dev
+  ```
+
+  This only writes to the local repository. If it is refused, another session was faster (start again from `git merge dev`)
+  or the folder where `dev` is open has uncommitted changes (tell Lino, never force).
+- Go on with a new branch from `dev`: merging the same branch twice brings conflicts. Keep the old branch, it holds the
+  detailed commits.
 
 ## Reporting to Lino
 
