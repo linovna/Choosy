@@ -12,13 +12,13 @@ import { SyncButton } from "@/components/sync-button";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Volume } from "@/components/ui/volume";
-import { VisibilitySign } from "@/components/visibility";
+import { HiddenSign } from "@/components/visibility";
 import { api, type Playlist, type RankedTrack } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { formatDaysAgo, formatPlaylistDuration, formatTrackDuration, percent, plural } from "@/lib/format";
+import { formatDaysAgo, formatPlaylistDuration, formatTrackDuration, normalize, percent, plural } from "@/lib/format";
 import { usePreview } from "@/lib/player";
 import { preferences } from "@/lib/preferences";
-import { playlistQuery, tracksQuery, useMe, usePlaylistMutation } from "@/lib/queries";
+import { playlistQuery, tracksQuery, usePlaylistMutation } from "@/lib/queries";
 import { PLACEMENT_MATCHES, PODIUM_FROM } from "@/lib/ranking";
 
 export function PlaylistPage() {
@@ -44,7 +44,6 @@ export function PlaylistPage() {
 
 function Header({ playlist }: { playlist: Playlist }) {
   const navigate = useNavigate();
-  const { data: me } = useMe();
   const { nb_tracks, nb_comparisons, placement_progress, role } = playlist;
   return (
     <header className="relative isolate pt-6 pb-8">
@@ -75,7 +74,7 @@ function Header({ playlist }: { playlist: Playlist }) {
                 , <span className="whitespace-nowrap">updated {formatDaysAgo(playlist.synced_at)}</span>
               </>
             )}
-            {role === "owner" && me && !me.is_guest && <VisibilitySign visibility={playlist.visibility} className="ml-2" />}
+            {role === "owner" && playlist.is_hidden && <HiddenSign className="ml-2" />}
           </p>
           <div className="mt-6 flex items-center justify-center gap-2 sm:justify-start">
             {role === "viewer" && <RankItToo playlist={playlist} />}
@@ -299,10 +298,6 @@ function Rating({ row }: { row: RankedTrack }) {
       {row.matches_played > 0 ? Math.round(row.elo_rating) : "–"}
     </span>
   );
-}
-
-function normalize(text: string) {
-  return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 }
 
 function PlaylistSkeleton() {

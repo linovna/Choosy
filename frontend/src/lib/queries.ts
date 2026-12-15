@@ -1,6 +1,6 @@
 import { QueryClient, queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
-import { api, ApiError, session, type Friends } from "@/lib/api";
+import { api, ApiError, session, type Friends, type Playlist } from "@/lib/api";
 
 export function createQueryClient() {
   return new QueryClient({
@@ -26,6 +26,8 @@ export const friendsQuery = queryOptions({ queryKey: ["friends"], queryFn: api.f
 export const suggestionsQuery = queryOptions({ queryKey: ["suggestions"], queryFn: api.suggestions });
 export const profileQuery = (username: string) =>
   queryOptions({ queryKey: ["profile", username], queryFn: () => api.profile(username) });
+export const profilePlaylistsQuery = (username: string, kind: Playlist["kind"]) =>
+  queryOptions({ queryKey: ["profile", username, kind], queryFn: () => api.profilePlaylists(username, kind) });
 
 export function useIsSignedIn() {
   return useSyncExternalStore(session.subscribe, () => session.get() !== null);

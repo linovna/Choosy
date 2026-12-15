@@ -55,7 +55,7 @@ playlist, and every duel moves the same ratings. The result is the ranking of th
 
 Friends are added by username and must accept. See `adr/006-friends-and-shared-playlists.md`.
 
-Each playlist is public, visible to its owner's friends, or private. A whole profile can be kept for friends. The visible ones appear on the owner's profile
+Each person chooses who sees their profile: everyone, friends or nobody. It shows their playlists and albums, except the hidden ones,
 with their favourite tracks. Two people who ranked the same playlist separately see how much they agree. Friends of
 friends are suggested. See `adr/007-profiles-and-visibility.md`.
 

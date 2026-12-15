@@ -9,7 +9,7 @@ What each page shows and does. The look is in `05_design_system.md`.
 | Playlist | `/playlists/:id` |
 | Duel | `/playlists/:id/duel` |
 | Friends | `/friends` |
-| Profile | `/u/:username` |
+| Profile | `/u/:username`, `/u/:username/playlists`, `/u/:username/albums` |
 | Settings | `/settings` |
 
 Signed out, every path leads to the landing page. On large screens, a side bar gives access to the
@@ -32,7 +32,7 @@ the height left by the browser bars.
 ## Home
 
 - Grid of albums, then of playlists: cover, title, artist of an album, progress. The cover opens the playlist, the round button starts a
-  duel, the menu edits (title, cover, who can see it) or deletes. Shared playlists are among the others, with a small sign; a member
+  duel, the menu edits (title, cover), hides from the profile or deletes. Shared playlists are among the others, with a small sign; a member
   can only leave them.
 - Import: the Deezer link of an album or a public playlist.
   - Already imported: open it, or start over, which erases its ranking.
@@ -52,7 +52,7 @@ An album has the same page, with its artist and without the date of the last upd
   not have it.
 - Deleting or starting over a shared playlist says that everyone loses it.
 - Only the owner sees the update button and the crosses that remove tracks.
-- The owner sees who can see the playlist, after its figures; the others see the owner's name, which leads to their profile.
+- "Hidden" follows the figures when the owner keeps it off their profile; the others see the owner's name, which leads to their profile.
 - A visitor only looks and listens. One button imports the same playlist for them to rank.
 - Removing a track asks for confirmation, unless "Don't ask again" was ticked.
 
@@ -82,17 +82,25 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 
 ## Profile
 
-- Name, arrival, duels played, playlists ranked, friends, friends in common, and one button for the friendship.
-- Agreement, when both people ranked the same album or playlist on their own: the share of pairs of tracks in the same order,
-  up to three tracks both love, up to three they disagree on.
-- Favourites: the five best placed tracks, with their preview.
-- Albums, then playlists the visitor may open, with their progress, and their podium for a playlist.
-- An empty section is not shown. One's own profile shows every playlist, with who can see it. Guests have no profile and see none.
-- A private profile, for someone who is not a friend: the name, "Private profile" and the friendship button.
+Readable with two playlists as with two hundred: the first page gives an overview, the others give everything.
+
+- Name, arrival, duels played, friends, friends in common, and one button for the friendship. Then three tabs, the last
+  two with their count: Overview, Playlists, Albums.
+- Overview:
+  - Agreement, when both people ranked the same playlist or album on their own: the share of pairs of tracks in the same
+    order, up to three tracks both love, up to three they disagree on.
+  - Favourites: the five best placed tracks, with their preview.
+  - The five most ranked playlists, then albums, with "See all" when there are more. On a phone, rows scroll sideways.
+- Playlists and Albums: everything, with a search (title, and artist for albums) and an order: most ranked, newest,
+  title, artist for albums. Both are in the address, so that Back finds them again.
+- A playlist has its podium in a corner of its cover. The progress shows only while the ranking is unfinished.
+- An empty section or tab is not shown. One's own profile also shows what is hidden, with a sign.
+- A profile that is closed to the visitor: the name, "Private profile" and the friendship button. Guests have no profile
+  and see none.
 
 ## Settings
 
 - Listening: autoplay, volume. Playlists: confirmation before removing a track. Kept in the browser.
-- Privacy: private profile, which puts "Public" out of reach for playlists; be suggested to the friends of one's friends. Not for guests.
+- Privacy: who can see my profile (public, friends, private); be suggested to the friends of one's friends. Not for guests.
 - Account: username, email, sign out. A guest sees a form to create an account and keep
   the rankings instead, first on the page; the account menu leads to it.

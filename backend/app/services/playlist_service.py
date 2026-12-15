@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import ColumnElement, and_, func, or_, select
+from sqlalchemy import ColumnElement, and_, false, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.app_user import AppUser
@@ -101,18 +101,25 @@ def accessible_to(user_id: int) -> ColumnElement[bool]:
     return or_(Playlist.user_id == user_id, Playlist.members.any(PlaylistMember.user_id == user_id))
 
 
-def visible_to(user: AppUser) -> ColumnElement[bool]:
-    """The playlists someone may look at: those they rank, and those their owner shows them."""
-    if user.is_guest:
-        return accessible_to(user.user_id)
-    return or_(
-        accessible_to(user.user_id),
-        and_(Playlist.visibility != "private", Playlist.user_id.in_(friends_of(user.user_id))),
-        # A private profile keeps its public playlists among friends. A guest has no profile to show them on.
-        and_(
-            Playlist.visibility == "public",
-            Playlist.user_id.in_(select(AppUser.user_id).where(~AppUser.is_private, ~AppUser.is_guest)),
+def open_to(viewer: AppUser) -> ColumnElement[bool]:
+    """The people whose profile someone may see. The only rule of visibility; guests are outside of it."""
+    if viewer.is_guest:
+        return false()
+    return and_(
+        AppUser.is_guest.is_(False),
+        or_(
+            AppUser.user_id == viewer.user_id,
+            AppUser.visibility == "public",
+            and_(AppUser.visibility == "friends", AppUser.user_id.in_(friends_of(viewer.user_id))),
         ),
+    )
+
+
+def visible_to(viewer: AppUser) -> ColumnElement[bool]:
+    """The playlists someone may look at: those they rank, and those on the profiles they may see."""
+    return or_(
+        accessible_to(viewer.user_id),
+        and_(Playlist.is_hidden.is_(False), Playlist.user_id.in_(select(AppUser.user_id).where(open_to(viewer)))),
     )
 
 
@@ -152,24 +159,22 @@ class PlaylistService:
         self,
         db: Session,
         *,
-        user: AppUser,
+        user_id: int,
         playlist_id: int,
         title: str | None,
         picture_med: str | None,
         picture_big: str | None,
-        visibility: str | None,
+        is_hidden: bool | None,
     ) -> Playlist:
-        playlist = self.get_owned_playlist(db, user_id=user.user_id, playlist_id=playlist_id)
-        if visibility is not None and user.is_guest:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Create an account to show a playlist")
+        playlist = self.get_owned_playlist(db, user_id=user_id, playlist_id=playlist_id)
         if title is not None:
             playlist.title = title
         if picture_med is not None:
             playlist.picture_med = picture_med
         if picture_big is not None:
             playlist.picture_big = picture_big
-        if visibility is not None:
-            playlist.visibility = visibility
+        if is_hidden is not None:
+            playlist.is_hidden = is_hidden
 
         db.add(playlist)
         db.commit()
@@ -218,7 +223,7 @@ class PlaylistService:
 
         try:
             # Starting over erases the duels of everyone, but those who share the playlist stay in it.
-            visibility = existing.visibility if existing else "public"
+            is_hidden = existing.is_hidden if existing else False
             member_ids = [m.user_id for m in existing.members] if existing else []
             if existing:
                 db.delete(existing)
@@ -235,7 +240,7 @@ class PlaylistService:
                 duration_sec=sum(int(t.get("duration") or 0) for t in rows.values()),
                 picture_med=picture_med if isinstance(picture_med, str) else None,
                 picture_big=picture_big if isinstance(picture_big, str) else None,
-                visibility=visibility,
+                is_hidden=is_hidden,
             )
             db.add(playlist)
             db.flush()

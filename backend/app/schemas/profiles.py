@@ -3,9 +3,17 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.schemas.playlists import Kind, Visibility
+from app.schemas.playlists import Kind
 from app.schemas.social import Relation, UserSummary
 from app.schemas.tracks import TrackPublic
+
+
+class PodiumTrack(BaseModel):
+    track_id: int
+    title: str
+    cover_url: str | None = None
+
+    model_config = {"from_attributes": True}
 
 
 class ProfilePlaylist(BaseModel):
@@ -15,12 +23,16 @@ class ProfilePlaylist(BaseModel):
     artist: str | None = None
     picture_med: str | None = None
     picture_big: str | None = None
-    visibility: Visibility
+    is_hidden: bool
+    created_at: datetime
     nb_tracks: int
     nb_members: int
     nb_comparisons: int
     placement_progress: float
-    podium: list[TrackPublic] = Field(default_factory=list, description="The first three tracks")
+    podium: list[PodiumTrack] = Field(
+        default_factory=list,
+        description="First three tracks, once reliable. None for an album, whose tracks all have the same cover",
+    )
 
     model_config = {"from_attributes": True}
 
@@ -41,7 +53,7 @@ class AgreementPublic(BaseModel):
 
 
 class HiddenProfile(BaseModel):
-    """A private profile, for someone who is not a friend: the name, and what it takes to ask."""
+    """A profile the current user may not see: the name, and what it takes to ask."""
 
     hidden: Literal[True] = True
     user: UserSummary
@@ -54,9 +66,11 @@ class ProfileResponse(BaseModel):
     relation: Relation
     member_since: datetime
     nb_friends: int
-    nb_comparisons: int = Field(description="Duels played, in all playlists")
-    nb_playlists: int = Field(description="Own playlists with at least one duel, private ones included")
+    nb_comparisons: int = Field(description="Duels played, hidden playlists and albums included")
+    nb_albums: int = Field(description="Those the current user may see here")
+    nb_playlists: int
     mutual_friends: list[UserSummary]
-    playlists: list[ProfilePlaylist] = Field(description="Those the current user may open")
+    albums: list[ProfilePlaylist] = Field(description="The most ranked ones; the others are in /profiles/playlists")
+    playlists: list[ProfilePlaylist]
     favourites: list[TrackPublic]
     agreement: AgreementPublic | None = None

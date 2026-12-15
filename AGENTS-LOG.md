@@ -25,6 +25,15 @@ Summary: <short description>
 
 ## Logs
 
+2026-12-15 19:48
+
+Agent: Claude Code (Claude Opus 5.5)  
+Type: feature  
+Scope: `app_user.visibility` and `playlist.is_hidden` (migration 0010), profile pages  
+Summary: who sees a profile is one choice for the account, plus hiding a playlist or an album, on Lino's decision; it replaces the levels per playlist. Profiles have an overview and one page per kind, with search and order, tried with 60 playlists and 140 albums. ADR-007 rewritten; docs 01, 03, 06, 07 updated.
+
+---
+
 2026-12-15 19:17
 
 Agent: Claude Code (Claude Opus 5.5)  

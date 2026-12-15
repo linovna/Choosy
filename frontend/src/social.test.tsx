@@ -1,10 +1,10 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { session, type Friends, type HiddenProfile, type Member, type Person, type Profile } from "@/lib/api";
+import { session, type Friends, type HiddenProfile, type Member, type Person, type Profile, type ProfilePlaylist } from "@/lib/api";
 import { fakeApi, playlist, renderApp, track } from "@/test/render";
 
 const person = (user_id: number, username: string): Person => ({ user_id, username, avatar_url: null });
-const lea = { ...person(1, "lea"), email: "lea@example.com", is_guest: false, is_suggested: true, is_private: false };
+const lea = { ...person(1, "lea"), email: "lea@example.com", is_guest: false, is_suggested: true, visibility: "public" };
 const max = person(2, "max");
 const zoe = person(3, "zoe");
 
@@ -67,6 +67,12 @@ test("a friend of a friend is suggested, then asked", async () => {
 });
 
 describe("profile", () => {
+  const card = (id: number, over: Partial<ProfilePlaylist> = {}): ProfilePlaylist => ({
+    ...playlist({ playlist_id: id, title: `Playlist ${id}` }),
+    created_at: `2026-12-${String(id).padStart(2, "0")}T12:00:00Z`,
+    podium: [],
+    ...over,
+  });
   const profile = (over: Partial<Profile> = {}): Profile => ({
     hidden: false,
     user: { ...max, username: "max/é 1" },
@@ -74,31 +80,34 @@ describe("profile", () => {
     member_since: "2026-12-15T12:00:00Z",
     nb_friends: 2,
     nb_comparisons: 1234,
-    nb_playlists: 3,
+    nb_albums: 0,
+    nb_playlists: 0,
     mutual_friends: [zoe],
+    albums: [],
     playlists: [],
     favourites: [],
     agreement: null,
     ...over,
   });
-  function setup(start: Profile | HiddenProfile) {
+  function setup(start: Profile | HiddenProfile, list: ProfilePlaylist[] = [], path = "") {
     let current = start;
     const calls = fakeApi({
       "GET /users/me": () => lea,
       "GET /playlists": () => [],
       "GET /friends": () => ({ friends: [], received: [], sent: [] }),
       "GET /profiles": () => current,
+      "GET /profiles/playlists": () => list,
       "POST /friends": () => {
         current = { ...current, relation: "sent" };
         return { friends: [], received: [], sent: [max] };
       },
     });
-    renderApp(`/u/${encodeURIComponent(start.user.username)}`);
-    return calls;
+    const router = renderApp(`/u/${encodeURIComponent(start.user.username)}${path}`);
+    return { calls, router };
   }
 
   test("shows the figures, and asks to be friends", async () => {
-    const calls = setup(profile());
+    const { calls } = setup(profile());
     expect(await screen.findByRole("heading", { name: "max/é 1" })).toBeInTheDocument();
     expect(screen.getByText("1,234")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Playlists" })).not.toBeInTheDocument();
@@ -119,14 +128,12 @@ describe("profile", () => {
   });
 
   test("shows the agreement and the playlists", async () => {
-    const { playlist_id, kind, title, artist, picture_med, picture_big, nb_tracks } = playlist();
     setup(
       profile({
         relation: "friends",
         agreement: { share: 0.728, nb_tracks: 20, both_love: [track(1)], disagreements: [{ track: track(2), my_rank: 1, their_rank: 19 }] },
-        playlists: [
-          { playlist_id, kind, title, artist, picture_med, picture_big, nb_tracks, visibility: "friends", nb_members: 0, nb_comparisons: 9, placement_progress: 0.5, podium: [track(3)] },
-        ],
+        nb_playlists: 1,
+        playlists: [card(1, { title: "Road trip", placement_progress: 0.5, podium: [track(3)] })],
       }),
     );
     const agreement = within(await screen.findByRole("region", { name: "Agreement" }));
@@ -135,21 +142,33 @@ describe("profile", () => {
     const playlists = within(screen.getByRole("region", { name: "Playlists" }));
     expect(playlists.getByRole("link", { name: "Road trip" })).toHaveAttribute("href", "/playlists/1");
     expect(playlists.getByText("Song 3")).toBeInTheDocument();
-    expect(playlists.queryByTitle("Friends")).not.toBeInTheDocument();
+    expect(playlists.queryByText("See all")).not.toBeInTheDocument();
   });
 
-  test("one's own says who sees each playlist", async () => {
-    const { playlist_id, kind, title, artist, picture_med, picture_big, nb_tracks } = playlist();
-    setup(
-      profile({
-        user: lea,
-        relation: "self",
-        playlists: [
-          { playlist_id, kind, title, artist, picture_med, picture_big, nb_tracks, visibility: "private", nb_members: 0, nb_comparisons: 9, placement_progress: 0.5, podium: [] },
-        ],
-      }),
-    );
-    expect(await screen.findByTitle("Private")).toBeInTheDocument();
+  test("a full one shows a few of each kind, and leads to the rest", async () => {
+    const albums = Array.from({ length: 30 }, (_, i) => card(i + 1, { kind: "album", title: `Album ${i + 1}`, artist: i === 7 ? "Beyoncé" : "Daft Punk", nb_comparisons: 100 - i }));
+    const { router } = setup(profile({ nb_albums: 30, albums: albums.slice(0, 5), nb_playlists: 1, playlists: [card(50)] }), albums);
+    const section = within(await screen.findByRole("region", { name: "Albums" }));
+    expect(section.getAllByRole("listitem")).toHaveLength(5);
+    expect(within(screen.getByRole("region", { name: "Playlists" })).queryByRole("link", { name: /See all/ })).not.toBeInTheDocument();
+    await userEvent.click(section.getByRole("link", { name: "See all albums" }));
+    expect(await screen.findByRole("link", { name: "Album 30" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Albums 30/ })).toHaveAttribute("aria-current", "page");
+    expect(router.state.location.pathname).toMatch(/\/albums$/);
+
+    const titles = () => screen.getAllByRole("link", { name: /^Album \d/ }).map((a) => a.textContent);
+    expect(titles()[0]).toBe("Album 1");
+    await userEvent.click(screen.getByRole("button", { name: "Newest" }));
+    expect(titles()[0]).toBe("Album 30");
+    // Artists too, without minding the accents. The address keeps both, for Back.
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search" }), "beyonce");
+    await waitFor(() => expect(titles()).toEqual(["Album 8"]));
+    expect(router.state.location.search).toBe("?q=beyonce&sort=recent");
+  });
+
+  test("one's own shows what is hidden", async () => {
+    setup(profile({ user: lea, relation: "self", nb_playlists: 2, playlists: [card(1, { is_hidden: true }), card(2)] }));
+    expect(await screen.findAllByTitle("Not on your profile")).toHaveLength(1);
   });
 });
 
@@ -174,32 +193,37 @@ test("a visitor only looks at a playlist, and can rank it on their side", async 
   expect(calls.find((c) => c.key === "POST /playlists/import")?.body).toEqual({ playlist_url_or_id: "https://www.deezer.com/playlist/99", overwrite: false });
 });
 
-test("with a private profile, a public playlist is for friends", async () => {
+test("one choice says who sees the profile", async () => {
   let me = lea;
-  const calls = fakeApi({
+  fakeApi({
     "GET /users/me": () => me,
     "PATCH /users/me": (body) => (me = { ...me, ...(body as object) }),
-    "GET /playlists": () => [playlist({ visibility: "public" })],
-    "GET /playlists/1": () => playlist({ visibility: "public" }),
-    "GET /playlists/1/tracks": () => [],
-    "PATCH /playlists/1": () => playlist({ visibility: "public" }),
+    "GET /playlists": () => [],
   });
-  const router = renderApp("/settings");
-  const toggle = await screen.findByRole("switch", { name: "Private profile" });
-  expect(toggle).not.toBeChecked();
-  await userEvent.click(toggle);
-  await waitFor(() => expect(me.is_private).toBe(true));
-  expect(toggle).toBeChecked();
+  renderApp("/settings");
+  const choices = within(await screen.findByRole("group", { name: "Who can see my profile" }));
+  expect(choices.getByRole("radio", { name: "Public" })).toBeChecked();
+  await userEvent.click(choices.getByRole("radio", { name: "Friends" }));
+  await waitFor(() => expect(me.visibility).toBe("friends"));
+  expect(choices.getByRole("radio", { name: "Friends" })).toBeChecked();
+});
 
-  await act(() => router.navigate("/playlists/1"));
-  expect(await screen.findByTitle("Who can see it")).toHaveTextContent("Friends");
+test("the owner keeps a playlist off their profile", async () => {
+  let current = playlist();
+  fakeApi({
+    "GET /users/me": () => lea,
+    "GET /playlists": () => [current],
+    "GET /playlists/1": () => current,
+    "GET /playlists/1/tracks": () => [],
+    "PATCH /playlists/1": (body) => (current = { ...current, ...(body as object) }),
+  });
+  renderApp("/playlists/1");
+  await userEvent.click(await screen.findByRole("button", { name: "Options for Road trip" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: "Hide from profile" }));
+  expect(await screen.findByText("Hidden")).toBeInTheDocument();
+  expect(current.is_hidden).toBe(true);
   await userEvent.click(screen.getByRole("button", { name: "Options for Road trip" }));
-  await userEvent.click(await screen.findByRole("menuitem", { name: "Edit" }));
-  expect(await screen.findByRole("radio", { name: "Friends" })).toBeChecked();
-  expect(screen.getByRole("radio", { name: "Public" })).toBeDisabled();
-  // Another change keeps the choice for the day the profile opens again.
-  await userEvent.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(calls.find((c) => c.key === "PATCH /playlists/1")?.body).toMatchObject({ visibility: "public" }));
+  expect(await screen.findByRole("menuitem", { name: "Show on profile" })).toBeInTheDocument();
 });
 
 test("a visitor does not duel", async () => {
@@ -213,7 +237,7 @@ test("a visitor does not duel", async () => {
   await waitFor(() => expect(router.state.location.pathname).toBe("/playlists/1"));
 });
 
-test("the owner chooses who sees a playlist", async () => {
+test("the edit dialog closes once the new title is saved", async () => {
   let current = playlist();
   const calls = fakeApi({
     "GET /users/me": () => lea,
@@ -221,17 +245,17 @@ test("the owner chooses who sees a playlist", async () => {
     "GET /playlists/1": () => current,
     // Slower than the playlist, as for real: the page shows the new one before everything is fresh.
     "GET /playlists/1/tracks": () => new Promise((resolve) => setTimeout(() => resolve([]), 50)),
-    "PATCH /playlists/1": () => (current = playlist({ visibility: "public" })),
+    "PATCH /playlists/1": () => (current = playlist({ title: "Holidays" })),
   });
   renderApp("/playlists/1");
   await userEvent.click(await screen.findByRole("button", { name: "Options for Road trip" }));
   await userEvent.click(await screen.findByRole("menuitem", { name: "Edit" }));
-  expect(await screen.findByRole("radio", { name: "Friends" })).toBeChecked();
-  await userEvent.click(screen.getByRole("radio", { name: "Public" }));
+  const title = await screen.findByRole("textbox", { name: "Title" });
+  await userEvent.clear(title);
+  await userEvent.type(title, "Holidays");
   await userEvent.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(calls.find((c) => c.key === "PATCH /playlists/1")?.body).toEqual({ title: "Road trip", visibility: "public" }));
+  await waitFor(() => expect(calls.find((c) => c.key === "PATCH /playlists/1")?.body).toEqual({ title: "Holidays" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-  expect(screen.getByTitle("Who can see it")).toHaveTextContent("Public");
 });
 
 describe("shared playlist", () => {

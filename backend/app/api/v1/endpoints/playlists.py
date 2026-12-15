@@ -57,12 +57,12 @@ def update_playlist(
 ):
     return PlaylistService().update_playlist(
         db,
-        user=current_user,
+        user_id=current_user.user_id,
         playlist_id=playlist_id,
         title=payload.title,
         picture_med=payload.picture_med,
         picture_big=payload.picture_big,
-        visibility=payload.visibility,
+        is_hidden=payload.is_hidden,
     )
 
 

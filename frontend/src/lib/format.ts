@@ -39,3 +39,6 @@ const month = new Intl.DateTimeFormat("en", { month: "long", year: "numeric" });
 
 /** "December 2026" */
 export const formatMonth = (date: string) => month.format(new Date(date));
+
+/** To search without minding accents or capitals. */
+export const normalize = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();

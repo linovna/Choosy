@@ -65,7 +65,7 @@ Supports authentication, acivity tracking, and profile display.
 | is_active     | BOOLEAN     | account enabled state    |
 | is_guest      | BOOLEAN     | demo account, deleted after 24 hours unless converted (migration 0004) |
 | is_suggested  | BOOLEAN     | shown to friends of friends (migration 0007) |
-| is_private    | BOOLEAN     | profile for friends only (migration 0009) |
+| visibility    | TEXT        | who sees the profile: `private`, `friends` or `public`, see ADR-007 (migration 0010) |
 | created_at    | TIMESTAMPTZ | account creation time    |
 | updated_at    | TIMESTAMPTZ | last change of the account; signing in does not count |
 
@@ -104,7 +104,7 @@ while `playlist_id` remains the internal primary key.
 | picture_big        | TEXT              | playlist image                      |
 | created_at         | TIMESTAMPTZ       | record creation                     |
 | updated_at         | TIMESTAMPTZ       | last change of this row; duels do not count |
-| visibility         | TEXT              | who can look at it: `private`, `friends` or `public`, see ADR-007. Added in migration 0007 |
+| is_hidden          | BOOLEAN           | left out of the profile, only open to those who rank it, see ADR-007 (migration 0010) |
 | synced_at          | TIMESTAMPTZ       | last time the tracks were taken from Deezer (migration 0005) |
 
 ### Constraints
@@ -118,8 +118,6 @@ FOREIGN KEY (user_id)
 UNIQUE (user_id, kind, deezer_playlist_id)
 
 CHECK (kind IN ('playlist', 'album'))
-
-CHECK (visibility IN ('private', 'friends', 'public'))
 ```
 
 This prevents a user from importing the same playlist twice while still allowing multiple users to import the same Deezer playlist.
@@ -297,9 +295,12 @@ CREATE TABLE app_user (
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     is_guest BOOLEAN NOT NULL DEFAULT FALSE,
     is_suggested BOOLEAN NOT NULL DEFAULT TRUE,
-    is_private BOOLEAN NOT NULL DEFAULT FALSE,
+    visibility TEXT NOT NULL DEFAULT 'public',
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT chk_user_visibility
+        CHECK (visibility IN ('private', 'friends', 'public'))
 );
 
 CREATE TABLE playlist (
@@ -314,7 +315,7 @@ CREATE TABLE playlist (
     duration_sec INTEGER NOT NULL,
     picture_med TEXT,
     picture_big TEXT,
-    visibility TEXT NOT NULL DEFAULT 'private',
+    is_hidden BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     synced_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -328,10 +329,7 @@ CREATE TABLE playlist (
         UNIQUE (user_id, kind, deezer_playlist_id),
 
     CONSTRAINT chk_playlist_kind
-        CHECK (kind IN ('playlist', 'album')),
-
-    CONSTRAINT chk_playlist_visibility
-        CHECK (visibility IN ('private', 'friends', 'public'))
+        CHECK (kind IN ('playlist', 'album'))
 );
 
 CREATE TABLE track (

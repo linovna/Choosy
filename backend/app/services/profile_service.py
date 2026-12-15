@@ -11,13 +11,23 @@ from app.models.comparison import Comparison
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
-from app.schemas.profiles import AgreementPublic, Disagreement, HiddenProfile, ProfilePlaylist, ProfileResponse
+from app.schemas.playlists import Kind
+from app.schemas.profiles import (
+    AgreementPublic,
+    Disagreement,
+    HiddenProfile,
+    PodiumTrack,
+    ProfilePlaylist,
+    ProfileResponse,
+)
 from app.schemas.social import UserSummary
 from app.schemas.tracks import TrackPublic
 from app.services.agreement_service import LOVED, MIN_TRACKS, OPPOSED, count_pairs, ranks
 from app.services.friend_service import FriendService, friends_of
-from app.services.playlist_service import visible_to
+from app.services.playlist_service import open_to
 
+# Of each kind, on the first page of a profile.
+PREVIEW = 5
 PODIUM = 3
 FAVOURITES = 5
 EXAMPLES = 3
@@ -25,46 +35,61 @@ EXAMPLES = 3
 
 class ProfileService:
     def get_profile(self, db: Session, *, viewer: AppUser, username: str) -> ProfileResponse | HiddenProfile:
-        person = db.scalar(select(AppUser).where(AppUser.username == username, AppUser.is_active))
-        if not person or person.is_guest:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nobody has this username")
+        person = self._person(db, username)
         friends = FriendService()
         relation = friends.relation(db, viewer.user_id, person.user_id)
-        if person.is_private and relation not in ("self", "friends"):
+        if not self._is_open(db, viewer, person):
             return HiddenProfile(user=UserSummary.model_validate(person), relation=relation)
         is_me = relation == "self"
 
-        playlists = list(
-            db.scalars(
-                select(Playlist)
-                .where(Playlist.user_id == person.user_id, visible_to(viewer))
-                .order_by(Playlist.nb_comparisons.desc(), Playlist.playlist_id.desc())
-            )
-        )
-
-        top = self._top_tracks(db, playlists)
-        tracks = self._tracks(db, {track_id for podium in top.values() for track_id in podium})
+        playlists = self._shown(db, viewer, person)
+        by_kind = {kind: [p for p in playlists if p.kind == kind] for kind in ("album", "playlist")}
         return ProfileResponse(
             user=UserSummary.model_validate(person),
             relation=relation,
             member_since=person.created_at,
             nb_friends=db.scalar(select(func.count()).select_from(friends_of(person.user_id).subquery())),
             nb_comparisons=db.scalar(select(func.count()).where(Comparison.user_id == person.user_id)),
-            nb_playlists=db.scalar(
-                select(func.count())
-                .select_from(Playlist)
-                .where(Playlist.user_id == person.user_id, Playlist.comparisons.any())
-            ),
+            nb_albums=len(by_kind["album"]),
+            nb_playlists=len(by_kind["playlist"]),
             mutual_friends=[] if is_me else friends.mutual_friends(db, viewer.user_id, person.user_id),
-            playlists=[
-                ProfilePlaylist.model_validate(p).model_copy(
-                    update={"podium": [tracks[track_id] for track_id in top[p.playlist_id]]}
-                )
-                for p in playlists
-            ],
+            albums=self._cards(db, by_kind["album"][:PREVIEW]),
+            playlists=self._cards(db, by_kind["playlist"][:PREVIEW]),
             favourites=self._favourites(db, playlists),
             agreement=None if is_me else self._agreement(db, viewer=viewer, playlists=playlists),
         )
+
+    def list_playlists(self, db: Session, *, viewer: AppUser, username: str, kind: Kind) -> list[ProfilePlaylist]:
+        """Everything of one kind, most ranked first."""
+        person = self._person(db, username)
+        if not self._is_open(db, viewer, person):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This profile is private")
+        return self._cards(db, [p for p in self._shown(db, viewer, person) if p.kind == kind])
+
+    @staticmethod
+    def _person(db: Session, username: str) -> AppUser:
+        person = db.scalar(select(AppUser).where(AppUser.username == username, AppUser.is_active))
+        if not person or person.is_guest:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nobody has this username")
+        return person
+
+    @staticmethod
+    def _is_open(db: Session, viewer: AppUser, person: AppUser) -> bool:
+        return db.scalar(select(AppUser.user_id).where(AppUser.user_id == person.user_id, open_to(viewer))) is not None
+
+    @staticmethod
+    def _shown(db: Session, viewer: AppUser, person: AppUser) -> list[Playlist]:
+        """What an open profile lists. One sees one's own hidden playlists too."""
+        query = select(Playlist).where(Playlist.user_id == person.user_id)
+        if viewer.user_id != person.user_id:
+            query = query.where(Playlist.is_hidden.is_(False))
+        return list(db.scalars(query.order_by(Playlist.nb_comparisons.desc(), Playlist.playlist_id.desc())))
+
+    def _cards(self, db: Session, playlists: list[Playlist]) -> list[ProfilePlaylist]:
+        top = self._top_tracks(
+            db, [p for p in playlists if p.kind == "playlist" and p.placement_progress >= PODIUM_FROM]
+        )
+        return [ProfilePlaylist.model_validate(p).model_copy(update={"podium": top[p.playlist_id]}) for p in playlists]
 
     @staticmethod
     def _tracks(db: Session, track_ids: Iterable[int]) -> dict[int, TrackPublic]:
@@ -90,16 +115,17 @@ class ProfileService:
             .subquery()
         )
 
-    def _top_tracks(self, db: Session, playlists: list[Playlist]) -> dict[int, list[int]]:
+    def _top_tracks(self, db: Session, playlists: list[Playlist]) -> dict[int, list[PodiumTrack]]:
         ranked = self._ranked(playlists)
         rows = db.execute(
-            select(ranked.c.playlist_id, ranked.c.track_id)
+            select(ranked.c.playlist_id, Track.track_id, Track.title, Track.cover_url)
+            .join(Track, Track.track_id == ranked.c.track_id)
             .where(ranked.c.place <= PODIUM)
             .order_by(ranked.c.playlist_id, ranked.c.place)
         )
-        top: dict[int, list[int]] = defaultdict(list)
-        for playlist_id, track_id in rows:
-            top[playlist_id].append(track_id)
+        top: dict[int, list[PodiumTrack]] = defaultdict(list)
+        for row in rows:
+            top[row.playlist_id].append(PodiumTrack.model_validate(row))
         return top
 
     def _favourites(self, db: Session, playlists: list[Playlist]) -> list[TrackPublic]:
@@ -119,7 +145,7 @@ class ProfileService:
         return [tracks[track_id] for track_id in best]
 
     def _agreement(self, db: Session, *, viewer: AppUser, playlists: list[Playlist]) -> AgreementPublic | None:
-        """`playlists` are those the viewer may open: a private one must not show through the score."""
+        """`playlists` are those the viewer may see: a hidden one must not show through the score."""
         theirs = {(p.kind, p.deezer_playlist_id): p.playlist_id for p in playlists if p.nb_members == 0}
         mine = {
             (p.kind, p.deezer_playlist_id): p.playlist_id

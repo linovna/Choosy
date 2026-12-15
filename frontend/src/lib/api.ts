@@ -8,8 +8,8 @@ export interface User {
   is_guest: boolean;
   /** Whether friends of friends are told about this person. */
   is_suggested: boolean;
-  /** Only friends see the profile and its playlists. */
-  is_private: boolean;
+  /** Who sees the profile, with the playlists and albums that are not hidden. */
+  visibility: Visibility;
 }
 
 /** What other people see of an account. */
@@ -35,8 +35,23 @@ export interface Suggestion extends Person {
 export type Visibility = "private" | "friends" | "public";
 
 export interface ProfilePlaylist
-  extends Pick<Playlist, "playlist_id" | "kind" | "title" | "artist" | "picture_med" | "picture_big" | "visibility" | "nb_tracks" | "nb_members" | "nb_comparisons" | "placement_progress"> {
-  podium: Track[];
+  extends Pick<
+    Playlist,
+    | "playlist_id"
+    | "kind"
+    | "title"
+    | "artist"
+    | "picture_med"
+    | "picture_big"
+    | "is_hidden"
+    | "nb_tracks"
+    | "nb_members"
+    | "nb_comparisons"
+    | "placement_progress"
+  > {
+  created_at: string;
+  /** Empty until it is reliable, and for an album. */
+  podium: Pick<Track, "track_id" | "title" | "cover_url">[];
 }
 
 /** Between me and someone else, on the playlists and albums we each ranked alone. */
@@ -48,7 +63,7 @@ export interface Agreement {
   disagreements: { track: Track; my_rank: number; their_rank: number }[];
 }
 
-/** A private profile, for someone who is not a friend. */
+/** A profile I may not see. */
 export interface HiddenProfile extends Pick<Profile, "user" | "relation"> {
   hidden: true;
 }
@@ -60,8 +75,11 @@ export interface Profile {
   member_since: string;
   nb_friends: number;
   nb_comparisons: number;
+  nb_albums: number;
   nb_playlists: number;
   mutual_friends: Person[];
+  /** The most ranked ones; the others are in profilePlaylists. */
+  albums: ProfilePlaylist[];
   playlists: ProfilePlaylist[];
   favourites: Track[];
   agreement: Agreement | null;
@@ -96,7 +114,8 @@ export interface Playlist {
   owner: Person;
   /** What I am in it; a viewer only looks. */
   role: "owner" | "member" | "viewer";
-  visibility: Visibility;
+  /** Left out of its owner's profile. */
+  is_hidden: boolean;
   /** People who rank it with the owner; 0 for a personal playlist. */
   nb_members: number;
   /** Last time the tracks were taken from Deezer. */
@@ -257,14 +276,14 @@ export const api = {
   convertGuest: (body: { username: string; email: string; password: string }) =>
     request<Token>("POST", "/auth/convert", body),
   me: () => request<User>("GET", "/users/me"),
-  updateMe: (body: { username?: string; email?: string; is_suggested?: boolean; is_private?: boolean }) => request<User>("PATCH", "/users/me", body),
+  updateMe: (body: { username?: string; email?: string; is_suggested?: boolean; visibility?: Visibility }) => request<User>("PATCH", "/users/me", body),
 
   playlists: () => request<Playlist[]>("GET", "/playlists"),
   playlist: (id: number) => request<Playlist>("GET", `/playlists/${id}`),
   playlistTracks: (id: number) => request<RankedTrack[]>("GET", `/playlists/${id}/tracks`),
   importPlaylist: (ref: string, overwrite: boolean) =>
     request<ImportReport>("POST", "/playlists/import", { playlist_url_or_id: ref, overwrite }),
-  updatePlaylist: (id: number, body: { title?: string; picture_med?: string; picture_big?: string; visibility?: Visibility }) =>
+  updatePlaylist: (id: number, body: { title?: string; picture_med?: string; picture_big?: string; is_hidden?: boolean }) =>
     request<Playlist>("PATCH", `/playlists/${id}`, body),
   deletePlaylist: (id: number) => request<{ ok: true }>("DELETE", `/playlists/${id}`),
   syncPlaylist: (id: number) => request<SyncReport>("POST", `/playlists/${id}/sync`),
@@ -275,6 +294,8 @@ export const api = {
   removeMember: (id: number, userId: number) => request<{ ok: true }>("DELETE", `/playlists/${id}/members/${userId}`),
 
   profile: (username: string) => request<Profile | HiddenProfile>("GET", `/profiles?username=${encodeURIComponent(username)}`),
+  profilePlaylists: (username: string, kind: Playlist["kind"]) =>
+    request<ProfilePlaylist[]>("GET", `/profiles/playlists?username=${encodeURIComponent(username)}&kind=${kind}`),
   suggestions: () => request<Suggestion[]>("GET", "/friends/suggestions"),
   friends: () => request<Friends>("GET", "/friends"),
   /** Sends a request, or accepts the one this person already sent. */

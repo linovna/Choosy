@@ -68,4 +68,4 @@ def test_agreement_on_an_album(client, auth, people, album, session_factory):  #
     rate(session_factory, same, {i: i for i in range(1, 9)})
     body = profile(client, people["max"], "lea")
     assert body["agreement"]["share"] == 0
-    assert [(p["kind"], p["artist"]) for p in body["playlists"]] == [("album", "Daft Punk")]
+    assert [(p["kind"], p["artist"]) for p in body["albums"]] == [("album", "Daft Punk")]

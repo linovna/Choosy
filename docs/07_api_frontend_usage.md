@@ -37,7 +37,7 @@ Base path: `/api/v1`
 
 - `GET /users/me` (protected)
 - `PATCH /users/me` (protected)
-  - Request (partial): `username`, `email`, `is_suggested` (be suggested to the friends of one's friends), `is_private` (profile for friends only)
+  - Request (partial): `username`, `email`, `is_suggested` (be suggested to the friends of one's friends), `visibility` (who sees the profile: `private`, `friends` or `public`)
   - Response: updated user object
 
 ## Playlists
@@ -45,7 +45,7 @@ Base path: `/api/v1`
 - `GET /playlists` (protected)
 - `GET /playlists/{playlist_id}` (protected)
 - `PATCH /playlists/{playlist_id}` (protected)
-  - Request (partial): `title`, `picture_med`, `picture_big`, `visibility` (`private`, `friends` or `public`; `403` for a guest)
+  - Request (partial): `title`, `picture_med`, `picture_big`, `is_hidden` (left out of the profile)
 - `DELETE /playlists/{playlist_id}` (protected)
   - Response `200`: `{ "ok": true }`
 - `POST /playlists/import` (protected)
@@ -75,8 +75,8 @@ for a personal one), `synced_at` (last time its tracks were taken from Deezer), 
 playlist and play its duels; changing it (`PATCH`, `DELETE`, sync, removing a track) is for its owner: `403`.
 
 `GET /playlists/{playlist_id}` and its tracks also answer to people the owner shows the playlist to, with `role = "viewer"`
-(otherwise `owner` or `member`). Everything else answers `404` to them. New imports have `visibility = "public"`.
-With a private profile, public playlists answer to friends only.
+(otherwise `owner` or `member`). Everything else answers `404` to them.
+Who that is depends on the `visibility` of the owner's account, and never includes a hidden playlist.
 
 ### Sharing
 
@@ -103,11 +103,14 @@ Every call answers with `friends`, `received` and `sent`, lists of `user_id`, `u
 ## Profiles
 
 - `GET /profiles?username=` (protected, guests get `403`)
-  - A private profile, for someone who is not a friend, is only `hidden = true`, `user` and `relation`; otherwise `hidden = false`
+  - A profile closed to the caller is only `hidden = true`, `user` and `relation`; otherwise `hidden = false`
   - `404` for an unknown person or a guest. The name is a query parameter because it can hold any character
-  - Response: `user`, `relation` (`self`, `friends`, `received`, `sent`, `none`), `member_since`, `nb_friends`, `nb_comparisons`,
-    `nb_playlists`, `mutual_friends`, `playlists` (those the caller may open, with their `podium`), `favourites`, `agreement`
+  - Response: `user`, `relation` (`self`, `friends`, `received`, `sent`, `none`), `member_since`, `nb_friends`, `nb_comparisons`, `nb_albums`,
+    `nb_playlists`, `mutual_friends`, `albums` and `playlists` (the five most ranked of each), `favourites`, `agreement`
   - `agreement`, or null without five comparable tracks: `share` (0 to 1), `nb_tracks`, `both_love`, `disagreements` (`track`, `my_rank`, `their_rank`)
+- `GET /profiles/playlists?username=&kind=` (protected, guests get `403`)
+  - All the albums (`kind=album`) or playlists (`kind=playlist`) of a profile, most ranked first; `403` if it is closed to the caller
+  - A playlist has its `podium` (first three tracks) once it is reliable
 
 ## Tracks
 

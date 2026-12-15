@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { SwitchField } from "@/components/ui/switch";
 import { Volume } from "@/components/ui/volume";
+import { VisibilityField } from "@/components/visibility";
 import { api, session, type User } from "@/lib/api";
 import { player } from "@/lib/player";
 import { preferences, usePreferences } from "@/lib/preferences";
@@ -64,8 +65,7 @@ export function SettingsPage() {
         </Section>
         {me && !me.is_guest && (
           <Section title="Privacy">
-            <PrivacySwitch user={me} field="is_private" label="Private profile" />
-            <PrivacySwitch user={me} field="is_suggested" label="Suggest me to friends of my friends" />
+            <Privacy user={me} />
           </Section>
         )}
         {!me?.is_guest && account}
@@ -83,21 +83,29 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function PrivacySwitch({ user, field, label }: { user: User; field: "is_private" | "is_suggested"; label: string }) {
+function Privacy({ user }: { user: User }) {
+  const visibility = usePrivacy("visibility");
+  const suggested = usePrivacy("is_suggested");
+  return (
+    <>
+      <VisibilityField value={visibility.isPending ? visibility.variables : user.visibility} onChange={(v) => visibility.mutate(v)} />
+      <SwitchField
+        label="Suggest me to friends of my friends"
+        checked={suggested.isPending ? suggested.variables : user.is_suggested}
+        onCheckedChange={(checked) => suggested.mutate(checked)}
+      />
+    </>
+  );
+}
+
+function usePrivacy<K extends "visibility" | "is_suggested">(field: K) {
   const client = useQueryClient();
-  const save = useMutation({
-    mutationFn: (checked: boolean) => api.updateMe({ [field]: checked }),
-    // Only this field: the other switch may be saving too.
+  return useMutation({
+    mutationFn: (value: User[K]) => api.updateMe({ [field]: value }),
+    // Only this field: the other one may be saving too.
     onSuccess: (saved) => client.setQueryData(meQuery.queryKey, (me) => me && { ...me, [field]: saved[field] }),
     onError: (error) => toast.error(error.message),
   });
-  return (
-    <SwitchField
-      label={label}
-      checked={save.isPending ? save.variables : user[field]}
-      onCheckedChange={(checked) => save.mutate(checked)}
-    />
-  );
 }
 
 function ProfileForm({ user }: { user: User }) {
