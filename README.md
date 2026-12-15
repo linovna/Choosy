@@ -82,6 +82,9 @@ Version 1.1 (December 2026) is a redesign and a hardening pass, also written by 
 on my direction: new interface in TypeScript, tests, CI, demo. The component foundations follow shadcn and
 [`@etic-insa/ui`](https://github.com/ETIC-INSA-Technologies/etic-packages) (both MIT).
 
+Version 2.0 (December 2026) adds albums, friends, shared rankings, profiles and playlist updates, written by
+Claude Code too, on my direction.
+
 Ideas for later are in [`docs/todo.md`](docs/todo.md) (in French).
 
 Not affiliated with Deezer. Covers and previews belong to their owners.

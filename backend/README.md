@@ -5,7 +5,8 @@ fake Deezer; the CI also runs the migrations on PostgreSQL.
 
 ## Data model
 
-The models in `app/models` are the schema; the CI checks that the migrations match them.
+The models in `app/models` are the schema; the CI checks that the migrations match them. A change to a column updates
+this diagram in the same commit.
 
 ```mermaid
 erDiagram
@@ -20,6 +21,93 @@ erDiagram
     playlist ||--o{ comparison : "is ranked by"
     track ||--o{ playlist_track : "is rated in"
     track ||--o{ comparison : "meets another in"
+
+    app_user {
+        int user_id PK
+        text username UK
+        text email UK
+        text password_hash
+        text avatar_url "nullable"
+        timestamptz last_login_at "nullable"
+        boolean is_active
+        boolean is_suggested
+        text visibility "private, friends or public"
+        boolean is_guest
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    friendship {
+        int user_low_id PK, FK
+        int user_high_id PK, FK
+        int requested_by_id FK
+        timestamptz created_at
+        timestamptz accepted_at "null while it is a request"
+    }
+    album {
+        bigint album_id PK "Deezer id"
+        text title
+        text artist
+        date release_date "nullable"
+        text cover_med "nullable"
+        text cover_big "nullable"
+        timestamptz synced_at
+    }
+    track {
+        bigint track_id PK "Deezer id"
+        text title
+        text artist
+        text album "its name"
+        bigint album_id FK "nullable"
+        int album_position "nullable"
+        int duration_sec
+        text preview_url "nullable"
+        text cover_url "nullable"
+    }
+    playlist {
+        int playlist_id PK
+        int user_id FK "unique with each source"
+        bigint album_id FK "null for a playlist"
+        bigint deezer_playlist_id "null for an album"
+        text title "null for an album"
+        text creator "nullable"
+        text description "nullable"
+        int nb_tracks
+        int duration_sec
+        text picture_med "nullable"
+        text picture_big "nullable"
+        boolean is_hidden
+        timestamptz created_at
+        timestamptz synced_at
+    }
+    playlist_member {
+        int playlist_id PK, FK
+        int user_id PK, FK
+        timestamptz joined_at
+    }
+    playlist_track {
+        int playlist_id PK, FK
+        bigint track_id PK, FK
+        int position
+        float elo_rating
+        int matches_played
+        int wins
+        int losses
+        int draws
+        text hidden "null, gone or removed"
+    }
+    comparison {
+        int comparison_id PK
+        int playlist_id FK
+        int user_id FK "null once the account is deleted"
+        bigint track_a_id FK
+        bigint track_b_id FK
+        text result "A, B or D"
+        float rating_a_before
+        float rating_b_before
+        float rating_a_after
+        float rating_b_after
+        timestamptz created_at
+    }
 ```
 
 - `album` and `track` are shared by everyone, under their Deezer id. They hold no rating.

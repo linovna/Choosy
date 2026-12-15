@@ -8,7 +8,7 @@ DEFAULT_JWT_SECRET = "change-me"
 
 class Settings(BaseModel):
     app_name: str = "Music Rankings API"
-    app_version: str = "1.1.0"
+    app_version: str = "2.0.0"
     app_env: str = "development"
     jwt_secret_key: str = Field(default=DEFAULT_JWT_SECRET, repr=False)
     jwt_algorithm: str = "HS256"
@@ -39,7 +39,7 @@ def _parse_id(raw_value: str | None) -> int | None:
 def get_settings() -> Settings:
     settings = Settings(
         app_name=os.getenv("APP_NAME", "Music Rankings API"),
-        app_version=os.getenv("APP_VERSION", "1.1.0"),
+        app_version=os.getenv("APP_VERSION", "2.0.0"),
         app_env=os.getenv("APP_ENV", "development"),
         jwt_secret_key=os.getenv("JWT_SECRET_KEY", DEFAULT_JWT_SECRET),
         jwt_algorithm=os.getenv("JWT_ALGORITHM", "HS256"),
