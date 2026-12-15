@@ -65,6 +65,7 @@ Supports authentication, acivity tracking, and profile display.
 | is_active     | BOOLEAN     | account enabled state    |
 | is_guest      | BOOLEAN     | demo account, deleted after 24 hours unless converted (migration 0004) |
 | is_suggested  | BOOLEAN     | shown to friends of friends (migration 0007) |
+| is_private    | BOOLEAN     | profile for friends only (migration 0009) |
 | created_at    | TIMESTAMPTZ | account creation time    |
 | updated_at    | TIMESTAMPTZ | last change of the account; signing in does not count |
 
@@ -292,6 +293,7 @@ CREATE TABLE app_user (
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     is_guest BOOLEAN NOT NULL DEFAULT FALSE,
     is_suggested BOOLEAN NOT NULL DEFAULT TRUE,
+    is_private BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

@@ -25,6 +25,15 @@ Summary: <short description>
 
 ## Logs
 
+2026-12-15 19:17
+
+Agent: Claude Code (Claude Opus 5.5)  
+Type: feature  
+Scope: `app_user.is_private` (migration 0009), profiles, default visibility  
+Summary: profiles are public and can be made private, for friends only; new imports are public; one's own profile lists private playlists too, on Lino's decision. Migration 0008 belongs to the albums branch: chain 0009 after it when both are merged. ADR-007; docs 01, 03, 06, 07 updated.
+
+---
+
 2026-12-15 14:20
 
 Agent: Claude Code (Claude Opus 5.5)  

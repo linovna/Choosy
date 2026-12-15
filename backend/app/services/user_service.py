@@ -23,6 +23,7 @@ class UserService:
         username: str | None,
         email: str | None,
         is_suggested: bool | None,
+        is_private: bool | None,
     ) -> AppUser:
         if user.is_guest:
             # A guest has no password: it gets one by creating its account.
@@ -33,6 +34,8 @@ class UserService:
             user.email = email.lower()
         if is_suggested is not None:
             user.is_suggested = is_suggested
+        if is_private is not None:
+            user.is_private = is_private
 
         db.add(user)
         try:

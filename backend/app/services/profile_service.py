@@ -11,7 +11,7 @@ from app.models.comparison import Comparison
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
-from app.schemas.profiles import AgreementPublic, Disagreement, ProfilePlaylist, ProfileResponse
+from app.schemas.profiles import AgreementPublic, Disagreement, HiddenProfile, ProfilePlaylist, ProfileResponse
 from app.schemas.social import UserSummary
 from app.schemas.tracks import TrackPublic
 from app.services.agreement_service import LOVED, MIN_TRACKS, OPPOSED, count_pairs, ranks
@@ -24,11 +24,15 @@ EXAMPLES = 3
 
 
 class ProfileService:
-    def get_profile(self, db: Session, *, viewer: AppUser, username: str) -> ProfileResponse:
+    def get_profile(self, db: Session, *, viewer: AppUser, username: str) -> ProfileResponse | HiddenProfile:
         person = db.scalar(select(AppUser).where(AppUser.username == username, AppUser.is_active))
         if not person or person.is_guest:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nobody has this username")
-        is_me = person.user_id == viewer.user_id
+        friends = FriendService()
+        relation = friends.relation(db, viewer.user_id, person.user_id)
+        if person.is_private and relation not in ("self", "friends"):
+            return HiddenProfile(user=UserSummary.model_validate(person), relation=relation)
+        is_me = relation == "self"
 
         playlists = list(
             db.scalars(
@@ -37,16 +41,12 @@ class ProfileService:
                 .order_by(Playlist.nb_comparisons.desc(), Playlist.playlist_id.desc())
             )
         )
-        if is_me:
-            # One's own profile shows what friends see of it.
-            playlists = [p for p in playlists if p.visibility != "private"]
 
         top = self._top_tracks(db, playlists)
         tracks = self._tracks(db, {track_id for podium in top.values() for track_id in podium})
-        friends = FriendService()
         return ProfileResponse(
             user=UserSummary.model_validate(person),
-            relation=friends.relation(db, viewer.user_id, person.user_id),
+            relation=relation,
             member_since=person.created_at,
             nb_friends=db.scalar(select(func.count()).select_from(friends_of(person.user_id).subquery())),
             nb_comparisons=db.scalar(select(func.count()).where(Comparison.user_id == person.user_id)),

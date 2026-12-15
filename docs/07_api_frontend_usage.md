@@ -37,7 +37,7 @@ Base path: `/api/v1`
 
 - `GET /users/me` (protected)
 - `PATCH /users/me` (protected)
-  - Request (partial): `username`, `email`, `is_suggested` (be suggested to the friends of one's friends)
+  - Request (partial): `username`, `email`, `is_suggested` (be suggested to the friends of one's friends), `is_private` (profile for friends only)
   - Response: updated user object
 
 ## Playlists
@@ -72,7 +72,8 @@ for a personal one), `synced_at` (last time its tracks were taken from Deezer), 
 playlist and play its duels; changing it (`PATCH`, `DELETE`, sync, removing a track) is for its owner: `403`.
 
 `GET /playlists/{playlist_id}` and its tracks also answer to people the owner shows the playlist to, with `role = "viewer"`
-(otherwise `owner` or `member`). Everything else answers `404` to them. New imports have `visibility = "friends"`.
+(otherwise `owner` or `member`). Everything else answers `404` to them. New imports have `visibility = "public"`.
+With a private profile, public playlists answer to friends only.
 
 ### Sharing
 
@@ -99,6 +100,7 @@ Every call answers with `friends`, `received` and `sent`, lists of `user_id`, `u
 ## Profiles
 
 - `GET /profiles?username=` (protected, guests get `403`)
+  - A private profile, for someone who is not a friend, is only `hidden = true`, `user` and `relation`; otherwise `hidden = false`
   - `404` for an unknown person or a guest. The name is a query parameter because it can hold any character
   - Response: `user`, `relation` (`self`, `friends`, `received`, `sent`, `none`), `member_since`, `nb_friends`, `nb_comparisons`,
     `nb_playlists`, `mutual_friends`, `playlists` (those the caller may open, with their `podium`), `favourites`, `agreement`

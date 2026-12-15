@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -37,7 +38,16 @@ class AgreementPublic(BaseModel):
     disagreements: list[Disagreement]
 
 
+class HiddenProfile(BaseModel):
+    """A private profile, for someone who is not a friend: the name, and what it takes to ask."""
+
+    hidden: Literal[True] = True
+    user: UserSummary
+    relation: Relation
+
+
 class ProfileResponse(BaseModel):
+    hidden: Literal[False] = False
     user: UserSummary
     relation: Relation
     member_since: datetime

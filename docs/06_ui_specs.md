@@ -85,11 +85,12 @@ The heart of the app: fast, playable with one hand or on the keyboard.
   up to three tracks both love, up to three they disagree on.
 - Favourites: the five best placed tracks, with their preview.
 - Playlists the visitor may open, with their progress and their podium.
-- An empty section is not shown. One's own profile shows what friends see. Guests have no profile and see none.
+- An empty section is not shown. One's own profile shows every playlist, with who can see it. Guests have no profile and see none.
+- A private profile, for someone who is not a friend: the name, "Private profile" and the friendship button.
 
 ## Settings
 
 - Listening: autoplay, volume. Playlists: confirmation before removing a track. Kept in the browser.
-- Privacy: be suggested to the friends of one's friends. Not for guests.
+- Privacy: private profile, which puts "Public" out of reach for playlists; be suggested to the friends of one's friends. Not for guests.
 - Account: username, email, sign out. A guest sees a form to create an account and keep
   the rankings instead, first on the page; the account menu leads to it.

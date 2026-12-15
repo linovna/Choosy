@@ -8,6 +8,8 @@ export interface User {
   is_guest: boolean;
   /** Whether friends of friends are told about this person. */
   is_suggested: boolean;
+  /** Only friends see the profile and its playlists. */
+  is_private: boolean;
 }
 
 /** What other people see of an account. */
@@ -46,7 +48,13 @@ export interface Agreement {
   disagreements: { track: Track; my_rank: number; their_rank: number }[];
 }
 
+/** A private profile, for someone who is not a friend. */
+export interface HiddenProfile extends Pick<Profile, "user" | "relation"> {
+  hidden: true;
+}
+
 export interface Profile {
+  hidden: false;
   user: Person;
   relation: "self" | "friends" | "received" | "sent" | "none";
   member_since: string;
@@ -244,7 +252,7 @@ export const api = {
   convertGuest: (body: { username: string; email: string; password: string }) =>
     request<Token>("POST", "/auth/convert", body),
   me: () => request<User>("GET", "/users/me"),
-  updateMe: (body: { username?: string; email?: string; is_suggested?: boolean }) => request<User>("PATCH", "/users/me", body),
+  updateMe: (body: { username?: string; email?: string; is_suggested?: boolean; is_private?: boolean }) => request<User>("PATCH", "/users/me", body),
 
   playlists: () => request<Playlist[]>("GET", "/playlists"),
   playlist: (id: number) => request<Playlist>("GET", `/playlists/${id}`),
@@ -261,7 +269,7 @@ export const api = {
   addMember: (id: number, userId: number) => request<Member[]>("POST", `/playlists/${id}/members`, { user_id: userId }),
   removeMember: (id: number, userId: number) => request<{ ok: true }>("DELETE", `/playlists/${id}/members/${userId}`),
 
-  profile: (username: string) => request<Profile>("GET", `/profiles?username=${encodeURIComponent(username)}`),
+  profile: (username: string) => request<Profile | HiddenProfile>("GET", `/profiles?username=${encodeURIComponent(username)}`),
   suggestions: () => request<Suggestion[]>("GET", "/friends/suggestions"),
   friends: () => request<Friends>("GET", "/friends"),
   /** Sends a request, or accepts the one this person already sent. */

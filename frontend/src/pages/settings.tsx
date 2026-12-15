@@ -64,7 +64,8 @@ export function SettingsPage() {
         </Section>
         {me && !me.is_guest && (
           <Section title="Privacy">
-            <SuggestionSwitch user={me} />
+            <PrivacySwitch user={me} field="is_private" label="Private profile" />
+            <PrivacySwitch user={me} field="is_suggested" label="Suggest me to friends of my friends" />
           </Section>
         )}
         {!me?.is_guest && account}
@@ -82,17 +83,18 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function SuggestionSwitch({ user }: { user: User }) {
+function PrivacySwitch({ user, field, label }: { user: User; field: "is_private" | "is_suggested"; label: string }) {
   const client = useQueryClient();
   const save = useMutation({
-    mutationFn: (is_suggested: boolean) => api.updateMe({ is_suggested }),
-    onSuccess: (saved) => client.setQueryData(meQuery.queryKey, saved),
+    mutationFn: (checked: boolean) => api.updateMe({ [field]: checked }),
+    // Only this field: the other switch may be saving too.
+    onSuccess: (saved) => client.setQueryData(meQuery.queryKey, (me) => me && { ...me, [field]: saved[field] }),
     onError: (error) => toast.error(error.message),
   });
   return (
     <SwitchField
-      label="Suggest me to friends of my friends"
-      checked={save.isPending ? save.variables : user.is_suggested}
+      label={label}
+      checked={save.isPending ? save.variables : user[field]}
       onCheckedChange={(checked) => save.mutate(checked)}
     />
   );

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { CheckIcon, ClockIcon, PencilIcon, UserPlusIcon, UsersIcon } from "lucide-react";
+import { CheckIcon, ClockIcon, LockIcon, PencilIcon, UserPlusIcon, UsersIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { toast } from "sonner";
@@ -8,7 +8,8 @@ import { ErrorState, Skeleton } from "@/components/feedback";
 import { Cover, PreviewButton } from "@/components/media";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { api, type Agreement, type Person, type Profile, type ProfilePlaylist, type Track } from "@/lib/api";
+import { VisibilitySign } from "@/components/visibility";
+import { api, type Agreement, type HiddenProfile, type Person, type Profile, type ProfilePlaylist, type Track } from "@/lib/api";
 import { formatMonth, percent } from "@/lib/format";
 import { profileQuery, useFriendsMutation } from "@/lib/queries";
 import { PODIUM_FROM } from "@/lib/ranking";
@@ -23,49 +24,64 @@ export function ProfilePage() {
     <>
       <title>{`${profile.user.username} · Music Rankings`}</title>
       <Header profile={profile} />
-      <div className="flex flex-col gap-12">
-        {profile.agreement && <AgreementPanel agreement={profile.agreement} name={profile.user.username} />}
-        {profile.favourites.length > 0 && (
-          <Section title="Favourites">
-            <ol className="-mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-6 sm:px-0">
-              {profile.favourites.map((track) => (
-                <li key={track.track_id} className="w-40 min-w-0 shrink-0 snap-start sm:w-auto">
-                  <TrackCover track={track} />
-                </li>
-              ))}
-            </ol>
-          </Section>
-        )}
-        {profile.playlists.length > 0 && (
-          <Section title="Playlists">
-            <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 xl:grid-cols-4">
-              {profile.playlists.map((playlist) => (
-                <PlaylistCard key={playlist.playlist_id} playlist={playlist} />
-              ))}
-            </ul>
-          </Section>
-        )}
-      </div>
+      {!profile.hidden && <Sections profile={profile} />}
     </>
   );
 }
 
-function Header({ profile }: { profile: Profile }) {
-  const { user, mutual_friends } = profile;
+function Sections({ profile }: { profile: Profile }) {
+  return (
+    <div className="flex flex-col gap-12">
+      {profile.agreement && <AgreementPanel agreement={profile.agreement} name={profile.user.username} />}
+      {profile.favourites.length > 0 && (
+        <Section title="Favourites">
+          <ol className="-mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-6 sm:px-0">
+            {profile.favourites.map((track) => (
+              <li key={track.track_id} className="w-40 min-w-0 shrink-0 snap-start sm:w-auto">
+                <TrackCover track={track} />
+              </li>
+            ))}
+          </ol>
+        </Section>
+      )}
+      {profile.playlists.length > 0 && (
+        <Section title="Playlists">
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 xl:grid-cols-4">
+            {profile.playlists.map((playlist) => (
+              <PlaylistCard key={playlist.playlist_id} playlist={playlist} isMine={profile.relation === "self"} />
+            ))}
+          </ul>
+        </Section>
+      )}
+    </div>
+  );
+}
+
+function Header({ profile }: { profile: Profile | HiddenProfile }) {
+  const { user } = profile;
   return (
     <header className="flex flex-col items-center gap-6 pt-6 pb-12 text-center sm:flex-row sm:gap-8 sm:text-left">
       <Avatar name={user.username} className="size-32 text-6xl sm:size-40 sm:text-7xl" />
       <div className="min-w-0 flex-1">
         <h1 className="text-4xl leading-[1.05] wrap-break-word sm:text-5xl">{user.username}</h1>
-        <p className="mt-2 text-muted-foreground">Since {formatMonth(profile.member_since)}</p>
-        <dl className="mt-5 flex justify-center gap-8 sm:justify-start">
-          <Stat label="Duels" value={profile.nb_comparisons} />
-          <Stat label="Ranked" value={profile.nb_playlists} />
-          <Stat label="Friends" value={profile.nb_friends} />
-        </dl>
+        {profile.hidden ? (
+          <p className="mt-2 text-muted-foreground">
+            <LockIcon className="mr-1.5 inline size-4 align-[-0.125em]" aria-hidden />
+            Private profile
+          </p>
+        ) : (
+          <>
+            <p className="mt-2 text-muted-foreground">Since {formatMonth(profile.member_since)}</p>
+            <dl className="mt-5 flex justify-center gap-8 sm:justify-start">
+              <Stat label="Duels" value={profile.nb_comparisons} />
+              <Stat label="Ranked" value={profile.nb_playlists} />
+              <Stat label="Friends" value={profile.nb_friends} />
+            </dl>
+          </>
+        )}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3 sm:justify-start">
           <FriendButton profile={profile} />
-          {mutual_friends.length > 0 && <MutualFriends people={mutual_friends} />}
+          {!profile.hidden && profile.mutual_friends.length > 0 && <MutualFriends people={profile.mutual_friends} />}
         </div>
       </div>
     </header>
@@ -81,7 +97,7 @@ function Stat({ label, value }: { label: string; value: number }) {
   );
 }
 
-function FriendButton({ profile: { user, relation } }: { profile: Profile }) {
+function FriendButton({ profile: { user, relation } }: { profile: Profile | HiddenProfile }) {
   const onError = (error: Error) => toast.error(error.message);
   const add = useFriendsMutation(api.addFriend);
   const accept = useFriendsMutation(api.acceptFriend);
@@ -215,7 +231,7 @@ function TrackCover({ track }: { track: Track }) {
   );
 }
 
-function PlaylistCard({ playlist }: { playlist: ProfilePlaylist }) {
+function PlaylistCard({ playlist, isMine }: { playlist: ProfilePlaylist; isMine: boolean }) {
   const podium = playlist.placement_progress >= PODIUM_FROM ? playlist.podium : [];
   return (
     <li className="group relative min-w-0">
@@ -231,6 +247,7 @@ function PlaylistCard({ playlist }: { playlist: ProfilePlaylist }) {
           <p className="truncate text-sm text-muted-foreground">
             {playlist.nb_members > 0 && <UsersIcon className="mr-1.5 inline size-3.5 align-[-0.125em]" aria-label="Shared" />}
             {percent(playlist.placement_progress)} ranked
+            {isMine && <VisibilitySign visibility={playlist.visibility} iconOnly className="ml-2" />}
           </p>
         </div>
         {podium.length > 0 && (

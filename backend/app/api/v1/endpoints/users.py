@@ -27,4 +27,5 @@ def update_me(
         username=payload.username,
         email=str(payload.email) if payload.email else None,
         is_suggested=payload.is_suggested,
+        is_private=payload.is_private,
     )

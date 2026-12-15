@@ -88,14 +88,15 @@ def test_roles(client, auth, people, playlist_id):  # noqa: F811
     assert [p["role"] for p in client.get(f"{API}/playlists", headers=people["max"]).json()] == ["member"]
 
 
-def test_imports_are_for_friends_and_starting_over_keeps_the_choice(client, auth, playlist_id):  # noqa: F811
-    assert client.get(f"{API}/playlists/{playlist_id}", headers=auth).json()["visibility"] == "friends"
+def test_imports_are_public_and_starting_over_keeps_the_choice(client, auth, playlist_id):  # noqa: F811
+    assert client.get(f"{API}/playlists/{playlist_id}", headers=auth).json()["visibility"] == "public"
     show(client, auth, playlist_id, "private")
     assert import_playlist(client, auth, overwrite=True).json()["playlist"]["visibility"] == "private"
     assert client.patch(f"{API}/playlists/{playlist_id}", json={"visibility": "all"}, headers=auth).status_code == 422
 
 
 def test_ending_a_friendship_closes_the_playlists_for_friends(client, auth, people, playlist_id):  # noqa: F811
+    show(client, auth, playlist_id, "friends")
     assert client.get(f"{API}/playlists/{playlist_id}", headers=people["max"]).status_code == 200
     client.delete(f"{API}/friends/{my_id(client, people['max'])}", headers=auth)
     assert client.get(f"{API}/playlists/{playlist_id}", headers=people["max"]).status_code == 404
@@ -130,11 +131,12 @@ def test_profile(client, auth, people, playlist_id, session_factory):  # noqa: F
     assert profile(client, people["zoe"], "lea")["favourites"] == [], "the ratings of a group"
 
 
-def test_own_profile_shows_what_friends_see(client, auth, playlist_id):  # noqa: F811
-    assert len(profile(client, auth, "lea")["playlists"]) == 1
+def test_own_profile_shows_everything(client, auth, people, playlist_id):  # noqa: F811
     show(client, auth, playlist_id, "private")
     body = profile(client, auth, "lea")
-    assert (body["relation"], body["playlists"], body["agreement"]) == ("self", [], None)
+    assert (body["relation"], body["agreement"]) == ("self", None)
+    assert [p["visibility"] for p in body["playlists"]] == ["private"]
+    assert profile(client, people["max"], "lea")["playlists"] == []
 
 
 def test_relations(client, auth, people):
@@ -152,6 +154,7 @@ def test_profiles_and_guests(client, auth, deezer):
     [sample] = client.get(f"{API}/playlists", headers=headers).json()
     url = f"{API}/playlists/{sample['playlist_id']}"
     assert client.patch(url, json={"visibility": "public"}, headers=headers).status_code == 403
+    assert client.get(url, headers=auth).status_code == 404, "the public playlist of a guest"
     assert client.patch(url, json={"title": "Mine"}, headers=headers).status_code == 200
     assert get(auth, name).status_code == 404
     assert get(auth, "nobody").status_code == 404
@@ -161,6 +164,44 @@ def test_profiles_and_guests(client, auth, deezer):
 def test_any_username_has_a_profile(client, auth, name):
     client.patch(f"{API}/users/me", json={"username": name}, headers=auth)
     assert profile(client, auth, name)["user"]["username"] == name
+
+
+def test_a_private_profile_is_for_friends(client, auth, people, playlist_id):  # noqa: F811
+    play(client, auth, playlist_id)
+    show(client, auth, playlist_id, "public")
+    url = f"{API}/playlists/{playlist_id}"
+    assert profile(client, people["tom"], "lea")["hidden"] is False, "public by default"
+
+    res = client.patch(f"{API}/users/me", json={"is_private": True}, headers=auth)
+    assert res.json()["is_private"] is True
+    user = {"user_id": my_id(client, auth), "username": "lea", "avatar_url": None}
+    for relation in ("none", "sent"):
+        assert profile(client, people["tom"], "lea") == {"hidden": True, "user": user, "relation": relation}
+        ask(client, people["tom"], "lea")
+    # Its public playlists close too, by every way in.
+    for path in (url, f"{url}/tracks", f"{API}/tracks/101/preview"):
+        assert client.get(path, headers=people["tom"]).status_code == 404
+        assert client.get(path, headers=people["max"]).status_code == 200
+    for who in (auth, people["max"]):
+        body = profile(client, who, "lea")
+        assert (body["hidden"], body["nb_comparisons"], len(body["playlists"])) == (False, 1, 1)
+
+    # Accepting a request opens it; ending a friendship closes it.
+    ask(client, auth, "tom")
+    assert profile(client, people["tom"], "lea")["hidden"] is False
+    client.delete(f"{API}/friends/{my_id(client, people['max'])}", headers=auth)
+    assert profile(client, people["max"], "lea")["hidden"] is True
+    client.patch(f"{API}/users/me", json={"is_private": False}, headers=auth)
+    assert client.get(url, headers=people["max"]).status_code == 200
+
+
+def test_a_private_owner_keeps_the_members_of_a_playlist(client, auth, people, playlist_id):  # noqa: F811
+    max_id = my_id(client, people["max"])
+    add(client, auth, playlist_id, max_id)
+    client.patch(f"{API}/users/me", json={"is_private": True}, headers=auth)
+    client.delete(f"{API}/friends/{max_id}", headers=auth)
+    play(client, people["max"], playlist_id)
+    assert client.get(f"{API}/playlists/{playlist_id}", headers=people["max"]).json()["role"] == "member"
 
 
 # --- agreement ---

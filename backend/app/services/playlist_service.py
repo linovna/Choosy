@@ -107,8 +107,12 @@ def visible_to(user: AppUser) -> ColumnElement[bool]:
         return accessible_to(user.user_id)
     return or_(
         accessible_to(user.user_id),
-        Playlist.visibility == "public",
-        and_(Playlist.visibility == "friends", Playlist.user_id.in_(friends_of(user.user_id))),
+        and_(Playlist.visibility != "private", Playlist.user_id.in_(friends_of(user.user_id))),
+        # A private profile keeps its public playlists among friends. A guest has no profile to show them on.
+        and_(
+            Playlist.visibility == "public",
+            Playlist.user_id.in_(select(AppUser.user_id).where(~AppUser.is_private, ~AppUser.is_guest)),
+        ),
     )
 
 
@@ -212,7 +216,7 @@ class PlaylistService:
 
         try:
             # Starting over erases the duels of everyone, but those who share the playlist stay in it.
-            visibility = existing.visibility if existing else "friends"
+            visibility = existing.visibility if existing else "public"
             member_ids = [m.user_id for m in existing.members] if existing else []
             if existing:
                 db.delete(existing)

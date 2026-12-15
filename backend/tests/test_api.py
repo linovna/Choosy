@@ -325,6 +325,7 @@ def test_ratings_can_be_rebuilt_from_the_history(client, auth, deezer, playlist_
 def test_playlists_are_private(client, auth, playlist_id):
     other = sign_up(client, "max")
     assert client.get(f"{API}/playlists", headers=other).json() == []
+    client.patch(f"{API}/playlists/{playlist_id}", json={"visibility": "private"}, headers=auth)
     for method, path in [
         ("GET", f"/playlists/{playlist_id}"),
         ("GET", f"/playlists/{playlist_id}/tracks"),

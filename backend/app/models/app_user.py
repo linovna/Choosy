@@ -26,6 +26,8 @@ class AppUser(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
     # Whether friends of friends are told about this person.
     is_suggested: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=true())
+    # Only friends see the profile, and the playlists through it.
+    is_private: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
     # Deleted after a while, unless the visitor turns it into a real account.
     is_guest: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(
