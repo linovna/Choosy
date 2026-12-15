@@ -1,16 +1,20 @@
 ## Dimension sociale
 
-En place : amis et playlists partagées (`adr/006-friends-and-shared-playlists.md`), profils, visibilité, accord entre
-deux personnes et suggestions d'amis (`adr/007-profiles-and-visibility.md`). La suite, à cadrer :
+Ce qui existe est dans [`social-rules.md`](social-rules.md). La suite, à cadrer :
 
 - **Le goût de chacun dans une playlist partagée.** `comparison.user_id` permet de recalculer un classement par
   personne depuis l'historique.
 - **Le poids de chacun**, pour qu'une personne très active n'impose pas ses goûts.
 - **Invitation par lien**, pour quelqu'un qui n'a pas encore de compte.
 
+## Mise en ligne de la démo
+
+La version de production est prête (`docker-compose.prod.yml`). Restent à choisir le serveur et le nom de domaine, et à régler
+le point suivant.
+
 ## Conditions d'utilisation de Deezer
 
-À régler avant de mettre la démo en ligne. Les [conditions](https://developers.deezer.com/termsofuse) (27 octobre 2026)
+Les [conditions](https://developers.deezer.com/termsofuse) (27 octobre 2026)
 n'autorisent l'écoute des extraits que par le widget Deezer (III.3) et interdisent toute copie locale du contenu (III.4).
 L'application lit les extraits avec son propre lecteur, et garde titres, artistes et liens en base.
 
@@ -40,7 +44,7 @@ Esuite il faudra tester le nombre moyen de versus pour atteindre la convergence 
 
 ## Exportation des playlists back to Deezer
 
-Demande l'OAuth Deezer, retiré pour l'instant (`adr/001-OAuth_removal.md`).
+Demande l'OAuth Deezer, retiré pour l'instant ([ADR-001](adr/001-OAuth_removal.md)).
 
 ## Idées
 

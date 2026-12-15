@@ -1,29 +1,14 @@
-# ADR-004: Guest demo, migrations at startup, single public container
+# ADR-004: Guest accounts, one public container
 
-- Status: Accepted
-- Date: 2026-12-15
+2026-12-15 · Accepted
 
-## Context
+**Problem.** A visitor had to create an account and own a Deezer playlist to see anything. Migrations were a manual step.
 
-A visitor had to create an account and own a Deezer playlist to see anything. Migrations were a manual
-step, run from the host.
+**Decision.** The demo creates a real row in `app_user`, marked as guest and deleted after a day. Turning it into an
+account only fills in that row, so rankings stay where they are. Migrations run when the backend starts. In production,
+one nginx container serves the app, forwards the API and limits sign-ins and demos; it listens on localhost, behind the
+HTTPS proxy of the server.
 
-## Decision
+**Price.** Several backend containers would need migrations moved out of the startup command.
 
-- `POST /auth/demo` creates a **guest account** with a sample album (`DEMO_ALBUM_ID`, since ADR-008)
-  and a sample playlist (`DEMO_PLAYLIST_ID`); with neither, the demo is off. Guests use the
-  reserved domain `guest.invalid`, which sign-up rejects. Each new guest triggers the removal of those older
-  than 24 hours.
-- A guest can become a **real account** (`POST /auth/convert`): the same row gets a username, an email and a
-  password, so playlists and duels stay where they are. `app_user.is_guest` tells guests apart, instead of
-  the email domain.
-- Alembic moves into `backend/` and runs when the container starts.
-- In production, one nginx container serves the built app, forwards `/api`, and limits sign-in, sign-up
-  and demo requests per visitor. It listens on localhost, behind the HTTPS proxy of the host.
-- The API refuses to start in production with a default or short JWT secret.
-- `python-jose` and `passlib`, no longer maintained, give way to PyJWT and bcrypt. Existing password
-  hashes stay valid.
-
-## Consequences
-
-Running several backend containers would need migrations moved out of the startup command.
+**Rejected.** `python-jose` and `passlib`, no longer maintained: PyJWT and bcrypt replace them.

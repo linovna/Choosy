@@ -1,6 +1,7 @@
 # UI specifications
 
-What each page shows and does. The look is in `05_design_system.md`.
+What each page shows and does. The look is in [`design-system.md`](design-system.md); who may do or see what is in
+[`social-rules.md`](social-rules.md). A button someone may not use is not shown.
 
 | Page | Path |
 |---|---|
@@ -51,10 +52,8 @@ has no "Edit": its title and cover are the same for everyone.
 - The update button takes the latest tracks from Deezer and keeps the ranking. It then lists the new tracks,
   those that are back with their rating, and those that left.
 - The share button, next to the update one, opens the list of people who rank the playlist, with the duels each
-  played. The owner adds friends there and takes people out. Once shared, the button shows their initials. Guests do
-  not have it.
+  played. The owner adds friends there and takes people out. Once shared, the button shows their initials.
 - Deleting or starting over a shared playlist says that everyone loses it.
-- Only the owner sees the update button and the crosses that remove tracks.
 - "Hidden" follows the figures when the owner keeps it off their profile; the others see the owner's name, which leads to their profile.
 - A visitor only looks and listens. One button imports the same playlist for them to rank.
 - Removing a track asks for confirmation, unless "Don't ask again" was ticked.
@@ -90,8 +89,7 @@ Readable with two playlists as with two hundred: the first page gives an overvie
 - Name, arrival, duels played, friends, friends in common, and one button for the friendship. Then three tabs, the last
   two with their count: Overview, Albums, Playlists.
 - Overview:
-  - Agreement, when both people ranked the same playlist or album on their own: the share of pairs of tracks in the same
-    order, up to three tracks both love, up to three they disagree on.
+  - Agreement, with up to three tracks both love and up to three they disagree on.
   - Favourites: the five best placed tracks, with their preview.
   - The five most ranked albums, then playlists, with "See all" when there are more. On a phone, rows scroll sideways.
 - Albums and Playlists: everything, with a search (title, and artist for albums) and an order: most ranked, newest,

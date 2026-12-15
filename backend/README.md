@@ -1,21 +1,49 @@
 # Backend
 
-FastAPI app. `app/api` holds the routes, `app/services` the logic (Elo and matchmaking are pure
-functions, without database), `app/models` the tables.
+FastAPI app. Commands to run and check it: [`../README.md`](../README.md). Tests use an in-memory SQLite database and a
+fake Deezer; the CI also runs the migrations on PostgreSQL.
 
-## Checks
+## Data model
 
-```bash
-python3 -m venv ../.venv && source ../.venv/bin/activate
-pip install -r requirements-dev.txt
-pytest                    # in-memory SQLite, Deezer faked
-ruff check . && ruff format --check .
+The models in `app/models` are the schema; the CI checks that the migrations match them.
+
+```mermaid
+erDiagram
+    app_user ||--o{ playlist : owns
+    app_user ||--o{ playlist_member : "joins as"
+    app_user |o--o{ comparison : plays
+    app_user ||--o{ friendship : "is in"
+    album |o--o{ playlist : "is ranked in"
+    album |o--o{ track : contains
+    playlist ||--o{ playlist_member : "is shared with"
+    playlist ||--o{ playlist_track : rates
+    playlist ||--o{ comparison : "is ranked by"
+    track ||--o{ playlist_track : "is rated in"
+    track ||--o{ comparison : "meets another in"
 ```
+
+- `album` and `track` are shared by everyone, under their Deezer id. They hold no rating.
+- `playlist` is someone's ranking, of an album or of a Deezer playlist.
+- `playlist_track` holds the rating: the same song has independent ratings in two playlists. A track out of the ranking
+  is hidden, not deleted: every query on a ranking must leave hidden tracks out.
+- `comparison` is one duel, with both ratings before and after: the ratings can be rebuilt from the history.
+
+## API conventions
+
+With the development stack running, all routes are on <http://localhost:8000/docs>. What that page does not say:
+
+- An error is `{"detail": "..."}`, a message the interface can show. A `422` also has an `errors` list.
+- A playlist the user does not rank answers `404`, as if it did not exist, except to look at one its owner shows them.
+  A member who tries what is reserved for the owner gets `403` ([social rules](../docs/social-rules.md)).
+- The `/playlists` and `/matchups` routes also serve albums. A `deezer_id` means nothing without its `kind`: an album and
+  a playlist can have the same number.
+- `429` comes from nginx, in production only: too many sign-ins, sign-ups or demos.
+- `502`: Deezer does not answer. `503`: the Deezer quota is used up, try again after `Retry-After`.
 
 ## Migrations
 
-The schema is described in `docs/03_database_schema.md`. Pending migrations run each time the container
-starts. To create one after changing a model, with the development stack running:
+Pending migrations run each time the container starts. To create one after changing a model, with the development
+stack running:
 
 ```bash
 docker compose exec backend python -m alembic revision --autogenerate -m "describe change"

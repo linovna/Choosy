@@ -1,0 +1,62 @@
+# Social rules
+
+Who may do and see what. "Playlist" also means album.
+
+## Friends
+
+- People are found by exact username: there is no directory, and nobody ever sees someone else's email address.
+- A friendship starts with a request that the other person accepts. Asking someone who already asked accepts.
+- Friends of friends are suggested, those with the most friends in common first. Anyone can opt out.
+
+## Sharing a playlist
+
+A playlist has one owner, who can add friends as members. There is still one ranking: every duel moves the same
+ratings, with the same weight.
+
+| | Owner | Member |
+|---|---|---|
+| See, play duels | yes | yes |
+| Update from Deezer, remove a track | yes | no |
+| Rename, change the cover, hide, start over, delete | yes | no |
+| Add a friend, take someone out | yes | no |
+| Leave | no | yes |
+
+- Only a friend can be added, without a second confirmation. Ending the friendship does not end the sharing.
+- The duels of someone who leaves stay, and so do those of a deleted account, without a name.
+- Starting over erases everyone's duels and keeps the members.
+- Someone can also have their own copy of the same music: the two rankings are separate.
+
+## Who sees a profile
+
+One choice for the whole account:
+
+| | Who sees the profile and its playlists |
+|---|---|
+| `public` (default) | anyone with an account |
+| `friends` | friends |
+| `private` | nobody else |
+
+- A playlist can be **hidden**: it leaves the profile, and only the people who rank it can open it.
+- To the others, a closed profile is a name and a button to ask for friendship. Nothing else shows, not even by a
+  direct link to a playlist.
+- A visitor sees the ranking and plays the previews, and can import the same music to rank it. The duels and the list
+  of members are for those who rank it.
+- People who already rank a shared playlist stay in it, whatever its owner chooses.
+
+## What a profile shows
+
+- It lists what the person owns: a shared playlist is on its owner's profile only.
+- The number of duels includes those of hidden playlists, without naming them.
+- Favourites are compared by place, not by rating: ratings of two playlists are not on the same scale. Shared playlists
+  are left out, since they are the taste of a group.
+
+## Agreement
+
+The share of pairs of songs that two people put in the same order, over the music each ranked **alone**: 50% is chance,
+100% the same ranking. Songs with too few duels do not count, and there is no score without enough songs in common
+(`COMPARABLE_FROM`, `MIN_TRACKS`). A hidden playlist of the other person is left out, or the score would reveal it.
+
+## Guests
+
+A guest of the demo has no friends, shares nothing, sees no profile and has none. Once they create an account, they keep
+their rankings and become someone like the others.

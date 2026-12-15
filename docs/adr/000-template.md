@@ -1,24 +1,11 @@
-# ADR-000: Template for ADR files
+# ADR-000: The decision, in a few words
 
-- Status: Proposed | Accepted | Rejected | Superseded
-- Date: YYYY-MM-DD HH:MM
+YYYY-MM-DD · Accepted (or: Replaced by ADR-XXX)
 
-## Context
+**Problem.** What made a decision necessary, in two or three sentences.
 
-Describe the **problem, constraints, or situation** that requires a decision.
+**Decision.** What was chosen, and the reason.
 
-## Decision
+**Price.** What it costs or makes harder.
 
-Describe the **chosen solution**.
-
-## Consequences
-
-Explain the **impact of the decision**.
-
-## Alternatives considered
-
-Describe the **other options that were considered** and why they were rejected.
-
-## Related Decisions
-
-List related ADRs if relevant.
+**Rejected.** The other options, and why.

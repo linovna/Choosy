@@ -1,7 +1,7 @@
 # Design system
 
-Visual identity of the app. The tokens live in `frontend/src/index.css`, which is authoritative for
-their values; this page explains how to use them. Page content is in `06_ui_specs.md`.
+How to use the visual identity. The values of the tokens are in `frontend/src/index.css`; the content of the
+pages is in [`pages.md`](pages.md).
 
 ## Character
 
@@ -9,6 +9,7 @@ their values; this page explains how to use them. Page content is in `06_ui_spec
   round buttons.
 - **The covers bring the colour.** Surfaces stay neutral; the duel and playlist pages take their halo
   from the artwork.
+- **Space and few words.** No sentence that explains the interface, no filler content, no crowded page.
 - **One purple action per screen.** Other buttons are neutral.
 - Ratings, counters and durations use tabular figures.
 
@@ -27,8 +28,8 @@ Names follow shadcn, so its recipes work unchanged.
 | `destructive`, `success` | deletion and errors; rating gains |
 | `ring` | keyboard focus |
 
-- Titles: Bricolage Grotesque, extra bold. Text: Geist.
-- Radii: covers 12 px, panels and dialogs 24 px, buttons and search fully round.
+- Titles: `font-display`, extra bold. Text: `font-sans`.
+- Radii: `rounded-cover` for covers, `rounded-3xl` for panels and dialogs, `rounded-full` for buttons and search.
 - No hard-coded colour in components. Neutral overlays use `foreground` with an opacity.
 
 ## States

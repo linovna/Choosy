@@ -48,7 +48,7 @@ def elo_adjustment_from_result(
     """
     Apply Elo update from string result with independent K-factors.
 
-    Accepted draw values are "D" (database format) and "draw" (algorithm doc format).
+    "D" is a draw, as in the database; "draw" is accepted too.
     """
     score_map: dict[MatchResult, float] = {
         "A": 1.0,
