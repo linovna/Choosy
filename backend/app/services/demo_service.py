@@ -16,7 +16,7 @@ from app.schemas.auth import DemoSample, SampleTrack
 from app.services.deezer_service import DeezerService
 from app.services.playlist_service import PlaylistService
 
-SAMPLE_SIZE = 7
+SAMPLE_SIZE = 5
 # "(feat. …)", "[with …]": too long for the landing page.
 _CREDITS = re.compile(r"\s*[(\[](feat|ft|with|from)\b.*$", re.IGNORECASE)
 SAMPLE_TTL_SECONDS = 60 * 60

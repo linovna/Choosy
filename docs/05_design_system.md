@@ -9,8 +9,6 @@ their values; this page explains how to use them. Page content is in `06_ui_spec
   round buttons.
 - **The covers bring the colour.** Surfaces stay neutral; the duel and playlist pages take their halo
   from the artwork.
-- **The landing page turns it around**: flat purple ground, with white text only. No glow and no gradient
-  as decoration.
 - **One purple action per screen.** Other buttons are neutral.
 - Ratings, counters and durations use tabular figures.
 

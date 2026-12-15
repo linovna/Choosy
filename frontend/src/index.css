@@ -3,6 +3,9 @@
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/bricolage-grotesque";
 
+/* Windows with little height: laptops once the browser bars are taken away. */
+@custom-variant short (@media (max-height: 43rem));
+
 /*
  * Design tokens. Names follow shadcn (background, card, muted, primary…) so its component
  * recipes work as they are; values give the dark, purple look described in

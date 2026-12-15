@@ -18,7 +18,7 @@ Base path: `/api/v1`
 - `GET /auth/demo`
   - Response `200`: `{ "enabled": true }` when the demo is available
 - `GET /auth/demo/sample`
-  - Response `200`: `playlist_title` and up to 7 `tracks` (`title`, `artist`, `cover_url`) for the landing page; `404` when the demo is disabled
+  - Response `200`: `playlist_title` and up to 5 `tracks` (`title`, `artist`, `cover_url`) for the landing page; `404` when the demo is disabled
 - `POST /auth/demo`
   - Creates a guest account with a sample playlist. Response `201`: same as login; `404` when disabled
 - `POST /auth/logout`

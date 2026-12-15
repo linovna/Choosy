@@ -15,15 +15,16 @@ playlists, the import and the account; on small ones, a top bar.
 
 ## Landing
 
-The page is the product: a duel on a flat purple ground, and the ranking it produces next to it.
+Creating an account is the main action. The page fills the window exactly and does not scroll, whatever
+the height left by the browser bars.
 
-- Songs come from the demo playlist, one per artist, without explicit ones. Without a demo playlist, or
-  when Deezer does not answer, classical pieces take their place.
-- The page answers by itself at first, 12 duels at most. It waits while the pointer or the focus is on
-  the pair, and stays still with "reduce motion".
-- The visitor's first answer starts the ranking again from zero: from then on, it is theirs.
-- In the ranking, places are fixed and songs slide from one to the other. The winner turns purple.
-- "Try it without an account", when the demo is enabled. Signing in and creating an account open a dialog.
+- Left, on a purple halo: the question, then a small ranking of five songs that keeps sorting itself. At
+  each step, a song overtakes the one above it. It stays still with "reduce motion".
+- Right: the account form, open on "Create your account", with a link to sign in.
+- On small screens, "Create an account" and "Sign in" buttons open that form in a dialog.
+- "Try it without an account", a secondary button, when the demo is enabled.
+- The songs come from the demo playlist, one per artist, without explicit ones; classical pieces take
+  their place without a demo playlist or when Deezer does not answer.
 
 ## Home
 

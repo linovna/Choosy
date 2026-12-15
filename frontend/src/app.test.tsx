@@ -198,22 +198,12 @@ describe("session", () => {
     session.clear();
     const calls = fakeApi({ ...base, "GET /playlists": () => [playlist()], "POST /auth/login": () => ({ access_token: "mine" }) });
     renderApp("/");
-    await userEvent.click(await screen.findByRole("button", { name: "Sign in" }));
-    const dialog = await screen.findByRole("dialog");
-    await userEvent.type(within(dialog).getByLabelText("Email"), "lea@example.com");
-    await userEvent.type(within(dialog).getByLabelText("Password"), "password123{Enter}");
+    const account = within(await screen.findByRole("region", { name: "Create your account" }));
+    await userEvent.click(account.getByRole("button", { name: "Sign in instead" }));
+    await userEvent.type(account.getByLabelText("Email"), "lea@example.com");
+    await userEvent.type(account.getByLabelText("Password"), "password123{Enter}");
     expect(await screen.findByRole("heading", { name: "Your playlists" })).toBeInTheDocument();
     expect(calls.find((c) => c.key === "POST /auth/login")?.body).toEqual({ email: "lea@example.com", password: "password123" });
-  });
-
-  test("a visitor can play the duel of the landing page", async () => {
-    session.clear();
-    fakeApi(base);
-    renderApp("/");
-    const [left] = await screen.findAllByRole("button", { name: /^Prefer / });
-    await userEvent.click(left!);
-    expect(await screen.findByRole("heading", { name: "Your Classics" })).toBeInTheDocument();
-    expect(screen.getByText("1 duel")).toBeInTheDocument();
   });
 
   test("the demo signs a visitor in", async () => {
