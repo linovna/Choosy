@@ -7,7 +7,7 @@ laid out: [`README.md`](README.md).
 
 - Lino owns the product and decides what it does. Answer in French; code, documents and commits are in English.
 - The repository is public. Pushing, merging into `main`, deploying or publishing needs Lino's explicit agreement, each
-  time. Local commits are free, and so is the squash merge into the local `dev` (see "Branches").
+  time. Local commits are free. The squash merge into the local `dev` is described in "Branches".
 - Never commit `.env`, and never send personal data to an outside service.
 - The README says what was done by AI and what was done by Lino: keep that statement exact.
 
@@ -16,8 +16,8 @@ laid out: [`README.md`](README.md).
 `dev` gathers all finished work, so that Lino has one branch to look at. Nobody works on it directly.
 
 - Start each task on its own branch, from `dev`. If the session opened on another base, run `git merge dev` first.
-- When the task is finished and its checks pass, squash merge it into `dev` without asking. Unfinished work, or work that
-  waits for an answer from Lino, stays on its branch.
+- When the task is finished and its checks pass, squash merge it into `dev`. Whether it is finished is yours to judge: it
+  may be obvious, or there may be more to do.
 - `dev` may be open in another folder, so do not check it out. From your branch, with everything committed:
 
   ```bash
