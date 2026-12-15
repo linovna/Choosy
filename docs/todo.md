@@ -124,6 +124,21 @@ Ensuite :
 - **Compte** : on ne peut pas changer son mot de passe.
 - **Dépendances Python** : leurs versions ne sont pas figées.
 
+## Emails : mot de passe oublié et vérification de l'adresse
+
+Pour plus tard : il faut d'abord un **nom de domaine**, car une adresse en `vercel.app` ne permet pas d'envoyer des emails.
+Il faut aussi un service d'envoi (Resend est proposé, quotas à vérifier). Il recevra les adresses des utilisateurs : demander
+l'accord de Lino avant de le brancher.
+
+- **Mot de passe oublié**, à faire en premier : un lien à usage unique, valable 30 minutes, puis une page pour choisir le
+  nouveau mot de passe. La réponse est la même que le compte existe ou non. Les anciennes sessions sont déconnectées, ce que
+  les jetons actuels ne permettent pas.
+- **Vérification de l'adresse** : un lien envoyé à l'inscription, à la conversion d'un compte invité et à chaque changement
+  d'adresse, avec un bouton pour le renvoyer. Les comptes invités ne sont pas concernés.
+- **À trancher** : laisser le compte utilisable avant la vérification, avec un rappel (proposé), ou le bloquer.
+- **Limiter les envois** par compte, dans la base, pour que personne n'épuise le quota. La limite par visiteur dépend de
+  l'hébergement : voir « Mise en ligne de la démo ».
+
 ## Conditions d'utilisation de Deezer
 
 Les [conditions](https://developers.deezer.com/termsofuse) (27 octobre 2026)
