@@ -2,13 +2,14 @@ import { useQuery } from "@tanstack/react-query";
 import { ListMusicIcon, PlusIcon, SwordsIcon } from "lucide-react";
 import { Link } from "react-router";
 import { useShell } from "@/components/app-shell";
+import { Count } from "@/components/count";
 import { EmptyState, ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
 import { Cover } from "@/components/media";
 import { PlaylistMenu } from "@/components/playlist-menu";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { Playlist } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { percent, plural } from "@/lib/format";
+import { percent } from "@/lib/format";
 import { playlistsQuery } from "@/lib/queries";
 
 const GRID = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 xl:grid-cols-4";
@@ -92,7 +93,7 @@ function PlaylistCard({ playlist }: { playlist: Playlist }) {
             {title}
           </Link>
           <p className="truncate text-sm text-muted-foreground">
-            {nb_comparisons === 0 ? plural(nb_tracks, "track") : placement_progress >= 1 ? "Ranked" : `${percent(placement_progress)} ranked`}
+            {nb_comparisons === 0 ? <Count n={nb_tracks} one="track" /> : placement_progress >= 1 ? "Ranked" : `${percent(placement_progress)} ranked`}
           </p>
         </div>
         <div className="relative z-10 -mt-1.5 -mr-2">

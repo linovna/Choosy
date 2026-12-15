@@ -7,10 +7,11 @@ export function formatTrackDuration(totalSeconds: number): string {
   return h > 0 ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`;
 }
 
-/** 18468 → "5 h 8 min", 400 → "7 min". */
+/** 18468 → "5 h 8 min", 400 → "7 min". From 100 hours on, the minutes are noise: 420000 → "117 h". */
 export function formatPlaylistDuration(totalSeconds: number): string {
   const minutes = Math.round(Math.max(0, totalSeconds) / 60);
   const h = Math.floor(minutes / 60);
+  if (h >= 100) return `${compact(Math.round(minutes / 60))} h`;
   return h > 0 ? `${h} h ${minutes % 60} min` : `${minutes} min`;
 }
 
@@ -19,6 +20,26 @@ export function percent(share: number): string {
   return `${Math.floor(share * 100)}%`;
 }
 
-export function plural(n: number, one: string, many = `${one}s`): string {
-  return `${n.toLocaleString("en")} ${n === 1 ? one : many}`;
+const exactNumber = new Intl.NumberFormat("en");
+/** Three figures at most, one of them after the point when there is room: the less precise of the two limits wins. */
+const compactNumber = new Intl.NumberFormat("en", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+  maximumSignificantDigits: 3,
+  roundingPriority: "lessPrecision",
+});
+
+/** 1234 → "1,234". */
+export function exact(n: number): string {
+  return exactNumber.format(n);
+}
+
+/** A counter that stays short: 999 → "999", 4200 → "4.2K", 23600 → "23.6K", 460566 → "461K", 1234567 → "1.2M". */
+export function compact(n: number): string {
+  return compactNumber.format(n);
+}
+
+/** 1 → "1 duel", 1234 → "1.2K duels"; with `exact`, "1,234 duels". */
+export function plural(n: number, one: string, many = `${one}s`, format = compact): string {
+  return `${format(n)} ${n === 1 ? one : many}`;
 }

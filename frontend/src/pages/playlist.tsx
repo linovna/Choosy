@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { SearchIcon, SwordsIcon, XIcon } from "lucide-react";
-import { useDeferredValue, useState } from "react";
+import { type CSSProperties, useDeferredValue, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
+import { Count } from "@/components/count";
 import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
 import { Cover, Equalizer, PreviewButton } from "@/components/media";
 import { PlaylistMenu } from "@/components/playlist-menu";
@@ -11,7 +12,7 @@ import { ConfirmDialog } from "@/components/ui/dialog";
 import { Volume } from "@/components/ui/volume";
 import { api, type Playlist, type RankedTrack } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { formatPlaylistDuration, formatTrackDuration, percent, plural } from "@/lib/format";
+import { compact, exact, formatPlaylistDuration, formatTrackDuration, percent } from "@/lib/format";
 import { usePreview } from "@/lib/player";
 import { preferences } from "@/lib/preferences";
 import { playlistQuery, tracksQuery, usePlaylistMutation } from "@/lib/queries";
@@ -56,8 +57,12 @@ function Header({ playlist }: { playlist: Playlist }) {
         <div className="min-w-0 flex-1">
           <h1 className="text-4xl leading-[1.05] wrap-break-word sm:text-5xl xl:text-6xl">{playlist.title}</h1>
           <p className="mt-3 text-muted-foreground">
-            {plural(nb_tracks, "track")}, {formatPlaylistDuration(playlist.duration_sec)}
-            {nb_comparisons > 0 && <>, {plural(nb_comparisons, "duel")} played</>}
+            <Count n={nb_tracks} one="track" />, {formatPlaylistDuration(playlist.duration_sec)}
+            {nb_comparisons > 0 && (
+              <>
+                , <Count n={nb_comparisons} one="duel" /> played
+              </>
+            )}
           </p>
           <div className="mt-6 flex items-center justify-center gap-2 sm:justify-start">
             {nb_tracks >= 2 && (
@@ -111,8 +116,13 @@ function Podium({ tracks }: { tracks: RankedTrack[] }) {
   );
 }
 
+/** The rank and W / D / L columns grow with their figures, see `figures`. */
 const ROW =
-  "grid grid-cols-[1.75rem_minmax(0,1fr)_auto_2rem] items-center gap-x-3 px-2 sm:grid-cols-[2rem_minmax(0,5fr)_4.5rem_4rem_2rem] sm:gap-x-4 sm:px-3 xl:grid-cols-[2rem_minmax(0,5fr)_minmax(0,3fr)_5.5rem_4.5rem_4rem_2rem]";
+  "grid grid-cols-[max(1.75rem,var(--rank-width))_minmax(0,1fr)_auto_2rem] items-center gap-x-3 px-2 sm:grid-cols-[max(2rem,var(--rank-width))_minmax(0,5fr)_4.5rem_4rem_2rem] sm:gap-x-4 sm:px-3 xl:grid-cols-[max(2rem,var(--rank-width))_minmax(0,5fr)_minmax(0,3fr)_max(5.5rem,var(--record-width))_4.5rem_4rem_2rem]";
+
+/** Room for that many figures. `ch` is measured on the list, in the base size; the figures are in `text-sm`. */
+const figures = (count: number) => `${count * 0.875}ch`;
+const record = (row: RankedTrack, format = compact) => [row.wins, row.draws, row.losses].map(format).join(" / ");
 
 function TrackList({ playlistId, tracks }: { playlistId: number; tracks: RankedTrack[] }) {
   const [search, setSearch] = useState("");
@@ -143,8 +153,14 @@ function TrackList({ playlistId, tracks }: { playlistId: number; tracks: RankedT
     .map((row, i) => ({ row, rank: row.matches_played > 0 ? i + 1 : null }))
     .filter(({ row: { track } }) => !needle || normalize(`${track.title} ${track.artist} ${track.album}`).includes(needle));
 
+  const columns = {
+    "--rank-width": figures(String(tracks.length).length),
+    // The two " / " are about as wide as three figures.
+    "--record-width": figures(tracks.reduce((longest, row) => Math.max(longest, record(row).length), 0) - 3),
+  } as CSSProperties;
+
   return (
-    <section aria-label="Tracks">
+    <section aria-label="Tracks" style={columns}>
       <div className="mb-3 flex items-center justify-between gap-4">
         <label className="relative flex-1 sm:max-w-xs">
           <span className="sr-only">Search in this playlist</span>
@@ -227,8 +243,11 @@ function TrackRow({ row, rank, onRemove }: { row: RankedTrack; rank: number | nu
       <span className="truncate text-sm text-muted-foreground max-xl:hidden" title={track.album}>
         {track.album}
       </span>
-      <span className="text-right text-sm text-muted-foreground tabular-nums max-xl:hidden">
-        {row.matches_played > 0 && `${row.wins} / ${row.draws} / ${row.losses}`}
+      <span
+        className="text-right text-sm text-muted-foreground tabular-nums max-xl:hidden"
+        title={record(row) === record(row, exact) ? undefined : record(row, exact)}
+      >
+        {row.matches_played > 0 && record(row)}
       </span>
       <span className="text-right text-sm text-muted-foreground tabular-nums max-sm:hidden">{formatTrackDuration(track.duration_sec)}</span>
       <Rating row={row} />

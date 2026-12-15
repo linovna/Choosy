@@ -165,6 +165,17 @@ describe("playlist", () => {
     return calls;
   }
 
+  test("a large counter is shortened and keeps its exact figure on hover", async () => {
+    fakeApi({
+      ...base,
+      "GET /playlists": () => [playlist()],
+      "GET /playlists/1": () => playlist({ nb_comparisons: 1_234_567 }),
+      "GET /playlists/1/tracks": () => [],
+    });
+    renderApp("/playlists/1");
+    expect(await screen.findByText("1.2M duels")).toHaveAttribute("title", "1,234,567 duels");
+  });
+
   test("search ignores accents and case", async () => {
     setup();
     await userEvent.type(await screen.findByRole("searchbox"), "ETE");

@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
+import { Count } from "@/components/count";
 import { Cover } from "@/components/media";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { api, type ImportIssue, type ImportReport } from "@/lib/api";
-import { plural } from "@/lib/format";
+import { exact, plural } from "@/lib/format";
 import { usePlaylistMutation } from "@/lib/queries";
 
 interface ImportDialogProps {
@@ -66,7 +67,7 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
           <div className="min-w-0">
             <p className="truncate font-semibold">{playlist.title}</p>
             <p className="text-sm text-muted-foreground">
-              {plural(playlist.nb_tracks, "track")}, {plural(playlist.nb_comparisons, "duel")} played
+              <Count n={playlist.nb_tracks} one="track" />, <Count n={playlist.nb_comparisons} one="duel" /> played
             </p>
           </div>
         </div>
@@ -85,7 +86,7 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
 
   if (report) {
     return (
-      <Dialog {...common} title={`${report.playlist.title} is ready`} description={`${plural(report.playlist.nb_tracks, "track")} imported.`}>
+      <Dialog {...common} title={`${report.playlist.title} is ready`} description={`${plural(report.playlist.nb_tracks, "track", "tracks", exact)} imported.`}>
         <IssueList title="Left out" issues={report.skipped} />
         <IssueList title="Imported without a preview" issues={report.without_preview} />
         <DialogFooter>

@@ -25,6 +25,15 @@ Summary: <short description>
 
 ## Logs
 
+2026-12-15 18:59
+
+Agent: Claude Code (Claude Fable 5.2)  
+Type: interface  
+Scope: `frontend/src/lib/format.ts`, `frontend/src/components/count.tsx`, playlist, home, duel and import screens  
+Summary: counters of tracks, duels, wins, draws and losses are shortened from 1,000 on, to three figures at most (`4.2K`, `23.6K`, `460K`), with the exact figure on hover; playlists of 100 hours or more drop the minutes; the rank and W / D / L columns of the track list widen with their figures. Rule added to `05_design_system.md`.
+
+---
+
 2026-12-15 12:00
 
 Agent: Claude Code (Claude Opus 5.5)  

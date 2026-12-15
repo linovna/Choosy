@@ -3,13 +3,13 @@ import { ArrowLeftIcon, EqualIcon, HeadphonesIcon } from "lucide-react";
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue, type PanInfo } from "motion/react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link, useLocation, useParams } from "react-router";
+import { Count } from "@/components/count";
 import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
 import { Cover, PreviewButton } from "@/components/media";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Volume } from "@/components/ui/volume";
 import type { Contender, Matchup, Verdict } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { plural } from "@/lib/format";
 import { player } from "@/lib/player";
 import { preferences, usePreferences } from "@/lib/preferences";
 import { playlistQuery } from "@/lib/queries";
@@ -57,7 +57,7 @@ function Duel({ playlistId }: { playlistId: number }) {
               <div className="flex items-baseline justify-between gap-3 text-sm">
                 <p className="truncate font-semibold">{playlist.title}</p>
                 <p className="shrink-0 text-muted-foreground tabular-nums">
-                  {plural(playlist.nb_comparisons, "duel")}
+                  <Count n={playlist.nb_comparisons} one="duel" />
                 </p>
               </div>
               <RankingProgress value={playlist.placement_progress} className="mt-1.5" />

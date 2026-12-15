@@ -6,7 +6,7 @@ import { ConfirmDialog, Dialog, DialogFooter } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { api, type Playlist } from "@/lib/api";
-import { plural } from "@/lib/format";
+import { exact, plural } from "@/lib/format";
 import { usePlaylistMutation } from "@/lib/queries";
 
 /** "…" button of a playlist: edit, delete. */
@@ -40,7 +40,7 @@ export function PlaylistMenu({ playlist, onDeleted }: { playlist: Playlist; onDe
         open={dialog === "delete"}
         onOpenChange={(open) => setDialog(open ? "delete" : null)}
         title={`Delete ${playlist.title}?`}
-        description={`Its ranking and ${plural(playlist.nb_comparisons, "duel")} will be lost. The playlist on Deezer is not touched.`}
+        description={`Its ranking and ${plural(playlist.nb_comparisons, "duel", "duels", exact)} will be lost. The playlist on Deezer is not touched.`}
         confirmLabel="Delete"
         busy={remove.isPending}
         error={remove.error?.message}

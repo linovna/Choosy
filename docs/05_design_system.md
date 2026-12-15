@@ -11,6 +11,10 @@ their values; this page explains how to use them. Page content is in `06_ui_spec
   from the artwork.
 - **One purple action per screen.** Other buttons are neutral.
 - Ratings, counters and durations use tabular figures.
+- Counters stay short: exact up to 999, then three figures at most, one of them after the point when
+  there is room: `4.2K`, `23.6K`, `460K`, `1.2M` (`compact` in `lib/format.ts`), with the exact figure
+  on hover. This covers wins, draws and losses. Ranks and ratings are never shortened: their columns widen instead. Sentences
+  in dialogs give the exact figure.
 
 ## Tokens
 
