@@ -45,9 +45,7 @@ function FriendLists() {
           <Skeleton className="h-14" />
         </div>
       ) : data.friends.length + data.received.length + data.sent.length === 0 ? (
-        <EmptyState icon={<UsersIcon />} title="Rank with your friends">
-          Add them by username, then share a playlist.
-        </EmptyState>
+        <EmptyState icon={<UsersIcon />} title="Rank with your friends" />
       ) : (
         <div className="mt-8 flex flex-col gap-8">
           <People title="Requests" people={data.received}>

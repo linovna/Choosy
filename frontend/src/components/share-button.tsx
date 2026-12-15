@@ -47,7 +47,7 @@ export function ShareButton({ playlist }: { playlist: Playlist }) {
           <UserPlusIcon />
         </Button>
       )}
-      <Dialog open={open} onOpenChange={setOpen} title="Rank together" description="Everyone's duels move the same ranking.">
+      <Dialog open={open} onOpenChange={setOpen} title="Rank together">
         <People playlist={playlist} isOwner={playlist.owner.user_id === me.user_id} />
       </Dialog>
     </>
@@ -98,7 +98,7 @@ function People({ playlist, isOwner }: { playlist: Playlist; isOwner: boolean })
           </li>
         ))}
       </ul>
-      {isOwner && (
+      {isOwner && (others.length > 0 || friends.data?.friends.length === 0) && (
         <section className="border-t pt-5">
           <h3 className="mb-3 font-sans text-sm font-semibold tracking-normal">Your friends</h3>
           {others.length > 0 ? (
