@@ -4,8 +4,27 @@ Ce qui existe est dans [`social-rules.md`](social-rules.md). La suite, à cadrer
 
 - **Le goût de chacun dans une playlist partagée.** `comparison.user_id` permet de recalculer un classement par
   personne depuis l'historique.
-- **Le poids de chacun**, pour qu'une personne très active n'impose pas ses goûts.
+- **Le poids de chacun**, pour qu'une personne très active n'impose pas ses goûts : voir ci-dessous.
 - **Invitation par lien**, pour quelqu'un qui n'a pas encore de compte.
+
+### Équilibre entre les personnes d'une playlist partagée
+
+Pour plus tard. Tous les duels font bouger le même Elo : celui qui en fait le plus tire le classement de son côté,
+et il n'y a jamais d'équilibre.
+
+Ce qu'on veut :
+- chacun pèse à peu près autant. Si Léa préfère A à B et Léo préfère B à A, A et B ont à peu près le même Elo,
+  même si Léa a fait beaucoup plus de duels
+- quelqu'un qui n'a fait que 2 ou 3 duels ne bouleverse pas les titres concernés
+- son influence ne se limite pas pour autant à ces 2 ou 3 titres : à cadrer, car il n'a rien dit des autres
+
+Piste, rien n'est décidé : un Elo par personne, recalculé depuis l'historique, et un Elo commun qui en est la moyenne
+pondérée. Pour chaque titre, le poids d'une personne augmente avec ses duels sur ce titre, puis plafonne : peu de duels
+pèsent peu, beaucoup de duels ne pèsent pas plus que le plafond. Un titre jugé par une seule personne garde l'avis
+de celle-ci. Limiter seulement le nombre de duels ou le facteur K ne suffit pas : l'ordre des duels compterait encore.
+
+À vérifier par simulation avant de choisir, surtout sur les premiers duels : goûts opposés avec 10 fois plus de duels
+d'un côté, et arrivée d'une personne qui ne fait que 3 duels.
 
 ## Mise en ligne de la démo
 
