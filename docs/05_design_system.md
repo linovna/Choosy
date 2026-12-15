@@ -8,7 +8,8 @@ their values; this page explains how to use them. Page content is in `06_ui_spec
 - **Dark only**, close to Deezer's mood: near-black violet page, one vivid purple, very bold titles,
   round buttons.
 - **The covers bring the colour.** Surfaces stay neutral; the duel and playlist pages take their halo
-  from the artwork.
+  from the artwork. The `Halo` component draws it: the cover itself, blurred until only its colours are
+  left, fading into the next one when it changes.
 - **One purple action per screen.** Other buttons are neutral.
 - Ratings, counters and durations use tabular figures.
 

@@ -50,6 +50,9 @@ export class PreviewPlayer {
 
   getState = () => this.state;
 
+  /** The track being heard right now: not one that is loading, paused or finished. */
+  getPlayingTrackId = () => (this.state.status === "playing" ? this.state.trackId : null);
+
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
     return () => {
@@ -124,4 +127,9 @@ export function usePreview(trackId: number): PlayerState {
     const state = player.getState();
     return state.trackId === trackId ? state : IDLE;
   });
+}
+
+/** The track being heard, if any. Does not change while its preview advances. */
+export function usePlayingTrackId(): number | null {
+  return useSyncExternalStore(player.subscribe, player.getPlayingTrackId);
 }

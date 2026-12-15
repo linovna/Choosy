@@ -4,7 +4,7 @@ import { useDeferredValue, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
-import { Cover, Equalizer, PreviewButton } from "@/components/media";
+import { Cover, Equalizer, Halo, PreviewButton } from "@/components/media";
 import { PlaylistMenu } from "@/components/playlist-menu";
 import { SyncButton } from "@/components/sync-button";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -13,7 +13,7 @@ import { Volume } from "@/components/ui/volume";
 import { api, type Playlist, type RankedTrack } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatDaysAgo, formatPlaylistDuration, formatTrackDuration, percent, plural } from "@/lib/format";
-import { usePreview } from "@/lib/player";
+import { usePlayingTrackId, usePreview } from "@/lib/player";
 import { preferences } from "@/lib/preferences";
 import { playlistQuery, tracksQuery, usePlaylistMutation } from "@/lib/queries";
 
@@ -35,23 +35,24 @@ export function PlaylistPage() {
   return (
     <>
       <title>{`${playlist.data.title} · Music Rankings`}</title>
-      <Header playlist={playlist.data} />
+      <Header playlist={playlist.data} tracks={tracks.data} />
       {playlist.data.placement_progress >= PODIUM_FROM && tracks.data.length >= 3 && <Podium tracks={tracks.data.slice(0, 3)} />}
       <TrackList key={id} playlistId={id} tracks={tracks.data} />
     </>
   );
 }
 
-function Header({ playlist }: { playlist: Playlist }) {
+function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[] }) {
   const navigate = useNavigate();
+  // The halo takes the colours of the track being heard, then those of the playlist again.
+  const playingId = usePlayingTrackId();
+  const playing = playingId === null ? undefined : tracks.find(({ track }) => track.track_id === playingId);
   const { nb_tracks, nb_comparisons, placement_progress } = playlist;
   return (
     <header className="relative isolate pt-6 pb-8">
-      {playlist.picture_med && (
-        <div className="absolute inset-x-[-50vw] -top-8 -bottom-10 -z-10 overflow-hidden mask-b-from-20%" aria-hidden>
-          <img src={playlist.picture_med} alt="" className="size-full scale-150 object-cover opacity-25 blur-[100px] saturate-150" />
-        </div>
-      )}
+      <div className="absolute inset-x-[-50vw] -top-8 -bottom-10 -z-10 overflow-hidden mask-b-from-20%" aria-hidden>
+        <Halo src={playing?.track.cover_url ?? playlist.picture_med} opacity={0.25} className="scale-150 blur-[100px] saturate-150" />
+      </div>
       <div className="flex flex-col items-center gap-6 text-center sm:flex-row sm:items-end sm:gap-8 sm:text-left">
         <Cover src={playlist.picture_big ?? playlist.picture_med} className="w-48 shadow-2xl sm:w-56" />
         <div className="min-w-0 flex-1">

@@ -25,6 +25,15 @@ Summary: <short description>
 
 ## Logs
 
+2026-12-15 19:35
+
+Agent: Claude Code (Claude Fable 5.2)  
+Type: frontend  
+Scope: `frontend/src/components/media.tsx`, `pages/duel.tsx`, `pages/playlist.tsx`, `lib/player.ts`, `docs/05_design_system.md`, `docs/06_ui_specs.md`  
+Summary: added a shared `Halo` component (blurred cover, crossfading) used by the duel and playlist pages; the duel backdrop now follows the drag and lets the winner's colours spread over the screen; the playlist halo takes the cover of the track being heard. Two tests added.
+
+---
+
 2026-12-15 13:34
 
 Agent: Claude Code (Claude Opus 5.5)  

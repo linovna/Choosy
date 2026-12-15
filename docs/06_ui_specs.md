@@ -37,6 +37,7 @@ the height left by the browser bars.
 ## Playlist
 
 - Cover, title, number of tracks, length, duels played, last update from Deezer, progress.
+- The halo behind the header takes the colours of the track being heard, then those of the playlist again.
 - Podium, once each track has played two duels on average.
 - Tracks by rating, with search, preview, record and rating. A track without any duel shows no rank.
 - The update button takes the latest tracks from Deezer and keeps the ranking. It then lists the new tracks,
@@ -59,6 +60,9 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 - The next pair loads while the result is shown, and appears with its covers ready.
 - A duel is answered once, even with repeated keys. If saving fails, the pair stays, with a message.
 - Back returns to the page the visitor came from.
+- Behind the pair, each half of the screen takes the colours of its cover. Dragging towards a cover
+  lights its half and dims the other. Once chosen, the winner's colours spread over the whole screen and
+  the loser's go out; nothing changes on a draw. With "reduce motion", the colours change without spreading.
 
 ## Settings
 

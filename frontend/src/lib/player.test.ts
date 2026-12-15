@@ -81,3 +81,15 @@ test("a fresh link that fails too is an error, not a loop", async () => {
   expect(player.getState().status).toBe("error");
   expect(freshUrl).toHaveBeenCalledTimes(1);
 });
+
+test("a track counts as playing only while it is heard", async () => {
+  const { audio, player } = setup();
+  expect(player.getPlayingTrackId()).toBeNull();
+  await player.play(1, "https://p.test/1.mp3");
+  expect(player.getPlayingTrackId()).toBe(1);
+  player.toggle(1, "https://p.test/1.mp3");
+  expect(player.getPlayingTrackId()).toBeNull();
+  player.toggle(1, "https://p.test/1.mp3");
+  audio.dispatchEvent(new Event("ended"));
+  expect(player.getPlayingTrackId()).toBeNull();
+});

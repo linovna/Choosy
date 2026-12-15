@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useDragControls, useMotionValue, useReducedMot
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
-import { Cover, PreviewButton } from "@/components/media";
+import { Cover, EASE_OUT_SOFT, Halo, PreviewButton } from "@/components/media";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Volume } from "@/components/ui/volume";
 import type { Contender, Matchup, Verdict } from "@/lib/api";
@@ -33,6 +33,9 @@ function Duel({ playlistId }: { playlistId: number }) {
   const { autoplay } = usePreferences();
   const dragControls = useDragControls();
   const from = (useLocation().state as { from?: string } | null)?.from ?? `/playlists/${playlistId}`;
+  // How far the pair is dragged; shared with the backdrop, which follows it.
+  const x = useMotionValue(0);
+  const lean = useTransform(x, [-FULL_LEAN, 0, FULL_LEAN], [-1, 0, 1]);
 
   useShortcuts(matchup, decide);
   useEffect(() => () => player.stop(), []);
@@ -50,7 +53,7 @@ function Duel({ playlistId }: { playlistId: number }) {
       onPointerUp={() => (document.activeElement as HTMLElement | null)?.blur()}
     >
       <title>{`Which do you prefer? · ${playlist?.title ?? "Music Rankings"}`}</title>
-      <Backdrop matchup={matchup} />
+      <Backdrop matchup={matchup} outcome={outcome} lean={lean} />
 
       <header className="flex items-center gap-3 p-3 sm:p-5">
         <Link to={from} aria-label="Back" className={buttonVariants({ variant: "ghost", size: "icon" })}>
@@ -100,7 +103,7 @@ function Duel({ playlistId }: { playlistId: number }) {
           </div>
         ) : (
           <>
-            <Arena matchup={matchup} outcome={outcome} onDecide={decide} dragControls={dragControls} />
+            <Arena matchup={matchup} outcome={outcome} x={x} lean={lean} onDecide={decide} dragControls={dragControls} />
             <Button variant="secondary" size="lg" onClick={() => void decide("D")} aria-disabled={outcome !== null}>
               <EqualIcon /> Can't choose
             </Button>
@@ -120,18 +123,28 @@ function Duel({ playlistId }: { playlistId: number }) {
 /** From tablets up, the covers also shrink with the height: title, pair and buttons fit without scrolling. */
 const ARENA = "grid w-full max-w-4xl grid-cols-2 gap-3 sm:max-w-[clamp(26rem,calc((100dvh-29rem)*2),56rem)] sm:gap-8";
 
+type Side = "A" | "B";
+type Fate = "won" | "lost" | "draw" | null;
+
+function fateOf(outcome: Outcome | null, side: Side): Fate {
+  if (!outcome) return null;
+  return outcome.verdict === "D" ? "draw" : outcome.verdict === side ? "won" : "lost";
+}
+
 interface ArenaProps {
   matchup: Matchup;
   outcome: Outcome | null;
+  /** Horizontal drag of the pair, in pixels. */
+  x: MotionValue<number>;
+  /** -1 towards the left contender, 1 towards the right one. */
+  lean: MotionValue<number>;
   onDecide: (verdict: Verdict) => void;
   dragControls: DragControls;
 }
 
 /** Both contenders. Dragging the pair leans towards one side; letting go far enough picks it. */
-function Arena({ matchup, outcome, onDecide, dragControls }: ArenaProps) {
+function Arena({ matchup, outcome, x, lean, onDecide, dragControls }: ArenaProps) {
   const reduced = useReducedMotion();
-  const x = useMotionValue(0);
-  const lean = useTransform(x, [-FULL_LEAN, 0, FULL_LEAN], [-1, 0, 1]);
   const dragged = useRef(false);
 
   const onDragEnd = (_: unknown, { offset, velocity }: PanInfo) => {
@@ -175,7 +188,7 @@ function Arena({ matchup, outcome, onDecide, dragControls }: ArenaProps) {
               side={side}
               contender={side === "A" ? matchup.track_a : matchup.track_b}
               lean={lean}
-              fate={!outcome ? null : outcome.verdict === "D" ? "draw" : outcome.verdict === side ? "won" : "lost"}
+              fate={fateOf(outcome, side)}
               rating={
                 result &&
                 (side === "A"
@@ -192,11 +205,10 @@ function Arena({ matchup, outcome, onDecide, dragControls }: ArenaProps) {
 }
 
 interface ContenderCardProps {
-  side: "A" | "B";
+  side: Side;
   contender: Contender;
-  /** -1 towards the left contender, 1 towards the right one. */
   lean: MotionValue<number>;
-  fate: "won" | "lost" | "draw" | null;
+  fate: Fate;
   rating: { before: number; after: number } | null | undefined;
   onPick: () => void;
 }
@@ -283,30 +295,59 @@ function RatingChange({ before, after }: { before: number; after: number }) {
   );
 }
 
-/** Each half of the screen takes the colours of its cover. */
-function Backdrop({ matchup }: { matchup: Matchup | undefined }) {
+interface BackdropProps {
+  matchup: Matchup | undefined;
+  outcome: Outcome | null;
+  lean: MotionValue<number>;
+}
+
+/** Each half of the screen takes the colours of its cover, and the duel plays out in them. */
+function Backdrop({ matchup, outcome, lean }: BackdropProps) {
   return (
-    <div className="absolute inset-0 -z-10 grid grid-cols-2" aria-hidden>
-      {[matchup?.track_a, matchup?.track_b].map((contender, i) => (
-        <div key={i} className="relative">
-          <AnimatePresence>
-            {contender?.cover_image_url && (
-              <motion.img
-                key={contender.cover_image_url}
-                src={contender.cover_image_url}
-                alt=""
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 0.45 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.6 }}
-                className="absolute inset-0 size-full scale-125 object-cover blur-[80px]"
-              />
-            )}
-          </AnimatePresence>
-        </div>
+    <div className="absolute inset-0 -z-10" aria-hidden>
+      {(["A", "B"] as const).map((side) => (
+        <BackdropHalf
+          key={side}
+          side={side}
+          src={(side === "A" ? matchup?.track_a : matchup?.track_b)?.cover_image_url}
+          fate={fateOf(outcome, side)}
+          lean={lean}
+        />
       ))}
       <div className="absolute inset-0 bg-linear-to-b from-page/60 via-page/40 to-page" />
     </div>
+  );
+}
+
+interface BackdropHalfProps {
+  side: Side;
+  src: string | null | undefined;
+  fate: Fate;
+  lean: MotionValue<number>;
+}
+
+/**
+ * Dragging towards a cover lights its half and dims the other. Once chosen, the winner's colours
+ * spread over the whole screen and the loser's go out.
+ *
+ * What shows is the product of two opacities: the half's follows the drag, the image's the result.
+ * At rest, 0.75 × 0.6 = 0.45; a winner reaches 0.75.
+ */
+function BackdropHalf({ side, src, fate, lean }: BackdropHalfProps) {
+  const reduced = useReducedMotion();
+  const towards = useTransform(lean, (v) => (side === "A" ? -v : v));
+  const opacity = useTransform(towards, [-1, 0, 1], [0.4, 0.75, 1]);
+  return (
+    <motion.div
+      // Stretched from its outer edge: twice its width covers the screen.
+      style={{ opacity, originX: side === "A" ? 0 : 1 }}
+      initial={false}
+      animate={{ scaleX: fate === "won" && !reduced ? 2 : 1 }}
+      transition={{ duration: 0.4, ease: EASE_OUT_SOFT }}
+      className={cn("absolute inset-y-0 w-1/2", side === "A" ? "left-0" : "right-0")}
+    >
+      <Halo src={src} opacity={fate === "won" ? 1 : fate === "lost" ? 0 : 0.6} />
+    </motion.div>
   );
 }
 

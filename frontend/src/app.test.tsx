@@ -193,6 +193,26 @@ describe("playlist", () => {
     expect(await screen.findByText("Already up to date")).toBeInTheDocument();
   });
 
+  test("the halo takes the cover of the track being heard, then the playlist's again", async () => {
+    const halo = () => [...document.querySelectorAll("[data-slot=halo]")].at(-1)?.getAttribute("src");
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(async function (this: HTMLMediaElement) {
+      this.dispatchEvent(new Event("playing"));
+    });
+    fakeApi({
+      ...base,
+      "GET /playlists": () => [playlist()],
+      "GET /playlists/1": () => playlist({ picture_med: "https://c.test/playlist.jpg" }),
+      "GET /playlists/1/tracks": () => [row(1, { track: track(1, { cover_url: "https://c.test/1.jpg" }) }), row(2)],
+      "GET /tracks/1/preview": () => ({ preview_url: "https://p.test/1.mp3" }),
+    });
+    renderApp("/playlists/1");
+    await userEvent.click(await screen.findByRole("button", { name: "Play Song 1" }));
+    await waitFor(() => expect(halo()).toBe("https://c.test/1.jpg"));
+    await userEvent.click(screen.getByRole("button", { name: "Pause Song 1" }));
+    await waitFor(() => expect(halo()).toBe("https://c.test/playlist.jpg"));
+    player.stop();
+  });
+
   test("removing a track asks first, and can stop asking", async () => {
     setup();
     await userEvent.click(await screen.findByRole("button", { name: "Remove Song 2" }));
