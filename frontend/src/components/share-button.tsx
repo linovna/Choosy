@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { Avatar, AvatarStack, profilePath } from "@/components/avatar";
+import { Count } from "@/components/count";
 import { Skeleton } from "@/components/feedback";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, ErrorText } from "@/components/ui/dialog";
@@ -71,7 +72,7 @@ function People({ playlist, isOwner }: { playlist: Playlist; isOwner: boolean })
               </Link>
               <p className="text-muted-foreground">
                 {m.is_owner && "Owner, "}
-                {plural(m.nb_comparisons, "duel")}
+                <Count n={m.nb_comparisons} one="duel" />
               </p>
             </div>
             {isOwner && !m.is_owner && (

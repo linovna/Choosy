@@ -2,13 +2,14 @@ import { useQuery } from "@tanstack/react-query";
 import { Disc3Icon, PlusIcon, SwordsIcon, UsersIcon } from "lucide-react";
 import { Link } from "react-router";
 import { useShell } from "@/components/app-shell";
+import { Count } from "@/components/count";
 import { EmptyState, ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
 import { Cover } from "@/components/media";
 import { PlaylistMenu } from "@/components/playlist-menu";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { Playlist } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { percent, plural } from "@/lib/format";
+import { percent } from "@/lib/format";
 import { authorOf, byKind } from "@/lib/kinds";
 import { playlistsQuery } from "@/lib/queries";
 
@@ -101,7 +102,7 @@ function PlaylistCard({ playlist }: { playlist: Playlist }) {
           <p className="truncate text-sm text-muted-foreground">
             {playlist.nb_members > 0 && <UsersIcon className="mr-1.5 inline size-3.5 align-[-0.125em]" aria-label="Shared" />}
             {authorOf(playlist) && `${authorOf(playlist)}, `}
-            {nb_comparisons === 0 ? plural(nb_tracks, "track") : placement_progress >= 1 ? (authorOf(playlist) ? "ranked" : "Ranked") : `${percent(placement_progress)} ranked`}
+            {nb_comparisons === 0 ? <Count n={nb_tracks} one="track" /> : placement_progress >= 1 ? (authorOf(playlist) ? "ranked" : "Ranked") : `${percent(placement_progress)} ranked`}
           </p>
         </div>
         <div className="relative z-10 -mt-1.5 -mr-2">

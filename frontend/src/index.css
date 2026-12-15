@@ -6,6 +6,19 @@
 /* Windows with little height: laptops once the browser bars are taken away. */
 @custom-variant short (@media (max-height: 43rem));
 
+/* Figure columns of the track list, set by the playlist page. Registered as lengths, their `ch` is
+   measured once, on the list: the header row and the tracks get the same columns. */
+@property --rank-width {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --record-width {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 /*
  * Design tokens. Names follow shadcn (background, card, muted, primary…) so its component
  * recipes work as they are. When to use which: docs/design-system.md.

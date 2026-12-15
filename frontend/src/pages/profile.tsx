@@ -4,6 +4,7 @@ import { useDeferredValue, useState, type ReactNode } from "react";
 import { Link, Outlet, useLocation, useOutletContext, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { Avatar, AvatarStack, profilePath } from "@/components/avatar";
+import { Count } from "@/components/count";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { Cover, PreviewButton } from "@/components/media";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -11,7 +12,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { HiddenSign } from "@/components/visibility";
 import { api, type Agreement, type HiddenProfile, type Person, type Profile, type ProfilePlaylist, type Track } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { formatMonth, normalize, percent, plural } from "@/lib/format";
+import { compact, exact, formatMonth, normalize, percent } from "@/lib/format";
 import { authorOf } from "@/lib/kinds";
 import { profilePlaylistsQuery, profileQuery, useFriendsMutation } from "@/lib/queries";
 
@@ -54,7 +55,7 @@ function Tabs({ profile }: { profile: Profile }) {
       <Tab to={home} active={current === ""}>Overview</Tab>
       {kinds.map(({ path, title, count }) => (
         <Tab key={path} to={`${home}/${path}`} active={current === path}>
-          {title} <span className="ml-1 tabular-nums opacity-60">{count.toLocaleString("en")}</span>
+          {title} <span className="ml-1 tabular-nums opacity-60">{compact(count)}</span>
         </Tab>
       ))}
     </nav>
@@ -218,7 +219,7 @@ function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="flex flex-col-reverse">
       <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="font-display text-2xl font-extrabold tabular-nums">{value.toLocaleString("en")}</dd>
+      <dd className="font-display text-2xl font-extrabold tabular-nums" title={value > 999 ? exact(value) : undefined}>{compact(value)}</dd>
     </div>
   );
 }
@@ -395,7 +396,7 @@ function PlaylistCard({ playlist, className }: { playlist: ProfilePlaylist; clas
       <p className="truncate text-sm text-muted-foreground">
         {playlist.is_hidden && <HiddenSign iconOnly className="mr-0.5" />}
         {playlist.nb_members > 0 && <UsersIcon className="mr-1.5 inline size-3.5 align-[-0.125em]" aria-label="Shared" />}
-        {authorOf(playlist) ?? plural(playlist.nb_tracks, "track")}
+        {authorOf(playlist) ?? <Count n={playlist.nb_tracks} one="track" />}
         {placement_progress < 1 && `, ${percent(placement_progress)} ranked`}
       </p>
     </li>

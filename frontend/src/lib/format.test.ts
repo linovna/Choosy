@@ -1,4 +1,4 @@
-import { formatDaysAgo, formatPlaylistDuration, formatTrackDuration, plural } from "@/lib/format";
+import { compact, exact, formatDaysAgo, formatPlaylistDuration, formatTrackDuration, plural } from "@/lib/format";
 
 test("track durations", () => {
   expect(formatTrackDuration(215)).toBe("3:35");
@@ -10,11 +10,37 @@ test("playlist durations", () => {
   expect(formatPlaylistDuration(18468)).toBe("5 h 8 min");
   expect(formatPlaylistDuration(400)).toBe("7 min");
   expect(formatPlaylistDuration(3599)).toBe("1 h 0 min");
+  expect(formatPlaylistDuration(99 * 3600 + 59 * 60)).toBe("99 h 59 min");
+  expect(formatPlaylistDuration(420_000)).toBe("117 h");
+  expect(formatPlaylistDuration(3_600_000)).toBe("1K h");
+  expect(formatPlaylistDuration(36_000_000)).toBe("10K h");
 });
 
 test("plurals", () => {
   expect(plural(1, "track")).toBe("1 track");
-  expect(plural(1200, "duel")).toBe("1,200 duels");
+  expect(plural(999, "duel")).toBe("999 duels");
+  expect(plural(1234, "duel")).toBe("1.2K duels");
+  expect(plural(1234, "duel", "duels", exact)).toBe("1,234 duels");
+});
+
+test("large counters stay short, on three figures at most", () => {
+  expect(compact(0)).toBe("0");
+  expect(compact(999)).toBe("999");
+  expect(compact(1_000)).toBe("1K");
+  expect(compact(1_234)).toBe("1.2K");
+  expect(compact(4_200)).toBe("4.2K");
+  expect(compact(9_999)).toBe("10K");
+  expect(compact(23_600)).toBe("23.6K");
+  expect(compact(99_950)).toBe("100K");
+  // Three figures at most: no decimal from 100K on.
+  expect(compact(123_456)).toBe("123K");
+  expect(compact(460_566)).toBe("461K");
+  expect(compact(999_499)).toBe("999K");
+  // Never "1000K".
+  expect(compact(999_999)).toBe("1M");
+  expect(compact(1_000_000)).toBe("1M");
+  expect(compact(1_234_567)).toBe("1.2M");
+  expect(compact(1_000_000_000)).toBe("1B");
 });
 
 test("days ago", () => {
