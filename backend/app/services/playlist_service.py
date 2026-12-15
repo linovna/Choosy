@@ -244,7 +244,7 @@ class PlaylistService:
         }
 
         added = [track_id for track_id in rows if track_id not in links]
-        returned = [pt for pt in links.values() if pt.hidden == "gone" and pt.track_id in rows]
+        returned = [pt for pt in links.values() if pt.hidden and pt.track_id in rows]
         gone = [pt for pt in links.values() if pt.hidden is None and pt.track_id not in rows]
         db.add_all(PlaylistTrack(playlist_id=playlist_id, track_id=track_id) for track_id in added)
         for pt in returned:
@@ -270,7 +270,7 @@ class PlaylistService:
         if not pt or pt.hidden:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Track not found in playlist")
         # Hidden, not deleted: its duels shaped the ratings of the others, and the history must explain them.
-        # The next update from Deezer does not bring it back either.
+        # The next update from Deezer brings it back, with its rating, if it is still in the playlist there.
         pt.hidden = "removed"
         self._update_totals(db, playlist)
         db.commit()

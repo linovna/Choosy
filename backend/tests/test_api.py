@@ -233,12 +233,20 @@ def test_hidden_tracks_are_out_of_duels_and_progress(client, auth, deezer, playl
     assert client.get(f"{API}/playlists/{playlist_id}", headers=auth).json()["placement_progress"] == 1
 
 
-def test_update_does_not_bring_back_a_removed_track(client, auth, deezer, playlist_id):
+def test_update_brings_back_a_removed_track_still_on_deezer(client, auth, deezer, playlist_id):
+    for _ in range(6):
+        play(client, auth, playlist_id)
+    before = ranking(client, auth, playlist_id)
     client.delete(f"{API}/playlists/{playlist_id}/tracks/101", headers=auth)
-    body = sync(client, auth, playlist_id)
-    assert (body["added"], body["returned"], body["gone"]) == ([], [], [])
-    assert 101 not in ranking(client, auth, playlist_id)
     assert client.get(f"{API}/tracks/101/preview", headers=auth).status_code == 404
+    body = sync(client, auth, playlist_id)
+    assert (body["added"], body["returned"], body["gone"]) == ([], [101], [])
+    assert ranking(client, auth, playlist_id) == before
+
+    client.delete(f"{API}/playlists/{playlist_id}/tracks/101", headers=auth)
+    deezer.tracks = deezer.tracks[1:]
+    body = sync(client, auth, playlist_id)
+    assert (body["added"], body["returned"], body["gone"]) == ([], [], []), "removed on Deezer too: gone for good"
 
 
 def test_update_keeps_the_title_chosen_here(client, auth, playlist_id):
