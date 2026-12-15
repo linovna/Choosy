@@ -10,6 +10,7 @@ their values; this page explains how to use them. Page content is in `06_ui_spec
 - **The covers bring the colour.** Surfaces stay neutral; the duel and playlist pages take their halo
   from the artwork.
 - **One purple action per screen.** Other buttons are neutral.
+- **Two covers side by side** (`DuelIcon`) mark every button that starts a duel.
 - Ratings, counters and durations use tabular figures.
 
 ## Tokens

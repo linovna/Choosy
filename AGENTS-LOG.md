@@ -25,6 +25,15 @@ Summary: <short description>
 
 ## Logs
 
+2026-12-15 20:42
+
+Agent: Claude Code (Claude Opus 5.5)  
+Type: duel icon  
+Scope: `frontend/src/components/brand.tsx`, home playlist card, playlist page, `docs/05_design_system.md`  
+Summary: the swords give way to `DuelIcon`, two covers side by side, chosen by Lino among nine proposals. The button of a playlist card is now white, so "Import" stays the only purple action of the home page.
+
+---
+
 2026-12-15 20:15
 
 Agent: Claude Code (Claude Fable 5.2)  

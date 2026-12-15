@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { ListMusicIcon, PlusIcon, SwordsIcon } from "lucide-react";
+import { ListMusicIcon, PlusIcon } from "lucide-react";
 import { Link } from "react-router";
 import { useShell } from "@/components/app-shell";
+import { DuelIcon } from "@/components/brand";
 import { EmptyState, ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
 import { Cover } from "@/components/media";
 import { PlaylistMenu } from "@/components/playlist-menu";
@@ -80,11 +81,11 @@ function PlaylistCard({ playlist }: { playlist: Playlist }) {
               state={{ from: "/" }}
               aria-label={`Rank ${title}`}
               className={cn(
-                buttonVariants({ size: "icon" }),
+                buttonVariants({ variant: "light", size: "icon" }),
                 "absolute right-3 bottom-3 z-10 size-12 shadow-lg transition duration-200 ease-out-soft hover:scale-105 pointer-fine:translate-y-2 pointer-fine:opacity-0 pointer-fine:group-focus-within:translate-y-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:translate-y-0 pointer-fine:group-hover:opacity-100",
               )}
             >
-              <SwordsIcon />
+              <DuelIcon className="size-8" />
             </Link>
           </Tooltip>
         )}

@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { SearchIcon, SwordsIcon, XIcon } from "lucide-react";
+import { SearchIcon, XIcon } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
+import { DuelIcon } from "@/components/brand";
 import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
 import { Cover, Equalizer, PreviewButton } from "@/components/media";
 import { PlaylistMenu } from "@/components/playlist-menu";
@@ -62,7 +63,7 @@ function Header({ playlist }: { playlist: Playlist }) {
           <div className="mt-6 flex items-center justify-center gap-2 sm:justify-start">
             {nb_tracks >= 2 && (
               <Link to={`/playlists/${playlist.playlist_id}/duel`} className={buttonVariants({ size: "lg" })}>
-                <SwordsIcon /> {nb_comparisons === 0 ? "Start ranking" : "Keep ranking"}
+                <DuelIcon className="size-7" /> {nb_comparisons === 0 ? "Start ranking" : "Keep ranking"}
               </Link>
             )}
             <PlaylistMenu playlist={playlist} onDeleted={() => void navigate("/")} />
