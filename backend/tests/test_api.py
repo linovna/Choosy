@@ -269,9 +269,9 @@ def dates(session_factory, model) -> dict[str, bool]:
 def test_playlist_dates(client, auth, playlist_id, session_factory):
     dates(session_factory, Playlist)
     play(client, auth, playlist_id)
-    assert dates(session_factory, Playlist) == {"synced_at": False, "updated_at": False}
+    assert dates(session_factory, Playlist) == {"synced_at": False}
     client.patch(f"{API}/playlists/{playlist_id}", json={"title": "Mine"}, headers=auth)
-    assert dates(session_factory, Playlist) == {"synced_at": False, "updated_at": True}
+    assert dates(session_factory, Playlist) == {"synced_at": False}
     body = sync(client, auth, playlist_id)
     assert not body["playlist"]["synced_at"].startswith("2026-01-01")
     assert dates(session_factory, Playlist)["synced_at"], "even when nothing changed on Deezer"
