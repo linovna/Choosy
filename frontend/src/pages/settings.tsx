@@ -7,18 +7,14 @@ import { Field } from "@/components/ui/field";
 import { SwitchField } from "@/components/ui/switch";
 import { Volume } from "@/components/ui/volume";
 import { VisibilityField } from "@/components/visibility";
-import { api, session, type User } from "@/lib/api";
-import { player } from "@/lib/player";
+import { api, type User } from "@/lib/api";
 import { preferences, usePreferences } from "@/lib/preferences";
 import { meQuery, useMe } from "@/lib/queries";
+import { signOut } from "@/lib/sign-out";
 
 export function SettingsPage() {
   const { data: me } = useMe();
   const prefs = usePreferences();
-  const signOut = () => {
-    player.stop();
-    session.clear();
-  };
 
   const account = me && (
     <Section title={me.is_guest ? "Keep your rankings" : "Account"}>

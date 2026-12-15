@@ -8,12 +8,12 @@ import { ImportDialog } from "@/components/import-dialog";
 import { Cover } from "@/components/media";
 import { Button } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
-import { session, type User } from "@/lib/api";
+import type { User } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { plural } from "@/lib/format";
 import { byKind } from "@/lib/kinds";
-import { player } from "@/lib/player";
 import { playlistsQuery, useMe, usePendingRequests } from "@/lib/queries";
+import { signOut } from "@/lib/sign-out";
 
 interface ShellContext {
   openImport: () => void;
@@ -114,10 +114,6 @@ function PendingRequests({ className }: { className?: string }) {
 
 function UserMenu({ user, compact, side }: { user: User; compact?: boolean; side?: "top" }) {
   const navigate = useNavigate();
-  const signOut = () => {
-    player.stop();
-    session.clear();
-  };
   const name = user.is_guest ? "Guest" : user.username;
   return (
     <Menu>
