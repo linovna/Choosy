@@ -48,6 +48,13 @@ Typical interaction flow:
 
 This interaction model allows users to rank large playlists through **short, repeated micro-decisions**.
 
+## Ranking Together
+
+A playlist is personal by default. Its owner can share it with friends: everyone then plays duels in the same
+playlist, and every duel moves the same ratings. The result is the ranking of the group, not of one person.
+
+Friends are added by username and must accept. See `adr/006-friends-and-shared-playlists.md`.
+
 ## System Goals
 
 The system must:
@@ -85,5 +92,6 @@ Music Rankings focuses on the following core capabilities:
 - Running ranking sessions based on pairwise comparisons
 - Updating track rankings using the Elo algorithm
 - Displaying playlists ordered by preference
+- Being friends with other users, and ranking a playlist together
 
 Additional features may be added later, but they must remain consistent with the **core ranking philosophy defined in this document**.

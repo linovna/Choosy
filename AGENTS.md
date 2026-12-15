@@ -124,7 +124,7 @@ Important rules:
 
 - Tracks are **global entities**
 - Rankings are **playlist-scoped**
-- Playlists are **user-owned**
+- Playlists are **user-owned**, and can be shared with members (ADR-006)
 - Elo ratings are stored in `PlaylistTrack`
 - Comparison history is stored in `Comparison`
 
@@ -159,6 +159,7 @@ The application includes the following pages:
 - Home
 - Playlist page
 - Duel page
+- Friends page
 - Settings page
 
 These pages define the full interaction model of the system.

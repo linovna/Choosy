@@ -140,6 +140,11 @@ def elo_adjustment_from_result(
 * Standard comparisons use `K=32`, unless a placement rule specifies otherwise.
 * Draws are supported as a normal match outcome and must be handled as shown in the reference implementation.
 
+## Shared Playlists
+
+When several people rank a playlist, there is still one rating per track. Each duel counts the same, whoever plays
+it, and the placement phase counts everyone's duels together (ADR-006).
+
 ## Placement Matches
 
 To accelerate convergence for new or under-ranked tracks, the system uses a placement phase.

@@ -62,12 +62,36 @@ Base path: `/api/v1`
   - Takes the latest tracks from Deezer and keeps the ranking. Title and cover do not change
   - Response: `playlist`, and the tracks `added`, `returned` (with their former rating) and `gone` (`track_id`, `title`, `artist`, `cover_url`)
 
-A playlist carries `nb_comparisons` and `placement_progress` (share of the placement matches played, 0 to 1).
+A playlist carries `owner` (`user_id`, `username`, `avatar_url`), `nb_members` (people who rank it with the owner, 0
+for a personal one), `nb_comparisons` and `placement_progress` (share of the placement matches played, 0 to 1).
+
+`GET /playlists` lists the user's own playlists and those shared with them. Everything above works for a member too,
+except `PATCH` and `DELETE /playlists/{playlist_id}`: `403`.
+
+### Sharing
+
+- `GET /playlists/{playlist_id}/members` (protected)
+  - The owner first, then the members: `user_id`, `username`, `avatar_url`, `is_owner`, `nb_comparisons` (duels played)
+- `POST /playlists/{playlist_id}/members` (protected, owner)
+  - Request: `user_id` of a friend. Response: the new list. `403` if they are not a friend, `409` if already in
+- `DELETE /playlists/{playlist_id}/members/{user_id}` (protected)
+  - The owner takes someone out, or a member leaves with their own id. Their duels stay
+
+## Friends
+
+Every call answers with `friends`, `received` and `sent`, lists of `user_id`, `username`, `avatar_url`. Guests get `403`.
+
+- `GET /friends` (protected)
+- `POST /friends` (protected)
+  - Request: `username`, exact. Sends a request, or accepts the one this person already sent. `404` unknown, `409` already asked or friends
+- `POST /friends/{user_id}/accept` (protected)
+- `DELETE /friends/{user_id}` (protected)
+  - Ends a friendship, declines a request or takes one back
 
 ## Tracks
 
 - `GET /tracks/{track_id}/preview` (protected)
-  - Response `200`: `{ "preview_url": "..." }`, a URL that plays now, for a track of one of the user's playlists; `404` when there is none
+  - Response `200`: `{ "preview_url": "..." }`, a URL that plays now, for a track of a playlist the user ranks; `404` when there is none
 
 ## Matchups / ranking loop
 
@@ -115,9 +139,10 @@ A playlist carries `nb_comparisons` and `placement_progress` (share of the place
   - payload often includes: `{ "detail": "Could not validate credentials" }` or `{ "detail": "Invalid credentials" }`
 - `403` forbidden:
   - inactive user
-  - guest account trying to change its profile
+  - guest account trying to change its profile or to have friends
+  - member of a shared playlist trying something reserved for its owner
 - `404` not found:
-  - playlist not owned by authenticated user or unknown id
+  - playlist neither owned by nor shared with the authenticated user, or unknown id
   - Deezer playlist that is private or does not exist
   - track not found in selected playlist
 - `409` conflict:

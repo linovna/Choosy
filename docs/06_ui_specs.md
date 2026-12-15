@@ -8,10 +8,12 @@ What each page shows and does. The look is in `05_design_system.md`.
 | Home | `/` |
 | Playlist | `/playlists/:id` |
 | Duel | `/playlists/:id/duel` |
+| Friends | `/friends` |
 | Settings | `/settings` |
 
 Signed out, every path leads to the landing page. On large screens, a side bar gives access to the
-playlists, the import and the account; on small ones, a top bar.
+playlists, the friends, the import and the account; on small ones, a top bar. The number of friend requests
+waiting for an answer shows next to Friends, or on the account button of small screens.
 
 ## Landing
 
@@ -29,7 +31,8 @@ the height left by the browser bars.
 ## Home
 
 - Grid of playlists: cover, title, progress. The cover opens the playlist, the round button starts a
-  duel, the menu edits (title, cover) or deletes.
+  duel, the menu edits (title, cover) or deletes. Shared playlists are among the others, with a small sign; a member
+  can only leave them.
 - Import: a Deezer link or id.
   - Already imported: open it, or start over, which erases its ranking.
   - Tracks left out (personal files, duplicates) or without a preview are listed with the reason.
@@ -41,6 +44,10 @@ the height left by the browser bars.
 - Tracks by rating, with search, preview, record and rating. A track without any duel shows no rank.
 - The update button takes the latest tracks from Deezer and keeps the ranking. It then lists the new tracks,
   those that are back with their rating, and those that left.
+- The share button, next to the update one, opens the list of people who rank the playlist, with the duels each
+  played. The owner adds friends there and takes people out. Once shared, the button shows their initials. Guests do
+  not have it.
+- Deleting or starting over a shared playlist says that everyone loses it.
 - Removing a track asks for confirmation, unless "Don't ask again" was ticked.
 
 ## Duel
@@ -59,6 +66,13 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 - The next pair loads while the result is shown, and appears with its covers ready.
 - A duel is answered once, even with repeated keys. If saving fails, the pair stays, with a message.
 - Back returns to the page the visitor came from.
+
+## Friends
+
+- Add someone by exact username. Asking a person who already asked makes you friends at once.
+- Requests to accept or decline, then friends, then requests without an answer, which can be cancelled.
+- Removing a friend asks for confirmation; the playlists already shared stay shared.
+- Guests do not have this page.
 
 ## Settings
 

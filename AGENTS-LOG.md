@@ -25,6 +25,15 @@ Summary: <short description>
 
 ## Logs
 
+2026-12-15 13:24
+
+Agent: Claude Code (Claude Opus 5.5)  
+Type: feature  
+Scope: friends, shared playlists, `comparison.user_id` (migration 0004), friends page, share dialog  
+Summary: one playlist table for both uses: `playlist_member` lists the people who rank a playlist with its owner, and every duel moves the same ratings. Checked in Chromium with two accounts, including 120 duels sent at once: no duel lost, rating history unbroken. ADR-006; docs 01, 03, 04, 06, 07 updated.
+
+---
+
 2026-12-15 13:21
 
 Agent: Claude Code (Claude Opus 5.5)  
