@@ -12,7 +12,7 @@ from app.schemas.matchups import (
     TrackInMatchup,
 )
 from app.schemas.tracks import TrackPublic
-from app.services.deezer_service import DeezerService, TrackDetails
+from app.services.deezer_service import DeezerService
 from app.services.matchup_service import MatchupService
 
 router = APIRouter()
@@ -24,26 +24,22 @@ def next_matchup(
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
 ) -> NextMatchupResponse:
-    pt_a, pt_b, details_a, details_b = MatchupService().get_next_matchup(
+    pt_a, pt_b = MatchupService().get_next_matchup(
         db, user_id=current_user.user_id, playlist_id=playlist_id, deezer=DeezerService()
     )
     return NextMatchupResponse(
         playlist_id=playlist_id,
-        track_a=_track_in_matchup(pt_a, details_a),
-        track_b=_track_in_matchup(pt_b, details_b),
+        track_a=_track_in_matchup(pt_a),
+        track_b=_track_in_matchup(pt_b),
     )
 
 
-def _track_in_matchup(pt: PlaylistTrack, details: TrackDetails) -> TrackInMatchup:
-    track = TrackPublic.model_validate(pt.track)
-    # The preview URL saved at import is signed and expires; prefer the fresh one.
-    if details.preview_url:
-        track.preview_url = details.preview_url
+def _track_in_matchup(pt: PlaylistTrack) -> TrackInMatchup:
     return TrackInMatchup(
-        track=track,
+        track=TrackPublic.model_validate(pt.track),
         elo_rating=pt.elo_rating,
         matches_played=pt.matches_played,
-        cover_image_url=details.cover_url or track.cover_url,
+        cover_image_url=pt.track.cover_url,
     )
 
 

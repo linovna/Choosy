@@ -12,6 +12,7 @@ from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
 from app.services.deezer_service import DeezerService
+from app.services.preview_service import expires_at, media_of
 
 
 @dataclass
@@ -41,15 +42,12 @@ def _track_values(t: dict[str, Any]) -> dict[str, Any]:
     track_id = t["id"]
     artist = t.get("artist") if isinstance(t.get("artist"), dict) else {}
     album = t.get("album") if isinstance(t.get("album"), dict) else {}
-    preview = t.get("preview")
-    cover = album.get("cover_big") or album.get("cover_medium")
     return {
         "title": str(t.get("title") or "").strip() or f"Track {track_id}",
         "artist": str(artist.get("name") or "").strip() or "Unknown artist",
         "album": str(album.get("title") or "").strip() or "Unknown album",
         "duration_sec": int(t.get("duration") or 0),
-        "preview_url": preview if isinstance(preview, str) and preview else None,
-        "cover_url": cover if isinstance(cover, str) else None,
+        **media_of(t),
     }
 
 
@@ -166,6 +164,8 @@ class PlaylistService:
                 values = _track_values(t)
                 track = known.get(track_id)
                 if track:
+                    if track.preview_url and expires_at(track.preview_url) > expires_at(values["preview_url"]):
+                        values["preview_url"] = track.preview_url
                     for key, value in values.items():
                         setattr(track, key, value)
                 else:

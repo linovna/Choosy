@@ -64,7 +64,7 @@ A playlist carries `nb_comparisons` and `placement_progress` (share of the place
 ## Tracks
 
 - `GET /tracks/{track_id}/preview` (protected)
-  - Response `200`: `{ "preview_url": "..." }`, a URL that plays now; `404` when Deezer has none
+  - Response `200`: `{ "preview_url": "..." }`, a URL that plays now, for a track of one of the user's playlists; `404` when there is none
 
 ## Matchups / ranking loop
 
@@ -123,6 +123,7 @@ A playlist carries `nb_comparisons` and `placement_progress` (share of the place
   - payload shape: `{ "detail": "Validation error", "errors": [ ... ] }`
 - `429` too many sign-in, sign-up or demo requests (production, from nginx)
 - `502` Deezer does not answer
+- `503` too many requests sent to Deezer: none is sent until the delay in `Retry-After`
 
 ## Minimal request examples
 

@@ -3,7 +3,9 @@ from __future__ import annotations
 import re
 import secrets
 import time
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from fastapi import HTTPException, status
 from sqlalchemy import delete
@@ -19,10 +21,27 @@ from app.services.playlist_service import PlaylistService
 SAMPLE_SIZE = 5
 # "(feat. …)", "[with …]": too long for the landing page.
 _CREDITS = re.compile(r"\s*[(\[](feat|ft|with|from)\b.*$", re.IGNORECASE)
-SAMPLE_TTL_SECONDS = 60 * 60
+DEMO_CACHE_SECONDS = 10 * 60
 
-# The landing page is public: one Deezer lookup per hour, however many visitors.
-_sample_cache: dict[int, tuple[float, DemoSample]] = {}
+_demo_cache: dict[tuple[str, int], tuple[float, Any]] = {}
+
+
+class DemoDeezer(DeezerService):
+    """Every guest gets the same playlist: Deezer is asked for it once in a while, not once per guest."""
+
+    def _cached(self, kind: str, playlist_id: int, fetch: Callable[[int], Any]) -> Any:
+        hit = _demo_cache.get((kind, playlist_id))
+        if hit and time.monotonic() - hit[0] < DEMO_CACHE_SECONDS:
+            return hit[1]
+        value = fetch(playlist_id)
+        _demo_cache[kind, playlist_id] = (time.monotonic(), value)
+        return value
+
+    def get_playlist(self, deezer_playlist_id: int) -> dict[str, Any]:
+        return self._cached("playlist", deezer_playlist_id, super().get_playlist)
+
+    def get_playlist_tracks(self, deezer_playlist_id: int) -> list[dict[str, Any]]:
+        return self._cached("tracks", deezer_playlist_id, super().get_playlist_tracks)
 
 
 class DemoService:
@@ -67,10 +86,6 @@ class DemoService:
         playlist_id = get_settings().demo_playlist_id
         if playlist_id is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="The demo is not enabled")
-        cached = _sample_cache.get(playlist_id)
-        if cached and time.monotonic() - cached[0] < SAMPLE_TTL_SECONDS:
-            return cached[1]
-
         title = str(deezer.get_playlist(playlist_id).get("title") or "Playlist")
         by_artist: dict[str, SampleTrack] = {}
         for track in deezer.get_playlist_tracks(playlist_id):
@@ -80,9 +95,7 @@ class DemoService:
             if not artist or not cover or not name or track.get("explicit_lyrics"):
                 continue
             by_artist.setdefault(artist, SampleTrack(title=name, artist=artist, cover_url=cover))
-        sample = DemoSample(playlist_title=title, tracks=list(by_artist.values())[:SAMPLE_SIZE])
-        _sample_cache[playlist_id] = (time.monotonic(), sample)
-        return sample
+        return DemoSample(playlist_title=title, tracks=list(by_artist.values())[:SAMPLE_SIZE])
 
     @staticmethod
     def _purge_expired(db: Session, *, ttl: timedelta) -> None:

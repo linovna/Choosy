@@ -102,7 +102,7 @@ No session-based authentication.
 ### Deezer API
 
 * Use `httpx`
-* All Deezer calls isolated inside `services/deezer_service.py`
+* All Deezer calls isolated inside `services/deezer_service.py`, which limits their pace (ADR-003)
 * No Deezer logic inside controllers
 
 All external calls must:

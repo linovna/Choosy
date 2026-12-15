@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
@@ -10,9 +9,10 @@ from sqlalchemy.orm import Session, joinedload
 from app.models.comparison import Comparison
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
-from app.services.deezer_service import DeezerService, TrackDetails
+from app.services.deezer_service import DeezerService
 from app.services.elo_service import EloService, EloUpdateInput
 from app.services.matchmaking_service import MatchmakingCandidate, MatchmakingService, _canonical_pair_key
+from app.services.preview_service import PreviewService
 
 
 class MatchupService:
@@ -30,8 +30,8 @@ class MatchupService:
         playlist_id: int,
         recent_window: int = 50,
         deezer: DeezerService,
-    ) -> tuple[PlaylistTrack, PlaylistTrack, TrackDetails, TrackDetails]:
-        self._get_playlist_owned(db, user_id=user_id, playlist_id=playlist_id)
+    ) -> tuple[PlaylistTrack, PlaylistTrack]:
+        playlist = self._get_playlist_owned(db, user_id=user_id, playlist_id=playlist_id)
 
         pts = list(
             db.scalars(
@@ -65,16 +65,8 @@ class MatchupService:
         pt_a = next(pt for pt in pts if pt.track_id == a_id)
         pt_b = next(pt for pt in pts if pt.track_id == b_id)
 
-        # Fresh cover and preview URLs for both tracks, fetched in parallel.
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            details_a, details_b = pool.map(deezer.get_track_details, (pt_a.track_id, pt_b.track_id))
-
-        # Tracks imported before covers were stored get theirs the first time they play.
-        for pt, details in ((pt_a, details_a), (pt_b, details_b)):
-            if pt.track.cover_url is None and details.cover_url:
-                pt.track.cover_url = details.cover_url
-        db.commit()
-        return pt_a, pt_b, details_a, details_b
+        PreviewService().ensure_playable(db, playlist=playlist, tracks=(pt_a.track, pt_b.track), deezer=deezer)
+        return pt_a, pt_b
 
     def submit_result(
         self,

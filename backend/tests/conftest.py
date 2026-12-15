@@ -1,4 +1,5 @@
 import os
+import time
 
 os.environ["DATABASE_URL"] = "sqlite+pysqlite:///:memory:"
 os.environ["JWT_SECRET_KEY"] = "test-secret-key-that-is-long-enough-for-hs256"
@@ -14,8 +15,12 @@ from sqlalchemy.pool import StaticPool
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
-from app.services import demo_service
-from app.services.deezer_service import DeezerService, TrackDetails
+from app.services import demo_service, preview_service
+from app.services.deezer_service import DeezerService
+
+
+def preview_url(track_id: int, minutes: float = 15) -> str:
+    return f"https://previews.test/{track_id}.mp3?hdnea=exp={int(time.time() + minutes * 60)}~acl=x"
 
 
 def deezer_track(track_id: int, **overrides) -> dict:
@@ -25,7 +30,7 @@ def deezer_track(track_id: int, **overrides) -> dict:
         "artist": {"name": f"Artist {track_id}"},
         "album": {"title": "Album", "cover_big": f"https://covers.test/{track_id}.jpg"},
         "duration": 200,
-        "preview": f"https://previews.test/stale-{track_id}.mp3",
+        "preview": preview_url(track_id),
         "readable": True,
         **overrides,
     }
@@ -37,28 +42,34 @@ class FakeDeezer:
     def __init__(self) -> None:
         self.tracks: list[dict] = [deezer_track(i) for i in (101, 102, 103, 104)]
         self.down = False
+        self.calls: list[str] = []
 
     def get_playlist(self, _id: int) -> dict:
-        if self.down:
-            raise HTTPException(status_code=502, detail="Deezer API error")
+        self._count("playlist")
         return {"title": "Road trip", "picture_medium": "https://covers.test/p.jpg"}
 
     def get_tracks(self, _id: int) -> list[dict]:
+        self._count("tracks")
         return self.tracks
 
-    def get_details(self, track_id: int) -> TrackDetails:
-        return TrackDetails(
-            cover_url=f"https://covers.test/{track_id}.jpg", preview_url=f"https://previews.test/fresh-{track_id}.mp3"
-        )
+    def get_track(self, track_id: int) -> dict:
+        self._count("track")
+        return deezer_track(track_id)
+
+    def _count(self, kind: str) -> None:
+        if self.down:
+            raise HTTPException(status_code=502, detail="Deezer API error")
+        self.calls.append(kind)
 
 
 @pytest.fixture
 def deezer(monkeypatch) -> FakeDeezer:
     fake = FakeDeezer()
-    demo_service._sample_cache.clear()
+    demo_service._demo_cache.clear()
+    preview_service._refreshed_at.clear()
     monkeypatch.setattr(DeezerService, "get_playlist", lambda _self, i: fake.get_playlist(i))
     monkeypatch.setattr(DeezerService, "get_playlist_tracks", lambda _self, i: fake.get_tracks(i))
-    monkeypatch.setattr(DeezerService, "get_track_details", lambda _self, i: fake.get_details(i))
+    monkeypatch.setattr(DeezerService, "get_track", lambda _self, i: fake.get_track(i))
     return fake
 
 

@@ -1,11 +1,13 @@
+import time
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from conftest import deezer_track, sign_up
+from conftest import deezer_track, preview_url, sign_up
 from sqlalchemy import select, update
 
 from app.core import config
-from app.models import AppUser, Comparison
+from app.models import AppUser, Comparison, Track
+from app.services.preview_service import expires_at
 
 API = "/api/v1"
 
@@ -113,10 +115,44 @@ def test_unreadable_playlist_reference(client, auth, deezer):
 # --- ranking ---
 
 
-def test_matchup_serves_fresh_previews(client, auth, playlist_id):
+def expire_previews(session_factory, minutes: float = -1) -> None:
+    with session_factory() as db:
+        for track in db.scalars(select(Track)):
+            track.preview_url = preview_url(track.track_id, minutes)
+        db.commit()
+
+
+def test_duels_do_not_call_deezer_while_previews_are_valid(client, auth, deezer, playlist_id):
+    deezer.calls.clear()
+    for _ in range(30):
+        play(client, auth, playlist_id)
+    assert deezer.calls == []
+
+
+def test_one_call_renews_every_preview(client, auth, deezer, playlist_id, session_factory):
+    expire_previews(session_factory)
+    deezer.tracks = [deezer_track(i) for i in (101, 102, 103, 104)]
+    deezer.calls.clear()
+    for _ in range(10):
+        pair, _ = play(client, auth, playlist_id)
+        assert expires_at(pair["track_a"]["track"]["preview_url"]) > time.time() + 600
+    assert deezer.calls == ["tracks"]
+
+
+def test_a_track_gone_from_the_deezer_playlist_is_renewed_alone(client, auth, deezer, playlist_id, session_factory):
+    expire_previews(session_factory)
+    deezer.tracks = [deezer_track(i) for i in (102, 103, 104)]
+    deezer.calls.clear()
+    for _ in range(2):
+        assert client.get(f"{API}/tracks/101/preview", headers=auth).status_code == 200
+    assert deezer.calls == ["tracks", "track"]
+
+
+def test_duel_works_when_deezer_is_down(client, auth, deezer, playlist_id, session_factory):
+    expire_previews(session_factory)
+    deezer.down = True
     pair, _ = play(client, auth, playlist_id)
-    track = pair["track_a"]["track"]
-    assert track["preview_url"] == f"https://previews.test/fresh-{track['track_id']}.mp3"
+    assert pair["track_a"]["cover_image_url"]
 
 
 def test_winner_goes_first_and_progress_moves(client, auth, playlist_id):
@@ -217,7 +253,14 @@ def test_demo_sample_has_one_clean_song_per_artist(client, deezer):
     assert client.get(f"{API}/auth/demo/sample").json() == sample, "answered from the cache"
 
 
-def test_track_preview(client, auth, deezer):
+def test_guests_share_one_copy_of_the_playlist(client, deezer):
+    for _ in range(5):
+        assert client.post(f"{API}/auth/demo").status_code == 201
+    client.get(f"{API}/auth/demo/sample")
+    assert deezer.calls == ["playlist", "tracks"]
+
+
+def test_track_preview(client, auth, playlist_id):
     assert client.get(f"{API}/tracks/101/preview").status_code == 401
-    res = client.get(f"{API}/tracks/101/preview", headers=auth)
-    assert res.json() == {"preview_url": "https://previews.test/fresh-101.mp3"}
+    assert client.get(f"{API}/tracks/101/preview", headers=auth).json()["preview_url"]
+    assert client.get(f"{API}/tracks/999/preview", headers=auth).status_code == 404

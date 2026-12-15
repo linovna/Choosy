@@ -64,7 +64,8 @@ export function PreviewButton({ trackId, title, url, size = "sm", className }: P
   return (
     <button
       type="button"
-      onClick={() => player.toggle(trackId, url ?? (() => api.trackPreview(trackId).then((r) => r.preview_url)))}
+      // A known URL that failed has probably expired: ask for a new one.
+      onClick={() => player.toggle(trackId, (!failed && url) || (() => api.trackPreview(trackId).then((r) => r.preview_url)))}
       aria-label={failed ? `No preview for ${title}. Try again` : `${active ? "Pause" : "Play"} ${title}`}
       title={failed ? "No preview for this track" : undefined}
       className={cn(
