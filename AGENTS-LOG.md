@@ -25,6 +25,15 @@ Summary: <short description>
 
 ## Logs
 
+2026-12-15 13:33
+
+Agent: Claude Code (Claude Opus 5.5)  
+Type: permissions  
+Scope: shared playlists  
+Summary: only the owner can update a shared playlist from Deezer or remove a track, on Lino's decision. ADR-006, docs 06 and 07 updated.
+
+---
+
 2026-12-15 13:24
 
 Agent: Claude Code (Claude Opus 5.5)  

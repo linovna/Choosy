@@ -1,6 +1,6 @@
 import { QueryClient, queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
-import { api, ApiError, session } from "@/lib/api";
+import { api, ApiError, session, type Playlist } from "@/lib/api";
 
 export function createQueryClient() {
   return new QueryClient({
@@ -30,6 +30,11 @@ export function useIsSignedIn() {
 
 export function useMe() {
   return useQuery({ ...meQuery, enabled: useIsSignedIn() });
+}
+
+/** Whether the signed-in person owns this playlist, rather than ranks it as a member. */
+export function useIsOwner(playlist: Playlist) {
+  return useMe().data?.user_id === playlist.owner.user_id;
 }
 
 /** Friend requests waiting for an answer. */

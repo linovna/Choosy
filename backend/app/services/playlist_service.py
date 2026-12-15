@@ -221,7 +221,7 @@ class PlaylistService:
         Follows the Deezer playlist without losing the ranking: ratings and duels are never erased.
         Title and cover are left alone, since the user can change them here.
         """
-        playlist = self.get_playlist(db, user_id=user_id, playlist_id=playlist_id)
+        playlist = self.get_owned_playlist(db, user_id=user_id, playlist_id=playlist_id)
         # Asked before the lock: duels must not wait for Deezer.
         payload = deezer.get_playlist_tracks(playlist.deezer_playlist_id)
         rows = _catalog_tracks(payload, ImportResult(status="imported", playlist=playlist))
@@ -263,7 +263,7 @@ class PlaylistService:
         )
 
     def remove_track(self, db: Session, *, user_id: int, playlist_id: int, track_id: int) -> Playlist:
-        playlist = self.get_playlist(db, user_id=user_id, playlist_id=playlist_id)
+        playlist = self.get_owned_playlist(db, user_id=user_id, playlist_id=playlist_id)
         self._lock(db, playlist_id)
         pt = db.get(PlaylistTrack, (playlist_id, track_id), populate_existing=True)
         if not pt or pt.hidden:

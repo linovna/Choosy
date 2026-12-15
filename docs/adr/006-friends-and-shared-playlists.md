@@ -28,7 +28,8 @@ there is no directory, and an email address is never shown to anyone else.
 
 | | Owner | Member |
 |---|---|---|
-| See, play duels, update from Deezer, remove a track | yes | yes |
+| See, play duels | yes | yes |
+| Update from Deezer, remove a track | yes | no |
 | Rename, change the cover, start over, delete | yes | no |
 | Add a friend, take someone out | yes | no |
 | Leave | no | yes |

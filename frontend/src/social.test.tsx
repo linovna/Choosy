@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { session, type Friends, type Member, type Person } from "@/lib/api";
-import { fakeApi, playlist, renderApp } from "@/test/render";
+import { fakeApi, playlist, renderApp, track } from "@/test/render";
 
 const person = (user_id: number, username: string): Person => ({ user_id, username, avatar_url: null });
 const lea = { ...person(1, "lea"), email: "lea@example.com", is_guest: false };
@@ -55,7 +55,7 @@ describe("shared playlist", () => {
       "GET /friends": () => ({ friends: [max, zoe], received: [], sent: [] }),
       "GET /playlists": () => [current()],
       "GET /playlists/1": current,
-      "GET /playlists/1/tracks": () => [],
+      "GET /playlists/1/tracks": () => [{ track: track(1), elo_rating: 800, matches_played: 0, wins: 0, losses: 0, draws: 0 }],
       "GET /playlists/1/members": () => members,
       "POST /playlists/1/members": (body) => {
         members.push({ ...[max, zoe].find((p) => p.user_id === (body as { user_id: number }).user_id)!, is_owner: false, nb_comparisons: 0 });
@@ -70,6 +70,7 @@ describe("shared playlist", () => {
     setup();
     await userEvent.click(await screen.findByRole("button", { name: "Share with friends" }));
     await userEvent.click(await screen.findByRole("button", { name: "Add max" }));
+    expect(screen.getByRole("button", { name: "Remove Song 1", hidden: true })).toBeInTheDocument();
     const inside = screen.getByRole("list", { name: "In this playlist" });
     expect(await within(inside).findByText("max")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add max" })).not.toBeInTheDocument();
@@ -84,6 +85,9 @@ describe("shared playlist", () => {
     expect(within(dialog).queryByText("Your friends")).not.toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
 
+    expect(screen.getByText("Song 1")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remove Song 1" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Update from Deezer" })).not.toBeInTheDocument();
     await userEvent.click(await screen.findByRole("button", { name: "Options for Road trip" }));
     expect(screen.queryByRole("menuitem", { name: "Delete" })).not.toBeInTheDocument();
     await userEvent.click(await screen.findByRole("menuitem", { name: "Leave" }));

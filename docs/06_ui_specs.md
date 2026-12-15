@@ -48,6 +48,7 @@ the height left by the browser bars.
   played. The owner adds friends there and takes people out. Once shared, the button shows their initials. Guests do
   not have it.
 - Deleting or starting over a shared playlist says that everyone loses it.
+- Only the owner sees the update button and the crosses that remove tracks.
 - Removing a track asks for confirmation, unless "Don't ask again" was ticked.
 
 ## Duel

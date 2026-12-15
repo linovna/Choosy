@@ -130,8 +130,9 @@ def test_everyone_moves_the_same_ratings(client, auth, max_auth, shared, session
 def test_what_a_member_can_do(client, auth, max_auth, shared):
     url = f"{API}/playlists/{shared}"
     assert client.get(f"{API}/tracks/101/preview", headers=max_auth).status_code == 200
-    assert client.post(f"{url}/sync", headers=max_auth).status_code == 200
-    assert client.delete(f"{url}/tracks/101", headers=max_auth).status_code == 200
+    assert client.get(f"{url}/tracks", headers=max_auth).status_code == 200
+    assert client.post(f"{url}/sync", headers=max_auth).status_code == 403
+    assert client.delete(f"{url}/tracks/101", headers=max_auth).status_code == 403
 
     lea, max_ = my_id(client, auth), my_id(client, max_auth)
     assert client.patch(url, json={"title": "Mine"}, headers=max_auth).status_code == 403

@@ -65,8 +65,8 @@ Base path: `/api/v1`
 A playlist carries `owner` (`user_id`, `username`, `avatar_url`), `nb_members` (people who rank it with the owner, 0
 for a personal one), `nb_comparisons` and `placement_progress` (share of the placement matches played, 0 to 1).
 
-`GET /playlists` lists the user's own playlists and those shared with them. Everything above works for a member too,
-except `PATCH` and `DELETE /playlists/{playlist_id}`: `403`.
+`GET /playlists` lists the user's own playlists and those shared with them. A member can read a shared
+playlist and play its duels; changing it (`PATCH`, `DELETE`, sync, removing a track) is for its owner: `403`.
 
 ### Sharing
 

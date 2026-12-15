@@ -16,7 +16,7 @@ import { cn } from "@/lib/cn";
 import { formatPlaylistDuration, formatTrackDuration, percent, plural } from "@/lib/format";
 import { usePreview } from "@/lib/player";
 import { preferences } from "@/lib/preferences";
-import { playlistQuery, tracksQuery, usePlaylistMutation } from "@/lib/queries";
+import { playlistQuery, tracksQuery, useIsOwner, usePlaylistMutation } from "@/lib/queries";
 
 const PLACEMENT_MATCHES = 5;
 /** Two duels per track on average: before that, the top 3 is mostly luck. */
@@ -38,13 +38,14 @@ export function PlaylistPage() {
       <title>{`${playlist.data.title} · Music Rankings`}</title>
       <Header playlist={playlist.data} />
       {playlist.data.placement_progress >= PODIUM_FROM && tracks.data.length >= 3 && <Podium tracks={tracks.data.slice(0, 3)} />}
-      <TrackList key={id} playlistId={id} tracks={tracks.data} />
+      <TrackList key={id} playlist={playlist.data} tracks={tracks.data} />
     </>
   );
 }
 
 function Header({ playlist }: { playlist: Playlist }) {
   const navigate = useNavigate();
+  const isOwner = useIsOwner(playlist);
   const { nb_tracks, nb_comparisons, placement_progress } = playlist;
   return (
     <header className="relative isolate pt-6 pb-8">
@@ -68,7 +69,7 @@ function Header({ playlist }: { playlist: Playlist }) {
               </Link>
             )}
             <ShareButton key={`share-${playlist.playlist_id}`} playlist={playlist} />
-            <SyncButton key={playlist.playlist_id} playlistId={playlist.playlist_id} />
+            {isOwner && <SyncButton key={playlist.playlist_id} playlistId={playlist.playlist_id} />}
             <PlaylistMenu playlist={playlist} onGone={() => void navigate("/")} />
           </div>
         </div>
@@ -118,12 +119,13 @@ function Podium({ tracks }: { tracks: RankedTrack[] }) {
 const ROW =
   "grid grid-cols-[1.75rem_minmax(0,1fr)_auto_2rem] items-center gap-x-3 px-2 sm:grid-cols-[2rem_minmax(0,5fr)_4.5rem_4rem_2rem] sm:gap-x-4 sm:px-3 xl:grid-cols-[2rem_minmax(0,5fr)_minmax(0,3fr)_5.5rem_4.5rem_4rem_2rem]";
 
-function TrackList({ playlistId, tracks }: { playlistId: number; tracks: RankedTrack[] }) {
+function TrackList({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[] }) {
+  const isOwner = useIsOwner(playlist);
   const [search, setSearch] = useState("");
   const needle = normalize(useDeferredValue(search));
   const [toRemove, setToRemove] = useState<RankedTrack | null>(null);
   const [dontAsk, setDontAsk] = useState(false);
-  const remove = usePlaylistMutation((trackId: number) => api.removeTrack(playlistId, trackId));
+  const remove = usePlaylistMutation((trackId: number) => api.removeTrack(playlist.playlist_id, trackId));
 
   const confirmRemoval = ({ track }: RankedTrack) =>
     remove.mutate(track.track_id, {
@@ -176,7 +178,7 @@ function TrackList({ playlistId, tracks }: { playlistId: number; tracks: RankedT
       </div>
       <ol className="pt-1">
         {rows.map(({ row, rank }) => (
-          <TrackRow key={row.track.track_id} row={row} rank={rank} onRemove={() => askRemoval(row)} />
+          <TrackRow key={row.track.track_id} row={row} rank={rank} onRemove={isOwner ? () => askRemoval(row) : undefined} />
         ))}
       </ol>
       {rows.length === 0 && <p className="py-12 text-center text-muted-foreground">No track matches “{search}”.</p>}
@@ -200,7 +202,7 @@ function TrackList({ playlistId, tracks }: { playlistId: number; tracks: RankedT
   );
 }
 
-function TrackRow({ row, rank, onRemove }: { row: RankedTrack; rank: number | null; onRemove: () => void }) {
+function TrackRow({ row, rank, onRemove }: { row: RankedTrack; rank: number | null; onRemove?: () => void }) {
   const { track } = row;
   const { status } = usePreview(track.track_id);
   const playing = status === "playing";
@@ -236,15 +238,17 @@ function TrackRow({ row, rank, onRemove }: { row: RankedTrack; rank: number | nu
       </span>
       <span className="text-right text-sm text-muted-foreground tabular-nums max-sm:hidden">{formatTrackDuration(track.duration_sec)}</span>
       <Rating row={row} />
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        onClick={onRemove}
-        aria-label={`Remove ${track.title}`}
-        className="pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100"
-      >
-        <XIcon />
-      </Button>
+      {onRemove && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={onRemove}
+          aria-label={`Remove ${track.title}`}
+          className="pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100"
+        >
+          <XIcon />
+        </Button>
+      )}
     </li>
   );
 }
