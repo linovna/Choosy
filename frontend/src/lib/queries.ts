@@ -1,6 +1,6 @@
 import { QueryClient, queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
-import { api, ApiError, session, type Playlist } from "@/lib/api";
+import { api, ApiError, session, type Friends } from "@/lib/api";
 
 export function createQueryClient() {
   return new QueryClient({
@@ -23,6 +23,9 @@ export const tracksQuery = (id: number) =>
 export const membersQuery = (id: number) =>
   queryOptions({ queryKey: ["playlists", id, "members"], queryFn: () => api.members(id) });
 export const friendsQuery = queryOptions({ queryKey: ["friends"], queryFn: api.friends });
+export const suggestionsQuery = queryOptions({ queryKey: ["suggestions"], queryFn: api.suggestions });
+export const profileQuery = (username: string) =>
+  queryOptions({ queryKey: ["profile", username], queryFn: () => api.profile(username) });
 
 export function useIsSignedIn() {
   return useSyncExternalStore(session.subscribe, () => session.get() !== null);
@@ -30,11 +33,6 @@ export function useIsSignedIn() {
 
 export function useMe() {
   return useQuery({ ...meQuery, enabled: useIsSignedIn() });
-}
-
-/** Whether the signed-in person owns this playlist, rather than ranks it as a member. */
-export function useIsOwner(playlist: Playlist) {
-  return useMe().data?.user_id === playlist.owner.user_id;
 }
 
 /** Friend requests waiting for an answer. */
@@ -49,6 +47,22 @@ export function usePlaylistMutation<TVariables, TData>(mutationFn: (variables: T
   const client = useQueryClient();
   return useMutation({
     mutationFn,
-    onSuccess: () => client.invalidateQueries({ queryKey: ["playlists"] }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["profile"] });
+      return client.invalidateQueries({ queryKey: ["playlists"] });
+    },
+  });
+}
+
+/** A change among friends: each one answers with the new lists. */
+export function useFriendsMutation<TVariables>(mutationFn: (variables: TVariables) => Promise<Friends>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: (friends) => {
+      client.setQueryData(friendsQuery.queryKey, friends);
+      void client.invalidateQueries({ queryKey: ["suggestions"] });
+      void client.invalidateQueries({ queryKey: ["profile"] });
+    },
   });
 }

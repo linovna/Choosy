@@ -34,3 +34,8 @@ export function formatDaysAgo(date: string | Date, now = new Date()): string {
   if (days < 365) return relative.format(-Math.floor(days / 30), "month");
   return relative.format(-Math.floor(days / 365), "year");
 }
+
+const month = new Intl.DateTimeFormat("en", { month: "long", year: "numeric" });
+
+/** "December 2026" */
+export const formatMonth = (date: string) => month.format(new Date(date));

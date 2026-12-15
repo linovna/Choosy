@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { ChevronsUpDownIcon, HouseIcon, LogOutIcon, PlusIcon, SettingsIcon, UserPlusIcon, UsersIcon } from "lucide-react";
+import { ChevronsUpDownIcon, HouseIcon, LogOutIcon, PlusIcon, SettingsIcon, UserIcon, UserPlusIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration, useNavigate, useOutletContext } from "react-router";
-import { Avatar } from "@/components/avatar";
+import { Avatar, profilePath } from "@/components/avatar";
 import { Logo } from "@/components/brand";
 import { ImportDialog } from "@/components/import-dialog";
 import { Cover } from "@/components/media";
@@ -136,9 +136,14 @@ function UserMenu({ user, compact, side }: { user: User; compact?: boolean; side
       </MenuTrigger>
       <MenuContent side={side}>
         {!user.is_guest && (
-          <MenuItem onClick={() => void navigate("/friends")}>
-            <UsersIcon /> Friends
-          </MenuItem>
+          <>
+            <MenuItem onClick={() => void navigate(profilePath(user.username))}>
+              <UserIcon /> Your profile
+            </MenuItem>
+            <MenuItem onClick={() => void navigate("/friends")}>
+              <UsersIcon /> Friends
+            </MenuItem>
+          </>
         )}
         {user.is_guest && (
           <MenuItem onClick={() => void navigate("/settings")}>

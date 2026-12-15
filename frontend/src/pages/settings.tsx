@@ -62,6 +62,11 @@ export function SettingsPage() {
             onCheckedChange={(confirmTrackRemoval) => preferences.set({ confirmTrackRemoval })}
           />
         </Section>
+        {me && !me.is_guest && (
+          <Section title="Privacy">
+            <SuggestionSwitch user={me} />
+          </Section>
+        )}
         {!me?.is_guest && account}
       </div>
     </div>
@@ -74,6 +79,22 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       <h2 className="text-xl">{title}</h2>
       {children}
     </section>
+  );
+}
+
+function SuggestionSwitch({ user }: { user: User }) {
+  const client = useQueryClient();
+  const save = useMutation({
+    mutationFn: (is_suggested: boolean) => api.updateMe({ is_suggested }),
+    onSuccess: (saved) => client.setQueryData(meQuery.queryKey, saved),
+    onError: (error) => toast.error(error.message),
+  });
+  return (
+    <SwitchField
+      label="Suggest me to friends of my friends"
+      checked={save.isPending ? save.variables : user.is_suggested}
+      onCheckedChange={(checked) => save.mutate(checked)}
+    />
   );
 }
 

@@ -6,6 +6,8 @@ export interface User {
   email: string;
   avatar_url: string | null;
   is_guest: boolean;
+  /** Whether friends of friends are told about this person. */
+  is_suggested: boolean;
 }
 
 /** What other people see of an account. */
@@ -22,6 +24,39 @@ export interface Friends {
 export interface Member extends Person {
   is_owner: boolean;
   nb_comparisons: number;
+}
+
+export interface Suggestion extends Person {
+  mutual_friends: Person[];
+}
+
+export type Visibility = "private" | "friends" | "public";
+
+export interface ProfilePlaylist
+  extends Pick<Playlist, "playlist_id" | "title" | "picture_med" | "picture_big" | "visibility" | "nb_tracks" | "nb_members" | "nb_comparisons" | "placement_progress"> {
+  podium: Track[];
+}
+
+/** Between me and someone else, on the playlists we each ranked alone. */
+export interface Agreement {
+  /** Share of the pairs of tracks we put in the same order, 0 to 1; 0.5 is chance. */
+  share: number;
+  nb_tracks: number;
+  both_love: Track[];
+  disagreements: { track: Track; my_rank: number; their_rank: number }[];
+}
+
+export interface Profile {
+  user: Person;
+  relation: "self" | "friends" | "received" | "sent" | "none";
+  member_since: string;
+  nb_friends: number;
+  nb_comparisons: number;
+  nb_playlists: number;
+  mutual_friends: Person[];
+  playlists: ProfilePlaylist[];
+  favourites: Track[];
+  agreement: Agreement | null;
 }
 
 export interface SampleTrack {
@@ -46,6 +81,9 @@ export interface Playlist {
   picture_med: string | null;
   picture_big: string | null;
   owner: Person;
+  /** What I am in it; a viewer only looks. */
+  role: "owner" | "member" | "viewer";
+  visibility: Visibility;
   /** People who rank it with the owner; 0 for a personal playlist. */
   nb_members: number;
   /** Last time the tracks were taken from Deezer. */
@@ -206,14 +244,14 @@ export const api = {
   convertGuest: (body: { username: string; email: string; password: string }) =>
     request<Token>("POST", "/auth/convert", body),
   me: () => request<User>("GET", "/users/me"),
-  updateMe: (body: { username?: string; email?: string }) => request<User>("PATCH", "/users/me", body),
+  updateMe: (body: { username?: string; email?: string; is_suggested?: boolean }) => request<User>("PATCH", "/users/me", body),
 
   playlists: () => request<Playlist[]>("GET", "/playlists"),
   playlist: (id: number) => request<Playlist>("GET", `/playlists/${id}`),
   playlistTracks: (id: number) => request<RankedTrack[]>("GET", `/playlists/${id}/tracks`),
   importPlaylist: (ref: string, overwrite: boolean) =>
     request<ImportReport>("POST", "/playlists/import", { playlist_url_or_id: ref, overwrite }),
-  updatePlaylist: (id: number, body: { title?: string; picture_med?: string; picture_big?: string }) =>
+  updatePlaylist: (id: number, body: { title?: string; picture_med?: string; picture_big?: string; visibility?: Visibility }) =>
     request<Playlist>("PATCH", `/playlists/${id}`, body),
   deletePlaylist: (id: number) => request<{ ok: true }>("DELETE", `/playlists/${id}`),
   syncPlaylist: (id: number) => request<SyncReport>("POST", `/playlists/${id}/sync`),
@@ -223,6 +261,8 @@ export const api = {
   addMember: (id: number, userId: number) => request<Member[]>("POST", `/playlists/${id}/members`, { user_id: userId }),
   removeMember: (id: number, userId: number) => request<{ ok: true }>("DELETE", `/playlists/${id}/members/${userId}`),
 
+  profile: (username: string) => request<Profile>("GET", `/profiles?username=${encodeURIComponent(username)}`),
+  suggestions: () => request<Suggestion[]>("GET", "/friends/suggestions"),
   friends: () => request<Friends>("GET", "/friends"),
   /** Sends a request, or accepts the one this person already sent. */
   addFriend: (username: string) => request<Friends>("POST", "/friends", { username }),

@@ -3,7 +3,7 @@ import { PlusIcon, UserPlusIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
-import { Avatar } from "@/components/avatar";
+import { Avatar, AvatarStack, profilePath } from "@/components/avatar";
 import { Skeleton } from "@/components/feedback";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, ErrorText } from "@/components/ui/dialog";
@@ -11,15 +11,13 @@ import { api, type Playlist } from "@/lib/api";
 import { plural } from "@/lib/format";
 import { friendsQuery, membersQuery, useMe, usePlaylistMutation } from "@/lib/queries";
 
-const SHOWN_AVATARS = 4;
-
 /** Who ranks this playlist. Its owner adds friends here, and their duels move the same ratings. */
 export function ShareButton({ playlist }: { playlist: Playlist }) {
   const [open, setOpen] = useState(false);
   const { data: me } = useMe();
   const shared = playlist.nb_members > 0;
-  const { data: members } = useQuery({ ...membersQuery(playlist.playlist_id), enabled: shared });
-  if (!me || me.is_guest) return null;
+  const { data: members } = useQuery({ ...membersQuery(playlist.playlist_id), enabled: shared && playlist.role !== "viewer" });
+  if (!me || me.is_guest || playlist.role === "viewer") return null;
 
   return (
     <>
@@ -28,19 +26,9 @@ export function ShareButton({ playlist }: { playlist: Playlist }) {
           type="button"
           onClick={() => setOpen(true)}
           aria-label={`Shared: ${plural(playlist.nb_members + 1, "person", "people")}`}
-          className="flex h-10 items-center -space-x-2 rounded-full px-1.5 transition-colors hover:bg-foreground/10"
+          className="flex h-10 items-center rounded-full px-1.5 transition-colors hover:bg-foreground/10"
         >
-          {members?.slice(0, SHOWN_AVATARS).map((m) => (
-            // Opaque under the tint, so that the circles do not show through each other.
-            <span key={m.user_id} className="rounded-full bg-page ring-2 ring-page" title={m.username}>
-              <Avatar name={m.username} className="size-8 text-sm" />
-            </span>
-          ))}
-          {members && members.length > SHOWN_AVATARS && (
-            <span className="grid size-8 place-items-center rounded-full bg-elevated text-xs font-semibold ring-2 ring-page">
-              +{members.length - SHOWN_AVATARS}
-            </span>
-          )}
+          {members && <AvatarStack people={members} />}
         </button>
       ) : (
         <Button variant="ghost" size="icon" onClick={() => setOpen(true)} aria-label="Share with friends" title="Share with friends">
@@ -48,7 +36,7 @@ export function ShareButton({ playlist }: { playlist: Playlist }) {
         </Button>
       )}
       <Dialog open={open} onOpenChange={setOpen} title="Rank together">
-        <People playlist={playlist} isOwner={playlist.owner.user_id === me.user_id} />
+        <People playlist={playlist} isOwner={playlist.role === "owner"} />
       </Dialog>
     </>
   );
@@ -78,7 +66,9 @@ function People({ playlist, isOwner }: { playlist: Playlist; isOwner: boolean })
           <li key={m.user_id} className="flex items-center gap-3">
             <Avatar name={m.username} className="size-10" />
             <div className="min-w-0 flex-1 text-sm">
-              <p className="truncate font-medium">{m.username}</p>
+              <Link to={profilePath(m.username)} className="block truncate font-medium hover:underline">
+                {m.username}
+              </Link>
               <p className="text-muted-foreground">
                 {m.is_owner && "Owner, "}
                 {plural(m.nb_comparisons, "duel")}

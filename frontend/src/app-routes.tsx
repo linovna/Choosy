@@ -8,6 +8,7 @@ import { FriendsPage } from "@/pages/friends";
 import { HomePage } from "@/pages/home";
 import { LandingPage } from "@/pages/landing";
 import { PlaylistPage } from "@/pages/playlist";
+import { ProfilePage } from "@/pages/profile";
 import { SettingsPage } from "@/pages/settings";
 
 /** Signed out, "/" is the landing page and everything else leads to it. */
@@ -49,6 +50,7 @@ export const createRoutes = (): RouteObject[] => [
           { path: "/", element: <HomePage /> },
           { path: "/playlists/:playlistId", element: <PlaylistPage /> },
           { path: "/friends", element: <FriendsPage /> },
+          { path: "/u/:username", element: <ProfilePage /> },
           { path: "/settings", element: <SettingsPage /> },
           { path: "*", element: <NotFound /> },
         ],

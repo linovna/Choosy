@@ -1,21 +1,16 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckIcon, UsersIcon, XIcon } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { CheckIcon, UserPlusIcon, UsersIcon, XIcon } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Navigate } from "react-router";
+import { Link, Navigate } from "react-router";
 import { toast } from "sonner";
-import { Avatar } from "@/components/avatar";
+import { Avatar, profilePath } from "@/components/avatar";
 import { EmptyState, ErrorState, Skeleton } from "@/components/feedback";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
-import { api, type Friends, type Person } from "@/lib/api";
-import { friendsQuery, useMe } from "@/lib/queries";
-
-/** Every change answers with the new lists. */
-function useFriendsMutation<TVariables>(mutationFn: (variables: TVariables) => Promise<Friends>) {
-  const client = useQueryClient();
-  return useMutation({ mutationFn, onSuccess: (friends) => client.setQueryData(friendsQuery.queryKey, friends) });
-}
+import { api, type Person } from "@/lib/api";
+import { plural } from "@/lib/format";
+import { friendsQuery, suggestionsQuery, useFriendsMutation, useMe } from "@/lib/queries";
 
 export function FriendsPage() {
   const { data: me } = useMe();
@@ -25,11 +20,13 @@ export function FriendsPage() {
 
 function FriendLists() {
   const { data, error, refetch } = useQuery(friendsQuery);
+  const { data: suggestions = [] } = useQuery(suggestionsQuery);
+  const ask = useFriendsMutation(api.addFriend);
   const [toRemove, setToRemove] = useState<Person | null>(null);
   const onError = (e: Error) => toast.error(e.message);
   const accept = useFriendsMutation(api.acceptFriend);
   const remove = useFriendsMutation(api.removeFriend);
-  const busy = accept.isPending || remove.isPending;
+  const busy = ask.isPending || accept.isPending || remove.isPending;
 
   return (
     <div className="max-w-2xl">
@@ -44,7 +41,7 @@ function FriendLists() {
           <Skeleton className="h-14" />
           <Skeleton className="h-14" />
         </div>
-      ) : data.friends.length + data.received.length + data.sent.length === 0 ? (
+      ) : data.friends.length + data.received.length + data.sent.length + suggestions.length === 0 ? (
         <EmptyState icon={<UsersIcon />} title="Rank with your friends" />
       ) : (
         <div className="mt-8 flex flex-col gap-8">
@@ -64,6 +61,19 @@ function FriendLists() {
                   <XIcon />
                 </Button>
               </>
+            )}
+          </People>
+          <People title="People you may know" people={suggestions} detail={(s) => `${plural(s.mutual_friends.length, "friend")} in common`}>
+            {(person) => (
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={busy}
+                onClick={() => ask.mutate(person.username, { onError })}
+                aria-label={`Add ${person.username}`}
+              >
+                <UserPlusIcon /> Add
+              </Button>
             )}
           </People>
           <People title="Your friends" people={data.friends}>
@@ -151,7 +161,14 @@ function AddFriend() {
   );
 }
 
-function People({ title, people, children }: { title: string; people: Person[]; children: (person: Person) => ReactNode }) {
+interface PeopleProps<T extends Person> {
+  title: string;
+  people: T[];
+  detail?: (person: T) => string;
+  children: (person: T) => ReactNode;
+}
+
+function People<T extends Person>({ title, people, detail, children }: PeopleProps<T>) {
   if (people.length === 0) return null;
   return (
     <section aria-label={title}>
@@ -159,8 +176,13 @@ function People({ title, people, children }: { title: string; people: Person[]; 
       <ul>
         {people.map((person) => (
           <li key={person.user_id} className="flex items-center gap-3 rounded-xl py-2">
-            <Avatar name={person.username} className="size-10" />
-            <p className="min-w-0 flex-1 truncate font-medium">{person.username}</p>
+            <Link to={profilePath(person.username)} className="group flex min-w-0 flex-1 items-center gap-3">
+              <Avatar name={person.username} className="size-10" />
+              <span className="min-w-0">
+                <span className="block truncate font-medium group-hover:underline">{person.username}</span>
+                {detail && <span className="block truncate text-sm text-muted-foreground">{detail(person)}</span>}
+              </span>
+            </Link>
             {children(person)}
           </li>
         ))}

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog, Dialog, DialogFooter } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
+import { VisibilityField } from "@/components/visibility";
 import { api, type Playlist } from "@/lib/api";
 import { plural } from "@/lib/format";
 import { useMe, usePlaylistMutation } from "@/lib/queries";
@@ -18,8 +19,8 @@ interface PlaylistMenuProps {
 /** "…" button of a playlist: its owner edits or deletes it, a member leaves it. */
 export function PlaylistMenu(props: PlaylistMenuProps) {
   const { data: me } = useMe();
-  if (!me) return null;
-  return props.playlist.owner.user_id === me.user_id ? <OwnerMenu {...props} /> : <MemberMenu {...props} userId={me.user_id} />;
+  if (!me || props.playlist.role === "viewer") return null;
+  return props.playlist.role === "owner" ? <OwnerMenu {...props} canShow={!me.is_guest} /> : <MemberMenu {...props} userId={me.user_id} />;
 }
 
 function MemberMenu({ playlist, onGone, userId }: PlaylistMenuProps & { userId: number }) {
@@ -51,7 +52,7 @@ function MemberMenu({ playlist, onGone, userId }: PlaylistMenuProps & { userId: 
   );
 }
 
-function OwnerMenu({ playlist, onGone }: PlaylistMenuProps) {
+function OwnerMenu({ playlist, onGone, canShow }: PlaylistMenuProps & { canShow: boolean }) {
   const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
   const remove = usePlaylistMutation(() => api.deletePlaylist(playlist.playlist_id));
 
@@ -72,8 +73,9 @@ function OwnerMenu({ playlist, onGone }: PlaylistMenuProps) {
       </Menu>
 
       <EditDialog
-        key={`${playlist.title}|${playlist.picture_big}`}
+        key={`${playlist.title}|${playlist.picture_big}|${playlist.visibility}`}
         playlist={playlist}
+        canShow={canShow}
         open={dialog === "edit"}
         onOpenChange={(open) => setDialog(open ? "edit" : null)}
       />
@@ -98,12 +100,15 @@ function OwnerMenu({ playlist, onGone }: PlaylistMenuProps) {
   );
 }
 
-function EditDialog({ playlist, ...dialog }: { playlist: Playlist; open: boolean; onOpenChange: (open: boolean) => void }) {
+/** `canShow`: a guest has no friends and no profile, hence no choice of visibility. */
+function EditDialog({ playlist, canShow, ...dialog }: { playlist: Playlist; canShow: boolean; open: boolean; onOpenChange: (open: boolean) => void }) {
   const [title, setTitle] = useState(playlist.title);
   const [picture, setPicture] = useState(playlist.picture_big ?? "");
+  const [visibility, setVisibility] = useState(playlist.visibility);
   const save = usePlaylistMutation(() =>
     api.updatePlaylist(playlist.playlist_id, {
       title: title.trim(),
+      visibility,
       ...(picture.trim() && picture !== playlist.picture_big ? { picture_med: picture.trim(), picture_big: picture.trim() } : {}),
     }),
   );
@@ -123,6 +128,7 @@ function EditDialog({ playlist, ...dialog }: { playlist: Playlist; open: boolean
           onChange={(e) => setPicture(e.target.value)}
           error={save.error?.message}
         />
+        {canShow && <VisibilityField value={visibility} onChange={setVisibility} />}
         <DialogFooter>
           <Button type="submit" busy={save.isPending} disabled={!title.trim()}>
             Save
