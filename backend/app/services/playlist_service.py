@@ -148,14 +148,16 @@ class PlaylistService:
         self,
         db: Session,
         *,
-        user_id: int,
+        user: AppUser,
         playlist_id: int,
         title: str | None,
         picture_med: str | None,
         picture_big: str | None,
         visibility: str | None,
     ) -> Playlist:
-        playlist = self.get_owned_playlist(db, user_id=user_id, playlist_id=playlist_id)
+        playlist = self.get_owned_playlist(db, user_id=user.user_id, playlist_id=playlist_id)
+        if visibility is not None and user.is_guest:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Create an account to show a playlist")
         if title is not None:
             playlist.title = title
         if picture_med is not None:

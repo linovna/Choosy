@@ -63,7 +63,7 @@ function FriendLists() {
               </>
             )}
           </People>
-          <People title="People you may know" people={suggestions} detail={(s) => `${plural(s.mutual_friends.length, "friend")} in common`}>
+          <People title="People you may know" people={suggestions} detail={(s) => `${plural(s.nb_mutual_friends, "friend")} in common`}>
             {(person) => (
               <Button
                 variant="secondary"

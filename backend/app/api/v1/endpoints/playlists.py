@@ -57,7 +57,7 @@ def update_playlist(
 ):
     return PlaylistService().update_playlist(
         db,
-        user_id=current_user.user_id,
+        user=current_user,
         playlist_id=playlist_id,
         title=payload.title,
         picture_med=payload.picture_med,

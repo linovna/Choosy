@@ -108,7 +108,7 @@ function EditDialog({ playlist, canShow, ...dialog }: { playlist: Playlist; canS
   const save = usePlaylistMutation(() =>
     api.updatePlaylist(playlist.playlist_id, {
       title: title.trim(),
-      visibility,
+      ...(canShow && { visibility }),
       ...(picture.trim() && picture !== playlist.picture_big ? { picture_med: picture.trim(), picture_big: picture.trim() } : {}),
     }),
   );

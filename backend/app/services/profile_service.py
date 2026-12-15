@@ -5,7 +5,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.ranking import COMPARABLE_FROM, PLACEMENT_MATCH_THRESHOLD
+from app.core.ranking import COMPARABLE_FROM, PLACEMENT_MATCH_THRESHOLD, PODIUM_FROM
 from app.models.app_user import AppUser
 from app.models.comparison import Comparison
 from app.models.playlist import Playlist
@@ -104,7 +104,9 @@ class ProfileService:
 
     def _favourites(self, db: Session, playlists: list[Playlist]) -> list[TrackPublic]:
         """Best placed tracks. First of a hundred comes before first of ten."""
-        alone = {p.playlist_id: p.nb_tracks for p in playlists if p.nb_members == 0}
+        alone = {
+            p.playlist_id: p.nb_tracks for p in playlists if p.nb_members == 0 and p.placement_progress >= PODIUM_FROM
+        }
         ranked = self._ranked([p for p in playlists if p.playlist_id in alone])
         rows = db.execute(
             select(ranked.c.playlist_id, ranked.c.track_id, ranked.c.place).where(

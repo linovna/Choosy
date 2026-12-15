@@ -69,6 +69,10 @@ def test_who_can_look(client, auth, people, playlist_id, visibility, readers):  
         assert client.post(f"{url}/sync", headers=who).status_code == 404
         assert client.patch(url, json={"visibility": "public"}, headers=who).status_code == 404
         assert client.delete(url, headers=who).status_code == 404
+        assert client.delete(f"{url}/tracks/101", headers=who).status_code == 404
+        assert client.post(f"{url}/members", json={"user_id": 1}, headers=who).status_code == 404
+        vote = {"playlist_id": playlist_id, "track_a_id": 101, "track_b_id": 102, "result": "A"}
+        assert client.post(f"{API}/matchups/result", json=vote, headers=who).status_code == 404
         if name != "guest":
             assert client.get(f"{API}/tracks/101/preview", headers=who).status_code == expected, name
             shown = [p["playlist_id"] for p in profile(client, who, "lea")["playlists"]]
@@ -113,6 +117,13 @@ def test_profile(client, auth, people, playlist_id, session_factory):  # noqa: F
     assert [t["track_id"] for t in shown["podium"]] == order[:3]
     assert body["favourites"] == [], "still in placement"
 
+    rate(session_factory, playlist_id, {101: 900})
+    with session_factory() as db:
+        others = PlaylistTrack.playlist_id == playlist_id, PlaylistTrack.track_id != 101
+        db.execute(update(PlaylistTrack).where(*others).values(matches_played=0, wins=0, losses=0, draws=0))
+        db.commit()
+    assert profile(client, people["zoe"], "lea")["favourites"] == [], "the playlist has barely started"
+
     rate(session_factory, playlist_id, {101: 900, 102: 1000, 103: 700, 104: 800})
     assert [t["track_id"] for t in profile(client, people["zoe"], "lea")["favourites"]] == [102, 101, 104, 103]
     add(client, auth, playlist_id, my_id(client, people["max"]))
@@ -138,6 +149,10 @@ def test_profiles_and_guests(client, auth, deezer):
     name = client.get(f"{API}/users/me", headers=headers).json()["username"]
     get = lambda who, username: client.get(f"{API}/profiles", params={"username": username}, headers=who)  # noqa: E731
     assert get(headers, "lea").status_code == 403
+    [sample] = client.get(f"{API}/playlists", headers=headers).json()
+    url = f"{API}/playlists/{sample['playlist_id']}"
+    assert client.patch(url, json={"visibility": "public"}, headers=headers).status_code == 403
+    assert client.patch(url, json={"title": "Mine"}, headers=headers).status_code == 200
     assert get(auth, name).status_code == 404
     assert get(auth, "nobody").status_code == 404
 
@@ -203,15 +218,15 @@ def test_count_pairs_matches_the_definition_and_is_fast():
 # --- suggestions ---
 
 
-def suggested(client, auth) -> dict[str, list[str]]:
+def suggested(client, auth) -> dict[str, int]:
     res = client.get(f"{API}/friends/suggestions", headers=auth)
     assert res.status_code == 200 and "@" not in res.text
-    return {s["username"]: [m["username"] for m in s["mutual_friends"]] for s in res.json()}
+    return {s["username"]: s["nb_mutual_friends"] for s in res.json()}
 
 
 def test_friends_of_friends_are_suggested(client, auth, people):
-    assert suggested(client, auth) == {"zoe": ["max"]}
-    assert suggested(client, people["zoe"]) == {"lea": ["max"]}
+    assert suggested(client, auth) == {"zoe": 1}
+    assert suggested(client, people["zoe"]) == {"lea": 1}
     assert suggested(client, people["max"]) == suggested(client, people["tom"]) == {}
 
     # Tom becomes a closer match than Zoe.
@@ -219,7 +234,7 @@ def test_friends_of_friends_are_suggested(client, auth, people):
     for friend in ("lea", "tom"):
         befriend(client, ann, people[friend])
     befriend(client, people["max"], people["tom"])
-    assert list(suggested(client, auth).items()) == [("tom", ["ann", "max"]), ("zoe", ["max"])]
+    assert list(suggested(client, auth).items()) == [("tom", 2), ("zoe", 1)]
 
 
 def test_who_is_not_suggested(client, auth, people, session_factory):

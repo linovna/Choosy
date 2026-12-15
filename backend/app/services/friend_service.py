@@ -94,8 +94,9 @@ class FriendService:
             select(Friendship.user_high_id).where(Friendship.user_low_id == user_id),
             select(Friendship.user_low_id).where(Friendship.user_high_id == user_id),
         )
-        people = db.scalars(
-            select(AppUser)
+        in_common = func.count()
+        people = db.execute(
+            select(AppUser, in_common)
             .join(pairs, pairs.c.person_id == AppUser.user_id)
             .where(
                 pairs.c.friend_id.in_(friends_of(user_id)),
@@ -106,15 +107,15 @@ class FriendService:
                 AppUser.is_guest.is_(False),
             )
             .group_by(AppUser.user_id)
-            .order_by(func.count().desc(), AppUser.username)
+            .order_by(in_common.desc(), AppUser.username)
             .limit(SUGGESTIONS)
         ).all()
         return [
             SuggestedFriend(
                 **UserSummary.model_validate(person).model_dump(),
-                mutual_friends=self.mutual_friends(db, user_id, person.user_id),
+                nb_mutual_friends=count,
             )
-            for person in people
+            for person, count in people
         ]
 
     def mutual_friends(self, db: Session, user_id: int, other_id: int) -> list[UserSummary]:

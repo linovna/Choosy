@@ -22,7 +22,7 @@ class FriendsResponse(BaseModel):
 
 
 class SuggestedFriend(UserSummary):
-    mutual_friends: list[UserSummary]
+    nb_mutual_friends: int
 
 
 class FriendRequest(BaseModel):

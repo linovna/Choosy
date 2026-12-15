@@ -47,7 +47,7 @@ describe("friends", () => {
 });
 
 test("a friend of a friend is suggested, then asked", async () => {
-  let suggestions = [{ ...zoe, mutual_friends: [max] }];
+  let suggestions = [{ ...zoe, nb_mutual_friends: 1 }];
   const calls = fakeApi({
     "GET /users/me": () => lea,
     "GET /playlists": () => [],
@@ -148,6 +148,17 @@ test("a visitor only looks at a playlist, and can rank it on their side", async 
   await userEvent.click(screen.getByRole("button", { name: "Rank it too" }));
   await waitFor(() => expect(router.state.location.pathname).toBe("/playlists/2"));
   expect(calls.find((c) => c.key === "POST /playlists/import")?.body).toEqual({ playlist_url_or_id: "99", overwrite: false });
+});
+
+test("a visitor does not duel", async () => {
+  fakeApi({
+    "GET /users/me": () => lea,
+    "GET /playlists": () => [],
+    "GET /playlists/1": () => playlist({ owner: max, role: "viewer" }),
+    "GET /playlists/1/tracks": () => [],
+  });
+  const router = renderApp("/playlists/1/duel");
+  await waitFor(() => expect(router.state.location.pathname).toBe("/playlists/1"));
 });
 
 test("the owner chooses who sees a playlist", async () => {

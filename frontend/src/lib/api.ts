@@ -27,7 +27,7 @@ export interface Member extends Person {
 }
 
 export interface Suggestion extends Person {
-  mutual_friends: Person[];
+  nb_mutual_friends: number;
 }
 
 export type Visibility = "private" | "friends" | "public";

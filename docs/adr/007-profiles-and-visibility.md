@@ -20,6 +20,8 @@ a rule on who sees what.
 
 - Playlists that existed before are private. A new import is visible to friends.
 - A visitor sees the ranking and plays the previews. Duels and the list of members are for those who rank it.
+- The API says which of the three someone is: `role` is `owner`, `member` or `viewer`.
+- A guest of the demo cannot change the visibility: nobody could reach their profile.
 - The visitor can import the same Deezer playlist to rank it on their side.
 
 **Profiles** are reached by username, like friend requests: user ids would let anyone list the accounts.
@@ -27,7 +29,8 @@ a rule on who sees what.
 - Username, arrival date, friends, duels played, playlists ranked, friends in common. The figures cover all
   playlists, private ones included, and never name them.
 - The playlists this person owns and the visitor may open. A shared playlist is on its owner's profile only.
-- Their favourites: the best placed tracks of those playlists, once settled. Compared by rank within each
+- Their favourites: the best placed tracks of those playlists, once settled, in playlists far
+  enough along to show a podium. Compared by rank within each
   playlist, since ratings of two playlists are not on the same scale. Shared playlists are left out: their
   ratings are those of a group.
 - Guests have no profile and see none.
