@@ -6,6 +6,7 @@ import { EmptyState, ErrorState, RankingProgress, Skeleton } from "@/components/
 import { Cover } from "@/components/media";
 import { PlaylistMenu } from "@/components/playlist-menu";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Tooltip } from "@/components/ui/tooltip";
 import type { Playlist } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { percent, plural } from "@/lib/format";
@@ -73,17 +74,19 @@ function PlaylistCard({ playlist }: { playlist: Playlist }) {
           className="w-full transition duration-300 ease-out-soft group-hover:brightness-75"
         />
         {nb_tracks >= 2 && (
-          <Link
-            to={`/playlists/${id}/duel`}
-            state={{ from: "/" }}
-            aria-label={`Rank ${title}`}
-            className={cn(
-              buttonVariants({ size: "icon" }),
-              "absolute right-3 bottom-3 z-10 size-12 shadow-lg transition duration-200 ease-out-soft hover:scale-105 pointer-fine:translate-y-2 pointer-fine:opacity-0 pointer-fine:group-focus-within:translate-y-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:translate-y-0 pointer-fine:group-hover:opacity-100",
-            )}
-          >
-            <SwordsIcon />
-          </Link>
+          <Tooltip content="Rank this playlist" side="top">
+            <Link
+              to={`/playlists/${id}/duel`}
+              state={{ from: "/" }}
+              aria-label={`Rank ${title}`}
+              className={cn(
+                buttonVariants({ size: "icon" }),
+                "absolute right-3 bottom-3 z-10 size-12 shadow-lg transition duration-200 ease-out-soft hover:scale-105 pointer-fine:translate-y-2 pointer-fine:opacity-0 pointer-fine:group-focus-within:translate-y-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:translate-y-0 pointer-fine:group-hover:opacity-100",
+              )}
+            >
+              <SwordsIcon />
+            </Link>
+          </Tooltip>
         )}
       </div>
       <div className="mt-3 flex items-start justify-between gap-1">

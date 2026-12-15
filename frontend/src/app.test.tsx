@@ -92,6 +92,16 @@ describe("autoplay", () => {
     expect(play).not.toHaveBeenCalled();
   });
 
+  test("the headphones button says what it does, and its state", async () => {
+    await open();
+    const headphones = screen.getByRole("button", { name: "Autoplay previews" });
+    await userEvent.hover(headphones);
+    expect(await screen.findByText("Autoplay is off")).toBeInTheDocument();
+    await userEvent.click(headphones);
+    expect(await screen.findByText("Autoplay is on")).toBeInTheDocument();
+    expect(screen.getByText(/then the other one follows/)).toBeInTheDocument();
+  });
+
   /** The app's audio element, once it has been asked to play. */
   async function audioElement() {
     const play = vi.spyOn(window.HTMLMediaElement.prototype, "play").mockResolvedValue();

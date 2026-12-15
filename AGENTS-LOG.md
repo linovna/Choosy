@@ -25,6 +25,15 @@ Summary: <short description>
 
 ## Logs
 
+2026-12-15 19:38
+
+Agent: Claude Code (Claude Fable 5.2)  
+Type: tooltips  
+Scope: `frontend/src/components/ui/tooltip.tsx`, duel header, home playlist card, `docs/05_design_system.md`  
+Summary: added a `Tooltip` on Base UI, after the `infobulle` of ETIC's `TooltipButton`: shown on hover or keyboard focus, kept open through a click so a toggle shows its new state. The headphones button of the duel now says whether autoplay is on and what it does; the swords button of a playlist card says "Rank this playlist". Screen test added.
+
+---
+
 2026-12-15 19:01
 
 Agent: Claude Code (Claude Fable 5.2)  

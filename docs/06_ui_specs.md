@@ -54,7 +54,8 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 - Shortcuts work wherever the focus is, except on the volume slider (and Space on a focused button).
 - One preview at a time, and always one while a duel is open: a random side plays as soon as it opens, and
   a preview that ends starts the other one, back and forth (the same one again when the other track has no
-  preview). The headphones button turns both off. A paused preview stays paused.
+  preview). The headphones button turns both off, and its tooltip says whether it is on and what it does.
+  A paused preview stays paused.
 - Ratings are hidden until the answer, so that they cannot influence it.
 - The next pair loads while the result is shown, and appears with its covers ready.
 - A duel is answered once, even with repeated keys. If saving fails, the pair stays, with a message.

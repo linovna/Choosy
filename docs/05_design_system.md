@@ -39,6 +39,13 @@ Names follow shadcn, so its recipes work unchanged.
 - Actions shown on hover are always visible on touch screens.
 - With "reduce motion" set in the system, transitions and animations are cut.
 
+## Tooltips
+
+An icon-only button whose icon does not say everything gets a tooltip (`components/ui/tooltip.tsx`): a few
+words, shown on hover or keyboard focus. A toggle names its state in bold, then what it does. The button
+keeps its own accessible name. Not on a button that opens a menu or a dialog, and nothing that is only said
+there: a touch screen never shows it.
+
 ## Long texts
 
 One line with an ellipsis and the full text as a tooltip. On the duel page, titles take up to two

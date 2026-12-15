@@ -6,6 +6,7 @@ import { Link, useLocation, useParams } from "react-router";
 import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
 import { Cover, PreviewButton } from "@/components/media";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Tooltip } from "@/components/ui/tooltip";
 import { Volume } from "@/components/ui/volume";
 import type { Contender, Matchup, Verdict } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -72,17 +73,29 @@ function Duel({ playlistId }: { playlistId: number }) {
           )}
         </div>
         <div className="ml-auto flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-pressed={autoplay}
-            aria-label="Autoplay previews"
-            title="Keep a preview playing during duels"
-            onClick={() => preferences.set({ autoplay: !autoplay })}
-            className={cn(autoplay && "bg-primary/25 text-primary-text hover:bg-primary/35 hover:text-primary-text")}
+          <Tooltip
+            content={
+              <>
+                <strong className="block font-semibold">Autoplay is {autoplay ? "on" : "off"}</strong>
+                <span className="text-muted-foreground">
+                  {autoplay
+                    ? "A preview starts with each duel, then the other one follows."
+                    : "Previews play only when you press play."}
+                </span>
+              </>
+            }
           >
-            <HeadphonesIcon />
-          </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-pressed={autoplay}
+              aria-label="Autoplay previews"
+              onClick={() => preferences.set({ autoplay: !autoplay })}
+              className={cn(autoplay && "bg-primary/25 text-primary-text hover:bg-primary/35 hover:text-primary-text")}
+            >
+              <HeadphonesIcon />
+            </Button>
+          </Tooltip>
           <Volume className="max-sm:hidden" />
         </div>
       </header>
