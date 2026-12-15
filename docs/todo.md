@@ -40,11 +40,6 @@ Esuite il faudra tester le nombre moyen de versus pour atteindre la convergence 
 
 Demande l'OAuth Deezer, retiré pour l'instant (`adr/001-OAuth_removal.md`).
 
-## Base de données
-
-- **Supprimer `playlist.updated_at` dans la prochaine migration** : rien ne la lit. `created_at` et `synced_at` restent
-  utiles. Retirer aussi la colonne du modèle, de `test_playlist_dates` et de la documentation du schéma.
-
 ## Idées
 
 - annuler le dernier duel
