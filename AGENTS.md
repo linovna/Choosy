@@ -160,6 +160,7 @@ The application includes the following pages:
 - Playlist page
 - Duel page
 - Friends page
+- Profile page
 - Settings page
 
 These pages define the full interaction model of the system.

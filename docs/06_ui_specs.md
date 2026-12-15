@@ -9,6 +9,7 @@ What each page shows and does. The look is in `05_design_system.md`.
 | Playlist | `/playlists/:id` |
 | Duel | `/playlists/:id/duel` |
 | Friends | `/friends` |
+| Profile | `/u/:username` |
 | Settings | `/settings` |
 
 Signed out, every path leads to the landing page. On large screens, a side bar gives access to the
@@ -31,7 +32,7 @@ the height left by the browser bars.
 ## Home
 
 - Grid of playlists: cover, title, progress. The cover opens the playlist, the round button starts a
-  duel, the menu edits (title, cover) or deletes. Shared playlists are among the others, with a small sign; a member
+  duel, the menu edits (title, cover, who can see it) or deletes. Shared playlists are among the others, with a small sign; a member
   can only leave them.
 - Import: a Deezer link or id.
   - Already imported: open it, or start over, which erases its ranking.
@@ -49,6 +50,8 @@ the height left by the browser bars.
   not have it.
 - Deleting or starting over a shared playlist says that everyone loses it.
 - Only the owner sees the update button and the crosses that remove tracks.
+- The owner sees who can see the playlist, after its figures; the others see the owner's name, which leads to their profile.
+- A visitor only looks and listens. One button imports the same playlist for them to rank.
 - Removing a track asks for confirmation, unless "Don't ask again" was ticked.
 
 ## Duel
@@ -71,12 +74,22 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 ## Friends
 
 - Add someone by exact username. Asking a person who already asked makes you friends at once.
-- Requests to accept or decline, then friends, then requests without an answer, which can be cancelled.
+- Requests to accept or decline, then people you may know with the number of friends in common, then friends, then requests without an answer, which can be cancelled.
 - Removing a friend asks for confirmation; the playlists already shared stay shared.
-- Guests do not have this page.
+- Names lead to profiles. Guests do not have this page.
+
+## Profile
+
+- Name, arrival, duels played, playlists ranked, friends, friends in common, and one button for the friendship.
+- Agreement, when both people ranked the same playlist on their own: the share of pairs of tracks in the same order,
+  up to three tracks both love, up to three they disagree on.
+- Favourites: the five best placed tracks, with their preview.
+- Playlists the visitor may open, with their progress and their podium.
+- An empty section is not shown. One's own profile shows what friends see. Guests have no profile and see none.
 
 ## Settings
 
 - Listening: autoplay, volume. Playlists: confirmation before removing a track. Kept in the browser.
+- Privacy: be suggested to the friends of one's friends. Not for guests.
 - Account: username, email, sign out. A guest sees a form to create an account and keep
   the rankings instead, first on the page; the account menu leads to it.

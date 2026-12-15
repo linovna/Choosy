@@ -1,11 +1,8 @@
 ## Dimension sociale
 
-Les bases sont posées (`adr/006-friends-and-shared-playlists.md`) : amis, playlists partagées avec un Elo commun,
-auteur de chaque duel. La suite, à cadrer :
+En place : amis et playlists partagées (`adr/006-friends-and-shared-playlists.md`), profils, visibilité, accord entre
+deux personnes et suggestions d'amis (`adr/007-profiles-and-visibility.md`). La suite, à cadrer :
 
-- **Comparer son classement avec ses amis.** Deux comptes qui ont importé la même playlist Deezer
-  (`deezer_playlist_id`) ont déjà des classements comparables : titres en commun, plus gros désaccords, score de
-  compatibilité. Il faut d'abord choisir qui voit un classement personnel.
 - **Le goût de chacun dans une playlist partagée.** `comparison.user_id` permet de recalculer un classement par
   personne depuis l'historique.
 - **Le poids de chacun**, pour qu'une personne très active n'impose pas ses goûts.
@@ -49,4 +46,3 @@ Demande l'OAuth Deezer, retiré pour l'instant (`adr/001-OAuth_removal.md`).
 
 - annuler le dernier duel
 - raccourcis clavier configurables
-- remettre un titre retiré par erreur (son Elo et ses duels sont gardés)

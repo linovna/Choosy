@@ -25,6 +25,15 @@ Summary: <short description>
 
 ## Logs
 
+2026-12-15 14:20
+
+Agent: Claude Code (Claude Opus 5.5)  
+Type: feature  
+Scope: `playlist.visibility` and `app_user.is_suggested` (migration 0007), profiles, agreement, friend suggestions  
+Summary: playlists are private, for friends or public; profile page at `/u/:username`; friends of friends suggested. Looking at a playlist goes through `visible_to`, ranking it through `accessible_to`. A removed track comes back on update if Deezer still has it. The edit dialog closes again after a change. Migrations checked both ways on PostgreSQL, screens in Chromium with four accounts and a guest. ADR-007; docs 01, 03, 06, 07 updated.
+
+---
+
 2026-12-15 13:33
 
 Agent: Claude Code (Claude Opus 5.5)  

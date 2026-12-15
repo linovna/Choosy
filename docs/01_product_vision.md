@@ -55,6 +55,10 @@ playlist, and every duel moves the same ratings. The result is the ranking of th
 
 Friends are added by username and must accept. See `adr/006-friends-and-shared-playlists.md`.
 
+Each playlist is private, visible to its owner's friends, or public. The visible ones appear on the owner's profile
+with their favourite tracks. Two people who ranked the same playlist separately see how much they agree. Friends of
+friends are suggested. See `adr/007-profiles-and-visibility.md`.
+
 ## System Goals
 
 The system must:
@@ -93,5 +97,6 @@ Music Rankings focuses on the following core capabilities:
 - Updating track rankings using the Elo algorithm
 - Displaying playlists ordered by preference
 - Being friends with other users, and ranking a playlist together
+- Seeing how others rank, as far as they allow it, and comparing with them
 
 Additional features may be added later, but they must remain consistent with the **core ranking philosophy defined in this document**.

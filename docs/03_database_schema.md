@@ -64,6 +64,7 @@ Supports authentication, acivity tracking, and profile display.
 | last_login_at | TIMESTAMPTZ | last successful login    |
 | is_active     | BOOLEAN     | account enabled state    |
 | is_guest      | BOOLEAN     | demo account, deleted after 24 hours unless converted (migration 0004) |
+| is_suggested  | BOOLEAN     | shown to friends of friends (migration 0007) |
 | created_at    | TIMESTAMPTZ | account creation time    |
 | updated_at    | TIMESTAMPTZ | last change of the account; signing in does not count |
 
@@ -100,6 +101,7 @@ while `playlist_id` remains the internal primary key.
 | picture_big        | TEXT              | playlist image                      |
 | created_at         | TIMESTAMPTZ       | record creation                     |
 | updated_at         | TIMESTAMPTZ       | last change of this row; duels do not count |
+| visibility         | TEXT              | who can look at it: `private`, `friends` or `public`, see ADR-007. Added in migration 0007 |
 | synced_at          | TIMESTAMPTZ       | last time the tracks were taken from Deezer (migration 0005) |
 
 ### Constraints
@@ -111,6 +113,8 @@ FOREIGN KEY (user_id)
     REFERENCES User(user_id)
 
 UNIQUE (user_id, deezer_playlist_id)
+
+CHECK (visibility IN ('private', 'friends', 'public'))
 ```
 
 This prevents a user from importing the same playlist twice while still allowing multiple users to import the same Deezer playlist.
@@ -287,6 +291,7 @@ CREATE TABLE app_user (
     last_login_at TIMESTAMPTZ,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     is_guest BOOLEAN NOT NULL DEFAULT FALSE,
+    is_suggested BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -301,6 +306,7 @@ CREATE TABLE playlist (
     duration_sec INTEGER NOT NULL,
     picture_med TEXT,
     picture_big TEXT,
+    visibility TEXT NOT NULL DEFAULT 'private',
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     synced_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -311,7 +317,10 @@ CREATE TABLE playlist (
         ON DELETE CASCADE,
 
     CONSTRAINT uq_playlist_user_deezer
-        UNIQUE (user_id, deezer_playlist_id)
+        UNIQUE (user_id, deezer_playlist_id),
+
+    CONSTRAINT chk_playlist_visibility
+        CHECK (visibility IN ('private', 'friends', 'public'))
 );
 
 CREATE TABLE track (

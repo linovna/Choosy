@@ -37,7 +37,7 @@ Base path: `/api/v1`
 
 - `GET /users/me` (protected)
 - `PATCH /users/me` (protected)
-  - Request (partial): `username`, `email`
+  - Request (partial): `username`, `email`, `is_suggested` (be suggested to the friends of one's friends)
   - Response: updated user object
 
 ## Playlists
@@ -45,7 +45,7 @@ Base path: `/api/v1`
 - `GET /playlists` (protected)
 - `GET /playlists/{playlist_id}` (protected)
 - `PATCH /playlists/{playlist_id}` (protected)
-  - Request (partial): `title`, `picture_med`, `picture_big`
+  - Request (partial): `title`, `picture_med`, `picture_big`, `visibility` (`private`, `friends` or `public`)
 - `DELETE /playlists/{playlist_id}` (protected)
   - Response `200`: `{ "ok": true }`
 - `POST /playlists/import` (protected)
@@ -71,6 +71,9 @@ for a personal one), `synced_at` (last time its tracks were taken from Deezer), 
 `GET /playlists` lists the user's own playlists and those shared with them. A member can read a shared
 playlist and play its duels; changing it (`PATCH`, `DELETE`, sync, removing a track) is for its owner: `403`.
 
+`GET /playlists/{playlist_id}` and its tracks also answer to people the owner shows the playlist to, with `role = "viewer"`
+(otherwise `owner` or `member`). Everything else answers `404` to them. New imports have `visibility = "friends"`.
+
 ### Sharing
 
 - `GET /playlists/{playlist_id}/members` (protected)
@@ -90,6 +93,16 @@ Every call answers with `friends`, `received` and `sent`, lists of `user_id`, `u
 - `POST /friends/{user_id}/accept` (protected)
 - `DELETE /friends/{user_id}` (protected)
   - Ends a friendship, declines a request or takes one back
+- `GET /friends/suggestions` (protected)
+  - Up to 10 friends of friends, with their `mutual_friends`, most in common first
+
+## Profiles
+
+- `GET /profiles?username=` (protected, guests get `403`)
+  - `404` for an unknown person or a guest. The name is a query parameter because it can hold any character
+  - Response: `user`, `relation` (`self`, `friends`, `received`, `sent`, `none`), `member_since`, `nb_friends`, `nb_comparisons`,
+    `nb_playlists`, `mutual_friends`, `playlists` (those the caller may open, with their `podium`), `favourites`, `agreement`
+  - `agreement`, or null without five comparable tracks: `share` (0 to 1), `nb_tracks`, `both_love`, `disagreements` (`track`, `my_rank`, `their_rank`)
 
 ## Tracks
 
