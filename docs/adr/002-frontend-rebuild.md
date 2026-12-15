@@ -1,32 +1,15 @@
-# ADR-002: Frontend rebuilt in TypeScript on Base UI
+# ADR-002: Frontend in TypeScript on Base UI
 
-- Status: Accepted
-- Date: 2026-12-15
+2026-12-15 · Accepted
 
-## Context
+**Problem.** The first frontend was plain JavaScript with a hand-written router, modals and audio players, without tests.
+Two previews could play at once, and the keyboard stopped working once a player had the focus.
 
-The v1 frontend was plain JavaScript with a hand-written router and modals, native audio players, and
-no tests. Two previews could play at once, arrow keys stopped working once a player had the focus, and
-every screen fetched its data again.
+**Decision.** Strict TypeScript, React Router, and TanStack Query for server data. Base UI gives behaviour and
+accessibility; the look is ours, starting from shadcn recipes and some patterns of `@etic-insa/ui` (MIT). Motion is
+loaded with the duel page only. One audio element serves the whole app.
 
-## Decision
+**Price.** More dependencies, for far less code of our own.
 
-- **TypeScript**, strict, with API types in `src/lib/api.ts` mirroring the Pydantic schemas.
-- **React Router** and **TanStack Query** replace the custom router and the `useEffect` fetches.
-- **Base UI** gives behaviour and accessibility (dialogs, menus, sliders); the look is ours, with the
-  shadcn recipes and token names as a starting point. Several patterns (accent split between fills and
-  text, busy button, confirmation dialog) come from `@etic-insa/ui` (MIT).
-- **Motion** for the duel only, loaded with that page.
-- One audio element for the whole app (`src/lib/player.ts`).
-
-This replaces "no TypeScript" and "no component libraries" in the v1 stack.
-
-## Consequences
-
-More dependencies, and far less code of our own for focus, keyboard and caching.
-
-## Alternatives considered
-
-- Depending on `@etic-insa/ui` directly: rejected, its texts are in French and it brings tables, forms
-  and charts this app does not use.
-- Keeping JavaScript: rejected, the API contract was only checked at runtime.
+**Rejected.** Depending on `@etic-insa/ui` (texts in French, and many components we do not need); staying in JavaScript
+(the API contract was only checked at runtime).

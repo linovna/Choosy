@@ -8,10 +8,7 @@
 
 /*
  * Design tokens. Names follow shadcn (background, card, muted, primary…) so its component
- * recipes work as they are; values give the dark, purple look described in
- * docs/05_design_system.md. The app is dark only.
- *   primary       fills: main button, selection, progress
- *   primary-text  the accent used as text: readable on page, card and muted
+ * recipes work as they are. When to use which: docs/design-system.md.
  */
 @theme {
   --font-sans: "Geist Variable", system-ui, sans-serif;

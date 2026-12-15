@@ -47,7 +47,7 @@ class ImportPlaylistRequest(BaseModel):
         min_length=1,
         max_length=500,
     )
-    overwrite: bool = False
+    overwrite: bool = Field(default=False, description="Import again and erase the ranking")
 
 
 class ImportIssuePublic(BaseModel):
@@ -73,7 +73,9 @@ class SyncPlaylistResponse(BaseModel):
 
 
 class ImportPlaylistResponse(BaseModel):
-    status: Literal["imported", "exists"]
+    status: Literal["imported", "exists"] = Field(
+        description="'exists': already imported and `overwrite` was false, so nothing changed"
+    )
     playlist: PlaylistPublic
     skipped: list[ImportIssuePublic] = Field(default_factory=list, description="Tracks that were not imported")
     without_preview: list[ImportIssuePublic] = Field(

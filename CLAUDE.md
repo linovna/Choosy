@@ -1,0 +1,77 @@
+# Working on Music Rankings
+
+Rules for the AI agents working on this repository. What the app is, how to run it and how the folders are
+laid out: [`README.md`](README.md).
+
+## Working with Lino
+
+- Lino owns the product and decides what it does. Answer in French; code, documents and commits are in English.
+- The repository is public. Pushing, merging, deploying or publishing needs Lino's explicit agreement, each time.
+  Local commits are free. Start a new branch for each change.
+- Never commit `.env`, and never send personal data to an outside service.
+- The README says what was done by AI and what was done by Lino: keep that statement exact.
+
+## Reporting to Lino
+
+Lino follows several tasks at once: a report must be understood in under a minute.
+
+- Start with the outcome in one or two sentences. Then only what changes something for Lino: a visible behaviour,
+  a choice made on Lino's behalf, a risk, a decision to take. A small task needs nothing after the outcome.
+- Success is the default, so do not report it: checks that pass, steps followed, files touched, nothing pushed. Report
+  what failed, what could not be checked, and what differs from the request.
+- Say each thing once, and do not bring back what an earlier message already said.
+- Other branches and sessions are background. Mention them only when they block or change what Lino has to do, in
+  one sentence.
+- Prefer a few plain sentences to sections and lists. Details come when Lino asks.
+
+## One source per fact
+
+Every fact is written in one place. Read the source for your task, not all of them.
+
+| You need | Source |
+|---|---|
+| What the product is for, and where it is going | [`docs/product-vision.md`](docs/product-vision.md) |
+| Ratings, placement, choice of the duels | [`docs/ranking-rules.md`](docs/ranking-rules.md) |
+| Friends, sharing, profiles: who may do or see what | [`docs/social-rules.md`](docs/social-rules.md) |
+| What each page shows and does | [`docs/pages.md`](docs/pages.md) |
+| How to use colours, type, states | [`docs/design-system.md`](docs/design-system.md); values in `frontend/src/index.css` |
+| Tables and columns | `backend/app/models/`; overview in [`backend/README.md`](backend/README.md) |
+| Routes, requests, responses | `backend/app/api/v1/endpoints/`, `backend/app/schemas/`; conventions in [`backend/README.md`](backend/README.md) |
+| Libraries and versions | `backend/requirements.txt`, `frontend/package.json` |
+| Commands to run and check the app | [`README.md`](README.md) |
+| What is planned | [`docs/todo.md`](docs/todo.md) |
+| What was done | `git log` |
+| Why a past choice was made, before questioning it | [`docs/adr/`](docs/adr), not needed otherwise |
+
+The documents say what is wanted; the code says what is. When they disagree, find out which one is wrong and
+fix it in the same change. If that is a product choice, ask.
+
+## Writing documentation
+
+- Before writing a fact, look for its source: update it there, and link to it from anywhere else.
+- Do not describe what the code already shows (columns, routes, file lists, versions). A detail the code
+  cannot show goes in a comment or a docstring next to it.
+- A change of behaviour updates its document in the same commit.
+- No activity log: the commit message says what changed and why.
+- An ADR keeps one thing: the reason for a choice that is costly to reverse (schema, infrastructure, a major
+  library), and what was rejected. Most changes need none. Twenty lines at most, from
+  [`000-template.md`](docs/adr/000-template.md); the rules that result go in the documents above, the details in
+  the code. Check the numbers already taken on the other branches.
+
+## Code
+
+- Routes stay thin: the logic is in `services/`.
+- Elo, matchmaking and agreement are pure functions, without database access.
+- Deezer is only called from `services/deezer_service.py`, which protects a quota shared by all visitors.
+  Tests fake it; never trigger the quota on purpose.
+- Access to a playlist goes through `accessible_to`, `visible_to`, `open_to` or `get_owned_playlist`, in
+  `services/playlist_service.py`. Do not write another access rule elsewhere.
+- The schema changes only through an Alembic migration.
+- The frontend calls the API only from `frontend/src/lib/api.ts`, whose types mirror the schemas: change both.
+- Prefer the simple, usual solution. Not wanted: microservices, GraphQL, server-side rendering, a global state
+  library, Kubernetes, hosted platforms. The app runs on one server with Docker Compose.
+
+## Before you finish
+
+Run the checks of the README for the sides you changed, and look at the changed screens in a browser. If a change to
+the API does not show: `docker compose restart backend`.

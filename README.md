@@ -21,14 +21,9 @@ least favourite.
 
 ## How the ranking works
 
-- Every track starts with the same rating. After each comparison (win, loss or draw), both ratings
-  move by the Elo formula.
-- A track's first 5 comparisons are placement matches: its K-factor is doubled (64 instead of 32)
-  so that it finds its level quickly.
-- Tracks still in placement are paired first, against settled tracks of close rating; otherwise the
-  closest-rated pair is chosen, avoiding pairs seen recently. Exact ties are broken at random.
-
-The full specification is in [`docs/04_ranking_algorithm.md`](docs/04_ranking_algorithm.md).
+Each answer is a duel that moves the Elo ratings of both tracks. New tracks go through placement matches to find
+their level quickly, and the next pair is chosen to teach as much as possible. The rules are in
+[`docs/ranking-rules.md`](docs/ranking-rules.md).
 
 ## Stack
 
@@ -58,8 +53,10 @@ docker compose -f docker-compose.prod.yml up -d --build
 
 ## Checks
 
+In a Python virtual environment:
+
 ```bash
-cd backend  && pip install -r requirements-dev.txt && ruff check . && pytest
+cd backend  && pip install -r requirements-dev.txt && ruff check . && ruff format --check . && pytest
 cd frontend && npm ci && npm run lint && npm test && npm run build
 ```
 
@@ -71,15 +68,15 @@ The [CI](.github/workflows/ci.yml) runs them on every pull request, and the migr
 |---|---|
 | `backend/` | FastAPI app: `api/` (routes), `services/` (Elo, matchmaking, Deezer), `models/`, `schemas/`, and the migrations |
 | `frontend/` | React app: `pages/`, `components/`, `lib/` (API client, audio player, duel logic) |
-| `docs/` | specification: product, stack, database, ranking, design system, pages, API, decision records |
-| `AGENTS.md`, `AGENTS-LOG.md` | rules and activity log for the AI coding agents |
+| `docs/` | specification: product, ranking and social rules, pages, design system, decision records |
+| `CLAUDE.md` | rules for the AI coding agents, and where each piece of information lives |
 
 ## How it was built
 
 I defined the product and the ranking rules in the specification under `docs/`. The code was
 written by AI coding agents working from that specification, under the rules in
-[`AGENTS.md`](AGENTS.md); the prompts given to them are in
-[`docs/agent-prompts.md`](docs/agent-prompts.md).
+[`CLAUDE.md`](CLAUDE.md); the prompts given to them for
+version 1.0 are in [the history](https://github.com/linovna/Music-Rankings/blob/741ef7f4eeecfdfcfa9e2c05c0bf243ebe7a417a/docs/agent-prompts.md).
 
 Version 1.1 (December 2026) is a redesign and a hardening pass, also written by an AI agent, Claude Code,
 on my direction: new interface in TypeScript, tests, CI, demo. The component foundations follow shadcn and

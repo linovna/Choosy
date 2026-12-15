@@ -112,6 +112,7 @@ def remove_playlist_track(
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
 ):
+    """Takes the track out of the ranking. Its duels are kept, and an update from Deezer can bring it back."""
     return PlaylistService().remove_track(db, user_id=current_user.user_id, playlist_id=playlist_id, track_id=track_id)
 
 
@@ -164,6 +165,6 @@ def remove_member(
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
 ) -> dict:
-    """The owner takes someone out, or a member leaves."""
+    """The owner takes someone out, or a member leaves with their own id. Their duels stay."""
     SharingService().remove_member(db, user_id=current_user.user_id, playlist_id=playlist_id, member_id=member_id)
     return {"ok": True}
