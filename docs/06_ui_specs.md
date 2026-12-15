@@ -31,14 +31,16 @@ the height left by the browser bars.
 
 ## Home
 
-- Grid of playlists: cover, title, progress. The cover opens the playlist, the round button starts a
+- Grid of albums, then of playlists: cover, title, artist of an album, progress. The cover opens the playlist, the round button starts a
   duel, the menu edits (title, cover, who can see it) or deletes. Shared playlists are among the others, with a small sign; a member
   can only leave them.
-- Import: a Deezer link or id.
+- Import: the Deezer link of an album or a public playlist.
   - Already imported: open it, or start over, which erases its ranking.
   - Tracks left out (personal files, duplicates) or without a preview are listed with the reason.
 
 ## Playlist
+
+An album has the same page, with its artist and without the date of the last update.
 
 - Cover, title, number of tracks, length, duels played, last update from Deezer, progress.
 - Podium, once each track has played two duels on average.
@@ -81,10 +83,10 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 ## Profile
 
 - Name, arrival, duels played, playlists ranked, friends, friends in common, and one button for the friendship.
-- Agreement, when both people ranked the same playlist on their own: the share of pairs of tracks in the same order,
+- Agreement, when both people ranked the same album or playlist on their own: the share of pairs of tracks in the same order,
   up to three tracks both love, up to three they disagree on.
 - Favourites: the five best placed tracks, with their preview.
-- Playlists the visitor may open, with their progress and their podium.
+- Albums, then playlists the visitor may open, with their progress, and their podium for a playlist.
 - An empty section is not shown. One's own profile shows every playlist, with who can see it. Guests have no profile and see none.
 - A private profile, for someone who is not a friend: the name, "Private profile" and the friendship button.
 

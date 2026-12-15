@@ -29,7 +29,7 @@ Each comparison updates track ratings and progressively converges toward a stabl
 
 The application supports:
 
-- playlist import from **Deezer**
+- playlist and album import from **Deezer**
 - storage of tracks and rankings
 - Elo-based rating updates
 - a comparison interface for ranking tracks

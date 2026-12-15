@@ -21,8 +21,9 @@ MARGIN_SECONDS = 2 * 60
 # A track that left the Deezer playlist stays stale after a refresh: do not ask for the playlist again.
 PLAYLIST_REFRESH_SECONDS = 10 * 60
 
-_refreshed_at: dict[int, float] = {}
-_locks: defaultdict[int, threading.Lock] = defaultdict(threading.Lock)
+# By kind and Deezer id.
+_refreshed_at: dict[tuple[str, int], float] = {}
+_locks: defaultdict[tuple[str, int], threading.Lock] = defaultdict(threading.Lock)
 
 
 def expires_at(url: str | None) -> float:
@@ -58,7 +59,7 @@ class PreviewService:
         """Never raises: a duel works without sound."""
         if not any(is_stale(t) for t in tracks):
             return
-        with _locks[playlist.deezer_playlist_id]:
+        with _locks[playlist.kind, playlist.deezer_playlist_id]:
             # Another request may have renewed them while this one waited.
             for track in tracks:
                 db.refresh(track)
@@ -73,17 +74,17 @@ class PreviewService:
             db.commit()
 
     def _refresh_playlist(self, db: Session, *, playlist: Playlist, deezer: DeezerService) -> None:
-        deezer_id = playlist.deezer_playlist_id
-        if time.monotonic() - _refreshed_at.get(deezer_id, float("-inf")) < PLAYLIST_REFRESH_SECONDS:
+        key = playlist.kind, playlist.deezer_playlist_id
+        if time.monotonic() - _refreshed_at.get(key, float("-inf")) < PLAYLIST_REFRESH_SECONDS:
             return
-        _refreshed_at[deezer_id] = time.monotonic()
+        _refreshed_at[key] = time.monotonic()
         try:
-            payloads = {t["id"]: t for t in deezer.get_playlist_tracks(deezer_id) if isinstance(t.get("id"), int)}
+            payloads = {t["id"]: t for t in deezer.get_tracks(*key) if isinstance(t.get("id"), int)}
         except HTTPException as exc:
             # Made private or deleted since the import: tracks are then renewed one by one.
             if exc.status_code == 404:
                 return
-            del _refreshed_at[deezer_id]
+            del _refreshed_at[key]
             raise
         tracks = db.scalars(select(Track).join(PlaylistTrack).where(PlaylistTrack.playlist_id == playlist.playlist_id))
         for track in tracks:

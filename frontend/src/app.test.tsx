@@ -108,7 +108,7 @@ describe("import", () => {
     renderApp("/");
     await userEvent.click(await screen.findByRole("button", { name: "Import from Deezer" }));
     const dialog = await screen.findByRole("dialog");
-    await userEvent.type(within(dialog).getByLabelText("Playlist link or id"), "123");
+    await userEvent.type(within(dialog).getByLabelText("Deezer link"), "123");
     await userEvent.click(within(dialog).getByRole("button", { name: "Import" }));
     expect(await screen.findByText("My own mp3")).toBeInTheDocument();
   });
@@ -128,7 +128,7 @@ describe("import", () => {
     });
     const router = renderApp("/");
     await userEvent.click(await screen.findByRole("button", { name: "Import from Deezer" }));
-    await userEvent.type(await screen.findByLabelText("Playlist link or id"), "123{Enter}");
+    await userEvent.type(await screen.findByLabelText("Deezer link"), "123{Enter}");
     await userEvent.click(await screen.findByRole("button", { name: "Start over" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/playlists/1"));
     expect(calls.filter((c) => c.key === "POST /playlists/import").map((c) => c.body)).toMatchObject([
@@ -183,7 +183,7 @@ describe("playlist", () => {
     });
     renderApp("/playlists/1");
     await userEvent.click(await screen.findByRole("button", { name: "Update from Deezer" }));
-    const dialog = await screen.findByRole("dialog", { name: "Playlist updated" });
+    const dialog = await screen.findByRole("dialog", { name: "Updated from Deezer" });
     expect(within(dialog).getByRole("heading", { name: "New (1)" })).toBeInTheDocument();
     expect(within(dialog).getByRole("heading", { name: "No longer on Deezer (1)" })).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: "Done" }));
@@ -223,7 +223,7 @@ describe("session", () => {
     await userEvent.click(account.getByRole("button", { name: "Sign in instead" }));
     await userEvent.type(account.getByLabelText("Email"), "lea@example.com");
     await userEvent.type(account.getByLabelText("Password"), "password123{Enter}");
-    expect(await screen.findByRole("heading", { name: "Your playlists" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Your music" })).toBeInTheDocument();
     expect(calls.find((c) => c.key === "POST /auth/login")?.body).toEqual({ email: "lea@example.com", password: "password123" });
   });
 
@@ -254,7 +254,7 @@ describe("session", () => {
     fakeApi({ ...base, "GET /playlists": () => [playlist()], "POST /auth/demo": () => ({ access_token: "guest" }) });
     renderApp("/");
     await userEvent.click(await screen.findByRole("button", { name: "Try it without an account" }));
-    expect(await screen.findByRole("heading", { name: "Your playlists" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Your music" })).toBeInTheDocument();
     expect(session.get()).toBe("guest");
   });
 });

@@ -190,11 +190,12 @@ class PlaylistService:
         overwrite: bool,
         deezer: DeezerService,
     ) -> ImportResult:
-        deezer_playlist_id = deezer.parse_playlist_id(playlist_url_or_id)
+        kind, deezer_playlist_id = deezer.parse_link(playlist_url_or_id)
 
         existing = db.scalar(
             select(Playlist).where(
                 Playlist.user_id == user_id,
+                Playlist.kind == kind,
                 Playlist.deezer_playlist_id == deezer_playlist_id,
             )
         )
@@ -203,16 +204,17 @@ class PlaylistService:
 
         # Everything Deezer-side is fetched before touching the database, so a network
         # failure never leaves the user without the playlist they asked to overwrite.
-        playlist_payload = deezer.get_playlist(deezer_playlist_id)
-        tracks_payload = deezer.get_playlist_tracks(deezer_playlist_id)
+        info = deezer.get_info(kind, deezer_playlist_id)
+        tracks_payload = deezer.get_tracks(kind, deezer_playlist_id)
 
         report = ImportResult(status="imported", playlist=None)
         rows = _catalog_tracks(tracks_payload, report)
 
-        title = str(playlist_payload.get("title") or "").strip() or f"Deezer playlist {deezer_playlist_id}"
-        description = playlist_payload.get("description")
-        picture_med = playlist_payload.get("picture_medium") or playlist_payload.get("picture")
-        picture_big = playlist_payload.get("picture_big") or playlist_payload.get("picture_xl")
+        title = str(info.get("title") or "").strip() or f"Deezer {kind} {deezer_playlist_id}"
+        description = info.get("description")
+        image = "cover" if kind == "album" else "picture"
+        picture_med = info.get(f"{image}_medium") or info.get(image)
+        picture_big = info.get(f"{image}_big") or info.get(f"{image}_xl")
 
         try:
             # Starting over erases the duels of everyone, but those who share the playlist stay in it.
@@ -224,8 +226,10 @@ class PlaylistService:
 
             playlist = Playlist(
                 user_id=user_id,
+                kind=kind,
                 deezer_playlist_id=deezer_playlist_id,
                 title=title,
+                artist=_track_label(info)["artist"] if kind == "album" else None,
                 description=description if isinstance(description, str) else None,
                 nb_tracks=len(rows),
                 duration_sec=sum(int(t.get("duration") or 0) for t in rows.values()),
@@ -257,7 +261,7 @@ class PlaylistService:
         """
         playlist = self.get_owned_playlist(db, user_id=user_id, playlist_id=playlist_id)
         # Asked before the lock: duels must not wait for Deezer.
-        payload = deezer.get_playlist_tracks(playlist.deezer_playlist_id)
+        payload = deezer.get_tracks(playlist.kind, playlist.deezer_playlist_id)
         rows = _catalog_tracks(payload, ImportResult(status="imported", playlist=playlist))
 
         self._lock(db, playlist_id)

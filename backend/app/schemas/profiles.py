@@ -3,14 +3,16 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.schemas.playlists import Visibility
+from app.schemas.playlists import Kind, Visibility
 from app.schemas.social import Relation, UserSummary
 from app.schemas.tracks import TrackPublic
 
 
 class ProfilePlaylist(BaseModel):
     playlist_id: int
+    kind: Kind
     title: str
+    artist: str | None = None
     picture_med: str | None = None
     picture_big: str | None = None
     visibility: Visibility
@@ -30,7 +32,7 @@ class Disagreement(BaseModel):
 
 
 class AgreementPublic(BaseModel):
-    """Between the current user and the owner of the profile, on the playlists each ranked alone."""
+    """Between the current user and the owner of the profile, on the playlists and albums each ranked alone."""
 
     share: float = Field(description="Share of the pairs of tracks both put in the same order, 0 to 1; 0.5 is chance")
     nb_tracks: int

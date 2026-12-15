@@ -119,13 +119,13 @@ describe("profile", () => {
   });
 
   test("shows the agreement and the playlists", async () => {
-    const { playlist_id, title, picture_med, picture_big, nb_tracks } = playlist();
+    const { playlist_id, kind, title, artist, picture_med, picture_big, nb_tracks } = playlist();
     setup(
       profile({
         relation: "friends",
         agreement: { share: 0.728, nb_tracks: 20, both_love: [track(1)], disagreements: [{ track: track(2), my_rank: 1, their_rank: 19 }] },
         playlists: [
-          { playlist_id, title, picture_med, picture_big, nb_tracks, visibility: "friends", nb_members: 0, nb_comparisons: 9, placement_progress: 0.5, podium: [track(3)] },
+          { playlist_id, kind, title, artist, picture_med, picture_big, nb_tracks, visibility: "friends", nb_members: 0, nb_comparisons: 9, placement_progress: 0.5, podium: [track(3)] },
         ],
       }),
     );
@@ -139,13 +139,13 @@ describe("profile", () => {
   });
 
   test("one's own says who sees each playlist", async () => {
-    const { playlist_id, title, picture_med, picture_big, nb_tracks } = playlist();
+    const { playlist_id, kind, title, artist, picture_med, picture_big, nb_tracks } = playlist();
     setup(
       profile({
         user: lea,
         relation: "self",
         playlists: [
-          { playlist_id, title, picture_med, picture_big, nb_tracks, visibility: "private", nb_members: 0, nb_comparisons: 9, placement_progress: 0.5, podium: [] },
+          { playlist_id, kind, title, artist, picture_med, picture_big, nb_tracks, visibility: "private", nb_members: 0, nb_comparisons: 9, placement_progress: 0.5, podium: [] },
         ],
       }),
     );
@@ -171,7 +171,7 @@ test("a visitor only looks at a playlist, and can rank it on their side", async 
   expect(calls.some((c) => c.key.endsWith("/members"))).toBe(false);
   await userEvent.click(screen.getByRole("button", { name: "Rank it too" }));
   await waitFor(() => expect(router.state.location.pathname).toBe("/playlists/2"));
-  expect(calls.find((c) => c.key === "POST /playlists/import")?.body).toEqual({ playlist_url_or_id: "99", overwrite: false });
+  expect(calls.find((c) => c.key === "POST /playlists/import")?.body).toEqual({ playlist_url_or_id: "https://www.deezer.com/playlist/99", overwrite: false });
 });
 
 test("with a private profile, a public playlist is for friends", async () => {
@@ -192,7 +192,7 @@ test("with a private profile, a public playlist is for friends", async () => {
   expect(toggle).toBeChecked();
 
   await act(() => router.navigate("/playlists/1"));
-  expect(await screen.findByTitle("Who can see this playlist")).toHaveTextContent("Friends");
+  expect(await screen.findByTitle("Who can see it")).toHaveTextContent("Friends");
   await userEvent.click(screen.getByRole("button", { name: "Options for Road trip" }));
   await userEvent.click(await screen.findByRole("menuitem", { name: "Edit" }));
   expect(await screen.findByRole("radio", { name: "Friends" })).toBeChecked();
@@ -231,7 +231,7 @@ test("the owner chooses who sees a playlist", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(calls.find((c) => c.key === "PATCH /playlists/1")?.body).toEqual({ title: "Road trip", visibility: "public" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-  expect(screen.getByTitle("Who can see this playlist")).toHaveTextContent("Public");
+  expect(screen.getByTitle("Who can see it")).toHaveTextContent("Public");
 });
 
 describe("shared playlist", () => {

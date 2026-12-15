@@ -1,0 +1,71 @@
+import pytest
+from conftest import deezer_track
+from sqlalchemy import select
+from test_api import API, expire_previews, import_playlist, play
+from test_profiles import people, profile, rate  # noqa: F401  (people is a fixture)
+
+from app.models import Track
+
+ALBUM = "https://www.deezer.com/fr/album/12345"
+PLAYLIST = "https://www.deezer.com/fr/playlist/12345"
+
+
+@pytest.fixture
+def album(client, auth, deezer) -> dict:
+    # The longer list of Deezer does not say which album a track is from.
+    deezer.tracks = [{k: v for k, v in deezer_track(i).items() if k != "album"} for i in range(1, 9)]
+    res = import_playlist(client, auth, ref=ALBUM)
+    assert res.status_code == 200, res.text
+    return res.json()["playlist"]
+
+
+def test_import_an_album(client, auth, album, session_factory):
+    assert (album["kind"], album["title"], album["artist"]) == ("album", "Discovery", "Daft Punk")
+    assert album["picture_med"] == "https://covers.test/a-med.jpg"
+    assert album["picture_big"] == "https://covers.test/a-big.jpg"
+    assert album["nb_tracks"] == 8
+    with session_factory() as db:
+        tracks = db.scalars(select(Track)).all()
+        assert {(t.album, t.cover_url) for t in tracks} == {("Discovery", "https://covers.test/a-big.jpg")}
+    play(client, auth, album["playlist_id"])
+    assert import_playlist(client, auth, ref=ALBUM).json()["status"] == "exists"
+
+
+def test_an_album_and_a_playlist_can_have_the_same_number(client, auth, album):
+    res = import_playlist(client, auth, ref=PLAYLIST).json()
+    assert res["status"] == "imported"
+    assert (res["playlist"]["kind"], res["playlist"]["artist"]) == ("playlist", None)
+    assert [p["kind"] for p in client.get(f"{API}/playlists", headers=auth).json()] == ["playlist", "album"]
+
+
+def test_a_track_removed_from_an_album_comes_back_with_an_update(client, auth, album):
+    url = f"{API}/playlists/{album['playlist_id']}"
+    assert client.delete(f"{url}/tracks/1", headers=auth).json()["nb_tracks"] == 7
+    report = client.post(f"{url}/sync", headers=auth).json()
+    assert [t["track_id"] for t in report["returned"]] == [1]
+    assert report["added"] == report["gone"] == []
+
+
+def test_previews_of_an_album_and_of_a_playlist_are_renewed_apart(client, auth, deezer, album, session_factory):
+    import_playlist(client, auth, ref=PLAYLIST)
+    for ref, request in ((ALBUM, "album"), (PLAYLIST, "tracks")):
+        expire_previews(session_factory)
+        playlist_id = import_playlist(client, auth, ref=ref).json()["playlist"]["playlist_id"]
+        deezer.calls.clear()
+        play(client, auth, playlist_id)
+        assert deezer.calls == [request]
+
+
+def test_agreement_on_an_album(client, auth, people, album, session_factory):  # noqa: F811
+    ratings = {i: 1000 - i for i in range(1, 9)}
+    rate(session_factory, album["playlist_id"], ratings)
+    # The playlist that has the same number is something else.
+    other = import_playlist(client, people["max"], ref=PLAYLIST).json()["playlist"]["playlist_id"]
+    rate(session_factory, other, ratings)
+    assert profile(client, people["max"], "lea")["agreement"] is None
+
+    same = import_playlist(client, people["max"], ref=ALBUM).json()["playlist"]["playlist_id"]
+    rate(session_factory, same, {i: i for i in range(1, 9)})
+    body = profile(client, people["max"], "lea")
+    assert body["agreement"]["share"] == 0
+    assert [(p["kind"], p["artist"]) for p in body["playlists"]] == [("album", "Daft Punk")]

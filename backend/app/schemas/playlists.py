@@ -6,13 +6,16 @@ from pydantic import BaseModel, Field
 from app.schemas.social import UserSummary
 
 Visibility = Literal["private", "friends", "public"]
+Kind = Literal["playlist", "album"]
 Role = Literal["owner", "member", "viewer"]
 
 
 class PlaylistPublic(BaseModel):
     playlist_id: int
-    deezer_playlist_id: int
+    kind: Kind
+    deezer_playlist_id: int = Field(description="Id on Deezer of the playlist, or of the album")
     title: str
+    artist: str | None = Field(default=None, description="Of an album only")
     description: str | None = None
     nb_tracks: int
     duration_sec: int
@@ -39,7 +42,7 @@ class PlaylistUpdateRequest(BaseModel):
 class ImportPlaylistRequest(BaseModel):
     playlist_url_or_id: str = Field(
         ...,
-        description="Deezer playlist URL or playlist id",
+        description="Deezer link of a playlist or an album, or a playlist id",
         min_length=1,
         max_length=500,
     )

@@ -57,6 +57,7 @@ function Header({ playlist }: { playlist: Playlist }) {
         <Cover src={playlist.picture_big ?? playlist.picture_med} className="w-48 shadow-2xl sm:w-56" />
         <div className="min-w-0 flex-1">
           <h1 className="text-4xl leading-[1.05] wrap-break-word sm:text-5xl xl:text-6xl">{playlist.title}</h1>
+          {playlist.artist && <p className="mt-2 text-xl font-semibold text-muted-foreground">{playlist.artist}</p>}
           {role !== "owner" && (
             <Link
               to={profilePath(playlist.owner.username)}
@@ -67,8 +68,13 @@ function Header({ playlist }: { playlist: Playlist }) {
           )}
           <p className="mt-3 text-muted-foreground">
             {plural(nb_tracks, "track")}, {formatPlaylistDuration(playlist.duration_sec)}
-            {nb_comparisons > 0 && <>, {plural(nb_comparisons, "duel")} played</>},{" "}
-            <span className="whitespace-nowrap">updated {formatDaysAgo(playlist.synced_at)}</span>
+            {nb_comparisons > 0 && <>, {plural(nb_comparisons, "duel")} played</>}
+            {/* The tracks of an album do not change. */}
+            {playlist.kind === "playlist" && (
+              <>
+                , <span className="whitespace-nowrap">updated {formatDaysAgo(playlist.synced_at)}</span>
+              </>
+            )}
             {role === "owner" && me && !me.is_guest && <VisibilitySign visibility={playlist.visibility} className="ml-2" />}
           </p>
           <div className="mt-6 flex items-center justify-center gap-2 sm:justify-start">
@@ -96,10 +102,10 @@ function Header({ playlist }: { playlist: Playlist }) {
   );
 }
 
-/** Someone else's playlist: the same one from Deezer, to rank on one's own side. */
+/** Someone else's playlist or album: the same one from Deezer, to rank on one's own side. */
 function RankItToo({ playlist }: { playlist: Playlist }) {
   const navigate = useNavigate();
-  const copy = usePlaylistMutation(() => api.importPlaylist(String(playlist.deezer_playlist_id), false));
+  const copy = usePlaylistMutation(() => api.importPlaylist(`https://www.deezer.com/${playlist.kind}/${playlist.deezer_playlist_id}`, false));
   return (
     <Button
       size="lg"
@@ -182,13 +188,13 @@ function TrackList({ playlist, tracks }: { playlist: Playlist; tracks: RankedTra
     <section aria-label="Tracks">
       <div className="mb-3 flex items-center justify-between gap-4">
         <label className="relative flex-1 sm:max-w-xs">
-          <span className="sr-only">Search in this playlist</span>
+          <span className="sr-only">Search in this {playlist.kind}</span>
           <SearchIcon className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search in this playlist"
+            placeholder={`Search in this ${playlist.kind}`}
             className="h-10 w-full rounded-full bg-muted pr-4 pl-10 text-base placeholder:text-muted-foreground sm:text-sm"
           />
         </label>
@@ -216,7 +222,7 @@ function TrackList({ playlist, tracks }: { playlist: Playlist; tracks: RankedTra
         open={toRemove !== null}
         onOpenChange={(open) => !open && setToRemove(null)}
         title={`Remove ${toRemove?.track.title ?? "this track"}?`}
-        description="It comes back at the next update if it is still in the Deezer playlist."
+        description={`It comes back at the next update if it is still in the Deezer ${playlist.kind}.`}
         confirmLabel="Remove"
         busy={remove.isPending}
         error={remove.error?.message}

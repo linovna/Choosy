@@ -34,6 +34,15 @@ Summary: profiles are public and can be made private, for friends only; new impo
 
 ---
 
+2026-12-15 14:45
+
+Agent: Claude Code (Claude Opus 5.5)  
+Type: feature  
+Scope: albums (`playlist.kind`, `playlist.artist`, migration 0008), import, home and profile pages  
+Summary: an album is imported from its Deezer link and ranked like a playlist; agreement between friends counts it. The import dialog starts afresh each time it opens. Migration checked both ways on PostgreSQL, screens in Chromium with two accounts and a 227-track album. ADR-008; docs 01, 03, 06, 07 updated.
+
+---
+
 2026-12-15 14:20
 
 Agent: Claude Code (Claude Opus 5.5)  

@@ -83,7 +83,7 @@ function OwnerMenu({ playlist, onGone, canShow }: PlaylistMenuProps & { canShow:
         open={dialog === "delete"}
         onOpenChange={(open) => setDialog(open ? "delete" : null)}
         title={`Delete ${playlist.title}?`}
-        description={`Its ranking and ${plural(playlist.nb_comparisons, "duel")} will be lost${playlist.nb_members > 0 ? " for everyone" : ""}. The playlist on Deezer is not touched.`}
+        description={`Its ranking and ${plural(playlist.nb_comparisons, "duel")} will be lost${playlist.nb_members > 0 ? " for everyone" : ""}. The ${playlist.kind} on Deezer is not touched.`}
         confirmLabel="Delete"
         busy={remove.isPending}
         error={remove.error?.message}
@@ -121,7 +121,7 @@ function EditDialog({ playlist, canShow, ...dialog }: { playlist: Playlist; canS
     );
   };
   return (
-    <Dialog {...dialog} title="Edit playlist" description="Only here: nothing changes on Deezer.">
+    <Dialog {...dialog} title={`Edit ${playlist.kind}`} description="Only here: nothing changes on Deezer.">
       <form onSubmit={onSubmit} className="flex flex-col gap-5">
         <Field label="Title" name="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required />
         <Field

@@ -52,6 +52,18 @@ class FakeDeezer:
         self._count("tracks")
         return self.tracks
 
+    def get_album(self, album_id: int) -> dict:
+        self._count("album")
+        return {
+            "id": album_id,
+            "title": "Discovery",
+            "artist": {"name": "Daft Punk"},
+            "cover_medium": "https://covers.test/a-med.jpg",
+            "cover_big": "https://covers.test/a-big.jpg",
+            "nb_tracks": len(self.tracks),
+            "tracks": {"data": self.tracks},
+        }
+
     def get_track(self, track_id: int) -> dict:
         self._count("track")
         return deezer_track(track_id)
@@ -69,6 +81,7 @@ def deezer(monkeypatch) -> FakeDeezer:
     preview_service._refreshed_at.clear()
     monkeypatch.setattr(DeezerService, "get_playlist", lambda _self, i: fake.get_playlist(i))
     monkeypatch.setattr(DeezerService, "get_playlist_tracks", lambda _self, i: fake.get_tracks(i))
+    monkeypatch.setattr(DeezerService, "get_album", lambda _self, i: fake.get_album(i))
     monkeypatch.setattr(DeezerService, "get_track", lambda _self, i: fake.get_track(i))
     return fake
 

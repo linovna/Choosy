@@ -35,11 +35,11 @@ export interface Suggestion extends Person {
 export type Visibility = "private" | "friends" | "public";
 
 export interface ProfilePlaylist
-  extends Pick<Playlist, "playlist_id" | "title" | "picture_med" | "picture_big" | "visibility" | "nb_tracks" | "nb_members" | "nb_comparisons" | "placement_progress"> {
+  extends Pick<Playlist, "playlist_id" | "kind" | "title" | "artist" | "picture_med" | "picture_big" | "visibility" | "nb_tracks" | "nb_members" | "nb_comparisons" | "placement_progress"> {
   podium: Track[];
 }
 
-/** Between me and someone else, on the playlists we each ranked alone. */
+/** Between me and someone else, on the playlists and albums we each ranked alone. */
 export interface Agreement {
   /** Share of the pairs of tracks we put in the same order, 0 to 1; 0.5 is chance. */
   share: number;
@@ -79,10 +79,15 @@ export interface DemoSample {
   tracks: SampleTrack[];
 }
 
+/** A playlist, or an album: both are ranked the same way. */
 export interface Playlist {
   playlist_id: number;
+  kind: "playlist" | "album";
+  /** Id on Deezer of the playlist, or of the album. */
   deezer_playlist_id: number;
   title: string;
+  /** Of an album only. */
+  artist: string | null;
   description: string | null;
   nb_tracks: number;
   duration_sec: number;

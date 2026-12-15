@@ -50,7 +50,7 @@ Base path: `/api/v1`
   - Response `200`: `{ "ok": true }`
 - `POST /playlists/import` (protected)
   - Request:
-    - `playlist_url_or_id` (Deezer URL or Deezer playlist id)
+    - `playlist_url_or_id` (Deezer URL of a playlist or an album, or Deezer playlist id)
     - `overwrite` (boolean, default false)
   - Response:
     - `status = "imported"` for new/overwritten import
@@ -64,6 +64,9 @@ Base path: `/api/v1`
 - `POST /playlists/{playlist_id}/sync` (protected)
   - Takes the latest tracks from Deezer and keeps the ranking. Title and cover do not change
   - Response: `playlist`, and the tracks `added`, `returned` (with their former rating) and `gone` (`track_id`, `title`, `artist`, `cover_url`)
+
+An album is a playlist with `kind = "album"` and an `artist`: every `/playlists` and `/matchups` route works on it. `deezer_playlist_id` is
+then the id of the album, and means nothing without the kind.
 
 A playlist carries `owner` (`user_id`, `username`, `avatar_url`), `nb_members` (people who rank it with the owner, 0
 for a personal one), `synced_at` (last time its tracks were taken from Deezer), `nb_comparisons` and `placement_progress` (share of the placement matches played, 0 to 1).
@@ -148,7 +151,7 @@ Every call answers with `friends`, `received` and `sent`, lists of `user_id`, `u
 ## Common errors
 
 - `400` bad request:
-  - invalid Deezer playlist URL/id
+  - invalid Deezer link or id
   - not enough tracks to rank
   - invalid matchup result or same track sent twice
 - `401` unauthorized:
@@ -161,7 +164,7 @@ Every call answers with `friends`, `received` and `sent`, lists of `user_id`, `u
   - member of a shared playlist trying something reserved for its owner
 - `404` not found:
   - playlist neither owned by nor shared with the authenticated user, or unknown id
-  - Deezer playlist that is private or does not exist
+  - Deezer playlist or album that is private or does not exist
   - track not found in selected playlist
 - `409` conflict:
   - register/update uses existing username/email

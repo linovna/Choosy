@@ -2,7 +2,7 @@ from collections import defaultdict
 from collections.abc import Iterable
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import func, select, tuple_
 from sqlalchemy.orm import Session
 
 from app.core.ranking import COMPARABLE_FROM, PLACEMENT_MATCH_THRESHOLD, PODIUM_FROM
@@ -120,13 +120,13 @@ class ProfileService:
 
     def _agreement(self, db: Session, *, viewer: AppUser, playlists: list[Playlist]) -> AgreementPublic | None:
         """`playlists` are those the viewer may open: a private one must not show through the score."""
-        theirs = {p.deezer_playlist_id: p.playlist_id for p in playlists if p.nb_members == 0}
+        theirs = {(p.kind, p.deezer_playlist_id): p.playlist_id for p in playlists if p.nb_members == 0}
         mine = {
-            p.deezer_playlist_id: p.playlist_id
+            (p.kind, p.deezer_playlist_id): p.playlist_id
             for p in db.scalars(
                 select(Playlist).where(
                     Playlist.user_id == viewer.user_id,
-                    Playlist.deezer_playlist_id.in_(theirs),
+                    tuple_(Playlist.kind, Playlist.deezer_playlist_id).in_(theirs),
                     ~Playlist.members.any(),
                 )
             )
@@ -134,7 +134,7 @@ class ProfileService:
         ratings: dict[int, dict[int, float]] = defaultdict(dict)
         rows = db.execute(
             select(PlaylistTrack.playlist_id, PlaylistTrack.track_id, PlaylistTrack.elo_rating).where(
-                PlaylistTrack.playlist_id.in_([*mine.values(), *(theirs[d] for d in mine)]),
+                PlaylistTrack.playlist_id.in_([*mine.values(), *(theirs[source] for source in mine)]),
                 PlaylistTrack.hidden.is_(None),
                 PlaylistTrack.matches_played >= COMPARABLE_FROM,
             )
@@ -146,8 +146,8 @@ class ProfileService:
         seen: set[int] = set()
         loved: dict[int, float] = {}
         opposed: dict[int, tuple[float, int, int]] = {}
-        for deezer_id, my_playlist in mine.items():
-            a, b = ratings[my_playlist], ratings[theirs[deezer_id]]
+        for source, my_playlist in mine.items():
+            a, b = ratings[my_playlist], ratings[theirs[source]]
             common = a.keys() & b.keys()
             if len(common) < MIN_TRACKS:
                 continue

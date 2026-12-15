@@ -26,7 +26,8 @@ if TYPE_CHECKING:
 class Playlist(Base):
     __tablename__ = "playlist"
     __table_args__ = (
-        UniqueConstraint("user_id", "deezer_playlist_id", name="uq_playlist_user_deezer"),
+        UniqueConstraint("user_id", "kind", "deezer_playlist_id", name="uq_playlist_user_deezer"),
+        CheckConstraint("kind IN ('playlist', 'album')", name="chk_playlist_kind"),
         CheckConstraint("visibility IN ('private', 'friends', 'public')", name="chk_playlist_visibility"),
     )
 
@@ -34,8 +35,13 @@ class Playlist(Base):
     user_id: Mapped[int] = mapped_column(
         ForeignKey("app_user.user_id", ondelete="CASCADE", name="fk_playlist_user"), nullable=False
     )
+    # What it is on Deezer. An album is ranked exactly like a playlist.
+    kind: Mapped[str] = mapped_column(Text, nullable=False, server_default="playlist")
+    # Deezer id of the playlist or of the album: only unique along with the kind.
     deezer_playlist_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
     title: Mapped[str] = mapped_column(Text, nullable=False)
+    # Of an album only.
+    artist: Mapped[str | None] = mapped_column(Text, nullable=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     nb_tracks: Mapped[int] = mapped_column(Integer, nullable=False)
     duration_sec: Mapped[int] = mapped_column(Integer, nullable=False)

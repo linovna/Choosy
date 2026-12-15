@@ -1,13 +1,13 @@
 # Music Rankings
 
-Rank the songs of a playlist by answering one question over and over: *which of these two tracks
-do you prefer?* Each answer updates an Elo rating, and the playlist sorts itself from favourite to
+Rank the songs of an album or a playlist by answering one question over and over: *which of these two tracks
+do you prefer?* Each answer updates an Elo rating, and the list sorts itself from favourite to
 least favourite.
 
 ![A duel between two songs](docs/screenshots/duel.jpg)
 
 - **Rank** by clicking, swiping or with the arrow keys, with a 30-second preview of each song.
-- **Import** any public Deezer playlist. Tracks that cannot be imported are listed with the reason.
+- **Import** any album or public playlist from Deezer. Tracks that cannot be imported are listed with the reason.
 - **Update** a playlist when it changes on Deezer, without losing its ranking.
 - **Rank together**: add friends and share a playlist with them; everyone's duels move the same ranking.
 - **Compare**: profiles show the playlists people choose to share, and how much you agree with them.

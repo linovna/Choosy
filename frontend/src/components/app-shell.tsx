@@ -22,9 +22,14 @@ export const useShell = () => useOutletContext<ShellContext>();
 
 export function AppShell() {
   const [importing, setImporting] = useState(false);
+  // Each opening of the dialog starts afresh, without the link and the report of the last import.
+  const [openings, setOpenings] = useState(0);
   const { data: me } = useMe();
   const { data: playlists } = useQuery(playlistsQuery);
-  const openImport = () => setImporting(true);
+  const openImport = () => {
+    setOpenings((n) => n + 1);
+    setImporting(true);
+  };
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
@@ -46,8 +51,8 @@ export function AppShell() {
             <SettingsIcon className="size-5" aria-hidden /> Settings
           </NavLink>
           <div className="mt-6 mb-1 flex items-center justify-between pl-3">
-            <p className="text-sm font-semibold text-muted-foreground">Your playlists</p>
-            <Button variant="ghost" size="icon-sm" onClick={openImport} aria-label="Import a playlist">
+            <p className="text-sm font-semibold text-muted-foreground">Your music</p>
+            <Button variant="ghost" size="icon-sm" onClick={openImport} aria-label="Import music">
               <PlusIcon />
             </Button>
           </div>
@@ -80,7 +85,7 @@ export function AppShell() {
         </main>
       </div>
 
-      <ImportDialog open={importing} onOpenChange={setImporting} />
+      <ImportDialog key={openings} open={importing} onOpenChange={setImporting} />
       <ScrollRestoration />
     </div>
   );

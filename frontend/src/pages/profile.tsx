@@ -30,6 +30,7 @@ export function ProfilePage() {
 }
 
 function Sections({ profile }: { profile: Profile }) {
+  const isMine = profile.relation === "self";
   return (
     <div className="flex flex-col gap-12">
       {profile.agreement && <AgreementPanel agreement={profile.agreement} name={profile.user.username} />}
@@ -44,15 +45,8 @@ function Sections({ profile }: { profile: Profile }) {
           </ol>
         </Section>
       )}
-      {profile.playlists.length > 0 && (
-        <Section title="Playlists">
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 xl:grid-cols-4">
-            {profile.playlists.map((playlist) => (
-              <PlaylistCard key={playlist.playlist_id} playlist={playlist} isMine={profile.relation === "self"} />
-            ))}
-          </ul>
-        </Section>
-      )}
+      <PlaylistGrid title="Albums" playlists={profile.playlists.filter((p) => p.kind === "album")} isMine={isMine} />
+      <PlaylistGrid title="Playlists" playlists={profile.playlists.filter((p) => p.kind === "playlist")} isMine={isMine} />
     </div>
   );
 }
@@ -231,8 +225,22 @@ function TrackCover({ track }: { track: Track }) {
   );
 }
 
+function PlaylistGrid({ title, playlists, isMine }: { title: string; playlists: ProfilePlaylist[]; isMine: boolean }) {
+  if (playlists.length === 0) return null;
+  return (
+    <Section title={title}>
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 xl:grid-cols-4">
+        {playlists.map((playlist) => (
+          <PlaylistCard key={playlist.playlist_id} playlist={playlist} isMine={isMine} />
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
 function PlaylistCard({ playlist, isMine }: { playlist: ProfilePlaylist; isMine: boolean }) {
-  const podium = playlist.placement_progress >= PODIUM_FROM ? playlist.podium : [];
+  // The tracks of an album all have the same cover.
+  const podium = playlist.kind === "playlist" && playlist.placement_progress >= PODIUM_FROM ? playlist.podium : [];
   return (
     <li className="group relative min-w-0">
       <Cover
@@ -246,6 +254,7 @@ function PlaylistCard({ playlist, isMine }: { playlist: ProfilePlaylist; isMine:
           </Link>
           <p className="truncate text-sm text-muted-foreground">
             {playlist.nb_members > 0 && <UsersIcon className="mr-1.5 inline size-3.5 align-[-0.125em]" aria-label="Shared" />}
+            {playlist.artist && `${playlist.artist}, `}
             {percent(playlist.placement_progress)} ranked
             {isMine && <VisibilitySign visibility={playlist.visibility} iconOnly className="ml-2" />}
           </p>

@@ -18,7 +18,7 @@ function useActual(visibility: Visibility) {
 export function VisibilitySign({ visibility, iconOnly, className }: { visibility: Visibility; iconOnly?: boolean; className?: string }) {
   const { label, Icon } = CHOICES[useActual(visibility).actual];
   return (
-    <span className={cn("whitespace-nowrap", className)} title={iconOnly ? label : "Who can see this playlist"}>
+    <span className={cn("whitespace-nowrap", className)} title={iconOnly ? label : "Who can see it"}>
       <Icon className="mr-1 inline size-4 align-[-0.125em]" aria-hidden /> <span className={iconOnly ? "sr-only" : undefined}>{label}</span>
     </span>
   );
