@@ -91,6 +91,41 @@ describe("autoplay", () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(play).not.toHaveBeenCalled();
   });
+
+  /** The app's audio element, once it has been asked to play. */
+  async function audioElement() {
+    const play = vi.spyOn(window.HTMLMediaElement.prototype, "play").mockResolvedValue();
+    await open();
+    return { play, audio: () => play.mock.contexts.at(-1) as HTMLAudioElement };
+  }
+  const end = (audio: HTMLAudioElement) => audio.dispatchEvent(new Event("ended"));
+
+  test("a preview that ends starts the other one, back and forth", async () => {
+    preferences.set({ autoplay: true });
+    const { play, audio } = await audioElement();
+    await waitFor(() => expect(play).toHaveBeenCalledOnce());
+    const first = player.getState().trackId!;
+    const other = first === 11 ? 12 : 11;
+
+    end(audio());
+    await waitFor(() => expect(play).toHaveBeenCalledTimes(2));
+    expect(player.getState().trackId).toBe(other);
+    expect(audio().src).toBe(`https://p.test/${other}.mp3`);
+
+    end(audio());
+    await waitFor(() => expect(play).toHaveBeenCalledTimes(3));
+    expect(player.getState().trackId).toBe(first);
+  });
+
+  test("turned off, a preview that ends leaves silence", async () => {
+    const { play, audio } = await audioElement();
+    await userEvent.click(screen.getByRole("button", { name: "Play Song 11" }));
+    await waitFor(() => expect(play).toHaveBeenCalledOnce());
+    end(audio());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(play).toHaveBeenCalledOnce();
+    expect(player.getState()).toMatchObject({ trackId: 11, status: "paused" });
+  });
 });
 
 describe("import", () => {

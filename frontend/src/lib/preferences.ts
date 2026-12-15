@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 /** Listening preferences, kept in this browser. */
 export interface Preferences {
   volume: number;
-  /** Start one of the two previews, at random, when a duel opens. */
+  /** In a duel, start one of the two previews at random, then the other each time one ends. */
   autoplay: boolean;
   /** Ask before removing a track from a playlist. */
   confirmTrackRemoval: boolean;

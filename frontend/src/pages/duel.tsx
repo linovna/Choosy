@@ -37,6 +37,13 @@ function Duel({ playlistId }: { playlistId: number }) {
     const pick = audible[Math.floor(Math.random() * audible.length)];
     if (pick?.track.preview_url) void player.play(pick.track.track_id, pick.track.preview_url);
   }, [matchup]);
+  // A duel is never silent: a preview that ends starts the other one, back and forth.
+  useEffect(() => {
+    if (!matchup) return;
+    return player.onEnded(() => {
+      if (preferences.get().autoplay) switchPreview(matchup);
+    });
+  }, [matchup]);
 
   return (
     <div
@@ -70,7 +77,7 @@ function Duel({ playlistId }: { playlistId: number }) {
             size="icon"
             aria-pressed={autoplay}
             aria-label="Autoplay previews"
-            title="Play a preview when a duel opens"
+            title="Keep a preview playing during duels"
             onClick={() => preferences.set({ autoplay: !autoplay })}
             className={cn(autoplay && "bg-primary/25 text-primary-text hover:bg-primary/35 hover:text-primary-text")}
           >
@@ -330,7 +337,7 @@ function useShortcuts(matchup: Matchup | undefined, decide: (verdict: Verdict) =
   }, [matchup, decide]);
 }
 
-/** Plays the left preview, then the right one, and so on. */
+/** Plays the left preview, then the right one, and so on; the same one again when the other track has none. */
 function switchPreview({ track_a, track_b }: Matchup) {
   const current = player.getState().trackId;
   const order = current === track_a.track.track_id ? [track_b, track_a] : [track_a, track_b];

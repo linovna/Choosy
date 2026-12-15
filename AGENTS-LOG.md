@@ -25,6 +25,15 @@ Summary: <short description>
 
 ## Logs
 
+2026-12-15 19:01
+
+Agent: Claude Code (Claude Fable 5.2)  
+Type: duel listening  
+Scope: `frontend/src/lib/player.ts`, `frontend/src/pages/duel.tsx`, settings wording, `docs/06_ui_specs.md`  
+Summary: in a duel, a preview that reaches its end starts the other one, back and forth (the same one again when the other track has no preview), so an open duel always has music. Same switch as autoplay (headphones button); a paused preview stays paused. The player gained an `onEnded` signal; unit and screen tests added.
+
+---
+
 2026-12-15 12:00
 
 Agent: Claude Code (Claude Opus 5.5)  
