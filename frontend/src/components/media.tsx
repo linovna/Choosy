@@ -1,6 +1,5 @@
 import { MusicIcon, PauseIcon, PlayIcon, TriangleAlertIcon } from "lucide-react";
 import { useState } from "react";
-import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { player, usePreview } from "@/lib/player";
 
@@ -47,7 +46,7 @@ const SIZES = {
 interface PreviewButtonProps {
   trackId: number;
   title: string;
-  /** Known fresh URL; without it, one is fetched when the button is pressed. */
+  /** Link already known; without it, one is fetched when the button is pressed. */
   url?: string | null;
   size?: keyof typeof SIZES;
   className?: string;
@@ -64,8 +63,7 @@ export function PreviewButton({ trackId, title, url, size = "sm", className }: P
   return (
     <button
       type="button"
-      // A known URL that failed has probably expired: ask for a new one.
-      onClick={() => player.toggle(trackId, (!failed && url) || (() => api.trackPreview(trackId).then((r) => r.preview_url)))}
+      onClick={() => player.toggle(trackId, url)}
       aria-label={failed ? `No preview for ${title}. Try again` : `${active ? "Pause" : "Play"} ${title}`}
       title={failed ? "No preview for this track" : undefined}
       className={cn(

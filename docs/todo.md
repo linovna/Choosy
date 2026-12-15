@@ -28,6 +28,19 @@ L'application lit les extraits avec son propre lecteur, et garde titres, artiste
 - demander à Deezer ce qui est accepté pour un projet personnel non commercial
 - sinon, étudier le widget officiel pour l'écoute
 
+## Historique d'une playlist
+
+Voir l'évolution des Elo d'une playlist au fil des duels, reconstruite depuis `Comparison`, qui garde les notes avant
+et après chaque duel : rien de plus à enregistrer.
+
+À faire de manière optimisée :
+- une seule requête pour toute la playlist, jamais une par titre
+- un nombre de points limité par courbe (par jour ou tous les N duels), calculé en SQL et non dans le navigateur
+- quelques titres affichés au départ (le top 5), les autres à la demande
+- mesurer avec 50 000 duels avant d'ajouter un index ou un cache
+
+Les playlists où un titre a été retiré avant le 15 décembre 2026 ont perdu les duels de ce titre : leur courbe aura des sauts.
+
 ## Simulation
 Simulation python pour estimer le nombre moyen de versus nécessaires pour être proche à environ 5/10% des élos cibles,
 Pour ce faire il faut faire commencer tous les tracks a 800 elo et leur attribuer au préalable un elo réel caché généré selon une distribution normale réaliste
@@ -45,5 +58,4 @@ Demande l'OAuth Deezer, retiré pour l'instant (`adr/001-OAuth_removal.md`).
 - annuler le dernier duel
 - transformer un compte invité en vrai compte sans perdre son classement
 - raccourcis clavier configurables
-- relancer tout seul un extrait dont le lien a expiré, quand un duel reste ouvert trop longtemps (le lien tient entre 2 et 15 minutes)
-- remettre un titre retiré par erreur
+- remettre un titre retiré par erreur (son Elo et ses duels sont gardés)

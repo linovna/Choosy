@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { api } from "@/lib/api";
 import { preferences } from "@/lib/preferences";
 
 export interface PlayerState {
@@ -12,7 +13,8 @@ const IDLE: PlayerState = { trackId: null, status: "idle", progress: 0 };
 
 /**
  * The one audio element of the app: starting a preview always stops the previous one,
- * and every play button reads the same state.
+ * and every play button reads the same state. Preview links expire: whatever started the preview (a button,
+ * a key, autoplay), a missing or refused link is replaced by a fresh one, once.
  */
 export class PreviewPlayer {
   private audio: HTMLAudioElement;
@@ -21,8 +23,11 @@ export class PreviewPlayer {
   /** Bumped by each play or stop, so a slow URL lookup cannot start an abandoned track. */
   private request = 0;
 
-  constructor(audio = new Audio()) {
+  private freshUrl: (trackId: number) => Promise<string>;
+
+  constructor(audio = new Audio(), freshUrl = (trackId: number) => api.trackPreview(trackId).then((r) => r.preview_url)) {
     this.audio = audio;
+    this.freshUrl = freshUrl;
     audio.volume = preferences.get().volume;
     preferences.subscribe(() => {
       audio.volume = preferences.get().volume;
@@ -33,7 +38,8 @@ export class PreviewPlayer {
       if (audio.duration > 0 && !audio.ended) this.update({ progress: audio.currentTime / audio.duration });
     });
     audio.addEventListener("error", () => {
-      if (this.state.trackId !== null) this.update({ status: "error" });
+      // While loading, `start` handles the failure: it may still try a fresh link.
+      if (this.state.status === "playing") this.update({ status: "error" });
     });
   }
 
@@ -51,34 +57,54 @@ export class PreviewPlayer {
     };
   };
 
-  /** `source` is a preview URL, or a function that fetches a fresh one. */
-  async play(trackId: number, source: string | (() => Promise<string>)) {
-    const request = ++this.request;
+  /** `url` is the link already known, if any. */
+  play(trackId: number, url?: string | null) {
     this.audio.pause();
     this.update({ trackId, status: "loading", progress: 0 });
-    try {
-      const url = typeof source === "string" ? source : await source();
-      if (request !== this.request) return;
-      this.audio.src = url;
-      await this.audio.play();
-    } catch (error) {
-      if (request !== this.request) return;
-      // The browser blocks sound until the first click on the page: not a broken preview.
-      const blocked = error instanceof DOMException && error.name === "NotAllowedError";
-      this.update({ status: blocked ? "paused" : "error" });
-    }
+    return this.start(trackId, url && (() => this.load(url)));
   }
 
-  toggle(trackId: number, source: string | (() => Promise<string>)) {
+  toggle(trackId: number, url?: string | null) {
     const { trackId: current, status } = this.state;
     if (current === trackId && (status === "playing" || status === "loading")) {
       this.request++;
       this.audio.pause();
       this.update({ status: "paused" });
     } else if (current === trackId && status === "paused") {
-      this.audio.play().catch(() => this.update({ status: "error" }));
+      void this.start(trackId, () => this.audio.play());
     } else {
-      void this.play(trackId, source);
+      void this.play(trackId, url);
+    }
+  }
+
+  private load(url: string) {
+    this.audio.src = url;
+    return this.audio.play();
+  }
+
+  /** Runs `attempt`; without one, or if it fails, plays a fresh link. */
+  private async start(trackId: number, attempt?: (() => Promise<void>) | "" | null) {
+    const request = ++this.request;
+    const failed = (error: unknown) => {
+      if (request !== this.request) return true;
+      // The browser blocks sound until the first click on the page: not a broken preview.
+      if (!(error instanceof DOMException && error.name === "NotAllowedError")) return false;
+      this.update({ status: "paused" });
+      return true;
+    };
+    if (attempt) {
+      try {
+        return await attempt();
+      } catch (error) {
+        if (failed(error)) return;
+        this.update({ status: "loading", progress: 0 });
+      }
+    }
+    try {
+      const url = await this.freshUrl(trackId);
+      if (request === this.request) await this.load(url);
+    } catch (error) {
+      if (!failed(error)) this.update({ status: "error" });
     }
   }
 

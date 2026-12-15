@@ -39,8 +39,8 @@ class Playlist(Base):
 
     user: Mapped["AppUser"] = relationship("AppUser", back_populates="playlists")
     playlist_tracks: Mapped[list["PlaylistTrack"]] = relationship(
-        "PlaylistTrack", back_populates="playlist", cascade="all, delete-orphan"
+        "PlaylistTrack", back_populates="playlist", cascade="all, delete-orphan", passive_deletes=True
     )
     comparisons: Mapped[list["Comparison"]] = relationship(
-        "Comparison", back_populates="playlist", cascade="all, delete-orphan"
+        "Comparison", back_populates="playlist", cascade="all, delete-orphan", passive_deletes=True
     )

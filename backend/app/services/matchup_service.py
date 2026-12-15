@@ -85,16 +85,16 @@ class MatchupService:
 
         self._get_playlist_owned(db, user_id=user_id, playlist_id=playlist_id)
 
-        pt_a = db.scalar(
+        # Both rows are locked until the commit: an answer sent at the same time from another tab waits, then
+        # starts from the new ratings. Always in the same order, so that two answers cannot block each other.
+        locked = db.scalars(
             select(PlaylistTrack)
-            .where(PlaylistTrack.playlist_id == playlist_id, PlaylistTrack.track_id == track_a_id)
-            .options(joinedload(PlaylistTrack.track))
+            .where(PlaylistTrack.playlist_id == playlist_id, PlaylistTrack.track_id.in_((track_a_id, track_b_id)))
+            .order_by(PlaylistTrack.track_id)
+            .with_for_update()
         )
-        pt_b = db.scalar(
-            select(PlaylistTrack)
-            .where(PlaylistTrack.playlist_id == playlist_id, PlaylistTrack.track_id == track_b_id)
-            .options(joinedload(PlaylistTrack.track))
-        )
+        pts = {pt.track_id: pt for pt in locked}
+        pt_a, pt_b = pts.get(track_a_id), pts.get(track_b_id)
         # A track gone from Deezer while its duel was on screen keeps its rating: the answer still counts.
         if not pt_a or not pt_b or "removed" in (pt_a.hidden, pt_b.hidden):
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Track not found in playlist")

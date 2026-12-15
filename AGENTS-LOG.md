@@ -25,6 +25,15 @@ Summary: <short description>
 
 ## Logs
 
+2026-12-15 13:21
+
+Agent: Claude Code (Claude Opus 5.5)  
+Type: fix  
+Scope: matchup and playlist services, audio player  
+Summary: simultaneous answers no longer fail or overwrite each other (row locks); removing a track keeps its duels; loading a playlist no longer reads every track and recounts every duel per track; an expired preview is renewed by the player itself, for a click, Space or autoplay. ADR-003, ADR-005, docs 07 and to-do updated.
+
+---
+
 2026-12-15 13:06
 
 Agent: Claude Code  

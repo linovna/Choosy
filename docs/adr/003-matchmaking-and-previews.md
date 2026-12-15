@@ -20,6 +20,8 @@
 - A preview URL carries its own end date. When one of the two previews of a duel is about to expire,
   **one request renews the whole playlist**, and the result is stored for the next duels and the other
   users. A track that left the Deezer playlist is renewed alone.
+- If a link still expires in the browser, on a duel left open, the player asks for a fresh one by itself, once,
+  whatever started the preview.
 - Every guest of the demo gets the same copy of the playlist, kept 10 minutes in memory.
 - All requests go through one gate: 40 per 5 seconds at most, and none for 10 seconds after a quota error
   (5 minutes after a 403 or a 429).

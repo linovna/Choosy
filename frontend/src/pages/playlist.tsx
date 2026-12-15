@@ -183,7 +183,7 @@ function TrackList({ playlistId, tracks }: { playlistId: number; tracks: RankedT
         open={toRemove !== null}
         onOpenChange={(open) => !open && setToRemove(null)}
         title={`Remove ${toRemove?.track.title ?? "this track"}?`}
-        description="It leaves this ranking along with its duels. The playlist on Deezer is not touched."
+        description="The playlist on Deezer is not touched."
         confirmLabel="Remove"
         busy={remove.isPending}
         error={remove.error?.message}

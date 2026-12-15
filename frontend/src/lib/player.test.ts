@@ -2,11 +2,12 @@ import { PreviewPlayer } from "@/lib/player";
 
 function setup() {
   const audio = new Audio();
-  const player = new PreviewPlayer(audio);
+  const freshUrl = vi.fn(async (id: number) => `https://p.test/${id}.mp3?fresh`);
+  const player = new PreviewPlayer(audio, freshUrl);
   const play = vi.spyOn(audio, "play").mockImplementation(async () => {
     audio.dispatchEvent(new Event("playing"));
   });
-  return { audio, player, play };
+  return { audio, player, play, freshUrl };
 }
 
 test("starting a preview replaces the one being played", async () => {
@@ -18,9 +19,10 @@ test("starting a preview replaces the one being played", async () => {
 });
 
 test("a slow lookup does not start a preview that was abandoned", async () => {
-  const { player, play } = setup();
+  const { player, play, freshUrl } = setup();
   let resolve!: (url: string) => void;
-  const slow = player.play(1, () => new Promise((r) => (resolve = r)));
+  freshUrl.mockReturnValue(new Promise((r) => (resolve = r)));
+  const slow = player.play(1);
   player.stop();
   resolve("https://p.test/1.mp3");
   await slow;
@@ -45,7 +47,37 @@ test("autoplay refused by the browser is not reported as a broken preview", asyn
 });
 
 test("a missing preview is an error", async () => {
-  const { player } = setup();
-  await player.play(1, () => Promise.reject(new Error("404")));
+  const { player, freshUrl } = setup();
+  freshUrl.mockRejectedValue(new Error("404"));
+  await player.play(1);
   expect(player.getState().status).toBe("error");
+});
+
+const expired = () => new DOMException("expired", "NotSupportedError");
+
+test("an expired link is replaced by a fresh one", async () => {
+  const { audio, player, play, freshUrl } = setup();
+  play.mockRejectedValueOnce(expired());
+  await player.play(1, "https://p.test/1.mp3?old");
+  expect(audio.src).toBe("https://p.test/1.mp3?fresh");
+  expect(player.getState()).toMatchObject({ trackId: 1, status: "playing" });
+  expect(freshUrl).toHaveBeenCalledTimes(1);
+});
+
+test("a preview paused until its link expired resumes with a fresh one", async () => {
+  const { audio, player, play } = setup();
+  await player.play(1, "https://p.test/1.mp3?old");
+  player.toggle(1);
+  play.mockRejectedValueOnce(expired());
+  player.toggle(1);
+  await vi.waitFor(() => expect(player.getState().status).toBe("playing"));
+  expect(audio.src).toBe("https://p.test/1.mp3?fresh");
+});
+
+test("a fresh link that fails too is an error, not a loop", async () => {
+  const { player, play, freshUrl } = setup();
+  play.mockRejectedValue(expired());
+  await player.play(1, "https://p.test/1.mp3?old");
+  expect(player.getState().status).toBe("error");
+  expect(freshUrl).toHaveBeenCalledTimes(1);
 });

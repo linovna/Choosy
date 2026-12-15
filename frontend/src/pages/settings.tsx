@@ -38,7 +38,6 @@ export function SettingsPage() {
         <Section title="Playlists">
           <SwitchField
             label="Ask before removing a track"
-            description="Its duels are removed from the ranking with it."
             checked={prefs.confirmTrackRemoval}
             onCheckedChange={(confirmTrackRemoval) => preferences.set({ confirmTrackRemoval })}
           />

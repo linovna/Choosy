@@ -15,13 +15,19 @@ rating and duel, which made charts and living playlists impossible to rank over 
 - Ratings and duels are never erased by an update. `playlist_track.hidden` takes a track out of the
   ranking and of the duels:
   - `gone`: it left the Deezer playlist. If it comes back, so does its rating.
-  - `removed`: the user removed it. Its duels are erased as before, and an update does not bring it back.
+  - `removed`: the user removed it, and an update does not bring it back.
+- Removing a track no longer erases its duels: they shaped the ratings of its opponents, which the history
+  could not explain any more.
+- The two tracks of a duel are locked while its answer is saved, so that simultaneous answers add up.
 - A new track starts at 800 and goes through placement matches like any other.
 - The title and the cover are not updated, since the user can change them here.
 
 ## Consequences
 
 - Every query on the ranking must leave hidden tracks out.
+- Hidden tracks pile up in a chart. Measured with 100 visible tracks, 20,000 hidden ones and 50,000 duels:
+  every request of the app takes less than 25 ms.
+- The ratings can be rebuilt from the history at any time.
 - The duels against a hidden track stay in the history and in the count of duels played.
 - A track removed by mistake only comes back by starting the playlist over.
 

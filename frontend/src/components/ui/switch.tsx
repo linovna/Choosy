@@ -3,7 +3,7 @@ import { useId } from "react";
 
 interface SwitchFieldProps {
   label: string;
-  description: string;
+  description?: string;
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
 }
@@ -16,15 +16,17 @@ export function SwitchField({ label, description, checked, onCheckedChange }: Sw
         <p id={id} className="text-sm font-medium">
           {label}
         </p>
-        <p id={`${id}-d`} className="text-sm text-muted-foreground">
-          {description}
-        </p>
+        {description && (
+          <p id={`${id}-d`} className="text-sm text-muted-foreground">
+            {description}
+          </p>
+        )}
       </div>
       <SwitchPrimitive.Root
         checked={checked}
         onCheckedChange={onCheckedChange}
         aria-labelledby={id}
-        aria-describedby={`${id}-d`}
+        aria-describedby={description && `${id}-d`}
         className="flex h-7 w-12 shrink-0 cursor-pointer rounded-full bg-elevated p-1 transition-colors data-checked:bg-primary"
       >
         <SwitchPrimitive.Thumb className="size-5 rounded-full bg-foreground transition-transform duration-200 ease-out-soft data-checked:translate-x-5" />

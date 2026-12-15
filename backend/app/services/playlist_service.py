@@ -4,11 +4,9 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
-from app.core.ranking import INITIAL_RATING
-from app.models.comparison import Comparison
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
@@ -101,11 +99,7 @@ class PlaylistService:
         )
 
     def get_playlist(self, db: Session, *, user_id: int, playlist_id: int) -> Playlist:
-        playlist = db.scalar(
-            select(Playlist)
-            .where(Playlist.user_id == user_id, Playlist.playlist_id == playlist_id)
-            .options(joinedload(Playlist.playlist_tracks))
-        )
+        playlist = db.scalar(select(Playlist).where(Playlist.user_id == user_id, Playlist.playlist_id == playlist_id))
         if not playlist:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Playlist not found")
         return playlist
@@ -212,17 +206,18 @@ class PlaylistService:
         payload = deezer.get_playlist_tracks(playlist.deezer_playlist_id)
         rows = _catalog_tracks(payload, ImportResult(status="imported", playlist=playlist))
 
-        # One update at a time: two of them would add the same tracks twice. Duels can still be saved meanwhile.
-        db.execute(
-            select(Playlist.playlist_id).where(Playlist.playlist_id == playlist_id).with_for_update(key_share=True)
-        )
+        self._lock(db, playlist_id)
         _save_tracks(db, rows)
         db.flush()
         links = {
             pt.track_id: pt
             for pt in db.scalars(
                 select(PlaylistTrack)
-                .where(PlaylistTrack.playlist_id == playlist_id)
+                .where(
+                    PlaylistTrack.playlist_id == playlist_id,
+                    # A chart leaves many hidden tracks behind: only those that come back matter here.
+                    or_(PlaylistTrack.hidden.is_(None), PlaylistTrack.track_id.in_(rows)),
+                )
                 .options(joinedload(PlaylistTrack.track))
                 .execution_options(populate_existing=True)
             )
@@ -236,14 +231,7 @@ class PlaylistService:
             pt.hidden = None
         for pt in gone:
             pt.hidden = "gone"
-        db.flush()
-
-        playlist.nb_tracks, playlist.duration_sec = db.execute(
-            select(func.count(), func.coalesce(func.sum(Track.duration_sec), 0))
-            .select_from(PlaylistTrack)
-            .join(Track)
-            .where(PlaylistTrack.playlist_id == playlist_id, PlaylistTrack.hidden.is_(None))
-        ).one()
+        self._update_totals(db, playlist)
         db.commit()
         db.refresh(playlist)
         new_tracks = {t.track_id: t for t in db.scalars(select(Track).where(Track.track_id.in_(added)))}
@@ -256,26 +244,34 @@ class PlaylistService:
 
     def remove_track(self, db: Session, *, user_id: int, playlist_id: int, track_id: int) -> Playlist:
         playlist = self.get_playlist(db, user_id=user_id, playlist_id=playlist_id)
-        pt = db.get(PlaylistTrack, (playlist_id, track_id))
+        self._lock(db, playlist_id)
+        pt = db.get(PlaylistTrack, (playlist_id, track_id), populate_existing=True)
         if not pt or pt.hidden:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Track not found in playlist")
-        duration = int(pt.track.duration_sec or 0)
-        # Comparisons involving the track go too, so the history stays consistent with the playlist.
-        db.execute(
-            delete(Comparison).where(
-                Comparison.playlist_id == playlist_id,
-                or_(Comparison.track_a_id == track_id, Comparison.track_b_id == track_id),
-            )
-        )
-        # The row stays, emptied: without it, the next update from Deezer would bring the track back.
+        # Hidden, not deleted: its duels shaped the ratings of the others, and the history must explain them.
+        # The next update from Deezer does not bring it back either.
         pt.hidden = "removed"
-        pt.elo_rating = INITIAL_RATING
-        pt.matches_played = pt.wins = pt.losses = pt.draws = 0
-        playlist.nb_tracks = max(0, playlist.nb_tracks - 1)
-        playlist.duration_sec = max(0, playlist.duration_sec - duration)
+        self._update_totals(db, playlist)
         db.commit()
         db.refresh(playlist)
         return playlist
+
+    @staticmethod
+    def _lock(db: Session, playlist_id: int) -> None:
+        """One change to the list of tracks at a time. Duels can still be saved meanwhile."""
+        db.execute(
+            select(Playlist.playlist_id).where(Playlist.playlist_id == playlist_id).with_for_update(key_share=True)
+        )
+
+    @staticmethod
+    def _update_totals(db: Session, playlist: Playlist) -> None:
+        db.flush()
+        playlist.nb_tracks, playlist.duration_sec = db.execute(
+            select(func.count(), func.coalesce(func.sum(Track.duration_sec), 0))
+            .select_from(PlaylistTrack)
+            .join(Track)
+            .where(PlaylistTrack.playlist_id == playlist.playlist_id, PlaylistTrack.hidden.is_(None))
+        ).one()
 
     def list_ranked_tracks(self, db: Session, *, user_id: int, playlist_id: int) -> list[PlaylistTrack]:
         self.get_playlist(db, user_id=user_id, playlist_id=playlist_id)

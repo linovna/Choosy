@@ -173,7 +173,7 @@ def test_every_track_settles(client, auth, playlist_id):
     assert body["placement_progress"] == 1
 
 
-def test_removing_a_track(client, auth, playlist_id, session_factory):
+def test_removing_a_track_keeps_its_duels(client, auth, playlist_id, session_factory):
     pair, _ = play(client, auth, playlist_id)
     gone = pair["track_a"]["track"]["track_id"]
     res = client.delete(f"{API}/playlists/{playlist_id}/tracks/{gone}", headers=auth)
@@ -181,7 +181,7 @@ def test_removing_a_track(client, auth, playlist_id, session_factory):
     assert res.json()["nb_tracks"] == 3
     assert res.json()["duration_sec"] == 600
     with session_factory() as db:
-        assert db.scalars(select(Comparison)).all() == []
+        assert len(db.scalars(select(Comparison)).all()) == 1, "the opponent's rating comes from this duel"
     assert client.delete(f"{API}/playlists/{playlist_id}/tracks/{gone}", headers=auth).status_code == 404
 
 
@@ -260,6 +260,25 @@ def test_failed_update_changes_nothing(client, auth, deezer, playlist_id):
     deezer.down = True
     assert client.post(f"{API}/playlists/{playlist_id}/sync", headers=auth).status_code == 502
     assert ranking(client, auth, playlist_id) == before
+
+
+def test_ratings_can_be_rebuilt_from_the_history(client, auth, deezer, playlist_id, session_factory):
+    for result in "ABDAB" * 3:
+        play(client, auth, playlist_id, result)
+    client.delete(f"{API}/playlists/{playlist_id}/tracks/101", headers=auth)
+    deezer.tracks = [*deezer.tracks[2:], deezer_track(105)]
+    sync(client, auth, playlist_id)
+    for result in "ABDAB":
+        play(client, auth, playlist_id, result)
+
+    ratings: dict[int, float] = {}
+    with session_factory() as db:
+        for c in db.scalars(select(Comparison).order_by(Comparison.comparison_id)):
+            assert ratings.get(c.track_a_id, 800) == c.rating_a_before
+            assert ratings.get(c.track_b_id, 800) == c.rating_b_before
+            ratings |= {c.track_a_id: c.rating_a_after, c.track_b_id: c.rating_b_after}
+    for track_id, row in ranking(client, auth, playlist_id).items():
+        assert row["elo_rating"] == ratings.get(track_id, 800)
 
 
 def test_playlists_are_private(client, auth, playlist_id):
