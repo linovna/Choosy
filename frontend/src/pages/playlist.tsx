@@ -16,6 +16,7 @@ import { HiddenSign } from "@/components/visibility";
 import { api, type Playlist, type RankedTrack } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatDaysAgo, formatPlaylistDuration, formatTrackDuration, normalize, percent, plural } from "@/lib/format";
+import { authorOf } from "@/lib/kinds";
 import { usePreview } from "@/lib/player";
 import { preferences } from "@/lib/preferences";
 import { playlistQuery, tracksQuery, usePlaylistMutation } from "@/lib/queries";
@@ -56,7 +57,7 @@ function Header({ playlist }: { playlist: Playlist }) {
         <Cover src={playlist.picture_big ?? playlist.picture_med} className="w-48 shadow-2xl sm:w-56" />
         <div className="min-w-0 flex-1">
           <h1 className="text-4xl leading-[1.05] wrap-break-word sm:text-5xl xl:text-6xl">{playlist.title}</h1>
-          {playlist.artist && <p className="mt-2 text-xl font-semibold text-muted-foreground">{[playlist.artist, playlist.release_date?.slice(0, 4)].filter(Boolean).join(", ")}</p>}
+          {authorOf(playlist) && <p className="mt-2 text-xl font-semibold wrap-break-word text-muted-foreground">{[authorOf(playlist), playlist.release_date?.slice(0, 4)].filter(Boolean).join(", ")}</p>}
           {role !== "owner" && (
             <Link
               to={profilePath(playlist.owner.username)}

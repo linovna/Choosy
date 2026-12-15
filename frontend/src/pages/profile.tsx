@@ -12,6 +12,7 @@ import { HiddenSign } from "@/components/visibility";
 import { api, type Agreement, type HiddenProfile, type Person, type Profile, type ProfilePlaylist, type Track } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatMonth, normalize, percent, plural } from "@/lib/format";
+import { authorOf } from "@/lib/kinds";
 import { profilePlaylistsQuery, profileQuery, useFriendsMutation } from "@/lib/queries";
 
 /** Albums first, as everywhere (ADR-008). */
@@ -394,7 +395,7 @@ function PlaylistCard({ playlist, className }: { playlist: ProfilePlaylist; clas
       <p className="truncate text-sm text-muted-foreground">
         {playlist.is_hidden && <HiddenSign iconOnly className="mr-0.5" />}
         {playlist.nb_members > 0 && <UsersIcon className="mr-1.5 inline size-3.5 align-[-0.125em]" aria-label="Shared" />}
-        {playlist.artist ?? plural(playlist.nb_tracks, "track")}
+        {authorOf(playlist) ?? plural(playlist.nb_tracks, "track")}
         {placement_progress < 1 && `, ${percent(placement_progress)} ranked`}
       </p>
     </li>

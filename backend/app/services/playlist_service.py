@@ -68,6 +68,11 @@ def visible_to(viewer: AppUser) -> ColumnElement[bool]:
     )
 
 
+def _creator(info: dict[str, Any]) -> str | None:
+    creator = info.get("creator") if isinstance(info.get("creator"), dict) else {}
+    return str(creator.get("name") or "").strip() or None
+
+
 class PlaylistService:
     def list_playlists(self, db: Session, *, user_id: int) -> list[Playlist]:
         return list(
@@ -165,6 +170,7 @@ class PlaylistService:
             values = {
                 "deezer_playlist_id": deezer_id,
                 "own_title": str(info.get("title") or "").strip() or f"Deezer playlist {deezer_id}",
+                "creator": _creator(info),
                 "description": info.get("description") or None,
                 "own_picture_med": info.get("picture_medium") or info.get("picture"),
                 "own_picture_big": info.get("picture_big") or info.get("picture_xl"),
@@ -217,6 +223,8 @@ class PlaylistService:
             info, payload = deezer.get_album_with_tracks(playlist.album_id)
         else:
             info, payload = None, deezer.get_playlist_tracks(playlist.deezer_playlist_id)
+            if playlist.creator is None:  # imported before creators were kept
+                playlist.creator = _creator(deezer.get_playlist(playlist.deezer_playlist_id))
         rows = catalog_tracks(payload, ImportIssues())
 
         self._lock(db, playlist_id)

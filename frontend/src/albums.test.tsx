@@ -66,3 +66,9 @@ test("the import dialog starts afresh each time", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Import music" }));
   expect(await screen.findByLabelText("Deezer link")).toHaveValue("");
 });
+
+test("a playlist shows who made it on Deezer", async () => {
+  fakeApi({ ...base, "GET /playlists": () => [playlist({ creator: "Deezer Charts" })], "GET /playlists/1": () => playlist({ creator: "Deezer Charts" }), "GET /playlists/1/tracks": () => [] });
+  renderApp("/playlists/1");
+  expect(await screen.findByText("Deezer Charts")).toBeInTheDocument();
+});

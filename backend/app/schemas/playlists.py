@@ -15,6 +15,7 @@ class PlaylistPublic(BaseModel):
     deezer_id: int = Field(description="Id on Deezer of the album or of the playlist, according to the kind")
     title: str
     artist: str | None = Field(default=None, description="Of an album only")
+    creator: str | None = Field(default=None, description="Who made it on Deezer; of a playlist only")
     release_date: date | None = Field(default=None, description="Of an album only")
     description: str | None = None
     nb_tracks: int

@@ -46,7 +46,11 @@ class FakeDeezer:
 
     def get_playlist(self, _id: int) -> dict:
         self._count("playlist")
-        return {"title": "Road trip", "picture_medium": "https://covers.test/p.jpg"}
+        return {
+            "title": "Road trip",
+            "picture_medium": "https://covers.test/p.jpg",
+            "creator": {"id": 7, "name": "Deezer Charts"},
+        }
 
     def get_tracks(self, _id: int) -> list[dict]:
         self._count("tracks")

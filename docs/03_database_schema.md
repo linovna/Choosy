@@ -81,6 +81,7 @@ erDiagram
         bigint album_id FK "either this one"
         bigint deezer_playlist_id "or that one"
         text title "null for an album"
+        text creator "on Deezer"
         text description
         text picture_med
         text picture_big
@@ -225,6 +226,7 @@ while `playlist_id` remains the internal primary key.
 | album_id           | FK → Album.album_id | the album it ranks, or null (migration 0008) |
 | deezer_playlist_id | BIGINT            | original Deezer playlist id, null for an album |
 | title              | TEXT              | playlist title; null for an album, which has its own |
+| creator            | TEXT              | who made the playlist on Deezer; null for an album, and for a playlist imported before migration 0012 until its next update |
 | description        | TEXT              | playlist description                |
 | nb_tracks          | INTEGER           | number of tracks in the ranking     |
 | duration_sec       | INTEGER           | total duration in seconds           |
@@ -459,6 +461,7 @@ CREATE TABLE playlist (
     album_id BIGINT,
     deezer_playlist_id BIGINT,
     title TEXT,
+    creator TEXT,
     description TEXT,
     nb_tracks INTEGER NOT NULL,
     duration_sec INTEGER NOT NULL,

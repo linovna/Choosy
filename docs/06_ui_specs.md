@@ -33,7 +33,7 @@ the height left by the browser bars.
 
 Albums come first, here as in the side bar and on profiles. Playlists follow, with the same cards and the same actions.
 
-- Grid of albums, then of playlists: cover, title, artist of an album, progress. The cover opens the playlist, the round button starts a
+- Grid of albums, then of playlists: cover, title, artist of an album or Deezer creator of a playlist, progress. The cover opens the playlist, the round button starts a
   duel, the menu edits (title, cover), hides from the profile or deletes. Shared playlists are among the others, with a small sign; a member
   can only leave them.
 - Import: the Deezer link of an album or a public playlist.
@@ -45,7 +45,7 @@ Albums come first, here as in the side bar and on profiles. Playlists follow, wi
 An album has the same page, with its artist and its year, and without the date of the last update. Its menu
 has no "Edit": its title and cover are the same for everyone.
 
-- Cover, title, number of tracks, length, duels played, last update from Deezer, progress.
+- Cover, title, who made it on Deezer, number of tracks, length, duels played, last update from Deezer, progress.
 - Podium, once each track has played two duels on average.
 - Tracks by rating, then in the order of Deezer when ratings are equal, with search, preview, record and rating. A track without any duel shows no rank.
 - The update button takes the latest tracks from Deezer and keeps the ranking. It then lists the new tracks,

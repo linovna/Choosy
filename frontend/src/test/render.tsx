@@ -32,6 +32,7 @@ export const playlist = (over: Partial<Playlist> = {}): Playlist => ({
   deezer_id: 99,
   title: "Road trip",
   artist: null,
+  creator: null,
   release_date: null,
   description: null,
   nb_tracks: 4,

@@ -41,6 +41,7 @@ export interface ProfilePlaylist
     | "kind"
     | "title"
     | "artist"
+    | "creator"
     | "picture_med"
     | "picture_big"
     | "is_hidden"
@@ -106,6 +107,8 @@ export interface Playlist {
   title: string;
   /** Of an album only, like its date. */
   artist: string | null;
+  /** Who made it on Deezer; of a playlist only, null until its next update for an old import. */
+  creator: string | null;
   release_date: string | null;
   description: string | null;
   nb_tracks: number;

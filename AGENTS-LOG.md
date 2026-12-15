@@ -25,6 +25,15 @@ Summary: <short description>
 
 ## Logs
 
+2026-12-15 20:35
+
+Agent: Claude Code (Claude Opus 5.5)  
+Type: feature  
+Scope: `playlist.creator` (migration 0012), playlist page, home and profile cards  
+Summary: a playlist shows who made it on Deezer, where an album shows its artist. A playlist imported before gets it at its next update. Docs 03, 06 and 07 updated.
+
+---
+
 2026-12-15 20:27
 
 Agent: Claude Code (Claude Opus 5.5)  

@@ -5,7 +5,7 @@ from test_api import API, expire_previews, guest, import_playlist, play
 from test_profiles import people, profile, rate  # noqa: F401  (people is a fixture)
 
 from app.core import config
-from app.models import Album, Track
+from app.models import Album, Playlist, Track
 from app.services.deezer_service import DeezerService
 
 ALBUM = "https://www.deezer.com/fr/album/12345"
@@ -156,3 +156,14 @@ def test_tracks_follow_the_order_of_deezer_until_duels_tell_them_apart(client, a
     duel = {"playlist_id": int(url.rsplit("/", 1)[1]), "track_a_id": 9, "track_b_id": 1, "result": "A"}
     assert client.post(f"{API}/matchups/result", json=duel, headers=auth).status_code == 200
     assert order() == [9, 5, 7, 1]
+
+
+def test_a_playlist_says_who_made_it_on_deezer(client, auth, deezer, session_factory):
+    playlist = import_playlist(client, auth, ref=PLAYLIST).json()["playlist"]
+    assert playlist["creator"] == "Deezer Charts"
+    with session_factory() as db:  # as if imported before creators were kept
+        db.get(Playlist, playlist["playlist_id"]).creator = None
+        db.commit()
+    report = client.post(f"{API}/playlists/{playlist['playlist_id']}/sync", headers=auth).json()
+    assert report["playlist"]["creator"] == "Deezer Charts"
+    assert import_playlist(client, auth, ref=ALBUM).json()["playlist"]["creator"] is None

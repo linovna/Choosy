@@ -9,7 +9,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import type { Playlist } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { percent, plural } from "@/lib/format";
-import { byKind } from "@/lib/kinds";
+import { authorOf, byKind } from "@/lib/kinds";
 import { playlistsQuery } from "@/lib/queries";
 
 const GRID = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 xl:grid-cols-4";
@@ -100,8 +100,8 @@ function PlaylistCard({ playlist }: { playlist: Playlist }) {
           </Link>
           <p className="truncate text-sm text-muted-foreground">
             {playlist.nb_members > 0 && <UsersIcon className="mr-1.5 inline size-3.5 align-[-0.125em]" aria-label="Shared" />}
-            {playlist.artist && `${playlist.artist}, `}
-            {nb_comparisons === 0 ? plural(nb_tracks, "track") : placement_progress >= 1 ? (playlist.artist ? "ranked" : "Ranked") : `${percent(placement_progress)} ranked`}
+            {authorOf(playlist) && `${authorOf(playlist)}, `}
+            {nb_comparisons === 0 ? plural(nb_tracks, "track") : placement_progress >= 1 ? (authorOf(playlist) ? "ranked" : "Ranked") : `${percent(placement_progress)} ranked`}
           </p>
         </div>
         <div className="relative z-10 -mt-1.5 -mr-2">

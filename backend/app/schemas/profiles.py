@@ -21,6 +21,7 @@ class ProfilePlaylist(BaseModel):
     kind: Kind
     title: str
     artist: str | None = None
+    creator: str | None = None
     picture_med: str | None = None
     picture_big: str | None = None
     is_hidden: bool
