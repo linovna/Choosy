@@ -25,6 +25,15 @@ Summary: <short description>
 
 ## Logs
 
+2026-12-15 12:28
+
+Agent: Claude Code (Claude Opus 5.5)  
+Type: documentation  
+Scope: `docs/todo.md`  
+Summary: added two topics to the to-do, the social features (comparison with friends, collaborative ranking) and a playlist update that keeps the ranking. Ideas only: no code, schema or specification change.
+
+---
+
 2026-12-15 12:00
 
 Agent: Claude Code (Claude Opus 5.5)  
