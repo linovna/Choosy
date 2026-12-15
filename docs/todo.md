@@ -18,13 +18,35 @@ Ce qu'on veut :
 - quelqu'un qui n'a fait que 2 ou 3 duels ne bouleverse pas les titres concernés
 - son influence ne se limite pas pour autant à ces 2 ou 3 titres : à cadrer, car il n'a rien dit des autres
 
-Piste, rien n'est décidé : un Elo par personne, recalculé depuis l'historique, et un Elo commun qui en est la moyenne
-pondérée. Pour chaque titre, le poids d'une personne augmente avec ses duels sur ce titre, puis plafonne : peu de duels
-pèsent peu, beaucoup de duels ne pèsent pas plus que le plafond. Un titre jugé par une seule personne garde l'avis
-de celle-ci. Limiter seulement le nombre de duels ou le facteur K ne suffit pas : l'ordre des duels compterait encore.
+- beaucoup de gens avec très peu de duels chacun (album ou playlist publique) donnent quand même un classement étalé,
+  où un titre nettement au-dessus du reste se voit
 
-À vérifier par simulation avant de choisir, surtout sur les premiers duels : goûts opposés avec 10 fois plus de duels
-d'un côté, et arrivée d'une personne qui ne fait que 3 duels.
+Piste, rien n'est décidé : **un seul classement, calculé sur les duels de tout le monde à la fois** (modèle de
+Bradley-Terry, même échelle que l'Elo), au lieu d'un Elo qui bouge duel après duel.
+- Le poids d'une personne est plafonné titre par titre : au-delà d'environ 5 duels sur un titre, chacun de ses duels
+  compte moins.
+- Le rappel vers 800 s'applique une seule fois, au total des duels d'un titre, et non à chaque personne : il s'efface
+  quand les duels s'accumulent, même s'ils viennent de 100 personnes différentes.
+- L'ordre des duels ne compte plus.
+
+Écarté :
+- la moyenne d'un Elo par personne : chacun repart de 800 et y reste presque avec 3 duels, donc la moyenne aussi
+- un écart-type imposé : il efface l'avance réelle d'un titre qui se démarque
+
+Première simulation (12 titres, duels au hasard). Avance d'un titre qui vaut 400 points de plus que les autres, avec
+3 duels par personne :
+
+| Personnes | Elo commun actuel | Moyenne d'un Elo par personne | Calcul commun |
+|---|---|---|---|
+| 5 | 63 | 32 | 158 |
+| 20 | 155 | 34 | 316 |
+| 100 | 310 | 36 | 388 |
+
+Deux goûts opposés, 300 duels contre 60 : la corrélation du classement avec les goûts du plus actif passe de 0,87
+(Elo actuel) à 0,05 (calcul commun), 0 étant l'équilibre.
+
+Reste à vérifier : le réglage du plafond, le matchmaking réel, des goûts variés dans un grand groupe, le temps de calcul
+sur une grande playlist, et comment afficher un classement qui se recalcule après chaque duel.
 
 ## Mise en ligne de la démo
 
