@@ -31,6 +31,33 @@ Agent: Claude Code (Claude Fable 5.2)
 Type: frontend  
 Scope: `frontend/src/components/media.tsx`, `pages/duel.tsx`, `pages/playlist.tsx`, `lib/player.ts`, `docs/05_design_system.md`, `docs/06_ui_specs.md`  
 Summary: added a shared `Halo` component (blurred cover, crossfading) used by the duel and playlist pages; the duel backdrop now follows the drag and lets the winner's colours spread over the screen; the playlist halo takes the cover of the track being heard. Two tests added.
+2026-12-15 20:44
+
+Agent: Claude Code (Claude Opus 5.5)  
+Type: refactor  
+Scope: import, update from Deezer, migrations 0004 to 0012  
+Summary: no backward compatibility, on Lino's decision: the app is not in production and the database is about to be emptied. Migrations only change the schema and expect an empty database; `playlist_track.position` is never null; the import takes a Deezer link only (`link`, formerly `playlist_url_or_id`), not a bare number. Docs 03, 07, ADR-007 and ADR-008 updated.
+
+---
+
+2026-12-15 20:35
+
+Agent: Claude Code (Claude Opus 5.5)  
+Type: feature  
+Scope: `playlist.creator` (migration 0012), playlist page, home and profile cards  
+Summary: a playlist shows who made it on Deezer, where an album shows its artist. Docs 03, 06 and 07 updated.
+
+---
+
+2026-12-15 20:27
+
+Agent: Claude Code (Claude Opus 5.5)  
+Type: fix  
+Scope: `playlist_track.position` (migration 0011), ranking order  
+Summary: tracks with the same rating follow the order of the album or playlist on Deezer, instead of their Deezer id. Set on import and on update. Docs 03 and 06 updated.
+
+---
+
 2026-12-15 19:48
 
 Agent: Claude Code (Claude Opus 5.5)  

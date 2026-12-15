@@ -50,7 +50,7 @@ Base path: `/api/v1`
   - Response `200`: `{ "ok": true }`
 - `POST /playlists/import` (protected)
   - Request:
-    - `playlist_url_or_id` (Deezer URL of a playlist or an album, or Deezer playlist id)
+    - `link` (Deezer link of an album or a playlist)
     - `overwrite` (boolean, default false)
   - Response:
     - `status = "imported"` for new/overwritten import
@@ -67,7 +67,8 @@ Base path: `/api/v1`
 
 A playlist here is someone's ranking of a Deezer playlist or of an album: `kind` is `playlist` or `album`, and every
 `/playlists` and `/matchups` route works on both. `deezer_id` means nothing without the kind. An album also has an
-`artist` and a `release_date`; changing its title or its cover answers `400`, since they are the same for everyone.
+`artist` and a `release_date`, a playlist a `creator` (on Deezer); changing the title or the cover of an
+album answers `400`, since they are the same for everyone.
 
 A playlist carries `owner` (`user_id`, `username`, `avatar_url`), `nb_members` (people who rank it with the owner, 0
 for a personal one), `synced_at` (last time its tracks were taken from Deezer), `nb_comparisons` and `placement_progress` (share of the placement matches played, 0 to 1).

@@ -48,7 +48,7 @@ test("a visitor ranks the same album, not the playlist with that number", async 
   const router = renderApp("/playlists/2");
   await userEvent.click(await screen.findByRole("button", { name: "Rank it too" }));
   await waitFor(() => expect(router.state.location.pathname).toBe("/playlists/3"));
-  expect(calls.find((c) => c.key === "POST /playlists/import")?.body).toEqual({ playlist_url_or_id: "https://www.deezer.com/album/302127", overwrite: false });
+  expect(calls.find((c) => c.key === "POST /playlists/import")?.body).toEqual({ link: "https://www.deezer.com/album/302127", overwrite: false });
 });
 
 test("the import dialog starts afresh each time", async () => {
@@ -65,4 +65,10 @@ test("the import dialog starts afresh each time", async () => {
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   await userEvent.click(screen.getByRole("button", { name: "Import music" }));
   expect(await screen.findByLabelText("Deezer link")).toHaveValue("");
+});
+
+test("a playlist shows who made it on Deezer", async () => {
+  fakeApi({ ...base, "GET /playlists": () => [playlist({ creator: "Deezer Charts" })], "GET /playlists/1": () => playlist({ creator: "Deezer Charts" }), "GET /playlists/1/tracks": () => [] });
+  renderApp("/playlists/1");
+  expect(await screen.findByText("Deezer Charts")).toBeInTheDocument();
 });

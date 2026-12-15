@@ -15,6 +15,7 @@ class PlaylistPublic(BaseModel):
     deezer_id: int = Field(description="Id on Deezer of the album or of the playlist, according to the kind")
     title: str
     artist: str | None = Field(default=None, description="Of an album only")
+    creator: str | None = Field(default=None, description="Who made it on Deezer; of a playlist only")
     release_date: date | None = Field(default=None, description="Of an album only")
     description: str | None = None
     nb_tracks: int
@@ -40,9 +41,9 @@ class PlaylistUpdateRequest(BaseModel):
 
 
 class ImportPlaylistRequest(BaseModel):
-    playlist_url_or_id: str = Field(
+    link: str = Field(
         ...,
-        description="Deezer link of a playlist or an album, or a playlist id",
+        description="Deezer link of an album or a playlist",
         min_length=1,
         max_length=500,
     )

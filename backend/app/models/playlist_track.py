@@ -23,6 +23,8 @@ class PlaylistTrack(Base):
         ForeignKey("track.track_id", ondelete="CASCADE", name="fk_playlist_track_track"),
         primary_key=True,
     )
+    # Place on Deezer, from 1: the order of the tracks whose ratings are equal, hence of all of them at first.
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
     elo_rating: Mapped[float] = mapped_column(DOUBLE_PRECISION, nullable=False, server_default="800")
     matches_played: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     wins: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
@@ -34,3 +36,7 @@ class PlaylistTrack(Base):
 
     playlist = relationship("Playlist", back_populates="playlist_tracks")
     track = relationship("Track", back_populates="playlist_tracks")
+
+
+# Best rating first, then the order of Deezer.
+RANKING_ORDER = (PlaylistTrack.elo_rating.desc(), PlaylistTrack.position, PlaylistTrack.track_id)

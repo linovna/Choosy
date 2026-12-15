@@ -77,7 +77,7 @@ class DemoService:
                     PlaylistService().import_from_deezer(
                         db,
                         user_id=user_id,
-                        playlist_url_or_id=f"https://www.deezer.com/{kind}/{deezer_id}",
+                        link=f"https://www.deezer.com/{kind}/{deezer_id}",
                         overwrite=False,
                         deezer=deezer,
                     )

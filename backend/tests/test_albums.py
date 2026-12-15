@@ -140,3 +140,25 @@ def test_a_guest_gets_an_album_first(client, deezer, demo_album):
     sample = client.get(f"{API}/auth/demo/sample").json()
     assert (sample["title"], len(sample["tracks"])) == ("Discovery", 4)
     assert sorted(deezer.calls) == ["album", "playlist", "tracks"], "asked once for everyone"
+
+
+@pytest.mark.parametrize("ref", [ALBUM, PLAYLIST])
+def test_tracks_follow_the_order_of_deezer_until_duels_tell_them_apart(client, auth, deezer, ref):
+    def order() -> list[int]:
+        return [t["track"]["track_id"] for t in client.get(f"{url}/tracks", headers=auth).json()]
+
+    deezer.tracks = [deezer_track(i) for i in (7, 3, 9, 1)]
+    url = f"{API}/playlists/{import_playlist(client, auth, ref=ref).json()['playlist']['playlist_id']}"
+    assert order() == [7, 3, 9, 1]
+    deezer.tracks = [deezer_track(i) for i in (1, 5, 9, 7)]
+    client.post(f"{url}/sync", headers=auth)
+    assert order() == [1, 5, 9, 7]
+    duel = {"playlist_id": int(url.rsplit("/", 1)[1]), "track_a_id": 9, "track_b_id": 1, "result": "A"}
+    assert client.post(f"{API}/matchups/result", json=duel, headers=auth).status_code == 200
+    assert order() == [9, 5, 7, 1]
+
+
+def test_a_playlist_says_who_made_it_on_deezer(client, auth, deezer):
+    playlist = import_playlist(client, auth, ref=PLAYLIST).json()["playlist"]
+    assert playlist["creator"] == "Deezer Charts"
+    assert import_playlist(client, auth, ref=ALBUM).json()["playlist"]["creator"] is None

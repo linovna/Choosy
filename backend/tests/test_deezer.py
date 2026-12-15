@@ -70,7 +70,6 @@ def test_unknown_playlist_is_not_a_quota_problem(answers):
 @pytest.mark.parametrize(
     ("ref", "expected"),
     [
-        ("12", ("playlist", 12)),
         ("https://www.deezer.com/fr/playlist/12?utm=x", ("playlist", 12)),
         ("https://www.deezer.com/en/album/302127", ("album", 302127)),
         (" www.deezer.com/album/302127#top ", ("album", 302127)),
@@ -80,7 +79,7 @@ def test_parse_link(ref, expected):
     assert DeezerService.parse_link(ref) == expected
 
 
-@pytest.mark.parametrize("ref", ["hello", "https://www.deezer.com/track/12", "https://www.deezer.com/album/"])
+@pytest.mark.parametrize("ref", ["hello", "12", "https://www.deezer.com/track/12", "https://www.deezer.com/album/"])
 def test_other_links_are_refused(ref):
     with pytest.raises(HTTPException) as caught:
         DeezerService.parse_link(ref)

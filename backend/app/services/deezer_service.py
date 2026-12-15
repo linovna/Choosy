@@ -102,13 +102,9 @@ class DeezerService:
         return data
 
     @staticmethod
-    def parse_link(playlist_url_or_id: str) -> tuple[Kind, int]:
-        """The kind and the Deezer id. A bare number is a playlist."""
-        raw = playlist_url_or_id.strip()
-        if raw.isdigit():
-            return "playlist", int(raw)
-
-        match = re.search(r"/(playlist|album)/(\d+)", raw)
+    def parse_link(link: str) -> tuple[Kind, int]:
+        """The kind and the Deezer id."""
+        match = re.search(r"/(playlist|album)/(\d+)", link)
         if match:
             return match.group(1), int(match.group(2))
 

@@ -81,6 +81,7 @@ erDiagram
         bigint album_id FK "either this one"
         bigint deezer_playlist_id "or that one"
         text title "null for an album"
+        text creator "on Deezer"
         text description
         text picture_med
         text picture_big
@@ -99,6 +100,7 @@ erDiagram
     playlist_track {
         int playlist_id PK, FK
         bigint track_id PK, FK
+        int position "place on Deezer"
         float elo_rating "800 at first"
         int matches_played
         int wins
@@ -224,6 +226,7 @@ while `playlist_id` remains the internal primary key.
 | album_id           | FK → Album.album_id | the album it ranks, or null (migration 0008) |
 | deezer_playlist_id | BIGINT            | original Deezer playlist id, null for an album |
 | title              | TEXT              | playlist title; null for an album, which has its own |
+| creator            | TEXT              | who made the playlist on Deezer; null for an album |
 | description        | TEXT              | playlist description                |
 | nb_tracks          | INTEGER           | number of tracks in the ranking     |
 | duration_sec       | INTEGER           | total duration in seconds           |
@@ -300,6 +303,7 @@ A track may appear in many playlists, but **only once per playlist**.
 | -------------- | ------------------------- | --------------------- |
 | playlist_id    | FK → Playlist.playlist_id | playlist              |
 | track_id       | FK → Track.track_id       | track                 |
+| position       | INTEGER                   | place on Deezer, from 1: orders the tracks whose ratings are equal. |
 | elo_rating     | DOUBLE PRECISION          | current Elo rating    |
 | matches_played | INTEGER                   | number of comparisons |
 | wins           | INTEGER                   | wins                  |
@@ -457,6 +461,7 @@ CREATE TABLE playlist (
     album_id BIGINT,
     deezer_playlist_id BIGINT,
     title TEXT,
+    creator TEXT,
     description TEXT,
     nb_tracks INTEGER NOT NULL,
     duration_sec INTEGER NOT NULL,
@@ -509,6 +514,7 @@ CREATE TABLE track (
 CREATE TABLE playlist_track (
     playlist_id INTEGER NOT NULL,
     track_id BIGINT NOT NULL,
+    position INTEGER NOT NULL,
     elo_rating DOUBLE PRECISION NOT NULL DEFAULT 800,
     matches_played INTEGER NOT NULL DEFAULT 0,
     wins INTEGER NOT NULL DEFAULT 0,

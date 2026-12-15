@@ -48,6 +48,8 @@ class Playlist(Base):
     deezer_playlist_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     # Title and pictures of a Deezer playlist, which its owner can change; those of an album are in `album`.
     own_title: Mapped[str | None] = mapped_column("title", Text, nullable=True)
+    # Who made it on Deezer. Null for an album, which has an artist.
+    creator: Mapped[str | None] = mapped_column(Text, nullable=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     nb_tracks: Mapped[int] = mapped_column(Integer, nullable=False)
     duration_sec: Mapped[int] = mapped_column(Integer, nullable=False)

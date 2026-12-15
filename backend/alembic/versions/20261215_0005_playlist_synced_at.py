@@ -22,8 +22,6 @@ def upgrade() -> None:
         "playlist",
         sa.Column("synced_at", sa.DateTime(timezone=True), server_default=sa.func.current_timestamp(), nullable=False),
     )
-    # Until now, the date of the import is the best known.
-    op.execute("UPDATE playlist SET synced_at = created_at")
 
 
 def downgrade() -> None:

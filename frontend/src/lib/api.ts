@@ -41,6 +41,7 @@ export interface ProfilePlaylist
     | "kind"
     | "title"
     | "artist"
+    | "creator"
     | "picture_med"
     | "picture_big"
     | "is_hidden"
@@ -106,6 +107,8 @@ export interface Playlist {
   title: string;
   /** Of an album only, like its date. */
   artist: string | null;
+  /** Who made it on Deezer; of a playlist only. */
+  creator: string | null;
   release_date: string | null;
   description: string | null;
   nb_tracks: number;
@@ -282,8 +285,8 @@ export const api = {
   playlists: () => request<Playlist[]>("GET", "/playlists"),
   playlist: (id: number) => request<Playlist>("GET", `/playlists/${id}`),
   playlistTracks: (id: number) => request<RankedTrack[]>("GET", `/playlists/${id}/tracks`),
-  importPlaylist: (ref: string, overwrite: boolean) =>
-    request<ImportReport>("POST", "/playlists/import", { playlist_url_or_id: ref, overwrite }),
+  importPlaylist: (link: string, overwrite: boolean) =>
+    request<ImportReport>("POST", "/playlists/import", { link, overwrite }),
   updatePlaylist: (id: number, body: { title?: string; picture_med?: string; picture_big?: string; is_hidden?: boolean }) =>
     request<Playlist>("PATCH", `/playlists/${id}`, body),
   deletePlaylist: (id: number) => request<{ ok: true }>("DELETE", `/playlists/${id}`),

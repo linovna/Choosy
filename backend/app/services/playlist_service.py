@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.models.app_user import AppUser
 from app.models.playlist import Playlist
 from app.models.playlist_member import PlaylistMember
-from app.models.playlist_track import PlaylistTrack
+from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
 from app.models.track import Track
 from app.schemas.playlists import Role
 from app.services.catalog_service import (
@@ -66,6 +66,11 @@ def visible_to(viewer: AppUser) -> ColumnElement[bool]:
         accessible_to(viewer.user_id),
         and_(Playlist.is_hidden.is_(False), Playlist.user_id.in_(select(AppUser.user_id).where(open_to(viewer)))),
     )
+
+
+def _creator(info: dict[str, Any]) -> str | None:
+    creator = info.get("creator") if isinstance(info.get("creator"), dict) else {}
+    return str(creator.get("name") or "").strip() or None
 
 
 class PlaylistService:
@@ -140,11 +145,11 @@ class PlaylistService:
         db: Session,
         *,
         user_id: int,
-        playlist_url_or_id: str,
+        link: str,
         overwrite: bool,
         deezer: DeezerService,
     ) -> ImportResult:
-        kind, deezer_id = deezer.parse_link(playlist_url_or_id)
+        kind, deezer_id = deezer.parse_link(link)
         source = Playlist.album_id if kind == "album" else Playlist.deezer_playlist_id
         existing = db.scalar(select(Playlist).where(Playlist.user_id == user_id, source == deezer_id))
         if existing and not overwrite:
@@ -165,6 +170,7 @@ class PlaylistService:
             values = {
                 "deezer_playlist_id": deezer_id,
                 "own_title": str(info.get("title") or "").strip() or f"Deezer playlist {deezer_id}",
+                "creator": _creator(info),
                 "description": info.get("description") or None,
                 "own_picture_med": info.get("picture_medium") or info.get("picture"),
                 "own_picture_big": info.get("picture_big") or info.get("picture_xl"),
@@ -189,7 +195,10 @@ class PlaylistService:
             db.flush()
 
             save_tracks(db, rows)
-            db.add_all(PlaylistTrack(playlist_id=playlist.playlist_id, track_id=track_id) for track_id in durations)
+            db.add_all(
+                PlaylistTrack(playlist_id=playlist.playlist_id, track_id=track_id, position=position)
+                for position, track_id in enumerate(durations, start=1)
+            )
             db.add_all(PlaylistMember(playlist_id=playlist.playlist_id, user_id=member_id) for member_id in member_ids)
             db.commit()
         except Exception as exc:
@@ -237,10 +246,16 @@ class PlaylistService:
             )
         }
 
+        positions = {track_id: position for position, track_id in enumerate(rows, start=1)}
         added = [track_id for track_id in rows if track_id not in links]
         returned = [pt for pt in links.values() if pt.hidden and pt.track_id in rows]
         gone = [pt for pt in links.values() if pt.hidden is None and pt.track_id not in rows]
-        db.add_all(PlaylistTrack(playlist_id=playlist_id, track_id=track_id) for track_id in added)
+        db.add_all(
+            PlaylistTrack(playlist_id=playlist_id, track_id=track_id, position=positions[track_id])
+            for track_id in added
+        )
+        for track_id in links.keys() & positions.keys():
+            links[track_id].position = positions[track_id]
         for pt in returned:
             pt.hidden = None
         for pt in gone:
@@ -294,6 +309,6 @@ class PlaylistService:
             select(PlaylistTrack)
             .where(PlaylistTrack.playlist_id == playlist_id, PlaylistTrack.hidden.is_(None))
             .options(joinedload(PlaylistTrack.track))
-            .order_by(PlaylistTrack.elo_rating.desc(), PlaylistTrack.track_id.asc())
+            .order_by(*RANKING_ORDER)
         )
         return list(rows)
