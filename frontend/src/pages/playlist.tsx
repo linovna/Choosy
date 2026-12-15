@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { SearchIcon, XIcon } from "lucide-react";
+import { XIcon } from "lucide-react";
 import { type CSSProperties, useDeferredValue, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
@@ -7,12 +7,13 @@ import { Avatar, profilePath } from "@/components/avatar";
 import { DuelIcon } from "@/components/brand";
 import { Count } from "@/components/count";
 import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
-import { Cover, Equalizer, Halo, PreviewButton } from "@/components/media";
+import { Cover, Equalizer, Halo, PlayableCover, PreviewButton } from "@/components/media";
 import { PlaylistMenu } from "@/components/playlist-menu";
 import { ShareButton } from "@/components/share-button";
 import { SyncButton } from "@/components/sync-button";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
+import { SearchField } from "@/components/ui/search-field";
 import { Volume } from "@/components/ui/volume";
 import { HiddenSign } from "@/components/visibility";
 import { api, type Playlist, type RankedTrack } from "@/lib/api";
@@ -139,8 +140,7 @@ function Podium({ tracks }: { tracks: RankedTrack[] }) {
           className={cn("min-w-0 text-center", ["order-2", "order-1 px-2 sm:px-6", "order-3 px-2 sm:px-6"][i])}
         >
           <div className="relative">
-            <Cover src={track.cover_url} className={cn("w-full", i === 0 && "ring-3 ring-primary")} />
-            <PreviewButton trackId={track.track_id} title={track.title} className="absolute right-2 bottom-2" />
+            <PlayableCover track={track} className={cn(i === 0 && "ring-3 ring-primary")} />
             <span
               className={cn(
                 "absolute -bottom-3 left-1/2 grid size-8 -translate-x-1/2 place-items-center rounded-full font-display font-extrabold",
@@ -205,17 +205,13 @@ function TrackList({ playlist, tracks }: { playlist: Playlist; tracks: RankedTra
   return (
     <section aria-label="Tracks" style={columns}>
       <div className="mb-3 flex items-center justify-between gap-4">
-        <label className="relative flex-1 sm:max-w-xs">
-          <span className="sr-only">Search in this {playlist.kind}</span>
-          <SearchIcon className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={`Search in this ${playlist.kind}`}
-            className="h-10 w-full rounded-full bg-muted pr-4 pl-10 text-base placeholder:text-muted-foreground sm:text-sm"
-          />
-        </label>
+        <SearchField
+          label={`Search in this ${playlist.kind}`}
+          placeholder={`Search in this ${playlist.kind}`}
+          value={search}
+          onChange={setSearch}
+          className="flex-1 sm:max-w-xs"
+        />
         <Volume className="max-sm:hidden" />
       </div>
 

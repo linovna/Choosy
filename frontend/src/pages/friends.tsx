@@ -3,8 +3,8 @@ import { CheckIcon, UserPlusIcon, UsersIcon, XIcon } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate } from "react-router";
 import { toast } from "sonner";
-import { Avatar, profilePath } from "@/components/avatar";
 import { EmptyState, ErrorState, Skeleton } from "@/components/feedback";
+import { PersonRow } from "@/components/person-row";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
@@ -175,16 +175,9 @@ function People<T extends Person>({ title, people, detail, children }: PeoplePro
       <h2 className="mb-2 text-xl">{title}</h2>
       <ul>
         {people.map((person) => (
-          <li key={person.user_id} className="flex items-center gap-3 rounded-xl py-2">
-            <Link to={profilePath(person.username)} className="group flex min-w-0 flex-1 items-center gap-3">
-              <Avatar name={person.username} className="size-10" />
-              <span className="min-w-0">
-                <span className="block truncate font-medium group-hover:underline">{person.username}</span>
-                {detail && <span className="block truncate text-sm text-muted-foreground">{detail(person)}</span>}
-              </span>
-            </Link>
+          <PersonRow key={person.user_id} username={person.username} detail={detail?.(person)}>
             {children(person)}
-          </li>
+          </PersonRow>
         ))}
       </ul>
     </section>

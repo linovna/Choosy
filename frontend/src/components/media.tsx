@@ -1,6 +1,7 @@
 import { MusicIcon, PauseIcon, PlayIcon, TriangleAlertIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
+import type { Track } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { player, usePreview } from "@/lib/player";
 
@@ -128,5 +129,28 @@ export function PreviewButton({ trackId, title, url, size = "sm", className }: P
       </svg>
       <Icon className={cn(icon, !failed && "fill-current", !active && !failed && "translate-x-[6%]")} aria-hidden />
     </button>
+  );
+}
+
+/** A cover with its play button. */
+export function PlayableCover({ track, className }: { track: Pick<Track, "track_id" | "title" | "cover_url">; className?: string }) {
+  return (
+    <div className="relative">
+      <Cover src={track.cover_url} className={cn("w-full", className)} />
+      <PreviewButton trackId={track.track_id} title={track.title} className="absolute right-2 bottom-2" />
+    </div>
+  );
+}
+
+/** A track in a short list: small cover, title, one line under it. */
+export function TrackRow({ track, detail }: { track: Pick<Track, "title" | "cover_url">; detail: string }) {
+  return (
+    <li className="flex items-center gap-3">
+      <Cover src={track.cover_url} className="size-11 shrink-0 rounded-lg" />
+      <div className="min-w-0 text-sm">
+        <p className="truncate font-medium">{track.title}</p>
+        <p className="truncate text-muted-foreground">{detail}</p>
+      </div>
+    </li>
   );
 }

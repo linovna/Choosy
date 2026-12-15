@@ -1,7 +1,7 @@
 import { RefreshCwIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Cover } from "@/components/media";
+import { TrackRow } from "@/components/media";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { api, type SyncedTrack, type SyncReport } from "@/lib/api";
@@ -65,13 +65,7 @@ function TrackGroup({ title, tracks }: { title: string; tracks: SyncedTrack[] })
       </h3>
       <ul className="max-h-52 space-y-2 overflow-y-auto">
         {tracks.map((track) => (
-          <li key={track.track_id} className="flex items-center gap-3">
-            <Cover src={track.cover_url} className="size-10 shrink-0 rounded-lg" />
-            <div className="min-w-0 text-sm">
-              <p className="truncate font-medium">{track.title}</p>
-              <p className="truncate text-muted-foreground">{track.artist}</p>
-            </div>
-          </li>
+          <TrackRow key={track.track_id} track={track} detail={track.artist} />
         ))}
       </ul>
     </section>

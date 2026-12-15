@@ -22,15 +22,21 @@ export function PlaylistMenu(props: PlaylistMenuProps) {
   return props.playlist.role === "owner" ? <OwnerMenu {...props} canHide={!me.is_guest} /> : <MemberMenu {...props} userId={me.user_id} />;
 }
 
+function OptionsTrigger({ title }: { title: string }) {
+  return (
+    <MenuTrigger render={<Button variant="ghost" size="icon" />} aria-label={`Options for ${title}`}>
+      <EllipsisIcon />
+    </MenuTrigger>
+  );
+}
+
 function MemberMenu({ playlist, onGone, userId }: PlaylistMenuProps & { userId: number }) {
   const [leaving, setLeaving] = useState(false);
   const leave = usePlaylistMutation(() => api.removeMember(playlist.playlist_id, userId));
   return (
     <>
       <Menu>
-        <MenuTrigger render={<Button variant="ghost" size="icon" />} aria-label={`Options for ${playlist.title}`}>
-          <EllipsisIcon />
-        </MenuTrigger>
+        <OptionsTrigger title={playlist.title} />
         <MenuContent>
           <MenuItem destructive onClick={() => setLeaving(true)}>
             <LogOutIcon /> Leave
@@ -60,9 +66,7 @@ function OwnerMenu({ playlist, onGone, canHide }: PlaylistMenuProps & { canHide:
   return (
     <>
       <Menu>
-        <MenuTrigger render={<Button variant="ghost" size="icon" />} aria-label={`Options for ${playlist.title}`}>
-          <EllipsisIcon />
-        </MenuTrigger>
+        <OptionsTrigger title={playlist.title} />
         <MenuContent>
           {/* The title and the cover of an album are the same for everyone. */}
           {playlist.kind === "playlist" && (

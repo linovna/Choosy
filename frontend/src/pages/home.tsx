@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { Disc3Icon, PlusIcon, UsersIcon } from "lucide-react";
+import { Disc3Icon, PlusIcon } from "lucide-react";
 import { Link } from "react-router";
 import { useShell } from "@/components/app-shell";
 import { DuelIcon } from "@/components/brand";
 import { Count } from "@/components/count";
 import { EmptyState, ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
-import { Cover } from "@/components/media";
+import { PlaylistCard } from "@/components/playlist-card";
 import { PlaylistMenu } from "@/components/playlist-menu";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -63,7 +63,7 @@ export function HomePage() {
             {groups.length > 1 && <h2 className="mb-5 text-2xl">{title}</h2>}
             <ul className={GRID}>
               {items.map((p) => (
-                <PlaylistCard key={p.playlist_id} playlist={p} />
+                <HomeCard key={p.playlist_id} playlist={p} />
               ))}
             </ul>
           </section>
@@ -73,21 +73,33 @@ export function HomePage() {
   );
 }
 
-function PlaylistCard({ playlist }: { playlist: Playlist }) {
-  const { playlist_id: id, title, nb_tracks, nb_comparisons, placement_progress } = playlist;
+function HomeCard({ playlist }: { playlist: Playlist }) {
+  const { nb_comparisons, placement_progress } = playlist;
+  const author = authorOf(playlist);
   return (
-    <li className="group relative">
-      <div className="relative">
-        <Cover
-          src={playlist.picture_big ?? playlist.picture_med}
-          className="w-full transition duration-300 ease-out-soft group-hover:brightness-75"
-        />
-        {nb_tracks >= 2 && (
+    <PlaylistCard
+      playlist={playlist}
+      detail={
+        <>
+          {author && `${author}, `}
+          {nb_comparisons === 0 ? (
+            <Count n={playlist.nb_tracks} one="track" />
+          ) : placement_progress < 1 ? (
+            `${percent(placement_progress)} ranked`
+          ) : author ? (
+            "ranked"
+          ) : (
+            "Ranked"
+          )}
+        </>
+      }
+      overlay={
+        playlist.nb_tracks >= 2 && (
           <Tooltip content={`Rank this ${playlist.kind}`} side="top">
             <Link
-              to={`/playlists/${id}/duel`}
+              to={`/playlists/${playlist.playlist_id}/duel`}
               state={{ from: "/" }}
-              aria-label={`Rank ${title}`}
+              aria-label={`Rank ${playlist.title}`}
               className={cn(
                 buttonVariants({ variant: "light", size: "icon" }),
                 "absolute right-3 bottom-3 z-10 size-12 shadow-lg transition duration-200 ease-out-soft hover:scale-105 pointer-fine:translate-y-2 pointer-fine:opacity-0 pointer-fine:group-focus-within:translate-y-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:translate-y-0 pointer-fine:group-hover:opacity-100",
@@ -96,24 +108,10 @@ function PlaylistCard({ playlist }: { playlist: Playlist }) {
               <DuelIcon className="size-8" />
             </Link>
           </Tooltip>
-        )}
-      </div>
-      <div className="mt-3 flex items-start justify-between gap-1">
-        <div className="min-w-0 flex-1">
-          <Link to={`/playlists/${id}`} className="block truncate font-semibold after:absolute after:inset-0 after:rounded-cover">
-            {title}
-          </Link>
-          <p className="truncate text-sm text-muted-foreground">
-            {playlist.nb_members > 0 && <UsersIcon className="mr-1.5 inline size-3.5 align-[-0.125em]" aria-label="Shared" />}
-            {authorOf(playlist) && `${authorOf(playlist)}, `}
-            {nb_comparisons === 0 ? <Count n={nb_tracks} one="track" /> : placement_progress >= 1 ? (authorOf(playlist) ? "ranked" : "Ranked") : `${percent(placement_progress)} ranked`}
-          </p>
-        </div>
-        <div className="relative z-10 -mt-1.5 -mr-2">
-          <PlaylistMenu playlist={playlist} />
-        </div>
-      </div>
-      {nb_comparisons > 0 && <RankingProgress value={placement_progress} className="mt-2" />}
-    </li>
+        )
+      }
+      action={<PlaylistMenu playlist={playlist} />}
+      footer={nb_comparisons > 0 && <RankingProgress value={placement_progress} className="mt-2" />}
+    />
   );
 }

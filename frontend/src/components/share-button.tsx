@@ -3,9 +3,10 @@ import { PlusIcon, UserPlusIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
-import { Avatar, AvatarStack, profilePath } from "@/components/avatar";
+import { AvatarStack } from "@/components/avatar";
 import { Count } from "@/components/count";
 import { Skeleton } from "@/components/feedback";
+import { PersonRow } from "@/components/person-row";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, ErrorText } from "@/components/ui/dialog";
 import { api, type Playlist } from "@/lib/api";
@@ -62,19 +63,18 @@ function People({ playlist, isOwner }: { playlist: Playlist; isOwner: boolean })
 
   return (
     <>
-      <ul aria-label="In this playlist" className="max-h-64 space-y-3 overflow-y-auto">
+      <ul aria-label="In this playlist" className="max-h-64 overflow-y-auto">
         {members.data.map((m) => (
-          <li key={m.user_id} className="flex items-center gap-3">
-            <Avatar name={m.username} className="size-10" />
-            <div className="min-w-0 flex-1 text-sm">
-              <Link to={profilePath(m.username)} className="block truncate font-medium hover:underline">
-                {m.username}
-              </Link>
-              <p className="text-muted-foreground">
+          <PersonRow
+            key={m.user_id}
+            username={m.username}
+            detail={
+              <>
                 {m.is_owner && "Owner, "}
                 <Count n={m.nb_comparisons} one="duel" />
-              </p>
-            </div>
+              </>
+            }
+          >
             {isOwner && !m.is_owner && (
               <Button
                 variant="ghost"
@@ -86,18 +86,16 @@ function People({ playlist, isOwner }: { playlist: Playlist; isOwner: boolean })
                 <XIcon />
               </Button>
             )}
-          </li>
+          </PersonRow>
         ))}
       </ul>
       {isOwner && (others.length > 0 || friends.data?.friends.length === 0) && (
         <section className="border-t pt-5">
           <h3 className="mb-3 font-sans text-sm font-semibold tracking-normal">Your friends</h3>
           {others.length > 0 ? (
-            <ul className="max-h-52 space-y-3 overflow-y-auto">
+            <ul className="max-h-52 overflow-y-auto">
               {others.map((f) => (
-                <li key={f.user_id} className="flex items-center gap-3">
-                  <Avatar name={f.username} className="size-10" />
-                  <p className="min-w-0 flex-1 truncate text-sm font-medium">{f.username}</p>
+                <PersonRow key={f.user_id} username={f.username}>
                   <Button
                     variant="secondary"
                     size="sm"
@@ -107,7 +105,7 @@ function People({ playlist, isOwner }: { playlist: Playlist; isOwner: boolean })
                   >
                     <PlusIcon /> Add
                   </Button>
-                </li>
+                </PersonRow>
               ))}
             </ul>
           ) : (
