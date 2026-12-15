@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { CheckIcon, UserPlusIcon, UsersIcon, XIcon } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Link, Navigate } from "react-router";
+import { Navigate } from "react-router";
 import { toast } from "sonner";
 import { EmptyState, ErrorState, Skeleton } from "@/components/feedback";
 import { PersonRow } from "@/components/person-row";
