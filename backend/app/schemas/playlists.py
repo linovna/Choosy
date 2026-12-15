@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -16,6 +17,7 @@ class PlaylistPublic(BaseModel):
     picture_big: str | None = None
     owner: UserSummary
     nb_members: int = Field(default=0, description="People who rank it with the owner; 0 for a personal playlist")
+    synced_at: datetime = Field(description="Last time the tracks were taken from Deezer")
     nb_comparisons: int = 0
     placement_progress: float = Field(default=0, description="Share of the placement matches played, 0 to 1")
 

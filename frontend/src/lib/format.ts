@@ -22,3 +22,15 @@ export function percent(share: number): string {
 export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n.toLocaleString("en")} ${n === 1 ? one : many}`;
 }
+
+const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+
+/** "today", "yesterday", "3 days ago", "2 weeks ago", "5 months ago"; days are those of the calendar. */
+export function formatDaysAgo(date: string | Date, now = new Date()): string {
+  const midnight = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  const days = Math.max(0, (midnight(now) - midnight(new Date(date))) / 86_400_000);
+  if (days < 14) return relative.format(-days, "day");
+  if (days < 60) return relative.format(-Math.floor(days / 7), "week");
+  if (days < 365) return relative.format(-Math.floor(days / 30), "month");
+  return relative.format(-Math.floor(days / 365), "year");
+}

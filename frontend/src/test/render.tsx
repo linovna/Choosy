@@ -37,6 +37,7 @@ export const playlist = (over: Partial<Playlist> = {}): Playlist => ({
   picture_big: null,
   owner: { user_id: 1, username: "lea", avatar_url: null },
   nb_members: 0,
+  synced_at: new Date().toISOString(),
   nb_comparisons: 0,
   placement_progress: 0,
   ...over,

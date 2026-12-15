@@ -17,7 +17,7 @@ class UserService:
 
     def update_me(self, db: Session, *, user: AppUser, username: str | None, email: str | None) -> AppUser:
         if user.is_guest:
-            # A guest has no password: with a real email, the account would outlive the purge unusable.
+            # A guest has no password: it gets one by creating its account.
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Guest accounts can't be edited")
         if username is not None:
             user.username = username

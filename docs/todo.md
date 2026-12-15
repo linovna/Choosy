@@ -48,6 +48,5 @@ Demande l'OAuth Deezer, retiré pour l'instant (`adr/001-OAuth_removal.md`).
 ## Idées
 
 - annuler le dernier duel
-- transformer un compte invité en vrai compte sans perdre son classement
 - raccourcis clavier configurables
 - remettre un titre retiré par erreur (son Elo et ses duels sont gardés)

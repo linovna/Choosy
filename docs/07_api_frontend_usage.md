@@ -21,6 +21,9 @@ Base path: `/api/v1`
   - Response `200`: `playlist_title` and up to 5 `tracks` (`title`, `artist`, `cover_url`) for the landing page; `404` when the demo is disabled
 - `POST /auth/demo`
   - Creates a guest account with a sample playlist. Response `201`: same as login; `404` when disabled
+- `POST /auth/convert` (protected, guests only)
+  - Turns the guest into a real account, which keeps its playlists and rankings. Request: same as register
+  - Response `200`: same as login, with a new token; `403` for a real account, `409` when the username or email is taken
 - `POST /auth/logout`
   - Response `200`: `{ "ok": true }`
 - `GET /auth/me`
@@ -63,7 +66,7 @@ Base path: `/api/v1`
   - Response: `playlist`, and the tracks `added`, `returned` (with their former rating) and `gone` (`track_id`, `title`, `artist`, `cover_url`)
 
 A playlist carries `owner` (`user_id`, `username`, `avatar_url`), `nb_members` (people who rank it with the owner, 0
-for a personal one), `nb_comparisons` and `placement_progress` (share of the placement matches played, 0 to 1).
+for a personal one), `synced_at` (last time its tracks were taken from Deezer), `nb_comparisons` and `placement_progress` (share of the placement matches played, 0 to 1).
 
 `GET /playlists` lists the user's own playlists and those shared with them. A member can read a shared
 playlist and play its duels; changing it (`PATCH`, `DELETE`, sync, removing a track) is for its owner: `403`.

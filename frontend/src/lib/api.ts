@@ -48,6 +48,8 @@ export interface Playlist {
   owner: Person;
   /** People who rank it with the owner; 0 for a personal playlist. */
   nb_members: number;
+  /** Last time the tracks were taken from Deezer. */
+  synced_at: string;
   nb_comparisons: number;
   /** Share of the placement duels played, 0 to 1: the ranking is meaningful at 1. */
   placement_progress: number;
@@ -201,6 +203,8 @@ export const api = {
   demoStatus: () => request<{ enabled: boolean }>("GET", "/auth/demo"),
   demoSample: () => request<DemoSample>("GET", "/auth/demo/sample"),
   startDemo: () => request<Token>("POST", "/auth/demo"),
+  convertGuest: (body: { username: string; email: string; password: string }) =>
+    request<Token>("POST", "/auth/convert", body),
   me: () => request<User>("GET", "/users/me"),
   updateMe: (body: { username?: string; email?: string }) => request<User>("PATCH", "/users/me", body),
 

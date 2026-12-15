@@ -6,7 +6,7 @@ from conftest import deezer_track, preview_url, sign_up
 from sqlalchemy import select, update
 
 from app.core import config
-from app.models import AppUser, Comparison, Track
+from app.models import AppUser, Comparison, Playlist, Track
 from app.services.preview_service import expires_at
 
 API = "/api/v1"
@@ -246,6 +246,39 @@ def test_update_keeps_the_title_chosen_here(client, auth, playlist_id):
     assert sync(client, auth, playlist_id)["playlist"]["title"] == "Mine"
 
 
+LONG_AGO = datetime(2026, 1, 1, tzinfo=UTC)
+
+
+def dates(session_factory, model) -> dict[str, bool]:
+    """Which dates moved since they were set to LONG_AGO; then sets them back."""
+    names = [n for n in ("synced_at", "updated_at") if hasattr(model, n)]
+    with session_factory() as db:
+        row = db.scalar(select(model))
+        moved = {n: getattr(row, n).replace(tzinfo=UTC) != LONG_AGO for n in names}
+        db.execute(update(model).values({n: LONG_AGO for n in names}))
+        db.commit()
+    return moved
+
+
+def test_playlist_dates(client, auth, playlist_id, session_factory):
+    dates(session_factory, Playlist)
+    play(client, auth, playlist_id)
+    assert dates(session_factory, Playlist) == {"synced_at": False, "updated_at": False}
+    client.patch(f"{API}/playlists/{playlist_id}", json={"title": "Mine"}, headers=auth)
+    assert dates(session_factory, Playlist) == {"synced_at": False, "updated_at": True}
+    body = sync(client, auth, playlist_id)
+    assert not body["playlist"]["synced_at"].startswith("2026-01-01")
+    assert dates(session_factory, Playlist)["synced_at"], "even when nothing changed on Deezer"
+
+
+def test_account_date_ignores_sign_ins(client, auth, session_factory):
+    dates(session_factory, AppUser)
+    client.post(f"{API}/auth/login", json={"email": "lea@example.com", "password": "password123"})
+    assert dates(session_factory, AppUser) == {"updated_at": False}
+    client.patch(f"{API}/users/me", json={"username": "lou"}, headers=auth)
+    assert dates(session_factory, AppUser) == {"updated_at": True}
+
+
 def test_a_duel_on_screen_counts_even_if_its_track_just_left(client, auth, deezer, playlist_id):
     deezer.tracks = deezer.tracks[1:]
     sync(client, auth, playlist_id)
@@ -329,6 +362,43 @@ def test_old_guests_are_purged_but_not_real_accounts(client, auth, deezer, sessi
     with session_factory() as db:
         users = db.scalars(select(AppUser)).all()
     assert sorted(u.is_guest for u in users) == [False, True]
+
+
+def guest(client) -> dict[str, str]:
+    return {"Authorization": f"Bearer {client.post(f'{API}/auth/demo').json()['access_token']}"}
+
+
+NEW_ACCOUNT = {"username": "nina", "email": "Nina@Example.com", "password": "password123"}
+
+
+def test_a_guest_becomes_an_account_and_keeps_everything(client, deezer, session_factory):
+    headers = guest(client)
+    playlist_id = client.get(f"{API}/playlists", headers=headers).json()[0]["playlist_id"]
+    play(client, headers, playlist_id)
+    before = ranking(client, headers, playlist_id)
+
+    res = client.post(f"{API}/auth/convert", json=NEW_ACCOUNT, headers=headers)
+    assert res.status_code == 200, res.text
+    new = {"Authorization": f"Bearer {res.json()['access_token']}"}
+    me = client.get(f"{API}/auth/me", headers=new).json()
+    assert (me["username"], me["email"], me["is_guest"]) == ("nina", "nina@example.com", False)
+
+    with session_factory() as db:
+        db.execute(update(AppUser).values(created_at=datetime.now(UTC) - timedelta(days=3)))
+        db.commit()
+    guest(client)  # purges the old guests
+    res = client.post(f"{API}/auth/login", json={"email": "nina@example.com", "password": "password123"})
+    signed_in = {"Authorization": f"Bearer {res.json()['access_token']}"}
+    assert ranking(client, signed_in, playlist_id) == before
+
+
+def test_conversion_refusals(client, auth, deezer):
+    assert client.post(f"{API}/auth/convert", json=NEW_ACCOUNT).status_code == 401
+    assert client.post(f"{API}/auth/convert", json=NEW_ACCOUNT, headers=auth).status_code == 403
+    headers = guest(client)
+    taken = client.post(f"{API}/auth/convert", json=NEW_ACCOUNT | {"email": "lea@example.com"}, headers=headers)
+    assert taken.status_code == 409
+    assert client.get(f"{API}/auth/me", headers=headers).json()["is_guest"] is True
 
 
 def test_demo_status(client):

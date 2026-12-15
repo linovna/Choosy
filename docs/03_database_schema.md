@@ -63,8 +63,9 @@ Supports authentication, acivity tracking, and profile display.
 | avatar_url    | TEXT        | optional profile image   |
 | last_login_at | TIMESTAMPTZ | last successful login    |
 | is_active     | BOOLEAN     | account enabled state    |
+| is_guest      | BOOLEAN     | demo account, deleted after 24 hours unless converted (migration 0004) |
 | created_at    | TIMESTAMPTZ | account creation time    |
-| updated_at    | TIMESTAMPTZ | last update time         |
+| updated_at    | TIMESTAMPTZ | last change of the account; signing in does not count |
 
 ### Constraints
 
@@ -98,7 +99,8 @@ while `playlist_id` remains the internal primary key.
 | picture_med        | TEXT              | playlist image                      |
 | picture_big        | TEXT              | playlist image                      |
 | created_at         | TIMESTAMPTZ       | record creation                     |
-| updated_at         | TIMESTAMPTZ       | last update                         |
+| updated_at         | TIMESTAMPTZ       | last change of this row; duels do not count |
+| synced_at          | TIMESTAMPTZ       | last time the tracks were taken from Deezer (migration 0005) |
 
 ### Constraints
 
@@ -188,7 +190,7 @@ Each record contains the ratings of both tracks before and after the match.
 | --------------- | ------------------------- | ---------------------------------- |
 | comparison_id   | PK                        | comparison identifier              |
 | playlist_id     | FK → Playlist.playlist_id | playlist where comparison occurred |
-| user_id         | FK → App_User.user_id     | who played it; null once the account is deleted. Added in migration 0004 |
+| user_id         | FK → App_User.user_id     | who played it; null once the account is deleted. Added in migration 0006 |
 | track_a_id      | FK → Track.track_id       | first track                        |
 | track_b_id      | FK → Track.track_id       | second track                       |
 | result          | TEXT                      | `A`, `B`, or `D` (draw)            |
@@ -225,7 +227,7 @@ The winning track can be inferred from `result`.
 
 ## Playlist_Member
 
-People who rank a playlist along with its owner. The owner has no row here. Added in migration 0004, see ADR-006.
+People who rank a playlist along with its owner. The owner has no row here. Added in migration 0006, see ADR-006.
 
 | column      | type                      | notes                 |
 | ----------- | ------------------------- | --------------------- |
@@ -237,7 +239,7 @@ People who rank a playlist along with its owner. The owner has no row here. Adde
 
 ## Friendship
 
-One row per pair of people, the lower user id first, so that a pair cannot exist twice. Added in migration 0004.
+One row per pair of people, the lower user id first, so that a pair cannot exist twice. Added in migration 0006.
 
 | column          | type                  | notes                              |
 | --------------- | --------------------- | ---------------------------------- |
@@ -284,6 +286,7 @@ CREATE TABLE app_user (
     avatar_url TEXT,
     last_login_at TIMESTAMPTZ,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    is_guest BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -300,6 +303,7 @@ CREATE TABLE playlist (
     picture_big TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    synced_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT fk_playlist_user
         FOREIGN KEY (user_id)
@@ -455,20 +459,11 @@ CREATE INDEX idx_friendship_user_high_id
 CREATE INDEX idx_comparison_user_id
     ON comparison(user_id);
 
-CREATE INDEX idx_playlist_user_id
-    ON playlist(user_id);
-
-CREATE INDEX idx_playlist_track_playlist_id
-    ON playlist_track(playlist_id);
-
 CREATE INDEX idx_playlist_track_track_id
     ON playlist_track(track_id);
 
 CREATE INDEX idx_playlist_track_playlist_elo
     ON playlist_track(playlist_id, elo_rating DESC);
-
-CREATE INDEX idx_comparison_playlist_id
-    ON comparison(playlist_id);
 
 CREATE INDEX idx_comparison_playlist_created_at
     ON comparison(playlist_id, created_at DESC);
@@ -485,14 +480,15 @@ Indexes prioritize the most frequent operations:
 Key index patterns:
 
 ```
-Playlist(user_id)
-Playlist_Track(playlist_id)
+Playlist(user_id, deezer_playlist_id)   unique constraint
+Playlist_Track(playlist_id, track_id)   primary key
 Playlist_Track(playlist_id, elo_rating)
-Comparison(playlist_id)
+Playlist_Track(track_id)
 Comparison(playlist_id, created_at)
 ```
 
 These support ranking queries, matchmaking logic, and historical analysis without excessive indexing.
+An index also serves queries on its first column alone: no separate index on `user_id` or `playlist_id`.
 
 # Implementation Notes
 

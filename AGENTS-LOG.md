@@ -38,8 +38,26 @@ Summary: only the owner can update a shared playlist from Deezer or remove a tra
 
 Agent: Claude Code (Claude Opus 5.5)  
 Type: feature  
-Scope: friends, shared playlists, `comparison.user_id` (migration 0004), friends page, share dialog  
+Scope: friends, shared playlists, `comparison.user_id` (migration 0006), friends page, share dialog  
 Summary: one playlist table for both uses: `playlist_member` lists the people who rank a playlist with its owner, and every duel moves the same ratings. Checked in Chromium with two accounts, including 120 duels sent at once: no duel lost, rating history unbroken. ADR-006; docs 01, 03, 04, 06, 07 updated.
+
+---
+
+2026-12-15 13:34
+
+Agent: Claude Code (Claude Opus 5.5)  
+Type: feature  
+Scope: playlist page, `playlist.synced_at` (migration 0005), `updated_at` of accounts and playlists  
+Summary: the playlist page shows when its tracks were last taken from Deezer. `updated_at` was never written: it now follows every change, except sign-ins and duels. Docs 03, 06 and 07 updated.
+
+---
+
+2026-12-15 13:28
+
+Agent: Claude Code (Claude Opus 5.5)  
+Type: feature  
+Scope: accounts, settings page, migration 0004  
+Summary: a guest can become a real account and keeps playlists and duels (ADR-004, `POST /auth/convert`, `app_user.is_guest`). Dropped three indexes covered by others. Docs 03, 06, 07, README and to-do updated.
 
 ---
 

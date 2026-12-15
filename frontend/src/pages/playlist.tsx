@@ -13,7 +13,7 @@ import { ConfirmDialog } from "@/components/ui/dialog";
 import { Volume } from "@/components/ui/volume";
 import { api, type Playlist, type RankedTrack } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { formatPlaylistDuration, formatTrackDuration, percent, plural } from "@/lib/format";
+import { formatDaysAgo, formatPlaylistDuration, formatTrackDuration, percent, plural } from "@/lib/format";
 import { usePreview } from "@/lib/player";
 import { preferences } from "@/lib/preferences";
 import { playlistQuery, tracksQuery, useIsOwner, usePlaylistMutation } from "@/lib/queries";
@@ -60,7 +60,8 @@ function Header({ playlist }: { playlist: Playlist }) {
           <h1 className="text-4xl leading-[1.05] wrap-break-word sm:text-5xl xl:text-6xl">{playlist.title}</h1>
           <p className="mt-3 text-muted-foreground">
             {plural(nb_tracks, "track")}, {formatPlaylistDuration(playlist.duration_sec)}
-            {nb_comparisons > 0 && <>, {plural(nb_comparisons, "duel")} played</>}
+            {nb_comparisons > 0 && <>, {plural(nb_comparisons, "duel")} played</>},{" "}
+            <span className="whitespace-nowrap">updated {formatDaysAgo(playlist.synced_at)}</span>
           </p>
           <div className="mt-6 flex items-center justify-center gap-2 sm:justify-start">
             {nb_tracks >= 2 && (

@@ -39,7 +39,7 @@ the height left by the browser bars.
 
 ## Playlist
 
-- Cover, title, number of tracks, length, duels played, progress.
+- Cover, title, number of tracks, length, duels played, last update from Deezer, progress.
 - Podium, once each track has played two duels on average.
 - Tracks by rating, with search, preview, record and rating. A track without any duel shows no rank.
 - The update button takes the latest tracks from Deezer and keeps the ranking. It then lists the new tracks,
@@ -78,4 +78,5 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 ## Settings
 
 - Listening: autoplay, volume. Playlists: confirmation before removing a track. Kept in the browser.
-- Account: username, email, sign out. A guest sees when the account will be deleted instead.
+- Account: username, email, sign out. A guest sees a form to create an account and keep
+  the rankings instead, first on the page; the account menu leads to it.

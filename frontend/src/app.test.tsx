@@ -227,6 +227,28 @@ describe("session", () => {
     expect(calls.find((c) => c.key === "POST /auth/login")?.body).toEqual({ email: "lea@example.com", password: "password123" });
   });
 
+  test("a guest creates an account from the menu", async () => {
+    let user = { ...me, username: "guest-1", email: "guest-1@guest.invalid", is_guest: true };
+    const calls = fakeApi({
+      ...base,
+      "GET /users/me": () => user,
+      "GET /playlists": () => [playlist()],
+      "POST /auth/convert": () => {
+        user = me;
+        return { access_token: "mine" };
+      },
+    });
+    renderApp("/");
+    await userEvent.click((await screen.findAllByRole("button", { name: "Your account" }))[0]!);
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Create an account" }));
+    await userEvent.type(await screen.findByLabelText("Username"), "lea");
+    await userEvent.type(screen.getByLabelText("Email"), "lea@example.com");
+    await userEvent.type(screen.getByLabelText(/^Password/), "password123{Enter}");
+    expect(await screen.findByRole("heading", { name: "Account" })).toBeInTheDocument();
+    expect(session.get()).toBe("mine");
+    expect(calls.find((c) => c.key === "POST /auth/convert")?.body).toEqual({ username: "lea", email: "lea@example.com", password: "password123" });
+  });
+
   test("the demo signs a visitor in", async () => {
     session.clear();
     fakeApi({ ...base, "GET /playlists": () => [playlist()], "POST /auth/demo": () => ({ access_token: "guest" }) });

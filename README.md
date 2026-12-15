@@ -10,7 +10,8 @@ least favourite.
 - **Import** any public Deezer playlist. Tracks that cannot be imported are listed with the reason.
 - **Update** a playlist when it changes on Deezer, without losing its ranking.
 - **Rank together**: add friends and share a playlist with them; everyone's duels move the same ranking.
-- **Try it without an account**: a guest gets a sample playlist, deleted after 24 hours.
+- **Try it without an account**: a guest gets a sample playlist, deleted after 24 hours unless they
+  create an account, which keeps their ranking.
 
 | Your ranking | Landing page |
 |---|---|

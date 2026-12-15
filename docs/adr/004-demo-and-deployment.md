@@ -13,6 +13,9 @@ step, run from the host.
 - `POST /auth/demo` creates a **guest account** with one sample playlist (`DEMO_PLAYLIST_ID`; unset, the
   demo is off). Guests use the reserved domain `guest.invalid`, which sign-up rejects. Each new guest
   triggers the removal of those older than 24 hours.
+- A guest can become a **real account** (`POST /auth/convert`): the same row gets a username, an email and a
+  password, so playlists and duels stay where they are. `app_user.is_guest` tells guests apart, instead of
+  the email domain.
 - Alembic moves into `backend/` and runs when the container starts.
 - In production, one nginx container serves the built app, forwards `/api`, and limits sign-in, sign-up
   and demo requests per visitor. It listens on localhost, behind the HTTPS proxy of the host.

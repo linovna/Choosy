@@ -47,6 +47,23 @@ def demo(db: Session = Depends(get_db)) -> TokenResponse:
     return TokenResponse(access_token=DemoService().create_guest(db, deezer=DemoDeezer()))
 
 
+@router.post("/convert", response_model=TokenResponse)
+def convert(
+    payload: RegisterRequest,
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+) -> TokenResponse:
+    """Turn the signed-in guest into a real account, which keeps its playlists and rankings."""
+    token = AuthService().convert_guest(
+        db,
+        user=current_user,
+        username=payload.username.strip(),
+        email=str(payload.email).lower(),
+        password=payload.password,
+    )
+    return TokenResponse(access_token=token)
+
+
 @router.post("/logout")
 def logout() -> dict:
     # JWT is stateless; frontend should forget the token.
