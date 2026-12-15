@@ -49,7 +49,7 @@ function Duel({ playlistId }: { playlistId: number }) {
   return (
     <div
       className="relative isolate flex min-h-dvh flex-col overflow-hidden"
-      // A clicked button keeps the focus, and Space would then press it instead of switching previews.
+      // A clicked button keeps the focus, and Space would then press it instead of pausing the preview.
       onPointerUp={() => (document.activeElement as HTMLElement | null)?.blur()}
     >
       <title>{`Which do you prefer? · ${playlist?.title ?? "Music Rankings"}`}</title>
@@ -118,7 +118,8 @@ function Duel({ playlistId }: { playlistId: number }) {
             <p className="flex items-center gap-x-5 text-sm text-muted-foreground pointer-coarse:hidden">
               <Hint keys="← →">choose</Hint>
               <Hint keys="↓">can't choose</Hint>
-              <Hint keys="Space">switch preview</Hint>
+              <Hint keys="↑">other preview</Hint>
+              <Hint keys="Space">pause</Hint>
             </p>
             <p className="text-sm text-muted-foreground pointer-fine:hidden">Tap a cover, or swipe towards it</p>
           </>
@@ -327,6 +328,21 @@ function Hint({ keys, children }: { keys: string; children: ReactNode }) {
   );
 }
 
+/**
+ * The arrows, and the cross under the left hand. Keys are read by their place on the keyboard:
+ * Z Q S D on a French layout, W A S D on a QWERTY one.
+ */
+const KEYS: Partial<Record<string, Verdict | "other">> = {
+  ArrowLeft: "A",
+  KeyA: "A",
+  ArrowRight: "B",
+  KeyD: "B",
+  ArrowDown: "D",
+  KeyS: "D",
+  ArrowUp: "other",
+  KeyW: "other",
+};
+
 /** Keys work wherever the focus is, except where they already mean something. */
 function useShortcuts(matchup: Matchup | undefined, decide: (verdict: Verdict) => void) {
   useEffect(() => {
@@ -336,18 +352,29 @@ function useShortcuts(matchup: Matchup | undefined, decide: (verdict: Verdict) =
       const target = event.target as HTMLElement;
       if (target.closest("input, textarea, [role='dialog'], [role='slider']")) return;
 
-      const verdict = ({ ArrowLeft: "A", ArrowRight: "B", ArrowDown: "D", d: "D", D: "D" } as const)[event.key];
-      if (verdict) {
-        event.preventDefault();
-        decide(verdict);
-      } else if (event.key === " " && !target.closest("button, a")) {
+      const action = KEYS[event.code];
+      if (action === "other") {
         event.preventDefault();
         switchPreview(matchup);
+      } else if (action) {
+        event.preventDefault();
+        decide(action);
+      } else if (event.code === "Space" && !target.closest("button, a")) {
+        event.preventDefault();
+        togglePreview(matchup);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [matchup, decide]);
+}
+
+/** Pauses the preview of this duel, or brings it back; without one, starts a preview. */
+function togglePreview(matchup: Matchup) {
+  const { trackId, status } = player.getState();
+  const current = [matchup.track_a, matchup.track_b].find((c) => c.track.track_id === trackId)?.track;
+  if (current?.preview_url && status !== "error") player.toggle(current.track_id, current.preview_url);
+  else switchPreview(matchup);
 }
 
 /** Plays the left preview, then the right one, and so on; the same one again when the other track has none. */

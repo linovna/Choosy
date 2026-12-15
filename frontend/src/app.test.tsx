@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { session, type RankedTrack } from "@/lib/api";
 import { player } from "@/lib/player";
@@ -49,11 +49,21 @@ describe("duel", () => {
     ["{ArrowLeft}", "A"],
     ["{ArrowRight}", "B"],
     ["{ArrowDown}", "D"],
+    ["[KeyA]", "A"],
+    ["[KeyD]", "B"],
+    ["[KeyS]", "D"],
   ])("key %s answers %s, even with the focus on a play button", async (key, result) => {
     const { answers } = setup();
     (await screen.findByRole("button", { name: "Play Song 11" })).focus();
     await userEvent.keyboard(key);
     expect(answers()).toMatchObject([{ result }]);
+  });
+
+  test("keys are read by their place: Q on a French keyboard answers like the left arrow", async () => {
+    const { answers } = setup();
+    await screen.findByRole("button", { name: /Prefer Song 11/ });
+    fireEvent.keyDown(document.body, { key: "q", code: "KeyA" });
+    await waitFor(() => expect(answers()).toMatchObject([{ result: "A" }]));
   });
 
   test("a duel is answered only once", async () => {
@@ -125,6 +135,41 @@ describe("autoplay", () => {
     end(audio());
     await waitFor(() => expect(play).toHaveBeenCalledTimes(3));
     expect(player.getState().trackId).toBe(first);
+  });
+
+  test("Space pauses the preview and brings the same one back", async () => {
+    preferences.set({ autoplay: true });
+    const { play } = await audioElement();
+    const pause = vi.spyOn(window.HTMLMediaElement.prototype, "pause");
+    await waitFor(() => expect(play).toHaveBeenCalledOnce());
+    const first = player.getState().trackId;
+    pause.mockClear();
+
+    await userEvent.keyboard(" ");
+    expect(pause).toHaveBeenCalledOnce();
+    expect(play).toHaveBeenCalledOnce();
+    expect(player.getState()).toMatchObject({ trackId: first, status: "paused" });
+
+    await userEvent.keyboard(" ");
+    expect(play).toHaveBeenCalledTimes(2);
+    expect(player.getState().trackId).toBe(first);
+  });
+
+  test.each(["{ArrowUp}", "[KeyW]"])("key %s plays the other preview", async (key) => {
+    preferences.set({ autoplay: true });
+    const { play } = await audioElement();
+    await waitFor(() => expect(play).toHaveBeenCalledOnce());
+    const first = player.getState().trackId;
+    await userEvent.keyboard(key);
+    await waitFor(() => expect(play).toHaveBeenCalledTimes(2));
+    expect(player.getState().trackId).toBe(first === 11 ? 12 : 11);
+  });
+
+  test("turned off, Space starts a preview", async () => {
+    const { play } = await audioElement();
+    await userEvent.keyboard(" ");
+    await waitFor(() => expect(play).toHaveBeenCalledOnce());
+    expect(player.getState().trackId).toBe(11);
   });
 
   test("turned off, a preview that ends leaves silence", async () => {

@@ -25,6 +25,15 @@ Summary: <short description>
 
 ## Logs
 
+2026-12-15 20:15
+
+Agent: Claude Code (Claude Fable 5.2)  
+Type: duel keyboard  
+Scope: `frontend/src/pages/duel.tsx`, `docs/06_ui_specs.md`  
+Summary: Space now pauses the preview and brings the same one back, instead of switching to the other one; switching moved to ↑. Z Q S D do what the arrows do, read by their place on the keyboard (W A S D on QWERTY), so D now prefers the right track and S is the draw. Screen tests added.
+
+---
+
 2026-12-15 19:38
 
 Agent: Claude Code (Claude Fable 5.2)  
