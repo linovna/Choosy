@@ -26,7 +26,7 @@ services:
       DATABASE_URL: postgresql+psycopg://music_rankings:${POSTGRES_PASSWORD}@postgres:5432/music_rankings
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?set JWT_SECRET_KEY}
       DEMO_ALBUM_ID: ${DEMO_ALBUM_ID:-}
-      DEMO_PLAYLIST_ID: ${DEMO_PLAYLIST_ID:-}
+      DEMO_PLAYLIST_IDS: ${DEMO_PLAYLIST_IDS:-}
     depends_on:
       postgres:
         condition: service_healthy

@@ -14,20 +14,18 @@ class Settings(BaseModel):
     jwt_algorithm: str = "HS256"
     jwt_access_token_expire_minutes: int = 60 * 24
     cors_origins: list[str] = Field(default_factory=list)
-    # Given to guest accounts by POST /auth/demo, which is off when both are unset.
+    # Given to guest accounts by POST /auth/demo, which is off when both are empty.
     demo_album_id: int | None = None
-    demo_playlist_id: int | None = None
+    demo_playlist_ids: list[int] = Field(default_factory=list)
     demo_account_ttl_hours: int = 24
 
     @property
     def demo_enabled(self) -> bool:
-        return self.demo_album_id is not None or self.demo_playlist_id is not None
+        return self.demo_album_id is not None or bool(self.demo_playlist_ids)
 
 
-def _parse_cors_origins(raw_value: str | None) -> list[str]:
-    if not raw_value:
-        return []
-    return [origin.strip() for origin in raw_value.split(",") if origin.strip()]
+def _parse_list(raw_value: str | None) -> list[str]:
+    return [item.strip() for item in (raw_value or "").split(",") if item.strip()]
 
 
 def _parse_id(raw_value: str | None) -> int | None:
@@ -44,9 +42,9 @@ def get_settings() -> Settings:
         jwt_secret_key=os.getenv("JWT_SECRET_KEY", DEFAULT_JWT_SECRET),
         jwt_algorithm=os.getenv("JWT_ALGORITHM", "HS256"),
         jwt_access_token_expire_minutes=int(os.getenv("JWT_ACCESS_TOKEN_EXPIRE_MINUTES", str(60 * 24))),
-        cors_origins=_parse_cors_origins(os.getenv("CORS_ORIGINS")),
+        cors_origins=_parse_list(os.getenv("CORS_ORIGINS")),
         demo_album_id=_parse_id(os.getenv("DEMO_ALBUM_ID")),
-        demo_playlist_id=_parse_id(os.getenv("DEMO_PLAYLIST_ID")),
+        demo_playlist_ids=[int(i) for i in _parse_list(os.getenv("DEMO_PLAYLIST_IDS")) if i.isdigit()],
         demo_account_ttl_hours=int(os.getenv("DEMO_ACCOUNT_TTL_HOURS", "24")),
     )
     if settings.app_env == "production" and (

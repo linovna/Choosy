@@ -353,6 +353,13 @@ def test_demo_gives_a_guest_with_a_playlist(client, deezer):
     assert len(client.get(f"{API}/playlists", headers=headers).json()) == 1
 
 
+def test_demo_gives_its_playlists_in_the_order_of_the_settings(client, deezer, monkeypatch):
+    monkeypatch.setattr(config.get_settings(), "demo_playlist_ids", [777, 888, 999])
+    headers = {"Authorization": f"Bearer {client.post(f'{API}/auth/demo').json()['access_token']}"}
+    lists = client.get(f"{API}/playlists", headers=headers).json()
+    assert [p["deezer_id"] for p in lists] == [777, 888, 999]
+
+
 def test_demo_leaves_no_account_when_deezer_is_down(client, deezer, session_factory):
     deezer.down = True
     assert client.post(f"{API}/auth/demo").status_code == 502

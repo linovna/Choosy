@@ -27,7 +27,7 @@ _demo_cache: dict[tuple[str, int], tuple[float, Any]] = {}
 
 
 class DemoDeezer(DeezerService):
-    """Every guest gets the same album and playlist: Deezer is asked for them once in a while, not once per guest."""
+    """Every guest gets the same album and playlists: Deezer is asked for them once in a while, not once per guest."""
 
     def _cached(self, kind: str, playlist_id: int, fetch: Callable[[int], Any]) -> Any:
         hit = _demo_cache.get((kind, playlist_id))
@@ -48,7 +48,7 @@ class DemoDeezer(DeezerService):
 
 
 class DemoService:
-    """Throwaway guest accounts for the public demo: no sign-up, one album and one playlist to rank."""
+    """Throwaway guest accounts for the public demo: no sign-up, one album and a few playlists to rank."""
 
     def create_guest(self, db: Session, *, deezer: DeezerService) -> str:
         settings = get_settings()
@@ -71,16 +71,18 @@ class DemoService:
         user_id = user.user_id
 
         try:
-            # The album last: the lists start with the latest import.
-            for kind, deezer_id in (("playlist", settings.demo_playlist_id), ("album", settings.demo_album_id)):
-                if deezer_id is not None:
-                    PlaylistService().import_from_deezer(
-                        db,
-                        user_id=user_id,
-                        link=f"https://www.deezer.com/{kind}/{deezer_id}",
-                        overwrite=False,
-                        deezer=deezer,
-                    )
+            # In reverse, and the album last: the lists start with the latest import.
+            sources = [("playlist", playlist_id) for playlist_id in reversed(settings.demo_playlist_ids)]
+            if settings.demo_album_id is not None:
+                sources.append(("album", settings.demo_album_id))
+            for kind, deezer_id in sources:
+                PlaylistService().import_from_deezer(
+                    db,
+                    user_id=user_id,
+                    link=f"https://www.deezer.com/{kind}/{deezer_id}",
+                    overwrite=False,
+                    deezer=deezer,
+                )
         except HTTPException:
             # Nothing to rank, no demo: do not leave an empty account behind.
             db.execute(delete(AppUser).where(AppUser.user_id == user_id))
@@ -89,7 +91,7 @@ class DemoService:
         return create_access_token(subject=str(user_id), expires_delta=ttl)
 
     def sample(self, *, deezer: DeezerService) -> DemoSample:
-        """The first songs of the demo album, without explicit ones. Of the demo playlist, one per artist."""
+        """The first songs of the demo album, without explicit ones. Of the first demo playlist, one per artist."""
         settings = get_settings()
         if not settings.demo_enabled:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="The demo is not enabled")
@@ -97,8 +99,8 @@ class DemoService:
         if is_album:
             info, tracks = deezer.get_album_with_tracks(settings.demo_album_id)
         else:
-            info = deezer.get_playlist(settings.demo_playlist_id)
-            tracks = deezer.get_playlist_tracks(settings.demo_playlist_id)
+            info = deezer.get_playlist(settings.demo_playlist_ids[0])
+            tracks = deezer.get_playlist_tracks(settings.demo_playlist_ids[0])
         songs: dict[str, SampleTrack] = {}
         for track in tracks:
             artist = (track.get("artist") or {}).get("name")
