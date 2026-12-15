@@ -232,6 +232,7 @@ class PlaylistService:
         for pt in gone:
             pt.hidden = "gone"
         self._update_totals(db, playlist)
+        playlist.synced_at = func.current_timestamp()
         db.commit()
         db.refresh(playlist)
         new_tracks = {t.track_id: t for t in db.scalars(select(Track).where(Track.track_id.in_(added)))}

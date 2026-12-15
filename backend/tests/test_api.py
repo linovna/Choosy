@@ -6,7 +6,7 @@ from conftest import deezer_track, preview_url, sign_up
 from sqlalchemy import select, update
 
 from app.core import config
-from app.models import AppUser, Comparison, Track
+from app.models import AppUser, Comparison, Playlist, Track
 from app.services.preview_service import expires_at
 
 API = "/api/v1"
@@ -244,6 +244,39 @@ def test_update_does_not_bring_back_a_removed_track(client, auth, deezer, playli
 def test_update_keeps_the_title_chosen_here(client, auth, playlist_id):
     client.patch(f"{API}/playlists/{playlist_id}", json={"title": "Mine"}, headers=auth)
     assert sync(client, auth, playlist_id)["playlist"]["title"] == "Mine"
+
+
+LONG_AGO = datetime(2026, 1, 1, tzinfo=UTC)
+
+
+def dates(session_factory, model) -> dict[str, bool]:
+    """Which dates moved since they were set to LONG_AGO; then sets them back."""
+    names = [n for n in ("synced_at", "updated_at") if hasattr(model, n)]
+    with session_factory() as db:
+        row = db.scalar(select(model))
+        moved = {n: getattr(row, n).replace(tzinfo=UTC) != LONG_AGO for n in names}
+        db.execute(update(model).values({n: LONG_AGO for n in names}))
+        db.commit()
+    return moved
+
+
+def test_playlist_dates(client, auth, playlist_id, session_factory):
+    dates(session_factory, Playlist)
+    play(client, auth, playlist_id)
+    assert dates(session_factory, Playlist) == {"synced_at": False, "updated_at": False}
+    client.patch(f"{API}/playlists/{playlist_id}", json={"title": "Mine"}, headers=auth)
+    assert dates(session_factory, Playlist) == {"synced_at": False, "updated_at": True}
+    body = sync(client, auth, playlist_id)
+    assert not body["playlist"]["synced_at"].startswith("2026-01-01")
+    assert dates(session_factory, Playlist)["synced_at"], "even when nothing changed on Deezer"
+
+
+def test_account_date_ignores_sign_ins(client, auth, session_factory):
+    dates(session_factory, AppUser)
+    client.post(f"{API}/auth/login", json={"email": "lea@example.com", "password": "password123"})
+    assert dates(session_factory, AppUser) == {"updated_at": False}
+    client.patch(f"{API}/users/me", json={"username": "lou"}, headers=auth)
+    assert dates(session_factory, AppUser) == {"updated_at": True}
 
 
 def test_a_duel_on_screen_counts_even_if_its_track_just_left(client, auth, deezer, playlist_id):

@@ -59,7 +59,7 @@ Supports authentication, acivity tracking, and profile display.
 | is_active     | BOOLEAN     | account enabled state    |
 | is_guest      | BOOLEAN     | demo account, deleted after 24 hours unless converted (migration 0004) |
 | created_at    | TIMESTAMPTZ | account creation time    |
-| updated_at    | TIMESTAMPTZ | last update time         |
+| updated_at    | TIMESTAMPTZ | last change of the account; signing in does not count |
 
 ### Constraints
 
@@ -93,7 +93,8 @@ while `playlist_id` remains the internal primary key.
 | picture_med        | TEXT              | playlist image                      |
 | picture_big        | TEXT              | playlist image                      |
 | created_at         | TIMESTAMPTZ       | record creation                     |
-| updated_at         | TIMESTAMPTZ       | last update                         |
+| updated_at         | TIMESTAMPTZ       | last change of this row; duels do not count |
+| synced_at          | TIMESTAMPTZ       | last time the tracks were taken from Deezer (migration 0005) |
 
 ### Constraints
 
@@ -269,6 +270,7 @@ CREATE TABLE playlist (
     picture_big TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    synced_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT fk_playlist_user
         FOREIGN KEY (user_id)

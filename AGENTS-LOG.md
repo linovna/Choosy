@@ -25,6 +25,15 @@ Summary: <short description>
 
 ## Logs
 
+2026-12-15 13:34
+
+Agent: Claude Code (Claude Opus 5.5)  
+Type: feature  
+Scope: playlist page, `playlist.synced_at` (migration 0005), `updated_at` of accounts and playlists  
+Summary: the playlist page shows when its tracks were last taken from Deezer. `updated_at` was never written: it now follows every change, except sign-ins and duels. Docs 03, 06 and 07 updated.
+
+---
+
 2026-12-15 13:28
 
 Agent: Claude Code (Claude Opus 5.5)  

@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -12,6 +13,7 @@ class PlaylistPublic(BaseModel):
     duration_sec: int
     picture_med: str | None = None
     picture_big: str | None = None
+    synced_at: datetime = Field(description="Last time the tracks were taken from Deezer")
     nb_comparisons: int = 0
     placement_progress: float = Field(default=0, description="Share of the placement matches played, 0 to 1")
 

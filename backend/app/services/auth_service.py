@@ -64,7 +64,8 @@ class AuthService:
             )
 
         user.last_login_at = datetime.now(UTC)
-        db.add(user)
+        # Signing in does not edit the account: keep the date of the last change.
+        user.updated_at = AppUser.updated_at
         db.commit()
 
         return create_access_token(subject=str(user.user_id))

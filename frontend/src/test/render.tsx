@@ -35,6 +35,7 @@ export const playlist = (over: Partial<Playlist> = {}): Playlist => ({
   duration_sec: 800,
   picture_med: null,
   picture_big: null,
+  synced_at: new Date().toISOString(),
   nb_comparisons: 0,
   placement_progress: 0,
   ...over,

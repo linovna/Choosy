@@ -29,6 +29,8 @@ export interface Playlist {
   duration_sec: number;
   picture_med: string | null;
   picture_big: string | null;
+  /** Last time the tracks were taken from Deezer. */
+  synced_at: string;
   nb_comparisons: number;
   /** Share of the placement duels played, 0 to 1: the ranking is meaningful at 1. */
   placement_progress: number;

@@ -65,7 +65,7 @@ Base path: `/api/v1`
   - Takes the latest tracks from Deezer and keeps the ranking. Title and cover do not change
   - Response: `playlist`, and the tracks `added`, `returned` (with their former rating) and `gone` (`track_id`, `title`, `artist`, `cover_url`)
 
-A playlist carries `nb_comparisons` and `placement_progress` (share of the placement matches played, 0 to 1).
+A playlist carries `synced_at` (last time its tracks were taken from Deezer), `nb_comparisons` and `placement_progress` (share of the placement matches played, 0 to 1).
 
 ## Tracks
 

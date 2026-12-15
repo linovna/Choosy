@@ -36,7 +36,7 @@ the height left by the browser bars.
 
 ## Playlist
 
-- Cover, title, number of tracks, length, duels played, progress.
+- Cover, title, number of tracks, length, duels played, last update from Deezer, progress.
 - Podium, once each track has played two duels on average.
 - Tracks by rating, with search, preview, record and rating. A track without any duel shows no rank.
 - The update button takes the latest tracks from Deezer and keeps the ranking. It then lists the new tracks,
