@@ -25,6 +25,16 @@ Summary: <short description>
 
 ## Logs
 
+2026-12-15 12:00
+
+Agent: Claude Code (Claude Opus 5.5)  
+Type: redesign and hardening  
+Scope: whole repository  
+Summary: rebuilt the frontend in TypeScript on Base UI (ADR-002), random ties and fresh previews (ADR-003), guest demo, production stack and startup migrations (ADR-004), import report, track removal, unit, API and screen tests, CI. Docs 02 to 07 updated.
+
+
+---
+
 2026-03-27 23:59
 
 Agent: codebase-agent  

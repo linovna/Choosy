@@ -62,7 +62,7 @@ If implementation diverges from the specification, the documentation must be upd
 
 # Technology Stack Constraints
 
-Agents must strictly follow the technology stack defined in `01_tech_stack.md`.
+Agents must strictly follow the technology stack defined in `02_tech_stack.md`.
 
 Key elements:
 
@@ -75,9 +75,10 @@ Backend:
 - JWT authentication
 
 Frontend:
-- React 18
+- React 19, TypeScript
 - Vite
-- Tailwind CSS
+- Tailwind CSS, Base UI
+- React Router, TanStack Query
 
 Infrastructure:
 - Docker Compose
@@ -117,7 +118,7 @@ Business logic must **not be implemented inside route handlers**.
 
 # Database Principles
 
-The database schema is defined in `02_database_schema.md`.
+The database schema is defined in `03_database_schema.md`.
 
 Important rules:
 
@@ -150,20 +151,20 @@ The Elo implementation must remain deterministic and isolated from database oper
 
 # UI Implementation Rules
 
-The UI must follow the structure defined in `05_ui_specs.md`.
+The UI must follow the structure defined in `06_ui_specs.md`.
 
 The application includes the following pages:
 
-- Login / Landing page
-- Main page (dashboard)
+- Landing page
+- Home
 - Playlist page
-- Versus page
+- Duel page
 - Settings page
 
 These pages define the full interaction model of the system.
 
 Hardcoded colors, spacing, typography, and radii are forbidden.\
-All styling must rely on the design tokens defined in `04_design_system.md`.
+All styling must rely on the design tokens defined in `05_design_system.md`.
 
 ---
 
@@ -191,6 +192,7 @@ Agents must:
 
 Agents must:
 
+0. Run the checks of both sides (see the README), and look at the changed screens in a browser
 1. Ensure the implementation respects the documentation
 2. Update documentation if the design has changed
 3. Log major actions in `agents-log.md`
