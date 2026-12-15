@@ -1,156 +1,240 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState } from "react";
+import { AccountDialog, type AccountMode } from "@/components/account-dialog";
 import { Logo } from "@/components/brand";
+import { Cover } from "@/components/media";
 import { Button } from "@/components/ui/button";
-import { ErrorText } from "@/components/ui/dialog";
-import { Field } from "@/components/ui/field";
-import { api, session } from "@/lib/api";
+import { api, session, type DemoSample } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { plural } from "@/lib/format";
+import { ranked, useSampleRanking, type SampleRanking } from "@/lib/sample-ranking";
 
+type Song = { title: string; artist: string; cover_url: string | null };
+type Sample = { playlist_title: string; tracks: Song[] };
+
+/** Shown when there is no demo playlist, or when Deezer does not answer. */
+const CLASSICS: Sample = {
+  playlist_title: "Classics",
+  tracks: [
+    { title: "Clair de lune", artist: "Claude Debussy", cover_url: null },
+    { title: "Gymnopédie No. 1", artist: "Erik Satie", cover_url: null },
+    { title: "Boléro", artist: "Maurice Ravel", cover_url: null },
+    { title: "Für Elise", artist: "Ludwig van Beethoven", cover_url: null },
+    { title: "Summer", artist: "Antonio Vivaldi", cover_url: null },
+    { title: "Habanera", artist: "Georges Bizet", cover_url: null },
+    { title: "Nocturne No. 2", artist: "Frédéric Chopin", cover_url: null },
+  ],
+};
+
+const usable = (sample: DemoSample | undefined): Sample => (sample && sample.tracks.length >= 4 ? sample : CLASSICS);
+
+/** The product itself: a duel on the left, the ranking it produces on the right. */
 export function LandingPage() {
-  const { data: demo } = useQuery({ queryKey: ["demo"], queryFn: api.demoStatus, staleTime: Infinity });
-  const startDemo = useMutation({ mutationFn: api.startDemo, onSuccess: (t) => session.set(t.access_token) });
+  const sample = useQuery({ queryKey: ["demo", "sample"], queryFn: api.demoSample, staleTime: Infinity, retry: false });
+  if (sample.isPending) return <div className="min-h-dvh bg-primary" aria-busy="true" aria-label="Loading" />;
+  return <Landing sample={usable(sample.data)} />;
+}
+
+function Landing({ sample }: { sample: Sample }) {
+  const [hold, setHold] = useState(false);
+  const { pick, ...ranking } = useSampleRanking(sample.tracks.length, hold);
+  const [account, setAccount] = useState<{ open: boolean; mode: AccountMode }>({ open: false, mode: "sign-in" });
+  const openAccount = (mode: AccountMode) => setAccount({ open: true, mode });
 
   return (
-    <div className="relative isolate min-h-dvh overflow-hidden">
+    <div className="relative grid min-h-dvh lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
       <title>Music Rankings</title>
-      <div
-        className="absolute inset-0 -z-10 bg-[radial-gradient(60rem_40rem_at_15%_10%,--alpha(var(--color-primary)/35%),transparent_70%)]"
-        aria-hidden
+
+      <header className="absolute inset-x-0 top-0 flex items-center justify-between p-5 max-lg:[--color-ring:#fff] sm:px-10 sm:py-7">
+        <Logo onPrimary />
+        <div className="flex gap-2">
+          <Button variant="ghost" className="text-foreground" onClick={() => openAccount("sign-in")}>
+            Sign in
+          </Button>
+          <Button variant="secondary" className="max-lg:hidden" onClick={() => openAccount("sign-up")}>
+            Create account
+          </Button>
+        </div>
+      </header>
+
+      <main className="flex flex-col justify-center bg-primary px-5 pt-24 pb-8 [--color-ring:#fff] sm:px-10 lg:pb-10">
+        <h1 className="text-[clamp(2.75rem,5.6vw,6rem)] leading-[0.95]">
+          This song,
+          <br />
+          or that one?
+        </h1>
+        <p className="mt-4 text-lg leading-snug">Pick your favourite: every answer reorders the ranking.</p>
+        <Duel
+          songs={sample.tracks}
+          ranking={ranking}
+          onPick={pick}
+          onHold={setHold}
+        />
+        <Start onSignUp={() => openAccount("sign-up")} />
+      </main>
+
+      <Ranking sample={sample} ranking={ranking} />
+
+      <AccountDialog
+        {...account}
+        onOpenChange={(open) => setAccount((a) => ({ ...a, open }))}
+        onModeChange={(mode) => setAccount((a) => ({ ...a, mode }))}
       />
-      <div className="mx-auto flex min-h-dvh max-w-6xl flex-col px-5 sm:px-8">
-        <header className="py-6">
-          <Logo />
-        </header>
-        <main className="grid flex-1 items-center gap-12 pb-16 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,24rem)] lg:gap-20">
-          <div>
-            <h1 className="text-5xl leading-[1.02] sm:text-6xl xl:text-7xl">This song, or that one?</h1>
-            <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted-foreground">
-              Import a Deezer playlist and pick your favourite, two songs at a time. Every answer moves their rating, and your
-              real ranking appears.
-            </p>
-            {demo?.enabled && (
-              <div className="mt-8">
-                <Button variant="light" size="lg" onClick={() => startDemo.mutate()} busy={startDemo.isPending}>
-                  {startDemo.isPending ? "Preparing a playlist…" : "Try it without an account"}
-                </Button>
-                {startDemo.error && (
-                  <div className="mt-4 max-w-md">
-                    <ErrorText>{startDemo.error.message}</ErrorText>
-                  </div>
-                )}
-              </div>
-            )}
-            <LiveRanking />
-          </div>
-          <AccountForm />
-        </main>
-      </div>
     </div>
   );
 }
 
-function AccountForm() {
-  const [mode, setMode] = useState<"in" | "up">("in");
-  const signUp = mode === "up";
-  const submit = useMutation({
-    mutationFn: async (form: FormData) => {
-      const value = (name: string) => String(form.get(name) ?? "");
-      const credentials = { email: value("email").trim(), password: value("password") };
-      if (signUp) await api.register({ username: value("username").trim(), ...credentials });
-      return api.login(credentials);
-    },
-    onSuccess: (token) => session.set(token.access_token),
-  });
+interface DuelProps {
+  songs: Song[];
+  ranking: SampleRanking;
+  onPick: (song: number) => void;
+  onHold: (hold: boolean) => void;
+}
 
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    submit.mutate(new FormData(event.currentTarget));
-  };
-  const switchMode = () => {
-    setMode(signUp ? "in" : "up");
-    submit.reset();
-  };
+function Duel({ songs, ranking: { pair, last }, onPick, onHold }: DuelProps) {
+  return (
+    <div
+      className="mt-6 grid max-w-[min(52rem,max(20rem,calc((100dvh-30rem)*2)))] grid-cols-2 gap-3 sm:gap-5"
+      onPointerEnter={() => onHold(true)}
+      onPointerLeave={() => onHold(false)}
+      onFocus={() => onHold(true)}
+      onBlur={() => onHold(false)}
+    >
+      {pair.map((index, side) => {
+        const song = songs[index]!;
+        return (
+          <button
+            // By side: the focus stays in place when the next pair comes.
+            key={side}
+            type="button"
+            onClick={() => onPick(index)}
+            aria-label={`Prefer ${song.title} by ${song.artist}`}
+            className={cn(
+              "min-w-0 rounded-2xl text-left transition duration-300 ease-out-soft focus-visible:outline-offset-4 pointer-fine:hover:-translate-y-1",
+              last?.loser === index && "scale-[0.96] opacity-40",
+            )}
+          >
+            <Artwork
+              song={song}
+              className={cn("w-full rounded-2xl transition-shadow", last?.winner === index && "ring-4 ring-foreground")}
+            />
+            <span className="mt-3 block truncate font-display text-lg font-extrabold tracking-tight sm:text-xl">{song.title}</span>
+            <span className="block truncate">{song.artist}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function Start({ onSignUp }: { onSignUp: () => void }) {
+  const { data: demo } = useQuery({ queryKey: ["demo"], queryFn: api.demoStatus, staleTime: Infinity });
+  const start = useMutation({ mutationFn: api.startDemo, onSuccess: (t) => session.set(t.access_token) });
 
   return (
-    <section className="rounded-3xl bg-card p-6 ring-1 ring-foreground/10 sm:p-8">
-      <h2 className="text-2xl">{signUp ? "Create your account" : "Sign in"}</h2>
-      <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
-        {signUp && <Field label="Username" name="username" autoComplete="username" maxLength={50} required />}
-        <Field label="Email" name="email" type="email" autoComplete="email" required />
-        <Field
-          label="Password"
-          name="password"
-          type="password"
-          autoComplete={signUp ? "new-password" : "current-password"}
-          minLength={signUp ? 8 : undefined}
-          hint={signUp ? "At least 8 characters" : undefined}
-          required
-        />
-        {submit.error && <ErrorText>{submit.error.message}</ErrorText>}
-        <Button type="submit" size="lg" busy={submit.isPending} className="mt-2">
-          {signUp ? "Create account" : "Sign in"}
-        </Button>
-      </form>
-      <p className="mt-6 text-center text-sm text-muted-foreground">
-        {signUp ? "Already have an account?" : "New here?"}{" "}
-        <button type="button" onClick={switchMode} className="rounded font-semibold text-primary-text hover:underline">
-          {signUp ? "Sign in" : "Create an account"}
-        </button>
+    <div className="mt-8">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        {demo?.enabled && (
+          <Button variant="light" size="lg" onClick={() => start.mutate()} busy={start.isPending}>
+            {start.isPending ? "Preparing a playlist…" : "Try it without an account"}
+          </Button>
+        )}
+        <p className="max-w-64 leading-snug">
+          {demo?.enabled ? "Or " : ""}
+          <button type="button" onClick={onSignUp} className="rounded font-semibold underline underline-offset-4">
+            {demo?.enabled ? "create an account" : "Create an account"}
+          </button>{" "}
+          to rank your own Deezer playlists.
+        </p>
+      </div>
+      {start.error && (
+        <p role="alert" className="mt-4 max-w-md rounded-xl bg-page px-3.5 py-2.5 text-sm text-destructive">
+          {start.error.message}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Places are fixed, songs slide from one to the other. */
+function Ranking({ sample, ranking: { ratings, pair, last, duels, mine } }: { sample: Sample; ranking: SampleRanking }) {
+  const order = ranked(ratings);
+  const count = sample.tracks.length;
+  return (
+    <section className="flex flex-col px-5 pt-8 pb-8 sm:px-10 lg:pt-28 lg:pb-10">
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 className="truncate text-2xl">{mine ? `Your ${sample.playlist_title}` : sample.playlist_title}</h2>
+        <p className="shrink-0 text-muted-foreground tabular-nums">{plural(duels, "duel")}</p>
+      </div>
+      <p className="sr-only">
+        {order.map((i, place) => `${place + 1}. ${sample.tracks[i]!.title}`).join(", ")}
       </p>
+      <div className="mt-4 flex min-h-112 flex-1 gap-3 sm:gap-5" aria-hidden>
+        <div className="grid w-6 sm:w-8" style={{ gridTemplateRows: `repeat(${count}, 1fr)` }}>
+          {order.map((_, place) => (
+            <span
+              key={place}
+              className={cn(
+                "self-center font-display text-2xl font-extrabold tabular-nums sm:text-3xl",
+                place > 0 && "text-muted-foreground",
+              )}
+            >
+              {place + 1}
+            </span>
+          ))}
+        </div>
+        <div className="relative flex-1">
+          {sample.tracks.map((song, i) => {
+            const change = last?.winner === i ? last.gain : last?.loser === i ? -last.gain : 0;
+            return (
+              <div
+                key={i}
+                className={cn(
+                  "absolute inset-x-0 top-0 py-1 transition-transform duration-700 ease-out-soft",
+                  last?.winner === i && "z-10",
+                )}
+                style={{ height: `${100 / count}%`, transform: `translateY(${order.indexOf(i) * 100}%)` }}
+              >
+                <div
+                  className={cn(
+                    "flex h-full items-center gap-4 rounded-xl p-2 pr-4 transition-colors duration-300",
+                    last?.winner === i ? "bg-primary" : pair.includes(i) ? "bg-elevated" : "bg-page",
+                  )}
+                >
+                  <Artwork song={song} className="h-full max-h-20 rounded-lg" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold sm:text-lg sm:leading-snug">{song.title}</p>
+                    <p className={cn("truncate text-sm", last?.winner !== i && "text-muted-foreground")}>{song.artist}</p>
+                  </div>
+                  <p className="text-right font-semibold tabular-nums sm:text-lg">
+                    {change !== 0 && (
+                      <span className="mr-2 text-sm font-medium">{`${change > 0 ? "+" : "−"}${Math.abs(Math.round(change))}`}</span>
+                    )}
+                    {Math.round(ratings[i]!)}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </section>
   );
 }
 
-const SAMPLE = [
-  { name: "Slow burner", colors: "from-amber-400 to-rose-600" },
-  { name: "Summer anthem", colors: "from-cyan-300 to-blue-700" },
-  { name: "Guilty pleasure", colors: "from-fuchsia-400 to-violet-700" },
-  { name: "Old favourite", colors: "from-lime-300 to-emerald-700" },
-];
-/** Who wins each duel, by index in SAMPLE: the last becomes first, step by step. */
-const DUELS = [
-  [3, 2],
-  [1, 0],
-  [3, 0],
-  [2, 0],
-  [3, 1],
-] as const;
+const FLAT_COLORS = ["#ffd23f", "#ff6b4a", "#3ddc97", "#4aa8ff", "#ff8fc7", "#f4f1ea", "#16b8b0"];
 
-/** A ranking sorting itself: the product, shown rather than explained. */
-function LiveRanking() {
-  const [step, setStep] = useState(0);
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = setInterval(() => setStep((s) => (s + 1) % (DUELS.length + 3)), 1600);
-    return () => clearInterval(timer);
-  }, []);
-
-  const ratings = [832, 824, 808, 800];
-  for (const [winner, loser] of DUELS.slice(0, step)) {
-    ratings[winner]! += 32;
-    ratings[loser]! -= 32;
-  }
-  const order = SAMPLE.map((_, i) => i).sort((a, b) => ratings[b]! - ratings[a]!);
-  const duel: readonly number[] = DUELS[step] ?? [];
-
+/** The cover, or the first letter on a flat colour. */
+function Artwork({ song, className }: { song: Song; className?: string }) {
+  if (song.cover_url) return <Cover src={song.cover_url} className={className} />;
+  const color = FLAT_COLORS[(song.title.length + song.artist.length) % FLAT_COLORS.length];
   return (
-    <div className="relative mt-12 h-64 max-w-md max-lg:hidden" aria-hidden>
-      {SAMPLE.map(({ name, colors }, i) => (
-        <div
-          key={name}
-          className={cn(
-            "absolute inset-x-0 flex h-14 items-center gap-4 rounded-2xl px-3 transition-all duration-700 ease-out-soft",
-            duel.includes(i) ? "bg-foreground/12" : "bg-foreground/4",
-          )}
-          style={{ transform: `translateY(${order.indexOf(i) * 4}rem)` }}
-        >
-          <span className="w-4 text-right text-sm text-muted-foreground tabular-nums">{order.indexOf(i) + 1}</span>
-          <span className={cn("size-9 rounded-lg bg-linear-to-br", colors)} />
-          <span className="flex-1 font-medium">{name}</span>
-          <span className="text-sm font-semibold tabular-nums">{ratings[i]}</span>
-        </div>
-      ))}
-    </div>
+    <span
+      className={cn("@container grid aspect-square place-items-center overflow-hidden text-page", className)}
+      style={{ backgroundColor: color }}
+      aria-hidden
+    >
+      <span className="font-display text-[60cqw] leading-none font-extrabold">{song.title[0]}</span>
+    </span>
   );
 }

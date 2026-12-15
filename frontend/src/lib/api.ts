@@ -8,6 +8,18 @@ export interface User {
   is_guest: boolean;
 }
 
+export interface SampleTrack {
+  title: string;
+  artist: string;
+  cover_url: string;
+}
+
+/** A few songs of the demo playlist, for the landing page. */
+export interface DemoSample {
+  playlist_title: string;
+  tracks: SampleTrack[];
+}
+
 export interface Playlist {
   playlist_id: number;
   deezer_playlist_id: number;
@@ -158,6 +170,7 @@ export const api = {
     request<User>("POST", "/auth/register", body),
   login: (body: { email: string; password: string }) => request<Token>("POST", "/auth/login", body),
   demoStatus: () => request<{ enabled: boolean }>("GET", "/auth/demo"),
+  demoSample: () => request<DemoSample>("GET", "/auth/demo/sample"),
   startDemo: () => request<Token>("POST", "/auth/demo"),
   me: () => request<User>("GET", "/users/me"),
   updateMe: (body: { username?: string; email?: string }) => request<User>("PATCH", "/users/me", body),

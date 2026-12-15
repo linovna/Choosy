@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { session, type RankedTrack } from "@/lib/api";
+import { player } from "@/lib/player";
 import { preferences } from "@/lib/preferences";
 import { contender, fakeApi, playlist, renderApp, track } from "@/test/render";
 
@@ -60,6 +61,35 @@ describe("duel", () => {
     await screen.findByRole("button", { name: /Prefer Song 11/ });
     await userEvent.keyboard("{ArrowLeft}{ArrowLeft}{ArrowRight}");
     expect(answers()).toHaveLength(1);
+  });
+});
+
+describe("autoplay", () => {
+  const spy = () => vi.spyOn(player, "play").mockResolvedValue();
+
+  function open() {
+    fakeApi({
+      ...base,
+      "GET /playlists/1": () => playlist(),
+      "GET /matchups/next": () => ({ playlist_id: 1, track_a: contender(11), track_b: contender(12) }),
+    });
+    renderApp("/playlists/1/duel");
+    return screen.findByRole("button", { name: /Prefer Song 11/ });
+  }
+
+  test("a duel starts one of its two previews", async () => {
+    const play = spy();
+    preferences.set({ autoplay: true });
+    await open();
+    await waitFor(() => expect(play).toHaveBeenCalledOnce());
+    expect([11, 12]).toContain(play.mock.calls[0]![0]);
+  });
+
+  test("turned off, a duel opens in silence", async () => {
+    const play = spy();
+    await open();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(play).not.toHaveBeenCalled();
   });
 });
 
@@ -160,8 +190,30 @@ describe("session", () => {
       url.endsWith("/auth/demo") ? Response.json({ enabled: true }) : Response.json({ detail: "expired" }, { status: 401 }),
     );
     renderApp("/settings");
-    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Sign in" })).toBeInTheDocument();
     expect(session.get()).toBeNull();
+  });
+
+  test("signing in from the landing page opens the playlists", async () => {
+    session.clear();
+    const calls = fakeApi({ ...base, "GET /playlists": () => [playlist()], "POST /auth/login": () => ({ access_token: "mine" }) });
+    renderApp("/");
+    await userEvent.click(await screen.findByRole("button", { name: "Sign in" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByLabelText("Email"), "lea@example.com");
+    await userEvent.type(within(dialog).getByLabelText("Password"), "password123{Enter}");
+    expect(await screen.findByRole("heading", { name: "Your playlists" })).toBeInTheDocument();
+    expect(calls.find((c) => c.key === "POST /auth/login")?.body).toEqual({ email: "lea@example.com", password: "password123" });
+  });
+
+  test("a visitor can play the duel of the landing page", async () => {
+    session.clear();
+    fakeApi(base);
+    renderApp("/");
+    const [left] = await screen.findAllByRole("button", { name: /^Prefer / });
+    await userEvent.click(left!);
+    expect(await screen.findByRole("heading", { name: "Your Classics" })).toBeInTheDocument();
+    expect(screen.getByText("1 duel")).toBeInTheDocument();
   });
 
   test("the demo signs a visitor in", async () => {

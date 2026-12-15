@@ -14,6 +14,7 @@ from sqlalchemy.pool import StaticPool
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
+from app.services import demo_service
 from app.services.deezer_service import DeezerService, TrackDetails
 
 
@@ -54,6 +55,7 @@ class FakeDeezer:
 @pytest.fixture
 def deezer(monkeypatch) -> FakeDeezer:
     fake = FakeDeezer()
+    demo_service._sample_cache.clear()
     monkeypatch.setattr(DeezerService, "get_playlist", lambda _self, i: fake.get_playlist(i))
     monkeypatch.setattr(DeezerService, "get_playlist_tracks", lambda _self, i: fake.get_tracks(i))
     monkeypatch.setattr(DeezerService, "get_track_details", lambda _self, i: fake.get_details(i))

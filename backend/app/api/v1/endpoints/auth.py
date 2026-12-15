@@ -5,7 +5,7 @@ from app.core.config import get_settings
 from app.core.dependencies import get_current_user
 from app.db.session import get_db
 from app.models.app_user import AppUser
-from app.schemas.auth import DemoStatus, LoginRequest, RegisterRequest, TokenResponse
+from app.schemas.auth import DemoSample, DemoStatus, LoginRequest, RegisterRequest, TokenResponse
 from app.schemas.users import UserPublic
 from app.services.auth_service import AuthService
 from app.services.deezer_service import DeezerService
@@ -34,6 +34,12 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse
 def demo_status() -> DemoStatus:
     """Whether the sign-in page should offer the demo."""
     return DemoStatus(enabled=get_settings().demo_playlist_id is not None)
+
+
+@router.get("/demo/sample", response_model=DemoSample)
+def demo_sample() -> DemoSample:
+    """Songs of the demo playlist, shown on the landing page."""
+    return DemoService().sample(deezer=DeezerService())
 
 
 @router.post("/demo", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)

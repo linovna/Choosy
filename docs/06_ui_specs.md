@@ -15,9 +15,15 @@ playlists, the import and the account; on small ones, a top bar.
 
 ## Landing
 
-- The idea in one sentence, and a small ranking that sorts itself.
-- "Try it without an account", when the demo is enabled.
-- Sign in, or create an account.
+The page is the product: a duel on a flat purple ground, and the ranking it produces next to it.
+
+- Songs come from the demo playlist, one per artist, without explicit ones. Without a demo playlist, or
+  when Deezer does not answer, classical pieces take their place.
+- The page answers by itself at first, 12 duels at most. It waits while the pointer or the focus is on
+  the pair, and stays still with "reduce motion".
+- The visitor's first answer starts the ranking again from zero: from then on, it is theirs.
+- In the ranking, places are fixed and songs slide from one to the other. The winner turns purple.
+- "Try it without an account", when the demo is enabled. Signing in and creating an account open a dialog.
 
 ## Home
 
@@ -45,7 +51,7 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 | Play a preview, then the other | play buttons | Space |
 
 - Shortcuts work wherever the focus is, except on the volume slider (and Space on a focused button).
-- One preview at a time. Autoplay of a random side is optional.
+- One preview at a time. A random side plays as soon as a duel opens; the headphones button turns this off.
 - Ratings are hidden until the answer, so that they cannot influence it.
 - The next pair loads while the result is shown, and appears with its covers ready.
 - A duel is answered once, even with repeated keys. If saving fails, the pair stays, with a message.

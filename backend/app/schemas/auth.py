@@ -27,3 +27,16 @@ class RegisterRequest(BaseModel):
 
 class DemoStatus(BaseModel):
     enabled: bool
+
+
+class SampleTrack(BaseModel):
+    title: str
+    artist: str
+    cover_url: str
+
+
+class DemoSample(BaseModel):
+    """A few songs of the demo playlist, for the landing page."""
+
+    playlist_title: str
+    tracks: list[SampleTrack]

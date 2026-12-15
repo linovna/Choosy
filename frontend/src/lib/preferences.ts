@@ -9,8 +9,8 @@ export interface Preferences {
   confirmTrackRemoval: boolean;
 }
 
-const KEY = "mr_preferences";
-const DEFAULTS: Preferences = { volume: 0.6, autoplay: false, confirmTrackRemoval: true };
+const KEY = "mr_settings";
+const DEFAULTS: Preferences = { volume: 0.6, autoplay: true, confirmTrackRemoval: true };
 
 function read(): Preferences {
   try {

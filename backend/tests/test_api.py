@@ -202,6 +202,21 @@ def test_demo_status(client):
     assert client.get(f"{API}/auth/demo").json() == {"enabled": True}
 
 
+def test_demo_sample_has_one_clean_song_per_artist(client, deezer):
+    deezer.tracks = [
+        deezer_track(101, title="Track 101 (feat. Someone) [From a film]"),
+        deezer_track(102, artist={"name": "Artist 101"}),
+        deezer_track(103, explicit_lyrics=True),
+        deezer_track(104),
+    ]
+    sample = client.get(f"{API}/auth/demo/sample").json()
+    assert sample["playlist_title"] == "Road trip"
+    assert [t["title"] for t in sample["tracks"]] == ["Track 101", "Track 104"]
+
+    deezer.down = True
+    assert client.get(f"{API}/auth/demo/sample").json() == sample, "answered from the cache"
+
+
 def test_track_preview(client, auth, deezer):
     assert client.get(f"{API}/tracks/101/preview").status_code == 401
     res = client.get(f"{API}/tracks/101/preview", headers=auth)
