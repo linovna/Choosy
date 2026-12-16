@@ -6,6 +6,8 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
+  // Only Vercel counts the visits: elsewhere the script does not exist.
+  define: { "import.meta.env.VITE_ON_VERCEL": JSON.stringify(process.env.VERCEL === "1") },
   server: {
     // Same origin in development and production: the browser only ever sees /api.
     proxy: { "/api": { target: process.env.API_PROXY_TARGET ?? "http://127.0.0.1:8000", changeOrigin: true } },

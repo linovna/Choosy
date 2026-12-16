@@ -1,0 +1,16 @@
+import { createRoutes } from "@/app-routes";
+import { pagePattern } from "@/lib/page-pattern";
+
+describe("pagePattern", () => {
+  it.each([
+    ["/", "/"],
+    ["/playlists/42", "/playlists/:playlistId"],
+    ["/playlists/42/duel", "/playlists/:playlistId/duel"],
+    ["/u/lea", "/u/:username"],
+    ["/u/lea/albums", "/u/:username/albums"],
+    ["/settings?email=lea@example.com#lea", "/settings"],
+    ["/unknown/lea", "/*"],
+  ])("%s is counted as %s", (address, pattern) => {
+    expect(pagePattern(createRoutes(), `https://choosy.test${address}`)).toBe(`https://choosy.test${pattern}`);
+  });
+});

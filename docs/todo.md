@@ -161,14 +161,24 @@ L'application lit les extraits avec son propre lecteur, et garde titres, artiste
 
 ## Portail d'administration
 
-À terme, souhaité par Lino : une connexion réservée à l'administrateur, pour :
+À terme, souhaité par Lino : une connexion réservée à l'administrateur. Il n'existe pas encore de rôle administrateur.
 
-- **voir la fréquentation** : le nombre de personnes connectées au fil du temps
-- **voir l'activité** : le nombre de duels lancés. `Comparison` date déjà chaque duel répondu
-- **régler les mots de passe oubliés**
+| À montrer | Source |
+|---|---|
+| Visites et visiteurs par jour, pages, pays, appareils, sites d'origine | Vercel Web Analytics |
+| Personnes connectées au fil du temps | notre base, à compléter : elle ne garde que la dernière connexion (`last_login_at`) |
+| Nombre de duels | notre base : `Comparison` date chaque duel répondu |
 
-À cadrer : la base ne garde que la dernière connexion de chaque compte (`last_login_at`), pas l'historique, et il
-n'existe pas de rôle administrateur.
+Il sert aussi à **régler les mots de passe oubliés** : voir « Emails ».
+
+Ce qu'il faut savoir de Web Analytics :
+
+- Le portail lit ses chiffres par [son API](https://vercel.com/docs/analytics/web-analytics-api), depuis le backend seulement :
+  elle demande un jeton Vercel, qui ne doit jamais arriver dans le navigateur.
+- Le forfait gratuit garde **un mois**. Pour une courbe plus longue, copier chaque jour le total de la veille dans notre base.
+- Il s'arrête à 50 000 pages vues par mois, et n'a pas d'événements personnalisés : duels et inscriptions se comptent chez nous.
+- Un visiteur est oublié après 24 heures : additionner les jours compte plusieurs fois ceux qui reviennent.
+- Les pages sont comptées sans pseudo ni numéro (`frontend/src/lib/page-pattern.ts`) : on ne sait pas qui a vu quoi.
 
 ## Historique d'une playlist
 
