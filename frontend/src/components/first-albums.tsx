@@ -4,7 +4,7 @@ import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Halo } from "@/components/halo";
-import { MascotSymbol, type MascotHandle } from "@/components/mascot";
+import { BigMascot, type MascotHandle } from "@/components/mascot";
 import { Cover } from "@/components/cover";
 import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/dialog";
@@ -89,7 +89,7 @@ export function FirstAlbums({ onImport }: { onImport: () => void }) {
       </div>
 
       <div className="flex flex-col items-center text-center">
-        <MascotSymbol ref={eyes} life="lively" follow="everywhere" className="h-16 sm:h-24" />
+        <BigMascot ref={eyes} className="h-16 sm:h-24" />
         <h1 id="first-albums" className="mt-6 text-3xl text-balance sm:text-5xl">
           Which albums do you know by heart?
         </h1>

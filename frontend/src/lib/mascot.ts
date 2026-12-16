@@ -31,26 +31,11 @@ export const CLICK: Partial<Record<Mood, number>> = { startle: 5, wink: 2, delig
 export const NEAR = 360;
 const FADE = 140;
 /**
- * For eyes that follow it everywhere: the part of the screen, at the bottom, where the pointer is too far to be followed,
- * and the part above it where the gaze leaves it little by little. Shares of the height of the window.
+ * For eyes that follow it everywhere: the two bottom corners of the screen, where the pointer is too far to be followed, and
+ * the ring around them where the gaze leaves it little by little. Distances from the corner, in shares of both sides.
  */
-const BOTTOM = 0.12;
-const BOTTOM_FADE = 0.18;
-/** For eyes that only leave out the two bottom corners: the same two parts, from each corner, in shares of both sides. */
 const CORNER = 0.2;
 const CORNER_FADE = 0.15;
-
-/** Where the eyes follow the pointer: close to them, on the whole screen but its bottom, or but its bottom corners. */
-export type Zone = "near" | "everywhere" | "but-corners";
-
-/** How much the gaze follows a pointer there: 1 or more fully, 0 or less not at all. `nearest` is in pixels, from the eyes. */
-function shareOf(zone: Zone, nearest: number, clientX: number, clientY: number): number {
-  const fromBottom = 1 - clientY / window.innerHeight;
-  if (zone === "everywhere") return (fromBottom - BOTTOM) / BOTTOM_FADE;
-  if (zone === "near") return (NEAR - nearest) / FADE;
-  const fromSide = Math.min(clientX, window.innerWidth - clientX) / window.innerWidth;
-  return (Math.hypot(fromSide, fromBottom) - CORNER) / CORNER_FADE;
-}
 
 /** Draws a mood from weights. `not` is left out, so that the same one never comes twice in a row. */
 export function pickMood(weights: Partial<Record<Mood, number>>, not?: Mood, random = Math.random): Mood {
@@ -144,8 +129,8 @@ export type EyeParts = {
 };
 
 export type MascotOptions = {
-  /** "near" if left out. */
-  zone?: Zone;
+  /** Follow the pointer on the whole screen but its two bottom corners, not only within `NEAR`. */
+  everywhere?: boolean;
   radius: number;
   rest?: Gaze;
   /** Where the stars of a delighted mood are added. */
@@ -330,7 +315,9 @@ export class Mascot {
     });
     if (offsets.includes(null)) return;
     const nearest = Math.min(...offsets.map((offset) => Math.hypot(offset![0], offset![1]) * offset![2]));
-    const share = Math.min(1, shareOf(this.options.zone ?? "near", nearest, clientX, clientY));
+    const fromSide = Math.min(clientX, window.innerWidth - clientX) / window.innerWidth;
+    const fromCorner = Math.hypot(fromSide, 1 - clientY / window.innerHeight);
+    const share = Math.min(1, this.options.everywhere ? (fromCorner - CORNER) / CORNER_FADE : (NEAR - nearest) / FADE);
     if (share <= 0) {
       if (this.following) {
         this.following = false;

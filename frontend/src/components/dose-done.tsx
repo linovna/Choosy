@@ -3,7 +3,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { DuelIcon } from "@/components/brand";
-import { MascotSymbol, type MascotHandle } from "@/components/mascot";
+import { BigMascot, type MascotHandle } from "@/components/mascot";
 import { Cover } from "@/components/cover";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { Playlist } from "@/lib/api";
@@ -56,7 +56,7 @@ export function DoseDone({ playlistId, onKeepGoing }: DoseDoneProps) {
       transition={{ type: "spring", stiffness: 260, damping: 28 }}
       className="flex w-full max-w-2xl flex-col items-center gap-8 text-center"
     >
-      <MascotSymbol ref={eyes} life="lively" follow="but-corners" className="h-24 sm:h-32" />
+      <BigMascot ref={eyes} className="h-24 sm:h-32" />
       <div>
         <h1 className="text-3xl sm:text-5xl">Time for something else?</h1>
         <p className="mt-3 line-clamp-2 min-h-6 text-muted-foreground">{title && `You've had your dose of ${title} for now.`}</p>

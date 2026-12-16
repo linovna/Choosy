@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useId, useImperativeHandle, useRef, type Ref } from "react";
 import { cn } from "@/lib/cn";
-import { CALM, LIVELY, Mascot, restPose, type EyeParts, type Gaze, type Mood, type Zone } from "@/lib/mascot";
+import { CALM, LIVELY, Mascot, restPose, type EyeParts, type Gaze, type Mood } from "@/lib/mascot";
 
 /**
  * What a page holds to direct the eyes: `ref.current?.play("delight")` plays a mood, `hold([-0.8, 0.6])` keeps
@@ -22,8 +22,8 @@ type EyesProps = {
   gap?: number;
   /** "still" never moves, "calm" blinks and glances, "lively" plays every mood now and then. */
   life?: "still" | "calm" | "lively";
-  /** The eyes follow the pointer when it comes close to them, or in a wider zone when they are the centre of the page. */
-  follow?: boolean | Zone;
+  /** The eyes follow the pointer when it comes close to them, or nearly "everywhere": see `BigMascot`. */
+  follow?: boolean | "everywhere";
   /** Called when the eyes are startled, for what stands around them. */
   onStartle?: () => void;
   ref?: Ref<MascotHandle>;
@@ -45,7 +45,7 @@ export function MascotEyes({ x, y, r, gap = r * 0.11, life = "calm", follow = fa
   useEffect(() => {
     const eyes = nodes.current.map((parts, i) => ({ cx: x + i * (2 * r + gap), cy: y, ...parts })) as EyeParts[];
     const still = life === "still" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const created = new Mascot(eyes, { radius: r, stars: stars.current, onStartle: startled, still, zone: typeof follow === "string" ? follow : "near" });
+    const created = new Mascot(eyes, { radius: r, stars: stars.current, onStartle: startled, still, everywhere: follow === "everywhere" });
     mascot.current = created;
     if (life !== "still") created.live(life === "lively" ? LIVELY : CALM);
     const move = (event: PointerEvent) => created.lookAt(event.clientX, event.clientY);
@@ -120,4 +120,9 @@ export function MascotSymbol({ className, ...eyes }: { className?: string } & Om
       <MascotEyes x={-42.2} y={0} r={40} gap={4.4} {...eyes} />
     </svg>
   );
+}
+
+/** The eyes large and in the middle of a page, where they are the show: always lively, they follow the pointer nearly everywhere. */
+export function BigMascot(props: { className?: string; ref?: Ref<MascotHandle> }) {
+  return <MascotSymbol life="lively" follow="everywhere" {...props} />;
 }

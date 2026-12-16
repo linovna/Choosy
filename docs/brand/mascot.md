@@ -85,9 +85,8 @@ Not done:
   close; over the last 140 pixels the gaze leaves rest little by little. Further away they are at rest:
   the logo keeps its normal look, and nothing on the page tracks the person all the time. Near them, once
   the pointer has been still for a couple of seconds, they go back to rest at their next idle moment.
-  Two exceptions, where the eyes are large and in the middle: they follow the pointer everywhere, and let it go little by
-  little towards the very bottom of the screen when one picks the first albums, and towards its two bottom corners only
-  at the pause of the duels, where what they suggest is below them.
+- **Large and in the middle, they follow it everywhere.** Wherever the eyes are the show of a page (`BigMascot`), they follow
+  the pointer on the whole screen, and let it go little by little towards its two bottom corners.
 - **A click is a draw.** Most often a `startle`, sometimes a `wink`, a `delight`, a `roll`, a `cross`, a
   `judge`, a `beat`, a `plead` or a `hesitate`, never the same twice in a row. The weights are `CLICK` in
   `lib/mascot.ts`.
