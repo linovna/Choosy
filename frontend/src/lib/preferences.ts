@@ -9,7 +9,7 @@ export interface Preferences {
   confirmTrackRemoval: boolean;
 }
 
-const KEY = "mr_settings";
+const KEY = "choosy_settings";
 const DEFAULTS: Preferences = { volume: 0.6, autoplay: true, confirmTrackRemoval: true };
 
 function read(): Preferences {
