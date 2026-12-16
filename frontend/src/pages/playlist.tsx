@@ -3,6 +3,7 @@ import { XIcon } from "lucide-react";
 import { type CSSProperties, useDeferredValue, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
+import { AlbumChart } from "@/components/album-chart";
 import { Avatar, profilePath } from "@/components/avatar";
 import { DuelIcon } from "@/components/brand";
 import { Count } from "@/components/count";
@@ -42,7 +43,12 @@ export function PlaylistPage() {
     <>
       <title>{`${playlist.data.title} · Choosy`}</title>
       <Header playlist={playlist.data} tracks={tracks.data} />
-      {playlist.data.placement_progress >= PODIUM_FROM && tracks.data.length >= 3 && <Podium kind={playlist.data.kind} tracks={tracks.data.slice(0, 3)} />}
+      {playlist.data.placement_progress >= PODIUM_FROM && tracks.data.length >= 3 && (
+        <>
+          <Podium kind={playlist.data.kind} tracks={tracks.data.slice(0, 3)} />
+          {playlist.data.kind === "album" && <AlbumChart tracks={tracks.data} />}
+        </>
+      )}
       <TrackList key={id} playlist={playlist.data} tracks={tracks.data} />
     </>
   );
@@ -138,7 +144,7 @@ function RankItToo({ playlist }: { playlist: Playlist }) {
   );
 }
 
-/** Small: the list right under it says the rest. The tracks of an album share the cover of the header, so it is not repeated. */
+/** Small: the list under it says the rest. The tracks of an album share the cover of the header, so it is not repeated. */
 function Podium({ kind, tracks }: { kind: Playlist["kind"]; tracks: RankedTrack[] }) {
   return (
     <section aria-label="Top 3" className="mx-auto mb-8 grid max-w-xl grid-cols-3 items-end gap-2">

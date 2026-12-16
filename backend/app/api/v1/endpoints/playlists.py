@@ -128,6 +128,7 @@ def list_playlist_tracks(
     return [
         PlaylistTrackPublic(
             track=TrackPublic.model_validate(pt.track),
+            position=pt.position,
             elo_rating=pt.elo_rating,
             matches_played=pt.matches_played,
             wins=pt.wins,

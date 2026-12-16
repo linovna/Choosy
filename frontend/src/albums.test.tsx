@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { session } from "@/lib/api";
-import { fakeApi, playlist, renderApp } from "@/test/render";
+import { fakeApi, playlist, renderApp, track } from "@/test/render";
 
 const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, is_guest: false, is_suggested: true, visibility: "public" };
 const album = (over = {}) => playlist({ playlist_id: 2, kind: "album", deezer_id: 302127, title: "Discovery", artist: "Daft Punk", release_date: "2001-03-07", ...over });
@@ -71,4 +71,32 @@ test("a playlist shows who made it on Deezer", async () => {
   fakeApi({ ...base, "GET /playlists": () => [playlist({ creator: "Deezer Charts" })], "GET /playlists/1": () => playlist({ creator: "Deezer Charts" }), "GET /playlists/1/tracks": () => [] });
   renderApp("/playlists/1");
   expect(await screen.findByText("Deezer Charts")).toBeInTheDocument();
+});
+
+describe("the chart of an album", () => {
+  const row = (id: number, position: number, elo_rating: number, matches_played = 6) => ({ track: track(id), position, elo_rating, matches_played, wins: 0, losses: 0, draws: 0 });
+  const rows = [row(3, 1, 900), row(1, 4, 850), row(2, 2, 800, 0), row(4, 3, 700)];
+  const open = (over: Parameters<typeof album>[0]) => {
+    fakeApi({ ...base, "GET /playlists": () => [album(over)], "GET /playlists/2": () => album(over), "GET /playlists/2/tracks": () => rows });
+    renderApp("/playlists/2");
+  };
+
+  test("follows the order of the album, not the ranking", async () => {
+    open({ nb_comparisons: 9, placement_progress: 0.9 });
+    const chart = within(await screen.findByRole("region", { name: "Track by track" }));
+    expect(chart.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
+      "Play Song 3, rated 900",
+      "Play Song 2, not ranked yet",
+      "Play Song 4, rated 700",
+      "Play Song 1, rated 850",
+    ]);
+    await userEvent.hover(chart.getByRole("button", { name: /Song 1,/ }));
+    expect(chart.getByRole("status")).toHaveTextContent("Song 1 850");
+  });
+
+  test.each([{ placement_progress: 0.3 }, { placement_progress: 1, kind: "playlist" as const }])("is not there with %o", async (over) => {
+    open({ nb_comparisons: 9, ...over });
+    await screen.findByRole("region", { name: "Tracks" });
+    expect(screen.queryByRole("region", { name: "Track by track" })).not.toBeInTheDocument();
+  });
 });

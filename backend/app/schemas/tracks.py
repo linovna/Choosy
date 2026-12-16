@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class TrackPublic(BaseModel):
@@ -15,6 +15,7 @@ class TrackPublic(BaseModel):
 
 class PlaylistTrackPublic(BaseModel):
     track: TrackPublic
+    position: int = Field(description="Place in the album or the playlist on Deezer; a removed track leaves a hole")
     elo_rating: float
     matches_played: int
     wins: int

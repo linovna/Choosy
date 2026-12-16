@@ -70,8 +70,15 @@ has no "Edit": its title and cover are the same for everyone.
 
 - Cover, title, who made it on Deezer, number of tracks, length, duels played, last update from Deezer, progress.
 - The halo behind the header takes the colours of the track being heard, then those of the playlist again.
-- Podium, once each track has played two duels on average: small, just above the list. On an album it shows no cover, since
+- Podium, once each track has played two duels on average: small, above the list. On an album it shows no cover, since
   all its tracks share the one at the top of the page.
+- On an album, from the same moment, "Track by track": one point per track, in the order of the album, higher when the
+  rating is higher.
+  - Heights are proportional to the ratings, and the scale fits the album. It never covers less than 200 points, so that
+    small differences look small.
+  - It always fits the width of the page. When there is no room for the titles, the numbers of the tracks replace them.
+  - Pointing at a track shows its title and rating; a click or a tap also plays it. The highest and the lowest always show
+    their rating. A track still being placed is hollow; one without any duel has no point, and the line stops there.
 - Tracks by rating, then in the order of Deezer when ratings are equal, with search, preview, record and rating. A track without any duel shows no rank.
 - The update button takes the latest tracks from Deezer and keeps the ranking. It then lists the new tracks,
   those that are back with their rating, and those that left.

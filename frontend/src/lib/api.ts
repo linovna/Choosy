@@ -131,6 +131,8 @@ export interface Track {
 
 export interface RankedTrack {
   track: Track;
+  /** Place in the album or the playlist on Deezer; a removed track leaves a hole. */
+  position: number;
   elo_rating: number;
   matches_played: number;
   wins: number;

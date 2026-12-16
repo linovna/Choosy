@@ -479,6 +479,7 @@ describe("import", () => {
 describe("playlist", () => {
   const row = (id: number, over: Partial<RankedTrack> = {}): RankedTrack => ({
     track: track(id),
+    position: id,
     elo_rating: 900 - id,
     matches_played: 6,
     wins: 3,

@@ -124,6 +124,12 @@ def test_an_album_keeps_its_title_and_outlives_its_rankings(client, auth, album,
         assert db.get(Album, 12345).title == "Discovery"
 
 
+def test_a_ranked_album_still_knows_the_order_of_its_tracks(client, auth, album, session_factory):
+    rate(session_factory, album["playlist_id"], {i: 1000 + i for i in range(1, 9)})
+    rows = client.get(f"{API}/playlists/{album['playlist_id']}/tracks", headers=auth).json()
+    assert [(t["track"]["track_id"], t["position"]) for t in rows] == [(i, i) for i in range(8, 0, -1)]
+
+
 @pytest.fixture
 def demo_albums(monkeypatch):
     monkeypatch.setenv("DEMO_ALBUM_IDS", "12345,678")

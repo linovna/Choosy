@@ -239,7 +239,8 @@ def test_update_keeps_the_ranking_and_follows_deezer(client, auth, deezer, playl
     assert deezer.calls == ["tracks"], "one request per update"
     after = ranking(client, auth, playlist_id)
     assert after.pop(105)["elo_rating"] == 800
-    assert after == {i: before[i] for i in (102, 103, 104)}
+    # The first track left: the others move up in the list of Deezer, and only there.
+    assert after == {i: before[i] | {"position": before[i]["position"] - 1} for i in (102, 103, 104)}
 
     deezer.tracks = everything
     body = sync(client, auth, playlist_id)
