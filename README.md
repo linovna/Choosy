@@ -91,6 +91,9 @@ on my direction: new interface in TypeScript, tests, CI, demo. The component fou
 Version 2.0 (December 2026) adds albums, friends, shared rankings, profiles and playlist updates, written by
 Claude Code too, on my direction.
 
+Version 2.1 (December 2026) adds the name Choosy, a new landing page, a demo made of albums, undoing duels, custom
+covers, password changes and hosting on Vercel, written by Claude Code too, on my direction.
+
 The name Choosy, its mascot, the two eyes of the logo, and the description of the mascot's character (December 2026)
 come from proposals drawn and written by Claude Code, among which I chose. The app was called Music Rankings
 before; the Docker containers and their database keep that name.
