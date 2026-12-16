@@ -2,7 +2,7 @@
 services:
   postgres:
     image: postgres:16
-    container_name: music-rankings-postgres
+    container_name: choosy-postgres
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
@@ -20,7 +20,7 @@ services:
 
   backend:
     build: ./backend
-    container_name: music-rankings-backend
+    container_name: choosy-backend
     restart: unless-stopped
     # Your own user, so that generated migrations belong to you.
     user: "${UID:-1000}:${GID:-1000}"
@@ -43,7 +43,7 @@ services:
     build:
       context: ./frontend
       target: dev
-    container_name: music-rankings-frontend
+    container_name: choosy-frontend
     restart: unless-stopped
     environment:
       API_PROXY_TARGET: http://backend:8000

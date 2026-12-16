@@ -96,7 +96,7 @@ covers, password changes and hosting on Vercel, written by Claude Code too, on m
 
 The name Choosy, its mascot, the two eyes of the logo, and the description of the mascot's character (December 2026)
 come from proposals drawn and written by Claude Code, among which I chose. The app was called Music Rankings
-before; the Docker containers and their database keep that name.
+before.
 
 Ideas for later are in [`docs/todo.md`](docs/todo.md) (in French).
 
