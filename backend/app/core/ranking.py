@@ -14,7 +14,9 @@ COMPARABLE_FROM = 2
 # What someone hears of one track before the app suggests ranking something else.
 DUELS_PER_DOSE = 2
 
-# However long the playlist, the app suggests something else after this many duels.
+# The dose of a playlist with this many tracks would be too long: the app suggests something else at fixed
+# intervals instead, in duels.
+LONG_PLAYLIST = 30
 DUELS_BEFORE_PAUSE = 20
 
 # A new track among settled ones may go past its dose, to find its place. The last of these duels are dearer: how

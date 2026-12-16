@@ -4,7 +4,7 @@ from functools import partial
 
 import pytest
 
-from app.core.ranking import DUELS_BEFORE_PAUSE
+from app.core.ranking import DUELS_BEFORE_PAUSE, LONG_PLAYLIST
 from app.services.matchmaking_service import DuelSession, MatchmakingService
 from app.services.matchmaking_service import MatchmakingCandidate as C
 
@@ -57,13 +57,13 @@ def test_recent_pairs_are_avoided_at_equal_distance():
         assert ids(select(tracks, {(1, 2): 1}, rng=random.Random(seed))) == {2, 3}
 
 
-def play_until_the_dose_is_done(tracks, duels=(), seed=0, before_pause=1000):
+def play_until_the_dose_is_done(tracks, duels=(), seed=0, long_from=1000):
     """Duels of one session, up to the next pause. The ratings do not move."""
     rng, duels = random.Random(seed), list(duels)
     while True:
         played = Counter(t for duel in duels for t in duel)
         now = [C(c.track_id, c.elo_rating, c.matches_played + played[c.track_id]) for c in tracks]
-        session = DuelSession(duels, {c.track_id: c.matches_played for c in now}, before_pause)
+        session = DuelSession(duels, {c.track_id: c.matches_played for c in now}, long_from)
         a, b = MatchmakingService.select_matchup(now, rng=rng, session=session)
         if session.pauses_before(a.track_id, b.track_id):
             return duels, (a.track_id, b.track_id)
@@ -160,32 +160,25 @@ def test_a_new_album_repeats_a_track_before_all_have_played():
 
 
 def play_until_the_pause(tracks, duels=()):
-    return play_until_the_dose_is_done(tracks, duels, before_pause=DUELS_BEFORE_PAUSE)
+    return play_until_the_dose_is_done(tracks, duels, long_from=LONG_PLAYLIST)
 
 
-def test_a_long_playlist_pauses_again_and_again():
-    tracks = [C(i, 800, 0) for i in range(100)]
-    duels, extra = play_until_the_pause(tracks)
-    assert len(duels) == DUELS_BEFORE_PAUSE
-    duels, _ = play_until_the_pause(tracks, [*duels, extra])
-    assert len(duels) == 2 * DUELS_BEFORE_PAUSE
-    # Going on does not reset what was heard: the dose is still the first one.
-    assert max(Counter(t for duel in duels for t in duel).values()) == 2
+@pytest.mark.parametrize("size", [LONG_PLAYLIST, 35, 100])
+def test_a_long_playlist_pauses_at_fixed_intervals(size):
+    """Even when a dose ends in between."""
+    tracks, duels = [C(i, 800, 0) for i in range(size)], []
+    for pauses in (1, 2, 3):
+        duels, extra = play_until_the_pause(tracks, duels)
+        assert len(duels) == pauses * DUELS_BEFORE_PAUSE
+        duels.append(extra)
+    if size == 100:  # Going on does not reset what was heard.
+        assert max(Counter(t for duel in duels for t in duel).values()) == 2
 
 
-def test_the_count_starts_again_after_any_pause():
-    """A 12-track album pauses at the end of its dose, then at the end of the next one, not in between."""
-    tracks = [C(i, 800, 0) for i in range(12)]
+@pytest.mark.parametrize("size", [12, 22, LONG_PLAYLIST - 1])
+def test_a_shorter_playlist_ends_its_dose_before_each_pause(size):
+    tracks = [C(i, 800, 0) for i in range(size)]
     first, extra = play_until_the_pause(tracks)
     second, _ = play_until_the_pause(tracks, [*first, extra])
-    assert len(first) < 14
-    assert len(second) - len(first) > 9
-
-
-@pytest.mark.parametrize("size", [20, 22, 35])
-def test_the_end_of_a_dose_does_not_bring_a_second_pause_at_once(size):
-    tracks = [C(i, 800, 0) for i in range(size)]
-    duels, extra = play_until_the_pause(tracks)
-    for pauses in (2, 3):
-        duels, extra = play_until_the_pause(tracks, [*duels, extra])
-        assert len(duels) >= pauses * DUELS_BEFORE_PAUSE - 3
+    assert size - 2 <= len(first) <= size
+    assert len(second) - len(first) >= size - 3
