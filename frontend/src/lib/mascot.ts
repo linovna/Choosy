@@ -4,7 +4,7 @@
  */
 
 /** Every animation the eyes know. `play` runs any of them, used on a page or not yet. */
-export const MOODS = ["glance", "around", "hesitate", "startle", "roll", "judge", "delight", "wink", "cross", "doze", "beat"] as const;
+export const MOODS = ["glance", "around", "hesitate", "startle", "roll", "judge", "delight", "wink", "cross", "doze", "beat", "suggest"] as const;
 export type Mood = (typeof MOODS)[number];
 
 /**
@@ -480,6 +480,30 @@ export class Mascot {
   }
 
   private readonly moods: Record<Mood, () => Promise<void>> = {
+    /** A contented hop, heavy lids, then wide awake again: a look at each side below, and one at the person. */
+    suggest: async () => {
+      this.gaze(0, 0.1);
+      this.lids(0, 0.24);
+      this.kick("jy", -5);
+      await this.wait(650);
+      this.lids(0.34, 0.2);
+      this.gaze(0, 0.45);
+      await this.wait(1000);
+      this.lids(0, 0);
+      this.kick("jy", -4);
+      this.set("pr", 1.25);
+      this.gaze(-0.75, 0.75);
+      await this.wait(800);
+      this.gaze(0.75, 0.75);
+      await this.wait(800);
+      this.gaze(0, 0);
+      await this.wait(300);
+      void this.blink();
+      await this.wait(600);
+      this.set("pr", 1);
+      this.home();
+      await this.wait(300);
+    },
     /** One or two quick looks somewhere else. */
     glance: async () => {
       for (let i = 0, n = Math.random() < 0.5 ? 2 : 1; i < n; i++) {

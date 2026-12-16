@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent, useRef, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router";
 import { Count } from "@/components/count";
 import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
+import { DoseDone } from "@/components/dose-done";
 import { EASE_OUT_SOFT, Halo } from "@/components/halo";
 import { Cover, PreviewButton } from "@/components/media";
 import { MilestoneEyes } from "@/components/milestone-eyes";
@@ -34,17 +35,17 @@ export function DuelPage() {
 }
 
 function Duel({ playlistId }: { playlistId: number }) {
-  const { matchup, outcome, decide, undo, canUndo, undoing, error, retry } = useDuel(playlistId);
+  const { matchup, doseDone, keepGoing, outcome, decide, undo, canUndo, undoing, error, retry } = useDuel(playlistId);
   const { data: playlist } = useQuery(playlistQuery(playlistId));
   const { autoplay } = usePreferences();
-  const milestone = useMilestone(playlist?.placement_progress, { answered: canUndo, settled: outcome === null });
+  const milestone = useMilestone(playlist?.placement_progress, { answered: canUndo, settled: outcome === null, away: doseDone });
   const dragControls = useDragControls();
   const from = (useLocation().state as { from?: string } | null)?.from ?? `/playlists/${playlistId}`;
   // How far the pair is dragged; shared with the backdrop, which follows it.
   const x = useMotionValue(0);
   const lean = useTransform(x, [-FULL_LEAN, 0, FULL_LEAN], [-1, 0, 1]);
 
-  useShortcuts(matchup, decide, undo);
+  useShortcuts(matchup, doseDone, decide, undo);
   useSpace(matchup);
   useEffect(() => () => player.stop(), []);
   useEffect(() => {
@@ -123,8 +124,10 @@ function Duel({ playlistId }: { playlistId: number }) {
         className="flex flex-1 touch-pan-y flex-col items-center justify-center gap-6 px-3 pb-6 select-none sm:gap-8 sm:px-6"
         onPointerDown={(event) => dragControls.start(event)}
       >
-        <h1 className="text-center text-3xl sm:text-5xl">Which do you prefer?</h1>
-        {error && !matchup ? (
+        {!doseDone && <h1 className="text-center text-3xl sm:text-5xl">Which do you prefer?</h1>}
+        {doseDone ? (
+          <DoseDone playlistId={playlistId} onKeepGoing={keepGoing} undo={canUndo && <UndoButton onUndo={undo} busy={undoing} />} />
+        ) : error && !matchup ? (
           <ErrorState error={error} onRetry={retry} />
         ) : !matchup ? (
           <div className={cn(ARENA, ARENA_WIDTH)} aria-label="Loading">
@@ -141,19 +144,7 @@ function Duel({ playlistId }: { playlistId: number }) {
               {/* Out of the flow: "Can't choose" stays in the middle when it appears. */}
               {canUndo && (
                 <div className="absolute inset-y-0 right-full mr-3 flex items-center">
-                  <Tooltip content="Undo your last choice">
-                    <Button
-                      variant="secondary"
-                      size="icon"
-                      className="size-12"
-                      aria-label="Undo your last choice"
-                      onClick={() => void undo()}
-                      aria-disabled={outcome !== null}
-                      busy={undoing}
-                    >
-                      {!undoing && <Undo2Icon />}
-                    </Button>
-                  </Tooltip>
+                  <UndoButton onUndo={undo} busy={undoing} disabled={outcome !== null} />
                 </div>
               )}
               <Button variant="secondary" size="lg" onClick={() => void decide("D")} aria-disabled={outcome !== null}>
@@ -171,6 +162,24 @@ function Duel({ playlistId }: { playlistId: number }) {
         )}
       </main>
     </div>
+  );
+}
+
+function UndoButton({ onUndo, busy, disabled = false }: { onUndo: () => Promise<void>; busy: boolean; disabled?: boolean }) {
+  return (
+    <Tooltip content="Undo your last choice">
+      <Button
+        variant="secondary"
+        size="icon"
+        className="size-12"
+        aria-label="Undo your last choice"
+        onClick={() => void onUndo()}
+        aria-disabled={disabled}
+        busy={busy}
+      >
+        {!busy && <Undo2Icon />}
+      </Button>
+    </Tooltip>
   );
 }
 
@@ -434,21 +443,31 @@ const KEYS: Partial<Record<string, Verdict | "other" | "undo">> = {
 /** Where keys already mean something. */
 const TYPING = "input, textarea, [role='dialog'], [role='slider']";
 
-/** Keys work wherever the focus is, except where they already mean something. */
-function useShortcuts(matchup: Matchup | undefined, decide: (verdict: Verdict) => void, undo: () => void) {
+/**
+ * Keys work wherever the focus is, except where they already mean something. Without a pair, once the dose
+ * is done, only undo is left.
+ */
+function useShortcuts(
+  matchup: Matchup | undefined,
+  doseDone: boolean,
+  decide: (verdict: Verdict) => void,
+  undo: () => void,
+) {
   useEffect(() => {
-    if (!matchup) return;
+    if (!matchup && !doseDone) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
       if ((event.target as HTMLElement).closest(TYPING)) return;
 
       const action = KEYS[event.code];
-      if (action === "other") {
-        event.preventDefault();
-        switchPreview(matchup);
-      } else if (action === "undo") {
+      if (action === "undo") {
         event.preventDefault();
         undo();
+      } else if (!matchup) {
+        return;
+      } else if (action === "other") {
+        event.preventDefault();
+        switchPreview(matchup);
       } else if (action) {
         event.preventDefault();
         decide(action);
@@ -456,7 +475,7 @@ function useShortcuts(matchup: Matchup | undefined, decide: (verdict: Verdict) =
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [matchup, decide, undo]);
+  }, [matchup, doseDone, decide, undo]);
 }
 
 /**

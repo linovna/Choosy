@@ -377,6 +377,42 @@ def test_duels_are_undone_from_the_last_one(client, auth, playlist_id):
     assert ranking(client, auth, playlist_id) == start
 
 
+def next_duel(client, auth, playlist_id) -> dict:
+    return client.get(f"{API}/matchups/next", params={"playlist_id": playlist_id}, headers=auth).json()
+
+
+def play_a_dose(client, auth, playlist_id) -> int:
+    """Plays until the app suggests something else; returns the last duel."""
+    last = 0
+    for _ in range(10):
+        pair = next_duel(client, auth, playlist_id)
+        if pair["dose_done"]:
+            return last
+        last = answer(client, auth, playlist_id, *(pair[side]["track"]["track_id"] for side in ("track_a", "track_b")))
+    raise AssertionError("the dose never ends")
+
+
+def test_a_dose_ends_and_the_next_duel_opens_another(client, auth, playlist_id):
+    last = play_a_dose(client, auth, playlist_id)
+    assert next_duel(client, auth, playlist_id)["dose_done"]
+    assert undo(client, auth, last) == 200
+    assert not next_duel(client, auth, playlist_id)["dose_done"]
+    play_a_dose(client, auth, playlist_id)
+
+    play(client, auth, playlist_id)
+    assert not next_duel(client, auth, playlist_id)["dose_done"]
+
+
+def test_a_dose_is_forgotten_after_a_break(client, auth, playlist_id, session_factory):
+    play_a_dose(client, auth, playlist_id)
+    for minutes, done in ((50, True), (20, False)):
+        with session_factory() as db:
+            for duel in db.query(Comparison):
+                duel.created_at -= timedelta(minutes=minutes)
+            db.commit()
+        assert next_duel(client, auth, playlist_id)["dose_done"] is done
+
+
 def test_playlists_are_private(client, auth, playlist_id):
     other = sign_up(client, "max")
     assert client.get(f"{API}/playlists", headers=other).json() == []

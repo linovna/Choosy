@@ -149,6 +149,8 @@ export interface Matchup {
   playlist_id: number;
   track_a: Contender;
   track_b: Contender;
+  /** This duel would repeat tracks already heard enough in this session: suggest something else first. */
+  dose_done: boolean;
 }
 
 export type Verdict = "A" | "B" | "D";

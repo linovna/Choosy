@@ -10,8 +10,9 @@ export const milestonePassed = (before: number, after: number) => MILESTONES.fin
 /**
  * The last milestone passed by a duel of this visit, once the result has left the screen. Progress made before,
  * or elsewhere, counts for nothing, and a duel undone then played again does not bring the same one back.
+ * `away`: the pair left the screen for the end of a dose, where the mascot is already the show. Any visit is over.
  */
-export function useMilestone(progress: number | undefined, { answered, settled }: { answered: boolean; settled: boolean }) {
+export function useMilestone(progress: number | undefined, { answered, settled, away }: { answered: boolean; settled: boolean; away: boolean }) {
   const [furthest, setFurthest] = useState(progress);
   const [passed, setPassed] = useState<Milestone | null>(null);
   const [shown, setShown] = useState<Milestone | null>(null);
@@ -21,6 +22,9 @@ export function useMilestone(progress: number | undefined, { answered, settled }
     const milestone = furthest === undefined || !answered ? null : milestonePassed(furthest, progress);
     if (milestone) setPassed(milestone);
   }
-  if (settled && passed !== shown) setShown(passed);
+  if (away) {
+    if (passed) setPassed(null);
+    if (shown) setShown(null);
+  } else if (settled && passed !== shown) setShown(passed);
   return shown;
 }

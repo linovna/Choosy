@@ -36,5 +36,20 @@ Each duel should teach as much as possible, to reach a stable order in few duels
 3. **Close ratings**: the result of an unbalanced duel is known in advance.
 4. **No quick repetition** of a pair seen recently.
 
+These priorities apply within the dose below.
+
 Exact ties are broken at random, otherwise songs of one album would always meet first. The exact formula is free, as long as
 these priorities hold.
+
+## Dose
+
+Ranking must not feel repetitive, above all with a short album. So each person ranks a playlist in doses:
+
+- In one session, a track plays two duels at most and a pair meets once. This comes before the priorities above.
+- When every pair left would break that, the dose is done: the app suggests ranking something else.
+- Whoever keeps going gets another dose, with the same limits again, and so on.
+- The same track does not play two duels in a row, unless nothing else is left in the dose.
+- A session is the duels of one person in one playlist without a break of more than an hour. Leaving the page does not
+  end it, and the duels of the others in a shared playlist do not count.
+
+A dose is about one duel per track: 12 for an album of 12 tracks.

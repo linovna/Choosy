@@ -104,8 +104,10 @@ A mood lasts from under a second (`wink`) to about five (`doze`) and ends at res
 | `cross` | Each eye looks at the other | Clowning | rarely |
 | `doze` | The lids fall in steps, a short sleep, a wake with a start | Nothing is happening | lively only |
 | `beat` | Six bounces in time, looking from side to side | The music is good | lively only |
+| `suggest` | A contented hop, heavy lids, then wide awake: a look at each side below, and one at the person | "That was good. And these?" | never: the end of a dose asks for it |
 
-The logo plays them alone or on a click; the duel page directs them in the visits below.
+The logo plays them alone or on a click; the duel page directs them in the visits below, and once the
+[dose](../ranking-rules.md#dose) is done.
 
 ### Visits
 

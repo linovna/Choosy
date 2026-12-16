@@ -1,20 +1,31 @@
 from __future__ import annotations
 
 from collections import Counter
+from datetime import UTC, datetime
 
 from fastapi import HTTPException, status
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from app.core.ranking import SESSION_GAP
 from app.models.comparison import Comparison
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
 from app.services.deezer_service import DeezerService
 from app.services.demo_service import DemoDeezer
 from app.services.elo_service import EloService, EloUpdateInput
-from app.services.matchmaking_service import MatchmakingCandidate, MatchmakingService, _canonical_pair_key
+from app.services.matchmaking_service import (
+    DuelSession,
+    MatchmakingCandidate,
+    MatchmakingService,
+    PairKey,
+    _canonical_pair_key,
+)
 from app.services.playlist_service import PlaylistService, accessible_to
 from app.services.preview_service import PreviewService
+
+# Enough for any evening; only bounds the query.
+SESSION_MAX_DUELS = 2000
 
 
 class MatchupService:
@@ -24,6 +35,25 @@ class MatchupService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Playlist not found")
         return playlist
 
+    @staticmethod
+    def _current_session(db: Session, *, user_id: int, playlist_id: int) -> DuelSession:
+        """The last duels of this person here, up to the first break longer than ``SESSION_GAP``."""
+        rows = db.execute(
+            select(Comparison.track_a_id, Comparison.track_b_id, Comparison.created_at)
+            .where(Comparison.playlist_id == playlist_id, Comparison.user_id == user_id)
+            .order_by(Comparison.created_at.desc(), Comparison.comparison_id.desc())
+            .limit(SESSION_MAX_DUELS)
+        )
+        duels: list[PairKey] = []
+        later = datetime.now(UTC)
+        for track_a_id, track_b_id, created_at in rows:
+            played_at = created_at if created_at.tzinfo else created_at.replace(tzinfo=UTC)  # SQLite, in the tests
+            if later - played_at > SESSION_GAP:
+                break
+            duels.append((track_a_id, track_b_id))
+            later = played_at
+        return DuelSession(duels[::-1])
+
     def get_next_matchup(
         self,
         db: Session,
@@ -32,7 +62,8 @@ class MatchupService:
         playlist_id: int,
         recent_window: int = 50,
         deezer: DeezerService,
-    ) -> tuple[PlaylistTrack, PlaylistTrack]:
+    ) -> tuple[PlaylistTrack, PlaylistTrack, bool]:
+        """Both tracks, and whether this person has had their dose of the playlist for now."""
         playlist = self._get_playlist(db, user_id=user_id, playlist_id=playlist_id)
 
         # Its own Deezer: a list never opened comes from the copy of the demo, but previews must be fresh.
@@ -54,7 +85,8 @@ class MatchupService:
             MatchmakingCandidate(track_id=pt.track_id, elo_rating=pt.elo_rating, matches_played=pt.matches_played)
             for pt in pts
         ]
-        matchup = MatchmakingService.select_matchup(candidates, recent_pair_counts=counts)
+        session = self._current_session(db, user_id=user_id, playlist_id=playlist_id)
+        matchup = MatchmakingService.select_matchup(candidates, recent_pair_counts=counts, session=session)
         if not matchup:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No matchup available")
 
@@ -63,7 +95,7 @@ class MatchupService:
         pt_b = next(pt for pt in pts if pt.track_id == b_id)
 
         PreviewService().ensure_playable(db, playlist=playlist, tracks=(pt_a.track, pt_b.track), deezer=deezer)
-        return pt_a, pt_b
+        return pt_a, pt_b, session.is_over_before(a_id, b_id)
 
     def submit_result(
         self,

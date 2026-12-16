@@ -50,7 +50,13 @@ export function useDuel(playlistId: number) {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
-  const matchup = query.data;
+  // The next pair is ready, but its tracks were heard enough for now: it waits behind a suggestion to stop.
+  const doseDone = query.data?.dose_done ?? false;
+  const matchup = doseDone ? undefined : query.data;
+
+  /** Goes on with this playlist anyway. */
+  const keepGoing = () =>
+    client.setQueryData<Matchup>(queryKey, (waiting) => waiting && { ...waiting, dose_done: false });
 
   const decide = useCallback(
     async (verdict: Verdict) => {
@@ -107,5 +113,16 @@ export function useDuel(playlistId: number) {
     }
   }, [answered, client, playlistId]);
 
-  return { matchup, outcome, decide, undo, canUndo: answered.length > 0, undoing, error: query.error, retry: () => void query.refetch() };
+  return {
+    matchup,
+    doseDone,
+    keepGoing,
+    outcome,
+    decide,
+    undo,
+    canUndo: answered.length > 0,
+    undoing,
+    error: query.error,
+    retry: () => void query.refetch(),
+  };
 }

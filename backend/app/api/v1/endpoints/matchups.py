@@ -26,13 +26,14 @@ def next_matchup(
     current_user: AppUser = Depends(get_current_user),
 ) -> NextMatchupResponse:
     """The two tracks of the next duel, with previews that play now."""
-    pt_a, pt_b = MatchupService().get_next_matchup(
+    pt_a, pt_b, dose_done = MatchupService().get_next_matchup(
         db, user_id=current_user.user_id, playlist_id=playlist_id, deezer=DeezerService(timeout=DEEZER_TIMEOUT_SECONDS)
     )
     return NextMatchupResponse(
         playlist_id=playlist_id,
         track_a=_track_in_matchup(pt_a),
         track_b=_track_in_matchup(pt_b),
+        dose_done=dose_done,
     )
 
 

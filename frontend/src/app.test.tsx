@@ -118,6 +118,94 @@ describe("duel", () => {
   });
 });
 
+describe("the dose", () => {
+  /** The pair after the first answer would repeat tracks too much. */
+  function setup(others = [playlist({ playlist_id: 2, title: "Discovery" })]) {
+    let round = 0;
+    const calls = fakeApi({
+      ...base,
+      "GET /playlists": () => [playlist(), ...others],
+      "GET /playlists/1": () => playlist(),
+      "GET /playlists/2": () => playlist({ playlist_id: 2, title: "Discovery" }),
+      "GET /matchups/next": () => {
+        round++;
+        return { playlist_id: 1, track_a: contender(round * 10 + 1), track_b: contender(round * 10 + 2), dose_done: round === 2 };
+      },
+      "POST /matchups/result": () => ({
+        comparison_id: round, result: "A", rating_a_before: 800, rating_b_before: 800, rating_a_after: 832, rating_b_after: 768,
+      }),
+      "DELETE /matchups/1": () => ({ ok: true }),
+    });
+    const router = renderApp("/playlists/1/duel");
+    const answers = () => calls.filter((c) => c.key === "POST /matchups/result").length;
+    return { router, answers };
+  }
+  async function reachTheEnd() {
+    await screen.findByRole("button", { name: /Prefer Song 11/ });
+    await userEvent.keyboard("{ArrowLeft}");
+    await screen.findByRole("heading", { name: "Time for something else?" }, { timeout: 3000 });
+  }
+
+  test("once done, something else is suggested and the next pair waits in silence", async () => {
+    const play = vi.spyOn(player, "play").mockResolvedValue();
+    const { router, answers } = setup();
+    await reachTheEnd();
+    preferences.set({ autoplay: true });
+    expect(screen.queryByRole("button", { name: /^Prefer/ })).not.toBeInTheDocument();
+    await userEvent.keyboard("{ArrowLeft} {ArrowUp}");
+    expect(answers()).toBe(1);
+    expect(play).not.toHaveBeenCalled();
+
+    await userEvent.click(await screen.findByRole("link", { name: "Rank Discovery" }));
+    expect(router.state.location.pathname).toBe("/playlists/2/duel");
+    expect(await screen.findByRole("button", { name: /Prefer Song 31/ })).toBeInTheDocument();
+  });
+
+  test("one can keep going, with the pair that was waiting", async () => {
+    const { answers } = setup([]);
+    await reachTheEnd();
+    expect(await screen.findByRole("link", { name: "Your music" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Keep going" }));
+    await screen.findByRole("button", { name: /Prefer Song 21/ });
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(answers()).toBe(2);
+    expect(await screen.findByRole("button", { name: /Prefer Song 31/ }, { timeout: 3000 })).toBeInTheDocument();
+  });
+
+  test("the eyes that came for a milestone do not come back after it", async () => {
+    let duels = 0;
+    fakeApi({
+      ...base,
+      "GET /playlists": () => [playlist()],
+      "GET /playlists/1": () => playlist({ placement_progress: [0.2, 0.3, 0.35][duels] }),
+      "GET /matchups/next": () => ({
+        playlist_id: 1, track_a: contender(duels * 10 + 11), track_b: contender(duels * 10 + 12), dose_done: duels === 2,
+      }),
+      "POST /matchups/result": () => {
+        duels++;
+        return { comparison_id: duels, result: "A", rating_a_before: 800, rating_b_before: 800, rating_a_after: 832, rating_b_after: 768 };
+      },
+    });
+    renderApp("/playlists/1/duel");
+    await screen.findByRole("button", { name: /Prefer Song 11/ });
+    await waitFor(() => expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "20"));
+    await userEvent.keyboard("{ArrowLeft}");
+    await screen.findByRole("button", { name: /Prefer Song 21/ }, { timeout: 3000 });
+    await waitFor(() => expect(document.querySelector("[data-milestone]")).toBeInTheDocument());
+    await userEvent.keyboard("{ArrowLeft}");
+    await userEvent.click(await screen.findByRole("button", { name: "Keep going" }, { timeout: 3000 }));
+    await screen.findByRole("button", { name: /Prefer Song 31/ });
+    expect(document.querySelector("[data-milestone]")).not.toBeInTheDocument();
+  });
+
+  test("the last choice can still be undone", async () => {
+    setup();
+    await reachTheEnd();
+    await userEvent.keyboard("{Backspace}");
+    expect(await screen.findByRole("button", { name: /Prefer Song 11/ })).toBeInTheDocument();
+  });
+});
+
 describe("milestones", () => {
   /** The progress the server gives before any duel, then after each one. */
   async function answer(...progress: number[]) {
