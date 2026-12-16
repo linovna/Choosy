@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { session } from "@/lib/api";
-import { FIRST_ALBUMS, MAX_PICKS } from "@/lib/first-albums";
+import { CATEGORIES, FIRST_ALBUMS, MAX_PICKS } from "@/lib/first-albums";
 import { contender, fakeApi, playlist, renderApp } from "@/test/render";
 
 beforeEach(() => session.set("token"));
@@ -65,4 +65,20 @@ test("when no album can be imported, the choice stays, with the reason", async (
   expect(await screen.findByRole("alert")).toHaveTextContent("Deezer is busy");
   expect(router.state.location.pathname).toBe("/");
   expect(await cover(0)).toHaveAttribute("aria-pressed", "true");
+});
+
+test("a category shows its albums only, and keeps what was picked elsewhere", async () => {
+  const { imports } = setup();
+  const latin = FIRST_ALBUMS.filter((a) => a.styles.includes("latin"));
+  await userEvent.click(await cover(0));
+  await userEvent.click(screen.getByRole("button", { name: "Latin" }));
+  expect(screen.getAllByRole("button", { name: / by / })).toHaveLength(latin.length);
+  await userEvent.click(screen.getByRole("button", { name: `${latin[0]!.title} by ${latin[0]!.artist}` }));
+  await userEvent.click(start());
+  await waitFor(() => expect(imports()).toEqual([link(0), link(FIRST_ALBUMS.indexOf(latin[0]!))]));
+});
+
+test("no album is there twice, and every category has enough of them to fill a screen", () => {
+  expect(new Set(FIRST_ALBUMS.map((a) => a.id)).size).toBe(FIRST_ALBUMS.length);
+  for (const { has } of CATEGORIES) expect(FIRST_ALBUMS.filter(has).length).toBeGreaterThanOrEqual(12);
 });

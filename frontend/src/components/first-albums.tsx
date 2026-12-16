@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/dialog";
 import { api, type Playlist } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { albumLink, FIRST_ALBUMS, MAX_PICKS, type FirstAlbum } from "@/lib/first-albums";
+import { albumLink, CATEGORIES, FIRST_ALBUMS, MAX_PICKS, type FirstAlbum } from "@/lib/first-albums";
 import { playlistsQuery } from "@/lib/queries";
 import { coverUrl } from "@/lib/sample-duels";
 
@@ -35,7 +35,9 @@ async function importAll(albums: FirstAlbum[]) {
 /** The home page of someone who has nothing to rank yet: pick the albums you know, and the first duel starts. */
 export function FirstAlbums({ onImport }: { onImport: () => void }) {
   const [picks, setPicks] = useState<FirstAlbum[]>([]);
+  const [category, setCategory] = useState(CATEGORIES[0]!);
   const eyes = useRef<MascotHandle>(null);
+  const wall = useRef<HTMLUListElement>(null);
   const client = useQueryClient();
   const navigate = useNavigate();
   const full = picks.length === MAX_PICKS;
@@ -61,10 +63,16 @@ export function FirstAlbums({ onImport }: { onImport: () => void }) {
     eyes.current?.play("delight");
   };
 
+  const show = (next: typeof category) => {
+    setCategory(next);
+    // From far down the wall, the new one is seen from its start.
+    if (wall.current && wall.current.getBoundingClientRect().top < 0) wall.current.scrollIntoView();
+  };
+
   const last = picks.at(-1);
   return (
     <section aria-labelledby="first-albums" className="relative isolate pt-6 sm:pt-8">
-      <div className="absolute inset-x-[-50vw] -top-8 -z-10 h-[32rem] overflow-hidden mask-b-from-20%" aria-hidden>
+      <div className="absolute inset-x-[-50vw] -top-8 -z-10 h-80 overflow-hidden mask-b-from-20%" aria-hidden>
         <Halo src={last && coverUrl(last, 250)} opacity={0.3} className="scale-150 blur-[100px] saturate-150" />
       </div>
 
@@ -76,8 +84,30 @@ export function FirstAlbums({ onImport }: { onImport: () => void }) {
         <p className="mt-3 text-balance text-muted-foreground">Pick up to {MAX_PICKS}, then rank their songs two at a time.</p>
       </div>
 
-      <ul className="mt-8 grid grid-cols-3 gap-x-3 gap-y-4 sm:mt-10 sm:grid-cols-4 sm:gap-x-4 sm:gap-y-6 xl:grid-cols-6">
-        {FIRST_ALBUMS.map((album) => {
+      {/* Stays at hand along the wall, under the top bar of small screens, where it scrolls sideways. */}
+      <div
+        role="group"
+        aria-label="Categories"
+        className="sticky top-16 z-10 -mx-4 mt-4 flex gap-2 overflow-x-auto bg-linear-to-b from-page from-75% to-transparent px-4 pt-3 pb-5 [scrollbar-width:none] sm:-mx-8 sm:mt-6 sm:flex-wrap sm:justify-center sm:px-8 lg:top-0"
+      >
+        {CATEGORIES.map((c) => (
+          <button
+            key={c.name}
+            type="button"
+            aria-pressed={c === category}
+            onClick={() => show(c)}
+            className={cn(
+              "h-9 shrink-0 rounded-full px-4 text-sm font-semibold shadow-md transition duration-150 active:scale-[0.97]",
+              c === category ? "bg-foreground text-page" : "bg-elevated text-foreground hover:brightness-125",
+            )}
+          >
+            {c.name}
+          </button>
+        ))}
+      </div>
+
+      <ul ref={wall} className="mt-1 grid scroll-mt-36 grid-cols-3 gap-x-3 gap-y-4 lg:scroll-mt-20 sm:mt-3 sm:grid-cols-4 sm:gap-x-4 sm:gap-y-6 xl:grid-cols-6">
+        {FIRST_ALBUMS.filter(category.has).map((album) => {
           const picked = picks.includes(album);
           return (
             <li key={album.id}>

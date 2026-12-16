@@ -71,7 +71,9 @@ The logo, top left, is lively here as on the landing page, unless bigger eyes ar
   duel, the menu edits (title, cover: an image to send, or the one of Deezer), hides from the profile or deletes. Shared playlists are among the others, with a small sign; a member
   can only leave them.
 - With nothing to rank yet, as just after signing up, the page is an invitation instead: "Which albums do you know by
-  heart?", under the eyes of the mascot, and a wall of well-known albums (`frontend/src/lib/first-albums.ts`).
+  heart?", under the eyes of the mascot, and a wall of the most popular albums, timeless and recent (`frontend/src/lib/first-albums.ts`).
+  - Badges above the wall show one category only: timeless (before 2010), recent (since 2022), or a style. They stay at
+    hand along the wall, and what was picked in another category stays picked.
   - A touch picks an album, another lets it go, up to six. The eyes are delighted, and the page takes the colours of the
     last cover picked.
   - "Start ranking" imports them and opens the first duel, on the first album picked. An album that could not be imported is
