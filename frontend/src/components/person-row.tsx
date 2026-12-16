@@ -5,17 +5,19 @@ import { Avatar, profilePath } from "@/components/avatar";
 interface PersonRowProps {
   username: string;
   detail?: ReactNode;
-  /** When the profile is opened: closes the dialog the row is in. */
+  /** Where the name leads; to the profile by default. */
+  to?: string;
+  /** When the name is followed: closes the dialog the row is in. */
   onOpen?: () => void;
   /** Buttons at the end of the row. */
   children?: ReactNode;
 }
 
-/** Someone in a list: the name leads to the profile. */
-export function PersonRow({ username, detail, onOpen, children }: PersonRowProps) {
+/** Someone in a list. */
+export function PersonRow({ username, detail, to = profilePath(username), onOpen, children }: PersonRowProps) {
   return (
     <li className="flex items-center gap-3 py-2">
-      <Link to={profilePath(username)} onClick={onOpen} className="group flex min-w-0 flex-1 items-center gap-3">
+      <Link to={to} onClick={onOpen} className="group flex min-w-0 flex-1 items-center gap-3">
         <Avatar name={username} className="size-10" />
         <span className="min-w-0">
           <span className="block truncate font-medium group-hover:underline">{username}</span>

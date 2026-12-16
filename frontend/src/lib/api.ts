@@ -28,6 +28,14 @@ export interface Member extends Person {
   nb_comparisons: number;
 }
 
+/** A friend who ranks the same album or playlist, on their side. */
+export interface FriendRanking extends Person {
+  /** Their ranking, which I may open. */
+  playlist_id: number;
+  nb_comparisons: number;
+  placement_progress: number;
+}
+
 export interface Suggestion extends Person {
   nb_mutual_friends: number;
 }
@@ -150,6 +158,8 @@ export interface Album {
   picture_big: string | null;
   /** People whose ranking counts in the common ratings. */
   nb_people: number;
+  /** My friends who rank it, whether they count there or not. */
+  nb_friends: number;
 }
 
 export interface AlbumRanking extends Album {
@@ -330,6 +340,8 @@ export const api = {
     request<ProfilePlaylist[]>("GET", `/profiles/playlists?username=${encodeURIComponent(username)}&kind=${kind}`),
   suggestions: () => request<Suggestion[]>("GET", "/friends/suggestions"),
   friends: () => request<Friends>("GET", "/friends"),
+  friendRankings: (kind: Playlist["kind"], deezerId: number) =>
+    request<FriendRanking[]>("GET", `/friends/rankings?kind=${kind}&deezer_id=${deezerId}`),
   /** Sends a request, or accepts the one this person already sent. */
   addFriend: (username: string) => request<Friends>("POST", "/friends", { username }),
   acceptFriend: (userId: number) => request<Friends>("POST", `/friends/${userId}/accept`),

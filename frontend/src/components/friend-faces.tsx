@@ -1,0 +1,76 @@
+import { useQuery } from "@tanstack/react-query";
+import { EllipsisIcon } from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router";
+import { Avatar } from "@/components/avatar";
+import { PersonRow } from "@/components/person-row";
+import { Dialog } from "@/components/ui/dialog";
+import type { FriendRanking, Playlist } from "@/lib/api";
+import { cn } from "@/lib/cn";
+import { percent, plural } from "@/lib/format";
+import { friendRankingsQuery, friendsQuery, useMe } from "@/lib/queries";
+
+const SHOWN = 5;
+// Opaque under the tint, so that the circles do not show through each other.
+const FACE =
+  "rounded-full bg-page ring-2 ring-page transition-transform hover:z-10 hover:-translate-y-0.5 focus-visible:z-10 motion-reduce:transition-none";
+
+const effort = (f: FriendRanking) => `${plural(f.nb_comparisons, "duel")}, ${percent(f.placement_progress)} ranked`;
+
+interface FriendFacesProps {
+  kind: Playlist["kind"];
+  deezerId: number;
+  /** The ranking on the page, when it may be that of a friend. */
+  except?: number;
+  className?: string;
+}
+
+/** The friends who rank this music too: each face opens their ranking. Nothing without any. */
+export function FriendFaces({ kind, deezerId, except, className }: FriendFacesProps) {
+  const [open, setOpen] = useState(false);
+  const { data: me } = useMe();
+  const registered = me !== undefined && !me.is_guest;
+  // The side bar loads them anyway: without any friend, there is nothing to ask.
+  const { data: mine } = useQuery({ ...friendsQuery, enabled: registered });
+  const { data } = useQuery({ ...friendRankingsQuery(kind, deezerId), enabled: registered && (mine?.friends.length ?? 0) > 0 });
+  const friends = data?.filter((f) => f.playlist_id !== except) ?? [];
+  if (friends.length === 0) return null;
+
+  const other = friends.length < (data?.length ?? 0) ? "other " : "";
+  const title = `${plural(friends.length, `${other}friend`)} ranked it`;
+  return (
+    <div className={cn("flex items-center gap-3", className)}>
+      <ul className="flex -space-x-2" aria-label="Friends who ranked it">
+        {friends.slice(0, SHOWN).map((f) => (
+          <li key={f.user_id} className="flex">
+            <Link
+              to={`/playlists/${f.playlist_id}`}
+              className={cn("relative", FACE)}
+              title={`${f.username}: ${effort(f)}`}
+              aria-label={`${f.username}'s ranking`}
+            >
+              <Avatar name={f.username} />
+            </Link>
+          </li>
+        ))}
+        {friends.length > SHOWN && (
+          <li className="flex">
+            <button type="button" onClick={() => setOpen(true)} className={cn("relative", FACE)} title="See them all" aria-label="See all the friends who ranked it">
+              <span className="grid size-9 place-items-center rounded-full bg-elevated">
+                <EllipsisIcon className="size-4" />
+              </span>
+            </button>
+          </li>
+        )}
+      </ul>
+      <p className="text-sm text-muted-foreground">{title}</p>
+      <Dialog open={open} onOpenChange={setOpen} title={title}>
+        <ul className="max-h-96 overflow-y-auto">
+          {friends.map((f) => (
+            <PersonRow key={f.user_id} username={f.username} to={`/playlists/${f.playlist_id}`} detail={effort(f)} onOpen={() => setOpen(false)} />
+          ))}
+        </ul>
+      </Dialog>
+    </div>
+  );
+}

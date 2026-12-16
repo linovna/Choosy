@@ -17,7 +17,8 @@ from app.models.playlist import Playlist
 from app.models.playlist_member import PlaylistMember
 from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
 from app.models.track import Track
-from app.schemas.playlists import Role
+from app.schemas.playlists import Kind, Role
+from app.schemas.social import FriendRanking, UserSummary
 from app.services.catalog_service import (
     ImportIssue,
     ImportIssues,
@@ -100,6 +101,20 @@ def counted_for_everyone() -> ColumnElement[bool]:
     )
 
 
+def ranked_by_friends(viewer: AppUser) -> ColumnElement[bool]:
+    """
+    The rankings of someone's friends they may know of: those on the profiles they may see, each made by one person,
+    from the first duel. A hidden one stays out, even for someone it is shared with.
+    """
+    return and_(
+        Playlist.user_id.in_(friends_of(viewer.user_id)),
+        Playlist.user.has(open_to(viewer)),
+        Playlist.is_hidden.is_(False),
+        ~Playlist.members.any(),
+        Playlist.nb_comparisons > 0,
+    )
+
+
 def _creator(info: dict[str, Any]) -> str | None:
     creator = info.get("creator") if isinstance(info.get("creator"), dict) else {}
     return str(creator.get("name") or "").strip() or None
@@ -120,6 +135,24 @@ def _deezer_values(deezer_id: int, info: dict[str, Any]) -> dict[str, Any]:
 class PlaylistService:
     def list_playlists(self, db: Session, *, user_id: int) -> list[Playlist]:
         return list(db.scalars(select(Playlist).where(accessible_to(user_id)).order_by(Playlist.playlist_id.desc())))
+
+    def list_friend_rankings(self, db: Session, *, viewer: AppUser, kind: Kind, deezer_id: int) -> list[FriendRanking]:
+        """The friends who rank the same music on their side, most duels first."""
+        source = Playlist.album_id if kind == "album" else Playlist.deezer_playlist_id
+        rankings = db.scalars(
+            select(Playlist)
+            .where(source == deezer_id, ranked_by_friends(viewer))
+            .order_by(Playlist.nb_comparisons.desc(), Playlist.playlist_id)
+        )
+        return [
+            FriendRanking(
+                **UserSummary.model_validate(p.owner).model_dump(),
+                playlist_id=p.playlist_id,
+                nb_comparisons=p.nb_comparisons,
+                placement_progress=p.placement_progress,
+            )
+            for p in rankings
+        ]
 
     def get_playlist(self, db: Session, *, user_id: int, playlist_id: int) -> Playlist:
         playlist = db.scalar(select(Playlist).where(accessible_to(user_id), Playlist.playlist_id == playlist_id))

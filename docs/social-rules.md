@@ -60,9 +60,17 @@ The share of pairs of songs that two people put in the same order, over the musi
 
 - It counts the rankings anyone may see: album not hidden, on a `public` profile. Those shared with members are left out,
   since they are the taste of a group.
-- It shows how many people, never who.
-- An album that nobody ranks in public is not found on Choosy: its presence would reveal that someone hides a ranking.
+- It shows how many people, never who. Friends are named [apart](#friends-who-rank-the-same-music).
+- An album that nobody ranks in public, nor any friend, is not found on Choosy: its presence would reveal that someone hides a ranking.
 - Guests see it but do not count. Their duels count, past ones included, once they create an account.
+
+## Friends who rank the same music
+
+An album or a playlist shows which of one's friends rank it too, and leads to their rankings.
+
+- From the first duel, whether the ranking counts for everyone or not.
+- Only what their profile already shows: not a hidden ranking, nor anything of a `private` profile.
+- Rankings shared with members are left out, since they are the taste of a group.
 
 ## Guests
 

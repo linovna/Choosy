@@ -29,6 +29,8 @@ export const deezerSearchQuery = (q: string) =>
   queryOptions({ queryKey: ["albums", "deezer", q], queryFn: () => api.searchDeezer(q), staleTime: 10 * 60_000, retry: false });
 export const albumQuery = (id: number) => queryOptions({ queryKey: ["albums", id], queryFn: () => api.album(id) });
 export const friendsQuery = queryOptions({ queryKey: ["friends"], queryFn: api.friends });
+export const friendRankingsQuery = (kind: Playlist["kind"], deezerId: number) =>
+  queryOptions({ queryKey: ["friend-rankings", kind, deezerId], queryFn: () => api.friendRankings(kind, deezerId) });
 export const suggestionsQuery = queryOptions({ queryKey: ["suggestions"], queryFn: api.suggestions });
 export const profileQuery = (username: string) =>
   queryOptions({ queryKey: ["profile", username], queryFn: () => api.profile(username) });
@@ -173,6 +175,8 @@ export function useFriendsMutation<TVariables>(mutationFn: (variables: TVariable
         old && "relation" in old && old.relation !== "self" ? { ...old, relation: relationIn(friends, old.user.user_id) } : old,
       );
       void client.invalidateQueries({ queryKey: ["suggestions"] });
+      void client.invalidateQueries({ queryKey: ["friend-rankings"] });
+      void client.invalidateQueries({ queryKey: ["albums"], predicate: ({ queryKey }) => queryKey[1] !== "deezer" });
       void client.invalidateQueries({ queryKey: ["profile"] });
     },
   });

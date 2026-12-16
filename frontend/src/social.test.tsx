@@ -361,3 +361,39 @@ describe("shared playlist", () => {
     expect(screen.queryByRole("link", { name: /Friends/ })).not.toBeInTheDocument();
   });
 });
+
+describe("friends who rank the same music", () => {
+  const ranking = (id: number, name: string) => ({ ...person(id, name), playlist_id: id * 10, nb_comparisons: 12, placement_progress: 0.8 });
+  const setup = (rankings: unknown[], me: object = lea) =>
+    fakeApi({
+      "GET /users/me": () => me,
+      "GET /friends": () => ({ friends: [max], received: [], sent: [] }),
+      "GET /playlists": () => [],
+      "GET /playlists/20": () => playlist({ playlist_id: 20, owner: max, role: "viewer" }),
+      "GET /playlists/20/tracks": () => [],
+      "GET /friends/rankings": () => rankings,
+    });
+
+  test("a few faces, then all of them in a window", async () => {
+    setup(["max", "zoe", "tom", "ana", "leo", "eva", "sam"].map((name, i) => ranking(i + 2, name)));
+    const router = renderApp("/playlists/20");
+    // Max's ranking is the page itself.
+    expect(await screen.findByText("6 other friends ranked it")).toBeInTheDocument();
+    const faces = within(screen.getByRole("list", { name: "Friends who ranked it" }));
+    expect(faces.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/playlists/30", "/playlists/40", "/playlists/50", "/playlists/60", "/playlists/70"]);
+    await userEvent.click(faces.getByRole("button", { name: "See all the friends who ranked it" }));
+    const all = within(await screen.findByRole("dialog"));
+    expect(all.getAllByText("12 duels, 80% ranked")).toHaveLength(6);
+    await userEvent.click(all.getByRole("link", { name: /sam/ }));
+    expect(router.state.location.pathname).toBe("/playlists/80");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  test("nothing without any, and guests are not asked", async () => {
+    const calls = setup([ranking(2, "max")], { ...lea, is_guest: true });
+    renderApp("/playlists/20");
+    await screen.findByRole("heading", { name: "Road trip" });
+    expect(calls.map((c) => c.key)).not.toContain("GET /friends/rankings");
+    expect(screen.queryByRole("list", { name: "Friends who ranked it" })).not.toBeInTheDocument();
+  });
+});

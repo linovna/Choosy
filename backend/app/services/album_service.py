@@ -7,7 +7,7 @@ from collections import defaultdict
 from collections.abc import Collection
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, or_, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -21,7 +21,7 @@ from app.schemas.albums import AlbumPublic, AlbumRanking, AlbumTrackPublic
 from app.schemas.tracks import TrackPublic
 from app.services.common_ranking import common_scores
 from app.services.deezer_service import DeezerService
-from app.services.playlist_service import accessible_to, counted_for_everyone
+from app.services.playlist_service import accessible_to, counted_for_everyone, ranked_by_friends
 
 MAX_RESULTS = 24
 
@@ -32,24 +32,29 @@ def _plain(text: str) -> str:
 
 
 class AlbumService:
-    def search(self, db: Session, *, text: str) -> list[AlbumPublic]:
+    def search(self, db: Session, *, viewer: AppUser, text: str) -> list[AlbumPublic]:
         """
         The albums with every word in their title or artist, the most ranked first; all of them without any word.
-        Only those that someone ranks in public: the others would reveal that a hidden ranking exists.
+        Only those that someone ranks in public, or a friend: the others would reveal that a hidden ranking exists.
         """
-        people = self._people(db)
+        people = self._people(db, counted_for_everyone())
+        friends = self._people(db, ranked_by_friends(viewer))
         words = _plain(text).split()
         # Compared here: the database does not ignore accents by itself. A few thousand albums take some milliseconds;
         # beyond, the plain text deserves a column of its own.
-        labels = db.execute(select(Album.album_id, Album.title, Album.artist).where(Album.album_id.in_(people)))
+        labels = db.execute(
+            select(Album.album_id, Album.title, Album.artist).where(Album.album_id.in_({*people, *friends}))
+        )
         found = [a for a in labels if all(w in _plain(f"{a.title} {a.artist}") for w in words)]
-        best = sorted(found, key=lambda a: (-people[a.album_id], _plain(a.title), a.album_id))[:MAX_RESULTS]
+        best = sorted(
+            found, key=lambda a: (-people.get(a.album_id, 0), -friends.get(a.album_id, 0), _plain(a.title), a.album_id)
+        )[:MAX_RESULTS]
         albums = {
             a.album_id: a for a in db.scalars(select(Album).where(Album.album_id.in_([a.album_id for a in best])))
         }
-        return [self._public(albums[a.album_id], people[a.album_id]) for a in best]
+        return [self._public(albums[a.album_id], people, friends) for a in best]
 
-    def search_deezer(self, db: Session, *, text: str, deezer: DeezerService) -> list[AlbumPublic]:
+    def search_deezer(self, db: Session, *, viewer: AppUser, text: str, deezer: DeezerService) -> list[AlbumPublic]:
         db.commit()  # gives the connection back while Deezer answers
         # A single has nothing to rank.
         found = {
@@ -57,7 +62,8 @@ class AlbumService:
             for a in deezer.search_albums(text, limit=MAX_RESULTS)
             if isinstance(a.get("id"), int) and int(a.get("nb_tracks") or 0) >= 2
         }
-        people = self._people(db, among=found)
+        people = self._people(db, counted_for_everyone(), among=found)
+        friends = self._people(db, ranked_by_friends(viewer), among=found)
         return [
             AlbumPublic(
                 album_id=album_id,
@@ -66,14 +72,16 @@ class AlbumService:
                 picture_med=a.get("cover_medium"),
                 picture_big=a.get("cover_big"),
                 nb_people=people.get(album_id, 0),
+                nb_friends=friends.get(album_id, 0),
             )
             for album_id, a in found.items()
         ]
 
     def get_ranking(self, db: Session, *, viewer: AppUser, album_id: int) -> AlbumRanking:
-        # Someone whose own ranking does not count can still come from it.
+        # Someone can still come from their own ranking, or from that of a friend, when it does not count.
         known = select(Playlist.playlist_id).where(
-            Playlist.album_id == album_id, or_(counted_for_everyone(), accessible_to(viewer.user_id))
+            Playlist.album_id == album_id,
+            or_(counted_for_everyone(), accessible_to(viewer.user_id), ranked_by_friends(viewer)),
         )
         album = db.get(Album, album_id)
         if not album or db.scalar(known.limit(1)) is None:
@@ -100,7 +108,11 @@ class AlbumService:
         # The sort keeps the order of the album between equal scores.
         tracks = sorted(album.tracks, key=lambda t: -scores.get(t.track_id, -1))
         return AlbumRanking(
-            **self._public(album, self._people(db, among=[album_id]).get(album_id, 0)).model_dump(),
+            **self._public(
+                album,
+                self._people(db, counted_for_everyone(), among=[album_id]),
+                self._people(db, ranked_by_friends(viewer), among=[album_id]),
+            ).model_dump(),
             release_date=album.release_date,
             people_needed=people_needed,
             tracks=[
@@ -109,20 +121,25 @@ class AlbumService:
         )
 
     @staticmethod
-    def _people(db: Session, *, among: Collection[int] | None = None) -> dict[int, int]:
-        """How many people count for each album; those without anyone are left out."""
-        query = select(Playlist.album_id, func.count()).where(counted_for_everyone()).group_by(Playlist.album_id)
+    def _people(db: Session, counted: ColumnElement[bool], *, among: Collection[int] | None = None) -> dict[int, int]:
+        """How many of these rankings each album has, one per person; those without any are left out."""
+        query = (
+            select(Playlist.album_id, func.count())
+            .where(Playlist.album_id.is_not(None), counted)
+            .group_by(Playlist.album_id)
+        )
         if among is not None:
             query = query.where(Playlist.album_id.in_(among))
         return {album_id: nb_people for album_id, nb_people in db.execute(query)}
 
     @staticmethod
-    def _public(album: Album, nb_people: int) -> AlbumPublic:
+    def _public(album: Album, people: dict[int, int], friends: dict[int, int]) -> AlbumPublic:
         return AlbumPublic(
             album_id=album.album_id,
             title=album.title,
             artist=album.artist,
             picture_med=album.cover_med,
             picture_big=album.cover_big,
-            nb_people=nb_people,
+            nb_people=people.get(album.album_id, 0),
+            nb_friends=friends.get(album.album_id, 0),
         )

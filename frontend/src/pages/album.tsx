@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router";
 import { DuelIcon } from "@/components/brand";
 import { Count } from "@/components/count";
 import { EmptyState, ErrorState, Skeleton } from "@/components/feedback";
+import { FriendFaces } from "@/components/friend-faces";
 import { Halo } from "@/components/halo";
 import { Cover } from "@/components/cover";
 import { Equalizer, PreviewButton } from "@/components/media";
@@ -86,6 +87,7 @@ function Header({ album }: { album: AlbumRanking }) {
               "No public ranking yet"
             )}
           </p>
+          <FriendFaces kind="album" deezerId={album.album_id} className="mt-4 justify-center sm:justify-start" />
           <div className="mt-6 flex justify-center sm:justify-start">
             {mine ? (
               <Link to={`/playlists/${mine.playlist_id}`} className={buttonVariants({ size: "lg" })}>

@@ -36,3 +36,11 @@ class AddMemberRequest(BaseModel):
 class PlaylistMemberPublic(UserSummary):
     is_owner: bool
     nb_comparisons: int = Field(description="Duels this person played in the playlist")
+
+
+class FriendRanking(UserSummary):
+    """A friend who ranks the same album or playlist, on their side."""
+
+    playlist_id: int = Field(description="Their ranking, which the current user may open")
+    nb_comparisons: int
+    placement_progress: float

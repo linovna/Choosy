@@ -8,6 +8,7 @@ import { Avatar, profilePath } from "@/components/avatar";
 import { DuelIcon } from "@/components/brand";
 import { Count } from "@/components/count";
 import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
+import { FriendFaces } from "@/components/friend-faces";
 import { Halo } from "@/components/halo";
 import { Cover } from "@/components/cover";
 import { Equalizer, PreviewButton } from "@/components/media";
@@ -120,6 +121,13 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
               See everyone's ranking
             </Link>
           )}
+          <FriendFaces
+            key={playlist.playlist_id}
+            kind={playlist.kind}
+            deezerId={playlist.deezer_id}
+            except={playlist.playlist_id}
+            className="mt-4 justify-center sm:justify-start"
+          />
           <div className="mt-6 flex items-center justify-center gap-2 sm:justify-start">
             {role === "viewer" && <RankItToo playlist={playlist} />}
             {role !== "viewer" && nb_tracks >= 2 && (

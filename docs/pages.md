@@ -113,6 +113,8 @@ has no "Edit": its title and cover are the same for everyone.
 - Deleting or starting over a shared playlist says that everyone loses it.
 - "Hidden" follows the figures when the owner keeps it off their profile; the others see the owner's name, which leads to their profile.
 - Under an album, "See everyone's ranking" leads to [its common ranking](#album-by-everyone).
+- The [friends who rank it too](social-rules.md#friends-who-rank-the-same-music), as overlapping faces, those with the most
+  duels first. A face opens that friend's ranking: ratings, duels played, progress. Beyond five, three dots list them all.
 - A visitor only looks and listens. One button imports the same playlist for them to rank.
 - Removing a track asks for confirmation, unless "Don't ask again" was ticked.
 
@@ -124,7 +126,7 @@ Finds an album, to see how everyone ranks it or to be the first. On small screen
 - All the other albums follow by themselves once the typing stops, or at once with Enter. They come from Deezer, which the
   page does not mention: where an album comes from is not the visitor's concern. Never at each letter, since the quota is
   shared by everyone.
-- A ranked album says by how many people, and opens its common ranking. Any other says "Not ranked yet": a touch imports it
+- A ranked album says by how many people, or friends when it does not count for everyone yet, and opens its common ranking. Any other says "Not ranked yet": a touch imports it
   and opens its first duel, or opens it when it is already in one's music.
 - The search is in the address, so that Back finds it again.
 
@@ -135,6 +137,7 @@ The tracks of an album as [everyone ranks them](ranking-rules.md#common-ranking-
 - Podium, then each track with its place, its preview, a bar and its score in percent. A line says what the score means.
 - While too few people rank it, the tracks are in the order of the album, without any score, and a line says how many
   people it takes.
+- The faces of the friends who rank it, as on a [playlist](#playlist).
 - One button: "Rank this album", which opens the first duel, or "Your ranking".
 
 ## Duel

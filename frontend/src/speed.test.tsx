@@ -70,11 +70,11 @@ const menu = async (item: string, title = "Road trip") => {
 const confirm = async (label: string) =>
   userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: label }));
 
-test("a playlist of the list opens with what is known, and asks for its tracks only", async () => {
+test("a playlist of the list opens with what is known, and asks for its tracks and the friends who rank it", async () => {
   const { during } = setup("/");
   await screen.findAllByRole("link", { name: "Road trip" });
   const open = () => userEvent.click(screen.getAllByRole("link", { name: "Road trip" })[0]!);
-  expect(await during(open)).toEqual(["GET /playlists/1/tracks"]);
+  expect(await during(open)).toEqual(["GET /friends/rankings", "GET /playlists/1/tracks"]);
   expect(screen.getByText("Song 1")).toBeInTheDocument();
 });
 
@@ -83,7 +83,8 @@ test("the mouse resting on a playlist loads it ahead", async () => {
   const link = (await screen.findAllByRole("link", { name: "Road trip" }))[0]!;
   expect(await during(() => userEvent.hover(link))).toEqual(["GET /playlists/1/tracks"]);
   await userEvent.unhover(link);
-  expect(await during(() => userEvent.click(link))).toEqual([]);
+  // The faces of friends come after: the page does not wait for them.
+  expect(await during(() => userEvent.click(link))).toEqual(["GET /friends/rankings"]);
   expect(screen.getByText("Song 1")).toBeInTheDocument();
 });
 
