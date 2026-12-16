@@ -1,12 +1,14 @@
 import random
 from collections import Counter
+from functools import partial
 
 import pytest
 
 from app.services.matchmaking_service import DuelSession, MatchmakingService
 from app.services.matchmaking_service import MatchmakingCandidate as C
 
-select = MatchmakingService.select_matchup
+# The priorities alone; the surprises have their own tests.
+select = partial(MatchmakingService.select_matchup, surprise=0)
 
 
 def ids(pair):
@@ -61,7 +63,7 @@ def play_until_the_dose_is_done(tracks, duels=(), seed=0):
         played = Counter(t for duel in duels for t in duel)
         now = [C(c.track_id, c.elo_rating, c.matches_played + played[c.track_id]) for c in tracks]
         session = DuelSession(duels, {c.track_id: c.matches_played for c in now})
-        a, b = select(now, rng=rng, session=session)
+        a, b = MatchmakingService.select_matchup(now, rng=rng, session=session)
         if session.is_over_before(a.track_id, b.track_id):
             return duels, (a.track_id, b.track_id)
         duels.append((a.track_id, b.track_id))
@@ -130,3 +132,27 @@ def test_a_track_may_play_twice_in_a_row_but_not_three_times():
 def test_two_tracks_can_go_on_forever():
     tracks = [C(1, 800, 0), C(2, 800, 0)]
     assert ids(select(tracks, session=DuelSession([(1, 2)] * 5))) == {1, 2}
+
+
+def test_a_half_ranked_playlist_keeps_the_limit():
+    """Going past the dose is for tracks added to a stable playlist, not for those that lag behind."""
+    for seed in range(20):
+        duels, _ = play_until_the_dose_is_done(ranked_playlist(6, settled=10), seed=seed)
+        assert max(Counter(t for duel in duels for t in duel).values()) == 2
+
+
+def test_some_duels_are_a_surprise():
+    """The closest pair is always the same: any other one was drawn."""
+    tracks = [C(1, 800, 9), C(2, 801, 9), *(C(i, 1000 * i, 9) for i in range(3, 20))]
+    rng = random.Random(0)
+    surprises = sum(ids(MatchmakingService.select_matchup(tracks, rng=rng)) != {1, 2} for _ in range(1000))
+    assert 200 < surprises < 300
+
+
+def test_a_new_album_repeats_a_track_before_all_have_played():
+    """Without surprises, the first six duels of twelve tracks always showed each of them once."""
+    repeated = 0
+    for seed in range(200):
+        duels, _ = play_until_the_dose_is_done([C(i, 800, 0) for i in range(12)], seed=seed)
+        repeated += len({t for duel in duels[:6] for t in duel}) < 12
+    assert 80 < repeated < 180

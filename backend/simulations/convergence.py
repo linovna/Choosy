@@ -73,11 +73,11 @@ Strategy = Callable[[Session, random.Random], Pair]
 
 
 def current(session: Session, rng: random.Random) -> Pair:
-    """The application."""
+    """The priorities of the application, without its dose nor its surprises."""
     tracks = [
         MatchmakingCandidate(i, r, n) for i, (r, n) in enumerate(zip(session.ratings, session.played, strict=True))
     ]
-    pair = MatchmakingService.select_matchup(tracks, recent_pair_counts=Counter(session.recent), rng=rng)
+    pair = MatchmakingService.select_matchup(tracks, recent_pair_counts=Counter(session.recent), rng=rng, surprise=0)
     assert pair is not None
     return pair[0].track_id, pair[1].track_id
 

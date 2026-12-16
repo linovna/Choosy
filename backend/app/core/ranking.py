@@ -18,5 +18,11 @@ DUELS_PER_DOSE = 2
 # many duels without the track must come before its 4th and its 5th of the session.
 WAIT_BEFORE_DUEL = {4: 5, 5: 10}
 
+# Only in a playlist where at least this share of the tracks is settled.
+STABLE_SHARE = 0.8
+
+# How often a duel is drawn at random among those the dose allows, so that the next one cannot be guessed.
+SURPRISE_CHANCE = 0.25
+
 # Without any duel for this long, the next one starts a new session.
 SESSION_GAP = timedelta(hours=1)

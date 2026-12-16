@@ -38,7 +38,10 @@ Each duel should teach as much as possible, to reach a stable order in few duels
 3. **Close ratings**: the result of an unbalanced duel is known in advance.
 4. **No quick repetition** of a pair seen recently.
 
-These priorities apply within the dose below.
+**One duel in four is a surprise** (`SURPRISE_CHANCE`): a random pair, whatever the priorities. Without it, a new album
+would show each track exactly once before any comes back, which is long and predictable.
+
+All this applies within the dose below, surprises included.
 
 Exact ties are broken at random, otherwise songs of one album would always meet first. The exact formula is free, as long as
 these priorities hold.
@@ -51,10 +54,10 @@ Ranking must not feel repetitive, above all with a short album. So each person r
 - When every pair left would break that, the dose is done: the app suggests ranking something else.
 - Whoever keeps going gets another dose, with the same limits again, and so on.
 - A track may play two duels in a row, never three, unless the playlist is too short to avoid it.
-- A provisional track may go past its two duels against stable ones, up to the end of its placement: otherwise, a track
+- In a playlist where at least 80 % of the tracks are stable (`STABLE_SHARE`), a provisional track may go past its two duels against stable ones, up to the end of its placement: otherwise, a track
   added to a ranked playlist would wait for the whole dose. It comes after the tracks still in their dose, and the last
   duels are dearer: before the 4th and the 5th of the session, it must stay away for several duels, longer for the 5th
-  (`WAIT_BEFORE_DUEL`). In a new album no track is stable yet, so the limit stays at two.
+  (`WAIT_BEFORE_DUEL`). In a new or half-ranked playlist, the limit stays at two.
 - A session is the duels of one person in one playlist without a break of more than an hour. Leaving the page does not
   end it, and the duels of the others in a shared playlist do not count.
 

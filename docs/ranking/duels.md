@@ -165,7 +165,8 @@ pace of the full refit. Favourites at × 1.5 stay within two duels per dose. The
 ## Limits of the rules in force
 
 Kept here for [`ranking-rules.md`](../ranking-rules.md) and for `backend/tests/test_convergence.py`, which watches them.
-All but the last come from the matchmaking once the placement is over:
+All but the last come from the matchmaking once the placement is over. The simulations play its priorities alone,
+without the dose nor the random duels:
 
 - The closest pair of the whole playlist is chosen, whatever the number of duels played. After 30 duels per track on
   average, some tracks have 5 and others more than 80. The best tenth plays half its share (0.52), the middle 1.34.
