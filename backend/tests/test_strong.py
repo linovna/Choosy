@@ -8,6 +8,7 @@ import pytest
 from simulations.convergence import LOGIT
 from simulations.strong import follow, information, interval, push, sigmoid
 
+pytestmark = pytest.mark.simulation
 THRESHOLD = 400 * LOGIT
 PROPOSED = "fitted, fitted threshold + balanced"
 

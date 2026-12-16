@@ -11,3 +11,6 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Path"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+markers = ["simulation: slow, checks the ranking studies of simulations/"]
+# Run them too, as the CI does: pytest -m ""
+addopts = "-m 'not simulation'"

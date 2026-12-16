@@ -158,6 +158,9 @@ the distance to the hidden ratings and the long run; `simulations.product` plays
 one playlist, a track far ahead, albums linked by a few duels and the cost of the calculation. `--help` lists the
 options. The results are in [`docs/ranking/`](../docs/ranking/README.md).
 
+Their slow tests are left out of `pytest`. The CI runs them; after a change to the ranking, the matchmaking or
+`simulations/`, run them too, with `pytest -m ""`.
+
 ## Migrations
 
 Pending migrations run each time the container starts. To create one after changing a model, with the development

@@ -5,6 +5,7 @@ os.environ["DATABASE_URL"] = "sqlite+pysqlite:///:memory:"
 os.environ["JWT_SECRET_KEY"] = "test-secret-key-that-is-long-enough-for-hs256"
 os.environ["DEMO_PLAYLIST_IDS"] = "777"
 
+import bcrypt
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
@@ -20,6 +21,17 @@ from app.services.deezer_service import DeezerService
 
 # An empty database, whose tables are deleted: the same tests then run on PostgreSQL.
 POSTGRES_URL = os.getenv("TEST_DATABASE_URL")
+
+
+_gensalt = bcrypt.gensalt
+
+
+@pytest.fixture(scope="session", autouse=True)
+def cheap_password_hashes():
+    """bcrypt is slow on purpose: at its usual cost, hashing took two thirds of the time of the tests."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(bcrypt, "gensalt", lambda: _gensalt(rounds=4))
+        yield
 
 
 def preview_url(track_id: int, minutes: float = 15) -> str:
@@ -98,20 +110,26 @@ def deezer(monkeypatch) -> FakeDeezer:
     return fake
 
 
-@pytest.fixture
-def session_factory():
+@pytest.fixture(scope="session")
+def engine():
+    """One for all the tests: an engine remembers the SQL it compiled."""
     if POSTGRES_URL:
         engine = create_engine(POSTGRES_URL, pool_size=20)
-        Base.metadata.drop_all(bind=engine)
     else:
         engine = create_engine(
             "sqlite+pysqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool
         )
         # SQLite ignores foreign keys, hence ON DELETE CASCADE, unless asked.
         event.listen(engine, "connect", lambda conn, _: conn.execute("PRAGMA foreign_keys=ON"))
-    Base.metadata.create_all(bind=engine)
-    yield sessionmaker(bind=engine, autoflush=False)
+    yield engine
     engine.dispose()
+
+
+@pytest.fixture
+def session_factory(engine):
+    Base.metadata.drop_all(bind=engine)
+    Base.metadata.create_all(bind=engine)
+    return sessionmaker(bind=engine, autoflush=False)
 
 
 @pytest.fixture
@@ -121,7 +139,9 @@ def client(session_factory):
             yield db
 
     app.dependency_overrides[get_db] = override
-    yield TestClient(app)
+    # Entered, the client keeps one event loop for all its requests instead of starting one for each.
+    with TestClient(app) as client:
+        yield client
     app.dependency_overrides.clear()
 
 

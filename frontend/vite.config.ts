@@ -17,5 +17,7 @@ export default defineConfig({
     globals: true,
     setupFiles: "./src/test/setup.ts",
     restoreMocks: true,
+    // Several sessions work on the same computer: more processes cost more without ending sooner.
+    maxWorkers: 4,
   },
 });

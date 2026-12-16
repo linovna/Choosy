@@ -8,6 +8,8 @@ import pytest
 from simulations.convergence import LOGIT
 from simulations.regimes import at, follow, measures, settled_spread
 
+pytestmark = pytest.mark.simulation
+
 
 def mean(name: str, key: str, generation: int, **setting) -> float:
     """A measure after this many duels per track, 50 tracks, mean of 12 playlists."""

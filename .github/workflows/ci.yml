@@ -31,7 +31,7 @@ jobs:
           cache-dependency-path: backend/requirements*.txt
       - run: pip install -r requirements-dev.txt
       - run: ruff check . && ruff format --check .
-      - run: pytest
+      - run: pytest -m ""  # with the tests of the simulations, left out by default
       - name: Migrations apply, revert, and match the models
         env:
           DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/postgres

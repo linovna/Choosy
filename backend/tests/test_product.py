@@ -22,6 +22,8 @@ from simulations.product import (
     voices,
 )
 
+pytestmark = pytest.mark.simulation
+
 
 def test_a_tally_gives_the_same_ratings_whatever_the_order_of_the_duels():
     rng = random.Random(1)
