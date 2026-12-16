@@ -76,8 +76,10 @@ def test_a_dose_plays_each_track_twice_at_most(size, matches_played):
     tracks = [C(i, 800 + i, matches_played) for i in range(size)]
     for seed in range(20):
         duels, _ = play_until_the_dose_is_done(tracks, seed=seed)
-        assert max(Counter(t for duel in duels for t in duel).values()) == 2
-        assert len({frozenset(duel) for duel in duels}) == len(duels)
+        # The last duel may only be there to complete the dose.
+        within = duels[:-1]
+        assert max(Counter(t for duel in within for t in duel).values()) <= 2
+        assert len({frozenset(duel) for duel in within}) == len(within)
         # Nearly every track had its two duels: the dose does not stop early.
         assert len(duels) >= size - 2
 
@@ -182,3 +184,14 @@ def test_a_shorter_playlist_ends_its_dose_before_each_pause(size):
     second, _ = play_until_the_pause(tracks, [*first, extra])
     assert size - 2 <= len(first) <= size
     assert len(second) - len(first) >= size - 3
+
+
+@pytest.mark.parametrize("size", [3, 4, 6, 12, 22, LONG_PLAYLIST - 1])
+def test_the_podium_is_there_at_the_first_pause(size):
+    """A dose whose last pairs do not fit used to stop one duel short of it."""
+    for seed in range(60):
+        duels, extra = play_until_the_dose_is_done([C(i, 800, 0) for i in range(size)], seed=seed)
+        assert len(duels) == size
+        # Going on still opens a whole dose, even when the first one ended with an odd duel.
+        second, _ = play_until_the_dose_is_done([C(i, 800, 0) for i in range(size)], [*duels, extra], seed=seed)
+        assert len(second) - len(duels) >= size - 2

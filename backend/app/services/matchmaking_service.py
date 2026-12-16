@@ -11,6 +11,8 @@ from app.core.ranking import (
     DUELS_BEFORE_PAUSE,
     DUELS_PER_DOSE,
     LONG_PLAYLIST,
+    PLACEMENT_MATCH_THRESHOLD,
+    PODIUM_FROM,
     STABLE_SHARE,
     SURPRISE_CHANCE,
     WAIT_BEFORE_DUEL,
@@ -67,7 +69,8 @@ class DuelSession:
     stable ones, after the waits of ``WAIT_BEFORE_DUEL``.
 
     A pause comes before each new dose or, from ``long_from`` tracks, every ``DUELS_BEFORE_PAUSE`` duels whatever the
-    doses: never both, or the end of a dose could bring a second pause at once.
+    doses: never both, or the end of a dose could bring a second pause at once. A dose does not end before the podium
+    is there: when its last pairs do not fit, one more duel completes it.
 
     ``matches_played`` gives the duels of each track as they are now, those of the session included.
     """
@@ -85,13 +88,14 @@ class DuelSession:
         # Back to the start of the session, then forward again: whether a track was new is known duel by duel.
         self._matches = Counter(matches_played or {})
         self._matches.subtract(track_id for duel in duels for track_id in duel)
-        self._tracks = len(matches_played or {})
-        self._is_long = self._tracks >= long_from
-        self._stable = sum(not is_provisional(self._matches[track_id]) for track_id in matches_played or {})
+        self._tracks = tuple(matches_played or {})
+        self._is_long = len(self._tracks) >= long_from
+        self._stable = sum(not is_provisional(self._matches[track_id]) for track_id in self._tracks)
         # The dose these duels have reached.
         self.dose = 1
         for duel in duels:
-            self.dose = max(self.dose, self._dose_of(*duel))
+            if self._has_podium():
+                self.dose = max(self.dose, self._dose_of(*duel))
             self._played += 1
             self._meetings[_canonical_pair_key(*duel)] += 1
             for track_id in duel:
@@ -109,7 +113,7 @@ class DuelSession:
 
     def may_exceed(self, track_id: int) -> bool:
         """Whether a track may play past its dose now, if its opponent is stable."""
-        if self._stable < STABLE_SHARE * self._tracks:
+        if self._stable < STABLE_SHARE * len(self._tracks):
             return False
         since = self._played - self._last_duel.get(track_id, 0)
         return is_provisional(self._matches[track_id]) and since >= WAIT_BEFORE_DUEL.get(
@@ -124,7 +128,14 @@ class DuelSession:
         """Whether to suggest something else before this duel."""
         if self._is_long:
             return self._played > 0 and self._played % DUELS_BEFORE_PAUSE == 0
-        return self._dose_of(track_a_id, track_b_id) > self.dose
+        return self._has_podium() and self._dose_of(track_a_id, track_b_id) > self.dose
+
+    def _has_podium(self) -> bool:
+        """Same rule as the progress of the playlist; two tracks never have a podium to wait for."""
+        if len(self._tracks) < 3:
+            return True
+        placed = sum(min(self._matches[track_id], PLACEMENT_MATCH_THRESHOLD) for track_id in self._tracks)
+        return placed >= PODIUM_FROM * PLACEMENT_MATCH_THRESHOLD * len(self._tracks)
 
     def _dose_of(self, track_a_id: int, track_b_id: int) -> int:
         """The first dose that allows this duel."""
