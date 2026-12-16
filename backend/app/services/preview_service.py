@@ -20,15 +20,9 @@ from app.services.deezer_service import DeezerService
 MARGIN_SECONDS = 2 * 60
 # A track that left the Deezer playlist stays stale after a refresh: do not ask for the playlist again.
 PLAYLIST_REFRESH_SECONDS = 10 * 60
-# After a failure, duels go on without sound for a while instead of waiting for Deezer one after the other.
-RETRY_SECONDS = 30
-# A duel does not need its previews: it waits less than an import.
-DEEZER_TIMEOUT_SECONDS = 4.0
-LOCK_WAIT_SECONDS = 5.0
 
 # By kind and Deezer id.
 _refreshed_at: dict[tuple[str, int], float] = {}
-_retry_at: dict[tuple[str, int], float] = {}
 _locks: defaultdict[tuple[str, int], threading.Lock] = defaultdict(threading.Lock)
 
 
@@ -62,59 +56,40 @@ class PreviewService:
     def ensure_playable(
         self, db: Session, *, playlist: Playlist, tracks: Sequence[Track], deezer: DeezerService
     ) -> None:
-        """
-        Never raises: a duel works without sound. The session is committed before each wait, for Deezer or for
-        another request, so that nobody holds a connection to the database meanwhile.
-        """
+        """Never raises: a duel works without sound."""
         if not any(is_stale(t) for t in tracks):
             return
-        key = playlist.kind, playlist.deezer_id
-        playlist_id = playlist.playlist_id
-        if time.monotonic() < _retry_at.get(key, 0):
-            return
-        db.commit()
-        if not _locks[key].acquire(timeout=LOCK_WAIT_SECONDS):
-            return
-        try:
-            # Another request may have renewed them, or failed to, while this one waited: they are read again.
-            if time.monotonic() >= _retry_at.get(key, 0) and any(is_stale(t) for t in tracks):
-                self._refresh_playlist(db, key=key, playlist_id=playlist_id, deezer=deezer)
-                self._refresh_tracks(db, tracks=tracks, deezer=deezer)
-        except HTTPException:
-            _retry_at[key] = time.monotonic() + RETRY_SECONDS
-        finally:
-            _locks[key].release()
+        with _locks[playlist.kind, playlist.deezer_id]:
+            # Another request may have renewed them while this one waited.
+            for track in tracks:
+                db.refresh(track)
+            try:
+                if any(is_stale(t) for t in tracks):
+                    self._refresh_playlist(db, playlist=playlist, deezer=deezer)
+                for track in tracks:
+                    if is_stale(track):
+                        self._store(track, deezer.get_track(track.track_id))
+            except HTTPException:
+                pass
+            db.commit()
 
-    def _refresh_playlist(self, db: Session, *, key: tuple[str, int], playlist_id: int, deezer: DeezerService) -> None:
+    def _refresh_playlist(self, db: Session, *, playlist: Playlist, deezer: DeezerService) -> None:
+        key = playlist.kind, playlist.deezer_id
         if time.monotonic() - _refreshed_at.get(key, float("-inf")) < PLAYLIST_REFRESH_SECONDS:
             return
-        db.commit()
+        _refreshed_at[key] = time.monotonic()
         try:
             payloads = {t["id"]: t for t in deezer.get_tracks(*key) if isinstance(t.get("id"), int)}
         except HTTPException as exc:
             # Made private or deleted since the import: tracks are then renewed one by one.
-            if exc.status_code != 404:
-                raise
-            payloads = {}
-        _refreshed_at[key] = time.monotonic()
-        for track in db.scalars(select(Track).join(PlaylistTrack).where(PlaylistTrack.playlist_id == playlist_id)):
+            if exc.status_code == 404:
+                return
+            del _refreshed_at[key]
+            raise
+        tracks = db.scalars(select(Track).join(PlaylistTrack).where(PlaylistTrack.playlist_id == playlist.playlist_id))
+        for track in tracks:
             if track.track_id in payloads:
                 self._store(track, payloads[track.track_id])
-        db.commit()
-
-    def _refresh_tracks(self, db: Session, *, tracks: Sequence[Track], deezer: DeezerService) -> None:
-        for track in tracks:
-            if not is_stale(track):
-                continue
-            track_id = track.track_id
-            db.commit()
-            try:
-                self._store(track, deezer.get_track(track_id))
-            except HTTPException as exc:
-                if exc.status_code != 404:
-                    raise
-                track.preview_url = None  # gone from Deezer: do not ask at every duel
-            db.commit()
 
     @staticmethod
     def _store(track: Track, payload: dict[str, Any]) -> None:

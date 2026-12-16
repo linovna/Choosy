@@ -1,19 +1,19 @@
 # Production: one public entry point (web, nginx), behind the HTTPS proxy of the host.
 #   docker compose -f docker-compose.prod.yml up -d --build
-name: choosy-prod
+name: music-rankings-prod
 
 services:
   postgres:
     image: postgres:16
     restart: unless-stopped
     environment:
-      POSTGRES_DB: choosy
-      POSTGRES_USER: choosy
+      POSTGRES_DB: music_rankings
+      POSTGRES_USER: music_rankings
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U choosy"]
+      test: ["CMD-SHELL", "pg_isready -U music_rankings"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -23,7 +23,7 @@ services:
     restart: unless-stopped
     environment:
       APP_ENV: production
-      DATABASE_URL: postgresql+psycopg://choosy:${POSTGRES_PASSWORD}@postgres:5432/choosy
+      DATABASE_URL: postgresql+psycopg://music_rankings:${POSTGRES_PASSWORD}@postgres:5432/music_rankings
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?set JWT_SECRET_KEY}
       DEMO_ALBUM_IDS: ${DEMO_ALBUM_IDS:-}
       DEMO_PLAYLIST_IDS: ${DEMO_PLAYLIST_IDS:-}

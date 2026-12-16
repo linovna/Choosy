@@ -18,9 +18,6 @@ from app.main import app
 from app.services import demo_service, preview_service
 from app.services.deezer_service import DeezerService
 
-# An empty database, whose tables are deleted: the same tests then run on PostgreSQL.
-POSTGRES_URL = os.getenv("TEST_DATABASE_URL")
-
 
 def preview_url(track_id: int, minutes: float = 15) -> str:
     return f"https://previews.test/{track_id}.mp3?hdnea=exp={int(time.time() + minutes * 60)}~acl=x"
@@ -88,9 +85,7 @@ class FakeDeezer:
 def deezer(monkeypatch) -> FakeDeezer:
     fake = FakeDeezer()
     demo_service._demo_cache.clear()
-    demo_service._demo_failures.clear()
     preview_service._refreshed_at.clear()
-    preview_service._retry_at.clear()
     monkeypatch.setattr(DeezerService, "get_playlist", lambda _self, i: fake.get_playlist(i))
     monkeypatch.setattr(DeezerService, "get_playlist_tracks", lambda _self, i: fake.get_tracks(i))
     monkeypatch.setattr(DeezerService, "get_album", lambda _self, i: fake.get_album(i))
@@ -100,15 +95,11 @@ def deezer(monkeypatch) -> FakeDeezer:
 
 @pytest.fixture
 def session_factory():
-    if POSTGRES_URL:
-        engine = create_engine(POSTGRES_URL, pool_size=20)
-        Base.metadata.drop_all(bind=engine)
-    else:
-        engine = create_engine(
-            "sqlite+pysqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool
-        )
-        # SQLite ignores foreign keys, hence ON DELETE CASCADE, unless asked.
-        event.listen(engine, "connect", lambda conn, _: conn.execute("PRAGMA foreign_keys=ON"))
+    engine = create_engine(
+        "sqlite+pysqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
+    # SQLite ignores foreign keys, hence ON DELETE CASCADE, unless asked.
+    event.listen(engine, "connect", lambda conn, _: conn.execute("PRAGMA foreign_keys=ON"))
     Base.metadata.create_all(bind=engine)
     yield sessionmaker(bind=engine, autoflush=False)
     engine.dispose()
@@ -127,18 +118,15 @@ def client(session_factory):
 
 def sign_up(client: TestClient, name: str) -> dict[str, str]:
     email = f"{name}@example.com"
-    res = client.post("/api/v1/auth/register", json={"username": name, "email": email, "password": "password123"})
+    res = client.post("/api/v1/auth/register", json={"email": email, "password": "password123"})
     assert res.status_code == 201, res.text
     res = client.post("/api/v1/auth/login", json={"email": email, "password": "password123"})
-    return {"Authorization": f"Bearer {res.json()['access_token']}"}
+    headers = {"Authorization": f"Bearer {res.json()['access_token']}"}
+    # Sign-up gives a random name: the tests need a known one.
+    assert client.patch("/api/v1/users/me", json={"username": name}, headers=headers).status_code == 200
+    return headers
 
 
 @pytest.fixture
 def auth(client) -> dict[str, str]:
     return sign_up(client, "lea")
-
-
-@pytest.fixture
-def playlist_id(client, auth, deezer) -> int:
-    res = client.post("/api/v1/playlists/import", json={"link": "https://www.deezer.com/playlist/12345"}, headers=auth)
-    return res.json()["playlist"]["playlist_id"]

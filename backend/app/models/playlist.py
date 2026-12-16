@@ -46,7 +46,7 @@ class Playlist(Base):
     )
     album_id: Mapped[int | None] = mapped_column(ForeignKey("album.album_id", name="fk_playlist_album"), nullable=True)
     deezer_playlist_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
-    # Title and pictures of a Deezer playlist; those of an album are in `album`. The owner can change the title.
+    # Title and pictures of a Deezer playlist, which its owner can change; those of an album are in `album`.
     own_title: Mapped[str | None] = mapped_column("title", Text, nullable=True)
     # Who made it on Deezer. Null for an album, which has an artist.
     creator: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -55,8 +55,6 @@ class Playlist(Base):
     duration_sec: Mapped[int] = mapped_column(Integer, nullable=False)
     own_picture_med: Mapped[str | None] = mapped_column("picture_med", Text, nullable=True)
     own_picture_big: Mapped[str | None] = mapped_column("picture_big", Text, nullable=True)
-    # Chosen by the owner over the pictures: another image of Deezer, or the address of the one in `playlist_cover`.
-    cover_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Left out of the profile: only the people who rank it can open it.
     is_hidden: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(
@@ -107,8 +105,8 @@ class Playlist(Base):
 
     @property
     def picture_med(self) -> str | None:
-        return self.album.cover_med if self.album else self.cover_url or self.own_picture_med
+        return self.album.cover_med if self.album else self.own_picture_med
 
     @property
     def picture_big(self) -> str | None:
-        return self.album.cover_big if self.album else self.cover_url or self.own_picture_big
+        return self.album.cover_big if self.album else self.own_picture_big

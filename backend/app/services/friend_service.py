@@ -5,7 +5,7 @@ from sqlalchemy import CompoundSelect, func, or_, select, union, union_all
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
-from app.models.app_user import AppUser, has_username
+from app.models.app_user import AppUser
 from app.models.friendship import Friendship
 from app.schemas.social import FriendsResponse, Relation, SuggestedFriend, UserSummary
 
@@ -41,7 +41,7 @@ class FriendService:
 
     def request(self, db: Session, *, user_id: int, username: str) -> None:
         """Asks someone to be friends, or accepts if they asked first."""
-        target = db.scalar(select(AppUser).where(has_username(username), AppUser.is_active))
+        target = db.scalar(select(AppUser).where(AppUser.username == username, AppUser.is_active))
         if not target or target.is_guest:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nobody has this username")
         other_id = target.user_id

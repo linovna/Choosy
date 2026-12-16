@@ -1,25 +1,12 @@
 from datetime import date, datetime
-from typing import Annotated, Literal
-from urllib.parse import urlsplit
+from typing import Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import BaseModel, Field
 
 from app.schemas.social import UserSummary
-from app.schemas.text import PlaylistTitle
 
 Kind = Literal["playlist", "album"]
 Role = Literal["owner", "member", "viewer"]
-
-
-def _deezer_image(url: str) -> str:
-    """Only from the servers of Deezer: another one would learn the address of everyone who sees the cover."""
-    parts = urlsplit(url)
-    if parts.scheme != "https" or not parts.netloc.endswith(".dzcdn.net") or set(parts.netloc) & set("@:\\"):
-        raise ValueError("Choose an image of Deezer")
-    return url
-
-
-DeezerImage = Annotated[str, Field(max_length=500), AfterValidator(_deezer_image)]
 
 
 class PlaylistPublic(BaseModel):
@@ -35,7 +22,6 @@ class PlaylistPublic(BaseModel):
     duration_sec: int
     picture_med: str | None = None
     picture_big: str | None = None
-    own_picture_big: str | None = Field(default=None, description="Its cover on Deezer, if the owner chose another")
     owner: UserSummary
     role: Role = Field(default="owner", description="What the current user is in this playlist; a viewer only looks")
     is_hidden: bool = Field(description="Left out of the profile of its owner")
@@ -48,12 +34,9 @@ class PlaylistPublic(BaseModel):
 
 
 class PlaylistUpdateRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    title: PlaylistTitle | None = None
-    cover_url: DeezerImage | None = Field(
-        default=None, description="An image of Deezer; null goes back to the cover the playlist has there"
-    )
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    picture_med: str | None = None
+    picture_big: str | None = None
     is_hidden: bool | None = None
 
 

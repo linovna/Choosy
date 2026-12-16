@@ -8,6 +8,7 @@ from app.db.base import Base
 class PlaylistTrack(Base):
     __tablename__ = "playlist_track"
     __table_args__ = (
+        CheckConstraint("elo_rating >= 0", name="chk_playlist_track_elo_nonnegative"),
         CheckConstraint("wins + losses + draws = matches_played", name="chk_playlist_track_match_counts"),
         CheckConstraint("hidden IN ('gone', 'removed')", name="chk_playlist_track_hidden"),
         Index("idx_playlist_track_track_id", "track_id"),

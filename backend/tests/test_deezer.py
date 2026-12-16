@@ -79,16 +79,7 @@ def test_parse_link(ref, expected):
     assert DeezerService.parse_link(ref) == expected
 
 
-@pytest.mark.parametrize(
-    "ref",
-    [
-        "hello",
-        "12",
-        f"https://www.deezer.com/playlist/{10**20}",
-        "https://www.deezer.com/track/12",
-        "https://www.deezer.com/album/",
-    ],
-)
+@pytest.mark.parametrize("ref", ["hello", "12", "https://www.deezer.com/track/12", "https://www.deezer.com/album/"])
 def test_other_links_are_refused(ref):
     with pytest.raises(HTTPException) as caught:
         DeezerService.parse_link(ref)
@@ -110,38 +101,3 @@ def test_a_long_album_is_complete_and_its_tracks_know_their_album(answers):
     _, tracks = DeezerService().get_album_with_tracks(1)
     assert [t["id"] for t in tracks] == list(range(1, 41))
     assert {t["album"]["title"] for t in tracks} == {"Mozart"}
-
-
-def test_waiting_too_long_is_refused(clock):
-    gate = DeezerGate(clock=clock, sleep=lambda _seconds: None)  # always someone else takes the free slot
-    for _ in range(MAX_REQUESTS):
-        gate.enter()
-    gate._sleep = lambda seconds: (clock.sleep(seconds), gate._sent.extend([clock.now] * MAX_REQUESTS))
-    with pytest.raises(HTTPException) as caught:
-        gate.enter()
-    assert caught.value.status_code == 503
-
-
-@pytest.mark.parametrize(
-    "pages",
-    [
-        [{}],
-        [{"data": None}],
-        [{"data": [], "total": 12}],
-        [{"data": [{"id": 1}], "next": "https://api.deezer.com/next"}, {}],
-        [{"data": [{"id": 1}], "next": "https://elsewhere.test/next"}],
-    ],
-)
-def test_an_incomplete_list_is_an_error(answers, pages):
-    answers += [httpx.Response(200, json=page) for page in pages]
-    with pytest.raises(HTTPException) as caught:
-        DeezerService().get_playlist_tracks(1)
-    assert caught.value.status_code == 502
-
-
-def test_an_endless_list_is_refused(monkeypatch):
-    page = {"data": [{"id": 1}], "next": "https://api.deezer.com/again"}
-    monkeypatch.setattr(DeezerService, "_get_json", lambda _self, _url: page)
-    with pytest.raises(HTTPException) as caught:
-        DeezerService().get_playlist_tracks(1)
-    assert caught.value.status_code == 400

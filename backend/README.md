@@ -1,8 +1,7 @@
 # Backend
 
 FastAPI app. Commands to run and check it: [`../README.md`](../README.md). Tests use an in-memory SQLite database and a
-fake Deezer; the CI also runs the migrations on PostgreSQL. With `TEST_DATABASE_URL`, the address of an empty PostgreSQL
-database whose tables get deleted, they run there instead, along with those on simultaneous requests.
+fake Deezer; the CI also runs the migrations on PostgreSQL.
 
 ## Data model
 
@@ -18,7 +17,6 @@ erDiagram
     album |o--o{ playlist : "is ranked in"
     album |o--o{ track : contains
     playlist ||--o{ playlist_member : "is shared with"
-    playlist ||--o| playlist_cover : "may have"
     playlist ||--o{ playlist_track : rates
     playlist ||--o{ comparison : "is ranked by"
     track ||--o{ playlist_track : "is rated in"
@@ -26,7 +24,7 @@ erDiagram
 
     app_user {
         int user_id PK
-        text username UK "whatever the case"
+        text username UK
         text email UK
         text password_hash
         text avatar_url "nullable"
@@ -77,20 +75,9 @@ erDiagram
         int duration_sec
         text picture_med "nullable"
         text picture_big "nullable"
-        text cover_url "chosen by the owner, nullable"
         boolean is_hidden
         timestamptz created_at
         timestamptz synced_at
-    }
-    playlist_cover {
-        int playlist_id PK, FK
-        text token UK
-        bytea content
-    }
-    rate_limit {
-        text key PK
-        timestamptz started_at
-        int hits
     }
     playlist_member {
         int playlist_id PK, FK
@@ -142,8 +129,7 @@ With the development stack running, all routes are on <http://localhost:8000/doc
   A member who tries what is reserved for the owner gets `403` ([social rules](../docs/social-rules.md)).
 - The `/playlists` and `/matchups` routes also serve albums. A `deezer_id` means nothing without its `kind`: an album and
   a playlist can have the same number.
-- `429`: too many sign-ins, new accounts, imports, covers or passwords in a minute. Counted in `rate_limit`, by account or by
-  hashed address.
+- `429` comes from nginx, in production only: too many sign-ins, sign-ups or demos.
 - `502`: Deezer does not answer. `503`: the Deezer quota is used up, try again after `Retry-After`.
 
 ## Migrations

@@ -1,1 +1,2 @@
-* text=auto eol=lf
+# Keep shell scripts as LF so shebangs work on WSL/Linux (avoid bash\r errors on Windows checkouts).
+*.sh text eol=lf

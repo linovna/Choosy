@@ -4,7 +4,7 @@ import time
 import pytest
 from conftest import deezer_track, sign_up
 from sqlalchemy import update
-from test_api import API, guest, import_playlist, play
+from test_api import API, guest, import_playlist, play, playlist_id  # noqa: F401  (playlist_id is a fixture)
 from test_social import add, ask, my_id
 
 from app.models import AppUser, PlaylistTrack

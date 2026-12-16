@@ -1,7 +1,7 @@
 import pytest
 from conftest import sign_up
 from sqlalchemy import delete, select
-from test_api import API, import_playlist, play, ranking
+from test_api import API, answer, import_playlist, play, playlist_id, ranking, undo  # noqa: F401  (playlist_id is a fixture)
 
 from app.models import AppUser, Comparison
 
@@ -131,6 +131,20 @@ def test_everyone_moves_the_same_ratings(client, auth, max_auth, shared, session
                 c.rating_b_before,
             )
             ratings |= {c.track_a_id: c.rating_a_after, c.track_b_id: c.rating_b_after}
+
+
+def test_undoing_a_duel_of_a_shared_playlist(client, auth, max_auth, shared):
+    mine = answer(client, auth, shared, 101, 102)
+    assert undo(client, max_auth, mine) == 404, "someone else's duel"
+
+    answer(client, max_auth, shared, 103, 104)
+    assert undo(client, auth, mine) == 200, "a duel on other tracks changes nothing"
+
+    mine = answer(client, auth, shared, 101, 102)
+    answer(client, max_auth, shared, 102, 103)
+    before = ranking(client, auth, shared)
+    assert undo(client, auth, mine) == 409, "the other duel started from the ratings of this one"
+    assert ranking(client, auth, shared) == before
 
 
 def test_what_a_member_can_do(client, auth, max_auth, shared):

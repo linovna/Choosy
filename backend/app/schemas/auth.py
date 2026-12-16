@@ -1,6 +1,4 @@
-from pydantic import BaseModel, EmailStr
-
-from app.schemas.text import NewPassword, Username
+from pydantic import BaseModel, EmailStr, Field
 
 
 class LoginRequest(BaseModel):
@@ -8,29 +6,23 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class TokenPayload(BaseModel):
+    sub: str
+
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
 
 
+class ErrorResponse(BaseModel):
+    detail: str
+
+
 class RegisterRequest(BaseModel):
-    username: Username
     email: EmailStr
-    password: NewPassword
+    password: str = Field(..., min_length=8, max_length=128)
 
 
 class DemoStatus(BaseModel):
     enabled: bool
-
-
-class SampleTrack(BaseModel):
-    title: str
-    artist: str
-    cover_url: str
-
-
-class DemoSample(BaseModel):
-    """A few songs of the first demo album, or else of the first demo playlist, for the landing page."""
-
-    title: str
-    tracks: list[SampleTrack]

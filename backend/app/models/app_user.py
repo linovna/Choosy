@@ -1,19 +1,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import (
-    Boolean,
-    CheckConstraint,
-    ColumnElement,
-    DateTime,
-    Identity,
-    Index,
-    Integer,
-    Text,
-    false,
-    func,
-    true,
-)
+from sqlalchemy import Boolean, CheckConstraint, DateTime, Identity, Integer, Text, false, func, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -31,7 +19,7 @@ class AppUser(Base):
     __table_args__ = (CheckConstraint("visibility IN ('private', 'friends', 'public')", name="chk_user_visibility"),)
 
     user_id: Mapped[int] = mapped_column(Integer, Identity(always=False), primary_key=True)
-    username: Mapped[str] = mapped_column(Text, nullable=False)
+    username: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
     email: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(Text, nullable=False)
     avatar_url: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -54,11 +42,3 @@ class AppUser(Base):
     )
 
     playlists: Mapped[list["Playlist"]] = relationship("Playlist", back_populates="user", cascade="all, delete-orphan")
-
-
-# "Lea" and "lea" are the same person: people are found by username.
-Index("uq_app_user_username_lower", func.lower(AppUser.username), unique=True)
-
-
-def has_username(username: str) -> ColumnElement[bool]:
-    return func.lower(AppUser.username) == func.lower(username)

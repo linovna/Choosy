@@ -15,7 +15,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("duel", () => {
-  function setup() {
+  function setup(undone: () => unknown = () => ({ ok: true })) {
     let round = 0;
     const calls = fakeApi({
       ...base,
@@ -25,16 +25,21 @@ describe("duel", () => {
         return { playlist_id: 1, track_a: contender(round * 10 + 1), track_b: contender(round * 10 + 2) };
       },
       "POST /matchups/result": () => ({
-        comparison_id: 1,
+        comparison_id: round,
         result: "A",
         rating_a_before: 800,
         rating_b_before: 800,
         rating_a_after: 832,
         rating_b_after: 768,
       }),
+      "DELETE /matchups/1": undone,
+      "DELETE /matchups/2": undone,
     });
     renderApp("/playlists/1/duel");
-    return { answers: () => calls.filter((c) => c.key === "POST /matchups/result").map((c) => c.body) };
+    return {
+      answers: () => calls.filter((c) => c.key === "POST /matchups/result").map((c) => c.body),
+      undos: () => calls.map((c) => c.key).filter((key) => key.startsWith("DELETE /matchups/")),
+    };
   }
 
   test("clicking a song saves the choice, shows the ratings, then brings the next pair", async () => {
@@ -71,6 +76,45 @@ describe("duel", () => {
     await screen.findByRole("button", { name: /Prefer Song 11/ });
     await userEvent.keyboard("{ArrowLeft}{ArrowLeft}{ArrowRight}");
     expect(answers()).toHaveLength(1);
+  });
+
+  const undoButton = () => screen.queryByRole("button", { name: "Undo your last choice" });
+  const pairOf = (song: number) => screen.findByRole("button", { name: `Prefer Song ${song} by Artist ${song}` }, { timeout: 3000 });
+  /** Answers the pair on screen, then waits for the one that starts with this song. */
+  async function answerThen(next: number) {
+    await userEvent.keyboard("{ArrowLeft}");
+    await pairOf(next);
+    await waitFor(() => expect(undoButton()).toHaveAttribute("aria-disabled", "false"));
+  }
+
+  test.each(["the button", "Backspace"])("%s goes back pair by pair, up to the first one", async (way) => {
+    const { answers, undos } = setup();
+    const back = () => (way === "Backspace" ? userEvent.keyboard("{Backspace}") : userEvent.click(undoButton()!));
+    await pairOf(11);
+    expect(undoButton()).not.toBeInTheDocument();
+    await answerThen(21);
+    await answerThen(31);
+
+    await back();
+    await pairOf(21);
+    await back();
+    await pairOf(11);
+    await waitFor(() => expect(undoButton()).not.toBeInTheDocument());
+    await userEvent.keyboard("{Backspace}");
+    expect(undos()).toEqual(["DELETE /matchups/2", "DELETE /matchups/1"]);
+
+    await userEvent.keyboard("{ArrowRight}");
+    expect(answers().at(-1)).toMatchObject({ track_a_id: 11, result: "B" });
+  });
+
+  test("an undo that is refused keeps the current pair and says why", async () => {
+    setup(() => Response.json({ detail: "Too late to undo" }, { status: 409 }));
+    await pairOf(11);
+    await answerThen(21);
+    await userEvent.click(undoButton()!);
+    expect(await screen.findByText("Too late to undo")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Prefer Song 21/ })).toBeInTheDocument();
+    expect(undoButton()).not.toBeInTheDocument();
   });
 });
 
@@ -332,7 +376,7 @@ describe("session", () => {
       url.endsWith("/auth/demo") ? Response.json({ enabled: true }) : Response.json({ detail: "expired" }, { status: 401 }),
     );
     renderApp("/settings");
-    expect(await screen.findByRole("button", { name: "Sign in" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Sign up" })).toBeInTheDocument();
     expect(session.get()).toBeNull();
   });
 
@@ -340,12 +384,47 @@ describe("session", () => {
     session.clear();
     const calls = fakeApi({ ...base, "GET /playlists": () => [playlist()], "POST /auth/login": () => ({ access_token: "mine" }) });
     renderApp("/");
-    const account = within(await screen.findByRole("region", { name: "Create your account" }));
-    await userEvent.click(account.getByRole("button", { name: "Sign in instead" }));
+    // One link for each layout: without CSS, both are there.
+    await userEvent.click((await screen.findAllByRole("button", { name: "Sign in" }))[0]!);
+    const account = within(await screen.findByRole("region", { name: "Sign in" }));
     await userEvent.type(account.getByLabelText("Email"), "lea@example.com");
     await userEvent.type(account.getByLabelText("Password"), "password123{Enter}");
     expect(await screen.findByRole("heading", { name: "Your music" })).toBeInTheDocument();
     expect(calls.find((c) => c.key === "POST /auth/login")?.body).toEqual({ email: "lea@example.com", password: "password123" });
+  });
+
+  test("signing up asks one thing at a time, then opens the app", async () => {
+    session.clear();
+    const taken = new Set(["lea"]);
+    const calls = fakeApi({
+      ...base,
+      "GET /playlists": () => [playlist()],
+      "POST /auth/register": () => me,
+      "POST /auth/login": () => ({ access_token: "mine" }),
+      "PATCH /users/me": (body) =>
+        taken.has((body as { username: string }).username) ? Response.json({ detail: "Username or email already in use" }, { status: 409 }) : me,
+    });
+    renderApp("/");
+    await userEvent.click(await screen.findByRole("button", { name: "Sign up" }));
+
+    expect(screen.getByLabelText("What's your email?")).toHaveFocus();
+    await userEvent.keyboard("lea@example.com{Enter}");
+    expect(screen.getByLabelText("Choose a password")).toHaveFocus();
+    await userEvent.keyboard("short{Enter}");
+    expect(await screen.findByText("Use 8 characters or more.")).toBeInTheDocument();
+    expect(calls.some((c) => c.key === "POST /auth/register")).toBe(false);
+
+    await userEvent.keyboard("-no-more{Enter}");
+    expect(await screen.findByLabelText("Pick a username")).toHaveFocus();
+    expect(calls.find((c) => c.key === "POST /auth/register")?.body).toEqual({ email: "lea@example.com", password: "short-no-more" });
+    expect(session.get()).toBeNull();
+
+    await userEvent.keyboard("lea{Enter}");
+    expect(await screen.findByText("This username is taken.")).toBeInTheDocument();
+    await userEvent.keyboard("2{Enter}");
+    expect(await screen.findByRole("heading", { name: "Your music" })).toBeInTheDocument();
+    expect(calls.filter((c) => c.key === "PATCH /users/me").at(-1)?.body).toEqual({ username: "lea2" });
+    expect(session.get()).toBe("mine");
   });
 
   test("a guest creates an account from the menu", async () => {
@@ -354,20 +433,32 @@ describe("session", () => {
       ...base,
       "GET /users/me": () => user,
       "GET /playlists": () => [playlist()],
-      "POST /auth/convert": () => {
-        user = me;
-        return { access_token: "mine" };
-      },
+      "POST /auth/convert": () => ({ access_token: "mine" }),
+      "PATCH /users/me": () => (user = me),
     });
     renderApp("/");
     await userEvent.click((await screen.findAllByRole("button", { name: "Your account" }))[0]!);
     await userEvent.click(await screen.findByRole("menuitem", { name: "Create an account" }));
-    await userEvent.type(await screen.findByLabelText("Username"), "lea");
-    await userEvent.type(screen.getByLabelText("Email"), "lea@example.com");
-    await userEvent.type(screen.getByLabelText(/^Password/), "password123{Enter}");
+    await userEvent.type(await screen.findByLabelText("What's your email?"), "lea@example.com{Enter}");
+    await userEvent.type(screen.getByLabelText("Choose a password"), "password123{Enter}");
+    await userEvent.type(await screen.findByLabelText("Pick a username"), "lea{Enter}");
     expect(await screen.findByRole("heading", { name: "Account" })).toBeInTheDocument();
     expect(session.get()).toBe("mine");
-    expect(calls.find((c) => c.key === "POST /auth/convert")?.body).toEqual({ username: "lea", email: "lea@example.com", password: "password123" });
+    expect(calls.find((c) => c.key === "POST /auth/convert")?.body).toEqual({ email: "lea@example.com", password: "password123" });
+  });
+
+  test("an address already used leads back to it, and signing in keeps it", async () => {
+    session.clear();
+    fakeApi({ ...base, "POST /auth/register": () => Response.json({ detail: "Email already in use" }, { status: 409 }) });
+    renderApp("/");
+    await userEvent.click(await screen.findByRole("button", { name: "Sign up" }));
+    await userEvent.keyboard("lea@example.com{Enter}");
+    await userEvent.keyboard("password123{Enter}");
+    expect(await screen.findByText("This email already has an account.")).toBeInTheDocument();
+    expect(screen.getByLabelText("What's your email?")).toHaveFocus();
+    await userEvent.click(within(screen.getByRole("region", { name: "Sign up" })).getByRole("button", { name: "Sign in" }));
+    expect(screen.getByLabelText("Email")).toHaveValue("lea@example.com");
+    expect(screen.getByLabelText("Password")).toHaveFocus();
   });
 
   test("the demo signs a visitor in", async () => {

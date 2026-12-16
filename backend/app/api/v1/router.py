@@ -1,7 +1,6 @@
 from fastapi import APIRouter
 
 from app.api.v1.endpoints.auth import router as auth_router
-from app.api.v1.endpoints.covers import router as covers_router
 from app.api.v1.endpoints.friends import router as friends_router
 from app.api.v1.endpoints.matchups import router as matchups_router
 from app.api.v1.endpoints.playlists import router as playlists_router
@@ -12,7 +11,6 @@ from app.api.v1.endpoints.users import router as users_router
 router = APIRouter()
 router.include_router(auth_router, prefix="/auth", tags=["auth"])
 router.include_router(playlists_router, prefix="/playlists", tags=["playlists"])
-router.include_router(covers_router, tags=["covers"])
 router.include_router(matchups_router, prefix="/matchups", tags=["matchups"])
 router.include_router(tracks_router, prefix="/tracks", tags=["tracks"])
 router.include_router(friends_router, prefix="/friends", tags=["friends"])

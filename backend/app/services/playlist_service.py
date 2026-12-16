@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import logging
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -20,15 +19,12 @@ from app.services.catalog_service import (
     ImportIssue,
     ImportIssues,
     catalog_tracks,
-    duration_of,
     get_album,
     save_album,
     save_tracks,
 )
 from app.services.deezer_service import DeezerService
 from app.services.friend_service import friends_of
-
-logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -130,15 +126,21 @@ class PlaylistService:
         user_id: int,
         playlist_id: int,
         title: str | None,
+        picture_med: str | None,
+        picture_big: str | None,
         is_hidden: bool | None,
     ) -> Playlist:
         playlist = self.get_owned_playlist(db, user_id=user_id, playlist_id=playlist_id)
-        if playlist.album_id is not None and title is not None:
+        if playlist.album_id is not None and (title, picture_med, picture_big) != (None, None, None):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail="An album has the same title and cover for everyone"
             )
         if title is not None:
             playlist.own_title = title
+        if picture_med is not None:
+            playlist.own_picture_med = picture_med
+        if picture_big is not None:
+            playlist.own_picture_big = picture_big
         if is_hidden is not None:
             playlist.is_hidden = is_hidden
 
@@ -163,14 +165,12 @@ class PlaylistService:
     ) -> ImportResult:
         kind, deezer_id = deezer.parse_link(link)
         source = Playlist.album_id if kind == "album" else Playlist.deezer_playlist_id
-        same = select(Playlist).where(Playlist.user_id == user_id, source == deezer_id)
-        existing = db.scalar(same)
+        existing = db.scalar(select(Playlist).where(Playlist.user_id == user_id, source == deezer_id))
         if existing and not overwrite:
             return ImportResult(status="exists", playlist=existing)
 
         # Everything Deezer-side is fetched before touching the ranking, so a network
         # failure never leaves the user without the one they asked to overwrite.
-        db.commit()  # gives the connection back meanwhile
         issues = ImportIssues()
         rows: dict[int, dict[str, Any]] = {}
         if kind == "album":
@@ -180,11 +180,10 @@ class PlaylistService:
         else:
             info = deezer.get_playlist(deezer_id)
             rows = catalog_tracks(deezer.get_playlist_tracks(deezer_id), issues)
-            durations = {track_id: duration_of(t) for track_id, t in rows.items()}
+            durations = {track_id: int(t.get("duration") or 0) for track_id, t in rows.items()}
             values = _deezer_values(deezer_id, info)
 
         try:
-            existing = db.scalar(same) if overwrite else None
             # Starting over erases the duels of everyone, but those who share the playlist stay in it.
             is_hidden = existing.is_hidden if existing else False
             member_ids = [m.user_id for m in existing.members] if existing else []
@@ -209,18 +208,8 @@ class PlaylistService:
             )
             db.add_all(PlaylistMember(playlist_id=playlist.playlist_id, user_id=member_id) for member_id in member_ids)
             db.commit()
-        except IntegrityError as exc:
-            db.rollback()
-            # Sent twice: the other request was faster.
-            if not overwrite and (existing := db.scalar(same)):
-                return ImportResult(status="exists", playlist=existing)
-            logger.exception("Import of %s %s failed", kind, deezer_id)
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT, detail="This import is already running. Try again in a moment"
-            ) from exc
         except Exception as exc:
             db.rollback()
-            logger.exception("Import of %s %s failed", kind, deezer_id)
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Could not save the playlist"
             ) from exc
@@ -253,8 +242,7 @@ class PlaylistService:
         playlist_id, album_id, deezer_id = playlist.playlist_id, playlist.album_id, playlist.deezer_id
         rows: dict[int, dict[str, Any]] = {}
         if album_id is None:
-            # Asked before the lock, like an update, and without keeping a connection.
-            db.commit()
+            # Asked before the lock, like an update.
             rows = catalog_tracks(deezer.get_playlist_tracks(deezer_id), ImportIssues())
         for last_try in (False, True):
             self._lock(db, playlist_id)
@@ -288,19 +276,17 @@ class PlaylistService:
         The title and the cover of a playlist are left alone, since the user can change them here.
         """
         playlist = self.get_owned_playlist(db, user_id=user_id, playlist_id=playlist_id)
-        album_id, deezer_id = playlist.album_id, playlist.deezer_id
-        # Asked before the lock: duels must not wait for Deezer. Nor must other requests wait for a connection.
-        db.commit()
-        if album_id is not None:
-            info, payload = deezer.get_album_with_tracks(album_id)
+        # Asked before the lock: duels must not wait for Deezer.
+        if playlist.album_id is not None:
+            info, payload = deezer.get_album_with_tracks(playlist.album_id)
         else:
-            info, payload = None, deezer.get_playlist_tracks(deezer_id)
+            info, payload = None, deezer.get_playlist_tracks(playlist.deezer_playlist_id)
         rows = catalog_tracks(payload, ImportIssues())
 
         self._lock(db, playlist_id)
         if info:
             # Corrected for everyone; the others get the change in their ranking when they update it.
-            save_album(db, album_id, info, rows)
+            save_album(db, playlist.album_id, info, rows)
         else:
             save_tracks(db, rows)
         db.flush()
@@ -361,11 +347,9 @@ class PlaylistService:
     @staticmethod
     def _lock(db: Session, playlist_id: int) -> None:
         """One change to the list of tracks at a time. Duels can still be saved meanwhile."""
-        found = db.scalar(
+        db.execute(
             select(Playlist.playlist_id).where(Playlist.playlist_id == playlist_id).with_for_update(key_share=True)
         )
-        if found is None:  # deleted while Deezer was answering
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Playlist not found")
 
     @staticmethod
     def _update_totals(db: Session, playlist: Playlist) -> None:

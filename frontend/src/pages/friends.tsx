@@ -30,7 +30,7 @@ function FriendLists() {
 
   return (
     <div className="max-w-2xl">
-      <title>Friends · Choosy</title>
+      <title>Friends · Music Rankings</title>
       <h1 className="py-6 text-3xl sm:text-4xl">Friends</h1>
       <AddFriend />
 

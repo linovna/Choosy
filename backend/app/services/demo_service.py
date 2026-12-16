@@ -1,10 +1,7 @@
 from __future__ import annotations
 
-import re
 import secrets
-import threading
 import time
-from collections import defaultdict
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
@@ -15,49 +12,29 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import get_settings
-from app.core.security import NO_PASSWORD
+from app.core.security import NO_PASSWORD, create_access_token
 from app.models.album import Album
 from app.models.app_user import GUEST_EMAIL_DOMAIN, AppUser
-from app.schemas.auth import DemoSample, SampleTrack
-from app.services.auth_service import token_of
 from app.services.catalog_service import ImportIssues, get_album
 from app.services.deezer_service import DeezerService
 from app.services.playlist_service import PlaylistService
 
-SAMPLE_SIZE = 5
-# "(feat. …)", "[with …]": too long for the landing page.
-_CREDITS = re.compile(r"\s*[(\[](feat|ft|with|from)\b.*$", re.IGNORECASE)
 DEMO_CACHE_SECONDS = 10 * 60
-DEMO_RETRY_SECONDS = 30
 PARALLEL_REQUESTS = 8
 
-# By kind of request and Deezer id: when it was asked, and the answer or the failure.
 _demo_cache: dict[tuple[str, int], tuple[float, Any]] = {}
-_demo_failures: dict[tuple[str, int], tuple[float, HTTPException]] = {}
-_demo_locks: defaultdict[tuple[str, int], threading.Lock] = defaultdict(threading.Lock)
 
 
 class DemoDeezer(DeezerService):
     """Every guest gets the same albums and playlists: Deezer is asked for them once in a while, not once per guest."""
 
     def _cached(self, kind: str, playlist_id: int, fetch: Callable[[int], Any]) -> Any:
-        key = kind, playlist_id
-        with _demo_locks[key]:  # visitors who arrive together wait for one request
-            hit = _demo_cache.get(key)
-            if hit and time.monotonic() - hit[0] < DEMO_CACHE_SECONDS:
-                return hit[1]
-            failure = _demo_failures.get(key)
-            if not failure or time.monotonic() - failure[0] >= DEMO_RETRY_SECONDS:
-                try:
-                    value = fetch(playlist_id)
-                except HTTPException as exc:
-                    failure = _demo_failures[key] = (time.monotonic(), exc)
-                else:
-                    _demo_cache[key] = (time.monotonic(), value)
-                    return value
-        if hit:
-            return hit[1]  # an old list is better than no demo; duels renew its previews
-        raise HTTPException(status_code=failure[1].status_code, detail=failure[1].detail)
+        hit = _demo_cache.get((kind, playlist_id))
+        if hit and time.monotonic() - hit[0] < DEMO_CACHE_SECONDS:
+            return hit[1]
+        value = fetch(playlist_id)
+        _demo_cache[kind, playlist_id] = (time.monotonic(), value)
+        return value
 
     def get_playlist(self, deezer_playlist_id: int) -> dict[str, Any]:
         return self._cached("playlist", deezer_playlist_id, super().get_playlist)
@@ -106,7 +83,7 @@ class DemoService:
             for deezer_id, source in reversed(lists)
         )
         db.commit()
-        return token_of(user, expires_delta=ttl)
+        return create_access_token(subject=str(user.user_id), expires_delta=ttl)
 
     @staticmethod
     def _lists(db: Session, *, deezer: DemoDeezer) -> list[tuple[int, Album | dict[str, Any]]]:
@@ -123,27 +100,6 @@ class DemoService:
         query = select(Album).where(Album.album_id.in_(album_ids)).options(selectinload(Album.tracks))
         albums = {album.album_id: album for album in db.scalars(query)}
         return [(i, albums[i]) for i in album_ids] + [(i, deezer.get_playlist(i)) for i in playlist_ids]
-
-    def sample(self, *, deezer: DeezerService) -> DemoSample:
-        """Songs of the first demo album, without explicit ones. Of the first demo playlist, one per artist."""
-        settings = get_settings()
-        if not settings.demo_enabled:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="The demo is not enabled")
-        is_album = bool(settings.demo_album_ids)
-        if is_album:
-            info, tracks = deezer.get_album_with_tracks(settings.demo_album_ids[0])
-        else:
-            info = deezer.get_playlist(settings.demo_playlist_ids[0])
-            tracks = deezer.get_playlist_tracks(settings.demo_playlist_ids[0])
-        songs: dict[str, SampleTrack] = {}
-        for track in tracks:
-            artist = (track.get("artist") or {}).get("name")
-            cover = (track.get("album") or {}).get("cover_big")
-            name = _CREDITS.sub("", track.get("title") or "")
-            if not artist or not cover or not name or track.get("explicit_lyrics"):
-                continue
-            songs.setdefault(name if is_album else artist, SampleTrack(title=name, artist=artist, cover_url=cover))
-        return DemoSample(title=str(info.get("title") or ""), tracks=list(songs.values())[:SAMPLE_SIZE])
 
     @staticmethod
     def _purge_expired(db: Session, *, ttl: timedelta) -> None:

@@ -1,4 +1,4 @@
-# Working on Choosy
+# Working on Music Rankings
 
 Rules for the AI agents working on this repository. What the app is, how to run it and how the folders are
 laid out: [`README.md`](README.md).
@@ -16,6 +16,7 @@ laid out: [`README.md`](README.md).
 `dev` gathers all finished work, so that Lino has one branch to look at. Nobody works on it directly.
 
 - Start each task on its own branch, from `dev`. If the session opened on another base, run `git merge dev` first.
+  Never start from, or merge, the unfinished branch of another session: it would enter `dev` twice.
 - When the task is finished and its checks pass, squash merge it into `dev`. Whether it is finished is yours to judge: it
   may be obvious, or there may be more to do.
 - `dev` may be open in another folder, so do not check it out. From your branch, with everything committed:
@@ -30,6 +31,8 @@ laid out: [`README.md`](README.md).
   or the folder where `dev` is open has uncommitted changes (tell Lino, never force).
 - Go on with a new branch from `dev`: merging the same branch twice brings conflicts. Keep the old branch, it holds the
   detailed commits.
+- Before stopping, commit everything, even unfinished work. End a finished task by telling Lino, in one sentence, whether
+  it is in `dev` and whether the session can be deleted; if not, what is left.
 
 ## Reporting to Lino
 
@@ -89,7 +92,7 @@ fix it in the same change. If that is a product choice, ask.
 - The schema changes only through an Alembic migration.
 - The frontend calls the API only from `frontend/src/lib/api.ts`, whose types mirror the schemas: change both.
 - Prefer the simple, usual solution. Not wanted: microservices, GraphQL, server-side rendering, a global state
-  library, Kubernetes. Docker Compose runs the app in development, Vercel and Neon host it (`vercel.json`).
+  library, Kubernetes, hosted platforms. The app runs on one server with Docker Compose.
 
 ## Before you finish
 

@@ -6,7 +6,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.ranking import COMPARABLE_FROM, PLACEMENT_MATCH_THRESHOLD, PODIUM_FROM
-from app.models.app_user import AppUser, has_username
+from app.models.app_user import AppUser
 from app.models.comparison import Comparison
 from app.models.playlist import Playlist
 from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
@@ -68,7 +68,7 @@ class ProfileService:
 
     @staticmethod
     def _person(db: Session, username: str) -> AppUser:
-        person = db.scalar(select(AppUser).where(has_username(username), AppUser.is_active))
+        person = db.scalar(select(AppUser).where(AppUser.username == username, AppUser.is_active))
         if not person or person.is_guest:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nobody has this username")
         return person

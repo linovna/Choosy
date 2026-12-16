@@ -11,7 +11,7 @@ from app.models.track import Track
 from app.schemas.tracks import TrackPreview
 from app.services.deezer_service import DeezerService
 from app.services.playlist_service import visible_to
-from app.services.preview_service import DEEZER_TIMEOUT_SECONDS, PreviewService, is_stale
+from app.services.preview_service import PreviewService, is_stale
 
 router = APIRouter()
 
@@ -36,9 +36,7 @@ def get_track_preview(
     ).first()
     if row:
         track, playlist = row
-        PreviewService().ensure_playable(
-            db, playlist=playlist, tracks=(track,), deezer=DeezerService(timeout=DEEZER_TIMEOUT_SECONDS)
-        )
+        PreviewService().ensure_playable(db, playlist=playlist, tracks=(track,), deezer=DeezerService())
         if track.preview_url and not is_stale(track):
             return TrackPreview(preview_url=track.preview_url)
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No preview for this track")

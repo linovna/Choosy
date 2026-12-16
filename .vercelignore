@@ -1,6 +1,0 @@
-.claude
-.github
-docs
-backend/tests
-*.md
-docker-compose*.yml

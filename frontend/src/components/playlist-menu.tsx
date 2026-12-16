@@ -1,9 +1,8 @@
 import { EllipsisIcon, EyeIcon, EyeOffIcon, LogOutIcon, PencilIcon, Trash2Icon } from "lucide-react";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { Cover } from "@/components/media";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog, Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
+import { ConfirmDialog, Dialog, DialogFooter } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { api, type Playlist } from "@/lib/api";
@@ -115,16 +114,13 @@ function OwnerMenu({ playlist, onGone, canHide }: PlaylistMenuProps & { canHide:
 
 function EditDialog({ playlist, ...dialog }: { playlist: Playlist; open: boolean; onOpenChange: (open: boolean) => void }) {
   const [title, setTitle] = useState(playlist.title);
-  const { data: me } = useMe();
-  // A file to send, null for the cover on Deezer, undefined to change nothing.
-  const [cover, setCover] = useState<File | null>();
-  const preview = useMemo(() => (cover ? URL.createObjectURL(cover) : null), [cover]);
-  useEffect(() => () => (preview ? URL.revokeObjectURL(preview) : undefined), [preview]);
-  const shown = cover === undefined ? playlist.picture_big : (preview ?? playlist.own_picture_big);
-  const save = usePlaylistMutation(async () => {
-    if (cover) await api.uploadCover(playlist.playlist_id, cover);
-    return api.updatePlaylist(playlist.playlist_id, { title: title.trim(), ...(cover === null && { cover_url: null }) });
-  });
+  const [picture, setPicture] = useState(playlist.picture_big ?? "");
+  const save = usePlaylistMutation(() =>
+    api.updatePlaylist(playlist.playlist_id, {
+      title: title.trim(),
+      ...(picture.trim() && picture !== playlist.picture_big ? { picture_med: picture.trim(), picture_big: picture.trim() } : {}),
+    }),
+  );
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     // Not through the options of mutate: the new title gives this dialog a new key, and they are dropped with it.
@@ -137,26 +133,14 @@ function EditDialog({ playlist, ...dialog }: { playlist: Playlist; open: boolean
     <Dialog {...dialog} title="Edit playlist" description="Only here: nothing changes on Deezer.">
       <form onSubmit={onSubmit} className="flex flex-col gap-5">
         <Field label="Title" name="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required />
-        <div className="flex items-center gap-4">
-          <Cover src={shown} className="size-24" />
-          <div className="flex min-w-0 flex-col items-start gap-2">
-            {!me?.is_guest && (
-              <input
-                type="file"
-                aria-label="Cover image, 4 MB at most"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(e) => setCover(e.target.files?.[0])}
-                className="w-full text-sm text-muted-foreground file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-muted file:px-4 file:py-2 file:font-medium file:text-foreground"
-              />
-            )}
-            {shown !== playlist.own_picture_big && (
-              <Button type="button" variant="ghost" size="sm" onClick={() => setCover(null)}>
-                Use the Deezer cover
-              </Button>
-            )}
-          </div>
-        </div>
-        {save.error && <ErrorText>{save.error.message}</ErrorText>}
+        <Field
+          label="Cover image link"
+          name="picture"
+          type="url"
+          value={picture}
+          onChange={(e) => setPicture(e.target.value)}
+          error={save.error?.message}
+        />
         <DialogFooter>
           <Button type="submit" busy={save.isPending} disabled={!title.trim()}>
             Save
