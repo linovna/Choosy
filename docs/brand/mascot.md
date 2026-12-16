@@ -106,9 +106,28 @@ A mood lasts from under a second (`wink`) to about five (`doze`) and ends at res
 | `beat` | Six bounces in time, looking from side to side | The music is good | lively only |
 | `plead` | A shy look down, then huge shining pupils raised to the person, a slow blink, a little hop | "Please?" Asking for a favour | lively only, and now and then on a click |
 | `suggest` | A contented hop, heavy lids, then wide awake: a look at each side below, and one at the person | "That was good. And these?" | never: the end of a dose asks for it |
+| `eager` | Wide eyes on the person, impatient hops, a look down at what is waited for | "Go on!" | never: creating an account asks for it |
+| `peek` | One of two shut eyes opens a little, looks, and shuts at once | "I saw nothing." | never: the password of a new account asks for it |
 
 The logo plays them alone or on a click; the duel page directs them in the visits below, and once the
-[dose](../ranking-rules.md#dose) is done.
+[dose](../ranking-rules.md#dose) is done; the window that creates an account directs them too.
+
+### Creating an account
+
+The first real meeting with the mascot: the eyes climb on the edge of the window and want the person to stay.
+`components/create-account-dialog.tsx` directs them.
+
+| Moment | The eyes |
+|---|---|
+| The window opens | Peep over the edge, climb on it, look at the person and `plead` |
+| Something is typed | Read it, from left to right. Typing cuts any mood |
+| Nothing is typed for a while | `eager`, then `plead`, in turn |
+| An answer is given | `delight` |
+| The password | Go down and shut, so as not to look. Now and then they `peek`, and shut at once if the person types |
+| Something is refused | `startle` |
+| The name is given | `delight`, then a `wink` |
+
+They react to each answer but do not measure the progress: the dots do. With "reduce motion" they stand at rest.
 
 ### Visits
 

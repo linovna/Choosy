@@ -144,7 +144,7 @@ function AddFriend() {
           setUsername(e.target.value);
           add.reset();
         }}
-        placeholder="Username"
+        placeholder="Name"
         error={add.error?.message}
         maxLength={50}
         autoComplete="off"

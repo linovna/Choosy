@@ -24,7 +24,12 @@ export function Logo({ className, life = "calm", follow, ref }: LogoProps) {
   const eyes = useRef<MascotHandle>(null);
   useImperativeHandle(
     ref,
-    () => ({ play: (mood) => eyes.current?.play(mood), hold: (gaze) => eyes.current?.hold(gaze), poke: () => eyes.current?.poke() }),
+    () => ({
+      play: (mood) => eyes.current?.play(mood),
+      hold: (gaze, now) => eyes.current?.hold(gaze, now),
+      shut: (closed) => eyes.current?.shut(closed),
+      poke: () => eyes.current?.poke(),
+    }),
     [],
   );
   const before = useRef<SVGGElement>(null);

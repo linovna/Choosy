@@ -43,13 +43,24 @@ by the browser bars; it only scrolls when zoomed in a lot.
 - Account column: what the app does, then the ranking of the five songs, then a single main button, "Sign up". The ranking
   is a list on large screens, a row of covers on small ones; it leaves its space to the forms when the window is low.
 - Signing up asks one thing at a time above that button, which does not move on large screens: email, password,
-  username. The account exists once the password is given; someone who leaves before the username keeps a random one,
-  changed in the settings. A guest who creates an account gets the same questions, in the settings.
+  name. The account exists once the password is given; someone who leaves before the name keeps a random one,
+  changed in the settings. A guest gets the same questions in [a window of their own](#creating-an-account-as-a-guest).
 - "Sign in", in the corner, opens both fields at once. Leaving a form keeps the email and the password typed.
 - What the server refuses is said under the field concerned. An address already taken offers to sign in.
 - "Try it without an account", the quietest button, when the demo is enabled.
 - The page loads without the code of the signed-in pages, and the covers at the size of the screen.
 - The logo is lively here: its eyes play their moods, and follow the pointer when it comes close.
+
+## Creating an account as a guest
+
+"Create an account", in the account menu and first in the settings, opens a window over the page. Saying yes must feel
+like joining someone: the eyes stand on its top edge and keep company ([how](brand/mascot.md#creating-an-account)).
+
+- One question at a time, each with a title that speaks to the person: email, password, name. The main button and the
+  quiet one under it take the whole width. Dots show the progress.
+- Leaving is always possible and said plainly: "Not now", then "Later" once the account exists, before the name.
+- What was typed is kept when the window closes.
+- The end greets the person by their name; they stay on the page where they were.
 
 ## Home
 
@@ -142,7 +153,7 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 
 ## Friends
 
-- Add someone by exact username. Asking a person who already asked makes you friends at once.
+- Add someone by exact name. Asking a person who already asked makes you friends at once.
 - Requests to accept or decline, then people you may know with the number of friends in common, then friends, then requests without an answer, which can be cancelled.
 - Removing a friend asks for confirmation; the playlists already shared stay shared.
 - Names lead to profiles. Guests do not have this page.
@@ -168,5 +179,5 @@ Readable with two playlists as with two hundred: the first page gives an overvie
 
 - Listening: autoplay, volume. Playlists: confirmation before removing a track. Kept in the browser.
 - Privacy: who can see my profile (public, friends, private); be suggested to the friends of one's friends. Not for guests.
-- Account: username, email (with the current password), password, sign out. Changing the password signs out the other devices. A guest sees a form to create an account and keep
-  the rankings instead, first on the page; the account menu leads to it.
+- Account: name, email (with the current password), password, sign out. Changing the password signs out the other devices. A guest sees a button
+  to create an account and keep the rankings instead, first on the page.

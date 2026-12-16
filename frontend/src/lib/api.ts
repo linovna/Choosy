@@ -275,7 +275,7 @@ export const api = {
   me: () => request<User>("GET", "/users/me"),
   updateMe: (body: { username?: string; email?: string; current_password?: string; is_suggested?: boolean; visibility?: Visibility }) => request<User>("PATCH", "/users/me", body),
   /** For an account just created, whose session is not open yet. */
-  chooseUsername: (username: string, token: string) => request<User>("PATCH", "/users/me", { username }, token),
+  chooseName: (username: string, token: string) => request<User>("PATCH", "/users/me", { username }, token),
 
   changePassword: (body: { current_password: string; new_password: string }) => request<Token>("POST", "/users/me/password", body),
 

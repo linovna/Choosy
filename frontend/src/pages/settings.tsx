@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
-import { ConvertGuestForm } from "@/components/account-form";
+import { useShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
@@ -16,34 +16,24 @@ import { signOut } from "@/lib/sign-out";
 export function SettingsPage() {
   const { data: me } = useMe();
   const prefs = usePreferences();
-
-  const account = me && (
-    <Section title={me.is_guest ? "Keep your rankings" : "Account"}>
-      {me.is_guest ? (
-        <>
-          <p className="text-sm text-muted-foreground">Without an account, they are deleted after 24 hours, or when you sign out.</p>
-          <ConvertGuestForm />
-        </>
-      ) : (
-        <>
-          <ProfileForm key={me.user_id} user={me} />
-          <PasswordForm />
-        </>
-      )}
-      <div>
-        <Button variant="outline" onClick={signOut}>
-          Sign out
-        </Button>
-      </div>
-    </Section>
-  );
+  const { openSignUp } = useShell();
 
   return (
     <div className="max-w-2xl">
       <title>Settings · Choosy</title>
       <h1 className="py-6 text-3xl sm:text-4xl">Settings</h1>
       <div className="flex flex-col gap-5">
-        {me?.is_guest && account}
+        {me?.is_guest && (
+          <Section title="Keep your rankings">
+            <p className="text-sm text-muted-foreground">Without an account, they are deleted after 24 hours, or when you sign out.</p>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={openSignUp}>Create an account</Button>
+              <Button variant="ghost" onClick={signOut}>
+                Sign out
+              </Button>
+            </div>
+          </Section>
+        )}
         <Section title="Listening">
           <SwitchField
             label="Keep a preview playing during duels"
@@ -68,7 +58,17 @@ export function SettingsPage() {
             <Privacy user={me} />
           </Section>
         )}
-        {!me?.is_guest && account}
+        {me && !me.is_guest && (
+          <Section title="Account">
+            <ProfileForm key={me.user_id} user={me} />
+            <PasswordForm />
+            <div>
+              <Button variant="outline" onClick={signOut}>
+                Sign out
+              </Button>
+            </div>
+          </Section>
+        )}
       </div>
     </div>
   );
@@ -130,7 +130,7 @@ function ProfileForm({ user }: { user: User }) {
   };
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
-      <Field label="Username" name="username" value={username} onChange={(e) => setUsername(e.target.value)} maxLength={50} required />
+      <Field label="Name" name="name" autoComplete="nickname" value={username} onChange={(e) => setUsername(e.target.value)} maxLength={50} required />
       <Field
         label="Email"
         name="email"

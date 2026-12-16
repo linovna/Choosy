@@ -70,7 +70,7 @@ class ProfileService:
     def _person(db: Session, username: str) -> AppUser:
         person = db.scalar(select(AppUser).where(has_username(username), AppUser.is_active))
         if not person or person.is_guest:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nobody has this username")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nobody has this name")
         return person
 
     @staticmethod

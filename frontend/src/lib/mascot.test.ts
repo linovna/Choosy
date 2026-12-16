@@ -44,6 +44,28 @@ describe("the eyes of the mascot", () => {
     vi.useRealTimers();
   });
 
+  it("shut eyes open for a mood, and shut again when it ends or is cut", async () => {
+    vi.useFakeTimers();
+    const parts = eyes();
+    const mascot = new Mascot(parts, { radius: 40 });
+    const lid = () => (mascot as unknown as { eyes: { springs: { lt: { target: number } } }[] }).eyes.map((eye) => eye.springs.lt.target);
+    mascot.shut(true);
+    expect(lid()).toEqual([0.5, 0.5]);
+    void mascot.play("peek");
+    await vi.advanceTimersByTimeAsync(400);
+    expect(lid()[1]).toBeLessThan(0.5);
+    mascot.hold([-0.5, 0.7], true);
+    expect(lid()).toEqual([0.5, 0.5]);
+    void mascot.play("delight");
+    expect(lid()).toEqual([0, 0]);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(lid()).toEqual([0.5, 0.5]);
+    mascot.shut(false);
+    expect(lid()).toEqual([0, 0]);
+    mascot.destroy();
+    vi.useRealTimers();
+  });
+
   it("follows the pointer only when it is close", () => {
     vi.useFakeTimers();
     const parts = eyes();

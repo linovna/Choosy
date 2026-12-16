@@ -4,9 +4,15 @@ import { CALM, LIVELY, Mascot, restPose, type EyeParts, type Gaze, type Mood } f
 
 /**
  * What a page holds to direct the eyes: `ref.current?.play("delight")` plays a mood, `hold([-0.8, 0.6])` keeps
- * them on something (down and to the left here) until `hold(null)`. `poke()` is what a click does.
+ * them on something (down and to the left here) until `hold(null)`; `hold(gaze, true)` cuts the mood in progress.
+ * `shut(true)` keeps them closed until `shut(false)`. `poke()` is what a click does.
  */
-export type MascotHandle = { play: (mood: Mood) => void; hold: (gaze: Gaze | null) => void; poke: () => void };
+export type MascotHandle = {
+  play: (mood: Mood) => void;
+  hold: (gaze: Gaze | null, now?: boolean) => void;
+  shut: (closed: boolean) => void;
+  poke: () => void;
+};
 
 type EyesProps = {
   /** Centre of the left eye and radius of each eye, in the units of the surrounding SVG. */
@@ -55,7 +61,8 @@ export function MascotEyes({ x, y, r, gap = r * 0.11, life = "calm", follow = fa
     ref,
     () => ({
       play: (mood) => void mascot.current?.play(mood),
-      hold: (gaze) => mascot.current?.hold(gaze),
+      hold: (gaze, now) => mascot.current?.hold(gaze, now),
+      shut: (closed) => mascot.current?.shut(closed),
       poke: () => void mascot.current?.poke(),
     }),
     [],

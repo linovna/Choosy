@@ -618,7 +618,7 @@ describe("session", () => {
       "POST /auth/register": () => me,
       "POST /auth/login": () => ({ access_token: "mine" }),
       "PATCH /users/me": (body) =>
-        taken.has((body as { username: string }).username) ? Response.json({ detail: "Username or email already in use" }, { status: 409 }) : me,
+        taken.has((body as { username: string }).username) ? Response.json({ detail: "Name or email already in use" }, { status: 409 }) : me,
     });
     renderApp("/");
     await userEvent.click(await screen.findByRole("button", { name: "Sign up" }));
@@ -631,12 +631,12 @@ describe("session", () => {
     expect(calls.some((c) => c.key === "POST /auth/register")).toBe(false);
 
     await userEvent.keyboard("-no-more{Enter}");
-    expect(await screen.findByLabelText("Pick a username")).toHaveFocus();
+    expect(await screen.findByLabelText("What's your name?")).toHaveFocus();
     expect(calls.find((c) => c.key === "POST /auth/register")?.body).toEqual({ email: "lea@example.com", password: "short-no-more" });
     expect(session.get()).toBeNull();
 
     await userEvent.keyboard("lea{Enter}");
-    expect(await screen.findByText("This username is taken.")).toBeInTheDocument();
+    expect(await screen.findByText("This name is taken.")).toBeInTheDocument();
     await userEvent.keyboard("2{Enter}");
     expect(await screen.findByRole("heading", { name: "Your music" })).toBeInTheDocument();
     expect(calls.filter((c) => c.key === "PATCH /users/me").at(-1)?.body).toEqual({ username: "lea2" });
@@ -649,18 +649,49 @@ describe("session", () => {
       ...base,
       "GET /users/me": () => user,
       "GET /playlists": () => [playlist()],
-      "POST /auth/convert": () => ({ access_token: "mine" }),
+      "POST /auth/convert": () => {
+        // A real account from here on, before it has the name of its owner.
+        user = { ...me, username: "listener-1" };
+        return { access_token: "mine" };
+      },
       "PATCH /users/me": () => (user = me),
     });
     renderApp("/");
     await userEvent.click((await screen.findAllByRole("button", { name: "Your account" }))[0]!);
     await userEvent.click(await screen.findByRole("menuitem", { name: "Create an account" }));
-    await userEvent.type(await screen.findByLabelText("What's your email?"), "lea@example.com{Enter}");
-    await userEvent.type(screen.getByLabelText("Choose a password"), "password123{Enter}");
-    await userEvent.type(await screen.findByLabelText("Pick a username"), "lea{Enter}");
-    expect(await screen.findByRole("heading", { name: "Account" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Stay with us?" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText("Your email")).toHaveFocus());
+    await userEvent.keyboard("lea@example.com{Enter}");
+    expect(screen.getByLabelText("Your password")).toHaveFocus();
+    await userEvent.keyboard("password123{Enter}");
+    expect(await screen.findByLabelText("Your name")).toHaveFocus();
+    await userEvent.keyboard("lea{Enter}");
+    expect(await screen.findByRole("dialog", { name: "Nice to meet you, lea" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Keep ranking" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getAllByText("lea@example.com")[0]).toBeInTheDocument();
     expect(session.get()).toBe("mine");
     expect(calls.find((c) => c.key === "POST /auth/convert")?.body).toEqual({ email: "lea@example.com", password: "password123" });
+  });
+
+  test("a guest who leaves before giving a name has an account all the same", async () => {
+    let user = { ...me, username: "guest-1", email: "guest-1@guest.invalid", is_guest: true };
+    fakeApi({
+      ...base,
+      "GET /users/me": () => user,
+      "POST /auth/convert": () => {
+        user = { ...me, username: "listener-1" };
+        return { access_token: "mine" };
+      },
+    });
+    renderApp("/settings");
+    await userEvent.click(await screen.findByRole("button", { name: "Create an account" }));
+    await userEvent.type(await screen.findByLabelText("Your email"), "lea@example.com{Enter}");
+    await userEvent.type(screen.getByLabelText("Your password"), "password123{Enter}");
+    await screen.findByLabelText("Your name");
+    await userEvent.click(screen.getByRole("button", { name: "Later" }));
+    expect(await screen.findByRole("heading", { name: "Account" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Name")).toHaveValue("listener-1");
   });
 
   test("an address already used leads back to it, and signing in keeps it", async () => {

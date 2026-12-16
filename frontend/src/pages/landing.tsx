@@ -90,7 +90,7 @@ export function LandingPage() {
                   await api.register(credentials);
                   return (await api.login(credentials)).access_token;
                 }}
-                onDone={session.set}
+                onDone={(token) => session.set(token)}
                 onSignIn={() => setOpen("sign-in")}
                 autoFocus
               />

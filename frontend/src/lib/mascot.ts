@@ -4,7 +4,7 @@
  */
 
 /** Every animation the eyes know. `play` runs any of them, used on a page or not yet. */
-export const MOODS = ["glance", "around", "hesitate", "startle", "roll", "judge", "delight", "wink", "cross", "doze", "beat", "suggest", "plead"] as const;
+export const MOODS = ["glance", "around", "hesitate", "startle", "roll", "judge", "delight", "wink", "cross", "doze", "beat", "suggest", "plead", "eager", "peek"] as const;
 export type Mood = (typeof MOODS)[number];
 
 /**
@@ -136,6 +136,10 @@ export type MascotOptions = {
 const STAR = "M0-1Q.14-.14 1 0Q.14.14 0 1Q-.14.14-1 0Q-.14-.14 0-1Z";
 const SVG = "http://www.w3.org/2000/svg";
 const CANCELLED = Symbol("cancelled");
+const OPEN: [top: number, bottom: number] = [0, 0];
+const SHUT: [top: number, bottom: number] = [0.5, 0.44];
+/** Eyes kept shut go down, in radii: the two lines lie on what the eyes stand on. */
+const DUCKED = 0.82;
 type Which = 0 | 1 | undefined;
 
 // One animation loop for every mascot on the page; it stops when all of them are at rest.
@@ -161,6 +165,7 @@ export class Mascot {
   private lid: [number, number] = [0, 0];
   private base: Gaze;
   private held: Gaze | null = null;
+  private closed = false;
   private life: Life | null = null;
   private lastPointer = -Infinity;
   private following = false;
@@ -192,6 +197,10 @@ export class Mascot {
     this.busy = true;
     this.asked = asked;
     const generation = this.generation;
+    if (this.closed && mood !== "peek") {
+      this.lids(...OPEN);
+      this.set("jy", 0);
+    }
     try {
       await this.moods[mood]();
     } catch (error) {
@@ -199,6 +208,7 @@ export class Mascot {
     }
     if (generation !== this.generation) return;
     this.busy = false;
+    if (this.closed) this.restLids();
     this.idleSoon();
   }
 
@@ -220,13 +230,25 @@ export class Mascot {
 
   /**
    * Keeps the eyes on a direction, for a page that shows them something: a mood played meanwhile comes back
-   * to it. `null` lets them go back to rest and to their own life.
+   * to it. `null` lets them go back to rest and to their own life. `now` cuts the mood in progress: the person
+   * did something.
    */
-  hold(gaze: Gaze | null) {
+  hold(gaze: Gaze | null, now = false) {
     if (this.options.still) return;
     this.held = gaze;
-    if (!this.busy) this.home();
+    if (now && this.busy) {
+      this.generation++;
+      this.busy = false;
+      this.reset();
+    } else if (!this.busy) this.home();
     if (!gaze) this.idleSoon();
+  }
+
+  /** Keeps the eyes down and shut until told otherwise: not to look at something. A mood wakes them, then they shut again. */
+  shut(closed: boolean) {
+    if (this.options.still) return;
+    this.closed = closed;
+    if (!this.busy) this.restLids();
   }
 
   /**
@@ -368,9 +390,14 @@ export class Mascot {
 
   private reset() {
     for (const c of CHANNELS) if (c !== "gx" && c !== "gy") this.set(c, SPRINGS[c][2]);
-    this.lid = [0, 0];
+    this.restLids();
     this.noBlink = false;
     this.home();
+  }
+
+  private restLids() {
+    this.lids(...(this.closed ? SHUT : OPEN));
+    this.set("jy", this.closed ? DUCKED : 0);
   }
 
   private later(run: () => void, ms: number) {
@@ -653,6 +680,48 @@ export class Mascot {
       this.set("sx", 1);
       this.set("sy", 1);
       this.set("gl", 1);
+      this.home();
+      await this.wait(300);
+    },
+    /** Wide eyes on the person, impatient little hops, a look down at what is waited for: go on! */
+    eager: async () => {
+      this.gaze(0, -0.05);
+      this.set("pr", 1.35);
+      this.set("gl", 1.4);
+      await this.wait(350);
+      for (let i = 0; i < 2; i++) {
+        this.kick("jy", -2.6);
+        await this.wait(230);
+      }
+      this.gaze(0, 0.85);
+      await this.wait(550);
+      this.gaze(0, -0.05);
+      this.kick("jy", -3.4);
+      await this.wait(500);
+      this.set("pr", 1);
+      this.set("gl", 1);
+      this.home();
+      await this.wait(250);
+    },
+    /** One of two shut eyes opens a little, looks down, then at the person, and shuts at once: caught. */
+    peek: async () => {
+      // A blink would put the lids back down.
+      this.noBlink = true;
+      this.lids(...SHUT);
+      this.set("jy", DUCKED);
+      this.gaze(0, 0.6);
+      await this.wait(200);
+      this.set("lt", 0.24, 1);
+      this.set("lb", 0, 1);
+      this.set("jy", 0.12, 1);
+      await this.wait(650);
+      this.gaze(0, -0.05);
+      await this.wait(380);
+      this.lids(...SHUT);
+      this.set("jy", DUCKED);
+      await this.wait(350);
+      this.noBlink = false;
+      this.restLids();
       this.home();
       await this.wait(300);
     },

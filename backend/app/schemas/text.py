@@ -18,7 +18,7 @@ def _one_line(text: str, name: str, max_length: int) -> str:
 
 def clean_username(username: str) -> str:
     """Two usernames that look the same must be the same: "ｌｅａ" is "lea"."""
-    return _one_line(unicodedata.normalize("NFKC", username), "username", 50)
+    return _one_line(unicodedata.normalize("NFKC", username), "name", 50)
 
 
 def _new_password(password: str) -> str:

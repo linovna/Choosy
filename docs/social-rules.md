@@ -4,7 +4,7 @@ Who may do and see what. "Playlist" also means album.
 
 ## Friends
 
-- People are found by exact username: there is no directory, and nobody ever sees someone else's email address.
+- People are found by exact name: there is no directory, and nobody ever sees someone else's email address.
 - A friendship starts with a request that the other person accepts. Asking someone who already asked accepts.
 - Friends of friends are suggested, those with the most friends in common first. Anyone can opt out.
 

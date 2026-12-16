@@ -19,7 +19,7 @@ describe("friends", () => {
       "GET /playlists": () => [],
       "GET /friends": () => lists,
       "POST /friends": (body) => {
-        if ((body as { username: string }).username !== "max") return Response.json({ detail: "Nobody has this username" }, { status: 404 });
+        if ((body as { username: string }).username !== "max") return Response.json({ detail: "Nobody has this name" }, { status: 404 });
         return (lists = { ...lists, sent: [max] });
       },
       "POST /friends/2/accept": () => (lists = { ...lists, received: [], friends: [max] }),
@@ -28,10 +28,10 @@ describe("friends", () => {
     return calls;
   }
 
-  test("a request is sent by username, and an unknown one is refused", async () => {
+  test("a request is sent by name, and an unknown one is refused", async () => {
     setup();
     await userEvent.type(await screen.findByLabelText("Add a friend"), "nobody{Enter}");
-    expect(await screen.findByText("Nobody has this username")).toBeInTheDocument();
+    expect(await screen.findByText("Nobody has this name")).toBeInTheDocument();
     await userEvent.clear(screen.getByLabelText("Add a friend"));
     await userEvent.type(screen.getByLabelText("Add a friend"), " max {Enter}");
     expect(within(await screen.findByRole("region", { name: "Waiting for an answer" })).getByText("max")).toBeInTheDocument();

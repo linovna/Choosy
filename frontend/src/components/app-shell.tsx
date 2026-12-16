@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useOutletContext } from "react-router";
 import { Avatar, profilePath } from "@/components/avatar";
 import { Logo } from "@/components/brand";
+import { CreateAccountDialog } from "@/components/create-account-dialog";
 import { ImportDialog } from "@/components/import-dialog";
 import { Cover } from "@/components/media";
 import { Button } from "@/components/ui/button";
@@ -18,12 +19,16 @@ import { maybeSurprise, PAGE_CHANCE } from "@/lib/surprises";
 
 interface ShellContext {
   openImport: () => void;
+  /** For a guest: the account that keeps their rankings. */
+  openSignUp: () => void;
 }
 
 export const useShell = () => useOutletContext<ShellContext>();
 
 export function AppShell() {
   const [importing, setImporting] = useState(false);
+  const [signingUp, setSigningUp] = useState(false);
+  const openSignUp = () => setSigningUp(true);
   // Each opening of the dialog starts afresh, without the link and the report of the last import.
   const [openings, setOpenings] = useState(0);
   const { data: me } = useMe();
@@ -76,24 +81,26 @@ export function AppShell() {
             ))}
           </ul>
         </nav>
-        {me && <UserMenu user={me} side="top" />}
+        {me && <UserMenu user={me} onSignUp={openSignUp} side="top" />}
       </aside>
 
       <header className="sticky top-0 z-30 flex items-center justify-between bg-page/85 px-4 py-3 backdrop-blur-lg lg:hidden">
         <Link to="/">
           <Logo life={lively ? "lively" : "calm"} follow={lively} />
         </Link>
-        {me && <UserMenu user={me} compact />}
+        {me && <UserMenu user={me} onSignUp={openSignUp} compact />}
       </header>
 
       {/* Clips the colour halo of the playlist page at the edge of the column. */}
       <div className="min-w-0 overflow-x-clip">
         <main className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-8 lg:pt-8">
-          <Outlet context={{ openImport } satisfies ShellContext} />
+          <Outlet context={{ openImport, openSignUp } satisfies ShellContext} />
         </main>
       </div>
 
       <ImportDialog key={openings} open={importing} onOpenChange={setImporting} />
+      {/* Not only for a guest: the account exists before its last question. */}
+      <CreateAccountDialog open={signingUp} onOpenChange={setSigningUp} />
       <ScrollRestoration />
     </div>
   );
@@ -119,7 +126,7 @@ function PendingRequests({ className }: { className?: string }) {
   );
 }
 
-function UserMenu({ user, compact, side }: { user: User; compact?: boolean; side?: "top" }) {
+function UserMenu({ user, onSignUp, compact, side }: { user: User; onSignUp: () => void; compact?: boolean; side?: "top" }) {
   const navigate = useNavigate();
   const name = user.is_guest ? "Guest" : user.username;
   return (
@@ -155,7 +162,7 @@ function UserMenu({ user, compact, side }: { user: User; compact?: boolean; side
           </>
         )}
         {user.is_guest && (
-          <MenuItem onClick={() => void navigate("/settings")}>
+          <MenuItem onClick={onSignUp}>
             <UserPlusIcon /> Create an account
           </MenuItem>
         )}

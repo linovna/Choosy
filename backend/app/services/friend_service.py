@@ -43,7 +43,7 @@ class FriendService:
         """Asks someone to be friends, or accepts if they asked first."""
         target = db.scalar(select(AppUser).where(has_username(username), AppUser.is_active))
         if not target or target.is_guest:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nobody has this username")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nobody has this name")
         other_id = target.user_id
         if other_id == user_id:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="That's you")
