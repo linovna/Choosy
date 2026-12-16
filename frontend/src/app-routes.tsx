@@ -4,18 +4,18 @@ import { Link, Navigate, Outlet, useLocation, type RouteObject } from "react-rou
 import { EmptyState, ErrorState } from "@/components/feedback";
 import { buttonVariants } from "@/components/ui/button";
 import { useIsSignedIn } from "@/lib/queries";
-import { loadApp } from "@/lib/load-app";
+import { loadApp, orReload } from "@/lib/load-app";
 import { LandingPage } from "@/pages/landing";
 
 // Apart from the landing page, which a new visitor then gets without waiting for the rest.
-const AppShell = lazy(async () => ({ default: (await loadApp()).AppShell }));
-const HomePage = lazy(async () => ({ default: (await loadApp()).HomePage }));
-const PlaylistPage = lazy(async () => ({ default: (await loadApp()).PlaylistPage }));
-const FriendsPage = lazy(async () => ({ default: (await loadApp()).FriendsPage }));
-const ProfilePage = lazy(async () => ({ default: (await loadApp()).ProfilePage }));
-const ProfileOverview = lazy(async () => ({ default: (await loadApp()).ProfileOverview }));
-const ProfileList = lazy(async () => ({ default: (await loadApp()).ProfileList }));
-const SettingsPage = lazy(async () => ({ default: (await loadApp()).SettingsPage }));
+const AppShell = lazy(async () => ({ default: (await orReload(loadApp())).AppShell }));
+const HomePage = lazy(async () => ({ default: (await orReload(loadApp())).HomePage }));
+const PlaylistPage = lazy(async () => ({ default: (await orReload(loadApp())).PlaylistPage }));
+const FriendsPage = lazy(async () => ({ default: (await orReload(loadApp())).FriendsPage }));
+const ProfilePage = lazy(async () => ({ default: (await orReload(loadApp())).ProfilePage }));
+const ProfileOverview = lazy(async () => ({ default: (await orReload(loadApp())).ProfileOverview }));
+const ProfileList = lazy(async () => ({ default: (await orReload(loadApp())).ProfileList }));
+const SettingsPage = lazy(async () => ({ default: (await orReload(loadApp())).SettingsPage }));
 
 /** Signed out, "/" is the landing page and everything else leads to it. */
 function SignedIn() {
@@ -44,7 +44,7 @@ function NotFound() {
   );
 }
 
-/** Crash while drawing a page, or its code failed to load (an old tab after a deployment). */
+/** Crash while drawing a page, or its code failed to load even after `orReload`. */
 function Crash() {
   return <ErrorState error={new Error("This page stopped working. Reloading usually fixes it.")} onRetry={() => window.location.reload()} />;
 }
@@ -77,7 +77,7 @@ export const createRoutes = (): RouteObject[] => [
       {
         path: "/playlists/:playlistId/duel",
         // Loaded on demand: it carries the animation library.
-        lazy: { Component: async () => (await import("@/pages/duel")).DuelPage },
+        lazy: { Component: async () => (await orReload(import("@/pages/duel"))).DuelPage },
       },
     ],
   },

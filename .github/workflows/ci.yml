@@ -8,6 +8,7 @@ on:
 permissions:
   contents: read
 
+# Vercel waits for these two jobs, by name, before a version goes public: rename them there too (Deployment Checks).
 jobs:
   backend:
     runs-on: ubuntu-latest
