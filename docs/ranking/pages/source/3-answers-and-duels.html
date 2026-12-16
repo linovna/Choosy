@@ -1,0 +1,68 @@
+<header><h1>What to ask, and how to answer</h1><p>Strong choices, draws, piles, habits, and the choice of the next duel</p></header>
+<p class="abstract">Two things can be changed about a duel: what the listener may answer, and which two tracks they are asked about. The first matters most at the start. “Much better” saves about a quarter of the answers, provided its meaning is learned for each person, and it needs no limit. The second is simpler than expected: give everyone the same number of duels, against someone close, and nothing cleverer does noticeably better.</p>
+{{contents}}
+{{notes:answers.md#intro}}
+
+<h2 id="intervals">Every answer is an interval</h2>
+<p>An answer says where the gap felt <math><mi>u</mi></math> fell. “Much better” means above the threshold <math><mi>τ</mi></math>; “better” means between 0 and <math><mi>τ</mi></math>; a draw means close to zero. For an interval from <math><mi>a</mi></math> to <math><mi>b</mi></math>,</p>
+<math display="block"><mi>P</mi><mo>=</mo><mi>σ</mi><mo stretchy="false">(</mo><mi>d</mi><mo>−</mo><mi>a</mi><mo stretchy="false">)</mo><mo>−</mo><mi>σ</mi><mo stretchy="false">(</mo><mi>d</mi><mo>−</mo><mi>b</mi><mo stretchy="false">)</mo></math>
+<p>One formula reads them all. In words: give the opponent a twin rated <math><mi>τ</mi></math> points higher. A much better track has beaten the twin. A better one has beaten the opponent and lost to the twin.</p>
+{{fig:answers|The chance of each answer, by the real gap between the two tracks.}}
+{{notes:answers.md#every-answer-is-an-interval}}
+
+<h2 id="strong">What “much better” saves</h2>
+<p>Reading the history and strong choices add up, because they correct different things. Counting a strong choice as two duels is the tempting shortcut, and it is worse than reading what it means: it moves the rating without knowing how far.</p>
+{{fig:needed|Answers needed to get 75% of the pairs in order with close tastes, or 80% with marked ones. 50 tracks, 400 playlists. Fewer is better.}}
+{{notes:answers.md#how-to-read-strong-choices}}
+<h3>Nobody uses it the same way</h3>
+<p>Some people say “much better” at 150 points, others at 900, and some every time. Only a reading that <em>learns</em> the threshold is never worse than having no strong choices at all. Someone who always says it gets a threshold near zero, and their strong choices become ordinary ones.</p>
+{{fig:listeners|The same measure by kind of listener, with one strong choice allowed every five duels. The dashed line is the refit without strong choices.}}
+{{notes:answers.md#listeners-who-use-them-differently}}
+<h3>No limit is needed</h3>
+<p>A limit refuses the strong choice just when it has something to say. Used well, it is best left free; used for everything, it teaches nothing and breaks nothing. A limit only protects a reading that gives it a fixed meaning.</p>
+{{fig:limit|Distance to the true ratings after 10 duels per track, by how strong choices are rationed. 60 playlists.}}
+{{fig:ration|If a limit were wanted for the game it creates: for the same number of strong choices, a stock at the start beats a rate, because lopsided duels come first.}}
+{{notes:answers.md#should-strong-choices-be-limited}}
+
+<h2 id="draws">Draws, and “I do not know”</h2>
+<p>A draw does not say “exactly equal”, it says “I feel no clear gap”. Reading it as a small gap costs less. The margin must be learned per person too: a fixed one hurts those who never call a draw.</p>
+{{fig:draws|Distance to the true ratings, by how the draw is read.}}
+<p>Hesitating between two tracks and not knowing one of them look the same in a duel. No calculation can tell them apart, so a button must. The answer is stored, and counts for nothing.</p>
+{{notes:answers.md#draws}}
+{{notes:answers.md#i-do-not-know-this-track}}
+
+<h2 id="piles">Rough it out by hand first</h2>
+<p>Before any duel, each track goes in one of three piles: love it, like it, meh. A tap brings 1.6 bits about one track, where a duel brings at most one bit about two. Everything rests on one unknown: is a tap as reliable as a duel? Choose how noisy it is and watch the advantage vanish.</p>
+{{fig:piles|Three piles, then balanced duels, against duels alone. Win or loss, 200 playlists.}}
+<p>Hence an option for long playlists, once a test with real people has measured that reliability.</p>
+{{notes:answers.md#piles-a-first-sort-by-hand}}
+
+<h2 id="habits">Habits that distort</h2>
+<p>The first excerpt heard, the side of the screen, the tracks one hardly knows: each can bias the answers. Random effects fade with duels, systematic ones stay. The remedy is cheap: draw the side at random, store which excerpt played first, and offer “I do not know”. Nothing is corrected by calculation before its real size is known.</p>
+{{fig:habits|What a habit of a given size would do, after 10 duels per track. Close tastes, free strong choices.}}
+{{notes:answers.md#habits-that-distort}}
+
+<h2 id="choosing">Which duel next?</h2>
+{{notes:duels.md#intro}}
+<p>Twelve ways of choosing were played. The sensible ones are equal: fair shares and close levels are enough. Computing the most instructive duel examines up to 19,900 pairs for a playlist of 200, for a few tenths of a point.</p>
+{{fig:choices|Pairs in order by way of choosing the duels. Same reading for all, unless the name says otherwise. Win or loss, 200 playlists.}}
+<p>Sorting algorithms do not fit because they assume that an answer is true for good. Inserting tracks one by one needs the fewest comparisons if nobody is ever wrong. With a real listener an error is never corrected, and half-way through, half of the playlist is still unplaced.</p>
+{{fig:sorting|Answers needed for 75% of the pairs with close tastes, 80% with marked ones. Win or loss.}}
+{{notes:duels.md#the-landscape}}
+
+<h2 id="balanced">Balanced duels</h2>
+<p>The rule has two steps. Take the track with the fewest duels. Among the others, take the smallest</p>
+<math display="block"><mtext>gap</mtext><mo>+</mo><mn>100</mn><mtext>&nbsp;points</mtext><mo>×</mo><mtext>number of past meetings</mtext></math>
+<p>counting meetings over the whole history. Try it on a small playlist: the next duel is always the one the rule gives.</p>
+{{fig:rule|Eight tracks and the rule at work. Upwards, the rating; under each track, its number of duels. Answer the duel to see the next one.}}
+<p>The price on past meetings does more than avoid boredom. If each track only met its few neighbours, the ranking would be a chain: every link right, the ends adrift.</p>
+{{fig:chain|Pairs in order if each track only meets its nearest neighbours. Calculation for an order already known: compare the points, they are not forecasts.}}
+{{notes:duels.md#balanced-duels-precisely}}
+
+<h2 id="favourites">Keep the extremes playing</h2>
+<p>A rule that hunts for the best duel hunts for close ratings. A track alone at the top has no neighbour: it stops playing just when one would like to know how far ahead it is. Starting from the least played track removes the problem. Letting the best fifth play 1.5 times as often then keeps the favourites in sight, for at most 3 points of distance.</p>
+{{fig:shares|How often the best and the worst tenth of the tracks play; 1 is a fair share.}}
+{{fig:price|What each choice gives in exchange. Spread fitted, free strong choices.}}
+{{notes:duels.md#do-the-extremes-keep-playing}}
+{{notes:duels.md#repetition-sessions-and-the-dose}}
+{{notes:duels.md#limits-of-the-rules-in-force}}

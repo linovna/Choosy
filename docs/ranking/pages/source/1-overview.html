@@ -1,0 +1,61 @@
+<header><h1>Ranking by duels</h1><p>The question, its limits, and the best system found</p></header>
+<p class="abstract">“Which of these two tracks do you prefer?” is an easy question. Turning a few dozen answers into a ranking that is right, that says by how much, and that stays right for years is not. These four pages gather what the simulations taught. The short version: keep every duel, read the whole history at once with a Bradley-Terry model whose settings are learned from the answers, let the listener say “much better” whenever they mean it, and show how sure each rating is. The system is simulated, not built.</p>
+{{contents}}
+{{notes:README.md#intro}}
+
+<h2 id="duel">One duel, one noisy measure</h2>
+<p>Give each track a hidden rating. When two tracks meet, the listener feels the gap <math><mi>d</mi></math> between them, blurred by the moment. They prefer the first when what they feel is positive:</p>
+<math display="block"><mi>P</mi><mo stretchy="false">(</mo><mtext>first preferred</mtext><mo stretchy="false">)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msup><mn>10</mn><mrow><mo>−</mo><mi>d</mi><mo>/</mo><mn>400</mn></mrow></msup></mrow></mfrac></math>
+<p>The better track therefore loses often: one time in four at 200 points. Someone who can also answer “much better” does so when the gap they feel passes a personal threshold <math><mi>τ</mi></math>. Move the two sliders to see which answer each gap produces.</p>
+{{fig:duel|The gap felt during one duel. The curve is centred on the real gap; each area is the chance of one answer.}}
+{{notes:method.md#intro}}
+{{notes:method.md#the-model}}
+{{notes:method.md#vocabulary}}
+
+<h2 id="live">A ranking being built</h2>
+<p>Here is the whole problem in motion: 50 tracks, a listener who hesitates, and two ways of reading the answers. Both ask balanced duels, each by its own ratings. Each dot is a track. It is well placed when it sits on the diagonal. An Elo with a constant step finds most of the order but leaves everyone crowded around the middle; the refit also finds the gaps.</p>
+{{fig:live|One playlist, simulated in this page. Across, the hidden rating; upwards, the rating found. A single run is noisier than the averages of the other figures. The Elo counts “much better” as an ordinary win.}}
+
+<h2 id="limits">What no algorithm can do</h2>
+<p>A duel whose result is known in advance teaches nothing. Measured against an even duel, the information of a win or a loss falls to a third when the tracks are 400 points apart. “Much better” changes this: nobody doubts who wins, but <em>by a lot?</em> is still a real question.</p>
+{{fig:information|What one answer teaches, by the real gap between the two tracks. On the gap itself, an even win-or-loss duel counts as 1. On the scale, the best win-or-loss duel counts as 1.}}
+<p>The second view explains a trap. Close duels, the best ones for the order, say nothing about the <em>scale</em>: how far apart the tracks are. That is learned from distant duels, and best around 417 points.</p>
+<p>Adding up this information bounds every method, whatever its cleverness. After <math><mi>m</mi></math> even duels, the error on a rating cannot go below</p>
+<math display="block"><mfrac><mn>2</mn><mrow><mi>β</mi><msqrt><mi>m</mi></msqrt></mrow></mfrac><mspace width="2em"></mspace><mi>β</mi><mo>=</mo><mfrac><mrow><mtext>ln 10</mtext></mrow><mn>400</mn></mfrac></math>
+<p>so twice the precision costs four times the duels. The same reasoning gives a ceiling on the share of pairs in the right order. For close tastes, a good reading is already near it: there is little left to gain by reading a win or a loss better. Asking for a richer answer is what is left.</p>
+{{fig:ceiling|The ceiling for win-or-loss answers, all duels assumed even, and what the Bradley-Terry refit reaches with such answers. For marked tastes the ceiling is out of reach: nobody can choose even duels before knowing anything.}}
+{{notes:method.md#what-theory-promises}}
+
+<h2 id="system">The recommended system</h2>
+<p>Five parts, each chosen against its rivals in the next pages.</p>
+<div id="system-steps"><div class="steps" role="tablist"></div><div class="panel" role="tabpanel"></div></div>
+{{fig:result|The complete system during a first sort, 50 tracks, 100 simulated playlists. The dashed line is what the same rating for every track would give.}}
+{{notes:README.md#the-recommended-system}}
+
+<h2 id="lessons">Six lessons</h2>
+<ol>
+<li><b>Reading matters more than asking.</b> On the same duels, readings differ by up to 10 points of pairs in order. Four sensible ways of choosing duels stay within half a point.</li>
+<li><b>The order is easy, the scale is hard.</b> Saying by how much a track is preferred is what separates the methods.</li>
+<li><b>A richer answer is the only way to speed up the start.</b> Before 25 answers on 50 tracks, all readings are equal.</li>
+<li><b>Settings are learned, not decreed.</b> Every guess fixed by hand was wrong for somebody.</li>
+<li><b>Doubt is as useful as the rating.</b> It tells what is settled, lets an old rating move, weighs people, and tells a standout from luck.</li>
+<li><b>Duels are facts, ratings are readings.</b> Keep every duel, and any rating can be computed again.</li>
+</ol>
+{{notes:README.md#what-the-studies-come-down-to}}
+
+<h2 id="decisions">Every decision, and what it beat</h2>
+<p>Open a line to see what was set aside and why. “Retained” means recommended by the studies; nothing is decided for the product.</p>
+<div class="decisions" id="decisions-list"></div>
+{{notes:README.md#register-of-decisions}}
+
+<h2 id="open">What is still open</h2>
+<p>The first sort is the only part played with the whole system at once. Years, groups and albums were simulated piece by piece, and no real listener has been measured. Real answers will be the final judge: the best reading is the one that best predicts answers it has not seen.</p>
+{{notes:README.md#what-is-still-open,open}}
+
+<h2 id="method">How it was measured</h2>
+<p>Simulated playlists get hidden ratings, simulated listeners answer, and the ranking found is compared with the hidden one. Three measures recur: the <b>order</b> (pairs in the right order, 50% by chance), the <b>distance</b> (typical error on a rating, in points) and the <b>scale</b> (how much of the real spread is found, 1 being right).</p>
+<p><b>Close tastes</b> are spread by about 195 points: nearly equal tracks. <b>Marked tastes</b> are spread by about 520: clear favourites.</p>
+{{notes:method.md#the-simulations}}
+{{notes:method.md#running-them-again}}
+{{notes:method.md#limits}}
+{{notes:method.md#references}}

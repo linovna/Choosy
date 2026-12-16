@@ -1,0 +1,55 @@
+<header><h1>Time, people and cost</h1><p>Tastes that move, shared rankings, standouts, albums, and what it takes to serve them</p></header>
+<p class="abstract">One person sorting one playlist once is the easy case. Tastes move, several people share a playlist, a track towers over the others, albums never meet. The same model serves all four with one more level each time: a period, a person, an album. The calculation is cheap. What must never be lost is the duel itself, with its author, its date and its two tracks.</p>
+{{contents}}
+{{notes:time-and-people.md#intro}}
+
+<h2 id="time">Tastes that move</h2>
+<p>A method can fail in two ways over the years: too nervous to settle, or too settled to move. Chess federations met the same question, and none of them lets the step of a rating fall to zero. But a chess player keeps playing, where a track can sleep for months. So the doubt on a track must grow with <em>time</em>, not with duels.</p>
+{{fig:drift|The second year of regular use: one duel per track a month after a first sort of 10. Every taste drifts at the speed chosen. 50 tracks, close tastes, 40 playlists.}}
+{{fig:months|The same two years, month by month. Win or loss. Each line shows how far the ratings are from tastes that keep moving.}}
+<p>A constant step does not follow better: its permanent noise costs more than its reactivity brings. Forgetting old answers is worse still, since fewer useful duels remain and the ratings shrink towards the centre even when nothing moves.</p>
+<h3>When a taste really changes</h3>
+<p>The case to fear is a settled track whose taste jumped. Forty old duels weigh more than twelve new ones, unless the old ones have become uncertain.</p>
+{{fig:jump|Error left on the tracks that moved by 300 points. Regular use: they move at the first month. After a year away: they moved while nobody was playing; only there was a doubt of 30 points a month played.}}
+<p>The recommended mechanism is a single one. Once a year, the ratings found become the starting points of the next fit. Their doubt grows by about 30 points a month, never beyond that of a new track. The right speed depends on how fast tastes really move, which only real accounts can tell.</p>
+{{notes:time-and-people.md#tastes-that-move}}
+
+<h2 id="people">Several people, one ranking</h2>
+<p>Give each person their own rating of each track, around a common one. The duels of one person then count less and less on the common rating:</p>
+<math display="block"><msub><mi>n</mi><mtext>useful</mtext></msub><mo>=</mo><mfrac><mi>n</mi><mrow><mn>1</mn><mo>+</mo><mi>n</mi><mo>/</mo><msub><mi>n</mi><mn>0</mn></msub></mrow></mfrac><mspace width="2em"></mspace><msub><mi>n</mi><mn>0</mn></msub><mo>=</mo><mfrac><mn>1</mn><mrow><mi>I</mi><msubsup><mi>s</mi><mi>p</mi><mn>2</mn></msubsup></mrow></mfrac></math>
+<p>where <math><msub><mi>s</mi><mi>p</mi></msub></math> is how far people stand from each other, learned from the answers. A group that agrees shares everything. A divided one gives one voice each.</p>
+{{fig:voice|What the duels of one person on one track count for, in the common rating.}}
+<p>Four methods were compared. Capped weights balance two opposite tastes best and pay for it twice: a newcomer upsets the ranking, and useful duels are thrown away when people agree. One voice each loses nothing when people agree and is the closest to the group when they differ, with a less strict balance between two opposite tastes.</p>
+{{fig:groups|Four ways of merging several people, one situation at a time. 60 draws.}}
+<p>One setting moves between balance and stability. Learned, it sits where the answers put it. Raising it towards 300 points makes the balance stricter: that is a product choice, no longer a statistical one.</p>
+{{fig:dial|Fixing by hand the distance between people. The dashed line is the value obtained when it is learned.}}
+{{notes:time-and-people.md#several-people-one-ranking}}
+
+<h2 id="standout">A track far above the others</h2>
+<p>The best of a long playlist is always far ahead, by chance alone: 1.6 spreads above the mean for 12 tracks, 2.5 for 100. So two figures are needed: how far ahead the track is, and how rare such a lead is in a playlist of that size.</p>
+{{fig:rarity|How rare is this lead? The grey dots are typical tracks; the blue one is the leader. Computed here with the rule of the notes.}}
+<p>The usual rule, “two standard deviations above the mean”, flags every ordinary playlist of 100 tracks: it measures the size of the playlist.</p>
+{{fig:flagged|How often the best track is flagged as out of the ordinary, after 20 duels per track. 40 playlists for each line.}}
+{{notes:time-and-people.md#a-track-far-above-the-others}}
+
+<h2 id="general">A general ranking</h2>
+<p>A duel only measures the gap between its two tracks. If two albums never meet, 300 points can be added to every track of one of them without contradicting a single answer. Their levels become comparable only through <em>bridges</em>: duels between tracks of different albums, which appear when a playlist mixes them.</p>
+{{fig:bridges|20 albums of 12 tracks, 10 duels per track inside each album, and a growing number of bridges. 60 draws.}}
+<p>No calculation removes the other limits: people rank what they already like, and “objective” will only ever mean “the mean of those who answered”.</p>
+{{notes:time-and-people.md#a-general-ranking}}
+
+<h2 id="cost">What it costs to run</h2>
+{{notes:building.md#intro}}
+<p>Refitting the two tracks of a duel takes a tenth of a millisecond, whatever the length of the playlist. Refitting everything from nothing is what grows with the history. It is never needed: the refit starts from the previous ratings, once per round, and the periods bound the history.</p>
+{{fig:cost|Computing time in pure Python, on one core. The scale is logarithmic: each step is ten times longer.}}
+{{notes:building.md#the-calculation}}
+
+<h2 id="serving">One answer, one call</h2>
+<p>The time is spent on trips to the server and to the database. One call can store the answer, refit the two tracks and return the next duel.</p>
+{{table:building.md#one-answer-one-call:0|What happens in that call.}}
+{{notes:building.md#one-answer-one-call}}
+
+<h2 id="data">What to keep</h2>
+<p>A rating is a cache. Changing the algorithm, cutting the history into periods or correcting a bias loses nothing, as long as each duel is kept intact: the answer, the author, the date, the two tracks, which excerpt played first and on which side. It is the only thing that cannot wait.</p>
+{{notes:building.md#what-to-store}}
+{{notes:building.md#ratings-are-a-cache}}

@@ -18,6 +18,10 @@ It is research, not a description of the application. The rules in force are in
 | [`time-and-people.md`](time-and-people.md) | What when tastes move, when several people rank, when albums must be compared? |
 | [`building.md`](building.md) | What does it cost to run, and what must be stored? |
 
+The same content, to look at and play with: [four pages with interactive figures](pages/1-overview.html), to open in a
+browser from a copy of the repository. They are generated from these documents, which stay the source: after a change
+here, run `python3 docs/ranking/pages/source/build.py`.
+
 ## What the studies come down to
 
 1. **How answers are read matters more than which duels are asked.** On the same duels, readings differ by up to 10

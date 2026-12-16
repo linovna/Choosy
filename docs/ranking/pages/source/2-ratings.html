@@ -1,0 +1,64 @@
+<header><h1>From answers to ratings</h1><p>How to read the duels</p></header>
+<p class="abstract">The same duels can be read in many ways: move two ratings after each one, count wins, or refit every rating on the whole history. All of them order the tracks about equally well. What separates them is whether the gaps are right, whether the ranking settles, and whether it knows what it does not know. A Bradley-Terry refit whose spread is learned, with a heavy-tailed prior, is the best found on all three.</p>
+{{contents}}
+{{notes:ratings.md#intro}}
+
+<h2 id="candidates">Seven ways to read a duel</h2>
+<p>Three of these are the same idea at different depths. Elo takes one small step towards the most likely ratings, using the last duel only. Bradley-Terry takes every step until nothing moves, so a track also benefits from what is learned later about its old opponents. The Bayesian reading also keeps how unsure each conclusion is.</p>
+{{table:ratings.md#the-candidates:0|The candidates, and what each one must remember.}}
+{{notes:ratings.md#the-candidates}}
+<p>The fairest comparison gives all seven the same duels. After two duels per track they are nearly level: there is little to read again yet. After ten, a table of wins is far behind, because balanced duels are precisely those where winning half the time is normal for everybody.</p>
+{{fig:same|The same duels, read seven ways. Pairs in the right order, win or loss, 200 playlists.}}
+{{notes:ratings.md#same-duels-different-readings}}
+
+<h2 id="race">Right order, right gaps</h2>
+<p>Switch from the order to the distance and the field spreads out. For marked tastes, the shrinking step stays 303 points away after 20 duels per track; a fitted spread reaches 176, and 103 once the listener can say “much better”.</p>
+{{fig:race|The readings during a first sort, 50 tracks, 60 to 100 playlists. Capped: 10 strong choices at the start, then one in five duels. Click a name to hide its line.}}
+{{notes:ratings.md#order-and-distance-together}}
+
+<h2 id="constant-step">Why a constant step fails</h2>
+<p>An Elo with a constant step has two flaws that pull in opposite directions. A small <math><mi>K</mi></math> leaves the ratings squeezed around the start for a long time. A large one never settles: each surprise moves the ratings even when they are right, with a permanent noise of</p>
+<math display="block"><msqrt><mi>K</mi><mo>/</mo><mn>2</mn><mi>β</mi></msqrt></math>
+<p>Slide <math><mi>K</mi></math>: whatever is won on one side is lost on the other. A step that shrinks as <math><mn>1</mn><mo>/</mo><mi>m</mi></math> escapes the dilemma.</p>
+{{fig:step|How much of the way from the common start to its true rating a track has gone, with even duels. The figures below the chart are the theory for close tastes, with random pairs in the long run.}}
+{{notes:ratings.md#the-two-flaws-of-a-constant-step}}
+
+<h2 id="spread">The spread must be learned</h2>
+<p>Since close duels say nothing about the scale, the early ratings are only as spread out as the method <em>assumed</em>. Assume 600 points for a listener with close tastes and the gaps come out twice too wide; assume 150 for marked tastes and they are crushed. Fitting the spread along with the ratings is one line:</p>
+<math display="block"><msup><mi>s</mi><mn>2</mn></msup><mo>=</mo><mfrac><mrow><mn>5</mn><mo>×</mo><msup><mn>300</mn><mn>2</mn></msup><mo>+</mo><munder><mo>∑</mo><mi>i</mi></munder><mo stretchy="false">(</mo><msubsup><mi>μ</mi><mi>i</mi><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>σ</mi><mi>i</mi><mn>2</mn></msubsup><mo stretchy="false">)</mo></mrow><mrow><mn>5</mn><mo>+</mo><mi>n</mi></mrow></mfrac></math>
+{{fig:spread|The scale found, by the spread assumed. On the dashed line the gaps have the right size.}}
+<p>How firmly to hold that fit near 300 points is a trade-off. A light hold, worth five tracks, is the best insurance across very different listeners.</p>
+{{fig:hold|Distance to the true ratings for listeners who hesitate half or twice as much as the model, strong choices capped, 60 playlists.}}
+{{notes:ratings.md#the-spread-must-be-fitted}}
+
+<h2 id="standout">Let a favourite stand out</h2>
+<p>A normal prior pulls each track back in proportion to its lead, so it shaves the one that really is above the rest. A Student law lets go. The price is a few points of distance on ordinary playlists; it was judged worth paying, because a favourite that does not stand out is a visible mistake.</p>
+{{fig:lead|Share of its real lead given to a track far ahead of all the others, with free strong choices.}}
+{{notes:ratings.md#a-heavy-tail-for-the-track-far-ahead}}
+
+<h2 id="doubt">Knowing what is not known</h2>
+<p>The refit gives each rating a doubt <math><mi>σ</mi></math>. Two tracks are <em>settled</em> when their gap is larger than the doubt on it:</p>
+<math display="block"><mrow><mo>|</mo><msub><mi>r</mi><mi>i</mi></msub><mo>−</mo><msub><mi>r</mi><mi>j</mi></msub><mo>|</mo></mrow><mo>></mo><mn>2</mn><msqrt><mrow><msubsup><mi>σ</mi><mi>i</mi><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>σ</mi><mi>j</mi><mn>2</mn></msubsup></mrow></msqrt></math>
+<p>Otherwise they are tied for now. Try it: the same gap can be a tie or a certainty.</p>
+{{fig:settled|Two ratings and their doubts. The bars show two standard deviations on each side.}}
+<p>Settled pairs are almost always in the right order, about 99% of them. The <em>size</em> of the gaps deserves less trust: the doubt should cover 95% of the real ones, and falls short while the spread of a marked listener is still underestimated.</p>
+{{table:ratings.md#the-doubt-and-what-may-be-claimed:0|How many pairs are settled, and how often they are right.}}
+{{fig:covered|Share of the real gaps that the doubt covers. It should be about 95%. The complete system was only played with the default listener.}}
+{{notes:ratings.md#the-doubt-and-what-may-be-claimed}}
+
+<h2 id="stability">A ranking that settles</h2>
+<p>After 40 duels per track a constant step still swaps one pair in thirty or forty at each round, for ever. The refit swaps two to five times fewer, and keeps improving.</p>
+{{fig:stability|The long run: 40 duels per track. Win or loss unless the name says otherwise.}}
+{{notes:ratings.md#stability}}
+
+<h2 id="robustness">Does it hold elsewhere?</h2>
+<p>Surer or more hesitant listeners, answers given at random, longer playlists: the ranking of the methods barely changes. Length is neutral at equal duels per track, so the cost of a ranking is proportional to its size. And what a hesitant listener does not say, no reading invents.</p>
+{{fig:robust|After 10 duels per track, win or loss. The error is a share of the real spread.}}
+{{notes:ratings.md#does-it-hold-elsewhere}}
+
+<h2 id="why-refit">Is the refit worth it?</h2>
+<p>For the order alone, a shrinking step does nearly as well. Everything else comes only from a fit on the history.</p>
+{{table:ratings.md#what-only-a-fit-on-the-history-gives:0|What each approach gives.}}
+<p>And it need not be recomputed at each answer. Refitting the two tracks of the duel, then everyone once per round, gives the same ratings within a few points.</p>
+{{notes:ratings.md#what-only-a-fit-on-the-history-gives}}
+{{notes:ratings.md#the-local-update}}
