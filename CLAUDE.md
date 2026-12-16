@@ -31,7 +31,8 @@ The closer to production, the rarer the commits:
 ### A finished feature goes to `dev`
 
 Whether it is finished is yours to judge: it may be obvious, or there may be more to do. With its checks passed and
-everything committed, squash merge it. `dev` may be open in another folder, so do not check it out:
+everything committed, squash merge it. `dev` is open in the main folder, which <http://localhost:5173> shows to Lino: do not
+check it out, the first push below updates that folder.
 
 ```bash
 git merge dev    # solve the conflicts here, and run the checks again if it brought anything
@@ -41,7 +42,9 @@ git push origin dev
 ```
 
 - The first push only writes to the local repository. If it is refused, another session was faster (start again from
-  `git merge dev`) or the folder where `dev` is open has uncommitted changes (tell Lino). Never force either push.
+  `git merge dev`) or the main folder has uncommitted changes (tell Lino). Never force either push.
+- GitHub does not test `dev`, by choice, to spare its Actions: the checks you run here are the only ones before a release.
+- If the feature brings a migration: `docker compose restart backend` in the main folder, which applies it.
 - The message is what the history of `dev` keeps of the feature, in public: write it for someone who was not there.
 
 ### Then clean up
@@ -56,8 +59,8 @@ git push origin dev
   To go on, create a new branch from `dev`.
 - Stop the servers and containers that you started.
 - A worktree goes once its work is in `dev` and nothing waits for Lino's answer. The folder of your own session goes
-  when the session is archived or deleted; remove with `git worktree remove`, never `--force`, any other that you created or
-  that no session uses.
+  when Lino deletes the session: never archive one, Lino would lose sight of it. Remove with `git worktree remove`, never
+  `--force`, any other that you created or that no session uses.
 - End by telling Lino, in one sentence, whether the work is in `dev` and whether the session can be deleted; if not, what is
   left.
 
