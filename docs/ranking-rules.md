@@ -23,7 +23,7 @@ What everyone thinks of the tracks of an album, computed each time it is read (`
   their mean would squash every gap.
 - One voice per person, however many duels they played. A ranking counts from the moment it has a podium
   (`PODIUM_FROM`), and in it the tracks with enough duels (`COMPARABLE_FROM`).
-- A track has no score below `MIN_PEOPLE_FOR_COMMON_SCORES` people.
+- A track has no score below `MIN_PEOPLE_FOR_COMMON_SCORES` people, a setting of the [environment](../.env.example).
 - It compares the tracks of one album, never two albums: no duel links them.
 - Whose rankings count is in the [social rules](social-rules.md#common-ranking-of-an-album).
 

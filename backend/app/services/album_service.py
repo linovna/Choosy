@@ -10,7 +10,8 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.core.ranking import COMPARABLE_FROM, MIN_PEOPLE_FOR_COMMON_SCORES
+from app.core.config import get_settings
+from app.core.ranking import COMPARABLE_FROM
 from app.models.album import Album
 from app.models.app_user import AppUser
 from app.models.playlist import Playlist
@@ -94,13 +95,14 @@ class AlbumService:
         )
         for playlist_id, track_id, rating in rows:
             ratings[playlist_id][track_id] = rating
-        scores = common_scores(ratings.values(), at_least=MIN_PEOPLE_FOR_COMMON_SCORES)
+        people_needed = get_settings().min_people_for_common_scores
+        scores = common_scores(ratings.values(), at_least=people_needed)
         # The sort keeps the order of the album between equal scores.
         tracks = sorted(album.tracks, key=lambda t: -scores.get(t.track_id, -1))
         return AlbumRanking(
             **self._public(album, self._people(db, among=[album_id]).get(album_id, 0)).model_dump(),
             release_date=album.release_date,
-            people_needed=MIN_PEOPLE_FOR_COMMON_SCORES,
+            people_needed=people_needed,
             tracks=[
                 AlbumTrackPublic(track=TrackPublic.model_validate(t), score=scores.get(t.track_id)) for t in tracks
             ],

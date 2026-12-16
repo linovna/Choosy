@@ -18,6 +18,8 @@ class Settings(BaseModel):
     demo_album_ids: list[int] = Field(default_factory=list)
     demo_playlist_ids: list[int] = Field(default_factory=list)
     demo_account_ttl_hours: int = 24
+    # Fewer people than this, and the common scores of an album are only the taste of a few.
+    min_people_for_common_scores: int = Field(default=5, ge=1)
 
     @property
     def demo_enabled(self) -> bool:
@@ -45,6 +47,7 @@ def get_settings() -> Settings:
         demo_album_ids=_parse_ids(os.getenv("DEMO_ALBUM_IDS")),
         demo_playlist_ids=_parse_ids(os.getenv("DEMO_PLAYLIST_IDS")),
         demo_account_ttl_hours=int(os.getenv("DEMO_ACCOUNT_TTL_HOURS", "24")),
+        min_people_for_common_scores=int(os.getenv("MIN_PEOPLE_FOR_COMMON_SCORES") or 5),
     )
     if settings.app_env == "production" and (
         settings.jwt_secret_key in (DEFAULT_JWT_SECRET, "change-me-for-dev") or len(settings.jwt_secret_key) < 32

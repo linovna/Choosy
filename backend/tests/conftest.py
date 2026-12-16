@@ -4,6 +4,7 @@ import time
 os.environ["DATABASE_URL"] = "sqlite+pysqlite:///:memory:"
 os.environ["JWT_SECRET_KEY"] = "test-secret-key-that-is-long-enough-for-hs256"
 os.environ["DEMO_PLAYLIST_IDS"] = "777"
+os.environ["MIN_PEOPLE_FOR_COMMON_SCORES"] = "5"
 
 import bcrypt
 import pytest

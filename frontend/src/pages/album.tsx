@@ -45,7 +45,7 @@ export function AlbumPage() {
       <Header album={album} />
       {rated.length === 0 && (
         <p className="mb-8 text-muted-foreground">
-          The common ranking appears once {album.people_needed} people have ranked this album.
+          The common ranking appears once {album.people_needed === 1 ? "someone has" : `${album.people_needed} people have`} ranked this album.
         </p>
       )}
       {rated.length >= 3 && <Podium kind="album" tracks={rated.slice(0, 3)} />}

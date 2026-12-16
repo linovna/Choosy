@@ -6,10 +6,11 @@ from test_api import API, expire_previews, guest, import_playlist
 from test_profiles import befriend, hide, rate, show_to
 from test_social import add, my_id
 
-from app.core.ranking import MIN_PEOPLE_FOR_COMMON_SCORES
+from app.core.config import get_settings
 from app.models import AppUser
 from app.services.common_ranking import common_scores, preferred_share
 
+ENOUGH = get_settings().min_people_for_common_scores
 TRACKS = range(1, 6)
 BEST_FIRST = {i: 1000 - i for i in TRACKS}
 
@@ -20,7 +21,7 @@ def fans(client, deezer, session_factory, monkeypatch) -> list[tuple[dict[str, s
     monkeypatch.setattr("app.services.rate_limit_service.RateLimitService.hit", lambda *_, **__: None)
     deezer.tracks = [deezer_track(i) for i in TRACKS]
     people = []
-    for i in range(MIN_PEOPLE_FOR_COMMON_SCORES):
+    for i in range(ENOUGH):
         headers = sign_up(client, f"fan{i}")
         playlist_id = import_playlist(client, headers, ref=ALBUM).json()["playlist"]["playlist_id"]
         rate(session_factory, playlist_id, BEST_FIRST)
@@ -58,7 +59,7 @@ def test_the_common_ranking_of_an_album(client, fans, session_factory):
     assert (body["title"], body["artist"], body["nb_people"]) == (
         "Discovery",
         "Daft Punk",
-        MIN_PEOPLE_FOR_COMMON_SCORES,
+        ENOUGH,
     )
     assert [t["track"]["track_id"] for t in body["tracks"]] == list(TRACKS)
     assert [t["score"] for t in body["tracks"]] == pytest.approx([0.8, 0.65, 0.5, 0.35, 0.2])
@@ -67,10 +68,28 @@ def test_the_common_ranking_of_an_album(client, fans, session_factory):
 def test_too_few_people_have_no_common_rating(client, fans):
     hide(client, *fans[0])
     body = album(client, fans[0][0]).json()
-    assert (
-        body["nb_people"] == MIN_PEOPLE_FOR_COMMON_SCORES - 1 and body["people_needed"] == MIN_PEOPLE_FOR_COMMON_SCORES
-    )
+    assert body["nb_people"] == ENOUGH - 1 and body["people_needed"] == ENOUGH
     assert [(t["track"]["track_id"], t["score"]) for t in body["tracks"]] == [(i, None) for i in TRACKS]
+
+
+def test_the_number_of_people_is_a_setting(client, fans, monkeypatch):
+    def needed(value: str) -> int:
+        monkeypatch.setenv("MIN_PEOPLE_FOR_COMMON_SCORES", value)
+        get_settings.cache_clear()
+        return album(client, fans[0][0]).json()["people_needed"]
+
+    try:
+        assert needed(str(ENOUGH + 1)) == ENOUGH + 1
+        assert set(scores(client, fans[0][0]).values()) == {None}
+        assert needed("") == 5
+        # The server reads its settings as it starts: it refuses to.
+        monkeypatch.setenv("MIN_PEOPLE_FOR_COMMON_SCORES", "0")
+        get_settings.cache_clear()
+        with pytest.raises(ValueError):
+            get_settings()
+    finally:
+        monkeypatch.undo()
+        get_settings.cache_clear()
 
 
 @pytest.mark.parametrize("case", ["hidden", "friends", "private", "shared", "inactive", "barely started"])
@@ -89,7 +108,7 @@ def test_who_does_not_count(client, fans, session_factory, case):
         rate(session_factory, playlist_id, BEST_FIRST, matches=1)
     else:
         show_to(client, headers, case)
-    assert album(client, fans[1][0]).json()["nb_people"] == MIN_PEOPLE_FOR_COMMON_SCORES - 1
+    assert album(client, fans[1][0]).json()["nb_people"] == ENOUGH - 1
 
 
 def test_a_guest_sees_the_ratings_and_counts_once_they_have_an_account(client, fans, session_factory):
@@ -97,12 +116,12 @@ def test_a_guest_sees_the_ratings_and_counts_once_they_have_an_account(client, f
     playlist_id = import_playlist(client, visitor, ref=ALBUM).json()["playlist"]["playlist_id"]
     rate(session_factory, playlist_id, BEST_FIRST)
     assert scores(client, visitor)[1] == 1
-    assert album(client, visitor).json()["nb_people"] == MIN_PEOPLE_FOR_COMMON_SCORES
+    assert album(client, visitor).json()["nb_people"] == ENOUGH
     res = client.post(
         f"{API}/auth/convert", json={"email": "n@example.com", "password": "password123"}, headers=visitor
     )
     assert res.status_code == 200, res.text
-    assert album(client, fans[0][0]).json()["nb_people"] == MIN_PEOPLE_FOR_COMMON_SCORES + 1
+    assert album(client, fans[0][0]).json()["nb_people"] == ENOUGH + 1
 
 
 def test_anyone_can_listen_to_an_album_with_common_ratings(client, fans, session_factory):
@@ -129,7 +148,7 @@ def test_a_hidden_ranking_does_not_show_that_the_album_is_here(client, fans):
 )
 def test_search_here(client, fans, deezer, q, found):
     deezer.calls.clear()
-    assert [a["nb_people"] for a in search(client, fans[0][0], q).json()] == [MIN_PEOPLE_FOR_COMMON_SCORES] * found
+    assert [a["nb_people"] for a in search(client, fans[0][0], q).json()] == [ENOUGH] * found
     assert deezer.calls == []
 
 
@@ -137,7 +156,7 @@ def test_search_on_deezer(client, fans, deezer):
     one = {"title": "Homework", "artist": {"name": "Daft Punk"}, "cover_medium": preview_url(1), "nb_tracks": 16}
     deezer.found = [{**one, "id": 7}, {**one, "id": 12345}, {**one, "id": 8, "nb_tracks": 1}]
     res = search(client, fans[0][0], " daft punk ", "/deezer").json()
-    assert [(a["album_id"], a["nb_people"]) for a in res] == [(7, 0), (12345, MIN_PEOPLE_FOR_COMMON_SCORES)]
+    assert [(a["album_id"], a["nb_people"]) for a in res] == [(7, 0), (12345, ENOUGH)]
     assert deezer.calls[-1] == "search daft punk"
     assert search(client, fans[0][0], "  ", "/deezer").status_code == 422
     deezer.down = True
