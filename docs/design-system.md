@@ -30,8 +30,9 @@ is drawn and how it moves: [`brand/mascot.md`](brand/mascot.md). On a page:
 - A page directs them through a ref: `play("delight")` plays a mood, `hold([x, y])` keeps them on something
   until `hold(null)`. A new mood goes in `lib/mascot.ts`, not in a page.
 - Where nothing can move, the resting pose as files: `docs/brand/` holds the symbol and the name in SVG
-  (white letters for dark surfaces, `-on-light` for the others); `frontend/public/` holds the browser tab icon
-  (`favicon.svg`) and the app icon (`icon.svg` and its PNG copies).
+  (white letters for dark surfaces, `-on-light` for the others); `frontend/public/` holds the icon of the
+  browser tab and of the app (`favicon.svg` and its PNG copies), two overlapping eyes without ground;
+  only the iPhone icon has one, flat (`docs/brand/choosy-app-icon.svg`).
 
 ## Tokens
 

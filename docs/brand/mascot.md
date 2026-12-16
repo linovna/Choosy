@@ -50,13 +50,13 @@ Everything is a fraction of the radius `R` of one eye. `pose` in `frontend/src/l
   the letters change: `foreground` on dark, near-black on light.
 - **In a browser tab** the icon is a square, where the eyes side by side would be tiny. So they overlap, the
   left one in front, with bigger pupils (`0.4 R`) and no ground, like the icons around them (`favicon.svg`).
-- **As an app icon**, the eyes stand on the `page` colour with the purple halo of the landing page, inside
-  the safe circle so that a round or a square mask cuts nothing.
+- **As an app icon**, the same overlapping eyes, without ground. Only where a platform refuses transparency,
+  the home screen of an iPhone, do they stand on the flat `page` colour (`apple-touch-icon.png`).
 - Keep the height of one eye free around the symbol and around the name.
 
 Not done:
 
-- no flat purple tile with a white pictogram, and no white eyes;
+- no flat purple tile with a white pictogram, no gradient behind the eyes, and no white eyes;
 - nothing drawn on or around the eyes: mouth, eyebrows, lashes, outline, shadow, gradient;
 - one eye alone, except in a wink;
 - the eyes turned, slanted or stretched out of a mood;
