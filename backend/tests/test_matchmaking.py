@@ -55,11 +55,13 @@ def test_recent_pairs_are_avoided_at_equal_distance():
 
 
 def play_until_the_dose_is_done(tracks, duels=(), seed=0):
-    """Duels of one session, up to the one that would open a new dose."""
+    """Duels of one session, up to the one that would open a new dose. The ratings do not move."""
     rng, duels = random.Random(seed), list(duels)
     while True:
-        session = DuelSession(duels)
-        a, b = select(tracks, rng=rng, session=session)
+        played = Counter(t for duel in duels for t in duel)
+        now = [C(c.track_id, c.elo_rating, c.matches_played + played[c.track_id]) for c in tracks]
+        session = DuelSession(duels, {c.track_id: c.matches_played for c in now})
+        a, b = select(now, rng=rng, session=session)
         if session.is_over_before(a.track_id, b.track_id):
             return duels, (a.track_id, b.track_id)
         duels.append((a.track_id, b.track_id))
@@ -91,8 +93,40 @@ def test_two_tracks_are_done_after_one_duel():
     assert len(duels) == 1
 
 
-def test_no_track_plays_twice_in_a_row():
-    """The newest track has the fewest duels, so it would come back at once."""
-    tracks = [C(1, 800, 0), *(C(i, 800, 9) for i in range(2, 8))]
-    assert 1 in ids(select(tracks))
-    assert 1 not in ids(select(tracks, session=DuelSession([(1, 2)])))
+def ranked_playlist(new, settled):
+    """A playlist already ranked that just received new tracks, whose ids come first."""
+    return [C(i, 800 + i, 0 if i < new else 9) for i in range(new + settled)]
+
+
+@pytest.mark.parametrize("new", [1, 2, 3])
+def test_new_tracks_settle_in_one_dose_but_their_last_duels_wait(new):
+    duels, _ = play_until_the_dose_is_done(ranked_playlist(new, settled=100))
+    for track in range(new):
+        played = [i for i, duel in enumerate(duels) if track in duel]
+        assert len(played) == 5
+        assert played[3] - played[2] > 5
+        assert played[4] - played[3] > 10
+        assert not any(played[i + 2] - played[i] == 2 for i in range(3))
+    settled = Counter(t for duel in duels for t in duel if t >= new)
+    assert max(settled.values()) == 2
+
+
+def test_going_past_the_dose_does_not_open_another():
+    """The dose still ends once the settled tracks had theirs."""
+    duels, _ = play_until_the_dose_is_done(ranked_playlist(1, settled=12))
+    assert 12 <= len(duels) <= 15
+    assert max(Counter(t for duel in duels for t in duel if t >= 1).values()) == 2
+
+
+def test_a_track_may_play_twice_in_a_row_but_not_three_times():
+    matches = {1: 1, **dict.fromkeys(range(2, 8), 9)}
+    tracks = [C(i, 800, n) for i, n in matches.items()]
+    assert 1 in ids(select(tracks, session=DuelSession([(1, 2)], matches)))
+    matches[1] = 2
+    tracks[0] = C(1, 800, 2)
+    assert 1 not in ids(select(tracks, session=DuelSession([(1, 2), (3, 1)], matches)))
+
+
+def test_two_tracks_can_go_on_forever():
+    tracks = [C(1, 800, 0), C(2, 800, 0)]
+    assert ids(select(tracks, session=DuelSession([(1, 2)] * 5))) == {1, 2}

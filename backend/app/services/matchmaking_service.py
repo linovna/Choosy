@@ -5,10 +5,9 @@ from collections import Counter
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from itertools import combinations, count
-from math import ceil
 from typing import TypeVar
 
-from app.core.ranking import DUELS_PER_DOSE, PLACEMENT_MATCH_THRESHOLD
+from app.core.ranking import DUELS_PER_DOSE, WAIT_BEFORE_DUEL
 from app.services.elo_service import is_provisional
 
 
@@ -57,22 +56,42 @@ class DuelSession:
     """The duels one person just played in a playlist, oldest first, and how much they repeat the same tracks.
 
     They are counted in doses. In the first one, a track plays ``DUELS_PER_DOSE`` duels at most and a pair meets
-    once; each dose after it allows as much again.
+    once; each dose after it allows as much again. A provisional track may play more against stable ones, after
+    the waits of ``WAIT_BEFORE_DUEL``.
+
+    ``matches_played`` gives the duels of each track as they are now, those of the session included.
     """
 
-    def __init__(self, duels: Sequence[PairKey] = ()) -> None:
-        self.last_tracks = frozenset(duels[-1]) if duels else frozenset()
-        self._duels_of = Counter(track_id for duel in duels for track_id in duel)
-        self._meetings = Counter(_canonical_pair_key(*duel) for duel in duels)
+    def __init__(self, duels: Sequence[PairKey] = (), matches_played: Mapping[int, int] | None = None) -> None:
+        self._duels_of: Counter[int] = Counter()
+        self._meetings: Counter[PairKey] = Counter()
+        self._last_duel: dict[int, int] = {}
+        self._played = 0
+        # Back to the start of the session, then forward again: whether a track was new is known duel by duel.
+        self._matches = Counter(matches_played or {})
+        self._matches.subtract(track_id for duel in duels for track_id in duel)
         # The dose these duels have reached.
-        self.dose = max(
-            1,
-            ceil(max(self._duels_of.values(), default=0) / DUELS_PER_DOSE),
-            max(self._meetings.values(), default=0),
-        )
+        self.dose = 1
+        for duel in duels:
+            self.dose = max(self.dose, self._dose_of(*duel))
+            self._played += 1
+            self._meetings[_canonical_pair_key(*duel)] += 1
+            for track_id in duel:
+                self._duels_of[track_id] += 1
+                self._matches[track_id] += 1
+                self._last_duel[track_id] = self._played
+        # These played the last two duels: a third in a row would be too much.
+        self.tired = frozenset(duels[-1]) & frozenset(duels[-2]) if len(duels) >= 2 else frozenset()
 
     def has_room(self, track_id: int, dose: int) -> bool:
         return self._duels_of[track_id] < dose * DUELS_PER_DOSE
+
+    def may_exceed(self, track_id: int) -> bool:
+        """Whether a track may play past its dose now, if its opponent is stable."""
+        since = self._played - self._last_duel.get(track_id, 0)
+        return is_provisional(self._matches[track_id]) and since >= WAIT_BEFORE_DUEL.get(
+            self._duels_of[track_id] + 1, 0
+        )
 
     def met_enough(self, dose: int) -> set[PairKey]:
         """The pairs that cannot meet again in this dose."""
@@ -80,10 +99,20 @@ class DuelSession:
 
     def is_over_before(self, track_a_id: int, track_b_id: int) -> bool:
         """Whether this duel would open a new dose: the moment to suggest something else."""
-        return not (
-            self.has_room(track_a_id, self.dose)
-            and self.has_room(track_b_id, self.dose)
-            and _canonical_pair_key(track_a_id, track_b_id) not in self.met_enough(self.dose)
+        return self._dose_of(track_a_id, track_b_id) > self.dose
+
+    def _dose_of(self, track_a_id: int, track_b_id: int) -> int:
+        """The first dose that allows this duel."""
+
+        def needed(track_id: int, opponent_id: int) -> int:
+            if not is_provisional(self._matches[opponent_id]) and self.may_exceed(track_id):
+                return 1
+            return self._duels_of[track_id] // DUELS_PER_DOSE + 1
+
+        return max(
+            needed(track_a_id, track_b_id),
+            needed(track_b_id, track_a_id),
+            self._meetings[_canonical_pair_key(track_a_id, track_b_id)] + 1,
         )
 
 
@@ -98,7 +127,6 @@ class MatchmakingService:
     def select_matchup(
         candidates: list[MatchmakingCandidate],
         recent_pair_counts: Mapping[PairKey, int] | None = None,
-        placement_match_threshold: int = PLACEMENT_MATCH_THRESHOLD,
         rng: random.Random | None = None,
         session: DuelSession | None = None,
     ) -> tuple[MatchmakingCandidate, MatchmakingCandidate] | None:
@@ -107,44 +135,45 @@ class MatchmakingService:
         rng = rng or random.Random()
         session = session or DuelSession()
 
-        # The earliest dose that still has a pair; in it, no track plays twice in a row if that can be avoided.
+        # Never three duels in a row for a track, unless too few others are left to make a pair.
+        rested = [c for c in candidates if c.track_id not in session.tired]
+        if len(rested) < 2:
+            rested = candidates
+
+        # The earliest dose that still has a pair.
         for dose in count(1):
-            fresh = [c for c in candidates if session.has_room(c.track_id, dose)]
-            excluded = session.met_enough(dose)
-            rested = [c for c in fresh if c.track_id not in session.last_tracks]
-            for pool in (rested, fresh):
-                pair = _select_among(pool, excluded, recent_pair_counts, placement_match_threshold, rng)
-                if pair:
-                    return pair
+            fresh = [c for c in rested if session.has_room(c.track_id, dose)]
+            extra = [c for c in rested if not session.has_room(c.track_id, dose) and session.may_exceed(c.track_id)]
+            pair = _select_among(fresh, extra, session.met_enough(dose), recent_pair_counts, rng)
+            if pair:
+                return pair
 
 
 def _select_among(
-    candidates: list[MatchmakingCandidate],
+    fresh: list[MatchmakingCandidate],
+    extra: list[MatchmakingCandidate],
     excluded: set[PairKey],
     recent_pair_counts: Mapping[PairKey, int] | None,
-    placement_match_threshold: int,
     rng: random.Random,
 ) -> tuple[MatchmakingCandidate, MatchmakingCandidate] | None:
-    """The best pair that is not excluded, or None."""
+    """The best pair that is not excluded, or None. An ``extra`` track only meets a stable one that is ``fresh``."""
+    stable = [c for c in fresh if not is_provisional(c.matches_played)]
 
-    def opponents(track: MatchmakingCandidate) -> Iterator[MatchmakingCandidate]:
+    def opponents(track: MatchmakingCandidate, pool: list[MatchmakingCandidate]) -> Iterator[MatchmakingCandidate]:
         return (
             c
-            for c in candidates
+            for c in pool
             if c.track_id != track.track_id and _canonical_pair_key(track.track_id, c.track_id) not in excluded
         )
 
-    provisional = [
-        c
-        for c in candidates
-        if is_provisional(c.matches_played, placement_match_threshold) and next(opponents(c), None)
+    # The tracks still in their dose come before those that go past it.
+    provisional = [c for c in fresh if is_provisional(c.matches_played) and next(opponents(c, fresh), None)] or [
+        c for c in extra if next(opponents(c, stable), None)
     ]
     if provisional:
         seed = _pick_best(provisional, key=lambda c: (c.matches_played,), rng=rng)
-        pool = list(opponents(seed))
-        stable = [c for c in pool if not is_provisional(c.matches_played, placement_match_threshold)]
         opponent = _pick_best(
-            stable or pool,
+            list(opponents(seed, stable)) or list(opponents(seed, fresh)),
             key=lambda c: (
                 abs(seed.elo_rating - c.elo_rating),
                 _repeat_count(seed.track_id, c.track_id, recent_pair_counts),
@@ -156,7 +185,7 @@ def _select_among(
 
     pairs = [
         (a, b)
-        for a, b in combinations(candidates, 2)
+        for a, b in combinations(fresh, 2)
         if not excluded or _canonical_pair_key(a.track_id, b.track_id) not in excluded
     ]
     if not pairs:

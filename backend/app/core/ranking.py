@@ -14,5 +14,9 @@ COMPARABLE_FROM = 2
 # What someone hears of one track before the app suggests ranking something else.
 DUELS_PER_DOSE = 2
 
+# A new track among settled ones may go past its dose, to find its place. The last of these duels are dearer: how
+# many duels without the track must come before its 4th and its 5th of the session.
+WAIT_BEFORE_DUEL = {4: 5, 5: 10}
+
 # Without any duel for this long, the next one starts a new session.
 SESSION_GAP = timedelta(hours=1)

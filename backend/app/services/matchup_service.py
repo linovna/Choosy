@@ -36,7 +36,7 @@ class MatchupService:
         return playlist
 
     @staticmethod
-    def _current_session(db: Session, *, user_id: int, playlist_id: int) -> DuelSession:
+    def _current_session(db: Session, *, user_id: int, playlist_id: int, matches_played: dict[int, int]) -> DuelSession:
         """The last duels of this person here, up to the first break longer than ``SESSION_GAP``."""
         rows = db.execute(
             select(Comparison.track_a_id, Comparison.track_b_id, Comparison.created_at)
@@ -52,7 +52,7 @@ class MatchupService:
                 break
             duels.append((track_a_id, track_b_id))
             later = played_at
-        return DuelSession(duels[::-1])
+        return DuelSession(duels[::-1], matches_played)
 
     def get_next_matchup(
         self,
@@ -85,7 +85,8 @@ class MatchupService:
             MatchmakingCandidate(track_id=pt.track_id, elo_rating=pt.elo_rating, matches_played=pt.matches_played)
             for pt in pts
         ]
-        session = self._current_session(db, user_id=user_id, playlist_id=playlist_id)
+        matches_played = {pt.track_id: pt.matches_played for pt in pts}
+        session = self._current_session(db, user_id=user_id, playlist_id=playlist_id, matches_played=matches_played)
         matchup = MatchmakingService.select_matchup(candidates, recent_pair_counts=counts, session=session)
         if not matchup:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No matchup available")
