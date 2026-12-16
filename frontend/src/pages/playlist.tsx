@@ -94,7 +94,7 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
             {role === "viewer" && <RankItToo playlist={playlist} />}
             {role !== "viewer" && nb_tracks >= 2 && (
               <div className="relative">
-                <Perch className="h-4 sm:h-5" />
+                <Perch className="h-6 sm:h-7" />
                 <Link to={`/playlists/${playlist.playlist_id}/duel`} className={buttonVariants({ size: "lg" })}>
                   <DuelIcon className="size-7" /> {nb_comparisons === 0 ? "Start ranking" : "Keep ranking"}
                 </Link>

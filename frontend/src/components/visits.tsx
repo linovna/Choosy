@@ -55,7 +55,7 @@ const UP_AT = 0.32;
 const AFTER_COVERS = 0.5;
 
 // Cut at the edge they come from, not slid under it: covers fade from one duel to the next.
-const PERCH = "pointer-events-none absolute inset-x-0 bottom-full h-5 [clip-path:inset(-3rem_-1rem_0)] sm:h-7";
+const PERCH = "pointer-events-none absolute inset-x-0 bottom-full h-8 [clip-path:inset(-3rem_-1rem_0)] sm:h-11";
 
 /** Tiny eyes that come out from behind the covers when a duel passes a milestone. Nothing with "reduce motion". */
 export function MilestoneEyes({ milestone }: { milestone: Milestone | null }) {
