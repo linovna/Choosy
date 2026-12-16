@@ -195,6 +195,7 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 
 ## Friends
 
+- Without anyone yet, the page is one thing in its middle: the eyes, what friends are for, and the field to add someone.
 - Add someone by exact name. Asking a person who already asked makes you friends at once.
 - Requests to accept or decline, then people you may know with the number of friends in common, then friends, then requests without an answer, which can be cancelled.
 - Removing a friend asks for confirmation; the playlists already shared stay shared.

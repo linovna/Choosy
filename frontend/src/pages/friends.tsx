@@ -1,14 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import { CheckIcon, UserPlusIcon, UsersIcon, XIcon } from "lucide-react";
+import { CheckIcon, UserPlusIcon, XIcon } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Navigate } from "react-router";
 import { toast } from "sonner";
-import { EmptyState, ErrorState, Skeleton } from "@/components/feedback";
+import { ErrorState, Skeleton } from "@/components/feedback";
+import { BigMascot } from "@/components/mascot";
 import { PersonRow } from "@/components/person-row";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { api, type Person } from "@/lib/api";
+import { cn } from "@/lib/cn";
 import { plural } from "@/lib/format";
 import { friendsQuery, suggestionsQuery, useFriendsMutation, useMe } from "@/lib/queries";
 
@@ -20,29 +22,41 @@ export function FriendsPage() {
 
 function FriendLists() {
   const { data, error, refetch } = useQuery(friendsQuery);
-  const { data: suggestions = [] } = useQuery(suggestionsQuery);
+  const { data: suggestions = [], isPending: suggesting } = useQuery(suggestionsQuery);
   const ask = useFriendsMutation(api.addFriend);
   const [toRemove, setToRemove] = useState<Person | null>(null);
   const onError = (e: Error) => toast.error(e.message);
   const accept = useFriendsMutation(api.acceptFriend);
   const remove = useFriendsMutation(api.removeFriend);
+  const loading = !error && (!data || suggesting);
+  const alone = !loading && data !== undefined && data.friends.length + data.received.length + data.sent.length + suggestions.length === 0;
   const busy = ask.isPending || accept.isPending || remove.isPending;
 
   return (
-    <div className="max-w-2xl">
+    <div className={cn(!alone && "max-w-2xl")}>
       <title>Friends · Choosy</title>
       <h1 className="py-6 text-3xl sm:text-4xl">Friends</h1>
-      <AddFriend />
+      {/* Nobody yet: adding someone is all there is to do, in the middle of the page. */}
+      <div className={cn(alone && "flex min-h-[calc(100dvh-16rem)] flex-col items-center justify-center pb-8")}>
+        {alone && (
+          <div className="mb-8 flex flex-col items-center text-center">
+            <BigMascot className="h-20 sm:h-28" />
+            <h2 className="mt-8 text-3xl text-balance sm:text-4xl">Rank with your friends</h2>
+            <p className="mt-3 max-w-md text-balance text-muted-foreground">
+              See how much you agree on an album, the songs you both love, and those that divide you.
+            </p>
+          </div>
+        )}
+        {!loading && <AddFriend className={cn(alone && "w-full max-w-sm")} />}
+      </div>
 
-      {error && !data ? (
+      {alone ? null : error && !data ? (
         <ErrorState error={error} onRetry={() => void refetch()} />
-      ) : !data ? (
-        <div className="mt-8 space-y-2" aria-label="Loading">
+      ) : loading || !data ? (
+        <div className="space-y-2" aria-label="Loading">
           <Skeleton className="h-14" />
           <Skeleton className="h-14" />
         </div>
-      ) : data.friends.length + data.received.length + data.sent.length + suggestions.length === 0 ? (
-        <EmptyState icon={<UsersIcon />} title="Rank with your friends" />
       ) : (
         <div className="mt-8 flex flex-col gap-8">
           <People title="Requests" people={data.received}>
@@ -121,7 +135,7 @@ function FriendLists() {
   );
 }
 
-function AddFriend() {
+function AddFriend({ className }: { className?: string }) {
   const [username, setUsername] = useState("");
   const add = useFriendsMutation(api.addFriend);
   const onSubmit = (event: FormEvent) => {
@@ -137,7 +151,7 @@ function AddFriend() {
     });
   };
   return (
-    <form onSubmit={onSubmit} className="flex items-start gap-2">
+    <form onSubmit={onSubmit} className={cn("flex items-start gap-2", className)}>
       <Field
         label="Add a friend"
         name="friend"
