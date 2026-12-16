@@ -845,4 +845,19 @@ describe("session", () => {
     expect(await screen.findByRole("heading", { name: "Your music" })).toBeInTheDocument();
     expect(session.get()).toBe("guest");
   });
+
+  test("in test mode, one click signs in to a test account", async () => {
+    session.clear();
+    const calls = fakeApi({
+      ...base,
+      "GET /auth/demo": () => ({ enabled: true, test_accounts: ["Alice", "Bob"] }),
+      "GET /playlists": () => [playlist()],
+      "POST /auth/test-login": () => ({ access_token: "bob" }),
+    });
+    renderApp("/");
+    await userEvent.click(await screen.findByRole("button", { name: "Bob" }));
+    expect(await screen.findByRole("heading", { name: "Your music" })).toBeInTheDocument();
+    expect(session.get()).toBe("bob");
+    expect(calls.find((c) => c.key === "POST /auth/test-login")?.body).toEqual({ username: "Bob" });
+  });
 });

@@ -5,9 +5,10 @@ from app.core.config import get_settings
 from app.core.dependencies import get_current_user, limit_by_visitor
 from app.db.session import get_db
 from app.models.app_user import AppUser
-from app.schemas.auth import DemoStatus, EmailCheck, LoginRequest, RegisterRequest, TokenResponse
+from app.schemas.auth import DemoStatus, EmailCheck, LoginRequest, RegisterRequest, TestSignInRequest, TokenResponse
 from app.services.auth_service import AuthService
 from app.services.demo_service import DemoDeezer, DemoService
+from app.services.dev_account_service import DevAccountService
 
 router = APIRouter()
 
@@ -42,8 +43,8 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse
 
 @router.get("/demo", response_model=DemoStatus)
 def demo_status() -> DemoStatus:
-    """Whether the sign-in page should offer the demo."""
-    return DemoStatus(enabled=get_settings().demo_enabled)
+    """Whether the sign-in page should offer the demo, and the test accounts."""
+    return DemoStatus(enabled=get_settings().demo_enabled, test_accounts=DevAccountService.names())
 
 
 @router.post(
@@ -52,6 +53,13 @@ def demo_status() -> DemoStatus:
 def demo(db: Session = Depends(get_db)) -> TokenResponse:
     """Create a temporary guest account holding a sample playlist, and sign it in."""
     return TokenResponse(access_token=DemoService().create_guest(db, deezer=DemoDeezer()))
+
+
+@router.post("/test-login", response_model=TokenResponse)
+def test_login(payload: TestSignInRequest, db: Session = Depends(get_db)) -> TokenResponse:
+    """Sign in to a test account, without a password. In test mode only: 404 otherwise."""
+    token = DevAccountService().sign_in(db, username=payload.username, deezer=DemoDeezer())
+    return TokenResponse(access_token=token)
 
 
 @router.post("/convert", response_model=TokenResponse, dependencies=[limit_new_account])

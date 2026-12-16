@@ -51,6 +51,9 @@ by the browser bars; it only scrolls when zoomed in a lot.
 - An address that is not valid, or that already has an account, is refused before the password is asked.
 - What the server refuses is said under the field concerned. An address already taken offers to sign in.
 - "Try it without an account", the quietest button, when the demo is enabled.
+- In test mode (`TEST_MODE`, development only), small buttons sign in to two ready-made accounts, friends with each other,
+  with albums and a playlist at different stages. The first click creates them, which takes a few seconds.
+  Their password is `password`, for the settings; once deleted there, they come back as new at the next click.
 - The page shows at once, even on a slow computer or network: it is drawn into the HTML when the app is built
   (`frontend/prerender.ts`), and what is clicked before its code arrives is kept. It loads without the code of the signed-in
   pages, and the covers at the size of the screen. The browser plays the movement of the covers on its own, so that a busy

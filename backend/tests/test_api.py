@@ -78,6 +78,16 @@ def test_production_refuses_a_default_secret(monkeypatch):
     config.get_settings.cache_clear()
 
 
+def test_production_refuses_the_test_mode(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("TEST_MODE", "true")
+    config.get_settings.cache_clear()
+    with pytest.raises(RuntimeError, match="TEST_MODE"):
+        config.get_settings()
+    monkeypatch.undo()
+    config.get_settings.cache_clear()
+
+
 # --- import ---
 
 
@@ -736,7 +746,7 @@ def test_conversion_refusals(client, auth, deezer):
 
 
 def test_demo_status(client):
-    assert client.get(f"{API}/auth/demo").json() == {"enabled": True}
+    assert client.get(f"{API}/auth/demo").json() == {"enabled": True, "test_accounts": []}
 
 
 def test_guests_share_one_copy_of_the_playlist(client, deezer):

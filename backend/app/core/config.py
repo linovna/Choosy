@@ -17,6 +17,8 @@ class Settings(BaseModel):
     demo_album_ids: list[int] = Field(default_factory=list)
     demo_playlist_ids: list[int] = Field(default_factory=list)
     demo_account_ttl_hours: int = 24
+    # Anyone can sign in to the test accounts, without a password: only to develop.
+    test_mode: bool = False
     # Fewer people than this, and the common scores of an album are only the taste of a few.
     min_people_for_common_scores: int = Field(default=5, ge=1)
 
@@ -41,10 +43,13 @@ def get_settings() -> Settings:
         demo_album_ids=_parse_ids(os.getenv("DEMO_ALBUM_IDS")),
         demo_playlist_ids=_parse_ids(os.getenv("DEMO_PLAYLIST_IDS")),
         demo_account_ttl_hours=int(os.getenv("DEMO_ACCOUNT_TTL_HOURS", "24")),
+        test_mode=(os.getenv("TEST_MODE") or "").strip().lower() in ("1", "true", "yes", "on"),
         min_people_for_common_scores=int(os.getenv("MIN_PEOPLE_FOR_COMMON_SCORES") or 5),
     )
     if settings.app_env == "production" and (
         settings.jwt_secret_key in (DEFAULT_JWT_SECRET, "change-me-for-dev") or len(settings.jwt_secret_key) < 32
     ):
         raise RuntimeError("Set a random JWT_SECRET_KEY of at least 32 characters in production.")
+    if settings.app_env == "production" and settings.test_mode:
+        raise RuntimeError("TEST_MODE opens accounts without a password: never in production.")
     return settings

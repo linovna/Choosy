@@ -314,8 +314,10 @@ export const api = {
   register: (body: { email: string; password: string }) =>
     request<Token>("POST", "/auth/register", body),
   login: (body: { email: string; password: string }) => request<Token>("POST", "/auth/login", body),
-  demoStatus: () => request<{ enabled: boolean }>("GET", "/auth/demo"),
+  demoStatus: () => request<{ enabled: boolean; test_accounts?: string[] }>("GET", "/auth/demo"),
   startDemo: () => request<Token>("POST", "/auth/demo"),
+  /** In test mode only. */
+  testLogin: (username: string) => request<Token>("POST", "/auth/test-login", { username }),
   convertGuest: (body: { email: string; password: string }) =>
     request<Token>("POST", "/auth/convert", body),
   me: () => request<User>("GET", "/users/me"),

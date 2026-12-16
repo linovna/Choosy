@@ -62,6 +62,7 @@ export function LandingPage() {
     // Whole pixels: on a fraction, a light line shows at the edge of the covers.
     <div className="flex min-h-dvh flex-col overflow-x-clip lg:grid lg:grid-cols-[round(200vw/3,2px)_1fr]">
       <title>Choosy</title>
+      <TestAccounts />
       <header className="flex h-16 shrink-0 items-center justify-between px-5 sm:px-8 lg:hidden">
         <Logo life="lively" follow />
         {corner}
@@ -121,8 +122,40 @@ function MainButton({ under, ...props }: ComponentProps<typeof Button> & { under
   );
 }
 
+const useDemoStatus = () => useQuery({ queryKey: ["demo"], queryFn: api.demoStatus, staleTime: Infinity }).data;
+
+/** In test mode only. Above the page, so that the page itself looks the same as in production. */
+function TestAccounts() {
+  const names = useDemoStatus()?.test_accounts ?? [];
+  const signIn = useMutation({
+    mutationFn: (username: string) => {
+      void loadApp().catch(() => {});
+      return api.testLogin(username);
+    },
+    onSuccess: (token) => session.set(token.access_token),
+    onError: (error) => toast.error(error.message),
+  });
+  if (!names.length) return null;
+  return (
+    <div role="group" aria-label="Test accounts" className="fixed top-19 left-1/2 z-50 flex -translate-x-1/2 gap-1 rounded-full bg-page p-1 lg:top-3 lg:left-1/3">
+      {names.map((name) => (
+        <Button
+          key={name}
+          size="sm"
+          variant="secondary"
+          onClick={() => signIn.mutate(name)}
+          busy={signIn.isPending && signIn.variables === name}
+          disabled={signIn.isPending}
+        >
+          {name}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 function DemoButton() {
-  const { data: demo } = useQuery({ queryKey: ["demo"], queryFn: api.demoStatus, staleTime: Infinity });
+  const demo = useDemoStatus();
   const start = useMutation({
     mutationFn: () => {
       void loadApp().catch(() => {});

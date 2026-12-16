@@ -24,3 +24,9 @@ class RegisterRequest(BaseModel):
 
 class DemoStatus(BaseModel):
     enabled: bool
+    # Names of the accounts that open with one click, in test mode only.
+    test_accounts: list[str] = []
+
+
+class TestSignInRequest(BaseModel):
+    username: str
