@@ -51,7 +51,7 @@ export function useDuel(playlistId: number) {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
-  // The next pair is ready, but its tracks were heard enough for now: it waits behind a suggestion to stop.
+  // The next pair is ready, but that is enough of this playlist for now: it waits behind a suggestion to stop.
   const doseDone = query.data?.dose_done ?? false;
   const matchup = doseDone ? undefined : query.data;
 

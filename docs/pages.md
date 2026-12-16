@@ -140,9 +140,9 @@ The heart of the app: fast, playable with one hand or on the keyboard.
   [ranking rules](ranking-rules.md#undo).
 - When a duel brings the ranking to 25, 50, 75 or 100 %, tiny eyes come out from behind the covers of the next pair
   ([mascot](brand/mascot.md#visits)). They never delay a duel, and each milestone comes once per visit; none when that duel
-  ends the dose.
+  leads to the pause below.
 - Back returns to the page the visitor came from.
-- Once the [dose](ranking-rules.md#dose) is done, the eyes of the mascot take the place of the pair, in silence, and look
+- Once the [dose](ranking-rules.md#dose) is done, or a long playlist has gone on long enough, the eyes of the mascot take the place of the pair, in silence, and look
   at up to three other albums or playlists to rank: the same kind first, then the least ranked, without those whose
   dose was just done (forgotten when the page is reloaded). "Keep going" brings the next pair; undo still works.
 - Behind the pair, each side of the screen takes the colours of its cover, and both melt into each other in the

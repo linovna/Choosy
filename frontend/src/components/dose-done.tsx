@@ -34,7 +34,7 @@ interface DoseDoneProps {
   onKeepGoing: () => void;
 }
 
-/** The tracks were heard enough for now: the eyes suggest something else, and one can still go on. */
+/** Enough of this playlist for now: the eyes suggest something else, and one can still go on. */
 export function DoseDone({ playlistId, onKeepGoing }: DoseDoneProps) {
   const { data: playlists } = useQuery(playlistsQuery);
   const location = useLocation();

@@ -151,7 +151,7 @@ export interface Matchup {
   playlist_id: number;
   track_a: Contender;
   track_b: Contender;
-  /** This duel would repeat tracks already heard enough in this session: suggest something else first. */
+  /** Enough of this playlist for now: suggest something else before this duel. */
   dose_done: boolean;
 }
 

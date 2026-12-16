@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from itertools import combinations, count
 from typing import TypeVar
 
-from app.core.ranking import DUELS_PER_DOSE, STABLE_SHARE, SURPRISE_CHANCE, WAIT_BEFORE_DUEL
+from app.core.ranking import DUELS_BEFORE_PAUSE, DUELS_PER_DOSE, STABLE_SHARE, SURPRISE_CHANCE, WAIT_BEFORE_DUEL
 from app.services.elo_service import is_provisional
 
 
@@ -59,10 +59,21 @@ class DuelSession:
     once; each dose after it allows as much again. In a stable playlist, a provisional track may play more against
     stable ones, after the waits of ``WAIT_BEFORE_DUEL``.
 
+    A pause comes before each new dose. In a long playlist, ``before_pause`` duels come first: from then on, the pauses
+    are that far apart, whatever the doses, or the end of a dose could bring another one at once.
+
     ``matches_played`` gives the duels of each track as they are now, those of the session included.
     """
 
-    def __init__(self, duels: Sequence[PairKey] = (), matches_played: Mapping[int, int] | None = None) -> None:
+    def __init__(
+        self,
+        duels: Sequence[PairKey] = (),
+        matches_played: Mapping[int, int] | None = None,
+        before_pause: int = DUELS_BEFORE_PAUSE,
+    ) -> None:
+        self._before_pause = before_pause
+        self._since_pause = 0
+        self._is_long = False
         self._duels_of: Counter[int] = Counter()
         self._meetings: Counter[PairKey] = Counter()
         self._last_duel: dict[int, int] = {}
@@ -75,6 +86,10 @@ class DuelSession:
         # The dose these duels have reached.
         self.dose = 1
         for duel in duels:
+            if self.pauses_before(*duel):
+                self._is_long = self._since_pause >= before_pause
+                self._since_pause = 0
+            self._since_pause += 1
             self.dose = max(self.dose, self._dose_of(*duel))
             self._played += 1
             self._meetings[_canonical_pair_key(*duel)] += 1
@@ -104,9 +119,11 @@ class DuelSession:
         """The pairs that cannot meet again in this dose."""
         return {pair for pair, meetings in self._meetings.items() if meetings >= dose}
 
-    def is_over_before(self, track_a_id: int, track_b_id: int) -> bool:
-        """Whether this duel would open a new dose: the moment to suggest something else."""
-        return self._dose_of(track_a_id, track_b_id) > self.dose
+    def pauses_before(self, track_a_id: int, track_b_id: int) -> bool:
+        """Whether to suggest something else before this duel."""
+        if self._since_pause >= self._before_pause:
+            return True
+        return not self._is_long and self._dose_of(track_a_id, track_b_id) > self.dose
 
     def _dose_of(self, track_a_id: int, track_b_id: int) -> int:
         """The first dose that allows this duel."""

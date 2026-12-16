@@ -52,7 +52,10 @@ Ranking must not feel repetitive, above all with a short album. So each person r
 
 - In one session, a track plays two duels at most, with the exception below, and a pair meets once. This comes before the priorities above.
 - When every pair left would break that, the dose is done: the app suggests ranking something else.
-- Whoever keeps going gets another dose, with the same limits again, and so on.
+- It also does after 20 duels without a pause (`DUELS_BEFORE_PAUSE`), so that a long playlist does not go on for a hundred
+  duels. What was heard still counts afterwards. From then on the pauses come every 20 duels, even if a dose ends in
+  between.
+- Whoever keeps going after the end of a dose gets another one, with the same limits again, and so on.
 - A track may play two duels in a row, never three, unless the playlist is too short to avoid it.
 - In a playlist where at least 80 % of the tracks are stable (`STABLE_SHARE`), a provisional track may go past its two duels against stable ones, up to the end of its placement: otherwise, a track
   added to a ranked playlist would wait for the whole dose. It comes after the tracks still in their dose, and the last
@@ -61,4 +64,4 @@ Ranking must not feel repetitive, above all with a short album. So each person r
 - A session is the duels of one person in one playlist without a break of more than an hour. Leaving the page does not
   end it, and the duels of the others in a shared playlist do not count.
 
-A dose is about one duel per track: 12 for an album of 12 tracks.
+A dose is about one duel per track: 12 for an album of 12 tracks. Beyond 20 tracks, the pause comes first.

@@ -16,9 +16,7 @@ class NextMatchupResponse(BaseModel):
     playlist_id: int
     track_a: TrackInMatchup
     track_b: TrackInMatchup
-    dose_done: bool = Field(
-        ..., description="This duel would repeat tracks already heard enough in this session: suggest another playlist"
-    )
+    dose_done: bool = Field(..., description="Enough of this playlist for now: suggest another one before this duel")
 
 
 class SubmitMatchupResultRequest(BaseModel):
