@@ -299,11 +299,11 @@ function useMotion({ duels, leaning, onPick }: MotionProps) {
 
   /** Where the movement is now. */
   const now = useCallback((): Motion => {
-    const { moments, animations } = playing.current ?? {};
-    const time = Number(animations?.[0]?.currentTime ?? 0) / 1000;
-    const past = moments?.findLast((moment) => moment.at <= time);
-    if (!past || past === moments!.at(-1)) return moments && past ? past : (moments?.[0] ?? motion.current);
-    return advance(past, will(), time - past.at);
+    if (!playing.current) return motion.current;
+    const { moments, animations } = playing.current;
+    const time = Number(animations[0]!.currentTime ?? 0) / 1000;
+    const past = moments.findLast((moment) => moment.at <= time)!;
+    return past === moments.at(-1) ? past : advance(past, will(), time - past.at);
   }, []);
 
   /** The covers on the page, and how each looks at a moment: null when it is out of sight. */

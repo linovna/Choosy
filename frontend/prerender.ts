@@ -13,8 +13,16 @@ export function prerenderLanding(): Plugin {
       order: "post",
       async handler(html, { bundle = {} }) {
         const server = await createServer({ mode: "production", appType: "custom", logLevel: "error", server: { middlewareMode: true, ws: false } });
-        const { landing, TOKEN_KEY } = await server.ssrLoadModule("/src/prerender.tsx");
-        await server.close();
+        let page: string, TOKEN_KEY: string;
+        try {
+          const module = await server.ssrLoadModule("/src/prerender.tsx");
+          page = module.landing();
+          TOKEN_KEY = module.TOKEN_KEY;
+        } finally {
+          await server.close();
+        }
+        // React may leave a hole rather than fail: better no build than an empty page.
+        if (!page.includes("data-cover")) throw new Error("The landing page could not be drawn: does it read `window` while rendering?");
 
         // Style and fonts come with the page: nothing left to wait for before the first drawing.
         html = html.replace(/<link rel="stylesheet"[^>]*href="\/([^"]+)">/, (link, file: string) => {
@@ -29,7 +37,7 @@ export function prerenderLanding(): Plugin {
           `root.append(landing.content);root.onclick=e=>{window.early=e.target.closest("button")}}`;
         return html
           .replace("</title>", `</title>${preload}`)
-          .replace('<div id="root"></div>', `<div id="root"></div><template id="landing">${landing()}</template><script>${show}</script>`);
+          .replace('<div id="root"></div>', () => `<div id="root"></div><template id="landing">${page}</template><script>${show}</script>`);
       },
     },
   };

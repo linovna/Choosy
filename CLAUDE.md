@@ -103,6 +103,8 @@ fix it in the same change. If that is a product choice, ask.
 - The frontend calls the API only from `frontend/src/lib/api.ts`, whose types mirror the schemas: change both.
 - Prefer the simple, usual solution. Not wanted: microservices, GraphQL, server-side rendering, a global state
   library, Kubernetes. Docker Compose runs the app in development, Vercel and Neon host it (`vercel.json`).
+- No server draws a page when it is visited. A page that is the same for everyone may be drawn once, during the build, as the
+  landing page is (`frontend/prerender.ts`): it must then render without a browser (`window`, `localStorage`).
 
 ## Before you finish
 
