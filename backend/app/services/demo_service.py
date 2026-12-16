@@ -4,17 +4,20 @@ import re
 import secrets
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import delete
-from sqlalchemy.orm import Session
+from sqlalchemy import delete, select
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import get_settings
-from app.core.security import create_access_token, get_password_hash
+from app.core.security import NO_PASSWORD, create_access_token
+from app.models.album import Album
 from app.models.app_user import GUEST_EMAIL_DOMAIN, AppUser
 from app.schemas.auth import DemoSample, SampleTrack
+from app.services.catalog_service import ImportIssues, get_album
 from app.services.deezer_service import DeezerService
 from app.services.playlist_service import PlaylistService
 
@@ -22,12 +25,13 @@ SAMPLE_SIZE = 5
 # "(feat. …)", "[with …]": too long for the landing page.
 _CREDITS = re.compile(r"\s*[(\[](feat|ft|with|from)\b.*$", re.IGNORECASE)
 DEMO_CACHE_SECONDS = 10 * 60
+PARALLEL_REQUESTS = 8
 
 _demo_cache: dict[tuple[str, int], tuple[float, Any]] = {}
 
 
 class DemoDeezer(DeezerService):
-    """Every guest gets the same album and playlists: Deezer is asked for them once in a while, not once per guest."""
+    """Every guest gets the same albums and playlists: Deezer is asked for them once in a while, not once per guest."""
 
     def _cached(self, kind: str, playlist_id: int, fetch: Callable[[int], Any]) -> Any:
         hit = _demo_cache.get((kind, playlist_id))
@@ -46,58 +50,70 @@ class DemoDeezer(DeezerService):
     def get_album_with_tracks(self, album_id: int) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         return self._cached("album", album_id, super().get_album_with_tracks)
 
+    def preload(self, *, album_ids: list[int], playlist_ids: list[int]) -> None:
+        """Asks for all of them at the same time, so that the methods above answer at once."""
+        with ThreadPoolExecutor(max_workers=PARALLEL_REQUESTS) as pool:
+            requests = [pool.submit(self.get_album_with_tracks, i) for i in album_ids]
+            requests += [pool.submit(self.get_playlist, i) for i in playlist_ids]
+            for request in requests:
+                request.result()
+
 
 class DemoService:
-    """Throwaway guest accounts for the public demo: no sign-up, one album and a few playlists to rank."""
+    """Throwaway guest accounts for the public demo: no sign-up, a few albums and playlists to rank."""
 
-    def create_guest(self, db: Session, *, deezer: DeezerService) -> str:
+    def create_guest(self, db: Session, *, deezer: DemoDeezer) -> str:
         settings = get_settings()
         if not settings.demo_enabled:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="The demo is not enabled")
         ttl = timedelta(hours=settings.demo_account_ttl_hours)
         self._purge_expired(db, ttl=ttl)
+        # Before the account: without Deezer, nothing is left behind.
+        lists = self._lists(db, deezer=deezer)
 
         handle = secrets.token_hex(6)
         user = AppUser(
             username=f"guest-{handle}",
             email=f"guest-{handle}@{GUEST_EMAIL_DOMAIN}",
-            # Nobody knows this password: the session lives in the token only.
-            password_hash=get_password_hash(secrets.token_urlsafe(32)),
+            # No password matches this: the session lives in the token only. Hashing one would be slow, on purpose.
+            password_hash=NO_PASSWORD,
             is_active=True,
             is_guest=True,
         )
         db.add(user)
+        db.flush()
+        # In reverse: the lists start with the latest import.
+        db.add_all(
+            PlaylistService.without_tracks(source, user_id=user.user_id, deezer_id=deezer_id)
+            for deezer_id, source in reversed(lists)
+        )
         db.commit()
-        user_id = user.user_id
+        return create_access_token(subject=str(user.user_id), expires_delta=ttl)
 
-        try:
-            # In reverse, and the album last: the lists start with the latest import.
-            sources = [("playlist", playlist_id) for playlist_id in reversed(settings.demo_playlist_ids)]
-            if settings.demo_album_id is not None:
-                sources.append(("album", settings.demo_album_id))
-            for kind, deezer_id in sources:
-                PlaylistService().import_from_deezer(
-                    db,
-                    user_id=user_id,
-                    link=f"https://www.deezer.com/{kind}/{deezer_id}",
-                    overwrite=False,
-                    deezer=deezer,
-                )
-        except HTTPException:
-            # Nothing to rank, no demo: do not leave an empty account behind.
-            db.execute(delete(AppUser).where(AppUser.user_id == user_id))
-            db.commit()
-            raise
-        return create_access_token(subject=str(user_id), expires_delta=ttl)
+    @staticmethod
+    def _lists(db: Session, *, deezer: DemoDeezer) -> list[tuple[int, Album | dict[str, Any]]]:
+        """The albums, then the Deezer page of the playlists. Their tracks wait until someone opens them."""
+        settings = get_settings()
+        album_ids, playlist_ids = settings.demo_album_ids, settings.demo_playlist_ids
+        known = set(db.scalars(select(Album.album_id).where(Album.album_id.in_(album_ids), Album.tracks.any())))
+        db.commit()  # gives the connection back while Deezer answers
+        deezer.preload(album_ids=[i for i in album_ids if i not in known], playlist_ids=playlist_ids)
+
+        for album_id in album_ids:
+            if album_id not in known:
+                get_album(db, album_id, deezer=deezer, issues=ImportIssues())
+        query = select(Album).where(Album.album_id.in_(album_ids)).options(selectinload(Album.tracks))
+        albums = {album.album_id: album for album in db.scalars(query)}
+        return [(i, albums[i]) for i in album_ids] + [(i, deezer.get_playlist(i)) for i in playlist_ids]
 
     def sample(self, *, deezer: DeezerService) -> DemoSample:
-        """The first songs of the demo album, without explicit ones. Of the first demo playlist, one per artist."""
+        """Songs of the first demo album, without explicit ones. Of the first demo playlist, one per artist."""
         settings = get_settings()
         if not settings.demo_enabled:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="The demo is not enabled")
-        is_album = settings.demo_album_id is not None
+        is_album = bool(settings.demo_album_ids)
         if is_album:
-            info, tracks = deezer.get_album_with_tracks(settings.demo_album_id)
+            info, tracks = deezer.get_album_with_tracks(settings.demo_album_ids[0])
         else:
             info = deezer.get_playlist(settings.demo_playlist_ids[0])
             tracks = deezer.get_playlist_tracks(settings.demo_playlist_ids[0])

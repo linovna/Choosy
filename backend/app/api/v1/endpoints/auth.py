@@ -37,7 +37,7 @@ def demo_status() -> DemoStatus:
 
 @router.get("/demo/sample", response_model=DemoSample)
 def demo_sample() -> DemoSample:
-    """Songs of the demo album, shown on the landing page."""
+    """Songs of the first demo album, shown on the landing page."""
     return DemoService().sample(deezer=DemoDeezer())
 
 

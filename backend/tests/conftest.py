@@ -50,6 +50,8 @@ class FakeDeezer:
             "title": "Road trip",
             "picture_medium": "https://covers.test/p.jpg",
             "creator": {"id": 7, "name": "Deezer Charts"},
+            "nb_tracks": len(self.tracks),
+            "duration": sum(t["duration"] for t in self.tracks),
         }
 
     def get_tracks(self, _id: int) -> list[dict]:

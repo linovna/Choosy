@@ -92,7 +92,7 @@ export interface SampleTrack {
   cover_url: string;
 }
 
-/** A few songs of the demo album, for the landing page. */
+/** A few songs of the first demo album, for the landing page. */
 export interface DemoSample {
   title: string;
   tracks: SampleTrack[];

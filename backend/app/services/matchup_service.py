@@ -4,15 +4,16 @@ from collections import Counter
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session
 
 from app.models.comparison import Comparison
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
 from app.services.deezer_service import DeezerService
+from app.services.demo_service import DemoDeezer
 from app.services.elo_service import EloService, EloUpdateInput
 from app.services.matchmaking_service import MatchmakingCandidate, MatchmakingService, _canonical_pair_key
-from app.services.playlist_service import accessible_to
+from app.services.playlist_service import PlaylistService, accessible_to
 from app.services.preview_service import PreviewService
 
 
@@ -34,13 +35,8 @@ class MatchupService:
     ) -> tuple[PlaylistTrack, PlaylistTrack]:
         playlist = self._get_playlist(db, user_id=user_id, playlist_id=playlist_id)
 
-        pts = list(
-            db.scalars(
-                select(PlaylistTrack)
-                .where(PlaylistTrack.playlist_id == playlist_id, PlaylistTrack.hidden.is_(None))
-                .options(joinedload(PlaylistTrack.track))
-            )
-        )
+        # Its own Deezer: a list never opened comes from the copy of the demo, but previews must be fresh.
+        pts = PlaylistService().tracks_of(db, playlist=playlist, deezer=DemoDeezer())
         if len(pts) < 2:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Not enough tracks to rank")
 

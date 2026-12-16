@@ -16,6 +16,7 @@ from app.schemas.playlists import (
 from app.schemas.social import AddMemberRequest, PlaylistMemberPublic
 from app.schemas.tracks import PlaylistTrackPublic, TrackPublic
 from app.services.deezer_service import DeezerService
+from app.services.demo_service import DemoDeezer
 from app.services.playlist_service import PlaylistService
 from app.services.sharing_service import SharingService
 
@@ -122,7 +123,7 @@ def list_playlist_tracks(
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
 ) -> list[PlaylistTrackPublic]:
-    rows = PlaylistService().list_ranked_tracks(db, user=current_user, playlist_id=playlist_id)
+    rows = PlaylistService().list_ranked_tracks(db, user=current_user, playlist_id=playlist_id, deezer=DemoDeezer())
     return [
         PlaylistTrackPublic(
             track=TrackPublic.model_validate(pt.track),

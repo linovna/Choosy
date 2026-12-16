@@ -124,7 +124,6 @@ Avant la démo :
 
 - **Deezer lent bloque tout** : chaque requête garde sa connexion à la base pendant qu'elle attend Deezer. La libérer avant
   l'appel, limiter les imports simultanés, abandonner plus vite.
-- **Démos simultanées** : si leurs titres ne sont pas encore en base, une partie des visiteurs reçoit une erreur 500.
 - **Réponse vide de Deezer** : recommencer une playlist efface alors l'ancien classement. Refuser un import sans titre.
 - **Limite de requêtes** (`frontend/nginx.conf`) : elle compte aussi la simple visite de l'accueil, et le bouton de démo peut
   disparaître. Les titres d'exemple, eux, n'ont pas de limite.

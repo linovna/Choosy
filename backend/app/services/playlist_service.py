@@ -5,8 +5,10 @@ from typing import Any
 
 from fastapi import HTTPException, status
 from sqlalchemy import ColumnElement, and_, false, func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
+from app.models.album import Album
 from app.models.app_user import AppUser
 from app.models.playlist import Playlist
 from app.models.playlist_member import PlaylistMember
@@ -71,6 +73,18 @@ def visible_to(viewer: AppUser) -> ColumnElement[bool]:
 def _creator(info: dict[str, Any]) -> str | None:
     creator = info.get("creator") if isinstance(info.get("creator"), dict) else {}
     return str(creator.get("name") or "").strip() or None
+
+
+def _deezer_values(deezer_id: int, info: dict[str, Any]) -> dict[str, Any]:
+    """The columns of a playlist which its Deezer page gives, apart from its tracks."""
+    return {
+        "deezer_playlist_id": deezer_id,
+        "own_title": str(info.get("title") or "").strip() or f"Deezer playlist {deezer_id}",
+        "creator": _creator(info),
+        "description": info.get("description") or None,
+        "own_picture_med": info.get("picture_medium") or info.get("picture"),
+        "own_picture_big": info.get("picture_big") or info.get("picture_xl"),
+    }
 
 
 class PlaylistService:
@@ -167,14 +181,7 @@ class PlaylistService:
             info = deezer.get_playlist(deezer_id)
             rows = catalog_tracks(deezer.get_playlist_tracks(deezer_id), issues)
             durations = {track_id: int(t.get("duration") or 0) for track_id, t in rows.items()}
-            values = {
-                "deezer_playlist_id": deezer_id,
-                "own_title": str(info.get("title") or "").strip() or f"Deezer playlist {deezer_id}",
-                "creator": _creator(info),
-                "description": info.get("description") or None,
-                "own_picture_med": info.get("picture_medium") or info.get("picture"),
-                "own_picture_big": info.get("picture_big") or info.get("picture_xl"),
-            }
+            values = _deezer_values(deezer_id, info)
 
         try:
             # Starting over erases the duels of everyone, but those who share the playlist stay in it.
@@ -211,6 +218,57 @@ class PlaylistService:
         return ImportResult(
             status="imported", playlist=playlist, skipped=issues.skipped, without_preview=issues.without_preview
         )
+
+    @staticmethod
+    def without_tracks(source: Album | dict[str, Any], *, user_id: int, deezer_id: int) -> Playlist:
+        """A playlist to show in a list, quick to create: `load_tracks` does the rest when someone opens it."""
+        if isinstance(source, Album):
+            return Playlist(
+                user_id=user_id,
+                album_id=deezer_id,
+                nb_tracks=len(source.tracks),
+                duration_sec=sum(t.duration_sec for t in source.tracks),
+                synced_at=source.synced_at,
+            )
+        return Playlist(
+            user_id=user_id,
+            nb_tracks=int(source.get("nb_tracks") or 0),
+            duration_sec=int(source.get("duration") or 0),
+            **_deezer_values(deezer_id, source),
+        )
+
+    def load_tracks(self, db: Session, *, playlist: Playlist, deezer: DeezerService) -> None:
+        """Gives its tracks to a playlist made by `without_tracks`. Harmless if another request just did."""
+        playlist_id, album_id, deezer_id = playlist.playlist_id, playlist.album_id, playlist.deezer_id
+        rows: dict[int, dict[str, Any]] = {}
+        if album_id is None:
+            # Asked before the lock, like an update.
+            rows = catalog_tracks(deezer.get_playlist_tracks(deezer_id), ImportIssues())
+        for last_try in (False, True):
+            self._lock(db, playlist_id)
+            if db.scalar(select(PlaylistTrack.track_id).where(PlaylistTrack.playlist_id == playlist_id).limit(1)):
+                db.commit()
+                return
+            track_ids = list(rows)
+            if album_id is not None:
+                track_ids = [t.track_id for t in get_album(db, album_id, deezer=deezer, issues=ImportIssues()).tracks]
+            try:
+                save_tracks(db, rows)
+                db.flush()
+                db.add_all(
+                    PlaylistTrack(playlist_id=playlist_id, track_id=track_id, position=position)
+                    for position, track_id in enumerate(track_ids, start=1)
+                )
+                self._update_totals(db, playlist)
+                if album_id is None:
+                    playlist.synced_at = func.current_timestamp()
+                db.commit()
+                return
+            except IntegrityError:
+                # The same new song, saved at the same moment for someone else: it is known now.
+                db.rollback()
+                if last_try:
+                    raise
 
     def sync_from_deezer(self, db: Session, *, user_id: int, playlist_id: int, deezer: DeezerService) -> SyncResult:
         """
@@ -303,12 +361,22 @@ class PlaylistService:
             .where(PlaylistTrack.playlist_id == playlist.playlist_id, PlaylistTrack.hidden.is_(None))
         ).one()
 
-    def list_ranked_tracks(self, db: Session, *, user: AppUser, playlist_id: int) -> list[PlaylistTrack]:
-        self.get_visible_playlist(db, user=user, playlist_id=playlist_id)
-        rows = db.scalars(
+    def list_ranked_tracks(
+        self, db: Session, *, user: AppUser, playlist_id: int, deezer: DeezerService
+    ) -> list[PlaylistTrack]:
+        playlist, _ = self.get_visible_playlist(db, user=user, playlist_id=playlist_id)
+        return self.tracks_of(db, playlist=playlist, deezer=deezer)
+
+    def tracks_of(self, db: Session, *, playlist: Playlist, deezer: DeezerService) -> list[PlaylistTrack]:
+        """The tracks in the ranking, best first; taken from Deezer if the playlist was never opened."""
+        query = (
             select(PlaylistTrack)
-            .where(PlaylistTrack.playlist_id == playlist_id, PlaylistTrack.hidden.is_(None))
+            .where(PlaylistTrack.playlist_id == playlist.playlist_id, PlaylistTrack.hidden.is_(None))
             .options(joinedload(PlaylistTrack.track))
             .order_by(*RANKING_ORDER)
         )
-        return list(rows)
+        rows = list(db.scalars(query))
+        if not rows and playlist.nb_tracks:
+            self.load_tracks(db, playlist=playlist, deezer=deezer)
+            rows = list(db.scalars(query))
+        return rows

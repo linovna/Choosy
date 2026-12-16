@@ -125,21 +125,21 @@ def test_an_album_keeps_its_title_and_outlives_its_rankings(client, auth, album,
 
 
 @pytest.fixture
-def demo_album(monkeypatch):
-    monkeypatch.setenv("DEMO_ALBUM_ID", "12345")
+def demo_albums(monkeypatch):
+    monkeypatch.setenv("DEMO_ALBUM_IDS", "12345,678")
     config.get_settings.cache_clear()
     yield
     monkeypatch.undo()
     config.get_settings.cache_clear()
 
 
-def test_a_guest_gets_an_album_first(client, deezer, demo_album):
+def test_a_guest_gets_the_albums_first(client, deezer, demo_albums):
     for _ in range(3):
         lists = client.get(f"{API}/playlists", headers=guest(client)).json()
-        assert [p["kind"] for p in lists] == ["album", "playlist"]
+        assert [(p["kind"], p["deezer_id"]) for p in lists] == [("album", 12345), ("album", 678), ("playlist", 777)]
     sample = client.get(f"{API}/auth/demo/sample").json()
     assert (sample["title"], len(sample["tracks"])) == ("Discovery", 4)
-    assert sorted(deezer.calls) == ["album", "playlist", "tracks"], "asked once for everyone"
+    assert sorted(deezer.calls) == ["album", "album", "playlist"], "asked once for everyone"
 
 
 @pytest.mark.parametrize("ref", [ALBUM, PLAYLIST])

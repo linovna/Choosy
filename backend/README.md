@@ -116,6 +116,8 @@ erDiagram
 - `playlist_track` holds the rating: the same song has independent ratings in two playlists. A track out of the ranking
   is hidden, not deleted: every query on a ranking must leave hidden tracks out. `position` is the place on Deezer, which
   orders the tracks whose ratings are equal.
+- A guest's `playlist` is created without its `playlist_track` rows, so that the demo opens quickly. They come the first
+  time someone opens it or plays a duel: `nb_tracks` above zero without any row means "not loaded yet".
 - `comparison` is one duel, with both ratings before and after: the ratings can be rebuilt from the history.
 
 ## API conventions

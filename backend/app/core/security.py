@@ -8,6 +8,9 @@ from app.core.config import get_settings
 # bcrypt only reads the first 72 bytes of a password.
 _BCRYPT_MAX_BYTES = 72
 
+# Stored instead of a hash for an account nobody can sign in to: not a bcrypt hash, so nothing matches it.
+NO_PASSWORD = "!"
+
 
 def _encode(password: str) -> bytes:
     return password.encode("utf-8")[:_BCRYPT_MAX_BYTES]

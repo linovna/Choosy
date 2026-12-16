@@ -27,7 +27,7 @@ the height left by the browser bars.
 - Right: the account form, open on "Create your account", with a link to sign in.
 - On small screens, "Create an account" and "Sign in" buttons open that form in a dialog.
 - "Try it without an account", a secondary button, when the demo is enabled.
-- The songs come from the demo album, or else from the first demo playlist, one per artist; explicit ones are left out.
+- The songs come from the first demo album, or else from the first demo playlist, one per artist; explicit ones are left out.
   Classical pieces take their place without a demo or when Deezer does not answer.
 
 ## Home

@@ -6,6 +6,7 @@ from conftest import deezer_track, preview_url, sign_up
 from sqlalchemy import select, update
 
 from app.core import config
+from app.core.security import NO_PASSWORD, verify_password
 from app.models import AppUser, Comparison, Playlist, Track
 from app.services.preview_service import expires_at
 
@@ -360,6 +361,36 @@ def test_demo_gives_its_playlists_in_the_order_of_the_settings(client, deezer, m
     assert [p["deezer_id"] for p in lists] == [777, 888, 999]
 
 
+@pytest.mark.parametrize("first", ["tracks", "duel"])
+def test_the_tracks_of_the_demo_wait_until_someone_opens_the_list(client, deezer, session_factory, first):
+    headers = guest(client)
+    [playlist] = client.get(f"{API}/playlists", headers=headers).json()
+    assert (playlist["nb_tracks"], playlist["duration_sec"], playlist["placement_progress"]) == (4, 800, 0)
+    assert deezer.calls == ["playlist"]
+    with session_factory() as db:
+        assert db.scalars(select(Track)).all() == []
+
+    # A duplicate is only found when the tracks come.
+    deezer.tracks = [*deezer.tracks, deezer.tracks[0]]
+    playlist_id = playlist["playlist_id"]
+    if first == "duel":
+        play(client, headers, playlist_id)
+    assert sorted(ranking(client, headers, playlist_id)) == [101, 102, 103, 104]
+    assert client.get(f"{API}/playlists/{playlist_id}", headers=headers).json()["nb_tracks"] == 4
+    play(client, headers, playlist_id)
+    play(client, guest(client), playlist_id + 1)
+    assert deezer.calls == ["playlist", "tracks"], "asked once for everyone"
+
+
+def test_a_demo_list_can_be_opened_again_after_a_failure(client, deezer):
+    headers = guest(client)
+    url = f"{API}/playlists/{client.get(f'{API}/playlists', headers=headers).json()[0]['playlist_id']}/tracks"
+    deezer.down = True
+    assert client.get(url, headers=headers).status_code == 502
+    deezer.down = False
+    assert len(client.get(url, headers=headers).json()) == 4
+
+
 def test_demo_leaves_no_account_when_deezer_is_down(client, deezer, session_factory):
     deezer.down = True
     assert client.post(f"{API}/auth/demo").status_code == 502
@@ -404,6 +435,11 @@ def test_a_guest_becomes_an_account_and_keeps_everything(client, deezer, session
     res = client.post(f"{API}/auth/login", json={"email": "nina@example.com", "password": "password123"})
     signed_in = {"Authorization": f"Bearer {res.json()['access_token']}"}
     assert ranking(client, signed_in, playlist_id) == before
+
+
+@pytest.mark.parametrize("password", ["", "!", "password123"])
+def test_no_password_opens_a_guest_account(password):
+    assert verify_password(password, NO_PASSWORD) is False
 
 
 def test_conversion_refusals(client, auth, deezer):

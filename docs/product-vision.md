@@ -54,7 +54,7 @@ The details are in the [social rules](social-rules.md).
 
 ## Trying it
 
-A visitor can play at once, without an account, with an album and a few playlists already there. If they like it, they
+A visitor can play at once, without an account, with a few albums already there. If they like it, they
 create an account and keep their rankings. The social features are for real accounts only.
 
 ## Limits
