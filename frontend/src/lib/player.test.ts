@@ -117,3 +117,16 @@ test("a preview that reaches its end tells its listeners, a paused or stopped on
   audio.dispatchEvent(new Event("ended"));
   expect(ended).toHaveBeenCalledOnce();
 });
+
+test("the speed stays for the next preview, even after a stop, until it is turned off", async () => {
+  const { audio, player } = setup();
+  await player.play(1, "https://p.test/1.mp3");
+  player.setFast(true);
+  player.stop();
+  await player.play(2, "https://p.test/2.mp3");
+  // A browser goes back to the default rate with each source; jsdom does not.
+  expect(audio).toMatchObject({ playbackRate: 2, defaultPlaybackRate: 2 });
+  expect(player.getState()).toMatchObject({ trackId: 2, fast: true });
+  player.setFast(false);
+  expect(audio).toMatchObject({ playbackRate: 1, defaultPlaybackRate: 1 });
+});

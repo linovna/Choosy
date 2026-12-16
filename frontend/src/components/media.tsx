@@ -55,7 +55,7 @@ interface PreviewButtonProps {
 
 /** Round play button, with the preview's progress drawn around it. */
 export function PreviewButton({ trackId, title, url, size = "sm", className }: PreviewButtonProps) {
-  const { status, progress } = usePreview(trackId);
+  const { status, progress, fast } = usePreview(trackId);
   const active = status === "playing" || status === "loading";
   const failed = status === "error";
   const { box, icon, stroke } = SIZES[size];
@@ -91,7 +91,13 @@ export function PreviewButton({ trackId, title, url, size = "sm", className }: P
           />
         )}
       </svg>
-      <Icon className={cn(icon, !failed && "fill-current", !active && !failed && "translate-x-[6%]")} aria-hidden />
+      {active && fast ? (
+        <span className="text-lg font-semibold sm:text-xl" aria-hidden>
+          ×2
+        </span>
+      ) : (
+        <Icon className={cn(icon, !failed && "fill-current", !active && !failed && "translate-x-[6%]")} aria-hidden />
+      )}
     </button>
   );
 }

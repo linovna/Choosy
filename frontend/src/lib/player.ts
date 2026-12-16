@@ -7,9 +7,11 @@ export interface PlayerState {
   status: "idle" | "loading" | "playing" | "paused" | "error";
   /** 0 to 1. */
   progress: number;
+  /** Played at twice the speed. */
+  fast: boolean;
 }
 
-const IDLE: PlayerState = { trackId: null, status: "idle", progress: 0 };
+const IDLE: PlayerState = { trackId: null, status: "idle", progress: 0, fast: false };
 
 /**
  * The one audio element of the app: starting a preview always stops the previous one,
@@ -93,6 +95,14 @@ export class PreviewPlayer {
     }
   }
 
+  /** Twice the speed, at the same pitch, until told otherwise, even when the preview stops or changes. */
+  setFast(fast: boolean) {
+    if (fast === this.state.fast) return;
+    // A new source goes back to the default rate, so both are set.
+    this.audio.defaultPlaybackRate = this.audio.playbackRate = fast ? 2 : 1;
+    this.update({ fast });
+  }
+
   private load(url: string) {
     this.audio.src = url;
     return this.audio.play();
@@ -127,8 +137,7 @@ export class PreviewPlayer {
   stop() {
     this.request++;
     this.audio.pause();
-    this.state = IDLE;
-    this.listeners.forEach((l) => l());
+    this.update({ ...IDLE, fast: this.state.fast });
   }
 }
 

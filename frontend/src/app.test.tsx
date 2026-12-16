@@ -199,6 +199,65 @@ describe("autoplay", () => {
     expect(player.getState().trackId).toBe(first);
   });
 
+  test("Space held plays at twice the speed until released, without pausing", async () => {
+    preferences.set({ autoplay: true });
+    const { play, audio } = await audioElement();
+    await waitFor(() => expect(play).toHaveBeenCalledOnce());
+
+    await userEvent.keyboard("{ >}");
+    expect(await screen.findByText("×2")).toBeInTheDocument();
+    expect(audio().playbackRate).toBe(2);
+    // The same key, repeated by the keyboard, must not scroll the page.
+    expect(fireEvent.keyDown(document.body, { code: "Space", repeat: true })).toBe(false);
+
+    fireEvent.keyUp(document.body, { code: "Space" });
+    expect(audio().playbackRate).toBe(1);
+    expect(screen.queryByText("×2")).not.toBeInTheDocument();
+    expect(player.getState().status).toBe("loading");
+    expect(play).toHaveBeenCalledOnce();
+  });
+
+  test("Space held stays fast through an answer, and its release does not pause the next duel", async () => {
+    preferences.set({ autoplay: true });
+    const play = vi.spyOn(window.HTMLMediaElement.prototype, "play").mockResolvedValue();
+    let round = 0;
+    fakeApi({
+      ...base,
+      "GET /playlists/1": () => playlist(),
+      "GET /matchups/next": () => {
+        round++;
+        return { playlist_id: 1, track_a: contender(round * 10 + 1), track_b: contender(round * 10 + 2) };
+      },
+      "POST /matchups/result": () => ({
+        comparison_id: 1, result: "A", rating_a_before: 800, rating_b_before: 800, rating_a_after: 832, rating_b_after: 768,
+      }),
+    });
+    renderApp("/playlists/1/duel");
+    await waitFor(() => expect(play).toHaveBeenCalledOnce());
+
+    fireEvent.keyDown(document.body, { code: "Space" });
+    await screen.findByText("×2");
+    fireEvent.keyDown(document.body, { code: "ArrowLeft" });
+    await waitFor(() => expect([21, 22]).toContain(player.getState().trackId), { timeout: 3000 });
+    const audio = play.mock.contexts.at(-1) as HTMLAudioElement;
+    expect(audio.playbackRate).toBe(2);
+
+    fireEvent.keyUp(document.body, { code: "Space" });
+    expect(audio.playbackRate).toBe(1);
+    expect(player.getState().status).toBe("loading");
+  });
+
+  test("Space held brings a paused preview back, and leaving the window ends the speed", async () => {
+    const { play, audio } = await audioElement();
+    fireEvent.keyDown(document.body, { code: "Space" });
+    await waitFor(() => expect(play).toHaveBeenCalledOnce());
+    expect(audio().playbackRate).toBe(2);
+    fireEvent.blur(window);
+    expect(audio().playbackRate).toBe(1);
+    fireEvent.keyUp(document.body, { code: "Space" });
+    expect(player.getState().status).toBe("loading");
+  });
+
   test.each(["{ArrowUp}", "[KeyW]"])("key %s plays the other preview", async (key) => {
     preferences.set({ autoplay: true });
     const { play } = await audioElement();

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeftIcon, EqualIcon, HeadphonesIcon, Undo2Icon } from "lucide-react";
 import { AnimatePresence, motion, useDragControls, useMotionValue, useReducedMotion, useTransform, type DragControls, type MotionValue, type PanInfo } from "motion/react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router";
 import { Count } from "@/components/count";
 import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
@@ -23,6 +23,8 @@ const SWIPE_VELOCITY = 300;
 /** The pair follows the finger at half its speed. */
 const DRAG_ELASTIC = 0.5;
 const FULL_LEAN = SWIPE_DISTANCE * DRAG_ELASTIC;
+/** Space kept down longer than this, in ms, is held rather than pressed. */
+const HOLD_DELAY = 300;
 
 export function DuelPage() {
   const id = Number(useParams().playlistId);
@@ -40,6 +42,7 @@ function Duel({ playlistId }: { playlistId: number }) {
   const lean = useTransform(x, [-FULL_LEAN, 0, FULL_LEAN], [-1, 0, 1]);
 
   useShortcuts(matchup, decide, undo);
+  useSpace(matchup);
   useEffect(() => () => player.stop(), []);
   useEffect(() => {
     if (!matchup || !preferences.get().autoplay) return;
@@ -155,7 +158,7 @@ function Duel({ playlistId }: { playlistId: number }) {
               <Hint keys="← →">choose</Hint>
               <Hint keys="↓">can't choose</Hint>
               <Hint keys="↑">other preview</Hint>
-              <Hint keys="Space">pause</Hint>
+              <Hint keys="Space">pause, hold for ×2</Hint>
             </p>
             <p className="text-sm text-muted-foreground pointer-fine:hidden">Tap a cover, or swipe towards it</p>
           </>
@@ -421,14 +424,16 @@ const KEYS: Partial<Record<string, Verdict | "other" | "undo">> = {
   Backspace: "undo",
 };
 
+/** Where keys already mean something. */
+const TYPING = "input, textarea, [role='dialog'], [role='slider']";
+
 /** Keys work wherever the focus is, except where they already mean something. */
 function useShortcuts(matchup: Matchup | undefined, decide: (verdict: Verdict) => void, undo: () => void) {
   useEffect(() => {
     if (!matchup) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
-      const target = event.target as HTMLElement;
-      if (target.closest("input, textarea, [role='dialog'], [role='slider']")) return;
+      if ((event.target as HTMLElement).closest(TYPING)) return;
 
       const action = KEYS[event.code];
       if (action === "other") {
@@ -440,14 +445,63 @@ function useShortcuts(matchup: Matchup | undefined, decide: (verdict: Verdict) =
       } else if (action) {
         event.preventDefault();
         decide(action);
-      } else if (event.code === "Space" && !target.closest("button, a")) {
-        event.preventDefault();
-        togglePreview(matchup);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [matchup, decide, undo]);
+}
+
+/**
+ * Space pressed pauses the preview or brings it back; held, it plays at twice the speed until released,
+ * even if the duel changes meanwhile. Only the release tells them apart, so that is when a press acts.
+ */
+function useSpace(matchup: Matchup | undefined) {
+  const press = useEffectEvent(() => matchup && togglePreview(matchup));
+  const hold = useEffectEvent(() => {
+    player.setFast(true);
+    const { status } = player.getState();
+    if (matchup && status !== "playing" && status !== "loading") togglePreview(matchup);
+  });
+
+  useEffect(() => {
+    let down = false;
+    let held = false;
+    let timer: number | undefined;
+    /** True if Space was down, and released before the delay. */
+    const release = () => {
+      const pressed = down && !held;
+      down = held = false;
+      clearTimeout(timer);
+      player.setFast(false);
+      return pressed;
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== "Space" || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (!down && (event.target as HTMLElement).closest(`${TYPING}, button, a`)) return;
+      // Repeats too: each of them would scroll the page.
+      event.preventDefault();
+      if (down || event.repeat) return;
+      down = true;
+      timer = window.setTimeout(() => {
+        held = true;
+        hold();
+      }, HOLD_DELAY);
+    };
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.code === "Space" && release()) press();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    // The release of a key is not heard from another window.
+    window.addEventListener("blur", release);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", release);
+      release();
+    };
+  }, []);
 }
 
 /** Pauses the preview of this duel, or brings it back; without one, starts a preview. */

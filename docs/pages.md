@@ -81,11 +81,14 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 | Can't choose (draw) | button | ↓ or S |
 | Play the other preview | play buttons | ↑ or Z |
 | Pause the preview, bring it back | pause button | Space |
+| Play at twice the speed, for a slow start | none | hold Space |
 | Undo the last choice | button next to "Can't choose" | Backspace |
 
 - Z Q S D do what the arrows do. Keys are read by their place on the keyboard, so they are W A S D on a
   QWERTY layout.
 - Shortcuts work wherever the focus is, except on the volume slider (and Space on a focused button).
+- Space held plays at twice the speed, at the same pitch, until it is released, even when the preview or the duel
+  changes meanwhile. A paused preview starts again. The play button shows ×2.
 - One preview at a time, and always one while a duel is open: a random side plays as soon as it opens, and
   a preview that ends starts the other one, back and forth (the same one again when the other track has no
   preview). The headphones button turns both off, and its tooltip says whether it is on and what it does.
