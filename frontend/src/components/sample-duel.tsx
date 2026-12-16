@@ -21,7 +21,9 @@ const SWELLING: Spring = { speed: 15, damping: 1 };
 /** The push of the click, in shares of the space per second: the winner grows before it is seen leaving. */
 const PUSH = 1.2;
 /** How much of the next pair is there when it starts giving the room back. */
-const ARRIVED = 0.8;
+const ARRIVED = 0.55;
+/** Slower than the hover: the next cover is still giving the room back when it stops rising. */
+const SETTLING: Spring = { speed: 7, damping: 1 };
 /** The winner goes up, the next cover right under it. The other side goes down, a little later. */
 const RISE: Spring = { speed: 9.5, damping: 1 };
 const FALL: Spring = { speed: 8, damping: 1 };
@@ -161,6 +163,8 @@ interface Motion {
   rise: { x: number; v: number };
   fall: { x: number; v: number };
   moving: boolean;
+  /** The room taken by the winner is not all given back. A new hover puts an end to it. */
+  settling: boolean;
   /** From 0 to 1, how much the seam darkens the cover that is behind. */
   awake: number;
   /** An answer given while the pair was still arriving. */
@@ -208,6 +212,7 @@ function useMotion({ duels, leaning, onPick }: MotionProps) {
     rise: { x: 1, v: 0 },
     fall: { x: 1, v: 0 },
     moving: false,
+    settling: false,
     awake: 1,
     answer: null,
     leaning,
@@ -269,10 +274,10 @@ function useMotion({ duels, leaning, onPick }: MotionProps) {
       }
       const swelling = m.moving && m.rise.x < ARRIVED;
       const target = swelling ? 0.5 + direction(latest.current.duels.last!.winner) * SWELL : 0.5 + direction(m.leaning) * LEAN;
-      m.seam = step(m.seam, target, at(swelling ? SWELLING : LEANING), seconds);
+      m.seam = step(m.seam, target, at(swelling ? SWELLING : m.settling ? SETTLING : LEANING), seconds);
       if (!m.moving) m.awake += (1 - m.awake) * (1 - Math.exp((-1000 * seconds) / AWAKE_MS));
       const still = !m.moving && m.awake > 0.995 && Math.abs(m.seam.x - target) < 0.0002 && Math.abs(m.seam.v) < 0.002;
-      if (still) Object.assign(m, { seam: { x: target, v: 0 }, awake: 1 });
+      if (still) Object.assign(m, { seam: { x: target, v: 0 }, awake: 1, settling: false });
       draw();
       if (!still) m.frame = requestAnimationFrame(tick);
       if (!m.moving && m.answer !== null) {
@@ -295,7 +300,7 @@ function useMotion({ duels, leaning, onPick }: MotionProps) {
       // Nothing moves, but the answer is seen.
       stage.current?.animate([{ opacity: 0.4 }, { opacity: 1 }], 250);
     } else if (last) {
-      Object.assign(m, { moving: true, awake: 0, rise: { x: 0, v: 0 }, fall: { x: 0, v: 0 } });
+      Object.assign(m, { moving: true, settling: true, awake: 0, rise: { x: 0, v: 0 }, fall: { x: 0, v: 0 } });
       m.seam = { x: m.seam.x, v: direction(last.winner) * PUSH };
     }
     draw();
@@ -303,6 +308,7 @@ function useMotion({ duels, leaning, onPick }: MotionProps) {
 
   useEffect(() => {
     const m = motion.current;
+    if (m.leaning !== leaning) m.settling = false;
     m.leaning = leaning;
     if (reducedMotion()) {
       m.seam = { x: 0.5 + direction(leaning) * LEAN, v: 0 };
