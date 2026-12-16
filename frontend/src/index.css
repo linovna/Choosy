@@ -50,15 +50,6 @@
   --radius-cover: 0.75rem;
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* A picture comes out of the dark and settles. */
-  --animate-emerge: emerge 900ms var(--ease-out-soft) backwards;
-  @keyframes emerge {
-    from {
-      opacity: 0;
-      scale: 1.08;
-    }
-  }
-
   --animate-equalize: equalize 900ms ease-in-out infinite;
   @keyframes equalize {
     0%,

@@ -26,16 +26,20 @@ by the browser bars; it only scrolls when zoomed in a lot.
 
 - Three equal columns with the same margins: two covers facing each other up to the edges of the window, then the
   account. The covers bring all the colour: no halo, no panel. Each carries half of the question and its song.
-- The question is level with the main button, the songs with "Try it without an account".
-- A click on a cover answers, from the very first moment and as often as wanted: the winner pushes the other cover,
-  which goes dark with its half of the question, and climbs in the order of the five songs. It then stays, and the song
-  that has waited the longest comes out of the dark in place of the loser. Nothing is saved.
+- The question is level with the main button, the songs with "Try it without an account". Both buttons have the same
+  width and are centred.
 - Under the mouse, or the keyboard focus, a cover starts taking the room of the other, which darkens a little: it is
   about to be chosen.
+- A click on a cover answers, from the very first moment and as often as wanted. The winner widens and goes up, the loser
+  goes down, and another pair takes their places at once: the two songs that have waited the longest. The next cover
+  arrives as wide as the winner, then gives the room back. No cover is ever enlarged beyond what the hover does. A
+  click that comes during the change is kept, and hurries it. The winner climbs in the ranking of the five songs. With
+  "reduce motion", the new pair only fades in. Nothing is saved.
 - Until the visitor comes near the covers or opens a form, two duels play by themselves; none with "reduce motion".
 - The songs are well-known ones, chosen by hand for their covers, and framed so that no printed word is cut
   (`frontend/src/lib/sample-duels.ts`).
-- Account column: what the app does and the order of the songs at the top, a single button, "Sign up", at the bottom.
+- Account column: what the app does, then the ranking of the five songs, then a single main button, "Sign up". The ranking
+  is a list on large screens, a row of covers on small ones; it leaves its space to the forms when the window is low.
 - Signing up asks one thing at a time above that button, which does not move on large screens: email, password,
   username. The account exists once the password is given; someone who leaves before the username keeps a random one,
   changed in the settings. A guest who creates an account gets the same questions, in the settings.

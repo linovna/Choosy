@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { session, type RankedTrack } from "@/lib/api";
 import { player } from "@/lib/player";
 import { preferences } from "@/lib/preferences";
+import { SONGS } from "@/lib/sample-duels";
 import { contender, fakeApi, playlist, renderApp, track } from "@/test/render";
 
 const me = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, is_guest: false };
@@ -559,6 +560,17 @@ describe("session", () => {
     renderApp("/settings");
     expect(await screen.findByRole("region", { name: "Sign up" })).toBeInTheDocument();
     expect(session.get()).toBeNull();
+  });
+
+  test("a click on a cover of the landing page answers, then brings another pair", async () => {
+    session.clear();
+    fakeApi({ "GET /auth/demo": () => ({ enabled: false }) });
+    renderApp("/");
+    const [left, right, ...next] = SONGS.map((song) => `Prefer ${song.title} by ${song.artist}`);
+    await userEvent.click(await screen.findByRole("button", { name: right }));
+    expect(await screen.findByRole("button", { name: next[0] }, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: next[1] })).toBeInTheDocument();
+    for (const name of [left, right]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
   });
 
   test("signing in from the landing page opens the playlists", async () => {
