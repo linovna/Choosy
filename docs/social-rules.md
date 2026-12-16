@@ -56,6 +56,14 @@ The share of pairs of songs that two people put in the same order, over the musi
 100% the same ranking. Songs with too few duels do not count, and there is no score without enough songs in common
 (`COMPARABLE_FROM`, `MIN_TRACKS`). A hidden playlist of the other person is left out, or the score would reveal it.
 
+## Common ranking of an album
+
+- It counts the rankings anyone may see: album not hidden, on a `public` profile. Those shared with members are left out,
+  since they are the taste of a group.
+- It shows how many people, never who.
+- An album that nobody ranks in public is not found on Choosy: its presence would reveal that someone hides a ranking.
+- Guests see it but do not count. Their duels count, past ones included, once they create an account.
+
 ## Guests
 
 A guest of the demo has no friends, shares nothing, sees no profile and has none. Once they create an account, they keep

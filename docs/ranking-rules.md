@@ -14,6 +14,19 @@ The search for better ones, and the known limits of these, are in the [ranking r
 - When several people rank a playlist, there is still one rating per track: each duel counts the same, whoever plays it
   ([social rules](social-rules.md)).
 
+## Common ranking of an album
+
+What everyone thinks of the tracks of an album, computed each time it is read (`backend/app/services/common_ranking.py`).
+
+- The score of a track is the share of the other tracks it is preferred to: for each person, then on average. The best
+  track of everyone has 100%, the last one 0%. It is not a rating: those of two people are not on the same scale, and
+  their mean would squash every gap.
+- One voice per person, however many duels they played. A ranking counts from the moment it has a podium
+  (`PODIUM_FROM`), and in it the tracks with enough duels (`COMPARABLE_FROM`).
+- A track has no score below `COMMON_FROM` people.
+- It compares the tracks of one album, never two albums: no duel links them.
+- Whose rankings count is in the [social rules](social-rules.md#common-ranking-of-an-album).
+
 ## Undo
 
 - Someone can undo their last duel in a playlist, then the one before, and so on. An undone duel leaves no trace: both tracks get back the rating and the figures they

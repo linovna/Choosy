@@ -13,10 +13,8 @@ implémenté, et chaque étape est utilisable sans la suivante :
 2. **Le temps et les autres** ([détail](ranking/time-and-people.md)) : périodes d'un an avec un doute qui grandit, une voix par
    personne dans les playlists partagées, rareté d'un titre hors norme, « je ne connais pas », l'égalité lue comme un écart
    faible.
-3. **Si le volume arrive** : la note d'un album pour tout le monde, un classement général limité aux albums que des duels
-   relient.
-   - Les invités de la démo consultent les albums déjà notés et voient ces notes, mais leurs duels n'y comptent pas. Ils
-     comptent, y compris les anciens, dès que l'invité crée son compte.
+3. **Si le volume arrive** : remplacer la place moyenne du [classement commun d'un album](ranking-rules.md#common-ranking-of-an-album)
+   par le modèle de l'étude, et un classement général limité aux albums que des duels relient.
 
 À ne pas remettre à plus tard : garder chaque duel avec son auteur, sa date, ses deux titres et la façon dont il a été
 posé. Il faudra un ADR, et retirer le `xfail` de `tests/test_convergence.py` quand l'appariement changera.

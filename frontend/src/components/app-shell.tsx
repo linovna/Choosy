@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ChevronsUpDownIcon, HouseIcon, LogOutIcon, PlusIcon, SettingsIcon, UserIcon, UserPlusIcon, UsersIcon } from "lucide-react";
+import { ChevronsUpDownIcon, HouseIcon, LogOutIcon, PlusIcon, SearchIcon, SettingsIcon, UserIcon, UserPlusIcon, UsersIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useOutletContext } from "react-router";
 import { Avatar, profilePath } from "@/components/avatar";
@@ -7,7 +7,7 @@ import { Logo } from "@/components/brand";
 import { CreateAccountDialog } from "@/components/create-account-dialog";
 import { ImportDialog } from "@/components/import-dialog";
 import { Cover } from "@/components/cover";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import type { User } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -54,6 +54,9 @@ export function AppShell() {
           <NavLink to="/" end className={navClass}>
             <HouseIcon className="size-5" aria-hidden /> Home
           </NavLink>
+          <NavLink to="/albums" className={navClass}>
+            <SearchIcon className="size-5" aria-hidden /> Search
+          </NavLink>
           {me && !me.is_guest && (
             <NavLink to="/friends" className={navClass}>
               <UsersIcon className="size-5" aria-hidden /> Friends
@@ -88,7 +91,12 @@ export function AppShell() {
         <Link to="/">
           <Logo life={lively ? "lively" : "calm"} follow={lively} />
         </Link>
-        {me && <UserMenu user={me} onSignUp={openSignUp} compact />}
+        <div className="flex items-center gap-2">
+          <Link to="/albums" aria-label="Search albums" className={buttonVariants({ variant: "ghost", size: "icon" })}>
+            <SearchIcon />
+          </Link>
+          {me && <UserMenu user={me} onSignUp={openSignUp} compact />}
+        </div>
       </header>
 
       {/* Clips the colour halo of the playlist page at the edge of the column. */}

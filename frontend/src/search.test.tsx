@@ -1,0 +1,113 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { session, type Album } from "@/lib/api";
+import { fakeApi, playlist, renderApp, track } from "@/test/render";
+
+const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, is_guest: false, is_suggested: true, visibility: "public" };
+const album = (over: Partial<Album> = {}): Album => ({ album_id: 302127, title: "Discovery", artist: "Daft Punk", picture_med: null, picture_big: null, nb_people: 12, ...over });
+const homework = album({ album_id: 7, title: "Homework", nb_people: 0 });
+const base = {
+  "GET /users/me": () => lea,
+  "GET /friends": () => ({ friends: [], received: [], sent: [] }),
+  "GET /playlists": () => [],
+  "GET /albums": () => [album()],
+};
+const ranking = (over = {}) => ({
+  ...album(),
+  release_date: "2001-03-07",
+  people_needed: 5,
+  tracks: [0.9, 0.52, 0.2, null].map((score, i) => ({ track: track(i + 1), score })),
+  ...over,
+});
+
+beforeEach(() => session.set("token"));
+afterEach(() => vi.unstubAllGlobals());
+
+test("typing looks among the ranked albums, and Deezer waits to be asked", async () => {
+  const calls = fakeApi({ ...base, "GET /albums/deezer": () => [album(), homework] });
+  const asked = () => calls.filter((c) => c.key === "GET /albums/deezer").length;
+  const router = renderApp("/albums");
+  expect(await screen.findByRole("region", { name: "Most ranked" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Search on Deezer" })).not.toBeInTheDocument();
+
+  await userEvent.type(screen.getByRole("searchbox"), "daft punk");
+  const here = within(await screen.findByRole("region", { name: "Ranked on Choosy" }));
+  expect(here.getByRole("link", { name: "Discovery" })).toHaveAttribute("href", "/albums/302127");
+  expect(here.getByText("Ranked by 12 people")).toBeInTheDocument();
+  expect(asked()).toBe(0);
+
+  await userEvent.click(screen.getByRole("button", { name: "Search on Deezer" }));
+  const others = within(await screen.findByRole("region", { name: "On Deezer" }));
+  expect(others.getByText("Not ranked yet")).toBeInTheDocument();
+  expect(others.queryByText("Discovery")).not.toBeInTheDocument();
+  expect(asked()).toBe(1);
+
+  // Another search forgets the answer of Deezer, and does not ask again by itself.
+  await userEvent.type(screen.getByRole("searchbox"), "!");
+  await waitFor(() => expect(router.state.location.search).toBe("?q=daft+punk%21"));
+  await waitFor(() => expect(screen.queryByRole("region", { name: "On Deezer" })).not.toBeInTheDocument());
+  expect(asked()).toBe(1);
+});
+
+test("the side bar starts the search afresh, and leaving forgets what was being typed", async () => {
+  fakeApi(base);
+  const router = renderApp("/albums?q=daft");
+  expect(await screen.findByRole("searchbox")).toHaveValue("daft");
+  const nav = within(screen.getByRole("navigation", { name: "Main" }));
+  await userEvent.click(nav.getByRole("link", { name: "Search" }));
+  await waitFor(() => expect(screen.getByRole("searchbox")).toHaveValue(""));
+  await userEvent.type(screen.getByRole("searchbox"), "x");
+  await userEvent.click(nav.getByRole("link", { name: "Settings" }));
+  await new Promise((done) => setTimeout(done, 400));
+  expect(router.state.location.pathname).toBe("/settings");
+});
+
+test("an album nobody ranked starts with its first duel", async () => {
+  const calls = fakeApi({
+    ...base,
+    "GET /albums": () => [],
+    "GET /albums/deezer": () => [homework],
+    "POST /playlists/import": () => ({ status: "imported", playlist: playlist({ playlist_id: 3, kind: "album", deezer_id: 7 }), skipped: [], without_preview: [] }),
+  });
+  const router = renderApp("/albums");
+  await userEvent.type(await screen.findByRole("searchbox"), "homework{Enter}");
+  await userEvent.click(await screen.findByRole("button", { name: "Rank Homework" }));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/playlists/3/duel"));
+  expect(router.state.location.state).toEqual({ from: "/albums?q=homework&deezer=" });
+  expect(calls.find((c) => c.key === "POST /playlists/import")?.body).toEqual({ link: "https://www.deezer.com/album/7", overwrite: false });
+});
+
+test("a search Deezer refuses says why", async () => {
+  fakeApi({ ...base, "GET /albums/deezer": () => Response.json({ detail: "Deezer is receiving too many requests" }, { status: 503 }) });
+  renderApp("/albums?q=daft&deezer=");
+  expect(await screen.findByRole("alert")).toHaveTextContent("Deezer is receiving too many requests");
+});
+
+test("an album shows how everyone ranks it", async () => {
+  fakeApi({ ...base, "GET /albums/302127": () => ranking() });
+  renderApp("/albums/302127");
+  expect(await screen.findByText("Daft Punk, 2001")).toBeInTheDocument();
+  const rows = within(screen.getByRole("region", { name: "Tracks" })).getAllByRole("listitem");
+  expect(rows.map((row) => row.textContent)).toEqual(["1Song 190%", "2Song 252%", "3Song 320%", "–Song 4–"]);
+  expect(screen.getByRole("region", { name: "Top 3" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Rank this album" })).toBeInTheDocument();
+});
+
+test("too few people: the tracks, without any score", async () => {
+  fakeApi({
+    ...base,
+    "GET /playlists": () => [playlist({ playlist_id: 2, kind: "album", deezer_id: 302127, title: "Discovery" })],
+    "GET /albums/302127": () => ranking({ nb_people: 1, tracks: [{ track: track(1), score: null }] }),
+  });
+  renderApp("/albums/302127");
+  expect(await screen.findByText("Ranked by 1 person")).toBeInTheDocument();
+  expect(screen.getByText(/appears once 5 people/)).toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "Top 3" })).not.toBeInTheDocument();
+  expect(await screen.findByRole("link", { name: "Your ranking" })).toHaveAttribute("href", "/playlists/2");
+});
+
+test("an album without any public ranking", async () => {
+  fakeApi({ ...base, "GET /albums/9": () => Response.json({ detail: "Nobody has ranked this album yet" }, { status: 404 }) });
+  renderApp("/albums/9");
+  expect(await screen.findByRole("heading", { name: "No ranking to show" })).toBeInTheDocument();
+});

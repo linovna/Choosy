@@ -95,7 +95,9 @@ class MatchupService:
         pt_a = next(pt for pt in pts if pt.track_id == a_id)
         pt_b = next(pt for pt in pts if pt.track_id == b_id)
 
-        PreviewService().ensure_playable(db, playlist=playlist, tracks=(pt_a.track, pt_b.track), deezer=deezer)
+        PreviewService().ensure_playable(
+            db, source=(playlist.kind, playlist.deezer_id), tracks=(pt_a.track, pt_b.track), deezer=deezer
+        )
         return pt_a, pt_b, session.pauses_before(a_id, b_id)
 
     def submit_result(

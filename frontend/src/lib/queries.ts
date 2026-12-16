@@ -22,6 +22,12 @@ export const tracksQuery = (id: number) =>
   queryOptions({ queryKey: ["playlists", id, "tracks"], queryFn: () => api.playlistTracks(id) });
 export const membersQuery = (id: number) =>
   queryOptions({ queryKey: ["playlists", id, "members"], queryFn: () => api.members(id) });
+export const albumSearchQuery = (q: string) =>
+  queryOptions({ queryKey: ["albums", "search", q], queryFn: () => api.searchAlbums(q) });
+export const deezerSearchQuery = (q: string) =>
+  // Asked once: neither Back nor a failure sends it again.
+  queryOptions({ queryKey: ["albums", "deezer", q], queryFn: () => api.searchDeezer(q), staleTime: 10 * 60_000, retry: false });
+export const albumQuery = (id: number) => queryOptions({ queryKey: ["albums", id], queryFn: () => api.album(id) });
 export const friendsQuery = queryOptions({ queryKey: ["friends"], queryFn: api.friends });
 export const suggestionsQuery = queryOptions({ queryKey: ["suggestions"], queryFn: api.suggestions });
 export const profileQuery = (username: string) =>

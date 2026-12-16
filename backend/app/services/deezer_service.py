@@ -7,6 +7,7 @@ import time
 from collections import deque
 from collections.abc import Callable
 from typing import Any
+from urllib.parse import urlencode
 
 import httpx
 from fastapi import HTTPException, status
@@ -149,6 +150,11 @@ class DeezerService:
 
     def get_album(self, album_id: int) -> dict[str, Any]:
         return self._get_json(f"{DEEZER_API_BASE}/album/{album_id}")
+
+    def search_albums(self, text: str, *, limit: int) -> list[dict[str, Any]]:
+        """Best matches first."""
+        found = self._get_json(f"{DEEZER_API_BASE}/search/album?{urlencode({'q': text, 'limit': limit})}").get("data")
+        return [a for a in found if isinstance(a, dict)] if isinstance(found, list) else []
 
     def get_album_with_tracks(self, album_id: int) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         """The album, and every track with its album, like those of a playlist."""

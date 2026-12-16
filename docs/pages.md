@@ -9,12 +9,14 @@ What each page shows and does. The look is in [`design-system.md`](design-system
 | Home | `/` |
 | Playlist | `/playlists/:id` |
 | Duel | `/playlists/:id/duel` |
+| Search | `/albums` |
+| Album, by everyone | `/albums/:id`, its id on Deezer |
 | Friends | `/friends` |
 | Profile | `/u/:username`, `/u/:username/playlists`, `/u/:username/albums` |
 | Settings | `/settings` |
 
 Signed out, every path leads to the landing page. On large screens, a side bar gives access to the
-albums, the playlists, the friends, the import and the account; on small ones, a top bar. The number of friend requests
+search, the albums, the playlists, the friends, the import and the account; on small ones, a top bar. The number of friend requests
 waiting for an answer shows next to Friends, or on the account button of small screens.
 
 The logo is on every page, and its eyes are alive: see the mascot in [`design-system.md`](design-system.md). Now and then,
@@ -110,8 +112,28 @@ has no "Edit": its title and cover are the same for everyone.
   played. The owner adds friends there and takes people out. Once shared, the button shows their initials.
 - Deleting or starting over a shared playlist says that everyone loses it.
 - "Hidden" follows the figures when the owner keeps it off their profile; the others see the owner's name, which leads to their profile.
+- Under an album, "See everyone's ranking" leads to [its common ranking](#album-by-everyone).
 - A visitor only looks and listens. One button imports the same playlist for them to rank.
 - Removing a track asks for confirmation, unless "Don't ask again" was ticked.
+
+## Search
+
+Finds an album, to see how everyone ranks it or to be the first. On small screens, the magnifier of the top bar opens it.
+
+- Before typing: the most ranked albums. While typing: those ranked on Choosy whose title or artist has every word.
+- "Search on Deezer", or Enter, adds the other albums of Deezer. Never at each letter: the quota is shared by everyone.
+- A ranked album says by how many people, and opens its common ranking. Any other says "Not ranked yet": a touch imports it
+  and opens its first duel, or opens it when it is already in one's music.
+- The search is in the address, so that Back finds it again.
+
+## Album, by everyone
+
+The tracks of an album as [everyone ranks them](ranking-rules.md#common-ranking-of-an-album), with the number of people.
+
+- Podium, then each track with its place, its preview, a bar and its score in percent. A line says what the score means.
+- While too few people rank it, the tracks are in the order of the album, without any score, and a line says how many
+  people it takes.
+- One button: "Rank this album", which opens the first duel, or "Your ranking".
 
 ## Duel
 

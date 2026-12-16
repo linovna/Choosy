@@ -145,3 +145,10 @@ def test_an_endless_list_is_refused(monkeypatch):
     with pytest.raises(HTTPException) as caught:
         DeezerService().get_playlist_tracks(1)
     assert caught.value.status_code == 400
+
+
+def test_a_search_is_sent_as_text(monkeypatch):
+    asked = []
+    monkeypatch.setattr(DeezerService, "_get_json", lambda _self, url: asked.append(url) or {"data": [{"id": 1}, None]})
+    assert DeezerService().search_albums("AC/DC & é", limit=5) == [{"id": 1}]
+    assert asked == ["https://api.deezer.com/search/album?q=AC%2FDC+%26+%C3%A9&limit=5"]

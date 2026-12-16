@@ -11,6 +11,8 @@ import { LandingPage } from "@/pages/landing";
 const AppShell = lazy(async () => ({ default: (await orReload(loadApp())).AppShell }));
 const HomePage = lazy(async () => ({ default: (await orReload(loadApp())).HomePage }));
 const PlaylistPage = lazy(async () => ({ default: (await orReload(loadApp())).PlaylistPage }));
+const SearchPage = lazy(async () => ({ default: (await orReload(loadApp())).SearchPage }));
+const AlbumPage = lazy(async () => ({ default: (await orReload(loadApp())).AlbumPage }));
 const FriendsPage = lazy(async () => ({ default: (await orReload(loadApp())).FriendsPage }));
 const ProfilePage = lazy(async () => ({ default: (await orReload(loadApp())).ProfilePage }));
 const ProfileOverview = lazy(async () => ({ default: (await orReload(loadApp())).ProfileOverview }));
@@ -60,6 +62,8 @@ export const createRoutes = (): RouteObject[] => [
         children: [
           { path: "/", element: <HomePage /> },
           { path: "/playlists/:playlistId", element: <PlaylistPage />, children: [{ path: "chart" }] },
+          { path: "/albums", element: <SearchPage /> },
+          { path: "/albums/:albumId", element: <AlbumPage /> },
           { path: "/friends", element: <FriendsPage /> },
           {
             path: "/u/:username",

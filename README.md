@@ -10,6 +10,7 @@ least favourite.
 - **Update** a playlist when it changes on Deezer, without losing its ranking.
 - **Rank together**: add friends and share an album or a playlist with them; everyone's duels move the same ranking.
 - **Compare**: profiles show the albums and playlists people rank, and how much you agree with them.
+- **Search** an album to see how everyone ranks its tracks.
 - **Try it without an account**: a guest gets well-known albums to rank, deleted after 24 hours unless they
   create an account, which keeps their ranking.
 

@@ -11,9 +11,8 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models.playlist import Playlist
-from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
+from app.schemas.playlists import Kind
 from app.services.deezer_service import DeezerService
 
 # Enough for a duel: both 30-second previews, and some hesitation.
@@ -60,16 +59,16 @@ class PreviewService:
     """
 
     def ensure_playable(
-        self, db: Session, *, playlist: Playlist, tracks: Sequence[Track], deezer: DeezerService
+        self, db: Session, *, source: tuple[Kind, int], tracks: Sequence[Track], deezer: DeezerService
     ) -> None:
         """
+        `source` is the album or the playlist the tracks are from, by kind and Deezer id.
         Never raises: a duel works without sound. The session is committed before each wait, for Deezer or for
         another request, so that nobody holds a connection to the database meanwhile.
         """
         if not any(is_stale(t) for t in tracks):
             return
-        key = playlist.kind, playlist.deezer_id
-        playlist_id = playlist.playlist_id
+        key = source
         if time.monotonic() < _retry_at.get(key, 0):
             return
         db.commit()
@@ -78,14 +77,14 @@ class PreviewService:
         try:
             # Another request may have renewed them, or failed to, while this one waited: they are read again.
             if time.monotonic() >= _retry_at.get(key, 0) and any(is_stale(t) for t in tracks):
-                self._refresh_playlist(db, key=key, playlist_id=playlist_id, deezer=deezer)
+                self._refresh_source(db, key=key, deezer=deezer)
                 self._refresh_tracks(db, tracks=tracks, deezer=deezer)
         except HTTPException:
             _retry_at[key] = time.monotonic() + RETRY_SECONDS
         finally:
             _locks[key].release()
 
-    def _refresh_playlist(self, db: Session, *, key: tuple[str, int], playlist_id: int, deezer: DeezerService) -> None:
+    def _refresh_source(self, db: Session, *, key: tuple[Kind, int], deezer: DeezerService) -> None:
         if time.monotonic() - _refreshed_at.get(key, float("-inf")) < PLAYLIST_REFRESH_SECONDS:
             return
         db.commit()
@@ -97,9 +96,8 @@ class PreviewService:
                 raise
             payloads = {}
         _refreshed_at[key] = time.monotonic()
-        for track in db.scalars(select(Track).join(PlaylistTrack).where(PlaylistTrack.playlist_id == playlist_id)):
-            if track.track_id in payloads:
-                self._store(track, payloads[track.track_id])
+        for track in db.scalars(select(Track).where(Track.track_id.in_(payloads))):
+            self._store(track, payloads[track.track_id])
         db.commit()
 
     def _refresh_tracks(self, db: Session, *, tracks: Sequence[Track], deezer: DeezerService) -> None:

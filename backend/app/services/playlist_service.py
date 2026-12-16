@@ -9,6 +9,7 @@ from sqlalchemy import ColumnElement, and_, false, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
+from app.core.ranking import PODIUM_FROM
 from app.models.album import Album
 from app.models.app_user import AppUser
 from app.models.playlist import Playlist
@@ -71,6 +72,24 @@ def visible_to(viewer: AppUser) -> ColumnElement[bool]:
     return or_(
         accessible_to(viewer.user_id),
         and_(Playlist.is_hidden.is_(False), Playlist.user_id.in_(select(AppUser.user_id).where(open_to(viewer)))),
+    )
+
+
+def counted_for_everyone() -> ColumnElement[bool]:
+    """
+    The rankings of albums that make the common ratings, the same whoever looks: those anyone with an account may see,
+    each made by one person, and advanced enough. Guests see the ratings but do not count in them.
+    """
+    return and_(
+        Playlist.album_id.is_not(None),
+        Playlist.is_hidden.is_(False),
+        ~Playlist.members.any(),
+        Playlist.user_id.in_(
+            select(AppUser.user_id).where(
+                AppUser.is_guest.is_(False), AppUser.is_active, AppUser.visibility == "public"
+            )
+        ),
+        Playlist.placement_progress >= PODIUM_FROM,
     )
 
 

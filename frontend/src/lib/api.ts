@@ -140,6 +140,26 @@ export interface RankedTrack {
   draws: number;
 }
 
+/** An album as everyone ranks it. */
+export interface Album {
+  /** On Deezer. */
+  album_id: number;
+  title: string;
+  artist: string;
+  picture_med: string | null;
+  picture_big: string | null;
+  /** People whose ranking counts in the common ratings. */
+  nb_people: number;
+}
+
+export interface AlbumRanking extends Album {
+  release_date: string | null;
+  /** How many people it takes to have common ratings. */
+  people_needed: number;
+  /** Best score first. A score is the share of the other tracks it is preferred to, 0 to 1; null while too few people ranked it. */
+  tracks: { track: Track; score: number | null }[];
+}
+
 export interface Contender {
   track: Track;
   elo_rating: number;
@@ -290,6 +310,12 @@ export const api = {
   deletePlaylist: (id: number) => request<{ ok: true }>("DELETE", `/playlists/${id}`),
   syncPlaylist: (id: number) => request<SyncReport>("POST", `/playlists/${id}/sync`),
   removeTrack: (id: number, trackId: number) => request<Playlist>("DELETE", `/playlists/${id}/tracks/${trackId}`),
+
+  /** Among the albums ranked here. */
+  searchAlbums: (q: string) => request<Album[]>("GET", `/albums?q=${encodeURIComponent(q)}`),
+  /** Among all those of Deezer, whose quota is shared by everyone: only when asked, not at each letter. */
+  searchDeezer: (q: string) => request<Album[]>("GET", `/albums/deezer?q=${encodeURIComponent(q)}`),
+  album: (id: number) => request<AlbumRanking>("GET", `/albums/${id}`),
 
   members: (id: number) => request<Member[]>("GET", `/playlists/${id}/members`),
   addMember: (id: number, userId: number) => request<Member[]>("POST", `/playlists/${id}/members`, { user_id: userId }),

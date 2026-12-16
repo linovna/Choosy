@@ -56,6 +56,7 @@ class FakeDeezer:
 
     def __init__(self) -> None:
         self.tracks: list[dict] = [deezer_track(i) for i in (101, 102, 103, 104)]
+        self.found: list[dict] = []
         self.down = False
         self.calls: list[str] = []
 
@@ -86,6 +87,10 @@ class FakeDeezer:
             "tracks": {"data": self.tracks},
         }
 
+    def search_albums(self, text: str, *, limit: int) -> list[dict]:
+        self._count(f"search {text}")
+        return self.found[:limit]
+
     def get_track(self, track_id: int) -> dict:
         self._count("track")
         return deezer_track(track_id)
@@ -106,6 +111,9 @@ def deezer(monkeypatch) -> FakeDeezer:
     monkeypatch.setattr(DeezerService, "get_playlist", lambda _self, i: fake.get_playlist(i))
     monkeypatch.setattr(DeezerService, "get_playlist_tracks", lambda _self, i: fake.get_tracks(i))
     monkeypatch.setattr(DeezerService, "get_album", lambda _self, i: fake.get_album(i))
+    monkeypatch.setattr(
+        DeezerService, "search_albums", lambda _self, text, limit: fake.search_albums(text, limit=limit)
+    )
     monkeypatch.setattr(DeezerService, "get_track", lambda _self, i: fake.get_track(i))
     return fake
 

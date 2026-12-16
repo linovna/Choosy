@@ -142,7 +142,7 @@ With the development stack running, all routes are on <http://localhost:8000/doc
   A member who tries what is reserved for the owner gets `403` ([social rules](../docs/social-rules.md)).
 - The `/playlists` and `/matchups` routes also serve albums. A `deezer_id` means nothing without its `kind`: an album and
   a playlist can have the same number.
-- `429`: too many sign-ins, new accounts, imports, covers or passwords in a minute. Counted in `rate_limit`, by account or by
+- `429`: too many sign-ins, new accounts, imports, searches on Deezer, covers or passwords in a minute. Counted in `rate_limit`, by account or by
   hashed address.
 - `502`: Deezer does not answer. `503`: the Deezer quota is used up, try again after `Retry-After`.
 

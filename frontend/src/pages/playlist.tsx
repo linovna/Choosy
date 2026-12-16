@@ -12,6 +12,7 @@ import { Halo } from "@/components/halo";
 import { Cover } from "@/components/cover";
 import { Equalizer, PreviewButton } from "@/components/media";
 import { PlaylistMenu } from "@/components/playlist-menu";
+import { Podium } from "@/components/podium";
 import { ShareButton } from "@/components/share-button";
 import { SyncButton } from "@/components/sync-button";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -109,6 +110,11 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
             )}
             {role === "owner" && playlist.is_hidden && <HiddenSign className="ml-2" />}
           </p>
+          {playlist.kind === "album" && (
+            <Link to={`/albums/${playlist.deezer_id}`} className="mt-2 inline-block font-semibold text-primary-text hover:underline">
+              See everyone's ranking
+            </Link>
+          )}
           <div className="mt-6 flex items-center justify-center gap-2 sm:justify-start">
             {role === "viewer" && <RankItToo playlist={playlist} />}
             {role !== "viewer" && nb_tracks >= 2 && (
@@ -154,42 +160,6 @@ function RankItToo({ playlist }: { playlist: Playlist }) {
     >
       <DuelIcon className="size-7" /> Rank it too
     </Button>
-  );
-}
-
-/** Small: the list under it says the rest. The tracks of an album share the cover of the header, so it is not repeated. */
-function Podium({ kind, tracks }: { kind: Playlist["kind"]; tracks: RankedTrack[] }) {
-  return (
-    <section aria-label="Top 3" className="mx-auto mb-8 grid max-w-xl grid-cols-3 items-end gap-2">
-      {tracks.map(({ track }, i) => (
-        <article
-          key={track.track_id}
-          // Read in order 1, 2, 3; drawn as a podium, the winner in the middle.
-          className={cn("flex min-w-0 flex-col items-center text-center", ["order-2", "order-1", "order-3"][i])}
-        >
-          {kind === "album" ? (
-            <PreviewButton trackId={track.track_id} title={track.title} />
-          ) : (
-            <div className="relative">
-              <Cover src={track.cover_url} className="size-16 rounded-xl" />
-              <PreviewButton trackId={track.track_id} title={track.title} className="absolute inset-0 m-auto" />
-            </div>
-          )}
-          <p className="mt-2 line-clamp-2 w-full text-sm leading-tight font-semibold" title={track.title}>
-            {track.title}
-          </p>
-          {kind === "playlist" && <p className="w-full truncate text-xs text-muted-foreground">{track.artist}</p>}
-          <p
-            className={cn(
-              "mt-2 grid w-full place-items-center rounded-t-xl font-display font-extrabold",
-              ["h-14 bg-primary text-2xl text-primary-foreground", "h-10 bg-elevated text-lg", "h-7 bg-elevated"][i],
-            )}
-          >
-            {i + 1}
-          </p>
-        </article>
-      ))}
-    </section>
   );
 }
 

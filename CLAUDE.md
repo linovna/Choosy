@@ -97,8 +97,8 @@ fix it in the same change. If that is a product choice, ask.
 - Elo, matchmaking and agreement are pure functions, without database access.
 - Deezer is only called from `services/deezer_service.py`, which protects a quota shared by all visitors.
   Tests fake it; never trigger the quota on purpose.
-- Access to a playlist goes through `accessible_to`, `visible_to`, `open_to` or `get_owned_playlist`, in
-  `services/playlist_service.py`. Do not write another access rule elsewhere.
+- Access to a playlist goes through `accessible_to`, `visible_to`, `open_to`, `get_owned_playlist`, or
+  `counted_for_everyone` for common rankings, in `services/playlist_service.py`. Do not write another access rule elsewhere.
 - The schema changes only through an Alembic migration.
 - The frontend calls the API only from `frontend/src/lib/api.ts`, whose types mirror the schemas: change both.
 - Prefer the simple, usual solution. Not wanted: microservices, GraphQL, server-side rendering, a global state

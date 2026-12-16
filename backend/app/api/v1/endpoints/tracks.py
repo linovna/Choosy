@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Path, status
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_current_user
@@ -10,7 +10,7 @@ from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
 from app.schemas.tracks import TrackPreview
 from app.services.deezer_service import DeezerService
-from app.services.playlist_service import visible_to
+from app.services.playlist_service import counted_for_everyone, visible_to
 from app.services.preview_service import DEEZER_TIMEOUT_SECONDS, PreviewService, is_stale
 
 router = APIRouter()
@@ -22,22 +22,22 @@ def get_track_preview(
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
 ) -> TrackPreview:
-    """A preview URL that plays now, for a track of a playlist the user may look at."""
-    row = db.execute(
-        select(Track, Playlist)
-        .join(PlaylistTrack, PlaylistTrack.track_id == Track.track_id)
-        .join(Playlist, Playlist.playlist_id == PlaylistTrack.playlist_id)
+    """A preview URL that plays now, for a track the user may look at, in a playlist or in common ratings."""
+    playlist = db.scalar(
+        select(Playlist)
+        .join(PlaylistTrack, PlaylistTrack.playlist_id == Playlist.playlist_id)
         .where(
-            Track.track_id == track_id,
-            visible_to(current_user),
+            PlaylistTrack.track_id == track_id,
+            or_(visible_to(current_user), counted_for_everyone()),
             PlaylistTrack.hidden.is_(None),
         )
         .limit(1)
-    ).first()
-    if row:
-        track, playlist = row
+    )
+    if playlist:
+        track = db.get(Track, track_id)
+        source = playlist.kind, playlist.deezer_id
         PreviewService().ensure_playable(
-            db, playlist=playlist, tracks=(track,), deezer=DeezerService(timeout=DEEZER_TIMEOUT_SECONDS)
+            db, source=source, tracks=(track,), deezer=DeezerService(timeout=DEEZER_TIMEOUT_SECONDS)
         )
         if track.preview_url and not is_stale(track):
             return TrackPreview(preview_url=track.preview_url)
