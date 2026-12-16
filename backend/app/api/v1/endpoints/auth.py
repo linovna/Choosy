@@ -5,7 +5,7 @@ from app.core.config import get_settings
 from app.core.dependencies import get_current_user, limit_by_visitor
 from app.db.session import get_db
 from app.models.app_user import AppUser
-from app.schemas.auth import DemoStatus, LoginRequest, RegisterRequest, TokenResponse
+from app.schemas.auth import DemoStatus, EmailCheck, LoginRequest, RegisterRequest, TokenResponse
 from app.services.auth_service import AuthService
 from app.services.demo_service import DemoDeezer, DemoService
 
@@ -16,6 +16,14 @@ router = APIRouter()
 # whole campus can share one address.
 limit_sign_in = Depends(limit_by_visitor("sign-in", 20))
 limit_new_account = Depends(limit_by_visitor("new-account", 20))
+# Tells who has an account: limited against lists of addresses. Above new accounts, since people correct their typos.
+limit_email_check = Depends(limit_by_visitor("email-check", 30))
+
+
+@router.post("/email-check", status_code=status.HTTP_204_NO_CONTENT, dependencies=[limit_email_check])
+def check_email(payload: EmailCheck, db: Session = Depends(get_db)) -> None:
+    """Whether an account can be created with this address, before a password is asked. 409 if it has one already."""
+    AuthService().check_free(db, email=payload.email)
 
 
 @router.post(

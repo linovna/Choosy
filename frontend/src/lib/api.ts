@@ -309,6 +309,8 @@ async function request<T>(method: string, path: string, body?: unknown, token = 
 type Token = { access_token: string };
 
 export const api = {
+  /** Refuses an address that is not valid, or that already has an account. */
+  checkEmail: (email: string) => request<null>("POST", "/auth/email-check", { email }),
   register: (body: { email: string; password: string }) =>
     request<Token>("POST", "/auth/register", body),
   login: (body: { email: string; password: string }) => request<Token>("POST", "/auth/login", body),

@@ -48,7 +48,7 @@ by the browser bars; it only scrolls when zoomed in a lot.
   name. The account exists once the password is given; someone who leaves before the name keeps a random one,
   changed in the settings. A guest gets the same questions in [a window of their own](#creating-an-account-as-a-guest).
 - "Sign in", in the corner, opens both fields at once. Leaving a form keeps the email and the password typed.
-- An incomplete address, like `name@example`, is refused before the password is asked.
+- An address that is not valid, or that already has an account, is refused before the password is asked.
 - What the server refuses is said under the field concerned. An address already taken offers to sign in.
 - "Try it without an account", the quietest button, when the demo is enabled.
 - The page shows at once, even on a slow computer or network: it is drawn into the HTML when the app is built

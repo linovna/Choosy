@@ -7,7 +7,7 @@ import { SONGS } from "@/lib/sample-duels";
 import { contender, fakeApi, playlist, renderApp, track } from "@/test/render";
 
 const me = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, is_guest: false };
-const base = { "GET /users/me": () => me, "GET /auth/demo": () => ({ enabled: true }) };
+const base = { "GET /users/me": () => me, "GET /auth/demo": () => ({ enabled: true }), "POST /auth/email-check": () => null };
 
 beforeEach(() => {
   session.set("token");
@@ -790,7 +790,7 @@ describe("session", () => {
 
     expect(screen.getByLabelText("What's your email?")).toHaveFocus();
     await userEvent.keyboard("lea@example.com{Enter}");
-    expect(screen.getByLabelText("Choose a password")).toHaveFocus();
+    expect(await screen.findByLabelText("Choose a password")).toHaveFocus();
     await userEvent.keyboard("short{Enter}");
     expect(await screen.findByText("Use 8 characters or more.")).toBeInTheDocument();
     expect(calls.some((c) => c.key === "POST /auth/register")).toBe(false);
@@ -827,7 +827,7 @@ describe("session", () => {
     expect(await screen.findByRole("dialog", { name: "Stay with us?" })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText("Your email")).toHaveFocus());
     await userEvent.keyboard("lea@example.com{Enter}");
-    expect(screen.getByLabelText("Your password")).toHaveFocus();
+    expect(await screen.findByLabelText("Your password")).toHaveFocus();
     await userEvent.keyboard("password123{Enter}");
     expect(await screen.findByLabelText("Your name")).toHaveFocus();
     await userEvent.keyboard("lea{Enter}");
@@ -852,25 +852,35 @@ describe("session", () => {
     renderApp("/settings");
     await userEvent.click(await screen.findByRole("button", { name: "Create an account" }));
     await userEvent.type(await screen.findByLabelText("Your email"), "lea@example.com{Enter}");
-    await userEvent.type(screen.getByLabelText("Your password"), "password123{Enter}");
+    await userEvent.type(await screen.findByLabelText("Your password"), "password123{Enter}");
     await screen.findByLabelText("Your name");
     await userEvent.click(screen.getByRole("button", { name: "Later" }));
     expect(await screen.findByRole("heading", { name: "Account" })).toBeInTheDocument();
     expect(screen.getByLabelText("Name")).toHaveValue("listener-1");
   });
 
-  test("an address already used leads back to it, and signing in keeps it", async () => {
+  test("an address already used is refused before the password, and signing in keeps it", async () => {
     session.clear();
-    fakeApi({ ...base, "POST /auth/register": () => Response.json({ detail: "Email already in use" }, { status: 409 }) });
+    fakeApi({ ...base, "POST /auth/email-check": () => Response.json({ detail: "Email already in use" }, { status: 409 }) });
     renderApp("/");
     await userEvent.click(await screen.findByRole("button", { name: "Sign up" }));
     await userEvent.keyboard("lea@example.com{Enter}");
-    await userEvent.keyboard("password123{Enter}");
     expect(await screen.findByText("This email already has an account.")).toBeInTheDocument();
     expect(screen.getByLabelText("What's your email?")).toHaveFocus();
     await userEvent.click(within(screen.getByRole("region", { name: "Sign up" })).getByRole("button", { name: "Sign in" }));
     expect(screen.getByLabelText("Email")).toHaveValue("lea@example.com");
     expect(screen.getByLabelText("Password")).toHaveFocus();
+  });
+
+  test("an address taken while the password was chosen leads back to it", async () => {
+    session.clear();
+    fakeApi({ ...base, "POST /auth/register": () => Response.json({ detail: "Email already in use" }, { status: 409 }) });
+    renderApp("/");
+    await userEvent.click(await screen.findByRole("button", { name: "Sign up" }));
+    await userEvent.keyboard("lea@example.com{Enter}");
+    await userEvent.type(await screen.findByLabelText("Choose a password"), "password123{Enter}");
+    expect(await screen.findByText("This email already has an account.")).toBeInTheDocument();
+    expect(screen.getByLabelText("What's your email?")).toHaveFocus();
   });
 
   test("the demo signs a visitor in", async () => {
