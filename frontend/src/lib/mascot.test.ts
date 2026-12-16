@@ -1,4 +1,4 @@
-import { Mascot, MOODS, restPose, stepSpring, type EyeParts } from "@/lib/mascot";
+import { CLICK, Mascot, MOODS, NEAR, pickMood, restPose, stepSpring, type EyeParts } from "@/lib/mascot";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -42,6 +42,36 @@ describe("the eyes of the mascot", () => {
     expect(drawn(parts)).toEqual(before);
     mascot.destroy();
     vi.useRealTimers();
+  });
+
+  it("follows the pointer only when it is close", () => {
+    vi.useFakeTimers();
+    const parts = eyes();
+    // jsdom lays nothing out: one SVG unit is one pixel, from the top left corner.
+    parts[0]!.group.ownerSVGElement!.getScreenCTM = () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) as DOMMatrix;
+    const mascot = new Mascot(parts, { radius: 40 });
+    const target = () => (mascot as unknown as { eyes: { springs: { gx: { target: number } } }[] }).eyes.map((eye) => eye.springs.gx.target);
+    const rest = target();
+    mascot.lookAt(100 + 40 * NEAR + 50, 0);
+    expect(target()).toEqual(rest);
+    mascot.lookAt(-200, 0);
+    expect(target()[0]).toBeLessThan(-0.5);
+    // Just inside the edge, the eyes have barely left rest.
+    mascot.lookAt(-40 * NEAR + 4, 0);
+    expect(Math.abs(target()[0]! - rest[0]!)).toBeLessThan(0.1);
+    mascot.lookAt(-40 * NEAR - 50, 0);
+    expect(target()).toEqual(rest);
+    mascot.destroy();
+    vi.useRealTimers();
+  });
+
+  it("a click draws among several moods, never the same twice in a row", () => {
+    expect(pickMood(CLICK, undefined, () => 0)).toBe("startle");
+    expect(pickMood(CLICK, "startle", () => 0)).toBe("wink");
+    expect(pickMood(CLICK, undefined, () => 0.999999)).toBe("hesitate");
+    const total = Object.values(CLICK).reduce((sum, weight) => sum + weight, 0);
+    expect(pickMood(CLICK, undefined, () => 5.5 / total)).toBe("wink");
+    expect(pickMood(CLICK, undefined, () => 7.5 / total)).toBe("delight");
   });
 
   it("does not move with reduce motion", async () => {

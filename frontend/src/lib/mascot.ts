@@ -21,6 +21,22 @@ export const LIVELY: Life = {
   ambient: true,
 };
 
+/** What a click may start, and how often: a jump most of the time, now and then something else. */
+export const CLICK: Partial<Record<Mood, number>> = { startle: 5, wink: 2, delight: 1.5, roll: 1, cross: 1, judge: 0.8, beat: 0.8, hesitate: 0.5 };
+/** How close the pointer must come for the eyes to follow it, in eye radii from the nearest eye. */
+export const NEAR = 9;
+
+/** Draws a mood from weights. `not` is left out, so that the same one never comes twice in a row. */
+export function pickMood(weights: Partial<Record<Mood, number>>, not?: Mood, random = Math.random): Mood {
+  const moods = (Object.entries(weights) as [Mood, number][]).filter(([mood]) => mood !== not);
+  let pick = random() * moods.reduce((sum, [, weight]) => sum + weight, 0);
+  for (const [mood, weight] of moods) {
+    pick -= weight;
+    if (pick <= 0) return mood;
+  }
+  return moods[moods.length - 1]?.[0] ?? "glance";
+}
+
 /** Where the eyes look at rest: up and to the right, as in the logo. */
 export const REST: Gaze = [0.36, -0.12];
 export type Gaze = [x: number, y: number];
@@ -143,6 +159,7 @@ export class Mascot {
   private life: Life | null = null;
   private lastPointer = -Infinity;
   private following = false;
+  private poked?: Mood;
 
   constructor(
     eyes: EyeParts[],
@@ -180,6 +197,12 @@ export class Mascot {
     this.idleSoon();
   }
 
+  /** Answers a click with one of the moods of `CLICK`, never the same twice in a row. */
+  poke(): Promise<void> {
+    this.poked = pickMood(CLICK, this.poked);
+    return this.play(this.poked);
+  }
+
   /** Lets the eyes live on their own: blinks, glances, and now and then a mood of `life`. */
   live(life: Life) {
     if (this.options.still) return;
@@ -201,9 +224,31 @@ export class Mascot {
     if (!gaze) this.idleSoon();
   }
 
-  /** Follows a point of the screen, each eye on its own. Cuts a mood the eyes started by themselves. */
+  /**
+   * Follows a point of the screen while it is within `NEAR` of the eyes, each eye on its own; further away,
+   * the eyes go back to rest. Cuts a mood the eyes started by themselves.
+   */
   lookAt(clientX: number, clientY: number) {
     if (this.options.still) return;
+    const r = this.options.radius;
+    const offsets = this.eyes.map(({ parts }) => {
+      const matrix = parts.group.ownerSVGElement?.getScreenCTM?.();
+      if (!matrix) return null;
+      const scale = Math.hypot(matrix.a, matrix.b) || 1;
+      return [
+        (clientX - (matrix.a * parts.cx + matrix.c * parts.cy + matrix.e)) / scale,
+        (clientY - (matrix.b * parts.cx + matrix.d * parts.cy + matrix.f)) / scale,
+      ] as const;
+    });
+    if (offsets.includes(null)) return;
+    const nearest = Math.min(...offsets.map((offset) => Math.hypot(...offset!))) / r;
+    if (nearest > NEAR) {
+      if (this.following) {
+        this.following = false;
+        if (!this.busy) this.home();
+      }
+      return;
+    }
     this.lastPointer = performance.now();
     if (this.busy) {
       if (this.asked) return;
@@ -213,16 +258,14 @@ export class Mascot {
       this.idleSoon();
     }
     this.following = true;
-    const r = this.options.radius;
-    this.eyes.forEach(({ parts }, i) => {
-      const matrix = parts.group.ownerSVGElement?.getScreenCTM?.();
-      if (!matrix) return;
-      const scale = Math.hypot(matrix.a, matrix.b) || 1;
-      const dx = (clientX - (matrix.a * parts.cx + matrix.c * parts.cy + matrix.e)) / scale;
-      const dy = (clientY - (matrix.b * parts.cx + matrix.d * parts.cy + matrix.f)) / scale;
+    // Over the last three radii the gaze leaves rest little by little, so the edge of the zone is not a jump.
+    const share = Math.min(1, (NEAR - nearest) / 3);
+    const [restX, restY] = this.held ?? this.rest;
+    offsets.forEach((offset, i) => {
+      const [dx, dy] = offset!;
       const distance = Math.hypot(dx, dy) || 1;
       const pull = Math.min(1, (distance / (distance + r * 1.6)) * 1.25) / distance;
-      this.look(dx * pull, dy * pull, i as Which);
+      this.look(restX + (dx * pull - restX) * share, restY + (dy * pull - restY) * share, i as Which);
     });
   }
 
@@ -396,12 +439,7 @@ export class Mascot {
           this.following = false;
           this.home();
         }
-        const moods = Object.entries(this.life.moods) as [Mood, number][];
-        let pick = Math.random() * moods.reduce((sum, [, weight]) => sum + weight, 0);
-        for (const [mood, weight] of moods) {
-          pick -= weight;
-          if (pick <= 0) return void this.play(mood, false);
-        }
+        void this.play(pickMood(this.life.moods), false);
       },
       min + Math.random() * (max - min),
     );

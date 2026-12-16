@@ -25,8 +25,8 @@ The two o's of the name are two records and two eyes: the mascot of the brand an
 is drawn and how it moves: [`brand/mascot.md`](brand/mascot.md). On a page:
 
 - `Logo` is the name with the eyes; `MascotSymbol` is the eyes alone, where the name has no room.
-- `calm` next to content, `lively` where the mascot is the show, and there the eyes follow the pointer.
-  A click on the logo startles them.
+- `calm` next to content, `lively` where the mascot is the show, and there the eyes follow the pointer when it
+  comes close. A click on the logo makes them react.
 - A page directs them through a ref: `play("delight")` plays a mood, `hold([x, y])` keeps them on something
   until `hold(null)`. A new mood goes in `lib/mascot.ts`, not in a page.
 - Where nothing can move, the resting pose as files: `docs/brand/` holds the symbol and the name in SVG

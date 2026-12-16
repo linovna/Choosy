@@ -20,8 +20,8 @@ before choosing.
 | Trait | How it shows |
 |---|---|
 | Sparkling | A white glint that twinkles, pupils that grow when something pleases, stars on a delight |
-| Curious | Glances all the time, a look around now and then, the pointer followed where the eyes are the show |
-| Jumpy | A click makes them jump, and the letters of the name step aside |
+| Curious | Glances all the time, a look around now and then, the pointer followed when it comes close |
+| Jumpy | A click makes them jump, and the letters of the name step aside; now and then they answer with another mood |
 | Hard to please | They hesitate between two things, look sideways under half-closed lids, roll to the sky |
 | Good company | A wink, a bounce in time with the music, a nap when nothing happens, ended with a start |
 
@@ -76,8 +76,14 @@ Not done:
 - **Two tempos.** `calm`, next to content: something every 4 to 10 seconds, almost always a glance. `lively`,
   where the eyes are the show: every 3 to 7.5 seconds, the whole range, plus a slow breath and a twinkle of
   the glint that never stop, each eye a little out of step with the other.
-- **Following the pointer**, each eye aims on its own, so they converge on what is close. Once the pointer
-  has been still for a couple of seconds, they go back to rest at their next idle moment.
+- **Following the pointer, only from close.** The eyes follow the pointer when it comes within nine eye
+  radii of them, each eye aiming on its own, so they converge on what is close; over the last three radii
+  the gaze leaves rest little by little. Further away they are at rest: the logo keeps its normal look, and
+  nothing on the page tracks the person all the time. Near them, once the pointer has been still for a
+  couple of seconds, they go back to rest at their next idle moment.
+- **A click is a draw.** Most often a `startle`, sometimes a `wink`, a `delight`, a `roll`, a `cross`, a
+  `judge`, a `beat` or a `hesitate`, never the same twice in a row. The weights are `CLICK` in
+  `lib/mascot.ts`.
 - **Reduce motion**: the resting pose, nothing else.
 
 ### Moods
@@ -89,7 +95,7 @@ A mood lasts from under a second (`wink`) to about five (`doze`) and ends at res
 | `glance` | One or two quick looks elsewhere | "What's over there?" | calm, lively: the most frequent |
 | `around` | Left, right, up, down, with two blinks | Taking in the place | calm, lively |
 | `hesitate` | From one side to the other and back, looking down | "Which of the two?" Made for the duel | never: a page asks for it |
-| `startle` | A jump, wide eyes, small pupils, two nervous looks, two blinks | "Oh!" | a click on the logo; rarely alone |
+| `startle` | A jump, wide eyes, small pupils, two nervous looks, two blinks | "Oh!" | the usual answer to a click; rarely alone |
 | `roll` | To the sky and all the way round | "Really?" | rarely |
 | `judge` | Half-closed lids, a slow look from side to side, one raised eye | "Hmm. Convince me." | lively only |
 | `delight` | Big pupils, smiling lids, two hops, stars | "Yes!" | lively only |

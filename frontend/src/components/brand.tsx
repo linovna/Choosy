@@ -19,10 +19,14 @@ const LETTERS: Record<"before" | "after", [x: number, outline: string][]> = {
 
 type LogoProps = { className?: string } & Pick<ComponentProps<typeof MascotEyes>, "life" | "follow" | "ref">;
 
-/** The name, with the mascot's eyes for its two o's. They blink and glance; a click on the name startles them. */
+/** The name, with the mascot's eyes for its two o's. They blink and glance; a click on the name makes them react. */
 export function Logo({ className, life = "calm", follow, ref }: LogoProps) {
   const eyes = useRef<MascotHandle>(null);
-  useImperativeHandle(ref, () => ({ play: (mood) => eyes.current?.play(mood), hold: (gaze) => eyes.current?.hold(gaze) }), []);
+  useImperativeHandle(
+    ref,
+    () => ({ play: (mood) => eyes.current?.play(mood), hold: (gaze) => eyes.current?.hold(gaze), poke: () => eyes.current?.poke() }),
+    [],
+  );
   const before = useRef<SVGGElement>(null);
   const after = useRef<SVGGElement>(null);
   // The letters step aside when the eyes jump.
@@ -38,7 +42,7 @@ export function Logo({ className, life = "calm", follow, ref }: LogoProps) {
       role="img"
       aria-label="Choosy"
       // Anywhere on the name; the eyes answer their own clicks.
-      onClick={(event) => (event.target as Element).closest("[data-eyes]") || eyes.current?.play("startle")}
+      onClick={(event) => (event.target as Element).closest("[data-eyes]") || eyes.current?.poke()}
     >
       {(["before", "after"] as const).map((side) => (
         <g key={side} ref={side === "before" ? before : after} fill="currentColor">

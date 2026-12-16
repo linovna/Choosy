@@ -27,10 +27,12 @@ describe("the mascot on a page", () => {
     unmount();
   });
 
-  it("a click on the name startles the eyes", async () => {
+  it("a click on the name makes the eyes react, most often with a jump", async () => {
     const { container, unmount } = render(<Logo />);
     const eye = container.querySelector("g[transform]:has(> g[clip-path])")!;
     const rest = eye.getAttribute("transform");
+    // The lowest draw is the most frequent answer: a startle.
+    vi.mocked(Math.random).mockReturnValueOnce(0);
     fireEvent.click(container.querySelector("path")!);
     await act(() => vi.advanceTimersByTimeAsync(300));
     expect(eye.getAttribute("transform")).toMatch(/scale\(1\.[12]/);

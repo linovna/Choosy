@@ -4,9 +4,9 @@ import { CALM, LIVELY, Mascot, restPose, type EyeParts, type Gaze, type Mood } f
 
 /**
  * What a page holds to direct the eyes: `ref.current?.play("delight")` plays a mood, `hold([-0.8, 0.6])` keeps
- * them on something (down and to the left here) until `hold(null)`.
+ * them on something (down and to the left here) until `hold(null)`. `poke()` is what a click does.
  */
-export type MascotHandle = { play: (mood: Mood) => void; hold: (gaze: Gaze | null) => void };
+export type MascotHandle = { play: (mood: Mood) => void; hold: (gaze: Gaze | null) => void; poke: () => void };
 
 type EyesProps = {
   /** Centre of the left eye and radius of each eye, in the units of the surrounding SVG. */
@@ -16,7 +16,7 @@ type EyesProps = {
   gap?: number;
   /** "still" never moves, "calm" blinks and glances, "lively" plays every mood now and then. */
   life?: "still" | "calm" | "lively";
-  /** The eyes follow the pointer over the whole page. */
+  /** The eyes follow the pointer when it comes close to them. */
   follow?: boolean;
   /** Called when the eyes are startled, for what stands around them. */
   onStartle?: () => void;
@@ -26,7 +26,7 @@ type EyesProps = {
 type Nodes = Partial<Omit<EyeParts, "cx" | "cy">>;
 
 /**
- * The two eyes of Choosy, to draw inside an `<svg>`. A click startles them.
+ * The two eyes of Choosy, to draw inside an `<svg>`. A click makes them jump, or now and then play another mood.
  * They stay in their resting pose with "reduce motion".
  */
 export function MascotEyes({ x, y, r, gap = r * 0.11, life = "calm", follow = false, onStartle, ref }: EyesProps) {
@@ -53,13 +53,17 @@ export function MascotEyes({ x, y, r, gap = r * 0.11, life = "calm", follow = fa
 
   useImperativeHandle(
     ref,
-    () => ({ play: (mood) => void mascot.current?.play(mood), hold: (gaze) => mascot.current?.hold(gaze) }),
+    () => ({
+      play: (mood) => void mascot.current?.play(mood),
+      hold: (gaze) => mascot.current?.hold(gaze),
+      poke: () => void mascot.current?.poke(),
+    }),
     [],
   );
 
   const rest = restPose(r);
   return (
-    <g data-eyes onClick={() => void mascot.current?.play("startle")}>
+    <g data-eyes onClick={() => void mascot.current?.poke()}>
       {([0, 1] as const).map((i) => {
         const parts = nodes.current[i];
         return (

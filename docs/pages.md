@@ -43,12 +43,12 @@ by the browser bars; it only scrolls when zoomed in a lot.
 - What the server refuses is said under the field concerned. An address already taken offers to sign in.
 - "Try it without an account", the quietest button, when the demo is enabled.
 - The page loads without the code of the signed-in pages, and the covers at the size of the screen.
-- The logo is lively here: its eyes follow the pointer and play their moods.
+- The logo is lively here: its eyes play their moods, and follow the pointer when it comes close.
 
 ## Home
 
 Albums come first, here as in the side bar and on profiles. Playlists follow, with the same cards and the same actions.
-The logo, top left, is lively here as on the landing page: its eyes follow the pointer.
+The logo, top left, is lively here as on the landing page.
 
 - Grid of albums, then of playlists: cover, title, artist of an album or Deezer creator of a playlist, progress. The cover opens the playlist, the round button starts a
   duel, the menu edits (title, cover: an image to send, or the one of Deezer), hides from the profile or deletes. Shared playlists are among the others, with a small sign; a member
