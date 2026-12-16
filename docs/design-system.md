@@ -10,6 +10,8 @@ pages is in [`pages.md`](pages.md).
 - **The covers bring the colour.** Surfaces stay neutral; the duel and playlist pages take their halo
   from the artwork. The `Halo` component draws it: the cover itself, blurred until only its colours are
   left, fading into the next one when it changes.
+- **Motion stays in the background.** What moves by itself is slow, soft-edged and dim, behind the content
+  (`Takeover`): no effect covers the page, shines or calls for attention.
 - **Space and few words.** No sentence that explains the interface, no filler content, no crowded page.
 - **One purple action per screen.** Other buttons are neutral.
 - **Two covers side by side** (`DuelIcon`) mark every button that starts a duel.
@@ -71,4 +73,5 @@ there: a touch screen never shows it.
 ## Long texts
 
 One line with an ellipsis and the full text as a tooltip. On the duel page, titles take up to two
-lines in a block of fixed height, so nothing moves from one duel to the next.
+lines in a block of fixed height, so nothing moves from one duel to the next. Written on the cover, they take up
+to three lines, smaller when they are long.

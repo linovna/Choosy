@@ -72,6 +72,28 @@ describe("duel", () => {
     await waitFor(() => expect(answers()).toMatchObject([{ result: "A" }]));
   });
 
+  test("two tracks with the same cover: the one not being heard is darker, and the artist is written once", async () => {
+    const twin = (id: number) => ({
+      ...contender(id),
+      track: { ...contender(id).track, artist: "Daft Punk" },
+      cover_image_url: "https://c.test/same.jpg",
+    });
+    fakeApi({
+      ...base,
+      "GET /playlists/1": () => playlist(),
+      "GET /matchups/next": () => ({ playlist_id: 1, track_a: twin(11), track_b: twin(12) }),
+    });
+    renderApp("/playlists/1/duel");
+    const cover = (name: RegExp) => screen.getByRole("button", { name }).firstElementChild;
+    await userEvent.click(await screen.findByRole("button", { name: "Play Song 11" }));
+    expect(cover(/Prefer Song 11/)).not.toHaveClass("brightness-60");
+    expect(cover(/Prefer Song 12/)).toHaveClass("brightness-60");
+    await userEvent.click(screen.getByRole("button", { name: "Play Song 12" }));
+    expect(cover(/Prefer Song 11/)).toHaveClass("brightness-60");
+    expect(cover(/Prefer Song 12/)).not.toHaveClass("brightness-60");
+    expect(screen.getAllByText(/Daft Punk/)).toHaveLength(1);
+  });
+
   test("a duel is answered only once", async () => {
     const { answers } = setup();
     await screen.findByRole("button", { name: /Prefer Song 11/ });

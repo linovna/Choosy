@@ -116,9 +116,14 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 - Once the [dose](ranking-rules.md#dose) is done, the eyes of the mascot take the place of the pair, in silence, and look
   at up to three other albums or playlists to rank: the same kind first, then the least ranked, without those whose
   dose was just done (forgotten when the page is reloaded). "Keep going" brings the next pair; undo still works.
-- Behind the pair, each half of the screen takes the colours of its cover. Dragging towards a cover
-  lights its half and dims the other. Once chosen, the winner's colours spread over the whole screen and
-  the loser's go out; nothing changes on a draw. With "reduce motion", the colours change without spreading.
+- Behind the pair, each side of the screen takes the colours of its cover, and both melt into each other in the
+  middle. Dragging towards a cover lights its side and dims the other.
+- Once chosen, the winner's colours take the whole background for a moment, behind everything else: a round glow without
+  a visible edge grows from the click (or from the chosen cover after a key or a swipe), then melts into the colours of
+  the next duel. It is an atmosphere: pleasant, never what one looks at. Nothing of this on a draw, nor with "reduce
+  motion". The loser fades and loses its colours.
+- Two tracks with the same cover, as in an album: the titles are written large on the covers, the artist and the
+  album once under them. The cover and the side of the screen of the track not being heard are darker.
 
 ## Friends
 

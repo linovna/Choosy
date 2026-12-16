@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, ApiError, type Matchup, type MatchupResult, type Verdict } from "@/lib/api";
+import { blurCover } from "@/lib/cover-blur";
 import { player } from "@/lib/player";
 
 /** How long the result stays on screen; the next duel loads meanwhile. */
@@ -17,10 +18,10 @@ function preloadImage(url: string | null) {
   return image.decode?.().catch(() => undefined) ?? Promise.resolve();
 }
 
-/** The next pair, once its covers are ready to be drawn. */
+/** The next pair, once its covers are ready to be drawn and blurred. */
 async function loadMatchup(playlistId: number): Promise<Matchup> {
   const matchup = await api.nextMatchup(playlistId);
-  const covers = [matchup.track_a, matchup.track_b].map((c) => preloadImage(c.cover_image_url));
+  const covers = [matchup.track_a, matchup.track_b].flatMap(({ cover_image_url: url }) => [preloadImage(url), blurCover(url)]);
   await Promise.race([Promise.all(covers), wait(COVER_TIMEOUT_MS)]);
   return matchup;
 }

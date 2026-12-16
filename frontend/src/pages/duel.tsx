@@ -1,21 +1,23 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeftIcon, EqualIcon, HeadphonesIcon, Undo2Icon } from "lucide-react";
 import { AnimatePresence, motion, useDragControls, useMotionValue, useReducedMotion, useTransform, type DragControls, type MotionValue, type PanInfo } from "motion/react";
-import { useEffect, useEffectEvent, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router";
 import { Count } from "@/components/count";
 import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
 import { DoseDone } from "@/components/dose-done";
-import { EASE_OUT_SOFT, Halo } from "@/components/halo";
+import { Halo } from "@/components/halo";
 import { Cover, PreviewButton } from "@/components/media";
+import { Takeover, type Point } from "@/components/takeover";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Volume } from "@/components/ui/volume";
 import { MilestoneEyes, Perch } from "@/components/visits";
-import type { Contender, Matchup, Verdict } from "@/lib/api";
+import type { Contender, Matchup, Track, Verdict } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { blurredCover } from "@/lib/cover-blur";
 import { useMilestone } from "@/lib/milestones";
-import { player } from "@/lib/player";
+import { player, usePreview } from "@/lib/player";
 import { preferences, usePreferences } from "@/lib/preferences";
 import { playlistQuery } from "@/lib/queries";
 import { DUEL_CHANCE, maybeSurprise } from "@/lib/surprises";
@@ -36,7 +38,7 @@ export function DuelPage() {
 }
 
 function Duel({ playlistId }: { playlistId: number }) {
-  const { matchup, doseDone, keepGoing, outcome, decide, undo, canUndo, undoing, error, retry } = useDuel(playlistId);
+  const { matchup, doseDone, keepGoing, outcome, decide: answer, undo, canUndo, undoing, error, retry } = useDuel(playlistId);
   const { data: playlist } = useQuery(playlistQuery(playlistId));
   const { autoplay } = usePreferences();
   const milestone = useMilestone(playlist?.placement_progress, { answered: canUndo, settled: outcome === null, away: doseDone });
@@ -45,6 +47,24 @@ function Duel({ playlistId }: { playlistId: number }) {
   // How far the pair is dragged; shared with the backdrop, which follows it.
   const x = useMotionValue(0);
   const lean = useTransform(x, [-FULL_LEAN, 0, FULL_LEAN], [-1, 0, 1]);
+
+  const arena = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+  // Where the colours of the winner start from: the click, or else the middle of the chosen cover.
+  const [start, setStart] = useState({ choice: 0, origin: { x: 0, y: 0 } });
+  const decide = useCallback(
+    (verdict: Verdict, click?: Point) => {
+      if (outcome) return;
+      const box = arena.current?.getBoundingClientRect();
+      const cover = box && { x: box.left + box.width * (verdict === "A" ? 0.25 : 0.75), y: box.top + box.width / 4 };
+      setStart(({ choice, origin }) => ({ choice: choice + 1, origin: click ?? cover ?? origin }));
+      void answer(verdict);
+    },
+    [answer, outcome],
+  );
+
+  const winner = outcome?.verdict === "A" ? matchup?.track_a : outcome?.verdict === "B" ? matchup?.track_b : undefined;
+  const winnerCover = blurredCover(winner?.cover_image_url);
 
   useShortcuts(matchup, doseDone, decide, undo);
   useSpace(matchup);
@@ -75,7 +95,12 @@ function Duel({ playlistId }: { playlistId: number }) {
       onPointerUp={() => (document.activeElement as HTMLElement | null)?.blur()}
     >
       <title>{`Which do you prefer? · ${playlist?.title ?? "Choosy"}`}</title>
-      <Backdrop matchup={matchup} outcome={outcome} lean={lean} />
+      <Backdrop matchup={matchup} lean={lean} />
+      <AnimatePresence>
+        {winnerCover && !reduced && (
+          <Takeover key={start.choice} origin={start.origin} cover={winnerCover} />
+        )}
+      </AnimatePresence>
 
       <header className="flex items-center gap-3 p-3 sm:p-5">
         <Link to={from} aria-label="Back" className={buttonVariants({ variant: "ghost", size: "icon" })}>
@@ -139,10 +164,10 @@ function Duel({ playlistId }: { playlistId: number }) {
           </div>
         ) : (
           <>
-            <div className={cn("relative", ARENA_WIDTH)}>
+            <div className={cn("relative", ARENA_WIDTH, haveSameCover(matchup) && TWIN_WIDTH)}>
               <MilestoneEyes milestone={milestone} />
               <Perch />
-              <Arena matchup={matchup} outcome={outcome} x={x} lean={lean} onDecide={decide} dragControls={dragControls} />
+              <Arena ref={arena} matchup={matchup} outcome={outcome} x={x} lean={lean} onDecide={decide} dragControls={dragControls} />
             </div>
             <div className="relative">
               {/* Out of the flow: "Can't choose" stays in the middle when it appears. */}
@@ -151,7 +176,7 @@ function Duel({ playlistId }: { playlistId: number }) {
                   <UndoButton onUndo={undo} busy={undoing} disabled={outcome !== null} />
                 </div>
               )}
-              <Button variant="secondary" size="lg" onClick={() => void decide("D")} aria-disabled={outcome !== null}>
+              <Button variant="secondary" size="lg" onClick={() => decide("D")} aria-disabled={outcome !== null}>
                 <EqualIcon /> Can't choose
               </Button>
             </div>
@@ -190,6 +215,27 @@ function UndoButton({ onUndo, busy, disabled = false }: { onUndo: () => Promise<
 /** From tablets up, the covers also shrink with the height: title, pair and buttons fit without scrolling. */
 const ARENA_WIDTH = "w-full max-w-4xl sm:max-w-[clamp(26rem,calc((100dvh-29rem)*2),56rem)]";
 const ARENA = "grid grid-cols-2 gap-3 sm:gap-8";
+/** The titles are on the covers: what they took under them goes to the covers. */
+const TWIN_WIDTH = "sm:max-w-[clamp(26rem,calc((100dvh-25rem)*2),56rem)]";
+
+/** Two tracks of one album: nothing but the title and the sound tells them apart. */
+function haveSameCover({ track_a, track_b }: Matchup) {
+  return track_a.cover_image_url !== null && track_a.cover_image_url === track_b.cover_image_url;
+}
+
+/** As large as the cover allows, without cutting a word on a phone. */
+function titleSize(title: string) {
+  const longestWord = Math.max(...title.split(/\s+/).map((word) => word.length));
+  if (longestWord > 12) return "text-base sm:text-2xl";
+  if (title.length > 20) return "text-lg sm:text-3xl";
+  return longestWord > 8 ? "text-xl sm:text-4xl" : "text-2xl sm:text-4xl";
+}
+
+/** Whether the preview of a track is the current one, even paused. */
+function useHeard(trackId: number) {
+  const { status } = usePreview(trackId);
+  return status !== "idle" && status !== "error";
+}
 
 type Side = "A" | "B";
 type Fate = "won" | "lost" | "draw" | null;
@@ -200,18 +246,19 @@ function fateOf(outcome: Outcome | null, side: Side): Fate {
 }
 
 interface ArenaProps {
+  ref: RefObject<HTMLDivElement | null>;
   matchup: Matchup;
   outcome: Outcome | null;
   /** Horizontal drag of the pair, in pixels. */
   x: MotionValue<number>;
   /** -1 towards the left contender, 1 towards the right one. */
   lean: MotionValue<number>;
-  onDecide: (verdict: Verdict) => void;
+  onDecide: (verdict: Verdict, click?: Point) => void;
   dragControls: DragControls;
 }
 
 /** Both contenders. Dragging the pair leans towards one side; letting go far enough picks it. */
-function Arena({ matchup, outcome, x, lean, onDecide, dragControls }: ArenaProps) {
+function Arena({ ref, matchup, outcome, x, lean, onDecide, dragControls }: ArenaProps) {
   const reduced = useReducedMotion();
   const dragged = useRef(false);
 
@@ -222,15 +269,19 @@ function Arena({ matchup, outcome, x, lean, onDecide, dragControls }: ArenaProps
     const flicked = Math.abs(offset.x) > 20 && velocity.x * Math.sign(offset.x) > SWIPE_VELOCITY;
     if (far || flicked) onDecide(offset.x < 0 ? "A" : "B");
   };
-  const pick = (verdict: Verdict) => {
-    if (!dragged.current) onDecide(verdict);
+  const pick = (verdict: Verdict, click?: Point) => {
+    if (!dragged.current) onDecide(verdict, click);
   };
 
   const key = `${matchup.track_a.track.track_id}-${matchup.track_b.track.track_id}`;
   const result = outcome?.result;
+  const twins = haveSameCover(matchup);
+  const [a, b] = [matchup.track_a.track, matchup.track_b.track];
+  const sameArtist = a.artist === b.artist;
 
   return (
     <motion.div
+      ref={ref}
       drag="x"
       dragControls={dragControls}
       dragListener={false}
@@ -255,6 +306,7 @@ function Arena({ matchup, outcome, x, lean, onDecide, dragControls }: ArenaProps
             <ContenderCard
               side={side}
               contender={side === "A" ? matchup.track_a : matchup.track_b}
+              twin={twins ? (side === "A" ? b : a) : undefined}
               lean={lean}
               fate={fateOf(outcome, side)}
               rating={
@@ -263,11 +315,17 @@ function Arena({ matchup, outcome, x, lean, onDecide, dragControls }: ArenaProps
                   ? { before: result.rating_a_before, after: result.rating_a_after }
                   : { before: result.rating_b_before, after: result.rating_b_after })
               }
-              onPick={() => pick(side)}
+              onPick={(click) => pick(side, click)}
             />
           </motion.div>
         ))}
       </AnimatePresence>
+      {twins && (
+        <p className="col-span-2 truncate px-1 text-center text-sm sm:text-base">
+          {sameArtist && <span className="font-medium">{a.artist} · </span>}
+          <span className="text-muted-foreground">{a.album}</span>
+        </p>
+      )}
     </motion.div>
   );
 }
@@ -275,18 +333,25 @@ function Arena({ matchup, outcome, x, lean, onDecide, dragControls }: ArenaProps
 interface ContenderCardProps {
   side: Side;
   contender: Contender;
+  /** The other track, when it has the same cover. */
+  twin: Track | undefined;
   lean: MotionValue<number>;
   fate: Fate;
   rating: { before: number; after: number } | null | undefined;
-  onPick: () => void;
+  onPick: (click?: Point) => void;
 }
 
-function ContenderCard({ side, contender, lean, fate, rating, onPick }: ContenderCardProps) {
+function ContenderCard({ side, contender, twin, lean, fate, rating, onPick }: ContenderCardProps) {
   const { track } = contender;
   const towards = useTransform(lean, (v) => (side === "A" ? -v : v));
   const scale = useTransform(towards, [-1, 0, 1], [0.94, 1, 1.05]);
   const opacity = useTransform(towards, [-1, 0, 1], [0.45, 1, 1]);
   const ring = useTransform(towards, [0, 1], [0, 1]);
+  const twinHeard = useHeard(twin?.track_id ?? -1);
+  const shaded = twin !== undefined && (fate === "lost" || (fate === null && twinHeard));
+
+  // The title of a twin takes the bottom of its cover.
+  const corner = twin ? "top-2.5 sm:top-4" : "bottom-2.5 sm:bottom-4";
 
   return (
     <motion.article style={{ scale, opacity }}>
@@ -299,14 +364,34 @@ function ContenderCard({ side, contender, lean, fate, rating, onPick }: Contende
       >
         <button
           type="button"
-          onClick={onPick}
+          // A key pressed on the button is a click without a place.
+          onClick={(event) => onPick(event.detail > 0 ? { x: event.clientX, y: event.clientY } : undefined)}
           aria-label={`Prefer ${track.title} by ${track.artist}`}
           className="block w-full rounded-2xl transition-transform duration-300 ease-out-soft focus-visible:outline-offset-4 pointer-fine:hover:scale-[1.02]"
         >
           <Cover
             src={contender.cover_image_url}
-            className="w-full rounded-2xl shadow-2xl"
+            className={cn(
+              "w-full rounded-2xl shadow-2xl transition-[filter] duration-500 ease-out-soft",
+              twin && "max-sm:aspect-3/4",
+              shaded && "brightness-60 saturate-60",
+            )}
           />
+          {twin && (
+            <span className="absolute inset-0 flex flex-col justify-end rounded-2xl bg-linear-to-t from-page/95 via-page/60 via-35% to-transparent to-70% p-3 text-left sm:p-5">
+              <span
+                title={track.title}
+                className={cn(
+                  "line-clamp-3 font-display leading-[1.05] font-extrabold tracking-tight wrap-break-word transition-colors duration-500",
+                  titleSize(track.title),
+                  shaded && "text-foreground/70",
+                )}
+              >
+                {track.title}
+              </span>
+              {twin.artist !== track.artist && <span className="mt-1 truncate text-sm font-medium">{track.artist}</span>}
+            </span>
+          )}
           <motion.span
             style={{ opacity: ring }}
             className="pointer-events-none absolute inset-0 rounded-2xl ring-4 ring-primary"
@@ -320,10 +405,10 @@ function ContenderCard({ side, contender, lean, fate, rating, onPick }: Contende
             title={track.title}
             url={track.preview_url}
             size="lg"
-            className="absolute right-2.5 bottom-2.5 sm:right-4 sm:bottom-4"
+            className={cn("absolute right-2.5 sm:right-4", corner)}
           />
         ) : (
-          <span className="absolute right-2.5 bottom-2.5 rounded-full bg-page/75 px-3 py-1.5 text-xs font-medium backdrop-blur-md sm:right-4 sm:bottom-4">
+          <span className={cn("absolute right-2.5 rounded-full bg-page/75 px-3 py-1.5 text-xs font-medium backdrop-blur-md sm:right-4", corner)}>
             No preview
           </span>
         )}
@@ -331,16 +416,18 @@ function ContenderCard({ side, contender, lean, fate, rating, onPick }: Contende
           {rating && <RatingChange {...rating} />}
         </AnimatePresence>
       </div>
-      {/* Fixed height, so the page does not jump from one duel to the next. */}
-      <div className="mt-4 h-26 px-1 text-center sm:mt-5">
-        <h2 className="line-clamp-2 text-lg leading-tight sm:text-2xl" title={track.title}>
-          {track.title}
-        </h2>
-        <p className="mt-1 truncate text-sm font-medium sm:text-base">{track.artist}</p>
-        <p className="truncate text-sm text-muted-foreground" title={track.album}>
-          {track.album}
-        </p>
-      </div>
+      {!twin && (
+        // Fixed height, so the page does not jump from one duel to the next.
+        <div className={cn("mt-4 h-26 px-1 text-center transition-opacity duration-300 sm:mt-5", fate === "lost" && "opacity-35")}>
+          <h2 className="line-clamp-2 text-lg leading-tight sm:text-2xl" title={track.title}>
+            {track.title}
+          </h2>
+          <p className="mt-1 truncate text-sm font-medium sm:text-base">{track.artist}</p>
+          <p className="truncate text-sm text-muted-foreground" title={track.album}>
+            {track.album}
+          </p>
+        </div>
+      )}
     </motion.article>
   );
 }
@@ -365,56 +452,56 @@ function RatingChange({ before, after }: { before: number; after: number }) {
 
 interface BackdropProps {
   matchup: Matchup | undefined;
-  outcome: Outcome | null;
   lean: MotionValue<number>;
 }
 
-/** Each half of the screen takes the colours of its cover, and the duel plays out in them. */
-function Backdrop({ matchup, outcome, lean }: BackdropProps) {
+/** Each side of the screen takes the colours of its cover. */
+function Backdrop({ matchup, lean }: BackdropProps) {
+  const heardA = useHeard(matchup?.track_a.track.track_id ?? -1);
+  const heardB = useHeard(matchup?.track_b.track.track_id ?? -1);
+  const twins = matchup !== undefined && haveSameCover(matchup);
   return (
-    <div className="absolute inset-0 -z-10" aria-hidden>
+    <>
       {(["A", "B"] as const).map((side) => (
-        <BackdropHalf
+        <BackdropSide
           key={side}
           side={side}
           src={(side === "A" ? matchup?.track_a : matchup?.track_b)?.cover_image_url}
-          fate={fateOf(outcome, side)}
+          // The same colours on both sides: the one being heard is brighter.
+          light={!twins || heardA === heardB ? 0.6 : (side === "A" ? heardA : heardB) ? 0.85 : 0.3}
           lean={lean}
         />
       ))}
-      <div className="absolute inset-0 bg-linear-to-b from-page/60 via-page/40 to-page" />
-    </div>
+      <div className="absolute inset-0 -z-10 bg-linear-to-b from-page/60 via-page/40 to-page" aria-hidden />
+    </>
   );
 }
 
-interface BackdropHalfProps {
+interface BackdropSideProps {
   side: Side;
   src: string | null | undefined;
-  fate: Fate;
+  /** How much of the colours shows, 0 to 1. */
+  light: number;
   lean: MotionValue<number>;
 }
 
 /**
- * Dragging towards a cover lights its half and dims the other. Once chosen, the winner's colours
- * spread over the whole screen and the loser's go out.
- *
- * What shows is the product of two opacities: the half's follows the drag, the image's the result.
- * At rest, 0.75 × 0.6 = 0.45; a winner reaches 0.75.
+ * Both sides melt into each other in the middle. Dragging towards a cover lights its side and dims the other.
+ * What shows is the product of two opacities: the side's follows the drag, the image's the preview.
  */
-function BackdropHalf({ side, src, fate, lean }: BackdropHalfProps) {
-  const reduced = useReducedMotion();
+function BackdropSide({ side, src, light, lean }: BackdropSideProps) {
   const towards = useTransform(lean, (v) => (side === "A" ? -v : v));
   const opacity = useTransform(towards, [-1, 0, 1], [0.4, 0.75, 1]);
   return (
     <motion.div
-      // Stretched from its outer edge: twice its width covers the screen.
-      style={{ opacity, originX: side === "A" ? 0 : 1 }}
-      initial={false}
-      animate={{ scaleX: fate === "won" && !reduced ? 2 : 1 }}
-      transition={{ duration: 0.4, ease: EASE_OUT_SOFT }}
-      className={cn("absolute inset-y-0 w-1/2", side === "A" ? "left-0" : "right-0")}
+      style={{ opacity }}
+      aria-hidden
+      className={cn(
+        "absolute inset-y-0 -z-30 w-3/4 overflow-hidden",
+        side === "A" ? "left-0 mask-r-from-33% mask-r-to-100%" : "right-0 mask-l-from-33% mask-l-to-100%",
+      )}
     >
-      <Halo src={src} opacity={fate === "won" ? 1 : fate === "lost" ? 0 : 0.6} />
+      <Halo src={src} opacity={light} />
     </motion.div>
   );
 }
