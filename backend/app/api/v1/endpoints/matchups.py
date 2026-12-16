@@ -69,3 +69,14 @@ def submit_matchup_result(
         rating_a_after=comparison.rating_a_after,
         rating_b_after=comparison.rating_b_after,
     )
+
+
+@router.delete("/{comparison_id}")
+def undo_matchup_result(
+    comparison_id: int,
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+) -> dict[str, bool]:
+    """Erase one's last duel in a playlist. `409` once another duel depends on it."""
+    MatchupService().undo_result(db, user_id=current_user.user_id, comparison_id=comparison_id)
+    return {"ok": True}

@@ -69,6 +69,7 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 | Can't choose (draw) | button | ↓ or S |
 | Play the other preview | play buttons | ↑ or Z |
 | Pause the preview, bring it back | pause button | Space |
+| Undo the last choice | button next to "Can't choose" | Backspace |
 
 - Z Q S D do what the arrows do. Keys are read by their place on the keyboard, so they are W A S D on a
   QWERTY layout.
@@ -80,6 +81,8 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 - Ratings are hidden until the answer, so that they cannot influence it.
 - The next pair loads while the result is shown, and appears with its covers ready.
 - A duel is answered once, even with repeated keys. If saving fails, the pair stays, with a message.
+- Undo brings the last pair back, to choose again, then the one before, up to the first duel of this visit. The button
+  shows only when there is something to undo. What it erases is in the [ranking rules](ranking-rules.md#undo).
 - Back returns to the page the visitor came from.
 - Behind the pair, each half of the screen takes the colours of its cover. Dragging towards a cover
   lights its half and dims the other. Once chosen, the winner's colours spread over the whole screen and

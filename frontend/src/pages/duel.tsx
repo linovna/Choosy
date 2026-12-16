@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeftIcon, EqualIcon, HeadphonesIcon } from "lucide-react";
+import { ArrowLeftIcon, EqualIcon, HeadphonesIcon, Undo2Icon } from "lucide-react";
 import { AnimatePresence, motion, useDragControls, useMotionValue, useReducedMotion, useTransform, type DragControls, type MotionValue, type PanInfo } from "motion/react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router";
@@ -29,7 +29,7 @@ export function DuelPage() {
 }
 
 function Duel({ playlistId }: { playlistId: number }) {
-  const { matchup, outcome, decide, error, retry } = useDuel(playlistId);
+  const { matchup, outcome, decide, undo, canUndo, undoing, error, retry } = useDuel(playlistId);
   const { data: playlist } = useQuery(playlistQuery(playlistId));
   const { autoplay } = usePreferences();
   const dragControls = useDragControls();
@@ -38,7 +38,7 @@ function Duel({ playlistId }: { playlistId: number }) {
   const x = useMotionValue(0);
   const lean = useTransform(x, [-FULL_LEAN, 0, FULL_LEAN], [-1, 0, 1]);
 
-  useShortcuts(matchup, decide);
+  useShortcuts(matchup, decide, undo);
   useEffect(() => () => player.stop(), []);
   useEffect(() => {
     if (!matchup || !preferences.get().autoplay) return;
@@ -127,9 +127,29 @@ function Duel({ playlistId }: { playlistId: number }) {
         ) : (
           <>
             <Arena matchup={matchup} outcome={outcome} x={x} lean={lean} onDecide={decide} dragControls={dragControls} />
-            <Button variant="secondary" size="lg" onClick={() => void decide("D")} aria-disabled={outcome !== null}>
-              <EqualIcon /> Can't choose
-            </Button>
+            <div className="relative">
+              {/* Out of the flow: "Can't choose" stays in the middle when it appears. */}
+              {canUndo && (
+                <div className="absolute inset-y-0 right-full mr-3 flex items-center">
+                  <Tooltip content="Undo your last choice">
+                    <Button
+                      variant="secondary"
+                      size="icon"
+                      className="size-12"
+                      aria-label="Undo your last choice"
+                      onClick={() => void undo()}
+                      aria-disabled={outcome !== null}
+                      busy={undoing}
+                    >
+                      {!undoing && <Undo2Icon />}
+                    </Button>
+                  </Tooltip>
+                </div>
+              )}
+              <Button variant="secondary" size="lg" onClick={() => void decide("D")} aria-disabled={outcome !== null}>
+                <EqualIcon /> Can't choose
+              </Button>
+            </div>
             <p className="flex items-center gap-x-5 text-sm text-muted-foreground pointer-coarse:hidden">
               <Hint keys="← →">choose</Hint>
               <Hint keys="↓">can't choose</Hint>
@@ -388,7 +408,7 @@ function Hint({ keys, children }: { keys: string; children: ReactNode }) {
  * The arrows, and the cross under the left hand. Keys are read by their place on the keyboard:
  * Z Q S D on a French layout, W A S D on a QWERTY one.
  */
-const KEYS: Partial<Record<string, Verdict | "other">> = {
+const KEYS: Partial<Record<string, Verdict | "other" | "undo">> = {
   ArrowLeft: "A",
   KeyA: "A",
   ArrowRight: "B",
@@ -397,10 +417,11 @@ const KEYS: Partial<Record<string, Verdict | "other">> = {
   KeyS: "D",
   ArrowUp: "other",
   KeyW: "other",
+  Backspace: "undo",
 };
 
 /** Keys work wherever the focus is, except where they already mean something. */
-function useShortcuts(matchup: Matchup | undefined, decide: (verdict: Verdict) => void) {
+function useShortcuts(matchup: Matchup | undefined, decide: (verdict: Verdict) => void, undo: () => void) {
   useEffect(() => {
     if (!matchup) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -412,6 +433,9 @@ function useShortcuts(matchup: Matchup | undefined, decide: (verdict: Verdict) =
       if (action === "other") {
         event.preventDefault();
         switchPreview(matchup);
+      } else if (action === "undo") {
+        event.preventDefault();
+        undo();
       } else if (action) {
         event.preventDefault();
         decide(action);
@@ -422,7 +446,7 @@ function useShortcuts(matchup: Matchup | undefined, decide: (verdict: Verdict) =
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [matchup, decide]);
+  }, [matchup, decide, undo]);
 }
 
 /** Pauses the preview of this duel, or brings it back; without one, starts a preview. */

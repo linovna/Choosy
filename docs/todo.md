@@ -197,5 +197,4 @@ Demande l'OAuth Deezer, retiré pour l'instant ([ADR-001](adr/001-OAuth_removal.
 
 ## Idées
 
-- annuler le dernier duel
 - raccourcis clavier configurables

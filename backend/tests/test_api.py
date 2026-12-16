@@ -321,6 +321,38 @@ def test_ratings_can_be_rebuilt_from_the_history(client, auth, deezer, playlist_
         assert row["elo_rating"] == ratings.get(track_id, 800)
 
 
+def answer(client, auth, playlist_id, a, b, result="A") -> int:
+    body = {"playlist_id": playlist_id, "track_a_id": a, "track_b_id": b, "result": result}
+    return client.post(f"{API}/matchups/result", json=body, headers=auth).json()["comparison_id"]
+
+
+def undo(client, auth, comparison_id) -> int:
+    return client.delete(f"{API}/matchups/{comparison_id}", headers=auth).status_code
+
+
+@pytest.mark.parametrize("result", ["A", "B", "D"])
+def test_undoing_a_duel_leaves_no_trace(client, auth, playlist_id, result):
+    answer(client, auth, playlist_id, 101, 102)
+    before = ranking(client, auth, playlist_id)
+    last = answer(client, auth, playlist_id, 102, 103, result)
+    assert ranking(client, auth, playlist_id) != before
+
+    assert undo(client, auth, last) == 200
+    assert ranking(client, auth, playlist_id) == before
+    assert client.get(f"{API}/playlists/{playlist_id}", headers=auth).json()["nb_comparisons"] == 1
+    assert undo(client, auth, last) == 404, "already undone"
+
+
+def test_duels_are_undone_from_the_last_one(client, auth, playlist_id):
+    start = ranking(client, auth, playlist_id)
+    duels = [answer(client, auth, playlist_id, *pair) for pair in ((101, 102), (102, 103), (103, 104))]
+    before = ranking(client, auth, playlist_id)
+    assert undo(client, auth, duels[0]) == 409
+    assert ranking(client, auth, playlist_id) == before
+    assert [undo(client, auth, duel) for duel in reversed(duels)] == [200, 200, 200]
+    assert ranking(client, auth, playlist_id) == start
+
+
 def test_playlists_are_private(client, auth, playlist_id):
     other = sign_up(client, "max")
     assert client.get(f"{API}/playlists", headers=other).json() == []

@@ -15,7 +15,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("duel", () => {
-  function setup() {
+  function setup(undone: () => unknown = () => ({ ok: true })) {
     let round = 0;
     const calls = fakeApi({
       ...base,
@@ -25,16 +25,21 @@ describe("duel", () => {
         return { playlist_id: 1, track_a: contender(round * 10 + 1), track_b: contender(round * 10 + 2) };
       },
       "POST /matchups/result": () => ({
-        comparison_id: 1,
+        comparison_id: round,
         result: "A",
         rating_a_before: 800,
         rating_b_before: 800,
         rating_a_after: 832,
         rating_b_after: 768,
       }),
+      "DELETE /matchups/1": undone,
+      "DELETE /matchups/2": undone,
     });
     renderApp("/playlists/1/duel");
-    return { answers: () => calls.filter((c) => c.key === "POST /matchups/result").map((c) => c.body) };
+    return {
+      answers: () => calls.filter((c) => c.key === "POST /matchups/result").map((c) => c.body),
+      undos: () => calls.map((c) => c.key).filter((key) => key.startsWith("DELETE /matchups/")),
+    };
   }
 
   test("clicking a song saves the choice, shows the ratings, then brings the next pair", async () => {
@@ -71,6 +76,45 @@ describe("duel", () => {
     await screen.findByRole("button", { name: /Prefer Song 11/ });
     await userEvent.keyboard("{ArrowLeft}{ArrowLeft}{ArrowRight}");
     expect(answers()).toHaveLength(1);
+  });
+
+  const undoButton = () => screen.queryByRole("button", { name: "Undo your last choice" });
+  const pairOf = (song: number) => screen.findByRole("button", { name: `Prefer Song ${song} by Artist ${song}` }, { timeout: 3000 });
+  /** Answers the pair on screen, then waits for the one that starts with this song. */
+  async function answerThen(next: number) {
+    await userEvent.keyboard("{ArrowLeft}");
+    await pairOf(next);
+    await waitFor(() => expect(undoButton()).toHaveAttribute("aria-disabled", "false"));
+  }
+
+  test.each(["the button", "Backspace"])("%s goes back pair by pair, up to the first one", async (way) => {
+    const { answers, undos } = setup();
+    const back = () => (way === "Backspace" ? userEvent.keyboard("{Backspace}") : userEvent.click(undoButton()!));
+    await pairOf(11);
+    expect(undoButton()).not.toBeInTheDocument();
+    await answerThen(21);
+    await answerThen(31);
+
+    await back();
+    await pairOf(21);
+    await back();
+    await pairOf(11);
+    await waitFor(() => expect(undoButton()).not.toBeInTheDocument());
+    await userEvent.keyboard("{Backspace}");
+    expect(undos()).toEqual(["DELETE /matchups/2", "DELETE /matchups/1"]);
+
+    await userEvent.keyboard("{ArrowRight}");
+    expect(answers().at(-1)).toMatchObject({ track_a_id: 11, result: "B" });
+  });
+
+  test("an undo that is refused keeps the current pair and says why", async () => {
+    setup(() => Response.json({ detail: "Too late to undo" }, { status: 409 }));
+    await pairOf(11);
+    await answerThen(21);
+    await userEvent.click(undoButton()!);
+    expect(await screen.findByText("Too late to undo")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Prefer Song 21/ })).toBeInTheDocument();
+    expect(undoButton()).not.toBeInTheDocument();
   });
 });
 

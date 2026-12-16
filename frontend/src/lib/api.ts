@@ -312,4 +312,5 @@ export const api = {
   nextMatchup: (id: number) => request<Matchup>("GET", `/matchups/next?playlist_id=${id}`),
   submitResult: (body: { playlist_id: number; track_a_id: number; track_b_id: number; result: Verdict }) =>
     request<MatchupResult>("POST", "/matchups/result", body),
+  undoResult: (comparisonId: number) => request<{ ok: true }>("DELETE", `/matchups/${comparisonId}`),
 };
