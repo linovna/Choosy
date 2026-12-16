@@ -65,6 +65,7 @@ label.slide output { min-width: 4.8em; font-variant-numeric: tabular-nums; }
 .legend i.dot { width: .65rem; height: .65rem; border-radius: 50%; }
 svg { display: block; width: 100%; overflow: visible; font-family: var(--serif); touch-action: pan-y; }
 svg text { fill: var(--soft); font-size: 15.5px; }
+svg text.title { fill: var(--ink); font-style: italic; }
 svg text.ink { fill: var(--ink); }
 svg text.halo { paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
 .tiles { display: flex; flex-wrap: wrap; gap: .8rem 2.5rem; margin: .8rem 0 0; }

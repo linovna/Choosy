@@ -71,10 +71,14 @@ function legend(box, series, fig, round) {
   }
 }
 
-// o: {x, series: [{name, color, ys, dash, dots, wide}], y: [low, high], ticks, xticks, show, xshow, xlabel, refs, log, head, area, height}
+// No chart without the title of its axes: ylabel stands above the vertical axis, or names the rows.
+const titled = (fig, o) => { if (!o.xlabel || !o.ylabel) throw new Error(`${fig.root.id}: an axis has no title`); };
+
+// o: {x, series: [{name, color, ys, dash, dots, wide}], y: [low, high], ticks, xticks, show, xshow, xlabel, ylabel, refs, log, head, area, height}
 function lines(plot, fig, o, name = "lines") {
+  titled(fig, o);
   if (o.series.length > 1 && !o.bare) legend(slot(plot, name + "-legend"), o.series, o.fixed ? null : fig);
-  const box = slot(plot, name), W = box.clientWidth, H = o.height || 320, left = o.left || 52, right = W - 24, top = o.refs ? 22 : 12, bottom = H - 48;
+  const box = slot(plot, name), W = box.clientWidth, H = (o.height || 320) + 24, left = o.left || 52, right = W - 24, top = o.refs?.length ? 48 : 36, bottom = H - 48;
   const shown = o.series.filter((s) => !fig.hidden.has(s.name));
   const at = o.log ? (v) => Math.log(v) : (v) => v, x0 = at(o.x[0]), x1 = at(o.x[o.x.length - 1]), X = (v) => left + ((at(v) - x0) / (x1 - x0)) * (right - left);
   const flat = [...o.y, ...shown.flatMap((s) => s.ys.map((v) => v ?? NaN))], sign = shown.map((s) => s.name).join();
@@ -85,7 +89,7 @@ function lines(plot, fig, o, name = "lines") {
     let g = `<defs><clipPath id="${fig.root.id}-${name}"><rect x="0" y="0" width="${left + (right - left + 14) * revealed}" height="${H}"/></clipPath></defs>`;
     for (const t of o.ticks) if (t >= low - 1e-9 && t <= high + 1e-9) g += `<line x1="${left}" x2="${right}" y1="${Y(t)}" y2="${Y(t)}" stroke="#e6e6e6"/><text x="${left - 9}" y="${Y(t) + 5}" text-anchor="end">${o.show(t)}</text>`;
     for (const t of o.xticks || o.x) g += `<text x="${X(t)}" y="${bottom + 20}" text-anchor="middle">${o.xshow ? o.xshow(t) : t}</text>`;
-    g += `<text x="${right}" y="${H - 5}" text-anchor="end">${esc(o.xlabel)}</text>`;
+    g += `<text class="title" x="${right}" y="${H - 5}" text-anchor="end">${esc(o.xlabel)}</text><text class="title" x="0" y="14">${esc(o.ylabel)}</text>`;
     let k = 2;
     const drawn = shown.map((s) => s.ys.map(() => now[k++]));
     g += `<g clip-path="url(#${fig.root.id}-${name})">`;
@@ -112,18 +116,19 @@ function lines(plot, fig, o, name = "lines") {
   box.onpointerleave = () => { hush(); box.querySelector(".cross")?.setAttribute("visibility", "hidden"); };
 }
 
-// One line per row, one mark per series. o: {rows: [{name, values, strong}], series, x: [low, high], ticks, show, bars, refs, xlabel, log}
+// One line per row, one mark per series. o: {rows: [{name, values, strong}], series, x: [low, high], ticks, show, bars, refs, xlabel, ylabel, log}
 function rows(plot, fig, o, name = "rows") {
+  titled(fig, o);
   if (o.series.length > 1) legend(slot(plot, name + "-legend"), o.series, null, true);
   const box = slot(plot, name), W = box.clientWidth, narrow = W < 560, left = narrow ? 22 : Math.min(330, W * 0.42), right = W - 46;
-  const thick = o.bars ? 12 : 0, gap = o.bars ? o.series.length * (thick + 2) + 12 : 30, step = gap + (narrow ? 21 : 0), top = o.refs ? 26 : 8, H = top + o.rows.length * step + 46, bottom = H - 42;
+  const thick = o.bars ? 12 : 0, gap = o.bars ? o.series.length * (thick + 2) + 12 : 30, step = gap + (narrow ? 21 : 0), over = narrow && o.refs ? 22 : 0, top = 28 + over, H = top + o.rows.length * step + 46, bottom = H - 42;
   const at = o.log ? Math.log10 : (v) => v;
   glide(box, [...o.x, ...o.rows.flatMap((r) => r.values.map((v) => v ?? NaN))], fig.instant, (now, revealed) => {
     const [low, high] = now, X = (v) => left + ((at(Math.max(low, Math.min(high, v))) - at(low)) / (at(high) - at(low))) * (right - left);
     let g = "", k = 2;
     for (const t of o.ticks) if (t >= low && t <= high && !(narrow && o.log && Math.log10(t) % 2)) g += `<line x1="${X(t)}" x2="${X(t)}" y1="${top}" y2="${bottom}" stroke="#e6e6e6"/><text x="${X(t)}" y="${bottom + 19}" text-anchor="${narrow && o.log && t === o.ticks[0] ? "start" : "middle"}">${(o.tick || o.show)(t)}</text>`;
-    if (o.xlabel) g += `<text x="${right}" y="${H - 4}" text-anchor="end">${esc(o.xlabel)}</text>`;
-    for (const r of o.refs || []) g += `<line x1="${X(r.at)}" x2="${X(r.at)}" y1="${top}" y2="${bottom}" stroke="#5f5f5f" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${X(r.at)}" y="14" text-anchor="${X(r.at) > W * 0.7 ? "end" : "middle"}">${esc(r.text)}</text>`;
+    g += `<text class="title" x="${right}" y="${H - 4}" text-anchor="end">${esc(o.xlabel)}</text><text class="title" x="${narrow ? 0 : left - 14}" y="14" text-anchor="${narrow ? "start" : "end"}">${esc(o.ylabel)}</text>`;
+    for (const r of o.refs || []) g += `<line x1="${X(r.at)}" x2="${X(r.at)}" y1="${top}" y2="${bottom}" stroke="#5f5f5f" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${X(r.at)}" y="${14 + over}" text-anchor="${X(r.at) > W * 0.7 ? "end" : "middle"}">${esc(r.text)}</text>`;
     o.rows.forEach((r, i) => {
       const y0 = top + i * step, mid = y0 + (narrow ? 21 : 0) + gap / 2;
       g += `<text class="ink" x="${narrow ? 0 : left - 14}" y="${narrow ? y0 + 15 : mid + 5}" text-anchor="${narrow ? "start" : "end"}" ${r.strong ? 'font-weight="700"' : ""}>${esc(r.name)}</text>`;

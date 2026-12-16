@@ -6,14 +6,15 @@ figure("duel", {
     tau: { label: "Threshold τ", min: 50, max: 900, step: 10, value: 400, show: points },
   },
   draw(plot, s) {
-    const box = slot(plot, "curve"), W = box.clientWidth, H = 250, low = -1400, high = 1400, bottom = H - 34;
+    const box = slot(plot, "curve"), W = box.clientWidth, H = 272, low = -1400, high = 1400, bottom = H - 56;
     const X = (v) => ((v - low) / (high - low)) * W, f = (v) => { const p = sigmoid((v - s.gap) * BETA); return 4 * p * (1 - p); }, Y = (v) => bottom - v * (bottom - 34);
     const cuts = [low, -s.tau, 0, s.tau, high], upto = (v) => sigmoid((v - s.gap) * BETA), chance = ANSWERS.map((_, i) => (i === 3 ? 1 : upto(cuts[i + 1])) - (i === 0 ? 0 : upto(cuts[i])));
     let g = "";
     ANSWERS.forEach(([, color], i) => { const xs = range(0, 60).map((k) => cuts[i] + ((cuts[i + 1] - cuts[i]) * k) / 60); g += `<path d="M${X(cuts[i])},${bottom} ${xs.map((v) => `L${X(v)},${Y(f(v))}`).join(" ")} L${X(cuts[i + 1])},${bottom}Z" fill="${color}"/>`; });
     for (const c of [-s.tau, 0, s.tau]) g += `<line x1="${X(c)}" x2="${X(c)}" y1="26" y2="${bottom}" stroke="#fff" stroke-width="2"/>`;
     g += `<line x1="0" x2="${W}" y1="${bottom}" y2="${bottom}" stroke="#191919"/><line x1="${X(s.gap)}" x2="${X(s.gap)}" y1="22" y2="${bottom}" stroke="#191919" stroke-width="1.5"/><text class="ink" x="${X(s.gap)}" y="15" text-anchor="middle">real gap</text>`;
-    for (const v of [-1000, -500, 0, 500, 1000]) g += `<text x="${X(v)}" y="${H - 14}" text-anchor="middle">${v}</text>`;
+    for (const v of [-1000, -500, 0, 500, 1000]) g += `<text x="${X(v)}" y="${H - 36}" text-anchor="middle">${v}</text>`;
+    g += `<text class="title" x="${W}" y="${H - 8}" text-anchor="end">gap felt, in points</text><text class="title" x="0" y="15">likelihood</text>`;
     box.innerHTML = `<svg height="${H}" role="img" aria-label="Density of the gap felt">${g}</svg>`;
     legend(slot(plot, "key"), ANSWERS.map(([name, color], i) => ({ name: `${name}, ${pct(100 * chance[i])}`, color })), null, true);
     tiles(plot, [[pct(100 * (chance[2] + chance[3])), "prefer the first track"], [pct(100 * (chance[0] + chance[3])), "of the answers are strong"]]);
@@ -92,16 +93,18 @@ function score(found, hidden) {
       scatter(shown); if (far > 1) moving = requestAnimationFrame(frame);
     };
     frame();
-    const scores = goal.map((f) => score(f, run.hidden)), W = slot(fig.plot, "race").clientWidth, H = 130, X = (n) => 52 + (n / END) * (W - 70), Y = (v) => 104 - ((v - 50) / 50) * 94;
-    slot(fig.plot, "race").innerHTML = `<svg height="${H}" role="img" aria-label="Pairs in order as the duels go">` + [50, 75, 100].map((v) => `<line x1="52" x2="${W - 14}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e6e6e6"/><text x="44" y="${Y(v) + 5}" text-anchor="end">${v}%</text>`).join("") + [0, 100, 200, 300, 400, 500].map((n) => `<text x="${X(n)}" y="122" text-anchor="middle">${n}</text>`).join("") + READERS.map(([, c], r) => `<polyline fill="none" stroke="${c}" stroke-width="2" points="${history.map((h) => `${X(h[0])},${Y(h[r + 1])}`).join(" ")}"/>`).join("") + "</svg>";
+    const scores = goal.map((f) => score(f, run.hidden)), W = slot(fig.plot, "race").clientWidth, H = 178, X = (n) => 52 + (n / END) * (W - 70), Y = (v) => 130 - ((v - 50) / 50) * 94;
+    slot(fig.plot, "race").innerHTML = `<svg height="${H}" role="img" aria-label="Pairs in order as the duels go"><text class="title" x="0" y="20">pairs in the right order</text><text class="title" x="${W - 14}" y="172" text-anchor="end">answers given</text>` + [50, 75, 100].map((v) => `<line x1="52" x2="${W - 14}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e6e6e6"/><text x="44" y="${Y(v) + 5}" text-anchor="end">${v}%</text>`).join("") + [0, 100, 200, 300, 400, 500].map((n) => `<text x="${X(n)}" y="149" text-anchor="middle">${n}</text>`).join("") + READERS.map(([, c], r) => `<polyline fill="none" stroke="${c}" stroke-width="2" points="${history.map((h) => `${X(h[0])},${Y(h[r + 1])}`).join(" ")}"/>`).join("") + "</svg>";
     tiles(fig.plot, [[`${run.duels.length}`, `answers, ${(run.duels.length / 25).toFixed(1)} duels per track`], ...scores.map((s, r) => [`${pct(s.order)} · ${pts(s.distance)} points`, `${READERS[r][0]}: order · distance`])]);
   };
   const scatter = (both) => {
-    const box = slot(fig.plot, "dots"), W = box.clientWidth, side = W < 560 ? W : (W - 28) / 2, reach = fig.state.tastes === "marked" ? 1750 : 700, hidden = centred(run.hidden), tall = W < 560 ? 2 * side + 56 : side + 26;
+    const box = slot(fig.plot, "dots"), W = box.clientWidth, side = W < 560 ? W : (W - 28) / 2, reach = fig.state.tastes === "marked" ? 1750 : 700, hidden = centred(run.hidden), tall = W < 560 ? 2 * side + 138 : side + 70;
     let g = "";
     both.forEach((f, r) => {
-      const ox = W < 560 ? 0 : r * (side + 28), oy = W < 560 ? r * (side + 30) : 0, X = (v) => ox + side / 2 + (v / reach) * (side / 2), Y = (v) => oy + 24 + side / 2 - (Math.max(-reach, Math.min(reach, v)) / reach) * (side / 2);
-      g += `<circle cx="${ox + 6}" cy="${oy + 10}" r="5" fill="${READERS[r][1]}"/><text class="ink" x="${ox + 18}" y="${oy + 15}">${READERS[r][0]}</text><rect x="${ox + 0.5}" y="${oy + 24.5}" width="${side - 1}" height="${side - 1}" fill="none" stroke="#e2e2e2"/><line x1="${X(-reach)}" y1="${Y(-reach)}" x2="${X(reach)}" y2="${Y(reach)}" stroke="#b9b9b9" stroke-dasharray="6 4" stroke-width="1.5"/>`;
+      const ox = W < 560 ? 0 : r * (side + 28), oy = W < 560 ? r * (side + 72) : 0, X = (v) => ox + side / 2 + (v / reach) * (side / 2), Y = (v) => oy + 46 + side / 2 - (Math.max(-reach, Math.min(reach, v)) / reach) * (side / 2);
+      g += `<circle cx="${ox + 6}" cy="${oy + 10}" r="5" fill="${READERS[r][1]}"/><text class="ink" x="${ox + 18}" y="${oy + 15}">${READERS[r][0]}</text><rect x="${ox + 0.5}" y="${oy + 46.5}" width="${side - 1}" height="${side - 1}" fill="none" stroke="#e2e2e2"/><line x1="${X(-reach)}" y1="${Y(-reach)}" x2="${X(reach)}" y2="${Y(reach)}" stroke="#b9b9b9" stroke-dasharray="6 4" stroke-width="1.5"/>`;
+      g += `<text class="title" x="${ox}" y="${oy + 38}">rating found, in points</text><text class="title" x="${ox + side}" y="${oy + side + 64}" text-anchor="end">hidden rating, in points</text>`;
+      for (const v of [-0.8, 0, 0.8].map((k) => Math.round((k * reach) / 100) * 100)) g += `<text x="${ox + 6}" y="${Y(v) + 5}">${v}</text><text x="${X(v)}" y="${oy + side + 40}" text-anchor="middle">${v}</text>`;
       const duel = pair[r] || [];
       if (duel.length) g += `<line x1="${X(hidden[duel[0]])}" y1="${Y(f[duel[0]])}" x2="${X(hidden[duel[1]])}" y2="${Y(f[duel[1]])}" stroke="#191919"/>`;
       f.forEach((v, i) => { g += `<circle cx="${X(hidden[i])}" cy="${Y(v)}" r="${duel.includes(i) ? 6.5 : 4.5}" fill="${READERS[r][1]}" stroke="#fff" stroke-width="1.5"/>`; });
@@ -118,7 +121,7 @@ figure("information", {
   slides: { tau: { label: "Threshold τ", min: 50, max: 900, step: 1, value: 400, show: points } },
   draw(plot, s, fig) {
     const x = range(0, 1000, 10), best = 417 ** 2 * answerInfo(417), f = s.about === "gap" ? answerInfo : (d, t) => (d * d * answerInfo(d, t)) / best;
-    lines(plot, fig, { x, series: [{ name: "Win or loss", color: C.grey, ys: x.map((d) => f(d)) }, { name: "With “much better”", color: C.blue, ys: x.map((d) => f(d, s.tau)), wide: true }],
+    lines(plot, fig, { ylabel: s.about === "gap" ? "information on the gap (even duel = 1)" : "information on the scale (best duel = 1)", x, series: [{ name: "Win or loss", color: C.grey, ys: x.map((d) => f(d)) }, { name: "With “much better”", color: C.blue, ys: x.map((d) => f(d, s.tau)), wide: true }],
       y: s.about === "gap" ? [0, 1.5] : [0, 4], ticks: s.about === "gap" ? [0, 0.5, 1, 1.5] : [0, 1, 2, 3, 4], xticks: [0, 200, 400, 600, 800, 1000], show: (v) => v.toFixed(v % 1 ? 2 : 0), tell: (v) => v.toFixed(2), xlabel: "points between the two tracks" });
     tiles(plot, [0, 200, 400, 800].map((d) => [`× ${(answerInfo(d, s.tau) / answerInfo(d)).toFixed(1)}`, `gain at ${d} points`]));
   },
@@ -128,7 +131,7 @@ figure("ceiling", {
   draw(plot, s, fig) {
     const run = RUNS.curves[`${s.tastes}|binary|spread`], x = run.x, sd = s.tastes === "close" ? 200 : 530, g = (n) => (n * BETA * BETA * sd * sd) / 4, order = s.what === "order";
     const high = order ? 100 : s.tastes === "close" ? 400 : 500;
-    lines(plot, fig, { x, fixed: true, series: [{ name: order ? "Ceiling" : "Smallest possible error, even duels", color: C.grey, ys: x.map((n) => (order ? 100 * (0.5 + Math.asin(Math.sqrt(g(n) / (1 + g(n)))) / Math.PI) : 2 / (BETA * Math.sqrt(n)))) }, { name: "Bradley-Terry refit, simulated", color: C.blue, ys: run[order ? "order" : "distance"] }],
+    lines(plot, fig, { ylabel: order ? "pairs in the right order" : "typical error on a rating, in points", x, fixed: true, series: [{ name: order ? "Ceiling" : "Smallest possible error, even duels", color: C.grey, ys: x.map((n) => (order ? 100 * (0.5 + Math.asin(Math.sqrt(g(n) / (1 + g(n)))) / Math.PI) : 2 / (BETA * Math.sqrt(n)))) }, { name: "Bradley-Terry refit, simulated", color: C.blue, ys: run[order ? "order" : "distance"] }],
       y: order ? [50, 100] : [0, high], ticks: order ? [50, 60, 70, 80, 90, 100] : range(0, high, 100), xticks: [0.2, 2, 5, 10, 15, 20], xshow: (v) => +v.toFixed(1), show: order ? pct : pts, tell: order ? pct1 : points, xlabel: "duels per track" });
     const note = slot(plot, "note"); note.textContent = order ? "" : "With very few duels the refit seems to beat the bound: it starts from a belief about the spread, which the bound ignores. Leaving every rating at the start would already give 195 points for close tastes and 520 for marked ones."; note.style.cssText = "color:#5f5f5f;font-size:.95rem";
   },
@@ -152,7 +155,7 @@ figure("result", {
   choices: { what: [["order", "Pairs in order"], ["distance", "Distance to the true ratings"]] },
   draw(plot, s, fig) {
     const order = s.what === "order", runs = ["close", "marked"].map((t) => RUNS.curves[`${t}|free|whole`]), x = runs[0].x;
-    lines(plot, fig, { x, fixed: true, series: [["Close tastes", C.blue], ["Marked tastes", C.orange]].map(([name, color], i) => ({ name, color, ys: runs[i][s.what] })),
+    lines(plot, fig, { ylabel: order ? "pairs in the right order" : "distance to the true ratings, in points", x, fixed: true, series: [["Close tastes", C.blue], ["Marked tastes", C.orange]].map(([name, color], i) => ({ name, color, ys: runs[i][s.what] })),
       y: order ? [50, 100] : [0, 550], ticks: order ? [50, 60, 70, 80, 90, 100] : [0, 100, 200, 300, 400, 500], show: order ? pct : pts, tell: order ? pct1 : points, xticks: [0.2, 2, 5, 10, 15, 20], xshow: (v) => +v.toFixed(1), xlabel: "duels per track", refs: order ? [{ at: 50, text: "chance" }] : [{ at: 195, text: "no information, close tastes: 195" }, { at: 520, text: "no information, marked tastes: 520" }] });
   },
 });
