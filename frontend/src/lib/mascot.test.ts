@@ -87,6 +87,21 @@ describe("the eyes of the mascot", () => {
     vi.useRealTimers();
   });
 
+  it("follows the pointer everywhere when told to, but at the bottom of the screen", () => {
+    const parts = eyes();
+    parts[0]!.group.ownerSVGElement!.getScreenCTM = () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) as DOMMatrix;
+    const mascot = new Mascot(parts, { radius: 40, everywhere: true });
+    const target = () => (mascot as unknown as { eyes: { springs: { gx: { target: number } } }[] }).eyes.map((eye) => eye.springs.gx.target);
+    const rest = target();
+    mascot.lookAt(-3000, 0);
+    expect(target()[0]).toBeLessThan(-0.9);
+    mascot.lookAt(3000, 0);
+    expect(target()[1]).toBeGreaterThan(0.9);
+    mascot.lookAt(3000, window.innerHeight * 0.95);
+    expect(target()).toEqual(rest);
+    mascot.destroy();
+  });
+
   it("a click draws among several moods, never the same twice in a row", () => {
     expect(pickMood(CLICK, undefined, () => 0)).toBe("startle");
     expect(pickMood(CLICK, "startle", () => 0)).toBe("wink");

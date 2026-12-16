@@ -22,8 +22,8 @@ type EyesProps = {
   gap?: number;
   /** "still" never moves, "calm" blinks and glances, "lively" plays every mood now and then. */
   life?: "still" | "calm" | "lively";
-  /** The eyes follow the pointer when it comes close to them. */
-  follow?: boolean;
+  /** The eyes follow the pointer when it comes close to them, or nearly "everywhere" when they are the centre of the page. */
+  follow?: boolean | "everywhere";
   /** Called when the eyes are startled, for what stands around them. */
   onStartle?: () => void;
   ref?: Ref<MascotHandle>;
@@ -45,7 +45,7 @@ export function MascotEyes({ x, y, r, gap = r * 0.11, life = "calm", follow = fa
   useEffect(() => {
     const eyes = nodes.current.map((parts, i) => ({ cx: x + i * (2 * r + gap), cy: y, ...parts })) as EyeParts[];
     const still = life === "still" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const created = new Mascot(eyes, { radius: r, stars: stars.current, onStartle: startled, still });
+    const created = new Mascot(eyes, { radius: r, stars: stars.current, onStartle: startled, still, everywhere: follow === "everywhere" });
     mascot.current = created;
     if (life !== "still") created.live(life === "lively" ? LIVELY : CALM);
     const move = (event: PointerEvent) => created.lookAt(event.clientX, event.clientY);

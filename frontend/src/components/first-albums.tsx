@@ -82,7 +82,7 @@ export function FirstAlbums({ onImport }: { onImport: () => void }) {
       </div>
 
       <div className="flex flex-col items-center text-center">
-        <MascotSymbol ref={eyes} life="lively" follow className="h-16 sm:h-24" />
+        <MascotSymbol ref={eyes} life="lively" follow="everywhere" className="h-16 sm:h-24" />
         <h1 id="first-albums" className="mt-6 text-3xl text-balance sm:text-5xl">
           Which albums do you know by heart?
         </h1>

@@ -30,6 +30,12 @@ export const CLICK: Partial<Record<Mood, number>> = { startle: 5, wink: 2, delig
  */
 export const NEAR = 360;
 const FADE = 140;
+/**
+ * For eyes that follow it everywhere: the part of the screen, at the bottom, where the pointer is too far to be followed,
+ * and the part above it where the gaze leaves it little by little. Shares of the height of the window.
+ */
+const BOTTOM = 0.12;
+const BOTTOM_FADE = 0.18;
 
 /** Draws a mood from weights. `not` is left out, so that the same one never comes twice in a row. */
 export function pickMood(weights: Partial<Record<Mood, number>>, not?: Mood, random = Math.random): Mood {
@@ -123,6 +129,8 @@ export type EyeParts = {
 };
 
 export type MascotOptions = {
+  /** Follow the pointer on the whole screen but its `BOTTOM`, not only within `NEAR`. */
+  everywhere?: boolean;
   radius: number;
   rest?: Gaze;
   /** Where the stars of a delighted mood are added. */
@@ -289,7 +297,7 @@ export class Mascot {
   }
 
   /**
-   * Follows a point of the screen while it is within `NEAR` of the eyes, each eye on its own; further away,
+   * Follows a point of the screen while it is close enough to the eyes, each eye on its own; further away,
    * the eyes go back to rest. Cuts a mood the eyes started by themselves.
    */
   lookAt(clientX: number, clientY: number) {
@@ -307,7 +315,11 @@ export class Mascot {
     });
     if (offsets.includes(null)) return;
     const nearest = Math.min(...offsets.map((offset) => Math.hypot(offset![0], offset![1]) * offset![2]));
-    if (nearest > NEAR) {
+    const share = Math.min(
+      1,
+      this.options.everywhere ? (1 - BOTTOM - clientY / window.innerHeight) / BOTTOM_FADE : (NEAR - nearest) / FADE,
+    );
+    if (share <= 0) {
       if (this.following) {
         this.following = false;
         if (!this.busy) this.home();
@@ -323,7 +335,6 @@ export class Mascot {
       this.idleSoon();
     }
     this.following = true;
-    const share = Math.min(1, (NEAR - nearest) / FADE);
     const [restX, restY] = this.held ?? this.rest;
     offsets.forEach((offset, i) => {
       const [dx, dy] = offset!;
