@@ -12,7 +12,7 @@ PODIUM_FROM = 0.4
 COMPARABLE_FROM = 2
 
 # People needed for a common rating: fewer, and it is only the taste of a few.
-COMMON_FROM = 5
+MIN_PEOPLE_FOR_COMMON_SCORES = 5
 
 # What someone hears of one track before the app suggests ranking something else.
 DUELS_PER_DOSE = 2

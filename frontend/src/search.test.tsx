@@ -23,30 +23,35 @@ const ranking = (over = {}) => ({
 beforeEach(() => session.set("token"));
 afterEach(() => vi.unstubAllGlobals());
 
-test("typing looks among the ranked albums, and Deezer waits to be asked", async () => {
+test("typing finds the ranked albums, then all the others once it stops", async () => {
   const calls = fakeApi({ ...base, "GET /albums/deezer": () => [album(), homework] });
   const asked = () => calls.filter((c) => c.key === "GET /albums/deezer").length;
-  const router = renderApp("/albums");
+  renderApp("/albums");
   expect(await screen.findByRole("region", { name: "Most ranked" })).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Search on Deezer" })).not.toBeInTheDocument();
 
   await userEvent.type(screen.getByRole("searchbox"), "daft punk");
   const here = within(await screen.findByRole("region", { name: "Ranked on Choosy" }));
   expect(here.getByRole("link", { name: "Discovery" })).toHaveAttribute("href", "/albums/302127");
   expect(here.getByText("Ranked by 12 people")).toBeInTheDocument();
-  expect(asked()).toBe(0);
 
-  await userEvent.click(screen.getByRole("button", { name: "Search on Deezer" }));
-  const others = within(await screen.findByRole("region", { name: "On Deezer" }));
-  expect(others.getByText("Not ranked yet")).toBeInTheDocument();
+  const others = within(await screen.findByRole("region", { name: "More albums" }));
+  expect(await others.findByText("Not ranked yet", {}, { timeout: 3000 })).toBeInTheDocument();
   expect(others.queryByText("Discovery")).not.toBeInTheDocument();
   expect(asked()).toBe(1);
 
-  // Another search forgets the answer of Deezer, and does not ask again by itself.
-  await userEvent.type(screen.getByRole("searchbox"), "!");
-  await waitFor(() => expect(router.state.location.search).toBe("?q=daft+punk%21"));
-  await waitFor(() => expect(screen.queryByRole("region", { name: "On Deezer" })).not.toBeInTheDocument());
+  // Back to the start: nothing is left of the search, and one letter is not worth asking Deezer.
+  await userEvent.clear(screen.getByRole("searchbox"));
+  expect(await screen.findByRole("region", { name: "Most ranked" })).toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "More albums" })).not.toBeInTheDocument();
+  await userEvent.type(screen.getByRole("searchbox"), "d");
+  await new Promise((done) => setTimeout(done, 1000));
   expect(asked()).toBe(1);
+});
+
+test("nothing anywhere says so", async () => {
+  fakeApi({ ...base, "GET /albums": () => [], "GET /albums/deezer": () => [] });
+  renderApp("/albums?q=qwzx");
+  expect(await screen.findByText("No album matches “qwzx”.")).toBeInTheDocument();
 });
 
 test("the side bar starts the search afresh, and leaving forgets what was being typed", async () => {
@@ -73,13 +78,13 @@ test("an album nobody ranked starts with its first duel", async () => {
   await userEvent.type(await screen.findByRole("searchbox"), "homework{Enter}");
   await userEvent.click(await screen.findByRole("button", { name: "Rank Homework" }));
   await waitFor(() => expect(router.state.location.pathname).toBe("/playlists/3/duel"));
-  expect(router.state.location.state).toEqual({ from: "/albums?q=homework&deezer=" });
+  expect(router.state.location.state).toEqual({ from: "/albums?q=homework" });
   expect(calls.find((c) => c.key === "POST /playlists/import")?.body).toEqual({ link: "https://www.deezer.com/album/7", overwrite: false });
 });
 
 test("a search Deezer refuses says why", async () => {
   fakeApi({ ...base, "GET /albums/deezer": () => Response.json({ detail: "Deezer is receiving too many requests" }, { status: 503 }) });
-  renderApp("/albums?q=daft&deezer=");
+  renderApp("/albums?q=daft");
   expect(await screen.findByRole("alert")).toHaveTextContent("Deezer is receiving too many requests");
 });
 

@@ -28,7 +28,7 @@ def search_deezer(
     q: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100), Query()],
     db: Session = Depends(get_db),
 ) -> list[AlbumPublic]:
-    """Among all the albums of Deezer. To call when the user asks for it, not at each letter."""
+    """Among all the albums of Deezer. To call once the typing stops, not at each letter."""
     return AlbumService().search_deezer(db, text=q, deezer=DeezerService())
 
 

@@ -318,7 +318,7 @@ export const api = {
 
   /** Among the albums ranked here. */
   searchAlbums: (q: string) => request<Album[]>("GET", `/albums?q=${encodeURIComponent(q)}`),
-  /** Among all those of Deezer, whose quota is shared by everyone: only when asked, not at each letter. */
+  /** Among all those of Deezer, whose quota is shared by everyone: once the typing stops, not at each letter. */
   searchDeezer: (q: string) => request<Album[]>("GET", `/albums/deezer?q=${encodeURIComponent(q)}`),
   album: (id: number) => request<AlbumRanking>("GET", `/albums/${id}`),
 

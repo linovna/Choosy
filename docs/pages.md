@@ -121,7 +121,9 @@ has no "Edit": its title and cover are the same for everyone.
 Finds an album, to see how everyone ranks it or to be the first. On small screens, the magnifier of the top bar opens it.
 
 - Before typing: the most ranked albums. While typing: those ranked on Choosy whose title or artist has every word.
-- "Search on Deezer", or Enter, adds the other albums of Deezer. Never at each letter: the quota is shared by everyone.
+- All the other albums follow by themselves once the typing stops, or at once with Enter. They come from Deezer, which the
+  page does not mention: where an album comes from is not the visitor's concern. Never at each letter, since the quota is
+  shared by everyone.
 - A ranked album says by how many people, and opens its common ranking. Any other says "Not ranked yet": a touch imports it
   and opens its first duel, or opens it when it is already in one's music.
 - The search is in the address, so that Back finds it again.
