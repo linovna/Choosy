@@ -16,6 +16,7 @@ laid out: [`README.md`](README.md).
 `dev` gathers all finished work, so that Lino has one branch to look at. Nobody works on it directly.
 
 - Start each task on its own branch, from `dev`. If the session opened on another base, run `git merge dev` first.
+  Never start from, or merge, the unfinished branch of another session: it would enter `dev` twice.
 - When the task is finished and its checks pass, squash merge it into `dev`. Whether it is finished is yours to judge: it
   may be obvious, or there may be more to do.
 - `dev` may be open in another folder, so do not check it out. From your branch, with everything committed:
@@ -30,6 +31,8 @@ laid out: [`README.md`](README.md).
   or the folder where `dev` is open has uncommitted changes (tell Lino, never force).
 - Go on with a new branch from `dev`: merging the same branch twice brings conflicts. Keep the old branch, it holds the
   detailed commits.
+- Before stopping, commit everything, even unfinished work. End a finished task by telling Lino, in one sentence, whether
+  it is in `dev` and whether the session can be deleted; if not, what is left.
 
 ## Reporting to Lino
 
