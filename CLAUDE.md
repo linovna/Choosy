@@ -43,6 +43,21 @@ laid out: [`README.md`](README.md).
 - Before stopping, commit everything, even unfinished work. End a finished task by telling Lino, in one sentence, whether
   it is in `dev` and whether the session can be deleted; if not, what is left.
 
+## Going to production
+
+Only when Lino asks, and always from `dev` to `main` in one merge: never a commit pushed to `main` directly. `main` then
+shows one merge for each release, and the CI passes before the database of production is migrated.
+
+```bash
+git push origin dev
+gh pr create --base main --head dev --title 'What the release brings' --body '…'
+gh pr checks --watch
+gh pr merge --merge --match-head-commit "$(git rev-parse origin/dev)"    # what was checked, and nothing that came since
+```
+
+The whole of `dev` goes: if Lino asked for a part of it only, say what else would leave with it, and ask. `dev` stays.
+Afterwards, look at the public site.
+
 ## Reporting to Lino
 
 Lino follows several tasks at once: a report must be understood in under a minute.
