@@ -113,7 +113,7 @@ The logo plays them alone or on a click; the duel page directs them in the visit
 
 Easter eggs: when a duel passes a milestone of the ranking, tiny eyes peep over the top edge of the covers, come up, do
 their number and sink back, in about four seconds. There is a little more company each time. They say nothing about the
-choice just made, ignore the pointer, and do not come with "reduce motion". `components/milestone-eyes.tsx` directs them.
+choice just made, ignore the pointer, and do not come with "reduce motion". `components/visits.tsx` directs them.
 
 | Milestone | Who comes |
 |---|---|
@@ -121,3 +121,13 @@ choice just made, ignore the pointer, and do not come with "reduce motion". `com
 | 50 % | One pair bounces from the left cover to the right one |
 | 75 % | Two pairs, one on each cover, look at each other and wink |
 | 100 % | Four pairs, delighted, with stars |
+
+They also come for no reason, rarely enough to stay a pleasant surprise:
+
+- during the duels, over the covers: about one pair of tracks out of 40;
+- elsewhere, a few seconds after a page opens, about one page out of 15: over a cover of a list, or over the cover or the
+  ranking button of a playlist. Only an edge that shows can hide them: no visit over bare background;
+- never twice within three minutes, milestones included, and never behind a dialog or a menu.
+
+One pair comes each time, at a random place, and looks around, winks, crosses its eyes, gets a fright at being seen, or
+bounces from one side to the other. The odds are in `lib/surprises.ts`.

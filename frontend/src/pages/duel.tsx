@@ -8,16 +8,17 @@ import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
 import { DoseDone } from "@/components/dose-done";
 import { EASE_OUT_SOFT, Halo } from "@/components/halo";
 import { Cover, PreviewButton } from "@/components/media";
-import { MilestoneEyes } from "@/components/milestone-eyes";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Volume } from "@/components/ui/volume";
+import { MilestoneEyes, Perch } from "@/components/visits";
 import type { Contender, Matchup, Verdict } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useMilestone } from "@/lib/milestones";
 import { player } from "@/lib/player";
 import { preferences, usePreferences } from "@/lib/preferences";
 import { playlistQuery } from "@/lib/queries";
+import { DUEL_CHANCE, maybeSurprise } from "@/lib/surprises";
 import { useDuel, type Outcome } from "@/lib/use-duel";
 
 /** How far the finger goes to choose, in pixels; a quick flick can be shorter. */
@@ -54,6 +55,8 @@ function Duel({ playlistId }: { playlistId: number }) {
     const pick = audible[Math.floor(Math.random() * audible.length)];
     if (pick?.track.preview_url) void player.play(pick.track.track_id, pick.track.preview_url);
   }, [matchup]);
+  // Once the new covers have settled.
+  useEffect(() => (matchup ? maybeSurprise(DUEL_CHANCE, 700) : undefined), [matchup]);
   // A duel is never silent: a preview that ends starts the other one, back and forth.
   useEffect(() => {
     if (!matchup) return;
@@ -138,6 +141,7 @@ function Duel({ playlistId }: { playlistId: number }) {
           <>
             <div className={cn("relative", ARENA_WIDTH)}>
               <MilestoneEyes milestone={milestone} />
+              <Perch />
               <Arena matchup={matchup} outcome={outcome} x={x} lean={lean} onDecide={decide} dragControls={dragControls} />
             </div>
             <div className="relative">

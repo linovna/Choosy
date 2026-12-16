@@ -17,7 +17,8 @@ Signed out, every path leads to the landing page. On large screens, a side bar g
 albums, the playlists, the friends, the import and the account; on small ones, a top bar. The number of friend requests
 waiting for an answer shows next to Friends, or on the account button of small screens.
 
-The logo is on every page, and its eyes are alive: see the mascot in [`design-system.md`](design-system.md).
+The logo is on every page, and its eyes are alive: see the mascot in [`design-system.md`](design-system.md). Now and then,
+tiny eyes also turn up by surprise over a cover or a button ([visits](brand/mascot.md#visits)).
 
 ## Landing
 

@@ -2,6 +2,7 @@ import { UsersIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Cover } from "@/components/media";
+import { Perch } from "@/components/visits";
 import type { Playlist, ProfilePlaylist } from "@/lib/api";
 import { cn } from "@/lib/cn";
 
@@ -23,6 +24,7 @@ export function PlaylistCard({ playlist, detail, overlay, action, footer, classN
   return (
     <li className={cn("group relative min-w-0", className)}>
       <div className="relative">
+        <Perch />
         <Cover
           src={playlist.picture_big ?? playlist.picture_med}
           className="w-full transition duration-300 ease-out-soft group-hover:brightness-75"

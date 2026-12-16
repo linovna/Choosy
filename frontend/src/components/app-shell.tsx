@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { ChevronsUpDownIcon, HouseIcon, LogOutIcon, PlusIcon, SettingsIcon, UserIcon, UserPlusIcon, UsersIcon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useOutletContext } from "react-router";
 import { Avatar, profilePath } from "@/components/avatar";
 import { Logo } from "@/components/brand";
@@ -14,6 +14,7 @@ import { plural } from "@/lib/format";
 import { byKind } from "@/lib/kinds";
 import { playlistsQuery, useMe, usePendingRequests } from "@/lib/queries";
 import { signOut } from "@/lib/sign-out";
+import { maybeSurprise, PAGE_CHANCE } from "@/lib/surprises";
 
 interface ShellContext {
   openImport: () => void;
@@ -28,7 +29,10 @@ export function AppShell() {
   const { data: me } = useMe();
   const { data: playlists } = useQuery(playlistsQuery);
   // On the home page the mascot is at its liveliest and watches the pointer; elsewhere it leaves room to the content.
-  const home = useLocation().pathname === "/";
+  const { pathname } = useLocation();
+  const home = pathname === "/";
+  // A while after a page opens: it has its content, and the visitor has stopped expecting anything.
+  useEffect(() => maybeSurprise(PAGE_CHANCE, 2500 + Math.random() * 6000), [pathname]);
   const openImport = () => {
     setOpenings((n) => n + 1);
     setImporting(true);

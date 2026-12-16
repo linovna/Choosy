@@ -17,6 +17,7 @@ import { ConfirmDialog } from "@/components/ui/dialog";
 import { SearchField } from "@/components/ui/search-field";
 import { Volume } from "@/components/ui/volume";
 import { HiddenSign } from "@/components/visibility";
+import { Perch } from "@/components/visits";
 import { api, type Playlist, type RankedTrack } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { compact, exact, formatDaysAgo, formatPlaylistDuration, formatTrackDuration, normalize, percent } from "@/lib/format";
@@ -59,7 +60,10 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
         <Halo src={playing?.track.cover_url ?? playlist.picture_med} opacity={0.25} className="scale-150 blur-[100px] saturate-150" />
       </div>
       <div className="flex flex-col items-center gap-6 text-center sm:flex-row sm:items-end sm:gap-8 sm:text-left">
-        <Cover src={playlist.picture_big ?? playlist.picture_med} className="w-48 shadow-2xl sm:w-56" />
+        <div className="relative shrink-0">
+          <Perch />
+          <Cover src={playlist.picture_big ?? playlist.picture_med} className="w-48 shadow-2xl sm:w-56" />
+        </div>
         <div className="min-w-0 flex-1">
           <h1 className="text-4xl leading-[1.05] wrap-break-word sm:text-5xl xl:text-6xl">{playlist.title}</h1>
           {authorOf(playlist) && <p className="mt-2 text-xl font-semibold wrap-break-word text-muted-foreground">{[authorOf(playlist), playlist.release_date?.slice(0, 4)].filter(Boolean).join(", ")}</p>}
@@ -89,9 +93,12 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
           <div className="mt-6 flex items-center justify-center gap-2 sm:justify-start">
             {role === "viewer" && <RankItToo playlist={playlist} />}
             {role !== "viewer" && nb_tracks >= 2 && (
-              <Link to={`/playlists/${playlist.playlist_id}/duel`} className={buttonVariants({ size: "lg" })}>
-                <DuelIcon className="size-7" /> {nb_comparisons === 0 ? "Start ranking" : "Keep ranking"}
-              </Link>
+              <div className="relative">
+                <Perch className="h-4 sm:h-5" />
+                <Link to={`/playlists/${playlist.playlist_id}/duel`} className={buttonVariants({ size: "lg" })}>
+                  <DuelIcon className="size-7" /> {nb_comparisons === 0 ? "Start ranking" : "Keep ranking"}
+                </Link>
+              </div>
             )}
             <ShareButton key={`share-${playlist.playlist_id}`} playlist={playlist} />
             {role === "owner" && <SyncButton key={playlist.playlist_id} playlistId={playlist.playlist_id} />}
