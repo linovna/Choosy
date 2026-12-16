@@ -18,35 +18,36 @@ describe("friends", () => {
       "GET /users/me": () => lea,
       "GET /playlists": () => [],
       "GET /friends": () => lists,
-      "POST /friends": (body) => {
-        if ((body as { username: string }).username !== "max") return Response.json({ detail: "Nobody has this name" }, { status: 404 });
-        return (lists = { ...lists, sent: [max] });
-      },
+      "GET /friends/search": () => [max],
+      "POST /friends": () => (lists = { ...lists, sent: [max] }),
       "POST /friends/2/accept": () => (lists = { ...lists, received: [], friends: [max] }),
     });
     renderApp("/friends");
     return calls;
   }
 
-  test("a request is sent by name, and an unknown one is refused", async () => {
-    setup();
-    await userEvent.type(await screen.findByLabelText("Add a friend"), "nobody{Enter}");
-    expect(await screen.findByText("Nobody has this name")).toBeInTheDocument();
-    await userEvent.clear(screen.getByLabelText("Add a friend"));
-    await userEvent.type(screen.getByLabelText("Add a friend"), " max {Enter}");
+  test("typing a name finds people, leads to their profile, and asks nothing of anyone", async () => {
+    const calls = setup();
+    await userEvent.type(await screen.findByLabelText("Find someone"), "ma{Enter}");
+    expect(await screen.findByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max");
+    expect(calls.some((c) => c.key === "POST /friends")).toBe(false);
+    await userEvent.click(screen.getByRole("button", { name: "Add max" }));
+    expect(await screen.findByText("Request sent")).toBeInTheDocument();
+    await userEvent.clear(screen.getByLabelText("Find someone"));
     expect(within(await screen.findByRole("region", { name: "Waiting for an answer" })).getByText("max")).toBeInTheDocument();
   });
 
-  test("asking someone who asked first makes friends, whatever the case typed", async () => {
-    fakeApi({
-      "GET /users/me": () => lea,
-      "GET /playlists": () => [],
-      "GET /friends": () => ({ friends: [], received: [max], sent: [] }),
-      "POST /friends": () => ({ friends: [max], received: [], sent: [] }),
-    });
-    renderApp("/friends");
-    await userEvent.type(await screen.findByLabelText("Add a friend"), "MAX{Enter}");
-    expect(await screen.findByText("You and max are friends")).toBeInTheDocument();
+  test("someone found who asked first can be accepted there", async () => {
+    setup({ received: [max] });
+    await userEvent.type(await screen.findByLabelText("Find someone"), "max");
+    await userEvent.click(within(await screen.findByRole("list", { name: "People found" })).getByRole("button", { name: "Accept max" }));
+    expect(await screen.findByText("Friend")).toBeInTheDocument();
+  });
+
+  test("a name nobody has", async () => {
+    fakeApi({ "GET /users/me": () => lea, "GET /playlists": () => [], "GET /friends": () => ({ friends: [], received: [], sent: [] }), "GET /friends/search": () => [] });
+    renderApp("/friends?q=nobody");
+    expect(await screen.findByText("Nobody has a name close to “nobody”.")).toBeInTheDocument();
   });
 
   test("accepting a request clears the badge", async () => {

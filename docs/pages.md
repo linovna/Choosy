@@ -195,8 +195,11 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 
 ## Friends
 
-- Without anyone yet, the page is one thing in its middle: the eyes, what friends are for, and the field to add someone.
-- Add someone by exact name. Asking a person who already asked makes you friends at once.
+- A search of people by name, always at the top, as on [Search](#search). While typing, those with a close name take the place
+  of the lists. A name leads to the profile; only the button "Add" asks for friendship. The search is in the address, so
+  that Back from a profile finds it again.
+- Without anyone yet, the eyes and what friends are for, in the middle of the page.
+- Asking a person who already asked makes you friends at once.
 - Requests to accept or decline, then people you may know with the number of friends in common, then friends, then requests without an answer, which can be cancelled.
 - Removing a friend asks for confirmation; the playlists already shared stay shared.
 - Names lead to profiles. Guests do not have this page.
@@ -221,7 +224,7 @@ Readable with two playlists as with two hundred: the first page gives an overvie
 ## Settings
 
 - Listening: autoplay, volume. Rankings: confirmation before removing a track, margin of each rating. Kept in the browser.
-- Privacy: who can see my profile (public, friends, private); be suggested to the friends of one's friends. Not for guests.
+- Privacy: who can see my profile (public, friends, private); be suggested to other people. Not for guests.
 - Account: picture ([below](#picture)), name, email (with the current password), password, sign out. Changing the password signs out the other devices. A guest sees a button
   to create an account and keep the rankings instead, first on the page.
 

@@ -5,7 +5,7 @@ from app.core.dependencies import get_registered_user
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.schemas.playlists import Kind
-from app.schemas.social import FriendRanking, FriendRequest, FriendsResponse, SuggestedFriend
+from app.schemas.social import FriendRanking, FriendRequest, FriendsResponse, SuggestedFriend, UserSummary
 from app.services.friend_service import FriendService
 from app.services.playlist_service import PlaylistService
 
@@ -25,6 +25,16 @@ def suggest_friends(
 ) -> list[SuggestedFriend]:
     """Friends of friends, most friends in common first."""
     return FriendService().suggestions(db, user_id=current_user.user_id)
+
+
+@router.get("/search", response_model=list[UserSummary])
+def search_people(
+    q: str = Query(..., min_length=1, max_length=50),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_registered_user),
+) -> list[UserSummary]:
+    """People whose name is close to the text, the closest first."""
+    return FriendService().search(db, user_id=current_user.user_id, text=q)
 
 
 @router.get("/rankings", response_model=list[FriendRanking])

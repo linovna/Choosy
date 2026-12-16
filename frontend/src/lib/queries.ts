@@ -31,6 +31,7 @@ export const albumQuery = (id: number) => queryOptions({ queryKey: ["albums", id
 export const friendsQuery = queryOptions({ queryKey: ["friends"], queryFn: api.friends });
 export const friendRankingsQuery = (kind: Playlist["kind"], deezerId: number) =>
   queryOptions({ queryKey: ["friend-rankings", kind, deezerId], queryFn: () => api.friendRankings(kind, deezerId) });
+export const peopleSearchQuery = (q: string) => queryOptions({ queryKey: ["people", q], queryFn: () => api.searchPeople(q) });
 export const suggestionsQuery = queryOptions({ queryKey: ["suggestions"], queryFn: api.suggestions });
 export const profileQuery = (username: string) =>
   queryOptions({ queryKey: ["profile", username], queryFn: () => api.profile(username) });
@@ -158,7 +159,7 @@ export function usePlaylistMutation<TVariables, TData>(
 }
 
 /** What someone is to me, read in my lists. */
-function relationIn({ friends, received, sent }: Friends, id: number): Profile["relation"] {
+export function relationIn({ friends, received, sent }: Friends, id: number): Profile["relation"] {
   const has = (people: Friends["friends"]) => people.some((p) => p.user_id === id);
   return has(friends) ? "friends" : has(received) ? "received" : has(sent) ? "sent" : "none";
 }

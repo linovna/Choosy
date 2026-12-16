@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import unicodedata
 from collections import defaultdict
 from collections.abc import Collection
 
@@ -11,6 +10,7 @@ from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.names import plain
 from app.core.ranking import COMPARABLE_FROM
 from app.models.album import Album
 from app.models.app_user import AppUser
@@ -26,11 +26,6 @@ from app.services.playlist_service import accessible_to, counted_for_everyone, r
 MAX_RESULTS = 24
 
 
-def _plain(text: str) -> str:
-    """Without accents or capitals, like `normalize` in the interface."""
-    return "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c)).casefold()
-
-
 class AlbumService:
     def search(self, db: Session, *, viewer: AppUser, text: str) -> list[AlbumPublic]:
         """
@@ -39,15 +34,15 @@ class AlbumService:
         """
         people = self._people(db, counted_for_everyone())
         friends = self._people(db, ranked_by_friends(viewer))
-        words = _plain(text).split()
+        words = plain(text).split()
         # Compared here: the database does not ignore accents by itself. A few thousand albums take some milliseconds;
         # beyond, the plain text deserves a column of its own.
         labels = db.execute(
             select(Album.album_id, Album.title, Album.artist).where(Album.album_id.in_({*people, *friends}))
         )
-        found = [a for a in labels if all(w in _plain(f"{a.title} {a.artist}") for w in words)]
+        found = [a for a in labels if all(w in plain(f"{a.title} {a.artist}") for w in words)]
         best = sorted(
-            found, key=lambda a: (-people.get(a.album_id, 0), -friends.get(a.album_id, 0), _plain(a.title), a.album_id)
+            found, key=lambda a: (-people.get(a.album_id, 0), -friends.get(a.album_id, 0), plain(a.title), a.album_id)
         )[:MAX_RESULTS]
         albums = {
             a.album_id: a for a in db.scalars(select(Album).where(Album.album_id.in_([a.album_id for a in best])))

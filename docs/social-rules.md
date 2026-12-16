@@ -4,9 +4,13 @@ Who may do and see what. "Playlist" also means album.
 
 ## Friends
 
-- People are found by exact name: there is no directory, and nobody ever sees someone else's email address.
+- People are found by a name close to what is typed, accents, capitals and one mistake aside. They show their name and picture;
+  nobody ever sees someone else's email address.
+- Looking someone up asks nothing of them: their profile opens to whoever may see it, friend or not.
 - A friendship starts with a request that the other person accepts. Asking someone who already asked accepts.
-- Friends of friends are suggested, those with the most friends in common first. Anyone can opt out.
+- Friends of friends are suggested, those with the most friends in common first.
+- Anyone can opt out of being suggested ("Suggest me to other people"). They, and those whose profile is `private`, are then
+  found by their exact name only, except by their friends.
 
 ## Sharing a playlist
 

@@ -1,18 +1,19 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { CheckIcon, UserPlusIcon, XIcon } from "lucide-react";
-import { useState, type FormEvent, type ReactNode } from "react";
-import { Navigate } from "react-router";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Navigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { BigMascot } from "@/components/mascot";
 import { PersonRow } from "@/components/person-row";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
-import { Field } from "@/components/ui/field";
+import { SearchField } from "@/components/ui/search-field";
 import { api, type Person } from "@/lib/api";
-import { cn } from "@/lib/cn";
 import { plural } from "@/lib/format";
-import { friendsQuery, suggestionsQuery, useFriendsMutation, useMe } from "@/lib/queries";
+import { friendsQuery, peopleSearchQuery, relationIn, suggestionsQuery, useFriendsMutation, useMe } from "@/lib/queries";
+
+const TYPING_PAUSE = 250;
 
 export function FriendsPage() {
   const { data: me } = useMe();
@@ -21,6 +22,7 @@ export function FriendsPage() {
 }
 
 function FriendLists() {
+  const { q, typed, type, searchNow } = useSearchText();
   const { data, error, refetch } = useQuery(friendsQuery);
   const { data: suggestions = [], isPending: suggesting } = useQuery(suggestionsQuery);
   const ask = useFriendsMutation(api.addFriend);
@@ -28,43 +30,76 @@ function FriendLists() {
   const onError = (e: Error) => toast.error(e.message);
   const accept = useFriendsMutation(api.acceptFriend);
   const remove = useFriendsMutation(api.removeFriend);
-  const loading = !error && (!data || suggesting);
-  const alone = !loading && data !== undefined && data.friends.length + data.received.length + data.sent.length + suggestions.length === 0;
   const busy = ask.isPending || accept.isPending || remove.isPending;
 
-  return (
-    <div className={cn(!alone && "max-w-2xl")}>
-      <title>Friends · Choosy</title>
-      <h1 className="py-6 text-3xl sm:text-4xl">Friends</h1>
-      {/* Nobody yet: adding someone is all there is to do, in the middle of the page. */}
-      <div className={cn(alone && "flex min-h-[calc(100dvh-16rem)] flex-col items-center justify-center pb-8")}>
-        {alone && (
-          <div className="mb-8 flex flex-col items-center text-center">
-            <BigMascot className="h-20 sm:h-28" />
-            <h2 className="mt-8 text-3xl text-balance sm:text-4xl">Rank with your friends</h2>
-            <p className="mt-3 max-w-md text-balance text-muted-foreground">
-              See how much you agree on an album, the songs you both love, and those that divide you.
-            </p>
-          </div>
-        )}
-        {!loading && <AddFriend className={cn(alone && "w-full max-w-sm")} />}
-      </div>
+  const askButton = (person: Person) => (
+    <Button variant="secondary" size="sm" disabled={busy} onClick={() => ask.mutate(person.username, { onError })} aria-label={`Add ${person.username}`}>
+      <UserPlusIcon /> Add
+    </Button>
+  );
+  const acceptButton = (person: Person) => (
+    <Button size="sm" disabled={busy} onClick={() => accept.mutate(person.user_id, { onError })} aria-label={`Accept ${person.username}`}>
+      <CheckIcon /> Accept
+    </Button>
+  );
 
-      {alone ? null : error && !data ? (
+  return (
+    <>
+      <title>Friends · Choosy</title>
+      <h1 className="pt-6 text-3xl sm:text-4xl">Friends</h1>
+      <form
+        role="search"
+        onSubmit={(event) => {
+          event.preventDefault();
+          searchNow();
+        }}
+        className="mt-6 mb-8"
+      >
+        <SearchField
+          label="Find someone"
+          placeholder="Find someone by name"
+          value={typed}
+          onChange={type}
+          maxLength={50}
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          enterKeyHint="search"
+          className="block max-w-xl"
+        />
+      </form>
+
+      {q ? (
+        <div className="max-w-xl">
+          <FoundPeople q={q}>
+            {(person) => {
+              const relation = data && relationIn(data, person.user_id);
+              if (relation === "none") return askButton(person);
+              if (relation === "received") return acceptButton(person);
+              return relation && <span className="text-sm text-muted-foreground">{relation === "friends" ? "Friend" : "Request sent"}</span>;
+            }}
+          </FoundPeople>
+        </div>
+      ) : error && !data ? (
         <ErrorState error={error} onRetry={() => void refetch()} />
-      ) : loading || !data ? (
-        <div className="space-y-2" aria-label="Loading">
-          <Skeleton className="h-14" />
-          <Skeleton className="h-14" />
+      ) : !data || suggesting ? (
+        <div className="max-w-xl">
+          <Loading />
+        </div>
+      ) : data.friends.length + data.received.length + data.sent.length + suggestions.length === 0 ? (
+        <div className="flex min-h-[calc(100dvh-20rem)] flex-col items-center justify-center text-center">
+          <BigMascot className="h-20 sm:h-28" />
+          <h2 className="mt-8 text-3xl text-balance sm:text-4xl">Rank with your friends</h2>
+          <p className="mt-3 max-w-md text-balance text-muted-foreground">
+            See how much you agree on an album, the songs you both love, and those that divide you.
+          </p>
         </div>
       ) : (
-        <div className="mt-8 flex flex-col gap-8">
+        <div className="flex max-w-xl flex-col gap-8">
           <People title="Requests" people={data.received}>
             {(person) => (
               <>
-                <Button size="sm" disabled={busy} onClick={() => accept.mutate(person.user_id, { onError })} aria-label={`Accept ${person.username}`}>
-                  <CheckIcon /> Accept
-                </Button>
+                {acceptButton(person)}
                 <Button
                   variant="ghost"
                   size="icon-sm"
@@ -78,17 +113,7 @@ function FriendLists() {
             )}
           </People>
           <People title="People you may know" people={suggestions} detail={(s) => `${plural(s.nb_mutual_friends, "friend")} in common`}>
-            {(person) => (
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={busy}
-                onClick={() => ask.mutate(person.username, { onError })}
-                aria-label={`Add ${person.username}`}
-              >
-                <UserPlusIcon /> Add
-              </Button>
-            )}
+            {askButton}
           </People>
           <People title="Your friends" people={data.friends}>
             {(person) => (
@@ -131,49 +156,65 @@ function FriendLists() {
         error={remove.error?.message}
         onConfirm={() => toRemove && remove.mutate(toRemove.user_id, { onSuccess: () => setToRemove(null) })}
       />
-    </div>
+    </>
   );
 }
 
-function AddFriend({ className }: { className?: string }) {
-  const [username, setUsername] = useState("");
-  const add = useFriendsMutation(api.addFriend);
-  const onSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    const name = username.trim();
-    add.mutate(name, {
-      onSuccess: ({ friends }) => {
-        setUsername("");
-        // Found whatever its case.
-        const friend = friends.find((f) => f.username.toLowerCase() === name.toLowerCase());
-        toast.success(friend ? `You and ${friend.username} are friends` : `Request sent to ${name}`);
-      },
-    });
+/** What is typed, and what is searched once the typing pauses: in the address, so that Back from a profile finds it again. */
+function useSearchText() {
+  const [params, setParams] = useSearchParams();
+  const q = params.get("q") ?? "";
+  const [typed, setTyped] = useState(q);
+  const shown = useRef(q);
+  const timer = useRef<number>(undefined);
+
+  const search = (value: string) => {
+    window.clearTimeout(timer.current);
+    shown.current = value.trim();
+    setParams(shown.current ? { q: shown.current } : {}, { replace: true, preventScrollReset: true });
   };
+  const type = (value: string) => {
+    setTyped(value);
+    window.clearTimeout(timer.current);
+    // Nothing to wait for once the field is empty.
+    if (value.trim() === "") search("");
+    else timer.current = window.setTimeout(() => search(value), TYPING_PAUSE);
+  };
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  // "Friends" in the side bar, from this very page, starts afresh.
+  useEffect(() => {
+    if (q === "" && shown.current !== "") {
+      window.clearTimeout(timer.current);
+      shown.current = "";
+      setTyped("");
+    }
+  }, [q]);
+  return { q, typed, type, searchNow: () => search(typed) };
+}
+
+/** Their name leads to their profile. Nothing is asked of anyone without its own button. */
+function FoundPeople({ q, children }: { q: string; children: (person: Person) => ReactNode }) {
+  const { data, error, refetch } = useQuery({ ...peopleSearchQuery(q), placeholderData: keepPreviousData });
+  if (error && !data) return <ErrorState error={error} onRetry={() => void refetch()} />;
+  if (!data) return <Loading />;
+  if (data.length === 0) return <p className="text-muted-foreground">Nobody has a name close to “{q}”.</p>;
   return (
-    <form onSubmit={onSubmit} className={cn("flex items-start gap-2", className)}>
-      <Field
-        label="Add a friend"
-        name="friend"
-        value={username}
-        onChange={(e) => {
-          setUsername(e.target.value);
-          add.reset();
-        }}
-        placeholder="Name"
-        error={add.error?.message}
-        maxLength={50}
-        autoComplete="off"
-        autoCapitalize="none"
-        spellCheck={false}
-        required
-        className="flex-1 sm:max-w-xs"
-      />
-      {/* Level with the input, under the label. */}
-      <Button type="submit" busy={add.isPending} disabled={!username.trim()} className="mt-7">
-        Add
-      </Button>
-    </form>
+    <ul aria-label="People found">
+      {data.map((person) => (
+        <PersonRow key={person.user_id} person={person}>
+          {children(person)}
+        </PersonRow>
+      ))}
+    </ul>
+  );
+}
+
+function Loading() {
+  return (
+    <div className="space-y-2" aria-label="Loading">
+      <Skeleton className="h-14" />
+      <Skeleton className="h-14" />
+    </div>
   );
 }
 

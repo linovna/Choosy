@@ -3,6 +3,7 @@ from conftest import sign_up
 from sqlalchemy import delete, select
 from test_api import API, answer, import_playlist, play, ranking, refitted, undo
 
+from app.core.names import closeness
 from app.models import AppUser, Comparison
 
 
@@ -45,6 +46,57 @@ def shared(client, auth, max_auth, friends, playlist_id) -> int:  # noqa: F811
     """Lea's playlist, shared with Max."""
     assert add(client, auth, playlist_id, my_id(client, max_auth)).status_code == 200
     return playlist_id
+
+
+# --- search ---
+
+
+def found(client, auth, text) -> list[str]:
+    res = client.get(f"{API}/friends/search", params={"q": text}, headers=auth)
+    assert res.status_code == 200, res.text
+    return [p["username"] for p in res.json()]
+
+
+@pytest.mark.parametrize(
+    ("typed", "name", "expected"),
+    [
+        ("max", "max", 0),
+        ("ma", "max", 1),
+        ("dup", "max dupont", 2),
+        ("upon", "max dupont", 3),
+        ("mxa", "max", None),
+        ("dupint", "dupont", 4),
+        ("duppont", "dupont", 4),
+        ("dpont", "dupont", 4),
+        ("duopnt", "dupont", 4),
+        ("marc", "dupont", None),
+        ("dupontel", "dupont", None),
+    ],
+)
+def test_closeness_of_names(typed, name, expected):
+    assert closeness(typed, name) == expected
+
+
+def test_people_are_found_by_a_close_name_without_asking_them(client, auth, max_auth):
+    sign_up(client, "Maxime")
+    sign_up(client, "Élodie")
+    assert found(client, auth, "ma") == ["max", "Maxime"]
+    assert found(client, auth, "max") == ["max", "Maxime"]
+    assert found(client, auth, "elo") == ["Élodie"]
+    assert found(client, auth, "maxmie") == ["Maxime"]
+    assert found(client, auth, "lea") == [], "not oneself"
+    assert found(client, auth, "  ") == []
+    assert names(client, auth)["sent"] == []
+
+
+@pytest.mark.parametrize("choice", [{"is_suggested": False}, {"visibility": "private"}])
+def test_discreet_people_only_answer_to_their_exact_name(client, auth, max_auth, choice):
+    client.patch(f"{API}/users/me", json=choice, headers=max_auth)
+    assert found(client, auth, "ma") == []
+    assert found(client, auth, "MAX") == ["max"]
+    ask(client, auth, "max")
+    ask(client, max_auth, "lea")
+    assert found(client, auth, "ma") == ["max"], "a friend is always found"
 
 
 # --- friends ---

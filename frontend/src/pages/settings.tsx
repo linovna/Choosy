@@ -98,7 +98,7 @@ function Privacy({ user }: { user: User }) {
     <>
       <VisibilityField value={visibility.isPending ? visibility.variables : user.visibility} onChange={(v) => visibility.mutate(v)} />
       <SwitchField
-        label="Suggest me to friends of my friends"
+        label="Suggest me to other people"
         checked={suggested.isPending ? suggested.variables : user.is_suggested}
         onCheckedChange={(checked) => suggested.mutate(checked)}
       />

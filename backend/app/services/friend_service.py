@@ -5,11 +5,13 @@ from sqlalchemy import CompoundSelect, func, or_, select, union, union_all
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
+from app.core.names import closeness, plain
 from app.models.app_user import AppUser, has_username
 from app.models.friendship import Friendship
 from app.schemas.social import FriendsResponse, Relation, SuggestedFriend, UserSummary
 
 SUGGESTIONS = 10
+SEARCH_RESULTS = 10
 
 
 def friends_of(user_id: int) -> CompoundSelect:
@@ -116,6 +118,34 @@ class FriendService:
             )
             for person, count in people
         ]
+
+    def search(self, db: Session, *, user_id: int, text: str) -> list[UserSummary]:
+        """
+        People whose name is close to the text, friends first among names as close.
+        Those who do not want to be suggested, or whose profile is private, only answer to their exact name.
+        """
+        text = " ".join(text.split())
+        typed = plain(text)
+        if not typed:
+            return []
+        friends = set(db.scalars(friends_of(user_id)))
+        # Compared here, like the albums: the database ignores neither accents nor mistakes by itself.
+        people = db.execute(
+            select(AppUser.user_id, AppUser.username, AppUser.is_suggested, AppUser.visibility).where(
+                AppUser.user_id != user_id, AppUser.is_active, AppUser.is_guest.is_(False)
+            )
+        )
+        found = []
+        for person in people:
+            close = closeness(typed, plain(person.username))
+            if close is None:
+                continue
+            is_open = person.is_suggested and person.visibility != "private"
+            if is_open or person.user_id in friends or person.username.lower() == text.lower():
+                found.append((close, person.user_id not in friends, plain(person.username), person.user_id))
+        best = [person_id for *_, person_id in sorted(found)[:SEARCH_RESULTS]]
+        by_id = {p.user_id: p for p in db.scalars(select(AppUser).where(AppUser.user_id.in_(best)))}
+        return [UserSummary.model_validate(by_id[i]) for i in best if i in by_id]
 
     def mutual_friends(self, db: Session, user_id: int, other_id: int) -> list[UserSummary]:
         people = db.scalars(
