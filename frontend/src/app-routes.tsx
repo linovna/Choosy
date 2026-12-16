@@ -1,9 +1,10 @@
 import { CompassIcon } from "lucide-react";
+import { usePrefetchQuery } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
 import { Link, Navigate, Outlet, useLocation, type RouteObject } from "react-router";
 import { EmptyState, ErrorState } from "@/components/feedback";
 import { buttonVariants } from "@/components/ui/button";
-import { useIsSignedIn } from "@/lib/queries";
+import { meQuery, playlistsQuery, useIsSignedIn } from "@/lib/queries";
 import { loadApp, orReload } from "@/lib/load-app";
 import { LandingPage } from "@/pages/landing";
 
@@ -18,6 +19,13 @@ const ProfilePage = lazy(async () => ({ default: (await orReload(loadApp())).Pro
 const ProfileOverview = lazy(async () => ({ default: (await orReload(loadApp())).ProfileOverview }));
 const ProfileList = lazy(async () => ({ default: (await orReload(loadApp())).ProfileList }));
 const SettingsPage = lazy(async () => ({ default: (await orReload(loadApp())).SettingsPage }));
+
+/** What every page of the shell shows is asked for at the same time as their code. */
+function Shell() {
+  usePrefetchQuery(meQuery);
+  usePrefetchQuery(playlistsQuery);
+  return <AppShell />;
+}
 
 /** Signed out, "/" is the landing page and everything else leads to it. */
 function SignedIn() {
@@ -58,7 +66,7 @@ export const createRoutes = (): RouteObject[] => [
     element: <SignedIn />,
     children: [
       {
-        element: <AppShell />,
+        element: <Shell />,
         children: [
           { path: "/", element: <HomePage /> },
           { path: "/playlists/:playlistId", element: <PlaylistPage />, children: [{ path: "chart" }] },

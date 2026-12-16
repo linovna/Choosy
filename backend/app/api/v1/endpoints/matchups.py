@@ -13,7 +13,7 @@ from app.schemas.matchups import (
 )
 from app.schemas.tracks import TrackPublic
 from app.services.deezer_service import DeezerService
-from app.services.matchup_service import MatchupService
+from app.services.matchup_service import MatchupService, NextDuel
 from app.services.preview_service import DEEZER_TIMEOUT_SECONDS
 
 router = APIRouter()
@@ -26,14 +26,18 @@ def next_matchup(
     current_user: AppUser = Depends(get_current_user),
 ) -> NextMatchupResponse:
     """The two tracks of the next duel, with previews that play now."""
-    pt_a, pt_b, dose_done = MatchupService().get_next_matchup(
+    duel = MatchupService().get_next_matchup(
         db, user_id=current_user.user_id, playlist_id=playlist_id, deezer=DeezerService(timeout=DEEZER_TIMEOUT_SECONDS)
     )
+    return _next_matchup(playlist_id, duel)
+
+
+def _next_matchup(playlist_id: int, duel: NextDuel) -> NextMatchupResponse:
     return NextMatchupResponse(
         playlist_id=playlist_id,
-        track_a=_track_in_matchup(pt_a),
-        track_b=_track_in_matchup(pt_b),
-        dose_done=dose_done,
+        track_a=_track_in_matchup(duel.track_a),
+        track_b=_track_in_matchup(duel.track_b),
+        dose_done=duel.dose_done,
     )
 
 
@@ -52,14 +56,19 @@ def submit_matchup_result(
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
 ) -> SubmitMatchupResultResponse:
-    comparison = MatchupService().submit_result(
+    """Saves the answer, then gives the next duel in the same trip."""
+    # Read once: the commit would have the user loaded again.
+    user_id, playlist_id = current_user.user_id, payload.playlist_id
+    service = MatchupService()
+    comparison = service.submit_result(
         db,
-        user_id=current_user.user_id,
-        playlist_id=payload.playlist_id,
+        user_id=user_id,
+        playlist_id=playlist_id,
         track_a_id=payload.track_a_id,
         track_b_id=payload.track_b_id,
         result=payload.result,
     )
+    after = service.after_answer(db, user_id=user_id, playlist_id=playlist_id)
     return SubmitMatchupResultResponse(
         comparison_id=comparison.comparison_id,
         playlist_id=comparison.playlist_id,
@@ -70,6 +79,9 @@ def submit_matchup_result(
         rating_b_before=comparison.rating_b_before,
         rating_a_after=comparison.rating_a_after,
         rating_b_after=comparison.rating_b_after,
+        nb_comparisons=after.nb_comparisons,
+        placement_progress=after.placement_progress,
+        next=after.next_duel and _next_matchup(playlist_id, after.next_duel),
     )
 
 

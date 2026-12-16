@@ -47,6 +47,8 @@ function blur(image: HTMLImageElement) {
   return canvas;
 }
 
+/** 64 kB each: those of the last pairs, for an undo too. Those not seen for the longest go first. */
+const KEPT = 100;
 const known = new Map<string, HTMLCanvasElement>();
 
 /** A cover already blurred by `blurCover`; a square. */
@@ -54,7 +56,14 @@ export const blurredCover = (url: string | null | undefined) => (url ? known.get
 
 /** Loads a cover and keeps it blurred. Never fails. */
 export async function blurCover(url: string | null) {
-  if (!url || known.has(url)) return;
+  if (!url) return;
+  const before = known.get(url);
+  if (before) {
+    // Last again: the pair on screen is never let go.
+    known.delete(url);
+    known.set(url, before);
+    return;
+  }
   try {
     const image = new Image();
     // Without it, the browser does not let the page read the pixels of another site's image.
@@ -63,6 +72,7 @@ export async function blurCover(url: string | null) {
     await image.decode();
     const blurred = blur(image);
     if (blurred) known.set(url, blurred);
+    if (known.size > KEPT) known.delete(known.keys().next().value!);
   } catch {
     // An image that cannot be loaded or read.
   }

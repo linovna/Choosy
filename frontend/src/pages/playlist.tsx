@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { XIcon } from "lucide-react";
-import { type CSSProperties, useDeferredValue, useState } from "react";
+import { type CSSProperties, memo, useCallback, useDeferredValue, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { AlbumChart } from "@/components/album-chart";
@@ -24,16 +24,17 @@ import { HiddenSign } from "@/components/visibility";
 import { Perch } from "@/components/visits";
 import { api, type Playlist, type RankedTrack } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { thumbnail } from "@/lib/cover-size";
 import { compact, exact, formatDaysAgo, formatPlaylistDuration, formatTrackDuration, normalize, percent } from "@/lib/format";
 import { authorOf } from "@/lib/kinds";
-import { usePlayingTrackId, usePreview } from "@/lib/player";
+import { usePlayingTrackId, usePreviewStatus } from "@/lib/player";
 import { preferences } from "@/lib/preferences";
-import { playlistQuery, tracksQuery, usePlaylistMutation } from "@/lib/queries";
+import { keep, tracksQuery, usePlaylist, usePlaylistMutation } from "@/lib/queries";
 import { PLACEMENT_MATCHES, PODIUM_FROM } from "@/lib/ranking";
 
 export function PlaylistPage() {
   const id = Number(useParams().playlistId);
-  const playlist = useQuery(playlistQuery(id));
+  const playlist = usePlaylist(id);
   const tracks = useQuery(tracksQuery(id));
   const onChart = useLocation().pathname.endsWith("/chart");
   const error = playlist.error ?? tracks.error;
@@ -41,26 +42,29 @@ export function PlaylistPage() {
   if (error && !(playlist.data && tracks.data)) {
     return <ErrorState error={error} onRetry={() => void Promise.all([playlist.refetch(), tracks.refetch()])} />;
   }
-  if (!playlist.data || !tracks.data) return <PlaylistSkeleton />;
+  if (!playlist.data) return <PlaylistSkeleton />;
 
-  const hasPodium = playlist.data.placement_progress >= PODIUM_FROM && tracks.data.length >= 3;
+  const rows = tracks.data;
+  const hasPodium = playlist.data.placement_progress >= PODIUM_FROM && rows !== undefined && rows.length >= 3;
   const hasChart = hasPodium && playlist.data.kind === "album";
   return (
     <>
       <title>{`${playlist.data.title} · Choosy`}</title>
-      <Header playlist={playlist.data} tracks={tracks.data} />
+      <Header playlist={playlist.data} tracks={rows ?? []} />
       {hasChart && (
         <Tabs label="Album">
           <Tab to={`/playlists/${id}`} active={!onChart}>Ranking</Tab>
           <Tab to={`/playlists/${id}/chart`} active={onChart}>Track by track</Tab>
         </Tabs>
       )}
-      {hasChart && onChart ? (
-        <AlbumChart tracks={tracks.data} />
+      {!rows ? (
+        <TracksSkeleton />
+      ) : hasChart && onChart ? (
+        <AlbumChart tracks={rows} />
       ) : (
         <>
-          {hasPodium && <Podium kind={playlist.data.kind} tracks={tracks.data.slice(0, 3)} />}
-          <TrackList key={id} playlist={playlist.data} tracks={tracks.data} />
+          {hasPodium && <Podium kind={playlist.data.kind} tracks={rows.slice(0, 3)} />}
+          <TrackList key={id} playlist={playlist.data} tracks={rows} />
         </>
       )}
     </>
@@ -77,7 +81,7 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
     <header className="relative isolate pt-6 pb-8">
       {/* It goes under the header, over the tabs: it must let the clicks through. */}
       <div className="pointer-events-none absolute inset-x-[-50vw] -top-8 -bottom-10 -z-10 overflow-hidden mask-b-from-20%" aria-hidden>
-        <Halo src={playing?.track.cover_url ?? playlist.picture_med} opacity={0.25} className="scale-150 blur-[100px] saturate-150" />
+        <Halo src={thumbnail(playing?.track.cover_url ?? playlist.picture_med)} opacity={0.25} className="scale-150 blur-[100px] saturate-150" />
       </div>
       <div className="flex flex-col items-center gap-6 text-center sm:flex-row sm:items-end sm:gap-8 sm:text-left">
         <div className="relative shrink-0">
@@ -146,7 +150,10 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
 /** Someone else's playlist or album: the same one from Deezer, to rank on one's own side. */
 function RankItToo({ playlist }: { playlist: Playlist }) {
   const navigate = useNavigate();
-  const copy = usePlaylistMutation(() => api.importPlaylist(`https://www.deezer.com/${playlist.kind}/${playlist.deezer_id}`, false));
+  const copy = usePlaylistMutation(
+    () => api.importPlaylist(`https://www.deezer.com/${playlist.kind}/${playlist.deezer_id}`, false),
+    (client, report) => keep.playlist(client, report.playlist),
+  );
   return (
     <Button
       size="lg"
@@ -176,25 +183,38 @@ function TrackList({ playlist, tracks }: { playlist: Playlist; tracks: RankedTra
   const needle = normalize(useDeferredValue(search));
   const [toRemove, setToRemove] = useState<RankedTrack | null>(null);
   const [dontAsk, setDontAsk] = useState(false);
-  const remove = usePlaylistMutation((trackId: number) => api.removeTrack(playlist.playlist_id, trackId));
+  const remove = usePlaylistMutation(
+    (trackId: number) => api.removeTrack(playlist.playlist_id, trackId),
+    keep.withoutTrack,
+    `remove-${playlist.playlist_id}`,
+  );
 
-  const confirmRemoval = ({ track }: RankedTrack) =>
-    remove.mutate(track.track_id, {
-      onSuccess: () => {
-        if (dontAsk) preferences.set({ confirmTrackRemoval: false });
-        setToRemove(null);
-        toast.success(`${track.title} removed`);
-      },
-      onError: (error) => {
-        if (!preferences.get().confirmTrackRemoval) toast.error(error.message);
-      },
-    });
+  const { mutate, reset } = remove;
 
-  const askRemoval = (row: RankedTrack) => {
-    remove.reset();
-    if (preferences.get().confirmTrackRemoval) setToRemove(row);
-    else confirmRemoval(row);
-  };
+  const confirmRemoval = useCallback(
+    ({ track }: RankedTrack) =>
+      mutate(track.track_id, {
+        onSuccess: () => {
+          if (dontAsk) preferences.set({ confirmTrackRemoval: false });
+          setToRemove(null);
+          toast.success(`${track.title} removed`);
+        },
+        onError: (error) => {
+          if (!preferences.get().confirmTrackRemoval) toast.error(error.message);
+        },
+      }),
+    [mutate, dontAsk, setToRemove],
+  );
+
+  // The same function from one render to the next: the rows depend on it.
+  const askRemoval = useCallback(
+    (row: RankedTrack) => {
+      reset();
+      if (preferences.get().confirmTrackRemoval) setToRemove(row);
+      else confirmRemoval(row);
+    },
+    [reset, confirmRemoval, setToRemove],
+  );
 
   const rows = tracks
     .map((row, i) => ({ row, rank: row.matches_played > 0 ? i + 1 : null }))
@@ -231,7 +251,7 @@ function TrackList({ playlist, tracks }: { playlist: Playlist; tracks: RankedTra
       </div>
       <ol className="pt-1">
         {rows.map(({ row, rank }) => (
-          <TrackRow key={row.track.track_id} row={row} rank={rank} onRemove={playlist.role === "owner" ? () => askRemoval(row) : undefined} />
+          <TrackRow key={row.track.track_id} row={row} rank={rank} onRemove={playlist.role === "owner" ? askRemoval : undefined} />
         ))}
       </ol>
       {rows.length === 0 && <p className="py-12 text-center text-muted-foreground">No track matches “{search}”.</p>}
@@ -255,9 +275,10 @@ function TrackList({ playlist, tracks }: { playlist: Playlist; tracks: RankedTra
   );
 }
 
-function TrackRow({ row, rank, onRemove }: { row: RankedTrack; rank: number | null; onRemove?: () => void }) {
+/** There may be hundreds: a search or a dialog does not draw them again. */
+const TrackRow = memo(function TrackRow({ row, rank, onRemove }: { row: RankedTrack; rank: number | null; onRemove?: (row: RankedTrack) => void }) {
   const { track } = row;
-  const { status } = usePreview(track.track_id);
+  const status = usePreviewStatus(track.track_id);
   const playing = status === "playing";
   return (
     <li className={cn(ROW, "group rounded-xl py-1.5 transition-colors hover:bg-foreground/5", status !== "idle" && "bg-foreground/5")}>
@@ -266,7 +287,7 @@ function TrackRow({ row, rank, onRemove }: { row: RankedTrack; rank: number | nu
       </span>
       <div className="flex min-w-0 items-center gap-3">
         <div className="relative shrink-0">
-          <Cover src={track.cover_url} className="size-12 rounded-lg" />
+          <Cover src={thumbnail(track.cover_url)} className="size-12 rounded-lg" />
           <PreviewButton
             trackId={track.track_id}
             title={track.title}
@@ -298,7 +319,7 @@ function TrackRow({ row, rank, onRemove }: { row: RankedTrack; rank: number | nu
         <Button
           variant="ghost"
           size="icon-sm"
-          onClick={onRemove}
+          onClick={() => onRemove(row)}
           aria-label={`Remove ${track.title}`}
           className="pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100"
         >
@@ -307,7 +328,7 @@ function TrackRow({ row, rank, onRemove }: { row: RankedTrack; rank: number | nu
       )}
     </li>
   );
-}
+});
 
 /** The rating, dimmed while the track is still being placed. */
 function Rating({ row }: { row: RankedTrack }) {
@@ -332,6 +353,14 @@ function PlaylistSkeleton() {
           <Skeleton className="h-4 w-1/3 rounded-full" />
         </div>
       </div>
+      <TracksSkeleton />
+    </div>
+  );
+}
+
+function TracksSkeleton() {
+  return (
+    <div aria-label="Loading">
       {Array.from({ length: 6 }, (_, i) => (
         <Skeleton key={i} className="mb-2 h-14" />
       ))}

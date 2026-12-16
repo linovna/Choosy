@@ -131,6 +131,8 @@ erDiagram
   orders the tracks whose ratings are equal.
 - A guest's `playlist` is created without its `playlist_track` rows, so that the demo opens quickly. They come the first
   time someone opens it or plays a duel: `nb_tracks` above zero without any row means "not loaded yet".
+- A track or an album that no playlist uses any more is deleted, like the guests of the day before: a few at a time, when a
+  new guest arrives (`cleanup_service.py`). Without the demo, nothing is cleaned.
 - `comparison` is one duel, with both ratings before and after: the ratings can be rebuilt from the history.
 
 ## API conventions

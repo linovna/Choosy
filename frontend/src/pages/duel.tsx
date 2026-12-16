@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import { ArrowLeftIcon, EqualIcon, HeadphonesIcon, Undo2Icon } from "lucide-react";
 import { AnimatePresence, motion, useDragControls, useMotionValue, useReducedMotion, useTransform, type DragControls, type MotionValue, type PanInfo } from "motion/react";
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode, type RefObject } from "react";
@@ -18,9 +17,9 @@ import type { Contender, Matchup, Track, Verdict } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { blurredCover } from "@/lib/cover-blur";
 import { useMilestone } from "@/lib/milestones";
-import { player, usePreview } from "@/lib/player";
-import { preferences, usePreferences } from "@/lib/preferences";
-import { playlistQuery } from "@/lib/queries";
+import { player, usePreviewStatus } from "@/lib/player";
+import { preferences, usePreference } from "@/lib/preferences";
+import { usePlaylist } from "@/lib/queries";
 import { DUEL_CHANCE, maybeSurprise } from "@/lib/surprises";
 import { useDuel, type Outcome } from "@/lib/use-duel";
 
@@ -40,8 +39,8 @@ export function DuelPage() {
 
 function Duel({ playlistId }: { playlistId: number }) {
   const { matchup, doseDone, keepGoing, outcome, decide: answer, undo, canUndo, undoing, error, retry } = useDuel(playlistId);
-  const { data: playlist } = useQuery(playlistQuery(playlistId));
-  const { autoplay } = usePreferences();
+  const { data: playlist } = usePlaylist(playlistId);
+  const autoplay = usePreference("autoplay");
   const milestone = useMilestone(playlist?.placement_progress, { answered: canUndo, settled: outcome === null, away: doseDone });
   const dragControls = useDragControls();
   const from = (useLocation().state as { from?: string } | null)?.from ?? `/playlists/${playlistId}`;
@@ -227,7 +226,7 @@ function titleSize(title: string) {
 
 /** Whether the preview of a track is the current one, even paused. */
 function useHeard(trackId: number) {
-  const { status } = usePreview(trackId);
+  const status = usePreviewStatus(trackId);
   return status !== "idle" && status !== "error";
 }
 

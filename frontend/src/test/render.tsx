@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { Toaster } from "sonner";
 // Loaded on demand by the app: here at once, so that no test waits for them.
 import "@/app-pages";
+import "@/components/first-albums";
 import "@/pages/duel";
 import { createRoutes } from "@/app-routes";
 import type { Contender, Playlist, Track } from "@/lib/api";
@@ -70,13 +71,16 @@ export function fakeApi(handlers: Record<string, Handler>) {
   return calls;
 }
 
-export function renderApp(path: string) {
+export function renderWithClient(path: string) {
   const router = createMemoryRouter(createRoutes(), { initialEntries: [path] });
+  const client = createQueryClient();
   render(
-    <QueryClientProvider client={createQueryClient()}>
+    <QueryClientProvider client={client}>
       <RouterProvider router={router} />
       <Toaster />
     </QueryClientProvider>,
   );
-  return router;
+  return { router, client };
 }
+
+export const renderApp = (path: string) => renderWithClient(path).router;

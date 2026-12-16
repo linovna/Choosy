@@ -8,7 +8,7 @@ import { Field } from "@/components/ui/field";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { api, type Playlist } from "@/lib/api";
 import { exact, plural } from "@/lib/format";
-import { useMe, usePlaylistMutation } from "@/lib/queries";
+import { keep, useMe, usePlaylistMutation } from "@/lib/queries";
 
 interface PlaylistMenuProps {
   playlist: Playlist;
@@ -33,7 +33,10 @@ function OptionsTrigger({ title }: { title: string }) {
 
 function MemberMenu({ playlist, onGone, userId }: PlaylistMenuProps & { userId: number }) {
   const [leaving, setLeaving] = useState(false);
-  const leave = usePlaylistMutation(() => api.removeMember(playlist.playlist_id, userId));
+  const leave = usePlaylistMutation(
+    () => api.removeMember(playlist.playlist_id, userId),
+    (client) => keep.gone(client, playlist.playlist_id),
+  );
   return (
     <>
       <Menu>
@@ -61,8 +64,11 @@ function MemberMenu({ playlist, onGone, userId }: PlaylistMenuProps & { userId: 
 /** `canHide`: a guest has no profile to hide it from. */
 function OwnerMenu({ playlist, onGone, canHide }: PlaylistMenuProps & { canHide: boolean }) {
   const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
-  const hide = usePlaylistMutation((is_hidden: boolean) => api.updatePlaylist(playlist.playlist_id, { is_hidden }));
-  const remove = usePlaylistMutation(() => api.deletePlaylist(playlist.playlist_id));
+  const hide = usePlaylistMutation((is_hidden: boolean) => api.updatePlaylist(playlist.playlist_id, { is_hidden }), keep.playlist);
+  const remove = usePlaylistMutation(
+    () => api.deletePlaylist(playlist.playlist_id),
+    (client) => keep.gone(client, playlist.playlist_id),
+  );
 
   return (
     <>
@@ -124,7 +130,7 @@ function EditDialog({ playlist, ...dialog }: { playlist: Playlist; open: boolean
   const save = usePlaylistMutation(async () => {
     if (cover) await api.uploadCover(playlist.playlist_id, cover);
     return api.updatePlaylist(playlist.playlist_id, { title: title.trim(), ...(cover === null && { cover_url: null }) });
-  });
+  }, keep.playlist);
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     // Not through the options of mutate: the new title gives this dialog a new key, and they are dropped with it.

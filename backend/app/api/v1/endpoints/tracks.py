@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Path, status
 from sqlalchemy import or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, lazyload, load_only
 
 from app.core.dependencies import get_current_user
 from app.db.session import get_db
@@ -31,6 +31,8 @@ def get_track_preview(
             or_(visible_to(current_user), counted_for_everyone()),
             PlaylistTrack.hidden.is_(None),
         )
+        # Enough to ask Deezer for it: the figures of the playlist would count all its duels.
+        .options(load_only(Playlist.album_id, Playlist.deezer_playlist_id), lazyload(Playlist.album))
         .limit(1)
     )
     if playlist:

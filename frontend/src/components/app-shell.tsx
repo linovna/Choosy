@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronsUpDownIcon, HouseIcon, LogOutIcon, PlusIcon, SearchIcon, SettingsIcon, UserIcon, UserPlusIcon, UsersIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useOutletContext } from "react-router";
@@ -13,7 +13,9 @@ import type { User } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { plural } from "@/lib/format";
 import { byKind } from "@/lib/kinds";
-import { playlistsQuery, useMe, usePendingRequests } from "@/lib/queries";
+import { onIntent } from "@/lib/intent";
+import { preloadDuel } from "@/lib/load-app";
+import { playlistsQuery, prefetchPlaylist, useMe, usePendingRequests } from "@/lib/queries";
 import { signOut } from "@/lib/sign-out";
 import { maybeSurprise, PAGE_CHANCE } from "@/lib/surprises";
 
@@ -33,12 +35,18 @@ export function AppShell() {
   const [openings, setOpenings] = useState(0);
   const { data: me } = useMe();
   const { data: playlists } = useQuery(playlistsQuery);
+  const client = useQueryClient();
   // On the home page the mascot is at its liveliest and watches the pointer; elsewhere it leaves room to the content.
   const { pathname } = useLocation();
   // Before the first album, bigger eyes have the page to themselves (`FirstAlbums`).
   const lively = pathname === "/" && playlists?.length !== 0;
   // A while after a page opens: it has its content, and the visitor has stopped expecting anything.
   useEffect(() => maybeSurprise(PAGE_CHANCE, 2500 + Math.random() * 6000), [pathname]);
+  // The page of the duels is nearly always next. It carries the animation library: not before this page has its own.
+  useEffect(() => {
+    const timer = setTimeout(preloadDuel, 1000);
+    return () => clearTimeout(timer);
+  }, []);
   const openImport = () => {
     setOpenings((n) => n + 1);
     setImporting(true);
@@ -75,7 +83,7 @@ export function AppShell() {
           <ul className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
             {byKind(playlists ?? []).flatMap(({ items }) => items).map((p) => (
               <li key={p.playlist_id}>
-                <NavLink to={`/playlists/${p.playlist_id}`} className={navClass}>
+                <NavLink to={`/playlists/${p.playlist_id}`} className={navClass} {...onIntent(() => prefetchPlaylist(client, p))}>
                   <Cover src={p.picture_med} className="size-9 rounded-lg" />
                   <span className="min-w-0 truncate">{p.title}</span>
                   {p.nb_members > 0 && <UsersIcon className="ml-auto size-4 shrink-0" aria-label="Shared" />}

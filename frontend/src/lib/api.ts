@@ -184,6 +184,11 @@ export interface MatchupResult {
   rating_b_before: number;
   rating_a_after: number;
   rating_b_after: number;
+  /** Figures of the playlist after this duel. Like `next`, null when they have to be asked for. */
+  nb_comparisons: number | null;
+  placement_progress: number | null;
+  /** Null when the server could not find it at once, for instance because its previews have to be renewed. */
+  next: Matchup | null;
 }
 
 export interface ImportIssue {

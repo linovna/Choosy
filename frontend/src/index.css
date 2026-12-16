@@ -86,7 +86,8 @@
     @apply outline-2 outline-offset-2 outline-ring;
   }
   @media (prefers-reduced-motion: reduce) {
-    *:not([data-slot="spinner"]),
+    /* The halo still fades: nothing moves. */
+    *:not([data-slot="spinner"], [data-slot="halo"]),
     *::before,
     *::after {
       animation-duration: 0.01ms !important;

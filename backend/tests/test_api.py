@@ -3,12 +3,13 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from conftest import deezer_track, preview_url, sign_up
-from sqlalchemy import select, update
+from sqlalchemy import event, select, update
 
 from app.core import config
 from app.core.security import NO_PASSWORD, verify_password
 from app.models import AppUser, Comparison, Playlist, Track
 from app.services import demo_service
+from app.services.matchmaking_service import MatchmakingService
 from app.services.preview_service import expires_at
 
 API = "/api/v1"
@@ -412,6 +413,65 @@ def test_a_dose_is_forgotten_after_a_break(client, auth, playlist_id, session_fa
                 duel.created_at -= timedelta(minutes=minutes)
             db.commit()
         assert next_duel(client, auth, playlist_id)["dose_done"] is done
+
+
+def send_answer(client, auth, playlist_id, a=101, b=102):
+    body = {"playlist_id": playlist_id, "track_a_id": a, "track_b_id": b, "result": "A"}
+    return client.post(f"{API}/matchups/result", json=body, headers=auth)
+
+
+def test_an_answer_comes_back_with_the_next_duel(client, auth, playlist_id):
+    """It leads through a whole dose, with the figures of the playlist, without another request."""
+    pair, played = next_duel(client, auth, playlist_id), 0
+    while not pair["dose_done"]:
+        res = send_answer(client, auth, playlist_id, *(pair[s]["track"]["track_id"] for s in ("track_a", "track_b")))
+        played += 1
+        page = client.get(f"{API}/playlists/{playlist_id}", headers=auth).json()
+        assert (res.json()["nb_comparisons"], res.json()["placement_progress"]) == (played, page["placement_progress"])
+        pair = res.json()["next"]
+        shown = ranking(client, auth, playlist_id)
+        for side in ("track_a", "track_b"):
+            assert pair[side]["elo_rating"] == shown[pair[side]["track"]["track_id"]]["elo_rating"]
+    assert 1 < played <= 4
+
+
+def test_an_answer_does_not_wait_for_previews(client, auth, deezer, playlist_id, session_factory):
+    expire_previews(session_factory)
+    deezer.calls.clear()
+    body = send_answer(client, auth, playlist_id).json()
+    assert body["next"] is None and body["nb_comparisons"] == 1
+    assert deezer.calls == []
+    assert next_duel(client, auth, playlist_id)["track_a"]["track"]["preview_url"]
+    assert send_answer(client, auth, playlist_id).json()["next"]
+
+
+def test_an_answer_is_saved_even_without_a_next_duel(client, auth, playlist_id, monkeypatch):
+    def broken(*_args, **_kwargs):
+        raise RuntimeError
+
+    monkeypatch.setattr(MatchmakingService, "select_matchup", broken)
+    res = send_answer(client, auth, playlist_id)
+    assert res.status_code == 200
+    assert res.json()["comparison_id"] and res.json()["next"] is None
+    assert client.get(f"{API}/playlists/{playlist_id}", headers=auth).json()["nb_comparisons"] == 1
+
+
+def test_a_duel_costs_few_queries_whatever_the_history(client, auth, deezer, session_factory):
+    """Each one is a trip to the database, at every click."""
+    deezer.tracks = [deezer_track(i) for i in range(1, 61)]
+    playlist_id = import_playlist(client, auth).json()["playlist"]["playlist_id"]
+    for _ in range(3):
+        play(client, auth, playlist_id)
+
+    queries = []
+    with session_factory() as db:
+        engine = db.get_bind()
+    event.listen(engine, "after_cursor_execute", lambda _conn, _cursor, sql, *_: queries.append(sql))
+    next_duel(client, auth, playlist_id)
+    assert len(queries) <= 6, queries
+    queries.clear()
+    assert send_answer(client, auth, playlist_id, 1, 2).json()["next"]
+    assert len(queries) <= 10, queries
 
 
 def test_playlists_are_private(client, auth, playlist_id):

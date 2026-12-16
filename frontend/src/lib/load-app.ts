@@ -1,6 +1,9 @@
 /** The code of the signed-in pages. The landing page asks for it early, once the visitor starts signing in. */
 export const loadApp = () => import("@/app-pages");
 
+/** The code of the duel page, asked for early too. A failure is for `orReload`, once the visitor goes there. */
+export const preloadDuel = () => void import("@/pages/duel").catch(() => undefined);
+
 const RELOADED = "reloaded_version";
 
 /**

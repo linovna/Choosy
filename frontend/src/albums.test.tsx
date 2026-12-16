@@ -29,7 +29,7 @@ test("an album shows its artist, and no update date", async () => {
   renderApp("/playlists/2");
   expect(await screen.findByText("Daft Punk, 2001")).toBeInTheDocument();
   expect(screen.queryByText(/^updated/)).not.toBeInTheDocument();
-  expect(screen.getByPlaceholderText("Search in this album")).toBeInTheDocument();
+  expect(await screen.findByPlaceholderText("Search in this album")).toBeInTheDocument();
   // Its title and its cover are the same for everyone.
   await userEvent.click(screen.getByRole("button", { name: "Options for Discovery" }));
   const hide = await screen.findByRole("menuitem", { name: "Hide from profile" });

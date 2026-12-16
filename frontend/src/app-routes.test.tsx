@@ -1,0 +1,43 @@
+import { act, cleanup, screen } from "@testing-library/react";
+import { session } from "@/lib/api";
+import { fakeApi, playlist, renderApp } from "@/test/render";
+
+/** The code of the signed-in pages arrives when the test says so. */
+const code = vi.hoisted(() => {
+  let arrive = () => {};
+  return { promise: new Promise<void>((resolve) => (arrive = resolve)), arrive: () => arrive() };
+});
+vi.mock("@/lib/load-app", async (original) => {
+  const real = await original<typeof import("@/lib/load-app")>();
+  return { ...real, loadApp: () => code.promise.then(real.loadApp) };
+});
+
+const wait = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
+afterEach(() => vi.unstubAllGlobals());
+
+test("the profile and the list are asked for without waiting for the code, only once, and only signed in", async () => {
+  const calls = fakeApi({
+    "GET /auth/demo": () => ({ enabled: true }),
+    "GET /users/me": () => ({ user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, is_guest: false }),
+    "GET /playlists": () => [playlist()],
+    "GET /friends": () => ({ friends: [], received: [], sent: [] }),
+  });
+  const asked = () => calls.map((c) => c.key).filter((key) => key !== "GET /auth/demo");
+
+  session.clear();
+  renderApp("/");
+  await wait(50);
+  expect(asked()).toEqual([]);
+  cleanup();
+
+  session.set("token");
+  renderApp("/");
+  await wait(50);
+  expect(asked()).toEqual(["GET /users/me", "GET /playlists"]);
+  expect(screen.queryByRole("heading", { name: "Your music" })).not.toBeInTheDocument();
+
+  code.arrive();
+  expect(await screen.findByRole("heading", { name: "Your music" })).toBeInTheDocument();
+  await wait(100);
+  expect(asked()).toEqual(["GET /users/me", "GET /playlists", "GET /friends"]);
+});

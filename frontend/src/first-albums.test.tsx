@@ -2,7 +2,11 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { session } from "@/lib/api";
 import { CATEGORIES, FIRST_ALBUMS, MAX_PICKS } from "@/lib/first-albums";
+import { coverUrl } from "@/lib/sample-duels";
 import { contender, fakeApi, playlist, renderApp } from "@/test/render";
+
+// Called once by each album drawn.
+vi.mock("@/lib/sample-duels", { spy: true });
 
 beforeEach(() => session.set("token"));
 afterEach(() => vi.unstubAllGlobals());
@@ -12,7 +16,8 @@ function setup(refused: number[] = []) {
   const mine: ReturnType<typeof playlist>[] = [];
   const calls = fakeApi({
     "GET /users/me": () => ({ user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, is_guest: false }),
-    "GET /playlists": () => mine,
+    // Slower than the opening of the duel, once there is something.
+    "GET /playlists": () => new Promise((resolve) => setTimeout(() => resolve(mine), mine.length > 0 ? 100 : 0)),
     "POST /playlists/import": (body) => {
       const id = Number((body as { link: string }).link.split("/").at(-1));
       if (refused.includes(id)) return Response.json({ detail: "Deezer is busy" }, { status: 503 });
@@ -22,7 +27,7 @@ function setup(refused: number[] = []) {
     },
     "GET /matchups/next": () => ({ playlist_id: 1, track_a: contender(1), track_b: contender(2), dose_done: false }),
   });
-  return { router: renderApp("/"), imports: () => calls.filter((c) => c.key === "POST /playlists/import").map((c) => c.body) };
+  return { router: renderApp("/"), imports: () => calls.filter((c) => c.key === "POST /playlists/import").map((c) => c.body), calls };
 }
 
 const cover = (i: number) => screen.findByRole("button", { name: `${FIRST_ALBUMS[i]!.title} by ${FIRST_ALBUMS[i]!.artist}` });
@@ -38,6 +43,28 @@ test("the albums picked are imported, and the first one opens on a duel", async 
   await userEvent.click(start());
   await waitFor(() => expect(router.state.location.pathname).toBe(`/playlists/${FIRST_ALBUMS[2]!.id}/duel`));
   expect(imports()).toEqual([link(2), link(0)]);
+});
+
+test("the duel starts with what the import answered, and only the list is asked for again", async () => {
+  const { router, calls } = setup();
+  await userEvent.click(await cover(0));
+  calls.length = 0;
+  await userEvent.click(start());
+  await waitFor(() => expect(router.state.location.pathname).toMatch(/duel$/));
+  expect(await screen.findByText("Road trip")).toBeInTheDocument();
+  await new Promise((resolve) => setTimeout(resolve, 250));
+  expect(calls.map((c) => c.key).sort()).toEqual(["GET /matchups/next", "GET /playlists", "POST /playlists/import"]);
+});
+
+test("picking an album draws no other again", async () => {
+  setup();
+  const second = await cover(1);
+  await userEvent.click(await cover(0));
+  vi.mocked(coverUrl).mockClear();
+  await userEvent.click(second);
+  expect(second).toHaveAttribute("aria-pressed", "true");
+  // Its own, and the colours of the page.
+  expect(vi.mocked(coverUrl).mock.calls.length).toBeLessThanOrEqual(2);
 });
 
 test("nothing starts without an album, and no more than the maximum can be picked", async () => {

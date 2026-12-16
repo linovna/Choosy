@@ -1,6 +1,6 @@
-import { QueryClient, queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { QueryClient, queryOptions, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
-import { api, ApiError, session, type Friends, type Playlist } from "@/lib/api";
+import { api, ApiError, session, type Friends, type HiddenProfile, type Member, type Playlist, type Profile, type ProfilePlaylist, type RankedTrack } from "@/lib/api";
 
 export function createQueryClient() {
   return new QueryClient({
@@ -55,16 +55,110 @@ export function usePendingRequests() {
   return data?.received.length ?? 0;
 }
 
-/** A mutation that refreshes every playlist view when it succeeds. */
-export function usePlaylistMutation<TVariables, TData>(mutationFn: (variables: TVariables) => Promise<TData>) {
+const listed = (client: QueryClient, id: number) =>
+  client.getQueryData(playlistsQuery.queryKey)?.find((p) => p.playlist_id === id);
+
+/** A playlist; at once when the list has it. The list gives the same data, role included, and it ages with it. */
+export function usePlaylist(id: number) {
+  const client = useQueryClient();
+  return useQuery({
+    ...playlistQuery(id),
+    initialData: () => listed(client, id),
+    initialDataUpdatedAt: () => {
+      const list = client.getQueryState(playlistsQuery.queryKey);
+      return list?.isInvalidated ? 0 : list?.dataUpdatedAt;
+    },
+  });
+}
+
+/** Loads ahead what the page of a playlist shows. One without any duel may not have its tracks yet: opening it asks Deezer. */
+export function prefetchPlaylist(client: QueryClient, { playlist_id: id, nb_comparisons }: Pick<Playlist, "playlist_id" | "nb_comparisons">) {
+  if (nb_comparisons === 0) return;
+  void client.prefetchQuery(tracksQuery(id));
+  if (!listed(client, id)) void client.prefetchQuery(playlistQuery(id));
+}
+
+/** Replaces what is known by what the server has just answered. */
+async function put<T>(client: QueryClient, queryKey: QueryKey, change: (old: T | undefined) => T | undefined) {
+  // A reload already on its way would bring the old state back.
+  await client.cancelQueries({ queryKey, exact: true });
+  client.setQueryData<T>(queryKey, change);
+}
+
+/**
+ * Changes a part of what is known, which stays as old as it was. If it was out of date, or being loaded again, it still
+ * has to be: the answer says nothing of the rest.
+ */
+async function patch<T>(client: QueryClient, queryKey: QueryKey, change: (old: T) => T) {
+  const before = client.getQueryState<T>(queryKey);
+  if (!before) return;
+  await client.cancelQueries({ queryKey, exact: true });
+  client.setQueryData<T>(queryKey, (old) => old && change(old), { updatedAt: before.dataUpdatedAt });
+  if (before.isInvalidated || before.fetchStatus !== "idle") void client.invalidateQueries({ queryKey, exact: true });
+}
+
+/** Without `patch`: `usePlaylistMutation` always loads the list again. */
+const putInList = (client: QueryClient, change: (list: Playlist[]) => Playlist[]) =>
+  put<Playlist[]>(client, playlistsQuery.queryKey, (list) => list && change(list));
+
+/** What the answer to a mutation changes, for `usePlaylistMutation`. */
+export const keep = {
+  playlist: (client: QueryClient, playlist: Playlist) =>
+    Promise.all([
+      put(client, playlistQuery(playlist.playlist_id).queryKey, () => playlist),
+      putInList(client, (list) => list.map((p) => (p.playlist_id === playlist.playlist_id ? playlist : p))),
+    ]),
+  members: (client: QueryClient, id: number, members: Member[]) => {
+    // The owner does not count.
+    const change = (playlist: Playlist) => ({ ...playlist, nb_members: members.length - 1 });
+    return Promise.all([
+      put(client, membersQuery(id).queryKey, () => members),
+      patch(client, playlistQuery(id).queryKey, change),
+      putInList(client, (list) => list.map((p) => (p.playlist_id === id ? change(p) : p))),
+    ]);
+  },
+  withoutTrack: (client: QueryClient, playlist: Playlist, trackId: number) =>
+    Promise.all([
+      patch<RankedTrack[]>(client, tracksQuery(playlist.playlist_id).queryKey, (rows) => rows.filter((r) => r.track.track_id !== trackId)),
+      keep.playlist(client, playlist),
+    ]),
+  newTracks: (client: QueryClient, playlist: Playlist) =>
+    Promise.all([client.invalidateQueries({ queryKey: tracksQuery(playlist.playlist_id).queryKey }), keep.playlist(client, playlist)]),
+  /** Deleted or left. Its page is still open: asking for it again would only fail. */
+  gone: (client: QueryClient, id: number) =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: playlistQuery(id).queryKey, refetchType: "none" }),
+      putInList(client, (list) => list.filter((p) => p.playlist_id !== id)),
+    ]),
+};
+
+/**
+ * A change to the playlists. With `onAnswer`, the page shows what the server answered without waiting for more: only
+ * the list and the profiles are loaded again, behind. Without it, everything is. Those of one `scope` run one after the
+ * other, so that their answers cannot cross.
+ */
+export function usePlaylistMutation<TVariables, TData>(
+  mutationFn: (variables: TVariables) => Promise<TData>,
+  onAnswer?: (client: QueryClient, data: TData, variables: TVariables) => Promise<unknown>,
+  scope?: string,
+) {
   const client = useQueryClient();
   return useMutation({
     mutationFn,
-    onSuccess: () => {
+    scope: scope === undefined ? undefined : { id: scope },
+    onSuccess: async (data, variables) => {
       void client.invalidateQueries({ queryKey: ["profile"] });
-      return client.invalidateQueries({ queryKey: ["playlists"] });
+      if (!onAnswer) return client.invalidateQueries({ queryKey: ["playlists"] });
+      await onAnswer(client, data, variables);
+      void client.invalidateQueries({ queryKey: playlistsQuery.queryKey, exact: true });
     },
   });
+}
+
+/** What someone is to me, read in my lists. */
+function relationIn({ friends, received, sent }: Friends, id: number): Profile["relation"] {
+  const has = (people: Friends["friends"]) => people.some((p) => p.user_id === id);
+  return has(friends) ? "friends" : has(received) ? "received" : has(sent) ? "sent" : "none";
 }
 
 /** A change among friends: each one answers with the new lists. */
@@ -74,6 +168,10 @@ export function useFriendsMutation<TVariables>(mutationFn: (variables: TVariable
     mutationFn,
     onSuccess: (friends) => {
       client.setQueryData(friendsQuery.queryKey, friends);
+      // At once, or the button would offer the same thing again until the profile is reloaded.
+      client.setQueriesData<Profile | HiddenProfile | ProfilePlaylist[]>({ queryKey: ["profile"] }, (old) =>
+        old && "relation" in old && old.relation !== "self" ? { ...old, relation: relationIn(friends, old.user.user_id) } : old,
+      );
       void client.invalidateQueries({ queryKey: ["suggestions"] });
       void client.invalidateQueries({ queryKey: ["profile"] });
     },

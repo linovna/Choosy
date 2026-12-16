@@ -136,8 +136,12 @@ def save_album(db: Session, album_id: int, info: dict[str, Any], rows: dict[int,
 
 
 def get_album(db: Session, album_id: int, *, deezer: DeezerService, issues: ImportIssues) -> Album:
-    """The album, taken from Deezer the first time someone ranks it only."""
-    album = db.get(Album, album_id)
+    """
+    The album, taken from Deezer the first time someone ranks it only. It is locked until the next commit: the cleanup
+    cannot delete it before the caller saves its ranking, nor an update change its tracks.
+    """
+    in_use = {"read": True, "key_share": True}
+    album = db.get(Album, album_id, with_for_update=in_use)
     if not album or not album.tracks:
         db.commit()  # gives the connection back while Deezer answers
         info, tracks = deezer.get_album_with_tracks(album_id)
@@ -152,7 +156,7 @@ def get_album(db: Session, album_id: int, *, deezer: DeezerService, issues: Impo
                 raise HTTPException(
                     status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Could not save the album"
                 ) from exc
-        return db.get(Album, album_id, populate_existing=True)
+        return db.get(Album, album_id, with_for_update=in_use, populate_existing=True)
     issues.without_preview += [
         ImportIssue(title=t.title, artist=t.artist, reason=NO_PREVIEW) for t in album.tracks if not t.preview_url
     ]

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import type { RankedTrack } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { player, usePlayingTrackId } from "@/lib/player";
@@ -86,8 +86,8 @@ interface PointProps {
   onPoint: (trackId: number | null) => void;
 }
 
-/** A whole column, so that it is easy to point at. */
-function Point({ row, number, count, height, active, figure, onPoint }: PointProps) {
+/** A whole column, so that it is easy to point at. The pointer moving along the chart draws two of them again. */
+const Point = memo(function Point({ row, number, count, height, active, figure, onPoint }: PointProps) {
   const { track, elo_rating, matches_played } = row;
   const ranked = matches_played > 0;
   const placing = matches_played < PLACEMENT_MATCHES;
@@ -144,4 +144,4 @@ function Point({ row, number, count, height, active, figure, onPoint }: PointPro
       </button>
     </li>
   );
-}
+});

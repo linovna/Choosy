@@ -14,6 +14,9 @@ class Comparison(Base):
         CheckConstraint("track_a_id <> track_b_id", name="chk_comparison_distinct_tracks"),
         Index("idx_comparison_user_id", "user_id"),
         Index("idx_comparison_playlist_created_at", "playlist_id", desc("created_at")),
+        # Without them, deleting a track reads every duel, twice.
+        Index("idx_comparison_track_a_id", "track_a_id"),
+        Index("idx_comparison_track_b_id", "track_b_id"),
     )
 
     comparison_id: Mapped[int] = mapped_column(Integer, Identity(always=False), primary_key=True)

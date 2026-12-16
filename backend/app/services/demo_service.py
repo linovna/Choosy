@@ -6,19 +6,21 @@ import time
 from collections import defaultdict
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import get_settings
 from app.core.security import NO_PASSWORD
 from app.models.album import Album
 from app.models.app_user import GUEST_EMAIL_DOMAIN, AppUser
+from app.models.track import Track
 from app.services.auth_service import token_of
 from app.services.catalog_service import ImportIssues, get_album
+from app.services.cleanup_service import CleanupService
 from app.services.deezer_service import DeezerService
 from app.services.playlist_service import PlaylistService
 
@@ -80,7 +82,7 @@ class DemoService:
         if not settings.demo_enabled:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="The demo is not enabled")
         ttl = timedelta(hours=settings.demo_account_ttl_hours)
-        self._purge_expired(db, ttl=ttl)
+        CleanupService().run(db, guest_ttl=ttl)
         # Before the account: without Deezer, nothing is left behind.
         lists = self._lists(db, deezer=deezer)
 
@@ -100,27 +102,27 @@ class DemoService:
             PlaylistService.without_tracks(source, user_id=user.user_id, deezer_id=deezer_id)
             for deezer_id, source in reversed(lists)
         )
+        token = token_of(user, expires_delta=ttl)  # before the commit, after which the account would be read again
         db.commit()
-        return token_of(user, expires_delta=ttl)
+        return token
 
     @staticmethod
     def _lists(db: Session, *, deezer: DemoDeezer) -> list[tuple[int, Album | dict[str, Any]]]:
         """The albums, then the Deezer page of the playlists. Their tracks wait until someone opens them."""
         settings = get_settings()
         album_ids, playlist_ids = settings.demo_album_ids, settings.demo_playlist_ids
-        known = set(db.scalars(select(Album.album_id).where(Album.album_id.in_(album_ids), Album.tracks.any())))
-        db.commit()  # gives the connection back while Deezer answers
-        deezer.preload(album_ids=[i for i in album_ids if i not in known], playlist_ids=playlist_ids)
-
-        for album_id in album_ids:
-            if album_id not in known:
-                get_album(db, album_id, deezer=deezer, issues=ImportIssues())
-        query = select(Album).where(Album.album_id.in_(album_ids)).options(selectinload(Album.tracks))
+        query = (
+            select(Album)
+            .where(Album.album_id.in_(album_ids))
+            # Only to count them and add up their lengths.
+            .options(selectinload(Album.tracks).load_only(Track.duration_sec))
+        )
         albums = {album.album_id: album for album in db.scalars(query)}
+        missing = [i for i in album_ids if i not in albums or not albums[i].tracks]
+        if missing or playlist_ids:
+            db.commit()  # gives the connection back while Deezer answers
+            deezer.preload(album_ids=missing, playlist_ids=playlist_ids)
+            for album_id in missing:
+                get_album(db, album_id, deezer=deezer, issues=ImportIssues())
+            albums = {album.album_id: album for album in db.scalars(query)}
         return [(i, albums[i]) for i in album_ids] + [(i, deezer.get_playlist(i)) for i in playlist_ids]
-
-    @staticmethod
-    def _purge_expired(db: Session, *, ttl: timedelta) -> None:
-        cutoff = datetime.now(UTC) - ttl
-        db.execute(delete(AppUser).where(AppUser.is_guest, AppUser.created_at < cutoff))
-        db.commit()

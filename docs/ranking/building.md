@@ -39,15 +39,17 @@ The count per pair was timed on win-or-loss duels. With four answers it needs on
 - **The lock.** A full refit changes every rating: lock the row of the playlist for the time of the calculation, not
   only two tracks, or two simultaneous answers would overwrite each other.
 
-### What to remove first
+### What is already light
 
-Counted on the code of December 2026, playlist of 200 tracks: 3 calls and 13 SQL statements per duel (7 to store the
-answer, 4 for the next duel, 2 to refresh the playlist). Three costs do not depend on the algorithm:
+An answer is one request: it is saved, then comes back with the next duel and the figures of the playlist. The pair is
+chosen from ids and ratings alone, and only the two chosen tracks are loaded whole. Keep it so:
 
-- the playlist is read three times, each time with a count of its duels that grows with the history: store a counter;
-- the 200 tracks are loaded with their metadata to choose a duel: 23 ms without any network, most of the time of that
-  call;
-- the answer and the next duel are two trips instead of one.
+- the answer is committed before anything else, and a next duel that fails, or that has to wait for Deezer, is left out:
+  the app then asks for it with its own request;
+- a test limits the number of SQL statements of a duel. A refit adds its own: one to read the duels, one to write the
+  ratings;
+- the number of duels of a playlist needs no stored counter: it is the sum of `matches_played` of its tracks, hidden ones
+  included, divided by two.
 
 ## What to store
 
@@ -65,7 +67,7 @@ answer, 4 for the next duel, 2 to refresh the playlist). Three costs do not depe
 - The constraint "rating at least zero" has to go: with marked tastes, a refit spreads ratings over more than 1,000
   points on each side of 800.
 
-**Playlist.** Fitted spread, number of duels, answers since the last refit, start of the period.
+**Playlist.** Fitted spread, answers since the last refit, start of the period.
 
 **Member.** Their threshold for strong choices. For a playlist of one person, it is the owner's.
 

@@ -2,6 +2,7 @@ import { Cover } from "@/components/cover";
 import { PreviewButton } from "@/components/media";
 import type { Playlist, Track } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { thumbnail } from "@/lib/cover-size";
 
 /** Small: the list under it says the rest. The tracks of an album share the cover of the header, so it is not repeated. */
 export function Podium({ kind, tracks }: { kind: Playlist["kind"]; tracks: { track: Track }[] }) {
@@ -17,7 +18,7 @@ export function Podium({ kind, tracks }: { kind: Playlist["kind"]; tracks: { tra
             <PreviewButton trackId={track.track_id} title={track.title} />
           ) : (
             <div className="relative">
-              <Cover src={track.cover_url} className="size-16 rounded-xl" />
+              <Cover src={thumbnail(track.cover_url)} className="size-16 rounded-xl" />
               <PreviewButton trackId={track.track_id} title={track.title} className="absolute inset-0 m-auto" />
             </div>
           )}

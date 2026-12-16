@@ -35,21 +35,27 @@ EXAMPLES = 3
 
 class ProfileService:
     def get_profile(self, db: Session, *, viewer: AppUser, username: str) -> ProfileResponse | HiddenProfile:
-        person = self._person(db, username)
+        person, is_open = self._person(db, viewer, username)
         friends = FriendService()
         relation = friends.relation(db, viewer.user_id, person.user_id)
-        if not self._is_open(db, viewer, person):
+        if not is_open:
             return HiddenProfile(user=UserSummary.model_validate(person), relation=relation)
         is_me = relation == "self"
 
         playlists = self._shown(db, viewer, person)
         by_kind = {kind: [p for p in playlists if p.kind == kind] for kind in ("album", "playlist")}
+        nb_friends, nb_comparisons = db.execute(
+            select(
+                select(func.count()).select_from(friends_of(person.user_id).subquery()).scalar_subquery(),
+                select(func.count()).where(Comparison.user_id == person.user_id).scalar_subquery(),
+            )
+        ).one()
         return ProfileResponse(
             user=UserSummary.model_validate(person),
             relation=relation,
             member_since=person.created_at,
-            nb_friends=db.scalar(select(func.count()).select_from(friends_of(person.user_id).subquery())),
-            nb_comparisons=db.scalar(select(func.count()).where(Comparison.user_id == person.user_id)),
+            nb_friends=nb_friends,
+            nb_comparisons=nb_comparisons,
             nb_albums=len(by_kind["album"]),
             nb_playlists=len(by_kind["playlist"]),
             mutual_friends=[] if is_me else friends.mutual_friends(db, viewer.user_id, person.user_id),
@@ -61,21 +67,23 @@ class ProfileService:
 
     def list_playlists(self, db: Session, *, viewer: AppUser, username: str, kind: Kind) -> list[ProfilePlaylist]:
         """Everything of one kind, most ranked first."""
-        person = self._person(db, username)
-        if not self._is_open(db, viewer, person):
+        person, is_open = self._person(db, viewer, username)
+        if not is_open:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This profile is private")
         return self._cards(db, [p for p in self._shown(db, viewer, person) if p.kind == kind])
 
     @staticmethod
-    def _person(db: Session, username: str) -> AppUser:
-        person = db.scalar(select(AppUser).where(has_username(username), AppUser.is_active))
-        if not person or person.is_guest:
+    def _person(db: Session, viewer: AppUser, username: str) -> tuple[AppUser, bool]:
+        """The person, and whether the viewer may see their profile."""
+        row = db.execute(
+            select(AppUser, open_to(viewer)).where(
+                has_username(username), AppUser.is_active, AppUser.is_guest.is_(False)
+            )
+        ).one_or_none()
+        if not row:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nobody has this name")
-        return person
-
-    @staticmethod
-    def _is_open(db: Session, viewer: AppUser, person: AppUser) -> bool:
-        return db.scalar(select(AppUser.user_id).where(AppUser.user_id == person.user_id, open_to(viewer))) is not None
+        person, is_open = row
+        return person, is_open
 
     @staticmethod
     def _shown(db: Session, viewer: AppUser, person: AppUser) -> list[Playlist]:
@@ -116,6 +124,9 @@ class ProfileService:
         )
 
     def _top_tracks(self, db: Session, playlists: list[Playlist]) -> dict[int, list[PodiumTrack]]:
+        top: dict[int, list[PodiumTrack]] = defaultdict(list)
+        if not playlists:
+            return top
         ranked = self._ranked(playlists)
         rows = db.execute(
             select(ranked.c.playlist_id, Track.track_id, Track.title, Track.cover_url)
@@ -123,7 +134,6 @@ class ProfileService:
             .where(ranked.c.place <= PODIUM)
             .order_by(ranked.c.playlist_id, ranked.c.place)
         )
-        top: dict[int, list[PodiumTrack]] = defaultdict(list)
         for row in rows:
             top[row.playlist_id].append(PodiumTrack.model_validate(row))
         return top
@@ -133,6 +143,8 @@ class ProfileService:
         alone = {
             p.playlist_id: p.nb_tracks for p in playlists if p.nb_members == 0 and p.placement_progress >= PODIUM_FROM
         }
+        if not alone:
+            return []
         ranked = self._ranked([p for p in playlists if p.playlist_id in alone])
         rows = db.execute(
             select(ranked.c.playlist_id, ranked.c.track_id, ranked.c.place).where(
@@ -160,6 +172,8 @@ class ProfileService:
                 )
             )
         }
+        if not mine:
+            return None
         ratings: dict[int, dict[int, float]] = defaultdict(dict)
         rows = db.execute(
             select(PlaylistTrack.playlist_id, PlaylistTrack.track_id, PlaylistTrack.elo_rating).where(

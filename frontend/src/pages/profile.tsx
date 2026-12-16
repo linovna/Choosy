@@ -1,6 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, ClockIcon, LockIcon, PencilIcon, UserPlusIcon, UsersIcon } from "lucide-react";
-import { useDeferredValue, useState, type ReactNode } from "react";
+import { memo, useDeferredValue, useState, type ReactNode } from "react";
 import { Link, Outlet, useLocation, useOutletContext, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { Avatar, AvatarStack, profilePath } from "@/components/avatar";
@@ -16,14 +16,15 @@ import { SearchField } from "@/components/ui/search-field";
 import { Tab, Tabs } from "@/components/ui/tabs";
 import { HiddenSign } from "@/components/visibility";
 import { api, type Agreement, type HiddenProfile, type Person, type Profile, type ProfilePlaylist, type Track } from "@/lib/api";
+import { thumbnail } from "@/lib/cover-size";
 import { compact, exact, formatMonth, normalize, percent } from "@/lib/format";
 import { authorOf } from "@/lib/kinds";
 import { profilePlaylistsQuery, profileQuery, useFriendsMutation } from "@/lib/queries";
 
 /** Albums first, as everywhere (ADR-008). */
 const KINDS = [
-  { path: "albums", title: "Albums" },
-  { path: "playlists", title: "Playlists" },
+  { path: "albums", kind: "album", title: "Albums" },
+  { path: "playlists", kind: "playlist", title: "Playlists" },
 ] as const;
 
 export function ProfilePage() {
@@ -49,6 +50,7 @@ export function ProfilePage() {
 const useProfile = () => useOutletContext<Profile>();
 
 function ProfileTabs({ profile }: { profile: Profile }) {
+  const client = useQueryClient();
   const home = profilePath(profile.user.username);
   // Not NavLink: it misses the names that are encoded in the address.
   const current = useLocation().pathname.split("/")[3] ?? "";
@@ -57,8 +59,13 @@ function ProfileTabs({ profile }: { profile: Profile }) {
   return (
     <Tabs label="Profile">
       <Tab to={home} active={current === ""}>Overview</Tab>
-      {kinds.map(({ path, title, count }) => (
-        <Tab key={path} to={`${home}/${path}`} active={current === path}>
+      {kinds.map(({ path, kind, title, count }) => (
+        <Tab
+          key={path}
+          to={`${home}/${path}`}
+          active={current === path}
+          load={() => void client.prefetchQuery(profilePlaylistsQuery(profile.user.username, kind))}
+        >
           {title} <span className="ml-1 tabular-nums opacity-60">{compact(count)}</span>
         </Tab>
       ))}
@@ -333,7 +340,8 @@ function TrackCover({ track }: { track: Track }) {
   );
 }
 
-function ProfileCard({ playlist, className }: { playlist: ProfilePlaylist; className?: string }) {
+/** Not drawn again at each letter of a search. */
+const ProfileCard = memo(function ProfileCard({ playlist, className }: { playlist: ProfilePlaylist; className?: string }) {
   const { podium, placement_progress } = playlist;
   return (
     <PlaylistCard
@@ -351,7 +359,7 @@ function ProfileCard({ playlist, className }: { playlist: ProfilePlaylist; class
           <ol className="absolute bottom-2 left-2 flex -space-x-2" aria-label="Top 3">
             {podium.map((track, i) => (
               <li key={track.track_id} className="rounded-lg shadow-lg ring-2 ring-page" style={{ zIndex: podium.length - i }} title={`${i + 1}. ${track.title}`}>
-                <Cover src={track.cover_url} className="size-9 rounded-lg" />
+                <Cover src={thumbnail(track.cover_url)} className="size-9 rounded-lg" />
                 <span className="sr-only">{track.title}</span>
               </li>
             ))}
@@ -360,7 +368,7 @@ function ProfileCard({ playlist, className }: { playlist: ProfilePlaylist; class
       }
     />
   );
-}
+});
 
 function ListSkeleton() {
   return (

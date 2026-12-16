@@ -38,6 +38,11 @@ export const preferences = {
   },
 };
 
+/** One preference: the others, like the volume while its slider moves, change nothing. */
+export function usePreference<K extends keyof Preferences>(name: K): Preferences[K] {
+  return useSyncExternalStore(preferences.subscribe, () => current[name]);
+}
+
 export function usePreferences() {
   return useSyncExternalStore(preferences.subscribe, preferences.get);
 }

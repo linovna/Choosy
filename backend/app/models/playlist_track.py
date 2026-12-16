@@ -1,4 +1,4 @@
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, Text, desc
+from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, Text
 from sqlalchemy.dialects.postgresql import DOUBLE_PRECISION
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -10,8 +10,8 @@ class PlaylistTrack(Base):
     __table_args__ = (
         CheckConstraint("wins + losses + draws = matches_played", name="chk_playlist_track_match_counts"),
         CheckConstraint("hidden IN ('gone', 'removed')", name="chk_playlist_track_hidden"),
+        # None on the rating: every duel changes it, and would have to rewrite all the indexes of the row.
         Index("idx_playlist_track_track_id", "track_id"),
-        Index("idx_playlist_track_playlist_elo", "playlist_id", desc("elo_rating")),
     )
 
     playlist_id: Mapped[int] = mapped_column(

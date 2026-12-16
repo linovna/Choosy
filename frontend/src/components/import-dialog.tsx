@@ -8,7 +8,7 @@ import { Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { api, type ImportIssue, type ImportReport } from "@/lib/api";
 import { exact, plural } from "@/lib/format";
-import { usePlaylistMutation } from "@/lib/queries";
+import { keep, usePlaylistMutation } from "@/lib/queries";
 
 interface ImportDialogProps {
   open: boolean;
@@ -20,7 +20,10 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
   const [link, setLink] = useState("");
   const [report, setReport] = useState<ImportReport | null>(null);
   const navigate = useNavigate();
-  const run = usePlaylistMutation((overwrite: boolean) => api.importPlaylist(link.trim(), overwrite));
+  const run = usePlaylistMutation(
+    (overwrite: boolean) => api.importPlaylist(link.trim(), overwrite),
+    (client, { playlist }) => keep.playlist(client, playlist),
+  );
 
   const close = () => onOpenChange(false);
   const openPlaylist = (id: number) => {

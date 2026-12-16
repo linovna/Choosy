@@ -11,7 +11,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, ErrorText } from "@/components/ui/dialog";
 import { api, type Playlist } from "@/lib/api";
 import { plural } from "@/lib/format";
-import { friendsQuery, membersQuery, useMe, usePlaylistMutation } from "@/lib/queries";
+import { friendsQuery, keep, membersQuery, useMe, usePlaylistMutation } from "@/lib/queries";
 
 /** Who ranks this playlist. Its owner adds friends here, and their duels move the same ratings. */
 export function ShareButton({ playlist }: { playlist: Playlist }) {
@@ -49,7 +49,10 @@ function People({ playlist, isOwner }: { playlist: Playlist; isOwner: boolean })
   const id = playlist.playlist_id;
   const members = useQuery(membersQuery(id));
   const friends = useQuery({ ...friendsQuery, enabled: isOwner });
-  const add = usePlaylistMutation((userId: number) => api.addMember(id, userId));
+  const add = usePlaylistMutation(
+    (userId: number) => api.addMember(id, userId),
+    (client, all) => keep.members(client, id, all),
+  );
   const remove = usePlaylistMutation((userId: number) => api.removeMember(id, userId));
   const busy = add.isPending || remove.isPending;
   const error = members.error ?? friends.error;

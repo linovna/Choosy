@@ -1,9 +1,10 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { hashKey, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, ApiError, type Matchup, type MatchupResult, type Verdict } from "@/lib/api";
 import { blurCover } from "@/lib/cover-blur";
 import { player } from "@/lib/player";
+import { playlistQuery } from "@/lib/queries";
 
 /** How long the result stays on screen; the next duel loads meanwhile. */
 const RESULT_MS = 600;
@@ -18,9 +19,9 @@ function preloadImage(url: string | null) {
   return image.decode?.().catch(() => undefined) ?? Promise.resolve();
 }
 
-/** The next pair, once its covers are ready to be drawn and blurred. */
-async function loadMatchup(playlistId: number): Promise<Matchup> {
-  const matchup = await api.nextMatchup(playlistId);
+/** The next pair, once its covers are ready to be drawn and blurred. Asked for, unless it came with an answer. */
+async function loadMatchup(playlistId: number, received?: Matchup | null): Promise<Matchup> {
+  const matchup = received ?? (await api.nextMatchup(playlistId));
   const covers = [matchup.track_a, matchup.track_b].flatMap(({ cover_image_url: url }) => [preloadImage(url), blurCover(url)]);
   await Promise.race([Promise.all(covers), wait(COVER_TIMEOUT_MS)]);
   return matchup;
@@ -30,6 +31,19 @@ export interface Outcome {
   verdict: Verdict;
   /** Null until the server has answered. */
   result: MatchupResult | null;
+}
+
+/**
+ * The figures of the playlist are known: it is not asked for again. Everything else the duel changed is out of date,
+ * and loads again if it is on screen, for someone who left before the answer was saved.
+ */
+function showProgress(client: QueryClient, playlistId: number, { nb_comparisons, placement_progress }: MatchupResult) {
+  const { queryKey } = playlistQuery(playlistId);
+  // One already on its way would bring the old figures back: it is started again instead.
+  const known = nb_comparisons != null && placement_progress != null && !client.isFetching({ queryKey, exact: true });
+  if (known) client.setQueryData(queryKey, (shown) => shown && { ...shown, nb_comparisons, placement_progress });
+  void client.invalidateQueries({ queryKey: ["profile"] });
+  void client.invalidateQueries({ queryKey: ["playlists"], predicate: (q) => !known || q.queryHash !== hashKey(queryKey) });
 }
 
 export function useDuel(playlistId: number) {
@@ -74,9 +88,9 @@ export function useDuel(playlistId: number) {
         });
         setOutcome({ verdict, result });
         setAnswered((duels) => [...duels, { matchup, comparisonId: result.comparison_id }]);
-        void client.invalidateQueries({ queryKey: ["playlists"] });
+        showProgress(client, playlistId, result);
         try {
-          const [next] = await Promise.all([loadMatchup(playlistId), wait(RESULT_MS)]);
+          const [next] = await Promise.all([loadMatchup(playlistId, result.next), wait(RESULT_MS)]);
           client.setQueryData(["matchup", playlistId], next);
         } catch {
           // The answer is saved: drop this pair so it cannot be answered twice.
@@ -103,6 +117,7 @@ export function useDuel(playlistId: number) {
       player.stop();
       client.setQueryData(["matchup", playlistId], last.matchup);
       setAnswered((duels) => duels.slice(0, -1));
+      void client.invalidateQueries({ queryKey: ["profile"] });
       void client.invalidateQueries({ queryKey: ["playlists"] });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Your choice was not undone");

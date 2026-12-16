@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Halo } from "@/components/halo";
@@ -12,8 +12,11 @@ import { api, type Playlist } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { plural } from "@/lib/format";
 import { albumLink, CATEGORIES, FIRST_ALBUMS, MAX_PICKS, type FirstAlbum } from "@/lib/first-albums";
-import { playlistsQuery } from "@/lib/queries";
+import { playlistQuery, playlistsQuery } from "@/lib/queries";
 import { coverUrl } from "@/lib/sample-duels";
+
+/** A cover is never wider than 230 pixels here: the big one is for dense screens only. */
+const COVER_SIZE = window.devicePixelRatio > 1 ? 500 : 250;
 
 const FIRST_EXTRA = CATEGORIES.find((c) => c.extra);
 const BADGE = "h-9 shrink-0 rounded-full px-4 text-sm font-semibold shadow-md transition duration-150 active:scale-[0.97]";
@@ -54,19 +57,22 @@ export function FirstAlbums({ onImport }: { onImport: () => void }) {
     // Here and not next to `mutate`: the list of playlists is no longer empty, which can take this page away first.
     onSuccess: ({ first, missing }) => {
       if (missing.length > 0) toast.error(`Not imported: ${missing.map((a) => a.title).join(", ")}. Try again later.`);
+      // The duel page starts with it. The list, where the others are, is loaded again.
+      client.setQueryData(playlistQuery(first.playlist_id).queryKey, first);
       void navigate(`/playlists/${first.playlist_id}/duel`, { state: { from: "/" } });
-      void client.invalidateQueries({ queryKey: playlistsQuery.queryKey });
+      void client.invalidateQueries({ queryKey: playlistsQuery.queryKey, exact: true });
     },
   });
 
-  const toggle = (album: FirstAlbum) => {
-    if (start.isPending) return;
-    start.reset();
-    if (picks.includes(album)) return setPicks(picks.filter((a) => a !== album));
-    if (full) return;
-    setPicks([...picks, album]);
-    eyes.current?.play("delight");
-  };
+  const { reset } = start;
+  const toggle = useCallback(
+    (album: FirstAlbum, picked: boolean) => {
+      reset();
+      setPicks((all) => (picked ? all.filter((a) => a !== album) : [...all, album]));
+      if (!picked) eyes.current?.play("delight");
+    },
+    [reset],
+  );
 
   const show = (next: typeof category) => {
     setCategory(next);
@@ -127,37 +133,7 @@ export function FirstAlbums({ onImport }: { onImport: () => void }) {
       <ul ref={wall} className="mt-1 grid scroll-mt-36 grid-cols-3 gap-x-3 gap-y-4 lg:scroll-mt-20 sm:mt-3 sm:grid-cols-4 sm:gap-x-4 sm:gap-y-6 xl:grid-cols-6">
         {FIRST_ALBUMS.filter(category.has).map((album) => {
           const picked = picks.includes(album);
-          return (
-            <li key={album.id}>
-              <button
-                type="button"
-                aria-pressed={picked}
-                aria-disabled={(full && !picked) || start.isPending}
-                aria-label={`${album.title} by ${album.artist}`}
-                title={album.title}
-                onClick={() => toggle(album)}
-                className={cn(
-                  "group relative block w-full rounded-cover text-left transition duration-200 ease-out-soft focus-visible:outline-offset-4 active:not-aria-disabled:scale-[0.97]",
-                  full && !picked && "opacity-35",
-                )}
-              >
-                <Cover
-                  src={coverUrl(album, 500)}
-                  className={cn(
-                    "w-full transition duration-200 group-hover:not-group-aria-disabled:brightness-115",
-                    picked && "ring-3 ring-primary ring-offset-2 ring-offset-page",
-                  )}
-                />
-                <span className="mt-2.5 block truncate text-xs font-semibold sm:text-sm">{album.title}</span>
-                <span className="block truncate text-xs text-muted-foreground sm:text-sm">{album.artist}</span>
-                {picked && (
-                  <span className="absolute top-2 right-2 grid size-7 animate-in place-items-center rounded-full bg-primary text-primary-foreground shadow-lg duration-200 ease-out-soft zoom-in-50 fade-in">
-                    <CheckIcon className="size-4" strokeWidth={3} aria-hidden />
-                  </span>
-                )}
-              </button>
-            </li>
-          );
+          return <Album key={album.id} album={album} picked={picked} full={full && !picked} busy={start.isPending} onToggle={toggle} />;
         })}
       </ul>
 
@@ -184,3 +160,47 @@ export function FirstAlbums({ onImport }: { onImport: () => void }) {
     </section>
   );
 }
+
+interface AlbumProps {
+  album: FirstAlbum;
+  picked: boolean;
+  /** No more can be picked, this one included. */
+  full: boolean;
+  busy: boolean;
+  onToggle: (album: FirstAlbum, picked: boolean) => void;
+}
+
+/** There are more than a hundred: a pick only draws its own again. */
+const Album = memo(function Album({ album, picked, full, busy, onToggle }: AlbumProps) {
+  return (
+    <li>
+      <button
+        type="button"
+        aria-pressed={picked}
+        aria-disabled={full || busy}
+        aria-label={`${album.title} by ${album.artist}`}
+        title={album.title}
+        onClick={() => !full && !busy && onToggle(album, picked)}
+        className={cn(
+          "group relative block w-full rounded-cover text-left transition duration-200 ease-out-soft focus-visible:outline-offset-4 active:not-aria-disabled:scale-[0.97]",
+          full && "opacity-35",
+        )}
+      >
+        <Cover
+          src={coverUrl(album, COVER_SIZE)}
+          className={cn(
+            "w-full transition duration-200 group-hover:not-group-aria-disabled:brightness-115",
+            picked && "ring-3 ring-primary ring-offset-2 ring-offset-page",
+          )}
+        />
+        <span className="mt-2.5 block truncate text-xs font-semibold sm:text-sm">{album.title}</span>
+        <span className="block truncate text-xs text-muted-foreground sm:text-sm">{album.artist}</span>
+        {picked && (
+          <span className="absolute top-2 right-2 grid size-7 animate-in place-items-center rounded-full bg-primary text-primary-foreground shadow-lg duration-200 ease-out-soft zoom-in-50 fade-in">
+            <CheckIcon className="size-4" strokeWidth={3} aria-hidden />
+          </span>
+        )}
+      </button>
+    </li>
+  );
+});

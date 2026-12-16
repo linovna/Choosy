@@ -67,7 +67,7 @@ class Playlist(Base):
         DateTime(timezone=True), nullable=False, server_default=func.current_timestamp()
     )
 
-    user: Mapped["AppUser"] = relationship("AppUser", back_populates="playlists")
+    user: Mapped["AppUser"] = relationship("AppUser", back_populates="playlists", lazy="joined", innerjoin=True)
     album: Mapped[Album | None] = relationship(lazy="joined")
     # The people who rank it along with the owner; none for a personal playlist.
     members: Mapped[list["PlaylistMember"]] = relationship(

@@ -151,6 +151,14 @@ export function usePreview(trackId: number): PlayerState {
   });
 }
 
+/** Like `usePreview`, for what does not show the progress: it changes several times a second. */
+export function usePreviewStatus(trackId: number): PlayerState["status"] {
+  return useSyncExternalStore(player.subscribe, () => {
+    const state = player.getState();
+    return state.trackId === trackId ? state.status : "idle";
+  });
+}
+
 /** The track being heard, if any. Does not change while its preview advances. */
 export function usePlayingTrackId(): number | null {
   return useSyncExternalStore(player.subscribe, player.getPlayingTrackId);

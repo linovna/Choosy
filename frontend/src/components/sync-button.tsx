@@ -5,13 +5,16 @@ import { TrackRow } from "@/components/media";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { api, type SyncedTrack, type SyncReport } from "@/lib/api";
-import { usePlaylistMutation } from "@/lib/queries";
+import { keep, usePlaylistMutation } from "@/lib/queries";
 
 /** Takes the latest tracks from Deezer, then shows what changed. The ranking is kept. */
 export function SyncButton({ playlistId }: { playlistId: number }) {
   const [report, setReport] = useState<SyncReport | null>(null);
   const [open, setOpen] = useState(false);
-  const sync = usePlaylistMutation(() => api.syncPlaylist(playlistId));
+  const sync = usePlaylistMutation(
+    () => api.syncPlaylist(playlistId),
+    (client, { playlist }) => keep.newTracks(client, playlist),
+  );
 
   const run = () =>
     sync.mutate(undefined, {

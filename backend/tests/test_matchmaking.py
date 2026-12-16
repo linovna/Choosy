@@ -1,11 +1,12 @@
 import random
 from collections import Counter
 from functools import partial
+from itertools import combinations
 
 import pytest
 
 from app.core.ranking import DUELS_BEFORE_PAUSE, LONG_PLAYLIST
-from app.services.matchmaking_service import DuelSession, MatchmakingService
+from app.services.matchmaking_service import DuelSession, MatchmakingService, _select_among
 from app.services.matchmaking_service import MatchmakingCandidate as C
 
 # The priorities alone; the surprises have their own tests.
@@ -159,6 +160,22 @@ def test_a_new_album_repeats_a_track_before_all_have_played():
         duels, _ = play_until_the_dose_is_done([C(i, 800, 0) for i in range(12)], seed=seed)
         repeated += len({t for duel in duels[:6] for t in duel}) < 12
     assert 80 < repeated < 180
+
+
+def test_settled_tracks_meet_as_if_every_pair_was_compared():
+    """The search stops early: same pair, same sides and same draw among ties as with the whole list."""
+    rng = random.Random(1)
+    for seed in range(2000):
+        size = rng.randint(2, 9)
+        tracks = [C(i, rng.choice([700, 800, 810, 820, rng.gauss(800, 50)]), 9) for i in rng.sample(range(99), size)]
+        played = [tuple(sorted(rng.sample([c.track_id for c in tracks], 2))) for _ in range(rng.randint(0, 6))]
+        excluded, recent = set(played[::2]), Counter(played)
+
+        pairs = [p for p in combinations(tracks, 2) if tuple(sorted(c.track_id for c in p)) not in excluded]
+        keys = [(abs(a.elo_rating - b.elo_rating), recent[tuple(sorted((a.track_id, b.track_id)))]) for a, b in pairs]
+        best = [pair for pair, key in zip(pairs, keys, strict=True) if key == min(keys)]
+        expected = random.Random(seed).choice(best) if best else None
+        assert _select_among(tracks, [], excluded, recent, random.Random(seed)) == expected
 
 
 def play_until_the_pause(tracks, duels=()):

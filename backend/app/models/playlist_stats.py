@@ -4,15 +4,16 @@ from sqlalchemy import Float, case, cast, func, select
 from sqlalchemy.orm import column_property
 
 from app.core.ranking import PLACEMENT_MATCH_THRESHOLD
-from app.models.comparison import Comparison
 from app.models.playlist import Playlist
 from app.models.playlist_member import PlaylistMember
 from app.models.playlist_track import PlaylistTrack
 
+# Every duel adds one to `matches_played` on both of its tracks, and undoing it takes it back. The tracks, hidden ones
+# included since their duels stay, thus give the number of duels without reading a history that never stops growing.
 Playlist.nb_comparisons = column_property(
-    select(func.count(Comparison.comparison_id))
-    .where(Comparison.playlist_id == Playlist.playlist_id)
-    .correlate_except(Comparison)
+    select(func.coalesce(func.sum(PlaylistTrack.matches_played), 0) // 2)
+    .where(PlaylistTrack.playlist_id == Playlist.playlist_id)
+    .correlate_except(PlaylistTrack)
     .scalar_subquery()
 )
 Playlist.nb_members = column_property(

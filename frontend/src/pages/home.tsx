@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
+import { lazy, Suspense } from "react";
 import { Link } from "react-router";
 import { useShell } from "@/components/app-shell";
 import { DuelIcon } from "@/components/brand";
 import { Count } from "@/components/count";
 import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
-import { FirstAlbums } from "@/components/first-albums";
 import { PlaylistCard } from "@/components/playlist-card";
 import { PlaylistMenu } from "@/components/playlist-menu";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -14,7 +14,11 @@ import type { Playlist } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { percent } from "@/lib/format";
 import { authorOf, byKind } from "@/lib/kinds";
+import { orReload } from "@/lib/load-app";
 import { playlistsQuery } from "@/lib/queries";
+
+// With its long list of albums, only for those who have none. Imported from here, it shares the code already loaded.
+const FirstAlbums = lazy(async () => ({ default: (await orReload(import("@/components/first-albums"))).FirstAlbums }));
 
 const GRID = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 xl:grid-cols-4";
 
@@ -40,16 +44,11 @@ export function HomePage() {
       {error && !playlists ? (
         <ErrorState error={error} onRetry={() => void refetch()} />
       ) : !playlists ? (
-        <div className={GRID} aria-label="Loading">
-          {Array.from({ length: 4 }, (_, i) => (
-            <div key={i}>
-              <Skeleton className="aspect-square" />
-              <Skeleton className="mt-3 h-4 w-2/3 rounded-full" />
-            </div>
-          ))}
-        </div>
+        <HomeSkeleton />
       ) : playlists.length === 0 ? (
-        <FirstAlbums onImport={openImport} />
+        <Suspense fallback={<HomeSkeleton />}>
+          <FirstAlbums onImport={openImport} />
+        </Suspense>
       ) : (
         groups.map(({ title, items }) => (
           <section key={title} aria-label={title} className="mb-12">
@@ -63,6 +62,19 @@ export function HomePage() {
         ))
       )}
     </>
+  );
+}
+
+function HomeSkeleton() {
+  return (
+    <div className={GRID} aria-label="Loading">
+      {Array.from({ length: 4 }, (_, i) => (
+        <div key={i}>
+          <Skeleton className="aspect-square" />
+          <Skeleton className="mt-3 h-4 w-2/3 rounded-full" />
+        </div>
+      ))}
+    </div>
   );
 }
 

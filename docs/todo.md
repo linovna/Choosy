@@ -4,9 +4,8 @@ Objectif : un classement représentatif en très peu de duels, puis juste dans l
 chiffres et ce qui a été écarté sont dans [`ranking/`](ranking/README.md) ; ici, seulement l'ordre de construction. Rien n'est
 implémenté, et chaque étape est utilisable sans la suivante :
 
-0. **Sans toucher au modèle** ([détail](ranking/building.md#what-to-remove-first)) : un seul appel qui enregistre la réponse et
-   renvoie le duel suivant, trois colonnes par titre au lieu de la fiche complète, un compteur de duels stocké, le côté
-   tiré au sort, le premier extrait joué enregistré, les duels équilibrés.
+0. **Sans toucher au modèle** : le côté tiré au sort, le premier extrait joué enregistré, les duels équilibrés. L'appel
+   unique par duel est [déjà là](ranking/building.md#what-is-already-light).
 1. **Le réajustement** ([détail](ranking/ratings.md)) : Bradley-Terry par intervalles, dispersion ajustée par playlist, loi à queue
    lourde, un doute par note. Une réponse recalcule ses deux titres, toute la playlist est réajustée une fois par tour.
    Choix forts toujours disponibles, seuil ajusté par personne. La contrainte « note positive » doit partir.
@@ -138,6 +137,14 @@ Restes de l'audit du 15 décembre 2026 :
 - pendant un duel (`use-duel.ts`) : une paire chargée après avoir quitté la page réapparaît à la visite suivante, et si l'un des
   deux titres vient d'être retiré (404), la même paire reste à l'écran au lieu d'être remplacée
 - tester les formulaires de mot de passe et de couverture, côté interface
+
+Restes de l'optimisation du 16 décembre 2026 :
+
+- répondre à un duel pendant que sa playlist est supprimée peut finir en erreur 500 : les deux se bloquent dans la base
+- le ménage de la base (`cleanup_service.py`) se fait à l'arrivée d'un invité : si la démo est coupée, prévoir une tâche planifiée
+- **à trancher par Lino** : supprimer un jour les comptes inactifs ? Rien ne le fait. Les duels, eux, se gardent
+- **à trancher par Lino** : avec plusieurs premiers albums choisis, ouvrir le premier duel dès le premier import, et finir les
+  autres derrière ? Partir trop tôt couperait alors les imports restants
 
 ## Emails : mot de passe oublié et vérification de l'adresse
 

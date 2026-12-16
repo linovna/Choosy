@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { session, type RankedTrack } from "@/lib/api";
 import { player } from "@/lib/player";
@@ -92,6 +92,100 @@ describe("duel", () => {
     expect(cover(/Prefer Song 11/)).toHaveClass("brightness-60");
     expect(cover(/Prefer Song 12/)).not.toHaveClass("brightness-60");
     expect(screen.getAllByText(/Daft Punk/)).toHaveLength(1);
+  });
+
+  /** A server that gives the next pair with each answer. */
+  function setupWhole() {
+    let duels = 0;
+    // What is asked, which a test may hold back: the server answers with what it knew when it was asked.
+    const held: Record<string, Promise<void>> = {};
+    const answerOf = async (key: string, answer: unknown) => {
+      await held[key];
+      return answer;
+    };
+    const pair = () => ({ playlist_id: 1, track_a: contender(duels * 10 + 11), track_b: contender(duels * 10 + 12), dose_done: false });
+    const figures = () => ({ nb_comparisons: 7 + duels, placement_progress: 0.5 + duels / 10 });
+    const calls = fakeApi({
+      ...base,
+      "GET /playlists": () => [playlist(figures())],
+      "GET /playlists/1": () => answerOf("playlist", playlist(figures())),
+      "GET /playlists/1/tracks": () => [{ track: track(duels ? 92 : 91), elo_rating: 800, matches_played: 1, wins: 1, losses: 0, draws: 0 }],
+      "GET /matchups/next": pair,
+      "POST /matchups/result": async () => {
+        await held.result;
+        duels++;
+        return {
+          comparison_id: duels, result: "A", rating_a_before: 800, rating_b_before: 800, rating_a_after: 832, rating_b_after: 768,
+          ...figures(), next: pair(),
+        };
+      },
+      "DELETE /matchups/1": () => {
+        duels--;
+        return { ok: true };
+      },
+    });
+    /** Holds back the answers of one kind until the returned function is called. */
+    const hold = (what: "result" | "playlist") => {
+      let release = () => {};
+      held[what] = new Promise((resolve) => (release = resolve));
+      return () => act(async () => release());
+    };
+    return { calls, hold };
+  }
+
+  test("the next pair and the figures come with the answer, without another request", async () => {
+    const { calls } = setupWhole();
+    const router = renderApp("/playlists/1");
+    await waitFor(() => expect(calls.map((c) => c.key)).toContain("GET /playlists/1/tracks"));
+    await act(() => router.navigate("/playlists/1/duel"));
+    await pairOf(11);
+    expect(await screen.findByText("7 duels")).toBeInTheDocument();
+    calls.length = 0;
+
+    await answerThen(21);
+    expect(screen.getByText("8 duels")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "60");
+    expect(calls.map((c) => c.key)).toEqual(["POST /matchups/result"]);
+
+    await userEvent.keyboard("{Backspace}");
+    await pairOf(11);
+    expect(await screen.findByText("7 duels")).toBeInTheDocument();
+
+    await answerThen(21);
+    calls.length = 0;
+    await act(() => router.navigate("/playlists/1"));
+    // The ranking has changed, even though it was read a moment ago.
+    await waitFor(() => expect(calls.map((c) => c.key)).toContain("GET /playlists/1/tracks"));
+  });
+
+  test("leaving before the answer is saved still brings the new ranking", async () => {
+    const { calls, hold } = setupWhole();
+    const router = renderApp("/playlists/1");
+    await screen.findAllByText("Song 91");
+    await act(() => router.navigate("/playlists/1/duel"));
+    await pairOf(11);
+    const release = hold("result");
+    await userEvent.keyboard("{ArrowLeft}");
+    await act(() => router.navigate("/playlists/1"));
+    await screen.findAllByText("Song 91");
+    await release();
+    expect((await screen.findAllByText("Song 92")).length).toBeGreaterThan(0);
+    expect(calls.filter((c) => c.key === "POST /matchups/result")).toHaveLength(1);
+  });
+
+  test("a playlist asked for before the answer does not put the old count back", async () => {
+    const { calls, hold } = setupWhole();
+    renderApp("/playlists/1/duel");
+    await pairOf(11);
+    await answerThen(21);
+    const release = hold("playlist");
+    await userEvent.keyboard("{Backspace}");
+    await pairOf(11);
+    await waitFor(() => expect(undoButton()).not.toBeInTheDocument());
+    await answerThen(21);
+    expect(calls.filter((c) => c.key === "GET /playlists/1")).toHaveLength(3);
+    await release();
+    expect(await screen.findByText("8 duels")).toBeInTheDocument();
   });
 
   test("a duel is answered only once", async () => {
@@ -492,7 +586,7 @@ describe("playlist", () => {
     const rows = [row(1, { track: track(1, { title: "Été indien" }) }), row(2)];
     const calls = fakeApi({
       ...base,
-      "GET /playlists": () => [playlist()],
+      "GET /playlists": () => [playlist({ nb_comparisons: 6 })],
       "GET /playlists/1": () => playlist({ nb_comparisons: 6 }),
       "GET /playlists/1/tracks": () => rows,
       "DELETE /playlists/1/tracks/2": () => {
@@ -507,7 +601,7 @@ describe("playlist", () => {
   test("a large counter is shortened and keeps its exact figure on hover", async () => {
     fakeApi({
       ...base,
-      "GET /playlists": () => [playlist()],
+      "GET /playlists": () => [playlist({ nb_comparisons: 1_234_567 })],
       "GET /playlists/1": () => playlist({ nb_comparisons: 1_234_567 }),
       "GET /playlists/1/tracks": () => [],
     });
@@ -544,13 +638,13 @@ describe("playlist", () => {
   });
 
   test("the halo takes the cover of the track being heard, then the playlist's again", async () => {
-    const halo = () => [...document.querySelectorAll("[data-slot=halo]")].at(-1)?.getAttribute("src");
+    const halo = () => [...document.querySelectorAll<HTMLElement>("[data-slot=halo]")].find((image) => image.style.opacity !== "0")?.getAttribute("src");
     vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(async function (this: HTMLMediaElement) {
       this.dispatchEvent(new Event("playing"));
     });
     fakeApi({
       ...base,
-      "GET /playlists": () => [playlist()],
+      "GET /playlists": () => [playlist({ picture_med: "https://c.test/playlist.jpg" })],
       "GET /playlists/1": () => playlist({ picture_med: "https://c.test/playlist.jpg" }),
       "GET /playlists/1/tracks": () => [row(1, { track: track(1, { cover_url: "https://c.test/1.jpg" }) }), row(2)],
       "GET /tracks/1/preview": () => ({ preview_url: "https://p.test/1.mp3" }),

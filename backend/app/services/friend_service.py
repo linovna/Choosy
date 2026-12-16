@@ -82,12 +82,12 @@ class FriendService:
     def suggestions(self, db: Session, *, user_id: int) -> list[SuggestedFriend]:
         """Friends of friends, most friends in common first."""
         accepted = Friendship.accepted_at.is_not(None)
-        # Each friendship in both directions.
+        # The friends of each friend. The friendship can be in either direction.
         pairs = union_all(
-            select(Friendship.user_low_id.label("friend_id"), Friendship.user_high_id.label("person_id")).where(
-                accepted
+            select(Friendship.user_high_id.label("person_id")).where(
+                Friendship.user_low_id.in_(friends_of(user_id)), accepted
             ),
-            select(Friendship.user_high_id, Friendship.user_low_id).where(accepted),
+            select(Friendship.user_low_id).where(Friendship.user_high_id.in_(friends_of(user_id)), accepted),
         ).subquery()
         # Friends already, or a request waiting on either side.
         linked = union(
@@ -99,7 +99,6 @@ class FriendService:
             select(AppUser, in_common)
             .join(pairs, pairs.c.person_id == AppUser.user_id)
             .where(
-                pairs.c.friend_id.in_(friends_of(user_id)),
                 AppUser.user_id != user_id,
                 AppUser.user_id.not_in(linked),
                 AppUser.is_active,

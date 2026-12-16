@@ -4,7 +4,8 @@ import random
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
-from itertools import combinations, count
+from itertools import count
+from math import inf
 from typing import TypeVar
 
 from app.core.ranking import (
@@ -88,9 +89,12 @@ class DuelSession:
         # Back to the start of the session, then forward again: whether a track was new is known duel by duel.
         self._matches = Counter(matches_played or {})
         self._matches.subtract(track_id for duel in duels for track_id in duel)
-        self._tracks = tuple(matches_played or {})
-        self._is_long = len(self._tracks) >= long_from
-        self._stable = sum(not is_provisional(self._matches[track_id]) for track_id in self._tracks)
+        ranked = matches_played or {}
+        self._nb_tracks = len(ranked)
+        self._is_long = self._nb_tracks >= long_from
+        self._stable = sum(not is_provisional(self._matches[track_id]) for track_id in ranked)
+        # Placement duels played in the playlist, for the podium.
+        self._placed = sum(min(self._matches[track_id], PLACEMENT_MATCH_THRESHOLD) for track_id in ranked)
         # The dose these duels have reached.
         self.dose = 1
         for duel in duels:
@@ -102,6 +106,8 @@ class DuelSession:
                 self._duels_of[track_id] += 1
                 was_provisional = is_provisional(self._matches[track_id])
                 self._matches[track_id] += 1
+                if was_provisional and track_id in ranked:
+                    self._placed += 1
                 if was_provisional and not is_provisional(self._matches[track_id]):
                     self._stable += 1
                 self._last_duel[track_id] = self._played
@@ -113,7 +119,7 @@ class DuelSession:
 
     def may_exceed(self, track_id: int) -> bool:
         """Whether a track may play past its dose now, if its opponent is stable."""
-        if self._stable < STABLE_SHARE * len(self._tracks):
+        if self._stable < STABLE_SHARE * self._nb_tracks:
             return False
         since = self._played - self._last_duel.get(track_id, 0)
         return is_provisional(self._matches[track_id]) and since >= WAIT_BEFORE_DUEL.get(
@@ -132,10 +138,7 @@ class DuelSession:
 
     def _has_podium(self) -> bool:
         """Same rule as the progress of the playlist; two tracks never have a podium to wait for."""
-        if len(self._tracks) < 3:
-            return True
-        placed = sum(min(self._matches[track_id], PLACEMENT_MATCH_THRESHOLD) for track_id in self._tracks)
-        return placed >= PODIUM_FROM * PLACEMENT_MATCH_THRESHOLD * len(self._tracks)
+        return self._nb_tracks < 3 or self._placed >= PODIUM_FROM * PLACEMENT_MATCH_THRESHOLD * self._nb_tracks
 
     def _dose_of(self, track_a_id: int, track_b_id: int) -> int:
         """The first dose that allows this duel."""
@@ -240,18 +243,27 @@ def _select_among(
         )
         return seed, opponent
 
-    pairs = [
-        (a, b)
-        for a, b in combinations(fresh, 2)
-        if not excluded or _canonical_pair_key(a.track_id, b.track_id) not in excluded
-    ]
-    if not pairs:
+    # Along the ratings, each track only meets those above it that are no further than the closest pair so far.
+    ladder = sorted(enumerate(fresh), key=lambda place: place[1].elo_rating)
+    closest: list[tuple[int, int]] = []
+    smallest_gap = inf
+    for rung, (i, low) in enumerate(ladder):
+        for above in range(rung + 1, len(ladder)):
+            j, high = ladder[above]
+            gap = high.elo_rating - low.elo_rating
+            if gap > smallest_gap:
+                break
+            if _canonical_pair_key(low.track_id, high.track_id) in excluded:
+                continue
+            if gap < smallest_gap:
+                smallest_gap, closest = gap, []
+            closest.append((min(i, j), max(i, j)))
+    if not closest:
         return None
-    return _pick_best(
-        pairs,
-        key=lambda pair: (
-            abs(pair[0].elo_rating - pair[1].elo_rating),
-            _repeat_count(pair[0].track_id, pair[1].track_id, recent_pair_counts),
-        ),
+    # Back in the order of `fresh`, so that a seeded draw among ties does not depend on this walk.
+    i, j = _pick_best(
+        sorted(closest),
+        key=lambda pair: (_repeat_count(*(fresh[place].track_id for place in pair), recent_pair_counts),),
         rng=rng,
     )
+    return fresh[i], fresh[j]

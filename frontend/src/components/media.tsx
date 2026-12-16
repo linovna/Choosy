@@ -2,6 +2,7 @@ import { PauseIcon, PlayIcon, TriangleAlertIcon } from "lucide-react";
 import { Cover } from "@/components/cover";
 import type { Track } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { thumbnail } from "@/lib/cover-size";
 import { player, usePreview } from "@/lib/player";
 
 /** Moving bars shown on the preview being played. */
@@ -96,7 +97,7 @@ export function PlayableCover({ track, className }: { track: Pick<Track, "track_
 export function TrackRow({ track, detail }: { track: Pick<Track, "title" | "cover_url">; detail: string }) {
   return (
     <li className="flex items-center gap-3">
-      <Cover src={track.cover_url} className="size-11 shrink-0 rounded-lg" />
+      <Cover src={thumbnail(track.cover_url)} className="size-11 shrink-0 rounded-lg" />
       <div className="min-w-0 text-sm">
         <p className="truncate font-medium">{track.title}</p>
         <p className="truncate text-muted-foreground">{detail}</p>

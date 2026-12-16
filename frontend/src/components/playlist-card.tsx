@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { UsersIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
@@ -5,6 +6,8 @@ import { Cover } from "@/components/cover";
 import { Perch } from "@/components/visits";
 import type { Playlist, ProfilePlaylist } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { onIntent } from "@/lib/intent";
+import { prefetchPlaylist } from "@/lib/queries";
 
 interface PlaylistCardProps {
   playlist: Playlist | ProfilePlaylist;
@@ -21,6 +24,7 @@ interface PlaylistCardProps {
 
 /** Cover and title of an album or a playlist; the whole card opens it. */
 export function PlaylistCard({ playlist, detail, overlay, action, footer, className }: PlaylistCardProps) {
+  const client = useQueryClient();
   return (
     <li className={cn("group relative min-w-0", className)}>
       <div className="relative">
@@ -36,6 +40,7 @@ export function PlaylistCard({ playlist, detail, overlay, action, footer, classN
           <Link
             to={`/playlists/${playlist.playlist_id}`}
             title={playlist.title}
+            {...onIntent(() => prefetchPlaylist(client, playlist))}
             className="block truncate font-semibold after:absolute after:inset-0 after:rounded-cover"
           >
             {playlist.title}

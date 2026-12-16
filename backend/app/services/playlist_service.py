@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
+from itertools import chain
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import ColumnElement, and_, false, func, or_, select
+from sqlalchemy import ColumnElement, and_, false, func, or_, select, union
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
@@ -50,7 +51,13 @@ class SyncResult:
 
 def accessible_to(user_id: int) -> ColumnElement[bool]:
     """The playlists someone ranks: their own, and those shared with them."""
-    return or_(Playlist.user_id == user_id, Playlist.members.any(PlaylistMember.user_id == user_id))
+    # One list of ids rather than two conditions: with an OR, the database reads the playlists of everyone.
+    return Playlist.playlist_id.in_(
+        union(
+            select(Playlist.playlist_id).where(Playlist.user_id == user_id),
+            select(PlaylistMember.playlist_id).where(PlaylistMember.user_id == user_id),
+        )
+    )
 
 
 def open_to(viewer: AppUser) -> ColumnElement[bool]:
@@ -71,7 +78,7 @@ def visible_to(viewer: AppUser) -> ColumnElement[bool]:
     """The playlists someone may look at: those they rank, and those on the profiles they may see."""
     return or_(
         accessible_to(viewer.user_id),
-        and_(Playlist.is_hidden.is_(False), Playlist.user_id.in_(select(AppUser.user_id).where(open_to(viewer)))),
+        and_(Playlist.is_hidden.is_(False), Playlist.user.has(open_to(viewer))),
     )
 
 
@@ -112,14 +119,7 @@ def _deezer_values(deezer_id: int, info: dict[str, Any]) -> dict[str, Any]:
 
 class PlaylistService:
     def list_playlists(self, db: Session, *, user_id: int) -> list[Playlist]:
-        return list(
-            db.scalars(
-                select(Playlist)
-                .where(accessible_to(user_id))
-                .options(joinedload(Playlist.user))
-                .order_by(Playlist.playlist_id.desc())
-            )
-        )
+        return list(db.scalars(select(Playlist).where(accessible_to(user_id)).order_by(Playlist.playlist_id.desc())))
 
     def get_playlist(self, db: Session, *, user_id: int, playlist_id: int) -> Playlist:
         playlist = db.scalar(select(Playlist).where(accessible_to(user_id), Playlist.playlist_id == playlist_id))
@@ -129,12 +129,15 @@ class PlaylistService:
 
     def get_visible_playlist(self, db: Session, *, user: AppUser, playlist_id: int) -> tuple[Playlist, Role]:
         """To look at only. Anything else goes through get_playlist or get_owned_playlist."""
-        playlist = db.scalar(select(Playlist).where(visible_to(user), Playlist.playlist_id == playlist_id))
-        if not playlist:
+        row = db.execute(
+            select(Playlist, accessible_to(user.user_id)).where(visible_to(user), Playlist.playlist_id == playlist_id)
+        ).one_or_none()
+        if not row:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Playlist not found")
+        playlist, ranks_it = row
         if playlist.user_id == user.user_id:
             return playlist, "owner"
-        return playlist, "member" if db.get(PlaylistMember, (playlist_id, user.user_id)) else "viewer"
+        return playlist, "member" if ranks_it else "viewer"
 
     def get_owned_playlist(self, db: Session, *, user_id: int, playlist_id: int) -> Playlist:
         playlist = self.get_playlist(db, user_id=user_id, playlist_id=playlist_id)
@@ -193,6 +196,9 @@ class PlaylistService:
         issues = ImportIssues()
         rows: dict[int, dict[str, Any]] = {}
         if kind == "album":
+            if overwrite:
+                # Before the album, in the same order as an update: they would block each other.
+                db.scalar(same.with_only_columns(Playlist.playlist_id).with_for_update())
             album = get_album(db, deezer_id, deezer=deezer, issues=issues)
             durations = {t.track_id: t.duration_sec for t in album.tracks}
             values = {"album_id": deezer_id, "synced_at": album.synced_at}
@@ -332,7 +338,7 @@ class PlaylistService:
                     # A chart leaves many hidden tracks behind: only those that come back matter here.
                     or_(PlaylistTrack.hidden.is_(None), PlaylistTrack.track_id.in_(rows)),
                 )
-                .options(joinedload(PlaylistTrack.track))
+                .order_by(PlaylistTrack.position, PlaylistTrack.track_id)
                 .execution_options(populate_existing=True)
             )
         }
@@ -353,15 +359,13 @@ class PlaylistService:
             pt.hidden = "gone"
         self._update_totals(db, playlist)
         playlist.synced_at = func.current_timestamp()
+        changes = added, [pt.track_id for pt in returned], [pt.track_id for pt in gone]
         db.commit()
         db.refresh(playlist)
-        new_tracks = {t.track_id: t for t in db.scalars(select(Track).where(Track.track_id.in_(added)))}
-        return SyncResult(
-            playlist=playlist,
-            added=[new_tracks[track_id] for track_id in added],
-            returned=[pt.track for pt in returned],
-            gone=[pt.track for pt in gone],
-        )
+        # All at once: after the commit, each one would be read again on its own.
+        tracks = {t.track_id: t for t in db.scalars(select(Track).where(Track.track_id.in_(chain(*changes))))}
+        added, returned, gone = ([tracks[track_id] for track_id in track_ids] for track_ids in changes)
+        return SyncResult(playlist=playlist, added=added, returned=returned, gone=gone)
 
     def remove_track(self, db: Session, *, user_id: int, playlist_id: int, track_id: int) -> Playlist:
         playlist = self.get_owned_playlist(db, user_id=user_id, playlist_id=playlist_id)
