@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
-import { api, ApiError, type Matchup, type MatchupResult, type Verdict } from "@/lib/api";
+import { api, type Matchup, type MatchupResult, type Verdict } from "@/lib/api";
 import { player } from "@/lib/player";
 
 /** How long the result stays on screen; the next duel loads meanwhile. */
@@ -34,11 +34,7 @@ export interface Outcome {
 export function useDuel(playlistId: number) {
   const client = useQueryClient();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  /** The duels answered since the page opened, oldest first: undo goes back through them. */
-  const [answered, setAnswered] = useState<{ matchup: Matchup; comparisonId: number }[]>([]);
-  const [undoing, setUndoing] = useState(false);
-  /** An answer or an undo is running: ignore everything else. */
-  const busy = useRef(false);
+  const deciding = useRef(false);
 
   const queryKey = ["matchup", playlistId];
   const query = useQuery({
@@ -54,8 +50,8 @@ export function useDuel(playlistId: number) {
 
   const decide = useCallback(
     async (verdict: Verdict) => {
-      if (!matchup || busy.current) return;
-      busy.current = true;
+      if (!matchup || deciding.current) return;
+      deciding.current = true;
       player.stop();
       setOutcome({ verdict, result: null });
       try {
@@ -66,7 +62,6 @@ export function useDuel(playlistId: number) {
           result: verdict,
         });
         setOutcome({ verdict, result });
-        setAnswered((duels) => [...duels, { matchup, comparisonId: result.comparison_id }]);
         void client.invalidateQueries({ queryKey: ["playlists"] });
         try {
           const [next] = await Promise.all([loadMatchup(playlistId), wait(RESULT_MS)]);
@@ -78,34 +73,12 @@ export function useDuel(playlistId: number) {
       } catch (error) {
         toast.error(error instanceof Error ? error.message : "Your choice was not saved");
       } finally {
-        busy.current = false;
+        deciding.current = false;
         setOutcome(null);
       }
     },
     [client, matchup, playlistId],
   );
 
-  /** Erases the last answer and brings its pair back, to choose again. */
-  const undo = useCallback(async () => {
-    const last = answered.at(-1);
-    if (!last || busy.current) return;
-    busy.current = true;
-    setUndoing(true);
-    try {
-      await api.undoResult(last.comparisonId);
-      player.stop();
-      client.setQueryData(["matchup", playlistId], last.matchup);
-      setAnswered((duels) => duels.slice(0, -1));
-      void client.invalidateQueries({ queryKey: ["playlists"] });
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Your choice was not undone");
-      // Refused for good, unlike a lost connection or a server problem; the duels before it would be too.
-      if (error instanceof ApiError && error.status >= 400 && error.status < 500) setAnswered([]);
-    } finally {
-      busy.current = false;
-      setUndoing(false);
-    }
-  }, [answered, client, playlistId]);
-
-  return { matchup, outcome, decide, undo, canUndo: answered.length > 0, undoing, error: query.error, retry: () => void query.refetch() };
+  return { matchup, outcome, decide, error: query.error, retry: () => void query.refetch() };
 }

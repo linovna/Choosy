@@ -3,6 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.security import verify_password
 from app.models.app_user import AppUser
 
 
@@ -22,6 +23,7 @@ class UserService:
         user: AppUser,
         username: str | None,
         email: str | None,
+        current_password: str | None,
         is_suggested: bool | None,
         visibility: str | None,
     ) -> AppUser:
@@ -31,7 +33,11 @@ class UserService:
         if username is not None:
             user.username = username
         if email is not None:
-            user.email = email.lower()
+            email = email.lower()
+            # The address signs in: whoever finds an open session must not take the account away with it.
+            if email != user.email and not verify_password(current_password or "", user.password_hash):
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="The current password is wrong")
+            user.email = email
         if is_suggested is not None:
             user.is_suggested = is_suggested
         if visibility is not None:

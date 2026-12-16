@@ -7,8 +7,7 @@ import { Avatar, profilePath } from "@/components/avatar";
 import { DuelIcon } from "@/components/brand";
 import { Count } from "@/components/count";
 import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
-import { Halo } from "@/components/halo";
-import { Cover, Equalizer, PlayableCover, PreviewButton } from "@/components/media";
+import { Cover, Equalizer, Halo, PlayableCover, PreviewButton } from "@/components/media";
 import { PlaylistMenu } from "@/components/playlist-menu";
 import { ShareButton } from "@/components/share-button";
 import { SyncButton } from "@/components/sync-button";
@@ -39,7 +38,7 @@ export function PlaylistPage() {
 
   return (
     <>
-      <title>{`${playlist.data.title} · Music Rankings`}</title>
+      <title>{`${playlist.data.title} · Choosy`}</title>
       <Header playlist={playlist.data} tracks={tracks.data} />
       {playlist.data.placement_progress >= PODIUM_FROM && tracks.data.length >= 3 && <Podium tracks={tracks.data.slice(0, 3)} />}
       <TrackList key={id} playlist={playlist.data} tracks={tracks.data} />

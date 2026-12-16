@@ -12,13 +12,6 @@ and `backend/app/core/ranking.py`.
 - When several people rank a playlist, there is still one rating per track: each duel counts the same, whoever plays it
   ([social rules](social-rules.md)).
 
-## Undo
-
-- Someone can undo their last duel in a playlist, then the one before, and so on. An undone duel leaves no trace: both tracks get back the rating and the figures they
-  had, and the duel leaves the history.
-- In a shared playlist, it is too late once anyone has played another duel with one of the two tracks: that
-  duel started from the new ratings.
-
 ## Placement
 
 A track is **provisional** during its first duels, then **stable**.

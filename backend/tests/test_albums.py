@@ -116,7 +116,7 @@ def test_an_update_corrects_the_album_for_everyone(client, auth, deezer, album, 
 
 def test_an_album_keeps_its_title_and_outlives_its_rankings(client, auth, album, session_factory):
     url = f"{API}/playlists/{album['playlist_id']}"
-    for change in ({"title": "Mine"}, {"picture_big": "https://x.test/a.jpg"}):
+    for change in ({"title": "Mine"}, {"cover_url": "https://e-cdns-images.dzcdn.net/a.jpg"}):
         assert client.patch(url, json=change, headers=auth).status_code == 400
     assert client.patch(url, json={"is_hidden": True}, headers=auth).json()["is_hidden"] is True
     assert client.delete(url, headers=auth).status_code == 200
@@ -137,6 +137,8 @@ def test_a_guest_gets_the_albums_first(client, deezer, demo_albums):
     for _ in range(3):
         lists = client.get(f"{API}/playlists", headers=guest(client)).json()
         assert [(p["kind"], p["deezer_id"]) for p in lists] == [("album", 12345), ("album", 678), ("playlist", 777)]
+    sample = client.get(f"{API}/auth/demo/sample").json()
+    assert (sample["title"], len(sample["tracks"])) == ("Discovery", 4)
     assert sorted(deezer.calls) == ["album", "album", "playlist"], "asked once for everyone"
 
 

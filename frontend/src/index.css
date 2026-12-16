@@ -4,7 +4,7 @@
 @import "@fontsource-variable/bricolage-grotesque";
 
 /* Windows with little height: laptops once the browser bars are taken away. */
-@custom-variant short (@media (max-height: 42rem));
+@custom-variant short (@media (max-height: 43rem));
 
 /* Figure columns of the track list, set by the playlist page. Registered as lengths, their `ch` is
    measured once, on the list: the header row and the tracks get the same columns. */
@@ -33,7 +33,7 @@
   --color-muted: #29272e;
   --color-elevated: #35323b;
   --color-border: rgb(255 255 255 / 0.1);
-  --color-input: rgb(255 255 255 / 0.36);
+  --color-input: rgb(255 255 255 / 0.18);
 
   --color-foreground: #fdfcfe;
   --color-muted-foreground: #a9a6aa;
@@ -49,15 +49,6 @@
 
   --radius-cover: 0.75rem;
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
-
-  /* A picture comes out of the dark and settles. */
-  --animate-emerge: emerge 900ms var(--ease-out-soft) backwards;
-  @keyframes emerge {
-    from {
-      opacity: 0;
-      scale: 1.08;
-    }
-  }
 
   --animate-equalize: equalize 900ms ease-in-out infinite;
   @keyframes equalize {

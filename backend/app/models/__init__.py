@@ -4,8 +4,21 @@ from app.models.app_user import AppUser
 from app.models.comparison import Comparison
 from app.models.friendship import Friendship
 from app.models.playlist import Playlist
+from app.models.playlist_cover import PlaylistCover
 from app.models.playlist_member import PlaylistMember
 from app.models.playlist_track import PlaylistTrack
+from app.models.rate_limit import RateLimit
 from app.models.track import Track
 
-__all__ = ["Album", "AppUser", "Comparison", "Friendship", "Playlist", "PlaylistMember", "PlaylistTrack", "Track"]
+__all__ = [
+    "Album",
+    "AppUser",
+    "Comparison",
+    "Friendship",
+    "Playlist",
+    "PlaylistCover",
+    "PlaylistMember",
+    "PlaylistTrack",
+    "RateLimit",
+    "Track",
+]

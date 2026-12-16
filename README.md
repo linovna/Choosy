@@ -1,4 +1,4 @@
-# Music Rankings
+# Choosy
 
 Rank the songs of an album or a playlist by answering one question over and over: *which of these two tracks
 do you prefer?* Each answer updates an Elo rating, and the list sorts itself from favourite to
@@ -32,7 +32,7 @@ their level quickly, and the next pair is chosen to teach as much as possible. T
 | Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic, PostgreSQL |
 | Frontend | TypeScript, React, Vite, Tailwind CSS, Base UI, TanStack Query, Motion |
 | Data | public Deezer API: albums, playlists, covers, previews |
-| Delivery | Docker Compose, nginx, GitHub Actions |
+| Delivery | Vercel, Neon, Docker Compose, GitHub Actions |
 
 ## Run it
 
@@ -43,8 +43,14 @@ docker compose up -d
 
 The app is on <http://localhost:5173>. The database is migrated when the backend starts.
 
-In production, one container serves the app and the API on port 8080 of the host, for an HTTPS proxy
-to expose:
+The public site is on Vercel, with its database on Neon. To deploy the current folder, after `vercel link`:
+
+```bash
+vercel deploy --prod
+```
+
+The database is migrated during the build. On a server of your own instead, one container serves the app and the API on
+port 8080 of the host, for an HTTPS proxy to expose:
 
 ```bash
 export POSTGRES_PASSWORD=… JWT_SECRET_KEY=$(openssl rand -base64 32)   # keep both
@@ -76,7 +82,7 @@ The [CI](.github/workflows/ci.yml) runs them on every pull request, and the migr
 I defined the product and the ranking rules in the specification under `docs/`. The code was
 written by AI coding agents working from that specification, under the rules in
 [`CLAUDE.md`](CLAUDE.md); the prompts given to them for
-version 1.0 are in [the history](https://github.com/linovna/Music-Rankings/blob/741ef7f4eeecfdfcfa9e2c05c0bf243ebe7a417a/docs/agent-prompts.md).
+version 1.0 are in [the history](https://github.com/linovna/Choosy/blob/741ef7f4eeecfdfcfa9e2c05c0bf243ebe7a417a/docs/agent-prompts.md).
 
 Version 1.1 (December 2026) is a redesign and a hardening pass, also written by an AI agent, Claude Code,
 on my direction: new interface in TypeScript, tests, CI, demo. The component foundations follow shadcn and

@@ -86,6 +86,18 @@ export interface Profile {
   agreement: Agreement | null;
 }
 
+export interface SampleTrack {
+  title: string;
+  artist: string;
+  cover_url: string;
+}
+
+/** A few songs of the first demo album, for the landing page. */
+export interface DemoSample {
+  title: string;
+  tracks: SampleTrack[];
+}
+
 /** Someone's ranking of an album or of a playlist: both work the same way. */
 export interface Playlist {
   playlist_id: number;
@@ -103,6 +115,8 @@ export interface Playlist {
   duration_sec: number;
   picture_med: string | null;
   picture_big: string | null;
+  /** Its cover on Deezer, even when the owner chose another. */
+  own_picture_big: string | null;
   owner: Person;
   /** What I am in it; a viewer only looks. */
   role: "owner" | "member" | "viewer";
@@ -230,17 +244,19 @@ function errorMessage(body: unknown, status: number): string {
   return status >= 500 ? "The server had a problem. Try again in a moment." : "Something went wrong.";
 }
 
-async function request<T>(method: string, path: string, body?: unknown, token = session.get()): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const token = session.get();
   const headers: Record<string, string> = {};
   if (token) headers.Authorization = `Bearer ${token}`;
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const file = body instanceof Blob;
+  if (body !== undefined) headers["Content-Type"] = file ? body.type : "application/json";
 
   let response: Response;
   try {
     response = await fetch(`/api/v1${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || file ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError("Can't reach the server. Check your connection.", 0);
@@ -258,25 +274,27 @@ async function request<T>(method: string, path: string, body?: unknown, token = 
 type Token = { access_token: string };
 
 export const api = {
-  register: (body: { email: string; password: string }) =>
-    request<User>("POST", "/auth/register", body),
+  register: (body: { username: string; email: string; password: string }) =>
+    request<Token>("POST", "/auth/register", body),
   login: (body: { email: string; password: string }) => request<Token>("POST", "/auth/login", body),
   demoStatus: () => request<{ enabled: boolean }>("GET", "/auth/demo"),
+  demoSample: () => request<DemoSample>("GET", "/auth/demo/sample"),
   startDemo: () => request<Token>("POST", "/auth/demo"),
-  convertGuest: (body: { email: string; password: string }) =>
+  convertGuest: (body: { username: string; email: string; password: string }) =>
     request<Token>("POST", "/auth/convert", body),
   me: () => request<User>("GET", "/users/me"),
-  updateMe: (body: { username?: string; email?: string; is_suggested?: boolean; visibility?: Visibility }) => request<User>("PATCH", "/users/me", body),
-  /** For an account just created, whose session is not open yet. */
-  chooseUsername: (username: string, token: string) => request<User>("PATCH", "/users/me", { username }, token),
+  updateMe: (body: { username?: string; email?: string; current_password?: string; is_suggested?: boolean; visibility?: Visibility }) => request<User>("PATCH", "/users/me", body),
+
+  changePassword: (body: { current_password: string; new_password: string }) => request<Token>("POST", "/users/me/password", body),
 
   playlists: () => request<Playlist[]>("GET", "/playlists"),
   playlist: (id: number) => request<Playlist>("GET", `/playlists/${id}`),
   playlistTracks: (id: number) => request<RankedTrack[]>("GET", `/playlists/${id}/tracks`),
   importPlaylist: (link: string, overwrite: boolean) =>
     request<ImportReport>("POST", "/playlists/import", { link, overwrite }),
-  updatePlaylist: (id: number, body: { title?: string; picture_med?: string; picture_big?: string; is_hidden?: boolean }) =>
+  updatePlaylist: (id: number, body: { title?: string; cover_url?: string | null; is_hidden?: boolean }) =>
     request<Playlist>("PATCH", `/playlists/${id}`, body),
+  uploadCover: (id: number, image: Blob) => request<Playlist>("PUT", `/playlists/${id}/cover`, image),
   deletePlaylist: (id: number) => request<{ ok: true }>("DELETE", `/playlists/${id}`),
   syncPlaylist: (id: number) => request<SyncReport>("POST", `/playlists/${id}/sync`),
   removeTrack: (id: number, trackId: number) => request<Playlist>("DELETE", `/playlists/${id}/tracks/${trackId}`),
@@ -300,5 +318,4 @@ export const api = {
   nextMatchup: (id: number) => request<Matchup>("GET", `/matchups/next?playlist_id=${id}`),
   submitResult: (body: { playlist_id: number; track_a_id: number; track_b_id: number; result: Verdict }) =>
     request<MatchupResult>("POST", "/matchups/result", body),
-  undoResult: (comparisonId: number) => request<{ ok: true }>("DELETE", `/matchups/${comparisonId}`),
 };

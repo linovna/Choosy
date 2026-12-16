@@ -8,6 +8,7 @@ from sqlalchemy import engine_from_config, pool
 
 from alembic import context
 from app.db.base import Base
+from app.db.url import database_url
 from app.models import AppUser, Comparison, Playlist, PlaylistTrack, Track  # noqa: F401
 
 config = context.config
@@ -37,9 +38,9 @@ def _load_repo_dotenv() -> None:
 
 _load_repo_dotenv()
 
-database_url = os.getenv("DATABASE_URL")
-if database_url:
-    config.set_main_option("sqlalchemy.url", database_url)
+if url := database_url():
+    # A "%" of the password would be read as the start of a variable.
+    config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
 
 target_metadata = Base.metadata
 

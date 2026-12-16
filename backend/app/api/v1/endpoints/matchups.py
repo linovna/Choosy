@@ -14,6 +14,7 @@ from app.schemas.matchups import (
 from app.schemas.tracks import TrackPublic
 from app.services.deezer_service import DeezerService
 from app.services.matchup_service import MatchupService
+from app.services.preview_service import DEEZER_TIMEOUT_SECONDS
 
 router = APIRouter()
 
@@ -26,7 +27,7 @@ def next_matchup(
 ) -> NextMatchupResponse:
     """The two tracks of the next duel, with previews that play now."""
     pt_a, pt_b = MatchupService().get_next_matchup(
-        db, user_id=current_user.user_id, playlist_id=playlist_id, deezer=DeezerService()
+        db, user_id=current_user.user_id, playlist_id=playlist_id, deezer=DeezerService(timeout=DEEZER_TIMEOUT_SECONDS)
     )
     return NextMatchupResponse(
         playlist_id=playlist_id,
@@ -69,14 +70,3 @@ def submit_matchup_result(
         rating_a_after=comparison.rating_a_after,
         rating_b_after=comparison.rating_b_after,
     )
-
-
-@router.delete("/{comparison_id}")
-def undo_matchup_result(
-    comparison_id: int,
-    db: Session = Depends(get_db),
-    current_user: AppUser = Depends(get_current_user),
-) -> dict[str, bool]:
-    """Erase one's last duel in a playlist. `409` once another duel depends on it."""
-    MatchupService().undo_result(db, user_id=current_user.user_id, comparison_id=comparison_id)
-    return {"ok": True}

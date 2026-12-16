@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections import Counter
 
 from fastapi import HTTPException, status
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.comparison import Comparison
@@ -140,63 +140,3 @@ class MatchupService:
         db.commit()
         db.refresh(comparison)
         return comparison
-
-    def undo_result(self, db: Session, *, user_id: int, comparison_id: int) -> None:
-        """Erase the last duel of this person in its playlist: both tracks are as if it had never been played."""
-        # Locked, so that a second click waits, then finds nothing left to undo.
-        comparison = db.scalar(
-            select(Comparison)
-            .where(Comparison.comparison_id == comparison_id, Comparison.user_id == user_id)
-            .with_for_update()
-        )
-        if not comparison:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Duel not found")
-        playlist_id = comparison.playlist_id
-        self._get_playlist(db, user_id=user_id, playlist_id=playlist_id)
-
-        # Same locks as an answer: nobody can play these tracks between the check below and the commit.
-        track_ids = (comparison.track_a_id, comparison.track_b_id)
-        locked = db.scalars(
-            select(PlaylistTrack)
-            .where(PlaylistTrack.playlist_id == playlist_id, PlaylistTrack.track_id.in_(track_ids))
-            .order_by(PlaylistTrack.track_id)
-            .with_for_update()
-        )
-        pts = {pt.track_id: pt for pt in locked}
-        pt_a, pt_b = (pts[track_id] for track_id in track_ids)
-
-        # A later duel on one of these tracks started from the ratings this one gave.
-        later = db.scalar(
-            select(Comparison.comparison_id)
-            .where(
-                Comparison.playlist_id == playlist_id,
-                Comparison.comparison_id > comparison_id,
-                or_(
-                    Comparison.user_id == user_id,
-                    Comparison.track_a_id.in_(track_ids),
-                    Comparison.track_b_id.in_(track_ids),
-                ),
-            )
-            .limit(1)
-        )
-        if later:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT, detail="Too late to undo: another duel was played since"
-            )
-
-        pt_a.elo_rating = comparison.rating_a_before
-        pt_b.elo_rating = comparison.rating_b_before
-        pt_a.matches_played -= 1
-        pt_b.matches_played -= 1
-        if comparison.result == "A":
-            pt_a.wins -= 1
-            pt_b.losses -= 1
-        elif comparison.result == "B":
-            pt_b.wins -= 1
-            pt_a.losses -= 1
-        else:
-            pt_a.draws -= 1
-            pt_b.draws -= 1
-
-        db.delete(comparison)
-        db.commit()

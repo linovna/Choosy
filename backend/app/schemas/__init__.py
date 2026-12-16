@@ -1,4 +1,4 @@
-from app.schemas.auth import ErrorResponse, LoginRequest, RegisterRequest, TokenPayload, TokenResponse
+from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse
 from app.schemas.matchups import (
     NextMatchupResponse,
     SubmitMatchupResultRequest,
@@ -14,7 +14,6 @@ from app.schemas.tracks import PlaylistTrackPublic, TrackPublic
 from app.schemas.users import UserPublic, UserUpdateRequest
 
 __all__ = [
-    "ErrorResponse",
     "ImportPlaylistRequest",
     "ImportPlaylistResponse",
     "LoginRequest",
@@ -25,7 +24,6 @@ __all__ = [
     "PlaylistUpdateRequest",
     "SubmitMatchupResultRequest",
     "SubmitMatchupResultResponse",
-    "TokenPayload",
     "TokenResponse",
     "TrackPublic",
     "UserPublic",

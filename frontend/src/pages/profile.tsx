@@ -32,7 +32,7 @@ export function ProfilePage() {
 
   return (
     <>
-      <title>{`${profile.user.username} · Music Rankings`}</title>
+      <title>{`${profile.user.username} · Choosy`}</title>
       <Header profile={profile} />
       {!profile.hidden && (
         <>

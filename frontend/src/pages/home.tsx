@@ -24,7 +24,7 @@ export function HomePage() {
 
   return (
     <>
-      <title>Your music · Music Rankings</title>
+      <title>Your music · Choosy</title>
       <div className="flex items-center justify-between gap-4 py-6">
         <h1 className="text-3xl sm:text-4xl">Your music</h1>
         {playlists && playlists.length > 0 && (

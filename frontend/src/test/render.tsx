@@ -2,9 +2,6 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { Toaster } from "sonner";
-// Loaded on demand by the app: here at once, so that no test waits for them.
-import "@/app-pages";
-import "@/pages/duel";
 import { createRoutes } from "@/app-routes";
 import type { Contender, Playlist, Track } from "@/lib/api";
 import { createQueryClient } from "@/lib/queries";
@@ -42,6 +39,7 @@ export const playlist = (over: Partial<Playlist> = {}): Playlist => ({
   duration_sec: 800,
   picture_med: null,
   picture_big: null,
+  own_picture_big: null,
   owner: { user_id: 1, username: "lea", avatar_url: null },
   role: "owner",
   is_hidden: false,
@@ -59,7 +57,7 @@ export function fakeApi(handlers: Record<string, Handler>) {
   const calls: { key: string; body: unknown }[] = [];
   vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
     const key = `${init.method} ${url.replace("/api/v1", "").split("?")[0]}`;
-    const body: unknown = init.body ? JSON.parse(init.body as string) : undefined;
+    const body: unknown = typeof init.body === "string" ? JSON.parse(init.body) : init.body;
     calls.push({ key, body });
     const handler = handlers[key];
     if (!handler) return Response.json({ detail: `No handler for ${key}` }, { status: 404 });
