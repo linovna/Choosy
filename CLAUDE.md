@@ -29,8 +29,17 @@ laid out: [`README.md`](README.md).
 
   This only writes to the local repository. If it is refused, another session was faster (start again from `git merge dev`)
   or the folder where `dev` is open has uncommitted changes (tell Lino, never force).
-- Go on with a new branch from `dev`: merging the same branch twice brings conflicts. Keep the old branch, it holds the
-  detailed commits.
+- Once it is in `dev`, always delete the branch, here and on GitHub if it was pushed there: a branch that exists is work
+  that is not finished. Lino's agreement to delete is given by this rule, only for a branch whose work is all in `dev`.
+
+  ```bash
+  git diff --quiet dev && git switch --detach dev && git branch -D <branch>    # refuses if something is missing in dev
+  ```
+
+  To go on, create a new branch from `dev`.
+- A worktree goes the same way: once its work is in `dev` and nothing waits for Lino's answer, it is deleted. The folder of
+  your own session goes when the session is archived or deleted; remove with `git worktree remove`, never `--force`,
+  any other that you created or that no session uses.
 - Before stopping, commit everything, even unfinished work. End a finished task by telling Lino, in one sentence, whether
   it is in `dev` and whether the session can be deleted; if not, what is left.
 
