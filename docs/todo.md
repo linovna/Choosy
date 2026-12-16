@@ -1,3 +1,9 @@
+## Ambition : l'IMDb de la musique
+
+Devenir la référence que l'on consulte pour savoir quelle musique est populaire, à quel point, et pour comparer des
+titres entre eux. Aujourd'hui, la [vision](product-vision.md) s'arrête au goût de chacun et de ses amis : la mettre à jour
+quand ce cap sera cadré.
+
 ## Dimension sociale
 
 Ce qui existe est dans [`social-rules.md`](social-rules.md). La suite, à cadrer :
@@ -88,6 +94,14 @@ premiers duels. Ajouter plusieurs personnes à ces simulations, et ne faire qu'u
 
 **Tests à écrire** : chaque résultat attendu ci-dessus, l'indépendance à l'ordre des duels, et une personne seule à 100 puis
 300 duels.
+
+## Interactions à ajouter
+
+- **Accueil, survol d'une pochette** (nouvelle page, branche `landing-redesign`) : dès que la souris passe sur l'une des deux
+  options, elle commence à prendre de la place sur l'autre, comme si elle s'apprêtait à être choisie.
+- **Duel sur téléphone, choisir ce que l'on écoute** : poser le doigt et le décaler à peine vers la droite lance l'extrait de
+  droite, à peine vers la gauche celui de gauche. L'extrait reste tant que le doigt est maintenu de ce côté, et change
+  dès qu'il passe de l'autre. Ce petit décalage ne vote pas : seul un swipe plus franc choisit le titre.
 
 ## Mise en ligne de la démo
 
