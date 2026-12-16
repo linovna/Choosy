@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ChevronsUpDownIcon, HouseIcon, LogOutIcon, PlusIcon, SettingsIcon, UserIcon, UserPlusIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
-import { Link, NavLink, Outlet, ScrollRestoration, useNavigate, useOutletContext } from "react-router";
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useOutletContext } from "react-router";
 import { Avatar, profilePath } from "@/components/avatar";
 import { Logo } from "@/components/brand";
 import { ImportDialog } from "@/components/import-dialog";
@@ -27,6 +27,8 @@ export function AppShell() {
   const [openings, setOpenings] = useState(0);
   const { data: me } = useMe();
   const { data: playlists } = useQuery(playlistsQuery);
+  // On the home page the mascot is at its liveliest and watches the pointer; elsewhere it leaves room to the content.
+  const home = useLocation().pathname === "/";
   const openImport = () => {
     setOpenings((n) => n + 1);
     setImporting(true);
@@ -36,7 +38,7 @@ export function AppShell() {
     <div className="min-h-dvh lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-dvh flex-col gap-6 bg-card/60 p-4 lg:flex">
         <Link to="/" className="px-2 pt-2">
-          <Logo />
+          <Logo life={home ? "lively" : "calm"} follow={home} />
         </Link>
         <nav className="flex min-h-0 flex-1 flex-col gap-1" aria-label="Main">
           <NavLink to="/" end className={navClass}>
@@ -74,7 +76,7 @@ export function AppShell() {
 
       <header className="sticky top-0 z-30 flex items-center justify-between bg-page/85 px-4 py-3 backdrop-blur-lg lg:hidden">
         <Link to="/">
-          <Logo />
+          <Logo life={home ? "lively" : "calm"} follow={home} />
         </Link>
         {me && <UserMenu user={me} compact />}
       </header>

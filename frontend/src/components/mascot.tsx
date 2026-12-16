@@ -1,0 +1,102 @@
+import { useEffect, useEffectEvent, useId, useImperativeHandle, useRef, type Ref } from "react";
+import { cn } from "@/lib/cn";
+import { CALM, LIVELY, Mascot, restPose, type EyeParts, type Gaze, type Mood } from "@/lib/mascot";
+
+/**
+ * What a page holds to direct the eyes: `ref.current?.play("delight")` plays a mood, `hold([-0.8, 0.6])` keeps
+ * them on something (down and to the left here) until `hold(null)`.
+ */
+export type MascotHandle = { play: (mood: Mood) => void; hold: (gaze: Gaze | null) => void };
+
+type EyesProps = {
+  /** Centre of the left eye and radius of each eye, in the units of the surrounding SVG. */
+  x: number;
+  y: number;
+  r: number;
+  gap?: number;
+  /** "still" never moves, "calm" blinks and glances, "lively" plays every mood now and then. */
+  life?: "still" | "calm" | "lively";
+  /** The eyes follow the pointer over the whole page. */
+  follow?: boolean;
+  /** Called when the eyes are startled, for what stands around them. */
+  onStartle?: () => void;
+  ref?: Ref<MascotHandle>;
+};
+
+type Nodes = Partial<Omit<EyeParts, "cx" | "cy">>;
+
+/**
+ * The two eyes of Choosy, to draw inside an `<svg>`. A click startles them.
+ * They stay in their resting pose with "reduce motion".
+ */
+export function MascotEyes({ x, y, r, gap = r * 0.11, life = "calm", follow = false, onStartle, ref }: EyesProps) {
+  const id = useId();
+  const nodes = useRef<[Nodes, Nodes]>([{}, {}]);
+  const stars = useRef<SVGGElement>(null);
+  const mascot = useRef<Mascot | null>(null);
+  const startled = useEffectEvent(() => onStartle?.());
+
+  useEffect(() => {
+    const eyes = nodes.current.map((parts, i) => ({ cx: x + i * (2 * r + gap), cy: y, ...parts })) as EyeParts[];
+    const still = life === "still" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const created = new Mascot(eyes, { radius: r, stars: stars.current, onStartle: startled, still });
+    mascot.current = created;
+    if (life !== "still") created.live(life === "lively" ? LIVELY : CALM);
+    const move = (event: PointerEvent) => created.lookAt(event.clientX, event.clientY);
+    if (follow) window.addEventListener("pointermove", move);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      created.destroy();
+      mascot.current = null;
+    };
+  }, [x, y, r, gap, life, follow]);
+
+  useImperativeHandle(
+    ref,
+    () => ({ play: (mood) => void mascot.current?.play(mood), hold: (gaze) => mascot.current?.hold(gaze) }),
+    [],
+  );
+
+  const rest = restPose(r);
+  return (
+    <g data-eyes onClick={() => void mascot.current?.play("startle")}>
+      {([0, 1] as const).map((i) => {
+        const parts = nodes.current[i];
+        return (
+          <g key={i}>
+            <clipPath id={`${id}-${i}`}>
+              <rect
+                ref={(node) => void (parts.lid = node ?? undefined)}
+                x={-r - 4}
+                y={rest.lidY}
+                width={2 * r + 8}
+                height={rest.lidHeight}
+              />
+            </clipPath>
+            <g
+              ref={(node) => void (parts.group = node ?? undefined)}
+              transform={`translate(${x + i * (2 * r + gap) + rest.dx} ${y + rest.dy})`}
+            >
+              <g clipPath={`url(#${id}-${i})`}>
+                <circle r={r} className="fill-primary" />
+                <circle ref={(node) => void (parts.pupil = node ?? undefined)} {...rest.pupil} className="fill-page" />
+                <circle ref={(node) => void (parts.glint = node ?? undefined)} {...rest.glint} className="fill-foreground" />
+                <circle ref={(node) => void (parts.spark = node ?? undefined)} {...rest.spark} className="fill-foreground" opacity={0.75} />
+              </g>
+            </g>
+          </g>
+        );
+      })}
+      <g ref={stars} />
+    </g>
+  );
+}
+
+/** The eyes alone: the symbol of the brand, where the name has no room. */
+export function MascotSymbol({ className, ...eyes }: { className?: string } & Omit<EyesProps, "x" | "y" | "r" | "gap">) {
+  return (
+    <svg viewBox="-90 -48 180 96" className={cn("h-8 w-auto overflow-visible", className)} role="img" aria-label="Choosy">
+      <MascotEyes x={-42.2} y={0} r={40} gap={4.4} {...eyes} />
+    </svg>
+  );
+}

@@ -1,0 +1,613 @@
+/**
+ * The eyes of Choosy, without React: springs that move two eyes drawn in SVG, and the moods they play.
+ * Gaze goes from -1 to 1 on each axis; lids and sizes are fractions of the eye.
+ */
+
+/** Every animation the eyes know. `play` runs any of them, used on a page or not yet. */
+export const MOODS = ["glance", "around", "hesitate", "startle", "roll", "judge", "delight", "wink", "cross", "doze", "beat"] as const;
+export type Mood = (typeof MOODS)[number];
+
+/**
+ * How often a mood comes up when the eyes are left alone, and how long they wait in between.
+ * `ambient` adds what never stops: a slow breath and a twinkle of the glint.
+ */
+export type Life = { moods: Partial<Record<Mood, number>>; every: [min: number, max: number]; ambient?: boolean };
+/** Mostly glances: for a logo that stays next to content. */
+export const CALM: Life = { moods: { glance: 8, around: 2, wink: 0.6, cross: 0.3, roll: 0.3, startle: 0.2 }, every: [4000, 10000] };
+/** The whole range, a glance more often than a special mood: for a page where the mascot is the show. */
+export const LIVELY: Life = {
+  moods: { glance: 9, around: 2.5, startle: 0.8, roll: 0.8, judge: 1, delight: 1.2, wink: 1, cross: 0.6, doze: 0.5, beat: 0.9 },
+  every: [3000, 7500],
+  ambient: true,
+};
+
+/** Where the eyes look at rest: up and to the right, as in the logo. */
+export const REST: Gaze = [0.36, -0.12];
+export type Gaze = [x: number, y: number];
+
+const CHANNELS = ["gx", "gy", "sx", "sy", "jy", "pr", "lt", "lb", "gl"] as const;
+type Channel = (typeof CHANNELS)[number];
+/** Stiffness, damping and resting value: gaze, stretch, jump, pupil size, top and bottom lids, glint. */
+const SPRINGS: Record<Channel, [stiffness: number, damping: number, rest: number]> = {
+  gx: [430, 30, 0],
+  gy: [430, 30, 0],
+  sx: [380, 15, 1],
+  sy: [380, 15, 1],
+  jy: [260, 11, 0],
+  pr: [240, 16, 1],
+  lt: [1100, 52, 0],
+  lb: [1100, 52, 0],
+  gl: [210, 9, 1],
+};
+
+export type Spring = { value: number; target: number; speed: number };
+
+/** One step of a damped spring. Returns whether it still moves. */
+export function stepSpring(spring: Spring, stiffness: number, damping: number, dt: number): boolean {
+  spring.speed += (stiffness * (spring.target - spring.value) - damping * spring.speed) * dt;
+  spring.value += spring.speed * dt;
+  if (Math.abs(spring.target - spring.value) > 0.0005 || Math.abs(spring.speed) > 0.005) return true;
+  spring.value = spring.target;
+  spring.speed = 0;
+  return false;
+}
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+/** What to draw for one eye of radius `r`, from the value of each channel. Shared by the first paint and each frame. */
+export function pose(r: number, v: Record<Channel, number>) {
+  let gx = v.gx;
+  let gy = v.gy;
+  const length = Math.hypot(gx, gy);
+  if (length > 1) {
+    gx /= length;
+    gy /= length;
+  }
+  const pupil = r * 0.33 * Math.max(0.3, v.pr);
+  const reach = r - pupil - r * 0.09;
+  const top = clamp(v.lt, 0, 0.95);
+  const bottom = clamp(v.lb, 0, 0.6);
+  const height = Math.max(r * 0.1, 2 * r * (1 - top - bottom));
+  const glint = Math.max(0, v.gl);
+  return {
+    dx: gx * r * 0.06,
+    dy: v.jy * r + gy * r * 0.04,
+    sx: v.sx,
+    sy: v.sy,
+    lidY: Math.min(r - height, -r + 2 * r * top),
+    lidHeight: height,
+    /** The pupil fades when the eye is nearly shut, so a closed eye is a plain line. */
+    opacity: clamp((1 - top - bottom - 0.1) / 0.14, 0, 1),
+    pupil: { cx: gx * reach, cy: gy * reach, r: pupil },
+    glint: { cx: gx * reach - pupil * 0.36 - gx * pupil * 0.08, cy: gy * reach - pupil * 0.36 - gy * pupil * 0.08, r: pupil * 0.3 * glint },
+    spark: { cx: gx * reach + pupil * 0.4, cy: gy * reach + pupil * 0.3, r: pupil * 0.12 * glint },
+  };
+}
+
+/** The pose of an eye that looks at `gaze` and does nothing else. */
+export function restPose(r: number, gaze: Gaze = REST) {
+  const values = Object.fromEntries(CHANNELS.map((c) => [c, SPRINGS[c][2]])) as Record<Channel, number>;
+  return pose(r, { ...values, gx: gaze[0], gy: gaze[1] });
+}
+
+/** The SVG nodes of one eye, and the centre they are drawn around. */
+export type EyeParts = {
+  cx: number;
+  cy: number;
+  group: SVGGElement;
+  lid: SVGRectElement;
+  pupil: SVGCircleElement;
+  glint: SVGCircleElement;
+  spark: SVGCircleElement;
+};
+
+export type MascotOptions = {
+  radius: number;
+  rest?: Gaze;
+  /** Where the stars of a delighted mood are added. */
+  stars?: SVGGElement | null;
+  /** Called when the eyes are startled, for what stands around them. */
+  onStartle?: () => void;
+  /** Draws the resting pose and never moves: "reduce motion". */
+  still?: boolean;
+};
+
+const STAR = "M0-1Q.14-.14 1 0Q.14.14 0 1Q-.14.14-1 0Q-.14-.14 0-1Z";
+const SVG = "http://www.w3.org/2000/svg";
+const CANCELLED = Symbol("cancelled");
+type Which = 0 | 1 | undefined;
+
+// One animation loop for every mascot on the page; it stops when all of them are at rest.
+const moving = new Set<Mascot>();
+let frame = 0;
+let last = 0;
+function loop(now: number) {
+  const dt = clamp((now - last) / 1000, 0.001, 0.034);
+  last = now;
+  for (const mascot of moving) if (!mascot.step(dt)) moving.delete(mascot);
+  frame = moving.size ? requestAnimationFrame(loop) : 0;
+}
+
+export class Mascot {
+  private readonly eyes: { parts: EyeParts; springs: Record<Channel, Spring> }[];
+  private readonly rest: Gaze;
+  private readonly timers = new Set<ReturnType<typeof setTimeout>>();
+  /** Changes each time a mood starts or is cut: what waits for the old one stops there. */
+  private generation = 0;
+  private busy = false;
+  private asked = false;
+  private noBlink = false;
+  private lid: [number, number] = [0, 0];
+  private base: Gaze;
+  private held: Gaze | null = null;
+  private life: Life | null = null;
+  private lastPointer = -Infinity;
+  private following = false;
+
+  constructor(
+    eyes: EyeParts[],
+    private readonly options: MascotOptions,
+  ) {
+    this.rest = options.rest ?? REST;
+    this.base = this.rest;
+    this.eyes = eyes.map((parts) => ({
+      parts,
+      springs: Object.fromEntries(
+        CHANNELS.map((c) => {
+          const value = c === "gx" ? this.rest[0] : c === "gy" ? this.rest[1] : SPRINGS[c][2];
+          return [c, { value, target: value, speed: 0 }];
+        }),
+      ) as Record<Channel, Spring>,
+    }));
+    this.draw();
+  }
+
+  /** Plays a mood now, cutting the one in progress. Resolves when it ends or is cut. */
+  async play(mood: Mood, asked = true): Promise<void> {
+    if (this.options.still) return;
+    this.generation++;
+    this.reset();
+    this.busy = true;
+    this.asked = asked;
+    const generation = this.generation;
+    try {
+      await this.moods[mood]();
+    } catch (error) {
+      if (error !== CANCELLED) throw error;
+    }
+    if (generation !== this.generation) return;
+    this.busy = false;
+    this.idleSoon();
+  }
+
+  /** Lets the eyes live on their own: blinks, glances, and now and then a mood of `life`. */
+  live(life: Life) {
+    if (this.options.still) return;
+    this.life = life;
+    this.blinkSoon();
+    this.driftSoon();
+    this.idleSoon();
+    if (life.ambient) this.wake();
+  }
+
+  /**
+   * Keeps the eyes on a direction, for a page that shows them something: a mood played meanwhile comes back
+   * to it. `null` lets them go back to rest and to their own life.
+   */
+  hold(gaze: Gaze | null) {
+    if (this.options.still) return;
+    this.held = gaze;
+    if (!this.busy) this.home();
+    if (!gaze) this.idleSoon();
+  }
+
+  /** Follows a point of the screen, each eye on its own. Cuts a mood the eyes started by themselves. */
+  lookAt(clientX: number, clientY: number) {
+    if (this.options.still) return;
+    this.lastPointer = performance.now();
+    if (this.busy) {
+      if (this.asked) return;
+      this.generation++;
+      this.reset();
+      this.busy = false;
+      this.idleSoon();
+    }
+    this.following = true;
+    const r = this.options.radius;
+    this.eyes.forEach(({ parts }, i) => {
+      const matrix = parts.group.ownerSVGElement?.getScreenCTM?.();
+      if (!matrix) return;
+      const scale = Math.hypot(matrix.a, matrix.b) || 1;
+      const dx = (clientX - (matrix.a * parts.cx + matrix.c * parts.cy + matrix.e)) / scale;
+      const dy = (clientY - (matrix.b * parts.cx + matrix.d * parts.cy + matrix.f)) / scale;
+      const distance = Math.hypot(dx, dy) || 1;
+      const pull = Math.min(1, (distance / (distance + r * 1.6)) * 1.25) / distance;
+      this.look(dx * pull, dy * pull, i as Which);
+    });
+  }
+
+  /** Stops everything: to call when the eyes leave the page. */
+  destroy() {
+    this.generation++;
+    this.life = null;
+    for (const timer of this.timers) clearTimeout(timer);
+    this.timers.clear();
+    moving.delete(this);
+    if (!moving.size && frame) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    }
+  }
+
+  /** Advances the springs and redraws. Returns whether something still moves. */
+  step(dt: number): boolean {
+    let active = false;
+    for (const { springs } of this.eyes)
+      for (const c of CHANNELS)
+        for (let n = 0; n < 2; n++) if (stepSpring(springs[c], SPRINGS[c][0], SPRINGS[c][1], dt / 2)) active = true;
+    this.draw();
+    return active || Boolean(this.life?.ambient);
+  }
+
+  private draw() {
+    const r = this.options.radius;
+    const seconds = this.life?.ambient ? performance.now() / 1000 : null;
+    this.eyes.forEach(({ parts, springs }, i) => {
+      const values = Object.fromEntries(CHANNELS.map((c) => [c, springs[c].value])) as Record<Channel, number>;
+      // Each eye breathes and twinkles a little out of step with the other.
+      const breath = seconds === null ? 1 : 1 + 0.012 * Math.sin(seconds * 1.7 + i * 1.3);
+      if (seconds !== null) values.gl *= 1 + 0.1 * Math.sin(seconds * 5 + i * 3.9);
+      const p = pose(r, values);
+      parts.group.setAttribute("transform", `translate(${parts.cx + p.dx} ${parts.cy + p.dy}) scale(${p.sx * breath} ${p.sy * breath})`);
+      parts.lid.setAttribute("y", String(p.lidY));
+      parts.lid.setAttribute("height", String(p.lidHeight));
+      for (const [node, circle, opacity] of [
+        [parts.pupil, p.pupil, p.opacity],
+        [parts.glint, p.glint, p.opacity],
+        [parts.spark, p.spark, p.opacity * 0.75],
+      ] as const) {
+        node.setAttribute("cx", String(circle.cx));
+        node.setAttribute("cy", String(circle.cy));
+        node.setAttribute("r", String(circle.r));
+        node.setAttribute("opacity", String(opacity));
+      }
+    });
+  }
+
+  private wake() {
+    if (typeof requestAnimationFrame !== "function") return;
+    moving.add(this);
+    if (!frame) {
+      last = performance.now();
+      frame = requestAnimationFrame(loop);
+    }
+  }
+
+  private set(channel: Channel, target: number, which?: Which) {
+    this.eyes.forEach(({ springs }, i) => {
+      if (which === undefined || which === i) springs[channel].target = target;
+    });
+    this.wake();
+  }
+
+  private kick(channel: Channel, speed: number, which?: Which) {
+    this.eyes.forEach(({ springs }, i) => {
+      if (which === undefined || which === i) springs[channel].speed += speed;
+    });
+    this.wake();
+  }
+
+  private look(x: number, y: number, which?: Which) {
+    this.set("gx", x, which);
+    this.set("gy", y, which);
+  }
+
+  /** Both eyes look the same way. */
+  private gaze(x: number, y: number) {
+    this.base = [x, y];
+    this.look(x, y);
+  }
+
+  private home() {
+    this.gaze(...(this.held ?? this.rest));
+  }
+
+  private lids(top: number, bottom: number) {
+    this.lid = [top, bottom];
+    this.set("lt", top);
+    this.set("lb", bottom);
+  }
+
+  private reset() {
+    for (const c of CHANNELS) if (c !== "gx" && c !== "gy") this.set(c, SPRINGS[c][2]);
+    this.lid = [0, 0];
+    this.noBlink = false;
+    this.home();
+  }
+
+  private later(run: () => void, ms: number) {
+    const timer = setTimeout(() => {
+      this.timers.delete(timer);
+      run();
+    }, ms);
+    this.timers.add(timer);
+  }
+
+  /** Waits inside a mood; rejects when the mood was cut meanwhile. */
+  private wait(ms: number): Promise<void> {
+    const generation = this.generation;
+    return new Promise((resolve, reject) => this.later(() => (generation === this.generation ? resolve() : reject(CANCELLED)), ms));
+  }
+
+  private blink(which?: Which, hold = 95): Promise<void> {
+    this.set("lt", 0.5, which);
+    this.set("lb", 0.44, which);
+    this.set("sx", 1.07, which);
+    return new Promise((resolve) =>
+      this.later(() => {
+        if (!this.noBlink) {
+          this.set("lt", this.lid[0], which);
+          this.set("lb", this.lid[1], which);
+        }
+        this.set("sx", 1, which);
+        this.later(resolve, 130);
+      }, hold),
+    );
+  }
+
+  private blinkSoon() {
+    this.later(
+      () => {
+        if (!this.life) return;
+        if (!this.noBlink) {
+          void this.blink();
+          if (Math.random() < 0.2) this.later(() => this.noBlink || void this.blink(), 270);
+        }
+        this.blinkSoon();
+      },
+      1800 + Math.random() * 3200,
+    );
+  }
+
+  /** Between two moods, the gaze never stays perfectly still. */
+  private driftSoon() {
+    this.later(
+      () => {
+        if (!this.life) return;
+        if (!this.busy && !this.following) this.look(this.base[0] + (Math.random() - 0.5) * 0.09, this.base[1] + (Math.random() - 0.5) * 0.07);
+        this.driftSoon();
+      },
+      400 + Math.random() * 1200,
+    );
+  }
+
+  private idleTimer = false;
+  private idleSoon() {
+    if (!this.life || this.idleTimer) return;
+    this.idleTimer = true;
+    const [min, max] = this.life.every;
+    this.later(
+      () => {
+        this.idleTimer = false;
+        if (!this.life || this.busy || this.held) return;
+        // The pointer moved a moment ago: keep looking at it, then come back.
+        if (performance.now() - this.lastPointer < 2200) return this.idleSoon();
+        if (this.following) {
+          this.following = false;
+          this.home();
+        }
+        const moods = Object.entries(this.life.moods) as [Mood, number][];
+        let pick = Math.random() * moods.reduce((sum, [, weight]) => sum + weight, 0);
+        for (const [mood, weight] of moods) {
+          pick -= weight;
+          if (pick <= 0) return void this.play(mood, false);
+        }
+      },
+      min + Math.random() * (max - min),
+    );
+  }
+
+  private sparkle(which?: Which) {
+    const layer = this.options.stars;
+    const first = this.eyes[0]?.parts;
+    const other = this.eyes[1]?.parts;
+    if (!layer || !first || !other) return;
+    const r = this.options.radius;
+    for (let i = 0; i < (which === undefined ? 5 : 2); i++) {
+      const cx =
+        which === undefined
+          ? (first.cx + other.cx) / 2 + (Math.random() - 0.5) * r * 5.2
+          : (which ? other : first).cx + r * (0.9 + Math.random() * 0.5);
+      const cy = first.cy - r * (0.7 + Math.random() * 0.9);
+      const group = document.createElementNS(SVG, "g");
+      group.setAttribute("transform", `translate(${cx} ${cy}) scale(${r * (0.14 + Math.random() * 0.2)})`);
+      const star = document.createElementNS(SVG, "path");
+      star.setAttribute("d", STAR);
+      star.setAttribute("fill", Math.random() < 0.5 ? "var(--color-foreground)" : "var(--color-primary-text)");
+      star.setAttribute("opacity", "0");
+      star.style.transformBox = "fill-box";
+      star.style.transformOrigin = "center";
+      group.append(star);
+      layer.append(group);
+      star.animate?.(
+        [
+          { transform: "scale(0) rotate(-40deg)", opacity: 0 },
+          { transform: "scale(1.15) rotate(0deg)", opacity: 1, offset: 0.35 },
+          { transform: "scale(0) rotate(50deg)", opacity: 0 },
+        ],
+        { duration: 850, delay: i * 70, easing: "ease-out" },
+      );
+      this.later(() => group.remove(), 1500);
+    }
+  }
+
+  private readonly moods: Record<Mood, () => Promise<void>> = {
+    /** One or two quick looks somewhere else. */
+    glance: async () => {
+      for (let i = 0, n = Math.random() < 0.5 ? 2 : 1; i < n; i++) {
+        const angle = Math.random() * 2 * Math.PI;
+        const far = 0.55 + Math.random() * 0.45;
+        this.gaze(Math.cos(angle) * far, Math.sin(angle) * far * 0.8);
+        await this.wait(450 + Math.random() * 700);
+      }
+      this.home();
+      await this.wait(250);
+    },
+    /** Left, right, up, down: a look around. */
+    around: async () => {
+      this.gaze(-0.95, 0.05);
+      await this.wait(650);
+      void this.blink();
+      this.gaze(0.95, 0.05);
+      await this.wait(750);
+      this.gaze(0.15, -0.95);
+      await this.wait(600);
+      this.gaze(0, 0.9);
+      await this.wait(450);
+      void this.blink();
+      this.home();
+      await this.wait(300);
+    },
+    /** From one side to the other and back, looking down: which of the two? */
+    hesitate: async () => {
+      const first = Math.random() < 0.5 ? -0.8 : 0.8;
+      this.gaze(first, 0.6);
+      await this.wait(750);
+      this.gaze(-first, 0.6);
+      await this.wait(800);
+      if (Math.random() < 0.6) {
+        this.gaze(first, 0.6);
+        await this.wait(600);
+      }
+      this.home();
+      await this.wait(300);
+    },
+    /** A jump with wide eyes and small pupils, two nervous looks, two blinks. */
+    startle: async () => {
+      this.options.onStartle?.();
+      this.lids(0, 0);
+      this.gaze(0, -0.05);
+      this.set("pr", 0.5);
+      this.set("sx", 1.2);
+      this.set("sy", 1.27);
+      this.kick("jy", -6);
+      this.kick("gl", 6);
+      await this.wait(430);
+      this.set("sx", 1.08);
+      this.set("sy", 1.08);
+      this.gaze(-0.85, 0);
+      await this.wait(230);
+      this.gaze(0.85, 0);
+      await this.wait(260);
+      this.gaze(0, 0);
+      await this.wait(200);
+      this.set("sx", 1);
+      this.set("sy", 1);
+      this.set("pr", 1);
+      await this.wait(250);
+      await this.blink();
+      await this.wait(110);
+      await this.blink();
+      this.home();
+      await this.wait(200);
+    },
+    /** Eyes to the sky, all the way round. */
+    roll: async () => {
+      for (let i = 0; i <= 26; i++) {
+        const angle = -Math.PI / 2 + (i / 26) * 2 * Math.PI;
+        this.gaze(Math.cos(angle) * 0.95, Math.sin(angle) * 0.95);
+        await this.wait(32);
+      }
+      this.home();
+      await this.wait(300);
+    },
+    /** Half-closed lids and a slow look from side to side, then one raised eye: hard to please. */
+    judge: async () => {
+      this.lids(0.4, 0.14);
+      this.gaze(-0.9, 0.08);
+      await this.wait(900);
+      for (let i = 0; i <= 20; i++) {
+        this.gaze(-0.9 + (1.8 * i) / 20, 0.08);
+        await this.wait(55);
+      }
+      await this.wait(450);
+      this.set("lt", 0, 1);
+      this.set("lb", 0, 1);
+      this.set("sy", 1.1, 1);
+      await this.wait(750);
+      this.set("sy", 1, 1);
+      this.lids(0, 0);
+      this.home();
+      await this.wait(300);
+    },
+    /** Big pupils, smiling lids, two hops and stars. */
+    delight: async () => {
+      this.set("pr", 1.5);
+      this.set("gl", 1.7);
+      this.lids(0, 0.2);
+      this.sparkle();
+      this.kick("jy", -4.5);
+      await this.wait(330);
+      this.kick("jy", -3.5);
+      this.sparkle();
+      await this.wait(700);
+      this.set("pr", 1);
+      this.set("gl", 1);
+      this.lids(0, 0);
+      await this.wait(250);
+    },
+    /** The right eye closes, the left one smiles. */
+    wink: async () => {
+      this.noBlink = true;
+      this.set("lt", 0.5, 1);
+      this.set("lb", 0.44, 1);
+      this.set("lb", 0.18, 0);
+      this.kick("jy", -1.5, 0);
+      this.sparkle(1);
+      await this.wait(430);
+      this.lids(0, 0);
+      await this.wait(250);
+      this.noBlink = false;
+    },
+    /** Each eye looks at the other. */
+    cross: async () => {
+      this.look(0.9, 0.05, 0);
+      this.look(-0.9, 0.05, 1);
+      await this.wait(850);
+      await this.blink();
+      this.home();
+      await this.wait(250);
+    },
+    /** The lids fall in steps, the eyes sleep, then wake with a start. */
+    doze: async () => {
+      this.noBlink = true;
+      this.gaze(0.1, 0.5);
+      for (const top of [0.25, 0.18, 0.42, 0.34, 0.55]) {
+        this.set("lt", top);
+        await this.wait(420);
+      }
+      this.set("lt", 0.58);
+      this.set("lb", 0.34);
+      this.set("jy", 0.07);
+      await this.wait(1100);
+      this.noBlink = false;
+      this.set("jy", 0);
+      await this.moods.startle();
+    },
+    /** Six bounces in time, looking from one side to the other. */
+    beat: async () => {
+      for (let i = 0; i < 6; i++) {
+        this.kick("jy", 2.6);
+        this.set("sy", 0.9);
+        this.set("sx", 1.06);
+        this.gaze(i % 2 ? 0.35 : -0.35, 0.25);
+        await this.wait(130);
+        this.set("sy", 1);
+        this.set("sx", 1);
+        await this.wait(250);
+      }
+      this.home();
+      await this.wait(250);
+    },
+  };
+}

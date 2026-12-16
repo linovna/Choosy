@@ -1,0 +1,98 @@
+# The eyes of Choosy
+
+The mascot of the brand and of the app: what it is for, who it is, how it is drawn, how it moves.
+
+## Intention
+
+Choosy does one thing: it puts two tracks side by side and asks which one you prefer. The two o's of the
+name are those two tracks, two records seen from above. They are also two eyes: someone who looks at both
+before choosing.
+
+- **A presence, not a decoration.** The eyes sit at the top left of the interface and watch what the person
+  does. The app has no other character, no illustration and no slogan: the eyes are the brand.
+- **Alive, like the eyes of the Sphere in Las Vegas.** A face reduced to two eyes holds attention because it
+  never stops looking around. Choosy is never a frozen picture where it could move.
+- **Never in the way.** Next to content the eyes are small and quiet. They are the show only where there is
+  nothing else to look at.
+
+## Character
+
+| Trait | How it shows |
+|---|---|
+| Sparkling | A white glint that twinkles, pupils that grow when something pleases, stars on a delight |
+| Curious | Glances all the time, a look around now and then, the pointer followed where the eyes are the show |
+| Jumpy | A click makes them jump, and the letters of the name step aside |
+| Hard to please | They hesitate between two things, look sideways under half-closed lids, roll to the sky |
+| Good company | A wink, a bounce in time with the music, a nap when nothing happens, ended with a start |
+
+- Whatever they do, they come back to rest: looking up and to the right, towards what comes next.
+- They have no mouth, no eyebrows, no body, and they do not speak. A feeling that needs more than two eyes
+  is not theirs: no anger, no sadness, no tears.
+- They tease the hesitation, never the choice: no sideways look or rolled eyes in answer to what a person
+  picked.
+
+## Drawing
+
+Everything is a fraction of the radius `R` of one eye. `pose` in `frontend/src/lib/mascot.ts` holds the numbers.
+
+| Part | Size and place | Colour |
+|---|---|---|
+| Eye | Disc of radius `R`; the two eyes are `0.11 R` apart | `primary` |
+| Pupil | Disc of radius `0.33 R`; travels up to `0.58 R` from the centre | `page`: a hole, like the centre of a record |
+| Glint | Disc of radius `0.1 R`, on the upper left of the pupil | white |
+| Second glint | Disc of radius `0.04 R`, on the lower right of the pupil, at 75 % | white |
+| Lids | The eye is cut from the top and from the bottom; shut, it is a line and the pupil is gone | none |
+
+- **At rest** the gaze is `[0.36, -0.12]`: up and to the right. Every fixed version shows this pose.
+- **In the name**, the eyes replace the two o's and stand on the baseline. The letters are the outlines of
+  "ch" and "sy" in the title font, Bricolage Grotesque at weight 800.
+- **Colours never change with the surface**: purple eye, dark pupil, white glint, on dark and on light. Only
+  the letters change: `foreground` on dark, near-black on light.
+- **In a browser tab** the icon is a square, where the eyes side by side would be tiny. So they overlap, the
+  left one in front, with bigger pupils (`0.4 R`) and no ground, like the icons around them (`favicon.svg`).
+- **As an app icon**, the eyes stand on the `page` colour with the purple halo of the landing page, inside
+  the safe circle so that a round or a square mask cuts nothing.
+- Keep the height of one eye free around the symbol and around the name.
+
+Not done:
+
+- no flat purple tile with a white pictogram, and no white eyes;
+- nothing drawn on or around the eyes: mouth, eyebrows, lashes, outline, shadow, gradient;
+- one eye alone, except in a wink;
+- the eyes turned, slanted or stretched out of a mood;
+- the eyes as a loading spinner or as a progress indicator.
+
+## Motion
+
+- **Springs, not timelines.** Gaze, size, jump, pupil, lids and glint are each a damped spring: a move starts
+  fast, overshoots a little and settles. Nothing is linear and nothing loops visibly.
+- **A glance far more often than a number.** Left alone, the eyes blink every 2 to 5 seconds, drift by a
+  hair, and glance somewhere. A special mood is rare: it stays a surprise.
+- **The person comes first.** A pointer that moves cuts a mood the eyes started by themselves. A mood a page
+  asked for plays to its end.
+- **Two tempos.** `calm`, next to content: something every 4 to 10 seconds, almost always a glance. `lively`,
+  where the eyes are the show: every 3 to 7.5 seconds, the whole range, plus a slow breath and a twinkle of
+  the glint that never stop, each eye a little out of step with the other.
+- **Following the pointer**, each eye aims on its own, so they converge on what is close. Once the pointer
+  has been still for a couple of seconds, they go back to rest at their next idle moment.
+- **Reduce motion**: the resting pose, nothing else.
+
+### Moods
+
+A mood lasts from under a second (`wink`) to about five (`doze`) and ends at rest. They are listed in `MOODS`; `play` runs any of them.
+
+| Mood | What the eyes do | What it says | Comes by itself |
+|---|---|---|---|
+| `glance` | One or two quick looks elsewhere | "What's over there?" | calm, lively: the most frequent |
+| `around` | Left, right, up, down, with two blinks | Taking in the place | calm, lively |
+| `hesitate` | From one side to the other and back, looking down | "Which of the two?" Made for the duel | never: a page asks for it |
+| `startle` | A jump, wide eyes, small pupils, two nervous looks, two blinks | "Oh!" | a click on the logo; rarely alone |
+| `roll` | To the sky and all the way round | "Really?" | rarely |
+| `judge` | Half-closed lids, a slow look from side to side, one raised eye | "Hmm. Convince me." | lively only |
+| `delight` | Big pupils, smiling lids, two hops, stars | "Yes!" | lively only |
+| `wink` | The right eye closes, the left one smiles, two stars | "Between us." | calm, lively |
+| `cross` | Each eye looks at the other | Clowning | rarely |
+| `doze` | The lids fall in steps, a short sleep, a wake with a start | Nothing is happening | lively only |
+| `beat` | Six bounces in time, looking from side to side | The music is good | lively only |
+
+Today only the logo plays them, alone or on a click. No page directs the eyes yet.

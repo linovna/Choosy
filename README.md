@@ -91,6 +91,10 @@ on my direction: new interface in TypeScript, tests, CI, demo. The component fou
 Version 2.0 (December 2026) adds albums, friends, shared rankings, profiles and playlist updates, written by
 Claude Code too, on my direction.
 
+The name Choosy, its mascot, the two eyes of the logo, and the description of the mascot's character (December 2026)
+come from proposals drawn and written by Claude Code, among which I chose. The app was called Music Rankings
+before; the Docker containers and their database keep that name.
+
 Ideas for later are in [`docs/todo.md`](docs/todo.md) (in French).
 
 Not affiliated with Deezer. Covers and previews belong to their owners.

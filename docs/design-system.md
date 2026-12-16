@@ -19,6 +19,20 @@ pages is in [`pages.md`](pages.md).
   on hover. This covers wins, draws and losses. Ranks and ratings are never shortened: their columns widen
   instead. Sentences in dialogs give the exact figure.
 
+## Mascot
+
+The two o's of the name are two records and two eyes: the mascot of the brand and of the app. Who it is, how it
+is drawn and how it moves: [`brand/mascot.md`](brand/mascot.md). On a page:
+
+- `Logo` is the name with the eyes; `MascotSymbol` is the eyes alone, where the name has no room.
+- `calm` next to content, `lively` where the mascot is the show, and there the eyes follow the pointer.
+  A click on the logo startles them.
+- A page directs them through a ref: `play("delight")` plays a mood, `hold([x, y])` keeps them on something
+  until `hold(null)`. A new mood goes in `lib/mascot.ts`, not in a page.
+- Where nothing can move, the resting pose as files: `docs/brand/` holds the symbol and the name in SVG
+  (white letters for dark surfaces, `-on-light` for the others); `frontend/public/` holds the browser tab icon
+  (`favicon.svg`) and the app icon (`icon.svg` and its PNG copies).
+
 ## Tokens
 
 Names follow shadcn, so its recipes work unchanged.

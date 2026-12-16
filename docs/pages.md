@@ -17,6 +17,8 @@ Signed out, every path leads to the landing page. On large screens, a side bar g
 albums, the playlists, the friends, the import and the account; on small ones, a top bar. The number of friend requests
 waiting for an answer shows next to Friends, or on the account button of small screens.
 
+The logo is on every page, and its eyes are alive: see the mascot in [`design-system.md`](design-system.md).
+
 ## Landing
 
 Creating an account is the main action. The page fills the window exactly, whatever the height left
@@ -41,10 +43,12 @@ by the browser bars; it only scrolls when zoomed in a lot.
 - What the server refuses is said under the field concerned. An address already taken offers to sign in.
 - "Try it without an account", the quietest button, when the demo is enabled.
 - The page loads without the code of the signed-in pages, and the covers at the size of the screen.
+- The logo is lively here: its eyes follow the pointer and play their moods.
 
 ## Home
 
 Albums come first, here as in the side bar and on profiles. Playlists follow, with the same cards and the same actions.
+The logo, top left, is lively here as on the landing page: its eyes follow the pointer.
 
 - Grid of albums, then of playlists: cover, title, artist of an album or Deezer creator of a playlist, progress. The cover opens the playlist, the round button starts a
   duel, the menu edits (title, cover: an image to send, or the one of Deezer), hides from the profile or deletes. Shared playlists are among the others, with a small sign; a member

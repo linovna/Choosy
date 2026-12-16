@@ -62,7 +62,7 @@ export function LandingPage() {
     <div className="flex min-h-dvh flex-col overflow-x-clip lg:grid lg:grid-cols-[round(200vw/3,2px)_1fr]">
       <title>Choosy</title>
       <header className="flex h-16 shrink-0 items-center justify-between px-5 sm:px-8 lg:hidden">
-        <Logo />
+        <Logo life="lively" follow />
         {corner}
       </header>
 
@@ -72,7 +72,7 @@ export function LandingPage() {
         {/* What it is at the top, how to start at the bottom: the space left goes between the two. */}
         <div className={cn(MARGINS, "@container flex flex-col max-lg:pt-6 lg:pt-8 xl:pt-10")}>
           <div className="mb-12 flex h-8 items-center justify-between max-lg:hidden short:mb-8">
-            <Logo />
+            <Logo life="lively" follow />
             {corner}
           </div>
 
