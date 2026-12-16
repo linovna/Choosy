@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/dialog";
 import { api, type Playlist } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { plural } from "@/lib/format";
 import { albumLink, CATEGORIES, FIRST_ALBUMS, MAX_PICKS, type FirstAlbum } from "@/lib/first-albums";
 import { playlistsQuery } from "@/lib/queries";
 import { coverUrl } from "@/lib/sample-duels";
@@ -81,7 +82,7 @@ export function FirstAlbums({ onImport }: { onImport: () => void }) {
         <h1 id="first-albums" className="mt-6 text-3xl text-balance sm:text-5xl">
           Which albums do you know by heart?
         </h1>
-        <p className="mt-3 text-balance text-muted-foreground">Pick up to {MAX_PICKS}, then rank their songs two at a time.</p>
+        <p className="mt-3 text-balance text-muted-foreground">Pick a few, then rank their songs two at a time.</p>
       </div>
 
       {/* Stays at hand along the wall, under the top bar of small screens, where it scrolls sideways. */}
@@ -143,14 +144,18 @@ export function FirstAlbums({ onImport }: { onImport: () => void }) {
         })}
       </ul>
 
-      <div className="sticky bottom-0 z-20 -mx-4 mt-2 -mb-16 flex flex-col items-center gap-3 bg-linear-to-t from-page from-60% to-transparent px-4 pt-12 pb-5 sm:-mx-8">
+      <div className="sticky bottom-0 z-20 -mx-4 mt-2 -mb-16 flex flex-col items-center gap-3 bg-linear-to-t from-page from-[calc(100%-2.5rem)] to-transparent px-4 pt-12 pb-5 sm:-mx-8">
+        {/* The limit is only told to those who reach it: shown before, it would look like a number to reach. */}
+        <p role="status" className="text-sm font-medium empty:hidden">
+          {full && !start.error && "That's plenty to start with."}
+        </p>
         {start.error && <ErrorText>{start.error.message}</ErrorText>}
         <div className="flex items-center gap-2 sm:gap-3">
           <Button size="lg" onClick={() => start.mutate()} busy={start.isPending} disabled={picks.length === 0} className="max-sm:px-4 max-sm:text-sm">
             Start ranking
             {picks.length > 0 && (
-              <span className="tabular-nums opacity-75" aria-label={`${picks.length} of ${MAX_PICKS} albums`}>
-                {picks.length}/{MAX_PICKS}
+              <span className="tabular-nums opacity-75" aria-label={plural(picks.length, "album")}>
+                {picks.length}
               </span>
             )}
           </Button>

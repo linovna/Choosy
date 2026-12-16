@@ -44,7 +44,11 @@ test("nothing starts without an album, and no more than the maximum can be picke
   setup();
   await cover(0);
   expect(start()).toBeDisabled();
-  for (let i = 0; i <= MAX_PICKS; i++) await userEvent.click(await cover(i));
+  for (let i = 0; i < MAX_PICKS - 1; i++) await userEvent.click(await cover(i));
+  expect(screen.queryByText(/plenty/)).not.toBeInTheDocument();
+  await userEvent.click(await cover(MAX_PICKS - 1));
+  expect(screen.getByText(/plenty/)).toBeInTheDocument();
+  await userEvent.click(await cover(MAX_PICKS));
   expect(await cover(MAX_PICKS - 1)).toHaveAttribute("aria-pressed", "true");
   expect(await cover(MAX_PICKS)).toHaveAttribute("aria-pressed", "false");
 });
