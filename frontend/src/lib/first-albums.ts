@@ -34,8 +34,8 @@ export const CATEGORIES: { name: string; has: (album: FirstAlbum) => boolean }[]
   { name: "Latin", has: styled("latin") },
 ];
 
-/** Enough to start, quick to import, and far from the number of imports the server allows in a minute. */
-export const MAX_PICKS = 6;
+/** Enough to start, quick to import, and half the number of imports the server allows in a minute. */
+export const MAX_PICKS = 10;
 
 export const albumLink = ({ id }: FirstAlbum) => `https://www.deezer.com/album/${id}`;
 

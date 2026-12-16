@@ -74,7 +74,7 @@ The logo, top left, is lively here as on the landing page, unless bigger eyes ar
   heart?", under the eyes of the mascot, and a wall of the most popular albums, timeless and recent (`frontend/src/lib/first-albums.ts`).
   - Badges above the wall show one category only: timeless (before 2010), recent (since 2022), or a style. They stay at
     hand along the wall, and what was picked in another category stays picked.
-  - A touch picks an album, another lets it go, up to six. The eyes are delighted, and the page takes the colours of the
+  - A touch picks an album, another lets it go, up to ten. The eyes are delighted, and the page takes the colours of the
     last cover picked.
   - "Start ranking" imports them and opens the first duel, on the first album picked. An album that could not be imported is
     named, and does not hold back the others; if none could, the choice stays, with a message.
