@@ -1,1 +1,0 @@
-Alembic migrations. They run when the backend container starts; see backend/README.md to create one.

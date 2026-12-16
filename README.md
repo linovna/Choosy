@@ -4,8 +4,6 @@ Rank the songs of an album or a playlist by answering one question over and over
 do you prefer?* Each answer updates an Elo rating, and the list sorts itself from favourite to
 least favourite.
 
-![A duel between two songs](docs/screenshots/duel.jpg)
-
 - **Rank** by clicking, swiping or with the arrow keys, with a 30-second preview of each song.
 - **Import** any album or public playlist from Deezer. Tracks that cannot be imported are listed with the reason.
 - **Albums first**: everyone ranks the same ones, so friends can compare. Playlists work the same way.
@@ -14,10 +12,6 @@ least favourite.
 - **Compare**: profiles show the albums and playlists people rank, and how much you agree with them.
 - **Try it without an account**: a guest gets well-known albums to rank, deleted after 24 hours unless they
   create an account, which keeps their ranking.
-
-| Your ranking | Landing page |
-|---|---|
-| ![Podium and ranked tracks](docs/screenshots/playlist.jpg) | ![Landing page](docs/screenshots/landing.jpg) |
 
 ## How the ranking works
 
