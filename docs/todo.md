@@ -113,7 +113,10 @@ Restes de l'audit du 15 décembre 2026 :
 
 - choisir comme couverture celle d'un des titres : l'API l'accepte, pas l'interface
 - la reprise d'un extrait mis en pause pendant son chargement
-- le double clic sur « retirer un titre »
+- le double clic sur « retirer un titre » : sans confirmation, il peut en retirer deux
+- pendant un duel (`use-duel.ts`) : une paire chargée après avoir quitté la page réapparaît à la visite suivante, et si l'un des
+  deux titres vient d'être retiré (404), la même paire reste à l'écran au lieu d'être remplacée
+- tester les formulaires de mot de passe et de couverture, côté interface
 
 ## Emails : mot de passe oublié et vérification de l'adresse
 
