@@ -27,7 +27,6 @@ export const contender = (id: number): Contender => ({
   track: track(id),
   elo_rating: 800,
   matches_played: 0,
-  cover_image_url: null,
 });
 
 export const playlist = (over: Partial<Playlist> = {}): Playlist => ({

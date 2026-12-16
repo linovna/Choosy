@@ -8,7 +8,7 @@ Readers, choosers and the simulated listener come from simulations.strong. This 
 tournament tables, a spectral reader, sorting procedures, other ways to choose a duel, a prior whose spread is
 fitted, piles made by hand before the duels, and listeners who are more or less sure of themselves.
 
-    DATABASE_URL=sqlite:// python -m simulations.regimes --help
+    python -m simulations.regimes --help
 """
 
 from __future__ import annotations

@@ -37,6 +37,18 @@ describe("friends", () => {
     expect(within(await screen.findByRole("region", { name: "Waiting for an answer" })).getByText("max")).toBeInTheDocument();
   });
 
+  test("asking someone who asked first makes friends, whatever the case typed", async () => {
+    fakeApi({
+      "GET /users/me": () => lea,
+      "GET /playlists": () => [],
+      "GET /friends": () => ({ friends: [], received: [max], sent: [] }),
+      "POST /friends": () => ({ friends: [max], received: [], sent: [] }),
+    });
+    renderApp("/friends");
+    await userEvent.type(await screen.findByLabelText("Add a friend"), "MAX{Enter}");
+    expect(await screen.findByText("You and max are friends")).toBeInTheDocument();
+  });
+
   test("accepting a request clears the badge", async () => {
     setup({ received: [max] });
     expect((await screen.findAllByLabelText("1 friend request")).length).toBeGreaterThan(0);
@@ -256,6 +268,34 @@ test("the edit dialog closes once the new title is saved", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(calls.find((c) => c.key === "PATCH /playlists/1")?.body).toEqual({ title: "Holidays" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+});
+
+test("the edit dialog forgets what was left without saving", async () => {
+  fakeApi({
+    "GET /users/me": () => lea,
+    "GET /playlists": () => [playlist()],
+    "GET /playlists/1": () => playlist(),
+    "GET /playlists/1/tracks": () => [],
+  });
+  renderApp("/playlists/1");
+  const open = async () => {
+    await userEvent.click(await screen.findByRole("button", { name: "Options for Road trip" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Edit" }));
+    return screen.findByRole("textbox", { name: "Title" });
+  };
+  await userEvent.type(await open(), " abandoned");
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(await open()).toHaveValue("Road trip");
+});
+
+test("the name is shown as the server saved it", async () => {
+  fakeApi({ "GET /users/me": () => lea, "GET /playlists": () => [], "PATCH /users/me": () => ({ ...lea, username: "lea b" }) });
+  renderApp("/settings");
+  const name = await screen.findByLabelText("Name");
+  await userEvent.clear(name);
+  await userEvent.type(name, "lea  b{Enter}");
+  await waitFor(() => expect(name).toHaveValue("lea b"));
 });
 
 describe("shared playlist", () => {

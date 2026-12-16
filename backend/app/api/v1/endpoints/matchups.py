@@ -46,7 +46,6 @@ def _track_in_matchup(pt: PlaylistTrack) -> TrackInMatchup:
         track=TrackPublic.model_validate(pt.track),
         elo_rating=pt.elo_rating,
         matches_played=pt.matches_played,
-        cover_image_url=pt.track.cover_url,
     )
 
 

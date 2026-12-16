@@ -2,6 +2,7 @@
  * When the eyes turn up for no reason. A surprise that comes often is a habit, so luck decides, and two
  * visits never follow each other closely. Who comes, and how, is in `components/visits.tsx`.
  */
+import { reducedMotion } from "@/lib/motion";
 
 /** One pair out of 40: about once while an album finds its order. */
 export const DUEL_CHANCE = 1 / 40;
@@ -23,8 +24,6 @@ export function addPerch(perch: Perch) {
 
 /** A visit starts, whatever brought it. */
 export const noteVisit = () => void (lastVisit = Date.now());
-
-export const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Draws once; if luck wants it, the eyes come after a delay, in ms, unless what is returned is called before. */
 export function maybeSurprise(chance: number, delay: number): () => void {

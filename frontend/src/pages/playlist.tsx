@@ -31,6 +31,7 @@ import { usePlayingTrackId, usePreviewStatus } from "@/lib/player";
 import { preferences } from "@/lib/preferences";
 import { keep, tracksQuery, usePlaylist, usePlaylistMutation } from "@/lib/queries";
 import { PLACEMENT_MATCHES, PODIUM_FROM } from "@/lib/ranking";
+import { useStartRanking } from "@/lib/use-my-album";
 
 export function PlaylistPage() {
   const id = Number(useParams().playlistId);
@@ -150,21 +151,9 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
 /** Someone else's playlist or album: the same one from Deezer, to rank on one's own side. */
 function RankItToo({ playlist }: { playlist: Playlist }) {
   const navigate = useNavigate();
-  const copy = usePlaylistMutation(
-    () => api.importPlaylist(`https://www.deezer.com/${playlist.kind}/${playlist.deezer_id}`, false),
-    (client, report) => keep.playlist(client, report.playlist),
-  );
+  const { start, isStarting } = useStartRanking(playlist, ({ playlist_id }) => void navigate(`/playlists/${playlist_id}`));
   return (
-    <Button
-      size="lg"
-      busy={copy.isPending}
-      onClick={() =>
-        copy.mutate(undefined, {
-          onSuccess: (report) => void navigate(`/playlists/${report.playlist.playlist_id}`),
-          onError: (error) => toast.error(error.message),
-        })
-      }
-    >
+    <Button size="lg" busy={isStarting} onClick={start}>
       <DuelIcon className="size-7" /> Rank it too
     </Button>
   );

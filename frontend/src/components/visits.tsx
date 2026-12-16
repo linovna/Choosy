@@ -3,7 +3,8 @@ import { MascotSymbol, type MascotHandle } from "@/components/mascot";
 import { cn } from "@/lib/cn";
 import type { Gaze, Mood } from "@/lib/mascot";
 import type { Milestone } from "@/lib/milestones";
-import { addPerch, noteVisit, reducedMotion } from "@/lib/surprises";
+import { BACK_OUT, between, reducedMotion } from "@/lib/motion";
+import { addPerch, noteVisit } from "@/lib/surprises";
 
 type Visitor = {
   /** Where the eyes come up, then where they walk to, in % of the width of what hides them. */
@@ -33,7 +34,6 @@ const VISITORS: Record<Milestone, Visitor[]> = {
   ],
 };
 
-const between = (min: number, max: number) => min + Math.random() * (max - min);
 /** Over one of two covers side by side, never over the space between them. */
 const overCover = () => (Math.random() < 0.5 ? between(15, 34) : between(66, 85));
 const LEFT: Gaze = [-0.9, 0.1];
@@ -106,7 +106,6 @@ export function Perch({ className, ...leaving }: { className?: string } & Leavin
   );
 }
 
-const BACK_OUT = "cubic-bezier(0.34, 1.56, 0.64, 1)";
 const y = (percent: number) => `translateY(${percent}%)`;
 const HIDDEN = y(110);
 /** Both pupils already show. */

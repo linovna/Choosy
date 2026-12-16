@@ -3,7 +3,7 @@
 An algorithm is a way to choose the duels and a way to read them. Both matter at the start: the Elo rating of the
 application forgets part of what the first duels say.
 
-    DATABASE_URL=sqlite:// python -m simulations.early --help
+    python -m simulations.early --help
 """
 
 from __future__ import annotations

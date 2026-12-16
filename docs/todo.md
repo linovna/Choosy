@@ -143,6 +143,12 @@ Restes de l'optimisation du 16 décembre 2026 :
 - répondre à un duel pendant que sa playlist est supprimée peut finir en erreur 500 : les deux se bloquent dans la base
 - le ménage de la base (`cleanup_service.py`) se fait à l'arrivée d'un invité : si la démo est coupée, prévoir une tâche planifiée
 
+Restes de la relecture du code du 16 décembre 2026, à faire après le nouveau système de classement, qui touche les mêmes fichiers :
+
+- `playlist_service.py` : sortir l'import et la mise à jour depuis Deezer dans leur propre fichier
+- `pages/duel.tsx` : sortir le clavier et le contrôle des extraits
+- les tests du backend s'importent des outils entre eux : les mettre dans un fichier commun
+
 ## Quand l'application aura plus d'utilisateurs
 
 Rien à faire avant que la base approche la limite de l'offre de Neon. Estimation du 16 décembre 2026 : 400 Mo pour 1 000 personnes

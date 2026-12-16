@@ -151,7 +151,7 @@ With the development stack running, all routes are on <http://localhost:8000/doc
 ## Ranking simulation
 
 ```bash
-DATABASE_URL=sqlite:// python -m simulations.convergence --sizes 50 --spreads narrow
+python -m simulations.convergence --sizes 50 --spreads narrow
 ```
 
 Compares the matchmaking with other strategies on simulated playlists; `simulations.early` does the same for whole

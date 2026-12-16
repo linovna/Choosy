@@ -6,7 +6,6 @@ from app.core.dependencies import get_current_user, limit_by_visitor
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.schemas.auth import DemoStatus, LoginRequest, RegisterRequest, TokenResponse
-from app.schemas.users import UserPublic
 from app.services.auth_service import AuthService
 from app.services.demo_service import DemoDeezer, DemoService
 
@@ -20,15 +19,16 @@ limit_new_account = Depends(limit_by_visitor("new-account", 20))
 
 
 @router.post(
-    "/register", response_model=UserPublic, status_code=status.HTTP_201_CREATED, dependencies=[limit_new_account]
+    "/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED, dependencies=[limit_new_account]
 )
-def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> AppUser:
-    return AuthService().register_user(db, email=str(payload.email).lower(), password=payload.password)
+def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> TokenResponse:
+    """Create an account, and sign it in."""
+    return TokenResponse(access_token=AuthService().register_user(db, email=payload.email, password=payload.password))
 
 
 @router.post("/login", response_model=TokenResponse, dependencies=[limit_sign_in])
 def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
-    token = AuthService().authenticate_and_issue_token(db, email=str(payload.email).lower(), password=payload.password)
+    token = AuthService().authenticate_and_issue_token(db, email=payload.email, password=payload.password)
     return TokenResponse(access_token=token)
 
 
@@ -54,20 +54,6 @@ def convert(
 ) -> TokenResponse:
     """Turn the signed-in guest into a real account, which keeps its playlists and rankings."""
     token = AuthService().convert_guest(
-        db,
-        user_id=current_user.user_id,
-        email=str(payload.email).lower(),
-        password=payload.password,
+        db, user_id=current_user.user_id, email=payload.email, password=payload.password
     )
     return TokenResponse(access_token=token)
-
-
-@router.post("/logout")
-def logout() -> dict:
-    # JWT is stateless; frontend should forget the token.
-    return {"ok": True}
-
-
-@router.get("/me", response_model=UserPublic)
-def me(current_user: AppUser = Depends(get_current_user)) -> AppUser:
-    return current_user

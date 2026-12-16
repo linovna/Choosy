@@ -22,7 +22,7 @@ function preloadImage(url: string | null) {
 /** The next pair, once its covers are ready to be drawn and blurred. Asked for, unless it came with an answer. */
 async function loadMatchup(playlistId: number, received?: Matchup | null): Promise<Matchup> {
   const matchup = received ?? (await api.nextMatchup(playlistId));
-  const covers = [matchup.track_a, matchup.track_b].flatMap(({ cover_image_url: url }) => [preloadImage(url), blurCover(url)]);
+  const covers = [matchup.track_a, matchup.track_b].flatMap(({ track: { cover_url: url } }) => [preloadImage(url), blurCover(url)]);
   await Promise.race([Promise.all(covers), wait(COVER_TIMEOUT_MS)]);
   return matchup;
 }

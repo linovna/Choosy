@@ -9,7 +9,6 @@ class TrackInMatchup(BaseModel):
     track: TrackPublic
     elo_rating: float
     matches_played: int
-    cover_image_url: str | None = None
 
 
 class NextMatchupResponse(BaseModel):

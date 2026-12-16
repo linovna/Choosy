@@ -43,5 +43,3 @@ class Comparison(Base):
     )
 
     playlist = relationship("Playlist", back_populates="comparisons")
-    track_a = relationship("Track", foreign_keys=[track_a_id], back_populates="comparisons_as_a")
-    track_b = relationship("Track", foreign_keys=[track_b_id], back_populates="comparisons_as_b")

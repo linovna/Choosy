@@ -75,8 +75,7 @@ describe("duel", () => {
   test("two tracks with the same cover: the one not being heard is darker, and the artist is written once", async () => {
     const twin = (id: number) => ({
       ...contender(id),
-      track: { ...contender(id).track, artist: "Daft Punk" },
-      cover_image_url: "https://c.test/same.jpg",
+      track: { ...contender(id).track, artist: "Daft Punk", cover_url: "https://c.test/same.jpg" },
     });
     fakeApi({
       ...base,
@@ -709,8 +708,7 @@ describe("session", () => {
     const calls = fakeApi({
       ...base,
       "GET /playlists": () => [playlist()],
-      "POST /auth/register": () => me,
-      "POST /auth/login": () => ({ access_token: "mine" }),
+      "POST /auth/register": () => ({ access_token: "mine" }),
       "PATCH /users/me": (body) =>
         taken.has((body as { username: string }).username) ? Response.json({ detail: "Name or email already in use" }, { status: 409 }) : me,
     });

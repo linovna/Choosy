@@ -35,7 +35,9 @@ class PlaylistPublic(BaseModel):
     duration_sec: int
     picture_med: str | None = None
     picture_big: str | None = None
-    own_picture_big: str | None = Field(default=None, description="Its cover on Deezer, if the owner chose another")
+    own_picture_big: str | None = Field(
+        default=None, description="Its cover on Deezer, even when the owner chose another"
+    )
     owner: UserSummary
     role: Role = Field(default="owner", description="What the current user is in this playlist; a viewer only looks")
     is_hidden: bool = Field(description="Left out of the profile of its owner")

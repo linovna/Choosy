@@ -61,7 +61,9 @@ def test_duplicate_account_is_a_conflict(client, auth):
 def test_the_given_username_tells_nothing_of_the_email(client):
     for name in ("nina", "theo"):
         res = client.post(f"{API}/auth/register", json={"email": f"{name}@example.com", "password": "password123"})
-        assert res.json()["username"].startswith("listener-")
+        # Signing up signs in.
+        headers = {"Authorization": f"Bearer {res.json()['access_token']}"}
+        assert client.get(f"{API}/users/me", headers=headers).json()["username"].startswith("listener-")
 
 
 def test_production_refuses_a_default_secret(monkeypatch):
@@ -166,7 +168,7 @@ def test_duel_works_when_deezer_is_down(client, auth, deezer, playlist_id, sessi
     expire_previews(session_factory)
     deezer.down = True
     pair, _ = play(client, auth, playlist_id)
-    assert pair["track_a"]["cover_image_url"]
+    assert pair["track_a"]["track"]["cover_url"]
 
 
 def test_after_a_failure_deezer_is_left_alone_for_a_while(client, auth, deezer, playlist_id, session_factory):
@@ -502,7 +504,7 @@ def test_demo_gives_a_guest_with_a_playlist(client, deezer):
     res = client.post(f"{API}/auth/demo")
     assert res.status_code == 201
     headers = {"Authorization": f"Bearer {res.json()['access_token']}"}
-    assert client.get(f"{API}/auth/me", headers=headers).json()["is_guest"] is True
+    assert client.get(f"{API}/users/me", headers=headers).json()["is_guest"] is True
     assert client.patch(f"{API}/users/me", json={"email": "a@example.com"}, headers=headers).status_code == 403
     assert len(client.get(f"{API}/playlists", headers=headers).json()) == 1
 
@@ -579,7 +581,7 @@ def test_a_guest_becomes_an_account_and_keeps_everything(client, deezer, session
     res = client.post(f"{API}/auth/convert", json=NEW_ACCOUNT, headers=headers)
     assert res.status_code == 200, res.text
     new = {"Authorization": f"Bearer {res.json()['access_token']}"}
-    me = client.get(f"{API}/auth/me", headers=new).json()
+    me = client.get(f"{API}/users/me", headers=new).json()
     assert (me["email"], me["is_guest"]) == ("nina@example.com", False)
     assert me["username"].startswith("listener-")
 
@@ -603,7 +605,7 @@ def test_conversion_refusals(client, auth, deezer):
     headers = guest(client)
     taken = client.post(f"{API}/auth/convert", json=NEW_ACCOUNT | {"email": "lea@example.com"}, headers=headers)
     assert taken.status_code == 409
-    assert client.get(f"{API}/auth/me", headers=headers).json()["is_guest"] is True
+    assert client.get(f"{API}/users/me", headers=headers).json()["is_guest"] is True
 
 
 def test_demo_status(client):

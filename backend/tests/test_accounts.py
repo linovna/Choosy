@@ -54,8 +54,8 @@ def test_changing_the_password_ends_the_other_sessions(client, auth):
     new = {"current_password": PASSWORD, "new_password": "another-password"}
     assert client.post(url, json=new | {"current_password": "wrong"}, headers=auth).status_code == 403
     token = client.post(url, json=new, headers=auth).json()["access_token"]
-    assert client.get(f"{API}/auth/me", headers=auth).status_code == 401
-    assert client.get(f"{API}/auth/me", headers={"Authorization": f"Bearer {token}"}).status_code == 200
+    assert client.get(f"{API}/users/me", headers=auth).status_code == 401
+    assert client.get(f"{API}/users/me", headers={"Authorization": f"Bearer {token}"}).status_code == 200
     assert login(client, PASSWORD).status_code == 401
     assert login(client, "another-password").status_code == 200
 
@@ -79,10 +79,10 @@ def test_a_guest_has_no_password_to_change(client, deezer):
 
 def test_attempts_to_sign_in_are_limited(client, auth, session_factory):
     codes = [login(client, "wrong").status_code for _ in range(20)]
-    assert codes == [401] * 19 + [429], "the fixture signed in once"
+    assert codes == [401] * 20
     refused = login(client, PASSWORD)
     assert (refused.status_code, refused.headers["Retry-After"]) == (429, "60")
-    assert client.get(f"{API}/auth/me", headers=auth).status_code == 200
+    assert client.get(f"{API}/users/me", headers=auth).status_code == 200
     with session_factory() as db:
         assert all("testclient" not in key for key in db.scalars(select(RateLimit.key)))
         db.execute(update(RateLimit).values(started_at=db.scalar(select(AppUser.created_at)).replace(year=2020)))

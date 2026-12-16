@@ -8,3 +8,5 @@ export function byKind<T extends { kind: "playlist" | "album" }>(lists: T[]) {
 
 /** Who is behind it: the artist of an album, the person who made a playlist on Deezer. */
 export const authorOf = (list: { artist: string | null; creator: string | null }) => list.artist ?? list.creator;
+
+export const deezerLink = (kind: "playlist" | "album", id: number) => `https://www.deezer.com/${kind}/${id}`;

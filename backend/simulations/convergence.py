@@ -4,7 +4,7 @@ Every track gets a hidden rating, a simulated listener answers the duels, and th
 with the hidden one. The "current" strategy runs the real matchmaking and Elo services, not a copy.
 The other strategies only exist here, as points of comparison.
 
-    DATABASE_URL=sqlite:// python -m simulations.convergence --help
+    python -m simulations.convergence --help
 
 (The database is never used, but importing the services asks for its address.)
 """

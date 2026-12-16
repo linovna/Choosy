@@ -7,7 +7,7 @@ then serves the Elo, Bradley-Terry and Bayesian readers, and a draw is the inter
 An algorithm is a reader (ratings from the answers) and a chooser (the next duel). The results are in
 docs/ranking/answers.md.
 
-    DATABASE_URL=sqlite:// python -m simulations.strong --runs 400 --shares 0 0.1 0.2 1
+    python -m simulations.strong --runs 400 --shares 0 0.1 0.2 1
 """
 
 from __future__ import annotations

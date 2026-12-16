@@ -86,10 +86,7 @@ export function LandingPage() {
             {open === "sign-up" ? (
               <SignUpSteps
                 {...form}
-                create={async (credentials) => {
-                  await api.register(credentials);
-                  return (await api.login(credentials)).access_token;
-                }}
+                create={async (credentials) => (await api.register(credentials)).access_token}
                 onDone={(token) => session.set(token)}
                 onSignIn={() => setOpen("sign-in")}
                 autoFocus

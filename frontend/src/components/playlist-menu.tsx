@@ -64,6 +64,12 @@ function MemberMenu({ playlist, onGone, userId }: PlaylistMenuProps & { userId: 
 /** `canHide`: a guest has no profile to hide it from. */
 function OwnerMenu({ playlist, onGone, canHide }: PlaylistMenuProps & { canHide: boolean }) {
   const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
+  // A new dialog each time: it must not keep what was typed and left without saving.
+  const [openings, setOpenings] = useState(0);
+  const edit = () => {
+    setOpenings((n) => n + 1);
+    setDialog("edit");
+  };
   const hide = usePlaylistMutation((is_hidden: boolean) => api.updatePlaylist(playlist.playlist_id, { is_hidden }), keep.playlist);
   const remove = usePlaylistMutation(
     () => api.deletePlaylist(playlist.playlist_id),
@@ -77,7 +83,7 @@ function OwnerMenu({ playlist, onGone, canHide }: PlaylistMenuProps & { canHide:
         <MenuContent>
           {/* The title and the cover of an album are the same for everyone. */}
           {playlist.kind === "playlist" && (
-            <MenuItem onClick={() => setDialog("edit")}>
+            <MenuItem onClick={edit}>
               <PencilIcon /> Edit
             </MenuItem>
           )}
@@ -93,7 +99,7 @@ function OwnerMenu({ playlist, onGone, canHide }: PlaylistMenuProps & { canHide:
       </Menu>
 
       <EditDialog
-        key={`${playlist.title}|${playlist.picture_big}`}
+        key={openings}
         playlist={playlist}
         open={dialog === "edit"}
         onOpenChange={(open) => setDialog(open ? "edit" : null)}
@@ -133,11 +139,7 @@ function EditDialog({ playlist, ...dialog }: { playlist: Playlist; open: boolean
   }, keep.playlist);
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    // Not through the options of mutate: the new title gives this dialog a new key, and they are dropped with it.
-    save.mutateAsync(undefined).then(
-      () => dialog.onOpenChange(false),
-      () => undefined, // shown in the dialog
-    );
+    save.mutate(undefined, { onSuccess: () => dialog.onOpenChange(false) });
   };
   return (
     <Dialog {...dialog} title="Edit playlist" description="Only here: nothing changes on Deezer.">

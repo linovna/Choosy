@@ -21,13 +21,19 @@ def new_username() -> str:
 
 
 class AuthService:
-    def register_user(self, db: Session, *, email: str, password: str) -> AppUser:
+    def register_user(self, db: Session, *, email: str, password: str) -> str:
+        """Creates the account and signs it in. Returns a token."""
         self._check_free(db, email=email)
-        user = AppUser(username=new_username(), email=email, password_hash=get_password_hash(password), is_active=True)
+        user = AppUser(
+            username=new_username(),
+            email=email,
+            password_hash=get_password_hash(password),
+            is_active=True,
+            last_login_at=datetime.now(UTC),
+        )
         db.add(user)
         self._save(db)
-        db.refresh(user)
-        return user
+        return token_of(user)
 
     def convert_guest(self, db: Session, *, user_id: int, email: str, password: str) -> str:
         """The same account, with its playlists and duels, under a real identity. Returns a new token."""

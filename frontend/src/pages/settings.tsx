@@ -117,6 +117,8 @@ function ProfileForm({ user }: { user: User }) {
     mutationFn: api.updateMe,
     onSuccess: (saved) => {
       client.setQueryData(meQuery.queryKey, saved);
+      // As the server tidied them.
+      setUsername(saved.username);
       setEmail(saved.email);
       setPassword("");
       toast.success("Profile saved");

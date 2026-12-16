@@ -64,7 +64,7 @@ function Duel({ playlistId }: { playlistId: number }) {
   );
 
   const winner = outcome?.verdict === "A" ? matchup?.track_a : outcome?.verdict === "B" ? matchup?.track_b : undefined;
-  const winnerCover = blurredCover(winner?.cover_image_url);
+  const winnerCover = blurredCover(winner?.track.cover_url);
 
   useShortcuts(matchup, doseDone, decide, undo);
   useSpace(matchup);
@@ -216,7 +216,7 @@ const TWIN_WIDTH = "sm:max-w-[clamp(26rem,calc((100dvh-25rem)*2),56rem)]";
 
 /** Two tracks of one album: nothing but the title and the sound tells them apart. */
 function haveSameCover({ track_a, track_b }: Matchup) {
-  return track_a.cover_image_url !== null && track_a.cover_image_url === track_b.cover_image_url;
+  return track_a.track.cover_url !== null && track_a.track.cover_url === track_b.track.cover_url;
 }
 
 /** As large as the cover allows, without cutting a word on a phone. */
@@ -367,7 +367,7 @@ function ContenderCard({ side, contender, twin, lean, fate, rating, onPick }: Co
           className="block w-full rounded-2xl transition-transform duration-300 ease-out-soft focus-visible:outline-offset-4 pointer-fine:hover:scale-[1.02]"
         >
           <Cover
-            src={contender.cover_image_url}
+            src={track.cover_url}
             className={cn(
               "w-full rounded-2xl shadow-2xl transition-[filter] duration-500 ease-out-soft",
               twin && "max-sm:aspect-3/4",
@@ -463,7 +463,7 @@ function Backdrop({ matchup, lean }: BackdropProps) {
         <BackdropSide
           key={side}
           side={side}
-          src={(side === "A" ? matchup?.track_a : matchup?.track_b)?.cover_image_url}
+          src={(side === "A" ? matchup?.track_a : matchup?.track_b)?.track.cover_url}
           // The same colours on both sides: the one being heard is brighter.
           light={!twins || heardA === heardB ? 0.6 : (side === "A" ? heardA : heardB) ? 0.85 : 0.3}
           lean={lean}

@@ -164,7 +164,6 @@ export interface Contender {
   track: Track;
   elo_rating: number;
   matches_played: number;
-  cover_image_url: string | null;
 }
 
 export interface Matchup {
@@ -291,7 +290,7 @@ type Token = { access_token: string };
 
 export const api = {
   register: (body: { email: string; password: string }) =>
-    request<User>("POST", "/auth/register", body),
+    request<Token>("POST", "/auth/register", body),
   login: (body: { email: string; password: string }) => request<Token>("POST", "/auth/login", body),
   demoStatus: () => request<{ enabled: boolean }>("GET", "/auth/demo"),
   startDemo: () => request<Token>("POST", "/auth/demo"),

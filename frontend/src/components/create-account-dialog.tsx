@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button";
 import { api, session } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import type { Gaze, Mood } from "@/lib/mascot";
+import { BACK_OUT, between, reducedMotion } from "@/lib/motion";
 import { meQuery } from "@/lib/queries";
-import { reducedMotion } from "@/lib/surprises";
 
 interface CreateAccountDialogProps {
   open: boolean;
@@ -128,7 +128,6 @@ function Progress({ step }: { step: Step }) {
 
 /** Milliseconds: the eyes peep over the edge, then climb on it. */
 const CLIMB = 1100;
-const BACK_OUT = "cubic-bezier(0.34, 1.56, 0.64, 1)";
 
 /** The eyes come up from behind the window and stand on its top edge, like those of the visits. */
 function Perched({ eyes }: { eyes: RefObject<MascotHandle | null> }) {
@@ -162,7 +161,6 @@ const PERSON: Gaze = [0, -0.05];
 const caret = (length: number): Gaze => [-0.7 + Math.min(1, length / 28) * 1.4, 0.72];
 /** How long without typing before the eyes do something, in ms. */
 const PATIENCE = 4500;
-const between = (min: number, max: number) => min + Math.random() * (max - min);
 
 /**
  * What the eyes do meanwhile: they ask for the account, read what is typed, shut for the password with a peek now

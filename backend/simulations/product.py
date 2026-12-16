@@ -9,7 +9,7 @@ One subcommand per question:
     habits     a listener who favours the track heard first, or who hardly knows the bottom of the playlist
     cost       the time of a refit, per answer and from scratch
 
-    DATABASE_URL=sqlite:// python -m simulations.product drift
+    python -m simulations.product drift
 """
 
 from __future__ import annotations

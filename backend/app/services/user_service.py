@@ -33,7 +33,6 @@ class UserService:
         if username is not None:
             user.username = username
         if email is not None:
-            email = email.lower()
             # The address signs in: whoever finds an open session must not take the account away with it.
             if email != user.email and not verify_password(current_password or "", user.password_hash):
                 raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="The current password is wrong")

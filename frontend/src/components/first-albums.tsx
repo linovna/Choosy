@@ -11,7 +11,8 @@ import { ErrorText } from "@/components/ui/dialog";
 import { api, type Playlist } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { plural } from "@/lib/format";
-import { albumLink, CATEGORIES, FIRST_ALBUMS, MAX_PICKS, type FirstAlbum } from "@/lib/first-albums";
+import { CATEGORIES, FIRST_ALBUMS, MAX_PICKS, type FirstAlbum } from "@/lib/first-albums";
+import { deezerLink } from "@/lib/kinds";
 import { playlistQuery, playlistsQuery } from "@/lib/queries";
 import { coverUrl } from "@/lib/sample-duels";
 
@@ -28,7 +29,7 @@ async function importAll(albums: FirstAlbum[]) {
   let failure: unknown;
   for (const album of albums) {
     try {
-      imported.push((await api.importPlaylist(albumLink(album), false)).playlist);
+      imported.push((await api.importPlaylist(deezerLink("album", album.id), false)).playlist);
     } catch (error) {
       failure = error;
       missing.push(album);

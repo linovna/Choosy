@@ -44,8 +44,6 @@ export const CATEGORIES: Category[] = [
 /** Enough to start, quick to import, and half the number of imports the server allows in a minute. */
 export const MAX_PICKS = 10;
 
-export const albumLink = ({ id }: FirstAlbum) => `https://www.deezer.com/album/${id}`;
-
 /** In the order of the page: ages and styles alternate, and the first ones speak to the most people. */
 export const FIRST_ALBUMS: FirstAlbum[] = [
   { id: 6575789, title: "Random Access Memories", artist: "Daft Punk", cover: "311bba0fc112d15f72c8b5a65f0456c1", year: 2013, styles: ["electronic", "french"] },

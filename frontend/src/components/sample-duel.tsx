@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { cn } from "@/lib/cn";
+import { reducedMotion } from "@/lib/motion";
 import { coverUrl, SONGS, type Duels, type SampleSong, type Side } from "@/lib/sample-duels";
 import { clamp, fade, placePicture, step, type Framing, type Spring } from "@/lib/seam";
 
@@ -178,7 +179,6 @@ function firstStyles(index: number): Partial<Record<"outer" | "inner" | "still" 
   };
 }
 
-const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** 1 towards the right, where the left cover grows. */
 const direction = (side: Side | null) => (side === null ? 0 : side === 0 ? 1 : -1);
 

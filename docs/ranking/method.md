@@ -143,7 +143,7 @@ sizes have their own reference: without strong choices the same algorithm reads 
 
 ## Running them again
 
-The modules are in `backend/simulations/`. Run from `backend/`, with `DATABASE_URL=sqlite://` before each command;
+The modules are in `backend/simulations/`. Run from `backend/`;
 `--help` lists the options and the names of the algorithms.
 
 | Module | What it answers |
@@ -155,9 +155,9 @@ The modules are in `backend/simulations/`. Run from `backend/`, with `DATABASE_U
 | `simulations.product` | Moving tastes, groups, standouts, albums, biases, computing time |
 
 ```bash
-DATABASE_URL=sqlite:// python -m simulations.strong --runs 400 --shares 0 0.1 0.2 1
-DATABASE_URL=sqlite:// python -m simulations.regimes --runs 200
-DATABASE_URL=sqlite:// python -m simulations.product drift --runs 40
+python -m simulations.strong --runs 400 --shares 0 0.1 0.2 1
+python -m simulations.regimes --runs 200
+python -m simulations.product drift --runs 40
 ```
 
 A few tables came from short scripts that called these modules with settings the command line does not offer; the

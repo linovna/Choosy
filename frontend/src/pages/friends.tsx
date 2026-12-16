@@ -130,7 +130,9 @@ function AddFriend() {
     add.mutate(name, {
       onSuccess: ({ friends }) => {
         setUsername("");
-        toast.success(friends.some((f) => f.username === name) ? `You and ${name} are friends` : `Request sent to ${name}`);
+        // Found whatever its case.
+        const friend = friends.find((f) => f.username.toLowerCase() === name.toLowerCase());
+        toast.success(friend ? `You and ${friend.username} are friends` : `Request sent to ${name}`);
       },
     });
   };
