@@ -19,7 +19,7 @@ before choosing.
 
 | Trait | How it shows |
 |---|---|
-| Sparkling | A white glint that twinkles, pupils that grow when something pleases, stars on a delight |
+| Sparkling | A white glint that twinkles, pupils that grow when something pleases, stars on a delight, eyes that shine to ask for a favour |
 | Curious | Glances all the time, a look around now and then, the pointer followed when it comes close |
 | Jumpy | A click makes them jump, and the letters of the name step aside; now and then they answer with another mood |
 | Hard to please | They hesitate between two things, look sideways under half-closed lids, roll to the sky |
@@ -83,7 +83,7 @@ Not done:
   the logo keeps its normal look, and nothing on the page tracks the person all the time. Near them, once
   the pointer has been still for a couple of seconds, they go back to rest at their next idle moment.
 - **A click is a draw.** Most often a `startle`, sometimes a `wink`, a `delight`, a `roll`, a `cross`, a
-  `judge`, a `beat` or a `hesitate`, never the same twice in a row. The weights are `CLICK` in
+  `judge`, a `beat`, a `plead` or a `hesitate`, never the same twice in a row. The weights are `CLICK` in
   `lib/mascot.ts`.
 - **Reduce motion**: the resting pose, nothing else.
 
@@ -104,6 +104,7 @@ A mood lasts from under a second (`wink`) to about five (`doze`) and ends at res
 | `cross` | Each eye looks at the other | Clowning | rarely |
 | `doze` | The lids fall in steps, a short sleep, a wake with a start | Nothing is happening | lively only |
 | `beat` | Six bounces in time, looking from side to side | The music is good | lively only |
+| `plead` | A shy look down, then huge shining pupils raised to the person, a slow blink, a little hop | "Please?" Asking for a favour | lively only, and now and then on a click |
 | `suggest` | A contented hop, heavy lids, then wide awake: a look at each side below, and one at the person | "That was good. And these?" | never: the end of a dose asks for it |
 
 The logo plays them alone or on a click; the duel page directs them in the visits below, and once the

@@ -4,7 +4,7 @@
  */
 
 /** Every animation the eyes know. `play` runs any of them, used on a page or not yet. */
-export const MOODS = ["glance", "around", "hesitate", "startle", "roll", "judge", "delight", "wink", "cross", "doze", "beat", "suggest"] as const;
+export const MOODS = ["glance", "around", "hesitate", "startle", "roll", "judge", "delight", "wink", "cross", "doze", "beat", "suggest", "plead"] as const;
 export type Mood = (typeof MOODS)[number];
 
 /**
@@ -16,13 +16,13 @@ export type Life = { moods: Partial<Record<Mood, number>>; every: [min: number, 
 export const CALM: Life = { moods: { glance: 8, around: 2, wink: 0.6, cross: 0.3, roll: 0.3, startle: 0.2 }, every: [4000, 10000] };
 /** The whole range, a glance more often than a special mood: for a page where the mascot is the show. */
 export const LIVELY: Life = {
-  moods: { glance: 9, around: 2.5, startle: 0.8, roll: 0.8, judge: 1, delight: 1.2, wink: 1, cross: 0.6, doze: 0.5, beat: 0.9 },
+  moods: { glance: 9, around: 2.5, startle: 0.8, roll: 0.8, judge: 1, delight: 1.2, wink: 1, cross: 0.6, doze: 0.5, beat: 0.9, plead: 0.6 },
   every: [3000, 7500],
   ambient: true,
 };
 
 /** What a click may start, and how often: a jump most of the time, now and then something else. */
-export const CLICK: Partial<Record<Mood, number>> = { startle: 5, wink: 2, delight: 1.5, roll: 1, cross: 1, judge: 0.8, beat: 0.8, hesitate: 0.5 };
+export const CLICK: Partial<Record<Mood, number>> = { startle: 5, wink: 2, delight: 1.5, roll: 1, cross: 1, judge: 0.8, beat: 0.8, plead: 0.8, hesitate: 0.5 };
 /**
  * How close the pointer must come for the eyes to follow it, in pixels of the screen from the nearest eye:
  * the corner of the page around the logo, whatever its size. Over the last `FADE` pixels the gaze leaves
@@ -622,6 +622,39 @@ export class Mascot {
       this.set("gl", 1);
       this.lids(0, 0);
       await this.wait(250);
+    },
+    /** A shy look down, then huge shining pupils raised to the person, a slow blink and a little hop: please? */
+    plead: async () => {
+      this.noBlink = true;
+      this.gaze(0.1, 0.6);
+      this.lids(0.12, 0);
+      await this.wait(420);
+      this.lids(0, 0);
+      // Round eyes, raised to the person and turned a little towards each other.
+      this.look(0.14, -0.22, 0);
+      this.look(-0.14, -0.22, 1);
+      this.set("pr", 1.85);
+      this.set("sx", 1.04);
+      this.set("sy", 1.07);
+      // The glints swell and shimmer, as if the eyes were wet with hope.
+      for (let i = 0; i < 14; i++) {
+        this.set("gl", i % 2 ? 1.55 : 2.05);
+        // One slow blink of its own: the usual ones are held back meanwhile.
+        if (i === 6) {
+          this.set("lt", 0.5);
+          this.set("lb", 0.44);
+        }
+        if (i === 7) this.lids(0, 0);
+        if (i === 9) this.kick("jy", -1.8);
+        await this.wait(170);
+      }
+      this.noBlink = false;
+      this.set("pr", 1);
+      this.set("sx", 1);
+      this.set("sy", 1);
+      this.set("gl", 1);
+      this.home();
+      await this.wait(300);
     },
     /** The right eye closes, the left one smiles. */
     wink: async () => {
