@@ -15,7 +15,7 @@ import { Volume } from "@/components/ui/volume";
 import { MilestoneEyes, Perch } from "@/components/visits";
 import type { Contender, Matchup, Track, Verdict } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { blurredCover } from "@/lib/cover-blur";
+import { blurredCover, blurredCoverUrl } from "@/lib/cover-blur";
 import { useMilestone } from "@/lib/milestones";
 import { player, usePreviewStatus } from "@/lib/player";
 import { preferences, usePreference } from "@/lib/preferences";
@@ -166,9 +166,12 @@ function Duel({ playlistId }: { playlistId: number }) {
           </div>
         ) : (
           <>
-            <div className={cn("relative", ARENA_WIDTH, haveSameCover(matchup) && TWIN_WIDTH)}>
-              <MilestoneEyes milestone={milestone} />
-              <Perch />
+            <div className={cn("group/covers relative", ARENA_WIDTH, haveSameCover(matchup) && TWIN_WIDTH)}>
+              {/* The eyes follow the covers under the finger. */}
+              <motion.div style={{ x }} className="pointer-events-none absolute inset-0">
+                <MilestoneEyes milestone={milestone} leaving={outcome !== null} />
+                <Perch leaving={outcome !== null} />
+              </motion.div>
               <Arena ref={arena} matchup={matchup} outcome={outcome} x={x} lean={lean} onDecide={decide} dragControls={dragControls} />
             </div>
             <Button variant="secondary" size="lg" onClick={() => decide("D")} aria-disabled={outcome !== null}>
@@ -357,6 +360,7 @@ function ContenderCard({ side, contender, twin, lean, fate, rating, onPick }: Co
       >
         <button
           type="button"
+          data-cover={side}
           // A key pressed on the button is a click without a place.
           onClick={(event) => onPick(event.detail > 0 ? { x: event.clientX, y: event.clientY } : undefined)}
           aria-label={`Prefer ${track.title} by ${track.artist}`}
@@ -494,7 +498,7 @@ function BackdropSide({ side, src, light, lean }: BackdropSideProps) {
         side === "A" ? "left-0 mask-r-from-33% mask-r-to-100%" : "right-0 mask-l-from-33% mask-l-to-100%",
       )}
     >
-      <Halo src={src} opacity={light} />
+      <Halo src={blurredCoverUrl(src) ?? src} opacity={light} />
     </motion.div>
   );
 }

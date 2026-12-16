@@ -143,7 +143,7 @@ choice just made, ignore the pointer, and do not come with "reduce motion". `com
 | Milestone | Who comes |
 |---|---|
 | 25 % | One pair looks around |
-| 50 % | One pair bounces from the left cover to the right one |
+| 50 % | One pair bounces on the left cover, dives, and comes up again behind the right one |
 | 75 % | Two pairs, one on each cover, look at each other and wink |
 | 100 % | Four pairs, delighted, with stars |
 
@@ -154,5 +154,10 @@ They also come for no reason, rarely enough to stay a pleasant surprise:
   ranking button of a playlist. Only an edge that shows can hide them: no visit over bare background;
 - never twice within three minutes, milestones included, and never behind a dialog or a menu.
 
+The eyes never stay in the air. They belong to a cover: never over the space between two, up with the edge of the one that
+grows under the pointer, and along with the covers under the finger. Once the duel is answered they jump and dive before
+the covers go, then change hiding place: they come up once behind the other cover of the next pair, and wink. The answer
+after that sends them away.
+
 One pair comes each time, at a random place, and looks around, winks, crosses its eyes, gets a fright at being seen, or
-bounces from one side to the other. The odds are in `lib/surprises.ts`.
+bounces on one side, dives, and goes on at the other. The odds are in `lib/surprises.ts`.
