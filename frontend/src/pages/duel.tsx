@@ -120,6 +120,8 @@ function Duel({ playlistId }: { playlistId: number }) {
           )}
         </div>
         <div className="ml-auto flex items-center gap-1">
+          {/* First, so that the others do not move when it appears. */}
+          {canUndo && <UndoButton onUndo={undo} busy={undoing} disabled={outcome !== null} />}
           <Tooltip
             content={
               <>
@@ -154,7 +156,7 @@ function Duel({ playlistId }: { playlistId: number }) {
       >
         {!doseDone && <h1 className="text-center text-3xl sm:text-5xl">Which do you prefer?</h1>}
         {doseDone ? (
-          <DoseDone playlistId={playlistId} onKeepGoing={keepGoing} undo={canUndo && <UndoButton onUndo={undo} busy={undoing} />} />
+          <DoseDone playlistId={playlistId} onKeepGoing={keepGoing} />
         ) : error && !matchup ? (
           <ErrorState error={error} onRetry={retry} />
         ) : !matchup ? (
@@ -169,17 +171,9 @@ function Duel({ playlistId }: { playlistId: number }) {
               <Perch />
               <Arena ref={arena} matchup={matchup} outcome={outcome} x={x} lean={lean} onDecide={decide} dragControls={dragControls} />
             </div>
-            <div className="relative">
-              {/* Out of the flow: "Can't choose" stays in the middle when it appears. */}
-              {canUndo && (
-                <div className="absolute inset-y-0 right-full mr-3 flex items-center">
-                  <UndoButton onUndo={undo} busy={undoing} disabled={outcome !== null} />
-                </div>
-              )}
-              <Button variant="secondary" size="lg" onClick={() => decide("D")} aria-disabled={outcome !== null}>
-                <EqualIcon /> Can't choose
-              </Button>
-            </div>
+            <Button variant="secondary" size="lg" onClick={() => decide("D")} aria-disabled={outcome !== null}>
+              <EqualIcon /> Can't choose
+            </Button>
             <p className="flex items-center gap-x-5 text-sm text-muted-foreground pointer-coarse:hidden">
               <Hint keys="← →">choose</Hint>
               <Hint keys="↓">can't choose</Hint>
@@ -194,13 +188,12 @@ function Duel({ playlistId }: { playlistId: number }) {
   );
 }
 
-function UndoButton({ onUndo, busy, disabled = false }: { onUndo: () => Promise<void>; busy: boolean; disabled?: boolean }) {
+function UndoButton({ onUndo, busy, disabled }: { onUndo: () => Promise<void>; busy: boolean; disabled: boolean }) {
   return (
     <Tooltip content="Undo your last choice">
       <Button
-        variant="secondary"
+        variant="ghost"
         size="icon"
-        className="size-12"
         aria-label="Undo your last choice"
         onClick={() => void onUndo()}
         aria-disabled={disabled}

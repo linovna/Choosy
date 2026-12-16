@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "motion/react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router";
 import { DuelIcon } from "@/components/brand";
 import { MascotSymbol, type MascotHandle } from "@/components/mascot";
@@ -32,12 +32,10 @@ function suggestionsFor(playlistId: number, playlists: Playlist[]) {
 interface DoseDoneProps {
   playlistId: number;
   onKeepGoing: () => void;
-  /** The undo button, when there is something to undo. */
-  undo: ReactNode;
 }
 
 /** The tracks were heard enough for now: the eyes suggest something else, and one can still go on. */
-export function DoseDone({ playlistId, onKeepGoing, undo }: DoseDoneProps) {
+export function DoseDone({ playlistId, onKeepGoing }: DoseDoneProps) {
   const { data: playlists } = useQuery(playlistsQuery);
   const location = useLocation();
   const reduced = useReducedMotion();
@@ -92,7 +90,6 @@ export function DoseDone({ playlistId, onKeepGoing, undo }: DoseDoneProps) {
         </ul>
       )}
       <div className="flex items-center gap-3">
-        {undo}
         {suggestions?.length === 0 && (
           <Link to="/" className={buttonVariants({ size: "lg" })}>
             Your music

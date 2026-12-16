@@ -108,7 +108,8 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 - The next pair loads while the result is shown, and appears with its covers ready.
 - A duel is answered once, even with repeated keys. If saving fails, the pair stays, with a message.
 - Undo brings the last pair back, to choose again, then the one before, up to the first duel of this visit. The button
-  shows only when there is something to undo. What it erases is in the [ranking rules](ranking-rules.md#undo).
+  is at the top, away from the pair, and shows only when there is something to undo. What it erases is in the
+  [ranking rules](ranking-rules.md#undo).
 - When a duel brings the ranking to 25, 50, 75 or 100 %, tiny eyes come out from behind the covers of the next pair
   ([mascot](brand/mascot.md#visits)). They never delay a duel, and each milestone comes once per visit; none when that duel
   ends the dose.
