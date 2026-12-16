@@ -1,0 +1,134 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { CheckIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router";
+import { toast } from "sonner";
+import { Halo } from "@/components/halo";
+import { MascotSymbol, type MascotHandle } from "@/components/mascot";
+import { Cover } from "@/components/media";
+import { Button } from "@/components/ui/button";
+import { ErrorText } from "@/components/ui/dialog";
+import { api, type Playlist } from "@/lib/api";
+import { cn } from "@/lib/cn";
+import { albumLink, FIRST_ALBUMS, MAX_PICKS, type FirstAlbum } from "@/lib/first-albums";
+import { playlistsQuery } from "@/lib/queries";
+import { coverUrl } from "@/lib/sample-duels";
+
+/** One after the other, to spare Deezer. What could not be imported does not hold back the rest. */
+async function importAll(albums: FirstAlbum[]) {
+  const imported: Playlist[] = [];
+  const missing: FirstAlbum[] = [];
+  let failure: unknown;
+  for (const album of albums) {
+    try {
+      imported.push((await api.importPlaylist(albumLink(album), false)).playlist);
+    } catch (error) {
+      failure = error;
+      missing.push(album);
+    }
+  }
+  const [first] = imported;
+  if (!first) throw failure;
+  return { first, missing };
+}
+
+/** The home page of someone who has nothing to rank yet: pick the albums you know, and the first duel starts. */
+export function FirstAlbums({ onImport }: { onImport: () => void }) {
+  const [picks, setPicks] = useState<FirstAlbum[]>([]);
+  const eyes = useRef<MascotHandle>(null);
+  const client = useQueryClient();
+  const navigate = useNavigate();
+  const full = picks.length === MAX_PICKS;
+
+  useEffect(() => eyes.current?.play("plead"), []);
+
+  const start = useMutation({
+    mutationFn: () => importAll(picks),
+    // Here and not next to `mutate`: the list of playlists is no longer empty, which can take this page away first.
+    onSuccess: ({ first, missing }) => {
+      if (missing.length > 0) toast.error(`Not imported: ${missing.map((a) => a.title).join(", ")}. Try again later.`);
+      void navigate(`/playlists/${first.playlist_id}/duel`, { state: { from: "/" } });
+      void client.invalidateQueries({ queryKey: playlistsQuery.queryKey });
+    },
+  });
+
+  const toggle = (album: FirstAlbum) => {
+    if (start.isPending) return;
+    start.reset();
+    if (picks.includes(album)) return setPicks(picks.filter((a) => a !== album));
+    if (full) return;
+    setPicks([...picks, album]);
+    eyes.current?.play("delight");
+  };
+
+  const last = picks.at(-1);
+  return (
+    <section aria-labelledby="first-albums" className="relative isolate pt-6 sm:pt-8">
+      <div className="absolute inset-x-[-50vw] -top-8 -z-10 h-[32rem] overflow-hidden mask-b-from-20%" aria-hidden>
+        <Halo src={last && coverUrl(last, 250)} opacity={0.3} className="scale-150 blur-[100px] saturate-150" />
+      </div>
+
+      <div className="flex flex-col items-center text-center">
+        <MascotSymbol ref={eyes} life="lively" follow className="h-16 sm:h-24" />
+        <h1 id="first-albums" className="mt-6 text-3xl text-balance sm:text-5xl">
+          Which albums do you know by heart?
+        </h1>
+        <p className="mt-3 text-balance text-muted-foreground">Pick up to {MAX_PICKS}, then rank their songs two at a time.</p>
+      </div>
+
+      <ul className="mt-8 grid grid-cols-3 gap-x-3 gap-y-4 sm:mt-10 sm:grid-cols-4 sm:gap-x-4 sm:gap-y-6 xl:grid-cols-6">
+        {FIRST_ALBUMS.map((album) => {
+          const picked = picks.includes(album);
+          return (
+            <li key={album.id}>
+              <button
+                type="button"
+                aria-pressed={picked}
+                aria-disabled={(full && !picked) || start.isPending}
+                aria-label={`${album.title} by ${album.artist}`}
+                title={album.title}
+                onClick={() => toggle(album)}
+                className={cn(
+                  "group relative block w-full rounded-cover text-left transition duration-200 ease-out-soft focus-visible:outline-offset-4 active:not-aria-disabled:scale-[0.97]",
+                  full && !picked && "opacity-35",
+                )}
+              >
+                <Cover
+                  src={coverUrl(album, 500)}
+                  className={cn(
+                    "w-full transition duration-200 group-hover:not-group-aria-disabled:brightness-115",
+                    picked && "ring-3 ring-primary ring-offset-2 ring-offset-page",
+                  )}
+                />
+                <span className="mt-2.5 block truncate text-xs font-semibold sm:text-sm">{album.title}</span>
+                <span className="block truncate text-xs text-muted-foreground sm:text-sm">{album.artist}</span>
+                {picked && (
+                  <span className="absolute top-2 right-2 grid size-7 animate-in place-items-center rounded-full bg-primary text-primary-foreground shadow-lg duration-200 ease-out-soft zoom-in-50 fade-in">
+                    <CheckIcon className="size-4" strokeWidth={3} aria-hidden />
+                  </span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="sticky bottom-0 z-20 -mx-4 mt-2 -mb-16 flex flex-col items-center gap-3 bg-linear-to-t from-page from-60% to-transparent px-4 pt-12 pb-5 sm:-mx-8">
+        {start.error && <ErrorText>{start.error.message}</ErrorText>}
+        <div className="flex items-center gap-2 sm:gap-3">
+          <Button size="lg" onClick={() => start.mutate()} busy={start.isPending} disabled={picks.length === 0} className="max-sm:px-4 max-sm:text-sm">
+            Start ranking
+            {picks.length > 0 && (
+              <span className="tabular-nums opacity-75" aria-label={`${picks.length} of ${MAX_PICKS} albums`}>
+                {picks.length}/{MAX_PICKS}
+              </span>
+            )}
+          </Button>
+          <Button variant="secondary" size="lg" onClick={onImport} disabled={start.isPending} className="max-sm:px-4 max-sm:text-sm">
+            Import from Deezer
+          </Button>
+        </div>
+      </div>
+    </section>
+  );
+}

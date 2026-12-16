@@ -54,11 +54,18 @@ by the browser bars; it only scrolls when zoomed in a lot.
 ## Home
 
 Albums come first, here as in the side bar and on profiles. Playlists follow, with the same cards and the same actions.
-The logo, top left, is lively here as on the landing page.
+The logo, top left, is lively here as on the landing page, unless bigger eyes are there (below).
 
 - Grid of albums, then of playlists: cover, title, artist of an album or Deezer creator of a playlist, progress. The cover opens the playlist, the round button starts a
   duel, the menu edits (title, cover: an image to send, or the one of Deezer), hides from the profile or deletes. Shared playlists are among the others, with a small sign; a member
   can only leave them.
+- With nothing to rank yet, as just after signing up, the page is an invitation instead: "Which albums do you know by
+  heart?", under the eyes of the mascot, and a wall of well-known albums (`frontend/src/lib/first-albums.ts`).
+  - A touch picks an album, another lets it go, up to six. The eyes are delighted, and the page takes the colours of the
+    last cover picked.
+  - "Start ranking" imports them and opens the first duel, on the first album picked. An album that could not be imported is
+    named, and does not hold back the others; if none could, the choice stays, with a message.
+  - "Import from Deezer", next to it, is for any other album or playlist.
 - Import: the Deezer link of an album or a public playlist.
   - Already imported: open it, or start over, which erases its ranking.
   - Tracks left out (personal files, duplicates) or without a preview are listed with the reason.

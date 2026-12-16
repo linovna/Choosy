@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { Disc3Icon, PlusIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import { Link } from "react-router";
 import { useShell } from "@/components/app-shell";
 import { DuelIcon } from "@/components/brand";
 import { Count } from "@/components/count";
-import { EmptyState, ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
+import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
+import { FirstAlbums } from "@/components/first-albums";
 import { PlaylistCard } from "@/components/playlist-card";
 import { PlaylistMenu } from "@/components/playlist-menu";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -25,14 +26,16 @@ export function HomePage() {
   return (
     <>
       <title>Your music · Choosy</title>
-      <div className="flex items-center justify-between gap-4 py-6">
-        <h1 className="text-3xl sm:text-4xl">Your music</h1>
-        {playlists && playlists.length > 0 && (
-          <Button onClick={openImport}>
-            <PlusIcon /> Import
-          </Button>
-        )}
-      </div>
+      {playlists?.length !== 0 && (
+        <div className="flex items-center justify-between gap-4 py-6">
+          <h1 className="text-3xl sm:text-4xl">Your music</h1>
+          {playlists && (
+            <Button onClick={openImport}>
+              <PlusIcon /> Import
+            </Button>
+          )}
+        </div>
+      )}
 
       {error && !playlists ? (
         <ErrorState error={error} onRetry={() => void refetch()} />
@@ -46,17 +49,7 @@ export function HomePage() {
           ))}
         </div>
       ) : playlists.length === 0 ? (
-        <EmptyState
-          icon={<Disc3Icon />}
-          title="Bring your first album"
-          action={
-            <Button size="lg" onClick={openImport}>
-              Import from Deezer
-            </Button>
-          }
-        >
-          Paste the Deezer link of an album or a public playlist, then pick your favourite, two songs at a time.
-        </EmptyState>
+        <FirstAlbums onImport={openImport} />
       ) : (
         groups.map(({ title, items }) => (
           <section key={title} aria-label={title} className="mb-12">

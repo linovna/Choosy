@@ -1,0 +1,68 @@
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { session } from "@/lib/api";
+import { FIRST_ALBUMS, MAX_PICKS } from "@/lib/first-albums";
+import { contender, fakeApi, playlist, renderApp } from "@/test/render";
+
+beforeEach(() => session.set("token"));
+afterEach(() => vi.unstubAllGlobals());
+
+/** Someone without any album. `refused`: the Deezer ids whose import fails. */
+function setup(refused: number[] = []) {
+  const mine: ReturnType<typeof playlist>[] = [];
+  const calls = fakeApi({
+    "GET /users/me": () => ({ user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, is_guest: false }),
+    "GET /playlists": () => mine,
+    "POST /playlists/import": (body) => {
+      const id = Number((body as { link: string }).link.split("/").at(-1));
+      if (refused.includes(id)) return Response.json({ detail: "Deezer is busy" }, { status: 503 });
+      const album = playlist({ playlist_id: id, kind: "album" });
+      mine.push(album);
+      return { status: "imported", playlist: album, skipped: [], without_preview: [] };
+    },
+    "GET /matchups/next": () => ({ playlist_id: 1, track_a: contender(1), track_b: contender(2), dose_done: false }),
+  });
+  return { router: renderApp("/"), imports: () => calls.filter((c) => c.key === "POST /playlists/import").map((c) => c.body) };
+}
+
+const cover = (i: number) => screen.findByRole("button", { name: `${FIRST_ALBUMS[i]!.title} by ${FIRST_ALBUMS[i]!.artist}` });
+const start = () => screen.getByRole("button", { name: /^Start ranking/ });
+const link = (i: number) => ({ link: `https://www.deezer.com/album/${FIRST_ALBUMS[i]!.id}`, overwrite: false });
+
+test("the albums picked are imported, and the first one opens on a duel", async () => {
+  const { router, imports } = setup();
+  await userEvent.click(await cover(2));
+  await userEvent.click(await cover(0));
+  await userEvent.click(await cover(1));
+  await userEvent.click(await cover(1));
+  await userEvent.click(start());
+  await waitFor(() => expect(router.state.location.pathname).toBe(`/playlists/${FIRST_ALBUMS[2]!.id}/duel`));
+  expect(imports()).toEqual([link(2), link(0)]);
+});
+
+test("nothing starts without an album, and no more than the maximum can be picked", async () => {
+  setup();
+  await cover(0);
+  expect(start()).toBeDisabled();
+  for (let i = 0; i <= MAX_PICKS; i++) await userEvent.click(await cover(i));
+  expect(await cover(MAX_PICKS - 1)).toHaveAttribute("aria-pressed", "true");
+  expect(await cover(MAX_PICKS)).toHaveAttribute("aria-pressed", "false");
+});
+
+test("an album that cannot be imported is named, and does not hold back the others", async () => {
+  const { router } = setup([FIRST_ALBUMS[0]!.id]);
+  await userEvent.click(await cover(0));
+  await userEvent.click(await cover(1));
+  await userEvent.click(start());
+  await waitFor(() => expect(router.state.location.pathname).toBe(`/playlists/${FIRST_ALBUMS[1]!.id}/duel`));
+  expect(await screen.findByText(new RegExp(`Not imported: ${FIRST_ALBUMS[0]!.title}`))).toBeInTheDocument();
+});
+
+test("when no album can be imported, the choice stays, with the reason", async () => {
+  const { router } = setup([FIRST_ALBUMS[0]!.id]);
+  await userEvent.click(await cover(0));
+  await userEvent.click(start());
+  expect(await screen.findByRole("alert")).toHaveTextContent("Deezer is busy");
+  expect(router.state.location.pathname).toBe("/");
+  expect(await cover(0)).toHaveAttribute("aria-pressed", "true");
+});

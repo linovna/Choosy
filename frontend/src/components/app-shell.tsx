@@ -30,7 +30,8 @@ export function AppShell() {
   const { data: playlists } = useQuery(playlistsQuery);
   // On the home page the mascot is at its liveliest and watches the pointer; elsewhere it leaves room to the content.
   const { pathname } = useLocation();
-  const home = pathname === "/";
+  // Before the first album, bigger eyes have the page to themselves (`FirstAlbums`).
+  const lively = pathname === "/" && playlists?.length !== 0;
   // A while after a page opens: it has its content, and the visitor has stopped expecting anything.
   useEffect(() => maybeSurprise(PAGE_CHANCE, 2500 + Math.random() * 6000), [pathname]);
   const openImport = () => {
@@ -42,7 +43,7 @@ export function AppShell() {
     <div className="min-h-dvh lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-dvh flex-col gap-6 bg-card/60 p-4 lg:flex">
         <Link to="/" className="px-2 pt-2">
-          <Logo life={home ? "lively" : "calm"} follow={home} />
+          <Logo life={lively ? "lively" : "calm"} follow={lively} />
         </Link>
         <nav className="flex min-h-0 flex-1 flex-col gap-1" aria-label="Main">
           <NavLink to="/" end className={navClass}>
@@ -80,7 +81,7 @@ export function AppShell() {
 
       <header className="sticky top-0 z-30 flex items-center justify-between bg-page/85 px-4 py-3 backdrop-blur-lg lg:hidden">
         <Link to="/">
-          <Logo life={home ? "lively" : "calm"} follow={home} />
+          <Logo life={lively ? "lively" : "calm"} follow={lively} />
         </Link>
         {me && <UserMenu user={me} compact />}
       </header>
