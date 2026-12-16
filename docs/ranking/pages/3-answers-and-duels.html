@@ -333,6 +333,18 @@ function legend(box, series, fig, round) {
 // No chart without the title of its axes: ylabel stands above the vertical axis, or names the rows.
 const titled = (fig, o) => { if (!o.xlabel || !o.ylabel) throw new Error(`${fig.root.id}: an axis has no title`); };
 
+// The scale asked for, widened by whole steps until every value fits: nothing is ever drawn at the edge in place of its
+// real position.
+function fit([low, high], ticks, values, log) {
+  const known = values.filter((v) => v != null && !Number.isNaN(v)), most = Math.max(high, ...known), least = log ? low : Math.min(low, ...known);
+  if (most <= high && least >= low) return [[low, high], ticks];
+  let step = ticks[ticks.length - 1] - ticks[ticks.length - 2];
+  if (log) { while (high < most) ticks = [...ticks, (high *= 10)]; return [[low, high], ticks]; }
+  while ((most - least) / step > 7) step *= 2;
+  const first = least < low ? Math.floor(least / step) * step : low, last = most > high ? Math.ceil(most / step) * step : high, start = Math.ceil(first / step) * step;
+  return [[first, last], range(start, start + Math.floor((last - start) / step + 1e-9) * step, step)];
+}
+
 // o: {x, series: [{name, color, ys, dash, dots, wide}], y: [low, high], ticks, xticks, show, xshow, xlabel, ylabel, refs, log, head, area, height}
 function lines(plot, fig, o, name = "lines") {
   titled(fig, o);
@@ -340,13 +352,14 @@ function lines(plot, fig, o, name = "lines") {
   const box = slot(plot, name), W = box.clientWidth, H = (o.height || 320) + 24, left = o.left || 52, right = W - 24, top = o.refs?.length ? 48 : 36, bottom = H - 48;
   const shown = o.series.filter((s) => !fig.hidden.has(s.name));
   const at = o.log ? (v) => Math.log(v) : (v) => v, x0 = at(o.x[0]), x1 = at(o.x[o.x.length - 1]), X = (v) => left + ((at(v) - x0) / (x1 - x0)) * (right - left);
-  const flat = [...o.y, ...shown.flatMap((s) => s.ys.map((v) => v ?? NaN))], sign = shown.map((s) => s.name).join();
+  const [y, ticks] = fit(o.y, o.ticks, [...shown.flatMap((s) => s.ys), ...(o.refs || []).map((r) => r.at)]);
+  const flat = [...y, ...shown.flatMap((s) => s.ys.map((v) => v ?? NaN))], sign = shown.map((s) => s.name).join();
   if (box.sign !== sign && box.now) box.now = null, box.again = true;
   box.sign = sign;
   glide(box, flat, fig.instant || box.again, (now, revealed) => {
-    const [low, high] = now, Y = (v) => bottom - ((Math.max(low, Math.min(high, v)) - low) / (high - low)) * (bottom - top);
-    let g = `<defs><clipPath id="${fig.root.id}-${name}"><rect x="0" y="0" width="${left + (right - left + 14) * revealed}" height="${H}"/></clipPath></defs>`;
-    for (const t of o.ticks) if (t >= low - 1e-9 && t <= high + 1e-9) g += `<line x1="${left}" x2="${right}" y1="${Y(t)}" y2="${Y(t)}" stroke="#e6e6e6"/><text x="${left - 9}" y="${Y(t) + 5}" text-anchor="end">${o.show(t)}</text>`;
+    const [low, high] = now, Y = (v) => bottom - ((v - low) / (high - low)) * (bottom - top);
+    let g = `<defs><clipPath id="${fig.root.id}-${name}"><rect x="0" y="${top - 6}" width="${left + (right - left + 14) * revealed}" height="${bottom - top + 12}"/></clipPath></defs>`;
+    for (const t of ticks) if (t >= low - 1e-9 && t <= high + 1e-9) g += `<line x1="${left}" x2="${right}" y1="${Y(t)}" y2="${Y(t)}" stroke="#e6e6e6"/><text x="${left - 9}" y="${Y(t) + 5}" text-anchor="end">${o.show(t)}</text>`;
     for (const t of o.xticks || o.x) g += `<text x="${X(t)}" y="${bottom + 20}" text-anchor="middle">${o.xshow ? o.xshow(t) : t}</text>`;
     g += `<text class="title" x="${right}" y="${H - 5}" text-anchor="end">${esc(o.xlabel)}</text><text class="title" x="0" y="14">${esc(o.ylabel)}</text>`;
     let k = 2;
@@ -358,9 +371,10 @@ function lines(plot, fig, o, name = "lines") {
       g += `<polyline fill="none" stroke="${s.color}" stroke-width="${s.wide ? 3 : 2}" stroke-linejoin="round" stroke-linecap="round" ${s.dash ? 'stroke-dasharray="7 5"' : ""} points="${points.join(" ")}"/>`;
       if (s.dots) for (const [x, y] of points) g += `<circle cx="${x}" cy="${y}" r="4.5" fill="${s.color}" stroke="#fff" stroke-width="2"/>`;
     });
+    g += "</g>";
     for (const r of o.refs || []) if (r.at <= high && r.at >= low) g += `<text class="halo" x="${r.left ? left : right}" y="${Y(r.at) - 7}" text-anchor="${r.left ? "start" : "end"}">${esc(r.text)}</text>`;
     if (o.mark != null) g += `<line x1="${X(o.mark)}" x2="${X(o.mark)}" y1="${top}" y2="${bottom}" stroke="#191919" stroke-width="1.5"/>`;
-    g += `</g><line class="cross" y1="${top}" y2="${bottom}" stroke="#5f5f5f" visibility="hidden"/>`;
+    g += `<line class="cross" y1="${top}" y2="${bottom}" stroke="#5f5f5f" visibility="hidden"/>`;
     box.innerHTML = `<svg height="${H}" role="img" aria-label="${esc(o.label || fig.root.querySelector("figcaption").textContent)}">${g}</svg>`;
   });
   box.again = false;
@@ -382,10 +396,11 @@ function rows(plot, fig, o, name = "rows") {
   const box = slot(plot, name), W = box.clientWidth, narrow = W < 560, left = narrow ? 22 : Math.min(330, W * 0.42), right = W - 46;
   const thick = o.bars ? 12 : 0, gap = o.bars ? o.series.length * (thick + 2) + 12 : 30, step = gap + (narrow ? 21 : 0), over = narrow && o.refs ? 22 : 0, top = 28 + over, H = top + o.rows.length * step + 46, bottom = H - 42;
   const at = o.log ? Math.log10 : (v) => v;
-  glide(box, [...o.x, ...o.rows.flatMap((r) => r.values.map((v) => v ?? NaN))], fig.instant, (now, revealed) => {
-    const [low, high] = now, X = (v) => left + ((at(Math.max(low, Math.min(high, v))) - at(low)) / (at(high) - at(low))) * (right - left);
+  const [x, ticks] = fit(o.x, o.ticks, o.rows.flatMap((r) => r.values), o.log);
+  glide(box, [...x, ...o.rows.flatMap((r) => r.values.map((v) => v ?? NaN))], fig.instant, (now, revealed) => {
+    const [low, high] = now, X = (v) => left + ((at(v) - at(low)) / (at(high) - at(low))) * (right - left);
     let g = "", k = 2;
-    for (const t of o.ticks) if (t >= low && t <= high && !(narrow && o.log && Math.log10(t) % 2)) g += `<line x1="${X(t)}" x2="${X(t)}" y1="${top}" y2="${bottom}" stroke="#e6e6e6"/><text x="${X(t)}" y="${bottom + 19}" text-anchor="${narrow && o.log && t === o.ticks[0] ? "start" : "middle"}">${(o.tick || o.show)(t)}</text>`;
+    for (const t of ticks) if (t >= low - 1e-9 && t <= high + 1e-9 && !(narrow && o.log && Math.log10(t) % 2)) g += `<line x1="${X(t)}" x2="${X(t)}" y1="${top}" y2="${bottom}" stroke="#e6e6e6"/><text x="${X(t)}" y="${bottom + 19}" text-anchor="${narrow && o.log && t === ticks[0] ? "start" : "middle"}">${(o.tick || o.show)(t)}</text>`;
     g += `<text class="title" x="${right}" y="${H - 4}" text-anchor="end">${esc(o.xlabel)}</text><text class="title" x="${narrow ? 0 : left - 14}" y="14" text-anchor="${narrow ? "start" : "end"}">${esc(o.ylabel)}</text>`;
     for (const r of o.refs || []) g += `<line x1="${X(r.at)}" x2="${X(r.at)}" y1="${top}" y2="${bottom}" stroke="#5f5f5f" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${X(r.at)}" y="${14 + over}" text-anchor="${X(r.at) > W * 0.7 ? "end" : "middle"}">${esc(r.text)}</text>`;
     o.rows.forEach((r, i) => {
@@ -398,10 +413,10 @@ function rows(plot, fig, o, name = "rows") {
         g += `<path d="M${left},${y}h${w - q}q${q},0 ${q},${q}v${thick - 2 * q}q0,${q} ${-q},${q}h${q - w}z" fill="${o.series[j].color}"/><text class="ink" x="${left + w + 6}" y="${y + thick - 1}">${o.show(r.values[j])}</text>`;
       });
       else {
-        const x = values.map((v) => left + (X(v) - left) * revealed), all = x.filter((v) => !Number.isNaN(v));
+        const xs = values.map((v) => left + (X(v) - left) * revealed), all = xs.filter((v) => !Number.isNaN(v));
         g += `<line x1="${left}" x2="${right}" y1="${mid}" y2="${mid}" stroke="#efefef"/>`;
         if (known.length > 1) g += `<line x1="${Math.min(...all)}" x2="${Math.max(...all)}" y1="${mid}" y2="${mid}" stroke="#bdbdbd" stroke-width="2"/>`;
-        x.forEach((v, j) => { if (!Number.isNaN(v)) g += `<circle cx="${v}" cy="${mid}" r="${6 + 3 * x.slice(j + 1).filter((w) => Math.abs(w - v) < 4).length}" fill="${o.series[j].color}" stroke="#fff" stroke-width="2"/>`; });
+        xs.forEach((v, j) => { if (!Number.isNaN(v)) g += `<circle cx="${v}" cy="${mid}" r="${6 + 3 * xs.slice(j + 1).filter((w) => Math.abs(w - v) < 4).length}" fill="${o.series[j].color}" stroke="#fff" stroke-width="2"/>`; });
       }
     });
     box.innerHTML = `<svg height="${H}" role="img" aria-label="${esc(fig.root.querySelector("figcaption").textContent)}">${g}</svg>`;
@@ -442,14 +457,14 @@ figure("needed", {
   choices: { tastes: TASTES },
   draw(plot, s, fig) {
     const base = tab("answers.md#how-to-read-strong-choices:0").rows;
-    rows(plot, fig, { ylabel: "reading and choice of duels", rows: base.map((r) => ({ name: plain(r[0]).replace("The same, ", "Bradley-Terry, ").replace(", then the line in bold", ", then Bradley-Terry").replace("Constant-step Elo, strong counted twice, closest-pair duels", "Elo, strong counted twice, closest pairs").replace("Constant-step Elo, interval slope, closest-pair duels", "Elo on the intervals, closest pairs").replace("Constant-step Elo, interval slope", "Elo on the intervals").replace("Shrinking-step Elo, interval slope", "Shrinking-step Elo").replace("Full Bayesian, the duel that shrinks most doubt", "Full Bayesian").replace("the duel that teaches most", "most instructive").replace("Bradley-Terry, strong counted as two duels", "Bradley-Terry, strong counted twice"), strong: r[0].startsWith("**"), values: r.slice(1).map((c) => nums(c)[side(s)]) })), series: STRONG, x: s.tastes === "close" ? [80, 140] : [50, 105], ticks: s.tastes === "close" ? [80, 100, 120, 140] : [60, 80, 100], show: pts, tell: (v) => `${v} answers`, xlabel: "answers needed" });
+    rows(plot, fig, { ylabel: "reading and choice of duels", rows: base.map((r) => ({ name: plain(r[0]).replace("The same, ", "Bradley-Terry, ").replace(", then the line in bold", ", then Bradley-Terry").replace("Constant-step Elo, strong counted twice, closest-pair duels", "Elo, strong counted twice, closest pairs").replace("Constant-step Elo, interval slope, closest-pair duels", "Elo on the intervals, closest pairs").replace("Constant-step Elo, interval slope", "Elo on the intervals").replace("Shrinking-step Elo, interval slope", "Shrinking-step Elo").replace("Full Bayesian, the duel that shrinks most doubt", "Full Bayesian").replace("the duel that teaches most", "most instructive").replace("Bradley-Terry, strong counted as two duels", "Bradley-Terry, strong counted twice"), strong: r[0].startsWith("**"), values: r.slice(1).map((c) => nums(c)[side(s)]) })), series: STRONG, x: s.tastes === "close" ? [80, 140] : [50, 110], ticks: s.tastes === "close" ? [80, 100, 120, 140] : [50, 70, 90, 110], show: pts, tell: (v) => `${v} answers`, xlabel: "answers needed" });
   },
 });
 figure("listeners", {
   choices: { tastes: TASTES },
   draw(plot, s, fig) {
     const t = tab("answers.md#listeners-who-use-them-differently:0"), none = side(s) ? 73 : 112;
-    rows(plot, fig, { ylabel: "listener", rows: t.rows.map((r) => ({ name: plain(r[0]), values: r.slice(1).map((c) => nums(c)[side(s)]) })), series: t.head.slice(1).map((name, i) => ({ name: plain(name), color: [C.grey, C.orange, C.aqua, C.blue][i] })), x: side(s) ? [50, 120] : [80, 150], ticks: side(s) ? [60, 80, 100, 120] : [80, 100, 120, 140], show: pts, tell: (v) => `${v} answers`, refs: [{ at: none, text: `without: ${none}` }], xlabel: "answers needed" });
+    rows(plot, fig, { ylabel: "listener", rows: t.rows.map((r) => ({ name: plain(r[0]), values: r.slice(1).map((c) => nums(c)[side(s)]) })), series: t.head.slice(1).map((name, i) => ({ name: plain(name), color: [C.grey, C.orange, C.aqua, C.blue][i] })), x: side(s) ? [50, 120] : [80, 160], ticks: side(s) ? [60, 80, 100, 120] : [80, 100, 120, 140, 160], show: pts, tell: (v) => `${v} answers`, refs: [{ at: none, text: `without: ${none}` }], xlabel: "answers needed" });
   },
 });
 figure("limit", {
@@ -484,7 +499,7 @@ figure("piles", {
 figure("habits", {
   choices: { what: [["1", "Order"], ["2", "Distance"], ["3", "Spread found, top and bottom"]] },
   draw(plot, s, fig) {
-    const c = +s.what, cols = c === 3 ? [3, 4] : [c], names = ["No habit", "First heard +50, at random", "First heard +100, at random", "First heard +200, at random", "One side +100, to the least played", "One side +200, to the least played", "Bottom half twice as vague", "Bottom half four times as vague"], o = { 1: { x: [70, 90], ticks: [70, 75, 80, 85, 90], show: pct1, tick: pct }, 2: { x: [0, 170], ticks: [0, 50, 100, 150], show: pts }, 3: { x: [0.3, 1], ticks: [0.4, 0.6, 0.8, 1], show: (v) => v.toFixed(2) } }[c];
+    const c = +s.what, cols = c === 3 ? [3, 4] : [c], names = ["No habit", "First heard +50, at random", "First heard +100, at random", "First heard +200, at random", "One side +100, to the least played", "One side +200, to the least played", "Bottom half twice as vague", "Bottom half four times as vague"], o = { 1: { x: [70, 90], ticks: [70, 75, 80, 85, 90], show: pct1, tick: pct }, 2: { x: [0, 170], ticks: [0, 50, 100, 150], show: pts }, 3: { x: [0.2, 1], ticks: [0.2, 0.4, 0.6, 0.8, 1], show: (v) => v.toFixed(2) } }[c];
     rows(plot, fig, { ylabel: "habit", rows: tab("answers.md#habits-that-distort:0").rows.map((r, i) => ({ name: names[i], values: cols.map((k) => nums(r[k])[0]) })), series: c === 3 ? [{ name: "Top half", color: C.blue }, { name: "Bottom half", color: C.orange }] : [{ name: "After 10 duels per track", color: C.blue }], bars: c === 2, xlabel: { 1: "pairs in the right order", 2: "distance to the true ratings, in points", 3: "share of the real spread" }[c], ...o });
   },
 });
@@ -492,14 +507,14 @@ figure("choices", {
   choices: { tastes: TASTES },
   draw(plot, s, fig) {
     const c = 1 + 2 * side(s);
-    rows(plot, fig, { ylabel: "choice of the duels", rows: tab("duels.md#the-landscape:1").rows.map((r) => ({ name: plain(r[0]).replace("The duel that most shrinks the doubt, full Bayesian", "Most doubt removed, full Bayesian").replace("The opponent that teaches most to the least played", "Most instructive opponent").replace("The duel that teaches most, every pair examined", "Most instructive pair of all").replace(" (earlier series)", ""), strong: r[0].startsWith("**"), values: [nums(r[c])[0], nums(r[c + 1])[0]] })), series: [{ name: "2 duels per track", color: "#9dc8f7" }, { name: "10 duels per track", color: C.blue }], x: [60, 95], ticks: [60, 70, 80, 90], show: pct, tell: pct1, xlabel: "pairs in the right order" });
+    rows(plot, fig, { ylabel: "choice of the duels", rows: tab("duels.md#the-landscape:1").rows.map((r) => ({ name: plain(r[0]).replace("The duel that most shrinks the doubt, full Bayesian", "Most doubt removed, full Bayesian").replace("The opponent that teaches most to the least played", "Most instructive opponent").replace("The duel that teaches most, every pair examined", "Most instructive pair of all").replace(" (earlier series)", ""), strong: r[0].startsWith("**"), values: [nums(r[c])[0], nums(r[c + 1])[0]] })), series: [{ name: "2 duels per track", color: "#9dc8f7" }, { name: "10 duels per track", color: C.blue }], x: [60, 100], ticks: [60, 70, 80, 90, 100], show: pct, tell: pct1, xlabel: "pairs in the right order" });
   },
 });
 figure("sorting", {
   choices: { tastes: TASTES },
   draw(plot, s, fig) {
     const c = 1 + side(s);
-    rows(plot, fig, { ylabel: "method", rows: tab("duels.md#why-sorting-algorithms-do-not-fit:0").rows.map((r) => ({ name: r[0].replace("Closest pair of the playlist by an Elo, read by Bradley-Terry", "Closest pairs, read by Bradley-Terry"), values: nums(r[c]) })), series: [{ name: "For 75% of the pairs", color: "#9dc8f7" }, { name: "For 80%", color: C.blue }], x: [0, side(s) ? 160 : 240], ticks: side(s) ? [0, 50, 100, 150] : [0, 50, 100, 150, 200], show: pts, tell: (v) => `${v} answers`, xlabel: "answers needed" });
+    rows(plot, fig, { ylabel: "method", rows: tab("duels.md#why-sorting-algorithms-do-not-fit:0").rows.map((r) => ({ name: r[0].replace("Closest pair of the playlist by an Elo, read by Bradley-Terry", "Closest pairs, read by Bradley-Terry"), values: nums(r[c]) })), series: [{ name: "For 75% of the pairs", color: "#9dc8f7" }, { name: "For 80%", color: C.blue }], x: [0, side(s) ? 150 : 250], ticks: side(s) ? [0, 50, 100, 150] : [0, 50, 100, 150, 200, 250], show: pts, tell: (v) => `${v} answers`, xlabel: "answers needed" });
   },
 });
 {
@@ -513,10 +528,10 @@ figure("sorting", {
   reset();
   const fig = figure("rule", {
     draw(plot, s, me) {
-      const box = slot(plot, "tracks"), H = 336, high = 620, { a, b, cost } = next;
+      const box = slot(plot, "tracks"), H = 336, high = Math.max(620, ...list.map((t) => Math.abs(t.rating))), { a, b, cost } = next;
       left.textContent = `${list[a].name} is better`; right.textContent = `${list[b].name} is better`;
       glide(box, list.map((t) => t.rating), me.instant, (now) => {
-        const W = box.clientWidth, X = (i) => ((i + 0.5) / list.length) * W, Y = (v) => 138 - (Math.max(-high, Math.min(high, v)) / high) * 96;
+        const W = box.clientWidth, X = (i) => ((i + 0.5) / list.length) * W, Y = (v) => 138 - (v / high) * 96;
         let g = `<line x1="0" x2="${W}" y1="138" y2="138" stroke="#e6e6e6"/><text class="title" x="0" y="15">rating</text><text class="title" x="0" y="256">duels played</text><text class="title" x="0" y="306">cost as an opponent, in points</text><line x1="${X(a)}" y1="${Y(now[a])}" x2="${X(b)}" y2="${Y(now[b])}" stroke="#191919" stroke-width="1.5"/>`;
         list.forEach((t, i) => { const on = i === a || i === b; g += `<circle cx="${X(i)}" cy="${Y(now[i])}" r="14" fill="${on ? C.blue : "#d9d9d9"}" stroke="#fff" stroke-width="2"/><text x="${X(i)}" y="${Y(now[i]) + 5}" text-anchor="middle" style="fill:${on ? "#fff" : "#191919"}">${t.name}</text><text class="ink" x="${X(i)}" y="278" text-anchor="middle">${t.duels}</text>${i === a ? "" : `<text x="${X(i)}" y="328" text-anchor="middle">${Math.round(cost(i))}</text>`}`; });
         box.innerHTML = `<svg height="${H}" role="img" aria-label="Eight tracks, their ratings and the next duel">${g}</svg>`;

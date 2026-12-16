@@ -3,7 +3,7 @@ figure("same", {
   choices: { tastes: TASTES },
   draw(plot, s, fig) {
     const c = s.tastes === "close" ? 1 : 3;
-    rows(plot, fig, { ylabel: "reading of the duels", rows: tab("ratings.md#same-duels-different-readings:0").rows.map((r) => ({ name: plain(r[0]), values: [nums(r[c])[0], nums(r[c + 1])[0]] })).sort((a, b) => b.values[1] - a.values[1]), series: [{ name: "2 duels per track", color: "#9dc8f7" }, { name: "10 duels per track", color: C.blue }], x: [60, 95], ticks: [60, 70, 80, 90], show: pct, tell: pct1, xlabel: "pairs in the right order" });
+    rows(plot, fig, { ylabel: "reading of the duels", rows: tab("ratings.md#same-duels-different-readings:0").rows.map((r) => ({ name: plain(r[0]), values: [nums(r[c])[0], nums(r[c + 1])[0]] })).sort((a, b) => b.values[1] - a.values[1]), series: [{ name: "2 duels per track", color: "#9dc8f7" }, { name: "10 duels per track", color: C.blue }], x: [60, 100], ticks: [60, 70, 80, 90, 100], show: pct, tell: pct1, xlabel: "pairs in the right order" });
   },
 });
 const FIELD = {
@@ -18,7 +18,7 @@ figure("race", {
     const look = {
       order: { y: [50, 100], ticks: [50, 60, 70, 80, 90, 100], show: pct, tell: pct1, refs: [] },
       distance: { y: [0, marked ? 550 : 220], ticks: marked ? [0, 100, 200, 300, 400, 500] : [0, 50, 100, 150, 200], show: pts, tell: points, refs: [{ at: marked ? 520 : 195, text: "no information" }] },
-      scale: { y: [0, 1.2], ticks: [0, 0.25, 0.5, 0.75, 1], show: (v) => v.toFixed(2), refs: [{ at: 1, text: "right scale", left: true }] },
+      scale: { y: [0, 1.25], ticks: [0, 0.25, 0.5, 0.75, 1, 1.25], show: (v) => v.toFixed(2), refs: [{ at: 1, text: "right scale", left: true }] },
     }[s.what];
     lines(plot, fig, { ylabel: { order: "pairs in the right order", distance: "distance to the true ratings, in points", scale: "share of the real spread found" }[s.what], x: RUNS.curves["close|binary|elo"].x, xticks: [0.2, 2, 5, 10, 15, 20], xshow: (v) => +v.toFixed(1), series, xlabel: "duels per track", ...look });
   },
@@ -54,7 +54,7 @@ figure("lead", {
 figure("settled", {
   slides: { gap: { label: "Gap found", min: 0, max: 600, step: 5, value: 180, show: points }, doubt: { label: "Doubt σ on each", min: 20, max: 200, step: 5, value: 80, show: points } },
   draw(plot, s) {
-    const box = slot(plot, "pair"), W = box.clientWidth, X = (v) => W / 2 + (v / 1100) * W, need = 2 * Math.SQRT2 * s.doubt, done = s.gap > need;
+    const box = slot(plot, "pair"), W = box.clientWidth, X = (v) => W / 2 + (v / 1450) * W, need = 2 * Math.SQRT2 * s.doubt, done = s.gap > need;
     const track = (at, y, color) => `<line x1="${Math.max(2, X(at - 2 * s.doubt))}" x2="${Math.min(W - 2, X(at + 2 * s.doubt))}" y1="${y}" y2="${y}" stroke="${color}" stroke-width="8" stroke-linecap="round" opacity=".28"/><circle cx="${X(at)}" cy="${y}" r="8" fill="${color}" stroke="#fff" stroke-width="2"/>`;
     box.innerHTML = `<svg height="134" role="img" aria-label="Two ratings with their doubts"><text class="ink" x="${X(-s.gap / 2)}" y="16" text-anchor="middle">track B</text>${track(-s.gap / 2, 36, C.grey)}${track(s.gap / 2, 74, C.blue)}<text class="ink" x="${X(s.gap / 2)}" y="103" text-anchor="middle">track A</text><line x1="0" x2="${W}" y1="112" y2="112" stroke="#191919"/><text class="title" x="${W}" y="130" text-anchor="end">rating, in points</text></svg>`;
     tiles(plot, [[done ? "A is above B" : "Tied for now", done ? "settled" : "the gap is within the doubt"], [points(need), "needed to settle it"]]);

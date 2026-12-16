@@ -98,10 +98,10 @@ function score(found, hidden) {
     tiles(fig.plot, [[`${run.duels.length}`, `answers, ${(run.duels.length / 25).toFixed(1)} duels per track`], ...scores.map((s, r) => [`${pct(s.order)} · ${pts(s.distance)} points`, `${READERS[r][0]}: order · distance`])]);
   };
   const scatter = (both) => {
-    const box = slot(fig.plot, "dots"), W = box.clientWidth, side = W < 560 ? W : (W - 28) / 2, reach = fig.state.tastes === "marked" ? 1750 : 700, hidden = centred(run.hidden), tall = W < 560 ? 2 * side + 138 : side + 70;
+    const box = slot(fig.plot, "dots"), W = box.clientWidth, side = W < 560 ? W : (W - 28) / 2, hidden = centred(run.hidden), reach = (run.reach = Math.max(run.reach || 500, 1.06 * Math.max(...hidden.map(Math.abs), ...both.flat().map(Math.abs)))), tall = W < 560 ? 2 * side + 138 : side + 70;
     let g = "";
     both.forEach((f, r) => {
-      const ox = W < 560 ? 0 : r * (side + 28), oy = W < 560 ? r * (side + 72) : 0, X = (v) => ox + side / 2 + (v / reach) * (side / 2), Y = (v) => oy + 46 + side / 2 - (Math.max(-reach, Math.min(reach, v)) / reach) * (side / 2);
+      const ox = W < 560 ? 0 : r * (side + 28), oy = W < 560 ? r * (side + 72) : 0, X = (v) => ox + side / 2 + (v / reach) * (side / 2), Y = (v) => oy + 46 + side / 2 - (v / reach) * (side / 2);
       g += `<circle cx="${ox + 6}" cy="${oy + 10}" r="5" fill="${READERS[r][1]}"/><text class="ink" x="${ox + 18}" y="${oy + 15}">${READERS[r][0]}</text><rect x="${ox + 0.5}" y="${oy + 46.5}" width="${side - 1}" height="${side - 1}" fill="none" stroke="#e2e2e2"/><line x1="${X(-reach)}" y1="${Y(-reach)}" x2="${X(reach)}" y2="${Y(reach)}" stroke="#b9b9b9" stroke-dasharray="6 4" stroke-width="1.5"/>`;
       g += `<text class="title" x="${ox}" y="${oy + 38}">rating found, in points</text><text class="title" x="${ox + side}" y="${oy + side + 64}" text-anchor="end">hidden rating, in points</text>`;
       for (const v of [-0.8, 0, 0.8].map((k) => Math.round((k * reach) / 100) * 100)) g += `<text x="${ox + 6}" y="${Y(v) + 5}">${v}</text><text x="${X(v)}" y="${oy + side + 40}" text-anchor="middle">${v}</text>`;
@@ -129,10 +129,10 @@ figure("information", {
 figure("ceiling", {
   choices: { what: [["order", "Pairs in order"], ["error", "Error on a rating"]], tastes: TASTES },
   draw(plot, s, fig) {
-    const run = RUNS.curves[`${s.tastes}|binary|spread`], x = run.x, sd = s.tastes === "close" ? 200 : 530, g = (n) => (n * BETA * BETA * sd * sd) / 4, order = s.what === "order";
+    const order = s.what === "order", run = RUNS.curves[`${s.tastes}|binary|spread`], from = order ? 0 : run.x.indexOf(1), x = run.x.slice(from), sd = s.tastes === "close" ? 200 : 530, g = (n) => (n * BETA * BETA * sd * sd) / 4;
     const high = order ? 100 : s.tastes === "close" ? 400 : 500;
-    lines(plot, fig, { ylabel: order ? "pairs in the right order" : "typical error on a rating, in points", x, fixed: true, series: [{ name: order ? "Ceiling" : "Smallest possible error, even duels", color: C.grey, ys: x.map((n) => (order ? 100 * (0.5 + Math.asin(Math.sqrt(g(n) / (1 + g(n)))) / Math.PI) : 2 / (BETA * Math.sqrt(n)))) }, { name: "Bradley-Terry refit, simulated", color: C.blue, ys: run[order ? "order" : "distance"] }],
-      y: order ? [50, 100] : [0, high], ticks: order ? [50, 60, 70, 80, 90, 100] : range(0, high, 100), xticks: [0.2, 2, 5, 10, 15, 20], xshow: (v) => +v.toFixed(1), show: order ? pct : pts, tell: order ? pct1 : points, xlabel: "duels per track" });
+    lines(plot, fig, { ylabel: order ? "pairs in the right order" : "typical error on a rating, in points", x, fixed: true, series: [{ name: order ? "Ceiling" : "Smallest possible error, even duels", color: C.grey, ys: x.map((n) => (order ? 100 * (0.5 + Math.asin(Math.sqrt(g(n) / (1 + g(n)))) / Math.PI) : 2 / (BETA * Math.sqrt(n)))) }, { name: "Bradley-Terry refit, simulated", color: C.blue, ys: run[order ? "order" : "distance"].slice(from) }],
+      y: order ? [50, 100] : [0, high], ticks: order ? [50, 60, 70, 80, 90, 100] : range(0, high, 100), xticks: [order ? 0.2 : 1, 2, 5, 10, 15, 20], xshow: (v) => +v.toFixed(1), show: order ? pct : pts, tell: order ? pct1 : points, xlabel: "duels per track" });
     const note = slot(plot, "note"); note.textContent = order ? "" : "With very few duels the refit seems to beat the bound: it starts from a belief about the spread, which the bound ignores. Leaving every rating at the start would already give 195 points for close tastes and 520 for marked ones."; note.style.cssText = "color:#5f5f5f;font-size:.95rem";
   },
 });

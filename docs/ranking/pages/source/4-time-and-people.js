@@ -72,8 +72,8 @@ const rarity = (n, lead, doubt, spread = 200) => 1 - (1 - tail(lead / Math.sqrt(
 figure("rarity", {
   slides: { n: { label: "Tracks", min: 5, max: 200, step: 1, value: 12 }, lead: { label: "Lead over the mean", min: 100, max: 1400, step: 10, value: 600, show: points }, doubt: { label: "Doubt on its rating", min: 0, max: 200, step: 5, value: 60, show: points } },
   draw(plot, s) {
-    const box = slot(plot, "strip"), W = box.clientWidth, X = (v) => 12 + ((v + 620) / 2040) * (W - 24), p = rarity(s.n, s.lead, s.doubt);
-    let g = `<line x1="0" x2="${W}" y1="58" y2="58" stroke="#191919"/>` + [-400, 0, 400, 800, 1200].map((v) => `<text x="${X(v)}" y="80" text-anchor="middle">${v > 0 ? "+" : ""}${v}</text>`).join("") + `<text class="title" x="${W}" y="100" text-anchor="end">lead over the mean of the others, in points</text>`;
+    const box = slot(plot, "strip"), W = box.clientWidth, X = (v) => 12 + ((v + 620) / 2480) * (W - 24), p = rarity(s.n, s.lead, s.doubt);
+    let g = `<line x1="0" x2="${W}" y1="58" y2="58" stroke="#191919"/>` + [-400, 0, 400, 800, 1200, 1600].map((v) => `<text x="${X(v)}" y="80" text-anchor="middle">${v > 0 ? "+" : ""}${v}</text>`).join("") + `<text class="title" x="${W}" y="100" text-anchor="end">lead over the mean of the others, in points</text>`;
     for (let i = 1; i < s.n; i++) g += `<circle cx="${X(200 * quantile((i - 0.5) / (s.n - 1)))}" cy="40" r="5" fill="#8c8c8c" fill-opacity=".45"/>`;
     g += `<line x1="${X(s.lead - 2 * s.doubt)}" x2="${Math.min(W, X(s.lead + 2 * s.doubt))}" y1="40" y2="40" stroke="${C.blue}" stroke-width="8" stroke-linecap="round" opacity=".25"/><circle cx="${X(s.lead)}" cy="40" r="8" fill="${C.blue}" stroke="#fff" stroke-width="2"/>`;
     box.innerHTML = `<svg height="104" role="img" aria-label="The leader and the other tracks">${g}</svg>`;
