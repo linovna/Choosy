@@ -29,8 +29,10 @@ const RISE: Spring = { speed: 9.5, damping: 1 };
 const FALL: Spring = { speed: 8, damping: 1 };
 /** Past the edge: covers cross it at speed, then nobody sees them slow down. */
 const BEYOND = 0.06;
+/** After a click, the pointer says nothing about the new pair until it has moved this far, in pixels. */
+const INTENT = 10;
 /** A pair that arrives is in full light. The time for it to react to the pointer. */
-const AWAKE_MS = 160;
+const AWAKE_MS = 300;
 /** How much faster everything goes when an answer is waiting. */
 const HURRY = 1.6;
 
@@ -48,10 +50,15 @@ type Role = "left" | "right" | "old-left" | "old-right" | "waiting";
 /** The product, shown rather than explained, then tried: a click on a cover answers, and brings another pair. */
 export function SampleDuel({ duels, onPick, onApproach, className }: SampleDuelProps) {
   const { pair, last, waiting } = duels;
-  // Apart: a click takes the focus away from the other cover, which must not undo the hover of this one.
-  const [hovered, setHovered] = useState<Side | null>(null);
+  const [leaning, setLeaning] = useState<Side | null>(null);
   const [focused, setFocused] = useState<Side | null>(null);
-  const { stage, pick } = useMotion({ duels, leaning: hovered ?? focused, onPick });
+  const clicked = useRef<{ x: number; y: number } | null>(null);
+  const { stage, pick } = useMotion({ duels, leaning, onPick });
+  const lean = (side: Side) => {
+    clicked.current = null;
+    onApproach();
+    setLeaning(side);
+  };
 
   // The other songs come after the first two, out of sight: their covers are drawn before they are needed.
   const [loaded, setLoaded] = useState(0);
@@ -120,19 +127,29 @@ export function SampleDuel({ duels, onPick, onApproach, className }: SampleDuelP
           <button
             key={side}
             type="button"
-            onClick={() => pick(side)}
-            onPointerEnter={(e) => {
-              if (e.pointerType !== "mouse") return;
-              onApproach();
-              setHovered(side);
+            onClick={(e) => {
+              // The change plays in full, then the hover takes over: never both at once.
+              clicked.current = { x: e.clientX, y: e.clientY };
+              setLeaning(null);
+              pick(side);
             }}
-            onPointerLeave={(e) => e.pointerType === "mouse" && setHovered(null)}
+            onPointerEnter={(e) => e.pointerType === "mouse" && lean(side)}
+            onPointerMove={(e) => {
+              if (e.pointerType !== "mouse" || leaning === side) return;
+              const from = clicked.current;
+              if (!from || Math.hypot(e.clientX - from.x, e.clientY - from.y) > INTENT) lean(side);
+            }}
+            onPointerLeave={(e) => e.pointerType === "mouse" && setLeaning(null)}
             onFocus={(e) => {
               if (!e.currentTarget.matches(":focus-visible")) return;
-              onApproach();
               setFocused(side);
+              lean(side);
             }}
-            onBlur={() => setFocused(null)}
+            onBlur={() => {
+              setFocused(null);
+              // A click takes the focus away from the other cover: the hover of this one stays.
+              setLeaning((now) => (now === side ? null : now));
+            }}
             aria-label={`Prefer ${song.title} by ${song.artist}`}
             className="relative z-10 min-w-0 flex-1 outline-none"
           />
@@ -163,7 +180,7 @@ interface Motion {
   rise: { x: number; v: number };
   fall: { x: number; v: number };
   moving: boolean;
-  /** The room taken by the winner is not all given back. A new hover puts an end to it. */
+  /** The room taken by the winner is not all given back. Once the pair is there, hovering the other cover puts an end to it. */
   settling: boolean;
   /** From 0 to 1, how much the seam darkens the cover that is behind. */
   awake: number;
@@ -275,8 +292,10 @@ function useMotion({ duels, leaning, onPick }: MotionProps) {
       const swelling = m.moving && m.rise.x < ARRIVED;
       const target = swelling ? 0.5 + direction(latest.current.duels.last!.winner) * SWELL : 0.5 + direction(m.leaning) * LEAN;
       m.seam = step(m.seam, target, at(swelling ? SWELLING : m.settling ? SETTLING : LEANING), seconds);
-      if (!m.moving) m.awake += (1 - m.awake) * (1 - Math.exp((-1000 * seconds) / AWAKE_MS));
-      const still = !m.moving && m.awake > 0.995 && Math.abs(m.seam.x - target) < 0.0002 && Math.abs(m.seam.v) < 0.002;
+      // While the pair settles, both covers stay in full light, unless the seam is already on the side of a hover.
+      const alone = swelling || (m.settling && direction(m.leaning) * (m.seam.x - 0.5) <= 0);
+      if (!alone) m.awake += (1 - m.awake) * (1 - Math.exp((-1000 * seconds) / AWAKE_MS));
+      const still = !m.moving && (alone || m.awake > 0.995) && Math.abs(m.seam.x - target) < 0.0002 && Math.abs(m.seam.v) < 0.002;
       if (still) Object.assign(m, { seam: { x: target, v: 0 }, awake: 1, settling: false });
       draw();
       if (!still) m.frame = requestAnimationFrame(tick);
@@ -308,7 +327,7 @@ function useMotion({ duels, leaning, onPick }: MotionProps) {
 
   useEffect(() => {
     const m = motion.current;
-    if (m.leaning !== leaning) m.settling = false;
+    if (!m.moving && leaning !== null && leaning !== last?.winner) m.settling = false;
     m.leaning = leaning;
     if (reducedMotion()) {
       m.seam = { x: 0.5 + direction(leaning) * LEAN, v: 0 };
