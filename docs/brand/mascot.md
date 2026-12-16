@@ -63,7 +63,8 @@ Not done:
 - nothing drawn on or around the eyes: mouth, eyebrows, lashes, outline, shadow, gradient;
 - one eye alone, except in a wink;
 - the eyes turned, slanted or stretched out of a mood;
-- the eyes as a loading spinner or as a progress indicator.
+- the eyes as a loading spinner or as a progress indicator. Passing by when a milestone is reached is neither: see
+  [Visits](#visits).
 
 ## Motion
 
@@ -104,4 +105,17 @@ A mood lasts from under a second (`wink`) to about five (`doze`) and ends at res
 | `doze` | The lids fall in steps, a short sleep, a wake with a start | Nothing is happening | lively only |
 | `beat` | Six bounces in time, looking from side to side | The music is good | lively only |
 
-Today only the logo plays them, alone or on a click. No page directs the eyes yet.
+The logo plays them alone or on a click; the duel page directs them in the visits below.
+
+### Visits
+
+Easter eggs: when a duel passes a milestone of the ranking, tiny eyes peep over the top edge of the covers, come up, do
+their number and sink back, in about four seconds. There is a little more company each time. They say nothing about the
+choice just made, ignore the pointer, and do not come with "reduce motion". `components/milestone-eyes.tsx` directs them.
+
+| Milestone | Who comes |
+|---|---|
+| 25 % | One pair looks around |
+| 50 % | One pair bounces from the left cover to the right one |
+| 75 % | Two pairs, one on each cover, look at each other and wink |
+| 100 % | Four pairs, delighted, with stars |

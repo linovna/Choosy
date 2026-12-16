@@ -7,11 +7,13 @@ import { Count } from "@/components/count";
 import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
 import { EASE_OUT_SOFT, Halo } from "@/components/halo";
 import { Cover, PreviewButton } from "@/components/media";
+import { MilestoneEyes } from "@/components/milestone-eyes";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Volume } from "@/components/ui/volume";
 import type { Contender, Matchup, Verdict } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { useMilestone } from "@/lib/milestones";
 import { player } from "@/lib/player";
 import { preferences, usePreferences } from "@/lib/preferences";
 import { playlistQuery } from "@/lib/queries";
@@ -35,6 +37,7 @@ function Duel({ playlistId }: { playlistId: number }) {
   const { matchup, outcome, decide, undo, canUndo, undoing, error, retry } = useDuel(playlistId);
   const { data: playlist } = useQuery(playlistQuery(playlistId));
   const { autoplay } = usePreferences();
+  const milestone = useMilestone(playlist?.placement_progress, { answered: canUndo, settled: outcome === null });
   const dragControls = useDragControls();
   const from = (useLocation().state as { from?: string } | null)?.from ?? `/playlists/${playlistId}`;
   // How far the pair is dragged; shared with the backdrop, which follows it.
@@ -124,13 +127,16 @@ function Duel({ playlistId }: { playlistId: number }) {
         {error && !matchup ? (
           <ErrorState error={error} onRetry={retry} />
         ) : !matchup ? (
-          <div className={ARENA} aria-label="Loading">
+          <div className={cn(ARENA, ARENA_WIDTH)} aria-label="Loading">
             <Skeleton className="aspect-square w-full" />
             <Skeleton className="aspect-square w-full" />
           </div>
         ) : (
           <>
-            <Arena matchup={matchup} outcome={outcome} x={x} lean={lean} onDecide={decide} dragControls={dragControls} />
+            <div className={cn("relative", ARENA_WIDTH)}>
+              <MilestoneEyes milestone={milestone} />
+              <Arena matchup={matchup} outcome={outcome} x={x} lean={lean} onDecide={decide} dragControls={dragControls} />
+            </div>
             <div className="relative">
               {/* Out of the flow: "Can't choose" stays in the middle when it appears. */}
               {canUndo && (
@@ -169,7 +175,8 @@ function Duel({ playlistId }: { playlistId: number }) {
 }
 
 /** From tablets up, the covers also shrink with the height: title, pair and buttons fit without scrolling. */
-const ARENA = "grid w-full max-w-4xl grid-cols-2 gap-3 sm:max-w-[clamp(26rem,calc((100dvh-29rem)*2),56rem)] sm:gap-8";
+const ARENA_WIDTH = "w-full max-w-4xl sm:max-w-[clamp(26rem,calc((100dvh-29rem)*2),56rem)]";
+const ARENA = "grid grid-cols-2 gap-3 sm:gap-8";
 
 type Side = "A" | "B";
 type Fate = "won" | "lost" | "draw" | null;

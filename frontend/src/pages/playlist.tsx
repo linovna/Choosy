@@ -8,7 +8,7 @@ import { DuelIcon } from "@/components/brand";
 import { Count } from "@/components/count";
 import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
 import { Halo } from "@/components/halo";
-import { Cover, Equalizer, PlayableCover, PreviewButton } from "@/components/media";
+import { Cover, Equalizer, PreviewButton } from "@/components/media";
 import { PlaylistMenu } from "@/components/playlist-menu";
 import { ShareButton } from "@/components/share-button";
 import { SyncButton } from "@/components/sync-button";
@@ -41,7 +41,7 @@ export function PlaylistPage() {
     <>
       <title>{`${playlist.data.title} · Choosy`}</title>
       <Header playlist={playlist.data} tracks={tracks.data} />
-      {playlist.data.placement_progress >= PODIUM_FROM && tracks.data.length >= 3 && <Podium tracks={tracks.data.slice(0, 3)} />}
+      {playlist.data.placement_progress >= PODIUM_FROM && tracks.data.length >= 3 && <Podium kind={playlist.data.kind} tracks={tracks.data.slice(0, 3)} />}
       <TrackList key={id} playlist={playlist.data} tracks={tracks.data} />
     </>
   );
@@ -131,29 +131,36 @@ function RankItToo({ playlist }: { playlist: Playlist }) {
   );
 }
 
-function Podium({ tracks }: { tracks: RankedTrack[] }) {
+/** Small: the list right under it says the rest. The tracks of an album share the cover of the header, so it is not repeated. */
+function Podium({ kind, tracks }: { kind: Playlist["kind"]; tracks: RankedTrack[] }) {
   return (
-    <section aria-label="Top 3" className="mb-10 grid grid-cols-3 items-end gap-3 sm:gap-6">
-      {tracks.map(({ track, elo_rating }, i) => (
+    <section aria-label="Top 3" className="mx-auto mb-8 grid max-w-xl grid-cols-3 items-end gap-2">
+      {tracks.map(({ track }, i) => (
         <article
           key={track.track_id}
           // Read in order 1, 2, 3; drawn as a podium, the winner in the middle.
-          className={cn("min-w-0 text-center", ["order-2", "order-1 px-2 sm:px-6", "order-3 px-2 sm:px-6"][i])}
+          className={cn("flex min-w-0 flex-col items-center text-center", ["order-2", "order-1", "order-3"][i])}
         >
-          <div className="relative">
-            <PlayableCover track={track} className={cn(i === 0 && "ring-3 ring-primary")} />
-            <span
-              className={cn(
-                "absolute -bottom-3 left-1/2 grid size-8 -translate-x-1/2 place-items-center rounded-full font-display font-extrabold",
-                i === 0 ? "bg-primary text-primary-foreground" : "bg-elevated",
-              )}
-            >
-              {i + 1}
-            </span>
-          </div>
-          <p className="mt-5 truncate font-semibold">{track.title}</p>
-          <p className="truncate text-sm text-muted-foreground">{track.artist}</p>
-          <p className="text-sm text-primary-text tabular-nums">{Math.round(elo_rating)}</p>
+          {kind === "album" ? (
+            <PreviewButton trackId={track.track_id} title={track.title} />
+          ) : (
+            <div className="relative">
+              <Cover src={track.cover_url} className="size-16 rounded-xl" />
+              <PreviewButton trackId={track.track_id} title={track.title} className="absolute inset-0 m-auto" />
+            </div>
+          )}
+          <p className="mt-2 line-clamp-2 w-full text-sm leading-tight font-semibold" title={track.title}>
+            {track.title}
+          </p>
+          {kind === "playlist" && <p className="w-full truncate text-xs text-muted-foreground">{track.artist}</p>}
+          <p
+            className={cn(
+              "mt-2 grid w-full place-items-center rounded-t-xl font-display font-extrabold",
+              ["h-14 bg-primary text-2xl text-primary-foreground", "h-10 bg-elevated text-lg", "h-7 bg-elevated"][i],
+            )}
+          >
+            {i + 1}
+          </p>
         </article>
       ))}
     </section>
