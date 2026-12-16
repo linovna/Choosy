@@ -8,7 +8,7 @@ import { reducedMotion } from "@/lib/motion";
 export const DUEL_CHANCE = 1 / 40;
 /** One page opened out of 15. */
 export const PAGE_CHANCE = 1 / 15;
-/** The least time between two visits, those of the milestones included, in ms. */
+/** The least time between two visits, in ms. */
 export const QUIET = 3 * 60_000;
 
 /** A place the eyes can come up from: above its bottom edge. */
@@ -21,9 +21,6 @@ export function addPerch(perch: Perch) {
   perches.add(perch);
   return () => void perches.delete(perch);
 }
-
-/** A visit starts, whatever brought it. */
-export const noteVisit = () => void (lastVisit = Date.now());
 
 /** Draws once; if luck wants it, the eyes come after a delay, in ms, unless what is returned is called before. */
 export function maybeSurprise(chance: number, delay: number): () => void {
@@ -39,7 +36,7 @@ function surprise() {
   const visible = [...perches].filter(({ element }) => isInView(element));
   const perch = visible[Math.floor(Math.random() * visible.length)];
   if (!perch) return;
-  noteVisit();
+  lastVisit = Date.now();
   perch.come();
 }
 

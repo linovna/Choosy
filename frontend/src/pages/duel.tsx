@@ -12,11 +12,10 @@ import { Takeover, type Point } from "@/components/takeover";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Volume } from "@/components/ui/volume";
-import { MilestoneEyes, Perch } from "@/components/visits";
+import { Perch } from "@/components/visits";
 import type { Contender, Matchup, Track, Verdict } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { blurredCover, blurredCoverUrl } from "@/lib/cover-blur";
-import { useMilestone } from "@/lib/milestones";
 import { player, usePreviewStatus } from "@/lib/player";
 import { preferences, usePreference } from "@/lib/preferences";
 import { usePlaylist } from "@/lib/queries";
@@ -44,7 +43,6 @@ function Duel({ playlistId }: { playlistId: number }) {
   const { matchup, doseDone, keepGoing, outcome, decide: answer, undo, canUndo, undoing, error, retry } = useDuel(playlistId);
   const { data: playlist } = usePlaylist(playlistId);
   const autoplay = usePreference("autoplay");
-  const milestone = useMilestone(playlist?.placement_progress, { answered: canUndo, settled: outcome === null, away: doseDone });
   const dragControls = useDragControls();
   const from = (useLocation().state as { from?: string } | null)?.from ?? `/playlists/${playlistId}`;
   // How far the pair is dragged; shared with the backdrop, which follows it.
@@ -173,7 +171,6 @@ function Duel({ playlistId }: { playlistId: number }) {
             <div className={cn("group/covers relative", ARENA_WIDTH, haveSameCover(matchup) && TWIN_WIDTH)}>
               {/* The eyes follow the covers under the finger. */}
               <motion.div style={{ x }} className="pointer-events-none absolute inset-0">
-                <MilestoneEyes milestone={milestone} leaving={outcome !== null} />
                 <Perch leaving={outcome !== null} />
               </motion.div>
               <Arena ref={arena} matchup={matchup} outcome={outcome} x={x} lean={lean} onDecide={decide} dragControls={dragControls} />

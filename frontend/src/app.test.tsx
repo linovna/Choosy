@@ -322,71 +322,11 @@ describe("the dose", () => {
     expect(await screen.findByRole("button", { name: /Prefer Song 31/ }, { timeout: 3000 })).toBeInTheDocument();
   });
 
-  test("the eyes that came for a milestone do not come back after it", async () => {
-    let duels = 0;
-    fakeApi({
-      ...base,
-      "GET /playlists": () => [playlist()],
-      "GET /playlists/1": () => playlist({ placement_progress: [0.2, 0.3, 0.35][duels] }),
-      "GET /matchups/next": () => ({
-        playlist_id: 1, track_a: contender(duels * 10 + 11), track_b: contender(duels * 10 + 12), dose_done: duels === 2,
-      }),
-      "POST /matchups/result": () => {
-        duels++;
-        return { comparison_id: duels, result: "A", rating_a_before: 800, rating_b_before: 800, rating_a_after: 832, rating_b_after: 768 };
-      },
-    });
-    renderApp("/playlists/1/duel");
-    await screen.findByRole("button", { name: /Prefer Song 11/ });
-    await waitFor(() => expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "20"));
-    await userEvent.keyboard("{ArrowLeft}");
-    await screen.findByRole("button", { name: /Prefer Song 21/ }, { timeout: 3000 });
-    await waitFor(() => expect(document.querySelector("[data-milestone]")).toBeInTheDocument());
-    await userEvent.keyboard("{ArrowLeft}");
-    await userEvent.click(await screen.findByRole("button", { name: "Keep going" }, { timeout: 3000 }));
-    await screen.findByRole("button", { name: /Prefer Song 31/ });
-    expect(document.querySelector("[data-milestone]")).not.toBeInTheDocument();
-  });
-
   test("the last choice can still be undone", async () => {
     setup();
     await reachTheEnd();
     await userEvent.keyboard("{Backspace}");
     expect(await screen.findByRole("button", { name: /Prefer Song 11/ })).toBeInTheDocument();
-  });
-});
-
-describe("milestones", () => {
-  /** The progress the server gives before any duel, then after each one. */
-  async function answer(...progress: number[]) {
-    let duels = 0;
-    fakeApi({
-      ...base,
-      "GET /playlists/1": () => playlist({ placement_progress: progress[duels] }),
-      "GET /matchups/next": () => ({ playlist_id: 1, track_a: contender(duels * 10 + 1), track_b: contender(duels * 10 + 2) }),
-      "POST /matchups/result": () => {
-        duels++;
-        return { comparison_id: duels, result: "A", rating_a_before: 800, rating_b_before: 800, rating_a_after: 832, rating_b_after: 768 };
-      },
-    });
-    renderApp("/playlists/1/duel");
-    await screen.findByRole("button", { name: /Prefer Song 1 / });
-    await waitFor(() => expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", String(progress[0]! * 100)));
-    await userEvent.keyboard("{ArrowLeft}");
-    await screen.findByRole("button", { name: /Prefer Song 11 / }, { timeout: 3000 });
-    return document.querySelector("[data-milestone]")?.getAttribute("data-milestone");
-  }
-
-  test("the duel that reaches a quarter brings the eyes out", async () => {
-    expect(await answer(0.2, 0.25)).toBe("0.25");
-  });
-
-  test("two milestones at once: only the furthest", async () => {
-    expect(await answer(0.2, 0.6)).toBe("0.5");
-  });
-
-  test("nothing between two milestones", async () => {
-    expect(await answer(0.3, 0.4)).toBeUndefined();
   });
 });
 

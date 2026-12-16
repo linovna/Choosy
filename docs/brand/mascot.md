@@ -63,8 +63,7 @@ Not done:
 - nothing drawn on or around the eyes: mouth, eyebrows, lashes, outline, shadow, gradient;
 - one eye alone, except in a wink;
 - the eyes turned, slanted or stretched out of a mood;
-- the eyes as a loading spinner or as a progress indicator. Passing by when a milestone is reached is neither: see
-  [Visits](#visits).
+- the eyes as a loading spinner or as a progress indicator.
 
 ## Motion
 
@@ -136,23 +135,14 @@ They react to each answer but do not measure the progress: the dots do. With "re
 
 ### Visits
 
-Easter eggs: when a duel passes a milestone of the ranking, tiny eyes peep over the top edge of the covers, come up, do
-their number and sink back, in about four seconds. There is a little more company each time. They say nothing about the
+Easter eggs: tiny eyes peep over the top edge of a cover, come up, do their number and sink back, in about four seconds.
+They come for no reason, never to mark a progress, and rarely enough to stay a pleasant surprise. They say nothing about the
 choice just made, ignore the pointer, and do not come with "reduce motion". `components/visits.tsx` directs them.
-
-| Milestone | Who comes |
-|---|---|
-| 25 % | One pair looks around |
-| 50 % | One pair bounces on the left cover, dives, and comes up again behind the right one |
-| 75 % | Two pairs, one on each cover, look at each other and wink |
-| 100 % | Four pairs, delighted, with stars |
-
-They also come for no reason, rarely enough to stay a pleasant surprise:
 
 - during the duels, over the covers: about one pair of tracks out of 40;
 - elsewhere, a few seconds after a page opens, about one page out of 15: over a cover of a list, or over the cover or the
   ranking button of a playlist. Only an edge that shows can hide them: no visit over bare background;
-- never twice within three minutes, milestones included, and never behind a dialog or a menu.
+- never twice within three minutes, and never behind a dialog or a menu.
 
 The eyes never stay in the air. They belong to a cover: never over the space between two, up with the edge of the one that
 grows under the pointer, and along with the covers under the finger. Once the duel is answered they jump and dive before

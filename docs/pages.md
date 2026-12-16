@@ -179,9 +179,6 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 - Undo brings the last pair back, to choose again, then the one before, up to the first duel of this visit. The button
   is at the top, away from the pair, and shows only when there is something to undo. What it erases is in the
   [ranking rules](ranking-rules.md#undo).
-- When a duel brings the ranking to 25, 50, 75 or 100 %, tiny eyes come out from behind the covers of the next pair
-  ([mascot](brand/mascot.md#visits)). They never delay a duel, and each milestone comes once per visit; none when that duel
-  leads to the pause below.
 - Back returns to the page the visitor came from.
 - Once the [dose](ranking-rules.md#dose) is done, or every 20 duels in a long playlist, the eyes of the mascot take the place of the pair, in silence, and look
   at up to three other albums or playlists of the visitor: one to finish, one never started (both of the same kind if

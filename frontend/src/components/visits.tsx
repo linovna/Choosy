@@ -2,36 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import { MascotSymbol, type MascotHandle } from "@/components/mascot";
 import { cn } from "@/lib/cn";
 import type { Gaze, Mood } from "@/lib/mascot";
-import type { Milestone } from "@/lib/milestones";
-import { BACK_OUT, between, reducedMotion } from "@/lib/motion";
-import { addPerch, noteVisit } from "@/lib/surprises";
+import { BACK_OUT, between } from "@/lib/motion";
+import { addPerch } from "@/lib/surprises";
 
 type Visitor = {
   /** Where the eyes come up, then where they walk to, in % of the width of what hides them. */
   at: number;
   to?: number;
-  /** Seconds after the others. */
-  late?: number;
   /** Where they look when they come up. */
   gaze: Gaze;
   mood: Mood;
-};
-
-/** A little more company each time. */
-const VISITORS: Record<Milestone, Visitor[]> = {
-  0.25: [{ at: 22, gaze: [0.9, 0.1], mood: "around" }],
-  // Half-way: from one cover to the other.
-  0.5: [{ at: 34, to: 66, gaze: [0.9, 0.2], mood: "beat" }],
-  0.75: [
-    { at: 36, gaze: [0.95, 0.05], mood: "wink" },
-    { at: 64, late: 0.35, gaze: [-0.95, 0.05], mood: "wink" },
-  ],
-  1: [
-    { at: 12, late: 0.3, gaze: [0.9, 0], mood: "delight" },
-    { at: 35, gaze: [0.9, 0], mood: "delight" },
-    { at: 65, late: 0.15, gaze: [-0.9, 0], mood: "delight" },
-    { at: 88, late: 0.45, gaze: [-0.9, 0], mood: "delight" },
-  ],
 };
 
 /** Over one of two covers side by side, never over the space between them. */
@@ -40,22 +20,19 @@ const LEFT: Gaze = [-0.9, 0.1];
 const RIGHT: Gaze = [0.9, 0.1];
 
 /** Who comes for no reason, drawn each time. No mood here may pass for an opinion: no `judge`, no `roll`. */
-const SURPRISES: (() => Visitor[])[] = [
-  () => [{ at: overCover(), gaze: RIGHT, mood: "around" }],
-  () => [{ at: overCover(), gaze: LEFT, mood: "wink" }],
-  () => [{ at: overCover(), gaze: LEFT, mood: "cross" }],
+const SURPRISES: (() => Visitor)[] = [
+  () => ({ at: overCover(), gaze: RIGHT, mood: "around" }),
+  () => ({ at: overCover(), gaze: LEFT, mood: "wink" }),
+  () => ({ at: overCover(), gaze: LEFT, mood: "cross" }),
   // Seen! They jump.
-  () => [{ at: overCover(), gaze: [0, 0.2], mood: "startle" }],
-  () => [{ at: 25, to: 75, gaze: RIGHT, mood: "beat" }],
-  () => [{ at: 75, to: 25, gaze: LEFT, mood: "beat" }],
+  () => ({ at: overCover(), gaze: [0, 0.2], mood: "startle" }),
+  () => ({ at: 25, to: 75, gaze: RIGHT, mood: "beat" }),
+  () => ({ at: 75, to: 25, gaze: LEFT, mood: "beat" }),
 ];
 
 /** Seconds: the eyes peep, come up, stay, and go. */
 const VISIT = 4.2;
 const UP_AT = 0.32;
-/** The new covers settle first. */
-const AFTER_COVERS = 0.5;
-
 // Cut at the edge they come from, not slid under it: covers fade from one duel to the next.
 const PERCH = "pointer-events-none absolute inset-x-0 bottom-full h-8 [clip-path:inset(-3rem_-1rem_0)] sm:h-11";
 
@@ -64,44 +41,27 @@ type Leaving = {
   leaving?: boolean;
 };
 
-/** Tiny eyes that come out from behind the covers when a duel passes a milestone. Nothing with "reduce motion". */
-export function MilestoneEyes({ milestone, ...leaving }: { milestone: Milestone | null } & Leaving) {
-  useEffect(() => {
-    if (milestone) noteVisit();
-  }, [milestone]);
-  if (!milestone || reducedMotion()) return null;
-  return (
-    <div key={milestone} data-milestone={milestone} className={PERCH} aria-hidden>
-      {VISITORS[milestone].map((visitor) => (
-        <Eyes key={visitor.at} {...visitor} late={AFTER_COVERS + (visitor.late ?? 0)} {...leaving} />
-      ))}
-    </div>
-  );
-}
-
 /**
  * A place where the eyes may turn up by surprise: the top edge of the nearest positioned parent, which needs
  * some room above it. Empty nearly always; `lib/surprises.ts` says when they come.
  */
 export function Perch({ className, ...leaving }: { className?: string } & Leaving) {
   const place = useRef<HTMLDivElement>(null);
-  const [visit, setVisit] = useState<{ id: number; visitors: Visitor[] } | null>(null);
+  const [visit, setVisit] = useState<{ id: number; visitor: Visitor } | null>(null);
 
   useEffect(
     () =>
       addPerch({
         element: place.current!,
         come: () =>
-          setVisit((last) => ({ id: (last?.id ?? 0) + 1, visitors: SURPRISES[Math.floor(Math.random() * SURPRISES.length)]!() })),
+          setVisit((last) => ({ id: (last?.id ?? 0) + 1, visitor: SURPRISES[Math.floor(Math.random() * SURPRISES.length)]!() })),
       }),
     [],
   );
 
   return (
     <div ref={place} data-perch className={cn(PERCH, className)} aria-hidden>
-      {visit?.visitors.map((visitor) => (
-        <Eyes key={`${visit.id}-${visitor.at}`} {...visitor} {...leaving} />
-      ))}
+      {visit && <Eyes key={visit.id} {...visit.visitor} {...leaving} />}
     </div>
   );
 }
@@ -121,7 +81,7 @@ const SECOND_VISIT = 2800;
 /** When a walk changes cover, as a share of the visit. */
 const CROSS_AT = 0.61;
 
-function Eyes({ at, to = at, late = 0, gaze, mood, leaving = false }: Visitor & Leaving) {
+function Eyes({ at, to = at, gaze, mood, leaving = false }: Visitor & Leaving) {
   const body = useRef<HTMLDivElement>(null);
   const eyes = useRef<MascotHandle>(null);
   const [gone, setGone] = useState(false);
@@ -150,20 +110,20 @@ function Eyes({ at, to = at, late = 0, gaze, mood, leaving = false }: Visitor & 
         { transform: UP, offset: 0.92, easing: "ease-in" },
         { transform: HIDDEN, offset: 1 },
       ],
-      { delay: late * 1000, duration: VISIT * 1000, fill: "both" },
+      { duration: VISIT * 1000, fill: "both" },
     );
     if (rise) rise.onfinish = () => setGone(true);
     eyes.current?.hold(gaze);
     const timers = [
-      setTimeout(() => eyes.current?.play(mood), (late + VISIT * UP_AT) * 1000),
-      setTimeout(() => setPlace(to), (late + VISIT * CROSS_AT) * 1000),
+      setTimeout(() => eyes.current?.play(mood), VISIT * UP_AT * 1000),
+      setTimeout(() => setPlace(to), VISIT * CROSS_AT * 1000),
     ];
     stop.current = () => {
       timers.forEach(clearTimeout);
       rise?.cancel();
     };
     return () => stop.current();
-  }, [at, to, late, gaze, mood]);
+  }, [at, to, gaze, mood]);
 
   // The covers go: the eyes dive with them, and come back once, behind the other cover of the next pair.
   useEffect(() => {
