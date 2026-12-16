@@ -1,5 +1,5 @@
 import secrets
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
@@ -10,6 +10,10 @@ from app.core.security import create_access_token, get_password_hash, verify_pas
 from app.models.app_user import AppUser
 
 
+def token_of(user: AppUser, *, expires_delta: timedelta | None = None) -> str:
+    return create_access_token(subject=str(user.user_id), password_hash=user.password_hash, expires_delta=expires_delta)
+
+
 def new_username() -> str:
     """Until the person chooses one, at the last step of sign-up. Not taken from the email address, which nobody else
     may see."""
@@ -18,36 +22,50 @@ def new_username() -> str:
 
 class AuthService:
     def register_user(self, db: Session, *, email: str, password: str) -> AppUser:
-        existing_email = db.scalar(select(AppUser).where(AppUser.email == email))
-        if existing_email:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already in use")
-
-        user = AppUser(
-            username=new_username(),
-            email=email,
-            password_hash=get_password_hash(password),
-            is_active=True,
-        )
+        self._check_free(db, email=email)
+        user = AppUser(username=new_username(), email=email, password_hash=get_password_hash(password), is_active=True)
         db.add(user)
-        db.commit()
+        self._save(db)
         db.refresh(user)
         return user
 
-    def convert_guest(self, db: Session, *, user: AppUser, email: str, password: str) -> str:
+    def convert_guest(self, db: Session, *, user_id: int, email: str, password: str) -> str:
         """The same account, with its playlists and duels, under a real identity. Returns a new token."""
-        if not user.is_guest:
+        password_hash = get_password_hash(password)
+        # Read again and locked: the guest may have been converted or deleted in the meantime.
+        user = db.get(AppUser, user_id, with_for_update=True, populate_existing=True)
+        if not user or not user.is_guest:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This account is not a guest account")
+        self._check_free(db, email=email)
         user.username = new_username()
         user.email = email
-        user.password_hash = get_password_hash(password)
+        user.password_hash = password_hash
         user.is_guest = False
         user.last_login_at = datetime.now(UTC)
+        self._save(db)
+        return token_of(user)
+
+    def change_password(self, db: Session, *, user: AppUser, current: str, new: str) -> str:
+        """Every other session ends: their tokens are older than the new password. Returns a new token."""
+        if user.is_guest or not verify_password(current, user.password_hash):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="The current password is wrong")
+        user.password_hash = get_password_hash(new)
+        db.commit()
+        return token_of(user)
+
+    @staticmethod
+    def _check_free(db: Session, *, email: str) -> None:
+        if db.scalar(select(AppUser.user_id).where(AppUser.email == email)):
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already in use")
+
+    @staticmethod
+    def _save(db: Session) -> None:
         try:
             db.commit()
         except IntegrityError as exc:
+            # Taken by someone else since the check.
             db.rollback()
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already in use") from exc
-        return create_access_token(subject=str(user.user_id))
 
     def authenticate_and_issue_token(self, db: Session, *, email: str, password: str) -> str:
         user = db.scalar(select(AppUser).where(AppUser.email == email))
@@ -69,4 +87,4 @@ class AuthService:
         user.updated_at = AppUser.updated_at
         db.commit()
 
-        return create_access_token(subject=str(user.user_id))
+        return token_of(user)

@@ -39,7 +39,7 @@ export function PlaylistPage() {
 
   return (
     <>
-      <title>{`${playlist.data.title} · Music Rankings`}</title>
+      <title>{`${playlist.data.title} · Choosy`}</title>
       <Header playlist={playlist.data} tracks={tracks.data} />
       {playlist.data.placement_progress >= PODIUM_FROM && tracks.data.length >= 3 && <Podium tracks={tracks.data.slice(0, 3)} />}
       <TrackList key={id} playlist={playlist.data} tracks={tracks.data} />

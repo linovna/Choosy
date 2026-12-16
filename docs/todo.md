@@ -103,37 +103,17 @@ premiers duels. Ajouter plusieurs personnes à ces simulations, et ne faire qu'u
 
 ## Mise en ligne de la démo
 
-La version de production est prête (`docker-compose.prod.yml`), pour un serveur à soi. Lino penche plutôt pour **Vercel
-(site et API) avec Neon (base)**, gratuits à cette échelle. Ce choix change une règle de `CLAUDE.md` (« hosted platforms »)
-et demande un ADR. Il faudrait :
+Hébergée sur Vercel et Neon ([ADR-009](adr/009-vercel-and-neon.md)). Il reste à :
 
-- un `vercel.json` qui envoie `/api/*` à FastAPI et le reste au site, avec les en-têtes et le repli de `frontend/nginx.conf`
-- l'adresse « pooled » de Neon dans `db/session.py`, et les migrations lancées depuis GitHub Actions, sur `main` seulement
-- la limite des tentatives de connexion, aujourd'hui dans nginx
-- **essayer d'abord quelques imports** : Deezer compte son quota par adresse IP, et celles de Vercel sont partagées
+- **surveiller Deezer** : il compte son quota par adresse IP, et celles de Vercel sont partagées
+- **sauvegarder la base**
+- lancer les tests PostgreSQL dans la CI
 
-Dans tous les cas, avant d'ouvrir la démo, régler le point suivant et « Fragilités connues ».
+Restes de l'audit du 15 décembre 2026 :
 
-## Fragilités connues
-
-Relevées par l'audit du 15 décembre 2026 et toujours présentes. Le choix des duels, aussi signalé, est traité à part.
-
-Avant la démo :
-
-- **Deezer lent bloque tout** : chaque requête garde sa connexion à la base pendant qu'elle attend Deezer. La libérer avant
-  l'appel, limiter les imports simultanés, abandonner plus vite.
-- **Réponse vide de Deezer** : recommencer une playlist efface alors l'ancien classement. Refuser un import sans titre.
-- **Limite de requêtes** (`frontend/nginx.conf`) : elle compte aussi la simple visite de l'accueil, et le bouton de démo peut
-  disparaître.
-- **Exploitation** : sauvegarder la base, et écrire dans les logs la cause d'un import échoué.
-
-Ensuite :
-
-- **Validation** : une erreur 422 renvoie le mot de passe saisi ; un pseudo fait d'espaces est accepté.
-- **Inscriptions simultanées** avec la même adresse : erreur 500 au lieu de « déjà pris ».
-- **Note négative** : la base la refuse, donc un duel peut échouer sur une petite playlist classée très longtemps.
-- **Compte** : on ne peut pas changer son mot de passe.
-- **Dépendances Python** : leurs versions ne sont pas figées.
+- choisir comme couverture celle d'un des titres : l'API l'accepte, pas l'interface
+- la reprise d'un extrait mis en pause pendant son chargement
+- le double clic sur « retirer un titre »
 
 ## Emails : mot de passe oublié et vérification de l'adresse
 
@@ -148,7 +128,7 @@ l'accord de Lino avant de le brancher.
   d'adresse, avec un bouton pour le renvoyer. Les comptes invités ne sont pas concernés.
 - **À trancher** : laisser le compte utilisable avant la vérification, avec un rappel (proposé), ou le bloquer.
 - **Limiter les envois** par compte, dans la base, pour que personne n'épuise le quota. La limite par visiteur dépend de
-  l'hébergement : voir « Mise en ligne de la démo ».
+  l'hébergement : voir `rate_limit_service.py`.
 
 ## Conditions d'utilisation de Deezer
 

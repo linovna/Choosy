@@ -1,4 +1,6 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr
+
+from app.schemas.text import NewPassword
 
 
 class LoginRequest(BaseModel):
@@ -6,22 +8,14 @@ class LoginRequest(BaseModel):
     password: str
 
 
-class TokenPayload(BaseModel):
-    sub: str
-
-
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
 
 
-class ErrorResponse(BaseModel):
-    detail: str
-
-
 class RegisterRequest(BaseModel):
     email: EmailStr
-    password: str = Field(..., min_length=8, max_length=128)
+    password: NewPassword
 
 
 class DemoStatus(BaseModel):

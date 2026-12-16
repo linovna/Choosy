@@ -47,7 +47,7 @@ by the browser bars; it only scrolls when zoomed in a lot.
 Albums come first, here as in the side bar and on profiles. Playlists follow, with the same cards and the same actions.
 
 - Grid of albums, then of playlists: cover, title, artist of an album or Deezer creator of a playlist, progress. The cover opens the playlist, the round button starts a
-  duel, the menu edits (title, cover), hides from the profile or deletes. Shared playlists are among the others, with a small sign; a member
+  duel, the menu edits (title, cover: an image to send, or the one of Deezer), hides from the profile or deletes. Shared playlists are among the others, with a small sign; a member
   can only leave them.
 - Import: the Deezer link of an album or a public playlist.
   - Already imported: open it, or start over, which erases its ranking.
@@ -128,5 +128,5 @@ Readable with two playlists as with two hundred: the first page gives an overvie
 
 - Listening: autoplay, volume. Playlists: confirmation before removing a track. Kept in the browser.
 - Privacy: who can see my profile (public, friends, private); be suggested to the friends of one's friends. Not for guests.
-- Account: username, email, sign out. A guest sees a form to create an account and keep
+- Account: username, email (with the current password), password, sign out. Changing the password signs out the other devices. A guest sees a form to create an account and keep
   the rankings instead, first on the page; the account menu leads to it.

@@ -1,0 +1,4 @@
+pytest
+ruff
+-c requirements.txt
+-r requirements.in

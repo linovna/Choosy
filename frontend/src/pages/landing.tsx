@@ -60,7 +60,7 @@ export function LandingPage() {
   return (
     // Whole pixels: on a fraction, a light line shows at the edge of the covers.
     <div className="flex min-h-dvh flex-col overflow-x-clip lg:grid lg:grid-cols-[round(200vw/3,2px)_1fr]">
-      <title>Music Rankings</title>
+      <title>Choosy</title>
       <header className="flex h-16 shrink-0 items-center justify-between px-5 sm:px-8 lg:hidden">
         <Logo />
         {corner}

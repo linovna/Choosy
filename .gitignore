@@ -32,3 +32,6 @@ coverage/
 Thumbs.db
 .vscode/
 .idea/
+
+# Link to the Vercel project
+.vercel/

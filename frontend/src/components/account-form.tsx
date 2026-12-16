@@ -20,6 +20,8 @@ interface FormProps {
 type Step = "email" | "password" | "username";
 const STEPS: Step[] = ["email", "password", "username"];
 const MIN_PASSWORD = 8;
+/** In bytes, like the server: an accent takes two. */
+const MAX_PASSWORD = 72;
 
 interface SignUpStepsProps extends FormProps {
   /** Creates the account and gives its token. */
@@ -51,6 +53,7 @@ export function SignUpSteps({ draft, onDraftChange, create, onDone, onLeave, onS
     mutationFn: async () => {
       if (token === null) {
         if (draft.password.length < MIN_PASSWORD) throw new Error(`Use ${MIN_PASSWORD} characters or more.`);
+        if (new TextEncoder().encode(draft.password).length > MAX_PASSWORD) throw new Error("This password is too long.");
         setToken(await create({ ...draft, email: draft.email.trim() }));
         go("username");
         return;

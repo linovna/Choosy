@@ -8,6 +8,7 @@ from sqlalchemy import select, update
 from app.core import config
 from app.core.security import NO_PASSWORD, verify_password
 from app.models import AppUser, Comparison, Playlist, Track
+from app.services import demo_service
 from app.services.preview_service import expires_at
 
 API = "/api/v1"
@@ -15,11 +16,6 @@ API = "/api/v1"
 
 def import_playlist(client, auth, overwrite=False, ref="https://www.deezer.com/fr/playlist/12345?utm=x"):
     return client.post(f"{API}/playlists/import", json={"link": ref, "overwrite": overwrite}, headers=auth)
-
-
-@pytest.fixture
-def playlist_id(client, auth, deezer) -> int:
-    return import_playlist(client, auth).json()["playlist"]["playlist_id"]
 
 
 def play(client, auth, playlist_id, result="A") -> tuple[dict, dict]:
@@ -113,6 +109,18 @@ def test_failed_overwrite_keeps_the_playlist(client, auth, deezer, playlist_id):
     assert len(client.get(f"{API}/playlists/{playlist_id}/tracks", headers=auth).json()) == 4
 
 
+@pytest.mark.parametrize("ref", ["https://www.deezer.com/playlist/12345", "https://www.deezer.com/album/12345"])
+def test_an_empty_answer_never_replaces_a_ranking(client, auth, deezer, ref):
+    playlist_id = import_playlist(client, auth, ref=ref).json()["playlist"]["playlist_id"]
+    play(client, auth, playlist_id)
+    before = ranking(client, auth, playlist_id)
+    deezer.tracks = []
+    if "playlist" in ref:  # an album already known is not asked again
+        assert import_playlist(client, auth, overwrite=True, ref=ref).status_code == 400
+    assert client.post(f"{API}/playlists/{playlist_id}/sync", headers=auth).status_code == 400
+    assert ranking(client, auth, playlist_id) == before
+
+
 def test_unreadable_playlist_reference(client, auth, deezer):
     assert import_playlist(client, auth, ref="hello").status_code == 400
 
@@ -158,6 +166,16 @@ def test_duel_works_when_deezer_is_down(client, auth, deezer, playlist_id, sessi
     deezer.down = True
     pair, _ = play(client, auth, playlist_id)
     assert pair["track_a"]["cover_image_url"]
+
+
+def test_after_a_failure_deezer_is_left_alone_for_a_while(client, auth, deezer, playlist_id, session_factory):
+    expire_previews(session_factory)
+    deezer.down = True
+    play(client, auth, playlist_id)
+    deezer.down = False
+    deezer.calls.clear()
+    play(client, auth, playlist_id)
+    assert deezer.calls == []
 
 
 def test_winner_goes_first_and_progress_moves(client, auth, playlist_id):
@@ -420,12 +438,13 @@ def test_the_tracks_of_the_demo_wait_until_someone_opens_the_list(client, deezer
     assert deezer.calls == ["playlist", "tracks"], "asked once for everyone"
 
 
-def test_a_demo_list_can_be_opened_again_after_a_failure(client, deezer):
+def test_a_demo_list_can_be_opened_again_after_a_failure(client, deezer, monkeypatch):
     headers = guest(client)
     url = f"{API}/playlists/{client.get(f'{API}/playlists', headers=headers).json()[0]['playlist_id']}/tracks"
     deezer.down = True
     assert client.get(url, headers=headers).status_code == 502
     deezer.down = False
+    monkeypatch.setattr(demo_service, "DEMO_RETRY_SECONDS", 0)  # the failure is remembered for a while
     assert len(client.get(url, headers=headers).json()) == 4
 
 
@@ -498,6 +517,18 @@ def test_guests_share_one_copy_of_the_playlist(client, deezer):
     for _ in range(5):
         assert client.post(f"{API}/auth/demo").status_code == 201
     assert deezer.calls == ["playlist"], "the tracks wait until someone opens it"
+
+
+def test_demo_remembers_a_failure_and_survives_with_an_old_list(client, deezer, monkeypatch):
+    deezer.down = True
+    assert client.post(f"{API}/auth/demo").status_code == 502
+    deezer.down = False
+    assert client.post(f"{API}/auth/demo").status_code == 502, "not asked again at once"
+    demo_service._demo_failures.clear()
+    assert client.post(f"{API}/auth/demo").status_code == 201
+    monkeypatch.setattr(demo_service, "DEMO_CACHE_SECONDS", 0)
+    deezer.down = True
+    assert client.post(f"{API}/auth/demo").status_code == 201
 
 
 def test_track_preview(client, auth, playlist_id):

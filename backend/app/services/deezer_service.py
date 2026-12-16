@@ -30,6 +30,12 @@ SERVICE_BUSY_ERROR_CODE = 700
 
 # One answer holds a long playlist; beyond, Deezer gives the link to the next page.
 PAGE_SIZE = 2000
+MAX_PAGES = 10
+
+# Each waiting request holds a thread of the server: better refuse a few than block everyone.
+MAX_WAIT_SECONDS = 5.0
+MAX_AT_ONCE = 15
+SLOT_WAIT_SECONDS = 2.0
 
 
 class DeezerGate:
@@ -45,7 +51,8 @@ class DeezerGate:
         self._lock = threading.Lock()
 
     def enter(self) -> None:
-        """Waits for a free slot; raises while the gate is closed."""
+        """Waits for a free slot; raises while the gate is closed, or when the wait is too long."""
+        deadline = self._clock() + MAX_WAIT_SECONDS
         while True:
             with self._lock:
                 now = self._clock()
@@ -57,6 +64,8 @@ class DeezerGate:
                     self._sent.append(now)
                     return
                 wait = WINDOW_SECONDS - (now - self._sent[0])
+                if now + wait > deadline:
+                    raise _busy(wait)
             self._sleep(wait)
 
     def close(self, seconds: float) -> HTTPException:
@@ -74,15 +83,34 @@ def _busy(seconds: float) -> HTTPException:
     )
 
 
+def _incomplete() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_502_BAD_GATEWAY, detail="Deezer gave an incomplete answer. Try again in a moment"
+    )
+
+
 _gate = DeezerGate()
+_slots = threading.BoundedSemaphore(MAX_AT_ONCE)
 _http = httpx.Client(timeout=httpx.Timeout(10.0, connect=5.0))
 
 
 class DeezerService:
+    def __init__(self, *, timeout: float | None = None) -> None:
+        """`timeout`, in seconds, for a page that can do without the answer."""
+        self._timeout = httpx.USE_CLIENT_DEFAULT if timeout is None else timeout
+
     def _get_json(self, url: str) -> dict[str, Any]:
+        if not _slots.acquire(timeout=SLOT_WAIT_SECONDS):
+            raise _busy(WINDOW_SECONDS)
+        try:
+            return self._ask(url)
+        finally:
+            _slots.release()
+
+    def _ask(self, url: str) -> dict[str, Any]:
         _gate.enter()
         try:
-            resp = _http.get(url)
+            resp = _http.get(url, timeout=self._timeout)
             if resp.status_code in (403, 429):
                 raise _gate.close(BLOCKED_PAUSE_SECONDS)
             resp.raise_for_status()
@@ -104,7 +132,7 @@ class DeezerService:
     @staticmethod
     def parse_link(link: str) -> tuple[Kind, int]:
         """The kind and the Deezer id."""
-        match = re.search(r"/(playlist|album)/(\d+)", link)
+        match = re.search(r"/(playlist|album)/([0-9]{1,18})(?![0-9])", link)
         if match:
             return match.group(1), int(match.group(2))
 
@@ -139,16 +167,24 @@ class DeezerService:
         return self.get_playlist_tracks(deezer_id)
 
     def _get_all(self, url: str) -> list[dict[str, Any]]:
+        """Every page, or an error: a list taken as complete when it is not would drop tracks from a ranking."""
         tracks: list[dict[str, Any]] = []
-        while url:
+        for _ in range(MAX_PAGES):
             payload = self._get_json(url)
-            batch = payload.get("data", [])
+            batch = payload.get("data")
             if not isinstance(batch, list):
-                break
+                raise _incomplete()
             tracks.extend([t for t in batch if isinstance(t, dict)])
-            next_url = payload.get("next")
-            url = next_url if isinstance(next_url, str) else ""
-        return tracks
+            url = payload.get("next")
+            if not url:
+                if not tracks and payload.get("total"):
+                    raise _incomplete()
+                return tracks
+            if not isinstance(url, str) or not url.startswith(f"{DEEZER_API_BASE}/"):
+                raise _incomplete()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=f"More than {MAX_PAGES * PAGE_SIZE} tracks is too many"
+        )
 
     def get_track(self, track_id: int) -> dict[str, Any]:
         return self._get_json(f"{DEEZER_API_BASE}/track/{track_id}")

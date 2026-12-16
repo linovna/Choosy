@@ -9,7 +9,7 @@ export function Logo({ className }: { className?: string }) {
         <rect x="7" y="13" width="7" height="12" rx="2.5" fill="#fff" opacity=".6" />
         <rect x="18" y="7" width="7" height="18" rx="2.5" fill="#fff" />
       </svg>
-      Music Rankings
+      Choosy
     </span>
   );
 }

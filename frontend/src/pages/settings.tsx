@@ -3,11 +3,12 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ConvertGuestForm } from "@/components/account-form";
 import { Button } from "@/components/ui/button";
+import { ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { SwitchField } from "@/components/ui/switch";
 import { Volume } from "@/components/ui/volume";
 import { VisibilityField } from "@/components/visibility";
-import { api, type User } from "@/lib/api";
+import { api, session, type User } from "@/lib/api";
 import { preferences, usePreferences } from "@/lib/preferences";
 import { meQuery, useMe } from "@/lib/queries";
 import { signOut } from "@/lib/sign-out";
@@ -24,7 +25,10 @@ export function SettingsPage() {
           <ConvertGuestForm />
         </>
       ) : (
-        <ProfileForm key={me.user_id} user={me} />
+        <>
+          <ProfileForm key={me.user_id} user={me} />
+          <PasswordForm />
+        </>
       )}
       <div>
         <Button variant="outline" onClick={signOut}>
@@ -36,7 +40,7 @@ export function SettingsPage() {
 
   return (
     <div className="max-w-2xl">
-      <title>Settings · Music Rankings</title>
+      <title>Settings · Choosy</title>
       <h1 className="py-6 text-3xl sm:text-4xl">Settings</h1>
       <div className="flex flex-col gap-5">
         {me?.is_guest && account}
@@ -108,18 +112,21 @@ function ProfileForm({ user }: { user: User }) {
   const client = useQueryClient();
   const [username, setUsername] = useState(user.username);
   const [email, setEmail] = useState(user.email);
+  const [password, setPassword] = useState("");
   const save = useMutation({
     mutationFn: api.updateMe,
     onSuccess: (saved) => {
       client.setQueryData(meQuery.queryKey, saved);
       setEmail(saved.email);
+      setPassword("");
       toast.success("Profile saved");
     },
   });
+  const newEmail = email.trim().toLowerCase() !== user.email;
   const changed = username.trim() !== user.username || email.trim() !== user.email;
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    save.mutate({ username: username.trim(), email: email.trim() });
+    save.mutate({ username: username.trim(), ...(newEmail && { email: email.trim(), current_password: password }) });
   };
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
@@ -130,12 +137,54 @@ function ProfileForm({ user }: { user: User }) {
         type="email"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
-        error={save.error?.message}
         required
       />
+      {newEmail && (
+        <Field
+          label="Current password"
+          name="current_password"
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
+      )}
+      {save.error && <ErrorText>{save.error.message}</ErrorText>}
       <div>
         <Button type="submit" busy={save.isPending} disabled={!changed || !username.trim()}>
           Save
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function PasswordForm() {
+  const save = useMutation({ mutationFn: api.changePassword });
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    save.mutate(
+      { current_password: String(values.get("current_password")), new_password: String(values.get("new_password")) },
+      {
+        onSuccess: (token) => {
+          session.set(token.access_token);
+          form.reset();
+          toast.success("Password changed");
+        },
+      },
+    );
+  };
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col gap-4 border-t pt-5">
+      <Field label="Current password" name="current_password" type="password" autoComplete="current-password" required />
+      <Field label="New password (8 characters or more)" name="new_password" type="password" autoComplete="new-password" minLength={8} required />
+      {save.error && <ErrorText>{save.error.message}</ErrorText>}
+      <div>
+        <Button type="submit" busy={save.isPending}>
+          Change password
         </Button>
       </div>
     </form>

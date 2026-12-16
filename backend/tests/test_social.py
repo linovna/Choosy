@@ -1,7 +1,7 @@
 import pytest
 from conftest import sign_up
 from sqlalchemy import delete, select
-from test_api import API, answer, import_playlist, play, playlist_id, ranking, undo  # noqa: F401  (playlist_id is a fixture)
+from test_api import API, answer, import_playlist, play, ranking, undo
 
 from app.models import AppUser, Comparison
 

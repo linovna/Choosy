@@ -64,7 +64,7 @@ function Duel({ playlistId }: { playlistId: number }) {
       // A clicked button keeps the focus, and Space would then press it instead of pausing the preview.
       onPointerUp={() => (document.activeElement as HTMLElement | null)?.blur()}
     >
-      <title>{`Which do you prefer? · ${playlist?.title ?? "Music Rankings"}`}</title>
+      <title>{`Which do you prefer? · ${playlist?.title ?? "Choosy"}`}</title>
       <Backdrop matchup={matchup} outcome={outcome} lean={lean} />
 
       <header className="flex items-center gap-3 p-3 sm:p-5">

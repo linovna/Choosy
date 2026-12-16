@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Path
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_current_user
+from app.core.dependencies import get_current_user, limit_by_user
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.models.playlist import Playlist
@@ -15,12 +15,16 @@ from app.schemas.playlists import (
 )
 from app.schemas.social import AddMemberRequest, PlaylistMemberPublic
 from app.schemas.tracks import PlaylistTrackPublic, TrackPublic
+from app.services.cover_service import CoverService
 from app.services.deezer_service import DeezerService
 from app.services.demo_service import DemoDeezer
 from app.services.playlist_service import PlaylistService
 from app.services.sharing_service import SharingService
 
 router = APIRouter()
+
+# Deezer limits the whole server: one person must not use it all.
+limit_imports = limit_by_user("import", 20)
 
 
 @router.get("", response_model=list[PlaylistPublic])
@@ -56,14 +60,11 @@ def update_playlist(
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
 ):
+    user_id = current_user.user_id
+    if "cover_url" in payload.model_fields_set:
+        CoverService().choose(db, user_id=user_id, playlist_id=playlist_id, url=payload.cover_url)
     return PlaylistService().update_playlist(
-        db,
-        user_id=current_user.user_id,
-        playlist_id=playlist_id,
-        title=payload.title,
-        picture_med=payload.picture_med,
-        picture_big=payload.picture_big,
-        is_hidden=payload.is_hidden,
+        db, user_id=user_id, playlist_id=playlist_id, title=payload.title, is_hidden=payload.is_hidden
     )
 
 
@@ -77,7 +78,7 @@ def delete_playlist(
     return {"ok": True}
 
 
-@router.post("/import", response_model=ImportPlaylistResponse)
+@router.post("/import", response_model=ImportPlaylistResponse, dependencies=[Depends(limit_imports)])
 def import_playlist(
     payload: ImportPlaylistRequest,
     db: Session = Depends(get_db),
@@ -93,7 +94,7 @@ def import_playlist(
     return ImportPlaylistResponse.model_validate(result, from_attributes=True)
 
 
-@router.post("/{playlist_id}/sync", response_model=SyncPlaylistResponse)
+@router.post("/{playlist_id}/sync", response_model=SyncPlaylistResponse, dependencies=[Depends(limit_imports)])
 def sync_playlist(
     playlist_id: int = Path(..., gt=0),
     db: Session = Depends(get_db),

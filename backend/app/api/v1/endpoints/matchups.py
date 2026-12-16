@@ -14,6 +14,7 @@ from app.schemas.matchups import (
 from app.schemas.tracks import TrackPublic
 from app.services.deezer_service import DeezerService
 from app.services.matchup_service import MatchupService
+from app.services.preview_service import DEEZER_TIMEOUT_SECONDS
 
 router = APIRouter()
 
@@ -26,7 +27,7 @@ def next_matchup(
 ) -> NextMatchupResponse:
     """The two tracks of the next duel, with previews that play now."""
     pt_a, pt_b = MatchupService().get_next_matchup(
-        db, user_id=current_user.user_id, playlist_id=playlist_id, deezer=DeezerService()
+        db, user_id=current_user.user_id, playlist_id=playlist_id, deezer=DeezerService(timeout=DEEZER_TIMEOUT_SECONDS)
     )
     return NextMatchupResponse(
         playlist_id=playlist_id,

@@ -1,6 +1,6 @@
 # Product vision
 
-Music Rankings answers two questions: *which songs do I really prefer?* and *do my friends hear the same thing?*
+Choosy answers two questions: *which songs do I really prefer?* and *do my friends hear the same thing?*
 
 It started as a tool to sort one's own playlists. It is now a small social network around musical taste: people rank
 the albums they know, show their rankings, and compare them with those of their friends.

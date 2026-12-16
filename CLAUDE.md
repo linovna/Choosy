@@ -1,4 +1,4 @@
-# Working on Music Rankings
+# Working on Choosy
 
 Rules for the AI agents working on this repository. What the app is, how to run it and how the folders are
 laid out: [`README.md`](README.md).
@@ -92,7 +92,7 @@ fix it in the same change. If that is a product choice, ask.
 - The schema changes only through an Alembic migration.
 - The frontend calls the API only from `frontend/src/lib/api.ts`, whose types mirror the schemas: change both.
 - Prefer the simple, usual solution. Not wanted: microservices, GraphQL, server-side rendering, a global state
-  library, Kubernetes, hosted platforms. The app runs on one server with Docker Compose.
+  library, Kubernetes. Docker Compose runs the app in development, Vercel and Neon host it (`vercel.json`).
 
 ## Before you finish
 

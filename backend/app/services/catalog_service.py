@@ -8,6 +8,7 @@ from typing import Any
 
 from fastapi import HTTPException, status
 from sqlalchemy import func, select, update
+from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -48,9 +49,14 @@ def _track_values(t: dict[str, Any]) -> dict[str, Any]:
         "title": str(t.get("title") or "").strip() or f"Track {track_id}",
         "artist": str(artist.get("name") or "").strip() or "Unknown artist",
         "album": str(album.get("title") or "").strip() or "Unknown album",
-        "duration_sec": int(t.get("duration") or 0),
+        "duration_sec": duration_of(t),
         **media_of(t),
     }
+
+
+def duration_of(t: dict[str, Any]) -> int:
+    duration = t.get("duration")
+    return duration if isinstance(duration, int) and 0 <= duration < 24 * 3600 else 0
 
 
 def catalog_tracks(payload: list[dict[str, Any]], issues: ImportIssues) -> dict[int, dict[str, Any]]:
@@ -69,24 +75,36 @@ def catalog_tracks(payload: list[dict[str, Any]], issues: ImportIssues) -> dict[
         rows[track_id] = t
         if not t.get("preview") or t.get("readable") is False:
             issues.without_preview.append(ImportIssue(**label, reason=NO_PREVIEW))
+    if not rows:
+        # Never replaces a ranking by nothing, whether the list is really empty or Deezer has a problem.
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="There is no track to rank in it")
     return rows
 
 
 def save_tracks(db: Session, rows: dict[int, dict[str, Any]], *, album_id: int | None = None) -> None:
     """Creates or refreshes the tracks; with an album, `rows` are all its tracks, in order."""
-    known = {tr.track_id: tr for tr in db.scalars(select(Track).where(Track.track_id.in_(rows)))}
+    if not rows:
+        return
+    known = dict(db.execute(select(Track.track_id, Track.preview_url).where(Track.track_id.in_(rows))).all())
+    tracks = []
     for position, (track_id, t) in enumerate(rows.items(), start=1):
-        values = _track_values(t)
+        values = {"track_id": track_id, **_track_values(t)}
         if album_id is not None:
             values |= {"album_id": album_id, "album_position": position}
-        track = known.get(track_id)
-        if track:
-            if track.preview_url and expires_at(track.preview_url) > expires_at(values["preview_url"]):
-                values["preview_url"] = track.preview_url
-            for key, value in values.items():
-                setattr(track, key, value)
-        else:
-            db.add(Track(track_id=track_id, **values))
+        # A link without an end date may be dead: only a later date is a reason to keep the old one.
+        if float("inf") > expires_at(known.get(track_id)) > expires_at(values["preview_url"]):
+            values["preview_url"] = known[track_id]
+        tracks.append(values)
+
+    # One statement to create or refresh: someone else may be importing the same tracks right now. Always in the
+    # same order, so that two imports cannot block each other.
+    dialect = sqlite if db.get_bind().dialect.name == "sqlite" else postgresql
+    insert = dialect.insert(Track.__table__)
+    changes = {column: insert.excluded[column] for column in tracks[0] if column != "track_id"}
+    db.execute(
+        insert.on_conflict_do_update(index_elements=["track_id"], set_=changes),
+        sorted(tracks, key=lambda values: values["track_id"]),
+    )
 
 
 def _release_date(info: dict[str, Any]) -> date | None:
@@ -121,6 +139,7 @@ def get_album(db: Session, album_id: int, *, deezer: DeezerService, issues: Impo
     """The album, taken from Deezer the first time someone ranks it only."""
     album = db.get(Album, album_id)
     if not album or not album.tracks:
+        db.commit()  # gives the connection back while Deezer answers
         info, tracks = deezer.get_album_with_tracks(album_id)
         rows = catalog_tracks(tracks, issues)
         try:
