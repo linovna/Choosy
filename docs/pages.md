@@ -73,9 +73,12 @@ like joining someone: the eyes stand on its top edge and keep company ([how](bra
 Albums come first, here as in the side bar and on profiles. Playlists follow, with the same cards and the same actions.
 The logo, top left, is lively here as on the landing page, unless bigger eyes are there (below).
 
-- Grid of albums, then of playlists: cover, title, artist of an album or Deezer creator of a playlist, progress. The cover opens the playlist, the round button starts a
+- Grid of albums, then of playlists: cover, title, artist of an album or Deezer creator of a playlist. The cover opens the playlist, the round button starts a
   duel, the menu edits (title, cover: an image to send, or the one of Deezer), hides from the profile or deletes. Shared playlists are among the others, with a small sign; a member
   can only leave them.
+- A corner of each cover says how far its ranking is, here and on profiles: an empty ring before the first duel, a ring that
+  fills up, then a gold record once every track is placed. Finished rankings are a collection, and the empty rings are the
+  places left in it. The figure shows with the mouse over the card.
 - With nothing to rank yet, as just after signing up, the page is an invitation instead: "Which albums do you know by
   heart?", under the eyes of the mascot, and a wall of the most popular albums, timeless and recent (`frontend/src/lib/first-albums.ts`).
   - Badges above the wall show one category only: timeless (before 2010) or a style. "More" brings those fewer
@@ -217,7 +220,7 @@ Readable with two playlists as with two hundred: the first page gives an overvie
   - The five most ranked albums, then playlists, with "See all" when there are more. On a phone, rows scroll sideways.
 - Albums and Playlists: everything, with a search (title, and artist for albums) and an order: most ranked, newest,
   title, artist for albums. Both are in the address, so that Back finds them again.
-- A playlist has its podium in a corner of its cover. The progress shows only while the ranking is unfinished.
+- A playlist has its podium in a corner of its cover.
 - An empty section or tab is not shown. One's own profile also shows what is hidden, with a sign.
 - A profile that is closed to the visitor: the name, "Private profile" and the friendship button. Guests have no profile
   and see none.

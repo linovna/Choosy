@@ -46,6 +46,8 @@
 
   --color-destructive: #ff8f8f;
   --color-success: #6fd7a7;
+  --color-gold: #f2b93b;
+  --color-gold-light: #ffe9a8;
 
   --radius-cover: 0.75rem;
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
@@ -60,6 +62,21 @@
       transform: scaleY(1);
     }
   }
+}
+
+/* A gold record seen from above: its hole, its label, its grooves, and the light that turns with it. */
+@utility gold-record {
+  background:
+    radial-gradient(circle, var(--color-page) 0 9%, var(--color-gold-light) 10% 25%, transparent 26%),
+    repeating-radial-gradient(circle, transparent 0 1.5px, rgb(0 0 0 / 0.16) 2px 2.5px),
+    conic-gradient(
+      from 20deg,
+      var(--color-gold),
+      var(--color-gold-light) 12%,
+      var(--color-gold) 25% 50%,
+      var(--color-gold-light) 62%,
+      var(--color-gold) 75%
+    );
 }
 
 @layer base {

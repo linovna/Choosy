@@ -5,14 +5,13 @@ import { Link } from "react-router";
 import { useShell } from "@/components/app-shell";
 import { DuelIcon } from "@/components/brand";
 import { Count } from "@/components/count";
-import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
+import { ErrorState, Skeleton } from "@/components/feedback";
 import { PlaylistCard } from "@/components/playlist-card";
 import { PlaylistMenu } from "@/components/playlist-menu";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { Playlist } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { percent } from "@/lib/format";
 import { authorOf, byKind } from "@/lib/kinds";
 import { orReload } from "@/lib/load-app";
 import { playlistsQuery } from "@/lib/queries";
@@ -79,25 +78,10 @@ function HomeSkeleton() {
 }
 
 function HomeCard({ playlist }: { playlist: Playlist }) {
-  const { nb_comparisons, placement_progress } = playlist;
-  const author = authorOf(playlist);
   return (
     <PlaylistCard
       playlist={playlist}
-      detail={
-        <>
-          {author && `${author}, `}
-          {nb_comparisons === 0 ? (
-            <Count n={playlist.nb_tracks} one="track" />
-          ) : placement_progress < 1 ? (
-            `${percent(placement_progress)} ranked`
-          ) : author ? (
-            "ranked"
-          ) : (
-            "Ranked"
-          )}
-        </>
-      }
+      detail={authorOf(playlist) ?? <Count n={playlist.nb_tracks} one="track" />}
       overlay={
         playlist.nb_tracks >= 2 && (
           <Tooltip content={`Rank this ${playlist.kind}`} side="top">
@@ -116,7 +100,6 @@ function HomeCard({ playlist }: { playlist: Playlist }) {
         )
       }
       action={<PlaylistMenu playlist={playlist} />}
-      footer={nb_comparisons > 0 && <RankingProgress value={placement_progress} className="mt-2" />}
     />
   );
 }

@@ -353,7 +353,7 @@ function TrackCover({ track }: { track: Track }) {
 
 /** Not drawn again at each letter of a search. */
 const ProfileCard = memo(function ProfileCard({ playlist, className }: { playlist: ProfilePlaylist; className?: string }) {
-  const { podium, placement_progress } = playlist;
+  const { podium } = playlist;
   return (
     <PlaylistCard
       playlist={playlist}
@@ -362,7 +362,6 @@ const ProfileCard = memo(function ProfileCard({ playlist, className }: { playlis
         <>
           {playlist.is_hidden && <HiddenSign iconOnly className="mr-0.5" />}
           {authorOf(playlist) ?? <Count n={playlist.nb_tracks} one="track" />}
-          {placement_progress < 1 && `, ${percent(placement_progress)} ranked`}
         </>
       }
       overlay={

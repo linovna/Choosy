@@ -19,7 +19,7 @@ test("albums and playlists are apart on the home page", async () => {
   renderApp("/");
   const albums = within(await screen.findByRole("region", { name: "Albums" }));
   expect(albums.getByRole("link", { name: "Discovery" })).toHaveAttribute("href", "/playlists/2");
-  expect(albums.getByText("Daft Punk, 4 tracks")).toBeInTheDocument();
+  expect(albums.getByText("Daft Punk")).toBeInTheDocument();
   expect(albums.queryByText("Road trip")).not.toBeInTheDocument();
   expect(within(screen.getByRole("region", { name: "Playlists" })).getByRole("link", { name: "Road trip" })).toBeInTheDocument();
 });

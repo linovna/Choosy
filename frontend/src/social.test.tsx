@@ -166,6 +166,7 @@ describe("profile", () => {
     const playlists = within(screen.getByRole("region", { name: "Playlists" }));
     expect(playlists.getByRole("link", { name: "Road trip" })).toHaveAttribute("href", "/playlists/1");
     expect(playlists.getByText("Song 3")).toBeInTheDocument();
+    expect(playlists.getByRole("img", { name: "50% ranked" })).toBeInTheDocument();
     expect(playlists.queryByText("See all")).not.toBeInTheDocument();
   });
 
