@@ -208,7 +208,8 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 
 Readable with two playlists as with two hundred: the first page gives an overview, the others give everything.
 
-- Name, arrival, duels played, friends, friends in common, and one button for the friendship. Then three tabs, the last
+- Name, arrival, duels played, friends, friends in common, and one button for the friendship: ask, take the request
+  back, accept, or go to the friends page. Then three tabs, the last
   two with their count: Overview, Albums, Playlists.
 - Overview:
   - Agreement, with up to three tracks both love and up to three they disagree on.

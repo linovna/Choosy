@@ -74,7 +74,8 @@ test("a playlist of the list opens with what is known, and asks for its tracks a
   const { during } = setup("/");
   await screen.findAllByRole("link", { name: "Road trip" });
   const open = () => userEvent.click(screen.getAllByRole("link", { name: "Road trip" })[0]!);
-  expect(await during(open)).toEqual(["GET /friends/rankings", "GET /playlists/1/tracks"]);
+  // Sent together: either can come first.
+  expect((await during(open)).sort()).toEqual(["GET /friends/rankings", "GET /playlists/1/tracks"]);
   expect(screen.getByText("Song 1")).toBeInTheDocument();
 });
 

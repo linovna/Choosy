@@ -114,6 +114,10 @@ describe("profile", () => {
         current = { ...current, relation: "sent" };
         return { friends: [], received: [], sent: [max] };
       },
+      [`DELETE /friends/${max.user_id}`]: () => {
+        current = { ...current, relation: "none" };
+        return { friends: [], received: [], sent: [] };
+      },
     });
     const router = renderApp(`/u/${encodeURIComponent(start.user.username)}${path}`);
     return { calls, router };
@@ -128,8 +132,15 @@ describe("profile", () => {
     expect(within(await screen.findByRole("dialog")).getByRole("link", { name: "zoe" })).toHaveAttribute("href", "/u/zoe");
     await userEvent.keyboard("{Escape}");
     await userEvent.click(await screen.findByRole("button", { name: "Add friend" }));
-    expect(await screen.findByRole("link", { name: "Request sent" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Cancel request" })).toBeInTheDocument();
     expect(calls.find((c) => c.key === "POST /friends")?.body).toEqual({ username: "max/é 1" });
+  });
+
+  test("a request without an answer is taken back", async () => {
+    const { calls } = setup(profile({ relation: "sent" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Cancel request" }));
+    expect(await screen.findByRole("button", { name: "Add friend" })).toBeInTheDocument();
+    expect(calls.some((c) => c.key === `DELETE /friends/${max.user_id}`)).toBe(true);
   });
 
   test("private, shows a name and how to ask", async () => {
@@ -137,7 +148,7 @@ describe("profile", () => {
     expect(await screen.findByText("Private profile")).toBeInTheDocument();
     expect(screen.queryByText("Duels")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Add friend" }));
-    expect(await screen.findByRole("link", { name: "Request sent" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Cancel request" })).toBeInTheDocument();
   });
 
   test("shows the agreement and the playlists", async () => {

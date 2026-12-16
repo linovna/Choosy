@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckIcon, ClockIcon, LockIcon, PencilIcon, UserPlusIcon, UsersIcon } from "lucide-react";
+import { CheckIcon, LockIcon, PencilIcon, UserPlusIcon, UsersIcon, XIcon } from "lucide-react";
 import { memo, useDeferredValue, useState, type ReactNode } from "react";
 import { Link, Outlet, useLocation, useOutletContext, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
@@ -227,6 +227,7 @@ function FriendButton({ profile: { user, relation } }: { profile: Profile | Hidd
   const onError = (error: Error) => toast.error(error.message);
   const add = useFriendsMutation(api.addFriend);
   const accept = useFriendsMutation(api.acceptFriend);
+  const cancel = useFriendsMutation(api.removeFriend);
   switch (relation) {
     case "self":
       return (
@@ -246,15 +247,19 @@ function FriendButton({ profile: { user, relation } }: { profile: Profile | Hidd
           <CheckIcon /> Accept
         </Button>
       );
-    default: {
-      // Ending a friendship or taking a request back is on the friends page.
-      const [Icon, label] = relation === "friends" ? [UsersIcon, "Friends"] : [ClockIcon, "Request sent"];
+    case "sent":
+      return (
+        <Button variant="secondary" busy={cancel.isPending} onClick={() => cancel.mutate(user.user_id, { onError })}>
+          <XIcon /> Cancel request
+        </Button>
+      );
+    case "friends":
+      // Ending a friendship is on the friends page.
       return (
         <Link to="/friends" className={buttonVariants({ variant: "secondary" })}>
-          <Icon /> {label}
+          <UsersIcon /> Friends
         </Link>
       );
-    }
   }
 }
 
