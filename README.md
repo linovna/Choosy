@@ -47,7 +47,7 @@ The public site is on Vercel, with its database on Neon. Each push to `main` bui
 both jobs of the CI pass. Its migrations run before that, during the build. A version sent with `vercel deploy --prod`
 waits for the same jobs, so its commit must be on GitHub; otherwise, promote it by hand in Vercel.
 
-The database is migrated during the build. On a server of your own instead, one container serves the app and the API on
+On a server of your own instead, one container serves the app and the API on
 port 8080 of the host, for an HTTPS proxy to expose:
 
 ```bash
