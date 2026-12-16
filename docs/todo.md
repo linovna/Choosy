@@ -142,9 +142,17 @@ Restes de l'optimisation du 16 décembre 2026 :
 
 - répondre à un duel pendant que sa playlist est supprimée peut finir en erreur 500 : les deux se bloquent dans la base
 - le ménage de la base (`cleanup_service.py`) se fait à l'arrivée d'un invité : si la démo est coupée, prévoir une tâche planifiée
-- **à trancher par Lino** : supprimer un jour les comptes inactifs ? Rien ne le fait. Les duels, eux, se gardent
-- **à trancher par Lino** : avec plusieurs premiers albums choisis, ouvrir le premier duel dès le premier import, et finir les
-  autres derrière ? Partir trop tôt couperait alors les imports restants
+
+## Quand l'application aura plus d'utilisateurs
+
+Rien à faire avant que la base approche la limite de l'offre de Neon. Estimation du 16 décembre 2026 : 400 Mo pour 1 000 personnes
+qui ont chacune joué 1 000 duels et classé 800 titres, soit 0,4 Mo par personne. Un duel prend environ 190 octets, index compris,
+et les duels font près de la moitié du total.
+
+- **comptes inactifs** : décider s'il faut les supprimer, après combien de temps et avec quel avertissement. Rien ne le fait
+- **alléger un duel** : quatre notes sont gardées par duel (`rating_*_before/after`). À revoir avec l'étape 1 du nouveau système,
+  qui change déjà leur sens. Ne pas supprimer de duels : le nouveau calcul en a besoin
+- **alléger un titre** : le lien de l'extrait fait plus de la moitié de sa taille, et il expire
 
 ## Emails : mot de passe oublié et vérification de l'adresse
 
