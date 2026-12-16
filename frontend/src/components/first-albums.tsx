@@ -15,6 +15,9 @@ import { albumLink, CATEGORIES, FIRST_ALBUMS, MAX_PICKS, type FirstAlbum } from 
 import { playlistsQuery } from "@/lib/queries";
 import { coverUrl } from "@/lib/sample-duels";
 
+const FIRST_EXTRA = CATEGORIES.find((c) => c.extra);
+const BADGE = "h-9 shrink-0 rounded-full px-4 text-sm font-semibold shadow-md transition duration-150 active:scale-[0.97]";
+
 /** One after the other, to spare Deezer. What could not be imported does not hold back the rest. */
 async function importAll(albums: FirstAlbum[]) {
   const imported: Playlist[] = [];
@@ -37,6 +40,7 @@ async function importAll(albums: FirstAlbum[]) {
 export function FirstAlbums({ onImport }: { onImport: () => void }) {
   const [picks, setPicks] = useState<FirstAlbum[]>([]);
   const [category, setCategory] = useState(CATEGORIES[0]!);
+  const [allCategories, setAllCategories] = useState(false);
   const eyes = useRef<MascotHandle>(null);
   const wall = useRef<HTMLUListElement>(null);
   const client = useQueryClient();
@@ -91,20 +95,33 @@ export function FirstAlbums({ onImport }: { onImport: () => void }) {
         aria-label="Categories"
         className="sticky top-16 z-10 -mx-4 mt-4 flex gap-2 overflow-x-auto bg-linear-to-b from-page from-75% to-transparent px-4 pt-3 pb-5 [scrollbar-width:none] sm:-mx-8 sm:mt-6 sm:flex-wrap sm:justify-center sm:px-8 lg:top-0"
       >
-        {CATEGORIES.map((c) => (
+        {CATEGORIES.filter((c) => allCategories || !c.extra).map((c) => (
           <button
             key={c.name}
             type="button"
             aria-pressed={c === category}
+            // The focus goes from "More", which leaves, to the first badge it brings.
+            autoFocus={c === FIRST_EXTRA}
             onClick={() => show(c)}
             className={cn(
-              "h-9 shrink-0 rounded-full px-4 text-sm font-semibold shadow-md transition duration-150 active:scale-[0.97]",
+              BADGE,
+              c.extra && "animate-in duration-300 ease-out-soft fade-in slide-in-from-left-2",
               c === category ? "bg-foreground text-page" : "bg-elevated text-foreground hover:brightness-125",
             )}
           >
             {c.name}
           </button>
         ))}
+        {!allCategories && (
+          <button
+            type="button"
+            aria-label="More categories"
+            onClick={() => setAllCategories(true)}
+            className={cn(BADGE, "border border-input bg-page text-muted-foreground hover:text-foreground")}
+          >
+            More
+          </button>
+        )}
       </div>
 
       <ul ref={wall} className="mt-1 grid scroll-mt-36 grid-cols-3 gap-x-3 gap-y-4 lg:scroll-mt-20 sm:mt-3 sm:grid-cols-4 sm:gap-x-4 sm:gap-y-6 xl:grid-cols-6">

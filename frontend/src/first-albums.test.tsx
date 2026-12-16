@@ -75,6 +75,9 @@ test("a category shows its albums only, and keeps what was picked elsewhere", as
   const { imports } = setup();
   const latin = FIRST_ALBUMS.filter((a) => a.styles.includes("latin"));
   await userEvent.click(await cover(0));
+  expect(screen.queryByRole("button", { name: "Latin" })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "More categories" }));
+  expect(screen.getByRole("button", { name: "Recent" })).toHaveFocus();
   await userEvent.click(screen.getByRole("button", { name: "Latin" }));
   expect(screen.getAllByRole("button", { name: / by / })).toHaveLength(latin.length);
   await userEvent.click(screen.getByRole("button", { name: `${latin[0]!.title} by ${latin[0]!.artist}` }));

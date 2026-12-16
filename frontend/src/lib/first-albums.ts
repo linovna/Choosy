@@ -20,18 +20,25 @@ export interface FirstAlbum {
 
 const styled = (style: Style) => (album: FirstAlbum) => album.styles.includes(style);
 
+export interface Category {
+  name: string;
+  has: (album: FirstAlbum) => boolean;
+  /** Waits behind "More": useful to fewer people. */
+  extra?: boolean;
+}
+
 /** An album can be in several. */
-export const CATEGORIES: { name: string; has: (album: FirstAlbum) => boolean }[] = [
+export const CATEGORIES: Category[] = [
   { name: "All", has: () => true },
   { name: "Timeless", has: ({ year }) => year < 2010 },
-  { name: "Recent", has: ({ year }) => year >= 2022 },
+  { name: "French", has: styled("french") },
   { name: "Pop", has: styled("pop") },
   { name: "Rap", has: styled("rap") },
   { name: "Rock", has: styled("rock") },
   { name: "Soul and R&B", has: styled("soul") },
-  { name: "Electronic", has: styled("electronic") },
-  { name: "French", has: styled("french") },
-  { name: "Latin", has: styled("latin") },
+  { name: "Recent", has: ({ year }) => year >= 2022, extra: true },
+  { name: "Electronic", has: styled("electronic"), extra: true },
+  { name: "Latin", has: styled("latin"), extra: true },
 ];
 
 /** Enough to start, quick to import, and half the number of imports the server allows in a minute. */
