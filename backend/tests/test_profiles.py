@@ -95,7 +95,7 @@ def test_who_can_look(client, auth, people, playlist_id, visibility, readers, is
             assert [p["playlist_id"] for p in body["playlists"]] == [p["playlist_id"] for p in full.json()] == shown
             assert body["nb_playlists"] == len(shown)
         else:
-            user = {"user_id": my_id(client, auth), "username": "lea", "avatar_url": None}
+            user = {"user_id": my_id(client, auth), "username": "lea", "avatar_url": None, "avatar_design": None}
             assert body == {"hidden": True, "user": user, "relation": "friends" if name == "max" else "none"}
             assert full.status_code == 403
     # One sees everything on one's own profile.
@@ -133,7 +133,12 @@ def test_profile(client, auth, people, playlist_id, session_factory):  # noqa: F
         play(client, auth, playlist_id)
     befriend(client, auth, people["zoe"])
     body = profile(client, people["zoe"], "lea")
-    assert body["user"] == {"user_id": my_id(client, auth), "username": "lea", "avatar_url": None}
+    assert body["user"] == {
+        "user_id": my_id(client, auth),
+        "username": "lea",
+        "avatar_url": None,
+        "avatar_design": None,
+    }
     assert (body["relation"], body["nb_friends"], body["nb_comparisons"], body["nb_playlists"]) == ("friends", 2, 3, 1)
     assert [u["username"] for u in body["mutual_friends"]] == ["max"]
     [shown] = body["playlists"]

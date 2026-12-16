@@ -11,9 +11,8 @@ import { percent, plural } from "@/lib/format";
 import { friendRankingsQuery, friendsQuery, useMe } from "@/lib/queries";
 
 const SHOWN = 5;
-// Opaque under the tint, so that the circles do not show through each other.
 const FACE =
-  "rounded-full bg-page ring-2 ring-page transition-transform hover:z-10 hover:-translate-y-0.5 focus-visible:z-10 motion-reduce:transition-none";
+  "rounded-full ring-2 ring-page transition-transform hover:z-10 hover:-translate-y-0.5 focus-visible:z-10 motion-reduce:transition-none";
 
 const effort = (f: FriendRanking) => `${plural(f.nb_comparisons, "duel")}, ${percent(f.placement_progress)} ranked`;
 
@@ -49,7 +48,7 @@ export function FriendFaces({ kind, deezerId, except, className }: FriendFacesPr
               title={`${f.username}: ${effort(f)}`}
               aria-label={`${f.username}'s ranking`}
             >
-              <Avatar name={f.username} />
+              <Avatar person={f} />
             </Link>
           </li>
         ))}
@@ -67,7 +66,7 @@ export function FriendFaces({ kind, deezerId, except, className }: FriendFacesPr
       <Dialog open={open} onOpenChange={setOpen} title={title}>
         <ul className="max-h-96 overflow-y-auto">
           {friends.map((f) => (
-            <PersonRow key={f.user_id} username={f.username} to={`/playlists/${f.playlist_id}`} detail={effort(f)} onOpen={() => setOpen(false)} />
+            <PersonRow key={f.user_id} person={f} to={`/playlists/${f.playlist_id}`} detail={effort(f)} onOpen={() => setOpen(false)} />
           ))}
         </ul>
       </Dialog>

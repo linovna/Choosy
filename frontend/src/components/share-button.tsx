@@ -70,7 +70,7 @@ function People({ playlist, isOwner }: { playlist: Playlist; isOwner: boolean })
         {members.data.map((m) => (
           <PersonRow
             key={m.user_id}
-            username={m.username}
+            person={m}
             detail={
               <>
                 {m.is_owner && "Owner, "}
@@ -98,7 +98,7 @@ function People({ playlist, isOwner }: { playlist: Playlist; isOwner: boolean })
           {others.length > 0 ? (
             <ul className="max-h-52 overflow-y-auto">
               {others.map((f) => (
-                <PersonRow key={f.user_id} username={f.username}>
+                <PersonRow key={f.user_id} person={f}>
                   <Button
                     variant="secondary"
                     size="sm"

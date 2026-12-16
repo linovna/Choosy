@@ -98,7 +98,7 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
               to={profilePath(playlist.owner.username)}
               className="mt-4 inline-flex items-center gap-2 rounded-full pr-3 font-semibold transition-colors hover:bg-foreground/10"
             >
-              <Avatar name={playlist.owner.username} className="size-8 text-sm" /> {playlist.owner.username}
+              <Avatar person={playlist.owner} className="size-8" /> {playlist.owner.username}
             </Link>
           )}
           <p className="mt-3 text-muted-foreground">

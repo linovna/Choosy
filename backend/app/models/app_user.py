@@ -34,7 +34,10 @@ class AppUser(Base):
     username: Mapped[str] = mapped_column(Text, nullable=False)
     email: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    # The address of the photo in `user_photo`. Without one, the drawing is shown.
     avatar_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Motif, colours and number of the drawing, see `pixel-avatar.ts`. Null: the one that goes with the id.
+    avatar_design: Mapped[str | None] = mapped_column(Text, nullable=True)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
     # Whether friends of friends are told about this person.

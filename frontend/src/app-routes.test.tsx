@@ -18,7 +18,7 @@ afterEach(() => vi.unstubAllGlobals());
 test("the profile and the list are asked for without waiting for the code, only once, and only signed in", async () => {
   const calls = fakeApi({
     "GET /auth/demo": () => ({ enabled: true }),
-    "GET /users/me": () => ({ user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, is_guest: false }),
+    "GET /users/me": () => ({ user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, is_guest: false }),
     "GET /playlists": () => [playlist()],
     "GET /friends": () => ({ friends: [], received: [], sent: [] }),
   });

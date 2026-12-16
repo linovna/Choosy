@@ -10,7 +10,8 @@ class UserSummary(BaseModel):
 
     user_id: int
     username: str
-    avatar_url: str | None = None
+    avatar_url: str | None = Field(default=None, description="Their photo")
+    avatar_design: str | None = Field(default=None, description="What draws their avatar when there is no photo")
 
     model_config = {"from_attributes": True}
 

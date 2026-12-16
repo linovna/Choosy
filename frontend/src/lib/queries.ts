@@ -1,6 +1,6 @@
 import { QueryClient, queryOptions, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
-import { api, ApiError, session, type Friends, type HiddenProfile, type Member, type Playlist, type Profile, type ProfilePlaylist, type RankedTrack } from "@/lib/api";
+import { api, ApiError, session, type Friends, type HiddenProfile, type Member, type Playlist, type Profile, type ProfilePlaylist, type RankedTrack, type User } from "@/lib/api";
 
 export function createQueryClient() {
   return new QueryClient({
@@ -161,6 +161,18 @@ export function usePlaylistMutation<TVariables, TData>(
 function relationIn({ friends, received, sent }: Friends, id: number): Profile["relation"] {
   const has = (people: Friends["friends"]) => people.some((p) => p.user_id === id);
   return has(friends) ? "friends" : has(received) ? "received" : has(sent) ? "sent" : "none";
+}
+
+/** A change of what others see of me: every list of people may show it. */
+export function useProfileMutation(mutationFn: () => Promise<User>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: (me) => {
+      client.setQueryData(meQuery.queryKey, me);
+      void client.invalidateQueries({ predicate: ({ queryKey }) => queryKey[0] === "profile" || queryKey[0] === "playlists" || queryKey[0] === "friends" });
+    },
+  });
 }
 
 /** A change among friends: each one answers with the new lists. */

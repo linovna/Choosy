@@ -109,7 +109,7 @@ has no "Edit": its title and cover are the same for everyone.
 - The update button takes the latest tracks from Deezer and keeps the ranking. It then lists the new tracks,
   those that are back with their rating, and those that left.
 - The share button, next to the update one, opens the list of people who rank the playlist, with the duels each
-  played. The owner adds friends there and takes people out. Once shared, the button shows their initials.
+  played. The owner adds friends there and takes people out. Once shared, the button shows their pictures.
 - Deleting or starting over a shared playlist says that everyone loses it.
 - "Hidden" follows the figures when the owner keeps it off their profile; the others see the owner's name, which leads to their profile.
 - Under an album, "See everyone's ranking" leads to [its common ranking](#album-by-everyone).
@@ -213,5 +213,16 @@ Readable with two playlists as with two hundred: the first page gives an overvie
 
 - Listening: autoplay, volume. Playlists: confirmation before removing a track. Kept in the browser.
 - Privacy: who can see my profile (public, friends, private); be suggested to the friends of one's friends. Not for guests.
-- Account: name, email (with the current password), password, sign out. Changing the password signs out the other devices. A guest sees a button
+- Account: picture ([below](#picture)), name, email (with the current password), password, sign out. Changing the password signs out the other devices. A guest sees a button
   to create an account and keep the rankings instead, first on the page.
+
+### Picture
+
+From the settings or one's own profile. Everyone has an avatar without asking: a drawing in pixel art that goes with the
+account and never changes by itself. In the dialog:
+
+- a pattern, colours, or "Surprise me", which draws everything at random, the place of the pattern included;
+- or a photo, moved and enlarged behind a round window. Only the part that is seen leaves the device, whatever the weight
+  of the photo; the server keeps it at 320 pixels (`avatar_service.py`).
+
+Choosing a drawing deletes the photo. A guest has a drawing, and changes it once they have an account.

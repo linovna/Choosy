@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useShell } from "@/components/app-shell";
+import { EditableAvatar } from "@/components/avatar-dialog";
 import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
@@ -60,6 +61,7 @@ export function SettingsPage() {
         )}
         {me && !me.is_guest && (
           <Section title="Account">
+            <EditableAvatar user={me} className="size-24" />
             <ProfileForm key={me.user_id} user={me} />
             <PasswordForm />
             <div>

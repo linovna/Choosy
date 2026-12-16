@@ -43,7 +43,7 @@ export const playlist = (over: Partial<Playlist> = {}): Playlist => ({
   picture_med: null,
   picture_big: null,
   own_picture_big: null,
-  owner: { user_id: 1, username: "lea", avatar_url: null },
+  owner: { user_id: 1, username: "lea", avatar_url: null, avatar_design: null },
   role: "owner",
   is_hidden: false,
   nb_members: 0,

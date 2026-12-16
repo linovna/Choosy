@@ -4,7 +4,10 @@ export interface User {
   user_id: number;
   username: string;
   email: string;
+  /** Their photo. */
   avatar_url: string | null;
+  /** What draws their avatar when there is no photo: lib/pixel-avatar.ts. */
+  avatar_design: string | null;
   is_guest: boolean;
   /** Whether friends of friends are told about this person. */
   is_suggested: boolean;
@@ -13,7 +16,7 @@ export interface User {
 }
 
 /** What other people see of an account. */
-export type Person = Pick<User, "user_id" | "username" | "avatar_url">;
+export type Person = Pick<User, "user_id" | "username" | "avatar_url" | "avatar_design">;
 
 export interface Friends {
   friends: Person[];
@@ -308,6 +311,9 @@ export const api = {
     request<Token>("POST", "/auth/convert", body),
   me: () => request<User>("GET", "/users/me"),
   updateMe: (body: { username?: string; email?: string; current_password?: string; is_suggested?: boolean; visibility?: Visibility }) => request<User>("PATCH", "/users/me", body),
+  uploadPhoto: (image: Blob) => request<User>("PUT", "/users/me/photo", image),
+  /** Replaces the photo, if there is one. */
+  chooseAvatar: (design: string) => request<User>("PUT", "/users/me/avatar", { design }),
   /** For an account just created, whose session is not open yet. */
   chooseName: (username: string, token: string) => request<User>("PATCH", "/users/me", { username }, token),
 

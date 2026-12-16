@@ -177,7 +177,7 @@ function People<T extends Person>({ title, people, detail, children }: PeoplePro
       <h2 className="mb-2 text-xl">{title}</h2>
       <ul>
         {people.map((person) => (
-          <PersonRow key={person.user_id} username={person.username} detail={detail?.(person)}>
+          <PersonRow key={person.user_id} person={person} detail={detail?.(person)}>
             {children(person)}
           </PersonRow>
         ))}

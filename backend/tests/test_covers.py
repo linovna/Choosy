@@ -8,7 +8,7 @@ from sqlalchemy import func, select, update
 from test_api import API, guest, import_playlist
 
 from app.models import AppUser, PlaylistCover
-from app.services import cover_service
+from app.services.image_service import make_square
 
 DEEZER_IMAGE = "https://cdn-images.dzcdn.net/images/cover/abc/500x500.jpg"
 
@@ -59,7 +59,7 @@ def test_a_photo_taken_sideways_is_turned():
     image.paste("blue", (0, 0, 200, 200))
     out = io.BytesIO()
     image.save(out, "PNG", exif=exif)
-    with Image.open(io.BytesIO(cover_service.make_cover(out.getvalue()))) as cover:
+    with Image.open(io.BytesIO(make_square(out.getvalue(), side=640))) as cover:
         top, bottom = cover.convert("RGB").getpixel((100, 10)), cover.convert("RGB").getpixel((100, 190))
     assert top[2] > 200 and bottom[0] > 200
 
@@ -83,7 +83,7 @@ def test_anything_else_is_refused(client, auth, playlist_id, content, session_fa
 
 
 def test_a_heavy_file_is_refused(client, auth, playlist_id, monkeypatch):
-    monkeypatch.setattr("app.api.v1.endpoints.covers.MAX_UPLOAD_BYTES", 1000)
+    monkeypatch.setattr("app.api.images.MAX_UPLOAD_BYTES", 1000)
     assert client.put(url_of(playlist_id), content=picture(), headers=auth).status_code == 413
 
 

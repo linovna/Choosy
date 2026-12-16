@@ -1,9 +1,9 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { session, type Friends, type HiddenProfile, type Member, type Person, type Profile, type ProfilePlaylist } from "@/lib/api";
 import { fakeApi, playlist, renderApp, track } from "@/test/render";
 
-const person = (user_id: number, username: string): Person => ({ user_id, username, avatar_url: null });
+const person = (user_id: number, username: string): Person => ({ user_id, username, avatar_url: null, avatar_design: null });
 const lea = { ...person(1, "lea"), email: "lea@example.com", is_guest: false, is_suggested: true, visibility: "public" };
 const max = person(2, "max");
 const zoe = person(3, "zoe");
@@ -287,6 +287,41 @@ test("the edit dialog forgets what was left without saving", async () => {
   await userEvent.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   expect(await open()).toHaveValue("Road trip");
+});
+
+test("another avatar is chosen in the settings, and shown everywhere", async () => {
+  let me: Person = lea;
+  const calls = fakeApi({
+    "GET /users/me": () => me,
+    "GET /playlists": () => [],
+    "PUT /users/me/avatar": (body) => (me = { ...lea, avatar_design: (body as { design: string }).design }),
+  });
+  renderApp("/settings");
+  const ground = (element: HTMLElement) => element.querySelector("svg")?.style.background;
+  const button = await screen.findByRole("button", { name: "Change your picture" });
+  await userEvent.click(button);
+  expect(await screen.findByRole("button", { name: "Save" })).toBeDisabled();
+  await userEvent.click(screen.getByRole("radio", { name: "waves" }));
+  await userEvent.click(screen.getByRole("radio", { name: "mono" }));
+  await userEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(calls.find((c) => c.key === "PUT /users/me/avatar")?.body).toEqual({ design: expect.stringMatching(/^waves\.mono\.\d+$/) });
+  expect(ground(button)).toBe("rgb(61, 58, 68)");
+  expect(ground(screen.getAllByRole("button", { name: "Your account" })[0]!)).toBe("rgb(61, 58, 68)");
+});
+
+test("the photo of someone is shown, or their drawing when it cannot be", async () => {
+  fakeApi({
+    "GET /users/me": () => lea,
+    "GET /playlists": () => [],
+    "GET /friends": () => ({ friends: [{ ...max, avatar_url: "/api/v1/photos/abc" }], received: [], sent: [] }),
+  });
+  renderApp("/friends");
+  const row = (await screen.findByText("max")).closest("li")!;
+  const photo = row.querySelector("img")!;
+  expect(photo).toHaveAttribute("src", "/api/v1/photos/abc");
+  fireEvent.error(photo);
+  expect(row.querySelector("svg")).toBeInTheDocument();
 });
 
 test("the name is shown as the server saved it", async () => {

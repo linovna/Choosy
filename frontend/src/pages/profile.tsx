@@ -4,6 +4,7 @@ import { memo, useDeferredValue, useState, type ReactNode } from "react";
 import { Link, Outlet, useLocation, useOutletContext, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { Avatar, AvatarStack, profilePath } from "@/components/avatar";
+import { EditableAvatar } from "@/components/avatar-dialog";
 import { Count } from "@/components/count";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { Cover } from "@/components/cover";
@@ -19,7 +20,7 @@ import { api, type Agreement, type HiddenProfile, type Person, type Profile, typ
 import { thumbnail } from "@/lib/cover-size";
 import { compact, exact, formatMonth, normalize, percent } from "@/lib/format";
 import { authorOf } from "@/lib/kinds";
-import { profilePlaylistsQuery, profileQuery, useFriendsMutation } from "@/lib/queries";
+import { profilePlaylistsQuery, profileQuery, useFriendsMutation, useMe } from "@/lib/queries";
 
 /** Albums first, as everywhere (ADR-008). */
 const KINDS = [
@@ -180,9 +181,14 @@ function Row({ children }: { children: ReactNode }) {
 
 function Header({ profile }: { profile: Profile | HiddenProfile }) {
   const { user } = profile;
+  const { data: me } = useMe();
   return (
     <header className="flex items-center gap-5 pt-6 pb-8 sm:gap-8 sm:pb-12">
-      <Avatar name={user.username} className="size-24 text-5xl sm:size-40 sm:text-7xl" />
+      {profile.relation === "self" && me ? (
+        <EditableAvatar user={me} className="size-24 sm:size-40" />
+      ) : (
+        <Avatar person={user} className="size-24 sm:size-40" />
+      )}
       <div className="min-w-0 flex-1">
         <h1 className="text-3xl leading-[1.05] wrap-break-word sm:text-5xl">{user.username}</h1>
         {profile.hidden ? (
@@ -266,7 +272,7 @@ function MutualFriends({ people }: { people: Person[] }) {
       <Dialog open={open} onOpenChange={setOpen} title="Friends in common">
         <ul className="max-h-80 overflow-y-auto">
           {people.map((p) => (
-            <PersonRow key={p.user_id} username={p.username} onOpen={() => setOpen(false)} />
+            <PersonRow key={p.user_id} person={p} onOpen={() => setOpen(false)} />
           ))}
         </ul>
       </Dialog>

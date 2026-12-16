@@ -10,6 +10,8 @@ pages is in [`pages.md`](pages.md).
 - **The covers bring the colour.** Surfaces stay neutral; the duel and playlist pages take their halo
   from the artwork. The `Halo` component draws it: the cover itself, blurred until only its colours are
   left, fading into the next one when it changes.
+- **People bring colour too.** Their avatars are drawn in pixel art with their own colours, the only ones outside the
+  tokens (`lib/pixel-avatar.ts`). A new pattern is a function there: a smooth shade, which the dithering turns into pixels.
 - **Motion stays in the background.** What moves by itself is slow, soft-edged and dim, behind the content
   (`Takeover`): no effect covers the page, shines or calls for attention.
 - **Space and few words.** No sentence that explains the interface, no filler content, no crowded page.
