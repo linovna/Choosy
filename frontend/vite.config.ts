@@ -2,9 +2,10 @@ import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
+import { prerenderLanding } from "./prerender";
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), prerenderLanding()],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   // Only Vercel counts the visits: elsewhere the script does not exist.
   define: { "import.meta.env.VITE_ON_VERCEL": JSON.stringify(process.env.VERCEL === "1") },

@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { cn } from "@/lib/cn";
 import { coverUrl, SONGS, type Duels, type SampleSong, type Side } from "@/lib/sample-duels";
-import { clamp, fade, placePicture, step, type Spring } from "@/lib/seam";
+import { clamp, fade, placePicture, step, type Framing, type Spring } from "@/lib/seam";
 
 const QUESTION = ["This song,", "or that one?"] as const;
 
@@ -61,8 +61,11 @@ export function SampleDuel({ duels, onPick, onApproach, className }: SampleDuelP
   };
 
   // The other songs come after the first two, out of sight: their covers are drawn before they are needed.
-  const [loaded, setLoaded] = useState(0);
-  const ready = loaded >= 2;
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const first = [...stage.current!.querySelectorAll("img")].map((picture) => picture.decode?.());
+    void Promise.allSettled(first).then(() => setReady(true));
+  }, [stage]);
   const roleOf = (song: number): Role => {
     if (pair.includes(song)) return song === pair[0] ? "left" : "right";
     if (last?.pair.includes(song)) return song === last.pair[0] ? "old-left" : "old-right";
@@ -76,29 +79,26 @@ export function SampleDuel({ duels, onPick, onApproach, className }: SampleDuelP
         if (role === "waiting" && !ready) return null;
         // A song that waits already knows its next side.
         const side: Side = role === "waiting" ? (waiting.indexOf(index) === 1 ? 1 : 0) : role.endsWith("left") ? 0 : 1;
+        const first = firstStyles(index);
         return (
           // A window, made of two frames that slide: the first one ends where the cover ends, the second starts where it starts.
-          <div key={index} data-cover={role} aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden will-change-transform">
-            <div className="absolute inset-0 overflow-hidden bg-black will-change-transform">
-              <div className="absolute inset-0 will-change-transform">
+          <div key={index} data-cover={role} aria-hidden style={first.outer} className="pointer-events-none absolute inset-0 overflow-hidden will-change-transform">
+            <div style={first.inner} className="absolute inset-0 overflow-hidden bg-black will-change-transform">
+              <div style={first.still} className="absolute inset-0 will-change-transform">
                 <img
                   {...bigCover(song)}
                   alt=""
                   draggable={false}
                   fetchPriority={ready ? "auto" : "high"}
-                  onLoad={() => setLoaded((n) => n + 1)}
-                  onError={(e) => {
-                    e.currentTarget.hidden = true;
-                    setLoaded((n) => n + 1);
-                  }}
+                  onError={(e) => (e.currentTarget.hidden = true)}
                   // The small cover of the ranking, until the big one is there.
-                  style={{ backgroundImage: `url(${coverUrl(song, 250)})` }}
+                  style={{ backgroundImage: `url(${coverUrl(song, 250)})`, ...first.picture }}
                   className="absolute top-0 left-0 max-w-none origin-top-left bg-cover will-change-transform"
                 />
                 <div data-shade className="absolute inset-0 bg-page opacity-0 will-change-[opacity]" />
                 {/* The covers sink into the page, where the words stand. */}
                 <div className="absolute inset-x-0 -bottom-px h-[max(50%,15rem)] bg-linear-to-t from-page via-page/60 via-45% to-transparent" />
-                <div data-words className="absolute bottom-0 left-0 w-1/2 px-5 pb-5 will-change-transform sm:px-8 sm:pb-8 xl:px-10 xl:pb-10">
+                <div data-words style={first.words} className="absolute bottom-0 left-0 w-1/2 px-5 pb-5 will-change-transform sm:px-8 sm:pb-8 xl:px-10 xl:pb-10">
                   {/* The focus ring is here: it travels with the words. */}
                   <div
                     className={cn(
@@ -159,6 +159,25 @@ export function SampleDuel({ duels, onPick, onApproach, className }: SampleDuelP
   );
 }
 
+/** The pictures are drawn once, at their largest size. */
+const drawn = (width: number, height: number) => Math.max(width / 2, height, 1) * 1.15;
+/**
+ * The first two covers side by side, in CSS alone: the page shows before its code has arrived. `draw` then writes over it,
+ * so these never change.
+ */
+function firstStyles(index: number): Partial<Record<"outer" | "inner" | "still" | "picture" | "words", CSSProperties>> {
+  if (index > 1) return { outer: { transform: "translateX(100%)" } };
+  const { x = 0.5, y = 0.5 } = SONGS[index]!.framing ?? {};
+  const position = `${x * 100}% ${y * 100}%`;
+  return {
+    outer: { transform: `translateX(${(index - 1) * 50}%)` },
+    inner: { transform: "translateX(50%)" },
+    still: { transform: `translateX(${index * -50}%)` },
+    picture: { width: "50%", height: "100%", objectFit: "cover", objectPosition: position, backgroundPosition: position, transform: `translateX(${index * 100}%)` },
+    words: { transform: `translateX(${index * 100}%)` },
+  };
+}
+
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** 1 towards the right, where the left cover grows. */
 const direction = (side: Side | null) => (side === null ? 0 : side === 0 ? 1 : -1);
@@ -184,11 +203,34 @@ interface Motion {
   settling: boolean;
   /** From 0 to 1, how much the seam darkens the cover that is behind. */
   awake: number;
-  /** An answer given while the pair was still arriving. */
-  answer: Side | null;
+}
+
+/** What bears on the movement. */
+interface Will {
+  winner: Side | null;
   leaning: Side | null;
-  frame: number;
-  last: number;
+  /** An answer is waiting for the pair to arrive. */
+  hurried: boolean;
+}
+
+/** The movement, `seconds` later. `still` when nothing will move any more. */
+function advance(m: Motion, { winner, leaning, hurried }: Will, seconds: number): Motion & { still: boolean } {
+  const at = (spring: Spring) => (hurried ? { ...spring, speed: spring.speed * HURRY } : spring);
+  let { rise, fall, moving, awake } = m;
+  if (moving) {
+    rise = step(rise, 1 + BEYOND, at(RISE), seconds);
+    fall = step(fall, 1 + BEYOND, at(FALL), seconds);
+    moving = rise.x < 1 || fall.x < 1;
+  }
+  const swelling = moving && rise.x < ARRIVED;
+  const target = 0.5 + (swelling ? direction(winner) * SWELL : direction(leaning) * LEAN);
+  const seam = step(m.seam, target, at(swelling ? SWELLING : m.settling ? SETTLING : LEANING), seconds);
+  // While the pair settles, both covers stay in full light, unless the seam is already on the side of a hover.
+  const alone = swelling || (m.settling && direction(leaning) * (seam.x - 0.5) <= 0);
+  if (!alone) awake += (1 - awake) * (1 - Math.exp((-1000 * seconds) / AWAKE_MS));
+  const still = !moving && (alone || awake > 0.995) && Math.abs(seam.x - target) < 0.0002 && Math.abs(seam.v) < 0.002;
+  if (still) return { seam: { x: target, v: 0 }, rise, fall, moving, settling: false, awake: 1, still };
+  return { seam, rise, fall, moving, settling: m.settling, awake, still };
 }
 
 /** Where everyone is. Both pairs share the seam: the next cover has the width of the one it replaces. */
@@ -218,133 +260,186 @@ interface MotionProps extends Pick<SampleDuelProps, "duels" | "onPick"> {
   leaning: Side | null;
 }
 
+/** One moment of a movement, `at` seconds after its start. */
+type Moment = Motion & { at: number };
+
+const PARTS = ["outer", "inner", "still", "picture", "shade", "words"] as const;
+type Look = Record<(typeof PARTS)[number], { transform?: string; opacity?: string }>;
+const round = (pixels: number) => Math.round(pixels * 100) / 100;
+
+function lookOf({ from, to, y = 0, shade, words }: Spot, framing: Framing, width: number, height: number): Look {
+  const { size, left, top } = placePicture(framing, to - from, width, height);
+  return {
+    outer: { transform: `translate(${round((to - 1) * width)}px, ${round(y * height)}px)` },
+    inner: { transform: `translateX(${round((from - to + 1) * width)}px)` },
+    still: { transform: `translateX(${round(-from * width)}px)` },
+    picture: { transform: `translate(${round(left + from * width)}px, ${round(top)}px) scale(${size / drawn(width, height)})` },
+    shade: { opacity: shade.toFixed(3) },
+    // Words follow the left edge of their cover.
+    words: { transform: `translateX(${round(from * width)}px)`, opacity: words.toFixed(3) },
+  };
+}
+
 /**
- * Moves the covers without going through React. Only transforms and opacities are written: no layout, and pictures
- * already drawn at their largest size.
+ * Moves the covers without going through React. When something happens, the whole movement to come is computed at once and
+ * handed over to the browser, which plays it apart from the page's code: a slow or busy processor does not make it jerk.
+ * Only transforms and opacities change, so nothing is laid out or painted again.
  */
 function useMotion({ duels, leaning, onPick }: MotionProps) {
   const stage = useRef<HTMLDivElement>(null);
-  const motion = useRef<Motion>({
-    seam: { x: 0.5, v: 0 },
-    rise: { x: 1, v: 0 },
-    fall: { x: 1, v: 0 },
-    moving: false,
-    settling: false,
-    awake: 1,
-    answer: null,
-    leaning,
-    frame: 0,
-    last: 0,
-  });
-  const latest = useRef({ duels, onPick });
+  /** Kept: reading it would make the browser lay out the page. */
+  const space = useRef<{ width: number; height: number } | null>(null);
+  const motion = useRef<Motion>({ seam: { x: 0.5, v: 0 }, rise: { x: 1, v: 0 }, fall: { x: 1, v: 0 }, moving: false, settling: false, awake: 1 });
+  const playing = useRef<{ moments: Moment[]; animations: Animation[] } | null>(null);
+  /** An answer given while the pair was still arriving. */
+  const waiting = useRef<{ side: Side; timer?: ReturnType<typeof setTimeout> } | null>(null);
+  const latest = useRef({ duels, leaning, onPick });
 
-  const draw = useCallback(() => {
-    const root = stage.current;
-    if (!root) return;
-    const m = motion.current;
-    const { duels } = latest.current;
-    const { clientWidth: width, clientHeight: height } = root;
-    const full = Math.max(width / 2, height, 1) * 1.15;
-    const spots = spotsOf(m, duels.last?.winner ?? null);
-    const songs: Partial<Record<Role, number>> = { left: duels.pair[0], right: duels.pair[1], "old-left": duels.last?.pair[0], "old-right": duels.last?.pair[1] };
-    for (const outer of root.querySelectorAll<HTMLElement>("[data-cover]")) {
-      const role = outer.dataset.cover as Role;
-      const spot = spots[role];
-      const inner = outer.firstElementChild as HTMLElement;
-      const still = inner.firstElementChild as HTMLElement;
-      const picture = still.querySelector("img")!;
-      picture.style.width = picture.style.height = `${full}px`;
-      if (!spot) {
-        // Out of sight, but drawn.
-        outer.style.transform = "translateX(100%)";
-        continue;
-      }
-      const { from, to, y = 0, shade, words } = spot;
-      outer.style.zIndex = role.startsWith("old") ? "1" : "0";
-      outer.style.transform = `translate(${(to - 1) * width}px, ${y * height}px)`;
-      inner.style.transform = `translateX(${(from - to + 1) * width}px)`;
-      still.style.transform = `translateX(${-from * width}px)`;
-      const { size, left, top } = placePicture(SONGS[songs[role]!]!.framing ?? {}, to - from, width, height);
-      picture.style.transform = `translate(${left + from * width}px, ${top}px) scale(${size / full})`;
-      still.querySelector<HTMLElement>("[data-shade]")!.style.opacity = String(shade);
-      const text = still.querySelector<HTMLElement>("[data-words]")!;
-      text.style.opacity = String(words);
-      // Words follow the left edge of their cover.
-      text.style.transform = `translateX(${from * width}px)`;
-    }
+  const will = (): Will => ({ winner: latest.current.duels.last?.winner ?? null, leaning: latest.current.leaning, hurried: waiting.current !== null });
+
+  /** Where the movement is now. */
+  const now = useCallback((): Motion => {
+    const { moments, animations } = playing.current ?? {};
+    const time = Number(animations?.[0]?.currentTime ?? 0) / 1000;
+    const past = moments?.findLast((moment) => moment.at <= time);
+    if (!past || past === moments!.at(-1)) return moments && past ? past : (moments?.[0] ?? motion.current);
+    return advance(past, will(), time - past.at);
   }, []);
 
-  const run = useCallback(() => {
-    const m = motion.current;
-    if (m.frame) return;
-    m.last = performance.now();
-    const tick = (now: number) => {
-      m.frame = 0;
-      const seconds = Math.min(0.05, Math.max(0, now - m.last) / 1000);
-      m.last = now;
-      const pace = m.answer === null ? 1 : HURRY;
-      const at = (spring: Spring) => ({ ...spring, speed: spring.speed * pace });
-      if (m.moving) {
-        m.rise = step(m.rise, 1 + BEYOND, at(RISE), seconds);
-        m.fall = step(m.fall, 1 + BEYOND, at(FALL), seconds);
-        m.moving = m.rise.x < 1 || m.fall.x < 1;
-      }
-      const swelling = m.moving && m.rise.x < ARRIVED;
-      const target = swelling ? 0.5 + direction(latest.current.duels.last!.winner) * SWELL : 0.5 + direction(m.leaning) * LEAN;
-      m.seam = step(m.seam, target, at(swelling ? SWELLING : m.settling ? SETTLING : LEANING), seconds);
-      // While the pair settles, both covers stay in full light, unless the seam is already on the side of a hover.
-      const alone = swelling || (m.settling && direction(m.leaning) * (m.seam.x - 0.5) <= 0);
-      if (!alone) m.awake += (1 - m.awake) * (1 - Math.exp((-1000 * seconds) / AWAKE_MS));
-      const still = !m.moving && (alone || m.awake > 0.995) && Math.abs(m.seam.x - target) < 0.0002 && Math.abs(m.seam.v) < 0.002;
-      if (still) Object.assign(m, { seam: { x: target, v: 0 }, awake: 1, settling: false });
-      draw();
-      if (!still) m.frame = requestAnimationFrame(tick);
-      if (!m.moving && m.answer !== null) {
-        const side = m.answer;
-        m.answer = null;
-        latest.current.onPick(side);
-      }
-    };
-    m.frame = requestAnimationFrame(tick);
-  }, [draw]);
+  /** The covers on the page, and how each looks at a moment: null when it is out of sight. */
+  const covers = useCallback(() => {
+    const root = stage.current!;
+    const { width, height } = (space.current ??= { width: root.clientWidth, height: root.clientHeight });
+    const { pair, last } = latest.current.duels;
+    const songs: Partial<Record<Role, number>> = { left: pair[0], right: pair[1], "old-left": last?.pair[0], "old-right": last?.pair[1] };
+    return [...root.querySelectorAll<HTMLElement>("[data-cover]")].map((outer) => {
+      const inner = outer.firstElementChild as HTMLElement;
+      const still = inner.firstElementChild as HTMLElement;
+      const role = outer.dataset.cover as Role;
+      return {
+        role,
+        size: `${drawn(width, height)}px`,
+        nodes: {
+          outer,
+          inner,
+          still,
+          picture: still.querySelector("img")!,
+          shade: still.querySelector<HTMLElement>("[data-shade]")!,
+          words: still.querySelector<HTMLElement>("[data-words]")!,
+        },
+        look: (spots: ReturnType<typeof spotsOf>) => {
+          const spot = spots[role];
+          return spot ? lookOf(spot, SONGS[songs[role]!]!.framing ?? {}, width, height) : null;
+        },
+      };
+    });
+  }, []);
 
-  useLayoutEffect(() => {
-    latest.current = { duels, onPick };
-  }, [duels, onPick]);
+  /** Writes where the movement ends: what shows once it has been played. */
+  const draw = useCallback(() => {
+    if (!stage.current) return;
+    const spots = spotsOf(motion.current, will().winner);
+    for (const { role, size, nodes, look } of covers()) {
+      nodes.picture.style.width = nodes.picture.style.height = size;
+      nodes.outer.style.zIndex = role.startsWith("old") ? "1" : "0";
+      const end = look(spots);
+      // Out of sight, but drawn.
+      if (!end) nodes.outer.style.transform = "translateX(100%)";
+      else for (const part of PARTS) Object.assign(nodes[part].style, end[part]);
+    }
+  }, [covers]);
+
+  /** Computes the movement from a moment on, and starts it. */
+  const play = useCallback(
+    (start: Motion) => {
+      const before = playing.current?.animations ?? [];
+      const moments: Moment[] = [{ ...start, at: 0 }];
+      for (let at = 0, still = false; !still && at < 4; ) {
+        // Each frame while it is fast, then fewer and fewer.
+        const seconds = at < 0.5 ? 1 / 60 : at < 0.9 ? 1 / 30 : 1 / 15;
+        const next = advance(moments.at(-1)!, will(), seconds);
+        still = next.still;
+        moments.push({ ...next, at: (at += seconds) });
+      }
+      motion.current = moments.at(-1)!;
+      draw();
+
+      const { winner } = will();
+      const end = moments.at(-1)!.at;
+      const animations: Animation[] = [];
+      // The moment the pair lands still counts as moving, so that the covers it replaces go all the way out.
+      const spots = moments.map((moment, i) => spotsOf({ ...moment, moving: moment.moving || Boolean(moments[i - 1]?.moving) }, winner));
+      for (const { nodes, look } of covers()) {
+        const looks = spots.map(look);
+        if (!looks[0] || !("animate" in nodes.outer)) continue;
+        // A cover that has left stays where it went out.
+        for (let i = 1; i < looks.length; i++) looks[i] ??= looks[i - 1]!;
+        for (const part of PARTS)
+          for (const property of ["transform", "opacity"] as const) {
+            const values = looks.map((at) => at![part][property]!);
+            if (values[0] === undefined) continue;
+            if (values.every((value) => value === values[0])) {
+              nodes[part].style[property] = values[0];
+              continue;
+            }
+            animations.push(nodes[part].animate({ [property]: values, offset: moments.map(({ at }) => at / end) }, end * 1000));
+          }
+      }
+      playing.current = animations.length ? { moments, animations } : null;
+      for (const animation of before) animation.cancel();
+
+      // The waiting answer goes as soon as the pair is there.
+      const answer = waiting.current;
+      if (!answer) return;
+      clearTimeout(answer.timer);
+      const landed = moments.find((moment) => !moment.moving)!.at;
+      answer.timer = setTimeout(() => {
+        waiting.current = null;
+        latest.current.onPick(answer.side);
+      }, landed * 1000);
+    },
+    [covers, draw],
+  );
 
   const { last } = duels;
+  const seen = useRef(last);
   useLayoutEffect(() => {
-    const m = motion.current;
-    if (last && reducedMotion()) {
-      // Nothing moves, but the answer is seen.
-      stage.current?.animate([{ opacity: 0.4 }, { opacity: 1 }], 250);
-    } else if (last) {
-      Object.assign(m, { moving: true, settling: true, awake: 0, rise: { x: 0, v: 0 }, fall: { x: 0, v: 0 } });
-      m.seam = { x: m.seam.x, v: direction(last.winner) * PUSH };
-    }
-    draw();
-  }, [last, draw]);
-
-  useEffect(() => {
-    const m = motion.current;
-    if (!m.moving && leaning !== null && leaning !== last?.winner) m.settling = false;
-    m.leaning = leaning;
+    let m = now();
+    latest.current = { duels, leaning, onPick };
+    const answered = last !== seen.current;
+    seen.current = last;
     if (reducedMotion()) {
-      m.seam = { x: 0.5 + direction(leaning) * LEAN, v: 0 };
+      motion.current = { ...motion.current, seam: { x: 0.5 + direction(leaning) * LEAN, v: 0 } };
       draw();
-    } else run();
-  }, [leaning, last, draw, run]);
+      // Nothing moves, but the answer is seen.
+      if (answered) stage.current?.animate([{ opacity: 0.4 }, { opacity: 1 }], 250);
+      return;
+    }
+    if (answered)
+      m = { moving: true, settling: true, awake: 0, rise: { x: 0, v: 0 }, fall: { x: 0, v: 0 }, seam: { x: m.seam.x, v: direction(last!.winner) * PUSH } };
+    else if (!m.moving && leaning !== null && leaning !== last?.winner) m = { ...m, settling: false };
+    play(m);
+    // `onPick` and the rest of `duels` change with `last`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [last, leaning]);
 
   useEffect(() => {
-    const m = motion.current;
-    const observer = "ResizeObserver" in window ? new ResizeObserver(draw) : null;
+    const observer =
+      "ResizeObserver" in window
+        ? new ResizeObserver(([entry]) => {
+            const { width, height } = entry!.contentRect;
+            if (width === space.current?.width && height === space.current.height) return;
+            space.current = { width, height };
+            play(now());
+          })
+        : null;
     if (stage.current) observer?.observe(stage.current);
     return () => {
       observer?.disconnect();
-      cancelAnimationFrame(m.frame);
-      m.frame = 0;
+      clearTimeout(waiting.current?.timer);
+      for (const animation of playing.current?.animations ?? []) animation.cancel();
     };
-  }, [draw]);
+  }, [now, play]);
 
   // Covers that have just been added.
   useLayoutEffect(draw);
@@ -353,8 +448,12 @@ function useMotion({ duels, leaning, onPick }: MotionProps) {
     stage,
     /** While a pair arrives, an answer waits for it, and hurries it. */
     pick: (side: Side) => {
-      if (motion.current.moving) motion.current.answer = side;
-      else onPick(side);
+      // Already hurried: only the answer changes.
+      if (waiting.current) return void (waiting.current.side = side);
+      const m = now();
+      if (!m.moving) return onPick(side);
+      waiting.current = { side };
+      play(m);
     },
   };
 }

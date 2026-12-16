@@ -48,7 +48,10 @@ by the browser bars; it only scrolls when zoomed in a lot.
 - "Sign in", in the corner, opens both fields at once. Leaving a form keeps the email and the password typed.
 - What the server refuses is said under the field concerned. An address already taken offers to sign in.
 - "Try it without an account", the quietest button, when the demo is enabled.
-- The page loads without the code of the signed-in pages, and the covers at the size of the screen.
+- The page shows at once, even on a slow computer or network: it is drawn into the HTML when the app is built
+  (`frontend/prerender.ts`), and what is clicked before its code arrives is kept. It loads without the code of the signed-in
+  pages, and the covers at the size of the screen. The browser plays the movement of the covers on its own, so that a busy
+  page does not make it jerk.
 - The logo is lively here: its eyes play their moods, and follow the pointer when it comes close.
 
 ## Creating an account as a guest

@@ -1,16 +1,20 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Analytics, type BeforeSendEvent } from "@vercel/analytics/react";
 import { useCallback, useEffect, useState } from "react";
-import { createBrowserRouter, RouterProvider } from "react-router";
+import { RouterProvider, type createBrowserRouter } from "react-router";
 import { Toaster } from "sonner";
-import { createRoutes } from "@/app-routes";
 import { session } from "@/lib/api";
 import { pagePattern } from "@/lib/page-pattern";
 import { createQueryClient } from "@/lib/queries";
 
-export function App() {
+interface AppProps {
+  router: ReturnType<typeof createBrowserRouter>;
+  /** The page answers from now on. */
+  onReady?: () => void;
+}
+
+export function App({ router, onReady }: AppProps) {
   const [client] = useState(createQueryClient);
-  const [router] = useState(() => createBrowserRouter(createRoutes()));
 
   // Nothing of an account stays in memory for the next one.
   useEffect(
@@ -20,6 +24,8 @@ export function App() {
       }),
     [client],
   );
+
+  useEffect(() => onReady?.(), [onReady]);
 
   const withoutNames = useCallback((event: BeforeSendEvent) => ({ ...event, url: pagePattern(router.routes, event.url) }), [router]);
 

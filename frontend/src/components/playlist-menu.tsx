@@ -1,7 +1,7 @@
 import { EllipsisIcon, EyeIcon, EyeOffIcon, LogOutIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { Cover } from "@/components/media";
+import { Cover } from "@/components/cover";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog, Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";

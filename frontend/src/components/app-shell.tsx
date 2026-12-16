@@ -6,7 +6,7 @@ import { Avatar, profilePath } from "@/components/avatar";
 import { Logo } from "@/components/brand";
 import { CreateAccountDialog } from "@/components/create-account-dialog";
 import { ImportDialog } from "@/components/import-dialog";
-import { Cover } from "@/components/media";
+import { Cover } from "@/components/cover";
 import { Button } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import type { User } from "@/lib/api";

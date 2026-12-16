@@ -50,7 +50,17 @@ export function MascotEyes({ x, y, r, gap = r * 0.11, life = "calm", follow = fa
     if (life !== "still") created.live(life === "lively" ? LIVELY : CALM);
     const move = (event: PointerEvent) => created.lookAt(event.clientX, event.clientY);
     if (follow) window.addEventListener("pointermove", move);
+    // Scrolled away, or in the part of the page that another size of screen shows.
+    const svg = eyes[0]!.group.ownerSVGElement;
+    const sight =
+      svg && "IntersectionObserver" in window
+        ? new IntersectionObserver(([entry]) =>
+            created.show(entry!.isIntersecting, (r * entry!.boundingClientRect.height) / (svg.viewBox.baseVal.height || 1)),
+          )
+        : null;
+    if (svg) sight?.observe(svg);
     return () => {
+      sight?.disconnect();
       window.removeEventListener("pointermove", move);
       created.destroy();
       mascot.current = null;

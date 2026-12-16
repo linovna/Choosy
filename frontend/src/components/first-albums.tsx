@@ -5,7 +5,7 @@ import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Halo } from "@/components/halo";
 import { MascotSymbol, type MascotHandle } from "@/components/mascot";
-import { Cover } from "@/components/media";
+import { Cover } from "@/components/cover";
 import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/dialog";
 import { api, type Playlist } from "@/lib/api";

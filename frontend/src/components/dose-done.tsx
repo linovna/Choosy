@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router";
 import { DuelIcon } from "@/components/brand";
 import { MascotSymbol, type MascotHandle } from "@/components/mascot";
-import { Cover } from "@/components/media";
+import { Cover } from "@/components/cover";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { Playlist } from "@/lib/api";
 import { authorOf } from "@/lib/kinds";

@@ -3,7 +3,7 @@ import { useEffect, useState, type ComponentProps, type ReactNode } from "react"
 import { toast } from "sonner";
 import { SignInForm, SignUpSteps, type Credentials } from "@/components/account-form";
 import { Logo } from "@/components/brand";
-import { Cover } from "@/components/media";
+import { Cover } from "@/components/cover";
 import { SampleDuel } from "@/components/sample-duel";
 import { Button } from "@/components/ui/button";
 import { api, session } from "@/lib/api";

@@ -1,7 +1,7 @@
 import { UsersIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { Cover } from "@/components/media";
+import { Cover } from "@/components/cover";
 import { Perch } from "@/components/visits";
 import type { Playlist, ProfilePlaylist } from "@/lib/api";
 import { cn } from "@/lib/cn";

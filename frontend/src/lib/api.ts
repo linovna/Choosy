@@ -200,7 +200,7 @@ export class ApiError extends Error {
 
 // --- session token ---
 
-const TOKEN_KEY = "choosy_access_token";
+export const TOKEN_KEY = "choosy_access_token";
 const listeners = new Set<() => void>();
 
 export const session = {

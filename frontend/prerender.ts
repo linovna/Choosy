@@ -1,0 +1,36 @@
+import { createServer, type Plugin } from "vite";
+
+/**
+ * Draws the landing page into `index.html` at build time: a new visitor sees it as soon as that file arrives, instead of
+ * after all the code. React then takes it over (`src/main.tsx`). It waits in a `<template>`, where the browser does not
+ * load its pictures: the same file serves the signed-in pages, which leave it there.
+ */
+export function prerenderLanding(): Plugin {
+  return {
+    name: "prerender-landing",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      async handler(html, { bundle = {} }) {
+        const server = await createServer({ mode: "production", appType: "custom", logLevel: "error", server: { middlewareMode: true, ws: false } });
+        const { landing, TOKEN_KEY } = await server.ssrLoadModule("/src/prerender.tsx");
+        await server.close();
+
+        // Style and fonts come with the page: nothing left to wait for before the first drawing.
+        html = html.replace(/<link rel="stylesheet"[^>]*href="\/([^"]+)">/, (link, file: string) => {
+          const css = bundle[file];
+          return css?.type === "asset" ? `<style>${css.source}</style>` : link;
+        });
+        const fonts = Object.keys(bundle).filter((file) => /-latin-wght-normal.*\.woff2$/.test(file));
+        const preload = fonts.map((file) => `<link rel="preload" href="/${file}" as="font" type="font/woff2" crossorigin>`).join("");
+        // A click made before the code is there is kept for it: `early` in `src/main.tsx`.
+        const show =
+          `if(location.pathname==="/"&&!localStorage.getItem(${JSON.stringify(TOKEN_KEY)})){` +
+          `root.append(landing.content);root.onclick=e=>{window.early=e.target.closest("button")}}`;
+        return html
+          .replace("</title>", `</title>${preload}`)
+          .replace('<div id="root"></div>', `<div id="root"></div><template id="landing">${landing()}</template><script>${show}</script>`);
+      },
+    },
+  };
+}

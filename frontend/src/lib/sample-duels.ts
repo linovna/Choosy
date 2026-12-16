@@ -10,18 +10,20 @@ export interface SampleSong {
   cover: string;
   /** How the big cover is framed: without its printed words, or with all of them, and around the face. */
   framing?: Framing;
+  /** Of the picture, 80 by default. Deezer only serves some values. */
+  quality?: number;
 }
 
 export const SONGS: SampleSong[] = [
   { title: "Green Light", artist: "Lorde", cover: "0c424dbe627530cd06a6fd408baba3f3", framing: { x: 0.25 } },
   { title: "So Easy", artist: "Olivia Dean", cover: "b7aaad0f696b5dbfe7f1ebf2c72346a5", framing: { x: 1, y: 0.12 } },
   { title: "Levitating", artist: "Dua Lipa", cover: "f8364f090ba04f1b19b381ec0390f3e4" },
-  { title: "Let It Happen", artist: "Tame Impala", cover: "de5b9b704cd4ec36f8bf49beb3e17ba2", framing: { y: 1, zoom: 1.09 } },
+  { title: "Let It Happen", artist: "Tame Impala", cover: "de5b9b704cd4ec36f8bf49beb3e17ba2", framing: { y: 1, zoom: 1.09 }, quality: 50 },
   { title: "One More Time", artist: "Daft Punk", cover: "5718f7c81c27e0b2417e2a4c45224f8a", framing: { y: 0.3, zoom: 0.9, whole: true } },
 ];
 
-export const coverUrl = (song: { cover: string }, size: number) =>
-  `https://cdn-images.dzcdn.net/images/cover/${song.cover}/${size}x${size}-000000-80-0-0.webp`;
+export const coverUrl = (song: { cover: string; quality?: number }, size: number) =>
+  `https://cdn-images.dzcdn.net/images/cover/${song.cover}/${size}x${size}-000000-${song.quality ?? 80}-0-0.webp`;
 
 export type Side = 0 | 1;
 const opposite = (side: Side): Side => (side === 0 ? 1 : 0);
@@ -62,11 +64,11 @@ const THINKING_MS = 2400;
 export function useSampleDuels(still: boolean) {
   const [duels, setDuels] = useState(START);
   const [played, setPlayed] = useState(0);
-  const [taken, setTaken] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [taken, setTaken] = useState(false);
 
   useEffect(() => {
     const choice = FILM[played];
-    if (taken || still || choice === undefined) return;
+    if (taken || still || choice === undefined || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = setTimeout(() => {
       setDuels((d) => answer(d, choice));
       setPlayed(played + 1);

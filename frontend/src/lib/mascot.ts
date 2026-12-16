@@ -142,15 +142,50 @@ const SHUT: [top: number, bottom: number] = [0.5, 0.44];
 const DUCKED = 0.82;
 type Which = 0 | 1 | undefined;
 
-// One animation loop for every mascot on the page; it stops when all of them are at rest.
+/** Between two drawings of the breath alone: too slow a movement to need sixty a second. */
+const BREATH_MS = 100;
+/**
+ * Below this radius on screen, in pixels, the breath and the drift of the gaze move by less than half a pixel, as in the
+ * logo: nobody sees them, and they would keep the processor busy for as long as the page is open.
+ */
+const SMALL = 16;
+
+/** Writes an attribute only when it changes by something visible: each write makes the browser lay out and paint the drawing. */
+const written = new WeakMap<Element, Record<string, string>>();
+function write(node: Element, name: string, value: string) {
+  let known = written.get(node);
+  if (!known) written.set(node, (known = {}));
+  if (known[name] === value) return;
+  known[name] = value;
+  node.setAttribute(name, value);
+}
+const short = (value: number) => String(Math.round(value * 100) / 100);
+const fine = (value: number) => String(Math.round(value * 1000) / 1000);
+
+// One animation loop for every mascot on the page; it stops when all of them are at rest, and slows down when they only
+// breathe.
 const moving = new Set<Mascot>();
 let frame = 0;
+let breath: ReturnType<typeof setTimeout> | undefined;
 let last = 0;
 function loop(now: number) {
   const dt = clamp((now - last) / 1000, 0.001, 0.034);
   last = now;
-  for (const mascot of moving) if (!mascot.step(dt)) moving.delete(mascot);
-  frame = moving.size ? requestAnimationFrame(loop) : 0;
+  frame = 0;
+  let active = false;
+  for (const mascot of moving) {
+    if (mascot.step(dt)) active = true;
+    else if (!mascot.breathes) moving.delete(mascot);
+  }
+  if (active) frame = requestAnimationFrame(loop);
+  else if (moving.size) breath = setTimeout(start, BREATH_MS);
+}
+/** At full speed, even when the loop was only breathing. */
+function start() {
+  clearTimeout(breath);
+  if (frame) return;
+  last = performance.now();
+  frame = requestAnimationFrame(loop);
 }
 
 export class Mascot {
@@ -169,6 +204,8 @@ export class Mascot {
   private life: Life | null = null;
   private lastPointer = -Infinity;
   private following = false;
+  private seen = true;
+  private small = false;
   private poked?: Mood;
 
   constructor(
@@ -256,7 +293,7 @@ export class Mascot {
    * the eyes go back to rest. Cuts a mood the eyes started by themselves.
    */
   lookAt(clientX: number, clientY: number) {
-    if (this.options.still) return;
+    if (this.options.still || !this.seen) return;
     const r = this.options.radius;
     const offsets = this.eyes.map(({ parts }) => {
       const matrix = parts.group.ownerSVGElement?.getScreenCTM?.();
@@ -296,6 +333,14 @@ export class Mascot {
     });
   }
 
+  /** Whether the eyes are in sight, and their radius on screen. Out of sight, they stop drawing: their moods cost nothing. */
+  show(seen: boolean, radius: number) {
+    this.seen = seen;
+    this.small = radius < SMALL;
+    if (seen) this.wake();
+    else moving.delete(this);
+  }
+
   /** Stops everything: to call when the eyes leave the page. */
   destroy() {
     this.generation++;
@@ -303,54 +348,56 @@ export class Mascot {
     for (const timer of this.timers) clearTimeout(timer);
     this.timers.clear();
     moving.delete(this);
-    if (!moving.size && frame) {
+    if (!moving.size) {
+      clearTimeout(breath);
       cancelAnimationFrame(frame);
       frame = 0;
     }
   }
 
-  /** Advances the springs and redraws. Returns whether something still moves. */
+  get breathes() {
+    return Boolean(this.life?.ambient) && !this.small;
+  }
+
+  /** Advances the springs and redraws. Returns whether something still moves, apart from the breath. */
   step(dt: number): boolean {
     let active = false;
     for (const { springs } of this.eyes)
       for (const c of CHANNELS)
         for (let n = 0; n < 2; n++) if (stepSpring(springs[c], SPRINGS[c][0], SPRINGS[c][1], dt / 2)) active = true;
     this.draw();
-    return active || Boolean(this.life?.ambient);
+    return active;
   }
 
   private draw() {
     const r = this.options.radius;
-    const seconds = this.life?.ambient ? performance.now() / 1000 : null;
+    const seconds = this.breathes ? performance.now() / 1000 : null;
     this.eyes.forEach(({ parts, springs }, i) => {
       const values = Object.fromEntries(CHANNELS.map((c) => [c, springs[c].value])) as Record<Channel, number>;
       // Each eye breathes and twinkles a little out of step with the other.
       const breath = seconds === null ? 1 : 1 + 0.012 * Math.sin(seconds * 1.7 + i * 1.3);
       if (seconds !== null) values.gl *= 1 + 0.1 * Math.sin(seconds * 5 + i * 3.9);
       const p = pose(r, values);
-      parts.group.setAttribute("transform", `translate(${parts.cx + p.dx} ${parts.cy + p.dy}) scale(${p.sx * breath} ${p.sy * breath})`);
-      parts.lid.setAttribute("y", String(p.lidY));
-      parts.lid.setAttribute("height", String(p.lidHeight));
+      write(parts.group, "transform", `translate(${short(parts.cx + p.dx)} ${short(parts.cy + p.dy)}) scale(${fine(p.sx * breath)} ${fine(p.sy * breath)})`);
+      write(parts.lid, "y", short(p.lidY));
+      write(parts.lid, "height", short(p.lidHeight));
       for (const [node, circle, opacity] of [
         [parts.pupil, p.pupil, p.opacity],
         [parts.glint, p.glint, p.opacity],
         [parts.spark, p.spark, p.opacity * 0.75],
       ] as const) {
-        node.setAttribute("cx", String(circle.cx));
-        node.setAttribute("cy", String(circle.cy));
-        node.setAttribute("r", String(circle.r));
-        node.setAttribute("opacity", String(opacity));
+        write(node, "cx", short(circle.cx));
+        write(node, "cy", short(circle.cy));
+        write(node, "r", short(circle.r));
+        write(node, "opacity", fine(opacity));
       }
     });
   }
 
   private wake() {
-    if (typeof requestAnimationFrame !== "function") return;
+    if (typeof requestAnimationFrame !== "function" || !this.seen) return;
     moving.add(this);
-    if (!frame) {
-      last = performance.now();
-      frame = requestAnimationFrame(loop);
-    }
+    start();
   }
 
   private set(channel: Channel, target: number, which?: Which) {
@@ -449,7 +496,7 @@ export class Mascot {
     this.later(
       () => {
         if (!this.life) return;
-        if (!this.busy && !this.following) this.look(this.base[0] + (Math.random() - 0.5) * 0.09, this.base[1] + (Math.random() - 0.5) * 0.07);
+        if (!this.busy && !this.following && !this.small) this.look(this.base[0] + (Math.random() - 0.5) * 0.09, this.base[1] + (Math.random() - 0.5) * 0.07);
         this.driftSoon();
       },
       400 + Math.random() * 1200,

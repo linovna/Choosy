@@ -77,6 +77,9 @@ Not done:
 - **Two tempos.** `calm`, next to content: something every 4 to 10 seconds, almost always a glance. `lively`,
   where the eyes are the show: every 3 to 7.5 seconds, the whole range, plus a slow breath and a twinkle of
   the glint that never stop, each eye a little out of step with the other.
+- **Nothing drawn that nobody sees.** At the size of the logo, the breath, the twinkle and the drift move by less than half
+  a pixel: the eyes leave them out. Out of sight, they stop drawing. They are on every page, so they must cost nothing at
+  rest.
 - **Following the pointer, only from close.** The eyes follow the pointer when it comes within 360 pixels
   of them, the corner of the page around the logo. Each eye aims on its own, so they converge on what is
   close; over the last 140 pixels the gaze leaves rest little by little. Further away they are at rest:

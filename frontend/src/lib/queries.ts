@@ -30,7 +30,12 @@ export const profilePlaylistsQuery = (username: string, kind: Playlist["kind"]) 
   queryOptions({ queryKey: ["profile", username, kind], queryFn: () => api.profilePlaylists(username, kind) });
 
 export function useIsSignedIn() {
-  return useSyncExternalStore(session.subscribe, () => session.get() !== null);
+  return useSyncExternalStore(
+    session.subscribe,
+    () => session.get() !== null,
+    // While the landing page is drawn in advance: prerender.ts.
+    () => false,
+  );
 }
 
 export function useMe() {

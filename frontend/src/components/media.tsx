@@ -1,28 +1,8 @@
-import { MusicIcon, PauseIcon, PlayIcon, TriangleAlertIcon } from "lucide-react";
-import { useState } from "react";
+import { PauseIcon, PlayIcon, TriangleAlertIcon } from "lucide-react";
+import { Cover } from "@/components/cover";
 import type { Track } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { player, usePreview } from "@/lib/player";
-
-export function Cover({ src, className }: { src: string | null; className?: string }) {
-  const [broken, setBroken] = useState<string | null>(null);
-  return (
-    <div className={cn("relative aspect-square shrink-0 overflow-hidden rounded-cover bg-muted", className)}>
-      {src && src !== broken ? (
-        <img
-          src={src}
-          alt=""
-          loading="lazy"
-          draggable={false}
-          onError={() => setBroken(src)}
-          className="size-full object-cover"
-        />
-      ) : (
-        <MusicIcon className="absolute inset-0 m-auto size-1/3 text-muted-foreground/60" aria-hidden />
-      )}
-    </div>
-  );
-}
 
 /** Moving bars shown on the preview being played. */
 export function Equalizer({ className }: { className?: string }) {
