@@ -83,6 +83,8 @@ describe("the chart of an album", () => {
 
   test("follows the order of the album, not the ranking", async () => {
     open({ nb_comparisons: 9, placement_progress: 0.9 });
+    await userEvent.click(await screen.findByRole("link", { name: "Track by track" }));
+    expect(screen.queryByRole("region", { name: "Tracks" })).not.toBeInTheDocument();
     const chart = within(await screen.findByRole("region", { name: "Track by track" }));
     expect(chart.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
       "Play Song 3, rated 900",
@@ -97,6 +99,6 @@ describe("the chart of an album", () => {
   test.each([{ placement_progress: 0.3 }, { placement_progress: 1, kind: "playlist" as const }])("is not there with %o", async (over) => {
     open({ nb_comparisons: 9, ...over });
     await screen.findByRole("region", { name: "Tracks" });
-    expect(screen.queryByRole("region", { name: "Track by track" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Track by track" })).not.toBeInTheDocument();
   });
 });

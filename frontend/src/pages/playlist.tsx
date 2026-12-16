@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { XIcon } from "lucide-react";
 import { type CSSProperties, useDeferredValue, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { AlbumChart } from "@/components/album-chart";
 import { Avatar, profilePath } from "@/components/avatar";
@@ -16,6 +16,7 @@ import { SyncButton } from "@/components/sync-button";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { SearchField } from "@/components/ui/search-field";
+import { Tab, Tabs } from "@/components/ui/tabs";
 import { Volume } from "@/components/ui/volume";
 import { HiddenSign } from "@/components/visibility";
 import { Perch } from "@/components/visits";
@@ -32,6 +33,7 @@ export function PlaylistPage() {
   const id = Number(useParams().playlistId);
   const playlist = useQuery(playlistQuery(id));
   const tracks = useQuery(tracksQuery(id));
+  const onChart = useLocation().pathname.endsWith("/chart");
   const error = playlist.error ?? tracks.error;
 
   if (error && !(playlist.data && tracks.data)) {
@@ -39,17 +41,26 @@ export function PlaylistPage() {
   }
   if (!playlist.data || !tracks.data) return <PlaylistSkeleton />;
 
+  const hasPodium = playlist.data.placement_progress >= PODIUM_FROM && tracks.data.length >= 3;
+  const hasChart = hasPodium && playlist.data.kind === "album";
   return (
     <>
       <title>{`${playlist.data.title} · Choosy`}</title>
       <Header playlist={playlist.data} tracks={tracks.data} />
-      {playlist.data.placement_progress >= PODIUM_FROM && tracks.data.length >= 3 && (
+      {hasChart && (
+        <Tabs label="Album">
+          <Tab to={`/playlists/${id}`} active={!onChart}>Ranking</Tab>
+          <Tab to={`/playlists/${id}/chart`} active={onChart}>Track by track</Tab>
+        </Tabs>
+      )}
+      {hasChart && onChart ? (
+        <AlbumChart tracks={tracks.data} />
+      ) : (
         <>
-          <Podium kind={playlist.data.kind} tracks={tracks.data.slice(0, 3)} />
-          {playlist.data.kind === "album" && <AlbumChart tracks={tracks.data} />}
+          {hasPodium && <Podium kind={playlist.data.kind} tracks={tracks.data.slice(0, 3)} />}
+          <TrackList key={id} playlist={playlist.data} tracks={tracks.data} />
         </>
       )}
-      <TrackList key={id} playlist={playlist.data} tracks={tracks.data} />
     </>
   );
 }
@@ -62,7 +73,8 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
   const { nb_tracks, nb_comparisons, placement_progress, role } = playlist;
   return (
     <header className="relative isolate pt-6 pb-8">
-      <div className="absolute inset-x-[-50vw] -top-8 -bottom-10 -z-10 overflow-hidden mask-b-from-20%" aria-hidden>
+      {/* It goes under the header, over the tabs: it must let the clicks through. */}
+      <div className="pointer-events-none absolute inset-x-[-50vw] -top-8 -bottom-10 -z-10 overflow-hidden mask-b-from-20%" aria-hidden>
         <Halo src={playing?.track.cover_url ?? playlist.picture_med} opacity={0.25} className="scale-150 blur-[100px] saturate-150" />
       </div>
       <div className="flex flex-col items-center gap-6 text-center sm:flex-row sm:items-end sm:gap-8 sm:text-left">

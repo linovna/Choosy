@@ -12,6 +12,7 @@ import { PlaylistCard } from "@/components/playlist-card";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { SearchField } from "@/components/ui/search-field";
+import { Tab, Tabs } from "@/components/ui/tabs";
 import { HiddenSign } from "@/components/visibility";
 import { api, type Agreement, type HiddenProfile, type Person, type Profile, type ProfilePlaylist, type Track } from "@/lib/api";
 import { compact, exact, formatMonth, normalize, percent } from "@/lib/format";
@@ -36,7 +37,7 @@ export function ProfilePage() {
       <Header profile={profile} />
       {!profile.hidden && (
         <>
-          <Tabs profile={profile} />
+          <ProfileTabs profile={profile} />
           <Outlet context={profile} />
         </>
       )}
@@ -46,35 +47,21 @@ export function ProfilePage() {
 
 const useProfile = () => useOutletContext<Profile>();
 
-function Tabs({ profile }: { profile: Profile }) {
+function ProfileTabs({ profile }: { profile: Profile }) {
   const home = profilePath(profile.user.username);
   // Not NavLink: it misses the names that are encoded in the address.
   const current = useLocation().pathname.split("/")[3] ?? "";
   const kinds = KINDS.map((k) => ({ ...k, count: profile[`nb_${k.path}`] })).filter((k) => k.count > 0);
   if (kinds.length === 0) return null;
   return (
-    <nav aria-label="Profile" className="-mx-4 mb-8 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+    <Tabs label="Profile">
       <Tab to={home} active={current === ""}>Overview</Tab>
       {kinds.map(({ path, title, count }) => (
         <Tab key={path} to={`${home}/${path}`} active={current === path}>
           {title} <span className="ml-1 tabular-nums opacity-60">{compact(count)}</span>
         </Tab>
       ))}
-    </nav>
-  );
-}
-
-function Tab({ to, active, children }: { to: string; active: boolean; children: ReactNode }) {
-  return (
-    <Link
-      to={to}
-      aria-current={active ? "page" : undefined}
-      replace
-      preventScrollReset
-      className="shrink-0 rounded-full bg-card px-4 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:bg-foreground aria-[current=page]:text-page"
-    >
-      {children}
-    </Link>
+    </Tabs>
   );
 }
 

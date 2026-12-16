@@ -90,8 +90,8 @@ has no "Edit": its title and cover are the same for everyone.
 - The halo behind the header takes the colours of the track being heard, then those of the playlist again.
 - Podium, once each track has played two duels on average: small, above the list. On an album it shows no cover, since
   all its tracks share the one at the top of the page.
-- On an album, from the same moment, "Track by track": one point per track, in the order of the album, higher when the
-  rating is higher.
+- On an album, from the same moment, two tabs under the header: "Ranking", with the podium and the list, and "Track by
+  track", a chart with one point per track, in the order of the album, higher when the rating is higher.
   - Heights are proportional to the ratings, and the scale fits the album. It never covers less than 200 points, so that
     small differences look small.
   - It always fits the width of the page. When there is no room for the titles, the numbers of the tracks replace them.

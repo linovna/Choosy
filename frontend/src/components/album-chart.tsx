@@ -30,20 +30,15 @@ export function AlbumChart({ tracks }: { tracks: RankedTrack[] }) {
     .join("");
 
   return (
-    <section aria-labelledby="album-chart" className="mb-10">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 id="album-chart" className="shrink-0 text-xl">
-          Track by track
-        </h2>
-        <p role="status" className="flex min-w-0 gap-2 text-sm">
-          {shown && (
-            <>
-              <span className="truncate font-medium">{shown.track.title}</span>{" "}
-              <span className="text-muted-foreground tabular-nums">{shown.matches_played > 0 ? Math.round(shown.elo_rating) : "–"}</span>
-            </>
-          )}
-        </p>
-      </div>
+    <section aria-label="Track by track" className="mb-10">
+      <p role="status" className="flex min-h-5 min-w-0 gap-2 text-sm">
+        {shown && (
+          <>
+            <span className="truncate font-medium">{shown.track.title}</span>{" "}
+            <span className="text-muted-foreground tabular-nums">{shown.matches_played > 0 ? Math.round(shown.elo_rating) : "–"}</span>
+          </>
+        )}
+      </p>
 
       <div className="mt-2 pl-10 sm:pl-16">
         <div className="relative">

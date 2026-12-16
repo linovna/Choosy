@@ -22,6 +22,11 @@ posé. Il faudra un ADR, et retirer le `xfail` de `tests/test_convergence.py` qu
 Les expériences à mener et les choix de produit encore ouverts sont listés dans
 [`ranking/README.md`](ranking/README.md#what-is-still-open).
 
+## Historique des notes
+
+Un onglet de plus sur la page d'une playlist ou d'un album, à côté de « Ranking » et « Track by track » : l'évolution de la
+note de chaque titre dans le temps.
+
 ## Ambition : l'IMDb de la musique
 
 Devenir la référence que l'on consulte pour savoir quelle musique est populaire, à quel point, et pour comparer des
