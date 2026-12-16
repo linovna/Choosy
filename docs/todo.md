@@ -1,44 +1,26 @@
-## Classement représentatif en très peu de duels
+## Nouveau système de classement
 
-Objectif : un ordre satisfaisant le plus vite possible, pas la meilleure précision à long terme. Étude et chiffres
-dans [`ranking-study.md`](ranking-study.md) (« The first duels », « Strong choices »). Proposition, à mener avec les choix forts :
+Objectif : un classement représentatif en très peu de duels, puis juste dans la durée. Le système recommandé, les
+chiffres et ce qui a été écarté sont dans [`ranking/`](ranking/README.md) ; ici, seulement l'ordre de construction. Rien n'est
+implémenté, et chaque étape est utilisable sans la suivante :
 
-1. Enregistrer les choix forts.
-2. Classer en lisant tout l'historique de la playlist avec Bradley-Terry par intervalles, seuil du choix fort
-   ajusté. Les duels peuvent rester choisis comme aujourd'hui : cette étape donne déjà l'essentiel du gain au début.
-3. Faire jouer le titre qui a le moins de duels contre le plus proche, chaque rencontre passée comptant comme
-   100 points d'écart, sur tout l'historique : le gain vient plus tard.
-4. Pas de quota : les choix forts restent toujours disponibles, leur valeur est mesurée par le seuil ajusté pour
-   chaque personne (« From the algorithm to the system »).
+0. **Sans toucher au modèle** ([détail](ranking/building.md#what-to-remove-first)) : un seul appel qui enregistre la réponse et
+   renvoie le duel suivant, trois colonnes par titre au lieu de la fiche complète, un compteur de duels stocké, le côté
+   tiré au sort, le premier extrait joué enregistré, les duels équilibrés.
+1. **Le réajustement** ([détail](ranking/ratings.md)) : Bradley-Terry par intervalles, dispersion ajustée par playlist, loi à queue
+   lourde, un doute par note. Une réponse recalcule ses deux titres, toute la playlist est réajustée une fois par tour.
+   Choix forts toujours disponibles, seuil ajusté par personne. La contrainte « note positive » doit partir.
+2. **Le temps et les autres** ([détail](ranking/time-and-people.md)) : périodes d'un an avec un doute qui grandit, une voix par
+   personne dans les playlists partagées, rareté d'un titre hors norme, « je ne connais pas », l'égalité lue comme un écart
+   faible.
+3. **Si le volume arrive** : la note d'un album pour tout le monde, un classement général limité aux albums que des duels
+   relient.
 
-Le tri préalable en trois paquets reste le départ le plus rapide quand les choix forts sont plafonnés, surtout
-pour des goûts marqués, et les choix forts n'y ajoutent presque rien.
+À ne pas remettre à plus tard : garder chaque duel avec son auteur, sa date, ses deux titres et la façon dont il a été
+posé. Il faudra un ADR, et retirer le `xfail` de `tests/test_convergence.py` quand l'appariement changera.
 
-Il faudra un ADR, et retirer le `xfail` de `tests/test_convergence.py`.
-
-## Du classement au système
-
-Étude et chiffres dans [`ranking-study.md`](ranking-study.md) (« From the algorithm to the system »). Rien n'est implémenté.
-Chaque étape est utilisable sans la suivante :
-
-0. Sans toucher au modèle : un seul appel qui enregistre la réponse et renvoie le duel suivant (3 appels et 13
-   requêtes SQL par duel aujourd'hui), trois colonnes par titre au lieu de la fiche complète, un compteur de duels
-   stocké, le côté tiré au sort, le premier extrait joué enregistré, les duels équilibrés.
-1. Bradley-Terry par intervalles : dispersion ajustée par playlist, loi à queue lourde, seuil ajusté par personne.
-   Une réponse recalcule ses deux titres ; toute la playlist est réajustée une fois par tour. Un doute par note.
-   La contrainte « note positive » doit partir.
-2. Le réajustement se fait par périodes d'un an : les notes d'une période servent de point de départ à la
-   suivante, avec un doute qui grandit avec les mois (une trentaine de points par mois pour commencer).
-   Une voix par personne dans les playlists partagées. Rareté d'un titre hors norme. « Je ne connais pas »,
-   enregistré sans être compté ; l'égalité lue comme un écart faible.
-3. Si le volume arrive : la note d'un album pour tout le monde, un classement général limité aux albums que des
-   duels relient.
-
-À ne pas remettre à plus tard : garder chaque duel avec son auteur, sa date, ses deux titres et la façon dont il a
-été posé. Les notes n'en sont qu'une lecture.
-
-À mesurer sur de vrais comptes : la vitesse à laquelle les goûts bougent (elle règle le doute), la fiabilité d'un
-tri en paquets, la taille des biais.
+Les expériences à mener et les choix de produit encore ouverts sont listés dans
+[`ranking/README.md`](ranking/README.md#what-is-still-open).
 
 ## Ambition : l'IMDb de la musique
 
@@ -58,7 +40,7 @@ Ce qui existe est dans [`social-rules.md`](social-rules.md). La suite, à cadrer
 ### À implémenter : le calcul commun
 
 Pour plus tard, retenu par Lino. Remplacer l'Elo qui bouge duel après duel par **un seul classement, calculé sur tous les
-duels de la playlist à la fois**. Aujourd'hui, celui qui fait le plus de duels tire le classement de son côté.
+duels de la playlist à la fois**, pour que celui qui fait le plus de duels ne tire pas le classement de son côté.
 
 **Résultat attendu**
 
@@ -68,7 +50,11 @@ duels de la playlist à la fois**. Aujourd'hui, celui qui fait le plus de duels 
 - Un titre nettement au-dessus des autres garde son avance réelle.
 - Une personne seule n'y perd rien : son classement continue de se préciser avec ses duels.
 
-**Méthode**
+**Méthode retenue au départ : des poids plafonnés**
+
+Comparée depuis à d'autres ([`ranking/time-and-people.md`](ranking/time-and-people.md#several-people-one-ranking)). L'étude
+recommande plutôt **une voix par personne** : un peu moins d'équilibre entre deux goûts opposés, mais un nouveau venu
+bouscule deux fois moins le classement, et rien n'est perdu quand tout le monde est d'accord. **À trancher par Lino.**
 
 1. Modèle de Bradley-Terry : chercher les notes qui expliquent le mieux tous les duels. Même échelle que l'Elo
    (`1 / (1 + 10^((b - a) / 400))`), un nul compte pour une demi-victoire.
@@ -89,22 +75,11 @@ duels de la playlist à la fois**. Aujourd'hui, celui qui fait le plus de duels 
 - **Plafond sans l'étape 3.** Une personne seule atteint le plafond et son classement n'avance plus : un titre qui vaut 400
   points de plus reste vers 240 après 100 comme après 300 duels, contre 365 puis 389 avec l'étape 3.
 
-**Mesures** (12 titres, duels au hasard, sans nuls). Avance trouvée pour un titre qui vaut 400 points de plus que les
-autres, 3 duels par personne, mêmes goûts :
-
-| Personnes | Elo actuel | Moyenne d'un Elo par personne | Calcul commun |
-|---|---|---|---|
-| 5 | 63 | 32 | 158 |
-| 20 | 155 | 34 | 316 |
-| 100 | 310 | 36 | 388 |
-
-Goûts opposés : corrélation du classement avec les goûts du plus actif (0 = équilibre, 1 = lui seul compte) :
-
-| Duels | Elo actuel | Calcul commun |
-|---|---|---|
-| 300 contre 60 | 0,87 | 0,06 |
-| 200 contre 20 | 0,90 | 0,40 |
-| 200 contre 3 | 0,92 | 0,87 |
+**Mesures des poids plafonnés** (12 titres, duels au hasard, sans nuls). Avance trouvée pour un titre qui vaut 400 points de
+plus que les autres, 3 duels par personne, mêmes goûts : 158 points à 5 personnes, 316 à 20, 388 à 100. La moyenne d'un Elo
+par personne reste à 32, 34 et 36. Goûts opposés, corrélation du classement avec les goûts du plus actif (0 = équilibre,
+1 = lui seul compte) : 0,06 pour 300 duels contre 60, 0,40 pour 200 contre 20, 0,87 pour 200 contre 3. L'étude mesure la
+part des goûts, pas la corrélation : ne pas mélanger les deux séries.
 
 **À trancher ou à vérifier avant de coder**
 
@@ -114,7 +89,7 @@ Goûts opposés : corrélation du classement avec les goûts du plus actif (0 = 
   juger surtout les premiers duels.
 - L'influence d'une personne sur les titres qu'elle n'a pas jugés : elle n'en a pas directement, rien n'est décidé de plus.
 - L'affichage : après un duel, d'autres titres que les deux du duel bougent aussi.
-- Le temps de calcul après chaque duel sur une grande playlist (viser 50 000 duels). Repartir des notes précédentes aide.
+- Le temps de calcul sur une grande playlist (viser 50 000 duels) : mesuré dans [`ranking/building.md`](ranking/building.md#the-calculation).
 
 **Ce que cela touche**
 
@@ -130,9 +105,8 @@ Goûts opposés : corrélation du classement avec les goûts du plus actif (0 = 
 - Le facteur K disparaît. La phase de placement reste utile au matchmaking.
 - À mettre à jour : `ranking-rules.md`, `social-rules.md` (« with the same weight »), et un ADR.
 
-**Point de départ** : la branche `claude/duel-selection-algorithm-005492` contient déjà un Bradley-Terry et des simulations
-(`backend/simulations/`), pour une seule personne et sans plafond. Elle conclut aussi qu'il classe mieux que l'Elo dès les
-premiers duels. Ajouter plusieurs personnes à ces simulations, et ne faire qu'un seul changement pour les deux besoins.
+**Point de départ** : `backend/simulations/product.py` (`group`) joue ces cas avec les quatre méthodes. Ne faire qu'un seul
+changement pour ce besoin et pour l'étape 1 du nouveau système.
 
 **Tests à écrire** : chaque résultat attendu ci-dessus, l'indépendance à l'ordre des duels, et une personne seule à 100 puis
 300 duels.

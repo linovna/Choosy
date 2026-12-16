@@ -28,7 +28,7 @@ from app.services.matchmaking_service import MatchmakingCandidate, MatchmakingSe
 
 START_RATING = 800.0
 RECENT_WINDOW = 50  # as in MatchupService.get_next_matchup
-# Hidden ratings: normal law (mean, standard deviation), cut at the bounds given in docs/todo.md.
+# Hidden ratings: normal law (mean, standard deviation), cut at the bounds below, see docs/ranking/method.md.
 SPREADS = {"narrow": (1000.0, 200.0, 400.0, 1600.0), "wide": (1600.0, 530.0, 10.0, 3200.0)}
 LOGIT = math.log(10) / 400
 

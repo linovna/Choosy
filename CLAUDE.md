@@ -64,6 +64,7 @@ Every fact is written in one place. Read the source for your task, not all of th
 |---|---|
 | What the product is for, and where it is going | [`docs/product-vision.md`](docs/product-vision.md) |
 | Ratings, placement, choice of the duels | [`docs/ranking-rules.md`](docs/ranking-rules.md) |
+| Better ways to rank: what was tried, measured, retained | [`docs/ranking/`](docs/ranking/README.md) |
 | Friends, sharing, profiles: who may do or see what | [`docs/social-rules.md`](docs/social-rules.md) |
 | What each page shows and does | [`docs/pages.md`](docs/pages.md) |
 | How to use colours, type, states | [`docs/design-system.md`](docs/design-system.md); values in `frontend/src/index.css` |

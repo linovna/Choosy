@@ -5,7 +5,7 @@ threshold", a strong win "above the threshold", a win given when no strong choic
 then serves the Elo, Bradley-Terry and Bayesian readers, and a draw is the interval around 0.
 
 An algorithm is a reader (ratings from the answers) and a chooser (the next duel). The results are in
-docs/ranking-study.md ("Strong choices").
+docs/ranking/answers.md.
 
     DATABASE_URL=sqlite:// python -m simulations.strong --runs 400 --shares 0 0.1 0.2 1
 """

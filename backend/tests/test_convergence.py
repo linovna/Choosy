@@ -43,7 +43,7 @@ def test_ten_duels_per_track_give_a_good_order():
     assert accuracy("current", "noisy", 10) > 0.77
 
 
-@pytest.mark.xfail(strict=True, reason="known limit after the placement, see docs/ranking-study.md")
+@pytest.mark.xfail(strict=True, reason="known limit after the placement, see docs/ranking/duels.md")
 def test_matchmaking_beats_random_pairs_in_the_long_run():
     """Strict: once the matchmaking is fixed, this test asks to be unmarked."""
     assert accuracy("current", "steady", 20) > accuracy("random", "steady", 20)

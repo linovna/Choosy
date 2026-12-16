@@ -1,4 +1,4 @@
-"""Duels with strong choices: how an answer is read, and the algorithm proposed in docs/ranking-study.md."""
+"""Duels with strong choices: how an answer is read, and the algorithm proposed in docs/ranking/answers.md."""
 
 import math
 import statistics
