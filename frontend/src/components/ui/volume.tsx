@@ -1,20 +1,16 @@
 import { Volume1Icon, Volume2Icon, VolumeXIcon } from "lucide-react";
-import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/cn";
-import { preferences, usePreferences } from "@/lib/preferences";
+import { preferences, usePreference } from "@/lib/preferences";
 
 /** The one volume of the app: every preview follows it. */
 export function Volume({ className }: { className?: string }) {
-  const { volume } = usePreferences();
-  const beforeMute = useRef(0.6);
+  const volume = usePreference("volume");
   const Icon = volume === 0 ? VolumeXIcon : volume < 0.5 ? Volume1Icon : Volume2Icon;
 
-  const toggleMute = () => {
-    if (volume > 0) beforeMute.current = volume;
-    preferences.set({ volume: volume > 0 ? 0 : beforeMute.current });
-  };
+  const toggleMute = () =>
+    preferences.set(volume > 0 ? { volume: 0, volumeBeforeMute: volume } : { volume: preferences.get().volumeBeforeMute });
 
   return (
     <div className={cn("flex items-center gap-1", className)}>

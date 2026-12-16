@@ -311,7 +311,7 @@ test("another avatar is chosen in the settings, and shown everywhere", async () 
   });
   renderApp("/settings");
   const ground = (element: HTMLElement) => element.querySelector("svg")?.style.background;
-  const button = await screen.findByRole("button", { name: "Change your picture" });
+  const button = await screen.findByRole("button", { name: "Edit picture" });
   await userEvent.click(button);
   expect(await screen.findByRole("button", { name: "Save" })).toBeDisabled();
   await userEvent.click(screen.getByRole("radio", { name: "waves" }));

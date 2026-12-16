@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { session, type RankedTrack } from "@/lib/api";
 import { player } from "@/lib/player";
@@ -11,7 +11,7 @@ const base = { "GET /users/me": () => me, "GET /auth/demo": () => ({ enabled: tr
 
 beforeEach(() => {
   session.set("token");
-  preferences.set({ confirmTrackRemoval: true, autoplay: false });
+  preferences.set({ autoplay: false });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -729,14 +729,28 @@ describe("playlist", () => {
     player.stop();
   });
 
-  test("removing a track asks first, and can stop asking", async () => {
-    setup();
+  test("removing a track asks first, and a double click removes it once", async () => {
+    const calls = setup();
+    const removals = () => calls.filter((c) => c.key.startsWith("DELETE"));
     await userEvent.click(await screen.findByRole("button", { name: "Remove Song 2" }));
     const dialog = await screen.findByRole("alertdialog");
-    await userEvent.click(within(dialog).getByRole("checkbox", { name: "Don't ask again" }));
-    await userEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
+    expect(removals()).toHaveLength(0);
+    const confirm = within(dialog).getByRole("button", { name: "Remove" });
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
     await waitFor(() => expect(screen.queryByText("Artist 2")).not.toBeInTheDocument());
-    expect(preferences.get().confirmTrackRemoval).toBe(false);
+    expect(removals()).toHaveLength(1);
+  });
+
+  test("the volume is kept from one page to the next, and unmuting goes back to it", async () => {
+    preferences.set({ volume: 0.3 });
+    setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Mute" }));
+    cleanup();
+    renderApp("/playlists/1/duel");
+    expect(await screen.findByRole("slider", { name: "Volume" })).toHaveValue("0");
+    await userEvent.click(screen.getByRole("button", { name: "Unmute" }));
+    expect(screen.getByRole("slider", { name: "Volume" })).toHaveValue("30");
   });
 });
 

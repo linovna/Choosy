@@ -1,10 +1,11 @@
 import pytest
 from conftest import sign_up
-from sqlalchemy import delete, select
+from sqlalchemy import select
+from test_accounts import delete_account
 from test_api import API, answer, import_playlist, play, ranking, refitted, undo
 
 from app.core.names import closeness
-from app.models import AppUser, Comparison
+from app.models import Comparison
 
 
 def ask(client, auth, username):
@@ -252,11 +253,21 @@ def test_a_member_can_also_have_a_personal_copy(client, auth, max_auth, shared):
 
 def test_duels_outlive_the_account_that_played_them(client, auth, max_auth, shared, session_factory):
     play(client, max_auth, shared)
+    assert delete_account(client, max_auth).status_code == 204
     with session_factory() as db:
-        db.execute(delete(AppUser).where(AppUser.username == "max"))
-        db.commit()
         [duel] = db.scalars(select(Comparison)).all()
         assert duel.user_id is None
         assert duel.voice_id is not None, "still one voice in the ratings"
     assert list(members(client, auth, shared)) == ["lea"]
     assert names(client, auth)["friends"] == []
+
+
+def test_a_playlist_goes_with_the_account_of_its_owner(client, auth, max_auth, shared, session_factory):
+    play(client, auth, shared)
+    play(client, max_auth, shared)
+    kept = import_playlist(client, max_auth).json()["playlist"]["playlist_id"]
+    assert delete_account(client, auth).status_code == 204
+    assert [p["playlist_id"] for p in client.get(f"{API}/playlists", headers=max_auth).json()] == [kept]
+    assert names(client, max_auth)["friends"] == []
+    with session_factory() as db:
+        assert db.scalars(select(Comparison)).all() == []

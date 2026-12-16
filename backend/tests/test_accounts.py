@@ -2,9 +2,10 @@ import pytest
 from conftest import sign_up
 from sqlalchemy import select, update
 from test_api import API, guest, import_playlist
+from test_covers import picture
 
 from app.core.config import get_settings
-from app.models import AppUser, RateLimit
+from app.models import AppUser, RateLimit, UserPhoto
 from app.services.rate_limit_service import visitor_key
 
 PASSWORD = "password123"
@@ -17,6 +18,10 @@ def register(client, **changes):
 
 def login(client, password, email="lea@example.com"):
     return client.post(f"{API}/auth/login", json={"email": email, "password": password})
+
+
+def delete_account(client, auth, password=PASSWORD):
+    return client.request("DELETE", f"{API}/users/me", json={"current_password": password}, headers=auth)
 
 
 @pytest.mark.parametrize("name", ["", "   ", "a​b", "a\x00b", "a‮b", "x" * 51])
@@ -75,6 +80,27 @@ def test_changing_the_email_takes_the_password(client, auth):
 def test_a_guest_has_no_password_to_change(client, deezer):
     body = {"current_password": PASSWORD, "new_password": PASSWORD}
     assert client.post(f"{API}/users/me/password", json=body, headers=guest(client)).status_code == 403
+
+
+def test_deleting_the_account_leaves_nothing(client, auth, session_factory):
+    assert client.put(f"{API}/users/me/photo", content=picture(), headers=auth).status_code == 200
+    assert delete_account(client, auth).status_code == 204
+    assert client.get(f"{API}/users/me", headers=auth).status_code == 401
+    assert login(client, PASSWORD).status_code == 401
+    with session_factory() as db:
+        assert db.scalars(select(AppUser)).all() == db.scalars(select(UserPhoto)).all() == []
+    sign_up(client, "lea")
+
+
+def test_deleting_the_account_takes_the_password(client, auth, deezer):
+    refused = delete_account(client, auth, "wrong")
+    assert (refused.status_code, refused.json()["detail"]) == (403, "The current password is wrong")
+    assert delete_account(client, guest(client)).status_code == 403
+    assert client.get(f"{API}/users/me", headers=auth).status_code == 200
+
+
+def test_attempts_to_delete_the_account_are_limited(client, auth):
+    assert [delete_account(client, auth, "wrong").status_code for _ in range(21)] == [403] * 20 + [429]
 
 
 def test_an_address_is_checked_before_the_password(client, auth):

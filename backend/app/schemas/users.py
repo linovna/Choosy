@@ -34,6 +34,10 @@ class AvatarChoice(BaseModel):
     design: str = Field(pattern=r"^[a-z]{1,20}\.[a-z]{1,20}\.[0-9]{1,4}$", description="motif.colours.number")
 
 
+class AccountDeleteRequest(BaseModel):
+    current_password: str
+
+
 class PasswordChangeRequest(BaseModel):
     current_password: str
     new_password: NewPassword

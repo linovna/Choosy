@@ -123,7 +123,7 @@ has no "Edit": its title and cover are the same for everyone.
 - The [friends who rank it too](social-rules.md#friends-who-rank-the-same-music), as overlapping faces, those with the most
   duels first. A face opens that friend's ranking: ratings, duels played, progress. Beyond five, three dots list them all.
 - A visitor only looks and listens. One button imports the same playlist for them to rank.
-- Removing a track asks for confirmation, unless "Don't ask again" was ticked.
+- Removing a track always asks for confirmation.
 
 ## Search
 
@@ -227,10 +227,18 @@ Readable with two playlists as with two hundred: the first page gives an overvie
 
 ## Settings
 
-- Listening: autoplay, volume. Rankings: confirmation before removing a track, margin of each rating. Kept in the browser.
-- Privacy: who can see my profile (public, friends, private); be suggested to other people. Not for guests.
-- Account: picture ([below](#picture)), name, email (with the current password), password, sign out. Changing the password signs out the other devices. A guest sees a button
-  to create an account and keep the rankings instead, first on the page.
+From top to bottom:
+
+- A guest first sees a button to create an account and keep the rankings. They have neither of the next two.
+- Account: picture ([below](#picture)), name, email (with the current password). "Save" and "Cancel" only show once something has
+  changed. Under them, each in one button: change the password, sign out, delete the account.
+  - The password changes in a dialog, which asks for the current one. The other devices are signed out.
+  - Deleting asks for the password too, and says what is lost, for the person and for those they share playlists with. It is immediate
+    and for good.
+- Privacy: who can see my profile (public, friends, private); be suggested to other people.
+- Rankings: margin of each rating. Kept in the browser.
+
+What is set where it is used is not repeated here: the volume next to the previews, autoplay in the duel.
 
 ### Picture
 

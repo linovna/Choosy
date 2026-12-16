@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from conftest import POSTGRES_URL, sign_up
 from sqlalchemy import func, select
+from test_accounts import delete_account
 from test_api import API, NEW_ACCOUNT, guest, import_playlist
 from test_covers import picture
 
@@ -75,6 +76,25 @@ def test_a_guest_is_converted_once(client, deezer, session_factory):
     assert codes[200] == 1 and set(codes) <= {200, 401, 403}
     with session_factory() as db:
         assert len(db.scalars(select(AppUser)).all()) == 1
+
+
+def test_an_account_deleted_during_its_duels(client, auth, playlist_id, session_factory):
+    duel = {"playlist_id": playlist_id, "track_a_id": 101, "track_b_id": 102, "result": "A"}
+
+    def run(i):
+        if i == 4:
+            return delete_account(client, auth)
+        return client.post(f"{API}/matchups/result", json=duel, headers=auth)
+
+    codes = together(run)
+    assert codes[204] == 1 and set(codes) <= {200, 204, 401, 404}
+    with session_factory() as db:
+        assert db.scalars(select(AppUser)).all() == db.scalars(select(Comparison)).all() == []
+
+
+def test_an_account_deleted_several_times_at_once(client, auth):
+    codes = together(lambda _: delete_account(client, auth))
+    assert codes[204] >= 1 and set(codes) <= {204, 401}
 
 
 def test_covers_sent_together_leave_one(client, auth, playlist_id, session_factory):

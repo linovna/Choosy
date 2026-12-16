@@ -1,18 +1,19 @@
 import { useMutation } from "@tanstack/react-query";
-import { DicesIcon, ImageUpIcon, ZoomInIcon } from "lucide-react";
+import { DicesIcon, ImageUpIcon, PencilIcon, ZoomInIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent, type ComponentProps, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Avatar, PixelAvatar } from "@/components/avatar";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
 import { api, type User } from "@/lib/api";
+import { cn } from "@/lib/cn";
 import { cutPhoto, dragged, drawFrame, inside, MAX_ZOOM, openPhoto, WHOLE, type Frame } from "@/lib/photo";
 import { designOf, MOTIF_NAMES, PALETTE_NAMES, PALETTES, randomDesign, writeDesign, type Design } from "@/lib/pixel-avatar";
 import { useProfileMutation } from "@/lib/queries";
 
-/** A round button over the avatar of the person signed in, and the dialog it opens. */
-export function EditableAvatar({ user, className }: { user: User; className?: string }) {
+/** The avatar of the person signed in, which opens the dialog that changes it. `labelled`: says so in words, under it. */
+export function EditableAvatar({ user, labelled, className }: { user: User; labelled?: boolean; className?: string }) {
   const [open, setOpen] = useState(false);
   // A new dialog each time: it must not keep what was left without saving.
   const [openings, setOpenings] = useState(0);
@@ -20,17 +21,23 @@ export function EditableAvatar({ user, className }: { user: User; className?: st
     <>
       <button
         type="button"
-        aria-label="Change your picture"
+        aria-label={labelled ? undefined : "Edit picture"}
         onClick={() => {
           setOpenings((n) => n + 1);
           setOpen(true);
         }}
-        className="group relative w-fit shrink-0 self-start rounded-full"
+        className={cn("group relative w-fit shrink-0", labelled ? "flex flex-col items-center gap-3 self-center rounded-3xl sm:self-start" : "self-start rounded-full")}
       >
         <Avatar person={user} className={className} />
-        <span className="absolute right-0 bottom-0 grid size-[28%] min-h-7 min-w-7 place-items-center rounded-full bg-elevated ring-4 ring-page transition-colors group-hover:bg-foreground group-hover:text-page" aria-hidden>
-          <ImageUpIcon className="size-1/2" />
-        </span>
+        {labelled ? (
+          <span className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "group-hover:bg-foreground/15")}>
+            <PencilIcon aria-hidden /> Edit picture
+          </span>
+        ) : (
+          <span className="absolute right-0 bottom-0 grid size-[28%] min-h-7 min-w-7 place-items-center rounded-full bg-elevated ring-4 ring-page transition-colors group-hover:bg-foreground group-hover:text-page" aria-hidden>
+            <PencilIcon className="size-1/2" />
+          </span>
+        )}
       </button>
       <AvatarDialog key={openings} user={user} open={open} onOpenChange={setOpen} />
     </>

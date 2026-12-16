@@ -327,6 +327,7 @@ export const api = {
   chooseName: (username: string, token: string) => request<User>("PATCH", "/users/me", { username }, token),
 
   changePassword: (body: { current_password: string; new_password: string }) => request<Token>("POST", "/users/me/password", body),
+  deleteAccount: (current_password: string) => request<null>("DELETE", "/users/me", { current_password }),
 
   playlists: () => request<Playlist[]>("GET", "/playlists"),
   playlist: (id: number) => request<Playlist>("GET", `/playlists/${id}`),

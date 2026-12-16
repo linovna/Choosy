@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { session, type Playlist } from "@/lib/api";
 import { formatTrackDuration } from "@/lib/format";
@@ -17,7 +17,7 @@ const row = (id: number) => ({ track: track(id), elo_rating: 900 - id, matches_p
 
 beforeEach(() => {
   session.set("token");
-  preferences.set({ confirmTrackRemoval: true, autoplay: false });
+  preferences.set({ autoplay: false });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -184,7 +184,6 @@ describe("a change made while something else moves", () => {
   const base = { "GET /users/me": () => lea, "GET /friends": noFriend };
 
   test("removing a track does not stop the ranking from being loaded again", async () => {
-    preferences.set({ confirmTrackRemoval: false });
     let duel = false;
     let removed = false;
     const current = () => playlist({ nb_comparisons: 6, nb_tracks: removed ? 2 : 3 });
@@ -207,6 +206,7 @@ describe("a change made while something else moves", () => {
     duel = true;
     void client.invalidateQueries({ queryKey: ["playlists", 1, "tracks"] });
     await userEvent.click(screen.getByRole("button", { name: "Remove Song 2" }));
+    await confirm("Remove");
     expect(await screen.findByText("1111", undefined, { timeout: 2000 })).toBeInTheDocument();
     expect(screen.queryByText("Song 2")).not.toBeInTheDocument();
   });
@@ -242,7 +242,6 @@ describe("a change made while something else moves", () => {
   });
 
   test("two quick removals leave the right number of tracks, even when the first is slower", async () => {
-    preferences.set({ confirmTrackRemoval: false });
     const gone = new Set<number>();
     const current = () => playlist({ nb_comparisons: 6, nb_tracks: 3 - gone.size });
     const remove = (id: number, ms: number) => async () => {
@@ -260,8 +259,14 @@ describe("a change made while something else moves", () => {
       "DELETE /playlists/1/tracks/3": remove(3, 50),
     });
     renderApp("/playlists/1");
-    fireEvent.click(await screen.findByRole("button", { name: "Remove Song 2" }));
-    fireEvent.click(screen.getByRole("button", { name: "Remove Song 3" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Remove Song 2" }));
+    await confirm("Remove");
+    // The dialog waits for the answer, unless it is closed.
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(screen.getByText("Song 2")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Remove Song 3" }));
+    await confirm("Remove");
     await act(() => wait(800));
     expect(screen.getByText("1 track", { exact: false })).toBeInTheDocument();
     expect(screen.queryByText("Song 3")).not.toBeInTheDocument();

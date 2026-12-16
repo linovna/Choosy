@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { XIcon } from "lucide-react";
-import { type CSSProperties, memo, useCallback, useDeferredValue, useState } from "react";
+import { type CSSProperties, memo, useCallback, useDeferredValue, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { AlbumChart } from "@/components/album-chart";
@@ -29,7 +29,7 @@ import { thumbnail } from "@/lib/cover-size";
 import { compact, exact, formatDaysAgo, formatPlaylistDuration, formatTrackDuration, normalize, percent } from "@/lib/format";
 import { authorOf } from "@/lib/kinds";
 import { usePlayingTrackId, usePreviewStatus } from "@/lib/player";
-import { preferences, usePreference } from "@/lib/preferences";
+import { usePreference } from "@/lib/preferences";
 import { keep, tracksQuery, usePlaylist, usePlaylistMutation } from "@/lib/queries";
 import { PLACEMENT_MATCHES, PODIUM_FROM } from "@/lib/ranking";
 import { useStartRanking } from "@/lib/use-my-album";
@@ -197,38 +197,38 @@ function TrackList({ playlist, tracks }: { playlist: Playlist; tracks: RankedTra
   const [search, setSearch] = useState("");
   const needle = normalize(useDeferredValue(search));
   const [toRemove, setToRemove] = useState<RankedTrack | null>(null);
-  const [dontAsk, setDontAsk] = useState(false);
   const remove = usePlaylistMutation(
     (trackId: number) => api.removeTrack(playlist.playlist_id, trackId),
     keep.withoutTrack,
     `remove-${playlist.playlist_id}`,
   );
 
-  const { mutate, reset } = remove;
+  // `isPending` comes a little after the click: a double click could be faster.
+  const sent = useRef(false);
+  const confirmRemoval = ({ track }: RankedTrack) => {
+    if (sent.current) return;
+    sent.current = true;
+    remove.mutate(track.track_id, {
+      onSuccess: () => {
+        setToRemove(null);
+        toast.success(`${track.title} removed`);
+      },
+      onSettled: () => {
+        sent.current = false;
+      },
+    });
+  };
 
-  const confirmRemoval = useCallback(
-    ({ track }: RankedTrack) =>
-      mutate(track.track_id, {
-        onSuccess: () => {
-          if (dontAsk) preferences.set({ confirmTrackRemoval: false });
-          setToRemove(null);
-          toast.success(`${track.title} removed`);
-        },
-        onError: (error) => {
-          if (!preferences.get().confirmTrackRemoval) toast.error(error.message);
-        },
-      }),
-    [mutate, dontAsk, setToRemove],
-  );
-
+  const { reset } = remove;
   // The same function from one render to the next: the rows depend on it.
   const askRemoval = useCallback(
     (row: RankedTrack) => {
+      // A removal still on its way goes on, but no longer answers here.
       reset();
-      if (preferences.get().confirmTrackRemoval) setToRemove(row);
-      else confirmRemoval(row);
+      sent.current = false;
+      setToRemove(row);
     },
-    [reset, confirmRemoval, setToRemove],
+    [reset, setToRemove],
   );
 
   const tied = (row: RankedTrack, other: RankedTrack | undefined) => row.tie_group !== null && row.tie_group === other?.tie_group;
@@ -292,12 +292,7 @@ function TrackList({ playlist, tracks }: { playlist: Playlist; tracks: RankedTra
         busy={remove.isPending}
         error={remove.error?.message}
         onConfirm={() => toRemove && confirmRemoval(toRemove)}
-      >
-        <label className="flex cursor-pointer items-center gap-2.5 text-sm">
-          <input type="checkbox" checked={dontAsk} onChange={(e) => setDontAsk(e.target.checked)} className="size-4 accent-primary" />
-          Don't ask again
-        </label>
-      </ConfirmDialog>
+      />
     </section>
   );
 }

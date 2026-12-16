@@ -1,10 +1,21 @@
+from collections.abc import Sequence
+
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.exc import ObjectDeletedError
 
 from app.core.security import verify_password
 from app.models.app_user import AppUser
+from app.models.playlist import Playlist
+
+
+def delete_users(db: Session, user_ids: Sequence[int]) -> None:
+    """With all that is theirs: the database deletes the rest along. The caller commits."""
+    # Before the accounts: otherwise each duel is first rewritten without its author, then deleted.
+    db.execute(delete(Playlist).where(Playlist.user_id.in_(user_ids)))
+    db.execute(delete(AppUser).where(AppUser.user_id.in_(user_ids)))
 
 
 class UserService:
@@ -51,3 +62,15 @@ class UserService:
 
         db.refresh(user)
         return user
+
+    def delete_me(self, db: Session, *, user: AppUser, current_password: str) -> None:
+        try:
+            user_id = user.user_id
+            right = not user.is_guest and verify_password(current_password, user.password_hash)
+        except ObjectDeletedError as exc:
+            # Sent twice: the other request was faster.
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found") from exc
+        if not right:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="The current password is wrong")
+        delete_users(db, [user_id])
+        db.commit()

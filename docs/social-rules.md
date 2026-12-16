@@ -27,6 +27,7 @@ A playlist has one owner, who can add friends as members. There is still one ran
 
 - Only a friend can be added, without a second confirmation. Ending the friendship does not end the sharing.
 - The duels of someone who leaves stay, and so do those of a deleted account, without a name.
+- Deleting one's account deletes the playlists one owns, for everyone who ranks them, with all their duels.
 - Starting over erases everyone's duels and keeps the members.
 - Someone can also have their own copy of the same music: the two rankings are separate.
 
