@@ -15,6 +15,8 @@ implémenté, et chaque étape est utilisable sans la suivante :
    faible.
 3. **Si le volume arrive** : la note d'un album pour tout le monde, un classement général limité aux albums que des duels
    relient.
+   - Les invités de la démo consultent les albums déjà notés et voient ces notes, mais leurs duels n'y comptent pas. Ils
+     comptent, y compris les anciens, dès que l'invité crée son compte.
 
 À ne pas remettre à plus tard : garder chaque duel avec son auteur, sa date, ses deux titres et la façon dont il a été
 posé. Il faudra un ADR, et retirer le `xfail` de `tests/test_convergence.py` quand l'appariement changera.
