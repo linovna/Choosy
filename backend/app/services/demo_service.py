@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 import secrets
 import time
 from collections.abc import Callable
@@ -16,14 +15,10 @@ from app.core.config import get_settings
 from app.core.security import NO_PASSWORD, create_access_token
 from app.models.album import Album
 from app.models.app_user import GUEST_EMAIL_DOMAIN, AppUser
-from app.schemas.auth import DemoSample, SampleTrack
 from app.services.catalog_service import ImportIssues, get_album
 from app.services.deezer_service import DeezerService
 from app.services.playlist_service import PlaylistService
 
-SAMPLE_SIZE = 5
-# "(feat. …)", "[with …]": too long for the landing page.
-_CREDITS = re.compile(r"\s*[(\[](feat|ft|with|from)\b.*$", re.IGNORECASE)
 DEMO_CACHE_SECONDS = 10 * 60
 PARALLEL_REQUESTS = 8
 
@@ -105,27 +100,6 @@ class DemoService:
         query = select(Album).where(Album.album_id.in_(album_ids)).options(selectinload(Album.tracks))
         albums = {album.album_id: album for album in db.scalars(query)}
         return [(i, albums[i]) for i in album_ids] + [(i, deezer.get_playlist(i)) for i in playlist_ids]
-
-    def sample(self, *, deezer: DeezerService) -> DemoSample:
-        """Songs of the first demo album, without explicit ones. Of the first demo playlist, one per artist."""
-        settings = get_settings()
-        if not settings.demo_enabled:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="The demo is not enabled")
-        is_album = bool(settings.demo_album_ids)
-        if is_album:
-            info, tracks = deezer.get_album_with_tracks(settings.demo_album_ids[0])
-        else:
-            info = deezer.get_playlist(settings.demo_playlist_ids[0])
-            tracks = deezer.get_playlist_tracks(settings.demo_playlist_ids[0])
-        songs: dict[str, SampleTrack] = {}
-        for track in tracks:
-            artist = (track.get("artist") or {}).get("name")
-            cover = (track.get("album") or {}).get("cover_big")
-            name = _CREDITS.sub("", track.get("title") or "")
-            if not artist or not cover or not name or track.get("explicit_lyrics"):
-                continue
-            songs.setdefault(name if is_album else artist, SampleTrack(title=name, artist=artist, cover_url=cover))
-        return DemoSample(title=str(info.get("title") or ""), tracks=list(songs.values())[:SAMPLE_SIZE])
 
     @staticmethod
     def _purge_expired(db: Session, *, ttl: timedelta) -> None:

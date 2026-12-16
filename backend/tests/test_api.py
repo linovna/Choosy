@@ -57,8 +57,14 @@ def test_login_ignores_email_case_and_rejects_bad_password(client, auth):
 
 
 def test_duplicate_account_is_a_conflict(client, auth):
-    body = {"username": "other", "email": "lea@example.com", "password": "password123"}
+    body = {"email": "lea@example.com", "password": "password123"}
     assert client.post(f"{API}/auth/register", json=body).status_code == 409
+
+
+def test_the_given_username_tells_nothing_of_the_email(client):
+    for name in ("nina", "theo"):
+        res = client.post(f"{API}/auth/register", json={"email": f"{name}@example.com", "password": "password123"})
+        assert res.json()["username"].startswith("listener-")
 
 
 def test_production_refuses_a_default_secret(monkeypatch):
@@ -445,7 +451,7 @@ def guest(client) -> dict[str, str]:
     return {"Authorization": f"Bearer {client.post(f'{API}/auth/demo').json()['access_token']}"}
 
 
-NEW_ACCOUNT = {"username": "nina", "email": "Nina@Example.com", "password": "password123"}
+NEW_ACCOUNT = {"email": "Nina@Example.com", "password": "password123"}
 
 
 def test_a_guest_becomes_an_account_and_keeps_everything(client, deezer, session_factory):
@@ -458,7 +464,8 @@ def test_a_guest_becomes_an_account_and_keeps_everything(client, deezer, session
     assert res.status_code == 200, res.text
     new = {"Authorization": f"Bearer {res.json()['access_token']}"}
     me = client.get(f"{API}/auth/me", headers=new).json()
-    assert (me["username"], me["email"], me["is_guest"]) == ("nina", "nina@example.com", False)
+    assert (me["email"], me["is_guest"]) == ("nina@example.com", False)
+    assert me["username"].startswith("listener-")
 
     with session_factory() as db:
         db.execute(update(AppUser).values(created_at=datetime.now(UTC) - timedelta(days=3)))
@@ -487,26 +494,10 @@ def test_demo_status(client):
     assert client.get(f"{API}/auth/demo").json() == {"enabled": True}
 
 
-def test_demo_sample_has_one_clean_song_per_artist(client, deezer):
-    deezer.tracks = [
-        deezer_track(101, title="Track 101 (feat. Someone) [From a film]"),
-        deezer_track(102, artist={"name": "Artist 101"}),
-        deezer_track(103, explicit_lyrics=True),
-        deezer_track(104),
-    ]
-    sample = client.get(f"{API}/auth/demo/sample").json()
-    assert sample["title"] == "Road trip"
-    assert [t["title"] for t in sample["tracks"]] == ["Track 101", "Track 104"]
-
-    deezer.down = True
-    assert client.get(f"{API}/auth/demo/sample").json() == sample, "answered from the cache"
-
-
 def test_guests_share_one_copy_of_the_playlist(client, deezer):
     for _ in range(5):
         assert client.post(f"{API}/auth/demo").status_code == 201
-    client.get(f"{API}/auth/demo/sample")
-    assert deezer.calls == ["playlist", "tracks"]
+    assert deezer.calls == ["playlist"], "the tracks wait until someone opens it"
 
 
 def test_track_preview(client, auth, playlist_id):

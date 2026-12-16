@@ -19,16 +19,28 @@ waiting for an answer shows next to Friends, or on the account button of small s
 
 ## Landing
 
-Creating an account is the main action. The page fills the window exactly and does not scroll, whatever
-the height left by the browser bars.
+Creating an account is the main action. The page fills the window exactly, whatever the height left
+by the browser bars; it only scrolls when zoomed in a lot.
 
-- Left, on a purple halo: the question, then a small ranking of five songs that keeps sorting itself. At
-  each step, a song overtakes the one above it. It stays still with "reduce motion".
-- Right: the account form, open on "Create your account", with a link to sign in.
-- On small screens, "Create an account" and "Sign in" buttons open that form in a dialog.
-- "Try it without an account", a secondary button, when the demo is enabled.
-- The songs come from the first demo album, or else from the first demo playlist, one per artist; explicit ones are left out.
-  Classical pieces take their place without a demo or when Deezer does not answer.
+- Three equal columns with the same margins: two covers facing each other up to the edges of the window, then the
+  account. The covers bring all the colour: no halo, no panel. Each carries half of the question and its song.
+- The question is level with the main button, the songs with "Try it without an account".
+- A click on a cover answers, from the very first moment and as often as wanted: the winner pushes the other cover,
+  which goes dark with its half of the question, and climbs in the order of the five songs. It then stays, and the song
+  that has waited the longest comes out of the dark in place of the loser. Nothing is saved.
+- Under the mouse, or the keyboard focus, a cover starts taking the room of the other, which darkens a little: it is
+  about to be chosen.
+- Until the visitor comes near the covers or opens a form, two duels play by themselves; none with "reduce motion".
+- The songs are well-known ones, chosen by hand for their covers, and framed so that no printed word is cut
+  (`frontend/src/lib/sample-duels.ts`).
+- Account column: what the app does and the order of the songs at the top, a single button, "Sign up", at the bottom.
+- Signing up asks one thing at a time above that button, which does not move on large screens: email, password,
+  username. The account exists once the password is given; someone who leaves before the username keeps a random one,
+  changed in the settings. A guest who creates an account gets the same questions, in the settings.
+- "Sign in", in the corner, opens both fields at once. Leaving a form keeps the email and the password typed.
+- What the server refuses is said under the field concerned. An address already taken offers to sign in.
+- "Try it without an account", the quietest button, when the demo is enabled.
+- The page loads without the code of the signed-in pages, and the covers at the size of the screen.
 
 ## Home
 

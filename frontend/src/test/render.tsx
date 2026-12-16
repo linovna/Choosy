@@ -2,6 +2,9 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { Toaster } from "sonner";
+// Loaded on demand by the app: here at once, so that no test waits for them.
+import "@/app-pages";
+import "@/pages/duel";
 import { createRoutes } from "@/app-routes";
 import type { Contender, Playlist, Track } from "@/lib/api";
 import { createQueryClient } from "@/lib/queries";

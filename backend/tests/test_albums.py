@@ -137,8 +137,6 @@ def test_a_guest_gets_the_albums_first(client, deezer, demo_albums):
     for _ in range(3):
         lists = client.get(f"{API}/playlists", headers=guest(client)).json()
         assert [(p["kind"], p["deezer_id"]) for p in lists] == [("album", 12345), ("album", 678), ("playlist", 777)]
-    sample = client.get(f"{API}/auth/demo/sample").json()
-    assert (sample["title"], len(sample["tracks"])) == ("Discovery", 4)
     assert sorted(deezer.calls) == ["album", "album", "playlist"], "asked once for everyone"
 
 

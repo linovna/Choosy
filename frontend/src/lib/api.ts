@@ -86,18 +86,6 @@ export interface Profile {
   agreement: Agreement | null;
 }
 
-export interface SampleTrack {
-  title: string;
-  artist: string;
-  cover_url: string;
-}
-
-/** A few songs of the first demo album, for the landing page. */
-export interface DemoSample {
-  title: string;
-  tracks: SampleTrack[];
-}
-
 /** Someone's ranking of an album or of a playlist: both work the same way. */
 export interface Playlist {
   playlist_id: number;
@@ -242,8 +230,7 @@ function errorMessage(body: unknown, status: number): string {
   return status >= 500 ? "The server had a problem. Try again in a moment." : "Something went wrong.";
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const token = session.get();
+async function request<T>(method: string, path: string, body?: unknown, token = session.get()): Promise<T> {
   const headers: Record<string, string> = {};
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -271,16 +258,17 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 type Token = { access_token: string };
 
 export const api = {
-  register: (body: { username: string; email: string; password: string }) =>
+  register: (body: { email: string; password: string }) =>
     request<User>("POST", "/auth/register", body),
   login: (body: { email: string; password: string }) => request<Token>("POST", "/auth/login", body),
   demoStatus: () => request<{ enabled: boolean }>("GET", "/auth/demo"),
-  demoSample: () => request<DemoSample>("GET", "/auth/demo/sample"),
   startDemo: () => request<Token>("POST", "/auth/demo"),
-  convertGuest: (body: { username: string; email: string; password: string }) =>
+  convertGuest: (body: { email: string; password: string }) =>
     request<Token>("POST", "/auth/convert", body),
   me: () => request<User>("GET", "/users/me"),
   updateMe: (body: { username?: string; email?: string; is_suggested?: boolean; visibility?: Visibility }) => request<User>("PATCH", "/users/me", body),
+  /** For an account just created, whose session is not open yet. */
+  chooseUsername: (username: string, token: string) => request<User>("PATCH", "/users/me", { username }, token),
 
   playlists: () => request<Playlist[]>("GET", "/playlists"),
   playlist: (id: number) => request<Playlist>("GET", `/playlists/${id}`),

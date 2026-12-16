@@ -97,8 +97,6 @@ premiers duels. Ajouter plusieurs personnes à ces simulations, et ne faire qu'u
 
 ## Interactions à ajouter
 
-- **Accueil, survol d'une pochette** (nouvelle page, branche `landing-redesign`) : dès que la souris passe sur l'une des deux
-  options, elle commence à prendre de la place sur l'autre, comme si elle s'apprêtait à être choisie.
 - **Duel sur téléphone, choisir ce que l'on écoute** : poser le doigt et le décaler à peine vers la droite lance l'extrait de
   droite, à peine vers la gauche celui de gauche. L'extrait reste tant que le doigt est maintenu de ce côté, et change
   dès qu'il passe de l'autre. Ce petit décalage ne vote pas : seul un swipe plus franc choisit le titre.
@@ -126,13 +124,13 @@ Avant la démo :
   l'appel, limiter les imports simultanés, abandonner plus vite.
 - **Réponse vide de Deezer** : recommencer une playlist efface alors l'ancien classement. Refuser un import sans titre.
 - **Limite de requêtes** (`frontend/nginx.conf`) : elle compte aussi la simple visite de l'accueil, et le bouton de démo peut
-  disparaître. Les titres d'exemple, eux, n'ont pas de limite.
+  disparaître.
 - **Exploitation** : sauvegarder la base, et écrire dans les logs la cause d'un import échoué.
 
 Ensuite :
 
 - **Validation** : une erreur 422 renvoie le mot de passe saisi ; un pseudo fait d'espaces est accepté.
-- **Inscriptions simultanées** avec le même pseudo : erreur 500 au lieu de « déjà pris ».
+- **Inscriptions simultanées** avec la même adresse : erreur 500 au lieu de « déjà pris ».
 - **Note négative** : la base la refuse, donc un duel peut échouer sur une petite playlist classée très longtemps.
 - **Compte** : on ne peut pas changer son mot de passe.
 - **Dépendances Python** : leurs versions ne sont pas figées.

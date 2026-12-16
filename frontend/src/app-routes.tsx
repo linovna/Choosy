@@ -1,21 +1,32 @@
 import { CompassIcon } from "lucide-react";
+import { lazy, Suspense } from "react";
 import { Link, Navigate, Outlet, useLocation, type RouteObject } from "react-router";
-import { AppShell } from "@/components/app-shell";
 import { EmptyState, ErrorState } from "@/components/feedback";
 import { buttonVariants } from "@/components/ui/button";
 import { useIsSignedIn } from "@/lib/queries";
-import { FriendsPage } from "@/pages/friends";
-import { HomePage } from "@/pages/home";
+import { loadApp } from "@/lib/load-app";
 import { LandingPage } from "@/pages/landing";
-import { PlaylistPage } from "@/pages/playlist";
-import { ProfileList, ProfileOverview, ProfilePage } from "@/pages/profile";
-import { SettingsPage } from "@/pages/settings";
+
+// Apart from the landing page, which a new visitor then gets without waiting for the rest.
+const AppShell = lazy(async () => ({ default: (await loadApp()).AppShell }));
+const HomePage = lazy(async () => ({ default: (await loadApp()).HomePage }));
+const PlaylistPage = lazy(async () => ({ default: (await loadApp()).PlaylistPage }));
+const FriendsPage = lazy(async () => ({ default: (await loadApp()).FriendsPage }));
+const ProfilePage = lazy(async () => ({ default: (await loadApp()).ProfilePage }));
+const ProfileOverview = lazy(async () => ({ default: (await loadApp()).ProfileOverview }));
+const ProfileList = lazy(async () => ({ default: (await loadApp()).ProfileList }));
+const SettingsPage = lazy(async () => ({ default: (await loadApp()).SettingsPage }));
 
 /** Signed out, "/" is the landing page and everything else leads to it. */
 function SignedIn() {
   const signedIn = useIsSignedIn();
   const { pathname } = useLocation();
-  if (signedIn) return <Outlet />;
+  if (signedIn)
+    return (
+      <Suspense>
+        <Outlet />
+      </Suspense>
+    );
   return pathname === "/" ? <LandingPage /> : <Navigate to="/" replace />;
 }
 
