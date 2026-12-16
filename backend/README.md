@@ -146,6 +146,18 @@ With the development stack running, all routes are on <http://localhost:8000/doc
   hashed address.
 - `502`: Deezer does not answer. `503`: the Deezer quota is used up, try again after `Retry-After`.
 
+## Ranking simulation
+
+```bash
+DATABASE_URL=sqlite:// python -m simulations.convergence --sizes 50 --spreads narrow
+```
+
+Compares the matchmaking with other strategies on simulated playlists; `simulations.early` does the same for whole
+algorithms on the first duels, and `simulations.strong` for duels with strong choices. `simulations.regimes` adds
+the distance to the hidden ratings and the long run; `simulations.product` plays tastes that move, several people on
+one playlist, a track far ahead, albums linked by a few duels and the cost of the calculation. `--help` lists the
+options. The results are in [`docs/ranking-study.md`](../docs/ranking-study.md).
+
 ## Migrations
 
 Pending migrations run each time the container starts. To create one after changing a model, with the development

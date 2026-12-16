@@ -4,6 +4,8 @@ The rules of the ranking. They are implemented as pure functions in `backend/app
 `matchmaking_service.py`; the numbers (K-factors, length of the placement) are the constants of `elo_service.py`
 and `backend/app/core/ranking.py`.
 
+What simulations say about these rules, and about other ways of ranking, is in the [ranking study](ranking-study.md).
+
 ## Ratings
 
 - Each track has an Elo rating per playlist. All tracks start with the same one.

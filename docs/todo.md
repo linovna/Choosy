@@ -1,3 +1,45 @@
+## Classement représentatif en très peu de duels
+
+Objectif : un ordre satisfaisant le plus vite possible, pas la meilleure précision à long terme. Étude et chiffres
+dans [`ranking-study.md`](ranking-study.md) (« The first duels », « Strong choices »). Proposition, à mener avec les choix forts :
+
+1. Enregistrer les choix forts.
+2. Classer en lisant tout l'historique de la playlist avec Bradley-Terry par intervalles, seuil du choix fort
+   ajusté. Les duels peuvent rester choisis comme aujourd'hui : cette étape donne déjà l'essentiel du gain au début.
+3. Faire jouer le titre qui a le moins de duels contre le plus proche, chaque rencontre passée comptant comme
+   100 points d'écart, sur tout l'historique : le gain vient plus tard.
+4. Pas de quota : les choix forts restent toujours disponibles, leur valeur est mesurée par le seuil ajusté pour
+   chaque personne (« From the algorithm to the system »).
+
+Le tri préalable en trois paquets reste le départ le plus rapide quand les choix forts sont plafonnés, surtout
+pour des goûts marqués, et les choix forts n'y ajoutent presque rien.
+
+Il faudra un ADR, et retirer le `xfail` de `tests/test_convergence.py`.
+
+## Du classement au système
+
+Étude et chiffres dans [`ranking-study.md`](ranking-study.md) (« From the algorithm to the system »). Rien n'est implémenté.
+Chaque étape est utilisable sans la suivante :
+
+0. Sans toucher au modèle : un seul appel qui enregistre la réponse et renvoie le duel suivant (3 appels et 13
+   requêtes SQL par duel aujourd'hui), trois colonnes par titre au lieu de la fiche complète, un compteur de duels
+   stocké, le côté tiré au sort, le premier extrait joué enregistré, les duels équilibrés.
+1. Bradley-Terry par intervalles : dispersion ajustée par playlist, loi à queue lourde, seuil ajusté par personne.
+   Une réponse recalcule ses deux titres ; toute la playlist est réajustée une fois par tour. Un doute par note.
+   La contrainte « note positive » doit partir.
+2. Le réajustement se fait par périodes d'un an : les notes d'une période servent de point de départ à la
+   suivante, avec un doute qui grandit avec les mois (une trentaine de points par mois pour commencer).
+   Une voix par personne dans les playlists partagées. Rareté d'un titre hors norme. « Je ne connais pas »,
+   enregistré sans être compté ; l'égalité lue comme un écart faible.
+3. Si le volume arrive : la note d'un album pour tout le monde, un classement général limité aux albums que des
+   duels relient.
+
+À ne pas remettre à plus tard : garder chaque duel avec son auteur, sa date, ses deux titres et la façon dont il a
+été posé. Les notes n'en sont qu'une lecture.
+
+À mesurer sur de vrais comptes : la vitesse à laquelle les goûts bougent (elle règle le doute), la fiabilité d'un
+tri en paquets, la taille des biais.
+
 ## Ambition : l'IMDb de la musique
 
 Devenir la référence que l'on consulte pour savoir quelle musique est populaire, à quel point, et pour comparer des
@@ -173,14 +215,6 @@ et après chaque duel : rien de plus à enregistrer.
 - un nombre de points limité par courbe (par jour ou tous les N duels), calculé en SQL et non dans le navigateur
 - quelques titres affichés au départ (le top 5), les autres à la demande
 - mesurer avec 50 000 duels avant d'ajouter un index ou un cache
-
-## Simulation
-Simulation python pour estimer le nombre moyen de versus nécessaires pour être proche à environ 5/10% des élos cibles,
-Pour ce faire il faut faire commencer tous les tracks a 800 elo et leur attribuer au préalable un elo réel caché généré selon une distribution normale réaliste
-Esuite il faudra tester le nombre moyen de versus pour atteindre la convergence approximative en faisant varier :
-- le matchmaking : random vs. optimisé avec un ou plusieurs des 4 concepts principaux décrits dans la doc
-- le nombre de tracks dans la playlist
-- la distrubtion des élos réels cachés : entre 400 et 1600 elo ou bien entre 10 et 3200 ?
 
 ## Exportation des playlists back to Deezer
 
