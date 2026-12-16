@@ -52,14 +52,14 @@ describe("the eyes of the mascot", () => {
     const mascot = new Mascot(parts, { radius: 40 });
     const target = () => (mascot as unknown as { eyes: { springs: { gx: { target: number } } }[] }).eyes.map((eye) => eye.springs.gx.target);
     const rest = target();
-    mascot.lookAt(100 + 40 * NEAR + 50, 0);
+    mascot.lookAt(100 + NEAR + 50, 0);
     expect(target()).toEqual(rest);
     mascot.lookAt(-200, 0);
     expect(target()[0]).toBeLessThan(-0.5);
     // Just inside the edge, the eyes have barely left rest.
-    mascot.lookAt(-40 * NEAR + 4, 0);
+    mascot.lookAt(-NEAR + 4, 0);
     expect(Math.abs(target()[0]! - rest[0]!)).toBeLessThan(0.1);
-    mascot.lookAt(-40 * NEAR - 50, 0);
+    mascot.lookAt(-NEAR - 50, 0);
     expect(target()).toEqual(rest);
     mascot.destroy();
     vi.useRealTimers();

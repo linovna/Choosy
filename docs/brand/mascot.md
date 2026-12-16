@@ -77,11 +77,11 @@ Not done:
 - **Two tempos.** `calm`, next to content: something every 4 to 10 seconds, almost always a glance. `lively`,
   where the eyes are the show: every 3 to 7.5 seconds, the whole range, plus a slow breath and a twinkle of
   the glint that never stop, each eye a little out of step with the other.
-- **Following the pointer, only from close.** The eyes follow the pointer when it comes within nine eye
-  radii of them, each eye aiming on its own, so they converge on what is close; over the last three radii
-  the gaze leaves rest little by little. Further away they are at rest: the logo keeps its normal look, and
-  nothing on the page tracks the person all the time. Near them, once the pointer has been still for a
-  couple of seconds, they go back to rest at their next idle moment.
+- **Following the pointer, only from close.** The eyes follow the pointer when it comes within 360 pixels
+  of them, the corner of the page around the logo. Each eye aims on its own, so they converge on what is
+  close; over the last 140 pixels the gaze leaves rest little by little. Further away they are at rest:
+  the logo keeps its normal look, and nothing on the page tracks the person all the time. Near them, once
+  the pointer has been still for a couple of seconds, they go back to rest at their next idle moment.
 - **A click is a draw.** Most often a `startle`, sometimes a `wink`, a `delight`, a `roll`, a `cross`, a
   `judge`, a `beat` or a `hesitate`, never the same twice in a row. The weights are `CLICK` in
   `lib/mascot.ts`.

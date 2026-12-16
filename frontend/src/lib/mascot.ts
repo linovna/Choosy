@@ -23,8 +23,13 @@ export const LIVELY: Life = {
 
 /** What a click may start, and how often: a jump most of the time, now and then something else. */
 export const CLICK: Partial<Record<Mood, number>> = { startle: 5, wink: 2, delight: 1.5, roll: 1, cross: 1, judge: 0.8, beat: 0.8, hesitate: 0.5 };
-/** How close the pointer must come for the eyes to follow it, in eye radii from the nearest eye. */
-export const NEAR = 9;
+/**
+ * How close the pointer must come for the eyes to follow it, in pixels of the screen from the nearest eye:
+ * the corner of the page around the logo, whatever its size. Over the last `FADE` pixels the gaze leaves
+ * rest little by little, so the edge of the zone is not a jump.
+ */
+export const NEAR = 360;
+const FADE = 140;
 
 /** Draws a mood from weights. `not` is left out, so that the same one never comes twice in a row. */
 export function pickMood(weights: Partial<Record<Mood, number>>, not?: Mood, random = Math.random): Mood {
@@ -238,10 +243,11 @@ export class Mascot {
       return [
         (clientX - (matrix.a * parts.cx + matrix.c * parts.cy + matrix.e)) / scale,
         (clientY - (matrix.b * parts.cx + matrix.d * parts.cy + matrix.f)) / scale,
+        scale,
       ] as const;
     });
     if (offsets.includes(null)) return;
-    const nearest = Math.min(...offsets.map((offset) => Math.hypot(...offset!))) / r;
+    const nearest = Math.min(...offsets.map((offset) => Math.hypot(offset![0], offset![1]) * offset![2]));
     if (nearest > NEAR) {
       if (this.following) {
         this.following = false;
@@ -258,8 +264,7 @@ export class Mascot {
       this.idleSoon();
     }
     this.following = true;
-    // Over the last three radii the gaze leaves rest little by little, so the edge of the zone is not a jump.
-    const share = Math.min(1, (NEAR - nearest) / 3);
+    const share = Math.min(1, (NEAR - nearest) / FADE);
     const [restX, restY] = this.held ?? this.rest;
     offsets.forEach((offset, i) => {
       const [dx, dy] = offset!;
