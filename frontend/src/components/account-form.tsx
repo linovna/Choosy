@@ -3,6 +3,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Field } from "@/components/ui/field";
 import { api, ApiError, session, type User } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { isCompleteEmail } from "@/lib/email";
 
 export type Credentials = { email: string; password: string };
 
@@ -59,6 +60,7 @@ export function SignUpSteps({ draft, onDraftChange, create, onDone, onLeave, onS
 
   const submit = useMutation({
     mutationFn: async () => {
+      if (step === "email") throw new IncompleteEmail();
       if (token === null) {
         if (draft.password.length < MIN_PASSWORD) throw new Error(`Use ${MIN_PASSWORD} characters or more.`);
         if (new TextEncoder().encode(draft.password).length > MAX_PASSWORD) throw new Error("This password is too long.");
@@ -76,7 +78,7 @@ export function SignUpSteps({ draft, onDraftChange, create, onDone, onLeave, onS
   });
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (step !== "email") return submit.mutate();
+    if (step !== "email" || !isCompleteEmail(draft.email.trim())) return submit.mutate();
     submit.reset();
     go("password");
   };
@@ -215,9 +217,12 @@ export function SignInForm({ draft, onDraftChange, onLeave, buttons }: FormProps
 
 const isStatus = (error: Error | null, status: number) => error instanceof ApiError && error.status === status;
 
-/** What the server refuses about the address. The browser checks the rest. */
+/** Refused before the password is asked. */
+class IncompleteEmail extends Error {}
+
+/** What is wrong with the address, beyond what the browser checks. */
 function emailError(error: Error | null): string | null {
   if (isStatus(error, 409)) return "This email already has an account.";
-  if (isStatus(error, 422)) return "Check this address. It should look like name@example.com.";
+  if (error instanceof IncompleteEmail || isStatus(error, 422)) return "Check this address. It should look like name@example.com.";
   return null;
 }
