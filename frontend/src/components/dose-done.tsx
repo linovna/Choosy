@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "motion/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { DuelIcon } from "@/components/brand";
 import { MascotSymbol, type MascotHandle } from "@/components/mascot";
@@ -9,24 +9,19 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import type { Playlist } from "@/lib/api";
 import { authorOf } from "@/lib/kinds";
 import { playlistsQuery } from "@/lib/queries";
+import { drawSuggestions } from "@/lib/suggestions";
 
-const SUGGESTIONS = 3;
 /** The server starts a new session after this long: the playlist can be suggested again. */
 const REST_MS = 60 * 60 * 1000;
 /** When each playlist had its dose, so that two of them do not suggest each other in turn. */
 const doneAt = new Map<number, number>();
 
-/** What to rank instead: the same kind first, then the least ranked. */
 function suggestionsFor(playlistId: number, playlists: Playlist[]) {
-  const current = playlists.find((p) => p.playlist_id === playlistId);
   const rested = (p: Playlist) => Date.now() - (doneAt.get(p.playlist_id) ?? -Infinity) > REST_MS;
-  return playlists
-    .filter((p) => p.playlist_id !== playlistId && p.nb_tracks >= 2 && rested(p))
-    .sort(
-      (a, b) =>
-        Number(b.kind === current?.kind) - Number(a.kind === current?.kind) || a.placement_progress - b.placement_progress,
-    )
-    .slice(0, SUGGESTIONS);
+  return drawSuggestions(
+    playlists.find((p) => p.playlist_id === playlistId),
+    playlists.filter((p) => p.playlist_id !== playlistId && p.nb_tracks >= 2 && rested(p)),
+  );
 }
 
 interface DoseDoneProps {
@@ -47,7 +42,12 @@ export function DoseDone({ playlistId, onKeepGoing }: DoseDoneProps) {
   }, [playlistId]);
 
   const title = playlists?.find((p) => p.playlist_id === playlistId)?.title;
-  const suggestions = playlists && suggestionsFor(playlistId, playlists);
+  // Drawn once for each pause: they must not change under the pointer when the playlists are read again.
+  const [drawn, setDrawn] = useState<{ playlistId: number; suggestions: Playlist[] }>();
+  if (playlists && drawn?.playlistId !== playlistId) {
+    setDrawn({ playlistId, suggestions: suggestionsFor(playlistId, playlists) });
+  }
+  const suggestions = drawn?.suggestions;
 
   return (
     <motion.section

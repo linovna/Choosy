@@ -170,8 +170,9 @@ The heart of the app: fast, playable with one hand or on the keyboard.
   leads to the pause below.
 - Back returns to the page the visitor came from.
 - Once the [dose](ranking-rules.md#dose) is done, or every 20 duels in a long playlist, the eyes of the mascot take the place of the pair, in silence, and look
-  at up to three other albums or playlists to rank: the same kind first, then the least ranked, without those whose
-  dose was just done (forgotten when the page is reloaded). "Keep going" brings the next pair; undo still works.
+  at up to three other albums or playlists of the visitor: one to finish, one never started (both of the same kind if
+  possible), and any other. All are drawn at random at each pause, and so is their order; a place that nothing fits goes to
+  any other. Those whose dose was just done are left out (forgotten when the page is reloaded). "Keep going" brings the next pair; undo still works.
 - Behind the pair, each side of the screen takes the colours of its cover, and both melt into each other in the
   middle. Dragging towards a cover lights its side and dims the other.
 - Once chosen, the winner's colours take the whole background for a moment, behind everything else: a round glow without
