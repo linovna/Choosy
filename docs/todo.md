@@ -162,6 +162,17 @@ L'application lit les extraits avec son propre lecteur, et garde titres, artiste
 - demander à Deezer ce qui est accepté pour un projet personnel non commercial
 - sinon, étudier le widget officiel pour l'écoute
 
+## Portail d'administration
+
+À terme, souhaité par Lino : une connexion réservée à l'administrateur, pour :
+
+- **voir la fréquentation** : le nombre de personnes connectées au fil du temps
+- **voir l'activité** : le nombre de duels lancés. `Comparison` date déjà chaque duel répondu
+- **régler les mots de passe oubliés**
+
+À cadrer : la base ne garde que la dernière connexion de chaque compte (`last_login_at`), pas l'historique, et il
+n'existe pas de rôle administrateur.
+
 ## Historique d'une playlist
 
 Voir l'évolution des Elo d'une playlist au fil des duels, reconstruite depuis `Comparison`, qui garde les notes avant
