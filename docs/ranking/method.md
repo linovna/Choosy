@@ -152,6 +152,7 @@ The modules are in `backend/simulations/`. Run from `backend/`;
 | `simulations.early` | Whole algorithms on the first answers, sorting by insertion included |
 | `simulations.strong` | Strong choices: readings, rationing, habits |
 | `simulations.regimes` | Every reading and choice on the three regimes: order, distance, scale, doubt, swaps |
+| `simulations.application` | The real services of the application, its dose and surprises included |
 | `simulations.product` | Moving tastes, groups, standouts, albums, biases, computing time |
 
 ```bash
@@ -162,7 +163,7 @@ python -m simulations.product drift --runs 40
 
 A few tables came from short scripts that called these modules with settings the command line does not offer; the
 text says "by script" when it is so. They can be played again from the functions named there. In the command line, the
-names `app` and `current` stand for the rules in force, kept as a regression test and not as a candidate.
+names `app` and `current` stand for the Elo the application had before, kept as a reference and not as a candidate.
 
 ## Limits
 
@@ -171,7 +172,7 @@ names `app` and `current` stand for the rules in force, kept as a regression tes
 - Moods, contexts and fatigue are not simulated.
 - The sizes of the biases are assumptions: the simulation says what a bias of a given size would do.
 - Moving tastes were only played for close tastes, and their real speed is unknown.
-- The pieces were simulated apart. The first sort is the only part played with the whole recommended system.
+- The pieces were simulated apart. Only the first sort was played with the whole system, then with the real code.
 - Computing times are those of pure Python on a desktop computer.
 
 ## References

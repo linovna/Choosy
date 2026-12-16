@@ -1,5 +1,5 @@
 import { hashKey, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, ApiError, type Matchup, type MatchupResult, type Verdict } from "@/lib/api";
 import { blurCover } from "@/lib/cover-blur";
@@ -69,6 +69,17 @@ export function useDuel(playlistId: number) {
   const doseDone = query.data?.dose_done ?? false;
   const matchup = doseDone ? undefined : query.data;
 
+  /** The side heard first, sent along with the answer: it may have an advantage, which has to be measured. */
+  const firstHeard = useRef<"A" | "B" | undefined>(undefined);
+  useEffect(() => {
+    firstHeard.current = undefined;
+    if (!matchup) return;
+    const sides = { [matchup.track_a.track.track_id]: "A", [matchup.track_b.track.track_id]: "B" } as const;
+    return player.subscribe(() => {
+      firstHeard.current ??= sides[player.getPlayingTrackId() ?? -1];
+    });
+  }, [matchup]);
+
   /** Goes on with this playlist anyway. */
   const keepGoing = () =>
     client.setQueryData<Matchup>(queryKey, (waiting) => waiting && { ...waiting, dose_done: false });
@@ -85,12 +96,13 @@ export function useDuel(playlistId: number) {
           track_a_id: matchup.track_a.track.track_id,
           track_b_id: matchup.track_b.track.track_id,
           result: verdict,
+          first_heard: firstHeard.current,
         });
         setOutcome({ verdict, result });
         setAnswered((duels) => [...duels, { matchup, comparisonId: result.comparison_id }]);
         showProgress(client, playlistId, result);
         try {
-          const [next] = await Promise.all([loadMatchup(playlistId, result.next), wait(RESULT_MS)]);
+          const [next] = await Promise.all([loadMatchup(playlistId, result.next), verdict === "S" ? null : wait(RESULT_MS)]);
           client.setQueryData(["matchup", playlistId], next);
         } catch {
           // The answer is saved: drop this pair so it cannot be answered twice.

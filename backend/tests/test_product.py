@@ -6,6 +6,7 @@ import statistics
 
 import pytest
 
+from app.services.rating_service import _student_tail, rarity
 from simulations.convergence import LOGIT
 from simulations.product import (
     Checkpointed,
@@ -16,8 +17,6 @@ from simulations.product import (
     habits,
     lean,
     pooled,
-    student_tail,
-    surprise,
     tally,
     voices,
 )
@@ -87,13 +86,13 @@ def test_a_shrinking_step_still_follows_a_track_that_changes_place():
 
 
 def test_the_same_lead_is_rarer_in_an_album_than_in_a_long_playlist():
-    assert student_tail(2.228, 10) == pytest.approx(0.025, abs=1e-4)
-    assert student_tail(0.0, 5) == 0.5
+    assert _student_tail(2.228, 10) == pytest.approx(0.025, abs=1e-4)
+    assert _student_tail(0.0, 5) == 0.5
 
     def chance(size: int, spreads: float) -> float:
         normal = statistics.NormalDist(800, 200)
         others = [normal.inv_cdf((k + 0.5) / (size - 1)) for k in range(size - 1)]
-        return surprise([800 + spreads * statistics.stdev(others), *others], [0.0] * size, 0)
+        return rarity([800 + spreads * statistics.stdev(others), *others], 0.0)
 
     # Two and a half spreads above the others: one album in five has such a best track, one long playlist in two.
     assert chance(12, 2.5) == pytest.approx(0.20, abs=0.02)
@@ -101,7 +100,7 @@ def test_the_same_lead_is_rarer_in_an_album_than_in_a_long_playlist():
     assert chance(12, 5.0) < 0.01
     # The doubt on the rating of the track makes its lead less surprising.
     ratings = [1500.0, *(800 + 40.0 * k for k in range(-5, 6))]
-    assert surprise(ratings, [150.0] * 12, 0) > surprise(ratings, [0.0] * 12, 0)
+    assert rarity(ratings, 150.0) > rarity(ratings, 0.0)
 
 
 def test_duels_between_albums_set_the_levels_of_the_albums():

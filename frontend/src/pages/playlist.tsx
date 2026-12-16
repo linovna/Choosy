@@ -29,7 +29,7 @@ import { thumbnail } from "@/lib/cover-size";
 import { compact, exact, formatDaysAgo, formatPlaylistDuration, formatTrackDuration, normalize, percent } from "@/lib/format";
 import { authorOf } from "@/lib/kinds";
 import { usePlayingTrackId, usePreviewStatus } from "@/lib/player";
-import { preferences } from "@/lib/preferences";
+import { preferences, usePreference } from "@/lib/preferences";
 import { keep, tracksQuery, usePlaylist, usePlaylistMutation } from "@/lib/queries";
 import { PLACEMENT_MATCHES, PODIUM_FROM } from "@/lib/ranking";
 import { useStartRanking } from "@/lib/use-my-album";
@@ -66,6 +66,7 @@ export function PlaylistPage() {
       ) : (
         <>
           {hasPodium && <Podium kind={playlist.data.kind} tracks={rows.slice(0, 3)} />}
+          <Standout kind={playlist.data.kind} tracks={rows} />
           <TrackList key={id} playlist={playlist.data} tracks={rows} />
         </>
       )}
@@ -156,6 +157,23 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
   );
 }
 
+/** The server does not count further: beyond, the figure would mean nothing. */
+const MOST_RARE = 1000;
+
+/** A favourite so far ahead that few rankings have one. */
+function Standout({ kind, tracks: [first, ...others] }: { kind: Playlist["kind"]; tracks: RankedTrack[] }) {
+  if (!first?.one_in) return null;
+  const lead = first.elo_rating - others.reduce((sum, row) => sum + row.elo_rating, 0) / others.length;
+  return (
+    <p className="mx-auto mb-8 max-w-xl text-center text-balance">
+      <strong className="font-semibold">{first.track.title}</strong> stands out, {Math.round(lead)} points above the average.{" "}
+      <span className="text-muted-foreground">
+        {first.one_in < MOST_RARE ? "Only one" : "Fewer than one"} {kind} in {first.one_in} has such a clear favourite.
+      </span>
+    </p>
+  );
+}
+
 /** Someone else's playlist or album: the same one from Deezer, to rank on one's own side. */
 function RankItToo({ playlist }: { playlist: Playlist }) {
   const navigate = useNavigate();
@@ -213,8 +231,14 @@ function TrackList({ playlist, tracks }: { playlist: Playlist; tracks: RankedTra
     [reset, confirmRemoval, setToRemove],
   );
 
+  const tied = (row: RankedTrack, other: RankedTrack | undefined) => row.tie_group !== null && row.tie_group === other?.tie_group;
   const rows = tracks
-    .map((row, i) => ({ row, rank: row.matches_played > 0 ? i + 1 : null }))
+    .map((row, i) => ({
+      row,
+      rank: row.matches_played > 0 ? i + 1 : null,
+      tiedAbove: tied(row, tracks[i - 1]),
+      tiedBelow: tied(row, tracks[i + 1]),
+    }))
     .filter(({ row: { track } }) => !needle || normalize(`${track.title} ${track.artist} ${track.album}`).includes(needle));
 
   const columns = {
@@ -247,10 +271,16 @@ function TrackList({ playlist, tracks }: { playlist: Playlist; tracks: RankedTra
         <span className="text-right">Rating</span>
       </div>
       <ol className="pt-1">
-        {rows.map(({ row, rank }) => (
-          <TrackRow key={row.track.track_id} row={row} rank={rank} onRemove={playlist.role === "owner" ? askRemoval : undefined} />
+        {rows.map(({ row, ...place }) => (
+          <TrackRow key={row.track.track_id} row={row} {...place} onRemove={playlist.role === "owner" ? askRemoval : undefined} />
         ))}
       </ol>
+      {tracks.some((row) => row.tie_group !== null) && (
+        <p className="mt-4 flex items-center gap-2.5 px-3 text-sm text-muted-foreground">
+          <span className="h-5 w-1.5 rounded-l-sm border-y-2 border-l-2 border-foreground/30" aria-hidden />
+          Tied for now: more duels will tell them apart.
+        </p>
+      )}
       {rows.length === 0 && <p className="py-12 text-center text-muted-foreground">No track matches “{search}”.</p>}
 
       <ConfirmDialog
@@ -272,13 +302,35 @@ function TrackList({ playlist, tracks }: { playlist: Playlist; tracks: RankedTra
   );
 }
 
+interface TrackRowProps {
+  row: RankedTrack;
+  rank: number | null;
+  /** In the same group of ties as the track above, or below. */
+  tiedAbove: boolean;
+  tiedBelow: boolean;
+  onRemove?: (row: RankedTrack) => void;
+}
+
 /** There may be hundreds: a search or a dialog does not draw them again. */
-const TrackRow = memo(function TrackRow({ row, rank, onRemove }: { row: RankedTrack; rank: number | null; onRemove?: (row: RankedTrack) => void }) {
+const TrackRow = memo(function TrackRow({ row, rank, tiedAbove, tiedBelow, onRemove }: TrackRowProps) {
   const { track } = row;
   const status = usePreviewStatus(track.track_id);
   const playing = status === "playing";
   return (
-    <li className={cn(ROW, "group rounded-xl py-1.5 transition-colors hover:bg-foreground/5", status !== "idle" && "bg-foreground/5")}>
+    <li className={cn(ROW, "group relative rounded-xl py-1.5 transition-colors hover:bg-foreground/5", status !== "idle" && "bg-foreground/5")}>
+      {(tiedAbove || tiedBelow) && (
+        // A bracket along the group.
+        <span
+          title="Tied for now"
+          className={cn(
+            "absolute inset-y-0 left-0 w-1.5 border-l-2 border-foreground/30",
+            !tiedAbove && "top-3 rounded-tl-sm border-t-2",
+            !tiedBelow && "bottom-3 rounded-bl-sm border-b-2",
+          )}
+        >
+          <span className="sr-only">Tied for now</span>
+        </span>
+      )}
       <span className="flex justify-end text-sm text-muted-foreground tabular-nums">
         {playing ? <Equalizer className="text-primary-text" /> : (rank ?? <span title="Not ranked yet">–</span>)}
       </span>
@@ -330,12 +382,16 @@ const TrackRow = memo(function TrackRow({ row, rank, onRemove }: { row: RankedTr
 /** The rating, dimmed while the track is still being placed. */
 function Rating({ row }: { row: RankedTrack }) {
   const placing = row.matches_played < PLACEMENT_MATCHES;
+  const showMargins = usePreference("showMargins");
   return (
     <span
       className={cn("text-right font-semibold tabular-nums", placing && "font-normal text-muted-foreground")}
       title={placing ? `${row.matches_played} of ${PLACEMENT_MATCHES} placement duels` : undefined}
     >
       {row.matches_played > 0 ? Math.round(row.elo_rating) : "–"}
+      {showMargins && row.matches_played > 0 && (
+        <span className="block text-xs font-normal text-muted-foreground">±{Math.round(2 * row.doubt)}</span>
+      )}
     </span>
   );
 }

@@ -14,12 +14,15 @@ def test_the_number_of_duels_is_that_of_the_history(client, auth, deezer, playli
 
     def check(expected: int) -> None:
         with session_factory() as db:
-            in_history = db.scalar(select(func.count()).where(Comparison.playlist_id == playlist_id))
+            in_history = db.scalar(
+                select(func.count()).where(Comparison.playlist_id == playlist_id, Comparison.result != "S")
+            )
         shown = client.get(f"{API}/playlists/{playlist_id}", headers=auth).json()["nb_comparisons"]
         assert shown == in_history == expected
 
     check(0)
-    for a, b, result in ((101, 102, "A"), (102, 103, "B"), (103, 104, "D")):
+    answer(client, auth, playlist_id, 101, 104, "S")  # not counted
+    for a, b, result in ((101, 102, "A+"), (102, 103, "B"), (103, 104, "D")):
         last = answer(client, auth, playlist_id, a, b, result)
     check(3)
     assert undo(client, auth, last) == 200

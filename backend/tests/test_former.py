@@ -1,6 +1,6 @@
 import pytest
 
-from app.services.elo_service import EloService, EloUpdateInput, elo_adjustment
+from simulations.former import EloService, EloUpdateInput, elo_adjustment
 
 
 def update(rating_a=800.0, rating_b=800.0, played_a=10, played_b=10, result="A"):

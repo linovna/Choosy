@@ -1,19 +1,22 @@
+"""How the application ranked until December 2026: an Elo with two K-factors, and the closest pair first.
+
+Only kept as a point of comparison for the simulations.
+"""
+
 from __future__ import annotations
 
+import random
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from itertools import combinations
 from typing import Literal
 
-from app.core.ranking import PLACEMENT_MATCH_THRESHOLD
+from app.core.ranking import PLACEMENT_MATCH_THRESHOLD, is_provisional
 
 REGULAR_K_FACTOR = 32.0
 PLACEMENT_K_FACTOR = 64.0
 
 MatchResult = Literal["A", "B", "D", "draw"]
-
-
-def is_provisional(matches_played: int, placement_match_threshold: int = PLACEMENT_MATCH_THRESHOLD) -> bool:
-    """Return whether a track is still in its placement phase."""
-    return matches_played < placement_match_threshold
 
 
 def elo_adjustment(
@@ -104,8 +107,8 @@ class EloService:
         placement_k_factor: float = PLACEMENT_K_FACTOR,
         regular_k_factor: float = REGULAR_K_FACTOR,
     ) -> EloUpdateResult:
-        provisional_a = is_provisional(payload.matches_played_a, placement_match_threshold)
-        provisional_b = is_provisional(payload.matches_played_b, placement_match_threshold)
+        provisional_a = payload.matches_played_a < placement_match_threshold
+        provisional_b = payload.matches_played_b < placement_match_threshold
 
         rating_a_after, rating_b_after = elo_adjustment_from_result(
             rating_a=payload.rating_a,
@@ -125,3 +128,21 @@ class EloService:
             k_factor_a=placement_k_factor if provisional_a else regular_k_factor,
             k_factor_b=placement_k_factor if provisional_b else regular_k_factor,
         )
+
+
+def closest_pair(
+    ratings: Sequence[float], played: Sequence[int], recent: Mapping[tuple[int, int], int], rng: random.Random
+) -> tuple[int, int]:
+    """A track in placement first, against a settled one if possible; then the two closest ratings. Ties at random."""
+
+    def cost(a: int, b: int) -> tuple[float, int]:
+        return abs(ratings[a] - ratings[b]), recent.get((min(a, b), max(a, b)), 0)
+
+    tracks = range(len(ratings))
+    provisional = [t for t in tracks if is_provisional(played[t])]
+    if not provisional:
+        return min(combinations(tracks, 2), key=lambda pair: (*cost(*pair), rng.random()))
+    seed = min(provisional, key=lambda t: (played[t], rng.random()))
+    others = [t for t in tracks if t != seed]
+    settled = [t for t in others if not is_provisional(played[t])]
+    return seed, min(settled or others, key=lambda t: (*cost(seed, t), played[t], rng.random()))

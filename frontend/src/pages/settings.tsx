@@ -53,6 +53,12 @@ export function SettingsPage() {
             checked={prefs.confirmTrackRemoval}
             onCheckedChange={(confirmTrackRemoval) => preferences.set({ confirmTrackRemoval })}
           />
+          <SwitchField
+            label="Show the margin of each rating"
+            description="1240 ±90: the real rating is almost surely within 90 points. It shrinks as you play."
+            checked={prefs.showMargins}
+            onCheckedChange={(showMargins) => preferences.set({ showMargins })}
+          />
         </Section>
         {me && !me.is_guest && (
           <Section title="Privacy">

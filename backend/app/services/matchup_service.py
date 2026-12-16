@@ -1,37 +1,47 @@
 from __future__ import annotations
 
 import logging
+import random
 from collections import Counter
-from dataclasses import dataclass
+from collections.abc import Iterable
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException, status
-from sqlalchemy import or_, select
+from sqlalchemy import case, func, literal_column, or_, select
 from sqlalchemy.orm import Session, joinedload
 
-from app.core.ranking import SESSION_GAP
+from app.core.ranking import PERIOD, SESSION_GAP, SKIP_REST
 from app.models.comparison import Comparison
 from app.models.playlist import Playlist
-from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
+from app.models.playlist_track import PlaylistTrack
+from app.models.playlist_voice import PlaylistVoice
 from app.services.deezer_service import DeezerService
 from app.services.demo_service import DemoDeezer
-from app.services.elo_service import EloService, EloUpdateInput
-from app.services.matchmaking_service import (
-    DuelSession,
-    MatchmakingCandidate,
-    MatchmakingService,
-    PairKey,
-    _canonical_pair_key,
-)
+from app.services.matchmaking_service import DuelSession, MatchmakingCandidate, MatchmakingService, PairKey
 from app.services.playlist_service import PlaylistService, accessible_to
 from app.services.preview_service import PreviewService, is_stale
+from app.services.rating_service import (
+    SPREAD,
+    Ranking,
+    Tally,
+    TrackRating,
+    Voice,
+    keep_direction,
+    refit,
+    refit_pair,
+    start_period,
+)
 
 logger = logging.getLogger(__name__)
 
 # Nobody plays this long without a break: only bounds the query.
 SESSION_MAX_AGE = timedelta(days=1)
-# How far back a pair that already met is avoided.
-RECENT_DUELS = 50
+
+SKIPPED = "S"
+UNDO_SWEEPS = 30
+ANSWERS = {"A+": 2, "A": 1, "D": 0, "B": -1, "B+": -2}
+MONTH = timedelta(days=365.25 / 12)
 
 
 @dataclass(frozen=True)
@@ -51,28 +61,19 @@ class AfterAnswer:
     next_duel: NextDuel | None = None
 
 
-def _count_result(pt_a: PlaylistTrack, pt_b: PlaylistTrack, result: str, by: int) -> None:
-    """Adds a duel to the figures of both tracks, or takes it back with ``by=-1``."""
-    pt_a.matches_played += by
-    pt_b.matches_played += by
-    if result == "A":
-        pt_a.wins += by
-        pt_b.losses += by
-    elif result == "B":
-        pt_b.wins += by
-        pt_a.losses += by
-    else:
-        pt_a.draws += by
-        pt_b.draws += by
-
-
 class MatchupService:
     @staticmethod
-    def _current_session(db: Session, *, user_id: int, playlist_id: int, matches_played: dict[int, int]) -> DuelSession:
-        """The last duels of this person here, up to the first break longer than ``SESSION_GAP``."""
+    def _current_session(
+        db: Session, *, user_id: int, playlist_id: int, matches_played: Counter[int]
+    ) -> tuple[DuelSession, set[int]]:
+        """The last duels of this person here, up to the first break longer than ``SESSION_GAP``.
+
+        One that was skipped counts until then, ``matches_played`` included, since both tracks were heard. Gives also
+        the tracks of the latest skips, to leave them alone for a while.
+        """
         later = datetime.now(UTC)
         rows = db.execute(
-            select(Comparison.track_a_id, Comparison.track_b_id, Comparison.created_at)
+            select(Comparison.track_a_id, Comparison.track_b_id, Comparison.created_at, Comparison.result)
             .where(
                 Comparison.playlist_id == playlist_id,
                 Comparison.user_id == user_id,
@@ -81,21 +82,26 @@ class MatchupService:
             .order_by(Comparison.created_at.desc(), Comparison.comparison_id.desc())
         )
         duels: list[PairKey] = []
-        for track_a_id, track_b_id, created_at in rows:
-            played_at = created_at if created_at.tzinfo else created_at.replace(tzinfo=UTC)  # SQLite, in the tests
+        resting: set[int] = set()
+        for track_a_id, track_b_id, created_at, result in rows:
+            played_at = _aware(created_at)
             if later - played_at > SESSION_GAP:
                 break
             duels.append((track_a_id, track_b_id))
+            if result == SKIPPED:
+                if len(duels) <= SKIP_REST:
+                    resting.update((track_a_id, track_b_id))
+                matches_played.update({track_a_id, track_b_id} & matches_played.keys())
             later = played_at
-        return DuelSession(duels[::-1], matches_played)
+        return DuelSession(duels[::-1], matches_played), resting
 
     @staticmethod
     def _candidates(db: Session, *, playlist_id: int) -> list[MatchmakingCandidate]:
-        """The tracks in the ranking, best first, without what describes them."""
+        """The tracks in the ranking, without what describes them."""
         rows = db.execute(
-            select(PlaylistTrack.track_id, PlaylistTrack.elo_rating, PlaylistTrack.matches_played)
-            .where(PlaylistTrack.playlist_id == playlist_id, PlaylistTrack.hidden.is_(None))
-            .order_by(*RANKING_ORDER)
+            select(PlaylistTrack.track_id, PlaylistTrack.elo_rating, PlaylistTrack.matches_played).where(
+                PlaylistTrack.playlist_id == playlist_id, PlaylistTrack.hidden.is_(None)
+            )
         )
         return [MatchmakingCandidate(*row) for row in rows]
 
@@ -103,23 +109,28 @@ class MatchupService:
         self, db: Session, *, user_id: int, playlist_id: int, candidates: list[MatchmakingCandidate]
     ) -> NextDuel:
         """Only the two chosen tracks are loaded whole."""
-        recent = db.execute(
-            select(Comparison.track_a_id, Comparison.track_b_id)
-            .where(Comparison.playlist_id == playlist_id)
-            .order_by(Comparison.created_at.desc())
-            .limit(RECENT_DUELS)
+        matches_played = Counter({c.track_id: c.matches_played for c in candidates})
+        session, resting = self._current_session(
+            db, user_id=user_id, playlist_id=playlist_id, matches_played=matches_played
         )
-        matches_played = {c.track_id: c.matches_played for c in candidates}
-        session = self._current_session(db, user_id=user_id, playlist_id=playlist_id, matches_played=matches_played)
-        pair = MatchmakingService.select_matchup(
-            candidates,
-            recent_pair_counts=Counter(_canonical_pair_key(a, b) for a, b in recent),
-            session=session,
-        )
+        candidates = [replace(c, matches_played=matches_played[c.track_id]) for c in candidates]
+
+        def meetings_of(track_id: int) -> dict[int, int]:
+            """With each other track, since the beginning and whoever played."""
+            other = case((Comparison.track_a_id == track_id, Comparison.track_b_id), else_=Comparison.track_a_id)
+            met = select(other, func.count()).where(
+                Comparison.playlist_id == playlist_id,
+                or_(Comparison.track_a_id == track_id, Comparison.track_b_id == track_id),
+            )
+            # By its place: a repeated expression would carry its own parameters, and PostgreSQL would not match them.
+            return {opponent: times for opponent, times in db.execute(met.group_by(literal_column("1")))}
+
+        pair = MatchmakingService.select_matchup(candidates, meetings_of, session=session, resting=resting)
         if not pair:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Not enough tracks to rank")
 
-        a_id, b_id = (c.track_id for c in pair)
+        # The side is drawn: the choice above always gives the track that is due first.
+        a_id, b_id = random.sample([c.track_id for c in pair], 2)
         chosen = db.scalars(
             select(PlaylistTrack)
             .where(PlaylistTrack.playlist_id == playlist_id, PlaylistTrack.track_id.in_((a_id, b_id)))
@@ -162,32 +173,6 @@ class MatchupService:
             logger.exception("No duel after an answer in playlist %s", playlist_id)
             return AfterAnswer()
 
-    @staticmethod
-    def _lock_tracks(
-        db: Session, *, user_id: int, playlist_id: int, track_ids: tuple[int, int]
-    ) -> tuple[PlaylistTrack, PlaylistTrack]:
-        """
-        Both tracks, in a playlist this person ranks, locked until the commit: an answer sent at the same time from
-        another tab waits, then starts from the new ratings. Always in the same order, so that two answers cannot
-        block each other.
-        """
-        locked = db.scalars(
-            select(PlaylistTrack)
-            .where(
-                PlaylistTrack.playlist_id == playlist_id,
-                PlaylistTrack.track_id.in_(track_ids),
-                PlaylistTrack.playlist.has(accessible_to(user_id)),
-            )
-            .order_by(PlaylistTrack.track_id)
-            .with_for_update()
-        )
-        pts = {pt.track_id: pt for pt in locked}
-        if len(pts) < 2:
-            # Says so if it is the playlist that is missing.
-            PlaylistService().get_playlist(db, user_id=user_id, playlist_id=playlist_id)
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Track not found in playlist")
-        return pts[track_ids[0]], pts[track_ids[1]]
-
     def submit_result(
         self,
         db: Session,
@@ -197,40 +182,41 @@ class MatchupService:
         track_a_id: int,
         track_b_id: int,
         result: str,
+        first_heard: str | None = None,
     ) -> Comparison:
-        if result not in ("A", "B", "D"):
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid result")
         if track_a_id == track_b_id:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Tracks must be distinct")
 
-        pt_a, pt_b = self._lock_tracks(db, user_id=user_id, playlist_id=playlist_id, track_ids=(track_a_id, track_b_id))
+        playlist, pts = self._lock_tracks(db, user_id=user_id, playlist_id=playlist_id)
+        pair = (track_a_id, track_b_id)
         # A track gone from Deezer while its duel was on screen keeps its rating: the answer still counts.
-        if "removed" in (pt_a.hidden, pt_b.hidden):
+        if any(track_id not in pts or pts[track_id].hidden == "removed" for track_id in pair):
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Track not found in playlist")
 
-        update = EloService.update_ratings(
-            EloUpdateInput(
-                rating_a=pt_a.elo_rating,
-                rating_b=pt_b.elo_rating,
-                matches_played_a=pt_a.matches_played,
-                matches_played_b=pt_b.matches_played,
-                result=result,
-            )
-        )
+        voices = self._voices(db, playlist_id)
+        mine = next((v for v in voices.values() if v.user_id == user_id), None)
+        if mine is None:
+            mine = PlaylistVoice(playlist_id=playlist_id, user_id=user_id, strong_gap=Voice.strong_gap, draw_gap=0.0)
+            db.add(mine)
+            db.flush()
+            voices[mine.voice_id] = mine
+
+        before = after = [pts[track_id].elo_rating for track_id in pair]
+        if result != SKIPPED:
+            after = self._learn(db, playlist, pts, voices, mine.voice_id, pair, result)
         comparison = Comparison(
             playlist_id=playlist_id,
             user_id=user_id,
+            voice_id=mine.voice_id,
             track_a_id=track_a_id,
             track_b_id=track_b_id,
             result=result,
-            rating_a_before=pt_a.elo_rating,
-            rating_b_before=pt_b.elo_rating,
-            rating_a_after=update.rating_a_after,
-            rating_b_after=update.rating_b_after,
+            first_heard=first_heard,
+            rating_a_before=before[0],
+            rating_b_before=before[1],
+            rating_a_after=after[0],
+            rating_b_after=after[1],
         )
-        pt_a.elo_rating, pt_b.elo_rating = update.rating_a_after, update.rating_b_after
-        _count_result(pt_a, pt_b, result, by=1)
-
         db.add(comparison)
         db.flush()
         # Out of the session, it keeps its values after the commit instead of being read again.
@@ -238,43 +224,211 @@ class MatchupService:
         db.commit()
         return comparison
 
+    def _learn(
+        self,
+        db: Session,
+        playlist: Playlist,
+        pts: dict[int, PlaylistTrack],
+        voices: dict[int, PlaylistVoice],
+        voice_id: int,
+        pair: tuple[int, int],
+        result: str,
+    ) -> list[float]:
+        """The ratings after one more answer. Gives those of the pair, as the person is about to see them move."""
+        now = datetime.now(UTC)
+        self._close_period(db, playlist, pts, voices, now)
+        playlist.period_started_at = playlist.period_started_at or now
+        before = [pts[track_id].elo_rating for track_id in pair]
+        answer = ANSWERS[result]
+        self._count([pts[track_id] for track_id in pair], answer, 1)
+        playlist.since_refit += 1
+
+        shared = len(voices) > 1
+        # A round: one duel per track on average.
+        round_over = 2 * playlist.since_refit >= playlist.nb_tracks
+        tallies = self._tallies(db, playlist, None if shared or round_over else pair)
+        tallies.append(Tally(voice_id, *pair, answer))
+        ranking = self._ranking(playlist, pts, voices, now)
+        if shared:
+            refit(ranking, tallies)
+            keep_direction(ranking, pair, answer, before)
+        else:
+            refit_pair(ranking, pair, answer, [t for t in tallies if {t.first, t.second} & {*pair}])
+        after = [ranking.tracks[track_id].rating for track_id in pair]
+        if round_over:
+            if not shared:
+                refit(ranking, tallies)
+            playlist.since_refit = 0
+        self._save(ranking, playlist, pts, voices)
+        return after
+
     def undo_result(self, db: Session, *, user_id: int, comparison_id: int) -> None:
-        """Erase the last duel of this person in its playlist: both tracks are as if it had never been played."""
-        # Locked, so that a second click waits, then finds nothing left to undo.
-        comparison = db.scalar(
-            select(Comparison)
-            .where(Comparison.comparison_id == comparison_id, Comparison.user_id == user_id)
-            .with_for_update()
+        """Erase the last duel of this person in its playlist: the ratings are computed again without it."""
+        playlist_id = db.scalar(
+            select(Comparison.playlist_id).where(
+                Comparison.comparison_id == comparison_id, Comparison.user_id == user_id
+            )
         )
+        if playlist_id is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Duel not found")
+        playlist, pts = self._lock_tracks(db, user_id=user_id, playlist_id=playlist_id)
+        # Read again under the lock: a second click waited, and finds nothing left to undo.
+        comparison = db.get(Comparison, comparison_id)
         if not comparison:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Duel not found")
-        playlist_id = comparison.playlist_id
-        track_ids = (comparison.track_a_id, comparison.track_b_id)
-        # Same locks as an answer: nobody can play these tracks between the check below and the commit.
-        pt_a, pt_b = self._lock_tracks(db, user_id=user_id, playlist_id=playlist_id, track_ids=track_ids)
 
-        # A later duel on one of these tracks started from the ratings this one gave.
         later = db.scalar(
             select(Comparison.comparison_id)
             .where(
                 Comparison.playlist_id == playlist_id,
+                Comparison.user_id == user_id,
                 Comparison.comparison_id > comparison_id,
-                or_(
-                    Comparison.user_id == user_id,
-                    Comparison.track_a_id.in_(track_ids),
-                    Comparison.track_b_id.in_(track_ids),
-                ),
             )
             .limit(1)
         )
-        if later:
+        if later or comparison_id <= playlist.put_away_up_to:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT, detail="Too late to undo: another duel was played since"
             )
 
-        pt_a.elo_rating = comparison.rating_a_before
-        pt_b.elo_rating = comparison.rating_b_before
-        _count_result(pt_a, pt_b, comparison.result, by=-1)
-
+        result, pair = comparison.result, (comparison.track_a_id, comparison.track_b_id)
         db.delete(comparison)
+        db.flush()
+        if result != SKIPPED:
+            self._count([pts[track_id] for track_id in pair], ANSWERS[result], -1)
+            voices = self._voices(db, playlist_id)
+            ranking = self._ranking(playlist, pts, voices, datetime.now(UTC))
+            tallies = self._tallies(db, playlist)
+            if not tallies:
+                ranking.spread = SPREAD
+            # Longer than after an answer: nothing should remain of the duel.
+            refit(ranking, tallies, sweeps=UNDO_SWEEPS)
+            playlist.since_refit = 0
+            self._save(ranking, playlist, pts, voices)
         db.commit()
+
+    # --- The ratings, between the database and the pure calculation ---
+
+    @staticmethod
+    def _lock_tracks(db: Session, *, user_id: int, playlist_id: int) -> tuple[Playlist, dict[int, PlaylistTrack]]:
+        """A playlist this person ranks, locked until the commit, and all its ratings.
+
+        An answer sent at the same time, from another tab or by a friend, waits, then starts from the new ratings.
+        Hidden tracks come too: their duels still teach something about the others.
+        """
+        playlist = db.scalar(
+            select(Playlist)
+            .where(accessible_to(user_id), Playlist.playlist_id == playlist_id)
+            .with_for_update(key_share=True, of=Playlist)
+            .execution_options(populate_existing=True)
+        )
+        if not playlist:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Playlist not found")
+        rows = db.scalars(
+            select(PlaylistTrack)
+            .where(PlaylistTrack.playlist_id == playlist_id)
+            .execution_options(populate_existing=True)
+        )
+        return playlist, {pt.track_id: pt for pt in rows}
+
+    @staticmethod
+    def _voices(db: Session, playlist_id: int) -> dict[int, PlaylistVoice]:
+        rows = db.scalars(select(PlaylistVoice).where(PlaylistVoice.playlist_id == playlist_id))
+        return {voice.voice_id: voice for voice in rows}
+
+    @staticmethod
+    def _tallies(db: Session, playlist: Playlist, pair: tuple[int, int] | None = None) -> list[Tally]:
+        """The duels of the period, or only those of two tracks."""
+        key = Comparison.voice_id, Comparison.track_a_id, Comparison.track_b_id, Comparison.result
+        query = select(*key, func.count()).where(
+            Comparison.playlist_id == playlist.playlist_id,
+            Comparison.comparison_id > playlist.put_away_up_to,
+            Comparison.result != SKIPPED,
+        )
+        if pair:
+            query = query.where(or_(Comparison.track_a_id.in_(pair), Comparison.track_b_id.in_(pair)))
+        return [
+            Tally(voice_id, a_id, b_id, ANSWERS[result], count)
+            for voice_id, a_id, b_id, result, count in db.execute(query.group_by(*key))
+        ]
+
+    @staticmethod
+    def _ranking(
+        playlist: Playlist, pts: dict[int, PlaylistTrack], voices: dict[int, PlaylistVoice], now: datetime
+    ) -> Ranking:
+        months = (now - _aware(playlist.period_started_at)) / MONTH if playlist.period_started_at else 0.0
+        return Ranking(
+            tracks={
+                track_id: TrackRating(pt.elo_rating, pt.doubt, pt.start_rating, pt.start_doubt)
+                for track_id, pt in pts.items()
+                if pt.hidden is None or pt.matches_played
+            },
+            voices={voice_id: Voice(v.strong_gap, v.draw_gap) for voice_id, v in voices.items()},
+            spread=playlist.spread,
+            months=max(0.0, months),
+        )
+
+    @staticmethod
+    def _save(
+        ranking: Ranking, playlist: Playlist, pts: dict[int, PlaylistTrack], voices: dict[int, PlaylistVoice]
+    ) -> None:
+        playlist.spread = ranking.spread
+        for track_id, track in ranking.tracks.items():
+            pt = pts[track_id]
+            pt.elo_rating, pt.doubt, pt.start_rating, pt.start_doubt = (
+                track.rating,
+                track.doubt,
+                track.start,
+                track.start_doubt,
+            )
+        for voice_id, voice in ranking.voices.items():
+            voices[voice_id].strong_gap, voices[voice_id].draw_gap = voice.strong_gap, voice.draw_gap
+
+    def _close_period(
+        self,
+        db: Session,
+        playlist: Playlist,
+        pts: dict[int, PlaylistTrack],
+        voices: dict[int, PlaylistVoice],
+        now: datetime,
+    ) -> None:
+        """A year after the first duel of the period, its ratings become starting points.
+
+        ``period_started_at`` is then the last duel they rest on: their doubt grows from there.
+        """
+        if not playlist.period_started_at or now - _aware(playlist.period_started_at) <= PERIOD:
+            return
+        first_at, last_at, last_id = db.execute(
+            select(
+                func.min(Comparison.created_at), func.max(Comparison.created_at), func.max(Comparison.comparison_id)
+            ).where(
+                Comparison.playlist_id == playlist.playlist_id,
+                Comparison.comparison_id > playlist.put_away_up_to,
+                Comparison.result != SKIPPED,
+            )
+        ).one()
+        # The last duel of the period before may be much older than the first one of this period.
+        if last_id is None or now - _aware(first_at) <= PERIOD:
+            return
+        ranking = self._ranking(playlist, pts, voices, _aware(last_at))
+        refit(ranking, self._tallies(db, playlist))
+        start_period(ranking)
+        self._save(ranking, playlist, pts, voices)
+        playlist.put_away_up_to, playlist.period_started_at, playlist.since_refit = last_id, last_at, 0
+
+    @staticmethod
+    def _count(pair: Iterable[PlaylistTrack], answer: int, by: int) -> None:
+        """Adds a duel to the figures of both tracks, or takes it back with ``by=-1``."""
+        for pt, side in zip(pair, (1, -1), strict=True):
+            seen = side * answer
+            pt.matches_played += by
+            if seen > 0:
+                pt.wins += by
+            elif seen < 0:
+                pt.losses += by
+            else:
+                pt.draws += by
+
+
+def _aware(moment: datetime) -> datetime:
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)  # SQLite, in the tests

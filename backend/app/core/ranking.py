@@ -5,11 +5,20 @@ from datetime import timedelta
 # A track is provisional until it has played this many comparisons.
 PLACEMENT_MATCH_THRESHOLD = 5
 
+
+def is_provisional(matches_played: int) -> bool:
+    """Whether a track is still in its placement phase."""
+    return matches_played < PLACEMENT_MATCH_THRESHOLD
+
+
 # Two comparisons per track on average: before that, the first places are mostly luck.
 PODIUM_FROM = 0.4
 
 # Before two comparisons, the place of a track is mostly luck: too early to compare two people.
 COMPARABLE_FROM = 2
+
+# A first track as far ahead as one ordinary playlist in twenty has, or fewer, is a real favourite.
+STANDOUT_BELOW = 0.05
 
 # What someone hears of one track before the app suggests ranking something else.
 DUELS_PER_DOSE = 2
@@ -25,6 +34,19 @@ WAIT_BEFORE_DUEL = {4: 5, 5: 10}
 
 # Only in a playlist where at least this share of the tracks is settled.
 STABLE_SHARE = 0.8
+
+# The best tracks play more often than the others, since their order matters most.
+FAVOURITE_SHARE = 0.2
+FAVOURITE_BOOST = 1.5
+
+# The gap, in points, that each past meeting of a pair counts for when looking for a close opponent.
+MEETING_COST = 100
+
+# Tastes move: after this long, the ratings found become starting points and the duels played are put away.
+PERIOD = timedelta(days=365)
+
+# After "Skip", both tracks stay away for that many duels: one of them is unknown, and nothing says which.
+SKIP_REST = 10
 
 # How often a duel is drawn at random among those the dose allows, so that the next one cannot be guessed.
 SURPRISE_CHANCE = 0.25

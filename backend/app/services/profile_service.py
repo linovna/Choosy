@@ -47,7 +47,9 @@ class ProfileService:
         nb_friends, nb_comparisons = db.execute(
             select(
                 select(func.count()).select_from(friends_of(person.user_id).subquery()).scalar_subquery(),
-                select(func.count()).where(Comparison.user_id == person.user_id).scalar_subquery(),
+                select(func.count())
+                .where(Comparison.user_id == person.user_id, Comparison.result != "S")
+                .scalar_subquery(),
             )
         ).one()
         return ProfileResponse(

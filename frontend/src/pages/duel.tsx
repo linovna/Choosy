@@ -1,6 +1,6 @@
-import { ArrowLeftIcon, EqualIcon, HeadphonesIcon, Undo2Icon } from "lucide-react";
+import { ArrowLeftIcon, ChevronsUpIcon, EqualIcon, HeadphonesIcon, Undo2Icon } from "lucide-react";
 import { AnimatePresence, motion, useDragControls, useMotionValue, useReducedMotion, useTransform, type DragControls, type MotionValue, type PanInfo } from "motion/react";
-import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router";
 import { Count } from "@/components/count";
 import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
@@ -29,6 +29,9 @@ const SWIPE_VELOCITY = 300;
 /** The pair follows the finger at half its speed. */
 const DRAG_ELASTIC = 0.5;
 const FULL_LEAN = SWIPE_DISTANCE * DRAG_ELASTIC;
+/** Going on that far says "much better". */
+const STRONG_DISTANCE = 150;
+const STRONG_LEAN = STRONG_DISTANCE * DRAG_ELASTIC;
 /** Space kept down longer than this, in ms, is held rather than pressed. */
 const HOLD_DELAY = 300;
 
@@ -46,7 +49,7 @@ function Duel({ playlistId }: { playlistId: number }) {
   const from = (useLocation().state as { from?: string } | null)?.from ?? `/playlists/${playlistId}`;
   // How far the pair is dragged; shared with the backdrop, which follows it.
   const x = useMotionValue(0);
-  const lean = useTransform(x, [-FULL_LEAN, 0, FULL_LEAN], [-1, 0, 1]);
+  const lean = useTransform(x, [-STRONG_LEAN, -FULL_LEAN, 0, FULL_LEAN, STRONG_LEAN], [-2, -1, 0, 1, 2]);
 
   const arena = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
@@ -56,14 +59,15 @@ function Duel({ playlistId }: { playlistId: number }) {
     (verdict: Verdict, click?: Point) => {
       if (outcome) return;
       const box = arena.current?.getBoundingClientRect();
-      const cover = box && { x: box.left + box.width * (verdict === "A" ? 0.25 : 0.75), y: box.top + box.width / 4 };
+      const cover = box && { x: box.left + box.width * (sideOf(verdict) === "A" ? 0.25 : 0.75), y: box.top + box.width / 4 };
       setStart(({ choice, origin }) => ({ choice: choice + 1, origin: click ?? cover ?? origin }));
       void answer(verdict);
     },
     [answer, outcome],
   );
 
-  const winner = outcome?.verdict === "A" ? matchup?.track_a : outcome?.verdict === "B" ? matchup?.track_b : undefined;
+  const chosen = outcome && sideOf(outcome.verdict);
+  const winner = chosen === "A" ? matchup?.track_a : chosen === "B" ? matchup?.track_b : undefined;
   const winnerCover = blurredCover(winner?.track.cover_url);
 
   useShortcuts(matchup, doseDone, decide, undo);
@@ -151,7 +155,7 @@ function Duel({ playlistId }: { playlistId: number }) {
 
       {/* A swipe can start anywhere below the header: the thumb rests under the covers. */}
       <main
-        className="flex flex-1 touch-pan-y flex-col items-center justify-center gap-6 px-3 pb-6 select-none sm:gap-8 sm:px-6"
+        className="flex flex-1 touch-pan-y flex-col items-center justify-center gap-6 px-3 pb-6 select-none sm:gap-8 sm:px-6 [@media(max-height:42rem)]:gap-4 [@media(max-height:42rem)]:pb-3"
         onPointerDown={(event) => dragControls.start(event)}
       >
         {!doseDone && <h1 className="text-center text-3xl sm:text-5xl">Which do you prefer?</h1>}
@@ -174,16 +178,25 @@ function Duel({ playlistId }: { playlistId: number }) {
               </motion.div>
               <Arena ref={arena} matchup={matchup} outcome={outcome} x={x} lean={lean} onDecide={decide} dragControls={dragControls} />
             </div>
-            <Button variant="secondary" size="lg" onClick={() => decide("D")} aria-disabled={outcome !== null}>
-              <EqualIcon /> Can't choose
-            </Button>
+            {/* As wide on both sides: "Can't choose" stays in the middle. */}
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
+              <Button variant="secondary" size="lg" onClick={() => decide("D")} aria-disabled={outcome !== null} className="col-start-2">
+                <EqualIcon /> Can't choose
+              </Button>
+              <Tooltip content="You don't know one of them: no rating changes">
+                <Button variant="ghost" size="sm" onClick={() => decide("S")} aria-disabled={outcome !== null} className="justify-self-start">
+                  Skip
+                </Button>
+              </Tooltip>
+            </div>
             <p className="flex items-center gap-x-5 text-sm text-muted-foreground pointer-coarse:hidden">
               <Hint keys="← →">choose</Hint>
+              <Hint keys="Shift + ← →">much better</Hint>
               <Hint keys="↓">can't choose</Hint>
               <Hint keys="↑">other preview</Hint>
               <Hint keys="Space">pause, hold for ×2</Hint>
             </p>
-            <p className="text-sm text-muted-foreground pointer-fine:hidden">Tap a cover, or swipe towards it</p>
+            <p className="text-center text-sm text-muted-foreground pointer-fine:hidden">Tap or swipe, further for much better</p>
           </>
         )}
       </main>
@@ -209,10 +222,10 @@ function UndoButton({ onUndo, busy, disabled }: { onUndo: () => Promise<void>; b
 }
 
 /** From tablets up, the covers also shrink with the height: title, pair and buttons fit without scrolling. */
-const ARENA_WIDTH = "w-full max-w-4xl sm:max-w-[clamp(26rem,calc((100dvh-29rem)*2),56rem)]";
+const ARENA_WIDTH = "w-full max-w-4xl sm:max-w-[clamp(22rem,calc((100dvh-31.5rem)*2),56rem)]";
 const ARENA = "grid grid-cols-2 gap-3 sm:gap-8";
 /** The titles are on the covers: what they took under them goes to the covers. */
-const TWIN_WIDTH = "sm:max-w-[clamp(26rem,calc((100dvh-25rem)*2),56rem)]";
+const TWIN_WIDTH = "sm:max-w-[clamp(22rem,calc((100dvh-27.5rem)*2),56rem)]";
 
 /** Two tracks of one album: nothing but the title and the sound tells them apart. */
 function haveSameCover({ track_a, track_b }: Matchup) {
@@ -236,9 +249,15 @@ function useHeard(trackId: number) {
 type Side = "A" | "B";
 type Fate = "won" | "lost" | "draw" | null;
 
+/** The side of the preferred track, if there is one. */
+function sideOf(verdict: Verdict): Side | null {
+  return verdict === "A" || verdict === "A+" ? "A" : verdict === "B" || verdict === "B+" ? "B" : null;
+}
+
 function fateOf(outcome: Outcome | null, side: Side): Fate {
-  if (!outcome) return null;
-  return outcome.verdict === "D" ? "draw" : outcome.verdict === side ? "won" : "lost";
+  if (!outcome || outcome.verdict === "S") return null;
+  const chosen = sideOf(outcome.verdict);
+  return chosen === null ? "draw" : chosen === side ? "won" : "lost";
 }
 
 interface ArenaProps {
@@ -247,7 +266,7 @@ interface ArenaProps {
   outcome: Outcome | null;
   /** Horizontal drag of the pair, in pixels. */
   x: MotionValue<number>;
-  /** -1 towards the left contender, 1 towards the right one. */
+  /** -1 towards the left contender, 1 towards the right one; twice that for "much better". */
   lean: MotionValue<number>;
   onDecide: (verdict: Verdict, click?: Point) => void;
   dragControls: DragControls;
@@ -263,14 +282,16 @@ function Arena({ ref, matchup, outcome, x, lean, onDecide, dragControls }: Arena
     setTimeout(() => (dragged.current = false), 0);
     const far = Math.abs(offset.x) >= SWIPE_DISTANCE;
     const flicked = Math.abs(offset.x) > 20 && velocity.x * Math.sign(offset.x) > SWIPE_VELOCITY;
-    if (far || flicked) onDecide(offset.x < 0 ? "A" : "B");
+    if (!far && !flicked) return;
+    const side = offset.x < 0 ? "A" : "B";
+    onDecide(Math.abs(offset.x) >= STRONG_DISTANCE ? `${side}+` : side);
   };
   const pick = (verdict: Verdict, click?: Point) => {
     if (!dragged.current) onDecide(verdict, click);
   };
 
   const key = `${matchup.track_a.track.track_id}-${matchup.track_b.track.track_id}`;
-  const result = outcome?.result;
+  const result = outcome?.verdict === "S" ? null : outcome?.result;
   const twins = haveSameCover(matchup);
   const [a, b] = [matchup.track_a.track, matchup.track_b.track];
   const sameArtist = a.artist === b.artist;
@@ -305,6 +326,7 @@ function Arena({ ref, matchup, outcome, x, lean, onDecide, dragControls }: Arena
               twin={twins ? (side === "A" ? b : a) : undefined}
               lean={lean}
               fate={fateOf(outcome, side)}
+              strong={outcome?.verdict === `${side}+`}
               rating={
                 result &&
                 (side === "A"
@@ -312,6 +334,7 @@ function Arena({ ref, matchup, outcome, x, lean, onDecide, dragControls }: Arena
                   : { before: result.rating_b_before, after: result.rating_b_after })
               }
               onPick={(click) => pick(side, click)}
+              onPickStrong={(click) => pick(`${side}+`, click)}
             />
           </motion.div>
         ))}
@@ -333,16 +356,23 @@ interface ContenderCardProps {
   twin: Track | undefined;
   lean: MotionValue<number>;
   fate: Fate;
+  /** Chosen as much better. */
+  strong: boolean;
   rating: { before: number; after: number } | null | undefined;
   onPick: (click?: Point) => void;
+  onPickStrong: (click?: Point) => void;
 }
 
-function ContenderCard({ side, contender, twin, lean, fate, rating, onPick }: ContenderCardProps) {
+/** A key pressed on a button is a click without a place. */
+const placeOf = (event: MouseEvent): Point | undefined => (event.detail > 0 ? { x: event.clientX, y: event.clientY } : undefined);
+
+function ContenderCard({ side, contender, twin, lean, fate, strong, rating, onPick, onPickStrong }: ContenderCardProps) {
   const { track } = contender;
   const towards = useTransform(lean, (v) => (side === "A" ? -v : v));
   const scale = useTransform(towards, [-1, 0, 1], [0.94, 1, 1.05]);
   const opacity = useTransform(towards, [-1, 0, 1], [0.45, 1, 1]);
   const ring = useTransform(towards, [0, 1], [0, 1]);
+  const strongSign = useTransform(towards, [1.8, 2], [0, 1]);
   const twinHeard = useHeard(twin?.track_id ?? -1);
   const shaded = twin !== undefined && (fate === "lost" || (fate === null && twinHeard));
 
@@ -361,8 +391,7 @@ function ContenderCard({ side, contender, twin, lean, fate, rating, onPick }: Co
         <button
           type="button"
           data-cover={side}
-          // A key pressed on the button is a click without a place.
-          onClick={(event) => onPick(event.detail > 0 ? { x: event.clientX, y: event.clientY } : undefined)}
+          onClick={(event) => onPick(placeOf(event))}
           aria-label={`Prefer ${track.title} by ${track.artist}`}
           className="block w-full rounded-2xl transition-transform duration-300 ease-out-soft focus-visible:outline-offset-4 pointer-fine:hover:scale-[1.02]"
         >
@@ -395,6 +424,14 @@ function ContenderCard({ side, contender, twin, lean, fate, rating, onPick }: Co
             aria-hidden
           />
           {fate === "won" && <span className="absolute inset-0 rounded-2xl ring-4 ring-primary" aria-hidden />}
+          {/* While the finger is far enough, then until the next duel. */}
+          <motion.span
+            style={{ opacity: strong ? 1 : strongSign }}
+            className="pointer-events-none absolute inset-x-0 top-1/2 mx-auto w-fit -translate-y-1/2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground sm:text-base"
+            aria-hidden
+          >
+            Much better
+          </motion.span>
         </button>
         {track.preview_url ? (
           <PreviewButton
@@ -415,7 +452,7 @@ function ContenderCard({ side, contender, twin, lean, fate, rating, onPick }: Co
       </div>
       {!twin && (
         // Fixed height, so the page does not jump from one duel to the next.
-        <div className={cn("mt-4 h-26 px-1 text-center transition-opacity duration-300 sm:mt-5", fate === "lost" && "opacity-35")}>
+        <div className={cn("mt-3 h-24 px-1 text-center transition-opacity duration-300 sm:mt-5 sm:h-26", fate === "lost" && "opacity-35")}>
           <h2 className="line-clamp-2 text-lg leading-tight sm:text-2xl" title={track.title}>
             {track.title}
           </h2>
@@ -425,6 +462,11 @@ function ContenderCard({ side, contender, twin, lean, fate, rating, onPick }: Co
           </p>
         </div>
       )}
+      <div className={cn("mt-1 text-center transition-opacity duration-300", fate === "lost" && "opacity-35")}>
+        <Button variant="ghost" size="sm" onClick={(event) => onPickStrong(placeOf(event))} aria-label={`${track.title} is much better`}>
+          <ChevronsUpIcon /> Much better
+        </Button>
+      </div>
     </motion.article>
   );
 }
@@ -514,9 +556,9 @@ function Hint({ keys, children }: { keys: string; children: ReactNode }) {
 
 /**
  * The arrows, and the cross under the left hand. Keys are read by their place on the keyboard:
- * Z Q S D on a French layout, W A S D on a QWERTY one.
+ * Z Q S D on a French layout, W A S D on a QWERTY one. With Shift, the chosen one is much better.
  */
-const KEYS: Partial<Record<string, Verdict | "other" | "undo">> = {
+const KEYS: Partial<Record<string, "A" | "B" | "D" | "other" | "undo">> = {
   ArrowLeft: "A",
   KeyA: "A",
   ArrowRight: "B",
@@ -558,7 +600,7 @@ function useShortcuts(
         switchPreview(matchup);
       } else if (action) {
         event.preventDefault();
-        decide(action);
+        decide(event.shiftKey && action !== "D" ? `${action}+` : action);
       }
     };
     window.addEventListener("keydown", onKeyDown);

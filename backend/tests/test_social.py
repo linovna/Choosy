@@ -1,7 +1,7 @@
 import pytest
 from conftest import sign_up
 from sqlalchemy import delete, select
-from test_api import API, answer, import_playlist, play, ranking, undo
+from test_api import API, answer, import_playlist, play, ranking, refitted, undo
 
 from app.models import AppUser, Comparison
 
@@ -123,28 +123,22 @@ def test_everyone_moves_the_same_ratings(client, auth, max_auth, shared, session
     assert list(people) == ["lea", "max"]
     assert [(m["is_owner"], m["nb_comparisons"]) for m in people.values()] == [(True, 1), (False, 2)]
 
-    ratings: dict[int, float] = {}
-    with session_factory() as db:
-        for c in db.scalars(select(Comparison).order_by(Comparison.comparison_id)):
-            assert (ratings.get(c.track_a_id, 800), ratings.get(c.track_b_id, 800)) == (
-                c.rating_a_before,
-                c.rating_b_before,
-            )
-            ratings |= {c.track_a_id: c.rating_a_after, c.track_b_id: c.rating_b_after}
+    expected = refitted(session_factory)
+    for track_id, row in ranking(client, auth, shared).items():
+        assert row["elo_rating"] == pytest.approx(expected[track_id], abs=25)
 
 
 def test_undoing_a_duel_of_a_shared_playlist(client, auth, max_auth, shared):
     mine = answer(client, auth, shared, 101, 102)
     assert undo(client, max_auth, mine) == 404, "someone else's duel"
 
-    answer(client, max_auth, shared, 103, 104)
-    assert undo(client, auth, mine) == 200, "a duel on other tracks changes nothing"
-
-    mine = answer(client, auth, shared, 101, 102)
-    answer(client, max_auth, shared, 102, 103)
+    theirs = answer(client, max_auth, shared, 102, 103)
     before = ranking(client, auth, shared)
-    assert undo(client, auth, mine) == 409, "the other duel started from the ratings of this one"
-    assert ranking(client, auth, shared) == before
+    assert undo(client, auth, mine) == 200, "whatever the others played since"
+    after = ranking(client, auth, shared)
+    assert (after[101]["matches_played"], after[102]["matches_played"]) == (0, 1)
+    assert after != before
+    assert undo(client, max_auth, theirs) == 200
 
 
 def test_what_a_member_can_do(client, auth, max_auth, shared):
@@ -211,5 +205,6 @@ def test_duels_outlive_the_account_that_played_them(client, auth, max_auth, shar
         db.commit()
         [duel] = db.scalars(select(Comparison)).all()
         assert duel.user_id is None
+        assert duel.voice_id is not None, "still one voice in the ratings"
     assert list(members(client, auth, shared)) == ["lea"]
     assert names(client, auth)["friends"] == []

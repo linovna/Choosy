@@ -58,11 +58,45 @@ describe("duel", () => {
     ["[KeyA]", "A"],
     ["[KeyD]", "B"],
     ["[KeyS]", "D"],
+    ["{Shift>}{ArrowLeft}{/Shift}", "A+"],
+    ["{Shift>}{ArrowRight}{/Shift}", "B+"],
+    ["{Shift>}[KeyD]{/Shift}", "B+"],
+    ["{Shift>}{ArrowDown}{/Shift}", "D"],
   ])("key %s answers %s, even with the focus on a play button", async (key, result) => {
     const { answers } = setup();
     (await screen.findByRole("button", { name: "Play Song 11" })).focus();
     await userEvent.keyboard(key);
     expect(answers()).toMatchObject([{ result }]);
+  });
+
+  test("a button under each cover says that a song is much better", async () => {
+    const { answers } = setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Song 12 is much better" }));
+    expect(answers()).toMatchObject([{ result: "B+" }]);
+    expect(await screen.findByText("+32")).toBeInTheDocument();
+  });
+
+  test("a skipped duel shows no rating, brings the next pair, and can be undone", async () => {
+    const { answers, undos } = setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Skip" }));
+    expect(answers()).toMatchObject([{ result: "S" }]);
+    expect(await screen.findByRole("button", { name: /Prefer Song 21/ })).toBeInTheDocument();
+    expect(screen.queryByText("+32")).not.toBeInTheDocument();
+    await waitFor(() => expect(undoButton()).toHaveAttribute("aria-disabled", "false"));
+    await userEvent.click(undoButton()!);
+    await pairOf(11);
+    expect(undos()).toHaveLength(1);
+  });
+
+  test("the side heard first is sent with the answer", async () => {
+    const { answers } = setup();
+    vi.spyOn(player, "getPlayingTrackId").mockReturnValue(12);
+    await userEvent.click(await screen.findByRole("button", { name: "Play Song 12" }));
+    vi.spyOn(player, "getPlayingTrackId").mockReturnValue(11);
+    await userEvent.click(screen.getByRole("button", { name: "Play Song 11" }));
+    vi.restoreAllMocks();
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(answers()).toMatchObject([{ first_heard: "B" }]);
   });
 
   test("keys are read by their place: Q on a French keyboard answers like the left arrow", async () => {
@@ -569,11 +603,50 @@ describe("import", () => {
   });
 });
 
+describe("precision of a ranking", () => {
+  const rows = (over: Partial<RankedTrack>[]): RankedTrack[] =>
+    over.map((patch, i) => ({
+      track: track(i + 1), position: i + 1, elo_rating: 1000 - 100 * i, doubt: 45, tie_group: null, one_in: null,
+      matches_played: 6, wins: 3, losses: 2, draws: 1, ...patch,
+    }));
+  const show = (tracks: RankedTrack[]) => {
+    fakeApi({ ...base, "GET /playlists/1": () => playlist({ nb_comparisons: 12 }), "GET /playlists/1/tracks": () => tracks });
+    renderApp("/playlists/1");
+  };
+
+  test("tracks tied for now are marked, the others are not", async () => {
+    show(rows([{}, { tie_group: 1 }, { tie_group: 1 }]));
+    const tied = (title: string) => within(screen.getByTitle(title).closest("li")!).queryByTitle("Tied for now");
+    await screen.findByTitle("Song 1");
+    expect(tied("Song 1")).not.toBeInTheDocument();
+    expect(tied("Song 2")).toBeInTheDocument();
+    expect(tied("Song 3")).toBeInTheDocument();
+    expect(screen.getByText(/more duels will tell them apart/)).toBeInTheDocument();
+  });
+
+  test("the margin of each rating only shows for those who ask for it", async () => {
+    show(rows([{}, {}]));
+    await screen.findByTitle("Song 1");
+    expect(screen.queryByText("±90")).not.toBeInTheDocument();
+    act(() => preferences.set({ showMargins: true }));
+    expect(screen.getAllByText("±90")).toHaveLength(2);
+    act(() => preferences.set({ showMargins: false }));
+  });
+
+  test("a favourite far ahead is announced", async () => {
+    show(rows([{ one_in: 40, elo_rating: 1400 }, { elo_rating: 900 }, { elo_rating: 800 }]));
+    expect(await screen.findByText(/stands out, 550 points above the average/)).toHaveTextContent("Only one playlist in 40");
+  });
+});
+
 describe("playlist", () => {
   const row = (id: number, over: Partial<RankedTrack> = {}): RankedTrack => ({
     track: track(id),
     position: id,
     elo_rating: 900 - id,
+    doubt: 45,
+    tie_group: null,
+    one_in: null,
     matches_played: 6,
     wins: 3,
     losses: 2,

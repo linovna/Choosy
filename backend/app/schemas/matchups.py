@@ -18,11 +18,16 @@ class NextMatchupResponse(BaseModel):
     dose_done: bool = Field(..., description="Enough of this playlist for now: suggest another one before this duel")
 
 
+# "A" is the left track, "+" means much better, "D" that the listener cannot choose, "S" that the duel is skipped.
+Result = Literal["A+", "A", "D", "B", "B+", "S"]
+
+
 class SubmitMatchupResultRequest(BaseModel):
     playlist_id: int = Field(..., gt=0)
     track_a_id: int = Field(..., gt=0)
     track_b_id: int = Field(..., gt=0)
-    result: Literal["A", "B", "D"] = Field(..., description="'A' (A wins), 'B' (B wins), or 'D' (draw)")
+    result: Result
+    first_heard: Literal["A", "B"] | None = Field(None, description="The side whose preview played first")
 
 
 class SubmitMatchupResultResponse(BaseModel):
@@ -30,7 +35,7 @@ class SubmitMatchupResultResponse(BaseModel):
     playlist_id: int
     track_a_id: int
     track_b_id: int
-    result: Literal["A", "B", "D"]
+    result: Result
     rating_a_before: float
     rating_b_before: float
     rating_a_after: float

@@ -24,7 +24,6 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from functools import partial
 
-from app.services.elo_service import EloService, EloUpdateInput
 from simulations.convergence import (
     LOGIT,
     RECENT_WINDOW,
@@ -39,6 +38,7 @@ from simulations.convergence import (
     top_overlap,
 )
 from simulations.early import tiers
+from simulations.former import EloService, EloUpdateInput
 
 INF = math.inf
 PRIOR_SD = 300.0

@@ -106,6 +106,9 @@ has no "Edit": its title and cover are the same for everyone.
   - Pointing at a track shows its title and rating; a click or a tap also plays it. The highest and the lowest always show
     their rating. A track still being placed is hollow; one without any duel has no point, and the line stops there.
 - Tracks by rating, then in the order of Deezer when ratings are equal, with search, preview, record and rating. A track without any duel shows no rank.
+- A bracket joins the tracks [tied for now](ranking-rules.md#tied-for-now), with one line under the list to say what it means.
+- A [favourite that stands out](ranking-rules.md#a-favourite-that-stands-out) is announced above the list, with its lead and how rare it is.
+- The margin of each rating, under it, for those who turned it on in the settings.
 - The update button takes the latest tracks from Deezer and keeps the ranking. It then lists the new tracks,
   those that are back with their rating, and those that left.
 - The share button, next to the update one, opens the list of people who rank the playlist, with the duels each
@@ -147,7 +150,9 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 | Action | Mouse or touch | Keyboard |
 |---|---|---|
 | Prefer left or right | click or tap the cover, or swipe towards it from anywhere below the header | ← → or Q D |
+| Much better | small button under the cover, or a longer swipe | Shift with the same keys |
 | Can't choose (draw) | button | ↓ or S |
+| Skip: one of them is unknown | small button next to "Can't choose" | none |
 | Play the other preview | play buttons | ↑ or Z |
 | Pause the preview, bring it back | pause button | Space |
 | Play at twice the speed, for a slow start | none | hold Space |
@@ -162,6 +167,8 @@ The heart of the app: fast, playable with one hand or on the keyboard.
   a preview that ends starts the other one, back and forth (the same one again when the other track has no
   preview). The headphones button turns both off, and its tooltip says whether it is on and what it does.
   A paused preview stays paused.
+- What each answer means is in the [ranking rules](ranking-rules.md#answers). A swipe that goes far enough for "much better"
+  says so on the cover before the finger is lifted. A skipped duel shows no rating: the next pair comes at once.
 - Ratings are hidden until the answer, so that they cannot influence it.
 - The next pair loads while the result is shown, and appears with its covers ready.
 - A duel is answered once, even with repeated keys. If saving fails, the pair stays, with a message.
@@ -211,7 +218,7 @@ Readable with two playlists as with two hundred: the first page gives an overvie
 
 ## Settings
 
-- Listening: autoplay, volume. Playlists: confirmation before removing a track. Kept in the browser.
+- Listening: autoplay, volume. Rankings: confirmation before removing a track, margin of each rating. Kept in the browser.
 - Privacy: who can see my profile (public, friends, private); be suggested to the friends of one's friends. Not for guests.
 - Account: picture ([below](#picture)), name, email (with the current password), password, sign out. Changing the password signs out the other devices. A guest sees a button
   to create an account and keep the rankings instead, first on the page.

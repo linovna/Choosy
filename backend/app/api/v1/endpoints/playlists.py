@@ -18,7 +18,7 @@ from app.schemas.tracks import PlaylistTrackPublic, TrackPublic
 from app.services.cover_service import CoverService
 from app.services.deezer_service import DeezerService
 from app.services.demo_service import DemoDeezer
-from app.services.playlist_service import PlaylistService
+from app.services.playlist_service import PlaylistService, precision_of
 from app.services.sharing_service import SharingService
 
 router = APIRouter()
@@ -125,17 +125,21 @@ def list_playlist_tracks(
     current_user: AppUser = Depends(get_current_user),
 ) -> list[PlaylistTrackPublic]:
     rows = PlaylistService().list_ranked_tracks(db, user=current_user, playlist_id=playlist_id, deezer=DemoDeezer())
+    ties, one_in = precision_of(rows)
     return [
         PlaylistTrackPublic(
             track=TrackPublic.model_validate(pt.track),
             position=pt.position,
             elo_rating=pt.elo_rating,
+            doubt=pt.doubt,
+            tie_group=tie,
+            one_in=one_in if place == 0 else None,
             matches_played=pt.matches_played,
             wins=pt.wins,
             losses=pt.losses,
             draws=pt.draws,
         )
-        for pt in rows
+        for place, (pt, tie) in enumerate(zip(rows, ties, strict=True))
     ]
 
 

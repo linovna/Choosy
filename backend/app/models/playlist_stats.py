@@ -8,8 +8,9 @@ from app.models.playlist import Playlist
 from app.models.playlist_member import PlaylistMember
 from app.models.playlist_track import PlaylistTrack
 
-# Every duel adds one to `matches_played` on both of its tracks, and undoing it takes it back. The tracks, hidden ones
-# included since their duels stay, thus give the number of duels without reading a history that never stops growing.
+# Every duel adds one to `matches_played` on both of its tracks, unless it was skipped, and undoing it takes it back.
+# The tracks, hidden ones included since their duels stay, thus give the number of duels without reading a history that
+# never stops growing.
 Playlist.nb_comparisons = column_property(
     select(func.coalesce(func.sum(PlaylistTrack.matches_played), 0) // 2)
     .where(PlaylistTrack.playlist_id == Playlist.playlist_id)

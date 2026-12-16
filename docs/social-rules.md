@@ -10,8 +10,8 @@ Who may do and see what. "Playlist" also means album.
 
 ## Sharing a playlist
 
-A playlist has one owner, who can add friends as members. There is still one ranking: every duel moves the same
-ratings, with the same weight.
+A playlist has one owner, who can add friends as members. There is still one ranking, where each person has
+[one voice](ranking-rules.md#several-people), however many duels they play.
 
 | | Owner | Member |
 |---|---|---|

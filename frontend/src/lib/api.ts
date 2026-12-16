@@ -145,6 +145,12 @@ export interface RankedTrack {
   /** Place in the album or the playlist on Deezer; a removed track leaves a hole. */
   position: number;
   elo_rating: number;
+  /** Standard deviation of the rating, in points. */
+  doubt: number;
+  /** The same for tracks that the duels do not separate yet; null for a track on its own. */
+  tie_group: number | null;
+  /** On a first track far ahead of the others: one playlist in how many has such a favourite. */
+  one_in: number | null;
   matches_played: number;
   wins: number;
   losses: number;
@@ -187,7 +193,8 @@ export interface Matchup {
   dose_done: boolean;
 }
 
-export type Verdict = "A" | "B" | "D";
+/** "A" is the left track, "+" much better, "D" can't choose, "S" skipped: no rating changes. */
+export type Verdict = "A+" | "A" | "D" | "B" | "B+" | "S";
 
 export interface MatchupResult {
   comparison_id: number;
@@ -356,7 +363,7 @@ export const api = {
 
   trackPreview: (trackId: number) => request<{ preview_url: string }>("GET", `/tracks/${trackId}/preview`),
   nextMatchup: (id: number) => request<Matchup>("GET", `/matchups/next?playlist_id=${id}`),
-  submitResult: (body: { playlist_id: number; track_a_id: number; track_b_id: number; result: Verdict }) =>
+  submitResult: (body: { playlist_id: number; track_a_id: number; track_b_id: number; result: Verdict; first_heard?: "A" | "B" }) =>
     request<MatchupResult>("POST", "/matchups/result", body),
   undoResult: (comparisonId: number) => request<{ ok: true }>("DELETE", `/matchups/${comparisonId}`),
 };

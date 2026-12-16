@@ -134,7 +134,7 @@ fix it in the same change. If that is a product choice, ask.
 ## Code
 
 - Routes stay thin: the logic is in `services/`.
-- Elo, matchmaking and agreement are pure functions, without database access.
+- Ratings, matchmaking and agreement are pure functions, without database access.
 - Deezer is only called from `services/deezer_service.py`, which protects a quota shared by all visitors.
   Tests fake it; never trigger the quota on purpose.
 - Access to a playlist goes through `accessible_to`, `visible_to`, `open_to`, `get_owned_playlist`, or

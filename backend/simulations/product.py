@@ -26,8 +26,9 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from functools import partial
 
-from app.services.elo_service import EloService, EloUpdateInput
+from app.services.rating_service import rarity
 from simulations.convergence import LOGIT, START_RATING, Pair
+from simulations.former import EloService, EloUpdateInput
 from simulations.regimes import Floored, Heavy, Listener, Spread, measures, tastes
 from simulations.strong import INF, PRIOR_SD, Algorithm, Duel, Elo, Glicko, Quota, Reader, app, balanced, push, sigmoid
 
@@ -391,40 +392,12 @@ def group(way: str, seed: int) -> dict[str, float]:
 # --- standout: a track abnormally far ahead ---
 
 
-def student_tail(t: float, freedom: int) -> float:
-    """Chance that a Student variable exceeds t."""
-    if t <= 0:
-        return 1 - student_tail(-t, freedom) if t < 0 else 0.5
-    x, a = freedom / (freedom + t * t), freedom / 2
-    steps = 400
-    total = 0.0
-    for k in range(steps + 1):  # Simpson's rule for the incomplete beta function, from 0 to x
-        u = x * k / steps
-        value = u ** (a - 1) / math.sqrt(1 - u) if u else (1.0 if a == 1 else 0.0)
-        total += value * (1 if k in (0, steps) else 4 if k % 2 else 2)
-    beta = math.exp(math.lgamma(a) + math.lgamma(0.5) - math.lgamma(a + 0.5))
-    return 0.5 * total * x / steps / 3 / beta
-
-
-def surprise(ratings: list[float], doubts: list[float], track: int) -> float:
-    """Chance that the best track of an ordinary playlist of this size stands as far ahead as this one.
-
-    The other tracks give the centre and the spread, so that the track cannot hide its own lead; the doubt on its
-    rating widens the spread. A lead that is common in a playlist of 100 tracks is rare in an album of 12: the
-    chance is that of the best of `len(ratings)` draws.
-    """
-    others = [r for t, r in enumerate(ratings) if t != track]
-    spread = math.sqrt(statistics.variance(others) * (1 + 1 / len(others)) + doubts[track] ** 2)
-    alone = student_tail((ratings[track] - statistics.fmean(others)) / spread, len(others) - 1)
-    return 1 - (1 - alone) ** len(ratings)
-
-
 def standout(seed: int, size: int = 12, ahead: float = 0.0, duels: int = 10, name: str = "heavy") -> dict[str, float]:
     """One playlist of normal tastes, 200 points of spread. ahead: track 0 is put that many spreads above the mean.
 
     true gap, gap: from the best track to the mean of the others, hidden and found, in points.
     naive: the best track is more than two spreads of the ratings found above their mean.
-    flagged: its surprise is below 5%.
+    flagged: its rarity is below 5%.
     """
     tastes_ = random.Random(f"hidden-{seed}-{size}")
     hidden = [tastes_.gauss(1000, 200) for _ in range(size)]
@@ -445,7 +418,7 @@ def standout(seed: int, size: int = 12, ahead: float = 0.0, duels: int = 10, nam
         "true gap": hidden[top] - statistics.fmean(h for t, h in enumerate(hidden) if t != top),
         "gap": found[best] - statistics.fmean(others),
         "naive": float(found[best] - statistics.fmean(found) > 2 * statistics.pstdev(found)),
-        "flagged": float(surprise(found, doubts, best) < 0.05),
+        "flagged": float(rarity([found[best], *others], doubts[best]) < 0.05),
     }
 
 

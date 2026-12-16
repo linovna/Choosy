@@ -1,18 +1,54 @@
 # Ranking rules
 
-The rules of the ranking. They are implemented as pure functions in `backend/app/services/elo_service.py` and
-`matchmaking_service.py`; the numbers (K-factors, length of the placement) are the constants of `elo_service.py`
-and `backend/app/core/ranking.py`.
+The rules of the ranking. They are implemented as pure functions in `backend/app/services/rating_service.py` and
+`matchmaking_service.py`, and joined to the database in `matchup_service.py`; the numbers are the constants of
+`rating_service.py` and `backend/app/core/ranking.py`.
 
-The search for better ones, and the known limits of these, are in the [ranking research](ranking/README.md).
+Why these rules, what they give and what was rejected: the [ranking research](ranking/README.md).
+
+## Answers
+
+| Answer | What it says |
+|---|---|
+| Better | This track is above the other. |
+| Much better | It is far above. How far is learned for each person, from their answers. |
+| Can't choose | They are worth about the same: the two ratings come closer, and it counts as a duel. |
+| Skip | "I don't know one of them". Nothing changes and it counts nowhere, but both tracks stay away for ten duels (`SKIP_REST`), since nothing tells which one it is. |
 
 ## Ratings
 
-- Each track has an Elo rating per playlist. All tracks start with the same one.
-- A duel is a win, a loss or a draw, and moves the ratings of both tracks by the standard Elo formula.
-- Ratings are floats, never rounded in the computation.
-- When several people rank a playlist, there is still one rating per track: each duel counts the same, whoever plays it
-  ([social rules](social-rules.md)).
+- Each track has a rating per playlist. All tracks start at 800, and 400 points ahead is ten wins for one loss, as in Elo.
+- The ratings are those that best explain **all the duels at once**: their order does not matter. Nothing depends on
+  the last duel more than on the first one.
+- How far apart the ratings spread is learned for each playlist.
+- An answer moves its two tracks at once: by a hundred points or two at first, then less and less. The other tracks follow once per round (one duel per track on average), so
+  a track can move a little without having played. The track just preferred never goes down before that.
+- Each rating has a **margin**, which shrinks with the duels: the real rating is within it 95 times out of 100. Whoever
+  wants it shown turns it on in the settings.
+- The duels of a track taken out still count for the ratings of the others.
+
+### Tied for now
+
+Two tracks are tied when their gap is under twice their joint doubt: the duels do not say yet which one is above. From
+the top, a group takes the tracks tied with its first one. Groups, not neighbours: two tracks that follow each other are
+nearly always tied, and the sign would be on every row.
+
+### A favourite that stands out
+
+When the first track is as far ahead as less than one ordinary ranking in twenty (`STANDOUT_BELOW`), the page says so,
+with its lead and how rare it is. It waits until every track is placed.
+
+### Several people
+
+**One voice per person**: each one has a rating of their own for each track, around a common one, and the ranking
+shows the mean. Someone who plays ten times more does not weigh ten times more, and a newcomer moves the ranking little
+by little. Every rating moves at each answer.
+
+### Over the years
+
+Tastes move. A year after the first duel of a period, the next answer opens another one (`PERIOD`): the ratings become
+starting points, less and less sure as the months pass, and the duels played are put away. They are kept, but no
+longer weigh on the ratings.
 
 ## Common ranking of an album
 
@@ -29,35 +65,31 @@ What everyone thinks of the tracks of an album, computed each time it is read (`
 
 ## Undo
 
-- Someone can undo their last duel in a playlist, then the one before, and so on. An undone duel leaves no trace: both tracks get back the rating and the figures they
-  had, and the duel leaves the history.
-- In a shared playlist, it is too late once anyone has played another duel with one of the two tracks: that
-  duel started from the new ratings.
+Someone can undo their last duel in a playlist, then the one before, and so on, whatever the others played since. The duel
+leaves the history and the ratings are computed again without it. They come back close to what they were, not always to
+the point: in between, the other tracks may have been brought up to date. A duel put away with its period stays.
 
 ## Placement
 
-A track is **provisional** during its first duels, then **stable**.
-
-- A provisional track has a higher K-factor, so that it finds its level quickly.
-- Each track uses **its own** K-factor: a stable track that meets a provisional one keeps the standard K.
-- In a shared playlist, everyone's duels count together for the placement.
+A track is **provisional** during its first duels, then **stable**. This only serves the choice of the duels and the
+progress shown. In a shared playlist, everyone's duels count together for the placement.
 
 ## Matchmaking
 
-Each duel should teach as much as possible, to reach a stable order in few duels. By priority:
+Each duel should teach as much as possible, to reach a stable order in few duels:
 
 1. **Provisional tracks first**, or they would delay the whole playlist.
-2. **A stable opponent for a provisional track**, when there is one: it serves as an anchor.
-3. **Close ratings**: the result of an unbalanced duel is known in advance.
-4. **No quick repetition** of a pair seen recently.
+2. **The track that played least**. The best fifth plays half as much again as the others, since their order matters most
+   (`FAVOURITE_SHARE`, `FAVOURITE_BOOST`).
+3. **Against the closest rating**: the result of an unbalanced duel is known in advance. Each past meeting of a pair, since the
+   beginning, counts as 100 points more (`MEETING_COST`), so that it does not come back while there is better.
+
+The side of each track is drawn, and so are exact ties: otherwise songs of one album would always meet first.
 
 **One duel in four is a surprise** (`SURPRISE_CHANCE`): a random pair, whatever the priorities. Without it, a new album
 would show each track exactly once before any comes back, which is long and predictable.
 
 All this applies within the dose below, surprises included.
-
-Exact ties are broken at random, otherwise songs of one album would always meet first. The exact formula is free, as long as
-these priorities hold.
 
 ## Dose
 

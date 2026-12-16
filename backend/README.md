@@ -161,7 +161,8 @@ With the development stack running, all routes are on <http://localhost:8000/doc
 python -m simulations.convergence --sizes 50 --spreads narrow
 ```
 
-Compares the matchmaking with other strategies on simulated playlists; `simulations.early` does the same for whole
+Compares the matchmaking with other strategies on simulated playlists; `simulations.application` measures the real
+services, as the app plays them; `simulations.early` compares whole
 algorithms on the first duels, and `simulations.strong` for duels with strong choices. `simulations.regimes` adds
 the distance to the hidden ratings and the long run; `simulations.product` plays tastes that move, several people on
 one playlist, a track far ahead, albums linked by a few duels and the cost of the calculation. `--help` lists the
