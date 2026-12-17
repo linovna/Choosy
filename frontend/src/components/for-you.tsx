@@ -39,7 +39,7 @@ function Why({ reason }: { reason: Reason }) {
     const [first] = reason.friends;
     const others = reason.nb_friends - 1;
     return (
-      <span className="flex items-center gap-1.5" title={reason.friends.map((f) => f.username).join(", ")}>
+      <span className="flex items-center gap-1.5" data-tip={reason.friends.map((f) => f.username).join(", ")}>
         <span className="flex -space-x-1.5">
           {reason.friends.map((f) => (
             <Avatar key={f.user_id} person={f} className="size-5 ring-2 ring-page" />
@@ -49,6 +49,6 @@ function Why({ reason }: { reason: Reason }) {
       </span>
     );
   }
-  if (reason.kind === "taste") return <span title={`Because you rank ${reason.title}`}>Goes with {reason.title}</span>;
+  if (reason.kind === "taste") return <span data-tip={`Because you rank ${reason.title}`}>Goes with {reason.title}</span>;
   return "You rank this artist";
 }

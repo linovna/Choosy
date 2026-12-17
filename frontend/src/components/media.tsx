@@ -47,7 +47,7 @@ export function PreviewButton({ trackId, title, url, size = "sm", className }: P
       type="button"
       onClick={() => player.toggle(trackId, url)}
       aria-label={failed ? `No preview for ${title}. Try again` : `${active ? "Pause" : "Play"} ${title}`}
-      title={failed ? "No preview for this track" : undefined}
+      data-tip={failed ? "No preview for this track" : undefined}
       className={cn(
         "relative grid place-items-center rounded-full bg-page/75 text-foreground backdrop-blur-md transition hover:scale-105 hover:bg-page/90 active:scale-95",
         failed && "text-muted-foreground",

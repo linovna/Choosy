@@ -312,7 +312,7 @@ function Chart({ history: { duels, dates, ratings }, rows, drawn, setDrawn, full
                 <span className="flex w-6 shrink-0 justify-end text-muted-foreground tabular-nums">
                   {playing ? <Equalizer className="text-primary-text" /> : i + 1}
                 </span>
-                <span className={cn("min-w-0 flex-1 truncate", playing && "text-primary-text")} title={track.title}>
+                <span className={cn("min-w-0 flex-1 truncate", playing && "text-primary-text")} data-tip={track.title}>
                   {track.title}
                 </span>
                 <span className="font-semibold tabular-nums">{Math.round(elo_rating)}</span>

@@ -11,7 +11,7 @@ export function TieBracket({ tiedAbove, tiedBelow }: { tiedAbove: boolean; tiedB
   if (!tiedAbove && !tiedBelow) return null;
   return (
     <span
-      title="Tied for now"
+      data-tip="Tied for now"
       className={cn(
         "absolute inset-y-0 left-0 w-1.5 border-l-2 border-foreground/30",
         !tiedAbove && "top-3 rounded-tl-sm border-t-2",

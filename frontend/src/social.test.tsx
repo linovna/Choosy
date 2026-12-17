@@ -242,7 +242,7 @@ describe("profile", () => {
     const { calls } = setup(profile());
     expect(await screen.findByRole("heading", { name: "max/é 1" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
-    expect(screen.getByText("1.2K")).toHaveAttribute("title", "1,234");
+    expect(screen.getByText("1.2K")).toHaveAttribute("data-tip", "1,234");
     expect(screen.queryByRole("region", { name: "Playlists" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /1 in common/ }));
     expect(within(await screen.findByRole("dialog")).getByRole("link", { name: "zoe" })).toHaveAttribute("href", "/u/zoe");
@@ -358,7 +358,7 @@ describe("profile", () => {
 
   test("one's own shows what is hidden", async () => {
     setup(profile({ user: lea, relation: "self", nb_playlists: 2, playlists: [card(1, { is_hidden: true }), card(2)] }));
-    expect(await screen.findAllByTitle("Not on your profile")).toHaveLength(1);
+    expect(await screen.findAllByText("Hidden")).toHaveLength(1);
   });
 
   test.each([

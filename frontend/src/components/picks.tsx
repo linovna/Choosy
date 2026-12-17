@@ -123,7 +123,7 @@ export function PickTile({ title, author, note, cover, picked, locked, faded, on
       aria-pressed={picked}
       aria-disabled={locked}
       aria-label={(author ? `${title} by ${author}` : title) + (note ? `, ${note}` : "")}
-      title={title}
+      data-tip={title}
       onClick={() => !locked && onToggle()}
       className={cn(
         "group relative block w-full rounded-cover text-left transition duration-200 ease-out-soft focus-visible:outline-offset-4 active:not-aria-disabled:scale-[0.97]",

@@ -119,7 +119,7 @@ test("an album shows the ties and the favourite of everyone", async () => {
   renderApp("/albums/302127");
   expect(await screen.findByText("Only one album in 40 has such a clear favourite.")).toBeInTheDocument();
   const rows = within(screen.getByRole("region", { name: "Tracks" })).getAllByRole("listitem");
-  expect(rows.map((row) => within(row).queryByTitle("Tied for now") !== null)).toEqual([false, true, true]);
+  expect(rows.map((row) => within(row).queryByText("Tied for now") !== null)).toEqual([false, true, true]);
   expect(screen.getByText(/more rankings will tell them apart/)).toBeInTheDocument();
 });
 

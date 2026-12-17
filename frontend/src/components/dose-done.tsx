@@ -74,7 +74,7 @@ export function DoseDone({ playlistId, onKeepGoing }: DoseDoneProps) {
                 // Back still leads to where the visitor came from.
                 state={location.state}
                 aria-label={`Rank ${p.title}`}
-                title={p.title}
+                data-tip={p.title}
                 className="group block rounded-cover focus-visible:outline-offset-4"
               >
                 <div className="relative">

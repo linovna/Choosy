@@ -14,7 +14,7 @@ export function BackButton() {
   const [cameFromTheApp] = useState(key !== "default");
   if (!cameFromTheApp) return null;
   return (
-    <Button variant="ghost" size="icon" onClick={() => void navigate(-1)} aria-label="Back" title="Back" className="-ml-2.5">
+    <Button variant="ghost" size="icon" onClick={() => void navigate(-1)} aria-label="Back" data-tip="Back" className="-ml-2.5">
       <ArrowLeftIcon />
     </Button>
   );

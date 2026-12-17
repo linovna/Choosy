@@ -75,7 +75,7 @@ export function CompatibilityCard({ compatibility, person }: { compatibility: Co
         </div>
       </div>
       <h2 className="mt-4 text-2xl">
-        <Link to={`${profilePath(person.username)}/compatibility`} replace preventScrollReset title="Compare everything" className="after:absolute after:inset-0 after:rounded-3xl">
+        <Link to={`${profilePath(person.username)}/compatibility`} replace preventScrollReset data-tip="Compare everything" className="after:absolute after:inset-0 after:rounded-3xl">
           {verdict(score)}
           <ChevronRightIcon className="ml-1 inline size-5 text-muted-foreground transition group-hover:translate-x-1 group-hover:text-foreground" aria-hidden />
         </Link>
@@ -213,7 +213,7 @@ export function Songs({ title, songs, name, limit = songs.length }: { title: str
           <li key={song.track.track_id} className="flex items-center gap-3">
             <Cover src={thumbnail(song.track.cover_url)} className="size-12 shrink-0 rounded-lg" />
             <div className="min-w-0 flex-1 text-sm">
-              <p className="truncate font-medium" title={`${song.track.title}, ${song.track.artist}`}>
+              <p className="truncate font-medium" data-tip={`${song.track.title}, ${song.track.artist}`}>
                 {song.track.title}
               </p>
               <Places song={song} name={name} />
@@ -363,7 +363,7 @@ function Rankings({ rankings, name }: { rankings: Comparison["rankings"]; name: 
           <li key={r.their_playlist_id} className="relative flex items-center gap-4 rounded-2xl bg-card p-3 pr-5 transition-colors hover:bg-elevated sm:gap-5">
             <Cover src={thumbnail(r.picture_med)} className="size-16 shrink-0 rounded-xl sm:size-20" />
             <div className="min-w-0 flex-1">
-              <Link to={`/playlists/${r.their_playlist_id}`} title={r.title} className="block truncate font-semibold after:absolute after:inset-0 after:rounded-2xl">
+              <Link to={`/playlists/${r.their_playlist_id}`} data-tip={r.title} className="block truncate font-semibold after:absolute after:inset-0 after:rounded-2xl">
                 {r.title}
               </Link>
               {r.my_first.track_id === r.their_first.track_id ? (
@@ -377,7 +377,7 @@ function Rankings({ rankings, name }: { rankings: Comparison["rankings"]; name: 
                 </>
               )}
             </div>
-            <p className="font-display text-3xl font-extrabold tabular-nums" title={prediction(r.score)}>
+            <p className="font-display text-3xl font-extrabold tabular-nums" data-tip={prediction(r.score)}>
               {percent(r.score)}
             </p>
           </li>

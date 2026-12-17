@@ -29,7 +29,7 @@ export function AlbumCard({ album, detail, overlay, className, children }: Album
         {overlay}
       </div>
       {children}
-      <p className="truncate text-sm text-muted-foreground" title={album.artist}>
+      <p className="truncate text-sm text-muted-foreground" data-tip={album.artist}>
         {album.artist}
       </p>
       {detail && <div className="truncate text-sm text-muted-foreground">{detail}</div>}
@@ -54,11 +54,11 @@ export function NewAlbumCard({ album, detail, className }: Pick<AlbumCardProps, 
       }
     >
       {mine ? (
-        <Link to={`/playlists/${mine.playlist_id}`} title={album.title} className={ALBUM_HIT}>
+        <Link to={`/playlists/${mine.playlist_id}`} data-tip={album.title} className={ALBUM_HIT}>
           {album.title}
         </Link>
       ) : (
-        <button type="button" onClick={() => !isStarting && start()} aria-busy={isStarting || undefined} aria-label={`Rank ${album.title}`} title={album.title} className={ALBUM_HIT}>
+        <button type="button" onClick={() => !isStarting && start()} aria-busy={isStarting || undefined} aria-label={`Rank ${album.title}`} data-tip={album.title} className={ALBUM_HIT}>
           {album.title}
         </button>
       )}

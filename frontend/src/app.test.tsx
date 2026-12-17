@@ -667,8 +667,8 @@ describe("precision of a ranking", () => {
 
   test("tracks tied for now are marked, the others are not", async () => {
     show(rows([{}, { tie_group: 1 }, { tie_group: 1 }]));
-    const tied = (title: string) => within(screen.getByTitle(title).closest("li")!).queryByTitle("Tied for now");
-    await screen.findByTitle("Song 1");
+    const tied = (title: string) => within(screen.getByText(title).closest("li")!).queryByText("Tied for now");
+    await screen.findByText("Song 1");
     expect(tied("Song 1")).not.toBeInTheDocument();
     expect(tied("Song 2")).toBeInTheDocument();
     expect(tied("Song 3")).toBeInTheDocument();
@@ -677,7 +677,7 @@ describe("precision of a ranking", () => {
 
   test("the margin of each rating only shows for those who ask for it", async () => {
     show(rows([{}, {}]));
-    await screen.findByTitle("Song 1");
+    await screen.findByText("Song 1");
     expect(screen.queryByText("±90")).not.toBeInTheDocument();
     act(() => preferences.set({ showMargins: true }));
     expect(screen.getAllByText("±90")).toHaveLength(2);
@@ -729,7 +729,7 @@ describe("playlist", () => {
       "GET /playlists/1/tracks": () => [],
     });
     renderApp("/playlists/1");
-    expect(await screen.findByText("1.2M tracks")).toHaveAttribute("title", "1,234,567 tracks");
+    expect(await screen.findByText("1.2M tracks")).toHaveAttribute("data-tip", "1,234,567 tracks");
   });
 
   test("search ignores accents and case", async () => {

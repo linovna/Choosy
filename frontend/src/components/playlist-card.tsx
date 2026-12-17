@@ -45,7 +45,7 @@ export function PlaylistCard({ playlist, detail, rank, overlay, action, classNam
         <div className="min-w-0 flex-1">
           <Link
             to={`/playlists/${playlist.playlist_id}`}
-            title={playlist.title}
+            data-tip={playlist.title}
             {...onIntent(() => prefetchPlaylist(client, playlist))}
             className="block truncate font-semibold after:absolute after:inset-0 after:rounded-cover"
           >

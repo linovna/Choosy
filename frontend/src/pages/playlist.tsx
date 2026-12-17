@@ -191,7 +191,7 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
           </div>
         </Tooltip>
         <div className="min-w-0 xl:row-span-2">
-          <h1 className="-mt-1 line-clamp-3 text-2xl leading-[1.1] wrap-break-word sm:line-clamp-2 sm:text-4xl xl:text-[2.75rem]" title={playlist.title}>
+          <h1 className="-mt-1 line-clamp-3 text-2xl leading-[1.1] wrap-break-word sm:line-clamp-2 sm:text-4xl xl:text-[2.75rem]" data-tip={playlist.title}>
             {playlist.title}
           </h1>
           {authorOf(playlist) && (
@@ -334,7 +334,7 @@ function TrackList({ playlist, tracks, search, hasPodium }: TrackListProps) {
         <span className="text-center">#</span>
         <span>Track</span>
         {playlist.kind === "playlist" && <span className="max-xl:hidden">Album</span>}
-        <span className="text-right max-xl:hidden" title="Wins, draws, losses">
+        <span className="text-right max-xl:hidden" data-tip="Wins, draws, losses">
           W / D / L
         </span>
         <span className="text-right">Length</span>
@@ -399,7 +399,7 @@ const TrackRow = memo(function TrackRow({ kind, row, rank, tiedAbove, tiedBelow,
           onPodium && rank && TOP_THREE[rank - 1],
         )}
       >
-        {playing ? <Equalizer className="text-primary-text" /> : (rank ?? <span title="Not ranked yet">–</span>)}
+        {playing ? <Equalizer className="text-primary-text" /> : (rank ?? <span role="img" aria-label="Not ranked yet" data-tip="Not ranked yet">–</span>)}
       </span>
       <div className="flex min-w-0 items-center gap-3">
         <div className="relative shrink-0">
@@ -414,20 +414,20 @@ const TrackRow = memo(function TrackRow({ kind, row, rank, tiedAbove, tiedBelow,
           />
         </div>
         <div className="min-w-0">
-          <p className={cn("truncate font-medium", playing && "text-primary-text")} title={track.title}>
+          <p className={cn("truncate font-medium", playing && "text-primary-text")} data-tip={track.title}>
             {track.title}
           </p>
           <p className="truncate text-sm text-muted-foreground">{track.artist}</p>
         </div>
       </div>
       {kind === "playlist" && (
-        <span className="truncate text-sm text-muted-foreground max-xl:hidden" title={track.album}>
+        <span className="truncate text-sm text-muted-foreground max-xl:hidden" data-tip={track.album}>
           {track.album}
         </span>
       )}
       <span
         className="text-right text-sm text-muted-foreground tabular-nums max-xl:hidden"
-        title={record(row) === record(row, exact) ? undefined : record(row, exact)}
+        data-tip={record(row) === record(row, exact) ? undefined : record(row, exact)}
       >
         {row.matches_played > 0 && record(row)}
       </span>
@@ -455,7 +455,7 @@ function Rating({ row }: { row: RankedTrack }) {
   return (
     <span
       className={cn("text-right font-semibold tabular-nums", placing && "font-normal text-muted-foreground")}
-      title={placing ? `${row.matches_played} of ${PLACEMENT_MATCHES} placement duels` : undefined}
+      data-tip={placing ? `${row.matches_played} of ${PLACEMENT_MATCHES} placement duels` : undefined}
     >
       {row.matches_played > 0 ? Math.round(row.elo_rating) : "–"}
       {showMargins && row.matches_played > 0 && (

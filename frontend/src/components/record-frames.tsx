@@ -77,7 +77,7 @@ function FramedRecord({ playlist, record, skin, place }: { playlist: Playlist | 
           <div className="min-w-0">
             <Link
               to={`/playlists/${playlist.playlist_id}`}
-              title={playlist.title}
+              data-tip={playlist.title}
               {...onIntent(() => prefetchPlaylist(client, playlist))}
               className="block truncate text-sm font-semibold after:absolute after:-inset-96"
             >

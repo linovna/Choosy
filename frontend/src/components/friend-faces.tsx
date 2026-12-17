@@ -47,7 +47,7 @@ export function FriendFaces({ kind, deezerId, except, className }: FriendFacesPr
             <Link
               to={`/playlists/${f.playlist_id}`}
               className={cn("relative", FACE)}
-              title={`${f.username}: ${effort(f)}`}
+              data-tip={`${f.username}: ${effort(f)}`}
               aria-label={`${f.username}'s ranking`}
               {...onIntent(() => prefetchPlaylist(client, f))}
             >
@@ -57,7 +57,7 @@ export function FriendFaces({ kind, deezerId, except, className }: FriendFacesPr
         ))}
         {friends.length > SHOWN && (
           <li className="flex">
-            <button type="button" onClick={() => setOpen(true)} className={cn("relative", FACE)} title="See them all" aria-label="See all the friends who ranked it">
+            <button type="button" onClick={() => setOpen(true)} className={cn("relative", FACE)} data-tip="See them all" aria-label="See all the friends who ranked it">
               <span className="grid size-9 place-items-center rounded-full bg-elevated">
                 <EllipsisIcon className="size-4" />
               </span>

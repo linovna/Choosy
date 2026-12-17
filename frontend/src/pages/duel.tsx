@@ -494,7 +494,7 @@ function ContenderCard({ side, contender, twin, lean, fate, strong, withArtist, 
           />
           <span className="absolute inset-0 flex flex-col justify-end rounded-cover bg-linear-to-t from-page/95 via-page/60 via-35% to-transparent to-70% p-3 text-left sm:p-5">
             <span
-              title={track.title}
+              data-tip={track.title}
               className={cn(
                 "line-clamp-3 font-display leading-[1.05] font-extrabold tracking-tight wrap-break-word transition-colors duration-500",
                 titleSize(track.title),
@@ -544,7 +544,7 @@ function ContenderCard({ side, contender, twin, lean, fate, strong, withArtist, 
         </AnimatePresence>
       </div>
       {withArtist && (
-        <p className={cn("mt-3 transition-opacity duration-300 sm:mt-7", ARTIST, fate === "lost" && "opacity-35")} title={track.artist}>
+        <p className={cn("mt-3 transition-opacity duration-300 sm:mt-7", ARTIST, fate === "lost" && "opacity-35")} data-tip={track.artist}>
           {track.artist}
         </p>
       )}

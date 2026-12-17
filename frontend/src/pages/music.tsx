@@ -252,7 +252,7 @@ const Row = memo(function Row({ playlist: p }: { playlist: Playlist }) {
         <div className="min-w-0">
           <Link
             to={`/playlists/${p.playlist_id}`}
-            title={p.title}
+            data-tip={p.title}
             {...onIntent(() => prefetchPlaylist(client, p))}
             className="block truncate leading-snug font-medium after:absolute after:inset-0 after:rounded-xl"
           >
@@ -268,7 +268,7 @@ const Row = memo(function Row({ playlist: p }: { playlist: Playlist }) {
       </div>
       {canRank ? <Progress playlist={p} /> : <span className="max-md:hidden" />}
       <span className={cn(FIGURE, "max-xl:hidden")}>{p.nb_tracks}</span>
-      <span className={cn(FIGURE, "max-md:hidden")} title={p.nb_comparisons > 999 ? exact(p.nb_comparisons) : undefined}>
+      <span className={cn(FIGURE, "max-md:hidden")} data-tip={p.nb_comparisons > 999 ? exact(p.nb_comparisons) : undefined}>
         {p.nb_comparisons > 0 ? compact(p.nb_comparisons) : "–"}
       </span>
       <span className={cn(FIGURE, "truncate max-xl:hidden")}>{p.last_duel_at ? formatDaysAgo(p.last_duel_at) : "–"}</span>
@@ -295,7 +295,7 @@ function Progress({ playlist }: { playlist: Playlist }) {
   return (
     <>
       <RankingBadge playlist={playlist} className="relative bg-transparent shadow-none md:hidden" />
-      <div className="flex items-center gap-3 max-md:hidden" title={next && `Next: ${next.name}`}>
+      <div className="flex items-center gap-3 max-md:hidden" data-tip={next && `Next: ${next.name}`}>
         <RankingProgress value={progress} towards={next?.name ?? "diamond"} className="flex-1" />
         <span className="flex w-22 shrink-0 items-center gap-1.5 text-sm text-muted-foreground tabular-nums">
           {record ? (

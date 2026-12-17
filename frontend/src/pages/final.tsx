@@ -109,7 +109,7 @@ function Opening({ final, onStart }: { final: Final; onStart: () => void }) {
       </div>
       <ul className="flex flex-wrap justify-center gap-2.5 sm:gap-4">
         {shown.map(({ track, playlist_title }) => (
-          <li key={track.track_id} title={`${track.title}, from ${playlist_title}`} className="w-[calc((100%-1.875rem)/4)] sm:w-[calc((100%-5rem)/6)]">
+          <li key={track.track_id} data-tip={`${track.title}, from ${playlist_title}`} className="w-[calc((100%-1.875rem)/4)] sm:w-[calc((100%-5rem)/6)]">
             <Cover src={thumbnail(track.cover_url)} className="w-full shadow-xl" />
             <p className="mt-1.5 truncate text-xs font-medium sm:text-sm">{track.title}</p>
           </li>
@@ -184,7 +184,7 @@ function Winner({ track, place }: { track: Track; place: number }) {
       <div className={cn("mt-2 flex items-baseline gap-2", isFirst && "sm:mt-4 sm:gap-3")}>
         <span className={cn("font-display text-xl font-extrabold tabular-nums", isFirst && "text-3xl text-primary-text sm:text-5xl")}>{place}</span>
         <div className="min-w-0">
-          <p className={cn("truncate font-semibold", isFirst && "text-lg sm:text-2xl")} title={track.title}>
+          <p className={cn("truncate font-semibold", isFirst && "text-lg sm:text-2xl")} data-tip={track.title}>
             {track.title}
           </p>
           <p className="truncate text-sm text-muted-foreground">{track.artist}</p>

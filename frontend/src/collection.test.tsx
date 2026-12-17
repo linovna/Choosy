@@ -166,7 +166,7 @@ test("a profile shows the skins of its owner, who alone can change them", async 
   });
   renderApp("/u/lea");
   expect(await screen.findByRole("heading", { name: "Collection" })).toBeInTheDocument();
-  expect(["Classic", "Extra life", "Cut stone"].map((title) => screen.getByTitle(title).querySelector("img")?.getAttribute("src"))).toEqual([
+  expect(["Classic", "Extra life", "Cut stone"].map((title) => screen.getByText(title).closest("li")?.querySelector("img")?.getAttribute("src"))).toEqual([
     undefined,
     trophyUrl("heart", "platinum"),
     trophyUrl("gem", "platinum"),

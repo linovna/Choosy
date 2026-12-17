@@ -24,7 +24,7 @@ test("the way to the next record starts again from zero", () => {
 
 test("the shelf shows the best first, as a pile then with their number, and nothing without a record", () => {
   const { container, rerender } = render(<RecordShelf records={{ gold: 12, platinum: 0, diamond: 2 }} />);
-  expect(screen.getAllByRole("listitem").map((item) => item.title)).toEqual(["2 diamond records", "12 gold records"]);
+  expect(screen.getAllByRole("listitem").map((item) => item.dataset.tip)).toEqual(["2 diamond records", "12 gold records"]);
   expect(container.querySelectorAll(".record-iridescent")).toHaveLength(2);
   expect(container.querySelectorAll(".record-gold")).toHaveLength(3);
   expect(screen.getByText("12")).toBeInTheDocument();

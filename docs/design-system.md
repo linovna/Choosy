@@ -73,11 +73,13 @@ Names follow shadcn, so its recipes work unchanged.
 
 ## Tooltips
 
-A white bubble with a small arrow (`components/ui/tooltip.tsx`), shown on hover or keyboard focus. An icon-only button whose
-icon does not say everything gets one, in a few words. So do a record and the music of the side bar, in two lines: what it
-is in bold, then a detail. A toggle names its state in bold, then what it does. The button
-keeps its own accessible name. Not on a button that opens a menu or a dialog, and nothing that is only said
-there: a touch screen never shows it.
+A white bubble with a small arrow, shown on hover or keyboard focus. Nothing is only said there: a touch screen never shows it.
+
+- `components/ui/tooltip.tsx`, for an icon-only button whose icon does not say everything, in a few words. A toggle names its
+  state in bold, then what it does. The button keeps its own accessible name. Not on a button that opens a menu or a dialog.
+  A record and the music of the side bar have two lines: what it is in bold, then a detail.
+- `data-tip="…"` on any element, for plain text: an exact figure, a sign, a title (`components/ui/tips.tsx`). A title only has
+  its bubble when it is cut. Never `title`, whose grey bubble belongs to the browser.
 
 ## Long texts
 

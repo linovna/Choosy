@@ -159,7 +159,7 @@ export function RecordShelf({ records, toCollection = false, className }: Record
         const n = records[name];
         const label = plural(n, `${name} record`);
         return (
-          <li key={name} title={label} className="group flex items-center">
+          <li key={name} data-tip={label} className="group flex items-center">
             <span className="sr-only">{label}</span>
             <span aria-hidden className="flex -space-x-4">
               {Array.from({ length: Math.min(n, MOST_DISCS) }, (_, i) => (
@@ -185,7 +185,7 @@ export function RecordShelf({ records, toCollection = false, className }: Record
   );
   if (!toCollection) return shelf;
   return (
-    <Link to="/collection/records" title="Your collection" className={cn("-m-1.5 block w-fit rounded-full p-1.5 transition-colors hover:bg-foreground/10", className)}>
+    <Link to="/collection/records" data-tip="Your collection" className={cn("-m-1.5 block w-fit rounded-full p-1.5 transition-colors hover:bg-foreground/10", className)}>
       {shelf}
     </Link>
   );

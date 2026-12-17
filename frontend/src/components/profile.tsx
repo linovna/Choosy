@@ -87,7 +87,7 @@ function FriendSign() {
     <span
       role="img"
       aria-label="Your friend"
-      title="Your friend"
+      data-tip="Your friend"
       className="absolute right-0 bottom-0 grid size-[28%] min-h-7 min-w-7 place-items-center rounded-full bg-primary text-primary-foreground ring-4 ring-page"
     >
       <UserCheckIcon className="size-1/2" aria-hidden />
@@ -122,7 +122,7 @@ export function PreviewHeader({ profile }: { profile: Profile | HiddenProfile })
         <div className="flex items-start justify-between gap-6">
           <div className="min-w-0">
             <h2 className="text-4xl leading-[1.05] wrap-break-word">
-              <Link to={profilePath(user.username)} title="See profile" className="rounded-md">
+              <Link to={profilePath(user.username)} data-tip="See profile" className="rounded-md">
                 {user.username}
                 <ChevronRightIcon className="ml-1 inline size-7 text-muted-foreground transition group-hover/preview:translate-x-1 group-hover/preview:text-foreground" aria-hidden />
               </Link>
@@ -165,7 +165,7 @@ function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="flex flex-col-reverse">
       <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="font-display text-2xl font-extrabold tabular-nums" title={value > 999 ? exact(value) : undefined}>{compact(value)}</dd>
+      <dd className="font-display text-2xl font-extrabold tabular-nums" data-tip={value > 999 ? exact(value) : undefined}>{compact(value)}</dd>
     </div>
   );
 }
@@ -208,7 +208,7 @@ export function FriendMenu({ friend }: { friend: Person }) {
   return (
     <>
       <Menu>
-        <MenuTrigger render={<Button variant="ghost" size="icon" aria-label="More" title="More" className="-mr-2.5" />}>
+        <MenuTrigger render={<Button variant="ghost" size="icon" aria-label="More" data-tip="More" className="-mr-2.5" />}>
           <EllipsisIcon />
         </MenuTrigger>
         <MenuContent>
@@ -287,7 +287,7 @@ function TrackCover({ track, place }: { track: Track; place?: number }) {
   return (
     <>
       <PlayableCover track={track} />
-      <p className="mt-3 truncate font-semibold" title={track.title}>
+      <p className="mt-3 truncate font-semibold" data-tip={track.title}>
         {place && <span className={cn("mr-2 font-display font-extrabold", place === 1 && "text-primary-text")}>{place}</span>}
         {track.title}
       </p>
@@ -377,7 +377,7 @@ export const ProfileCard = memo(function ProfileCard({ playlist, isMine, classNa
         podium.length > 0 && (
           <ol className="absolute bottom-2 left-2 flex -space-x-2" aria-label="Top 3">
             {podium.map((track, i) => (
-              <li key={track.track_id} className="rounded-lg shadow-lg ring-2 ring-page" style={{ zIndex: podium.length - i }} title={`${i + 1}. ${track.title}`}>
+              <li key={track.track_id} className="rounded-lg shadow-lg ring-2 ring-page" style={{ zIndex: podium.length - i }} data-tip={`${i + 1}. ${track.title}`}>
                 <Cover src={thumbnail(track.cover_url)} className="size-9 rounded-lg" />
                 <span className="sr-only">{track.title}</span>
               </li>

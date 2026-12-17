@@ -87,7 +87,7 @@ function Row({ row: { track, score }, rank, tiedAbove, tiedBelow }: RowProps) {
         />
       </div>
       <div className="min-w-0">
-        <p className={cn("truncate font-medium", playing && "text-primary-text")} title={track.title}>
+        <p className={cn("truncate font-medium", playing && "text-primary-text")} data-tip={track.title}>
           {track.title}
         </p>
         <p className="truncate text-sm text-muted-foreground">{track.artist}</p>

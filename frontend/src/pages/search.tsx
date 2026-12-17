@@ -128,7 +128,7 @@ function RankedCard({ album }: { album: Album }) {
         <>Ranked by {album.nb_people > 0 ? <Count n={album.nb_people} one="person" many="people" /> : <Count n={album.nb_friends} one="friend" />}</>
       }
     >
-      <Link to={`/albums/${album.album_id}`} title={album.title} className={ALBUM_HIT}>
+      <Link to={`/albums/${album.album_id}`} data-tip={album.title} className={ALBUM_HIT}>
         {album.title}
       </Link>
     </AlbumCard>

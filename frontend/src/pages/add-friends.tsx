@@ -162,7 +162,7 @@ function Cards<T extends Person>({ title, people, detail, children }: CardsProps
         {people.map((person) => (
           <li key={person.user_id} className="relative flex min-w-0 flex-col items-center rounded-3xl bg-card px-3 py-5 text-center transition-colors hover:bg-elevated">
             <Avatar person={person} className="size-20 sm:size-24" />
-            <Link to={profilePath(person.username)} title={person.username} className="mt-4 block w-full truncate font-semibold after:absolute after:inset-0 after:rounded-3xl">
+            <Link to={profilePath(person.username)} data-tip={person.username} className="mt-4 block w-full truncate font-semibold after:absolute after:inset-0 after:rounded-3xl">
               {person.username}
             </Link>
             <p className="w-full truncate text-sm text-muted-foreground">{detail(person)}</p>

@@ -110,7 +110,7 @@ function Choices({ legend, className, children }: { legend: string; className: s
 function Choice({ label, children, ...input }: { label: string; children: ReactNode } & Pick<ComponentProps<"input">, "name" | "checked" | "onChange">) {
   return (
     <label
-      title={label[0]!.toUpperCase() + label.slice(1)}
+      data-tip={label[0]!.toUpperCase() + label.slice(1)}
       className="aspect-square cursor-pointer rounded-full p-0.5 ring-2 ring-transparent transition hover:ring-foreground/30 has-checked:ring-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
     >
       <input type="radio" aria-label={label} className="sr-only" {...input} />

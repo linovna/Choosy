@@ -144,7 +144,7 @@ const Friends = memo(function Friends({ friends }: { friends: TasteMap["friends"
           <Link
             to={profilePath(friend.username)}
             aria-label={friend.username}
-            title={friend.username}
+            data-tip={friend.username}
             className="block rounded-full ring-2 ring-page transition-transform hover:scale-125"
           >
             <Avatar person={friend} className="size-6" />

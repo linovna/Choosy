@@ -13,7 +13,7 @@ export function SkinCase({ profile }: { profile: Profile }) {
       {["classic", ...profile.skins].filter(isKnown).map((name, i) => {
         const { title } = skinNamed(name);
         return (
-          <li key={name} title={title} className={cn("group rounded-2xl bg-card p-3 transition-colors hover:bg-elevated", name === worn && "ring-2 ring-primary")}>
+          <li key={name} data-tip={title} className={cn("group rounded-2xl bg-card p-3 transition-colors hover:bg-elevated", name === worn && "ring-2 ring-primary")}>
             <span className="sr-only">{title}</span>
             <RecordDisc record={metal} skin={name} ranking={i + 1} className="size-12 sm:size-14" />
           </li>

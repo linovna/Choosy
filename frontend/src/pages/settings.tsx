@@ -45,7 +45,7 @@ export function SettingsPage() {
                 <Avatar person={me} className="size-28" />
                 <div className="w-full min-w-0 flex-1 max-sm:text-center">
                   <p className="line-clamp-2 font-display text-2xl leading-tight font-extrabold tracking-tight wrap-anywhere sm:text-3xl">{me.username}</p>
-                  <p className="mt-1 truncate text-sm text-muted-foreground sm:text-base" title={me.email}>
+                  <p className="mt-1 truncate text-sm text-muted-foreground sm:text-base" data-tip={me.email}>
                     {me.email}
                   </p>
                 </div>

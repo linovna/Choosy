@@ -15,6 +15,7 @@ import { MascotSymbol, type MascotHandle } from "@/components/mascot";
 import { SendButton } from "@/components/send-button";
 import { ShareDialog } from "@/components/share-button";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Tips } from "@/components/ui/tips";
 import { api, ApiError, session, type Compatibility, type Invite, type InviteComparison } from "@/lib/api";
 import { prediction, verdict } from "@/lib/compatibility";
 import { thumbnail } from "@/lib/cover-size";
@@ -65,6 +66,7 @@ export function InvitePage() {
 function Page({ cover, children }: { cover?: string | null; children?: ReactNode }) {
   return (
     <div className="relative isolate flex min-h-dvh flex-col overflow-hidden">
+      <Tips />
       <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden>
         <Halo src={thumbnail(cover ?? null)} opacity={0.35} className="scale-150 blur-[100px] saturate-150" />
       </div>
@@ -279,7 +281,7 @@ function Top({ title, tracks }: { title: string; tracks: InviteComparison["my_to
       {tracks.map((track, i) => (
         <li key={track.track_id} className="flex items-center gap-3">
           <span className="w-5 font-display text-2xl font-extrabold text-primary-text tabular-nums">{i + 1}</span>
-          <span className="min-w-0 truncate text-sm font-medium" title={track.title}>
+          <span className="min-w-0 truncate text-sm font-medium" data-tip={track.title}>
             {track.title}
           </span>
         </li>

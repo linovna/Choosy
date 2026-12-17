@@ -41,7 +41,7 @@ function First({ playlist, className }: { playlist: Playlist; className?: string
       </Link>
       <div className="min-w-0 flex-1">
         <h2 className="truncate text-2xl leading-tight sm:text-3xl">
-          <Link to={`/playlists/${playlist.playlist_id}`} title={playlist.title}>
+          <Link to={`/playlists/${playlist.playlist_id}`} data-tip={playlist.title}>
             {playlist.title}
           </Link>
         </h2>
@@ -75,7 +75,7 @@ function Other({ playlist }: { playlist: Playlist }) {
           to={`/playlists/${playlist.playlist_id}/duel`}
           state={{ from: "/" }}
           aria-label={`Rank ${playlist.title}`}
-          title={playlist.title}
+          data-tip={playlist.title}
           className="block truncate font-semibold after:absolute after:inset-0 after:rounded-2xl"
         >
           {playlist.title}
