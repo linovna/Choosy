@@ -3,6 +3,7 @@ import { usePrefetchQuery } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
 import { Link, Navigate, Outlet, useLocation, type RouteObject } from "react-router";
 import { EmptyState, ErrorState } from "@/components/feedback";
+import { HOW_PATH } from "@/components/how-link";
 import { buttonVariants } from "@/components/ui/button";
 import { meQuery, playlistsQuery, useIsSignedIn, useMe } from "@/lib/queries";
 import { loadApp, orReload } from "@/lib/load-app";
@@ -11,6 +12,7 @@ import { LandingPage } from "@/pages/landing";
 
 // Apart from the landing page, which a new visitor then gets without waiting for the rest.
 const AppShell = lazy(async () => ({ default: (await orReload(loadApp())).AppShell }));
+const VisitorShell = lazy(async () => ({ default: (await orReload(import("@/components/visitor-shell"))).VisitorShell }));
 const HomePage = lazy(async () => ({ default: (await orReload(loadApp())).HomePage }));
 const MusicPage = lazy(async () => ({ default: (await orReload(loadApp())).MusicPage }));
 const PlaylistPage = lazy(async () => ({ default: (await orReload(loadApp())).PlaylistPage }));
@@ -30,19 +32,23 @@ const SettingsPage = lazy(async () => ({ default: (await orReload(loadApp())).Se
 // On its own: whoever opens a link from a message waits for this page only.
 const InvitePage = lazy(async () => ({ default: (await orReload(import("@/pages/invite"))).InvitePage }));
 
-/** What every page of the shell shows is asked for at the same time as their code. */
 function Shell() {
+  return useIsSignedIn() ? <OwnShell /> : <VisitorShell />;
+}
+
+/** What every page of the shell shows is asked for at the same time as their code. */
+function OwnShell() {
   usePrefetchQuery(meQuery);
   usePrefetchQuery(playlistsQuery);
   return <AppShell />;
 }
 
-/** Signed out, "/" is the landing page and everything else leads to it. */
+/** Signed out, "/" is the landing page and everything else leads to it, except what anyone may read. */
 function SignedIn() {
   const signedIn = useIsSignedIn();
   const { data: me } = useMe();
   const { pathname } = useLocation();
-  if (signedIn)
+  if (signedIn || pathname === HOW_PATH)
     return (
       <WornSkin value={me?.record_skin ?? null}>
         <Suspense>
@@ -119,6 +125,8 @@ export const createRoutes = (): RouteObject[] => [
           },
           { path: "/collection", element: <CollectionPage /> },
           { path: "/settings", element: <SettingsPage /> },
+          // On demand: few people read it.
+          { path: HOW_PATH, lazy: { Component: async () => (await orReload(import("@/pages/how-it-works"))).HowItWorksPage } },
           { path: "*", element: <NotFound /> },
         ],
       },

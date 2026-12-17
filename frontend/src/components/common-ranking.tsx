@@ -1,4 +1,5 @@
 import { Cover } from "@/components/cover";
+import { HowLink } from "@/components/how-link";
 import { Equalizer, PreviewButton } from "@/components/media";
 import { TieBracket, TieLegend, tiesOf } from "@/components/ties";
 import type { AlbumRanking } from "@/lib/api";
@@ -36,6 +37,11 @@ export function CommonRanking({ album }: { album: AlbumRanking }) {
           ))}
         </ol>
         <TieLegend rows={album.tracks}>Tied for now: more rankings will tell them apart.</TieLegend>
+        {rated.length > 0 && (
+          <HowLink section="everyone" className="mt-6 ml-3 inline-block">
+            How is this calculated?
+          </HowLink>
+        )}
       </section>
     </>
   );

@@ -17,6 +17,7 @@ What each page shows and does. The look is in [`design-system.md`](design-system
 | Profile | `/u/:username`, `/u/:username/playlists`, `/u/:username/albums` |
 | Collection | `/collection` |
 | Settings | `/settings`, from the account menu |
+| How it works | `/how-it-works`, signed in or not |
 | Invitation | `/i/:token`, signed in or not |
 
 Signed out, every other path leads to the landing page. On large screens, a side bar gives access to the
@@ -415,3 +416,15 @@ account and never changes by itself. In the dialog:
   of the photo; the server keeps it at 320 pixels (`avatar_service.py`).
 
 Choosing a drawing deletes the photo. A guest has a drawing, and changes it once they have an account.
+
+## How it works
+
+For those who wonder where a figure comes from: answers, ratings, choice of the duels, doses, records, everyone, friends, final.
+
+- Each section gives the short answer, in words anyone understands. The exact one is behind "The details", closed at first.
+- Two examples to play with: the gap between two ratings and what it predicts; the number of songs and the duels that each record takes.
+- It tells the [ranking rules](ranking-rules.md) and the [social rules](social-rules.md), and follows them. Its figures are checked
+  against those of the server by a test (`frontend/src/lib/rules.ts`).
+- Anyone can read it, without an account too, so that its address can be sent.
+- Somewhat hidden: a quiet link at the end of the settings, of a ranking and of the one of everyone once they have figures, the last two to their own section.
+  Nowhere else, above all not around the duels.

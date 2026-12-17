@@ -126,6 +126,7 @@ fix it in the same change. If that is a product choice, ask.
 - Do not describe what the code already shows (columns, routes, file lists, versions). A detail the code
   cannot show goes in a comment or a docstring next to it.
 - A change of behaviour updates its document in the same commit.
+- A change of the ranking or social rules also updates the page that tells them to the users, `frontend/src/pages/how-it-works.tsx`.
 - No activity log: the commit message says what changed and why.
 - An ADR keeps one thing: the reason for a choice that is costly to reverse (schema, infrastructure, a major
   library), and what was rejected. Most changes need none. Twenty lines at most, from

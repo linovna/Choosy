@@ -10,6 +10,7 @@ import { CommonRanking } from "@/components/common-ranking";
 import { Count } from "@/components/count";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { FriendFaces } from "@/components/friend-faces";
+import { HowLink } from "@/components/how-link";
 import { Halo } from "@/components/halo";
 import { Cover } from "@/components/cover";
 import { Equalizer, PreviewButton } from "@/components/media";
@@ -343,6 +344,11 @@ function TrackList({ playlist, tracks, search, hasPodium }: TrackListProps) {
         ))}
       </ol>
       <TieLegend rows={tracks}>Tied for now: more duels will tell them apart.</TieLegend>
+      {playlist.nb_comparisons > 0 && rows.length > 0 && (
+        <HowLink section="ratings" className="mt-6 ml-3 inline-block">
+          How is this calculated?
+        </HowLink>
+      )}
       {rows.length === 0 && <p className="py-12 text-center text-muted-foreground">No track matches “{search}”.</p>}
 
       <ConfirmDialog

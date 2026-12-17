@@ -6,7 +6,7 @@ export const PLACEMENT_MATCHES = 5;
 export const PODIUM_FROM = 0.4;
 
 /** Duels that every track must have played to earn each record, as on the server. */
-const RECORDS: { name: RecordName; rounds: number }[] = [
+export const RECORDS: { name: RecordName; rounds: number }[] = [
   { name: "gold", rounds: PLACEMENT_MATCHES },
   { name: "platinum", rounds: 10 },
   { name: "diamond", rounds: 20 },

@@ -5,6 +5,7 @@ import { useShell } from "@/components/app-shell";
 import { EditableAvatar } from "@/components/avatar-dialog";
 import { DeleteAccountButton } from "@/components/delete-account";
 import { EditAccountButton } from "@/components/edit-account";
+import { HowLink } from "@/components/how-link";
 import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
@@ -73,6 +74,7 @@ export function SettingsPage() {
             <DeleteAccountButton />
           </div>
         )}
+        <HowLink className="self-center">How it works</HowLink>
       </div>
     </div>
   );

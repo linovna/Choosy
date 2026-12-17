@@ -1,0 +1,37 @@
+import { PLACEMENT_MATCHES, PODIUM_FROM, RECORDS } from "@/lib/ranking";
+
+/** The figures that "How it works" tells. Those of the server, which `rules.test.ts` reads to check them. */
+export const RULES = {
+  START_RATING: 800,
+  STRONG_GAP: 400,
+  SKIP_REST: 10,
+  MEETING_COST: 100,
+  FAVOURITE_BOOST: 1.5,
+  FAVOURITE_SHARE: 0.2,
+  SURPRISE_CHANCE: 0.25,
+  DUELS_PER_DOSE: 2,
+  LONG_PLAYLIST: 30,
+  DUELS_BEFORE_PAUSE: 20,
+  STANDOUT_BELOW: 0.05,
+  COMPARABLE_FROM: 2,
+  MIN_TRACKS: 5,
+  FINALISTS: 12,
+  FINALISTS_PER_RANKING: 3,
+  RANKINGS_FOR_A_FINAL: 3,
+  FINAL_DUELS: 4,
+  FAVOURITES: 5,
+  PLACEMENT_MATCH_THRESHOLD: PLACEMENT_MATCHES,
+  PODIUM_FROM,
+};
+
+/** Chance that a track this many points ahead is preferred, as in Elo. */
+export const chanceToWin = (gap: number) => 1 / (1 + 10 ** (-gap / 400));
+
+/** Duels before the first pause, with this many tracks: each plays twice at most, and a pair meets once. */
+export function doseOf(tracks: number) {
+  if (tracks >= RULES.LONG_PLAYLIST) return RULES.DUELS_BEFORE_PAUSE;
+  return Math.min((tracks * RULES.DUELS_PER_DOSE) / 2, (tracks * (tracks - 1)) / 2);
+}
+
+/** The fewest duels that give each record: a duel counts for its two tracks. */
+export const duelsForRecords = (tracks: number) => RECORDS.map(({ name, rounds }) => ({ name, rounds, duels: Math.ceil((tracks * rounds) / 2) }));
