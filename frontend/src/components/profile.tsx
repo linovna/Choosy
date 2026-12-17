@@ -1,10 +1,10 @@
-import { CheckIcon, ChevronRightIcon, EllipsisIcon, LockIcon, UserMinusIcon, UserPlusIcon, XIcon } from "lucide-react";
+import { CheckIcon, ChevronRightIcon, EllipsisIcon, LockIcon, UserCheckIcon, UserMinusIcon, UserPlusIcon, XIcon } from "lucide-react";
 import { memo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { Avatar, AvatarStack, profilePath } from "@/components/avatar";
 import { EditableAvatar } from "@/components/avatar-dialog";
-import { CompatibilityCard, CompatibilityPanel, CompatibilitySongs } from "@/components/comparison";
+import { CompatibilityCard, CompatibilityPanel } from "@/components/comparison";
 import { Count } from "@/components/count";
 import { Skeleton } from "@/components/feedback";
 import { Cover } from "@/components/cover";
@@ -33,50 +33,65 @@ export const KINDS = [
   { path: "playlists", kind: "playlist", title: "Playlists" },
 ] as const;
 
+/** In the `@container/profile` of the page: the compatibility is beside the person where there is room, and lower down elsewhere. */
 export function ProfileHeader({ profile }: { profile: Profile | HiddenProfile }) {
   const { user, relation } = profile;
   const { data: me } = useMe();
   const compared = !profile.hidden && profile.compatibility !== null;
   return (
-    <header className="flex flex-col gap-5 pt-4 pb-8 sm:gap-8 sm:pt-2 sm:pb-10 xl:flex-row xl:items-center xl:gap-12">
+    <header className="flex items-center gap-8 pt-4 pb-8 sm:pt-2 sm:pb-10 @6xl/profile:gap-12">
       {/* On a phone, the picture and the name make one line, and what follows takes the whole width under them. */}
       <div className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-5 sm:flex sm:gap-8">
         {relation === "self" && me ? (
           <EditableAvatar user={me} className="size-24 sm:size-40" />
         ) : (
-          <Avatar person={user} className="size-24 sm:size-40" />
+          <div className="relative shrink-0">
+            <Avatar person={user} className="size-24 sm:size-40" />
+            {relation === "friends" && <FriendSign />}
+          </div>
         )}
         {/* Without anything to compare, the figures take the right of the screen. */}
         <div className={cn("contents sm:block sm:min-w-0 sm:flex-1", !compared && "xl:grid xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center xl:gap-x-12")}>
           <div className="min-w-0">
-            <div className="flex items-start gap-1">
-              <h1 className="min-w-0 text-3xl leading-[1.05] wrap-break-word sm:text-5xl">{user.username}</h1>
-              {relation === "friends" && <FriendMenu friend={user} />}
-            </div>
-            {profile.hidden ? (
-              <PrivateSign />
-            ) : (
-              <p className="mt-1 text-muted-foreground sm:mt-2">
-                {relation === "friends" && "Friend · "}Since {formatMonth(profile.member_since)}
-              </p>
-            )}
+            <h1 className="text-3xl leading-[1.05] wrap-break-word sm:text-5xl">
+              {/* On a phone, the menu is level with the first line. */}
+              {relation === "friends" && <span className="float-right h-7 w-8 sm:hidden" aria-hidden />}
+              {user.username}
+            </h1>
+            {profile.hidden ? <PrivateSign /> : <p className="mt-1 text-muted-foreground sm:mt-2">Since {formatMonth(profile.member_since)}</p>}
             {!profile.hidden && <RecordShelf records={profile.records} toCollection={relation === "self"} className="mt-2 sm:mt-3" />}
           </div>
           {!profile.hidden && (
-            <dl className={cn("col-span-2 flex gap-3 max-sm:*:flex-1 max-sm:*:items-center max-sm:*:rounded-2xl max-sm:*:bg-card max-sm:*:py-3 sm:mt-5 sm:gap-8", !compared && "xl:col-span-1 xl:mt-0 xl:gap-12")}>
-              <Stat label="Duels" value={profile.nb_comparisons} />
-              <Stat label="Friends" value={profile.nb_friends} />
-            </dl>
+            <div className={cn("col-span-2 flex flex-wrap items-center gap-x-8 gap-y-3 sm:mt-5", !compared && "xl:mt-0 xl:gap-x-12")}>
+              <dl className="flex gap-3 max-sm:w-full max-sm:*:flex-1 max-sm:*:items-center max-sm:*:rounded-2xl max-sm:*:bg-card max-sm:*:py-3 sm:gap-8">
+                <Stat label="Duels" value={profile.nb_comparisons} />
+                <Stat label="Friends" value={profile.nb_friends} />
+              </dl>
+              {profile.mutual_friends.length > 0 && <MutualFriends people={profile.mutual_friends} />}
+            </div>
           )}
           {!profile.hidden && <SocialLinks socials={profile.socials} name={user.username} className="col-span-2 sm:mt-4" />}
-          <div className="col-span-2 flex flex-wrap items-center gap-3 empty:hidden max-sm:[&>[data-slot=button]]:flex-1 sm:mt-5">
+          <div className="col-span-2 flex empty:hidden max-sm:[&>[data-slot=button]]:flex-1 sm:mt-5">
             <FriendButton profile={profile} />
-            {!profile.hidden && profile.mutual_friends.length > 0 && <MutualFriends people={profile.mutual_friends} />}
           </div>
         </div>
       </div>
       {!profile.hidden && profile.compatibility && <CompatibilityCard compatibility={profile.compatibility} person={user} />}
     </header>
+  );
+}
+
+/** On the picture, where one's own has the pencil. In colour and not a button: it says something, it does nothing. */
+function FriendSign() {
+  return (
+    <span
+      role="img"
+      aria-label="Your friend"
+      title="Your friend"
+      className="absolute right-0 bottom-0 grid size-[28%] min-h-7 min-w-7 place-items-center rounded-full bg-primary text-primary-foreground ring-4 ring-page"
+    >
+      <UserCheckIcon className="size-1/2" aria-hidden />
+    </span>
   );
 }
 
@@ -187,13 +202,13 @@ function FriendButton({ profile: { user, relation } }: { profile: Profile | Hidd
 }
 
 /** Ending a friendship is rare: it stays out of sight, behind three dots. */
-function FriendMenu({ friend }: { friend: Person }) {
+export function FriendMenu({ friend }: { friend: Person }) {
   const [removing, setRemoving] = useState(false);
   const remove = useFriendsMutation(api.removeFriend);
   return (
     <>
       <Menu>
-        <MenuTrigger render={<Button variant="ghost" size="icon" aria-label="More" title="More" className="sm:mt-1.5" />}>
+        <MenuTrigger render={<Button variant="ghost" size="icon" aria-label="More" title="More" className="-mr-2.5" />}>
           <EllipsisIcon />
         </MenuTrigger>
         <MenuContent>
@@ -282,7 +297,7 @@ function TrackCover({ track, place }: { track: Track; place?: number }) {
 export function ProfileSections({ profile, preview = false }: { profile: Profile; preview?: boolean }) {
   return (
     <div className="@container flex flex-col gap-12">
-      {preview ? <CompatibilityPanel profile={profile} /> : <CompatibilitySongs profile={profile} />}
+      <CompatibilityPanel profile={profile} replace={!preview} />
       {profile.relation === "self" && <FinalInvitation from={profilePath(profile.user.username)} explain />}
       {profile.favourites.length > 0 && (
         <Section

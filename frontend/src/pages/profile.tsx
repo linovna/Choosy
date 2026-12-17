@@ -5,7 +5,7 @@ import { profilePath } from "@/components/avatar";
 import { BackButton } from "@/components/back-button";
 import { ComparisonView } from "@/components/comparison";
 import { ErrorState, Skeleton } from "@/components/feedback";
-import { KINDS, ProfileCard, ProfileHeader, ProfileSections, ProfileSkeleton } from "@/components/profile";
+import { FriendMenu, KINDS, ProfileCard, ProfileHeader, ProfileSections, ProfileSkeleton } from "@/components/profile";
 import { SearchField } from "@/components/ui/search-field";
 import { Tab, Tabs } from "@/components/ui/tabs";
 import type { Profile, ProfilePlaylist } from "@/lib/api";
@@ -15,11 +15,20 @@ import { WornSkin } from "@/lib/worn-skin";
 
 export function ProfilePage() {
   const username = useParams().username ?? "";
+  const { data: profile } = useQuery(profileQuery(username));
   return (
-    <>
-      <BackButton key={username} />
+    <div className="@container/profile relative">
+      {/* On a phone, this line takes no room without an arrow: the menu is then level with the name. */}
+      <div className="flex items-center sm:min-h-10">
+        <BackButton key={username} />
+        {profile?.relation === "friends" && (
+          <div className="absolute top-0 right-0 max-sm:first:top-3">
+            <FriendMenu key={username} friend={profile.user} />
+          </div>
+        )}
+      </div>
       <ProfileContent username={username} />
-    </>
+    </div>
   );
 }
 

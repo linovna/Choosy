@@ -352,12 +352,13 @@ the start of their profile, where a press anywhere opens the whole of it. On a s
 Readable with two playlists as with two hundred: the first page gives an overview, the others give everything.
 
 - An arrow at the top left goes back to the page the visitor came from, as it was: a search, for instance.
-- On the left: name, arrival, whether they are a friend, records (those of the rankings the visitor may see), duels played, friends,
-  names on other networks, friends in common, and the button that remains to be friends: ask, take the request back, accept. Removing a
-  friend is rare: it is behind three dots next to the name, after a confirmation; the playlists already shared stay shared.
-- On the right, on every tab: the [compatibility](ranking/compatibility.md), what it feels like in a few words, what it predicts, and
-  whether it is still an early guess. It leads to the whole comparison. Without it, the duels and friends take this place.
-- On a phone, the picture and the name make one line, and the rest takes the whole width under them.
+- Name, arrival, records (those of the rankings the visitor may see), duels played, friends, friends in common, names on other
+  networks, and the button that remains to be friends: ask, take the request back, accept. A sign on the picture says who is a friend.
+  Removing a friend is rare: it is behind three dots at the top right, after a confirmation; the playlists already shared stay shared.
+- On a wide screen, at the right and on every tab: the [compatibility](ranking/compatibility.md), what it feels like in a few words,
+  what it predicts, and whether it is still an early guess. It leads to the whole comparison. Without it, the duels and friends take
+  this place. On a phone, it is on the overview instead, and at the top of its own tab.
+- On a phone, the picture and the name make one line, and the rest takes the whole width under them, the duels and friends in two boxes.
 - Tabs: Overview, Compatibility (with enough in common), Albums and Playlists with their count.
 - Overview:
   - Up to three tracks both love, and up to three they disagree on. Without enough in common, what they ranked most, to rank it

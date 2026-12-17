@@ -248,7 +248,8 @@ describe("profile", () => {
     );
     const compatibility = within(await screen.findByRole("region", { name: "Compatibility" }));
     expect(compatibility.getByText("72%")).toBeInTheDocument();
-    expect(compatibility.getByText(/pick the same song about 7 times\. From 20 songs in common/)).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Your friend" })).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Score" })).getByText(/pick the same song about 7 times\. From 20 songs in common/)).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "You disagree on" })).getByText("You #2, max/é 1 #19 of 20")).toBeInTheDocument();
     const playlists = within(screen.getByRole("region", { name: "Playlists" }));
     expect(playlists.getByRole("link", { name: "Road trip" })).toHaveAttribute("href", "/playlists/1");
@@ -283,7 +284,8 @@ describe("profile", () => {
     setup(profile({ nb_albums: 1, albums: [card(8)], compatibility: { score: 0.728, is_sure: false, nb_tracks: 8, both_love: [], disagreements: [] } }), [], "", comparison);
     await userEvent.click(await screen.findByRole("link", { name: "On the same wavelength" }));
     expect(await screen.findByRole("region", { name: "Map of your tastes" })).toBeInTheDocument();
-    expect(screen.getByText(/An early guess, from 8 songs in common/)).toBeInTheDocument();
+    // In the header of a wide screen, or above the songs: the styles show one of them.
+    expect(screen.getAllByText(/An early guess, from 8 songs in common/)).toHaveLength(2);
     expect(within(screen.getByRole("region", { name: "Your song" })).getByText("Song 1")).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "The song that divides you" })).getByText("Song 2")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "max/é 1 loves, not you" })).not.toBeInTheDocument();

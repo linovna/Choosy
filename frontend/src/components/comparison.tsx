@@ -19,35 +19,32 @@ const THEIRS = "bg-line-2";
 /** Standard deviations at the ends of the small scales. */
 const REACH = 2.5;
 
-/** Beside a list of people: the score, a few songs, and the way to the rest. Or what it takes to have a score. */
-export function CompatibilityPanel({ profile }: { profile: Profile }) {
+/**
+ * The score, a few songs, and the way to the rest. Or what it takes to have a score. On a wide profile, the header already has the
+ * score. `replace`: the comparison is a tab of this page, which Back does not go through.
+ */
+export function CompatibilityPanel({ profile, replace }: { profile: Profile; replace?: boolean }) {
   const { compatibility, user } = profile;
   if (!compatibility) return <NotYet profile={profile} />;
+  const hasSongs = compatibility.both_love.length + compatibility.disagreements.length > 0;
   return (
-    <section aria-label="Compatibility" className="flex flex-col gap-8 rounded-3xl bg-card p-6 sm:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-5">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-4">
+    <section aria-label="Compatibility" className={cn("flex flex-col gap-8 rounded-3xl bg-card p-6 sm:p-8", !hasSongs && "@4xl/profile:hidden")}>
+      <div className="flex flex-col items-center justify-between gap-x-6 gap-y-5 text-center @lg:flex-row @lg:text-left @4xl/profile:hidden">
+        <div className="min-w-0 @lg:flex @lg:flex-wrap @lg:items-baseline @lg:gap-x-4">
           <p className="font-display text-7xl font-extrabold text-primary-text tabular-nums">{percent(compatibility.score)}</p>
           <p className="min-w-0 wrap-break-word text-muted-foreground">compatible with {user.username}</p>
         </div>
-        <Link to={`${profilePath(user.username)}/compatibility`} className={buttonVariants({ variant: "secondary" })}>
+        <Link
+          to={`${profilePath(user.username)}/compatibility`}
+          replace={replace}
+          preventScrollReset={replace}
+          className={buttonVariants({ variant: "secondary" })}
+        >
           Compare everything
         </Link>
       </div>
-      <Examples compatibility={compatibility} name={user.username} />
+      {hasSongs && <Examples compatibility={compatibility} name={user.username} />}
     </section>
-  );
-}
-
-/** On the first page of a profile, whose header already has the score. */
-export function CompatibilitySongs({ profile }: { profile: Profile }) {
-  const { compatibility, user } = profile;
-  if (!compatibility) return <NotYet profile={profile} />;
-  if (compatibility.both_love.length + compatibility.disagreements.length === 0) return null;
-  return (
-    <div className="rounded-3xl bg-card p-6 sm:p-8">
-      <Examples compatibility={compatibility} name={user.username} />
-    </div>
   );
 }
 
@@ -60,17 +57,20 @@ function Examples({ compatibility: { both_love, disagreements }, name }: { compa
   );
 }
 
-/** At the top of a profile, on every tab: the two of us, the score, and what it means. It leads to the whole comparison. */
+/** At the right of a wide profile, on every tab: the two of us, the score, and what it means. It leads to the whole comparison. */
 export function CompatibilityCard({ compatibility, person }: { compatibility: Compatibility; person: Person }) {
   const { data: me } = useMe();
   const { score, is_sure, nb_tracks } = compatibility;
   return (
-    <section aria-label="Compatibility" className="group relative rounded-3xl bg-card p-6 transition-colors hover:bg-elevated sm:p-8 xl:w-[28rem] xl:shrink-0">
+    <section
+      aria-label="Score"
+      className="group relative hidden w-[25rem] shrink-0 rounded-3xl bg-card p-8 transition-colors hover:bg-elevated @4xl/profile:block @5xl/profile:w-[28rem]"
+    >
       <div className="flex items-center justify-between gap-4">
-        <p className="font-display text-7xl leading-none font-extrabold text-primary-text tabular-nums sm:text-8xl">{percent(score)}</p>
+        <p className="font-display text-7xl leading-none font-extrabold text-primary-text tabular-nums @5xl/profile:text-8xl">{percent(score)}</p>
         <div className="flex shrink-0 -space-x-4">
-          {me && <Avatar person={me} className="size-14 ring-4 ring-card transition-shadow group-hover:ring-elevated sm:size-16" />}
-          <Avatar person={person} className="size-14 ring-4 ring-card transition-shadow group-hover:ring-elevated sm:size-16" />
+          {me && <Avatar person={me} className="size-16 ring-4 ring-card transition-shadow group-hover:ring-elevated" />}
+          <Avatar person={person} className="size-16 ring-4 ring-card transition-shadow group-hover:ring-elevated" />
         </div>
       </div>
       <h2 className="mt-4 text-2xl">
@@ -105,7 +105,7 @@ function NotYet({ profile }: { profile: Profile }) {
   );
 }
 
-/** The whole comparison with someone, under the score of the header. */
+/** The whole comparison with someone, from the score to each song. */
 export function ComparisonView({ comparison, person }: { comparison: Comparison; person: Person }) {
   const { tracks, rankings, both_love, only_i_love, only_they_love, neither_loves, disagreements } = comparison;
   const name = person.username;
@@ -122,6 +122,7 @@ export function ComparisonView({ comparison, person }: { comparison: Comparison;
   ].filter((list) => list.songs.length > 0);
   return (
     <div className="@container flex flex-col gap-14">
+      <Score comparison={comparison} person={person} />
       {(ours || divides) && (
         // Alone, a song takes the whole width.
         <div className={cn("grid grid-cols-1 gap-4", ours && divides && "@2xl:grid-cols-2")}>
@@ -154,6 +155,24 @@ function Heading({ title, children }: { title: string; children?: ReactNode }) {
       <h2 className="text-2xl">{title}</h2>
       {children && <div className="mt-2">{children}</div>}
     </div>
+  );
+}
+
+/** Where the header has no room for the score. */
+function Score({ comparison: { score, is_sure, tracks }, person }: { comparison: Comparison; person: Person }) {
+  const { data: me } = useMe();
+  return (
+    <section aria-label="Score" className="flex flex-col items-center text-center @4xl/profile:hidden">
+      <div className="flex -space-x-5">
+        {me && <Avatar person={me} className="size-20 ring-4 ring-page sm:size-24" />}
+        <Avatar person={person} className="size-20 ring-4 ring-page sm:size-24" />
+      </div>
+      <p className="mt-4 font-display text-8xl font-extrabold text-primary-text tabular-nums sm:text-9xl">{percent(score)}</p>
+      <h2 className="mt-1 text-3xl">{verdict(score)}</h2>
+      <p className="mt-3 text-balance text-muted-foreground">
+        {prediction(score)} {is_sure ? "From" : "An early guess, from"} {plural(tracks.length, "song")} in common.
+      </p>
+    </section>
   );
 }
 
