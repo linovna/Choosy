@@ -24,8 +24,8 @@ interface Skin extends Act {
   title: string;
   /** Without one, it is the record of `RecordDisc`, drawn by the style sheet. */
   draw?: Draw;
-  /** What it does instead, now and then: a surprise for those who wear it. */
-  rare?: Act;
+  /** What it does instead, one time in two. */
+  other?: Act;
   /** The parts of the diamond one that flash when it moves, each as a white shape. */
   lights?: () => string[];
   /** Each ranking has its own. */
@@ -50,12 +50,13 @@ export const SKINS = {
   ghost: { title: "Little ghost", motion: "float", draw: pixel.ghost, scene: pixel.ghostScene },
   bauhaus: { title: "Bauhaus", motion: "arrange", draw: smooth.bauhaus, scene: smooth.bauhausScene },
   coder: { title: "Pair programmer", motion: "compute", draw: pixel.coder, scene: pixel.coderScene },
+  summer: { title: "Summer hit", motion: "play", draw: charms.summer, scene: charms.summerScene },
   globe: { title: "Snow globe", motion: "snowfall", draw: charms.globe, scene: charms.globeScene },
   pick: { title: "Guitar pick", motion: "strum", draw: charms.pick, scene: charms.pickScene },
   disco: { title: "Disco ball", motion: "swing", draw: smooth.disco, lights: smooth.discoLights },
   gem: { title: "Cut stone", motion: "shine", draw: smooth.gem, lights: smooth.gemLights },
   origami: { title: "Paper crane", motion: "fly", draw: smooth.origami, scene: smooth.origamiScene },
-  owl: { title: "Night owl", motion: "spread", draw: pixel.owl, scene: pixel.owlSpread, behind: pixel.owlWings, room: pixel.owlRoom, rare: { motion: "swivel", scene: pixel.owlScene } },
+  owl: { title: "Night owl", motion: "spread", draw: pixel.owl, scene: pixel.owlSpread, behind: pixel.owlWings, room: pixel.owlRoom, other: { motion: "swivel", scene: pixel.owlScene } },
   wave: { title: "Sound wave", motion: "weave", draw: smooth.wave, scene: smooth.waveScene },
   foil: { title: "Foil sticker", motion: "gleam", draw: charms.foil, scene: charms.foilScene },
   tarot: { title: "The arcana", motion: "reveal", draw: smooth.tarot, scene: smooth.tarotScene },
@@ -96,18 +97,16 @@ export function trophyUrl(name: SkinName, record: RecordName, ranking = 0): stri
   return url;
 }
 
-/** It may come twice in a row: all the funnier. */
-const RARELY = 1 / 4;
 /** Those side by side start together, and do the same. */
 const TOGETHER = 400;
 const lastActs = new Map<SkinName, { at: number; act: Act }>();
-/** What a trophy does this time. The first time, what it does most often. */
+/** What a trophy does this time. Chance alone decides: the same several times in a row is all the funnier. */
 export function nextAct(name: SkinName, now = performance.now()): Act {
   const skin: Skin = skinNamed(name);
-  if (!skin.rare) return skin;
+  if (!skin.other) return skin;
   const last = lastActs.get(name);
   if (last && now - last.at < TOGETHER) return last.act;
-  const act = last && Math.random() < RARELY ? skin.rare : skin;
+  const act = Math.random() < 0.5 ? skin.other : skin;
   lastActs.set(name, { at: now, act });
   return act;
 }

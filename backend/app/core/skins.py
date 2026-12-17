@@ -36,6 +36,8 @@ class Feats:
     # Albums that came out the same year.
     same_year: int = 0
     has_old: bool = False
+    # An album that came out in the summer of the north.
+    has_summer: bool = False
     # No song of it without a win.
     has_all_winners: bool = False
     # The first song of a friend too, on the same album or playlist.
@@ -75,6 +77,7 @@ SKINS: dict[str, Skin] = {
     "wave": Skin("Answer “Much better” 100 times", lambda f: f.much_better >= 100),
     "flame": Skin("Play 100 duels in a day", lambda f: f.duels_in_a_day >= 100),
     "ghost": Skin("Earn gold on 20 tracks or more", lambda f: f.most_tracks >= 20),
+    "summer": Skin("Earn gold on an album released in summer", lambda f: f.has_summer),
     "eclipse": Skin(f"Have a song beat one rated {UPSET} points higher", lambda f: f.has_upset),
     "turntable": Skin(f"Earn gold on an album from before {OLD}", lambda f: f.has_old),
     "crown": Skin(f"Have a song win {UNBEATEN} duels without losing one", lambda f: f.has_unbeaten),

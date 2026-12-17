@@ -14,6 +14,7 @@ import {
   TiesFigure,
 } from "@/components/how-it-works-diagrams";
 import { Formula, M } from "@/components/tex";
+import { AS_GOOD_AS_ALWAYS } from "@/lib/ranking";
 import { RULES } from "@/lib/rules";
 
 /** TeX with figures of the server in it. */
@@ -482,10 +483,14 @@ export function HowItWorksMathsPage() {
           />
           <P>
             Nothing replaces people. With five of them, simulated scores are still wrong by 8 to 10 points of percentage; with a hundred, by 2 to 3.
-            The app shows the score out of ten, as a popularity.
             And one thing this score cannot say: a song that everyone finds average and one that half of the people love and the other half hates both
             end near 50%.
           </P>
+          <P>
+            The app shows it out of ten. Read as it is, almost nothing would ever reach 10: there is always someone to prefer another song. So being
+            preferred {AS_GOOD_AS_ALWAYS * 100}% of the time counts as always, {Math.round((1 - AS_GOOD_AS_ALWAYS) * 100)}% as never, and the marks are spread evenly in between:
+          </P>
+          <Formula t={tex`\text{popularity}_i = 5 + 5\,\frac{S_i - 0.5}{${AS_GOOD_AS_ALWAYS} - 0.5}, \quad \text{kept between 0 and 10}`} />
           <H3>One favourite, or several</H3>
           <P>
             An album may have two or three songs far above the rest. The test of <a href="#standout">the favourite that stands out</a> would miss

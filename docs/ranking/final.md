@@ -32,6 +32,11 @@ With 12 finalists, three at most for each list:
 The square root finds as many favourites as the chance alone, from more lists. The limit of three for each list changes nothing on
 average; it protects from a list that would fill the final by itself.
 
+**Two exceptional tracks in one list** hide each other a little, as for the [favourites of everyone](everyone.md#the-model-retained). Judging each
+one without those above it was tried and left out: 1.5 to 3 points fewer true favourites enter with ordinary lists. Done only
+when two or three clearly stand out together, it changes nothing with 10 lists, and brings 3 points with 30 of which a third have such
+a pair: too little for one more rule.
+
 **What this cannot do.** No ranking says that someone loves one album more than another. With 30 lists, more than half of the
 true favourites stay out: they are ordinary leaders of lists loved more than the others. Only duels between lists could tell.
 

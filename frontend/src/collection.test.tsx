@@ -99,9 +99,8 @@ test("a skin with a scene plays it under the pointer, then comes back to rest", 
   Reflect.deleteProperty(Element.prototype, "animate");
 });
 
-test("the owl spreads its wings, and now and then turns its head", () => {
+test("the owl spreads its wings or turns its head", () => {
   const motions = Array.from({ length: 400 }, (_, i) => nextAct("owl", i * 5000).motion);
-  expect(motions[0]).toBe("spread");
   expect(new Set(motions)).toEqual(new Set(["spread", "swivel"]));
   // Side by side, they do the same.
   expect(nextAct("owl", 400 * 5000 + 80)).toBe(nextAct("owl", 400 * 5000));

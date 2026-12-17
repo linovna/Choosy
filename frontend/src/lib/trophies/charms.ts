@@ -13,14 +13,57 @@ const metalBody = (m: Ramp) => radial("b", [m[4], m[3], m[2], m[1]], [0.34, 0.24
 const cheeks = (x1: number, x2: number, y: number, rx: number, ry: number, colour = "#ff7fc8") => oval(x1, y, rx, ry, colour, 'opacity=".55"') + oval(x2, y, rx, ry, colour, 'opacity=".55"');
 
 /** A small record. `spin`: the name of the light on it, which turns. */
-const disc = (cx: number, cy: number, r: number, m: Ramp, spin: string) => {
+const disc = (cx: number, cy: number, r: number, m: Ramp, spin: string, label = 0.36) => {
   const beam = (way: 1 | -1) => `M${cx} ${cy}L${cx - way * r * 0.5} ${cy - way * r * 0.8}A${r * 0.94} ${r * 0.94} 0 0 1 ${cx - way * r * 0.05} ${cy - way * r * 0.94}Z`;
   return (
     circle(cx, cy, r, "url(#b)") +
     repeat(4, (i) => circle(cx, cy, r * (0.9 - i * 0.13), "none", `stroke="${m[0]}" stroke-width=".8" opacity=".4"`)) +
     part(spin, path(beam(1) + beam(-1), "#fff", 'opacity=".4"')) +
-    circle(cx, cy, r * 0.36, PURPLE) + circle(cx, cy, r * 0.1, INK)
+    circle(cx, cy, r * label, PURPLE) + circle(cx, cy, r * 0.1, INK)
   );
+};
+
+/** The sun of a summer evening is a record, cut by the haze, behind palms. */
+const HAZE = { top: 50, step: 7, thin: 1.3, grows: 0.75 };
+const hazeAt = (i: number) => ({ y: HAZE.top + i * HAZE.step, h: HAZE.thin + i * HAZE.grows });
+const SLITS = 6;
+/** Its leaves hang from the top of a leaning trunk. `size`: that of the leaves. */
+const palm = (name: string, x: number, tall: number, lean: number, size: number) => {
+  const [foot, tx, ty] = [97, x + lean, 97 - tall];
+  const leaf = ([turn, long]: readonly [number, number]) => {
+    const [far, high] = [Math.cos(turn) * long * size, Math.sin(turn) * long * size];
+    const [mx, my] = [tx + far * 0.55, ty + high * 0.6 - 5 * size];
+    return path(`M${tx} ${ty}Q${mx} ${my - 2.4 * size} ${tx + far} ${ty + high * 0.7 + 6 * size}Q${mx} ${my + 3.6 * size} ${tx} ${ty}Z`, NIGHT);
+  };
+  return part(name,
+    path(`M${x - 2.2 * size} ${foot}Q${x + lean * 0.35 - 1.4} ${foot - tall / 2} ${tx - 1} ${ty}L${tx + 1} ${ty}Q${x + lean * 0.35 + 2.2} ${foot - tall / 2} ${x + 2.2 * size} ${foot}Z`, NIGHT) +
+    part(`${name}Leaves`, ([[-0.15, 19], [-0.75, 18], [-1.5, 12], [-2.35, 18], [-3, 19], [0.65, 12], [2.5, 12]] as const).map(leaf).join("")));
+};
+export const summer: Draw = (m, t) => {
+  const slit = (i: number) => rect(0, hazeAt(i).y, 96, hazeAt(i).h, 0, "#000");
+  return (
+    defs(metalBody(m), linear("g", [[`${PURPLE}00`, 0.45], [PURPLE, 1]], [0, 1]), `<clipPath id="c"><circle cx="48" cy="48" r="45"/></clipPath>`,
+      `<mask id="k"><path d="M0 0H96V96H0Z" fill="#fff"/>${hidden("slitNew", rect(0, HAZE.top - HAZE.step, 96, HAZE.thin, 0, "#000"))}${repeat(SLITS, (i) => part(`slit${i}`, slit(i)))}</mask>`) +
+    group('mask="url(#k)"', disc(48, 48, 45, m, "beam", 0.26) + circle(48, 48, 45, "url(#g)", 'opacity=".75"')) +
+    group('clip-path="url(#c)"', palm("near", 68, 47, 7, 1.15) + (t > 0 ? palm("far", 26, 33, -5, 0.9) : "")) +
+    (t === 2 ? sparkle(28, 20, 9) + sparkle(88, 12, 6, LILAC) : "")
+  );
+};
+/** The haze goes down, each slit to the place of the next one, this many times. */
+const FALLS = 3;
+const falls = (from: string, to: string) =>
+  times(FALLS, (i) => `${((i / FALLS) * 100).toFixed(2)}%{${from};animation-timing-function:linear}${(((i + 1) / FALLS) * 100 - 0.01).toFixed(2)}%{${to};animation-timing-function:step-end}`).join("");
+export const summerScene: Scene = {
+  beam: { origin: "48px 48px", frames: "to{transform:rotate(360deg)}" },
+  slitNew: { origin: `48px ${HAZE.top - HAZE.step}px`, frames: `${falls("opacity:1;transform:scaleY(0)", `opacity:1;transform:translateY(${HAZE.step}px)`)}100%{opacity:0}` },
+  ...Object.fromEntries(times(SLITS, (i) => [`slit${i}`, {
+    origin: `48px ${hazeAt(i).y}px`,
+    frames: `${falls("transform:none", `transform:translateY(${HAZE.step}px) scaleY(${(hazeAt(i + 1).h / hazeAt(i).h).toFixed(3)})`)}100%{transform:none}`,
+  }])),
+  near: move("68px 97px", "rotate(2.5deg)", "rotate(-1.5deg)", "rotate(2deg)"),
+  nearLeaves: move("75px 50px", "rotate(7deg)", "rotate(-5deg)", "rotate(6deg)", "rotate(-3deg)"),
+  far: move("26px 97px", "rotate(-1deg)", "rotate(2.5deg)", "rotate(-1deg)"),
+  farLeaves: move("21px 64px", "rotate(-4deg)", "rotate(7deg)", "rotate(-5deg)", "rotate(4deg)"),
 };
 
 /** A record whose groove has no end. */
