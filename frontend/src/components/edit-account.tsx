@@ -8,7 +8,7 @@ import { PictureEditor, usePictureDraft } from "@/components/picture-editor";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
-import { api, type User } from "@/lib/api";
+import { api, MAX_NAME_LENGTH, type User } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useProfileMutation } from "@/lib/queries";
 
@@ -126,7 +126,7 @@ function EditAccountDialog({ user, start, ...dialog }: { user: User; start: Star
             ref={start === "picture" ? showFields : undefined}
             className={cn("flex min-w-0 flex-col gap-5", start === "picture" && "animate-in fill-mode-backwards delay-100 duration-300 fade-in")}
           >
-            <Field label="Name" name="name" autoComplete="nickname" value={username} onChange={(e) => setUsername(e.target.value)} maxLength={50} required />
+            <Field label="Name" name="name" autoComplete="nickname" value={username} onChange={(e) => setUsername(e.target.value)} maxLength={MAX_NAME_LENGTH} required />
             <Field label="Email" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             {/* The same place for both: one password at a time. */}
             {newEmail ? (

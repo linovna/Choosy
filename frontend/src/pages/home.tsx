@@ -6,6 +6,7 @@ import { useShell } from "@/components/app-shell";
 import { Count } from "@/components/count";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { FinalInvitation } from "@/components/final-invitation";
+import { NewAnswers } from "@/components/new-answers";
 import { NewSkins } from "@/components/new-skins";
 import { NextUp } from "@/components/next-up";
 import { PlaylistCard } from "@/components/playlist-card";
@@ -26,6 +27,8 @@ const FirstAlbums = lazy(async () => ({ default: (await orReload(import("@/compo
 // The same list, for another use: nothing above waits for it.
 const ForYou = lazy(async () => ({ default: (await orReload(import("@/components/for-you"))).ForYou }));
 
+const WeeklyAlbum = lazy(async () => ({ default: (await orReload(import("@/components/weekly-album"))).WeeklyAlbum }));
+
 /** More are a click away, in "Your music". */
 const MAX_UNTOUCHED = 12;
 
@@ -45,6 +48,7 @@ export function HomePage() {
             <>
               {/* On a phone, under the title and the button. */}
               <div className="flex flex-wrap items-center gap-x-5 gap-y-3 empty:hidden max-sm:order-last max-sm:w-full sm:ml-auto">
+                <NewAnswers />
                 <NewSkins />
                 <RecordShelf records={countRecords(playlists)} toCollection />
               </div>
@@ -99,6 +103,9 @@ function Shelves({ playlists, toRank }: { playlists: Playlist[]; toRank: Suggest
           ))}
         </Shelf>
       )}
+      <Suspense>
+        <WeeklyAlbum />
+      </Suspense>
       <FinalInvitation from="/" className="mb-9" />
       <Suspense>
         <ForYou playlists={playlists} found={toRank.albums} />

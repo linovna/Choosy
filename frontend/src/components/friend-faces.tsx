@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 import { percent, plural } from "@/lib/format";
 import { onIntent } from "@/lib/intent";
 import { friendRankingsQuery, friendsQuery, prefetchPlaylist, useMe } from "@/lib/queries";
+import { useSameSection } from "@/lib/use-section";
 
 const SHOWN = 5;
 const FACE =
@@ -29,6 +30,7 @@ interface FriendFacesProps {
 export function FriendFaces({ kind, deezerId, except, className }: FriendFacesProps) {
   const [open, setOpen] = useState(false);
   const client = useQueryClient();
+  const to = useSameSection();
   const { data: me } = useMe();
   const registered = me !== undefined && !me.is_guest;
   // The side bar loads them anyway: without any friend, there is nothing to ask.
@@ -45,7 +47,7 @@ export function FriendFaces({ kind, deezerId, except, className }: FriendFacesPr
         {friends.slice(0, SHOWN).map((f) => (
           <li key={f.user_id} className="flex">
             <Link
-              to={`/playlists/${f.playlist_id}`}
+              to={to(f.playlist_id)}
               className={cn("relative", FACE)}
               data-tip={`${f.username}: ${effort(f)}`}
               aria-label={`${f.username}'s ranking`}
@@ -69,7 +71,7 @@ export function FriendFaces({ kind, deezerId, except, className }: FriendFacesPr
       <Dialog open={open} onOpenChange={setOpen} title={title}>
         <ul className="-mx-3 max-h-96 overflow-y-auto px-3">
           {friends.map((f) => (
-            <PersonRow key={f.user_id} person={f} to={`/playlists/${f.playlist_id}`} detail={effort(f)} onOpen={() => setOpen(false)} />
+            <PersonRow key={f.user_id} person={f} to={to(f.playlist_id)} detail={effort(f)} onOpen={() => setOpen(false)} />
           ))}
         </ul>
       </Dialog>

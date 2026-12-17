@@ -8,7 +8,7 @@ from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.orm import Session
 
 from app.core.ranking import RECORDS
-from app.core.skins import CLASSIC, OLD, SKINS, UNBEATEN, UPSET, Feats, earned
+from app.core.skins import CLASSIC, CLASSIC_EYES, EYES, OLD, SKINS, UNBEATEN, UPSET, Feats, earned, is_for_eyes
 from app.models.app_user import AppUser
 from app.models.comparison import Comparison
 from app.models.final_comparison import FinalComparison
@@ -29,20 +29,25 @@ class SkinService:
             self._give(db, user.user_id, missing)
             seen |= dict.fromkeys(missing, False)
         return [
-            SkinPublic(name=CLASSIC, is_earned=True),
-            *(
-                SkinPublic(name=name, how=skin.how, is_earned=name in seen, is_new=seen.get(name) is False)
-                for name, skin in SKINS.items()
-            ),
+            public
+            for classic, skins in ((CLASSIC, SKINS), (CLASSIC_EYES, EYES))
+            for public in (
+                SkinPublic(name=classic, is_earned=True),
+                *(
+                    SkinPublic(name=name, how=skin.how, is_earned=name in seen, is_new=seen.get(name) is False)
+                    for name, skin in skins.items()
+                ),
+            )
         ]
 
-    def mark_seen(self, db: Session, *, user: AppUser) -> None:
-        db.execute(update(UserSkin).where(UserSkin.user_id == user.user_id).values(is_seen=True))
+    def mark_seen(self, db: Session, *, user: AppUser, names: Iterable[str] = (*SKINS, *EYES)) -> None:
+        mine = and_(UserSkin.user_id == user.user_id, UserSkin.skin.in_(list(names)))
+        db.execute(update(UserSkin).where(mine).values(is_seen=True))
         db.commit()
 
     def unlock_all(self, db: Session, *, user: AppUser) -> None:
         """For the test mode."""
-        self._give(db, user.user_id, SKINS)
+        self._give(db, user.user_id, SKINS | EYES)
         self.mark_seen(db, user=user)
 
     def keep_earned(self, db: Session, *, user: AppUser) -> None:
@@ -51,12 +56,17 @@ class SkinService:
         db.execute(delete(UserSkin).where(UserSkin.user_id == user.user_id, UserSkin.skin.not_in(kept)))
         if user.record_skin not in kept:
             user.record_skin = None
+        if user.eyes_skin not in kept:
+            user.eyes_skin = None
         db.commit()
 
     def choose(self, db: Session, *, user: AppUser, skin: str) -> AppUser:
-        if skin != CLASSIC and skin not in self._owned(db, user.user_id):
+        if skin not in (CLASSIC, CLASSIC_EYES) and skin not in self._owned(db, user.user_id):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You haven't earned this skin yet")
-        user.record_skin = skin
+        if is_for_eyes(skin):
+            user.eyes_skin = skin
+        else:
+            user.record_skin = skin
         db.commit()
         db.refresh(user)
         return user
@@ -135,26 +145,35 @@ class SkinService:
         albums = [p for p in gold if p.kind == "album"]
         dated = [p.release_date for p in gold if p.release_date]
         artists = Counter(p.artist for p in gold if p.artist)
+        platinum = [p for p in gold if p.nb_rounds >= RECORDS["platinum"]]
+        diamond = [p for p in platinum if p.nb_rounds >= RECORDS["diamond"]]
         user = db.get_one(AppUser, user_id)
+        in_common = SkinService._favourites_in_common(db, user, gold, songs)
         return Feats(
             **told._mapping,
             duels=by_day.total(),
             duels_in_a_day=max(by_day.values(), default=0),
+            days=len(by_day),
             gold=len(gold),
-            platinum=sum(p.nb_rounds >= RECORDS["platinum"] for p in gold),
-            diamond=sum(p.nb_rounds >= RECORDS["diamond"] for p in gold),
+            platinum=len(platinum),
+            diamond=len(diamond),
             shared=sum(p.nb_members > 0 for p in gold),
             partners=max((p.nb_members for p in playlists), default=0),
+            albums=len(albums),
             artists=len(artists),
             same_artist=max(artists.values(), default=0),
+            platinum_artist=max(Counter(p.artist for p in platinum if p.kind == "album").values(), default=0),
+            diamond_decades=len({p.release_date.year // 10 for p in diamond if p.release_date}),
             same_year=max(Counter(day.year for day in dated).values(), default=0),
             decades=len({day.year // 10 for day in dated}),
+            seventies=sum(1970 <= day.year < 1980 for day in dated),
             most_tracks=max((p.nb_tracks for p in gold), default=0),
             hours=sum(p.duration_sec for p in gold) / 3600,
             has_old=any(day.year < OLD for day in dated),
             has_summer=any(6 <= day.month <= 8 for day in dated),
             has_all_winners=any(all(song.wins for song in songs[p.playlist_id]) for p in albums),
-            has_shared_favourite=SkinService._shares_a_favourite(db, user, gold, songs),
+            has_shared_favourite=in_common > 0,
+            favourites_in_common=in_common,
             has_own_avatar=user.avatar_design is not None,
             has_deezer=user.deezer_profile_id is not None,
             played_at_night=played_at_night,
@@ -178,8 +197,8 @@ class SkinService:
         return songs
 
     @staticmethod
-    def _shares_a_favourite(db: Session, user: AppUser, gold: list[Playlist], songs: dict[int, list[Row]]) -> bool:
-        """Among the rankings of friends this person may see, finished too."""
+    def _favourites_in_common(db: Session, user: AppUser, gold: list[Playlist], songs: dict[int, list[Row]]) -> int:
+        """How many times a friend has the same first song on something both finished, as far as this person may see."""
         favourites = {(p.kind, p.deezer_id): songs[p.playlist_id][0].track_id for p in gold if songs[p.playlist_id]}
         same = or_(
             Playlist.album_id.in_([p.album_id for p in gold if p.album_id]),
@@ -189,8 +208,10 @@ class SkinService:
             select(Playlist).where(ranked_by_friends(user), same, Playlist.nb_rounds >= RECORDS["gold"])
         ).all()
         first = SkinService._songs(db, theirs)
-        return any(
-            first[p.playlist_id][0].track_id == favourites.get((p.kind, p.deezer_id))
-            for p in theirs
-            if first[p.playlist_id]
+        return len(
+            {
+                (p.user_id, p.kind, p.deezer_id)
+                for p in theirs
+                if first[p.playlist_id] and first[p.playlist_id][0].track_id == favourites.get((p.kind, p.deezer_id))
+            }
         )

@@ -16,7 +16,8 @@ export const PLUM = "#5a1aa6";
 export const PURPLE = "#a238ff";
 export const LILAC = "#c78bff";
 
-export type Draw = (metal: Ramp, tier: 0 | 1 | 2, seed: number) => string;
+/** `seed`: the ranking, for a skin that gives each its own. `tint`: the hue of the cover, in degrees, for one that takes it. */
+export type Draw = (metal: Ramp, tier: 0 | 1 | 2, seed: number, tint?: number) => string;
 type Point = readonly [number, number];
 
 export const TURN = 2 * Math.PI;

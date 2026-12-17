@@ -7,13 +7,14 @@ import { ComparisonView } from "@/components/comparison";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { FriendMenu, hasCollection, KINDS, ProfileCard, ProfileHeader, ProfileSections, ProfileSkeleton, SECTION_LINK } from "@/components/profile";
 import { RecordFrames, WALL_GRID } from "@/components/record-frames";
-import { SKIN_GRID, SkinDetails } from "@/components/skin-case";
+import { EYES_GRID, EyesDetails, SKIN_GRID, SkinDetails } from "@/components/skin-case";
 import { SearchField } from "@/components/ui/search-field";
 import { Tab, Tabs } from "@/components/ui/tabs";
 import type { Profile, ProfilePlaylist } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { compact, compareNames, normalize } from "@/lib/format";
 import { comparisonQuery, profilePlaylistsQuery, profileQuery, skinsQuery } from "@/lib/queries";
+import { areEyes } from "@/lib/eyes/names";
 import { isKnown, skinOf } from "@/lib/trophies";
 import { WornSkin } from "@/lib/worn-skin";
 
@@ -110,7 +111,7 @@ export function ProfileComparison() {
   return <ComparisonView comparison={data} person={user} />;
 }
 
-/** The skins this person found and how, then their records on the wall: the order of the Collection page. */
+/** The skins this person found and how, those of the eyes apart, then their records on the wall: the order of the Collection page. */
 export function ProfileCollection() {
   const { user, relation, skins, records } = useProfile();
   const albums = useQuery(profilePlaylistsQuery(user.username, "album"));
@@ -118,7 +119,9 @@ export function ProfileCollection() {
   // What earns a skin is the same for everyone.
   const { data: feats } = useQuery(skinsQuery);
   const found = ["classic", ...skins].filter(isKnown);
+  const eyes = skins.filter(areEyes);
   const worn = skinOf(user.record_skin);
+  const howOf = (name: string) => feats?.find((skin) => skin.name === name)?.how;
   const failed = [albums, playlists].find((list) => list.error && !list.data);
   const hasRecords = Object.values(records).some((n) => n > 0);
   return (
@@ -135,11 +138,23 @@ export function ProfileCollection() {
         <ul className={SKIN_GRID}>
           {found.map((name) => (
             <li key={name} className={cn("group flex flex-col items-center gap-3 rounded-2xl bg-card px-3 py-4", name === worn && "ring-2 ring-primary")}>
-              <SkinDetails name={name} how={feats?.find((skin) => skin.name === name)?.how} />
+              <SkinDetails name={name} how={howOf(name)} />
             </li>
           ))}
         </ul>
       </section>
+      {eyes.length > 0 && (
+        <section aria-label="Eyes">
+          <h2 className="mb-5 text-2xl">Eyes</h2>
+          <ul className={EYES_GRID}>
+            {eyes.map((name) => (
+              <li key={name} className="group flex flex-col items-center gap-3 rounded-2xl bg-card px-3 py-4">
+                <EyesDetails name={name} how={howOf(name)} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {hasRecords && (
         <section aria-label="Records">
           <h2 className="mb-5 text-2xl">Records</h2>

@@ -1,13 +1,13 @@
 import { CompassIcon } from "lucide-react";
 import { usePrefetchQuery } from "@tanstack/react-query";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import { Link, Navigate, Outlet, useLocation, type RouteObject } from "react-router";
 import { EmptyState, ErrorState } from "@/components/feedback";
 import { HOW_PATH, HOW_PATHS } from "@/components/how-link";
 import { buttonVariants } from "@/components/ui/button";
 import { meQuery, playlistsQuery, toRankQuery, useIsSignedIn, useMe } from "@/lib/queries";
 import { loadApp, orReload } from "@/lib/load-app";
-import { WornSkin } from "@/lib/worn-skin";
+import { WornEyes, WornSkin } from "@/lib/worn-skin";
 import { LandingPage } from "@/pages/landing";
 
 // Apart from the landing page, which a new visitor then gets without waiting for the rest.
@@ -33,9 +33,11 @@ const ProfileCollection = lazy(async () => ({ default: (await orReload(loadApp()
 const CollectionPage = lazy(async () => ({ default: (await orReload(loadApp())).CollectionPage }));
 const RecordWall = lazy(async () => ({ default: (await orReload(loadApp())).RecordWall }));
 const SkinList = lazy(async () => ({ default: (await orReload(loadApp())).SkinList }));
+const EyesList = lazy(async () => ({ default: (await orReload(loadApp())).EyesList }));
 const SettingsPage = lazy(async () => ({ default: (await orReload(loadApp())).SettingsPage }));
 
 // On its own: whoever opens a link from a message waits for this page only.
+const InviteGroupPage = lazy(async () => ({ default: (await orReload(import("@/pages/invite-group"))).InviteGroupPage }));
 const InvitePage = lazy(async () => ({ default: (await orReload(import("@/pages/invite"))).InvitePage }));
 
 function Shell() {
@@ -63,6 +65,12 @@ function PrefetchHome() {
   return null;
 }
 
+/** Every eye under it wears the skin this person chose. */
+function OwnEyes({ children }: { children: ReactNode }) {
+  const { data: me } = useMe();
+  return <WornEyes value={me?.eyes_skin ?? null}>{children}</WornEyes>;
+}
+
 /** Signed out, "/" is the landing page and everything else leads to it, except what anyone may read. */
 function SignedIn() {
   const signedIn = useIsSignedIn();
@@ -71,15 +79,17 @@ function SignedIn() {
   if (signedIn || HOW_PATHS.includes(pathname))
     return (
       <WornSkin value={me?.record_skin ?? null}>
-        <Suspense>
-          <Outlet />
-        </Suspense>
-        {signedIn && (
+        <OwnEyes>
           <Suspense>
-            <SpaceBar />
-            <Tips />
+            <Outlet />
           </Suspense>
-        )}
+          {signedIn && (
+            <Suspense>
+              <SpaceBar />
+              <Tips />
+            </Suspense>
+          )}
+        </OwnEyes>
       </WornSkin>
     );
   return pathname === "/" ? <LandingPage /> : <Navigate to="/" replace />;
@@ -112,11 +122,22 @@ export const createRoutes = (): RouteObject[] => [
     errorElement: <Crash />,
     element: (
       <Suspense>
-        <InvitePage />
+        <OwnEyes>
+          <InvitePage />
+        </OwnEyes>
       </Suspense>
     ),
     // Where the page for messaging apps sends a person: that address never gives the page again (backend/app/api/link_preview.py).
     children: [{ path: "open" }],
+  },
+  {
+    path: "/i/:token/everyone",
+    errorElement: <Crash />,
+    element: (
+      <Suspense>
+        <InviteGroupPage />
+      </Suspense>
+    ),
   },
   {
     errorElement: <Crash />,
@@ -156,6 +177,7 @@ export const createRoutes = (): RouteObject[] => [
             element: <CollectionPage />,
             children: [
               { index: true, element: <SkinList /> },
+              { path: "eyes", element: <EyesList /> },
               { path: "records", element: <RecordWall /> },
             ],
           },

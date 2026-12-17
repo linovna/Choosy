@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Field } from "@/components/ui/field";
-import { api, ApiError, session, type User } from "@/lib/api";
+import { api, ApiError, MAX_NAME_LENGTH, session, type User } from "@/lib/api";
 import { cn } from "@/lib/cn";
 
 export type Credentials = { email: string; password: string };
@@ -160,7 +160,7 @@ export function SignUpSteps({ draft, onDraftChange, create, onDone, onLeave, onS
           name="name"
           autoComplete="nickname"
           placeholder={bare ? undefined : "Your friends find you with it"}
-          maxLength={50}
+          maxLength={MAX_NAME_LENGTH}
           value={name}
           onChange={(e) => type(e.target.value, () => setName(e.target.value))}
           error={isStatus(submit.error, 409) ? "This name is taken." : submit.error?.message}

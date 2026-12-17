@@ -217,16 +217,22 @@
       display: none;
     }
   }
-  /* From a page to the duels and back, a link with `viewTransition`: one page melts into the other. */
-  ::view-transition-old(root),
+  /*
+   * From a page to the duels and back, a link with `viewTransition`. Only the picture of the old page fades, over the new one:
+   * two pages fading into each other would be mixed again, over the whole screen, for each picture of the fade.
+   */
+  ::view-transition-old(root) {
+    z-index: 1;
+    mix-blend-mode: normal;
+    animation-duration: 250ms;
+  }
   ::view-transition-new(root) {
-    animation-duration: 400ms;
-    animation-timing-function: var(--ease-out-soft);
+    mix-blend-mode: normal;
+    animation: none;
   }
   @media (prefers-reduced-motion: reduce) {
-    ::view-transition-old(root),
-    ::view-transition-new(root) {
-      animation: none;
+    ::view-transition-old(root) {
+      animation-duration: 0.01ms;
     }
     /* The halo still fades: nothing moves. */
     *:not([data-slot="spinner"], [data-slot="halo"]),

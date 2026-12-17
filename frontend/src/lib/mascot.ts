@@ -132,12 +132,43 @@ export function restPose(r: number, gaze: Gaze = REST) {
   return { ...rest, reflection: { transform: `rotate(${+light.tilt.toFixed(4)})`, shade: reflection(r, light.shade), deep: reflection(r, light.deep) } };
 }
 
+/** What a skin has to draw in one eye (`lib/eyes`): the pupil, in the units of the drawing, and what the eyes live. */
+export type Look = {
+  x: number;
+  y: number;
+  r: number;
+  /** Size of the glint, 1 at rest. */
+  glint: number;
+  /** Opacity of the pupil. */
+  seen: number;
+  /** Seconds since the eyes are there, and since the last drawing. */
+  t: number;
+  dt: number;
+  /** The last mood, and how many seconds ago it started. */
+  mood: Mood | null;
+  since: number;
+  /** What the eye has just gone through, sideways and up and down, for what is loose inside. */
+  pushX: number;
+  pushY: number;
+};
+
 /** The SVG nodes of one eye, and the centre they are drawn around. */
 export type EyeParts = {
   cx: number;
   cy: number;
   group: SVGGElement;
   lid: SVGRectElement;
+} & (ClassicParts | SkinParts);
+
+type SkinParts = {
+  /** Draws what is inside the eye, instead of the parts of the classic one. Returns the pace at which it goes on by itself. */
+  paint: (look: Look) => Exclude<Pace, "still">;
+  /** The lids move by steps of this size. */
+  grain?: number;
+};
+
+type ClassicParts = {
+  paint?: undefined;
   /** The two tones of the reflection at the bottom, and what turns them. */
   reflection: SVGGElement;
   shade: SVGPathElement;
@@ -178,6 +209,10 @@ type Which = 0 | 1 | undefined;
 const FRAME_MS = 11;
 /** The same for the breath and the drift of the gaze alone: too slow to need more than ten a second. */
 const SLOW_MS = 100;
+/** And for a skin that never stops, such as a record that turns: thirty a second are enough. */
+const STEADY_MS = 32;
+/** The fastest an eye pushes what is loose inside, in units a second. */
+const SHOVE = 400;
 /** The longest step of a spring, in seconds: longer ones would make it unstable. */
 const STEP = 0.0085;
 /**
@@ -190,7 +225,7 @@ const UNSEEN = 0.1;
 
 /** Writes an attribute only when it changes: each write makes the browser lay out and paint the drawing. */
 const written = new WeakMap<Element, Record<string, string>>();
-function write(node: Element, name: string, value: string) {
+export function write(node: Element, name: string, value: string) {
   let known = written.get(node);
   if (!known) written.set(node, (known = {}));
   if (known[name] === value) return;
@@ -200,8 +235,8 @@ function write(node: Element, name: string, value: string) {
 /** Rounds to a multiple of `grain`, and to what can be written shortly. */
 const round = (value: number, grain: number) => String(+(Math.round(value / grain) * grain).toFixed(4));
 
-/** How much the eyes move: not at all, by what can be drawn slowly, or by what needs every frame. */
-type Pace = "still" | "slow" | "full";
+/** How much the eyes move: not at all, by what can be drawn slowly, steadily as in a skin, or by what needs every frame. */
+export type Pace = "still" | "slow" | "steady" | "full";
 
 // One animation loop for every mascot on the page; it stops when all of them are at rest, and slows down when they only
 // breathe or drift.
@@ -222,13 +257,15 @@ function loop(now: number) {
   frame = 0;
   resumed = false;
   let full = false;
+  let steady = false;
   for (const mascot of moving) {
     const pace = mascot.step(dt);
     if (pace === "full") full = true;
+    else if (pace === "steady") steady = true;
     else if (pace === "still") moving.delete(mascot);
   }
   if (full) frame = requestAnimationFrame(loop);
-  else if (moving.size) slow = setTimeout(resume, SLOW_MS);
+  else if (moving.size) slow = setTimeout(resume, steady ? STEADY_MS - FRAME_MS : SLOW_MS);
 }
 function resume() {
   slow = undefined;
@@ -276,6 +313,13 @@ export class Mascot {
   /** Only the drift of the gaze is moving the springs. */
   private drifting = true;
   private poked?: Mood;
+  private readonly born = performance.now();
+  private mood: Mood | null = null;
+  private moodAt = -Infinity;
+  /** What the skin of each eye needs. */
+  private readonly paces: Pace[] = [];
+  /** Where each eye was, and how fast it went, at the last drawing of its skin. */
+  private readonly carried = [0, 1].map(() => ({ x: 0, y: 0, speedX: 0, speedY: 0, isSet: false }));
 
   constructor(
     eyes: EyeParts[],
@@ -303,6 +347,8 @@ export class Mascot {
     this.reset();
     this.busy = true;
     this.asked = asked;
+    this.mood = mood;
+    this.moodAt = performance.now();
     const generation = this.generation;
     if (this.closed && mood !== "peek") {
       this.lids(...OPEN);
@@ -442,13 +488,14 @@ export class Mascot {
     for (const { springs } of this.eyes)
       for (const c of CHANNELS)
         for (let n = 0; n < steps; n++) if (stepSpring(springs[c], SPRINGS[c][0], SPRINGS[c][1], dt / steps, near)) active = true;
-    this.draw();
-    if (active && !this.drifting) return "full";
+    this.draw(dt);
+    if ((active && !this.drifting) || this.paces.includes("full")) return "full";
     this.drifting = true;
+    if (this.breathes && this.paces.includes("steady")) return "steady";
     return active || this.breathes ? "slow" : "still";
   }
 
-  private draw() {
+  private draw(dt = 0) {
     const r = this.options.radius;
     const seconds = this.breathes ? performance.now() / 1000 : null;
     const length = (value: number) => round(value, Math.max(0.01, UNSEEN / this.scale));
@@ -460,6 +507,13 @@ export class Mascot {
       if (seconds !== null) values.gl *= 1 + 0.1 * Math.sin(seconds * 5 + i * 3.9);
       const p = pose(r, values);
       write(parts.group, "transform", `translate(${length(parts.cx + p.dx)} ${length(parts.cy + p.dy)}) scale(${ratio(p.sx * breath)} ${ratio(p.sy * breath)})`);
+      if (parts.paint) {
+        const step = parts.grain ?? 0.01;
+        write(parts.lid, "y", round(p.lidY, step));
+        write(parts.lid, "height", round(p.lidHeight, step));
+        this.paces[i] = parts.paint(this.looked(i, p, values.gl, dt));
+        return;
+      }
       write(parts.lid, "y", length(p.lidY));
       write(parts.lid, "height", length(p.lidHeight));
       write(parts.reflection, "transform", `rotate(${round(p.reflection.tilt, 0.1)})`);
@@ -476,6 +530,25 @@ export class Mascot {
         write(node, "opacity", round(opacity, 0.01));
       }
     });
+  }
+
+  private looked(i: number, { dy, opacity, pupil }: ReturnType<typeof pose>, glint: number, dt: number): Look {
+    const was = this.carried[i]!;
+    const speed = (now: number, before: number) => (dt && was.isSet ? clamp((now - before) / dt, -SHOVE, SHOVE) : 0);
+    const [speedX, speedY] = [speed(pupil.cx, was.x), speed(dy, was.y)];
+    const push = { pushX: (was.speedX - speedX) / 2, pushY: (was.speedY - speedY) / 2 };
+    this.carried[i] = { x: pupil.cx, y: dy, speedX, speedY, isSet: true };
+    const now = performance.now();
+    return {
+      ...{ x: pupil.cx, y: pupil.cy, r: pupil.r, glint: Math.max(0, glint), seen: opacity },
+      // Out of step with the other eye.
+      t: (now - this.born) / 1000 + i * 3,
+      // After a pause, a skin goes on from where it was.
+      dt: Math.min(dt, 0.05),
+      mood: this.mood,
+      since: (now - this.moodAt) / 1000,
+      ...push,
+    };
   }
 
   private wake() {

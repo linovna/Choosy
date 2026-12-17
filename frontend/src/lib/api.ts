@@ -7,6 +7,9 @@ export interface Socials {
   snapchat: string | null;
 }
 
+/** Characters in the name of a person, as in backend/app/schemas/text.py. */
+export const MAX_NAME_LENGTH = 30;
+
 export interface User extends Socials {
   user_id: number;
   username: string;
@@ -17,6 +20,8 @@ export interface User extends Socials {
   avatar_design: string | null;
   /** What their records look like: lib/trophies. Null: the classic one. */
   record_skin: string | null;
+  /** What the eyes of the app look like: lib/eyes. Null: the classic ones. */
+  eyes_skin: string | null;
   is_guest: boolean;
   /** Whether friends of friends are told about this person. */
   is_suggested: boolean;
@@ -196,6 +201,12 @@ export interface Invite extends Pick<Playlist, "kind" | "title" | "artist" | "pi
 
 export interface InviteComparison {
   is_sender: boolean;
+  /** I agreed to be compared: before that, nobody is told anything. */
+  has_joined: boolean;
+  /** A guest says who they are before seeing the result. */
+  needs_name: boolean;
+  /** Whom I am compared with. */
+  person: Person;
   relation: Profile["relation"];
   /** My ranking of the same music, if there is one. */
   playlist_id: number | null;
@@ -206,12 +217,32 @@ export interface InviteComparison {
   their_top: Pick<Track, "track_id" | "title" | "cover_url">[];
 }
 
+type TopTrack = InviteComparison["my_top"][number];
+
+/** Everyone who answered, seen from me. */
+export interface InviteGroup {
+  /** The link to pass on, without the friendship of the sender. */
+  token: string;
+  /** The others, the closest to me first. */
+  people: (Person & { is_sender: boolean; compatibility: number })[];
+  /** From three people, like the next two. */
+  closest: { people: Person[]; compatibility: number } | null;
+  favourite: TopTrack | null;
+  divides: TopTrack | null;
+}
+
+/** Answers to one of my links that I have not seen yet. */
+export interface InviteNews extends Pick<Playlist, "kind" | "title" | "picture_med"> {
+  token: string;
+  people: Person[];
+}
+
 /** A profile I may not see. */
 export interface HiddenProfile extends Pick<Profile, "user" | "relation"> {
   hidden: true;
 }
 
-/** A look for the records, to collect. */
+/** A look for the records or for the eyes of the app, to collect. */
 export interface Skin {
   name: string;
   /** What earns it; null for the one everybody has. */
@@ -236,7 +267,7 @@ export interface Profile {
   nb_playlists: number;
   /** How many of their rankings have each record. */
   records: Record<RecordName, number>;
-  /** The skins they earned, oldest first; the classic one goes without saying. */
+  /** The skins they earned, of the records and of the eyes, oldest first; the classic ones go without saying. */
   skins: string[];
   mutual_friends: Person[];
   /** The most ranked ones; the others are in profilePlaylists. */
@@ -625,12 +656,17 @@ export const api = {
   removeMember: (id: number, userId: number) => request<{ ok: true }>("DELETE", `/playlists/${id}/members/${userId}`),
 
   /** The link to send: always the same one for a ranking and a choice. */
-  createInvite: (id: number, befriends: boolean) => request<{ token: string }>("POST", `/playlists/${id}/invites`, { befriends }),
+  createInvite: (id: number, befriends: boolean) => request<{ token: string; answers: Person[] }>("POST", `/playlists/${id}/invites`, { befriends }),
   invite: (token: string) => request<Invite>("GET", `/invites/${token}`),
   /** Signed out: a guest account comes with the music to rank. */
   startInviteAsGuest: (token: string) => request<{ playlist_id: number; access_token: string }>("POST", `/invites/${token}/guest`),
   startInvite: (token: string) => request<{ playlist_id: number }>("POST", `/invites/${token}/start`),
-  inviteComparison: (token: string) => request<InviteComparison>("GET", `/invites/${token}/comparison`),
+  /** With the sender, or with someone else who answered. */
+  inviteComparison: (token: string, person?: number) => request<InviteComparison>("GET", `/invites/${token}/comparison${person ? `?person=${person}` : ""}`),
+  inviteGroup: (token: string) => request<InviteGroup>("GET", `/invites/${token}/group`),
+  /** What a guest is called by the others. */
+  nameInInvite: (token: string, name: string) => request<null>("PUT", `/invites/${token}/name`, { name }),
+  inviteNews: () => request<InviteNews[]>("GET", "/invites"),
   /** Accepts the friendship offered with the link. */
   acceptInviteFriend: (token: string) => request<null>("POST", `/invites/${token}/friend`),
 
@@ -652,7 +688,7 @@ export const api = {
     request<FriendRanking[]>("GET", `/friends/rankings?kind=${kind}&deezer_id=${deezerId}`),
   /** The whole collection; those just earned are given by this request. Some are earned at night: it tells what time it is here. */
   skins: () => request<Skin[]>("GET", `/skins?zone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`),
-  markSkinsSeen: () => request<null>("POST", "/skins/seen"),
+  markSkinsSeen: (kind: "records" | "eyes") => request<null>("POST", `/skins/seen?kind=${kind}`),
   /** In test mode only: every skin, or only those earned again. */
   unlockSkins: (all: boolean) => request<null>(all ? "POST" : "DELETE", "/skins/all"),
   chooseSkin: (skin: string) => request<User>("PUT", "/users/me/skin", { skin }),

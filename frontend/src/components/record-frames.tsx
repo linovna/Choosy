@@ -69,6 +69,7 @@ function FramedRecord({ playlist, record, skin, place }: { playlist: Playlist | 
           skin={skin}
           twinkles
           ranking={playlist.playlist_id}
+          cover={playlist.picture_med}
           arrives={place < ARRIVING ? place * 70 : undefined}
           shadow="drop-shadow-[0_6px_10px_rgb(0_0_0/0.5)]"
           className="relative m-auto aspect-square w-3/4"

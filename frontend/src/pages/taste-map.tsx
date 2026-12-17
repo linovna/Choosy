@@ -1,16 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
-import { MaximizeIcon, XIcon } from "lucide-react";
+import { ImageIcon, MaximizeIcon, XIcon } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router";
 import { Avatar, profilePath } from "@/components/avatar";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { HowWord, TASTES_PATH } from "@/components/how-link";
 import { NoOne } from "@/components/people";
+import { StoryDialog } from "@/components/story-dialog";
 import { TasteMapView } from "@/components/taste-map";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { FullScreen } from "@/components/ui/full-screen";
 import type { FriendOnMap, TasteMap, TastePlace } from "@/lib/api";
 import { exact, percent } from "@/lib/format";
 import { tasteMapQuery, useMe } from "@/lib/queries";
+import { tasteStory } from "@/lib/story";
 import { alongLine, rarityVerdict, spread } from "@/lib/taste-map";
 import { useFullScreen } from "@/lib/use-full-screen";
 import { useWideScreen } from "@/lib/wide-screen";
@@ -20,6 +23,8 @@ export function TasteMapPage() {
   const { data, error, refetch } = useQuery(tasteMapQuery);
   const full = useFullScreen();
   const isWide = useWideScreen();
+  const { data: account } = useMe();
+  const [making, setMaking] = useState(false);
   if (error && !data) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (!data) return <Skeleton data-fills className="min-h-56 flex-1 rounded-3xl" />;
   if (data.crowd.length === 0)
@@ -47,15 +52,30 @@ export function TasteMapPage() {
           map={data}
           title={title}
           corner={
-            <Button variant="light" onClick={full.open}>
-              <MaximizeIcon aria-hidden /> Full screen
-            </Button>
+            <div className="flex gap-2">
+              {me && (
+                <Button variant="secondary" size="icon" className="bg-elevated hover:bg-muted" aria-label="Make a story" data-tip="Make a story" onClick={() => setMaking(true)}>
+                  <ImageIcon />
+                </Button>
+              )}
+              <Button variant="light" onClick={full.open}>
+                <MaximizeIcon aria-hidden /> Full screen
+              </Button>
+            </div>
           }
         />
         <figcaption className="mt-3 text-center text-sm text-muted-foreground">
           Come closer: each dot is someone. The closer two dots, <HowWord to={`${TASTES_PATH}#map`}>the closer their tastes</HowWord>.
         </figcaption>
       </figure>
+      {me && account && (
+        <StoryDialog
+          open={making}
+          onOpenChange={setMaking}
+          url={window.location.origin}
+          stories={[tasteStory({ me: account, rarity: me.rarity, sentence: `${comparedTo(me.rarity)} of people` })]}
+        />
+      )}
       <FullScreen open={full.isOpen} onClose={full.close} title="Taste map">
         <TasteMapView
           full

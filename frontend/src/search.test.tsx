@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { session, type Album } from "@/lib/api";
 import { fakeApi, playlist, renderApp, track } from "@/test/render";
 
-const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
+const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
 const album = (over: Partial<Album> = {}): Album => ({ album_id: 302127, title: "Discovery", artist: "Daft Punk", picture_med: null, picture_big: null, nb_people: 12, nb_friends: 0, ...over });
 const homework = album({ album_id: 7, title: "Homework", nb_people: 0 });
 const base = {
@@ -110,7 +110,7 @@ test("an album shows how everyone ranks it", async () => {
   renderApp("/albums/302127");
   expect(await screen.findByText("Daft Punk, 2001")).toBeInTheDocument();
   const rows = within(screen.getByRole("region", { name: "Tracks" })).getAllByRole("listitem");
-  expect(rows.map((row) => row.textContent)).toEqual(["1Song 1Artist 19.4 out of 10", "2Song 2Artist 25.2 out of 10", "3Song 3Artist 31.7 out of 10", "–Song 4Artist 4–"]);
+  expect(rows.map((row) => row.textContent)).toEqual(["1Song 1Artist 19.3 out of 10", "2Song 2Artist 25.2 out of 10", "3Song 3Artist 31.7 out of 10", "–Song 4Artist 4–"]);
   expect(screen.getByRole("button", { name: "Rank this album" })).toBeInTheDocument();
 });
 
@@ -131,7 +131,8 @@ test("several favourites of everyone share the banner", async () => {
   fakeApi({ ...base, "GET /albums/302127": () => ranking({ nb_favourites: 2, tracks }) });
   renderApp("/albums/302127");
   const banner = await screen.findByRole("region", { name: "Everyone's favourites" });
-  expect(within(banner).getAllByRole("listitem").map((row) => row.textContent)).toEqual(["Song 19.4 out of 10", "Song 29.2 out of 10"]);
+  expect(within(banner).getAllByRole("listitem").map((row) => row.textContent)).toEqual(["Song 19.3 out of 10", "Song 29.1 out of 10"]);
+  expect(within(banner).getByRole("button", { name: "Play Song 2" })).toBeInTheDocument();
   expect(within(screen.getByRole("region", { name: "Tracks" })).getAllByRole("listitem")).toHaveLength(1);
 });
 

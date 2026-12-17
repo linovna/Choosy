@@ -21,6 +21,8 @@ erDiagram
     playlist ||--o{ playlist_member : "is shared with"
     playlist ||--o| playlist_cover : "may have"
     playlist ||--o{ invite : "is sent with"
+    invite ||--o{ invite_answer : "is answered by"
+    app_user ||--o{ invite_answer : answers
     app_user ||--o| user_photo : "may have"
     app_user ||--o{ user_skin : earned
     playlist ||--o{ playlist_track : rates
@@ -147,6 +149,14 @@ erDiagram
         boolean befriends
         timestamptz created_at
     }
+    invite_answer {
+        text token PK, FK
+        int user_id PK, FK
+        text name "of a guest"
+        timestamptz started_at
+        timestamptz answered_at "null until they see the result"
+        timestamptz seen_at "by the sender"
+    }
     playlist_member {
         int playlist_id PK, FK
         int user_id PK, FK
@@ -186,7 +196,7 @@ erDiagram
   orders the tracks whose ratings are equal.
 - A guest's `playlist` is created without its `playlist_track` rows, so that the demo opens quickly. They come the first
   time someone opens it or plays a duel: `nb_tracks` above zero without any row means "not loaded yet".
-- A track or an album that no playlist uses any more is deleted, like the guests of the day before: a few at a time, when a
+- A track or an album that no playlist uses any more is deleted, like the guests of the day before (a month for those who answered a link): a few at a time, when a
   new guest arrives (`cleanup_service.py`). Without the demo, nothing is cleaned.
 - `comparison` is one duel, with both ratings before and after: the ratings can be rebuilt from the history.
 - `final_comparison` is one duel of the [final](../docs/ranking-rules.md#the-final). Neither its ratings nor its finalists are saved.

@@ -17,20 +17,48 @@ interface Act {
   scene?: Scenes;
   /** What is only there meanwhile, behind the rest. */
   behind?: (metal: Ramp) => string;
+  /** The same, in front of the rest. */
+  front?: (metal: Ramp) => string;
   /** How far it then goes past each side, as a part of its size. */
   room?: number;
+  /** A diamond does not shine meanwhile. */
+  calm?: true;
 }
 interface Skin extends Act {
   title: string;
   /** Without one, it is the record of `RecordDisc`, drawn by the style sheet. */
   draw?: Draw;
-  /** What it does instead, one time in two. */
-  other?: Act;
+  /** What it does this time, instead of always the same. `chance`: from 0 to 1. `inARow`: how many times it has just moved, this one included. */
+  acts?: (chance: number, inARow: number) => Act;
+  /** Those that start together each do their own. */
+  apart?: true;
   /** The parts of the diamond one that flash when it moves, each as a white shape. */
   lights?: () => string[];
   /** Each ranking has its own. */
   unique?: true;
+  /** It takes the colour of the cover. */
+  tinted?: true;
 }
+
+const OWL_TURNS: Act = { motion: "swivel", scene: pixel.owlScene };
+const OWL_SPREADS: Act = { motion: "spread", scene: pixel.owlSpread, behind: pixel.owlWings, room: pixel.owlRoom };
+const GHOST_FLOATS: Act = { motion: "float", scene: pixel.ghostScene, behind: pixel.ghostSheets, front: pixel.ghostMouth };
+const [GHOST_LEFT, GHOST_RIGHT] = ([-1, 1] as const).map((side): Act => ({ motion: "vanish", scene: pixel.ghostVanish(side), behind: pixel.ghostFading, front: pixel.ghostMouth, room: pixel.ghostVanishRoom, calm: true })) as [Act, Act];
+const CODER_THINKS: Act = { motion: "compute", scene: pixel.coderScene };
+const CODER_CRASHES: Act = { motion: "crash", scene: pixel.coderCrash, front: pixel.coderScreens, calm: true };
+const CAT_PURRS: Act = { motion: "purr", scene: charms.catScene };
+const CAT_SLEEPS: Act = { motion: "doze", scene: charms.catNap, calm: true };
+/** Strokes in a row before it has had enough. */
+const PATIENCE = 3;
+const CARDS = smooth.tarotPack.map((card): Act => ({ motion: "reveal", ...card }));
+const THE_FOOL: Act = { motion: "reveal", ...smooth.tarotFool };
+let card = 0;
+/** The fool is very rare. The others never come twice in a row, nor twice among three side by side. */
+const drawCard = (chance: number) => {
+  if (chance < 1 / 40) return THE_FOOL;
+  card = (card + (chance < 0.5 ? 1 : 2)) % CARDS.length;
+  return CARDS[card]!;
+};
 
 export const SKINS = {
   classic: { title: "Classic", motion: "turn" },
@@ -43,23 +71,23 @@ export const SKINS = {
   cherries: { title: "Cherries", motion: "dangle", draw: charms.cherries, scene: charms.cherriesScene },
   jellyfish: { title: "Jellyfish", motion: "swim", draw: charms.jellyfish, scene: charms.jellyfishScene },
   flame: { title: "On fire", motion: "burn", draw: charms.flame, scene: charms.flameScene },
-  cat: { title: "Purring record", motion: "purr", draw: charms.cat, scene: charms.catScene },
+  cat: { title: "Purring record", ...CAT_PURRS, draw: charms.cat, acts: (_, inARow) => (inARow > PATIENCE ? CAT_SLEEPS : CAT_PURRS) },
   turntable: { title: "Turntable", motion: "play", draw: smooth.turntable, scene: smooth.turntableScene },
   dahlia: { title: "Dahlia", motion: "blossom", draw: smooth.dahlia, scene: smooth.dahliaScene },
   glass: { title: "Rose window", motion: "weave", draw: smooth.glass, scene: smooth.glassScene },
-  ghost: { title: "Little ghost", motion: "float", draw: pixel.ghost, scene: pixel.ghostScene },
+  ghost: { title: "Little ghost", ...GHOST_FLOATS, draw: pixel.ghost, acts: (chance) => (chance < 1 / 8 ? GHOST_LEFT : chance < 1 / 4 ? GHOST_RIGHT : GHOST_FLOATS) },
   bauhaus: { title: "Bauhaus", motion: "arrange", draw: smooth.bauhaus, scene: smooth.bauhausScene },
-  coder: { title: "Pair programmer", motion: "compute", draw: pixel.coder, scene: pixel.coderScene },
+  coder: { title: "Pair programmer", ...CODER_THINKS, draw: pixel.coder, acts: (chance) => (chance < 1 / 20 ? CODER_CRASHES : CODER_THINKS) },
   summer: { title: "Summer hit", motion: "play", draw: charms.summer, scene: charms.summerScene },
-  globe: { title: "Snow globe", motion: "snowfall", draw: charms.globe, scene: charms.globeScene },
+  globe: { title: "Snow globe", motion: "snowfall", draw: charms.globe, scene: charms.globeScene, tinted: true },
   pick: { title: "Guitar pick", motion: "strum", draw: charms.pick, scene: charms.pickScene },
   disco: { title: "Disco ball", motion: "swing", draw: smooth.disco, lights: smooth.discoLights },
   gem: { title: "Cut stone", motion: "shine", draw: smooth.gem, lights: smooth.gemLights },
   origami: { title: "Paper crane", motion: "fly", draw: smooth.origami, scene: smooth.origamiScene },
-  owl: { title: "Night owl", motion: "spread", draw: pixel.owl, scene: pixel.owlSpread, behind: pixel.owlWings, room: pixel.owlRoom, other: { motion: "swivel", scene: pixel.owlScene } },
-  wave: { title: "Sound wave", motion: "weave", draw: smooth.wave, scene: smooth.waveScene },
+  owl: { title: "Night owl", ...OWL_SPREADS, draw: pixel.owl, acts: (chance) => (chance < 1 / 3 ? OWL_TURNS : OWL_SPREADS) },
+  wave: { title: "Sound wave", motion: "listen", draw: smooth.wave, scene: smooth.waveScene },
   foil: { title: "Foil sticker", motion: "gleam", draw: charms.foil, scene: charms.foilScene },
-  tarot: { title: "The arcana", motion: "reveal", draw: smooth.tarot, scene: smooth.tarotScene },
+  tarot: { title: "The arcana", motion: "reveal", draw: smooth.tarot, acts: drawCard, apart: true },
   crown: { title: "Crown", motion: "toss", draw: pixel.crown },
   cup: { title: "Someone's home", motion: "hide", draw: smooth.cup, scene: smooth.cupScene },
   holo: { title: "Holographic", motion: "rainbow", draw: smooth.holo, scene: smooth.holoScene },
@@ -85,29 +113,34 @@ const address = (drawing: string, room = 0) =>
  * The address of a trophy, for an image: drawn once, however many covers show it, and apart from the page, where the names
  * its gradients give themselves would clash.
  */
-export function trophyUrl(name: SkinName, record: RecordName, ranking = 0): string | undefined {
-  const { draw, unique } = skinNamed(name);
+export function trophyUrl(name: SkinName, record: RecordName, ranking = 0, tint?: number): string | undefined {
+  const { draw, unique, tinted } = skinNamed(name);
   if (!draw) return undefined;
   const seed = unique ? ranking : 0;
-  const key = `${name}.${record}.${seed}`;
+  const hue = tinted ? tint : undefined;
+  const key = `${name}.${record}.${seed}.${hue}`;
   let url = drawn.get(key);
   if (!url) {
-    drawn.set(key, (url = address(draw(RAMPS[record], TIERS[record], seed))));
+    drawn.set(key, (url = address(draw(RAMPS[record], TIERS[record], seed, hue))));
   }
   return url;
 }
 
-/** Those side by side start together, and do the same. */
+/** Those that start within this many ms of each other do the same: side by side, or as the pointer runs over many covers. */
 const TOGETHER = 400;
-const lastActs = new Map<SkinName, { at: number; act: Act }>();
-/** What a trophy does this time. Chance alone decides: the same several times in a row is all the funnier. */
+/** Starting again this soon, in ms, it has been moved several times in a row. */
+const SOON = 5000;
+const lastActs = new Map<SkinName, { at: number; act: Act; inARow: number }>();
+/** What a trophy does this time, to ask only when it is about to. */
 export function nextAct(name: SkinName, now = performance.now()): Act {
   const skin: Skin = skinNamed(name);
-  if (!skin.other) return skin;
+  if (!skin.acts) return skin;
+  if (skin.apart) return skin.acts(Math.random(), 1);
   const last = lastActs.get(name);
-  if (last && now - last.at < TOGETHER) return last.act;
-  const act = Math.random() < 0.5 ? skin.other : skin;
-  lastActs.set(name, { at: now, act });
+  const together = last !== undefined && now - last.at < TOGETHER;
+  const inARow = last === undefined || now - last.at > SOON ? 1 : last.inARow + (together ? 0 : 1);
+  const act = together ? last.act : skin.acts(Math.random(), inARow);
+  lastActs.set(name, { at: now, act, inARow });
   return act;
 }
 
@@ -116,11 +149,11 @@ let times = 0;
  * The same trophy playing its scene once, from the moment the image is loaded. A new address each time: an image already seen
  * would be at the end of its scene.
  */
-export function trophyScene(name: SkinName, record: RecordName, ranking = 0, { scene, motion, behind, room }: Act = skinNamed(name)): string | undefined {
+export function trophyScene(name: SkinName, record: RecordName, ranking = 0, { scene, motion, behind, front, room }: Act = skinNamed(name), tint?: number): string | undefined {
   const { draw, unique } = skinNamed(name);
   if (!draw || !scene) return undefined;
   const tier = TIERS[record];
-  return address(`${behind?.(RAMPS[record]) ?? ""}${draw(RAMPS[record], tier, unique ? ranking : 0)}${played(typeof scene === "function" ? scene(tier) : scene, MOTIONS[motion].ms)}<!--${times++}-->`, room);
+  return address(`${behind?.(RAMPS[record]) ?? ""}${draw(RAMPS[record], tier, unique ? ranking : 0, tint)}${front?.(RAMPS[record]) ?? ""}${played(typeof scene === "function" ? scene(tier) : scene, MOTIONS[motion].ms)}<!--${times++}-->`, room);
 }
 
 /** Few of them at a time, as when one turns a stone in the light. */

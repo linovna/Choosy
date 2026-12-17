@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeftIcon, TrophyIcon } from "lucide-react";
+import { ArrowLeftIcon, ImageIcon, TrophyIcon } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
@@ -12,6 +12,7 @@ import { HOW_PATH, HowWord } from "@/components/how-link";
 import { Halo } from "@/components/halo";
 import { BigMascot, type MascotHandle } from "@/components/mascot";
 import { PlayableCover } from "@/components/media";
+import { StoryDialog } from "@/components/story-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { Final, Track } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -19,6 +20,7 @@ import { thumbnail } from "@/lib/cover-size";
 import { challengersOf, FAVOURITES, finalDuels, isWaiting } from "@/lib/final";
 import { player } from "@/lib/player";
 import { finalQuery, useMe } from "@/lib/queries";
+import { favouritesStory } from "@/lib/story";
 import { DuelScreen } from "@/pages/duel";
 
 /** The songs that stand out most in all one's rankings meet here, and the first five go on the profile. */
@@ -127,6 +129,7 @@ function Result({ final, onKeepGoing }: { final: Final; onKeepGoing: () => void 
   const { data: me } = useMe();
   const reduced = useReducedMotion();
   const eyes = useRef<MascotHandle>(null);
+  const [making, setMaking] = useState(false);
   useEffect(() => {
     eyes.current?.play("delight");
     return () => player.stop();
@@ -171,7 +174,13 @@ function Result({ final, onKeepGoing }: { final: Final; onKeepGoing: () => void 
         <Button variant="secondary" size="lg" onClick={onKeepGoing}>
           Keep going
         </Button>
+        {first && (
+          <Button variant="secondary" size="lg" onClick={() => setMaking(true)}>
+            <ImageIcon /> Make a story
+          </Button>
+        )}
       </div>
+      {first && <StoryDialog open={making} onOpenChange={setMaking} url={window.location.origin} stories={[favouritesStory({ tracks: [first, ...others] })]} />}
     </div>
   );
 }

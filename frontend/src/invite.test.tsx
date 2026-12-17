@@ -10,6 +10,9 @@ const guest = { ...account, username: "guest-1", is_guest: true };
 const invite = { sender: lea, befriends: true, kind: "album", title: "Discovery", artist: "Daft Punk", picture_med: null, picture_big: null, nb_tracks: 8 };
 const comparison = (over: Partial<InviteComparison> = {}): InviteComparison => ({
   is_sender: false,
+  has_joined: true,
+  needs_name: false,
+  person: { ...lea, record_skin: null },
   relation: "none",
   playlist_id: 7,
   waiting_for: null,
@@ -107,6 +110,105 @@ test("a link that is gone", async () => {
   expect(await screen.findByText("This link leads nowhere")).toBeInTheDocument();
 });
 
+test("someone who ranked it before agrees first to be compared", async () => {
+  session.set("token");
+  let joined = false;
+  fakeApi({
+    "GET /invites/abc": () => invite,
+    "GET /invites/abc/comparison": () => (joined ? comparison() : comparison({ has_joined: false, compatibility: null })),
+    "POST /invites/abc/start": () => {
+      joined = true;
+      return { playlist_id: 7 };
+    },
+    "GET /users/me": () => account,
+    "GET /playlists": () => [mine],
+    "GET /playlists/7": () => mine,
+  });
+  renderApp("/i/abc");
+  expect(await screen.findByText("lea and the others who answer will see how much you agree.")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "See how much you agree" }));
+  expect(await screen.findByText("78%")).toBeInTheDocument();
+});
+
+test("a guest says who they are before the result", async () => {
+  session.set("guest-token");
+  let name: unknown;
+  fakeApi({
+    "GET /invites/abc": () => invite,
+    "GET /invites/abc/comparison": () => (name ? comparison() : comparison({ needs_name: true, compatibility: null })),
+    "PUT /invites/abc/name": (body) => {
+      name = (body as { name: string }).name;
+      return null;
+    },
+    "GET /users/me": () => guest,
+    "GET /playlists": () => [mine],
+    "GET /playlists/7": () => mine,
+  });
+  renderApp("/i/abc");
+  await userEvent.type(await screen.findByRole("textbox", { name: "What does lea call you?" }), " Max ");
+  await userEvent.click(screen.getByRole("button", { name: "See how much you agree" }));
+  expect(await screen.findByText("78%")).toBeInTheDocument();
+  expect(name).toBe("Max");
+});
+
+describe("everyone who answered", () => {
+  const person = (id: number, username: string, compatibility: number) => ({ user_id: id, username, avatar_url: null, avatar_design: null, record_skin: null, compatibility, is_sender: false });
+  const group = { token: "plain", people: [person(3, "zoe", 0.81), person(4, "tom", 0.4)], closest: { people: [person(2, "max", 1), person(3, "zoe", 1)], compatibility: 0.81 }, favourite: track(5), divides: track(6) };
+
+  test("the sender hears of the answers on Home, then sees who agrees", async () => {
+    session.set("token");
+    let seen = false;
+    fakeApi({
+      "GET /users/me": () => account,
+      "GET /playlists": () => [mine],
+      "GET /invites": () => (seen ? [] : [{ token: "abc", kind: "album", title: "Discovery", picture_med: null, people: group.people }]),
+      "GET /invites/abc": () => ({ ...invite, sender: { ...lea, user_id: 2, username: "max" } }),
+      "GET /invites/abc/comparison": () => comparison({ is_sender: true, relation: "self", compatibility: null }),
+      "GET /invites/abc/group": () => {
+        seen = true;
+        return group;
+      },
+    });
+    const router = renderApp("/");
+    await userEvent.click(await screen.findByRole("link", { name: "2 new answers" }));
+    expect(await screen.findByRole("heading", { name: "zoe agrees with you most" })).toBeInTheDocument();
+    expect(screen.getByText("3 people ranked Discovery.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "tom" })).toHaveAttribute("href", "/i/abc?with=4");
+    expect(screen.getByText("What divides you").nextSibling).toHaveTextContent("Song 6");
+    await router.navigate("/");
+    await screen.findByRole("heading", { name: "Up next" });
+    await waitFor(() => expect(screen.queryByRole("link", { name: /new answers/ })).not.toBeInTheDocument());
+  });
+
+  test("the page of a link nobody answered yet is the ranking", async () => {
+    session.set("token");
+    fakeApi({
+      "GET /users/me": () => account,
+      "GET /playlists": () => [mine],
+      "GET /playlists/7": () => mine,
+      "GET /playlists/7/tracks": () => [],
+      "GET /invites/abc": () => invite,
+      "GET /invites/abc/comparison": () => comparison({ is_sender: true, relation: "self", compatibility: null }),
+      "GET /invites/abc/group": () => ({ ...group, people: [], closest: null, favourite: null, divides: null }),
+    });
+    const router = renderApp("/i/abc");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/playlists/7"));
+  });
+
+  test("someone who did not answer is sent to the invitation", async () => {
+    session.set("token");
+    fakeApi({
+      "GET /users/me": () => account,
+      "GET /playlists": () => [],
+      "GET /invites/abc": () => invite,
+      "GET /invites/abc/comparison": () => comparison({ has_joined: false, playlist_id: null, waiting_for: null, compatibility: null }),
+    });
+    const router = renderApp("/i/abc/everyone");
+    expect(await screen.findByRole("button", { name: "Start" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/i/abc");
+  });
+});
+
 describe("sharing", () => {
   const setup = (over: Record<string, (body: unknown) => unknown> = {}, me: object = account) => {
     session.set("token");
@@ -117,7 +219,7 @@ describe("sharing", () => {
       "GET /playlists/7/tracks": () => [],
       "GET /playlists/7/members": () => [],
       "GET /friends": () => ({ friends: [], received: [], sent: [] }),
-      "POST /playlists/7/invites": (body) => ({ token: (body as { befriends: boolean }).befriends ? "friend" : "plain" }),
+      "POST /playlists/7/invites": (body) => ({ token: (body as { befriends: boolean }).befriends ? "friend" : "plain", answers: [] }),
       ...over,
     });
     renderApp("/playlists/7");
@@ -166,6 +268,17 @@ describe("sharing", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Create an account" }));
     expect(await screen.findByText("Stay with us?")).toBeInTheDocument();
     expect(calls.some((c) => c.key === "POST /playlists/7/invites")).toBe(false);
+  });
+
+  test("a story is made from the same window", async () => {
+    const row = (id: number) => ({ track: track(id), position: id, elo_rating: 1100 - id, doubt: 50, tie_group: null, one_in: null, matches_played: 4, wins: 2, losses: 2, draws: 0 });
+    const calls = setup({ "GET /playlists/7/tracks": () => [row(1), row(2)] });
+    await userEvent.click(await screen.findByRole("button", { name: "Share" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Make a story/ }));
+    const choices = within(await screen.findByRole("group", { name: "Which image" }));
+    expect(choices.getAllByRole("button").map((b) => b.textContent)).toEqual(["Your top", "A duel"]);
+    // Anyone may see a story: its link never offers my friendship.
+    expect(calls.filter((c) => c.key === "POST /playlists/7/invites").at(-1)?.body).toEqual({ befriends: false });
   });
 });
 

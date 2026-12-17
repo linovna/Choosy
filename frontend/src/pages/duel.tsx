@@ -75,7 +75,7 @@ function PlaylistDuel({ playlistId }: { playlistId: number }) {
           // To its ranking, which a cover does not open: the way there for someone who came by a cover.
           <Link to={`/playlists/${playlistId}`} className="block rounded-lg py-1.5">
             <p className="truncate text-sm font-semibold">
-              {record && <RecordDisc record={record} ranking={playlistId} className="mr-2 inline-block size-4 align-[-0.15em]" />}
+              {record && <RecordDisc record={record} ranking={playlistId} cover={playlist.picture_med} className="mr-2 inline-block size-4 align-[-0.15em]" />}
               {playlist.title}
             </p>
             <RankingProgress value={progress} className="mt-1.5" />
@@ -638,10 +638,10 @@ function BackdropSide({ side, src, light, lean }: BackdropSideProps) {
       aria-hidden
       className={cn(
         "absolute inset-y-0 -z-30 w-3/4 overflow-hidden will-change-[opacity]",
-        side === "A" ? "left-0 mask-r-from-33% mask-r-to-100%" : "right-0 mask-l-from-33% mask-l-to-100%",
+        side === "A" ? "left-0" : "right-0",
       )}
     >
-      <Halo src={src} opacity={light} />
+      <Halo src={src} opacity={light} side={side === "A" ? "left" : "right"} />
     </motion.div>
   );
 }

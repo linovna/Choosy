@@ -1,16 +1,21 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { motion, useReducedMotion } from "motion/react";
-import { useEffect, useRef } from "react";
+import { ImageIcon } from "lucide-react";
+import { use, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Cover } from "@/components/cover";
 import { Halo } from "@/components/halo";
 import { NewSkins } from "@/components/new-skins";
 import { RecordDisc } from "@/components/ranking-badge";
+import { StoryDialog } from "@/components/story-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { Playlist, RecordName } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { RECORDS } from "@/lib/ranking";
+import { useStoryLink } from "@/lib/ranking-stories";
+import { recordStory } from "@/lib/story";
 import { grain, PURPLE, RAMPS } from "@/lib/trophies/draw";
+import { WornSkin } from "@/lib/worn-skin";
 
 /** The rarer, the more there is of everything. */
 const STYLES: Record<RecordName, { text: string; rays: string; pieces: number }> = {
@@ -34,6 +39,9 @@ interface RecordWonProps {
 export function RecordWon({ playlist, record, onClose }: RecordWonProps) {
   const reduced = useReducedMotion();
   const keepGoing = useRef<HTMLButtonElement>(null);
+  const [making, setMaking] = useState(false);
+  const skin = use(WornSkin);
+  const url = useStoryLink(playlist);
   const { text, rays, pieces } = STYLES[record];
   const cover = playlist.picture_big ?? playlist.picture_med;
   const { rounds } = RECORDS.find((r) => r.name === record)!;
@@ -87,7 +95,7 @@ export function RecordWon({ playlist, record, onClose }: RecordWonProps) {
               transformTemplate={(_, generated) => `perspective(900px) ${generated}`}
               className="size-full"
             >
-              <RecordDisc record={record} ranking={playlist.playlist_id} arrives={THERE_AT + 750} twinkles shadow="drop-shadow-2xl" className="size-full" />
+              <RecordDisc record={record} ranking={playlist.playlist_id} cover={playlist.picture_med} arrives={THERE_AT + 750} twinkles shadow="drop-shadow-2xl" className="size-full" />
             </motion.div>
           </div>
           <div className="relative flex flex-col items-center gap-3">
@@ -100,6 +108,8 @@ export function RecordWon({ playlist, record, onClose }: RecordWonProps) {
             </motion.div>
             <NewSkins className="mt-1" />
           </div>
+          {/* Over the record, which stays behind for after. */}
+          <StoryDialog open={making} onOpenChange={setMaking} url={url ?? window.location.origin} stories={[recordStory({ record, skin, ranking: playlist.playlist_id, title: playlist.title, cover })]} />
           <motion.div {...appears(TEXT_AT + 0.35)} className="relative flex flex-wrap items-center justify-center gap-3">
             <Button ref={keepGoing} size="lg" onClick={onClose}>
               Keep going
@@ -107,6 +117,9 @@ export function RecordWon({ playlist, record, onClose }: RecordWonProps) {
             <Link to={`/playlists/${playlist.playlist_id}`} className={buttonVariants({ variant: "secondary", size: "lg" })}>
               See the ranking
             </Link>
+            <Button variant="secondary" size="lg" onClick={() => setMaking(true)}>
+              <ImageIcon /> Make a story
+            </Button>
           </motion.div>
         </Dialog.Popup>
       </Dialog.Portal>

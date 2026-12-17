@@ -63,8 +63,8 @@ What everyone thinks of the tracks of an album, computed each time it is read (`
 - The score of a track is how often someone taken at random prefers it to another track of the album. 50% is as often as
   not. It follows the gaps, not only the places: a track far ahead scores more than one that is first by a hair. The app
   shows it out of ten, as a popularity. An average track of any album is at 5, so a low mark is not a bad track.
-- **10 and 0 can be reached**: there is always someone to prefer another track, so 95% counts as always (`AS_GOOD_AS_ALWAYS`) and 5% as
-  never. The marks between are spread evenly: 50% is 5, 75% is 7.8. Both ends stay rare.
+- **10 and 0 can be reached**: there is always someone to prefer another track, so 96% counts as always (`AS_GOOD_AS_ALWAYS`) and 4% as
+  never. The marks between are spread evenly: 50% is 5, 75% is 7.7. Both ends must stay an exception, at most about one album in a hundred.
 - Each ranking is a measure of the common taste. A precise one weighs more than one barely started, with a ceiling: nobody
   weighs like a crowd, however many duels they played. The more people differ, the closer to 50% the scores are. Why, and
   what else was tried: [the study](ranking/everyone.md).
@@ -122,7 +122,7 @@ over, then platinum, then diamond. Each one takes twice as many duels as the one
 
 ### Skins
 
-Records can change their look. Each skin draws the three of them its own way, and is earned by a feat (`backend/app/core/skins.py`).
+Records can change their look, and so can the eyes of the app. Each skin of the records draws the three of them its own way, and is earned by a feat (`backend/app/core/skins.py`).
 
 - Few feats only count duels or records. The others come from the music, the choices and the friends, if possible with a link to the
   drawing: the small one hides the large one for the eclipse, when a song beats a much stronger one.
@@ -132,6 +132,8 @@ Records can change their look. Each skin draws the three of them its own way, an
 - A skin is earned for good, even if the record or the ranking behind it goes. A better record counts for the lower ones.
 - Shared rankings count for each person who ranks them.
 - The first skins come within the first album, so that everybody has a choice early. The last ones take months.
+- The [eyes](brand/mascot.md#skins) have skins too, in the same file: few, and dear. They take hundreds of duels at least, and each asks for
+  something different, so that no one way of playing gives them all.
 
 ## Matchmaking
 

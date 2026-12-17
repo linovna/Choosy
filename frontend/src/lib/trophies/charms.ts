@@ -215,8 +215,9 @@ export const cherriesScene: Scene = {
   spin1: { origin: "70px 70px", frames: "to{transform:rotate(360deg)}" },
 };
 
-/** A record kept under the snow. */
-export const globe: Draw = (m, t) => {
+/** A record kept under the snow, which has the colour of the cover. */
+export const globe: Draw = (m, t, _seed, tint) => {
+  const snow = tint === undefined ? { flake: "#fff", far: "#fff", near: "#e3d2fb" } : { flake: `hsl(${tint} 100% 80%)`, far: `hsl(${tint} 95% 76%)`, near: `hsl(${tint} 85% 64%)` };
   const flakes = [9, 13, 18][t]!;
   return (
     defs(metalBody(m), linear("f", [m[1], m[4], m[2], m[0]], [1, 0]), linear("n", [NIGHT, "#6b2bc0"], [0, 1]), `<clipPath id="c"><circle cx="48" cy="41" r="35"/></clipPath>`) +
@@ -224,13 +225,13 @@ export const globe: Draw = (m, t) => {
     group('clip-path="url(#c)"',
       part("sky", repeat(flakes, (i) => {
         const [x, y] = [15 + 66 * grain(i, 1), 8 + 50 * grain(i, 9)];
-        return t === 2 && i % 4 === 0 ? sparkle(x, y, 4) : circle(x, y, 1 + grain(i, 3), "#fff", 'opacity=".9"');
+        return t === 2 && i % 4 === 0 ? sparkle(x, y, 4, snow.flake) : circle(x, y, 1 + grain(i, 3), snow.flake, 'opacity=".9"');
       })) +
       part("guest",
         disc(48, 45, 21, m, "spin") + circle(48, 45, 10, m[2]) +
         part("eyes", eye(39.5, 40, 7.5, { fill: "#fff", gaze: [0.2, 0.1] }) + eye(56.5, 40, 7.5, { fill: t === 1 ? INK : "#fff", gaze: [-0.2, 0.1], wink: t === 1 }))) +
-      path("M8 58Q24 48 42 56T88 54V90H8Z", "#fff") + path("M8 66Q30 56 52 64T88 62V90H8Z", "#e3d2fb") +
-      repeat(3, (layer) => hidden(`fall${layer}`, repeat(9, (i) => circle(14 + 8.4 * i + 5 * grain(i, layer), 4 + 34 * grain(i + 2, layer + 4), 1.3 + 1.3 * grain(i, layer + 1), "#fff"))))) +
+      path("M8 58Q24 48 42 56T88 54V90H8Z", snow.far) + path("M8 66Q30 56 52 64T88 62V90H8Z", snow.near) +
+      repeat(3, (layer) => hidden(`fall${layer}`, repeat(9, (i) => circle(14 + 8.4 * i + 5 * grain(i, layer), 4 + 34 * grain(i + 2, layer + 4), 1.3 + 1.3 * grain(i, layer + 1), snow.flake))))) +
     stroke("M19 32Q23 18 36 12", "#fff", 3.4, 'opacity=".75"') +
     path("M24 70H72L78 92H18Z", "url(#f)", `stroke="${m[0]}" stroke-width="1.2" stroke-linejoin="round"`) + rect(36, 78, 24, 7, 3.5, PURPLE)
   );
@@ -331,10 +332,12 @@ export const cat: Draw = (m, t) => {
       path("M48 10C66 10 79 22 79 38C79 54 65 62 48 62S17 54 17 38C17 22 30 10 48 10Z", "url(#b)") +
       stroke("M48 11v7.6M41.2 12.7l1.7 6M54.8 12.7l-1.7 6", m[1], 2.9) +
       part("eyes", bigEye(34, 39, 11, t === 2 ? "star" : "open") + bigEye(62, 39, 11, (["open", "happy", "star"] as const)[t])) +
+      hidden("shut", stroke("M25 40Q34 48.5 43 40M53 40Q62 48.5 71 40", INK, 3.4)) +
       cheeks(24.5, 71.5, 51, 4, 2.4) + oval(48, 47.5, 2.7, 2, PLUM) + stroke("M48 49.5Q48 54 43.5 53.5M48 49.5Q48 54 52.5 53.5", PLUM, 1.8)) +
     part("paw0", paw(30)) + part("paw1", paw(66)) +
     (t === 2 ? sparkle(12, 70, 7) : "") +
-    hidden("love", path("M84 20C78 15 78 10 81.5 9.5C83.2 9.3 84 11 84 11S84.8 9.3 86.5 9.5C90 10 90 15 84 20Z", "#ff7fc8"))
+    hidden("love", path("M84 20C78 15 78 10 81.5 9.5C83.2 9.3 84 11 84 11S84.8 9.3 86.5 9.5C90 10 90 15 84 20Z", "#ff7fc8")) +
+    repeat(3, (i) => hidden(`snore${i}`, stroke("M78 20H85L78 28H85", LILAC, 2.2)))
   );
 };
 export const catScene: Scene = {
@@ -348,6 +351,16 @@ export const catScene: Scene = {
   paw1: move("66px 65px", "none", "translateY(-5px)", "none", "translateY(-5px)", "none", "translateY(-5px)"),
   spin: { origin: "48px 61px", frames: "to{transform:rotate(360deg)}" },
   love: rise("5px", "-10px", 0.35, 0.95),
+};
+/** Stroked too much, it falls asleep on the record, then wakes up at once. */
+export const catNap: Scene = {
+  head: { origin: "48px 60px", frames: `0%{transform:none}5%{transform:rotate(4deg) translateY(3px)}8%{transform:rotate(1deg) translateY(1px)}13%{transform:rotate(9deg) translateY(7px)}${times(7, (i) => `${18 + i * 10}%{transform:rotate(9deg) translateY(${i % 2 ? 7.5 : 5.5}px) scale(${i % 2 ? "1,.98" : "1.01,1.02"})}`).join("")}84%{transform:rotate(9deg) translateY(7px)}87%{transform:rotate(-3deg) translateY(-3px)}91%,100%{transform:none}` },
+  eyes: { origin: "48px 39px", frames: "0%{opacity:1;transform:none}4%{opacity:1;transform:scaleY(.4)}6%{opacity:1;transform:scaleY(.8)}11%{opacity:1;transform:scaleY(.1)}11.1%,85%{opacity:0;transform:scaleY(.1)}85.1%{opacity:1;transform:scaleY(.1)}87%{opacity:1;transform:scale(1.1)}91%,94%,97%,100%{opacity:1;transform:none}95.5%{opacity:1;transform:scaleY(.08)}" },
+  shut: { frames: "0%,11%{opacity:0}11.1%,85%{opacity:1}85.1%,100%{opacity:0}" },
+  ear0: { origin: "32px 22px", frames: "0%,44%,48%,86%,94%,100%{transform:none}46%{transform:rotate(-15deg)}89%{transform:rotate(-12deg)}" },
+  ear1: { origin: "32px 22px", frames: "0%,46%,50%,86%,94%,100%{transform:none}48%{transform:rotate(-15deg)}89%{transform:rotate(-12deg)}" },
+  tail: { origin: "76px 62px", frames: "0%,100%{transform:none}13%,40%{transform:rotate(9deg)}46%{transform:rotate(-8deg)}54%,84%{transform:rotate(9deg)}89%{transform:rotate(-16deg)}" },
+  ...Object.fromEntries(times(3, (i) => [`snore${i}`, { origin: "81px 24px", frames: `0%,${14 + i * 7}%{opacity:0;transform:scale(.4)}${times(3, (k) => `${18 + i * 7 + k * 21}%{opacity:1;transform:translate(${2 + i * 2}px,-3px) scale(.8)}${28 + i * 7 + k * 21}%{opacity:0;transform:translate(${5 + i * 2}px,-17px) scale(1.15)}${29 + i * 7 + k * 21}%{opacity:0;transform:scale(.4)}`).join("")}100%{opacity:0;transform:scale(.4)}` }])),
 };
 
 /** A sticker of foil: gold stays gold, platinum stays silver, the rainbow is for the diamond alone. */

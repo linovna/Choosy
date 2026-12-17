@@ -12,7 +12,7 @@ function eyes(): EyeParts[] {
 }
 
 const drawn = (parts: EyeParts[]) =>
-  parts.map((eye) => [eye.group, eye.lid, eye.pupil].map((node) => node.outerHTML.replace(/-?\d+\.\d+/g, (n) => (+n).toFixed(2))));
+  parts.map((eye) => [eye.group, eye.lid, ...(eye.paint ? [] : [eye.pupil])].map((node) => node.outerHTML.replace(/-?\d+\.\d+/g, (n) => (+n).toFixed(2))));
 
 describe("the eyes of the mascot", () => {
   it("a spring reaches its target and stops", () => {

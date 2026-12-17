@@ -1,35 +1,38 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CopyIcon, LinkIcon, SendIcon, ShareIcon, UserPlusIcon } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router";
+import { ImageIcon, ShareIcon, UserPlusIcon, UsersIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { SignInForm } from "@/components/account-form";
 import { Avatar } from "@/components/avatar";
-import { DuelIcon, Logo } from "@/components/brand";
+import { DuelIcon } from "@/components/brand";
 import { Songs } from "@/components/comparison";
 import { Cover } from "@/components/cover";
 import { CreateAccountDialog } from "@/components/create-account-dialog";
-import { EmptyState, ErrorState } from "@/components/feedback";
-import { Halo } from "@/components/halo";
+import { ErrorState } from "@/components/feedback";
 import { MascotSymbol, type MascotHandle } from "@/components/mascot";
-import { SendButton } from "@/components/send-button";
+import { InviteFrame, LinkGone } from "@/components/invite-frame";
+import { QuietRow } from "@/components/quiet-row";
+import { StoryDialog } from "@/components/story-dialog";
+import { Field } from "@/components/ui/field";
 import { ShareDialog } from "@/components/share-button";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Tips } from "@/components/ui/tips";
 import { api, ApiError, session, type Compatibility, type Invite, type InviteComparison } from "@/lib/api";
 import { prediction, verdict } from "@/lib/compatibility";
-import { thumbnail } from "@/lib/cover-size";
-import { percent } from "@/lib/format";
-import { hasShareMenu, inviteUrl, pendingInvite } from "@/lib/invites";
+import { percent, plural } from "@/lib/format";
+import { groupPath, inviteUrl, pendingInvite } from "@/lib/invites";
 import { loadApp, preloadDuel } from "@/lib/load-app";
-import { inviteComparisonQuery, inviteQuery, useIsSignedIn, useMe, usePlaylist } from "@/lib/queries";
+import { inviteComparisonQuery, inviteGroupQuery, inviteQuery, useIsSignedIn, useMe, usePlaylist } from "@/lib/queries";
+import { compatibilityStory } from "@/lib/story";
 
 /** Where a link sent by someone leads: their invitation, then how much we agree. */
 export function InvitePage() {
   const token = useParams().token ?? "";
   const signedIn = useIsSignedIn();
+  // Someone else who answered, from the page of the group; the sender without it.
+  const person = Number(useSearchParams()[0].get("with")) || undefined;
   const invite = useQuery(inviteQuery(token));
-  const comparison = useQuery({ ...inviteComparisonQuery(token), enabled: signedIn });
+  const comparison = useQuery({ ...inviteComparisonQuery(token, person), enabled: signedIn });
   // The duel is nearly always next.
   useEffect(() => {
     const timer = setTimeout(preloadDuel, 500);
@@ -37,46 +40,23 @@ export function InvitePage() {
   }, []);
 
   const error = invite.error ?? (signedIn ? comparison.error : null);
-  if (error instanceof ApiError && error.status === 404)
-    return (
-      <Page>
-        <EmptyState icon={<LinkIcon />} title="This link leads nowhere" action={<Link to="/" className={buttonVariants()}>Discover Choosy</Link>}>
-          The ranking it was about is gone.
-        </EmptyState>
-      </Page>
-    );
-  if (error) return <Page><ErrorState error={error} onRetry={() => void Promise.all([invite.refetch(), signedIn && comparison.refetch()])} /></Page>;
-  if (!invite.data || (signedIn && !comparison.data)) return <Page />;
+  if (error instanceof ApiError && error.status === 404) return <LinkGone />;
+  if (error) return <InviteFrame><ErrorState error={error} onRetry={() => void Promise.all([invite.refetch(), signedIn && comparison.refetch()])} /></InviteFrame>;
+  if (!invite.data || (signedIn && !comparison.data)) return <InviteFrame />;
   const mine = signedIn ? comparison.data : undefined;
-  if (mine?.is_sender && mine.playlist_id) return <Navigate to={`/playlists/${mine.playlist_id}`} replace />;
+  // It shows their ranking as long as nobody answered.
+  if (mine?.is_sender && !mine.compatibility) return <Navigate to={groupPath(token)} replace />;
 
   const { sender, title } = invite.data;
   return (
-    <Page cover={invite.data.picture_med}>
-      <title>{`${sender.username} ranked ${title} · Choosy`}</title>
+    <InviteFrame cover={invite.data.picture_med}>
+      <title>{mine?.compatibility ? `You and ${mine.person.username} · Choosy` : `${sender.username} ranked ${title} · Choosy`}</title>
       {mine?.compatibility && mine.playlist_id ? (
         <Result token={token} invite={invite.data} comparison={mine} compatibility={mine.compatibility} playlistId={mine.playlist_id} />
       ) : (
         <Invitation token={token} invite={invite.data} comparison={mine} />
       )}
-    </Page>
-  );
-}
-
-function Page({ cover, children }: { cover?: string | null; children?: ReactNode }) {
-  return (
-    <div className="relative isolate flex min-h-dvh flex-col overflow-hidden">
-      <Tips />
-      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden>
-        <Halo src={thumbnail(cover ?? null)} opacity={0.35} className="scale-150 saturate-150" />
-      </div>
-      <header className="px-5 pt-5 sm:px-8 sm:pt-8">
-        <Link to="/" className="inline-block">
-          <Logo />
-        </Link>
-      </header>
-      <main className="flex flex-1 flex-col items-center justify-center px-5 py-8 sm:px-8">{children}</main>
-    </div>
+    </InviteFrame>
   );
 }
 
@@ -86,7 +66,10 @@ function Invitation({ token, invite, comparison }: { token: string; invite: Invi
   const signedIn = useIsSignedIn();
   const [signingIn, setSigningIn] = useState(false);
   const [draft, setDraft] = useState({ email: "", password: "" });
-  const pending = comparison?.playlist_id ? pendingInvite.of(comparison.playlist_id) === token : false;
+  const client = useQueryClient();
+  const pending = comparison?.has_joined === true && comparison.waiting_for === "me";
+  // Their duels are played: only their agreement is missing, or their name.
+  const isReady = !!comparison?.playlist_id && comparison.waiting_for === null;
   const waits = comparison?.waiting_for === "sender";
   const myId = comparison?.playlist_id;
   // Nothing more to wait for at the next pause: only the sender can change it.
@@ -111,6 +94,15 @@ function Invitation({ token, invite, comparison }: { token: string; invite: Invi
     onError: (error) => toast.error(error.message),
   });
 
+  const see = useMutation({
+    mutationFn: async (name: string | null) => {
+      await (name === null ? api.startInvite(token) : api.nameInInvite(token, name));
+      await client.invalidateQueries({ queryKey: ["invites", token] });
+    },
+    onError: (error) => toast.error(error.message),
+  });
+
+  if (comparison?.needs_name) return <WhoAreYou sender={sender} busy={see.isPending} onAnswer={see.mutate} />;
   return (
     <div className="flex w-full max-w-md animate-in flex-col items-center gap-6 text-center duration-500 ease-out-soft fade-in slide-in-from-bottom-4 lg:max-w-4xl lg:flex-row lg:gap-16 lg:text-left">
       <CoverWithEyes src={invite.picture_big ?? invite.picture_med} />
@@ -127,7 +119,9 @@ function Invitation({ token, invite, comparison }: { token: string; invite: Invi
           ? "Come back to this link once they are done, to see how much you agree."
           : pending
             ? `Then you see how much you agree with ${sender.username}.`
-            : "Pick your favourites two songs at a time, then see how much you agree."}
+            : isReady
+              ? `You ranked ${title} too.`
+              : "Pick your favourites two songs at a time, then see how much you agree."}
       </p>
       {signingIn && !signedIn ? (
         <section aria-label="Sign in" className="mt-8 w-full text-left">
@@ -145,9 +139,17 @@ function Invitation({ token, invite, comparison }: { token: string; invite: Invi
         </section>
       ) : (
         <div className="mt-8 flex w-full flex-col gap-2">
-          <Button size="lg" busy={start.isPending} onClick={() => start.mutate()}>
-            {!start.isPending && <DuelIcon className="size-7" />} {pending || waits ? "Keep ranking" : "Start"}
-          </Button>
+          {isReady ? (
+            <Button size="lg" busy={see.isPending} onClick={() => see.mutate(null)}>
+              See how much you agree
+            </Button>
+          ) : (
+            <Button size="lg" busy={start.isPending} onClick={() => start.mutate()}>
+              {!start.isPending && <DuelIcon className="size-7" />} {pending || waits ? "Keep ranking" : "Start"}
+            </Button>
+          )}
+          {/* Before they agree to it. */}
+          {!comparison?.has_joined && <p className="mt-1 text-center text-sm text-balance text-muted-foreground">{sender.username} and the others who answer will see how much you agree.</p>}
           {!signedIn && (
             <Button variant="ghost" onClick={() => setSigningIn(true)} disabled={start.isPending}>
               I have an account
@@ -157,6 +159,27 @@ function Invitation({ token, invite, comparison }: { token: string; invite: Invi
       )}
       </div>
     </div>
+  );
+}
+
+/** A guest has no name, and the sender has to recognise them: asked when they want to see the result, not before. */
+function WhoAreYou({ sender, busy, onAnswer }: { sender: Invite["sender"]; busy: boolean; onAnswer: (name: string) => void }) {
+  const [name, setName] = useState("");
+  return (
+    <form
+      className="flex w-full max-w-md animate-in flex-col items-center text-center duration-500 ease-out-soft fade-in slide-in-from-bottom-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (name.trim()) onAnswer(name.trim());
+      }}
+    >
+      <Avatar person={sender} className="size-14" />
+      <h1 className="mt-4 text-3xl leading-[1.1] wrap-break-word sm:text-5xl">Your result is ready</h1>
+      <Field label={`What does ${sender.username} call you?`} name="name" value={name} onChange={(event) => setName(event.target.value)} maxLength={30} autoComplete="given-name" autoFocus required className="mt-8 w-full text-left" />
+      <Button type="submit" size="lg" className="mt-3 w-full" busy={busy} disabled={!name.trim()}>
+        See how much you agree
+      </Button>
+    </form>
   );
 }
 
@@ -186,8 +209,13 @@ interface ResultProps {
   playlistId: number;
 }
 
-function Result({ token, invite: { sender, title, befriends }, comparison: { relation, my_top, their_top }, compatibility, playlistId }: ResultProps) {
-  const name = sender.username;
+function Result({ token, invite: { befriends, title, picture_med, picture_big }, comparison: { person, is_sender, relation, my_top, their_top }, compatibility, playlistId }: ResultProps) {
+  const name = person.username;
+  // Not the sender: the link says nothing of a friendship with them.
+  const isOther = useSearchParams()[0].has("with");
+  const { data: group } = useQuery(inviteGroupQuery(token));
+  const others = group?.people ?? [];
+  const [making, setMaking] = useState(false);
   const client = useQueryClient();
   const { data: me } = useMe();
   const { data: playlist } = usePlaylist(playlistId);
@@ -204,13 +232,13 @@ function Result({ token, invite: { sender, title, befriends }, comparison: { rel
     onError: (error) => toast.error(error.message),
   });
   const share = percent(compatibility.score);
-  const canBefriend = befriends && relation !== "friends";
+  const canBefriend = befriends && !isOther && !is_sender && relation !== "friends";
 
   return (
     <div className="flex w-full max-w-2xl animate-in flex-col items-center text-center duration-500 ease-out-soft fade-in slide-in-from-bottom-4">
       <div className="flex -space-x-3">
         {me && <Avatar person={me} className="size-14 ring-4 ring-page" />}
-        <Avatar person={sender} className="size-14 ring-4 ring-page" />
+        <Avatar person={person} className="size-14 ring-4 ring-page" />
       </div>
       <p className="mt-4 font-display text-8xl leading-none font-extrabold text-primary-text tabular-nums sm:text-9xl">{share}</p>
       <h1 className="mt-4 text-3xl leading-[1.1] wrap-break-word sm:text-4xl">{verdict(compatibility.score)}</h1>
@@ -225,7 +253,7 @@ function Result({ token, invite: { sender, title, befriends }, comparison: { rel
             <Button size="lg" className="max-sm:w-full" onClick={() => setSigningUp(true)}>
               {canBefriend ? <><UserPlusIcon /> <span className="max-w-[60vw] truncate">Be friends with {name}</span></> : "Keep my ranking"}
             </Button>
-            <p className="text-sm text-muted-foreground">Create an account, or your ranking is deleted after 24 hours.</p>
+            <p className="text-sm text-balance text-muted-foreground">Create an account, or your ranking is deleted after a month.</p>
           </>
         ) : canBefriend ? (
           <Button size="lg" className="max-sm:w-full" busy={befriend.isPending} onClick={() => befriend.mutate()}>
@@ -247,23 +275,35 @@ function Result({ token, invite: { sender, title, befriends }, comparison: { rel
         {compatibility.disagreements.length > 0 && <Songs title="You disagree on" songs={compatibility.disagreements} name={name} />}
       </div>
 
-        <div className="mt-8 flex flex-wrap justify-center gap-2">
-          <SendButton
-            variant="secondary"
-            className="max-w-full"
-            copied="Result copied"
-            icon={hasShareMenu() ? <SendIcon /> : <CopyIcon />}
-            message={{ text: `We are ${share} compatible on ${title}.`, url: inviteUrl(token) }}
-          >
-            {hasShareMenu() ? `Tell ${name}` : `Copy the result for ${name}`}
-          </SendButton>
-          <Link to={`/playlists/${playlistId}/duel`} viewTransition state={{ from: `/playlists/${playlistId}`, goOn: true }} className={buttonVariants({ variant: "secondary" })}>
-            Keep ranking
-          </Link>
-          <Link to={`/playlists/${playlistId}`} className={buttonVariants({ variant: "ghost" })}>
-            Your ranking
-          </Link>
-        </div>
+      <div className="mt-4 w-full rounded-3xl bg-card px-6 py-3 sm:px-8">
+        {others.length > 1 && (
+          <QuietRow
+            to={groupPath(token)}
+            icon={<UsersIcon />}
+            people={others}
+            title="See everyone"
+            detail={`${plural(others.length + 1, "person", "people")} ranked it`}
+          />
+        )}
+        <QuietRow onClick={() => setMaking(true)} icon={<ImageIcon />} title="Make a story" detail="Your result as an image" />
+      </div>
+
+      <div className="mt-6 flex flex-wrap justify-center gap-2">
+        <Link to={`/playlists/${playlistId}/duel`} viewTransition state={{ from: `/playlists/${playlistId}`, goOn: true }} className={buttonVariants({ variant: "secondary" })}>
+          Keep ranking
+        </Link>
+        <Link to={`/playlists/${playlistId}`} className={buttonVariants({ variant: "ghost" })}>
+          Your ranking
+        </Link>
+      </div>
+      {me && (
+        <StoryDialog
+          open={making}
+          onOpenChange={setMaking}
+          url={inviteUrl(group?.token ?? token)}
+          stories={[compatibilityStory({ me, person, score: compatibility.score, title, cover: picture_big ?? picture_med, disagreement: compatibility.disagreements[0] })]}
+        />
+      )}
 
       {/* Stays after the account exists: its last question is the name. */}
       <CreateAccountDialog open={signingUp} onOpenChange={setSigningUp} onCreated={() => canBefriend && befriend.mutate()} />

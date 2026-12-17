@@ -1,10 +1,10 @@
 /** The trophies drawn with curves. Each one has its own technique: glass, neon, ink, liquid metal. */
 import {
-  blob, circle, defs, type Draw, eye, grain, group, hidden, INK, LILAC, line, linear, NIGHT, note, part, path, PLUM, polar, polygon, PURPLE, radial, repeat, ring, shadow, sparkle, star, stroke, times, TURN,
+  blob, circle, defs, type Draw, eye, grain, group, hidden, INK, LILAC, line, linear, NIGHT, note, part, path, PLUM, polar, polygon, PURPLE, radial, type Ramp, repeat, ring, shadow, sparkle, star, stroke, times, TURN,
 } from "@/lib/trophies/draw";
 import { blinks, DOWN, LEFT, lids, living, type Mood, mooded, type Pair, RIGHT, roll, unwinks, UP } from "@/lib/trophies/eyes";
 import { MOTIONS } from "@/lib/trophies/motions";
-import { move, rise, turns, type Scene } from "@/lib/trophies/scene";
+import { follow, morph, move, rise, turns, type Scene } from "@/lib/trophies/scene";
 
 /** A stone seen from above. The higher the record, the more sides it has. */
 const gemFacets = (n: number) => {
@@ -96,27 +96,39 @@ export const origamiScene: Scene = {
 };
 
 const HOLO: Pair = { left: 37, right: 59, y: 47, r: 10.5, pupil: [3.8, -1.3] };
-/** A holographic sticker, one corner already lifted. */
+/** The colours of the film at each part of its turn. The whole rainbow is for the diamond. */
+const film = (t: 0 | 1 | 2, at: number, lit: number) => {
+  const wave = Math.sin(at * 2 * TURN + 0.6);
+  return [`hsl(${Math.round(49 + 31 * wave)} 96% ${68 + lit}%)`, `hsl(${Math.round(250 + 60 * wave)} 50% ${84 + Math.round(lit * 0.7)}%)`, `hsl(${Math.round((at * 720) % 360)} 94% ${74 + lit}%)`][t]!;
+};
+/** A holographic sticker, one corner already lifted, and a smaller one over it, whose colours go the other way. */
 export const holo: Draw = (m, t) => {
-  const shape = [() => 42, (a: number) => 40 + 3 * Math.cos(8 * a), (a: number) => 39 + 4.5 * Math.cos(5 * a + Math.PI / 2)][t]!;
-  const [from, span, light, sat] = [[18, 62, 68, 96], [190, 120, 84, 46], [0, 360, 76, 92]][t]!;
-  const wedge = TURN / 60;
-  const hue = (i: number) => from! + span! * (0.5 + 0.5 * Math.sin((i / 60) * TURN * 2 + 0.6));
-  const outer = blob(shape);
+  const large = blob([() => 42, (a: number) => 40 + 3 * Math.cos(8 * a), (a: number) => 40 + 4.6 * Math.cos(10 * a)][t]!, 180);
+  const inside = blob([() => 38.2, (a: number) => 36.2 + 3 * Math.cos(8 * a), (a: number) => 36.2 + 4.6 * Math.cos(10 * a)][t]!, 180);
+  const small = [() => 28, (a: number) => 29 + 2 * Math.cos(8 * a + Math.PI), (a: number) => 29 + 5 * Math.cos(5 * a + Math.PI / 2)][t]!;
+  const colours = (n: number, from: number, way: 1 | -1) =>
+    repeat(n, (i) => polygon([[48, 48], polar(62, (i / n) * TURN * way - 0.02 + from), polar(62, ((i + 1) / n) * TURN * way + 0.02 + from)], film(t, i / n, Math.round(9 * Math.sin(i * 0.8)))));
+  const grooves = (n: number) => repeat(n, (i) => ring(6 + i * 3.8, "#fff", 0.7, 'opacity=".45"'));
   const open = (side: "left" | "right") => {
     const [x, y] = [HOLO[side] + HOLO.pupil[0], HOLO.y + HOLO.pupil[1]];
     return living(side, circle(HOLO[side], HOLO.y, HOLO.r, PURPLE), circle(x, y, 4.2, INK) + circle(x - 1.3, y - 1.4, 1.5, "#fff"));
   };
   return (
-    defs(lids(HOLO), `<clipPath id="c"><path d="${blob((a) => shape(a) - 4.5)}"/></clipPath>`, `<clipPath id="o"><path d="M0 0H96V58L58 96H0Z"/></clipPath>`, linear("f", ["#fff", m[2], m[1]]), shadow("s", 1.5, 1.5, 0.5)) +
+    defs(
+      lids(HOLO), `<clipPath id="c"><path d="${inside}"/></clipPath>`, `<clipPath id="d"><path d="${blob((a) => small(a) - 2.2, 180)}"/></clipPath>`, '<clipPath id="o"><path d="M0 0H96V58L58 96H0Z"/></clipPath>',
+      linear("f", ["#fff", m[2], m[1]]), radial("v", ["#fff", "#ffffff00"], [0.34, 0.28], 0.5), shadow("s", 1.5, 1.5, 0.5), shadow("t", 0.8, 1.4, 0.35),
+    ) +
     group('filter="url(#s)"',
       group('clip-path="url(#o)"',
-        path(outer, "#fff") +
+        path(large, "#fff") +
         group('clip-path="url(#c)"',
-          repeat(60, (i) => polygon([[48, 48], polar(60, i * wedge - 0.02), polar(60, (i + 1) * wedge + 0.02)], `hsl(${Math.round(t === 2 ? (i * 12) % 360 : hue(i))} ${sat}% ${light! + Math.round(9 * Math.sin(i * 0.8))}%)`)) +
-          repeat(7, (i) => ring(6 + i * 6, "#fff", 0.7, 'opacity=".45"'))) +
+          part("under", colours(72, 0, 1)) + grooves(10) +
+          // The shadow stays under it as it turns.
+          group('filter="url(#t)"', part("over", path(blob(small, 180), "#fff") + group('clip-path="url(#d)"', part("colours", colours(60, 1.3, -1)) + grooves(8)))) +
+          circle(48, 48, 42, "url(#v)", 'opacity=".4"')) +
         open("left") + (t === 1 ? part("shut", eye(59, 47, 10.5, { wink: true })) + hidden("opened", open("right")) : open("right"))) +
-      path("M83 71Q66 66 70 84Q71 85 83 71Z", "url(#f)"))
+      path("M83 71Q66 66 70 84Q71 85 83 71Z", "url(#f)")) +
+    (t === 2 ? sparkle(80, 15, 11) + sparkle(14, 78, 7) + sparkle(15, 17, 5, LILAC) : t === 1 ? sparkle(81, 15, 7) : "")
   );
 };
 
@@ -126,7 +138,14 @@ const DAZZLED: [Mood, Mood, Mood] = [
   { gaze: [[380, LEFT], [950, RIGHT], [1500, "home"]], lids: blinks(900), hops: [1960], right: { lids: [[0, 1], [140, 0], ...blinks(900), [1820, 1]] } },
   { gaze: [[100, RIGHT], [1000, UP], [1500, "home"]], lids: blinks(920), pupil: [[100, 0.8], [1000, 1.35], [2200, 1]], hops: [1250, 1680], right: { gaze: [[100, LEFT], [1000, UP], [1500, "home"]] } },
 ];
-export const holoScene = (tier: 0 | 1 | 2): Scene => ({ ...mooded(HOLO, DAZZLED[tier], MOTIONS.rainbow.ms), ...unwinks(1820, MOTIONS.rainbow.ms, 140) });
+export const holoScene = (tier: 0 | 1 | 2): Scene => ({
+  ...mooded(HOLO, DAZZLED[tier], MOTIONS.rainbow.ms),
+  ...unwinks(1820, MOTIONS.rainbow.ms, 140),
+  // The colours run in one film, then in the other, and the small one turns by a whole number of its points.
+  under: turns("48px 48px", 1),
+  over: turns("48px 48px", [0, -0.25, -0.4][tier]!),
+  colours: turns("48px 48px", -1),
+});
 
 /** The stub of a concert, kept in a drawer. */
 export const ticket: Draw = (m, t) => {
@@ -171,27 +190,78 @@ export const rosetteScene: Scene = {
   inner: turns("48px 48px", 2),
 };
 
-/** A song around a record. */
+/** A song around a record: one bar for each pitch, the lowest at the bottom, the same on both sides. */
+const VOICES = [32, 40, 48] as const;
+/** How far the longest one goes. Each bar is drawn whole, and its dash shows as much of it as it is loud. */
+const LOUDEST = 20.5;
+const bar = (length: number) => `${Math.max(0.5, Math.round(length * 10) / 10)} 99`;
+const atRest = (i: number, t: 0 | 1 | 2) => {
+  const a = (i / VOICES[t]) * TURN - Math.PI / 2;
+  return Math.min(LOUDEST, 5 + 15 * Math.abs(Math.sin(a * 2.5 + t) * Math.cos(a * 1.5 + 0.6) * 0.75 + (grain(i, t) - 0.5) * 0.7));
+};
 export const wave: Draw = (m, t) => {
-  const n = [32, 40, 48][t]!;
+  const n = VOICES[t];
   return (
+    repeat(SHOCKS.length, (i) => hidden(`shock${i}`, ring(21, LILAC, 1.2))) +
     repeat(n, (i) => {
       const a = (i / n) * TURN - Math.PI / 2;
-      const high = 5 + 15 * Math.abs(Math.sin(a * 2.5 + t) * Math.cos(a * 1.5 + 0.6) * 0.75 + (grain(i, t) - 0.5) * 0.7);
-      return part(`bar${i % 4}`, stroke(line([polar(25, a), polar(25 + high, a)]), t > 0 && i % (t === 1 ? 5 : 4) === 0 ? PURPLE : m[1 + Math.round(1.2 + 1.3 * Math.cos(a + 2.2))]!, 2.9, 'stroke-linecap="round"'));
+      return stroke(line([polar(25, a), polar(25 + LOUDEST, a)]), t > 0 && i % (t === 1 ? 5 : 4) === 0 ? PURPLE : m[1 + Math.round(1.2 + 1.3 * Math.cos(a + 2.2))]!, 2.9, `id="bar${i}" stroke-linecap="round" stroke-dasharray="${bar(atRest(i, t))}"`);
     }) +
-    circle(48, 48, 20, m[2]) + part("spin", path("M48 48L34 34A20 20 0 0 1 62 34ZM48 48L62 62A20 20 0 0 1 34 62Z", m[3])) +
-    ring(16, m[1], 0.8) + ring(12.5, m[1], 0.8) +
-    circle(48, 48, 8, PURPLE) + circle(48, 48, 2.5, INK)
+    part("core",
+      circle(48, 48, 20, m[2]) + part("spin", path("M48 48L34 34A20 20 0 0 1 62 34ZM48 48L62 62A20 20 0 0 1 34 62Z", m[3])) +
+      ring(16, m[1], 0.8) + ring(12.5, m[1], 0.8) +
+      circle(48, 48, 8, PURPLE) + circle(48, 48, 2.5, INK))
   );
 };
-export const waveScene: Scene = {
-  // Four voices, out of step with each other.
-  bar0: move("48px 48px", "scale(1.1)", "scale(.84)", "scale(1.08)", "scale(.88)", "scale(1.1)", "scale(.9)"),
-  bar1: move("48px 48px", "scale(.82)", "scale(1.1)", "scale(.86)", "scale(1.1)", "scale(.84)", "scale(1.06)"),
-  bar2: move("48px 48px", "scale(1.04)", "scale(1.1)", "scale(.82)", "scale(1)", "scale(.82)", "scale(1.1)"),
-  bar3: move("48px 48px", "scale(.9)", "scale(.82)", "scale(1.1)", "scale(.82)", "scale(1.08)", "scale(.86)"),
-  spin: turns("48px 48px", 2),
+/** In ms: silence, then the song starts at once, on this beat, until it fades into what it was. */
+const [DROP, BEAT, FADES] = [620, 440, 3150];
+/** The beats that send a ring around. */
+const SHOCKS = [0, 2, 4];
+/** Where each note of the tune is, from the lowest pitch, 0, to the highest, 1: two for each beat. */
+const TUNES = [
+  [0.4, 0.55, 0.48, 0.7, 0.62, 0.78, 0.55, 0.66, 0.48, 0.74, 0.6, 0.5],
+  [0.7, 0.5, 0.62, 0.42, 0.55, 0.36, 0.66, 0.5, 0.78, 0.58, 0.7, 0.5],
+  [0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.7, 0.8, 0.6, 0.5, 0.65, 0.4],
+] as const;
+const near = (distance: number, wide: number) => Math.exp(-((distance / wide) ** 2));
+/** What is left of a sound struck every `every` ms. */
+const struck = (since: number, every: number, lasts: number) => (since < 0 ? 0 : Math.exp(-(since % every) / lasts));
+/** How loud a pitch is, from 0 to 1: the drum at the bottom, the snare every other beat, the cymbal at the top, and the tune. */
+const loudness = (ms: number, pitch: number, t: 0 | 1 | 2) => {
+  const since = ms - DROP;
+  if (since < 0) return 0;
+  const half = Math.floor(since / (BEAT / 2));
+  const at = TUNES[t][half % TUNES[t].length]!;
+  return Math.min(1,
+    struck(since, BEAT, 130) * near(pitch, 0.24) +
+    (Math.floor(since / BEAT) % 2 ? struck(since, BEAT, 90) * near(pitch - 0.5, 0.22) * 0.75 : 0) +
+    struck(since, BEAT / 2, 60) * near(pitch - 1, 0.16) * 0.7 +
+    struck(since, BEAT / 2, 260) * near(pitch - at, 0.085) * 0.95 +
+    0.08);
+};
+const eased = (t: number) => { const part = Math.max(0, Math.min(1, t)); return part * part * (3 - 2 * part); };
+const HEARD = 75;
+export const waveScene = (tier: 0 | 1 | 2): Scene => {
+  const { ms } = MOTIONS.listen;
+  const n = VOICES[tier];
+  return {
+    ...Object.fromEntries(times(n, (i) => {
+      const pitch = Math.abs(1 - (2 * i) / n);
+      return [`bar${i}`, morph(HEARD, (at) => {
+        const now = at * ms;
+        // They fall silent from the top to the bottom, and come back the other way.
+        const still = 1 - eased((now - 160 * (1 - pitch)) / 260) + eased((now - FADES - 130 * pitch) / 280);
+        const trembling = now > DROP ? (grain(i, Math.round(at * HEARD)) - 0.5) * 1.6 : 0;
+        return bar(still * atRest(i, tier) + (1 - still) * (LOUDEST * loudness(now, pitch, tier) + trembling));
+      }, "stroke-dasharray")];
+    })),
+    core: follow(HEARD, (at) => `scale(${(1 - 0.08 * eased((at * ms - 200) / 300) * (at * ms < DROP ? 1 : 0) + (at * ms < FADES ? 0.14 * struck(at * ms - DROP, BEAT, 120) : 0)).toFixed(3)})`, "48px 48px"),
+    spin: turns("48px 48px", 3, DROP / ms),
+    ...Object.fromEntries(SHOCKS.map((beat, i) => {
+      const from = ((DROP + beat * BEAT) / ms) * 100;
+      return [`shock${i}`, { origin: "48px 48px", frames: `0%,${from.toFixed(1)}%{opacity:0;transform:none;animation-timing-function:ease-out}${(from + 1).toFixed(1)}%{opacity:.9;transform:none;animation-timing-function:ease-out}${(from + 20).toFixed(1)}%,100%{opacity:0;transform:scale(2.2)}` }];
+    })),
+  };
 };
 
 /** A world whose rings are grooves. */
@@ -423,26 +493,84 @@ export const dahliaScene: Scene = {
   rowx: opens(0.66, -40),
 };
 
-/** Three cards: the sun, the moon and the star. */
-export const tarot: Draw = (m, t) => {
+/** The middle of a card, where its picture is. */
+const [CARD_X, CARD_Y] = [48, 46];
+/** The same for each card: its paper, its frame, and under the picture. */
+const card = (m: Ramp, picture: string, dots: number, ground = "url(#n)", more = "") => {
   const thin = `fill="none" stroke="${m[2]}"`;
-  const emblem = [
-    part("sun", repeat(16, (i) => polygon([polar(14, (i / 16) * TURN - 0.13, 48, 46), polar(i % 2 ? 20 : 25, (i / 16) * TURN, 48, 46), polar(14, (i / 16) * TURN + 0.13, 48, 46)], i % 2 ? LILAC : m[2]))) + circle(48, 46, 12.5, "url(#b)"),
-    part("moon", path("M56 24A23 23 0 1 0 69 57A19 19 0 0 1 56 24Z", "url(#b)")) + part("twinkle", star(64, 41, 5.5, LILAC, 4, 0.35)) + circle(60, 28, 1.3, m[4]),
-    part("star", star(48, 46, 25, "url(#b)", 8, 0.42)) + part("heart", star(48, 46, 13, PURPLE, 8, 0.42)) + circle(48, 46, 3, "#fff") + sparkle(29, 26, 5, LILAC) + sparkle(67, 26, 5, LILAC),
-  ][t]!;
   return (
-    defs(linear("b", [m[4], m[2], m[1]]), linear("n", [PLUM, NIGHT, INK], [0.2, 1]), shadow("s", 1.5, 1.5, 0.5)) +
-    `<rect x="17" y="3" width="62" height="90" rx="7" fill="url(#b)" filter="url(#s)"/><rect x="20" y="6" width="56" height="84" rx="4.5" fill="url(#n)"/><rect x="23" y="9" width="50" height="78" rx="2.5" ${thin} stroke-width="1"/>` +
-    emblem +
-    `<path d="M27 79Q34 73 41 79T55 79T69 79" ${thin} stroke-width="1.8"/>` + repeat(t + 1, (i) => circle(48 + (i - t / 2) * 6, 15, 1.6, m[3]))
+    `<rect x="17" y="3" width="62" height="90" rx="7" fill="url(#b)" ${more}/><rect x="20" y="6" width="56" height="84" rx="4.5" fill="${ground}"/><rect x="23" y="9" width="50" height="78" rx="2.5" ${thin} stroke-width="1"/>` +
+    picture +
+    `<path d="M27 79Q34 73 41 79T55 79T69 79" ${thin} stroke-width="1.8"/>` + repeat(dots, (i) => circle(48 + (i - (dots - 1) / 2) * 6, 15, 1.6, m[3]))
   );
 };
-export const tarotScene: Scene = {
-  // Once the card is turned, what it shows wakes up.
-  sun: { origin: "48px 46px", frames: "0%,35%{transform:none}60%{transform:rotate(60deg) scale(1.12)}100%{transform:rotate(135deg)}" },
-  moon: { origin: "48px 46px", frames: "0%,35%,100%{transform:none}52%{transform:rotate(-24deg)}74%{transform:rotate(16deg)}" },
-  twinkle: { origin: "64px 41px", frames: "0%,35%,100%{transform:none}55%{transform:scale(1.7) rotate(45deg)}70%{transform:scale(.6) rotate(45deg)}85%{transform:scale(1.5) rotate(90deg)}" },
-  star: { origin: "48px 46px", frames: "0%,35%{transform:none}65%{transform:rotate(100deg) scale(.86)}100%{transform:rotate(180deg)}" },
-  heart: { origin: "48px 46px", frames: "0%,35%{transform:none}65%{transform:rotate(-100deg) scale(1.3)}100%{transform:rotate(-180deg)}" },
+/** Three cards: the sun, the moon and the star. */
+export const tarot: Draw = (m, t) =>
+  defs(linear("b", [m[4], m[2], m[1]]), linear("n", [PLUM, NIGHT, INK], [0.2, 1]), shadow("s", 1.5, 1.5, 0.5)) +
+  card(m, [
+    repeat(16, (i) => polygon([polar(14, (i / 16) * TURN - 0.13, 48, 46), polar(i % 2 ? 20 : 25, (i / 16) * TURN, 48, 46), polar(14, (i / 16) * TURN + 0.13, 48, 46)], i % 2 ? LILAC : m[2])) + circle(48, 46, 12.5, "url(#b)"),
+    path("M56 24A23 23 0 1 0 69 57A19 19 0 0 1 56 24Z", "url(#b)") + star(64, 41, 5.5, LILAC, 4, 0.35) + circle(60, 28, 1.3, m[4]),
+    star(48, 46, 25, "url(#b)", 8, 0.42) + star(48, 46, 13, PURPLE, 8, 0.42) + circle(48, 46, 3, "#fff") + sparkle(29, 26, 5, LILAC) + sparkle(67, 26, 5, LILAC),
+  ][t]!, t + 1, undefined, 'filter="url(#s)"');
+
+const HEART = "M0 8C-9 1-9-6-4-7C-1.5-7.4 0-5 0-5S1.5-7.4 4-7C9-6 9 1 0 8Z";
+/** The other cards of the pack, each with what moves in it while it is seen. */
+const PACK: { picture: (m: Ramp) => string; scene: Scene; ground?: string }[] = [
+  {
+    // The wheel of fortune is a record.
+    picture: (m) =>
+      part("wheel", circle(48, 46, 21, INK, `stroke="${m[2]}" stroke-width="3"`) + repeat(3, (i) => `<circle cx="48" cy="46" r="${11.5 + i * 3}" fill="none" stroke="${m[1]}" stroke-width=".8"/>`) +
+        repeat(8, (i) => stroke(line([polar(8, (i / 8) * TURN, CARD_X, CARD_Y), polar(21, (i / 8) * TURN, CARD_X, CARD_Y)]), m[2], 1.4) + circle(...polar(21, (i / 8) * TURN, CARD_X, CARD_Y), 3, i ? m[3] : PURPLE)) + circle(48, 46, 8, "url(#b)") + circle(48, 46, 2, INK)),
+    scene: { wheel: { origin: "48px 46px", frames: "0%,12%{transform:none}84%,100%{transform:rotate(765deg)}" } },
+  },
+  {
+    // The lovers only have eyes for each other.
+    picture: () => part("one", eye(36.5, 52, 11, { gaze: [0.45, -0.1] })) + part("two", eye(59.5, 52, 11, { fill: LILAC, gaze: [-0.45, -0.1] })) + group('transform="translate(48 29)"', part("beats", path(HEART, "#ff7fc8"))),
+    scene: { one: move("36px 63px", "none", "rotate(-6deg)", "translate(1.5px,0) rotate(7deg)", "translate(1.5px,0) rotate(7deg)"), two: move("60px 63px", "none", "rotate(6deg)", "translate(-1.5px,0) rotate(-7deg)", "translate(-1.5px,0) rotate(-7deg)"), beats: move("0px 0px", "none", "scale(1.35)", "none", "scale(1.35)", "none", "scale(1.35)", "none", "scale(1.35)") },
+  },
+  {
+    // The tower loses its crown to the lightning.
+    picture: (m) =>
+      path("M38 40H58L61 73H35Z", "url(#b)") + path("M44 47h3v7h-3ZM51 56h3v7h-3Z", INK) + part("top", path("M35 40V30h5v4h5v-4h6v4h5v-4h5V40Z", m[3], `stroke="${INK}" stroke-width=".8"`)) +
+      hidden("bolt", path("M66 12L50 30H57L46 46L68 27H60L70 12Z", LILAC, 'stroke="#fff" stroke-width="1"')),
+    scene: { bolt: { frames: "0%,26%,31%,35%{opacity:0}27%,30%,32%,34%{opacity:1}100%{opacity:0}" }, top: { origin: "48px 40px", frames: "0%,31%{transform:none}46%{transform:translate(-9px,-9px) rotate(-38deg)}64%,100%{transform:translate(-17px,34px) rotate(-150deg)}" } },
+  },
+  {
+    // Justice weighs two records.
+    picture: (m) => {
+      const pan = (x: number) => stroke(`M${x} 32L${x - 8} 50M${x} 32L${x + 8} 50`, m[2], 1) + circle(x, 47, 6, INK, `stroke="${m[3]}" stroke-width="1.4"`) + circle(x, 47, 2, PURPLE) + path(`M${x - 9.5} 50H${x + 9.5}Q${x} 59 ${x - 9.5} 50Z`, "url(#b)");
+      return stroke("M48 24V68M39 69H57", m[2], 3, 'stroke-linecap="round"') + part("beam", stroke("M33 32H63", m[3], 2.6, 'stroke-linecap="round"') + part("pan0", pan(34)) + part("pan1", pan(62))) + circle(48, 27, 4.5, "url(#b)");
+    },
+    scene: { beam: move("48px 32px", "none", "rotate(15deg)", "rotate(-13deg)", "rotate(9deg)", "rotate(-5deg)", "rotate(2deg)"), pan0: move("34px 32px", "none", "rotate(-15deg)", "rotate(13deg)", "rotate(-9deg)", "rotate(5deg)", "rotate(-2deg)"), pan1: move("62px 32px", "none", "rotate(-15deg)", "rotate(13deg)", "rotate(-9deg)", "rotate(5deg)", "rotate(-2deg)") },
+  },
+  {
+    // The hermit only left his lamp.
+    picture: (m) =>
+      part("glow", circle(48, 48, 24, LILAC, 'opacity=".22"') + circle(48, 48, 17, LILAC, 'opacity=".25"')) +
+      part("lamp", stroke("M42 31A6 6 0 0 1 54 31", m[2], 2) + path("M38 37L48 29L58 37Z", "url(#b)") + path("M39 38H57L55 61H41Z", INK, `stroke="${m[2]}" stroke-width="2"`) + path("M37 61H59V66H37Z", "url(#b)") + part("light", star(48, 49.5, 8.5, "#fff", 6, 0.4))),
+    scene: { glow: move("48px 48px", "scale(.7)", "scale(1.15)", "scale(.85)", "scale(1.2)", "scale(.9)", "scale(1.1)"), lamp: move("48px 25px", "none", "rotate(9deg)", "rotate(-8deg)", "rotate(6deg)", "rotate(-3deg)"), light: { origin: "48px 49.5px", frames: "to{transform:rotate(240deg)}" } },
+  },
+];
+/** The fool, who almost never shows: the eyes of the app under his hat, on every colour. */
+const FOOL: (typeof PACK)[number] = {
+  ground: "#ff9ad5",
+  picture: () =>
+    group('clip-path="url(#k)"', part("rays", repeat(24, (i) => polygon([[48, 50], polar(70, (i / 24) * TURN, 48, 50), polar(70, ((i + 1) / 24) * TURN + 0.01, 48, 50)], `hsl(${i * 30} 95% ${i % 2 ? 72 : 80}%)`)))) +
+    part("hat", path("M30 43C24 30 27 22 22 17C33 15 39 24 41 31C43 22 45 17 48 12C51 17 53 22 55 31C57 24 63 15 74 17C69 22 72 30 66 43Q48 36 30 43Z", PURPLE, `stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"`) + path("M41 31C43 22 45 17 48 12C51 17 53 22 55 31L53 39.4Q48 39 43 39.4Z", "#ffe07a") + [[22, 17], [48, 12], [74, 17]].map(([x, y]) => circle(x!, y!, 3.2, "#fffbe0", `stroke="${INK}" stroke-width="1"`)).join("")) +
+    eye(37, 54, 11.5, { fill: INK }) + eye(37, 54, 10.5) + part("winks", stroke("M50.5 56Q59 46 67.5 56", INK, 5, 'stroke-linecap="round"')) + sparkle(29, 72, 5) + sparkle(68, 71, 6),
+  scene: { rays: { origin: "48px 50px", frames: "to{transform:rotate(180deg)}" }, hat: move("48px 42px", "none", "rotate(-8deg)", "rotate(8deg)", "rotate(-8deg)", "rotate(8deg)", "rotate(-4deg)"), winks: move("59px 53px", "none", "scaleY(1.5)", "none", "scaleY(1.5)", "none") },
 };
+/** When the card is seen from the side, as `reveal` turns it: what it shows changes there. */
+const EDGES = [4, 11, 86, 93] as const;
+const seen = (...spans: (readonly [number, number])[]) => ({
+  frames: `0%{opacity:0;animation-timing-function:step-end}${spans.map(([from, to]) => `${from}%{opacity:1;animation-timing-function:step-end}${to}%{opacity:0;animation-timing-function:step-end}`).join("")}100%{opacity:0}`,
+});
+const drawnCard = ({ picture, scene, ground }: (typeof PACK)[number]) => ({
+  front: (m: Ramp) =>
+    defs('<clipPath id="k"><rect x="23.5" y="9.5" width="49" height="77" rx="2"/></clipPath>') +
+    hidden("drawn", card(m, picture(m), 0, ground)) +
+    hidden("back", card(m, "", 0, PLUM) + group('clip-path="url(#k)"', path("M23 9H73V87H23Z", NIGHT) + repeat(7, (i) => `<circle cx="48" cy="48" r="${8 + i * 7}" fill="none" stroke="${m[2]}" stroke-width="1.1" opacity=".6"/>`)) + circle(48, 48, 8, "url(#b)") + circle(48, 48, 2.5, INK)),
+  scene: { ...scene, drawn: seen([EDGES[1], EDGES[3]]), back: seen([EDGES[0], EDGES[1]], [EDGES[2], EDGES[3]]) } as Scene,
+});
+export const tarotPack = PACK.map(drawnCard);
+export const tarotFool = drawnCard(FOOL);

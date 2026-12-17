@@ -10,7 +10,7 @@ import { fakeApi, playlist, renderApp, renderWithClient, track } from "@/test/re
 // Called once by each row of the track list.
 vi.mock("@/lib/format", { spy: true });
 
-const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
+const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
 const max = { user_id: 2, username: "max", avatar_url: null, avatar_design: null, record_skin: null };
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const row = (id: number) => ({ track: track(id), elo_rating: 900 - id, matches_played: 6, wins: 3, losses: 2, draws: 1 });
@@ -168,7 +168,8 @@ test("deleting from the list says so", async () => {
 
 test("a search or a dialog does not draw the rows of a long list again", async () => {
   const { during } = setup("/playlists/1", { tracks: 200 });
-  await screen.findByText("Song 200");
+  // Counted, not looked for: each failed search through so many rows delays those still to be drawn.
+  await waitFor(() => expect(document.querySelectorAll("[aria-label=Tracks] li").length).toBe(200));
   const search = screen.getByRole("searchbox");
   const remove = screen.getByRole("button", { name: "Remove Song 2" });
   vi.mocked(formatTrackDuration).mockClear();

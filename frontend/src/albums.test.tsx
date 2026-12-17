@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { session } from "@/lib/api";
 import { fakeApi, playlist, renderApp, track } from "@/test/render";
 
-const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
+const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
 const album = (over = {}) => playlist({ playlist_id: 2, kind: "album", deezer_id: 302127, title: "Discovery", artist: "Daft Punk", release_date: "2001-03-07", ...over });
 const base = {
   "GET /users/me": () => lea,
@@ -51,7 +51,7 @@ test("the ranking of everyone opens next to one's own", async () => {
   });
   renderApp("/playlists/2");
   await userEvent.click(await screen.findByRole("link", { name: "Everyone" }));
-  expect(await screen.findByText("9.4")).toBeInTheDocument();
+  expect(await screen.findByText("9.3")).toBeInTheDocument();
   expect(screen.getByText("Ranked by 12 people")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Rank" })).toBeInTheDocument();
 });

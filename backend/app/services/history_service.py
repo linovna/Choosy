@@ -28,7 +28,6 @@ class Stay(NamedTuple):
     moment: int
     before: float
     after: float
-    several: bool = False  # more than one duel
 
 
 @dataclass(frozen=True)
@@ -102,7 +101,7 @@ class HistoryService:
             stays = []
             for moment, inside in groupby(played, attrgetter("moment")):
                 first, *others = inside
-                stays.append(Stay(moment, first.before, (others or [first])[-1].after, several=bool(others)))
+                stays.append(Stay(moment, first.before, (others or [first])[-1].after))
             ratings[track_id] = curve(stays, now=played[0].elo_rating, moments=len(duels))
         return History(duels, dates, ratings)
 
@@ -110,17 +109,12 @@ class HistoryService:
 def curve(stays: Iterable[Stay], *, now: float, moments: int) -> list[int]:
     """The rating of a track at each moment. Until its first duel, it keeps the one it started with.
 
-    One duel says little, but moves a new track far at once, and the next refits bring it back: that leap is left out.
-    The curve goes straight from the start to where the track is when it plays again.
-
     Between its duels, a track also moves a little when the ratings are refitted. Only where it ends up is known: the
     way there is drawn as a straight line. The last moment is the rating of the ranking.
     """
     values: list[float] = []
-    for moment, before, after, several in [*stays, Stay(moments, now, now)]:
-        is_first = not values
-        start, idle = before if is_first else values[-1], moment - len(values)
+    for moment, before, after in [*stays, Stay(moments, now, now)]:
+        start, idle = values[-1] if values else before, moment - len(values)
         values += [start + (before - start) * i / idle for i in range(1, idle + 1)]
-        if several or not is_first:
-            values.append(after)
+        values.append(after)
     return [round(value) for value in [*values[: moments - 1], now]]

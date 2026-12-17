@@ -9,8 +9,8 @@ from test_api import API, guest, import_playlist, play
 from test_profiles import befriend, profile, rate
 
 from app.core.config import get_settings
-from app.core.skins import SKINS, UNBEATEN, UPSET, Feats, earned
-from app.models import Album, AppUser, Comparison, Playlist, PlaylistTrack
+from app.core.skins import EYES, SKINS, UNBEATEN, UPSET, Feats, earned
+from app.models import Album, AppUser, Comparison, Playlist, PlaylistTrack, UserSkin
 from app.services.skin_service import SkinService
 
 TRACKS = (101, 102, 103, 104)
@@ -26,6 +26,10 @@ def owned(client, auth) -> set[str]:
     return {name for name, skin in skins(client, auth).items() if skin["is_earned"]}
 
 
+def records_owned(client, auth) -> set[str]:
+    return {name for name in owned(client, auth) if not name.startswith("eyes")}
+
+
 def choose(client, auth, skin):
     return client.put(f"{API}/users/me/skin", json={"skin": skin}, headers=auth)
 
@@ -35,24 +39,24 @@ def play_all(session_factory, playlist_id, matches) -> None:
 
 
 def test_everyone_starts_with_the_classic_one(client, auth):
-    assert owned(client, auth) == {"classic"}
+    assert owned(client, auth) == {"classic", "eyes"}
     assert earned(Feats()) == []
 
 
 def test_every_skin_can_be_earned():
     most = Feats(**{f.name: f.type is bool or 10_000 for f in fields(Feats)})
-    assert earned(most) == list(SKINS)
+    assert earned(most) == [*SKINS, *EYES]
 
 
 def test_a_record_earns_skins_for_good(client, auth, playlist_id, session_factory):
     play_all(session_factory, playlist_id, 4)
-    assert owned(client, auth) == {"classic"}
+    assert records_owned(client, auth) == {"classic"}
     play_all(session_factory, playlist_id, 5)
-    assert owned(client, auth) == {"classic", "doughnut"}
+    assert records_owned(client, auth) == {"classic", "doughnut"}
     play_all(session_factory, playlist_id, 20)
-    assert owned(client, auth) == {"classic", "doughnut", "glass", "gem", "crown"}
+    assert records_owned(client, auth) == {"classic", "doughnut", "glass", "gem", "crown"}
     assert client.delete(f"{API}/playlists/{playlist_id}", headers=auth).status_code == 200
-    assert owned(client, auth) == {"classic", "doughnut", "glass", "gem", "crown"}
+    assert records_owned(client, auth) == {"classic", "doughnut", "glass", "gem", "crown"}
 
 
 def test_albums_count_by_artist_and_by_decade(client, auth, deezer, session_factory):
@@ -180,7 +184,7 @@ def test_a_skin_is_new_until_the_collection_is_opened(client, auth, playlist_id,
     play_all(session_factory, playlist_id, 5)
     for _ in range(2):
         assert {name for name, skin in skins(client, auth).items() if skin["is_new"]} == {"doughnut"}
-    assert client.post(f"{API}/skins/seen", headers=auth).status_code == 204
+    assert client.post(f"{API}/skins/seen?kind=records", headers=auth).status_code == 204
     assert not any(skin["is_new"] for skin in skins(client, auth).values())
 
 
@@ -198,7 +202,7 @@ def test_one_wears_only_what_one_earned(client, auth, playlist_id, session_facto
 
 
 def test_a_guest_collects_too(client, deezer):
-    assert owned(client, guest(client)) == {"classic"}
+    assert records_owned(client, guest(client)) == {"classic"}
 
 
 @pytest.mark.parametrize("nb_tracks", [19, 20])
@@ -219,8 +223,51 @@ def test_only_the_test_mode_unlocks_every_skin(client, auth, playlist_id, sessio
 
     monkeypatch.setattr(get_settings(), "test_mode", True)
     assert client.post(f"{API}/skins/all", headers=auth).status_code == 204
-    assert owned(client, auth) == {"classic", *SKINS}
+    assert owned(client, auth) == {"classic", "eyes", *SKINS, *EYES}
+    assert choose(client, auth, "eyes-lava").json()["eyes_skin"] == "eyes-lava"
     assert choose(client, auth, "holo").status_code == 200
     assert client.delete(f"{API}/skins/all", headers=auth).status_code == 204
     assert owned(client, auth) == mine
     assert client.get(f"{API}/users/me", headers=auth).json()["record_skin"] is None
+    assert client.get(f"{API}/users/me", headers=auth).json()["eyes_skin"] is None
+
+
+def test_the_eyes_wear_their_own_skin(client, auth, session_factory):
+    assert choose(client, auth, "eyes-vinyl").status_code == 403
+    with session_factory() as db:
+        db.add(UserSkin(user_id=db.scalar(select(AppUser.user_id)), skin="eyes-vinyl"))
+        db.commit()
+    assert client.post(f"{API}/skins/seen?kind=records", headers=auth).status_code == 204
+    assert skins(client, auth)["eyes-vinyl"]["is_new"], "shown on another page"
+    assert client.post(f"{API}/skins/seen?kind=eyes", headers=auth).status_code == 204
+    assert not skins(client, auth)["eyes-vinyl"]["is_new"]
+    me = choose(client, auth, "eyes-vinyl").json()
+    assert (me["eyes_skin"], me["record_skin"]) == ("eyes-vinyl", None)
+    me = choose(client, auth, "eyes").json()
+    assert (me["eyes_skin"], me["record_skin"]) == ("eyes", None)
+
+
+def test_what_earns_the_eyes_is_counted(client, auth, playlist_id, deezer, session_factory):
+    for _ in range(3):
+        play(client, auth, playlist_id, "A")
+    with session_factory() as db:
+        for i, duel in enumerate(db.scalars(select(Comparison))):
+            duel.created_at = datetime(2026, 1, 9 + i // 2, 12, tzinfo=UTC)
+        db.commit()
+    gold_album(client, auth, session_factory, (900, 800, 700, 600))
+    with session_factory() as db:
+        db.execute(update(Album).values(release_date=date(1979, 12, 31)))
+        db.commit()
+    told = feats(session_factory)
+    assert (told.days, told.albums, told.seventies, told.favourites_in_common) == (2, 1, 1, 0)
+    assert (told.platinum_artist, told.diamond_decades) == (0, 0)
+    with session_factory() as db:
+        db.execute(update(PlaylistTrack).values(matches_played=20, wins=20, losses=0, draws=0))
+        db.commit()
+    told = feats(session_factory)
+    assert (told.platinum_artist, told.diamond_decades) == (1, 1)
+    for name in ("max", "zoe"):
+        friend = sign_up(client, name)
+        befriend(client, auth, friend)
+        gold_album(client, friend, session_factory, (900, 600, 700, 800))
+    assert feats(session_factory).favourites_in_common == 2
