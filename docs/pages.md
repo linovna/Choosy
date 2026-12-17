@@ -257,6 +257,7 @@ the start of their profile, with a button to the whole of it. On a smaller one, 
 
 Readable with two playlists as with two hundred: the first page gives an overview, the others give everything.
 
+- An arrow at the top left goes back to the page the visitor came from, as it was: a search, for instance.
 - Name, arrival, duels played, friends, records (those of the rankings the visitor may see), friends in common, and one button for the friendship: ask, take the request
   back, accept, or "Friends", whose menu removes the friend after a confirmation; the playlists already shared stay
   shared. Then three tabs, the last

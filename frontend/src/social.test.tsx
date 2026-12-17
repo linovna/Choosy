@@ -12,7 +12,7 @@ beforeEach(() => session.set("token"));
 afterEach(() => vi.unstubAllGlobals());
 
 describe("friends", () => {
-  function setup(start: Partial<Friends> = {}) {
+  function setup(start: Partial<Friends> = {}, others: Parameters<typeof fakeApi>[0] = {}) {
     let lists: Friends = { friends: [], received: [], sent: [], ...start };
     const calls = fakeApi({
       "GET /users/me": () => lea,
@@ -21,6 +21,7 @@ describe("friends", () => {
       "GET /friends/search": () => [max],
       "POST /friends": () => (lists = { ...lists, sent: [max] }),
       "POST /friends/2/accept": () => (lists = { ...lists, received: [], friends: [max] }),
+      ...others,
     });
     renderApp("/friends/add");
     return calls;
@@ -35,6 +36,16 @@ describe("friends", () => {
     expect(await screen.findByText("Request sent")).toBeInTheDocument();
     await userEvent.clear(screen.getByLabelText("Find someone"));
     expect(within(await screen.findByRole("region", { name: "Waiting for an answer" })).getByText("max")).toBeInTheDocument();
+  });
+
+  test("an arrow goes back from a profile to the search", async () => {
+    setup({}, { "GET /profiles": () => ({ hidden: true, user: max, relation: "none" }) satisfies HiddenProfile });
+    await userEvent.type(await screen.findByLabelText("Find someone"), "ma{Enter}");
+    await userEvent.click(await screen.findByRole("link", { name: "max" }));
+    expect(await screen.findByRole("heading", { name: "max" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(await screen.findByRole("list", { name: "People found" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Find someone")).toHaveValue("ma");
   });
 
   test("someone found who asked first can be accepted there", async () => {
@@ -185,6 +196,7 @@ describe("profile", () => {
   test("shows the figures, and asks to be friends", async () => {
     const { calls } = setup(profile());
     expect(await screen.findByRole("heading", { name: "max/é 1" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
     expect(screen.getByText("1.2K")).toHaveAttribute("title", "1,234");
     expect(screen.queryByRole("region", { name: "Playlists" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /1 in common/ }));

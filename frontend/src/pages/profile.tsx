@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useState } from "react";
 import { Outlet, useLocation, useOutletContext, useParams, useSearchParams } from "react-router";
 import { profilePath } from "@/components/avatar";
+import { BackButton } from "@/components/back-button";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { KINDS, ProfileCard, ProfileHeader, ProfileSections, ProfileSkeleton } from "@/components/profile";
 import { SearchField } from "@/components/ui/search-field";
@@ -12,6 +13,15 @@ import { profilePlaylistsQuery, profileQuery } from "@/lib/queries";
 
 export function ProfilePage() {
   const username = useParams().username ?? "";
+  return (
+    <>
+      <BackButton key={username} />
+      <ProfileContent username={username} />
+    </>
+  );
+}
+
+function ProfileContent({ username }: { username: string }) {
   const { data: profile, error, refetch } = useQuery(profileQuery(username));
   if (error && !profile) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (!profile) return <ProfileSkeleton />;
