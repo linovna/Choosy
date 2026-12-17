@@ -124,14 +124,35 @@ describe("on a large screen", () => {
     expect(await screen.findByRole("region", { name: "Preview of max" })).toBeInTheDocument();
   });
 
-  test("a press anywhere on the preview opens the profile", async () => {
-    const { router } = setup("/friends");
-    const preview = await screen.findByRole("region", { name: "Preview of max" });
-    expect(within(preview).queryByRole("button", { name: "More" })).not.toBeInTheDocument();
-    expect(within(preview).getByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max");
-    await userEvent.click(within(preview).getByText("Private profile"));
-    expect(router.state.location.pathname).toBe("/u/max");
+  test("the preview leads to the profile, where a friend is removed", async () => {
+    setup("/friends");
+    const preview = within(await screen.findByRole("region", { name: "Preview of max" }));
+    expect(await preview.findByRole("link", { name: "See profile" })).toHaveAttribute("href", "/u/max");
+    expect(preview.queryByRole("button", { name: "More" })).not.toBeInTheDocument();
   });
+});
+
+test("the most compatible friends come first, and they are sorted or found otherwise", async () => {
+  const friends = ["ana", "ben", "cleo", "dan", "élise", "finn", "gus", "hal"].map((name, i) => person(i + 10, name));
+  fakeApi({
+    "GET /users/me": () => lea,
+    "GET /playlists": () => [],
+    "GET /friends": () => ({ friends, received: [], sent: [] }),
+    "GET /friends/tastes": () =>
+      friends.map(({ user_id }, i) => ({ user_id, compatibility: i === 0 ? null : ([0, 0.4, 0.84][i] ?? 0.1), friends_since: `2026-12-0${i + 1}T12:00:00Z` })),
+  });
+  const router = renderApp("/friends");
+  const list = within(await screen.findByRole("list", { name: "Your friends" }));
+  const names = () => list.getAllByRole("link").map((a) => a.textContent);
+  expect(names()).toEqual(["cleo", "ben", "dan", "élise", "finn", "gus", "hal", "ana"]);
+  expect(list.getByText("84%")).toBeInTheDocument();
+  expect(list.getByText("Not compared yet")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: /Most compatible/ }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: "Newest friends" }));
+  expect(names()[0]).toBe("hal");
+  expect(router.state.location.search).toBe("?sort=newest");
+  await userEvent.type(screen.getByRole("searchbox", { name: "Find a friend" }), "eli");
+  expect(names()).toEqual(["élise"]);
 });
 
 test("a friend of a friend is suggested, then asked", async () => {
@@ -149,11 +170,12 @@ test("a friend of a friend is suggested, then asked", async () => {
   });
   renderApp("/friends/add");
   expect(await screen.findByText("1 friend in common")).toBeInTheDocument();
-  const strangers = screen.getByRole("region", { name: "Same taste as you" });
-  expect(screen.getByRole("region", { name: "Friends of your friends" }).compareDocumentPosition(strangers)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  const suggested = within(screen.getByRole("region", { name: "Suggestions" }));
+  expect(suggested.getAllByRole("link").map((a) => a.textContent)).toEqual(["zoe", "tom"]);
+  expect(suggested.getByText("80% compatible")).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Add zoe" }));
   expect(within(await screen.findByRole("region", { name: "Waiting for an answer" })).getByText("zoe")).toBeInTheDocument();
-  await waitFor(() => expect(screen.queryByRole("region", { name: "Friends of your friends" })).not.toBeInTheDocument());
+  await waitFor(() => expect(suggested.queryByRole("link", { name: "zoe" })).not.toBeInTheDocument());
   expect(calls.find((c) => c.key === "POST /friends")?.body).toEqual({ username: "zoe" });
 });
 

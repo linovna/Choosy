@@ -1,15 +1,13 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { CheckIcon, UserPlusIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { toast } from "sonner";
-import { Avatar, profilePath } from "@/components/avatar";
-import { ErrorState, Skeleton } from "@/components/feedback";
-import { LIST_AND_PROFILE, LIST_SIDE, NoOne, PeopleLoading, ProfilePreview } from "@/components/people";
-import { PersonRow } from "@/components/person-row";
+import { ErrorState } from "@/components/feedback";
+import { NoOne, PEOPLE_AND_PREVIEW, PeopleLoading, PersonCard, PersonCards, PersonPreview } from "@/components/people";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
-import { api, type Person } from "@/lib/api";
+import { api, type Person, type SimilarPerson, type Suggestion } from "@/lib/api";
 import { percent, plural } from "@/lib/format";
 import { friendsQuery, peopleSearchQuery, relationIn, similarPeopleQuery, suggestionsQuery, useFriendsMutation } from "@/lib/queries";
 import { useWideScreen } from "@/lib/wide-screen";
@@ -84,29 +82,24 @@ function FoundPeople({ q, chosen, choose }: { q: string; chosen: string | null; 
   const shown = data.find((p) => p.username === chosen) ?? data[0];
   if (!shown) return <p className="text-muted-foreground">Nobody has a name close to “{q}”.</p>;
   return (
-    <div className={LIST_AND_PROFILE}>
-      <ul aria-label="People found" className={LIST_SIDE}>
+    <div className={PEOPLE_AND_PREVIEW}>
+      <PersonCards label="People found">
         {data.map((p) => {
           const relation = lists && relationIn(lists, p.user_id);
           return (
-            <PersonRow key={p.user_id} person={p} onPreview={() => choose(p.username)} current={wide && p === shown}>
-              {relation === "none" ? (
-                askButton(p)
-              ) : relation === "received" ? (
-                acceptButton(p)
-              ) : (
-                relation && <span className="text-sm text-muted-foreground">{relation === "friends" ? "Friend" : "Request sent"}</span>
-              )}
-            </PersonRow>
+            <PersonCard
+              key={p.user_id}
+              person={p}
+              detail={relation === "friends" ? "Friend" : relation === "sent" ? "Request sent" : relation === "received" && "Wants to be friends"}
+              onPreview={() => choose(p.username)}
+              current={wide && p === shown}
+            >
+              {relation === "none" ? askButton(p) : relation === "received" && acceptButton(p)}
+            </PersonCard>
           );
         })}
-      </ul>
-      {wide && (
-        // Level with the search field, which only takes the width of the list.
-        <div className="-mt-18 min-w-0">
-          <ProfilePreview key={shown.user_id} username={shown.username} />
-        </div>
-      )}
+      </PersonCards>
+      {wide && <PersonPreview key={shown.user_id} username={shown.username} />}
     </div>
   );
 }
@@ -117,12 +110,12 @@ function PeopleToMeet() {
   const { data: similar = [], isPending: comparing } = useQuery(similarPeopleQuery);
   const { askButton, acceptButton, declineButton } = useFriendButtons();
   if (error && !data) return <ErrorState error={error} onRetry={() => void refetch()} />;
-  if (!data || suggesting || comparing) return <CardsLoading />;
+  if (!data || suggesting || comparing) return <PeopleLoading />;
   if (data.received.length + data.sent.length + mutual.length + similar.length === 0)
     return <NoOne title="Nobody to suggest yet">Rank a few albums to meet people with the same taste, or find someone by name.</NoOne>;
   return (
-    <div className="flex flex-col gap-10">
-      <Cards title="Requests" people={data.received} detail={() => "Wants to be your friend"}>
+    <div className="flex flex-col gap-8">
+      <Cards title="Requests" people={data.received} detail={() => "Wants to be friends"}>
         {(p) => (
           <>
             {acceptButton(p)}
@@ -130,10 +123,8 @@ function PeopleToMeet() {
           </>
         )}
       </Cards>
-      <Cards title="Friends of your friends" people={mutual} detail={(p) => `${plural(p.nb_mutual_friends, "friend")} in common`}>
-        {askButton}
-      </Cards>
-      <Cards title="Same taste as you" people={similar} detail={(p) => (p.compatibility === null ? "Loves the same kind of music" : `${percent(p.compatibility)} compatible`)}>
+      {/* Each one says why they are here: no need of a part for each reason. */}
+      <Cards title="Suggestions" people={[...mutual, ...similar]} detail={reasonOf}>
         {askButton}
       </Cards>
       {/* Taking a request back is rare: their profile does it. */}
@@ -142,7 +133,12 @@ function PeopleToMeet() {
   );
 }
 
-const CARDS = "grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] sm:gap-4";
+const reasonOf = (p: Suggestion | SimilarPerson) =>
+  "nb_mutual_friends" in p
+    ? `${plural(p.nb_mutual_friends, "friend")} in common`
+    : p.compatibility === null
+      ? "Loves the same kind of music"
+      : `${percent(p.compatibility)} compatible`;
 
 interface CardsProps<T extends Person> {
   title: string;
@@ -152,35 +148,19 @@ interface CardsProps<T extends Person> {
   children?: (person: T) => ReactNode;
 }
 
-/** With room for the faces. A card leads to the profile. */
 function Cards<T extends Person>({ title, people, detail, children }: CardsProps<T>) {
   if (people.length === 0) return null;
   return (
     <section aria-label={title}>
       <h2 className="mb-4 text-2xl">{title}</h2>
-      <ul className={CARDS}>
+      <PersonCards>
         {people.map((person) => (
-          <li key={person.user_id} className="relative flex min-w-0 flex-col items-center rounded-3xl bg-card px-3 py-5 text-center transition-colors hover:bg-elevated">
-            <Avatar person={person} className="size-20 sm:size-24" />
-            <Link to={profilePath(person.username)} data-tip={person.username} className="mt-4 block w-full truncate font-semibold after:absolute after:inset-0 after:rounded-3xl">
-              {person.username}
-            </Link>
-            <p className="w-full truncate text-sm text-muted-foreground">{detail(person)}</p>
-            {children && <div className="relative z-10 mt-4 flex items-center gap-1">{children(person)}</div>}
-          </li>
+          <PersonCard key={person.user_id} person={person} detail={detail(person)}>
+            {children?.(person)}
+          </PersonCard>
         ))}
-      </ul>
+      </PersonCards>
     </section>
-  );
-}
-
-function CardsLoading() {
-  return (
-    <div className={CARDS} aria-label="Loading">
-      {Array.from({ length: 4 }, (_, i) => (
-        <Skeleton key={i} className="h-56 rounded-3xl" />
-      ))}
-    </div>
   );
 }
 

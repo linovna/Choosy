@@ -345,6 +345,28 @@ def test_a_few_songs_agree_by_luck(client, people, same_taste, session_factory):
     assert similar(client, people["lea"]) == {}
 
 
+def test_friends_have_the_score_of_their_profile(client, people, same_taste):
+    lea, tom, ann = people["lea"], people["tom"], people["ann"]
+    for friend in (tom, ann):
+        befriend(client, lea, friend)
+
+    def tastes() -> dict[str, float | None]:
+        names = {f["user_id"]: f["username"] for f in client.get(f"{API}/friends", headers=lea).json()["friends"]}
+        rows = client.get(f"{API}/friends/tastes", headers=lea).json()
+        assert all(row["friends_since"] for row in rows)
+        return {names[row["user_id"]]: row["compatibility"] for row in rows}
+
+    found = tastes()
+    assert set(found) == {"max", "tom", "ann"}
+    for name, score in found.items():
+        assert score == pytest.approx(profile(client, lea, name)["compatibility"]["score"])
+    assert found["tom"] > 0.5 > found["ann"]
+    # What a friend hides, or closes, must not show through the score.
+    hide(client, tom, same_taste["tom"])
+    show_to(client, ann, "private")
+    assert tastes() == {"max": found["max"], "tom": None, "ann": None}
+
+
 # --- suggestions ---
 
 

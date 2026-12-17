@@ -1,10 +1,10 @@
-import { LocateFixedIcon, MinusIcon, PlusIcon, XIcon } from "lucide-react";
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { MinusIcon, PlusIcon, XIcon } from "lucide-react";
+import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from "react";
 import { Link } from "react-router";
 import { Avatar, profilePath } from "@/components/avatar";
 import { PocketProfile } from "@/components/profile";
 import { Button } from "@/components/ui/button";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Slider } from "@/components/ui/slider";
 import type { TasteMap } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { exact } from "@/lib/format";
@@ -60,6 +60,7 @@ export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
 
   const draw = useRef<Draw>(null);
   const drawn = useRef(squares);
+  const zoomLine = useRef<(zoom: number) => void>(null);
   const pinUp = useCallback(
     ({ zoom, x, y }: Camera) => {
       for (const pin of box.current?.querySelectorAll<HTMLElement>("[data-x]") ?? []) {
@@ -74,6 +75,7 @@ export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
       draw.current?.(camera, drawn.current);
       pinUp(camera);
       follow(camera);
+      zoomLine.current?.(camera.zoom);
       // One finger scrolls the page as long as there is nothing to move. In full screen, there is no page.
       if (box.current) box.current.style.touchAction = full || camera.zoom > 1 ? "none" : "pan-y";
       setCloseness(2 ** (Math.round(Math.log2(camera.zoom) * 3) / 3));
@@ -241,10 +243,13 @@ export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
         )}
       </div>
       <div className={cn("absolute right-4 z-10", full ? "top-5 sm:right-5" : "bottom-0 sm:top-4 sm:bottom-auto")}>{corner}</div>
-      <div className={cn("absolute flex-col gap-2", full ? "bottom-5 left-4 flex sm:left-5" : "bottom-4 left-4 hidden sm:flex")}>
-        {me && <Control label="Find me" onClick={() => find(me)}><LocateFixedIcon aria-hidden /></Control>}
-        <Control label="Zoom in" onClick={() => zoom(STEP)} disabled={closeness >= size.closest}><PlusIcon aria-hidden /></Control>
-        <Control label="Zoom out" onClick={() => zoom(1 / STEP)} disabled={closeness <= 1}><MinusIcon aria-hidden /></Control>
+      <div className={cn("absolute items-center gap-2", full ? "bottom-5 left-4 flex sm:left-5" : "bottom-4 left-4 hidden sm:flex")}>
+        <ZoomLine ref={zoomLine} closest={size.closest} onStep={zoom} onZoom={(to) => look(zoomed(target.current, to / target.current.zoom, { x: width / 2, y: height / 2 }, size), true)} />
+        {me && user && (
+          <Button variant="secondary" className="bg-elevated pl-2 hover:bg-muted" onClick={() => find(me)}>
+            <Avatar person={user} className="size-6" /> Find me
+          </Button>
+        )}
       </div>
       {chosen && (
         <aside
@@ -293,12 +298,24 @@ const isPlain = (event: MouseEvent) => !event.ctrlKey && !event.metaKey && !even
 const pin = ({ x, y }: Spot) => ({ "data-x": x, "data-y": y });
 const spotOf = ({ dataset }: HTMLElement): Spot => ({ x: Number(dataset.x), y: Number(dataset.y) });
 
-function Control({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: ReactNode }) {
+interface ZoomLineProps {
+  /** Tells it how close the view is. */
+  ref: Ref<(zoom: number) => void>;
+  closest: number;
+  onZoom: (zoom: number) => void;
+  onStep: (by: number) => void;
+}
+
+/** The same line as the volume. Apart, so that only it is drawn again as the view moves. */
+function ZoomLine({ ref, closest, onZoom, onStep }: ZoomLineProps) {
+  const [value, setValue] = useState(0);
+  // Each step of the line comes closer by as much.
+  useImperativeHandle(ref, () => (zoom) => setValue(Math.round((100 * Math.log(zoom)) / Math.log(closest))), [closest]);
   return (
-    <Tooltip content={label} side="top">
-      <Button variant="secondary" size="icon" aria-label={label} onClick={onClick} disabled={disabled} focusableWhenDisabled className="bg-elevated hover:bg-muted">
-        {children}
-      </Button>
-    </Tooltip>
+    <div className="flex h-10 items-center gap-2 rounded-full bg-elevated px-1">
+      <Button variant="ghost" size="icon-sm" aria-label="Zoom out" onClick={() => onStep(1 / STEP)}><MinusIcon /></Button>
+      <Slider label="Zoom" value={value} onChange={(to) => onZoom(closest ** (to / 100))} className="w-24" />
+      <Button variant="ghost" size="icon-sm" aria-label="Zoom in" onClick={() => onStep(STEP)}><PlusIcon /></Button>
+    </div>
   );
 }

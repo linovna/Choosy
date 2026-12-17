@@ -9,6 +9,7 @@ from app.schemas.social import (
     FriendRanking,
     FriendRequest,
     FriendsResponse,
+    FriendTaste,
     SimilarPerson,
     SuggestedFriend,
     UserSummary,
@@ -41,6 +42,14 @@ def suggest_similar_people(
 ) -> list[SimilarPerson]:
     """Strangers with nearly the same taste, the closest first."""
     return TasteService().similar(db, viewer=current_user)
+
+
+@router.get("/tastes", response_model=list[FriendTaste])
+def compare_friends(
+    db: Session = Depends(get_db), current_user: AppUser = Depends(get_registered_user)
+) -> list[FriendTaste]:
+    """How compatible each friend is. Apart from the list of friends, which every page asks for."""
+    return TasteService().among_friends(db, viewer=current_user)
 
 
 @router.get("/search", response_model=list[UserSummary])

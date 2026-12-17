@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { CheckIcon, ChevronRightIcon, EllipsisIcon, LockIcon, UserCheckIcon, UserMinusIcon, UserPlusIcon, XIcon } from "lucide-react";
+import { CheckIcon, EllipsisIcon, LockIcon, UserCheckIcon, UserMinusIcon, UserPlusIcon, XIcon } from "lucide-react";
 import { memo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { Avatar, AvatarStack, profilePath } from "@/components/avatar";
-import { CompatibilityCard, CompatibilityPanel } from "@/components/comparison";
+import { CompatibilityCard, CompatibilityPanel, FewSongs } from "@/components/comparison";
 import { Count } from "@/components/count";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { Cover } from "@/components/cover";
@@ -26,7 +26,6 @@ import { compact, exact, formatMonth, percent } from "@/lib/format";
 import { authorOf } from "@/lib/kinds";
 import { NETWORKS } from "@/lib/networks";
 import { profileQuery, useFriendsMutation, useMe } from "@/lib/queries";
-import { WornSkin } from "@/lib/worn-skin";
 
 /** Albums first, as everywhere (ADR-008). */
 export const KINDS = [
@@ -113,48 +112,8 @@ function SocialLinks({ socials, name, className }: { socials: Socials; name: str
   );
 }
 
-/** Next to a list: lower than the header of the page, and over the whole width. */
-export function PreviewHeader({ profile }: { profile: Profile | HiddenProfile }) {
-  const { user } = profile;
-  return (
-    <header className="flex items-center gap-8 pb-8">
-      <Avatar person={user} className="size-36" />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-6">
-          <div className="min-w-0">
-            <h2 className="text-4xl leading-[1.05] wrap-break-word">
-              <Link to={profilePath(user.username)} data-tip="See profile" className="rounded-md">
-                {user.username}
-                <ChevronRightIcon className="ml-1 inline size-7 text-muted-foreground transition group-hover/preview:translate-x-1 group-hover/preview:text-foreground" aria-hidden />
-              </Link>
-            </h2>
-            {profile.hidden ? <PrivateSign /> : <p className="mt-2 text-muted-foreground">Since {formatMonth(profile.member_since)}</p>}
-          </div>
-          {!profile.hidden && (
-            <dl className="flex shrink-0 gap-8">
-              <Stat label="Duels" value={profile.nb_comparisons} />
-              <Stat label="Friends" value={profile.nb_friends} />
-            </dl>
-          )}
-        </div>
-        {!profile.hidden && (
-          <WornSkin value={user.record_skin}>
-            <RecordShelf records={profile.records} className="mt-3" />
-          </WornSkin>
-        )}
-        {!profile.hidden && <SocialLinks socials={profile.socials} name={user.username} className="mt-3" />}
-        <div className="mt-4 flex flex-wrap items-center gap-3 empty:hidden">
-          {/* Between friends, there is nothing to do but end it: that is rare, and done on their profile. */}
-          <FriendButton profile={profile} />
-          {!profile.hidden && profile.mutual_friends.length > 0 && <MutualFriends people={profile.mutual_friends} />}
-        </div>
-      </div>
-    </header>
-  );
-}
-
-/** A glance at someone without leaving the page: what we share, what they love most, and what to do next. */
-export function PocketProfile({ username }: { username: string }) {
+/** A glance at someone without leaving the page: what we share, what they love most, and what to do next. `songs`: with room for those that bring us together or apart. */
+export function PocketProfile({ username, songs = false }: { username: string; songs?: boolean }) {
   const { data: profile, error, refetch } = useQuery(profileQuery(username));
   if (error && !profile) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (!profile)
@@ -197,6 +156,7 @@ export function PocketProfile({ username }: { username: string }) {
           See profile
         </Link>
       </div>
+      {songs && !profile.hidden && profile.compatibility && <FewSongs compatibility={profile.compatibility} name={user.username} />}
     </div>
   );
 }
@@ -313,15 +273,15 @@ export const hasCollection = ({ relation, skins, records }: Profile) => relation
 
 export const SECTION_LINK = "text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground";
 
-/** `seeAll`: where the whole list is, when this shows a part of it. `replace`: a tab of this page, which Back does not go through. */
-function Section({ title, seeAll, replace, action, children }: { title: string; seeAll?: string; replace?: boolean; action?: ReactNode; children: ReactNode }) {
+/** `seeAll`: where the whole list is, when this shows a part of it. It is a tab of this page, which Back does not go through. */
+function Section({ title, seeAll, action, children }: { title: string; seeAll?: string; action?: ReactNode; children: ReactNode }) {
   return (
     <section aria-label={title}>
       <div className="mb-5 flex items-baseline justify-between gap-4">
         <h2 className="text-2xl">{title}</h2>
         {action}
         {seeAll && (
-          <Link to={seeAll} replace={replace} preventScrollReset={replace} aria-label={`See all ${title.toLowerCase()}`} className={SECTION_LINK}>
+          <Link to={seeAll} replace preventScrollReset aria-label={`See all ${title.toLowerCase()}`} className={SECTION_LINK}>
             See all
           </Link>
         )}
@@ -346,10 +306,10 @@ function TrackCover({ track, place }: { track: Track; place?: number }) {
 }
 
 /** What an open profile shows first: the compatibility, then the best of everything. */
-export function ProfileSections({ profile, preview = false }: { profile: Profile; preview?: boolean }) {
+export function ProfileSections({ profile }: { profile: Profile }) {
   return (
     <div className="@container flex flex-col gap-12">
-      <CompatibilityPanel profile={profile} replace={!preview} />
+      <CompatibilityPanel profile={profile} />
       {profile.relation === "self" && <FinalInvitation from={profilePath(profile.user.username)} explain />}
       {profile.favourites.length > 0 && (
         <Section
@@ -375,7 +335,6 @@ export function ProfileSections({ profile, preview = false }: { profile: Profile
       {hasCollection(profile) && (
         <Section
           title="Collection"
-          replace={!preview}
           seeAll={`${profilePath(profile.user.username)}/collection`}
         >
           <SkinCase profile={profile} />
@@ -385,7 +344,7 @@ export function ProfileSections({ profile, preview = false }: { profile: Profile
         const items = profile[path];
         return (
           items.length > 0 && (
-            <Section key={path} title={title} replace={!preview} seeAll={profile[`nb_${path}`] > items.length ? `${profilePath(profile.user.username)}/${path}` : undefined}>
+            <Section key={path} title={title} seeAll={profile[`nb_${path}`] > items.length ? `${profilePath(profile.user.username)}/${path}` : undefined}>
               <Row>
                 {items.map((playlist) => (
                   <ProfileCard key={playlist.playlist_id} playlist={playlist} isMine={profile.relation === "self"} className={ROW_ITEM} />

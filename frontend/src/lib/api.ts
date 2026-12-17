@@ -54,6 +54,14 @@ export interface Suggestion extends Person {
   nb_mutual_friends: number;
 }
 
+/** What my friends are sorted by, apart from their name. */
+export interface FriendTaste {
+  user_id: number;
+  /** As on their profile, 0 to 1. Null without enough music in common. */
+  compatibility: number | null;
+  friends_since: string;
+}
+
 /** A stranger who ranks like me. */
 export interface SimilarPerson extends Person {
   /** As on their profile, 0 to 1. Null without enough music in common: their taste is close anyway. */
@@ -630,6 +638,7 @@ export const api = {
   /** Those whose name is close to the text. */
   searchPeople: (q: string) => request<Person[]>("GET", `/friends/search?q=${encodeURIComponent(q)}`),
   friends: () => request<Friends>("GET", "/friends"),
+  friendTastes: () => request<FriendTaste[]>("GET", "/friends/tastes"),
   friendRankings: (kind: Playlist["kind"], deezerId: number) =>
     request<FriendRanking[]>("GET", `/friends/rankings?kind=${kind}&deezer_id=${deezerId}`),
   /** The whole collection; those just earned are given by this request. Some are earned at night: it tells what time it is here. */

@@ -22,9 +22,9 @@ const REACH = 2.5;
 
 /**
  * The score, a few songs, and the way to the rest. Or what it takes to have a score. On a wide profile, the header already has the
- * score. `replace`: the comparison is a tab of this page, which Back does not go through.
+ * score. The comparison is a tab of this page, which Back does not go through.
  */
-export function CompatibilityPanel({ profile, replace }: { profile: Profile; replace?: boolean }) {
+export function CompatibilityPanel({ profile }: { profile: Profile }) {
   const { compatibility, user } = profile;
   if (!compatibility) return <NotYet profile={profile} />;
   const hasSongs = compatibility.both_love.length + compatibility.disagreements.length > 0;
@@ -37,8 +37,8 @@ export function CompatibilityPanel({ profile, replace }: { profile: Profile; rep
         </div>
         <Link
           to={`${profilePath(user.username)}/compatibility`}
-          replace={replace}
-          preventScrollReset={replace}
+          replace
+          preventScrollReset
           className={buttonVariants({ variant: "secondary" })}
         >
           Compare everything
@@ -55,6 +55,16 @@ function Examples({ compatibility: { both_love, disagreements }, name }: { compa
       {both_love.length > 0 && <Songs title="You both love" songs={both_love} name={name} />}
       {disagreements.length > 0 && <Songs title="You disagree on" songs={disagreements} name={name} />}
     </div>
+  );
+}
+
+/** In the preview of someone: two of each. */
+export function FewSongs({ compatibility: { both_love, disagreements }, name }: { compatibility: Compatibility; name: string }) {
+  return (
+    <>
+      {both_love.length > 0 && <Songs title="You both love" songs={both_love.slice(0, 2)} name={name} />}
+      {disagreements.length > 0 && <Songs title="You disagree on" songs={disagreements.slice(0, 2)} name={name} />}
+    </>
   );
 }
 

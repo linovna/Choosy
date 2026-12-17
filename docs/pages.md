@@ -23,7 +23,7 @@ What each page shows and does. The look is in [`design-system.md`](design-system
 Signed out, every other path leads to the landing page. On large screens, a side bar gives access to the
 search, [all one's music](#your-music), the albums, the playlists, the friends, the collection, the import and the account; on small ones, a top bar, which leaves as the page goes down and comes back as soon
 as it goes up. The account menu has the profile, the settings and signing out, and what the top bar has no room for: friends and
-collection. The number of friend requests waiting for an answer shows next to Friends, or on the account button of small screens.
+collection. A dot shows next to Friends while a friend request waits for an answer, or on the account button of small screens.
 
 In the side bar, the pages are written in white, larger than the music under them. One's music is recognised by its covers, which are large; the title is small and white, with the artist, or the
 creator of a playlist, under it. Its tooltip gives them whole.
@@ -352,16 +352,18 @@ Where a [link](social-rules.md#inviting-by-link) leads. It must make a stranger 
 
 ## Friends
 
-Three tabs under the title: one's friends, meeting people, and the map of tastes. On a large screen, a list is on the left and the person chosen in it on the right:
-the start of their profile, where a press anywhere opens the whole of it. On a smaller one, a name leads to the profile.
+Three tabs under the title: one's friends, meeting people, and the map of tastes. People are cards with their picture. On a large screen, a press on
+a friend or on someone found shows them beside the cards, where they stay in sight: compatibility, favourites to listen to, two songs both love, two that divide,
+and "See profile". On a smaller one, it leads to the profile.
 
-- "Your friends": the first one is shown until another is chosen. No button beside the names nor in what is shown: removing a friend is rare, and
+- "Your friends": each card has the compatibility, and the most compatible come first. They can also be sorted by the newest friendship or by name, and found by name once
+  there are several. The first one is shown until another is chosen. No button on the cards: removing a friend is rare, and
   is done on their [profile](#profile). Without anyone yet, the eyes, what friends are for, and a button to the other tab.
-- "Add friends", with the number of requests waiting for an answer:
+- "Add friends", with a dot while a request waits for an answer:
   - A search of people by name. While typing, those with a close name take the place of what follows, and the closest one is
     shown. Only the button "Add" asks for friendship.
-  - Cards with a large picture and the reason they are here: the requests, to accept or decline; "Friends of your friends" with
-    the number of friends in common; "Same taste as you" with the compatibility, or "Loves the same kind of music" without enough music in common; the requests without an answer, taken back on
+  - The requests, to accept or decline; "Suggestions", all together, where each card says why: the number of friends in common first, then the compatibility,
+    or "Loves the same kind of music" without enough music in common; the requests without an answer, taken back on
     the profile. A card leads to the profile.
 - "Taste map": is my taste [niche or mainstream](ranking/vectors.md#niche-or-mainstream), and who is around me?
   - In words first, with the part of the people whose taste is more common, and on a line from mainstream to niche.
@@ -375,7 +377,7 @@ the start of their profile, where a press anywhere opens the whole of it. On a s
   - The pointer shows the name of a dot. A press on a dot or on a friend opens a small preview beside the map, which still moves: picture,
     compatibility, favourites to listen to, "Add friend" and "See profile". A dot without a name says "Private profile". While there are no dots yet,
     a press on the cloud goes closer to that place.
-  - It moves like any map: drag, wheel, two fingers, double click, buttons, or the keyboard, where Enter shows who is in the middle. "Find me" brings my picture to
+  - It moves like any map: drag, wheel, two fingers, double click, the line from minus to plus, or the keyboard, where Enter shows who is in the middle. "Find me" brings my picture to
     the middle. Outside the full screen, while all of it shows, one finger, or the wheel going down, scrolls the page.
   - With too little ranked, the map shows without me. With fewer than 200 people, the eyes say how many it takes.
 - The search and the person chosen are in the address, so that Back finds them again.
