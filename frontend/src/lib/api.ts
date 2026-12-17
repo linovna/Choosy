@@ -229,6 +229,8 @@ export interface Playlist {
   placement_progress: number;
   /** Duels played by the track that played least: they give the record. */
   nb_rounds: number;
+  /** Of anyone who ranks it. */
+  last_duel_at: string | null;
 }
 
 export interface Track {
@@ -279,6 +281,30 @@ export interface Album {
   nb_people: number;
   /** My friends who rank it, whether they count there or not. */
   nb_friends: number;
+}
+
+/** Why an album is suggested. */
+export interface Reason {
+  kind: "friends" | "artist" | "taste";
+  /** For "taste": the album of mine that the same people rank. */
+  title: string | null;
+  /** For "friends": a few of them. */
+  friends: Person[];
+  nb_friends: number;
+}
+
+/** What to rank next, the most promising first. */
+export interface Suggestions {
+  /** My albums without any duel. */
+  to_start: { playlist_id: number; reason: Reason | null }[];
+  /** Albums I do not have. Without a reason: only popular. */
+  albums: (Album & { reason: Reason | null })[];
+}
+
+/** Albums I do not have, by an artist I rank a lot. */
+export interface ArtistSuggestion {
+  artist: string;
+  albums: Album[];
 }
 
 export interface AlbumRanking extends Album {
@@ -530,6 +556,10 @@ export const api = {
   /** Among all those of Deezer, whose quota is shared by everyone: once the typing stops, not at each letter. */
   searchDeezer: (q: string) => request<Album[]>("GET", `/albums/deezer?q=${encodeURIComponent(q)}`),
   album: (id: number) => request<AlbumRanking>("GET", `/albums/${id}`),
+
+  toRank: () => request<Suggestions>("GET", "/suggestions"),
+  /** May ask Deezer. Null when there is nothing to show. */
+  moreFromArtist: () => request<ArtistSuggestion | null>("GET", "/suggestions/artist"),
 
   history: (id: number) => request<RatingHistory>("GET", `/playlists/${id}/history`),
   members: (id: number) => request<Member[]>("GET", `/playlists/${id}/members`),

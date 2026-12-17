@@ -148,14 +148,14 @@ describe("a change shows what the server answered, and reloads only the list", (
       await menu("Delete");
       await confirm("Delete");
     });
-    expect(requests).toEqual(["DELETE /playlists/1", "GET /playlists"]);
+    expect(requests).toEqual(["DELETE /playlists/1", "GET /playlists", "GET /suggestions"]);
     expect(router.state.location.pathname).toBe("/");
     expect(screen.getByText("Road trip deleted")).toBeInTheDocument();
   });
 });
 
-test("deleting from the home page says so", async () => {
-  const { during } = setup("/", { over: { title: "Beach" } });
+test("deleting from the list says so", async () => {
+  const { during } = setup("/music", { over: { title: "Beach" } });
   await screen.findAllByRole("link", { name: "Beach" });
   await during(async () => {
     await menu("Delete", "Beach");

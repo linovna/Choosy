@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronsUpDownIcon, Disc3Icon, HouseIcon, LogOutIcon, PlusIcon, SearchIcon, SettingsIcon, UserIcon, UserPlusIcon, UsersIcon } from "lucide-react";
+import { ChevronsUpDownIcon, Disc3Icon, HouseIcon, LibraryIcon, LogOutIcon, PlusIcon, SearchIcon, SettingsIcon, UserIcon, UserPlusIcon, UsersIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useOutletContext } from "react-router";
 import { Avatar, profilePath } from "@/components/avatar";
@@ -74,9 +74,11 @@ export function AppShell() {
           <NavLink to="/collection" className={navClass}>
             <Disc3Icon className="size-5" aria-hidden /> Collection
           </NavLink>
-          <div className="mt-6 mb-1 flex items-center justify-between pl-3">
-            <p className="text-sm font-semibold text-muted-foreground">Your music</p>
-            <Button variant="ghost" size="icon-sm" onClick={openImport} aria-label="Import music">
+          <div className="relative mt-6">
+            <NavLink to="/music" className={navClass}>
+              <LibraryIcon className="size-5" aria-hidden /> Your music
+            </NavLink>
+            <Button variant="ghost" size="icon-sm" onClick={openImport} aria-label="Import music" className="absolute top-1/2 right-1 -translate-y-1/2">
               <PlusIcon />
             </Button>
           </div>
@@ -100,6 +102,9 @@ export function AppShell() {
           <Logo life={lively ? "lively" : "calm"} follow={lively} />
         </Link>
         <div className="flex items-center gap-2">
+          <Link to="/music" aria-label="Your music" className={buttonVariants({ variant: "ghost", size: "icon" })}>
+            <LibraryIcon />
+          </Link>
           <Link to="/albums" aria-label="Search albums" className={buttonVariants({ variant: "ghost", size: "icon" })}>
             <SearchIcon />
           </Link>

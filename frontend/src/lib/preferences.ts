@@ -9,10 +9,12 @@ export interface Preferences {
   autoplay: boolean;
   /** Show how precise each rating is. */
   showMargins: boolean;
+  /** "Your music" as lines with every figure, or as a wall of covers. */
+  musicView: "list" | "covers";
 }
 
 const KEY = "choosy_settings";
-const DEFAULTS: Preferences = { volume: 0.6, volumeBeforeMute: 0.6, autoplay: true, showMargins: false };
+const DEFAULTS: Preferences = { volume: 0.6, volumeBeforeMute: 0.6, autoplay: true, showMargins: false, musicView: "list" };
 
 function read(): Preferences {
   try {

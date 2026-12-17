@@ -1,0 +1,41 @@
+import { describe, expect, test } from "vitest";
+import type { Playlist } from "@/lib/api";
+import { nextUp } from "@/lib/next-up";
+import { duelsLeft } from "@/lib/ranking";
+
+const NOW = Date.parse("2026-12-17T12:00:00Z");
+const daysAgo = (days: number) => new Date(NOW - days * 86_400_000).toISOString();
+const ranking = (playlist_id: number, over: Partial<Playlist>) =>
+  ({ playlist_id, nb_tracks: 12, nb_comparisons: 10, placement_progress: 0.4, nb_rounds: 0, last_duel_at: daysAgo(1), ...over }) as Playlist;
+const started = (playlists: Playlist[], resting: number[] = []) => nextUp(playlists, [], (id) => resting.includes(id), NOW).started.map((p) => p.playlist_id);
+
+describe("what to do next", () => {
+  test("first a ranking that is nearly done, then one played lately, then one that only has a better record to earn", () => {
+    const gold = ranking(1, { placement_progress: 1, nb_rounds: 9 });
+    const forgotten = ranking(2, { last_duel_at: daysAgo(90) });
+    const recent = ranking(3, {});
+    const close = ranking(4, { placement_progress: 0.9 });
+    expect(started([gold, forgotten, recent, close])).toEqual([4, 3, 2, 1]);
+  });
+
+  test("one that just had its dose waits behind the others", () => {
+    expect(started([ranking(1, { placement_progress: 0.9 }), ranking(2, {})], [1])).toEqual([2, 1]);
+  });
+
+  test("neither one with the last record, nor one that cannot be ranked", () => {
+    expect(started([ranking(1, { placement_progress: 1, nb_rounds: 20 }), ranking(2, { nb_tracks: 1 })])).toEqual([]);
+  });
+
+  test("the untouched ones follow the server, then the latest import", () => {
+    const untouched = [1, 2, 3, 4].map((id) => ranking(id, { nb_comparisons: 0, placement_progress: 0, last_duel_at: null }));
+    const order = nextUp(untouched, [{ playlist_id: 2, reason: null }], () => false, NOW).untouched;
+    expect(order.map((p) => p.playlist_id)).toEqual([2, 4, 3, 1]);
+  });
+});
+
+test("how many duels are left counts each one for two tracks", () => {
+  expect(duelsLeft({ nb_tracks: 12, placement_progress: 0, nb_rounds: 0 })).toBe(30);
+  expect(duelsLeft({ nb_tracks: 12, placement_progress: 0.99, nb_rounds: 4 })).toBe(1);
+  expect(duelsLeft({ nb_tracks: 12, placement_progress: 1, nb_rounds: 5 })).toBe(30);
+  expect(duelsLeft({ nb_tracks: 12, placement_progress: 1, nb_rounds: 20 })).toBe(0);
+});

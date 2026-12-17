@@ -11,6 +11,7 @@ from app.api.v1.endpoints.matchups import router as matchups_router
 from app.api.v1.endpoints.playlists import router as playlists_router
 from app.api.v1.endpoints.profiles import router as profiles_router
 from app.api.v1.endpoints.skins import router as skins_router
+from app.api.v1.endpoints.suggestions import router as suggestions_router
 from app.api.v1.endpoints.tracks import router as tracks_router
 from app.api.v1.endpoints.users import router as users_router
 
@@ -23,6 +24,7 @@ router.include_router(avatars_router, tags=["avatars"])
 router.include_router(skins_router, tags=["skins"])
 router.include_router(matchups_router, prefix="/matchups", tags=["matchups"])
 router.include_router(final_router, prefix="/final", tags=["final"])
+router.include_router(suggestions_router, prefix="/suggestions", tags=["suggestions"])
 router.include_router(tracks_router, prefix="/tracks", tags=["tracks"])
 router.include_router(friends_router, prefix="/friends", tags=["friends"])
 router.include_router(invites_router, tags=["invites"])

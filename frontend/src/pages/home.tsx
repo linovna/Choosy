@@ -1,100 +1,125 @@
 import { useQuery } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 import { lazy, Suspense } from "react";
+import { Link } from "react-router";
 import { useShell } from "@/components/app-shell";
 import { Count } from "@/components/count";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { FinalInvitation } from "@/components/final-invitation";
 import { NewSkins } from "@/components/new-skins";
+import { NextUp } from "@/components/next-up";
 import { PlaylistCard } from "@/components/playlist-card";
 import { PlaylistMenu } from "@/components/playlist-menu";
 import { RecordShelf } from "@/components/ranking-badge";
+import { Shelf, SHELF_ITEM } from "@/components/shelf";
 import { Button } from "@/components/ui/button";
-import type { Playlist } from "@/lib/api";
-import { authorOf, byKind } from "@/lib/kinds";
+import type { Playlist, Suggestions } from "@/lib/api";
+import { doses } from "@/lib/doses";
+import { authorOf } from "@/lib/kinds";
 import { orReload } from "@/lib/load-app";
-import { playlistsQuery } from "@/lib/queries";
+import { nextUp } from "@/lib/next-up";
+import { playlistsQuery, toRankQuery } from "@/lib/queries";
 import { countRecords } from "@/lib/ranking";
 
 // With its long list of albums, only for those who have none. Imported from here, it shares the code already loaded.
 const FirstAlbums = lazy(async () => ({ default: (await orReload(import("@/components/first-albums"))).FirstAlbums }));
+// The same list, for another use: nothing above waits for it.
+const ForYou = lazy(async () => ({ default: (await orReload(import("@/components/for-you"))).ForYou }));
 
-const GRID = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 xl:grid-cols-4";
+/** More are a click away, in "Your music". */
+const MAX_UNTOUCHED = 12;
 
+/** What to rank next. Everything one has is in `MusicPage`. */
 export function HomePage() {
   const { openImport } = useShell();
   const { data: playlists, error, refetch } = useQuery(playlistsQuery);
-  const groups = byKind(playlists ?? []);
+  const { data: toRank, isPending } = useQuery(toRankQuery);
 
   return (
     <>
-      <title>Your music · Choosy</title>
+      <title>Choosy</title>
       {playlists?.length !== 0 && (
-        <div className="flex items-center justify-between gap-4 py-6">
-          <div>
-            <h1 className="text-3xl sm:text-4xl">Your music</h1>
-            {playlists && (
-              <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3 empty:hidden">
-                <RecordShelf records={countRecords(playlists)} toCollection />
-                <NewSkins />
-              </div>
-            )}
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pt-4 pb-5 lg:pt-0">
+          <h1 className="text-3xl">Up next</h1>
           {playlists && (
-            <Button onClick={openImport}>
-              <PlusIcon /> Import
-            </Button>
+            <>
+              {/* On a phone, under the title and the button. */}
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-3 empty:hidden max-sm:order-last max-sm:w-full sm:ml-auto">
+                <NewSkins />
+                <RecordShelf records={countRecords(playlists)} toCollection />
+              </div>
+              <Button variant="secondary" onClick={openImport}>
+                <PlusIcon /> Import
+              </Button>
+            </>
           )}
         </div>
       )}
 
       {error && !playlists ? (
         <ErrorState error={error} onRetry={() => void refetch()} />
-      ) : !playlists ? (
+      ) : !playlists || (playlists.length > 0 && isPending) ? (
         <HomeSkeleton />
       ) : playlists.length === 0 ? (
         <Suspense fallback={<HomeSkeleton />}>
           <FirstAlbums onImport={openImport} />
         </Suspense>
       ) : (
-        <>
-          <FinalInvitation from="/" className="mb-10" />
-          {groups.map(({ title, items }) => (
-            <section key={title} aria-label={title} className="mb-12">
-              {groups.length > 1 && <h2 className="mb-5 text-2xl">{title}</h2>}
-              <ul className={GRID}>
-                {items.map((p) => (
-                  <HomeCard key={p.playlist_id} playlist={p} />
-                ))}
-              </ul>
-            </section>
-          ))}
-        </>
+        // Without the suggestions of the server, the page does with what it knows.
+        <Shelves playlists={playlists} toRank={toRank ?? { to_start: [], albums: [] }} />
       )}
+    </>
+  );
+}
+
+function Shelves({ playlists, toRank }: { playlists: Playlist[]; toRank: Suggestions }) {
+  const { started, untouched } = nextUp(playlists, toRank.to_start, doses.isResting);
+  const [first, ...others] = started.length > 0 ? started : untouched.slice(0, 1);
+  const waiting = untouched.filter((p) => p !== first);
+  return (
+    <>
+      {first && <NextUp first={first} others={others} />}
+      {waiting.length > 0 && (
+        <Shelf
+          title="Ready to rank"
+          action={
+            <Link to="/music?status=new" className="px-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground">
+              See all
+            </Link>
+          }
+        >
+          {waiting.slice(0, MAX_UNTOUCHED).map((p) => (
+            <PlaylistCard
+              key={p.playlist_id}
+              playlist={p}
+              detail={authorOf(p) ?? <Count n={p.nb_tracks} one="track" />}
+              rank="small"
+              action={<PlaylistMenu playlist={p} />}
+              className={SHELF_ITEM}
+            />
+          ))}
+        </Shelf>
+      )}
+      <FinalInvitation from="/" className="mb-9" />
+      <Suspense>
+        <ForYou playlists={playlists} found={toRank.albums} />
+      </Suspense>
     </>
   );
 }
 
 function HomeSkeleton() {
   return (
-    <div className={GRID} aria-label="Loading">
-      {Array.from({ length: 4 }, (_, i) => (
-        <div key={i}>
-          <Skeleton className="aspect-square" />
-          <Skeleton className="mt-3 h-4 w-2/3 rounded-full" />
-        </div>
-      ))}
+    <div aria-label="Loading">
+      <Skeleton className="mb-9 h-36 rounded-3xl sm:h-54" />
+      <div className="flex gap-5 overflow-hidden">
+        {Array.from({ length: 6 }, (_, i) => (
+          <div key={i} className={SHELF_ITEM}>
+            <Skeleton className="aspect-square" />
+            <Skeleton className="mt-3 h-4 w-2/3 rounded-full" />
+          </div>
+        ))}
+      </div>
     </div>
-  );
-}
-
-function HomeCard({ playlist }: { playlist: Playlist }) {
-  return (
-    <PlaylistCard
-      playlist={playlist}
-      detail={authorOf(playlist) ?? <Count n={playlist.nb_tracks} one="track" />}
-      rank="large"
-      action={<PlaylistMenu playlist={playlist} />}
-    />
   );
 }

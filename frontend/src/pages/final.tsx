@@ -89,7 +89,7 @@ function Closed({ needed }: { needed: number }) {
     <EmptyState
       icon={<TrophyIcon />}
       title="Your final is not open yet"
-      action={<Link to="/" className={buttonVariants()}>Your music</Link>}
+      action={<Link to="/music" className={buttonVariants()}>Your music</Link>}
     >
       Rank {needed === 1 ? "one more album" : `${needed} more albums`}: the songs that stand out most will meet here.
     </EmptyState>
@@ -163,7 +163,7 @@ function Result({ final, onKeepGoing }: { final: Final; onKeepGoing: () => void 
             See your profile
           </Link>
         ) : (
-          <Link to="/" className={buttonVariants({ size: "lg" })}>
+          <Link to="/music" className={buttonVariants({ size: "lg" })}>
             Your music
           </Link>
         )}

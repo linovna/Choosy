@@ -6,6 +6,7 @@ export { AddFriends } from "@/pages/add-friends";
 export { DeezerProfilePage } from "@/pages/deezer-profile";
 export { FriendList, FriendsPage } from "@/pages/friends";
 export { HomePage } from "@/pages/home";
+export { MusicPage } from "@/pages/music";
 export { PlaylistPage } from "@/pages/playlist";
 export { ProfileComparison, ProfileList, ProfileOverview, ProfilePage } from "@/pages/profile";
 export { SearchPage } from "@/pages/search";

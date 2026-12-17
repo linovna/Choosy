@@ -59,7 +59,7 @@ test("a new skin is announced at home, worn in the collection, and shown on the 
   expect(paper).toBeChecked();
   await waitFor(() => expect(calls.find((c) => c.key === "PUT /users/me/skin")?.body).toEqual({ skin: "paper" }));
 
-  await navigate("/");
+  await navigate("/music");
   const badge = await screen.findByRole("img", { name: "gold record" });
   expect(badge.querySelector("img")).toHaveAttribute("src", trophyUrl("paper", "gold"));
   expect(screen.queryByRole("link", { name: /New skin/ })).not.toBeInTheDocument();

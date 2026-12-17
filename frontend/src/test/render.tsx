@@ -5,6 +5,7 @@ import { Toaster } from "sonner";
 // Loaded on demand by the app: here at once, so that no test waits for them.
 import "@/app-pages";
 import "@/components/first-albums";
+import "@/components/for-you";
 import "@/pages/duel";
 import "@/pages/final";
 import "@/pages/invite";
@@ -53,6 +54,7 @@ export const playlist = (over: Partial<Playlist> = {}): Playlist => ({
   nb_comparisons: 0,
   placement_progress: 0,
   nb_rounds: 0,
+  last_duel_at: null,
   ...over,
 });
 

@@ -1,0 +1,101 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, expect, test } from "vitest";
+import { session, type Suggestions } from "@/lib/api";
+import { preferences } from "@/lib/preferences";
+import { fakeApi, playlist, renderApp } from "@/test/render";
+
+const album = (playlist_id: number, title: string, artist: string, over = {}) =>
+  playlist({ playlist_id, kind: "album", deezer_id: playlist_id, title, artist, ...over });
+const blonde = album(1, "Blonde", "Frank Ocean", { nb_comparisons: 20, placement_progress: 0.6, last_duel_at: "2026-12-10T10:00:00Z" });
+const sos = album(2, "SOS", "SZA");
+const am = album(3, "AM", "Arctic Monkeys", { nb_comparisons: 60, placement_progress: 1, nb_rounds: 5, last_duel_at: "2026-12-12T10:00:00Z" });
+const trip = playlist({ playlist_id: 4, title: "Road trip", creator: "lea", nb_comparisons: 2, placement_progress: 0.1, last_duel_at: "2026-12-11T10:00:00Z" });
+
+const person = { user_id: 2, username: "max", avatar_url: null, avatar_design: null, record_skin: null };
+const suggested: Suggestions = {
+  to_start: [],
+  albums: [{ album_id: 50, title: "Ctrl", artist: "SZA", picture_med: null, picture_big: null, nb_people: 0, nb_friends: 1, reason: { kind: "friends", title: null, friends: [person], nb_friends: 1 } }],
+};
+
+function open(path: string, over: Parameters<typeof fakeApi>[0] = {}) {
+  const calls = fakeApi({
+    "GET /users/me": () => ({ ...person, user_id: 1, username: "lea", email: "lea@example.com", is_guest: false }),
+    "GET /playlists": () => [trip, am, sos, blonde],
+    "GET /friends": () => ({ friends: [], received: [], sent: [] }),
+    "GET /skins": () => [],
+    "GET /final": () => ({ rankings_needed: 3, is_decided: false, is_over: false, progress: 0, finalists: [] }),
+    "GET /suggestions": () => suggested,
+    "GET /suggestions/artist": () => ({ artist: "Frank Ocean", albums: [{ ...suggested.albums[0], album_id: 60, title: "channel ORANGE", artist: "Frank Ocean" }] }),
+    ...over,
+  });
+  return { calls, router: renderApp(path) };
+}
+const titles = (region: string) => within(screen.getByRole("region", { name: region })).getAllByRole("link", { name: /^(?!Rank )/ }).map((a) => a.textContent);
+
+beforeEach(() => {
+  session.set("token");
+  preferences.set({ musicView: "list" });
+});
+
+test("home puts forward one ranking to go on with, then what is waiting, then new albums", async () => {
+  open("/");
+  const next = within(await screen.findByRole("region", { name: "Up next" }));
+  expect(next.getByRole("heading", { name: "Blonde" })).toBeInTheDocument();
+  expect(next.getByRole("link", { name: "Rank Road trip" })).toHaveAttribute("href", "/playlists/4/duel");
+  expect(next.queryByText("SOS")).not.toBeInTheDocument();
+  expect(within(screen.getByRole("region", { name: "Ready to rank" })).getByRole("link", { name: "SOS" })).toBeInTheDocument();
+  const picks = within(await screen.findByRole("region", { name: "You might like" }));
+  expect(picks.getByRole("button", { name: "Rank Ctrl" })).toBeInTheDocument();
+  expect(picks.getByText("max ranks it")).toBeInTheDocument();
+  expect(within(await screen.findByRole("region", { name: "More from Frank Ocean" })).getByRole("button", { name: "Rank channel ORANGE" })).toBeInTheDocument();
+});
+
+test("home still works without the suggestions", async () => {
+  const refused = () => Response.json({ detail: "No" }, { status: 400 });
+  open("/", { "GET /suggestions": refused, "GET /suggestions/artist": refused });
+  expect(await screen.findByRole("heading", { name: "Blonde" })).toBeInTheDocument();
+  expect(screen.getByRole("region", { name: "Ready to rank" })).toBeInTheDocument();
+});
+
+test("a suggested album is imported, then its first duel opens", async () => {
+  const { calls, router } = open("/", { "POST /playlists/import": () => ({ status: "imported", playlist: album(9, "Ctrl", "SZA"), skipped: [], without_preview: [] }) });
+  await userEvent.click(await screen.findByRole("button", { name: "Rank Ctrl" }));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/playlists/9/duel"));
+  expect(calls.find((c) => c.key === "POST /playlists/import")?.body).toEqual({ link: "https://www.deezer.com/album/50", overwrite: false });
+});
+
+test("all the music, sorted, filtered and searched, with everything in the address", async () => {
+  const { router } = open("/music");
+  await screen.findByRole("region", { name: "Albums" });
+  expect(titles("Albums")).toEqual(["AM", "Blonde", "SOS"]);
+  expect(titles("Playlists")).toEqual(["Road trip"]);
+
+  // Twice the same order: the least advanced first.
+  await userEvent.click(screen.getByRole("button", { name: "Progress" }));
+  await userEvent.click(screen.getByRole("button", { name: /^Progress/, pressed: true }));
+  expect(titles("Albums")).toEqual(["SOS", "Blonde", "AM"]);
+  expect(router.state.location.search).toBe("?sort=progress&reversed=");
+
+  await userEvent.click(screen.getByRole("button", { name: "In progress 2" }));
+  expect(titles("Albums")).toEqual(["Blonde"]);
+  expect(screen.getByRole("button", { name: "Playlists 1" })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Albums 1" }));
+  expect(screen.queryByRole("region", { name: "Playlists" })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Albums 1" }));
+  await userEvent.click(screen.getByRole("button", { name: /^In progress/ }));
+
+  await userEvent.type(screen.getByRole("searchbox"), "ocean");
+  await waitFor(() => expect(titles("Albums")).toEqual(["Blonde"]));
+  expect(router.state.location.search).toContain("q=ocean");
+});
+
+test("a link opens a part of the music, and the covers are remembered", async () => {
+  open("/music?status=new");
+  await screen.findByRole("region", { name: "Albums" });
+  expect(titles("Albums")).toEqual(["SOS"]);
+  await userEvent.click(screen.getByRole("button", { name: "Covers" }));
+  expect(titles("Albums")).toEqual(["SOS"]);
+  expect(screen.queryByRole("button", { name: "Progress" })).not.toBeInTheDocument();
+  expect(preferences.get().musicView).toBe("covers");
+});

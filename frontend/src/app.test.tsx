@@ -822,7 +822,7 @@ describe("session", () => {
     const account = within(await screen.findByRole("region", { name: "Sign in" }));
     await userEvent.type(account.getByLabelText("Email"), "lea@example.com");
     await userEvent.type(account.getByLabelText("Password"), "password123{Enter}");
-    expect(await screen.findByRole("heading", { name: "Your music" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Up next" })).toBeInTheDocument();
     expect(calls.find((c) => c.key === "POST /auth/login")?.body).toEqual({ email: "lea@example.com", password: "password123" });
   });
 
@@ -854,7 +854,7 @@ describe("session", () => {
     await userEvent.keyboard("lea{Enter}");
     expect(await screen.findByText("This name is taken.")).toBeInTheDocument();
     await userEvent.keyboard("2{Enter}");
-    expect(await screen.findByRole("heading", { name: "Your music" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Up next" })).toBeInTheDocument();
     expect(calls.filter((c) => c.key === "PATCH /users/me").at(-1)?.body).toEqual({ username: "lea2" });
     expect(session.get()).toBe("mine");
   });
@@ -944,7 +944,7 @@ describe("session", () => {
     fakeApi({ ...base, "GET /playlists": () => [playlist()], "POST /auth/demo": () => ({ access_token: "guest" }) });
     renderApp("/");
     await userEvent.click(await screen.findByRole("button", { name: "Try it without an account" }));
-    expect(await screen.findByRole("heading", { name: "Your music" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Up next" })).toBeInTheDocument();
     expect(session.get()).toBe("guest");
   });
 
@@ -958,7 +958,7 @@ describe("session", () => {
     });
     renderApp("/");
     await userEvent.click(await screen.findByRole("button", { name: "Bob" }));
-    expect(await screen.findByRole("heading", { name: "Your music" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Up next" })).toBeInTheDocument();
     expect(session.get()).toBe("bob");
     expect(calls.find((c) => c.key === "POST /auth/test-login")?.body).toEqual({ username: "Bob" });
   });

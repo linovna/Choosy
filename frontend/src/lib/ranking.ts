@@ -23,6 +23,14 @@ export function recordOf({ placement_progress, nb_rounds }: Pick<Playlist, "plac
   return { record: record?.name, next, progress };
 }
 
+/** About how many duels are left before the next record: a duel counts for two tracks. 0 with the last one. */
+export function duelsLeft(playlist: Pick<Playlist, "placement_progress" | "nb_rounds" | "nb_tracks">) {
+  const { record, next } = recordOf(playlist);
+  if (!next) return 0;
+  const perTrack = record ? next.rounds - playlist.nb_rounds : (1 - playlist.placement_progress) * next.rounds;
+  return Math.max(1, Math.round((perTrack * playlist.nb_tracks) / 2));
+}
+
 /** The server does not count further: beyond, the figure would mean nothing. */
 const MOST_RARE = 1000;
 

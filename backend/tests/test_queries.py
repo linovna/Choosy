@@ -75,6 +75,7 @@ def test_pages_take_few_statements(client, auth, deezer, playlist_id, session_fa
     assert statements("GET", "/friends/similar", auth) <= 5
     assert statements("GET", "/profiles?username=lea", auth) <= 9
     assert statements("GET", "/profiles?username=lea", max_) <= 14
+    assert statements("GET", "/suggestions", auth) <= 10
     assert statements("GET", "/final", auth) <= 5
     assert statements("GET", "/profiles/playlists?username=lea&kind=playlist", max_) <= 4
 

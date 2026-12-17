@@ -10,21 +10,16 @@ import { NewSkins } from "@/components/new-skins";
 import { ShareDialog } from "@/components/share-button";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { Playlist } from "@/lib/api";
+import { doses } from "@/lib/doses";
 import { invitationTo, isWaiting } from "@/lib/final";
 import { authorOf } from "@/lib/kinds";
 import { finalQuery, playlistsQuery, useMe } from "@/lib/queries";
 import { drawSuggestions } from "@/lib/suggestions";
 
-/** The server starts a new session after this long: the playlist can be suggested again. */
-const REST_MS = 60 * 60 * 1000;
-/** When each playlist had its dose, so that two of them do not suggest each other in turn. */
-const doneAt = new Map<number, number>();
-
 function suggestionsFor(playlistId: number, playlists: Playlist[]) {
-  const rested = (p: Playlist) => Date.now() - (doneAt.get(p.playlist_id) ?? -Infinity) > REST_MS;
   return drawSuggestions(
     playlists.find((p) => p.playlist_id === playlistId),
-    playlists.filter((p) => p.playlist_id !== playlistId && p.nb_tracks >= 2 && rested(p)),
+    playlists.filter((p) => p.playlist_id !== playlistId && p.nb_tracks >= 2 && !doses.isResting(p.playlist_id)),
   );
 }
 
@@ -42,7 +37,7 @@ export function DoseDone({ playlistId, onKeepGoing }: DoseDoneProps) {
   const eyes = useRef<MascotHandle>(null);
 
   useEffect(() => {
-    doneAt.set(playlistId, Date.now());
+    doses.done(playlistId);
     eyes.current?.play("suggest");
   }, [playlistId]);
 
@@ -105,7 +100,7 @@ export function DoseDone({ playlistId, onKeepGoing }: DoseDoneProps) {
           </Link>
         )}
         {suggestions?.length === 0 && !(final && isWaiting(final)) && (
-          <Link to="/" className={buttonVariants({ size: "lg" })}>
+          <Link to="/music" className={buttonVariants({ size: "lg" })}>
             Your music
           </Link>
         )}

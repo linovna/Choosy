@@ -12,6 +12,7 @@ import { LandingPage } from "@/pages/landing";
 // Apart from the landing page, which a new visitor then gets without waiting for the rest.
 const AppShell = lazy(async () => ({ default: (await orReload(loadApp())).AppShell }));
 const HomePage = lazy(async () => ({ default: (await orReload(loadApp())).HomePage }));
+const MusicPage = lazy(async () => ({ default: (await orReload(loadApp())).MusicPage }));
 const PlaylistPage = lazy(async () => ({ default: (await orReload(loadApp())).PlaylistPage }));
 const SearchPage = lazy(async () => ({ default: (await orReload(loadApp())).SearchPage }));
 const AlbumPage = lazy(async () => ({ default: (await orReload(loadApp())).AlbumPage }));
@@ -93,6 +94,7 @@ export const createRoutes = (): RouteObject[] => [
         element: <Shell />,
         children: [
           { path: "/", element: <HomePage /> },
+          { path: "/music", element: <MusicPage /> },
           { path: "/playlists/:playlistId", element: <PlaylistPage />, children: [{ path: "chart" }, { path: "history" }, { path: "everyone" }] },
           { path: "/import", element: <DeezerProfilePage /> },
           { path: "/albums", element: <SearchPage /> },

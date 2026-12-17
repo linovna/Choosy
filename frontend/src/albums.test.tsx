@@ -14,9 +14,9 @@ const base = {
 beforeEach(() => session.set("token"));
 afterEach(() => vi.unstubAllGlobals());
 
-test("albums and playlists are apart on the home page", async () => {
+test("albums and playlists are apart in your music", async () => {
   fakeApi({ ...base, "GET /playlists": () => [playlist(), album()] });
-  renderApp("/");
+  renderApp("/music");
   const albums = within(await screen.findByRole("region", { name: "Albums" }));
   expect(albums.getByRole("link", { name: "Discovery" })).toHaveAttribute("href", "/playlists/2");
   expect(albums.getByText("Daft Punk")).toBeInTheDocument();

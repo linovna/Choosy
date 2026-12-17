@@ -100,6 +100,11 @@ An album or a playlist shows which of one's friends rank it too, and leads to th
 - Only what their profile already shows: not a hidden ranking, nor anything of a `private` profile.
 - Rankings shared with members are left out, since they are the taste of a group.
 
+## Suggested albums
+
+The home page suggests albums from what others rank, and shows no more than the search does: the rankings that
+[count for everyone](#common-ranking-of-an-album), without any name, and those of [friends](#friends-who-rank-the-same-music), who are named.
+
 ## Guests
 
 A guest has no friends, shares nothing, sees no profile and has none. They only compare with someone whose

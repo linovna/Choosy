@@ -31,6 +31,10 @@ export const deezerSearchQuery = (q: string) =>
   queryOptions({ queryKey: ["albums", "deezer", q], queryFn: () => api.searchDeezer(q), staleTime: 10 * 60_000, retry: false });
 /** Without one, it is only asked for after `meQuery` says there is. */
 export const deezerProfileQuery = queryOptions({ queryKey: ["deezer-profile"], queryFn: api.deezerProfile, staleTime: 10 * 60_000, retry: false });
+/** Under the playlists, which any duel and any import put out of date: both change what to rank next. */
+export const toRankQuery = queryOptions({ queryKey: ["playlists", "to-rank"], queryFn: api.toRank });
+/** Another artist each day: no need to ask again before. */
+export const moreFromArtistQuery = queryOptions({ queryKey: ["more-from-artist"], queryFn: api.moreFromArtist, staleTime: 60 * 60_000, retry: false });
 export const albumQuery = (id: number) => queryOptions({ queryKey: ["albums", id], queryFn: () => api.album(id) });
 export const friendsQuery = queryOptions({ queryKey: ["friends"], queryFn: api.friends });
 export const inviteLinkQuery = (playlistId: number, befriends: boolean) =>
@@ -176,6 +180,7 @@ export function usePlaylistMutation<TVariables, TData>(
       void client.invalidateQueries({ queryKey: finalQuery.queryKey });
       if (!onAnswer) return client.invalidateQueries({ queryKey: ["playlists"] });
       await onAnswer(client, data, variables);
+      void client.invalidateQueries({ queryKey: toRankQuery.queryKey });
       void client.invalidateQueries({ queryKey: playlistsQuery.queryKey, exact: true });
     },
   });
@@ -211,6 +216,7 @@ export function useFriendsMutation<TVariables>(mutationFn: (variables: TVariable
         old && "relation" in old && old.relation !== "self" ? { ...old, relation: relationIn(friends, old.user.user_id) } : old,
       );
       void client.invalidateQueries({ queryKey: ["suggestions"] });
+      void client.invalidateQueries({ queryKey: toRankQuery.queryKey });
       void client.invalidateQueries({ queryKey: ["similar-people"] });
       void client.invalidateQueries({ queryKey: ["friend-rankings"] });
       void client.invalidateQueries({ queryKey: ["albums"], predicate: ({ queryKey }) => queryKey[1] !== "deezer" });

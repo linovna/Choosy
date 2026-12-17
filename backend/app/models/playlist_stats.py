@@ -4,6 +4,7 @@ from sqlalchemy import Float, case, cast, func, select
 from sqlalchemy.orm import column_property
 
 from app.core.ranking import PLACEMENT_MATCH_THRESHOLD
+from app.models.comparison import Comparison
 from app.models.playlist import Playlist
 from app.models.playlist_member import PlaylistMember
 from app.models.playlist_track import PlaylistTrack
@@ -50,5 +51,12 @@ Playlist.nb_rounds = column_property(
     select(func.coalesce(func.min(PlaylistTrack.matches_played), 0))
     .where(PlaylistTrack.playlist_id == Playlist.playlist_id, PlaylistTrack.hidden.is_(None))
     .correlate_except(PlaylistTrack)
+    .scalar_subquery()
+)
+# Of anyone who ranks it. Read at the end of an index, not in the whole history.
+Playlist.last_duel_at = column_property(
+    select(func.max(Comparison.created_at))
+    .where(Comparison.playlist_id == Playlist.playlist_id)
+    .correlate_except(Comparison)
     .scalar_subquery()
 )
