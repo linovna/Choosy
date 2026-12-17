@@ -411,6 +411,18 @@ describe("profile", () => {
     expect(await screen.findAllByText("Hidden")).toHaveLength(1);
   });
 
+  test("one's own picture opens alone, and the account unfolds without losing the drawing", async () => {
+    setup(profile({ user: lea, relation: "self" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Edit picture" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Your picture" }));
+    await userEvent.click(dialog.getByRole("radio", { name: "waves" }));
+    expect(dialog.queryByLabelText("Name")).not.toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("button", { name: "Account" }));
+    expect(dialog.getByLabelText("Name")).toHaveValue("lea");
+    expect(dialog.getByRole("radio", { name: "waves" })).toBeChecked();
+    expect(dialog.queryByRole("button", { name: "Account" })).not.toBeInTheDocument();
+  });
+
   test.each([
     ["self", 1],
     ["friends", 0],
@@ -582,10 +594,7 @@ test("the picture and the name are saved together, and neither when the account 
   renderApp("/settings");
   await userEvent.click(await screen.findByRole("button", { name: "Edit account" }));
   await userEvent.click(await screen.findByRole("radio", { name: "waves" }));
-  expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "More" }));
   const dialog = within(await screen.findByRole("dialog", { name: "Your account" }));
-  expect(dialog.getByRole("radio", { name: "waves" })).toBeChecked();
   await userEvent.type(dialog.getByLabelText("Name"), "h");
   await userEvent.click(dialog.getByRole("button", { name: "Save" }));
   expect(await dialog.findByRole("alert")).toBeInTheDocument();
@@ -629,7 +638,6 @@ describe("name and email", () => {
   }
   const open = async () => {
     await userEvent.click(await screen.findByRole("button", { name: "Edit account" }));
-    await userEvent.click(await screen.findByRole("button", { name: "More" }));
     return within(await screen.findByRole("dialog", { name: "Your account" }));
   };
   const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());

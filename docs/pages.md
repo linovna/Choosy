@@ -471,9 +471,9 @@ What is set where it is used is not repeated here: the volume and autoplay in th
 
 ### Account
 
-One dialog, from the settings or the picture of one's own profile. Playing with the picture is what people come for: it
-opens on the picture alone. "More", at the top right, unfolds the name, the email and the password beside it, or under it on a
-phone. One "Save" for all; when the name or the email is refused, the picture is not saved either.
+One dialog, from the settings or the picture of one's own profile. In the settings, it shows
+everything: the picture, and the name, the email and the password beside it, or under it on a phone. On the profile, playing with
+the picture is what people come for: it opens on the picture alone, and "Account", at the top right, unfolds the rest. One "Save" for all; when the name or the email is refused, the picture is not saved either.
 
 The password looks like the other fields, and opens its own dialog. Another email asks for the current password, and so does
 another password, which signs out the other devices.

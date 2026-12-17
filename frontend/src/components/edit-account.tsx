@@ -12,9 +12,9 @@ import { api, type User } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useProfileMutation } from "@/lib/queries";
 
-/** The one way to change the picture, the name, the email and the password, from the settings. */
+/** In the settings: everything that can be changed shows at once. */
 export function EditAccountButton({ user }: { user: User }) {
-  const { edit, dialog } = useEditAccount(user);
+  const { edit, dialog } = useEditAccount(user, "account");
   return (
     <>
       <Button variant="secondary" onClick={edit}>
@@ -25,12 +25,12 @@ export function EditAccountButton({ user }: { user: User }) {
   );
 }
 
-/** The avatar of the person signed in, on their profile: it opens the same dialog. */
+/** The avatar of the person signed in, on their profile: it opens the same dialog, on the picture alone. */
 export function EditableAvatar({ user, className }: { user: User; className?: string }) {
-  const { edit, dialog } = useEditAccount(user);
+  const { edit, dialog } = useEditAccount(user, "picture");
   return (
     <>
-      <button type="button" aria-label="Edit account" onClick={edit} className="group relative w-fit shrink-0 self-start rounded-full">
+      <button type="button" aria-label="Edit picture" onClick={edit} className="group relative w-fit shrink-0 self-start rounded-full">
         <Avatar person={user} className={className} />
         <span
           className="absolute right-0 bottom-0 grid size-[28%] min-h-7 min-w-7 place-items-center rounded-full bg-elevated ring-4 ring-page transition-colors group-hover:bg-foreground group-hover:text-page"
@@ -44,7 +44,9 @@ export function EditableAvatar({ user, className }: { user: User; className?: st
   );
 }
 
-function useEditAccount(user: User) {
+type Start = "picture" | "account";
+
+function useEditAccount(user: User, start: Start) {
   const [open, setOpen] = useState(false);
   // A new dialog each time: it must not keep what was left without saving.
   const [openings, setOpenings] = useState(0);
@@ -53,16 +55,16 @@ function useEditAccount(user: User) {
       setOpenings((n) => n + 1);
       setOpen(true);
     },
-    dialog: <EditAccountDialog key={openings} user={user} open={open} onOpenChange={setOpen} />,
+    dialog: <EditAccountDialog key={openings} user={user} start={start} open={open} onOpenChange={setOpen} />,
   };
 }
 
 /**
- * The picture alone at first, since it is what people come to play with. "More" unfolds the rest beside it, or under it on a phone.
+ * From the profile, the picture alone at first, since it is what people come to play with. "Account" unfolds the rest beside it, or under it on a phone.
  * It does not fold back: what was typed there would be saved without being seen.
  */
-function EditAccountDialog({ user, ...dialog }: { user: User; open: boolean; onOpenChange: (open: boolean) => void }) {
-  const [more, setMore] = useState(false);
+function EditAccountDialog({ user, start, ...dialog }: { user: User; start: Start; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const [whole, setWhole] = useState(start === "account");
   const [username, setUsername] = useState(user.username);
   const [email, setEmail] = useState(user.email);
   const [password, setPassword] = useState("");
@@ -80,7 +82,7 @@ function EditAccountDialog({ user, ...dialog }: { user: User; open: boolean; onO
       if (picture.changed) await savePicture.mutateAsync();
     },
   });
-  // "More" is gone: the keyboard goes on from what it showed. Not from a field, which would open the keyboard of a phone.
+  // "Account" is gone: the keyboard goes on from what it showed. Not from a field, which would open the keyboard of a phone.
   const showFields = useCallback((fields: HTMLDivElement | null) => {
     if (!fields) return;
     fields.focus({ preventScroll: true });
@@ -98,20 +100,24 @@ function EditAccountDialog({ user, ...dialog }: { user: User; open: boolean; onO
   return (
     <Dialog
       {...dialog}
-      title={more ? "Your account" : "Your picture"}
-      wide={more}
+      title={whole ? "Your account" : "Your picture"}
+      wide={whole}
       action={
-        !more && (
-          <Button variant="ghost" size="sm" onClick={() => setMore(true)}>
-            More <ChevronDownIcon className="md:-rotate-90" aria-hidden />
+        !whole && (
+          <Button variant="ghost" size="sm" onClick={() => setWhole(true)}>
+            Account <ChevronDownIcon className="md:-rotate-90" aria-hidden />
           </Button>
         )
       }
     >
-      <form onSubmit={onSubmit} className={cn("grid gap-x-10 gap-y-6", more && "md:grid-cols-[25rem_minmax(0,1fr)]")}>
+      <form onSubmit={onSubmit} className={cn("grid gap-x-10 gap-y-6", whole && "md:grid-cols-[25rem_minmax(0,1fr)]")}>
         <PictureEditor user={user} draft={picture} />
-        {more && (
-          <div ref={showFields} tabIndex={-1} className="flex min-w-0 animate-in flex-col gap-5 fill-mode-backwards delay-100 duration-300 outline-none fade-in">
+        {whole && (
+          <div
+            ref={start === "picture" ? showFields : undefined}
+            tabIndex={-1}
+            className={cn("flex min-w-0 flex-col gap-5 outline-none", start === "picture" && "animate-in fill-mode-backwards delay-100 duration-300 fade-in")}
+          >
             <Field label="Name" name="name" autoComplete="nickname" value={username} onChange={(e) => setUsername(e.target.value)} maxLength={50} required />
             <Field label="Email" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             {/* The same place for both: one password at a time. */}
