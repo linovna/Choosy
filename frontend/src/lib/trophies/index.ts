@@ -7,7 +7,7 @@ import * as charms from "@/lib/trophies/charms";
 import { grain, RAMPS, type Draw } from "@/lib/trophies/draw";
 import { MOTIONS, type MotionName } from "@/lib/trophies/motions";
 import * as pixel from "@/lib/trophies/pixel";
-import { sceneStyle, type Scene } from "@/lib/trophies/scene";
+import { played, type Scenes } from "@/lib/trophies/scene";
 import * as smooth from "@/lib/trophies/smooth";
 
 interface Skin {
@@ -17,7 +17,7 @@ interface Skin {
   /** What it does when someone comes near. */
   motion: MotionName;
   /** What its parts do meanwhile. */
-  scene?: Scene;
+  scene?: Scenes;
   /** The parts of the diamond one that flash when it moves, each as a white shape. */
   lights?: () => string[];
   /** Each ranking has its own. */
@@ -32,7 +32,7 @@ export const SKINS = {
   cassette: { title: "Mixtape", motion: "bop", draw: pixel.cassette, scene: pixel.cassetteScene },
   ticket: { title: "Front row", motion: "tear", draw: smooth.ticket, scene: smooth.ticketScene },
   heart: { title: "Extra life", motion: "beat", draw: pixel.heart },
-  cherries: { title: "Cherries", motion: "clack", draw: charms.cherries, scene: charms.cherriesScene },
+  cherries: { title: "Cherries", motion: "dangle", draw: charms.cherries, scene: charms.cherriesScene },
   jellyfish: { title: "Jellyfish", motion: "swim", draw: charms.jellyfish, scene: charms.jellyfishScene },
   flame: { title: "On fire", motion: "burn", draw: charms.flame, scene: charms.flameScene },
   cat: { title: "Purring record", motion: "purr", draw: charms.cat, scene: charms.catScene },
@@ -53,7 +53,7 @@ export const SKINS = {
   tarot: { title: "The arcana", motion: "reveal", draw: smooth.tarot, scene: smooth.tarotScene },
   crown: { title: "Crown", motion: "toss", draw: pixel.crown },
   cup: { title: "Someone's home", motion: "hide", draw: smooth.cup, scene: smooth.cupScene },
-  holo: { title: "Holographic", motion: "rainbow", draw: smooth.holo },
+  holo: { title: "Holographic", motion: "rainbow", draw: smooth.holo, scene: smooth.holoScene },
   saturn: { title: "Saturn", motion: "orbit", draw: smooth.saturn, scene: smooth.saturnScene },
   rosette: { title: "Banknote", motion: "weave", draw: smooth.rosette, scene: smooth.rosetteScene },
   chrome: { title: "Liquid chrome", motion: "turn", draw: smooth.chrome },
@@ -87,7 +87,7 @@ export function trophyUrl(name: SkinName, record: RecordName, ranking = 0): stri
   return url;
 }
 
-let played = 0;
+let times = 0;
 /**
  * The same trophy playing its scene once, from the moment the image is loaded. A new address each time: an image already seen
  * would be at the end of its scene.
@@ -95,7 +95,8 @@ let played = 0;
 export function trophyScene(name: SkinName, record: RecordName, ranking = 0): string | undefined {
   const { draw, scene, motion, unique } = skinNamed(name);
   if (!draw || !scene) return undefined;
-  return address(`${sceneStyle(scene, MOTIONS[motion].ms)}${draw(RAMPS[record], TIERS[record], unique ? ranking : 0)}<!--${played++}-->`);
+  const tier = TIERS[record];
+  return address(`${draw(RAMPS[record], tier, unique ? ranking : 0)}${played(typeof scene === "function" ? scene(tier) : scene, MOTIONS[motion].ms)}<!--${times++}-->`);
 }
 
 /** Few of them at a time, as when one turns a stone in the light. */

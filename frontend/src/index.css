@@ -143,6 +143,12 @@
   background: linear-gradient(110deg, transparent 38%, rgb(79 201 245 / 0.7) 43%, white 48% 52%, rgb(255 184 236 / 0.8) 56%, rgb(199 139 255 / 0.6) 60%, transparent 65%) 130% 0 / 300% 100% no-repeat;
 }
 
+/* Light behind a record just earned, in the current colour: wide rays that fade before the edge. */
+@utility record-rays {
+  background: repeating-conic-gradient(from 0deg, currentColor 0deg 7deg, transparent 13deg 23deg, currentColor 30deg);
+  mask-image: radial-gradient(circle closest-side, black 20%, transparent);
+}
+
 /* A thin thumb alone, without the arrows Windows draws. Exactly 0.375rem wide, for the layout around it. */
 @utility scrollbar-slim {
   scrollbar-gutter: stable;

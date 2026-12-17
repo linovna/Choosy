@@ -70,5 +70,8 @@ export const group = (more: string, content: string) => `<g ${more}>${content}</
 export const part = (name: string, content: string) => group(`class="${name}"`, content);
 /** Only seen while the scene plays. */
 export const hidden = (name: string, content: string) => group(`class="${name}" opacity="0"`, content);
+/** The same path, each point moved. Only for absolute coordinates, in M, L, C, S and Z. */
+export const bent = (d: string, move: (x: number, y: number) => Point) =>
+  d.replace(/(-?[\d.]+)[ ,](-?[\d.]+)/g, (_, x: string, y: string) => move(+x, +y).map(round).join(" "));
 export const shadow = (id: string, dy = 2, blur = 2, opacity = 0.45) =>
   `<filter id="${id}" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="${dy}" stdDeviation="${blur}" flood-color="#000" flood-opacity="${opacity}"/></filter>`;

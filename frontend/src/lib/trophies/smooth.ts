@@ -2,6 +2,8 @@
 import {
   blob, circle, defs, type Draw, eye, grain, group, hidden, INK, LILAC, line, linear, NIGHT, note, part, path, PLUM, polar, polygon, PURPLE, radial, repeat, ring, shadow, sparkle, star, stroke, times, TURN,
 } from "@/lib/trophies/draw";
+import { blinks, DOWN, LEFT, lids, living, type Mood, mooded, type Pair, RIGHT, roll, unwinks, UP } from "@/lib/trophies/eyes";
+import { MOTIONS } from "@/lib/trophies/motions";
 import { move, rise, turns, type Scene } from "@/lib/trophies/scene";
 
 /** A stone seen from above. The higher the record, the more sides it has. */
@@ -93,6 +95,7 @@ export const origamiScene: Scene = {
   far: move("46px 52px", "scaleY(.2) skewX(-8deg)", "scaleY(1.06)", "scaleY(.2) skewX(-8deg)", "scaleY(1.06)", "scaleY(.2) skewX(-8deg)", "scaleY(1.06)", "scaleY(.5)"),
 };
 
+const HOLO: Pair = { left: 37, right: 59, y: 47, r: 10.5, pupil: [3.8, -1.3] };
 /** A holographic sticker, one corner already lifted. */
 export const holo: Draw = (m, t) => {
   const shape = [() => 42, (a: number) => 40 + 3 * Math.cos(8 * a), (a: number) => 39 + 4.5 * Math.cos(5 * a + Math.PI / 2)][t]!;
@@ -100,18 +103,30 @@ export const holo: Draw = (m, t) => {
   const wedge = TURN / 60;
   const hue = (i: number) => from! + span! * (0.5 + 0.5 * Math.sin((i / 60) * TURN * 2 + 0.6));
   const outer = blob(shape);
+  const open = (side: "left" | "right") => {
+    const [x, y] = [HOLO[side] + HOLO.pupil[0], HOLO.y + HOLO.pupil[1]];
+    return living(side, circle(HOLO[side], HOLO.y, HOLO.r, PURPLE), circle(x, y, 4.2, INK) + circle(x - 1.3, y - 1.4, 1.5, "#fff"));
+  };
   return (
-    defs(`<clipPath id="c"><path d="${blob((a) => shape(a) - 4.5)}"/></clipPath>`, `<clipPath id="o"><path d="M0 0H96V58L58 96H0Z"/></clipPath>`, linear("f", ["#fff", m[2], m[1]]), shadow("s", 1.5, 1.5, 0.5)) +
+    defs(lids(HOLO), `<clipPath id="c"><path d="${blob((a) => shape(a) - 4.5)}"/></clipPath>`, `<clipPath id="o"><path d="M0 0H96V58L58 96H0Z"/></clipPath>`, linear("f", ["#fff", m[2], m[1]]), shadow("s", 1.5, 1.5, 0.5)) +
     group('filter="url(#s)"',
       group('clip-path="url(#o)"',
         path(outer, "#fff") +
         group('clip-path="url(#c)"',
           repeat(60, (i) => polygon([[48, 48], polar(60, i * wedge - 0.02), polar(60, (i + 1) * wedge + 0.02)], `hsl(${Math.round(t === 2 ? (i * 12) % 360 : hue(i))} ${sat}% ${light! + Math.round(9 * Math.sin(i * 0.8))}%)`)) +
           repeat(7, (i) => ring(6 + i * 6, "#fff", 0.7, 'opacity=".45"'))) +
-        eye(37, 47, 10.5) + eye(59, 47, 10.5, { wink: t === 1 })) +
+        open("left") + (t === 1 ? part("shut", eye(59, 47, 10.5, { wink: true })) + hidden("opened", open("right")) : open("right"))) +
       path("M83 71Q66 66 70 84Q71 85 83 71Z", "url(#f)"))
   );
 };
+
+/** Dazzled by its own colours: it `judge`s, winks, or squints at its nose before it jumps for joy. */
+const DAZZLED: [Mood, Mood, Mood] = [
+  { gaze: [[120, LEFT], [900, RIGHT], [1750, UP], [2250, "home"]], lids: [[60, 0.45], [1700, 0], ...blinks(2180)] },
+  { gaze: [[380, LEFT], [950, RIGHT], [1500, "home"]], lids: blinks(900), hops: [1960], right: { lids: [[0, 1], [140, 0], ...blinks(900), [1820, 1]] } },
+  { gaze: [[100, RIGHT], [1000, UP], [1500, "home"]], lids: blinks(920), pupil: [[100, 0.8], [1000, 1.35], [2200, 1]], hops: [1250, 1680], right: { gaze: [[100, LEFT], [1000, UP], [1500, "home"]] } },
+];
+export const holoScene = (tier: 0 | 1 | 2): Scene => ({ ...mooded(HOLO, DAZZLED[tier], MOTIONS.rainbow.ms), ...unwinks(1820, MOTIONS.rainbow.ms, 140) });
 
 /** The stub of a concert, kept in a drawer. */
 export const ticket: Draw = (m, t) => {
@@ -139,12 +154,15 @@ export const rosette: Draw = (m, t) => {
   const turn = (r: number, depth: number, lobes: number, loops: number, phase = 0) =>
     `${line(times(60 * loops + 1, (i) => { const a = (i / 60) * TURN; return polar(r + depth * Math.sin((lobes + 0.5) * a + phase), a); }))}`;
   return (
-    defs(radial("g", [NIGHT, INK], [0.5, 0.5], 0.5)) +
-    circle(48, 48, 46, "url(#g)") +
-    part("outer", stroke(turn(37, 7.5, k, 2), m[2], 1.1) + stroke(turn(37, 7.5, k, 2, 1.1), m[3], 0.8)) +
-    part("middle", stroke(turn(25.5, 8, k - 3, 2, 0.4), PURPLE, 1) + stroke(turn(25.5, 8, k - 3, 2, 1.6), LILAC, 0.7)) +
-    part("inner", stroke(turn(12.5, 6.5, 6, 2), m[3], 1) + stroke(turn(12.5, 6.5, 6, 2, 1.5), m[4], 0.7)) +
-    circle(48, 48, 4.5, m[4])
+    // Metal under the lines: from afar, they vanish, and it is what tells the three apart.
+    defs(radial("b", [m[4], m[3], m[2], m[1]], [0.34, 0.26], 0.85), radial("p", [LILAC, PURPLE, PLUM], [0.4, 0.35], 0.7)) +
+    circle(48, 48, 46, "url(#b)") + ring(45, m[1], 2) +
+    part("outer", stroke(turn(36.5, 7, k, 2), m[0], 1) + stroke(turn(36.5, 7, k, 2, 1.1), m[4], 1)) +
+    circle(48, 48, 27, "url(#p)") + ring(27, m[0], 1) +
+    part("middle", stroke(turn(20.5, 5.5, k - 3, 2, 0.4), "#fff", 0.8, 'opacity=".75"') + stroke(turn(20.5, 5.5, k - 3, 2, 1.6), m[3], 0.8)) +
+    circle(48, 48, 13.5, "url(#b)") +
+    part("inner", stroke(turn(8.5, 4, 6, 2), m[0], 0.8)) +
+    circle(48, 48, 3.5, PURPLE)
   );
 };
 export const rosetteScene: Scene = {
@@ -180,44 +198,63 @@ export const waveScene: Scene = {
 export const saturn: Draw = (m, t) => {
   const half = (sweep: 0 | 1) =>
     repeat(5, (i) => stroke(`M${5 + i * 3.6} 48A${43 - i * 3.6} ${12 - i} 0 0 ${sweep} ${91 - i * 3.6} 48`, [PLUM, PURPLE, LILAC, PURPLE, PLUM][i]!, i === 1 || i === 3 ? 3 : 1.7));
+  /** Drawn twice, in front of the world and behind it: only one of the two is seen at a time. */
+  const moons = (where: string, as: typeof part) =>
+    (t > 0 ? as(`first${where}`, circle(80, 18, 5, m[2]) + circle(78.5, 16.5, 2, m[4])) : "") + (t === 2 ? as(`second${where}`, circle(16, 78, 3.5, LILAC)) : "");
   const rider = circle(48, 48, 5, m[3], `stroke="${INK}" stroke-width="1"`) + circle(46.5, 46.5, 1.8, "#fff");
   return (
     defs(radial("b", [m[4], m[3], m[2], m[1], m[0]], [0.32, 0.28], 0.8), '<clipPath id="c"><circle cx="48" cy="48" r="25"/></clipPath>') +
+    moons("Behind", hidden) +
     group('transform="rotate(-20 48 48)"',
       half(1) + hidden("behind", rider) + circle(48, 48, 25, "url(#b)") +
       group('clip-path="url(#c)"', repeat(4, (i) => `<ellipse cx="48" cy="${32 + i * 10}" rx="30" ry="${[3, 2, 4, 3][i]}" fill="${i % 2 ? m[4] : m[0]}" opacity=".22"/>`)) +
       half(0) + hidden("before", rider)) +
-    (t > 0 ? circle(80, 18, 5, m[2]) + circle(78.5, 16.5, 2, m[4]) : "") + (t === 2 ? circle(15, 76, 3.5, LILAC) + sparkle(17, 18, 9) : "")
+    moons("Before", part) + (t === 2 ? sparkle(17, 18, 9) : "")
   );
 };
-const orbit = (isBefore: boolean) => {
-  const steps = 48;
+/**
+ * Around the world, `n` times, from a moment of the turn on. `at` gives the place for an angle, from where the moon was drawn.
+ * It passes in front during the first half of each turn.
+ */
+const orbit = (isBefore: boolean, n: number, at: (angle: number) => readonly [number, number], isThere = true) => {
+  const steps = 60;
   const frames = times(steps + 1, (i) => {
-    const a = (i / steps) * 2 * TURN;
-    const [x, y] = polar(1, a, 0, 0);
-    const isSeen = i > 0 && i < steps && y >= 0 === isBefore;
-    return `${Math.round((i / steps) * 1000) / 10}%{opacity:${isSeen ? 1 : 0};transform:translate(${Math.round(x * 360) / 10}px,${Math.round(y * 100) / 10}px);animation-timing-function:linear}`;
+    const angle = (i / steps) * n * TURN;
+    const [x, y] = at(angle);
+    const isEnd = i === 0 || i === steps;
+    const isSeen = isEnd ? isThere && isBefore : Math.sin(angle) >= -0.001 === isBefore;
+    return `${Math.round((i / steps) * 1000) / 10}%{opacity:${isSeen ? 1 : 0};transform:translate(${Math.round(x * 10) / 10}px,${Math.round(y * 10) / 10}px);animation-timing-function:linear}`;
   });
   return { frames: frames.join("") };
 };
+const onTheRings = (a: number) => polar(1, a, 0, 0).map((c, i) => c * [36, 10][i]!) as [number, number];
+/** The two moons share a tilted orbit, one opposite the other. */
+const far = (way: 1 | -1) => (a: number) => [way * (32 * (Math.cos(a) - 1) + 10 * Math.sin(a)), way * (-30 * (Math.cos(a) - 1) + 11 * Math.sin(a))] as const;
 export const saturnScene: Scene = {
-  // A moon that rides on the rings, twice around: in front of the world, then behind it.
-  before: orbit(true),
-  behind: orbit(false),
+  before: orbit(true, 2, onTheRings, false),
+  behind: orbit(false, 2, onTheRings, false),
+  firstBefore: orbit(true, 1, far(1)),
+  firstBehind: orbit(false, 1, far(1)),
+  secondBefore: orbit(true, 1, far(-1)),
+  secondBehind: orbit(false, 1, far(-1)),
 };
 
 /** The moon passes in front of the sun: a crescent, a ring, then the crown of light. */
 export const eclipse: Draw = (m, t) => {
   const rays = [0, 24, 36][t]!;
   return (
-    defs(radial("h", [[m[2], 0.55], [`${m[1]}66`, 0.72], [`${m[1]}00`, 1]], [0.5, 0.5], 0.5), linear("l", [m[4], m[2], m[1]]), radial("n", [NIGHT, INK], [0.6, 0.65], 0.7), '<clipPath id="c"><circle cx="48" cy="48" r="46"/></clipPath>') +
+    defs(radial("h", [[m[2], 0.55], [`${m[1]}66`, 0.72], [`${m[1]}00`, 1]], [0.5, 0.5], 0.5), linear("l", [m[4], m[2], m[1]]), radial("n", [NIGHT, INK], [0.6, 0.65], 0.7), radial("s", [m[4], m[3], m[2], m[1]], [0.4, 0.36], 0.75), linear("p", [LILAC, PURPLE, PLUM]), '<clipPath id="c"><circle cx="48" cy="48" r="46"/></clipPath>') +
     circle(48, 48, 48, "url(#h)", `opacity="${[0.45, 0.8, 0.9][t]}"`) +
     part("crown", repeat(rays, (i) => {
       const a = (i / rays) * TURN;
       const far = (t === 2 ? 37 : 33) + 10 * grain(i, 7);
       return polygon([polar(27, a - 0.07), polar(far, a), polar(27, a + 0.07)], i % 3 ? m[3] : t === 2 ? LILAC : m[4], 'opacity=".9"');
     })) +
-    circle(48, 48, 29, "url(#l)") +
+    // The sun is a record, which only shows while the moon is away.
+    circle(48, 48, 29, "url(#l)") + circle(48, 48, 27.5, "url(#s)") +
+    repeat(7, (i) => ring(11.5 + i * 2.4, m[0], 0.7, 'opacity=".4"')) +
+    part("beams", path("M48 48L35 23.5A27.7 27.7 0 0 1 53 20.7ZM48 48L61 72.5A27.7 27.7 0 0 1 43 75.3Z", "#fff", 'opacity=".5"')) +
+    circle(48, 48, 9, "url(#p)") + circle(48, 48, 2.4, INK) +
     // Never seen outside the light of the sun: the sky has no edge.
     group('clip-path="url(#c)"', part("moon", t === 0 ? circle(57, 42, 25.5, "url(#n)") : circle(48, 48, 26, "url(#n)"))) +
     (t === 0 ? circle(79, 24, 1.4, m[4]) + circle(70, 78, 1.1, LILAC) + circle(86, 60, 1, m[3]) : "") +
@@ -228,6 +265,7 @@ export const eclipseScene: Scene = {
   // It leaves on one side, the day comes back, then it returns from the other and covers the sun again.
   moon: { frames: "0%,4%,90%,100%{transform:none}40%{transform:translate(-80px,26px);animation-timing-function:step-end}41%{transform:translate(80px,-26px)}" },
   crown: { origin: "48px 48px", frames: "0%,100%{opacity:1;transform:none}22%,66%{opacity:.15;transform:scale(.8)}90%{opacity:1;transform:scale(1.14) rotate(8deg)}" },
+  beams: turns("48px 48px", 2),
   flash: { origin: "67px 29px", frames: "0%,100%{opacity:1;transform:none}10%,84%{opacity:0;transform:scale(0)}91%{opacity:1;transform:scale(1.5) rotate(30deg)}" },
 };
 
@@ -256,44 +294,34 @@ export const cupScene: Scene = {
 };
 
 /** The eyes of Choosy, in metal. */
+const LOOK: Pair = { left: 24.5, right: 71.5, y: 48, r: 22, pupil: [7, -3] };
 export const look: Draw = (m, t) => {
-  const open = (cx: number) =>
-    circle(cx, 48, 22, "url(#b)") +
-    repeat(3, (i) => `<circle cx="${cx}" cy="48" r="${12 + i * 3.2}" fill="none" stroke="${m[0]}" stroke-width=".8" opacity=".35"/>`) +
-    part(`gaze${t}`, circle(cx + 7, 45, 9, INK) + (t === 2 ? sparkle(cx + 6, 44, 7) : circle(cx + 4, 42, 3, "#fff")));
-  const right = t === 1 ? part("shut", eye(71.5, 50, 21, { fill: m[2], wink: true })) + hidden("opened", open(71.5)) : open(71.5);
+  const open = (side: "left" | "right") => {
+    const cx = LOOK[side];
+    return living(
+      side,
+      circle(cx, 48, 22, "url(#b)") + repeat(3, (i) => `<circle cx="${cx}" cy="48" r="${12 + i * 3.2}" fill="none" stroke="${m[0]}" stroke-width=".8" opacity=".35"/>`),
+      circle(cx + 7, 45, 9, INK) + (t === 2 ? sparkle(cx + 6, 44, 7) : circle(cx + 4, 42, 3, "#fff")),
+    );
+  };
   return (
-    defs(radial("b", [m[4], m[3], m[2], m[1]], [0.3, 0.26], 0.85)) +
-    part(`left${t}`, open(24.5)) + part(`right${t}`, right) +
+    defs(radial("b", [m[4], m[3], m[2], m[1]], [0.3, 0.26], 0.85), lids(LOOK)) +
+    open("left") +
+    (t === 1 ? part("shut", eye(71.5, 50, 21, { fill: m[2], wink: true })) + hidden("opened", open("right")) : open("right")) +
     (t === 2 ? part("stars", sparkle(48, 14, 10, LILAC) + sparkle(14, 82, 7, LILAC) + sparkle(84, 80, 5)) : "")
   );
 };
-/** Each record has its own mood, after those of the mascot (`MOODS` in `lib/mascot.ts`). From a pupil at rest to these points. */
-const gazes = (...stops: [number, number, number][]) => ({
-  frames: `0%,100%{transform:none}${stops.map(([at, x, y]) => `${at}%{transform:translate(${x}px,${y}px)}`).join("")}`,
+/** After the moods of the mascot: `around`, `wink`, then `roll` and `delight`. */
+const LOOKS: [Mood, Mood, Mood] = [
+  { gaze: [[80, LEFT], [780, RIGHT], [1450, UP], [2000, DOWN], [2500, "home"]], lids: blinks(740, 1960) },
+  { gaze: [[420, LEFT], [1080, RIGHT], [1700, "home"]], lids: blinks(1040), hops: [2200], right: { lids: [[0, 1], [160, 0], ...blinks(1040), [2060, 1]] } },
+  { gaze: [[80, LEFT], ...roll(350, 1000), [1450, "home"]], pupil: [[1500, 1.3], [2500, 1]], hops: [1750, 2180] },
+];
+export const lookScene = (tier: 0 | 1 | 2): Scene => ({
+  ...mooded(LOOK, LOOKS[tier], MOTIONS.stare.ms),
+  ...unwinks(2060, MOTIONS.stare.ms),
+  stars: { origin: "48px 48px", frames: "0%,100%{opacity:1;transform:none}6%,56%{opacity:0;transform:scale(.4)}68%{opacity:1;transform:scale(1.1) rotate(7deg)}80%{opacity:1;transform:scale(.98)}" },
 });
-const [LEFT, RIGHT, UP, DOWN] = [[-17, 3], [4, 3], [-7, -8], [-7, 14]] as const;
-const lids = (x: number, ...shut: number[]) => ({
-  origin: `${x}px 48px`,
-  frames: `0%,100%{transform:none}${shut.map((at) => `${at - 4}%,${at + 5}%{transform:none}${at}%{transform:scale(1.06,.06)}`).join("")}`,
-});
-export const lookScene: Scene = {
-  // `around`: on each side, up and down, with two blinks.
-  gaze0: gazes([10, ...LEFT], [24, ...LEFT], [32, ...RIGHT], [46, ...RIGHT], [54, ...UP], [66, ...UP], [74, ...DOWN], [86, ...DOWN]),
-  left0: lids(24.5, 28, 70),
-  right0: lids(71.5, 28, 70),
-  // `wink`: the shut eye opens, both look, and it winks again with a small hop.
-  shut: { frames: "0%,12%{opacity:1}13%,80%{opacity:0}81%,100%{opacity:1}" },
-  opened: { origin: "71.5px 48px", frames: "0%,12%{opacity:0;transform:scaleY(.06)}13%{opacity:1;transform:scaleY(.06)}20%,74%{opacity:1;transform:none}80%{opacity:1;transform:scaleY(.06)}81%,100%{opacity:0}" },
-  gaze1: gazes([22, 0, 0], [32, ...LEFT], [46, ...LEFT], [54, ...RIGHT], [66, ...RIGHT], [74, 0, 0]),
-  left1: { origin: "24.5px 70px", frames: "0%,74%,100%{transform:none}81%{transform:scale(1.08,.86)}89%{transform:translateY(-7px) scale(.96,1.06)}" },
-  right1: { origin: "71.5px 70px", frames: "0%,74%,100%{transform:none}81%{transform:scale(1.08,.86)}89%{transform:translateY(-7px) scale(.96,1.06)}" },
-  // `roll`, then `delight`: all the way round, two hops, and the stars.
-  gaze2: gazes([8, ...LEFT], [16, ...UP], [24, ...RIGHT], [32, ...DOWN], [40, ...LEFT], [48, ...UP], [56, 0, 0]),
-  left2: move("24.5px 70px", "none", "none", "none", "none", "none", "scale(1.1,.82)", "translateY(-14px) scale(.95,1.05)", "scale(1.1,.84)", "translateY(-9px)"),
-  right2: move("71.5px 70px", "none", "none", "none", "none", "none", "scale(1.1,.82)", "translateY(-14px) scale(.95,1.05)", "scale(1.1,.84)", "translateY(-9px)"),
-  stars: { origin: "48px 48px", frames: "0%,100%{opacity:1;transform:none}10%,56%{opacity:0;transform:scale(.4)}74%{opacity:1;transform:scale(1.08) rotate(6deg)}" },
-};
 
 /** Circles, quarters and squares, as in Dessau. */
 export const bauhaus: Draw = (m, t) => {
@@ -382,14 +410,14 @@ export const dahlia: Draw = (m, t) => {
 };
 const opens = (at: number, turned: number) => ({
   origin: "48px 48px",
-  frames: `0%,100%{transform:none}22%,${at * 100 - 4}%{transform:scale(.22) rotate(${turned}deg)}${at * 100 + 18}%{transform:scale(1.07) rotate(${-turned / 10}deg)}`,
+  frames: `0%,100%{transform:none}22%,${at * 100 - 4}%{transform:scale(.66) rotate(${turned}deg)}${at * 100 + 18}%{transform:scale(1.07) rotate(${-turned / 10}deg)}`,
 });
 export const dahliaScene: Scene = {
   // It closes, then opens row after row, from the heart.
-  rowv: opens(0.3, 60),
-  rowz: opens(0.42, -60),
-  rowy: opens(0.54, 60),
-  rowx: opens(0.66, -60),
+  rowv: opens(0.3, 40),
+  rowz: opens(0.42, -40),
+  rowy: opens(0.54, 40),
+  rowx: opens(0.66, -40),
 };
 
 /** A star of liquid metal, from the year 2000. */

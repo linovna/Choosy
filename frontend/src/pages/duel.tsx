@@ -9,20 +9,21 @@ import { Cover } from "@/components/cover";
 import { PreviewButton } from "@/components/media";
 import { Takeover, type Point } from "@/components/takeover";
 import { RecordDisc } from "@/components/ranking-badge";
+import { RecordWon } from "@/components/record-won";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Popover } from "@/components/ui/popover";
 import { SwitchField } from "@/components/ui/switch";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Volume } from "@/components/ui/volume";
 import { Perch } from "@/components/visits";
-import type { Contender, Pair, Track, Verdict } from "@/lib/api";
+import type { Contender, Pair, RecordName, Track, Verdict } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { blurredCover, blurredCoverUrl } from "@/lib/cover-blur";
 import { invitePath, pendingInvite } from "@/lib/invites";
 import { player, usePreviewStatus } from "@/lib/player";
 import { preferences, usePreference } from "@/lib/preferences";
 import { usePlaylist } from "@/lib/queries";
-import { recordOf } from "@/lib/ranking";
+import { RECORD_NAMES, recordOf } from "@/lib/ranking";
 import { useSpaceToggle } from "@/lib/space";
 import { DUEL_CHANCE, maybeSurprise } from "@/lib/surprises";
 import { playlistDuels, useDuel, type DuelSource, type Outcome } from "@/lib/use-duel";
@@ -50,6 +51,15 @@ function PlaylistDuel({ playlistId }: { playlistId: number }) {
   const { data: playlist } = usePlaylist(playlistId);
   const { record, progress } = playlist ? recordOf(playlist) : { record: undefined, progress: 0 };
 
+  // A record that comes while one plays is celebrated. Undoing its last duel takes it back.
+  const rank = playlist && (record ? RECORD_NAMES.indexOf(record) : -1);
+  const [known, setKnown] = useState(rank);
+  const [won, setWon] = useState<RecordName>();
+  if (rank !== undefined && rank !== known) {
+    setKnown(rank);
+    setWon(known !== undefined && rank > known ? record : undefined);
+  }
+
   // Someone else's playlist, only to look at.
   if (playlist?.role === "viewer") return <Navigate to={`/playlists/${playlistId}`} replace />;
 
@@ -58,6 +68,7 @@ function PlaylistDuel({ playlistId }: { playlistId: number }) {
       source={source}
       title={playlist?.title ?? "Choosy"}
       back={`/playlists/${playlistId}`}
+      interlude={playlist && won && <RecordWon playlist={playlist} record={won} onClose={() => setWon(undefined)} />}
       pause={(keepGoing) => (invite ? <Navigate to={invitePath(invite)} replace /> : <DoseDone playlistId={playlistId} onKeepGoing={keepGoing} />)}
       header={
         playlist && (
@@ -83,13 +94,17 @@ interface DuelScreenProps {
   back: string;
   /** What is being ranked, and how far it is. */
   header: ReactNode;
+  /** Over everything once the result has been seen. The next pair waits in silence behind it. */
+  interlude?: ReactNode;
   /** Instead of the next pair, when it waits. */
   pause: (keepGoing: () => void) => ReactNode;
 }
 
 /** Two covers over the whole window, whatever they are chosen for. */
-export function DuelScreen({ source, title, back, header, pause }: DuelScreenProps) {
+export function DuelScreen({ source, title, back, header, interlude, pause }: DuelScreenProps) {
   const { matchup, paused, keepGoing, outcome, decide: answer, insist, undo, canUndo, undoing, error, retry } = useDuel(source);
+  /** The pair one hears and answers: none behind an interlude. */
+  const heard = interlude ? undefined : matchup;
   const dragControls = useDragControls();
   const from = (useLocation().state as { from?: string } | null)?.from ?? back;
   // How far the pair is dragged; shared with the backdrop, which follows it.
@@ -120,24 +135,25 @@ export function DuelScreen({ source, title, back, header, pause }: DuelScreenPro
   const winner = chosen === "A" ? matchup?.track_a : chosen === "B" ? matchup?.track_b : undefined;
   const winnerCover = blurredCover(winner?.track.cover_url);
 
-  useShortcuts(matchup, paused, decide, undo);
-  useSpaceToggle(() => matchup && togglePreview(matchup), matchup !== undefined);
+  // The result can still be made "much better" before the interlude.
+  useShortcuts(outcome ? matchup : heard, paused && !interlude, decide, undo);
+  useSpaceToggle(() => heard && togglePreview(heard), heard !== undefined);
   useEffect(() => () => player.stop(), []);
   useEffect(() => {
-    if (!matchup || !preferences.get().autoplay) return;
-    const audible = [matchup.track_a, matchup.track_b].filter((c) => c.track.preview_url);
+    if (!heard || !preferences.get().autoplay) return;
+    const audible = [heard.track_a, heard.track_b].filter((c) => c.track.preview_url);
     const pick = audible[Math.floor(Math.random() * audible.length)];
     if (pick?.track.preview_url) void player.play(pick.track.track_id, pick.track.preview_url);
-  }, [matchup]);
+  }, [heard]);
   // Once the new covers have settled.
-  useEffect(() => (matchup ? maybeSurprise(DUEL_CHANCE, 700) : undefined), [matchup]);
+  useEffect(() => (heard ? maybeSurprise(DUEL_CHANCE, 700) : undefined), [heard]);
   // A duel is never silent: a preview that ends starts the other one, back and forth.
   useEffect(() => {
-    if (!matchup) return;
+    if (!heard) return;
     return player.onEnded(() => {
-      if (preferences.get().autoplay) switchPreview(matchup);
+      if (preferences.get().autoplay) switchPreview(heard);
     });
-  }, [matchup]);
+  }, [heard]);
 
   return (
     <div
@@ -146,6 +162,7 @@ export function DuelScreen({ source, title, back, header, pause }: DuelScreenPro
       onPointerUp={() => (document.activeElement as HTMLElement | null)?.blur()}
     >
       <title>{`Which do you prefer? · ${title}`}</title>
+      {!outcome && interlude}
       <Backdrop matchup={matchup} lean={lean} />
       <AnimatePresence>
         {winnerCover && !reduced && (

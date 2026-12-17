@@ -6,7 +6,7 @@ import type { Playlist, RecordName } from "@/lib/api";
 import { compact, percent, plural } from "@/lib/format";
 import { RECORD_NAMES, recordOf } from "@/lib/ranking";
 import { skinNamed, skinOf, trophyFacets, trophyScene, trophyUrl } from "@/lib/trophies";
-import { play } from "@/lib/trophies/motions";
+import { play, stop } from "@/lib/trophies/motions";
 import { WornSkin } from "@/lib/worn-skin";
 
 const DISCS: Record<RecordName, string> = {
@@ -64,6 +64,8 @@ export function RecordDisc({ record, skin, ranking, arrives, delay = 0, twinkles
     return () => {
       group?.removeEventListener("pointerenter", move);
       timers.forEach((timer) => window.clearTimeout(timer));
+      // One that waits would keep the next from starting.
+      stop(current);
       if (image && url) image.src = url;
     };
   }, [name, record, ranking, url, motion, hasScene, arrives, delay]);

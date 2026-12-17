@@ -51,6 +51,34 @@ describe("duel", () => {
     expect(await screen.findByRole("button", { name: /Prefer Song 21/ }, { timeout: 3000 })).toBeInTheDocument();
   });
 
+  test("a record just earned takes the window, once, and the next pair waits behind it", async () => {
+    let rounds = 4;
+    let round = 0;
+    const calls = fakeApi({
+      ...base,
+      "GET /skins": () => [],
+      "GET /playlists": () => [playlist({ nb_rounds: rounds, placement_progress: 0.9 })],
+      "GET /playlists/1": () => playlist({ nb_rounds: rounds, placement_progress: 0.9 }),
+      "GET /matchups/next": () => (round++, { playlist_id: 1, track_a: contender(round * 10 + 1), track_b: contender(round * 10 + 2) }),
+      "POST /matchups/result": () => {
+        rounds = 5;
+        return { comparison_id: round, result: "A", rating_a_before: 800, rating_b_before: 800, rating_a_after: 832, rating_b_after: 768, nb_comparisons: 9, placement_progress: 1, nb_rounds: 5, next: null };
+      },
+    });
+    renderApp("/playlists/1/duel");
+    await userEvent.click(await screen.findByRole("button", { name: /Prefer Song 11/ }));
+    const won = await screen.findByRole("dialog", { name: "gold record" }, { timeout: 3000 });
+    expect(within(won).getByText("Road trip")).toBeInTheDocument();
+    const answers = () => calls.filter((call) => call.key === "POST /matchups/result");
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(answers()).toHaveLength(1);
+    await userEvent.click(within(won).getByRole("button", { name: "Keep going" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await userEvent.click(await screen.findByRole("button", { name: /Prefer Song 21/ }));
+    await screen.findByRole("button", { name: /Prefer Song 31/ }, { timeout: 3000 });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   test.each([
     ["{ArrowLeft}", "A"],
     ["{ArrowRight}", "B"],

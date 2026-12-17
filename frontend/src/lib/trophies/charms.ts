@@ -1,8 +1,8 @@
 /** The trophies that are a thing or a creature. Their parts have a name, by which a scene moves them one by one. */
 import {
-  blob, circle, defs, eye, grain, group, hidden, INK, LILAC, line, linear, NIGHT, note, part, path, PLUM, polar, polygon, PURPLE, radial, repeat, ring, shadow, sparkle, star, stroke as plain, times, TURN, type Draw, type Ramp,
+  bent, blob, circle, defs, eye, grain, group, hidden, INK, LILAC, line, linear, NIGHT, note, part, path, PLUM, polar, polygon, PURPLE, radial, repeat, ring, shadow, sparkle, star, stroke as plain, times, TURN, type Draw, type Ramp,
 } from "@/lib/trophies/draw";
-import { blink, glance, move, rise, type Scene } from "@/lib/trophies/scene";
+import { blink, follow, glance, morph, move, rise, type Scene } from "@/lib/trophies/scene";
 
 /** With round ends. */
 const stroke = (d: string, colour: string, width: number, more = "") => plain(d, colour, width, `stroke-linecap="round" stroke-linejoin="round" ${more}`);
@@ -49,27 +49,57 @@ export const headphonesScene: Scene = {
 };
 
 /** A hundred duels in a day, and it still burns. */
+const FIRE = "M50 3C51 7.2 53.3 10.9 56.4 14.4C59.5 17.9 63.3 21.2 67 24.7C73.9 31.2 80 38.4 81 56C82 67 78.5 76.6 72.5 83.2C66.5 89.8 57.5 93 48 93C38.5 93 29.5 89.8 23.3 83.2C17.2 76.6 14 67 15 57C16 50 18.8 45.2 21.2 40.8C23.8 36.2 26 31.5 26 25C29.5 26.5 32.5 28.8 34.8 31.6C37 34.5 38.5 37.5 39 41C42.5 36 45.8 30.2 47.6 24C49.5 17.5 51 10.5 50 3Z";
+const CORE = "M50 30C51.5 36 56 40.5 60.2 45.5C65 51 68.5 56.5 69 65C69.5 72.5 67.2 78.6 63.2 82.7C59.2 87 53.5 89 48 89C42 89 36.5 86.7 32.6 82.7C28.7 78.6 26.5 73 27 67C27.5 62.5 29.2 59.2 31 56C32.8 52.7 34.5 50 35 46C39 49.2 42 52.7 43 58C47 50 51 42 50 30Z";
+const LICKS = [[25, 27], [66, 30], [46, 22]] as const;
 export const flame: Draw = (m, t) => (
-  defs(linear("o", [m[3], m[2], m[1]], [0.2, 1]), linear("i", [m[4], m[3]], [0, 1]), linear("p", [LILAC, PURPLE], [0, 1])) +
+  defs(linear("o", [m[3], m[2], m[1]], [0.2, 1]), linear("i", [m[4], m[3]], [0, 1]), linear("p", [LILAC, PURPLE], [0, 1]), '<clipPath id="inside"><use href="#fire"/></clipPath>') +
   (t > 0 ? part("left", path("M12 40C8 30 14 24 13 16C20 22 22 30 18 38Z", "url(#p)")) : "") +
   (t > 1 ? part("right", path("M82 34C80 24 88 20 86 10C95 18 96 28 89 36Z", "url(#p)")) : "") +
-  repeat(6, (i) => hidden(`ember${i}`, circle(26 + i * 9, 40 + (i % 3) * 8, 2.6 - (i % 3) * 0.5, i % 2 ? LILAC : m[3]))) +
-  part("fire",
-    path("M50 3C54 20 78 30 81 56C83 78 67 93 48 93C29 93 13 78 15 57C17 43 26 38 26 25C33 28 38 34 39 41C46 31 52 18 50 3Z", "url(#o)", `stroke="${m[1]}" stroke-width="1.5" stroke-linejoin="round"`) +
-    stroke("M22 60Q22 50 29 42", "#fff", 2.6, 'opacity=".7"')) +
-  part("core", path("M50 30C53 42 68 48 69 65C70 80 60 89 48 89C36 89 26 80 27 67C28 58 34 54 35 46C40 50 42 54 43 58C47 50 51 42 50 30Z", "url(#i)")) +
-  part("face", part("eyes", eye(38, 67, 8.5, { gaze: [0.2, -0.1] }) + eye(59, 67, 8.5, { gaze: [-0.1, -0.1], wink: t === 1 })) + stroke("M44 79Q48.5 84 53 79", INK, 2.4)) +
+  LICKS.map(([x, y], i) => hidden(`lick${i}`, path(`M${x} ${y + 8}C${x - 7} ${y + 3} ${x - 1} ${y - 3} ${x} ${y - 9}C${x + 5} ${y - 2} ${x + 6} ${y + 4} ${x} ${y + 8}Z`, i === 1 ? LILAC : m[2]))).join("") +
+  path(FIRE, "url(#o)", `id="fire" stroke="${m[1]}" stroke-width="1.5" stroke-linejoin="round"`) +
+  stroke("M22 60Q22 50 29 42", "#fff", 2.6, 'class="shine" opacity=".7"') +
+  group('clip-path="url(#inside)"', path(CORE, "url(#i)", 'id="core"')) +
+  repeat(5, (i) => hidden(`ember${i}`, circle(28 + i * 10, 48 + (i % 3) * 6, 2.2 - (i % 3) * 0.4, i % 2 ? LILAC : m[4]))) +
+  part("face", part("eyes", eye(38.5, 67, 8, { gaze: [0.2, -0.1] }) + eye(58, 67, 8, { gaze: [-0.1, -0.1], wink: t === 1 })) + stroke("M44 79Q48.5 84 53 79", INK, 2.4)) +
   (t === 2 ? sparkle(72, 22, 8) : "")
 );
+/**
+ * Fire goes up: waves leave the belly, grow on their way and end in the tongues, which stretch and shrink each in its own
+ * time. Below `foot` nothing moves, so that the face stays in the heart of the flame.
+ */
+const burning = (d: string, foot: number, top: number, size: number, shift: number) => (t: number) => {
+  const started = Math.min(1, t * 7, (1 - t) * 5);
+  const w = t * TURN;
+  return bent(d, (x, y) => {
+    const h = Math.max(0, (foot - y) / (foot - top));
+    const side = Math.max(-1, Math.min(1, (x - 48) / 20));
+    const swell = side * 4 * Math.min(1, h * 2) * Math.sin(11 * h - 6 * w + shift);
+    const curl = 5 * h ** 1.7 * Math.sin(5 * h - 4 * w + shift);
+    const fall = h * h * (7 + 6 * Math.sin(5 * w + x * 0.16 + shift) + 4 * Math.sin(8 * w + x * 0.33));
+    return [x + started * size * (swell + curl), y + started * size * fall];
+  });
+};
+const breaksOff = (from: number, x: number) => {
+  const at = (more: number) => Math.round((from + more) * 100);
+  return { frames: `0%,${at(0)}%{opacity:0;transform:translateY(10px) scale(.5)}${at(0.07)}%{opacity:1;transform:none}${at(0.2)}%,100%{opacity:0;transform:translate(${x}px,-20px) scale(.25,.6)}` };
+};
+/** It burns out upwards, and another one takes its place. */
+const relit = (x: number, y: number, from: number) => ({
+  origin: `${x}px ${y}px`,
+  frames: `0%,${from}%,100%{opacity:1;transform:none}${[0, 40].map((more) => `${from + more + 14}%{opacity:0;transform:translateY(-12px) scale(.3,.8)}${from + more + 15}%{opacity:0;transform:scale(.4,.1)}${from + more + 28}%{opacity:1;transform:scale(1.1,1.15)}${from + more + 36}%{opacity:1;transform:none}`).join("")}`,
+});
 export const flameScene: Scene = {
-  fire: move("48px 93px", "scale(.94,1.06) skewX(5deg)", "scale(1.06,.93) skewX(-6deg)", "scale(.92,1.08) skewX(-3deg)", "scale(1.05,.95) skewX(7deg)", "scale(.94,1.06) skewX(-5deg)", "scale(1.03,.97) skewX(3deg)"),
-  core: move("48px 90px", "scale(1.06,.88) skewX(-7deg)", "scale(.92,1.14) skewX(6deg)", "scale(1.08,.9) skewX(5deg)", "scale(.9,1.16) skewX(-8deg)", "scale(1.06,.92) skewX(4deg)", "scale(.96,1.06)"),
-  face: move("48px 70px", "translateY(-2px)", "translateY(2px)", "translateY(-3px)", "translateY(2px)", "translateY(-2px)", "translateY(1px)"),
+  fire: morph(44, burning(FIRE, 74, 3, 1, 0)),
+  core: morph(44, burning(CORE, 58, 30, 0.8, 1.5)),
+  shine: { frames: "0%,100%{opacity:.7}12%,88%{opacity:.25}" },
+  face: move("48px 70px", "translateY(-1px)", "translateY(.6px)", "translateY(-1px)", "translateY(.6px)"),
   eyes: blink(67),
-  pupil: glance(2.5),
-  left: move("15px 40px", "translateY(-7px) scale(.8,1.3)", "translateY(2px) scale(1.1,.8)", "translateY(-9px) scale(.7,1.3)", "none"),
-  right: move("86px 36px", "translateY(3px) scale(1.1,.8)", "translateY(-8px) scale(.75,1.35)", "none", "translateY(-5px) scale(.8,1.2)"),
-  ...Object.fromEntries(times(6, (i) => [`ember${i}`, rise(`${[-9, 6, -4, 9, 3, 10][i]}px`, `${-38 - (i % 3) * 6}px`, i * 0.1, i * 0.1 + 0.45)])),
+  pupil: glance(1.6),
+  left: relit(15, 40, 4),
+  right: relit(86, 36, 16),
+  ...Object.fromEntries(LICKS.map((_, i) => [`lick${i}`, breaksOff([0.12, 0.42, 0.68][i]!, [-5, 6, 4][i]!)])),
+  ...Object.fromEntries(times(5, (i) => [`ember${i}`, rise(`${[-8, 5, -3, 7, 4][i]}px`, `${-40 - (i % 3) * 5}px`, i * 0.12, i * 0.12 + 0.42)])),
 };
 
 /** A record good enough to eat. */
@@ -108,18 +138,17 @@ export const cherries: Draw = (m, t) => {
   const stem = (d: string) => stroke(d, PLUM, 5) + stroke(d, PURPLE, 2.6);
   return (
     defs(metalBody(m), linear("p", [LILAC, PURPLE, PLUM])) +
-    part("pair", part("first", stem("M28 48Q32 22 62 10") + disc(27, 67, 23, m, "spin0")) +
+    group('transform="translate(4 3) scale(.92)"', part("first", stem("M28 48Q32 22 62 10") + disc(27, 67, 23, m, "spin0")) +
     part("second", stem("M62 10Q70 30 69 52") + disc(70, 70, 23, m, "spin1")) +
     part("leaf", path("M61 11C46 -2 26 2 18 16C34 24 52 22 61 11Z", "url(#p)") + stroke("M24 14.5Q42 14 58 11", "#f0dcff", 1.4, 'opacity=".7"') + (t > 0 ? path("M63 10C72 0 86 2 92 12C82 20 70 19 63 10Z", "url(#p)") : ""))) +
     (t === 2 ? sparkle(14, 46, 8) + sparkle(88, 50, 7) : "")
   );
 };
 export const cherriesScene: Scene = {
-  // Smaller, to have room to swing. One pushes the other, which comes back.
-  pair: { origin: "50px 30px", frames: "0%,100%{transform:none}12%,86%{transform:translateX(4px) scale(.74)}" },
-  first: { origin: "62px 10px", frames: "0%,34%,52%,78%,100%{transform:none}16%{transform:rotate(24deg)}64%{transform:rotate(14deg)}90%{transform:rotate(3deg)}" },
-  second: { origin: "62px 10px", frames: "0%,32%,54%,76%,100%{transform:none}43%{transform:rotate(-20deg)}88%{transform:rotate(-6deg)}" },
-  leaf: move("62px 11px", "rotate(-9deg)", "rotate(7deg)", "rotate(-5deg)", "rotate(4deg)"),
+  // The whole bunch swings (`MOTIONS.dangle`). At each end, the one behind catches up with the other, and they knock.
+  first: move("62px 10px", "rotate(4deg)", "rotate(-9deg)", "rotate(4deg)", "rotate(-6deg)", "rotate(2deg)"),
+  second: move("62px 10px", "rotate(9deg)", "rotate(-4deg)", "rotate(6deg)", "rotate(-3deg)", "rotate(2deg)"),
+  leaf: move("62px 11px", "rotate(-10deg)", "rotate(9deg)", "rotate(-7deg)", "rotate(5deg)"),
   spin0: { origin: "27px 67px", frames: "to{transform:rotate(-360deg)}" },
   spin1: { origin: "70px 70px", frames: "to{transform:rotate(360deg)}" },
 };
@@ -151,32 +180,51 @@ export const globeScene: Scene = {
   ...Object.fromEntries(times(3, (i) => [`fall${i}`, { frames: `0%,${12 + i * 12}%{opacity:0;transform:translate(0,-34px)}${22 + i * 12}%,${62 + i * 11}%{opacity:1}${76 + i * 12}%,100%{opacity:0;transform:translate(${[8, -8, 5][i]}px,48px)}` }])),
 };
 
-/** It swims to the sound, and waves its arms. */
-export const jellyfish: Draw = (m, t) => {
-  const arms = 4 + t;
-  return (
-    defs(linear("b", [m[4], m[3], m[1]], [0.5, 1]), linear("p", [LILAC, PURPLE, PLUM], [0, 1])) +
-    repeat(arms, (i) => {
-      const long = 32 + 13 * grain(i, t + 2);
-      const d = line(times(24, (k) => [24 + (48 / (arms - 1)) * i + 3.6 * Math.sin(k * 0.55 + i * 1.7) * Math.min(1, k / 5), 46 + (k / 23) * long]));
-      return part(`arm${i % 2}`, stroke(d, i % 2 ? "url(#p)" : m[2], i % 2 ? 4.2 : 2.6));
-    }) +
-    repeat(4, (i) => hidden(`bubble${i}`, circle([12, 86, 20, 78][i]!, 78 - i * 3, 2.2 + (i % 2) * 1.2, "none", `stroke="${i % 2 ? LILAC : m[3]}" stroke-width="1.4"`))) +
-    part("bell",
-      path("M10 48C10 22 26 5 48 5S86 22 86 48Q80 56 73.3 49Q67 57 60.6 50Q54 58 48 50Q42 58 35.4 50Q29 57 22.7 49Q16 56 10 48Z", "url(#b)", `stroke="${m[1]}" stroke-width="1"`) +
-      stroke("M19 35Q23 18 38 13", "#fff", 3.4, 'opacity=".85"') + oval(64, 18, 5, 3.4, m[4], 'opacity=".7" transform="rotate(30 64 18)"') + (t > 0 ? oval(71, 28, 3, 2.2, m[4], 'opacity=".7" transform="rotate(40 71 28)"') : "") +
-      part("eyes", circle(36, 35, 4.4, INK) + circle(60, 35, 4.4, INK) + circle(34.6, 33.4, 1.6, "#fff") + circle(58.6, 33.4, 1.6, "#fff")) +
-      cheeks(29, 67, 42, 4, 2.4, PURPLE) + stroke("M44 39Q48 43 52 39", INK, 2)) +
-    (t === 2 ? sparkle(88, 66, 7) + sparkle(9, 70, 6, LILAC) : "")
-  );
+/** It swims to the sound, its arms behind it. */
+const BELL = "M10 48C10 22 26 5 48 5C70 5 86 22 86 48C82 53.3 77.7 53.7 73.3 49C69.1 54.3 64.8 54.8 60.6 50C56.2 55.3 52 55.3 48 50C44 55.3 39.8 55.3 35.4 50C31.1 54.7 26.9 54.3 22.7 49C18.2 53.7 14 53.3 10 48Z";
+/** The outline of an arm. `reach`: how tight the bell is at each place along the arm, from 0 to 1. */
+const arm = (i: number, t: number, way: number, reach: (along: number) => number) => {
+  const long = 32 + 13 * grain(i, t + 2);
+  const from = 24 + (48 / (3 + t)) * i;
+  return line(times(22, (k) => {
+    const along = k / 21;
+    const tight = reach(along);
+    const wave = 3.8 * Math.min(1, k / 5) * (1 - 0.4 * tight) * Math.sin(along * 12.6 + i * 1.7 - way * TURN);
+    return [48 + (from - 48) * (1 - 0.36 * tight) + wave, 46 + along * long * (1 + 0.1 * tight)];
+  }));
 };
-export const jellyfishScene: Scene = {
-  bell: move("48px 50px", "scale(1.1,.82)", "scale(.86,1.08)", "scale(1.1,.84)", "scale(.88,1.06)", "scale(1.03,.97)"),
-  arm0: move("48px 46px", "scale(1.15,.8) skewX(6deg)", "scale(.6,1.2)", "scale(1.15,.8) skewX(-6deg)", "scale(.65,1.18)", "scale(1.04,.96)"),
-  arm1: move("48px 46px", "scale(1.2,.84) skewX(-8deg)", "scale(.55,1.14)", "scale(1.2,.84) skewX(8deg)", "scale(.6,1.12)", "scale(1.04,.96)"),
+export const jellyfish: Draw = (m, t) => (
+  defs(linear("b", [m[4], m[3], m[1]], [0.5, 1]), linear("p", [LILAC, PURPLE, PLUM], [0, 1])) +
+  repeat(4 + t, (i) => stroke(arm(i, t, 0, () => 0), i % 2 ? "url(#p)" : m[2], i % 2 ? 4.2 : 2.6, `id="arm${i}"`)) +
+  repeat(4, (i) => hidden(`bubble${i}`, circle([12, 86, 20, 78][i]!, 60 + i * 5, 2.2 + (i % 2) * 1.2, "none", `stroke="${i % 2 ? LILAC : m[3]}" stroke-width="1.4"`))) +
+  path(BELL, "url(#b)", `id="bell" stroke="${m[1]}" stroke-width="1"`) +
+  part("face",
+    stroke("M19 35Q23 18 38 13", "#fff", 3.4, 'opacity=".85"') + oval(64, 18, 5, 3.4, m[4], 'opacity=".7" transform="rotate(30 64 18)"') + (t > 0 ? oval(71, 28, 3, 2.2, m[4], 'opacity=".7" transform="rotate(40 71 28)"') : "") +
+    part("eyes", circle(36, 35, 4.4, INK) + circle(60, 35, 4.4, INK) + circle(34.6, 33.4, 1.6, "#fff") + circle(58.6, 33.4, 1.6, "#fff")) +
+    cheeks(29, 67, 42, 4, 2.4, PURPLE) + stroke("M44 39Q48 43 52 39", INK, 2)) +
+  (t === 2 ? sparkle(88, 66, 7) + sparkle(9, 70, 6, LILAC) : "")
+);
+/** Two strokes: the bell closes fast, which pushes the water, and opens slowly. The body follows in `MOTIONS.swim`. */
+const tightness = (t: number) =>
+  [0.04, 0.48].reduce((sum, from) => {
+    const since = t - from;
+    if (since <= 0 || since >= 0.42) return sum;
+    return sum + (since < 0.1 ? Math.sin((since / 0.1) * (Math.PI / 2)) ** 2 : Math.cos(((since - 0.1) / 0.32) * (Math.PI / 2)) ** 2);
+  }, 0);
+export const jellyfishScene = (tier: number): Scene => ({
+  bell: morph(48, (t) => {
+    const tight = tightness(t);
+    return bent(BELL, (x, y) => {
+      const low = Math.max(0, (y - 5) / 45) ** 1.6;
+      return [48 + (x - 48) * (1 - 0.32 * tight * low), y + tight * (5 * low - 2.5)];
+    });
+  }),
+  face: follow(48, (t) => `scaleX(${(1 - 0.13 * tightness(t)).toFixed(3)})`, "48px 35px"),
+  // What the bell does reaches the end of the arms later, while a wave runs down along them.
+  ...Object.fromEntries(times(4 + tier, (i) => [`arm${i}`, morph(48, (t) => arm(i, tier, 4 * t, (along) => tightness(t - 0.12 * along)))])),
   eyes: blink(35),
-  ...Object.fromEntries(times(4, (i) => [`bubble${i}`, rise(`${[3, -4, -3, 4][i]}px`, `${-46 - i * 5}px`, i * 0.14, i * 0.14 + 0.55)])),
-};
+  ...Object.fromEntries(times(4, (i) => [`bubble${i}`, rise(`${[3, -4, -3, 4][i]}px`, `${14 + i * 2}px`, i * 0.2 + 0.06, i * 0.2 + 0.4)])),
+});
 
 /** Marbled celluloid, between two fingers. */
 export const pick: Draw = (m, t) => {

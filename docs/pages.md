@@ -312,6 +312,9 @@ The heart of the app: fast, playable with one hand or on the keyboard.
   says so on the cover before the finger is lifted. A skipped duel shows no rating: the next pair comes at once.
 - Ratings are hidden until the answer, so that they cannot influence it.
 - The bar at the top leads to the next record; the one already earned is next to the title.
+- A record just earned takes the whole window, once the result has been seen: the cover turns over, and its other side is the record in
+  the skin worn, large, with its motion. The rarer, the more pieces of metal fly. The next pair, or the end of the dose, waits behind it
+  in silence. With "reduce motion", it only appears.
 - The next pair loads while the result is shown, and appears with its covers ready.
 - Choosing comes first, how much comes after: the chosen cover asks "Much better?" as long as the result is shown, about a
   second, and the same choice again says yes. The result then stays as long once more. The new answer takes the place of the
