@@ -22,17 +22,15 @@ export function FriendsPage() {
   return (
     <>
       <title>Friends · Choosy</title>
-      <div className="flex flex-wrap items-center justify-between gap-4 pt-6 pb-8">
-        <h1 className="text-3xl sm:text-4xl">Friends</h1>
-        <Tabs label="Friends" className="mb-0">
-          <Tab to="/friends" active={pathname === "/friends"}>Your friends</Tab>
-          <Tab to={ADD} active={pathname === ADD}>
-            Add friends
-            <PendingRequests className="ml-2 inline-grid" />
-          </Tab>
-          <Tab to={MAP} active={pathname === MAP}>Taste map</Tab>
-        </Tabs>
-      </div>
+      <h1 className="pt-6 pb-4 text-3xl sm:text-4xl">Friends</h1>
+      <Tabs label="Friends">
+        <Tab to="/friends" active={pathname === "/friends"}>Your friends</Tab>
+        <Tab to={ADD} active={pathname === ADD}>
+          Add friends
+          <PendingRequests className="ml-2 inline-grid" />
+        </Tab>
+        <Tab to={MAP} active={pathname === MAP}>Taste map</Tab>
+      </Tabs>
       <Outlet />
     </>
   );

@@ -352,7 +352,7 @@ Where a [link](social-rules.md#inviting-by-link) leads. It must make a stranger 
 
 ## Friends
 
-Three tabs: one's friends, meeting people, and the map of tastes. On a large screen, a list is on the left and the person chosen in it on the right:
+Three tabs under the title: one's friends, meeting people, and the map of tastes. On a large screen, a list is on the left and the person chosen in it on the right:
 the start of their profile, where a press anywhere opens the whole of it. On a smaller one, a name leads to the profile.
 
 - "Your friends": the first one is shown until another is chosen. No button beside the names nor in what is shown: removing a friend is rare, and
