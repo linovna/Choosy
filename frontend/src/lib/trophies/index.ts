@@ -3,7 +3,7 @@
  * the server (`backend/app/core/skins.py`), which knows them by the names used here.
  */
 import type { RecordName } from "@/lib/api";
-import { RAMPS, type Draw } from "@/lib/trophies/draw";
+import { grain, RAMPS, type Draw } from "@/lib/trophies/draw";
 import type { MotionName } from "@/lib/trophies/motions";
 import * as pixel from "@/lib/trophies/pixel";
 import * as smooth from "@/lib/trophies/smooth";
@@ -14,6 +14,8 @@ interface Skin {
   draw?: Draw;
   /** What it does when someone comes near. */
   motion: MotionName;
+  /** The parts of the diamond one that flash when it moves, each as a white shape. */
+  lights?: () => string[];
   /** Each ranking has its own. */
   unique?: true;
 }
@@ -34,8 +36,8 @@ export const SKINS = {
   ghost: { title: "Little ghost", motion: "float", draw: pixel.ghost },
   bauhaus: { title: "Bauhaus", motion: "quarters", draw: smooth.bauhaus },
   patch: { title: "Jacket patch", motion: "stamp", draw: smooth.patch },
-  disco: { title: "Disco ball", motion: "swing", draw: smooth.disco },
-  gem: { title: "Cut stone", motion: "shine", draw: smooth.gem },
+  disco: { title: "Disco ball", motion: "swing", draw: smooth.disco, lights: smooth.discoLights },
+  gem: { title: "Cut stone", motion: "shine", draw: smooth.gem, lights: smooth.gemLights },
   origami: { title: "Paper crane", motion: "fly", draw: smooth.origami },
   owl: { title: "Night owl", motion: "wonder", draw: pixel.owl },
   wave: { title: "Sound wave", motion: "beat", draw: smooth.wave },
@@ -59,6 +61,7 @@ export const skinOf = (name: string | null | undefined): SkinName => (name && is
 
 const TIERS = { gold: 0, platinum: 1, diamond: 2 } as const;
 const drawn = new Map<string, string>();
+const address = (drawing: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">${drawing}</svg>`)}`;
 
 /**
  * The address of a trophy, for an image: drawn once, however many covers show it, and apart from the page, where the names
@@ -71,8 +74,41 @@ export function trophyUrl(name: SkinName, record: RecordName, ranking = 0): stri
   const key = `${name}.${record}.${seed}`;
   let url = drawn.get(key);
   if (!url) {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">${draw(RAMPS[record], TIERS[record], seed)}</svg>`;
-    drawn.set(key, (url = `data:image/svg+xml,${encodeURIComponent(svg)}`));
+    drawn.set(key, (url = address(draw(RAMPS[record], TIERS[record], seed))));
   }
   return url;
+}
+
+/** Few of them at a time, as when one turns a stone in the light. */
+const FLASHES = 4;
+const flashing = new Map<SkinName, string[]>();
+/** The facets of a diamond trophy that catch the light together, as images to lay over it. */
+export function trophyFacets(name: SkinName): string[] {
+  const { lights } = skinNamed(name);
+  if (!lights) return [];
+  let urls = flashing.get(name);
+  if (!urls) {
+    const all = lights();
+    urls = Array.from({ length: FLASHES }, (_, group) => address(all.filter((_light, i) => Math.floor(grain(i + 1, 7) * 6) === group).join("")));
+    flashing.set(name, urls);
+  }
+  return urls;
+}
+
+/** Between two trophies of the same skin on the wall, if enough were found. */
+const APART = 5;
+/**
+ * A skin for each record of the wall, among those found. The first one, the best, has the one worn. The others keep
+ * theirs: a skin just found takes the place of a few, and does not shuffle the wall.
+ */
+export function wallSkins(rankings: number[], worn: SkinName, found: SkinName[]): SkinName[] {
+  const order = Object.keys(SKINS);
+  const chosen: SkinName[] = [];
+  for (const ranking of rankings) {
+    const near = chosen.slice(-Math.min(APART, found.length - 1) || chosen.length);
+    const liking = (name: SkinName) => grain(ranking, order.indexOf(name) + 1);
+    const free = found.filter((name) => !near.includes(name));
+    chosen.push(chosen.length === 0 || free.length === 0 ? worn : free.reduce((best, name) => (liking(name) > liking(best) ? name : best)));
+  }
+  return chosen;
 }

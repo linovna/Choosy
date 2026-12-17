@@ -1,17 +1,18 @@
 import { use, useEffect, useRef, type Ref } from "react";
 import { Link } from "react-router";
+import { Glint, shine, Sparks } from "@/components/brilliance";
 import { cn } from "@/lib/cn";
 import type { Playlist, RecordName } from "@/lib/api";
 import { compact, percent, plural } from "@/lib/format";
 import { RECORD_NAMES, recordOf } from "@/lib/ranking";
-import { skinNamed, skinOf, trophyUrl } from "@/lib/trophies";
+import { skinNamed, skinOf, trophyFacets, trophyUrl } from "@/lib/trophies";
 import { play } from "@/lib/trophies/motions";
 import { WornSkin } from "@/lib/worn-skin";
 
 const DISCS: Record<RecordName, string> = {
   gold: "record-gold",
   platinum: "record-platinum",
-  diamond: "record-diamond record-cut",
+  diamond: "record-iridescent",
 };
 const STROKES: Record<RecordName, string> = { gold: "stroke-gold", platinum: "stroke-platinum", diamond: "stroke-diamond" };
 
@@ -25,26 +26,43 @@ interface RecordDiscProps {
   arrives?: number;
   /** Before it moves, in ms: side by side, they follow each other. */
   delay?: number;
+  /** A diamond sparkles now and then, even when nobody comes near: for the few places made to look at it. */
+  twinkles?: boolean;
   className?: string;
 }
 
 /** A record, in the skin of the person it belongs to. It moves when the pointer enters the `group` around it. */
-export function RecordDisc({ record, skin, ranking, arrives, delay = 0, className }: RecordDiscProps) {
+export function RecordDisc({ record, skin, ranking, arrives, delay = 0, twinkles = false, className }: RecordDiscProps) {
   const worn = use(WornSkin);
   const name = skinOf(skin === undefined ? worn : skin);
   const { motion } = skinNamed(name);
   const disc = useRef<HTMLElement>(null);
+  const diamond = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const { current } = disc;
     if (!current) return;
-    const move = () => play(current, motion, delay);
-    if (arrives !== undefined) play(current, motion, arrives);
+    const moveAfter = (wait: number) => {
+      const ms = play(current, motion, wait);
+      if (ms && diamond.current) shine(diamond.current, ms, wait);
+    };
+    const move = () => moveAfter(delay);
+    if (arrives !== undefined) moveAfter(arrives);
     const group = current.closest(".group");
     group?.addEventListener("pointerenter", move);
     return () => group?.removeEventListener("pointerenter", move);
   }, [motion, arrives, delay]);
 
   const url = trophyUrl(name, record, ranking);
+  if (record === "diamond")
+    return (
+      <span ref={diamond} aria-hidden className={cn("relative block", !url && "rounded-full", className)}>
+        <span ref={disc} className="relative block size-full">
+          {url ? <img src={url} alt="" draggable={false} className="block size-full" /> : <span className={cn("block size-full rounded-full", DISCS.diamond)} />}
+          <Glint shape={url} facets={trophyFacets(name)} />
+        </span>
+        <Sparks twinkles={twinkles} />
+      </span>
+    );
   if (url) return <img ref={disc as Ref<HTMLImageElement>} src={url} alt="" draggable={false} className={cn("block", className)} />;
   return <span ref={disc} aria-hidden className={cn("block rounded-full", DISCS[record], className)} />;
 }

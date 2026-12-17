@@ -386,7 +386,9 @@ Two tabs: the records to contemplate, and the [skins](ranking-rules.md#skins) to
 Records (`/collection`):
 
 - A wall of frames, as in a studio: one for each ranking with a record, in its metal, over the colours of the cover, with the number of
-  duels it took. The rarest first, then the latest played. It opens the ranking.
+  duels it took. The rarest first, then the latest played, and the first one is larger. It opens the ranking.
+- The skins found share the wall, so that it gets richer with the collection: the first frame has the one worn, each other one keeps
+  its own, and a skin just found takes the place of a few. Everywhere else, all records have the skin worn.
 - The first rows move as the page opens, one after the other. Under the pointer, a frame rises and the light crosses its glass.
 - Last, a single empty place: the ranking closest to its next record, and about how many duels are left. Never a list of what is missing.
 
@@ -395,7 +397,9 @@ Skins (`/collection/skins`), with a dot on the tab while some are new:
 - At the top, the gold, the platinum and the diamond in the skin worn: small, so that the collection shows at once.
 - Each skin has its own motion, like the record that turns: the heart beats, the disco ball swings. It plays when the pointer comes
   over the card, here as on every cover, and when the skin is chosen. Not with "reduce motion".
-- "Yours": a touch wears another one, at once and everywhere. Those earned since the last visit are marked "New".
+- A diamond does more, whatever its skin, since it is hard to earn: it swells and glows, a light split as by a prism crosses it, sparks
+  fly, and the facets of the cut stone and of the disco ball flash. On the wall, it also sparkles on its own.
+- "Yours": a touch wears another one, at once and everywhere. Under its name, the feat that earned it, to look back on. Those earned since the last visit are marked "New".
 - "To find": the outline of each other skin, and what earns it. No count and no progress: nothing here is late.
 - A ranking shows the skin of the person it belongs to: theirs on their profile and on their rankings, one's own elsewhere.
 - Guests collect too, and keep everything with their account.

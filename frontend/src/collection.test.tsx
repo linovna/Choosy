@@ -2,7 +2,7 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { session, type Skin, type User } from "@/lib/api";
-import { SKINS, skinOf, trophyUrl, type SkinName } from "@/lib/trophies";
+import { SKINS, skinOf, trophyFacets, trophyUrl, wallSkins, type SkinName } from "@/lib/trophies";
 import { MOTIONS } from "@/lib/trophies/motions";
 import { fakeApi, playlist, renderApp } from "@/test/render";
 
@@ -50,9 +50,11 @@ test("a new skin is announced at home, worn in the collection, and shown on the 
 
   const paper = await screen.findByRole("radio", { name: /Cut paper/ });
   expect(within(paper).getByText("New")).toBeInTheDocument();
-  expect(screen.getByRole("radio", { name: "Classic" })).toBeChecked();
+  expect(screen.getByRole("radio", { name: /^Classic/ })).toBeChecked();
   expect(screen.getByText("How to get gem")).toBeInTheDocument();
   expect(screen.getAllByRole("radio")).toHaveLength(2);
+  // What each one was earned for stays there.
+  expect(within(paper).getByText("How to get paper")).toBeInTheDocument();
   await waitFor(() => expect(calls.map((c) => c.key)).toContain("POST /skins/seen"));
 
   await userEvent.click(paper);
@@ -71,12 +73,31 @@ test("a trophy moves in its own way when the pointer comes over its card", async
   HTMLElement.prototype.animate = animate;
   fakeApi({ "GET /users/me": () => lea, "GET /playlists": () => [], "GET /skins": () => [skin("classic"), skin("heart")] });
   renderApp("/collection/skins");
-  const heart = await screen.findByRole("radio", { name: "Extra life" });
+  const heart = await screen.findByRole("radio", { name: /^Extra life/ });
   animate.mockClear();
   await userEvent.hover(heart);
   expect(animate).toHaveBeenCalledTimes(3);
   expect(animate.mock.calls.map(([, options]) => options)).toEqual([0, 80, 160].map((delay) => ({ id: "trophy", duration: MOTIONS.beat.ms, delay })));
   Reflect.deleteProperty(HTMLElement.prototype, "animate");
+});
+
+test("the wall mixes the skins found, and a new one does not shuffle it", () => {
+  const rankings = Array.from({ length: 40 }, (_, i) => i * 7 + 3);
+  const found: SkinName[] = ["classic", "paper", "gem", "neon", "cat", "heart", "coin", "owl"];
+  const wall = wallSkins(rankings, "gem", found);
+  expect(wall[0]).toBe("gem");
+  expect(new Set(wall).size).toBe(found.length);
+  wall.forEach((name, i) => expect(wall.slice(Math.max(0, i - 5), i)).not.toContain(name));
+  const after = wallSkins(rankings, "gem", [...found, "disco"]);
+  expect(after).toContain("disco");
+  expect(after.filter((name, i) => name === wall[i]).length).toBeGreaterThan(8);
+  expect(wallSkins([1, 2, 3], "classic", ["classic"])).toEqual(["classic", "classic", "classic"]);
+  expect(wallSkins([1, 2], "paper", [])).toEqual(["paper", "paper"]);
+});
+
+test("the facets that flash are drawings too", () => {
+  for (const name of ["gem", "disco"] as const) expect(new Set(trophyFacets(name)).size).toBe(4);
+  expect(trophyFacets("classic")).toEqual([]);
 });
 
 test("the records hang on the wall, the rarest first, with the closest one to earn", async () => {
@@ -132,9 +153,9 @@ test("a skin that could not be worn is taken off", async () => {
     "PUT /users/me/skin": () => Response.json({ detail: "You haven't earned this skin yet" }, { status: 403 }),
   });
   renderApp("/collection/skins");
-  await userEvent.click(await screen.findByRole("radio", { name: "Cut paper" }));
+  await userEvent.click(await screen.findByRole("radio", { name: /^Cut paper/ }));
   expect(await screen.findByText("You haven't earned this skin yet")).toBeInTheDocument();
-  expect(screen.getByRole("radio", { name: "Classic" })).toBeChecked();
+  expect(screen.getByRole("radio", { name: /^Classic/ })).toBeChecked();
 });
 
 test("in test mode only, a button unlocks every skin, then goes back", async () => {
@@ -149,13 +170,13 @@ test("in test mode only, a button unlocks every skin, then goes back", async () 
   fakeApi({ ...handlers, "GET /auth/demo": () => ({ enabled: true, test_accounts: ["Alice"] }) });
   renderApp("/collection/skins");
   await userEvent.click(await screen.findByRole("button", { name: "Test: unlock all" }));
-  expect(await screen.findByRole("radio", { name: "Cut stone" })).toBeInTheDocument();
+  expect(await screen.findByRole("radio", { name: /^Cut stone/ })).toBeInTheDocument();
   await userEvent.click(await screen.findByRole("button", { name: "Test: only mine" }));
   expect(await screen.findByText("How to get gem")).toBeInTheDocument();
   cleanup();
 
   fakeApi({ ...handlers, "GET /auth/demo": () => ({ enabled: true, test_accounts: [] }) });
   renderApp("/collection/skins");
-  expect(await screen.findByRole("radio", { name: "Classic" })).toBeInTheDocument();
+  expect(await screen.findByRole("radio", { name: /^Classic/ })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /Test/ })).not.toBeInTheDocument();
 });

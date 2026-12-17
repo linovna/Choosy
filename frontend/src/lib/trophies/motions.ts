@@ -41,10 +41,11 @@ export const MOTIONS = {
 } satisfies Record<string, Motion>;
 export type MotionName = keyof typeof MOTIONS;
 
-/** Once it has begun, it goes to its end: cut halfway, it would jump. */
+/** Once it has begun, it goes to its end: cut halfway, it would jump. Answers how long it lasts, if it starts. */
 export function play(element: HTMLElement, name: MotionName, delay = 0) {
-  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || element.getAnimations?.().some(({ id }) => id === "trophy")) return;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || element.getAnimations?.().some(({ id }) => id === "trophy")) return undefined;
   const { frames, ms, easing = "ease-in-out" }: Motion = MOTIONS[name];
   // `easing` on each step: over the whole, the middle of a long motion would rush.
-  element.animate?.(frames.map((frame) => ({ easing, ...frame })), { id: "trophy", duration: ms, delay });
+  const animation = element.animate?.(frames.map((frame) => ({ easing, ...frame })), { id: "trophy", duration: ms, delay });
+  return animation && ms;
 }

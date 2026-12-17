@@ -22,24 +22,34 @@ export const paper: Draw = (m, t) => {
 };
 
 /** A stone seen from above. The higher the record, the more sides it has. */
+const gemFacets = (n: number) => {
+  const at = (r: number, i: number) => polar(r, ((i + 0.5) / n) * TURN - Math.PI / 2);
+  return {
+    at,
+    of: (i: number) => [
+      [at(45, i), at(45, i + 1), at(35, i + 0.5)],
+      [at(45, i), at(35, i + 0.5), at(24, i), at(35, i - 0.5)],
+      [at(24, i), at(24, i + 1), at(35, i + 0.5)],
+    ],
+  };
+};
 export const gem: Draw = (m, t) => {
   const n = [6, 8, 12][t]!;
-  const at = (r: number, i: number) => polar(r, ((i + 0.5) / n) * TURN - Math.PI / 2);
+  const { at, of } = gemFacets(n);
   const tone = (i: number, k: number) => {
     const lit = (Math.cos(((i + 0.5) / n) * TURN - Math.PI / 2 + Math.PI * 0.75) + 1) * 1.7 + (grain(i + 1, k) - 0.5) * 2.2;
     return t === 2 && grain(i + 3, k + 5) > 0.84 ? (k % 2 ? LILAC : PURPLE) : m[Math.max(0, Math.min(4, Math.round(lit)))]!;
   };
   return (
-    repeat(n, (i) =>
-      polygon([at(45, i), at(45, i + 1), at(35, i + 0.5)], tone(i + 0.5, 1)) +
-      polygon([at(45, i), at(35, i + 0.5), at(24, i), at(35, i - 0.5)], tone(i, 2)) +
-      polygon([at(24, i), at(24, i + 1), at(35, i + 0.5)], tone(i + 0.5, 3)),
-    ) +
+    repeat(n, (i) => of(i).map((facet, k) => polygon(facet, tone(k === 1 ? i : i + 0.5, k + 1))).join("")) +
     polygon(times(n, (i) => at(24, i)), m[3]) +
     polygon([...times(Math.ceil(n / 2) + 1, (i) => at(24, i + n * 0.6))], m[4], 'opacity=".75"') +
     (t === 2 ? sparkle(74, 20, 13) : sparkle(70, 23, 8))
   );
 };
+
+/** Those of the diamond one, each in white: they catch the light in turn. */
+export const gemLights = () => times(12, gemFacets(12).of).flat().map((facet) => polygon(facet, "#fff"));
 
 /** A rose window, held by its lead. */
 export const glass: Draw = (m, t) => {
@@ -274,18 +284,25 @@ export const bauhaus: Draw = (m, t) => {
 };
 
 /** It starts with gold, and goes on until the morning. */
-export const disco: Draw = (m, t) => {
-  const [cy, r, rows] = [53, 38, 11];
-  const tiles = times(rows, (j) => {
+const BALL = { cy: 53, r: 38, rows: 11 };
+const discoTiles = (tile: (corners: Parameters<typeof polygon>[0], i: number, j: number, x: number, y: number) => string) =>
+  times(BALL.rows, (j) => {
+    const { cy, r, rows } = BALL;
     const [a, b] = [(j / rows) * Math.PI, ((j + 1) / rows) * Math.PI];
     const [y1, y2, w1, w2] = [cy - r * Math.cos(a), cy - r * Math.cos(b), r * Math.sin(a), r * Math.sin(b)];
     const n = Math.max(3, Math.round(12 * Math.sin((a + b) / 2)));
-    return repeat(n, (i) => {
+    return times(n, (i) => {
       const [u, v] = [-Math.cos((i / n) * Math.PI), -Math.cos(((i + 1) / n) * Math.PI)];
-      const lit = 3.9 - 2.3 * Math.hypot((u + v) / 2 + 0.4, ((y1 + y2) / 2 - cy) / r + 0.4) + (grain(i + 1, j + 1) - 0.5) * 2.4;
-      const pink = grain(i + 5, j + 9) > [0.94, 0.88, 0.8][t]!;
-      return polygon([[48 + u * w1, y1], [48 + v * w1, y1], [48 + v * w2, y2], [48 + u * w2, y2]], pink ? (lit > 2 ? LILAC : PURPLE) : m[Math.max(0, Math.min(4, Math.round(lit)))]!, `stroke="${m[0]}" stroke-width=".9"`);
+      return tile([[48 + u * w1, y1], [48 + v * w1, y1], [48 + v * w2, y2], [48 + u * w2, y2]], i, j, (u + v) / 2, ((y1 + y2) / 2 - cy) / r);
     });
+  }).flat();
+export const discoLights = () => discoTiles((corners) => polygon(corners, "#fff"));
+export const disco: Draw = (m, t) => {
+  const { cy, r } = BALL;
+  const tiles = discoTiles((corners, i, j, x, y) => {
+    const lit = 3.9 - 2.3 * Math.hypot(x + 0.4, y + 0.4) + (grain(i + 1, j + 1) - 0.5) * 2.4;
+    const pink = grain(i + 5, j + 9) > [0.94, 0.88, 0.8][t]!;
+    return polygon(corners, pink ? (lit > 2 ? LILAC : PURPLE) : m[Math.max(0, Math.min(4, Math.round(lit)))]!, `stroke="${m[0]}" stroke-width=".9"`);
   });
   return stroke("M48 0V14", LILAC, 2.5) + path("M43 11H53V17H43Z", PURPLE) + circle(48, cy, r + 0.5, m[0]) + tiles.join("") + sparkle(32, 37, 13) + (t > 0 ? sparkle(80, 22, 9, LILAC) : "") + (t === 2 ? sparkle(14, 80, 8) + sparkle(86, 78, 6) : "");
 };

@@ -11,20 +11,26 @@ import { cn } from "@/lib/cn";
 import { thumbnail } from "@/lib/cover-size";
 import { plural } from "@/lib/format";
 import { onIntent } from "@/lib/intent";
-import { playlistsQuery, prefetchPlaylist } from "@/lib/queries";
+import { playlistsQuery, prefetchPlaylist, skinsQuery, useMe } from "@/lib/queries";
 import { duelsLeft, RECORD_NAMES, recordOf } from "@/lib/ranking";
+import { isKnown, skinOf, wallSkins, type SkinName } from "@/lib/trophies";
 
-const FRAMES: Record<RecordName, string> = { gold: "frame-gold", platinum: "frame-platinum", diamond: "frame-diamond" };
+const FRAMES: Record<RecordName, string> = { gold: "frame-gold", platinum: "frame-platinum", diamond: "frame-prism" };
 const METALS: Record<RecordName, string> = { gold: "text-gold", platinum: "text-platinum", diamond: "text-diamond" };
-const GRID = "grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] sm:gap-6";
+const GRID = "grid grid-flow-dense grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] sm:gap-6";
 /** Those that move when the page opens, one after the other: the first rows, not the whole wall. */
 const ARRIVING = 12;
 
-/** Every ranking that earned a record, framed like the records on the walls of a studio. The rarest first. */
+/**
+ * Every ranking that earned a record, framed like the records on the walls of a studio. The rarest first, and the first one
+ * larger. The skins found share the wall: the more one has, the richer it looks.
+ */
 export function RecordWall() {
   const { data: playlists, error, refetch } = useQuery(playlistsQuery);
+  const { data: skins, isError: skinsFailed } = useQuery(skinsQuery);
+  const { data: me } = useMe();
   if (error && !playlists) return <ErrorState error={error} onRetry={() => void refetch()} />;
-  if (!playlists)
+  if (!playlists || (!skins && !skinsFailed))
     return (
       <div className={GRID} aria-label="Loading">
         {Array.from({ length: 5 }, (_, i) => (
@@ -37,6 +43,11 @@ export function RecordWall() {
   const framed = playlists
     .filter((p) => recordOf(p).record)
     .sort((a, b) => rarity(b) - rarity(a) || (b.last_duel_at ?? "").localeCompare(a.last_duel_at ?? ""));
+  const dressed = wallSkins(
+    framed.map((p) => p.playlist_id),
+    skinOf(me?.record_skin),
+    (skins ?? []).filter((skin) => skin.is_earned).map((skin) => skin.name).filter(isKnown),
+  );
   // A single one, the closest: a list of what is missing would look like falling behind.
   const [next] = playlists
     .filter((p) => p.role !== "viewer" && p.nb_tracks >= 2 && recordOf(p).next)
@@ -51,27 +62,30 @@ export function RecordWall() {
   return (
     <ul aria-label="Your records" className={GRID}>
       {framed.map((playlist, i) => (
-        <FramedRecord key={playlist.playlist_id} playlist={playlist} record={recordOf(playlist).record!} place={i} />
+        <FramedRecord key={playlist.playlist_id} playlist={playlist} record={recordOf(playlist).record!} skin={dressed[i]!} place={i} />
       ))}
       {next && <NextRecord playlist={next} record={recordOf(next).next!.name} />}
     </ul>
   );
 }
 
-function FramedRecord({ playlist, record, place }: { playlist: Playlist; record: RecordName; place: number }) {
+function FramedRecord({ playlist, record, skin, place }: { playlist: Playlist; record: RecordName; skin: SkinName; place: number }) {
   const client = useQueryClient();
   const cover = thumbnail(playlist.picture_big ?? playlist.picture_med);
   return (
     <li
       className={cn(
-        "group relative rounded-xl p-1.5 shadow-xl shadow-black/50 transition-transform duration-300 ease-out-soft focus-within:-translate-y-1 hover:-translate-y-1 motion-reduce:transition-none",
+        "group relative flex rounded-xl p-1.5 shadow-xl shadow-black/50 transition-transform duration-300 ease-out-soft focus-within:-translate-y-1 hover:-translate-y-1 motion-reduce:transition-none",
         FRAMES[record],
+        place === 0 && "col-span-2 row-span-2",
       )}
     >
       <Mat>
         {cover && <img src={cover} alt="" loading="lazy" className="absolute inset-0 size-full scale-150 object-cover opacity-75 blur-2xl" />}
         <RecordDisc
           record={record}
+          skin={skin}
+          twinkles
           ranking={playlist.playlist_id}
           arrives={place < ARRIVING ? place * 70 : undefined}
           className="relative m-auto aspect-square w-3/4 drop-shadow-[0_6px_10px_rgb(0_0_0/0.5)]"
@@ -134,5 +148,5 @@ function NextRecord({ playlist, record }: { playlist: Playlist; record: RecordNa
 }
 
 const Mat = ({ children }: { children: ReactNode }) => (
-  <div className="relative isolate flex aspect-4/5 flex-col overflow-hidden rounded-md bg-page">{children}</div>
+  <div className="relative isolate flex aspect-4/5 grow flex-col overflow-hidden rounded-md bg-page">{children}</div>
 );

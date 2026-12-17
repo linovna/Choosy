@@ -80,16 +80,19 @@ export function SkinList() {
                 type="button"
                 role="radio"
                 aria-checked={name === worn}
-                title={how ?? undefined}
                 onClick={() => choose(name)}
-                className="group relative flex flex-col items-center gap-3 rounded-2xl bg-card px-2 py-4 transition-colors hover:bg-elevated aria-checked:ring-2 aria-checked:ring-primary"
+                className="group relative flex flex-col items-center gap-3 rounded-2xl bg-card px-3 py-4 transition-colors hover:bg-elevated aria-checked:ring-2 aria-checked:ring-primary"
               >
                 {name === worn && <CheckIcon className="absolute top-3 right-3 size-4 text-primary-text" aria-hidden />}
                 {fresh?.includes(name) && (
                   <span className="absolute -top-2 left-3 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">New</span>
                 )}
                 <Trio skin={name} />
-                <span className="text-sm font-semibold">{skinNamed(name).title}</span>
+                <span>
+                  <span className="block text-sm font-semibold">{skinNamed(name).title}</span>
+                  {/* What was done to deserve it, to look back on. */}
+                  <span className="mt-0.5 block text-xs text-balance text-muted-foreground">{how ?? "Yours from the start"}</span>
+                </span>
               </button>
             ))}
           </div>
