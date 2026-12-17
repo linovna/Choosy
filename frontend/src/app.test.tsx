@@ -457,6 +457,42 @@ describe("autoplay", () => {
     expect(player.getState().trackId).toBe(first);
   });
 
+  test.each(["Sound", "Keyboard shortcuts"])("Space pauses the preview, whatever was done with the %s button", async (name) => {
+    preferences.set({ autoplay: true });
+    const { play } = await audioElement();
+    await waitFor(() => expect(play).toHaveBeenCalledOnce());
+    const button = screen.getByRole("button", { name });
+    const panel = () => screen.queryByRole("dialog", { name });
+    const pause = vi.spyOn(window.HTMLMediaElement.prototype, "pause");
+    /** How many times the preview was paused or brought back. */
+    const toggles = () => pause.mock.calls.length + play.mock.calls.length - 1;
+    pause.mockClear();
+
+    await userEvent.click(button);
+    expect(await screen.findByRole("dialog", { name })).toBeInTheDocument();
+    await userEvent.keyboard(" ");
+    expect(toggles()).toBe(1);
+    expect(panel()).toBeInTheDocument();
+
+    await userEvent.click(button);
+    await waitFor(() => expect(panel()).not.toBeInTheDocument());
+    await userEvent.keyboard(" ");
+    expect(toggles()).toBe(2);
+    // Even with the focus on it, as with Tab: Enter is what opens it.
+    button.focus();
+    await userEvent.keyboard(" ");
+    expect(toggles()).toBe(3);
+    expect(panel()).not.toBeInTheDocument();
+    await userEvent.keyboard("{Enter}");
+    expect(await screen.findByRole("dialog", { name })).toBeInTheDocument();
+    if (name !== "Sound") return;
+    const autoplay = screen.getByRole("switch");
+    autoplay.focus();
+    await userEvent.keyboard(" ");
+    expect(toggles()).toBe(4);
+    expect(autoplay).toBeChecked();
+  });
+
   test("Space held plays at twice the speed until released, without pausing", async () => {
     preferences.set({ autoplay: true });
     const { play, audio } = await audioElement();

@@ -80,6 +80,5 @@ there: a touch screen never shows it.
 
 ## Long texts
 
-One line with an ellipsis and the full text as a tooltip. On the duel page, titles take up to two
-lines in a block of fixed height, so nothing moves from one duel to the next. Written on the cover, they take up
-to three lines, smaller when they are long.
+One line with an ellipsis and the full text as a tooltip. On the duel page, titles are written on the covers
+and take up to three lines, smaller when they are long.

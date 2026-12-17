@@ -166,7 +166,7 @@ export function DuelScreen({ source, title, back, header, pause }: DuelScreenPro
 
       {/* A swipe can start anywhere below the header: the thumb rests under the covers. */}
       <main
-        className="flex flex-1 touch-pan-y flex-col items-center justify-center gap-6 px-3 pb-6 select-none sm:gap-8 sm:px-6 [@media(max-height:42rem)]:gap-4 [@media(max-height:42rem)]:pb-3"
+        className="flex flex-1 touch-pan-y flex-col items-center justify-center gap-6 px-3 pb-6 select-none sm:px-6 [@media(max-height:42rem)]:gap-4 [@media(max-height:42rem)]:pb-3"
         onPointerDown={(event) => dragControls.start(event)}
       >
         {!paused && <h1 className="text-center text-3xl sm:text-5xl">Which do you prefer?</h1>}
@@ -176,24 +176,35 @@ export function DuelScreen({ source, title, back, header, pause }: DuelScreenPro
           <ErrorState error={error} onRetry={retry} />
         ) : !matchup ? (
           <div className={cn(ARENA, ARENA_WIDTH)} aria-label="Loading">
-            <Skeleton className="aspect-square w-full" />
-            <Skeleton className="aspect-square w-full" />
+            <Skeleton className={COVER_SHAPE} />
+            <Skeleton className={COVER_SHAPE} />
           </div>
         ) : (
           <>
-            <div className={cn("group/covers relative", ARENA_WIDTH, haveSameCover(matchup) && TWIN_WIDTH)}>
+            <div className={cn("group/covers relative", ARENA_WIDTH)}>
               {/* The eyes follow the covers under the finger. */}
               <motion.div style={{ x }} className="pointer-events-none absolute inset-0">
                 <Perch leaving={outcome !== null} />
               </motion.div>
               <Arena ref={arena} matchup={matchup} outcome={outcome} x={x} lean={lean} onDecide={decide} dragControls={dragControls} />
             </div>
-            {/* One above the other, like the buttons of the landing page. */}
-            <div className="flex w-full max-w-72 flex-col gap-1">
-              <Button variant="secondary" size="lg" onClick={() => decide("D")} aria-disabled={outcome !== null} className="w-full">
+            {/* One above the other, like the buttons of the landing page, but quiet: one looks at the covers. */}
+            <div className="flex flex-col items-center gap-1">
+              <Button
+                variant="secondary"
+                onClick={() => decide("D")}
+                aria-disabled={outcome !== null}
+                className="min-w-44 bg-foreground/8 text-foreground/80 hover:text-foreground"
+              >
                 <EqualIcon /> Can't choose
               </Button>
-              <Button variant="ghost" onClick={() => decide("S")} aria-disabled={outcome !== null} className="w-full">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => decide("S")}
+                aria-disabled={outcome !== null}
+                className="font-medium text-muted-foreground pointer-coarse:h-10"
+              >
                 Don't know one? Skip
               </Button>
             </div>
@@ -250,7 +261,7 @@ function SoundButton() {
         <div className="mt-4">
           <SwitchField
             label="Autoplay"
-            description="A preview starts with each duel, then the other one follows."
+            description="Previews play on their own."
             checked={autoplay}
             onCheckedChange={(checked) => preferences.set({ autoplay: checked })}
           />
@@ -294,10 +305,12 @@ function KeyboardButton() {
 }
 
 /** From tablets up, the covers also shrink with the height: title, pair and buttons fit without scrolling. */
-const ARENA_WIDTH = "w-full sm:max-w-[clamp(22rem,calc((100dvh-28rem)*2),76rem)]";
-const ARENA = "grid grid-cols-2 gap-3 sm:gap-x-5 sm:gap-y-6";
-/** The titles are on the covers: what they took under them goes to the covers. */
-const TWIN_WIDTH = "sm:max-w-[clamp(22rem,calc((100dvh-24rem)*2),76rem)]";
+const ARENA_WIDTH = "w-full sm:max-w-[clamp(22rem,calc((100dvh-21rem)*2),76rem)]";
+const ARENA = "grid grid-cols-2 gap-3 sm:gap-x-5";
+/** Taller on a phone, where the width is what is missing. */
+const COVER_SHAPE = "w-full rounded-cover max-sm:aspect-3/4 sm:aspect-square";
+/** Under the covers; always there, so the page does not jump from one duel to the next. */
+const ARTIST = "h-5 truncate px-1 text-center text-sm text-muted-foreground sm:h-6 sm:text-base";
 
 /** Two tracks of one album: nothing but the title and the sound tells them apart. */
 function haveSameCover({ track_a, track_b }: Pair) {
@@ -366,7 +379,8 @@ function Arena({ ref, matchup, outcome, x, lean, onDecide, dragControls }: Arena
   const result = outcome?.verdict === "S" ? null : outcome?.result;
   const twins = haveSameCover(matchup);
   const [a, b] = [matchup.track_a.track, matchup.track_b.track];
-  const sameArtist = a.artist === b.artist;
+  // As in an album: written once for both.
+  const oneArtist = twins && a.artist === b.artist;
 
   return (
     <motion.div
@@ -399,6 +413,7 @@ function Arena({ ref, matchup, outcome, x, lean, onDecide, dragControls }: Arena
               lean={lean}
               fate={fateOf(outcome, side)}
               strong={outcome?.verdict === `${side}+`}
+              withArtist={!oneArtist}
               rating={
                 result &&
                 (side === "A"
@@ -410,9 +425,7 @@ function Arena({ ref, matchup, outcome, x, lean, onDecide, dragControls }: Arena
           </motion.div>
         ))}
       </AnimatePresence>
-      {twins && sameArtist && (
-        <p className="col-span-2 truncate px-1 text-center text-sm text-muted-foreground sm:text-base">{a.artist}</p>
-      )}
+      {oneArtist && <p className={cn("col-span-2 sm:mt-4", ARTIST)}>{a.artist}</p>}
     </motion.div>
   );
 }
@@ -426,6 +439,7 @@ interface ContenderCardProps {
   fate: Fate;
   /** Chosen as much better. */
   strong: boolean;
+  withArtist: boolean;
   rating: { before: number; after: number } | null | undefined;
   onPick: (click?: Point) => void;
 }
@@ -437,25 +451,26 @@ const placeOf = (event: MouseEvent): Point | undefined => (event.detail > 0 ? { 
 const MUCH_BETTER =
   "pointer-events-none absolute inset-0 m-auto flex size-fit items-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-semibold whitespace-nowrap shadow-2xl sm:px-6 sm:py-3.5 sm:text-lg";
 
-function ContenderCard({ side, contender, twin, lean, fate, strong, rating, onPick }: ContenderCardProps) {
+function ContenderCard({ side, contender, twin, lean, fate, strong, withArtist, rating, onPick }: ContenderCardProps) {
   const { track } = contender;
   const towards = useTransform(lean, (v) => (side === "A" ? -v : v));
   const scale = useTransform(towards, [-1, 0, 1], [0.94, 1, 1.05]);
   const opacity = useTransform(towards, [-1, 0, 1], [0.45, 1, 1]);
   const ring = useTransform(towards, [0, 1], [0, 1]);
+  // Above the other one, which its sign may reach.
+  const zIndex = useTransform(towards, (v) => (v > 0 ? 1 : 0));
   const strongSign = useTransform(towards, [1.8, 2], [0, 1]);
+  // Held back while the cover follows the finger, or a phone would show only half of it.
+  const strongShift = useTransform(lean, [-2, 0, 2], [60, 0, -60]);
   const twinHeard = useHeard(twin?.track_id ?? -1);
   const shaded = twin !== undefined && (fate === "lost" || (fate === null && twinHeard));
 
-  // The title of a twin takes the bottom of its cover.
-  const corner = twin ? "top-2.5 sm:top-4" : "bottom-2.5 sm:bottom-4";
-
   return (
-    <motion.article style={{ scale, opacity }}>
+    <motion.article className="relative" style={{ scale, opacity, zIndex }}>
       <div
         className={cn(
           "relative transition duration-300 ease-out-soft",
-          fate === "won" && (strong ? "scale-[1.045]" : "scale-[1.02]"),
+          fate === "won" && (strong ? "scale-[1.025]" : "scale-[1.02]"),
           fate === "lost" && "scale-95 opacity-35 grayscale",
         )}
       >
@@ -464,38 +479,35 @@ function ContenderCard({ side, contender, twin, lean, fate, strong, rating, onPi
           data-cover={side}
           onClick={(event) => onPick(placeOf(event))}
           aria-label={fate === "won" ? `${track.title} is much better` : `Prefer ${track.title} by ${track.artist}`}
-          className="block w-full touch-manipulation rounded-2xl transition-transform duration-300 ease-out-soft focus-visible:outline-offset-4 pointer-fine:hover:scale-[1.02]"
+          className="block w-full touch-manipulation rounded-cover transition-transform duration-300 ease-out-soft focus-visible:outline-offset-4 pointer-fine:hover:scale-[1.02]"
         >
           <Cover
             src={track.cover_url}
             className={cn(
-              "w-full rounded-2xl shadow-2xl transition-[filter] duration-500 ease-out-soft",
-              twin && "max-sm:aspect-3/4",
+              COVER_SHAPE,
+              "shadow-2xl transition-[filter] duration-500 ease-out-soft",
               shaded && "brightness-60 saturate-60",
             )}
           />
-          {twin && (
-            <span className="absolute inset-0 flex flex-col justify-end rounded-2xl bg-linear-to-t from-page/95 via-page/60 via-35% to-transparent to-70% p-3 text-left sm:p-5">
-              <span
-                title={track.title}
-                className={cn(
-                  "line-clamp-3 font-display leading-[1.05] font-extrabold tracking-tight wrap-break-word transition-colors duration-500",
-                  titleSize(track.title),
-                  shaded && "text-foreground/70",
-                )}
-              >
-                {track.title}
-              </span>
-              {twin.artist !== track.artist && <span className="mt-1 truncate text-sm font-medium">{track.artist}</span>}
+          <span className="absolute inset-0 flex flex-col justify-end rounded-cover bg-linear-to-t from-page/95 via-page/60 via-35% to-transparent to-70% p-3 text-left sm:p-5">
+            <span
+              title={track.title}
+              className={cn(
+                "line-clamp-3 font-display leading-[1.05] font-extrabold tracking-tight wrap-break-word transition-colors duration-500",
+                titleSize(track.title),
+                shaded && "text-foreground/70",
+              )}
+            >
+              {track.title}
             </span>
-          )}
+          </span>
           <motion.span
             style={{ opacity: ring }}
-            className="pointer-events-none absolute inset-0 rounded-2xl ring-4 ring-primary"
+            className="pointer-events-none absolute inset-0 rounded-cover ring-4 ring-primary"
             aria-hidden
           />
           {fate === "won" && (
-            <span className={cn("absolute inset-0 rounded-2xl ring-primary transition-shadow duration-200", strong ? "ring-8" : "ring-4")} aria-hidden />
+            <span className={cn("absolute inset-0 rounded-cover ring-primary transition-shadow duration-200", strong ? "ring-8" : "ring-4")} aria-hidden />
           )}
           {fate === "won" && !strong && (
             <span className={cn(MUCH_BETTER, "bg-foreground text-page duration-200 animate-in fade-in-0 zoom-in-75")} aria-hidden>
@@ -504,7 +516,7 @@ function ContenderCard({ side, contender, twin, lean, fate, strong, rating, onPi
           )}
           {/* While the finger is far enough, then until the next duel. */}
           <motion.span
-            style={{ opacity: strong ? 1 : strongSign }}
+            style={{ opacity: strong ? 1 : strongSign, x: strongShift }}
             className={cn(MUCH_BETTER, "bg-primary text-primary-foreground transition-transform duration-200 ease-out-soft", strong && "scale-110")}
             aria-hidden
           >
@@ -517,10 +529,10 @@ function ContenderCard({ side, contender, twin, lean, fate, strong, rating, onPi
             title={track.title}
             url={track.preview_url}
             size="lg"
-            className={cn("absolute right-2.5 sm:right-4", corner)}
+            className="absolute top-2.5 right-2.5 sm:top-4 sm:right-4"
           />
         ) : (
-          <span className={cn("absolute right-2.5 rounded-full bg-page/75 px-3 py-1.5 text-xs font-medium backdrop-blur-md sm:right-4", corner)}>
+          <span className="absolute top-2.5 right-2.5 rounded-full bg-page/75 px-3 py-1.5 text-xs font-medium backdrop-blur-md sm:top-4 sm:right-4">
             No preview
           </span>
         )}
@@ -528,14 +540,10 @@ function ContenderCard({ side, contender, twin, lean, fate, strong, rating, onPi
           {rating && <RatingChange {...rating} />}
         </AnimatePresence>
       </div>
-      {!twin && (
-        // Fixed height, so the page does not jump from one duel to the next.
-        <div className={cn("mt-3 h-18 px-1 text-center transition-opacity duration-300 sm:mt-4 sm:h-22", fate === "lost" && "opacity-35")}>
-          <h2 className="line-clamp-2 text-lg leading-tight sm:text-2xl" title={track.title}>
-            {track.title}
-          </h2>
-          <p className="mt-1 truncate text-sm text-muted-foreground sm:text-base">{track.artist}</p>
-        </div>
+      {withArtist && (
+        <p className={cn("mt-3 transition-opacity duration-300 sm:mt-7", ARTIST, fate === "lost" && "opacity-35")} title={track.artist}>
+          {track.artist}
+        </p>
       )}
     </motion.article>
   );
@@ -631,6 +639,8 @@ const KEYS: Partial<Record<string, "A" | "B" | "D" | "other" | "undo">> = {
   Backspace: "undo",
 };
 
+/** Where a space is written. */
+const WRITING = "input:not([type='range'], [type='checkbox']), textarea";
 /** Where keys already mean something. */
 const TYPING = "input, textarea, [role='dialog'], [role='slider']";
 
@@ -672,9 +682,13 @@ function useShortcuts(
 /**
  * Space pressed pauses the preview or brings it back; held, it plays at twice the speed until released,
  * even if the duel changes meanwhile. Only the release tells them apart, so that is when a press acts.
+ *
+ * It never presses a button of the page, whatever has the focus: Enter does. Hence the capture, before any button hears it.
+ * Without a pair, there is nothing to play and Space is an ordinary key again.
  */
 function useSpace(matchup: Pair | undefined) {
   const press = useEffectEvent(() => matchup && togglePreview(matchup));
+  const ignored = useEffectEvent((event: KeyboardEvent) => !matchup || (event.target as HTMLElement).closest?.(WRITING));
   const hold = useEffectEvent(() => {
     player.setFast(true);
     const { status } = player.getState();
@@ -695,9 +709,10 @@ function useSpace(matchup: Pair | undefined) {
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.code !== "Space" || event.ctrlKey || event.metaKey || event.altKey) return;
-      if (!down && (event.target as HTMLElement).closest(`${TYPING}, button, a`)) return;
+      if (!down && ignored(event)) return;
       // Repeats too: each of them would scroll the page.
       event.preventDefault();
+      event.stopPropagation();
       if (down || event.repeat) return;
       down = true;
       timer = window.setTimeout(() => {
@@ -706,15 +721,19 @@ function useSpace(matchup: Pair | undefined) {
       }, HOLD_DELAY);
     };
     const onKeyUp = (event: KeyboardEvent) => {
-      if (event.code === "Space" && release()) press();
+      if (event.code !== "Space" || !down) return;
+      // A button is pressed by the release.
+      event.preventDefault();
+      event.stopPropagation();
+      if (release()) press();
     };
-    window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("keyup", onKeyUp, true);
     // The release of a key is not heard from another window.
     window.addEventListener("blur", release);
     return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("keyup", onKeyUp, true);
       window.removeEventListener("blur", release);
       release();
     };

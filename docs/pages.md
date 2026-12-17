@@ -238,9 +238,13 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 
 - Z Q S D do what the arrows do. Keys are read by their place on the keyboard, so they are W A S D on a
   QWERTY layout.
-- Shortcuts work wherever the focus is, except on the volume slider (and Space on a focused button).
+- Shortcuts work wherever the focus is, except on the volume slider. Space is only for the
+  preview, even on a button that has just been used: Enter presses a button.
 - Space held plays at twice the speed, at the same pitch, until it is released, even when the preview or the duel
   changes meanwhile. A paused preview starts again. The play button shows ×2.
+- The covers are what one looks at: they take all the height there is, and the buttons under them stay small and quiet.
+- The titles are written large on the covers, with the artist under each of them; once for both when the cover and the artist
+  are the same, as in an album.
 - Only what answers the question is around the pair. The keys are listed behind the keyboard button, at the top, and the sound
   button next to it opens the volume and the autoplay.
 - On a touch screen, one headphones button turns the autoplay on and off instead. No volume there: a phone has its own
@@ -272,8 +276,7 @@ The heart of the app: fast, playable with one hand or on the keyboard.
   a visible edge grows from the click (or from the chosen cover after a key or a swipe), then melts into the colours of
   the next duel. It is an atmosphere: pleasant, never what one looks at. Nothing of this on a draw, nor with "reduce
   motion". The loser fades and loses its colours.
-- Two tracks with the same cover, as in an album: the titles are written large on the covers, the artist
-  once under them. The cover and the side of the screen of the track not being heard are darker.
+- Two tracks with the same cover: the cover and the side of the screen of the track not being heard are darker.
 
 ## Friends
 
