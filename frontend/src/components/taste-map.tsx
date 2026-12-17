@@ -53,7 +53,7 @@ export function TasteMapView({ map, full = false, corner, title }: TasteMapViewP
   const { width, height } = useSize(box);
   const size = useMemo(() => ({ width, height, closest: closestOf(map.levels) }), [width, height, map.levels]);
   const places = useMemo(() => placesOf(map.crowd), [map.crowd]);
-  const framed = useMemo(() => frame(me ? [...places, me] : places, width || 1, height || 1, width < 640 ? 24 : full ? 80 : 40, width < 640 ? 100 : 60), [places, me, width, height, full]);
+  const framed = useMemo(() => frame(me ? [...places, me] : places, width || 1, height || 1, width < 640 ? 24 : full ? 80 : 40, width < 640 ? 120 : 60), [places, me, width, height, full]);
   const { squares, follow } = useSquares(map, framed, size);
   const { place, scale } = framed;
 
@@ -208,7 +208,7 @@ export function TasteMapView({ map, full = false, corner, title }: TasteMapViewP
         // What passes under it fades away: names and faces would be mixed with it.
         <div
           className={cn(
-            "pointer-events-none absolute inset-x-0 top-0 z-10 bg-linear-to-b from-page/85 via-page/75 via-55% to-transparent pb-10",
+            "pointer-events-none absolute inset-x-0 top-0 z-10 bg-linear-to-b from-page/90 via-page/85 via-65% to-transparent pb-10",
             full ? "p-5 pr-20 sm:px-6 sm:pr-24" : "px-4 pt-3",
           )}
         >

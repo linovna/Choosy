@@ -6,7 +6,7 @@ import type { AlbumRanking } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@/lib/cover-size";
 import { usePreview } from "@/lib/player";
-import { rarityOf, TOP_THREE } from "@/lib/ranking";
+import { rarityOf } from "@/lib/ranking";
 
 /** The tracks of an album as everyone ranks them, with what the figures mean. */
 export function CommonRanking({ album }: { album: AlbumRanking }) {
@@ -67,12 +67,7 @@ function Row({ row: { track, score }, rank, tiedAbove, tiedBelow }: RowProps) {
       )}
     >
       <TieBracket tiedAbove={tiedAbove} tiedBelow={tiedBelow} />
-      <span
-        className={cn(
-          "flex items-center justify-center text-sm text-muted-foreground tabular-nums",
-          rank && TOP_THREE[rank - 1],
-        )}
-      >
+      <span className="flex items-center justify-center text-sm text-muted-foreground tabular-nums">
         {playing ? <Equalizer className="text-primary-text" /> : (rank ?? "–")}
       </span>
       <div className="relative">

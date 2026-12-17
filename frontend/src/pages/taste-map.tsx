@@ -83,18 +83,17 @@ interface RarityProps {
 function Rarity({ me, map, onFriend }: RarityProps) {
   const { friends, mine } = onLine(me, map.friends);
   return (
-    <section aria-label="How rare my taste is" className="flex flex-col gap-x-12 gap-y-5 sm:flex-row sm:items-center sm:justify-between">
+    <section aria-label="How rare my taste is" className="flex flex-col gap-x-12 gap-y-5 sm:flex-row sm:justify-between">
       <div className="shrink-0">
         <h2 className="text-2xl sm:text-3xl">{rarityVerdict(me.rarity)}</h2>
-        <p className="mt-1 text-sm text-muted-foreground sm:text-base">
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">
           {!me.is_sure && "An early guess. "}
           {comparedTo(me.rarity)} of {exact(map.nb_people)} people.
         </p>
       </div>
-      {/* One word at each end of the line, level with it; under it on a phone, where the line needs the width. */}
-      <div className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-4 text-sm text-muted-foreground sm:w-full sm:max-w-xl sm:grid-cols-[auto_minmax(0,1fr)_auto]">
-        <span className="max-sm:order-1" aria-hidden>Mainstream</span>
-        <div className="relative isolate mx-4 my-3 h-1.5 rounded-full bg-elevated max-sm:col-span-2">
+      {/* Side by side, the line is level with the title, and the words of its ends with the sentence. */}
+      <div className="sm:w-68">
+        <div className="relative isolate mx-4 my-[0.9375rem] h-1.5 rounded-full bg-elevated">
           <span className="absolute inset-y-0 -inset-x-4 -z-10 rounded-full bg-elevated" aria-hidden />
           <ul aria-label="Your friends, from mainstream to niche">
             {friends.map(({ friend, left }) => (
@@ -117,7 +116,10 @@ function Rarity({ me, map, onFriend }: RarityProps) {
           </ul>
           <Me left={mine} />
         </div>
-        <span className="max-sm:order-1" aria-hidden>Niche</span>
+        <p className="flex justify-between pt-1 text-sm leading-6 text-muted-foreground" aria-hidden>
+          <span>Mainstream</span>
+          <span>Niche</span>
+        </p>
       </div>
     </section>
   );
@@ -125,7 +127,7 @@ function Rarity({ me, map, onFriend }: RarityProps) {
 
 /** Where each one goes on the line. Those who are alike overlap, as in a crowd, but nobody is hidden. */
 function onLine(me: TastePlace, friends: FriendOnMap[]) {
-  const room = Math.min(0.025, 0.8 / (friends.length + 3));
+  const room = Math.min(0.03, 0.8 / (friends.length + 3));
   const all = [
     ...friends.map((friend) => ({ friend, at: alongLine(friend.rarity), room })),
     // My picture is larger.

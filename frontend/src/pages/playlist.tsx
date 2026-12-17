@@ -36,7 +36,7 @@ import { authorOf } from "@/lib/kinds";
 import { usePlayingTrackId, usePreviewStatus } from "@/lib/player";
 import { usePreference } from "@/lib/preferences";
 import { albumQuery, historyQuery, keep, memberTracksQuery, tracksQuery, usePlaylist, usePlaylistMutation } from "@/lib/queries";
-import { PLACEMENT_MATCHES, placementOf, PODIUM_FROM, rarityOf, recordOf, TOP_THREE } from "@/lib/ranking";
+import { PLACEMENT_MATCHES, placementOf, PODIUM_FROM, rarityOf, recordOf } from "@/lib/ranking";
 import { useStartRanking } from "@/lib/use-my-album";
 
 export function PlaylistPage() {
@@ -73,8 +73,7 @@ function Views({ playlist, tracks: all }: { playlist: Playlist; tracks: RankedTr
   const [search, setSearch] = useState("");
   const [corner, setCorner] = useState<HTMLElement | null>(null);
   const view = useLocation().pathname.split("/")[3];
-  const hasPodium = placement >= PODIUM_FROM && tracks !== undefined && tracks.length >= 3;
-  const hasChart = hasPodium && kind === "album";
+  const hasChart = kind === "album" && placement >= PODIUM_FROM && tracks !== undefined && tracks.length >= 3;
   // The duels are shown to those who play them only.
   const hasHistory = nb_comparisons > 0 && role !== "viewer";
   const hasEveryone = kind === "album";
@@ -125,7 +124,7 @@ function Views({ playlist, tracks: all }: { playlist: Playlist; tracks: RankedTr
       ) : (
         <>
           <Standout kind={kind} tracks={tracks} />
-          <TrackList playlist={playlist} tracks={tracks} search={search} hasPodium={hasPodium} canRemove={role === "owner" && !chosen} />
+          <TrackList playlist={playlist} tracks={tracks} search={search} canRemove={role === "owner" && !chosen} />
         </>
       )}
     </>
@@ -286,12 +285,10 @@ interface TrackListProps {
   playlist: Playlist;
   tracks: RankedTrack[];
   search: string;
-  /** The first three are sure enough to stand out. */
-  hasPodium: boolean;
   canRemove: boolean;
 }
 
-function TrackList({ playlist, tracks, search, hasPodium, canRemove }: TrackListProps) {
+function TrackList({ playlist, tracks, search, canRemove }: TrackListProps) {
   const needle = normalize(useDeferredValue(search));
   const [toRemove, setToRemove] = useState<RankedTrack | null>(null);
   const remove = usePlaylistMutation(
@@ -366,7 +363,6 @@ function TrackList({ playlist, tracks, search, hasPodium, canRemove }: TrackList
             kind={playlist.kind}
             row={row}
             {...place}
-            onPodium={hasPodium && place.rank !== null && place.rank <= 3}
             onRemove={canRemove ? askRemoval : undefined}
           />
         ))}
@@ -400,12 +396,11 @@ interface TrackRowProps {
   /** In the same group of ties as the track above, or below. */
   tiedAbove: boolean;
   tiedBelow: boolean;
-  onPodium: boolean;
   onRemove?: (row: RankedTrack) => void;
 }
 
 /** There may be hundreds: a search or a dialog does not draw them again. */
-const TrackRow = memo(function TrackRow({ kind, row, rank, tiedAbove, tiedBelow, onPodium, onRemove }: TrackRowProps) {
+const TrackRow = memo(function TrackRow({ kind, row, rank, tiedAbove, tiedBelow, onRemove }: TrackRowProps) {
   const { track } = row;
   const status = usePreviewStatus(track.track_id);
   const playing = status === "playing";
@@ -414,12 +409,7 @@ const TrackRow = memo(function TrackRow({ kind, row, rank, tiedAbove, tiedBelow,
     <li className="[contain-intrinsic-size:auto_3.75rem] [content-visibility:auto]">
       <div className={cn(ROW[kind], !onRemove && ROW_TO_READ, "group relative rounded-xl py-1.5 transition-colors hover:bg-foreground/5", status !== "idle" && "bg-foreground/5")}>
         <TieBracket tiedAbove={tiedAbove} tiedBelow={tiedBelow} />
-        <span
-          className={cn(
-            "flex items-center justify-center text-sm text-muted-foreground tabular-nums",
-            onPodium && rank && TOP_THREE[rank - 1],
-          )}
-        >
+        <span className="flex items-center justify-center text-sm text-muted-foreground tabular-nums">
           {playing ? <Equalizer className="text-primary-text" /> : (rank ?? <span role="img" aria-label="Not ranked yet" data-tip="Not ranked yet">–</span>)}
         </span>
         <div className="flex min-w-0 items-center gap-3">

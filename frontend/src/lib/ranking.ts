@@ -15,8 +15,6 @@ export const RECORDS: { name: RecordName; rounds: number }[] = [
   { name: "platinum", rounds: 10 },
   { name: "diamond", rounds: 20 },
 ];
-/** The numbers of the first three, in the metals of the records, the rarest first: diamond, platinum, gold. */
-export const TOP_THREE = ["text-diamond", "text-platinum", "text-gold"].map((metal) => `font-display text-xl leading-none font-extrabold ${metal}`);
 
 export const RECORD_NAMES = RECORDS.map((r) => r.name);
 
