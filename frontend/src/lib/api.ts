@@ -7,6 +7,9 @@ export interface Socials {
   snapchat: string | null;
 }
 
+/** Characters in the name of a person, as in backend/app/schemas/text.py. */
+export const MAX_NAME_LENGTH = 30;
+
 export interface User extends Socials {
   user_id: number;
   username: string;
