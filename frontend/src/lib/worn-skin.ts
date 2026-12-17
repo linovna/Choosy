@@ -6,5 +6,5 @@ import { createContext } from "react";
  */
 export const WornSkin = createContext<string | null>(null);
 
-/** The skin of the eyes of the app, in the name and where they are large: always one's own. */
+/** The skin of all the eyes of the app: always one's own. */
 export const WornEyes = createContext<string | null>(null);

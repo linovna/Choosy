@@ -1,6 +1,6 @@
 import { CompassIcon } from "lucide-react";
 import { usePrefetchQuery } from "@tanstack/react-query";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import { Link, Navigate, Outlet, useLocation, type RouteObject } from "react-router";
 import { EmptyState, ErrorState } from "@/components/feedback";
 import { HOW_PATH, HOW_PATHS } from "@/components/how-link";
@@ -64,6 +64,12 @@ function PrefetchHome() {
   return null;
 }
 
+/** Every eye under it wears the skin this person chose. */
+function OwnEyes({ children }: { children: ReactNode }) {
+  const { data: me } = useMe();
+  return <WornEyes value={me?.eyes_skin ?? null}>{children}</WornEyes>;
+}
+
 /** Signed out, "/" is the landing page and everything else leads to it, except what anyone may read. */
 function SignedIn() {
   const signedIn = useIsSignedIn();
@@ -72,7 +78,7 @@ function SignedIn() {
   if (signedIn || HOW_PATHS.includes(pathname))
     return (
       <WornSkin value={me?.record_skin ?? null}>
-        <WornEyes value={me?.eyes_skin ?? null}>
+        <OwnEyes>
           <Suspense>
             <Outlet />
           </Suspense>
@@ -82,7 +88,7 @@ function SignedIn() {
               <Tips />
             </Suspense>
           )}
-        </WornEyes>
+        </OwnEyes>
       </WornSkin>
     );
   return pathname === "/" ? <LandingPage /> : <Navigate to="/" replace />;
@@ -115,7 +121,9 @@ export const createRoutes = (): RouteObject[] => [
     errorElement: <Crash />,
     element: (
       <Suspense>
-        <InvitePage />
+        <OwnEyes>
+          <InvitePage />
+        </OwnEyes>
       </Suspense>
     ),
     // Where the page for messaging apps sends a person: that address never gives the page again (backend/app/api/link_preview.py).

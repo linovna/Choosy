@@ -110,10 +110,10 @@ nowhere else.
 
 ### Skins
 
-The large eyes (`BigMascot`) and those of the name, in the app, can wear another drawing, earned by a [rare feat](../ranking-rules.md#skins) and chosen in the
-[collection](../pages.md#collection). A skin worn shows only to the person who wears it: the icons, the landing page, the invitations and
-the pictures in messages keep the classic eyes, so that the brand has one face for the others. So do the tiny eyes of the
-[visits](#visits) and of the main button of a playlist.
+All the eyes of the app can wear another drawing, earned by a [rare feat](../ranking-rules.md#skins) and chosen in the
+[collection](../pages.md#collection): those of the name, the large ones (`BigMascot`), the tiny ones of the [visits](#visits) and of the
+button "Rank". One character, dressed the same everywhere. A skin worn shows only to the person who wears it: the icons, the landing page
+and the pictures in messages keep the classic eyes, so that the brand has one face for the others.
 
 - Few of them, each a world of its own, where the eyes stay recognisable: two balls and a dark pupil with its glint.
 - Each reacts in its own way to what the eyes live:
@@ -129,7 +129,7 @@ the pictures in messages keep the classic eyes, so that the brand has one face f
 
 - On a ball, the grooves turn with the gaze and the light stays where the lamp is.
 - A skin is drawn as rarely as it can: thirty times a second if it never stops, ten otherwise, and every frame only while something
-  happens. Each says so itself (`lib/eyes`). In the name, too small for it, a skin only moves with the eyes.
+  happens. Each says so itself (`lib/eyes`). Where they are too small for it, as in the name, or only calm, a skin moves with the eyes and no more.
 
 ### Moods
 

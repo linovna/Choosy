@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { DressedEyes, type MascotHandle } from "@/components/mascot";
+import { MascotSymbol, type MascotHandle } from "@/components/mascot";
 import { RecordDisc } from "@/components/ranking-badge";
 import type { Profile } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -75,7 +75,7 @@ export function EyesDetails({ name, how }: { name: EyesName; how: string | null 
   return (
     <>
       <span ref={place} aria-hidden className="pointer-events-none">
-        <DressedEyes ref={eyes} skin={name} life="asked" className="h-16 sm:h-24" />
+        <MascotSymbol ref={eyes} skin={name} life="asked" className="h-16 sm:h-24" />
       </span>
       <Feat title={EYES[name]} how={how} isFirst={name === "eyes"} />
     </>

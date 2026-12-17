@@ -31,8 +31,8 @@ The two o's of the name are two records and two eyes: the mascot of the brand an
 is drawn and how it moves: [`brand/mascot.md`](brand/mascot.md). On a page:
 
 - `Logo` is the name with the eyes; `MascotSymbol` is the eyes alone, where the name has no room;
-  `BigMascot` is the eyes large and in the middle of a page: always use it there, so that they behave the same
-  and wear the [skin](brand/mascot.md#skins) of the person.
+  `BigMascot` is the eyes large and in the middle of a page: always use it there, so that they behave the same. All of them wear the
+  [skin](brand/mascot.md#skins) of the person.
 - `calm` next to content, `lively` where the mascot is the show. The eyes follow the pointer when it
   comes close. A click on the logo makes them react.
 - A page directs them through a ref: `play("delight")` plays a mood, `hold([x, y])` keeps them on something

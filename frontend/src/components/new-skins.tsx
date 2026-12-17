@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
-import { DressedEyes } from "@/components/mascot";
+import { MascotSymbol } from "@/components/mascot";
 import { RecordDisc } from "@/components/ranking-badge";
 import { cn } from "@/lib/cn";
 import { areEyes, EYES } from "@/lib/eyes/names";
@@ -22,7 +22,7 @@ export function NewSkins({ className }: { className?: string }) {
     >
       <span className="flex -space-x-2">
         {names.slice(0, 3).map((name) =>
-          areEyes(name) ? <DressedEyes key={name} skin={name} life="still" className="h-6" /> : <RecordDisc key={name} record="gold" skin={name} className="size-6" />,
+          areEyes(name) ? <MascotSymbol key={name} skin={name} life="still" className="h-6" /> : <RecordDisc key={name} record="gold" skin={name} className="size-6" />,
         )}
       </span>
       {names.length === 1 ? (areEyes(first) ? `New eyes: ${EYES[first]}` : `New skin: ${skinNamed(first).title}`) : `${names.length} new skins`}

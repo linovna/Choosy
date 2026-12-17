@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { Logo } from "@/components/brand";
 import { BigMascot } from "@/components/mascot";
+import { PeepingEyes } from "@/components/peeping-eyes";
 import { session, type Skin, type User } from "@/lib/api";
 import { EYE_SKINS } from "@/lib/eyes";
 import { EYES, eyesOf } from "@/lib/eyes/names";
@@ -40,6 +41,15 @@ test("the large eyes wear the skin chosen, once its drawing is there", async () 
   expect(container.querySelector("svg")).not.toHaveClass("invisible");
   expect([eyesOf("eyes-lava"), eyesOf("from the future"), eyesOf("toString"), eyesOf(null)]).toEqual(["eyes-lava", "eyes", "eyes", "eyes"]);
   expect(Object.keys(EYES)).toEqual(["eyes", ...Object.keys(EYE_SKINS)]);
+});
+
+test("so do the tiny eyes that peep", async () => {
+  const { container } = render(
+    <WornEyes value="eyes-lava">
+      <PeepingEyes isUp />
+    </WornEyes>,
+  );
+  await waitFor(() => expect(container.querySelectorAll('[data-k="wax"]')).toHaveLength(2));
 });
 
 test("the name wears it too, and never goes without its eyes", async () => {

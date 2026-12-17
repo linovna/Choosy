@@ -165,15 +165,6 @@ export function MascotEyes({ x, y, r, gap = r * 0.11, life = "calm", follow = fa
   );
 }
 
-/** The eyes alone: the symbol of the brand, where the name has no room. */
-export function MascotSymbol({ className, ...eyes }: { className?: string } & Omit<EyesProps, "x" | "y" | "r" | "gap">) {
-  return (
-    <svg viewBox="-90 -48 180 96" className={cn("h-8 w-auto overflow-visible", EYES_LAYER, className)} role="img" aria-label="Choosy">
-      <MascotEyes x={-42.2} y={0} r={40} gap={4.4} {...eyes} />
-    </svg>
-  );
-}
-
 let drawings: Promise<typeof import("@/lib/eyes")> | undefined;
 
 /** A skin by its name, none for the classic eyes. Its drawing comes when it is needed: `isWaiting` until then. */
@@ -198,16 +189,29 @@ export function useEyeSkin(worn: string | null) {
   return { name, skin: isPlain ? undefined : skins?.[name], isWaiting: !isPlain && skins === undefined };
 }
 
-/** The eyes in one of their skins. Their room is empty until its drawing is there. */
-export function DressedEyes({ skin: worn, className, ...eyes }: { skin: string | null } & Omit<Parameters<typeof MascotSymbol>[0], "skin">) {
-  const { name, skin, isWaiting } = useEyeSkin(worn);
-  return <MascotSymbol key={name} skin={skin} className={cn(isWaiting && "invisible", className)} {...eyes} />;
+type SymbolProps = {
+  className?: string;
+  /** The name of a skin, to show it. Without one, that of the person, as everywhere in the app. */
+  skin?: string | null;
+} & Omit<EyesProps, "x" | "y" | "r" | "gap" | "skin">;
+
+/** The eyes alone, where the name has no room. Their room is empty until the drawing of their skin is there. */
+export function MascotSymbol({ className, skin: shown, ...eyes }: SymbolProps) {
+  const own = use(WornEyes);
+  const { name, skin, isWaiting } = useEyeSkin(shown === undefined ? own : shown);
+  return (
+    <svg
+      viewBox="-90 -48 180 96"
+      className={cn("h-8 w-auto overflow-visible", EYES_LAYER, isWaiting && "invisible", className)}
+      role="img"
+      aria-label="Choosy"
+    >
+      <MascotEyes key={name} x={-42.2} y={0} r={40} gap={4.4} skin={skin} {...eyes} />
+    </svg>
+  );
 }
 
-/**
- * The eyes large and in the middle of a page, where they are the show: always lively, they follow the pointer nearly everywhere,
- * and wear the skin this person chose, as those of the name do.
- */
+/** The eyes large and in the middle of a page, where they are the show: always lively, they follow the pointer nearly everywhere. */
 export function BigMascot(props: { className?: string; ref?: Ref<MascotHandle> }) {
-  return <DressedEyes skin={use(WornEyes)} life="lively" follow="everywhere" {...props} />;
+  return <MascotSymbol life="lively" follow="everywhere" {...props} />;
 }
