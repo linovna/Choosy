@@ -78,9 +78,9 @@ test("the side bar starts the search afresh, and leaving forgets what was being 
   await userEvent.click(nav.getByRole("link", { name: "Search" }));
   await waitFor(() => expect(screen.getByRole("searchbox")).toHaveValue(""));
   await userEvent.type(screen.getByRole("searchbox"), "x");
-  await userEvent.click(nav.getByRole("link", { name: "Settings" }));
+  await userEvent.click(nav.getByRole("link", { name: "Collection" }));
   await new Promise((done) => setTimeout(done, 400));
-  expect(router.state.location.pathname).toBe("/settings");
+  expect(router.state.location.pathname).toBe("/collection");
 });
 
 test("an album nobody ranked starts with its first duel", async () => {

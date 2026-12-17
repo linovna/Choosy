@@ -13,6 +13,7 @@ import { PlayableCover } from "@/components/media";
 import { PersonRow } from "@/components/person-row";
 import { PlaylistCard } from "@/components/playlist-card";
 import { RecordShelf } from "@/components/ranking-badge";
+import { SkinCase } from "@/components/skin-case";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
@@ -265,6 +266,20 @@ export function ProfileSections({ profile, preview = false }: { profile: Profile
               </li>
             ))}
           </Row>
+        </Section>
+      )}
+      {(profile.relation === "self" || profile.skins.length > 0) && (
+        <Section
+          title="Collection"
+          action={
+            profile.relation === "self" && (
+              <Link to="/collection" className={SECTION_LINK}>
+                Change skin
+              </Link>
+            )
+          }
+        >
+          <SkinCase profile={profile} />
         </Section>
       )}
       {KINDS.map(({ path, title }) => {

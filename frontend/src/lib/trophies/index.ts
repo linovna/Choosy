@@ -4,6 +4,7 @@
  */
 import type { RecordName } from "@/lib/api";
 import { RAMPS, type Draw } from "@/lib/trophies/draw";
+import type { MotionName } from "@/lib/trophies/motions";
 import * as pixel from "@/lib/trophies/pixel";
 import * as smooth from "@/lib/trophies/smooth";
 
@@ -11,43 +12,43 @@ interface Skin {
   title: string;
   /** Without one, it is the record of `RecordDisc`, drawn by the style sheet. */
   draw?: Draw;
-  /** Round enough to turn like a record. */
-  spins?: true;
+  /** What it does when someone comes near. */
+  motion: MotionName;
   /** Each ranking has its own. */
   unique?: true;
 }
 
 export const SKINS = {
-  classic: { title: "Classic", spins: true },
-  paper: { title: "Cut paper", draw: smooth.paper, spins: true },
-  neon: { title: "Neon", draw: smooth.neon, spins: true },
-  coin: { title: "One of a kind", draw: pixel.coin, unique: true },
-  cassette: { title: "Mixtape", draw: pixel.cassette },
-  ticket: { title: "Front row", draw: smooth.ticket },
-  heart: { title: "Extra life", draw: pixel.heart },
-  butterfly: { title: "Butterfly", draw: pixel.butterfly },
-  cat: { title: "Purring record", draw: smooth.cat },
-  turntable: { title: "Turntable", draw: smooth.turntable },
-  dahlia: { title: "Dahlia", draw: smooth.dahlia, spins: true },
-  glass: { title: "Rose window", draw: smooth.glass, spins: true },
-  ghost: { title: "Little ghost", draw: pixel.ghost },
-  bauhaus: { title: "Bauhaus", draw: smooth.bauhaus },
-  patch: { title: "Jacket patch", draw: smooth.patch },
-  disco: { title: "Disco ball", draw: smooth.disco },
-  gem: { title: "Cut stone", draw: smooth.gem, spins: true },
-  origami: { title: "Paper crane", draw: smooth.origami },
-  owl: { title: "Night owl", draw: pixel.owl },
-  wave: { title: "Sound wave", draw: smooth.wave, spins: true },
-  seal: { title: "Wax seal", draw: smooth.seal },
-  tarot: { title: "The arcana", draw: smooth.tarot },
-  crown: { title: "Crown", draw: pixel.crown },
-  cup: { title: "Someone's home", draw: smooth.cup },
-  holo: { title: "Holographic", draw: smooth.holo },
-  saturn: { title: "Saturn", draw: smooth.saturn },
-  rosette: { title: "Banknote", draw: smooth.rosette, spins: true },
-  chrome: { title: "Liquid chrome", draw: smooth.chrome, spins: true },
-  eclipse: { title: "Eclipse", draw: smooth.eclipse },
-  look: { title: "The look", draw: smooth.look },
+  classic: { title: "Classic", motion: "turn" },
+  paper: { title: "Cut paper", motion: "turn", draw: smooth.paper },
+  neon: { title: "Neon", motion: "flicker", draw: smooth.neon },
+  coin: { title: "One of a kind", motion: "flip", draw: pixel.coin, unique: true },
+  cassette: { title: "Mixtape", motion: "bop", draw: pixel.cassette },
+  ticket: { title: "Front row", motion: "shake", draw: smooth.ticket },
+  heart: { title: "Extra life", motion: "beat", draw: pixel.heart },
+  butterfly: { title: "Butterfly", motion: "flutter", draw: pixel.butterfly },
+  cat: { title: "Purring record", motion: "wonder", draw: smooth.cat },
+  turntable: { title: "Turntable", motion: "bop", draw: smooth.turntable },
+  dahlia: { title: "Dahlia", motion: "bloom", draw: smooth.dahlia },
+  glass: { title: "Rose window", motion: "turn", draw: smooth.glass },
+  ghost: { title: "Little ghost", motion: "float", draw: pixel.ghost },
+  bauhaus: { title: "Bauhaus", motion: "quarters", draw: smooth.bauhaus },
+  patch: { title: "Jacket patch", motion: "stamp", draw: smooth.patch },
+  disco: { title: "Disco ball", motion: "swing", draw: smooth.disco },
+  gem: { title: "Cut stone", motion: "shine", draw: smooth.gem },
+  origami: { title: "Paper crane", motion: "fly", draw: smooth.origami },
+  owl: { title: "Night owl", motion: "wonder", draw: pixel.owl },
+  wave: { title: "Sound wave", motion: "beat", draw: smooth.wave },
+  seal: { title: "Wax seal", motion: "stamp", draw: smooth.seal },
+  tarot: { title: "The arcana", motion: "flip", draw: smooth.tarot },
+  crown: { title: "Crown", motion: "toss", draw: pixel.crown },
+  cup: { title: "Someone's home", motion: "hop", draw: smooth.cup },
+  holo: { title: "Holographic", motion: "rainbow", draw: smooth.holo },
+  saturn: { title: "Saturn", motion: "rock", draw: smooth.saturn },
+  rosette: { title: "Banknote", motion: "turn", draw: smooth.rosette },
+  chrome: { title: "Liquid chrome", motion: "turn", draw: smooth.chrome },
+  eclipse: { title: "Eclipse", motion: "shine", draw: smooth.eclipse },
+  look: { title: "The look", motion: "blink", draw: smooth.look },
 } satisfies Record<string, Skin>;
 export type SkinName = keyof typeof SKINS;
 

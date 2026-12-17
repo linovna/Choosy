@@ -52,6 +52,12 @@ class SkinService:
         return user
 
     @staticmethod
+    def earned_by(db: Session, user_id: int) -> list[str]:
+        """Oldest first. Those earned since this person last opened the home page are not given yet."""
+        query = select(UserSkin.skin).where(UserSkin.user_id == user_id).order_by(UserSkin.earned_at, UserSkin.skin)
+        return list(db.scalars(query))
+
+    @staticmethod
     def _owned(db: Session, user_id: int) -> dict[str, bool]:
         """The skins someone earned, and whether they have seen each one."""
         rows = db.execute(select(UserSkin.skin, UserSkin.is_seen).where(UserSkin.user_id == user_id))

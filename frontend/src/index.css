@@ -127,23 +127,6 @@
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
   }
-  /* Behind a window: `lib/page-blur.ts` says why nothing inside may have a layer of its own. */
-  [data-page-blur] {
-    filter: blur(4px);
-    * {
-      will-change: auto !important;
-      backdrop-filter: none !important;
-    }
-    .animate-equalize,
-    .animate-spin {
-      animation: none !important;
-    }
-    /* Eyes on a visit. */
-    [data-perch],
-    [data-milestone] {
-      display: none;
-    }
-  }
   @media (prefers-reduced-motion: reduce) {
     /* The halo still fades: nothing moves. */
     *:not([data-slot="spinner"], [data-slot="halo"]),

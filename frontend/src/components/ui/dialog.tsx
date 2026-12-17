@@ -3,7 +3,6 @@ import { XIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
-import { blurPage } from "@/lib/page-blur";
 
 interface DialogProps {
   open: boolean;
@@ -15,21 +14,11 @@ interface DialogProps {
   alert?: boolean;
 }
 
-/** Darkens and blurs the page behind a window: see `lib/page-blur.ts`. */
-export function DialogBackdrop() {
-  return (
-    <DialogPrimitive.Backdrop
-      ref={blurPage}
-      className="fixed inset-0 z-50 bg-black/70 duration-150 data-closed:animate-out data-closed:fade-out-0 data-open:animate-in data-open:fade-in-0"
-    />
-  );
-}
-
 export function Dialog({ open, onOpenChange, title, description, children, alert = false }: DialogProps) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange} disablePointerDismissal={alert}>
       <DialogPrimitive.Portal>
-        <DialogBackdrop />
+        <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/80 duration-150 data-closed:animate-out data-closed:fade-out-0 data-open:animate-in data-open:fade-in-0" />
         <DialogPrimitive.Popup
           role={alert ? "alertdialog" : "dialog"}
           className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto rounded-3xl bg-popover p-6 shadow-2xl ring-1 ring-foreground/10 duration-150 outline-none data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-nested-dialog-open:opacity-0"

@@ -277,7 +277,6 @@ export class Mascot {
   /** Plays a mood now, cutting the one in progress. Resolves when it ends or is cut. */
   async play(mood: Mood, asked = true): Promise<void> {
     if (this.options.still) return;
-    if (this.behindWindow) return this.idleSoon();
     this.generation++;
     this.reset();
     this.busy = true;
@@ -403,18 +402,12 @@ export class Mascot {
     }
   }
 
-  /** Blurred behind a window: hardly seen, and each move would make the browser paint the blur again. */
-  private get behindWindow() {
-    return Boolean(this.eyes[0]?.parts.group.closest("[data-page-blur]"));
-  }
-
   get breathes() {
     return Boolean(this.life?.ambient) && !this.small;
   }
 
   /** Advances the springs and redraws. Returns the pace the next drawing needs. */
   step(dt: number): Pace {
-    if (this.behindWindow) return "still";
     let active = false;
     const near = UNSEEN / (this.options.radius * this.scale);
     const steps = Math.ceil(dt / STEP);
@@ -455,14 +448,14 @@ export class Mascot {
   }
 
   private wake() {
-    if (typeof requestAnimationFrame !== "function" || !this.seen || this.behindWindow) return;
+    if (typeof requestAnimationFrame !== "function" || !this.seen) return;
     this.drifting = false;
     moving.add(this);
     start();
   }
 
   private wakeSlowly() {
-    if (typeof requestAnimationFrame !== "function" || !this.seen || this.behindWindow) return;
+    if (typeof requestAnimationFrame !== "function" || !this.seen) return;
     moving.add(this);
     startSlowly();
   }
