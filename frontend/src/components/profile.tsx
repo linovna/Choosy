@@ -234,7 +234,7 @@ function MutualFriends({ people }: { people: Person[] }) {
         <AvatarStack people={people} /> {people.length} in common
       </button>
       <Dialog open={open} onOpenChange={setOpen} title="Friends in common">
-        <ul className="max-h-80 overflow-y-auto">
+        <ul className="-mx-3 max-h-80 overflow-y-auto px-3">
           {people.map((p) => (
             <PersonRow key={p.user_id} person={p} onOpen={() => setOpen(false)} />
           ))}

@@ -67,7 +67,7 @@ export function FriendFaces({ kind, deezerId, except, className }: FriendFacesPr
       </ul>
       <p className="text-sm text-muted-foreground">{title}</p>
       <Dialog open={open} onOpenChange={setOpen} title={title}>
-        <ul className="max-h-96 overflow-y-auto">
+        <ul className="-mx-3 max-h-96 overflow-y-auto px-3">
           {friends.map((f) => (
             <PersonRow key={f.user_id} person={f} to={`/playlists/${f.playlist_id}`} detail={effort(f)} onOpen={() => setOpen(false)} />
           ))}
