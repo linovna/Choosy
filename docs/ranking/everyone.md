@@ -68,17 +68,17 @@ on the rankings, and the error is the doubt on their own rating.
 
 ## The mark out of ten
 
-Read as it is, the score almost never rounds to 100%: the first track would have to be some 1000 points ahead. The mark is full from 95% instead, and
-zero from 5%. Share of simulated albums with a 10, 40 people who agree (150 albums for each line):
+Read as it is, the score almost never rounds to 100%: the first track would have to be some 1000 points ahead. The mark is full from 97%
+instead, and zero from 3%. A 10 must stay an exception. Share of simulated albums with one, 40 people for each:
 
-| The first track is | Full from 93% | **95%** | 97% |
-| --- | --- | --- | --- |
-| Ordinary | 1% | **1%** | 1% |
-| 300 points ahead | 39% | **5%** | 0% |
-| 400 points ahead | 89% | **45%** | 5% |
-| 500 points ahead | 100% | **85%** | 25% |
+| The first track is | Albums | Full from 95% | **97%** | 98% |
+| --- | --- | --- | --- | --- |
+| Ordinary, people who agree closely | 1500 | 2.4% | **0.3%** | 0% |
+| 400 points ahead | 150 | 45% | **5%** | 0% |
+| 500 points ahead | 150 | 85% | **25%** | 4% |
+| 600 points ahead | 150 | 100% | **73%** | 26% |
 
-When people differ much, there is almost never one: 1% of the time with 500 points ahead.
+A 0 is as rare: 0.6% of the ordinary albums. The more people differ, the rarer both are.
 
 ## Limits
 

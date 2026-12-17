@@ -54,7 +54,7 @@ export function countRecords(playlists: Playlist[]): Record<RecordName, number> 
 }
 
 /** From here, being preferred counts as always: there is always someone to prefer another track. */
-export const AS_GOOD_AS_ALWAYS = 0.95;
+export const AS_GOOD_AS_ALWAYS = 0.97;
 
 /** How often a track of an album is preferred to another one, as a mark out of ten. 5 is as often as not. */
 export function popularityOf(score: number): number {

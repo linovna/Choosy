@@ -51,7 +51,7 @@ test("the ranking of everyone opens next to one's own", async () => {
   });
   renderApp("/playlists/2");
   await userEvent.click(await screen.findByRole("link", { name: "Everyone" }));
-  expect(await screen.findByText("9.4")).toBeInTheDocument();
+  expect(await screen.findByText("9.3")).toBeInTheDocument();
   expect(screen.getByText("Ranked by 12 people")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Rank" })).toBeInTheDocument();
 });

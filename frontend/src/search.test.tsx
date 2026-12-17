@@ -110,7 +110,7 @@ test("an album shows how everyone ranks it", async () => {
   renderApp("/albums/302127");
   expect(await screen.findByText("Daft Punk, 2001")).toBeInTheDocument();
   const rows = within(screen.getByRole("region", { name: "Tracks" })).getAllByRole("listitem");
-  expect(rows.map((row) => row.textContent)).toEqual(["1Song 1Artist 19.4 out of 10", "2Song 2Artist 25.2 out of 10", "3Song 3Artist 31.7 out of 10", "–Song 4Artist 4–"]);
+  expect(rows.map((row) => row.textContent)).toEqual(["1Song 1Artist 19.3 out of 10", "2Song 2Artist 25.2 out of 10", "3Song 3Artist 31.8 out of 10", "–Song 4Artist 4–"]);
   expect(screen.getByRole("button", { name: "Rank this album" })).toBeInTheDocument();
 });
 
@@ -131,7 +131,8 @@ test("several favourites of everyone share the banner", async () => {
   fakeApi({ ...base, "GET /albums/302127": () => ranking({ nb_favourites: 2, tracks }) });
   renderApp("/albums/302127");
   const banner = await screen.findByRole("region", { name: "Everyone's favourites" });
-  expect(within(banner).getAllByRole("listitem").map((row) => row.textContent)).toEqual(["Song 19.4 out of 10", "Song 29.2 out of 10"]);
+  expect(within(banner).getAllByRole("listitem").map((row) => row.textContent)).toEqual(["Song 19.3 out of 10", "Song 29.0 out of 10"]);
+  expect(within(banner).getByRole("button", { name: "Play Song 2" })).toBeInTheDocument();
   expect(within(screen.getByRole("region", { name: "Tracks" })).getAllByRole("listitem")).toHaveLength(1);
 });
 
