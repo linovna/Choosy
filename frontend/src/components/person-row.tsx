@@ -20,8 +20,8 @@ interface PersonRowProps {
   children?: ReactNode;
 }
 
-/** For a link to a profile. A small screen follows it, and so does a click that asks for another tab. */
-export const previewInstead = (preview: () => void) => (event: MouseEvent) => {
+/** A small screen follows it, and so does a click that asks for another tab. */
+const previewInstead = (preview: () => void) => (event: MouseEvent) => {
   if (!isWide() || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   preview();

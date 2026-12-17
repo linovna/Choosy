@@ -15,6 +15,8 @@ const PlaylistPage = lazy(async () => ({ default: (await orReload(loadApp())).Pl
 const SearchPage = lazy(async () => ({ default: (await orReload(loadApp())).SearchPage }));
 const AlbumPage = lazy(async () => ({ default: (await orReload(loadApp())).AlbumPage }));
 const FriendsPage = lazy(async () => ({ default: (await orReload(loadApp())).FriendsPage }));
+const FriendList = lazy(async () => ({ default: (await orReload(loadApp())).FriendList }));
+const AddFriends = lazy(async () => ({ default: (await orReload(loadApp())).AddFriends }));
 const ProfilePage = lazy(async () => ({ default: (await orReload(loadApp())).ProfilePage }));
 const ProfileOverview = lazy(async () => ({ default: (await orReload(loadApp())).ProfileOverview }));
 const ProfileList = lazy(async () => ({ default: (await orReload(loadApp())).ProfileList }));
@@ -72,7 +74,14 @@ export const createRoutes = (): RouteObject[] => [
           { path: "/playlists/:playlistId", element: <PlaylistPage />, children: [{ path: "chart" }, { path: "history" }] },
           { path: "/albums", element: <SearchPage /> },
           { path: "/albums/:albumId", element: <AlbumPage /> },
-          { path: "/friends", element: <FriendsPage /> },
+          {
+            path: "/friends",
+            element: <FriendsPage />,
+            children: [
+              { index: true, element: <FriendList /> },
+              { path: "add", element: <AddFriends /> },
+            ],
+          },
           {
             path: "/u/:username",
             element: <ProfilePage />,

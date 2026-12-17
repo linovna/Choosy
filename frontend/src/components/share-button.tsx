@@ -112,7 +112,7 @@ function People({ playlist, isOwner }: { playlist: Playlist; isOwner: boolean })
               ))}
             </ul>
           ) : (
-            <Link to="/friends" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+            <Link to="/friends/add" className={buttonVariants({ variant: "secondary", size: "sm" })}>
               Find friends
             </Link>
           )}

@@ -7,15 +7,15 @@ import { Logo } from "@/components/brand";
 import { CreateAccountDialog } from "@/components/create-account-dialog";
 import { ImportDialog } from "@/components/import-dialog";
 import { Cover } from "@/components/cover";
+import { PendingRequests } from "@/components/pending-requests";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import type { User } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { plural } from "@/lib/format";
 import { byKind } from "@/lib/kinds";
 import { onIntent } from "@/lib/intent";
 import { preloadDuel } from "@/lib/load-app";
-import { playlistsQuery, prefetchPlaylist, useMe, usePendingRequests } from "@/lib/queries";
+import { playlistsQuery, prefetchPlaylist, useMe } from "@/lib/queries";
 import { signOut } from "@/lib/sign-out";
 import { maybeSurprise, PAGE_CHANCE } from "@/lib/surprises";
 
@@ -126,19 +126,6 @@ function navClass({ isActive }: { isActive: boolean }) {
   return cn(
     "flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition-colors",
     isActive ? "bg-foreground/10 text-foreground" : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
-  );
-}
-
-function PendingRequests({ className }: { className?: string }) {
-  const count = usePendingRequests();
-  if (count === 0) return null;
-  return (
-    <span
-      className={cn("grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground tabular-nums", className)}
-      aria-label={plural(count, "friend request")}
-    >
-      {count}
-    </span>
   );
 }
 

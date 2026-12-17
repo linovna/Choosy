@@ -1,4 +1,4 @@
-import { CheckIcon, LockIcon, PencilIcon, UserPlusIcon, UsersIcon, XIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, LockIcon, PencilIcon, UserMinusIcon, UserPlusIcon, UsersIcon, XIcon } from "lucide-react";
 import { memo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -12,10 +12,10 @@ import { PersonRow } from "@/components/person-row";
 import { PlaylistCard } from "@/components/playlist-card";
 import { RecordShelf } from "@/components/ranking-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { HiddenSign } from "@/components/visibility";
 import { api, type Agreement, type HiddenProfile, type Person, type Profile, type ProfilePlaylist, type Track } from "@/lib/api";
-import { cn } from "@/lib/cn";
 import { thumbnail } from "@/lib/cover-size";
 import { compact, exact, formatMonth, percent } from "@/lib/format";
 import { authorOf } from "@/lib/kinds";
@@ -27,25 +27,20 @@ export const KINDS = [
   { path: "playlists", kind: "playlist", title: "Playlists" },
 ] as const;
 
-/** `preview`: next to a list, the name and a button lead to the whole profile. */
-export function ProfileHeader({ profile, preview = false }: { profile: Profile | HiddenProfile; preview?: boolean }) {
+export function ProfileHeader({ profile }: { profile: Profile | HiddenProfile }) {
   const { user } = profile;
   const { data: me } = useMe();
-  const Name = preview ? "h2" : "h1";
   return (
-    <header className={cn("flex items-center gap-5 sm:gap-8", preview ? "pb-8" : "pt-6 pb-8 sm:pb-12")}>
+    <header className="flex items-center gap-5 pt-6 pb-8 sm:gap-8 sm:pb-12">
       {profile.relation === "self" && me ? (
         <EditableAvatar user={me} className="size-24 sm:size-40" />
       ) : (
-        <Avatar person={user} className={preview ? "size-28" : "size-24 sm:size-40"} />
+        <Avatar person={user} className="size-24 sm:size-40" />
       )}
       <div className="min-w-0 flex-1">
-        <Name className={cn("text-3xl leading-[1.05] wrap-break-word", !preview && "sm:text-5xl")}>{user.username}</Name>
+        <h1 className="text-3xl leading-[1.05] wrap-break-word sm:text-5xl">{user.username}</h1>
         {profile.hidden ? (
-          <p className="mt-2 text-muted-foreground">
-            <LockIcon className="mr-1.5 inline size-4 align-[-0.125em]" aria-hidden />
-            Private profile
-          </p>
+          <PrivateSign />
         ) : (
           <>
             <p className="mt-2 text-muted-foreground">Since {formatMonth(profile.member_since)}</p>
@@ -57,17 +52,52 @@ export function ProfileHeader({ profile, preview = false }: { profile: Profile |
           </>
         )}
         <div className="mt-4 flex flex-wrap items-center gap-3 sm:mt-6">
-          {/* In a preview, "Friends" would lead to the page one is on. */}
-          {!(preview && profile.relation === "friends") && <FriendButton profile={profile} />}
-          {preview && (
-            <Link to={profilePath(user.username)} className={buttonVariants({ variant: "secondary" })}>
-              See profile
-            </Link>
-          )}
+          <FriendButton profile={profile} />
           {!profile.hidden && profile.mutual_friends.length > 0 && <MutualFriends people={profile.mutual_friends} />}
         </div>
       </div>
     </header>
+  );
+}
+
+/** Next to a list: lower than the header of the page, and over the whole width. */
+export function PreviewHeader({ profile }: { profile: Profile | HiddenProfile }) {
+  const { user } = profile;
+  return (
+    <header className="flex items-center gap-8 pb-8">
+      <Avatar person={user} className="size-36" />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-6">
+          <div className="min-w-0">
+            <h2 className="text-4xl leading-[1.05] wrap-break-word">{user.username}</h2>
+            {profile.hidden ? <PrivateSign /> : <p className="mt-2 text-muted-foreground">Since {formatMonth(profile.member_since)}</p>}
+          </div>
+          {!profile.hidden && (
+            <dl className="flex shrink-0 gap-8">
+              <Stat label="Duels" value={profile.nb_comparisons} />
+              <Stat label="Friends" value={profile.nb_friends} />
+            </dl>
+          )}
+        </div>
+        {!profile.hidden && <RecordShelf records={profile.records} className="mt-3" />}
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <FriendButton profile={profile} />
+          <Link to={profilePath(user.username)} className={buttonVariants({ variant: "secondary" })}>
+            See profile
+          </Link>
+          {!profile.hidden && profile.mutual_friends.length > 0 && <MutualFriends people={profile.mutual_friends} />}
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function PrivateSign() {
+  return (
+    <p className="mt-2 text-muted-foreground">
+      <LockIcon className="mr-1.5 inline size-4 align-[-0.125em]" aria-hidden />
+      Private profile
+    </p>
   );
 }
 
@@ -111,13 +141,44 @@ function FriendButton({ profile: { user, relation } }: { profile: Profile | Hidd
         </Button>
       );
     case "friends":
-      // Ending a friendship is on the friends page.
-      return (
-        <Link to="/friends" className={buttonVariants({ variant: "secondary" })}>
-          <UsersIcon /> Friends
-        </Link>
-      );
+      return <FriendMenu friend={user} />;
   }
+}
+
+/** Says that they are friends. Ending it is rare: it stays out of sight, behind this button. */
+function FriendMenu({ friend }: { friend: Person }) {
+  const [removing, setRemoving] = useState(false);
+  const remove = useFriendsMutation(api.removeFriend);
+  return (
+    <>
+      <Menu>
+        <MenuTrigger render={<Button variant="secondary" />}>
+          <UsersIcon /> Friends <ChevronDownIcon className="text-muted-foreground" />
+        </MenuTrigger>
+        <MenuContent>
+          <MenuItem
+            destructive
+            onClick={() => {
+              remove.reset();
+              setRemoving(true);
+            }}
+          >
+            <UserMinusIcon /> Remove friend
+          </MenuItem>
+        </MenuContent>
+      </Menu>
+      <ConfirmDialog
+        open={removing}
+        onOpenChange={setRemoving}
+        title={`Remove ${friend.username}?`}
+        description="The rankings you already share stay shared."
+        confirmLabel="Remove"
+        busy={remove.isPending}
+        error={remove.error?.message}
+        onConfirm={() => remove.mutate(friend.user_id, { onSuccess: () => setRemoving(false) })}
+      />
+    </>
+  );
 }
 
 function MutualFriends({ people }: { people: Person[] }) {

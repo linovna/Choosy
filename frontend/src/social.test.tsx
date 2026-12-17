@@ -22,7 +22,7 @@ describe("friends", () => {
       "POST /friends": () => (lists = { ...lists, sent: [max] }),
       "POST /friends/2/accept": () => (lists = { ...lists, received: [], friends: [max] }),
     });
-    renderApp("/friends");
+    renderApp("/friends/add");
     return calls;
   }
 
@@ -46,7 +46,7 @@ describe("friends", () => {
 
   test("a name nobody has", async () => {
     fakeApi({ "GET /users/me": () => lea, "GET /playlists": () => [], "GET /friends": () => ({ friends: [], received: [], sent: [] }), "GET /friends/search": () => [] });
-    renderApp("/friends?q=nobody");
+    renderApp("/friends/add?q=nobody");
     expect(await screen.findByText("Nobody has a name close to “nobody”.")).toBeInTheDocument();
   });
 
@@ -54,9 +54,29 @@ describe("friends", () => {
     setup({ received: [max] });
     expect((await screen.findAllByLabelText("1 friend request")).length).toBeGreaterThan(0);
     await userEvent.click(await screen.findByRole("button", { name: "Accept max" }));
-    expect(within(await screen.findByRole("region", { name: "Your friends" })).getByText("max")).toBeInTheDocument();
-    expect(screen.queryByLabelText("1 friend request")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByLabelText("1 friend request")).not.toBeInTheDocument());
+    await userEvent.click(screen.getByRole("link", { name: "Your friends" }));
+    expect(within(await screen.findByRole("list", { name: "Your friends" })).getByText("max")).toBeInTheDocument();
   });
+});
+
+test("a friend is removed from their profile, not from the list", async () => {
+  let lists: Friends = { friends: [max], received: [], sent: [] };
+  fakeApi({
+    "GET /users/me": () => lea,
+    "GET /playlists": () => [],
+    "GET /friends": () => lists,
+    "GET /profiles": () => ({ hidden: true, user: max, relation: lists.friends.length ? "friends" : "none" }) satisfies HiddenProfile,
+    "DELETE /friends/2": () => (lists = { ...lists, friends: [] }),
+  });
+  renderApp("/friends");
+  const row = within(await screen.findByRole("list", { name: "Your friends" }));
+  expect(row.queryByRole("button")).not.toBeInTheDocument();
+  await userEvent.click(row.getByRole("link", { name: "max" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Friends" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: "Remove friend" }));
+  await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Remove" }));
+  expect(await screen.findByRole("button", { name: "Add friend" })).toBeInTheDocument();
 });
 
 describe("on a large screen", () => {
@@ -67,33 +87,28 @@ describe("on a large screen", () => {
   afterEach(() => {
     window.matchMedia = narrow;
   });
-  const hidden = (user: Person): HiddenProfile => ({ hidden: true, user, relation: "none" });
-  const setup = (path: string, shown: Person) => {
+  const setup = (path: string) => {
     fakeApi({
       "GET /users/me": () => lea,
       "GET /playlists": () => [],
-      "GET /friends": () => ({ friends: [], received: [], sent: [] }),
-      "GET /friends/similar": () => [{ ...zoe, agreement: 0.82 }],
-      "GET /friends/suggestions": () => [],
+      "GET /friends": () => ({ friends: [max, zoe], received: [], sent: [] }),
       "GET /friends/search": () => [max, zoe],
-      "GET /profiles": () => hidden(shown),
+      "GET /profiles": () => ({ hidden: true, user: max, relation: "friends" }) satisfies HiddenProfile,
     });
     renderApp(path);
   };
 
-  test("a stranger with the same taste opens next to the list, and one comes back to the suggestions", async () => {
-    setup("/friends", zoe);
-    const card = within(await screen.findByRole("region", { name: "Same taste as you" }));
-    expect(card.getByText("82% agreement")).toBeInTheDocument();
-    await userEvent.click(card.getByRole("link", { name: "zoe" }));
-    expect(await screen.findByRole("region", { name: "Preview of zoe" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Find someone")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Suggestions" }));
-    expect(await screen.findByRole("region", { name: "Same taste as you" })).toBeInTheDocument();
+  test("the first friend is shown next to the list, then the one chosen", async () => {
+    setup("/friends");
+    expect(await screen.findByRole("link", { name: "max", current: true })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Preview of max" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("link", { name: "zoe" }));
+    expect(await screen.findByRole("link", { name: "zoe", current: true })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "max", current: false })).toBeInTheDocument();
   });
 
   test("a search shows the closest name at once", async () => {
-    setup("/friends?q=m", max);
+    setup("/friends/add?q=m");
     expect(await screen.findByRole("link", { name: "max", current: true })).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "See profile" })).toBeInTheDocument();
   });
@@ -112,7 +127,7 @@ test("a friend of a friend is suggested, then asked", async () => {
       return { friends: [max], received: [], sent: [zoe] };
     },
   });
-  renderApp("/friends");
+  renderApp("/friends/add");
   expect(await screen.findByText("1 friend in common")).toBeInTheDocument();
   const strangers = screen.getByRole("region", { name: "Same taste as you" });
   expect(screen.getByRole("region", { name: "Friends of your friends" }).compareDocumentPosition(strangers)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);

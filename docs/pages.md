@@ -11,7 +11,7 @@ What each page shows and does. The look is in [`design-system.md`](design-system
 | Duel | `/playlists/:id/duel` |
 | Search | `/albums` |
 | Album, by everyone | `/albums/:id`, its id on Deezer |
-| Friends | `/friends` |
+| Friends | `/friends`, `/friends/add` |
 | Profile | `/u/:username`, `/u/:username/playlists`, `/u/:username/albums` |
 | Settings | `/settings` |
 
@@ -233,18 +233,19 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 
 ## Friends
 
-- A search of people by name, always at the top, as on [Search](#search). While typing, those with a close name take the place
-  of the lists. Only the button "Add" asks for friendship.
-- On a large screen, the lists are on the left, and a name shows the person on the right, without leaving the page: the start of
-  their profile, with a button to the whole of it. Nobody chosen: the closest name during a search, the suggestions
-  otherwise. On a smaller screen, a name leads to the profile, and the suggestions follow the lists.
+Two tabs: one's friends, and meeting people. On a large screen, a list is on the left and the person chosen in it on the right:
+the start of their profile, with a button to the whole of it. On a smaller one, a name leads to the profile.
+
+- "Your friends": the first one is shown until another is chosen. No button beside the names: removing a friend is rare, and
+  is done on their [profile](#profile). Without anyone yet, the eyes, what friends are for, and a button to the other tab.
+- "Add friends", with the number of requests waiting for an answer:
+  - A search of people by name. While typing, those with a close name take the place of what follows, and the closest one is
+    shown. Only the button "Add" asks for friendship.
+  - Cards with a large picture and the reason they are here: the requests, to accept or decline; "Friends of your friends" with
+    the number of friends in common; "Same taste as you" with the agreement; the requests without an answer, taken back on
+    the profile. A card leads to the profile.
 - The search and the person chosen are in the address, so that Back finds them again.
-- Suggestions are cards, with a large picture and the reason: "Friends of your friends" with the number of friends in
-  common, then "Same taste as you" with the agreement.
-- Without anyone yet, the eyes and what friends are for, in the middle of the page.
 - Asking a person who already asked makes you friends at once.
-- Requests to accept or decline, then friends, then requests without an answer, which can be cancelled.
-- Removing a friend asks for confirmation; the playlists already shared stay shared.
 - Guests do not have this page.
 
 ## Profile
@@ -252,7 +253,8 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 Readable with two playlists as with two hundred: the first page gives an overview, the others give everything.
 
 - Name, arrival, duels played, friends, records (those of the rankings the visitor may see), friends in common, and one button for the friendship: ask, take the request
-  back, accept, or go to the friends page. Then three tabs, the last
+  back, accept, or "Friends", whose menu removes the friend after a confirmation; the playlists already shared stay
+  shared. Then three tabs, the last
   two with their count: Overview, Albums, Playlists.
 - Overview:
   - Agreement, with up to three tracks both love and up to three they disagree on.
