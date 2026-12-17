@@ -1,4 +1,4 @@
-import { closestMoment, closestTrack, curvePath, duelTicks, leaderAt, spread, toggleDrawn } from "@/lib/rating-history";
+import { closestMoment, closestTrack, curvePath, duelTicks, leaderAt, shownPart, spread, toggleDrawn } from "@/lib/rating-history";
 
 test("a curve starts with the first duel of its track", () => {
   expect(curvePath([null, 800, 900], [0, 5, 11], (rating) => rating / 1000)).toBe("M5 0.2000C7 0.2000 9 0.1000 11 0.1000");
@@ -38,11 +38,26 @@ test("titles that would overlap move apart, and stay in the chart", () => {
   expect(middle - low).toBeCloseTo(0.1);
 });
 
+test("a short history starts with the first curve, a long one once nearly all have started", () => {
+  const part = (duels: number[], ratings: Record<string, (number | null)[]>) => shownPart({ duels, dates: duels.map(String), ratings });
+  const short = { 1: [700, 710, 720, 730], 2: [null, null, 900, 910] };
+  expect(part([5, 7, 10, 17], short)).toMatchObject({ duels: [5, 7, 10, 17], ratings: short, isLong: false });
+  // The last one was added to the playlist later.
+  const long = { 1: [700, 710, 720, 730], 2: [null, 890, 900, 910], 3: [1, 2, 3, 4], 4: [1, 2, 3, 4], 5: [null, null, null, 800] };
+  expect(part([20, 24, 60, 150], long)).toMatchObject({
+    duels: [24, 60, 150],
+    ratings: { 1: [710, 720, 730], 2: [890, 900, 910], 5: [null, null, 800] },
+    isLong: true,
+  });
+  expect(part([3], { 1: [700] })).toMatchObject({ duels: [3], isLong: false });
+});
+
 test("round numbers of duels", () => {
-  expect(duelTicks(1)).toEqual([0, 1]);
-  expect(duelTicks(14)).toEqual([0, 5, 10]);
-  expect(duelTicks(150)).toEqual([0, 50, 100, 150]);
-  expect(duelTicks(50_000)).toEqual([0, 10_000, 20_000, 30_000, 40_000, 50_000]);
+  expect(duelTicks(0, 1)).toEqual([0, 1]);
+  expect(duelTicks(0, 14)).toEqual([0, 5, 10]);
+  expect(duelTicks(5, 17)).toEqual([5, 10, 15]);
+  expect(duelTicks(0, 150)).toEqual([0, 50, 100, 150]);
+  expect(duelTicks(0, 50_000)).toEqual([0, 10_000, 20_000, 30_000, 40_000, 50_000]);
 });
 
 test("a track keeps its colour; a new one takes a free colour, or that of the oldest", () => {

@@ -222,8 +222,10 @@ The rating of each track along the duels: the ratings the ranking showed at the 
   a click keeps it in colour. A finger only reads.
 - The best rated track of the moment under the pointer, or the finger, is heard: going along the chart replays the successive favourites.
   It stops when the pointer leaves. Crossing the chart quickly starts nothing.
-- A curve starts at the second duel of its track, and fades in: all tracks have the same rating at first, and the jump of their first duel
-  would hide the rest. Its angles are rounded, without ever going past a rating. At most 150 moments are drawn, however many duels there are.
+- A curve starts at the second duel of its track: all tracks have the same rating at first, and the jump of their first duel
+  would hide the rest. The chart starts there too, without an empty space. In a long history, it starts once the tracks have all played
+  twice, and every curve crosses the whole chart; a short one starts with the first that has, and each curve fades in, as does a track added
+  later (`shownPart`). Its angles are rounded, without ever going past a rating. At most 150 moments are drawn, however many duels there are.
 - Full screen, from a button next to the tabs, to study it: the list goes beside the chart, and every curve has its title when there is room for all.
 
 ### Around the ranking
@@ -247,7 +249,7 @@ The rating of each track along the duels: the ratings the ranking showed at the 
 - The ranking of someone else opens under a banner with their picture, its colours and "max's ranking"; the name leads to their
   profile. It unfolds while the list comes in from the right; the cover and the title stay, since the music is the same. "Back to
   mine" leads to one's own ranking, which comes in from the left ("Mine" on a phone). Without one, the main button is "Rank it too".
-- The main button, "Rank", has the eyes looking over its top edge; they come up under the mouse.
+- The main button, "Rank", hides the eyes: they come up over its top edge when the mouse is close, look at it, and go down when it leaves. Not on small screens, where the logo is close.
 - The [friends who rank it too](social-rules.md#friends-who-rank-the-same-music), as overlapping faces, those with the most
   duels first. A face opens that friend's ranking: ratings, duels played, progress. Beyond five, three dots list them all.
 
