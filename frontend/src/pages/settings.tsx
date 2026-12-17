@@ -1,13 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { useShell } from "@/components/app-shell";
 import { EditableAvatar } from "@/components/avatar-dialog";
 import { ChangePasswordButton } from "@/components/change-password";
 import { DeleteAccountButton } from "@/components/delete-account";
+import { EditProfileButton } from "@/components/edit-profile";
 import { Button } from "@/components/ui/button";
-import { ErrorText } from "@/components/ui/dialog";
-import { Field } from "@/components/ui/field";
 import { SwitchField } from "@/components/ui/switch";
 import { VisibilityField } from "@/components/visibility";
 import { api, type User } from "@/lib/api";
@@ -39,9 +38,18 @@ export function SettingsPage() {
         {me && !me.is_guest && (
           <>
             <Section title="Account">
-              <div className="flex flex-col gap-6 sm:flex-row sm:gap-8">
-                <EditableAvatar user={me} labelled className="size-32" />
-                <ProfileForm key={me.user_id} user={me} />
+              <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-stretch sm:gap-8">
+                <EditableAvatar user={me} labelled className="size-28 sm:size-32" />
+                {/* Side by side, its button is level with the one of the picture. */}
+                <div className="flex w-full min-w-0 flex-1 flex-col items-center gap-3 sm:items-start">
+                  <div className="my-auto w-full max-sm:text-center">
+                    <p className="line-clamp-2 font-display text-2xl leading-tight font-extrabold tracking-tight wrap-anywhere sm:text-4xl">{me.username}</p>
+                    <p className="mt-1 truncate text-sm text-muted-foreground sm:text-base" title={me.email}>
+                      {me.email}
+                    </p>
+                  </div>
+                  <EditProfileButton user={me} />
+                </div>
               </div>
               <div className="flex flex-col gap-2 border-t pt-5 sm:flex-row">
                 <ChangePasswordButton />
@@ -104,69 +112,4 @@ function usePrivacy<K extends "visibility" | "is_suggested">(field: K) {
     onSuccess: (saved) => client.setQueryData(meQuery.queryKey, (me) => me && { ...me, [field]: saved[field] }),
     onError: (error) => toast.error(error.message),
   });
-}
-
-function ProfileForm({ user }: { user: User }) {
-  const client = useQueryClient();
-  const [username, setUsername] = useState(user.username);
-  const [email, setEmail] = useState(user.email);
-  const [password, setPassword] = useState("");
-  const save = useMutation({
-    mutationFn: api.updateMe,
-    onSuccess: (saved) => {
-      client.setQueryData(meQuery.queryKey, saved);
-      // As the server tidied them.
-      setUsername(saved.username);
-      setEmail(saved.email);
-      setPassword("");
-      toast.success("Profile saved");
-    },
-  });
-  const newEmail = email.trim().toLowerCase() !== user.email;
-  const changed = username.trim() !== user.username || email.trim() !== user.email;
-  const cancel = () => {
-    setUsername(user.username);
-    setEmail(user.email);
-    setPassword("");
-    save.reset();
-  };
-  const onSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    save.mutate({ username: username.trim(), ...(newEmail && { email: email.trim(), current_password: password }) });
-  };
-  return (
-    <form onSubmit={onSubmit} className="flex min-w-0 flex-1 flex-col gap-4">
-      <Field label="Name" name="name" autoComplete="nickname" value={username} onChange={(e) => setUsername(e.target.value)} maxLength={50} required />
-      <Field
-        label="Email"
-        name="email"
-        type="email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        required
-      />
-      {newEmail && (
-        <Field
-          label="Current password"
-          name="current_password"
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
-      )}
-      {save.error && <ErrorText>{save.error.message}</ErrorText>}
-      {changed && (
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={cancel} disabled={save.isPending}>
-            Cancel
-          </Button>
-          <Button type="submit" busy={save.isPending} disabled={!username.trim()}>
-            Save
-          </Button>
-        </div>
-      )}
-    </form>
-  );
 }

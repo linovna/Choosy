@@ -409,13 +409,52 @@ test("the photo of someone is shown, or their drawing when it cannot be", async 
   expect(row.querySelector("svg")).toBeInTheDocument();
 });
 
-test("the name is shown as the server saved it", async () => {
-  fakeApi({ "GET /users/me": () => lea, "GET /playlists": () => [], "PATCH /users/me": () => ({ ...lea, username: "lea b" }) });
-  renderApp("/settings");
-  const name = await screen.findByLabelText("Name");
-  await userEvent.clear(name);
-  await userEvent.type(name, "lea  b{Enter}");
-  await waitFor(() => expect(name).toHaveValue("lea b"));
+describe("name and email", () => {
+  function setup(save: (body: unknown) => unknown) {
+    let me: object = lea;
+    const calls = fakeApi({
+      "GET /users/me": () => me,
+      "GET /playlists": () => [],
+      "PATCH /users/me": (body) => {
+        const saved = save(body);
+        if (!(saved instanceof Response)) me = saved as object;
+        return saved;
+      },
+    });
+    renderApp("/settings");
+    return calls;
+  }
+  const open = async () => {
+    await userEvent.click(await screen.findByRole("button", { name: "Edit profile" }));
+    return within(await screen.findByRole("dialog", { name: "Your profile" }));
+  };
+  const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+  test("the name is shown as the server saved it", async () => {
+    setup(() => ({ ...lea, username: "lea b" }));
+    const dialog = await open();
+    expect(dialog.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(dialog.queryByLabelText("Current password")).not.toBeInTheDocument();
+    await userEvent.clear(dialog.getByLabelText("Name"));
+    await userEvent.type(dialog.getByLabelText("Name"), "lea  b{Enter}");
+    await closed();
+    expect(within(screen.getByRole("main")).getByText("lea b")).toBeInTheDocument();
+  });
+
+  test("another email asks for the password, and a refusal stays in the dialog until it is closed", async () => {
+    const calls = setup(() => Response.json({ detail: "The current password is wrong" }, { status: 403 }));
+    const dialog = await open();
+    await userEvent.clear(dialog.getByLabelText("Email"));
+    await userEvent.type(dialog.getByLabelText("Email"), "new@example.com");
+    await userEvent.type(dialog.getByLabelText("Current password"), "nope{Enter}");
+    expect(await dialog.findByRole("alert")).toHaveTextContent("The current password is wrong");
+    expect(calls.find((c) => c.key === "PATCH /users/me")?.body).toEqual({ username: "lea", email: "new@example.com", current_password: "nope" });
+    await userEvent.keyboard("{Escape}");
+    await closed();
+    const again = await open();
+    expect(again.getByLabelText("Email")).toHaveValue("lea@example.com");
+    expect(again.queryByRole("alert")).not.toBeInTheDocument();
+  });
 });
 
 describe("shared playlist", () => {

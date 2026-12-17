@@ -820,7 +820,7 @@ describe("session", () => {
     await screen.findByLabelText("Your name");
     await userEvent.click(screen.getByRole("button", { name: "Later" }));
     expect(await screen.findByRole("heading", { name: "Account" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Name")).toHaveValue("listener-1");
+    expect(within(screen.getByRole("main")).getByText("listener-1")).toBeInTheDocument();
   });
 
   test("an address already used is refused before the password, and signing in keeps it", async () => {

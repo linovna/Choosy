@@ -12,7 +12,7 @@ import { cutPhoto, dragged, drawFrame, inside, MAX_ZOOM, openPhoto, WHOLE, type 
 import { designOf, MOTIF_NAMES, PALETTE_NAMES, PALETTES, randomDesign, writeDesign, type Design } from "@/lib/pixel-avatar";
 import { useProfileMutation } from "@/lib/queries";
 
-/** The avatar of the person signed in, which opens the dialog that changes it. `labelled`: says so in words, under it. */
+/** The avatar of the person signed in, which opens the dialog that changes it. `labelled`: says so in words, where there is room. */
 export function EditableAvatar({ user, labelled, className }: { user: User; labelled?: boolean; className?: string }) {
   const [open, setOpen] = useState(false);
   // A new dialog each time: it must not keep what was left without saving.
@@ -21,23 +21,28 @@ export function EditableAvatar({ user, labelled, className }: { user: User; labe
     <>
       <button
         type="button"
-        aria-label={labelled ? undefined : "Edit picture"}
+        aria-label="Edit picture"
         onClick={() => {
           setOpenings((n) => n + 1);
           setOpen(true);
         }}
-        className={cn("group relative w-fit shrink-0", labelled ? "flex flex-col items-center gap-3 self-center rounded-3xl sm:self-start" : "self-start rounded-full")}
+        className={cn("group relative w-fit shrink-0", labelled ? "flex flex-col items-center gap-3 rounded-full sm:rounded-3xl" : "self-start rounded-full")}
       >
         <Avatar person={user} className={className} />
-        {labelled ? (
-          <span className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "group-hover:bg-foreground/15")}>
+        {labelled && (
+          <span className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "group-hover:bg-foreground/15 max-sm:hidden")}>
             <PencilIcon aria-hidden /> Edit picture
           </span>
-        ) : (
-          <span className="absolute right-0 bottom-0 grid size-[28%] min-h-7 min-w-7 place-items-center rounded-full bg-elevated ring-4 ring-page transition-colors group-hover:bg-foreground group-hover:text-page" aria-hidden>
-            <PencilIcon className="size-1/2" />
-          </span>
         )}
+        <span
+          className={cn(
+            "absolute right-0 bottom-0 grid size-[28%] min-h-7 min-w-7 place-items-center rounded-full bg-elevated ring-4 transition-colors group-hover:bg-foreground group-hover:text-page",
+            labelled ? "ring-card sm:hidden" : "ring-page",
+          )}
+          aria-hidden
+        >
+          <PencilIcon className="size-1/2" />
+        </span>
       </button>
       <AvatarDialog key={openings} user={user} open={open} onOpenChange={setOpen} />
     </>
