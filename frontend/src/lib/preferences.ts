@@ -11,10 +11,12 @@ export interface Preferences {
   showMargins: boolean;
   /** "Your music" as lines with every figure, or as a wall of covers. */
   musicView: "list" | "covers";
+  /** Which of the three duels on trial a phone shows. */
+  phoneDuel: 1 | 2 | 3;
 }
 
 const KEY = "choosy_settings";
-const DEFAULTS: Preferences = { volume: 0.6, volumeBeforeMute: 0.6, autoplay: true, showMargins: false, musicView: "list" };
+const DEFAULTS: Preferences = { volume: 0.6, volumeBeforeMute: 0.6, autoplay: true, showMargins: false, musicView: "list", phoneDuel: 1 };
 
 function read(): Preferences {
   try {

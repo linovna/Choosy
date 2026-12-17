@@ -7,6 +7,7 @@ import { DoseDone } from "@/components/dose-done";
 import { Halo } from "@/components/halo";
 import { Cover } from "@/components/cover";
 import { PreviewButton } from "@/components/media";
+import { PhoneDuel, PhoneLayoutSwitch } from "@/components/phone-duel";
 import { Takeover, type Point } from "@/components/takeover";
 import { RecordDisc } from "@/components/ranking-badge";
 import { RecordWon } from "@/components/record-won";
@@ -19,7 +20,9 @@ import { Perch } from "@/components/visits";
 import type { Contender, Pair, RecordName, Track, Verdict } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { blurredCover, blurredCoverUrl } from "@/lib/cover-blur";
+import { haveSameCover, sideOf, type Side } from "@/lib/duel-sides";
 import { invitePath, pendingInvite } from "@/lib/invites";
+import { usePhone } from "@/lib/phone-screen";
 import { player, usePreviewStatus } from "@/lib/player";
 import { preferences, usePreference } from "@/lib/preferences";
 import { usePlaylist } from "@/lib/queries";
@@ -111,6 +114,10 @@ export function DuelScreen({ source, title, back, header, interlude, pause }: Du
   const x = useMotionValue(0);
   const lean = useTransform(x, [-STRONG_LEAN, -FULL_LEAN, 0, FULL_LEAN, STRONG_LEAN], [-2, -1, 0, 1, 2]);
 
+  const phone = usePhone();
+  /** The pair takes the whole screen of a phone, under the header. */
+  const full = phone && !paused && matchup !== undefined;
+
   const arena = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
   // Where the colours of the winner start from: the click, or else the middle of the chosen cover.
@@ -157,7 +164,7 @@ export function DuelScreen({ source, title, back, header, interlude, pause }: Du
 
   return (
     <div
-      className="relative isolate flex min-h-dvh flex-col overflow-hidden"
+      className={cn("relative isolate flex min-h-dvh flex-col overflow-hidden", full && "h-dvh")}
       // A clicked button keeps the focus, and Space would then press it instead of pausing the preview.
       onPointerUp={() => (document.activeElement as HTMLElement | null)?.blur()}
     >
@@ -170,7 +177,7 @@ export function DuelScreen({ source, title, back, header, interlude, pause }: Du
         )}
       </AnimatePresence>
 
-      <header className="flex items-center gap-3 p-3 sm:p-5">
+      <header className={cn("flex items-center gap-3 p-3 sm:p-5", full && "absolute inset-x-0 top-0 z-10 gap-1.5 bg-linear-to-b from-page/85 to-transparent px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-6")}>
         <Link to={from} aria-label="Back" className={buttonVariants({ variant: "ghost", size: "icon" })}>
           <ArrowLeftIcon />
         </Link>
@@ -179,12 +186,20 @@ export function DuelScreen({ source, title, back, header, interlude, pause }: Du
         </div>
         <div className="ml-auto flex items-center gap-1">
           {/* First, so that the others do not move when it appears. */}
-          {canUndo && <UndoButton onUndo={undo} busy={undoing} disabled={outcome !== null} />}
+          {full && <PhoneLayoutSwitch />}
+          {canUndo && !full && <UndoButton onUndo={undo} busy={undoing} disabled={outcome !== null} />}
           <KeyboardButton />
           <SoundButton />
         </div>
       </header>
 
+      {full ? (
+        <main className="absolute inset-0 select-none">
+          <h1 className="sr-only">Which do you prefer?</h1>
+          <PhoneDuel matchup={matchup} outcome={outcome} onDecide={decide} onUndo={() => void undo()} canUndo={canUndo && !undoing} />
+        </main>
+      ) : (
+      <>
       {/* A swipe can start anywhere below the header: the thumb rests under the covers. */}
       <main
         className="flex flex-1 touch-pan-y flex-col items-center justify-center gap-6 px-3 pb-6 select-none sm:px-6 [@media(max-height:42rem)]:gap-4 [@media(max-height:42rem)]:pb-3"
@@ -232,6 +247,8 @@ export function DuelScreen({ source, title, back, header, interlude, pause }: Du
           </>
         )}
       </main>
+      </>
+      )}
     </div>
   );
 }
@@ -333,11 +350,6 @@ const COVER_SHAPE = "w-full rounded-cover max-sm:aspect-3/4 sm:aspect-square";
 /** Under the covers; always there, so the page does not jump from one duel to the next. */
 const ARTIST = "h-5 truncate px-1 text-center text-sm text-muted-foreground sm:h-6 sm:text-base";
 
-/** Two tracks of one album: nothing but the title and the sound tells them apart. */
-function haveSameCover({ track_a, track_b }: Pair) {
-  return track_a.track.cover_url !== null && track_a.track.cover_url === track_b.track.cover_url;
-}
-
 /** As large as the cover allows, without cutting a word on a phone. */
 function titleSize(title: string) {
   const longestWord = Math.max(...title.split(/\s+/).map((word) => word.length));
@@ -352,13 +364,7 @@ function useHeard(trackId: number) {
   return status !== "idle" && status !== "error";
 }
 
-type Side = "A" | "B";
 type Fate = "won" | "lost" | "draw" | null;
-
-/** The side of the preferred track, if there is one. */
-function sideOf(verdict: Verdict): Side | null {
-  return verdict === "A" || verdict === "A+" ? "A" : verdict === "B" || verdict === "B+" ? "B" : null;
-}
 
 function fateOf(outcome: Outcome | null, side: Side): Fate {
   if (!outcome || outcome.verdict === "S") return null;
