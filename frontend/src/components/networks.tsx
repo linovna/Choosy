@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRightIcon, XIcon } from "lucide-react";
+import { ArrowUpRightIcon, PlusIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -115,11 +115,12 @@ export function NetworksField({ user }: { user: User }) {
         </ul>
       )}
       {others.length > 0 && (
-        <div className="flex items-center gap-2.5">
-          <span className="text-sm text-muted-foreground">Add</span>
+        <div className="flex flex-wrap gap-2">
           {others.map((network) => (
-            <Button key={network.key} variant="secondary" size="icon" aria-label={`Add ${network.label}`} data-tip={network.label} onClick={() => edit(network.key)}>
+            <Button key={network.key} variant="secondary" className="px-4" aria-label={`Add ${network.label}`} onClick={() => edit(network.key)}>
               <NetworkLogo network={network} />
+              {network.label}
+              <PlusIcon className="text-muted-foreground" aria-hidden />
             </Button>
           ))}
         </div>
