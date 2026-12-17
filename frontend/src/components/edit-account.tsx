@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
-import { PencilIcon } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { ChevronDownIcon, PencilIcon } from "lucide-react";
+import { useCallback, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/avatar";
 import { ChangePasswordField } from "@/components/change-password";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { api, type User } from "@/lib/api";
+import { cn } from "@/lib/cn";
 import { useProfileMutation } from "@/lib/queries";
 
 /** The one way to change the picture, the name, the email and the password, from the settings. */
@@ -56,8 +57,12 @@ function useEditAccount(user: User) {
   };
 }
 
-/** The picture first, since it is what people come to play with; the rest stands beside it, or under it on a phone. */
+/**
+ * The picture alone at first, since it is what people come to play with. "More" unfolds the rest beside it, or under it on a phone.
+ * It does not fold back: what was typed there would be saved without being seen.
+ */
 function EditAccountDialog({ user, ...dialog }: { user: User; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const [more, setMore] = useState(false);
   const [username, setUsername] = useState(user.username);
   const [email, setEmail] = useState(user.email);
   const [password, setPassword] = useState("");
@@ -75,42 +80,59 @@ function EditAccountDialog({ user, ...dialog }: { user: User; open: boolean; onO
       if (picture.changed) await savePicture.mutateAsync();
     },
   });
+  // "More" is gone: the keyboard goes on from what it showed. Not from a field, which would open the keyboard of a phone.
+  const showFields = useCallback((fields: HTMLDivElement | null) => {
+    if (!fields) return;
+    fields.focus({ preventScroll: true });
+    if (!window.matchMedia("(min-width: 48rem)").matches) fields.scrollIntoView({ behavior: "smooth" });
+  }, []);
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     save.mutate(undefined, {
       onSuccess: () => {
         dialog.onOpenChange(false);
-        toast.success("Account saved");
+        toast.success(renamed ? "Account saved" : "Picture saved");
       },
     });
   };
   return (
-    <Dialog {...dialog} title="Your account" wide>
-      <form onSubmit={onSubmit} className="grid gap-x-10 gap-y-6 md:grid-cols-[25rem_minmax(0,1fr)] md:grid-rows-[auto_1fr]">
-        <div className="min-w-0 md:row-span-2">
-          <PictureEditor user={user} draft={picture} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-5">
-          <Field label="Name" name="name" autoComplete="nickname" value={username} onChange={(e) => setUsername(e.target.value)} maxLength={50} required />
-          <Field label="Email" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-          {/* The same place for both: one password at a time. */}
-          {newEmail ? (
-            <Field
-              label="Current password"
-              hint="To confirm your new email."
-              name="current_password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          ) : (
-            <ChangePasswordField />
-          )}
-        </div>
+    <Dialog
+      {...dialog}
+      title={more ? "Your account" : "Your picture"}
+      wide={more}
+      action={
+        !more && (
+          <Button variant="ghost" size="sm" onClick={() => setMore(true)}>
+            More <ChevronDownIcon className="md:-rotate-90" aria-hidden />
+          </Button>
+        )
+      }
+    >
+      <form onSubmit={onSubmit} className={cn("grid gap-x-10 gap-y-6", more && "md:grid-cols-[25rem_minmax(0,1fr)]")}>
+        <PictureEditor user={user} draft={picture} />
+        {more && (
+          <div ref={showFields} tabIndex={-1} className="flex min-w-0 animate-in flex-col gap-5 fill-mode-backwards delay-100 duration-300 outline-none fade-in">
+            <Field label="Name" name="name" autoComplete="nickname" value={username} onChange={(e) => setUsername(e.target.value)} maxLength={50} required />
+            <Field label="Email" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            {/* The same place for both: one password at a time. */}
+            {newEmail ? (
+              <Field
+                label="Current password"
+                hint="To confirm your new email."
+                name="current_password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            ) : (
+              <ChangePasswordField />
+            )}
+          </div>
+        )}
         {/* On a phone, it stays in sight while the picture changes, with what went wrong. */}
-        <div className="sticky -bottom-6 -mx-6 -mb-6 flex flex-col gap-3 bg-popover px-6 pt-3 pb-6 md:static md:m-0 md:self-end md:p-0">
+        <div className="sticky -bottom-6 -mx-6 -mb-6 flex flex-col gap-3 bg-popover px-6 pt-3 pb-6 md:static md:col-span-full md:m-0 md:p-0">
           {save.error && <ErrorText>{save.error.message}</ErrorText>}
           <DialogFooter>
             <Button type="submit" busy={save.isPending} disabled={!(renamed || picture.changed) || !username.trim() || picture.opening}>

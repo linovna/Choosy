@@ -573,8 +573,11 @@ test("the picture and the name are saved together, and neither when the account 
   });
   renderApp("/settings");
   await userEvent.click(await screen.findByRole("button", { name: "Edit account" }));
+  await userEvent.click(await screen.findByRole("radio", { name: "waves" }));
+  expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "More" }));
   const dialog = within(await screen.findByRole("dialog", { name: "Your account" }));
-  await userEvent.click(dialog.getByRole("radio", { name: "waves" }));
+  expect(dialog.getByRole("radio", { name: "waves" })).toBeChecked();
   await userEvent.type(dialog.getByLabelText("Name"), "h");
   await userEvent.click(dialog.getByRole("button", { name: "Save" }));
   expect(await dialog.findByRole("alert")).toBeInTheDocument();
@@ -618,6 +621,7 @@ describe("name and email", () => {
   }
   const open = async () => {
     await userEvent.click(await screen.findByRole("button", { name: "Edit account" }));
+    await userEvent.click(await screen.findByRole("button", { name: "More" }));
     return within(await screen.findByRole("dialog", { name: "Your account" }));
   };
   const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
