@@ -23,6 +23,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { Tab, Tabs } from "@/components/ui/tabs";
 import { HiddenSign } from "@/components/visibility";
 import { Perch } from "@/components/visits";
+import { ComesIn, useMine, WhoseRanking } from "@/components/whose-ranking";
 import { api, ApiError, type Playlist, type RankedTrack } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@/lib/cover-size";
@@ -49,7 +50,9 @@ export function PlaylistPage() {
     <>
       <title>{`${playlist.data.title} · Choosy`}</title>
       <Header playlist={playlist.data} tracks={tracks.data ?? []} />
-      <Views key={id} playlist={playlist.data} tracks={tracks.data} />
+      <ComesIn key={id} playlist={playlist.data}>
+        <Views playlist={playlist.data} tracks={tracks.data} />
+      </ComesIn>
     </>
   );
 }
@@ -154,6 +157,7 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
   const playingId = usePlayingTrackId();
   const playing = playingId === null ? undefined : tracks.find(({ track }) => track.track_id === playingId);
   const { nb_tracks, nb_comparisons, role } = playlist;
+  const mine = useMine(playlist);
   const { record, next, progress } = recordOf(playlist);
   const reached = record ? `${record} record` : `${percent(progress)} ranked`;
   return (
@@ -162,6 +166,7 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
       <div className="pointer-events-none absolute inset-x-[-50vw] -top-8 -bottom-10 -z-10 overflow-hidden mask-b-from-20%" aria-hidden>
         <Halo src={thumbnail(playing?.track.cover_url ?? playlist.picture_med)} opacity={0.25} className="scale-150 blur-[100px] saturate-150" />
       </div>
+      {role === "viewer" && <WhoseRanking key={playlist.playlist_id} playlist={playlist} mine={mine} />}
       {/* The title is level with the top of the cover, what is under it with the bottom. */}
       <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-5 sm:grid-rows-[1fr_auto] sm:gap-x-7 sm:gap-y-3 xl:grid-cols-[auto_minmax(0,1fr)_auto]">
         <div
@@ -183,7 +188,7 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
             <Count n={nb_tracks} one="track" />, {formatPlaylistDuration(playlist.duration_sec)}
             {role === "owner" && playlist.is_hidden && <HiddenSign className="ml-2" />}
           </p>
-          {role !== "owner" && (
+          {role === "member" && (
             <Link
               to={profilePath(playlist.owner.username)}
               className="mt-1 -mb-1 -ml-1 inline-flex items-center gap-2 rounded-full p-1 pr-3 text-sm font-semibold transition-colors hover:bg-foreground/10"
@@ -194,7 +199,7 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 max-sm:col-span-2 xl:row-span-2 xl:flex-col xl:flex-nowrap xl:items-end">
           <div className="flex items-center gap-2 max-sm:w-full xl:flex-row-reverse">
-            {role === "viewer" && <RankItToo playlist={playlist} />}
+            {role === "viewer" && !mine && <RankItToo playlist={playlist} />}
             {role !== "viewer" && nb_tracks >= 2 && (
               <div className="relative max-sm:flex-1 xl:ml-2">
                 <Perch className="h-6 sm:h-7" />

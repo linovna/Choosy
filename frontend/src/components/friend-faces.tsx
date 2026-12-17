@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { EllipsisIcon } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -8,7 +8,8 @@ import { Dialog } from "@/components/ui/dialog";
 import type { FriendRanking, Playlist } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { percent, plural } from "@/lib/format";
-import { friendRankingsQuery, friendsQuery, useMe } from "@/lib/queries";
+import { onIntent } from "@/lib/intent";
+import { friendRankingsQuery, friendsQuery, prefetchPlaylist, useMe } from "@/lib/queries";
 
 const SHOWN = 5;
 const FACE =
@@ -27,6 +28,7 @@ interface FriendFacesProps {
 /** The friends who rank this music too: each face opens their ranking. Nothing without any. */
 export function FriendFaces({ kind, deezerId, except, className }: FriendFacesProps) {
   const [open, setOpen] = useState(false);
+  const client = useQueryClient();
   const { data: me } = useMe();
   const registered = me !== undefined && !me.is_guest;
   // The side bar loads them anyway: without any friend, there is nothing to ask.
@@ -47,6 +49,7 @@ export function FriendFaces({ kind, deezerId, except, className }: FriendFacesPr
               className={cn("relative", FACE)}
               title={`${f.username}: ${effort(f)}`}
               aria-label={`${f.username}'s ranking`}
+              {...onIntent(() => prefetchPlaylist(client, f))}
             >
               <Avatar person={f} />
             </Link>

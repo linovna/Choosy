@@ -290,6 +290,24 @@ test("a visitor only looks at a playlist, and can rank it on their side", async 
   expect(calls.find((c) => c.key === "POST /playlists/import")?.body).toEqual({ link: "https://www.deezer.com/playlist/99", overwrite: false });
 });
 
+test("from the ranking of someone else, one goes back to one's own", async () => {
+  const mine = playlist({ playlist_id: 2 });
+  fakeApi({
+    "GET /users/me": () => lea,
+    "GET /playlists": () => [playlist({ playlist_id: 3, deezer_id: 98 }), mine],
+    "GET /friends": () => ({ friends: [], received: [], sent: [] }),
+    "GET /playlists/1": () => playlist({ owner: max, role: "viewer" }),
+    "GET /playlists/1/tracks": () => [],
+    "GET /playlists/2": () => mine,
+    "GET /playlists/2/tracks": () => [],
+  });
+  const router = renderApp("/playlists/1");
+  await userEvent.click(await screen.findByRole("link", { name: "Back to mine" }));
+  expect(router.state.location.pathname).toBe("/playlists/2");
+  await waitFor(() => expect(screen.queryByRole("link", { name: "Back to mine" })).not.toBeInTheDocument());
+  expect(screen.queryByRole("link", { name: "max" })).not.toBeInTheDocument();
+});
+
 test("one choice says who sees the profile", async () => {
   let me = lea;
   fakeApi({
