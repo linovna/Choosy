@@ -105,7 +105,8 @@ wrote them.
 
 The page that explains the calculations to the users, and its parts with the formulas (December 2026), are my idea, written and drawn by Claude Code.
 
-The vectors of tastes and the map of everyone (December 2026) are my idea, as a way to learn how such systems scale. Claude Code
+The vectors of tastes and the map of everyone (December 2026) are my idea, as a way to learn how such systems scale; so is
+sending the map in parts, as the maps of the world do. Claude Code
 chose the method, measured it on simulated people and wrote it. The study is in [`docs/ranking/vectors.md`](docs/ranking/vectors.md).
 
 The name Choosy, its mascot, the two eyes of the logo, and the description of the mascot's character (December 2026)

@@ -28,10 +28,16 @@ export interface Terrain {
 /** The place of a position in the grid, in cells, not rounded. */
 export const toCell = (value: number) => ((value + EDGE) / (2 * EDGE)) * GRID - 0.5;
 export const cellOf = ({ x, y }: Spot) => Math.round(toCell(y)) * GRID + Math.round(toCell(x));
+const toValue = (cell: number) => ((cell + 0.5) / GRID) * 2 * EDGE - EDGE;
 
-export function terrain(spots: Spot[]): Terrain {
+/** The middle of each cell where someone is. `crowd`: cell, people, cell, people… */
+export function placesOf(crowd: number[]): Spot[] {
+  return crowd.filter((_, i) => i % 2 === 0).map((cell) => ({ x: toValue(cell % GRID), y: toValue(Math.floor(cell / GRID)) }));
+}
+
+export function terrain(crowd: number[]): Terrain {
   const people = new Float32Array(GRID * GRID);
-  for (const spot of spots) people[cellOf(spot)]! += 1;
+  for (let i = 0; i < crowd.length; i += 2) people[crowd[i]!] = crowd[i + 1]!;
   const height = blur(people, (REACH / (2 * EDGE)) * GRID);
   const top = height.reduce((a, b) => Math.max(a, b), 1e-9);
   for (let i = 0; i < height.length; i++) height[i]! /= top;

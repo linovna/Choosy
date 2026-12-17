@@ -3,6 +3,7 @@ import { Figure, GREEN, ORANGE, PURPLE, Result, Results, rounded, Setting } from
 import { Curves } from "@/components/plot";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { TASTES } from "@/lib/rules";
 import { ALBUMS, closeFrom, crowd, dot, drawMap, kept, smallWorld, SONGS_PER_ALBUM, TURNS, walk, type Spot } from "@/lib/taste-maths";
 
 /** The figures of the tastes. Everyone in them is made up. */
@@ -230,6 +231,62 @@ export function SuggestionsFigure() {
         format={(value) => `${Math.round(value)}%`}
         place={(x) => `${Math.round(10 ** x).toLocaleString("en")} people`}
       />
+    </Figure>
+  );
+}
+
+export function TrustFigure() {
+  return (
+    <Figure title="What the shared music decides" note="Ratings that are still in doubt count for less than a song each.">
+      <Curves
+        label="With no song in common, the vectors decide alone. With 40, the shared music decides half. With 120, three quarters."
+        x={{ title: "Songs that both have ranked", from: 0, to: 160, ticks: [0, 40, 80, 120, 160] }}
+        y={{ title: "Part of the closeness", from: 0, to: 1, ticks: [0, 0.5, 1], format: rounded }}
+        curves={[
+          { name: "Vectors", ...PURPLE, value: (songs) => TASTES.VECTOR_TRACKS / (songs + TASTES.VECTOR_TRACKS) },
+          { name: "Shared music", ...ORANGE, value: (songs) => songs / (songs + TASTES.VECTOR_TRACKS) },
+        ]}
+        at={24}
+        format={rounded}
+        place={(songs) => `${Math.round(songs)} songs in common`}
+      />
+    </Figure>
+  );
+}
+
+const NB_SHOWN = [4000, 12_000, 34_000];
+/** Where one looks, in shares of the map. */
+const LOOKED_AT = { x: 0.56, y: 0.2 };
+
+export function SquaresFigure() {
+  const [level, setLevel] = useState(0);
+  const side = 2 ** level;
+  const view = level === 0 ? { x: 0, y: 0, size: 1 } : { ...LOOKED_AT, size: 0.42 / level };
+  const isSeen = (column: number, row: number) =>
+    column / side < view.x + view.size && (column + 1) / side > view.x && row / side < view.y + view.size && (row + 1) / side > view.y;
+  const cells = Array.from({ length: side * side }, (_, i) => [i % side, Math.floor(i / side)] as const);
+  const sent = cells.filter(([column, row]) => isSeen(column, row)).length;
+  return (
+    <Figure title="Only what you look at is sent" note="For 50,000 people spread evenly. In purple, the squares that are asked for; the frame is the screen.">
+      <svg viewBox="0 0 400 220" className="w-full" role="img" aria-label={`Level ${level + 1}: ${sent} of ${cells.length} squares are asked for.`}>
+        {cells.map(([column, row]) => (
+          <rect
+            key={`${column}-${row}`}
+            x={100 + (column * 200) / side + 1.5}
+            y={10 + (row * 200) / side + 1.5}
+            width={200 / side - 3}
+            height={200 / side - 3}
+            rx={4}
+            className={isSeen(column, row) ? "fill-line-1" : "fill-foreground/10"}
+          />
+        ))}
+        <rect x={100 + view.x * 200} y={10 + view.y * 200} width={view.size * 200} height={view.size * 200} rx={6} strokeWidth={3} className="fill-none stroke-foreground" />
+      </svg>
+      <Setting text={["From afar", "Closer", "Closest"][level]!} label="How close one looks" value={level} onChange={setLevel} max={2} />
+      <Results>
+        <Result name="New people on this level">{NB_SHOWN[level]!.toLocaleString("en")}</Result>
+        <Result name="Sent to you">{Math.round((NB_SHOWN[level]! * sent) / cells.length).toLocaleString("en")}</Result>
+      </Results>
     </Figure>
   );
 }

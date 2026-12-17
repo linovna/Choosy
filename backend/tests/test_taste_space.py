@@ -8,6 +8,7 @@ from test_api import API, guest
 from test_profiles import befriend
 
 from app.models import Album, AppUser, Playlist, PlaylistTrack, TastePerson, TasteSpace, Track
+from app.services import taste_space_service
 from app.services.taste_space_service import MIN_PEOPLE, TasteSpaceService
 
 pytestmark = pytest.mark.skipif(not POSTGRES_URL, reason="needs PostgreSQL")
@@ -82,6 +83,20 @@ def taste_map(client, auth) -> dict:
     return res.json()
 
 
+def everyone(client, auth, body: dict) -> dict:
+    """All the squares of all the levels, put back together."""
+    dots, names = [], []
+    for level in range(body["levels"]):
+        for column in range(2**level):
+            for row in range(2**level):
+                where = {"version": body["version"], "level": level, "column": column, "row": row}
+                res = client.get(f"{API}/taste/map/dots", params=where, headers=auth)
+                assert res.status_code == 200, res.text
+                dots += res.json()["dots"]
+                names += res.json()["names"]
+    return {"dots": dots, "names": names}
+
+
 def placed(session_factory, user_id: int) -> bool:
     with session_factory() as db:
         return db.get(TastePerson, user_id) is not None
@@ -91,7 +106,8 @@ def test_the_map_of_everyone(client, crowd):
     people, _ = crowd
     body = taste_map(client, people["lea"])
     assert body["nb_people"] == MIN_PEOPLE + 23
-    assert len(body["dots"]) == 2 * (body["nb_people"] - 1), "everyone but oneself"
+    assert sum(body["crowd"][1::2]) == body["nb_people"]
+    assert len(everyone(client, people["lea"], body)["dots"]) == 2 * (body["nb_people"] - 1), "everyone but oneself"
     assert [f["username"] for f in body["friends"]] == ["max"]
     assert 0 <= body["me"]["rarity"] <= 1 and body["me"]["share"] > 0.1 and not body["me"]["is_sure"]
 
@@ -108,15 +124,33 @@ def test_the_index_finds_a_close_taste_without_any_album_in_common(client, crowd
         assert found[ids["tom"]] > space.close_from
 
 
+def test_each_one_is_in_one_square_of_one_level(client, crowd, monkeypatch):
+    people, _ = crowd
+    body = taste_map(client, people["lea"])
+    assert body["levels"] == 1
+    whole = everyone(client, people["lea"], body)
+    monkeypatch.setattr(taste_space_service, "FIRST_DOTS", 20)
+    assert (levels := taste_map(client, people["lea"])["levels"]) == 3, "20, then 80, then 320 at most"
+    parts = everyone(client, people["lea"], body | {"levels": levels})
+    pairs = [sorted(zip(all["dots"][::2], all["dots"][1::2], strict=True)) for all in (whole, parts)]
+    assert pairs[0] == pairs[1]
+    where = {"version": body["version"], "level": 0, "column": 0, "row": 0}
+    first = client.get(f"{API}/taste/map/dots", params=where, headers=people["lea"]).json()
+    assert 19 <= len(first["names"]) <= 20
+    where["version"] += 1
+    assert client.get(f"{API}/taste/map/dots", params=where, headers=people["lea"]).json()["dots"] == []
+
+
 def test_dots_have_the_names_of_those_who_agree_to_be_shown(client, crowd, session_factory):
     people, _ = crowd
-    names = taste_map(client, people["lea"])["names"]
+    body = taste_map(client, people["lea"])
+    names = everyone(client, people["lea"], body)["names"]
     assert len(names) == MIN_PEOPLE + 22
     # The crowd opted out of suggestions: only a friend may still find them here.
     assert sorted(filter(None, names)) == ["max", "tom"]
     for name in ("max", "tom"):
         client.patch(f"{API}/users/me", json={"is_suggested": False}, headers=people[name])
-    assert [name for name in taste_map(client, people["lea"])["names"] if name] == ["max"]
+    assert [name for name in everyone(client, people["lea"], body)["names"] if name] == ["max"]
 
 
 def suggested(client, auth) -> list[str]:
@@ -126,18 +160,19 @@ def suggested(client, auth) -> list[str]:
 @pytest.mark.parametrize("visibility", ["friends", "private"])
 def test_a_closed_profile_is_a_dot_without_a_name(client, crowd, session_factory, visibility):
     people, ids = crowd
-    everyone = taste_map(client, people["lea"])
+    before = taste_map(client, people["lea"])
     for name in ("max", "tom"):
         client.patch(f"{API}/users/me", json={"visibility": visibility}, headers=people[name])
     with session_factory() as db:
         TasteSpaceService().learn(db)
         assert {ids["max"], ids["tom"]} <= set(db.scalars(select(TastePerson.user_id)))
     body = taste_map(client, people["lea"])
-    assert (body["nb_people"], len(body["dots"])) == (everyone["nb_people"], len(everyone["dots"])), "both still count"
+    names = everyone(client, people["lea"], body)["names"]
+    assert (body["nb_people"], len(names)) == (before["nb_people"], before["nb_people"] - 1), "both still count"
     # A friend is named only when their profile is open to us: Max in the first case, nobody in the second.
     assert [f["username"] for f in body["friends"]] == (["max"] if visibility == "friends" else [])
     assert "tom" not in suggested(client, people["lea"])
-    assert ("max" in body["names"], "tom" in body["names"]) == (visibility == "friends", False)
+    assert ("max" in names, "tom" in names) == (visibility == "friends", False)
 
 
 def test_a_hidden_ranking_leaves_the_vector(client, crowd, session_factory):
@@ -172,5 +207,5 @@ def test_a_small_crowd_has_no_map(client, crowd, session_factory):
         db.execute(text("DELETE FROM app_user WHERE username LIKE 'p%'"))
         db.commit()
     body = taste_map(client, people["lea"])
-    assert (body["nb_people"], body["dots"], body["me"]) == (3, [], None)
+    assert (body["nb_people"], body["crowd"], body["me"]) == (3, [], None)
     assert client.get(f"{API}/taste/map", headers=guest(client)).status_code == 403

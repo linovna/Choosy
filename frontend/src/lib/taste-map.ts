@@ -31,8 +31,11 @@ export function frame(spots: Spot[], width: number, height: number, margin: numb
 const min = (values: number[]) => values.reduce((a, b) => Math.min(a, b), Infinity);
 const max = (values: number[]) => values.reduce((a, b) => Math.max(a, b), -Infinity);
 
-export function spotsOf(dots: number[]): Spot[] {
-  return Array.from({ length: dots.length / 2 }, (_, i) => ({ x: dots[2 * i]! / 1000, y: dots[2 * i + 1]! / 1000 }));
+/** `name` is null for someone who may not be named. */
+export type Someone = Spot & { name: string | null };
+
+export function peopleOf({ dots, names }: { dots: number[]; names: (string | null)[] }): Someone[] {
+  return names.map((name, i) => ({ x: dots[2 * i]! / 10_000, y: dots[2 * i + 1]! / 10_000, name }));
 }
 
 /** How wide everyone is for one unit of height, within what a page can show. */
