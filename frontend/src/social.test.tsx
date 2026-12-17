@@ -351,7 +351,7 @@ describe("profile", () => {
   });
 
   test("compares everything", async () => {
-    const tracks = [song(1, 2, 1.5), ...[2, 3, 4, 5, 6, 7].map((id) => song(id, 1.5, -1)), song(8, -1, -1.2)];
+    const tracks = [song(1, 2, 1.5), { ...song(2, 1.5, -1), their_place: 1 }, ...[3, 4, 5, 6, 7].map((id) => song(id, 1.5, -1)), song(8, -1, -1.2)];
     const comparison: Comparison = {
       score: 0.728,
       is_sure: false,
@@ -375,7 +375,9 @@ describe("profile", () => {
     scores.forEach((score) => expect(score).toHaveTextContent("An early guess, from 8 songs in common."));
     expect(within(screen.getByRole("region", { name: "You both love" })).getByText("Song 1")).toBeInTheDocument();
     const apart = within(screen.getByRole("region", { name: "You disagree on" }));
-    expect(apart.getByText("You #2, max/é 1 #19 of 20")).toBeInTheDocument();
+    // Whoever places it higher comes first.
+    expect(apart.getByText("max/é 1 #1, You #2 of 20")).toBeInTheDocument();
+    expect(apart.getByText("You #3, max/é 1 #19 of 20")).toBeInTheDocument();
     expect(apart.getAllByRole("listitem")).toHaveLength(5);
     await userEvent.click(apart.getByRole("button", { name: "Show all 6" }));
     expect(apart.getAllByRole("listitem")).toHaveLength(6);

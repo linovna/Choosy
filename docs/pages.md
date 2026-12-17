@@ -429,9 +429,8 @@ and a press anywhere opens their profile. On a smaller one, it leads to the prof
 
 Readable with two playlists as with two hundred: the first page gives an overview, the others give everything.
 
-- An arrow in the top left corner goes back to the page the visitor came from, as it was: a search, for instance. It has no line of its
-  own, except on a phone: the person starts at the top.
-- The halo behind the header takes the colours of their first favourite.
+- An arrow in the top left corner goes back to the page the visitor came from, as it was: a search, for instance. It says which
+  page, with its cover when it has one. It has no line of its own, except on a phone: the person starts at the top.
 - Name, since when they are on Choosy, records (those of the rankings the visitor may see), duels played, friends, friends in common, names on other
   networks, and the button that remains to be friends: ask, take the request back, accept. A sign on the picture says who is a friend.
   Removing a friend is rare: it is behind three dots next to the name, after a confirmation; the playlists already shared stay shared.
@@ -476,7 +475,7 @@ Skins (`/collection`), where it opens, with a dot on the tab while some are new:
   over the card, here as on every cover, and when the skin is chosen. Not with "reduce motion".
 - A few have a behaviour of their own, to discover: no page tells them. They stay few, or they would not be special.
   - The owl turns its head all the way round one time in three. The ghost, a sheet drawn pose by pose, vanishes one time in four, all but
-    its eyes, and comes back on one side. The programmer crashes one time in twenty, then starts again.
+    its eyes, and comes back on one side. It scares one time in three as it floats, two times in three as it comes back. The programmer crashes one time in twenty, then starts again.
   - The cat, stroked more than three times in a row, falls asleep for a few seconds.
   - The arcana turn over and show another card of the pack, then come back: sun, moon and star still tell gold, platinum and diamond. One card,
     the fool, is very rare.

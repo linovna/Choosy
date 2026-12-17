@@ -42,8 +42,15 @@ interface Skin extends Act {
 
 const OWL_TURNS: Act = { motion: "swivel", scene: pixel.owlScene };
 const OWL_SPREADS: Act = { motion: "spread", scene: pixel.owlSpread, behind: pixel.owlWings, room: pixel.owlRoom };
-const GHOST_FLOATS: Act = { motion: "float", scene: pixel.ghostScene, front: pixel.ghostFlipBook, room: pixel.ghostRoom };
-const [GHOST_LEFT, GHOST_RIGHT] = ([-1, 1] as const).map((side): Act => ({ motion: "vanish", scene: pixel.ghostVanish(side), behind: pixel.ghostFading, front: pixel.ghostMouth, room: pixel.ghostVanishRoom, calm: true })) as [Act, Act];
+const [GHOST_FLOATS, GHOST_SCARES] = [false, true].map((scares): Act => ({ motion: "float", scene: pixel.ghostScene, front: pixel.ghostFlipBook(scares), room: pixel.ghostRoom })) as [Act, Act];
+/** To the left or to the right, then it scares or not. */
+const GHOST_VANISHES = ([-1, 1] as const).flatMap((side) => [true, false].map((scares): Act => ({ motion: "vanish", scene: pixel.ghostVanish(side, scares), behind: pixel.ghostFading, front: pixel.ghostMouth, room: pixel.ghostVanishRoom, calm: true })));
+/** It vanishes one time in four. Floating, it scares one time in three; coming back, two times in three. */
+const ghostActs = (chance: number) => {
+  if (chance >= 1 / 4) return chance < 1 / 2 ? GHOST_SCARES : GHOST_FLOATS;
+  const [side, scares] = [chance < 1 / 8 ? 0 : 1, (chance * 8) % 1 < 2 / 3];
+  return GHOST_VANISHES[side * 2 + (scares ? 0 : 1)]!;
+};
 const CODER_THINKS: Act = { motion: "compute", scene: pixel.coderScene };
 const CODER_CRASHES: Act = { motion: "crash", scene: pixel.coderCrash, front: pixel.coderScreens, calm: true };
 const CAT_PURRS: Act = { motion: "purr", scene: charms.catScene };
@@ -75,7 +82,7 @@ export const SKINS = {
   turntable: { title: "Turntable", motion: "play", draw: smooth.turntable, scene: smooth.turntableScene },
   dahlia: { title: "Dahlia", motion: "blossom", draw: smooth.dahlia, scene: smooth.dahliaScene },
   glass: { title: "Rose window", motion: "weave", draw: smooth.glass, scene: smooth.glassScene },
-  ghost: { title: "Little ghost", ...GHOST_FLOATS, draw: pixel.ghost, acts: (chance) => (chance < 1 / 8 ? GHOST_LEFT : chance < 1 / 4 ? GHOST_RIGHT : GHOST_FLOATS) },
+  ghost: { title: "Little ghost", ...GHOST_FLOATS, draw: pixel.ghost, acts: ghostActs },
   bauhaus: { title: "Bauhaus", motion: "arrange", draw: smooth.bauhaus, scene: smooth.bauhausScene },
   coder: { title: "Pair programmer", ...CODER_THINKS, draw: pixel.coder, acts: (chance) => (chance < 1 / 20 ? CODER_CRASHES : CODER_THINKS) },
   summer: { title: "Summer hit", motion: "play", draw: charms.summer, scene: charms.summerScene },

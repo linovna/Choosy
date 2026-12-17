@@ -348,8 +348,14 @@ const fluttering = (every: number, ...spans: [from: number, to: number][]) => {
   return seen;
 };
 const foldsOf = (seen: [number, number][][]): Scene => Object.fromEntries(seen.slice(1).map((spans, i) => [`fold${i + 1}`, shown(...spans)]));
-/** Where it is at each part of its scene, from 0 to 100: it drifts left, then right, gathers itself, and jumps out. */
-const DRIFT: [at: number, hang: Partial<Hang>, look: number][] = [
+type Drift = [at: number, hang: Partial<Hang>, look: number][];
+/** Where it is at each part of its scene, from 0 to 100: it drifts left, then right, and comes back. */
+const DRIFT: Drift = [
+  [0, {}, 0], [14, { x: -1, y: -1, drag: 0.7 }, -2], [34, { x: -3, y: -2, drag: 1.2 }, -2], [46, { x: -1, y: -1, drag: -0.6 }, 0],
+  [64, { x: 3, y: -2, drag: -1.2 }, 0], [78, { x: 1, y: -1, drag: 0.6 }, -1], [90, { drag: 0.3 }, 0], [100, {}, 0],
+];
+/** The same, shorter, then it gathers itself and jumps out. */
+const SCARE: Drift = [
   [0, {}, 0], [12, { x: -1, y: -1, drag: 0.7 }, -2], [30, { x: -3, y: -2, drag: 1.2 }, -2], [40, { x: -2, y: -1, drag: -0.5 }, 0],
   [55, { x: 3, y: -2, drag: -1.2 }, 0], [64, { x: 1, y: 0, drag: 0.6 }, -1], [71, { y: 1, crouch: 1 }, -1], [77, { y: -2, boo: 1 }, -1],
   [87, { y: -2, boo: 1 }, -1], [93, { y: -1, drag: 0.2 }, 0], [100, {}, 0],
@@ -358,21 +364,21 @@ const POSES_OF_THE_GHOST = 32;
 /** The scene played as a flip book, one drawing for each moment: cloth is not moved whole. */
 const MARGIN = 3;
 export const ghostRoom = MARGIN / SIDE;
-const hangAt = (at: number): [Hang, number] => {
-  const next = Math.max(1, DRIFT.findIndex(([stop]) => stop >= at));
-  const [[from, a, look], [to, b]] = [DRIFT[next - 1]!, DRIFT[next]!];
+const hangAt = (drift: Drift, at: number): [Hang, number] => {
+  const next = Math.max(1, drift.findIndex(([stop]) => stop >= at));
+  const [[from, a, look], [to, b]] = [drift[next - 1]!, drift[next]!];
   const t = (at - from) / (to - from);
   const eased = t * t * (3 - 2 * t);
   const value = (key: keyof Hang) => (a[key] ?? 0) + ((b[key] ?? 0) - (a[key] ?? 0)) * eased;
   return [{ x: Math.round(value("x")), y: Math.round(value("y")), drag: value("drag"), crouch: Math.round(value("crouch")), boo: value("boo") > 0.5 ? 1 : 0, wave: (at / 100) * TURN * 3 }, look];
 };
 const flipBooks = new Map<string, string>();
-export function ghostFlipBook(metal: Ramp, tier: 0 | 1 | 2) {
-  const key = `${metal[2]}${tier}`;
+export const ghostFlipBook = (scares: boolean) => (metal: Ramp, tier: 0 | 1 | 2) => {
+  const key = `${metal[2]}${tier}${scares}`;
   let book = flipBooks.get(key);
   if (book) return book;
   book = Array.from({ length: POSES_OF_THE_GHOST }, (_, i) => {
-    const [hang, look] = hangAt((i / (POSES_OF_THE_GHOST - 1)) * 100);
+    const [hang, look] = hangAt(scares ? SCARE : DRIFT, (i / (POSES_OF_THE_GHOST - 1)) * 100);
     const [x, y] = [hang.x, hang.y + hang.crouch];
     const grid = new Grid(metal, MARGIN).fill(cloth(hang), (i, j) => light(i - x, j - y) + 0.5);
     for (const cx of [8, 16]) {
@@ -389,7 +395,7 @@ export function ghostFlipBook(metal: Ramp, tier: 0 | 1 | 2) {
   }).join("");
   flipBooks.set(key, book);
   return book;
-}
+};
 export const ghostScene: Scene = {
   still: { frames: "0%,100%{opacity:0}" },
   ...Object.fromEntries(Array.from({ length: POSES_OF_THE_GHOST - 1 }, (_, i) => [`pose${i}`, shown([(i * 100) / POSES_OF_THE_GHOST, ((i + 1) * 100) / POSES_OF_THE_GHOST])])),
@@ -407,18 +413,17 @@ export const ghostFading = (metal: Ramp) =>
   }).join(""));
 export const ghostVanishRoom = 10 / SIDE;
 /** It fades, all but its eyes, then is somewhere else: on that side. */
-export const ghostVanish = (side: 1 | -1): Scene => {
+export const ghostVanish = (side: 1 | -1, scares: boolean): Scene => {
   const [out, back] = [8, 47];
   const home = fluttering(2, [70, 94]);
   return {
     ...foldsOf(home),
-    body: away([out, back + 6], [54, 68], ...home.slice(1).flat().toSorted(([a], [b]) => a - b)),
+    body: away([out, back + 6], ...(scares ? [[54, 68] as [number, number]] : []), ...home.slice(1).flat().toSorted(([a], [b]) => a - b)),
     ...Object.fromEntries(FADING.map((_, i) => [`fading${i}`, shown([out + i * 2, out + (i + 1) * 2], [back + (2 - i) * 2, back + (3 - i) * 2])])),
     face: away([26, 42]),
-    boo: shown([54, 68]),
-    mouth: shown([54, 67]),
+    ...(scares && { boo: shown([54, 68]), mouth: shown([54, 67]) }),
     pupils: jumps([4, -2], [12, 0], [17, -2], [22, 0], [42, side > 0 ? -2 : 0], [53, -1], [70, side > 0 ? -2 : 0], [94, 0]),
-    all: steps([30, 9 * side, -5], [54, 9 * side, -7], [57, 9 * side, -6], [60, 9 * side, -7], [63, 9 * side, -6], ...Array.from({ length: 9 }, (_, i): [number, number, number] => [70 + i * 2.6, (8 - i) * side, [-6, -5, -4, -3, -3, -2, -2, -1, 0][i]!])),
+    all: steps([30, 9 * side, -5], ...(scares ? ([[54, 9 * side, -7], [57, 9 * side, -6], [60, 9 * side, -7], [63, 9 * side, -6]] as [number, number, number][]) : [[60, 9 * side, -6] as [number, number, number]]), ...Array.from({ length: 9 }, (_, i): [number, number, number] => [70 + i * 2.6, (8 - i) * side, [-6, -5, -4, -3, -3, -2, -2, -1, 0][i]!])),
   };
 };
 

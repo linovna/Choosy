@@ -204,10 +204,13 @@ export function Songs({ title, songs, name, limit = songs.length }: { title: str
   );
 }
 
+/** Whoever places it higher comes first, to see at once who loves it more. */
 function Places({ song, name }: { song: ComparedTrack; name: string }) {
+  const mine = `You #${song.my_place}`;
+  const theirs = `${name} #${song.their_place}`;
   return (
     <p className="truncate text-sm text-muted-foreground">
-      You #{song.my_place}, {name} #{song.their_place} of {song.nb_compared}
+      {song.their_place < song.my_place ? `${theirs}, ${mine}` : `${mine}, ${theirs}`} of {song.nb_compared}
     </p>
   );
 }
