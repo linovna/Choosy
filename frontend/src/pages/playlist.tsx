@@ -17,7 +17,7 @@ import { PlaylistMenu } from "@/components/playlist-menu";
 import { RatingHistoryChart } from "@/components/rating-history";
 import { ShareButton } from "@/components/share-button";
 import { SharedRanking, useTogether } from "@/components/shared-ranking";
-import { RANK_CARDS, RankCards } from "@/components/rank-cards";
+import { RANK_BUTTON, RankEyes } from "@/components/rank-button";
 import { RankingBadge } from "@/components/ranking-badge";
 import { TieBracket, TieLegend, tiesOf } from "@/components/ties";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -216,10 +216,9 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
           <div className="flex items-center gap-2 max-sm:w-full xl:flex-row-reverse">
             {role === "viewer" && !mine && <RankItToo playlist={playlist} />}
             {role !== "viewer" && nb_tracks >= 2 && (
-              <div className="relative max-sm:flex-1 xl:ml-2">
-                <Perch className="h-6 sm:h-7" />
-                <Link to={`/playlists/${playlist.playlist_id}/duel`} className={cn(buttonVariants(), RANK_CARDS)}>
-                  <RankCards>Rank</RankCards>
+              <div className="max-sm:flex-1 xl:ml-2">
+                <Link to={`/playlists/${playlist.playlist_id}/duel`} className={cn(buttonVariants(), RANK_BUTTON)}>
+                  <RankEyes /> Rank
                 </Link>
               </div>
             )}
@@ -257,8 +256,8 @@ function RankItToo({ playlist }: { playlist: Playlist }) {
   const navigate = useNavigate();
   const { start, isStarting } = useStartRanking(playlist, ({ playlist_id }) => void navigate(`/playlists/${playlist_id}`));
   return (
-    <Button busy={isStarting} onClick={start} className={RANK_CARDS}>
-      <RankCards>Rank it too</RankCards>
+    <Button busy={isStarting} onClick={start} className={RANK_BUTTON}>
+      <RankEyes /> Rank it too
     </Button>
   );
 }

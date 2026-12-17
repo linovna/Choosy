@@ -247,7 +247,7 @@ The rating of each track along the duels: the ratings the ranking showed at the 
 - The ranking of someone else opens under a banner with their picture, its colours and "max's ranking"; the name leads to their
   profile. It unfolds while the list comes in from the right; the cover and the title stay, since the music is the same. "Back to
   mine" leads to one's own ranking, which comes in from the left ("Mine" on a phone). Without one, the main button is "Rank it too".
-- The main button, "Rank", is a hand of cards that opens under the mouse.
+- The main button, "Rank", has the eyes looking over its top edge; they come up under the mouse.
 - The [friends who rank it too](social-rules.md#friends-who-rank-the-same-music), as overlapping faces, those with the most
   duels first. A face opens that friend's ranking: ratings, duels played, progress. Beyond five, three dots list them all.
 
