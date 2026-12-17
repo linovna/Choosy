@@ -12,6 +12,7 @@ class UserSummary(BaseModel):
     username: str
     avatar_url: str | None = Field(default=None, description="Their photo")
     avatar_design: str | None = Field(default=None, description="What draws their avatar when there is no photo")
+    record_skin: str | None = Field(default=None, description="What their records look like")
 
     model_config = {"from_attributes": True}
 
@@ -27,7 +28,7 @@ class SuggestedFriend(UserSummary):
 
 
 class SimilarPerson(UserSummary):
-    compatibility: float = Field(description="The score shown on their profile, 0 to 1")
+    agreement: float = Field(description="As on their profile: share of the pairs of tracks both put in the same order")
 
 
 class FriendRequest(BaseModel):

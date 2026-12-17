@@ -1,11 +1,12 @@
 /** The pages of someone signed in, loaded together: going from one to the other never waits for code. */
 export { AppShell } from "@/components/app-shell";
 export { AlbumPage } from "@/pages/album";
+export { CollectionPage } from "@/pages/collection";
 export { AddFriends } from "@/pages/add-friends";
 export { DeezerProfilePage } from "@/pages/deezer-profile";
 export { FriendList, FriendsPage } from "@/pages/friends";
 export { HomePage } from "@/pages/home";
 export { PlaylistPage } from "@/pages/playlist";
-export { ProfileComparison, ProfileList, ProfileOverview, ProfilePage } from "@/pages/profile";
+export { ProfileList, ProfileOverview, ProfilePage } from "@/pages/profile";
 export { SearchPage } from "@/pages/search";
 export { SettingsPage } from "@/pages/settings";

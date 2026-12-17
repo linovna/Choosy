@@ -176,7 +176,7 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
         >
           <Perch />
           <Cover src={playlist.picture_big ?? playlist.picture_med} className="w-28 shadow-2xl sm:w-36" />
-          <RankingBadge playlist={playlist} className="-right-2.5 -bottom-2.5" />
+          <RankingBadge playlist={playlist} skin={role === "viewer" ? playlist.owner.record_skin : undefined} className="-right-2.5 -bottom-2.5" />
         </div>
         <div className="min-w-0 xl:row-span-2">
           <h1 className="-mt-1 line-clamp-3 text-2xl leading-[1.1] wrap-break-word sm:line-clamp-2 sm:text-4xl xl:text-[2.75rem]" title={playlist.title}>

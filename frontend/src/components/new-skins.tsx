@@ -1,0 +1,27 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router";
+import { RecordDisc } from "@/components/ranking-badge";
+import { cn } from "@/lib/cn";
+import { skinsQuery } from "@/lib/queries";
+import { isKnown, skinNamed } from "@/lib/trophies";
+
+/** Tells that skins were earned, until the collection is opened. */
+export function NewSkins({ className }: { className?: string }) {
+  const { data: skins } = useQuery(skinsQuery);
+  const names = (skins ?? []).filter((skin) => skin.is_new).map((skin) => skin.name).filter(isKnown);
+  const [first] = names;
+  if (!first) return null;
+  return (
+    <Link
+      to="/collection"
+      className={cn("inline-flex items-center gap-2.5 rounded-full bg-primary/20 py-1.5 pr-4 pl-2 text-sm font-semibold text-primary-text transition-colors hover:bg-primary/30", className)}
+    >
+      <span className="flex -space-x-2">
+        {names.slice(0, 3).map((name) => (
+          <RecordDisc key={name} record="gold" skin={name} className="size-6" />
+        ))}
+      </span>
+      {names.length === 1 ? `New skin: ${skinNamed(first).title}` : `${names.length} new skins`}
+    </Link>
+  );
+}

@@ -20,6 +20,7 @@ erDiagram
     playlist ||--o{ playlist_member : "is shared with"
     playlist ||--o| playlist_cover : "may have"
     app_user ||--o| user_photo : "may have"
+    app_user ||--o{ user_skin : earned
     playlist ||--o{ playlist_track : rates
     playlist ||--o{ comparison : "is ranked by"
     app_user ||--o{ final_comparison : "plays in their final"
@@ -33,6 +34,7 @@ erDiagram
         text password_hash
         text avatar_url "nullable"
         text avatar_design "nullable"
+        text record_skin "nullable"
         timestamptz last_login_at "nullable"
         boolean is_active
         boolean is_suggested
@@ -45,6 +47,12 @@ erDiagram
         int user_id PK, FK
         text token UK
         bytea content
+    }
+    user_skin {
+        int user_id PK, FK
+        text skin PK
+        boolean is_seen
+        timestamptz earned_at
     }
     friendship {
         int user_low_id PK, FK
@@ -166,7 +174,7 @@ python -m simulations.convergence --sizes 50 --spreads narrow
 Compares the matchmaking with other strategies on simulated playlists; `simulations.application` measures the real
 services, as the app plays them; `simulations.early` compares whole
 algorithms on the first duels, and `simulations.strong` for duels with strong choices. `simulations.regimes` adds
-the distance to the hidden ratings and the long run; `simulations.compatibility` compares two people; `simulations.product` plays tastes that move, several people on
+the distance to the hidden ratings and the long run; `simulations.product` plays tastes that move, several people on
 one playlist, a track far ahead, albums linked by a few duels and the cost of the calculation. `--help` lists the
 options. The results are in [`docs/ranking/`](../docs/ranking/README.md).
 

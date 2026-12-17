@@ -1,7 +1,11 @@
+import { use } from "react";
+import { Link } from "react-router";
 import { cn } from "@/lib/cn";
 import type { Playlist, RecordName } from "@/lib/api";
 import { compact, percent, plural } from "@/lib/format";
 import { RECORD_NAMES, recordOf } from "@/lib/ranking";
+import { skinNamed, skinOf, trophyUrl } from "@/lib/trophies";
+import { WornSkin } from "@/lib/worn-skin";
 
 const DISCS: Record<RecordName, string> = {
   gold: "record-gold",
@@ -10,8 +14,28 @@ const DISCS: Record<RecordName, string> = {
 };
 const STROKES: Record<RecordName, string> = { gold: "stroke-gold", platinum: "stroke-platinum", diamond: "stroke-diamond" };
 
-export function RecordDisc({ record, className }: { record: RecordName; className?: string }) {
+interface RecordDiscProps {
+  record: RecordName;
+  /** Instead of the one worn here. */
+  skin?: string | null;
+  /** Which ranking earned it: some skins draw each one differently. */
+  ranking?: number;
+  className?: string;
+}
+
+/** A record, in the skin of the person it belongs to. */
+export function RecordDisc({ record, skin, ranking, className }: RecordDiscProps) {
+  const worn = use(WornSkin);
+  const url = trophyUrl(skinOf(skin === undefined ? worn : skin), record, ranking);
+  if (url) return <img src={url} alt="" draggable={false} className={cn("block", className)} />;
   return <span aria-hidden className={cn("block rounded-full", DISCS[record], className)} />;
+}
+
+interface RankingBadgeProps {
+  playlist: Pick<Playlist, "placement_progress" | "nb_rounds"> & { playlist_id?: number };
+  /** Instead of the one worn here. */
+  skin?: string | null;
+  className?: string;
 }
 
 /**
@@ -19,7 +43,9 @@ export function RecordDisc({ record, className }: { record: RecordName; classNam
  * with a thin ring around it that fills up to the next record. The figure shows when the mouse is over the card, which
  * must be a `group`.
  */
-export function RankingBadge({ playlist, className }: { playlist: Pick<Playlist, "placement_progress" | "nb_rounds">; className?: string }) {
+export function RankingBadge({ playlist, skin, className }: RankingBadgeProps) {
+  const worn = use(WornSkin);
+  const { spins, draw } = skinNamed(skinOf(skin === undefined ? worn : skin));
   const { record, next, progress } = recordOf(playlist);
   const label = record ? `${record} record` : progress > 0 ? `${percent(progress)} ranked` : "Not ranked yet";
   const [radius, width] = record ? [17.5, 2] : [14, 4];
@@ -42,7 +68,16 @@ export function RankingBadge({ playlist, className }: { playlist: Pick<Playlist,
         )}
       </svg>
       {record ? (
-        <RecordDisc record={record} className="size-4/5 transition-transform duration-1000 ease-out-soft group-hover:rotate-360" />
+        <RecordDisc
+          record={record}
+          skin={skin}
+          ranking={playlist.playlist_id}
+          className={cn(
+            "transition-transform ease-out-soft",
+            draw ? "size-[86%]" : "size-4/5",
+            spins ? "duration-1000 group-hover:rotate-360" : "duration-300 group-hover:scale-125 group-hover:-rotate-6",
+          )}
+        />
       ) : (
         progress > 0 && (
           <span aria-hidden className="text-[0.625rem] font-semibold tabular-nums opacity-0 transition-opacity group-hover:opacity-100">
@@ -57,12 +92,20 @@ export function RankingBadge({ playlist, className }: { playlist: Pick<Playlist,
 /** As many discs as records, up to a small pile; beyond, their number goes with it. */
 const MOST_DISCS = 3;
 
+interface RecordShelfProps {
+  records: Record<RecordName, number>;
+  /** For one's own: it leads to the skins they can wear. */
+  toCollection?: boolean;
+  className?: string;
+}
+
 /** The records someone has, best first. Never out of how many: adding an album must not look like falling behind. */
-export function RecordShelf({ records, className }: { records: Record<RecordName, number>; className?: string }) {
+export function RecordShelf({ records, toCollection = false, className }: RecordShelfProps) {
+  const isDrawn = skinNamed(skinOf(use(WornSkin))).draw !== undefined;
   const owned = RECORD_NAMES.filter((name) => records[name] > 0).reverse();
   if (owned.length === 0) return null;
-  return (
-    <ul aria-label="Records" className={cn("flex flex-wrap items-center gap-x-4 gap-y-2", className)}>
+  const shelf = (
+    <ul aria-label="Records" className={cn("flex flex-wrap items-center gap-x-4 gap-y-2", !toCollection && className)}>
       {owned.map((name) => {
         const n = records[name];
         const label = plural(n, `${name} record`);
@@ -71,7 +114,13 @@ export function RecordShelf({ records, className }: { records: Record<RecordName
             <span className="sr-only">{label}</span>
             <span aria-hidden className="flex -space-x-4">
               {Array.from({ length: Math.min(n, MOST_DISCS) }, (_, i) => (
-                <RecordDisc key={i} record={name} className="size-7 ring-2 ring-page" />
+                <RecordDisc
+                  key={i}
+                  record={name}
+                  ranking={i + 1}
+                  // Each one is cut out from the next, whatever its shape.
+                  className={isDrawn ? "size-8 drop-shadow-[-2px_0_0_var(--color-page)]" : "size-7 ring-2 ring-page"}
+                />
               ))}
             </span>
             {n > MOST_DISCS && (
@@ -83,5 +132,11 @@ export function RecordShelf({ records, className }: { records: Record<RecordName
         );
       })}
     </ul>
+  );
+  if (!toCollection) return shelf;
+  return (
+    <Link to="/collection" title="Your collection" className={cn("-m-1.5 block w-fit rounded-full p-1.5 transition-colors hover:bg-foreground/10", className)}>
+      {shelf}
+    </Link>
   );
 }

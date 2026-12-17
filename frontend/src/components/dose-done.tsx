@@ -5,6 +5,7 @@ import { Link, useLocation } from "react-router";
 import { DuelIcon } from "@/components/brand";
 import { BigMascot, type MascotHandle } from "@/components/mascot";
 import { Cover } from "@/components/cover";
+import { NewSkins } from "@/components/new-skins";
 import { invitationTo, isWaiting } from "@/lib/final";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { Playlist } from "@/lib/api";
@@ -63,6 +64,7 @@ export function DoseDone({ playlistId, onKeepGoing }: DoseDoneProps) {
         <h1 className="text-3xl sm:text-5xl">Time for something else?</h1>
         <p className="mt-3 line-clamp-2 min-h-6 text-muted-foreground">{title && `You've had your dose of ${title} for now.`}</p>
       </div>
+      <NewSkins className="-my-2" />
       {suggestions && suggestions.length > 0 && (
         <ul className="flex w-full justify-center gap-3 sm:gap-6">
           {suggestions.map((p) => (

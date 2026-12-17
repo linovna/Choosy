@@ -2,7 +2,6 @@
 
 from collections import defaultdict
 from collections.abc import Iterable
-from dataclasses import dataclass
 
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
@@ -12,26 +11,24 @@ from app.models.app_user import AppUser
 from app.models.playlist import Playlist
 from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
 from app.schemas.social import SimilarPerson, UserSummary
-from app.services.compatibility_service import Compatibility, compare
+from app.services.agreement_service import compare
 from app.services.friend_service import friends_of_friends, linked_to
 from app.services.playlist_service import open_to
-from app.services.rating_service import TrackRating
-
-# An album or a playlist of Deezer: two rankings of the same one can be compared.
-Source = tuple[str, int]
 
 SUGGESTIONS = 4
 # Those with the most music in common are compared, not everyone.
 COMPARED = 60
-# A few songs in common can only reach it with nearly the same order: the score starts from 50%.
+# Few songs in common agree by luck: their share is pulled towards 50%, half-way for this many songs.
+LUCK = 10
+# Once pulled. That takes 80% over 5 songs, 70% over 10, 65% over 20.
 CLOSE = 0.6
 
 
-def comparable_ratings(db: Session, playlist_ids: Iterable[int]) -> dict[int, dict[int, TrackRating]]:
+def comparable_ratings(db: Session, playlist_ids: Iterable[int]) -> dict[int, dict[int, float]]:
     """Of each playlist, the ratings that mean something, in the order of its page."""
-    ratings: dict[int, dict[int, TrackRating]] = defaultdict(dict)
+    ratings: dict[int, dict[int, float]] = defaultdict(dict)
     rows = db.execute(
-        select(PlaylistTrack.playlist_id, PlaylistTrack.track_id, PlaylistTrack.elo_rating, PlaylistTrack.doubt)
+        select(PlaylistTrack.playlist_id, PlaylistTrack.track_id, PlaylistTrack.elo_rating)
         .where(
             PlaylistTrack.playlist_id.in_(playlist_ids),
             PlaylistTrack.hidden.is_(None),
@@ -39,43 +36,12 @@ def comparable_ratings(db: Session, playlist_ids: Iterable[int]) -> dict[int, di
         )
         .order_by(*RANKING_ORDER)
     )
-    for playlist_id, track_id, rating, doubt in rows:
-        ratings[playlist_id][track_id] = TrackRating(rating, doubt)
+    for playlist_id, track_id, rating in rows:
+        ratings[playlist_id][track_id] = rating
     return ratings
 
 
-@dataclass(frozen=True)
-class InCommon:
-    compatibility: Compatibility
-    mine: dict[Source, Playlist]
-    theirs: dict[Source, Playlist]
-
-
 class TasteService:
-    def in_common(self, db: Session, *, viewer: AppUser, playlists: Iterable[Playlist]) -> InCommon | None:
-        """`playlists`: of the other person, those the viewer may see. A hidden one must not show through the score."""
-        theirs = {(p.kind, p.deezer_id): p for p in playlists if p.nb_members == 0}
-        mine = {
-            (p.kind, p.deezer_id): p
-            for p in db.scalars(
-                select(Playlist).where(
-                    Playlist.user_id == viewer.user_id,
-                    or_(
-                        Playlist.album_id.in_([i for kind, i in theirs if kind == "album"]),
-                        Playlist.deezer_playlist_id.in_([i for kind, i in theirs if kind == "playlist"]),
-                    ),
-                    ~Playlist.members.any(),
-                )
-            )
-        }
-        if not mine:
-            return None
-        ratings = comparable_ratings(db, [side[source].playlist_id for source in mine for side in (mine, theirs)])
-        compatibility = compare(
-            (source, ratings[mine[source].playlist_id], ratings[theirs[source].playlist_id]) for source in mine
-        )
-        return InCommon(compatibility, mine, theirs) if compatibility else None
-
     def similar(self, db: Session, *, viewer: AppUser) -> list[SimilarPerson]:
         """
         Strangers who put the same songs in nearly the same order, the closest first. Friends of friends are left out:
@@ -128,15 +94,21 @@ class TasteService:
         ratings = comparable_ratings(
             db, [*mine.values(), *(i for playlists in theirs.values() for i in playlists.values())]
         )
-        close: dict[int, float] = {}
+        close: dict[int, tuple[float, float]] = {}
         for user_id, playlists in theirs.items():
-            compatibility = compare((s, ratings[mine[s]], ratings[i]) for s, i in playlists.items())
-            if compatibility and compatibility.score >= CLOSE:
-                close[user_id] = compatibility.score
-        best = sorted(close, key=lambda i: (-close[i], i))[:SUGGESTIONS]
+            agreement = compare((ratings[mine[s]], ratings[playlist_id]) for s, playlist_id in playlists.items())
+            if agreement is None:
+                continue
+            known = len(agreement.tracks)
+            score = 0.5 + (agreement.share - 0.5) * known / (known + LUCK)
+            if score >= CLOSE:
+                close[user_id] = score, agreement.share
+        best = sorted(close, key=lambda i: (-close[i][0], i))[:SUGGESTIONS]
+        # In the order of what is shown.
+        best.sort(key=lambda i: -close[i][1])
         people = {p.user_id: p for p in db.scalars(select(AppUser).where(AppUser.user_id.in_(best)))}
         return [
-            SimilarPerson(**UserSummary.model_validate(people[i]).model_dump(), compatibility=close[i])
+            SimilarPerson(**UserSummary.model_validate(people[i]).model_dump(), agreement=close[i][1])
             for i in best
             if i in people
         ]

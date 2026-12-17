@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronsUpDownIcon, HouseIcon, LogOutIcon, PlusIcon, SearchIcon, SettingsIcon, UserIcon, UserPlusIcon, UsersIcon } from "lucide-react";
+import { ChevronsUpDownIcon, Disc3Icon, HouseIcon, LogOutIcon, PlusIcon, SearchIcon, SettingsIcon, UserIcon, UserPlusIcon, UsersIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useOutletContext } from "react-router";
 import { Avatar, profilePath } from "@/components/avatar";
@@ -71,6 +71,9 @@ export function AppShell() {
               <PendingRequests className="ml-auto" />
             </NavLink>
           )}
+          <NavLink to="/collection" className={navClass}>
+            <Disc3Icon className="size-5" aria-hidden /> Collection
+          </NavLink>
           <NavLink to="/settings" className={navClass}>
             <SettingsIcon className="size-5" aria-hidden /> Settings
           </NavLink>
@@ -200,6 +203,9 @@ function UserMenu({ user, onSignUp, compact, side }: { user: User; onSignUp: () 
             </MenuItem>
           </>
         )}
+        <MenuItem onClick={() => void navigate("/collection")}>
+          <Disc3Icon /> Collection
+        </MenuItem>
         {user.is_guest && (
           <MenuItem onClick={onSignUp}>
             <UserPlusIcon /> Create an account

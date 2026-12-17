@@ -1,0 +1,108 @@
+from datetime import date
+
+import pytest
+from conftest import deezer_track, sign_up
+from sqlalchemy import update
+from test_api import API, guest, import_playlist
+from test_profiles import befriend, profile, rate
+
+from app.core.skins import SKINS, Feats, earned
+from app.models import Album
+
+TRACKS = (101, 102, 103, 104)
+
+
+def skins(client, auth) -> dict[str, dict]:
+    res = client.get(f"{API}/skins", headers=auth)
+    assert res.status_code == 200, res.text
+    return {skin["name"]: skin for skin in res.json()}
+
+
+def owned(client, auth) -> set[str]:
+    return {name for name, skin in skins(client, auth).items() if skin["is_earned"]}
+
+
+def choose(client, auth, skin):
+    return client.put(f"{API}/users/me/skin", json={"skin": skin}, headers=auth)
+
+
+def play_all(session_factory, playlist_id, matches) -> None:
+    rate(session_factory, playlist_id, dict.fromkeys(TRACKS, 800), matches=matches)
+
+
+def test_everyone_starts_with_the_classic_one(client, auth):
+    assert owned(client, auth) == {"classic"}
+    assert earned(Feats()) == []
+
+
+def test_every_skin_can_be_earned():
+    most = Feats(*[10_000] * 11, has_final=True)
+    assert earned(most) == list(SKINS)
+
+
+def test_a_record_earns_skins_for_good(client, auth, playlist_id, session_factory):
+    play_all(session_factory, playlist_id, 4)
+    assert owned(client, auth) == {"classic"}
+    play_all(session_factory, playlist_id, 5)
+    assert owned(client, auth) == {"classic", "paper", "cassette"}
+    play_all(session_factory, playlist_id, 20)
+    assert owned(client, auth) == {"classic", "paper", "cassette", "glass", "gem"}
+    assert client.delete(f"{API}/playlists/{playlist_id}", headers=auth).status_code == 200
+    assert owned(client, auth) == {"classic", "paper", "cassette", "glass", "gem"}
+
+
+def test_albums_count_by_artist_and_by_decade(client, auth, deezer, session_factory):
+    for i, year in enumerate((1971, 1985, 1999, 2004), start=1):
+        album = import_playlist(client, auth, ref=f"https://www.deezer.com/album/{i}").json()["playlist"]
+        # The tracks of an album come with its first duel or the opening of its page.
+        client.get(f"{API}/playlists/{album['playlist_id']}/tracks", headers=auth)
+        play_all(session_factory, album["playlist_id"], 5)
+        with session_factory() as db:
+            db.execute(update(Album).where(Album.album_id == i).values(release_date=date(year, 1, 1)))
+            db.commit()
+    assert {"coin", "ticket", "patch"} <= owned(client, auth)
+    assert not {"cat", "cassette", "turntable"} & owned(client, auth)
+
+
+def test_friends_and_shared_rankings_count_for_both(client, auth, playlist_id, session_factory):
+    max_ = sign_up(client, "max")
+    befriend(client, auth, max_)
+    assert "heart" in owned(client, max_)
+    user_id = client.get(f"{API}/users/me", headers=max_).json()["user_id"]
+    res = client.post(f"{API}/playlists/{playlist_id}/members", json={"user_id": user_id}, headers=auth)
+    assert res.status_code == 200, res.text
+    play_all(session_factory, playlist_id, 5)
+    for who in (auth, max_):
+        assert "butterfly" in owned(client, who)
+
+
+def test_a_skin_is_new_until_the_collection_is_opened(client, auth, playlist_id, session_factory):
+    play_all(session_factory, playlist_id, 5)
+    for _ in range(2):
+        assert {name for name, skin in skins(client, auth).items() if skin["is_new"]} == {"paper", "cassette"}
+    assert client.post(f"{API}/skins/seen", headers=auth).status_code == 204
+    assert not any(skin["is_new"] for skin in skins(client, auth).values())
+
+
+def test_one_wears_only_what_one_earned(client, auth, playlist_id, session_factory):
+    play_all(session_factory, playlist_id, 5)
+    skins(client, auth)
+    for skin in ("gem", "unknown"):
+        assert choose(client, auth, skin).status_code == 403
+    assert choose(client, auth, "paper").json()["record_skin"] == "paper"
+    # Other people see it on the profile.
+    assert profile(client, sign_up(client, "max"), "lea")["user"]["record_skin"] == "paper"
+    assert choose(client, auth, "classic").status_code == 200
+
+
+def test_a_guest_collects_too(client, deezer):
+    assert owned(client, guest(client)) == {"classic"}
+
+
+@pytest.mark.parametrize("nb_tracks", [19, 20])
+def test_a_long_ranking(client, auth, deezer, session_factory, nb_tracks):
+    ids = range(1, nb_tracks + 1)
+    deezer.tracks = [deezer_track(i) for i in ids]
+    playlist = import_playlist(client, auth).json()["playlist"]
+    rate(session_factory, playlist["playlist_id"], dict.fromkeys(ids, 800))
+    assert ("ghost" in owned(client, auth)) is (nb_tracks == 20)

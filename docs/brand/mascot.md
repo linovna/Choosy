@@ -65,6 +65,9 @@ Not done:
 - the eyes turned, slanted or stretched out of a mood;
 - the eyes as a loading spinner or as a progress indicator.
 
+One exception: the [skins](../ranking-rules.md#skins) of the records, small collectables where the eyes may be in metal, or belong to
+an owl, a cat or a cup. They are drawings of the mascot, not the mascot: they do not move, and appear nowhere else.
+
 ## Motion
 
 - **Springs, not timelines.** Gaze, size, jump, pupil, lids and glint are each a damped spring: a move starts

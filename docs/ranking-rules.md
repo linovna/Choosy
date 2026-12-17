@@ -107,6 +107,16 @@ over, then platinum, then diamond. Each one takes twice as many duels as the one
 - The track that played least decides. A track added to a playlist takes the record back, until it has caught up.
 - A record stays when a [new year](#over-the-years) opens: the duels were played.
 
+### Skins
+
+Records can change their look. Each skin draws the three of them its own way, and is earned by a feat: so many duels or records,
+an artist or four decades explored, a friend, a final (`backend/app/core/skins.py`).
+
+- A feat is told before it is done; what it gives shows only as an outline.
+- A skin is earned for good, even if the record or the ranking behind it goes. A better record counts for the lower ones.
+- Shared rankings count for each person who ranks them.
+- The first skins come within the first album, so that everybody has a choice early. The last ones take months.
+
 ## Matchmaking
 
 Each duel should teach as much as possible, to reach a stable order in few duels:

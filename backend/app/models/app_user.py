@@ -39,6 +39,8 @@ class AppUser(Base):
     avatar_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Motif, colours and number of the drawing, see `pixel-avatar.ts`. Null: the one that goes with the id.
     avatar_design: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # What their records look like, among the skins they earned: `core/skins.py`. Null: the classic one.
+    record_skin: Mapped[str | None] = mapped_column(Text, nullable=True)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
     # Whether friends of friends are told about this person.

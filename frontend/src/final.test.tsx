@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { session, type Final, type FinalMatchup, type FinalResult, type Profile } from "@/lib/api";
 import { contender, fakeApi, playlist, renderApp, track } from "@/test/render";
 
-const lea = { user_id: 1, username: "lea", avatar_url: null, avatar_design: null, email: "lea@example.com", is_guest: false, is_suggested: true, visibility: "public" };
+const lea = { user_id: 1, username: "lea", avatar_url: null, avatar_design: null, record_skin: null, email: "lea@example.com", is_guest: false, is_suggested: true, visibility: "public" };
 
 const final = (over: Partial<Final> = {}): Final => ({
   rankings_needed: 0,
@@ -119,7 +119,7 @@ test.each([
 test("a profile numbers the favourites that were chosen, and only its owner is invited", async () => {
   const profile: Profile = {
     hidden: false, user: lea, relation: "self", member_since: "2026-01-01T00:00:00Z", nb_friends: 0, nb_comparisons: 10, nb_albums: 0, nb_playlists: 0,
-    records: { gold: 0, platinum: 0, diamond: 0 }, mutual_friends: [], albums: [], playlists: [], favourites: [track(1), track(2)], favourites_are_chosen: true, compatibility: null,
+    records: { gold: 0, platinum: 0, diamond: 0 }, mutual_friends: [], albums: [], playlists: [], favourites: [track(1), track(2)], favourites_are_chosen: true, agreement: null,
   };
   let shown = profile;
   const calls = fakeApi({ ...base, "GET /profiles": () => shown, "GET /final": () => final({ rankings_needed: 1 }) });

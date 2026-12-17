@@ -1,0 +1,88 @@
+from collections import Counter
+
+from fastapi import HTTPException, status
+from sqlalchemy import func, select, update
+from sqlalchemy.dialects import postgresql, sqlite
+from sqlalchemy.orm import Session
+
+from app.core.ranking import RECORDS
+from app.core.skins import CLASSIC, SKINS, Feats, earned
+from app.models.app_user import AppUser
+from app.models.comparison import Comparison
+from app.models.final_comparison import FinalComparison
+from app.models.playlist import Playlist
+from app.models.user_skin import UserSkin
+from app.schemas.skins import SkinPublic
+from app.services.friend_service import friends_of
+from app.services.playlist_service import accessible_to
+
+
+class SkinService:
+    def collection(self, db: Session, *, user: AppUser) -> list[SkinPublic]:
+        """Every skin, after giving those just earned: no other moment has to think of it."""
+        seen = self._owned(db, user.user_id)
+        if missing := [name for name in earned(self._feats(db, user.user_id)) if name not in seen]:
+            dialect = postgresql if db.get_bind().dialect.name == "postgresql" else sqlite
+            # Two pages may ask at the same time.
+            db.execute(
+                dialect.insert(UserSkin)
+                .values([{"user_id": user.user_id, "skin": name} for name in missing])
+                .on_conflict_do_nothing()
+            )
+            db.commit()
+            seen |= dict.fromkeys(missing, False)
+        return [
+            SkinPublic(name=CLASSIC, is_earned=True),
+            *(
+                SkinPublic(name=name, how=skin.how, is_earned=name in seen, is_new=seen.get(name) is False)
+                for name, skin in SKINS.items()
+            ),
+        ]
+
+    def mark_seen(self, db: Session, *, user: AppUser) -> None:
+        db.execute(update(UserSkin).where(UserSkin.user_id == user.user_id).values(is_seen=True))
+        db.commit()
+
+    def choose(self, db: Session, *, user: AppUser, skin: str) -> AppUser:
+        if skin != CLASSIC and skin not in self._owned(db, user.user_id):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You haven't earned this skin yet")
+        user.record_skin = skin
+        db.commit()
+        db.refresh(user)
+        return user
+
+    @staticmethod
+    def _owned(db: Session, user_id: int) -> dict[str, bool]:
+        """The skins someone earned, and whether they have seen each one."""
+        rows = db.execute(select(UserSkin.skin, UserSkin.is_seen).where(UserSkin.user_id == user_id))
+        return {name: is_seen for name, is_seen in rows}
+
+    @staticmethod
+    def _feats(db: Session, user_id: int) -> Feats:
+        duels, friends, finals = db.execute(
+            select(
+                select(func.count()).where(Comparison.user_id == user_id, Comparison.result != "S").scalar_subquery(),
+                select(func.count()).select_from(friends_of(user_id).subquery()).scalar_subquery(),
+                select(func.count())
+                .where(FinalComparison.user_id == user_id, FinalComparison.is_last)
+                .scalar_subquery(),
+            )
+        ).one()
+        # As on the home page: their rankings, and those they share.
+        playlists = db.scalars(select(Playlist).where(accessible_to(user_id))).all()
+        gold = [p for p in playlists if p.nb_rounds >= RECORDS["gold"]]
+        artists = Counter(p.artist for p in gold if p.artist)
+        return Feats(
+            duels=duels,
+            gold=len(gold),
+            platinum=sum(p.nb_rounds >= RECORDS["platinum"] for p in gold),
+            diamond=sum(p.nb_rounds >= RECORDS["diamond"] for p in gold),
+            playlists=sum(p.kind == "playlist" for p in gold),
+            shared=sum(p.nb_members > 0 for p in gold),
+            artists=len(artists),
+            same_artist=max(artists.values(), default=0),
+            decades=len({p.release_date.year // 10 for p in gold if p.release_date}),
+            most_tracks=max((p.nb_tracks for p in gold), default=0),
+            friends=friends,
+            has_final=finals > 0,
+        )

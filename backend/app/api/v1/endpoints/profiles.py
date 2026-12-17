@@ -5,7 +5,7 @@ from app.core.dependencies import get_registered_user
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.schemas.playlists import Kind
-from app.schemas.profiles import ComparisonResponse, HiddenProfile, ProfilePlaylist, ProfileResponse
+from app.schemas.profiles import HiddenProfile, ProfilePlaylist, ProfileResponse
 from app.services.profile_service import ProfileService
 
 router = APIRouter()
@@ -19,16 +19,6 @@ def get_profile(
     current_user: AppUser = Depends(get_registered_user),
 ) -> ProfileResponse | HiddenProfile:
     return ProfileService().get_profile(db, viewer=current_user, username=username)
-
-
-@router.get("/comparison", response_model=ComparisonResponse | None)
-def compare_with_me(
-    username: str = Query(..., min_length=1, max_length=50),
-    db: Session = Depends(get_db),
-    current_user: AppUser = Depends(get_registered_user),
-) -> ComparisonResponse | None:
-    """What brings us together and what sets us apart. Null without enough music ranked by both."""
-    return ProfileService().compare(db, viewer=current_user, username=username)
 
 
 @router.get("/playlists", response_model=list[ProfilePlaylist])

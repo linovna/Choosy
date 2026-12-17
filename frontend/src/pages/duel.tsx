@@ -60,7 +60,7 @@ function PlaylistDuel({ playlistId }: { playlistId: number }) {
         playlist && (
           <>
             <p className="truncate text-sm font-semibold">
-              {record && <RecordDisc record={record} className="mr-2 inline-block size-4 align-[-0.15em]" />}
+              {record && <RecordDisc record={record} ranking={playlistId} className="mr-2 inline-block size-4 align-[-0.15em]" />}
               {playlist.title}
             </p>
             <RankingProgress value={progress} className="mt-1.5" />

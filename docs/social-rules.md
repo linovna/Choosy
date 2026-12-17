@@ -10,8 +10,8 @@ Who may do and see what. "Playlist" also means album.
 - A friendship starts with a request that the other person accepts. Asking someone who already asked accepts.
 - Two kinds of people are suggested, a few of each:
   - friends of friends, those with the most friends in common first;
-  - strangers with nearly the same taste, by their [compatibility](#compatibility) with us. Only what they show to everyone
-    counts.
+  - strangers with nearly the same taste, by their [agreement](#agreement) with us. Only what they show to everyone counts. A
+    few songs can agree by luck, so the fewer there are in common, the closer the agreement must be (`taste_service.py`).
 - Anyone can opt out of being suggested ("Suggest me to other people"). They, and those whose profile is `private`, are then
   found by their exact name only, except by their friends.
 
@@ -59,13 +59,11 @@ One choice for the whole account:
 - Favourites are the first five of the person's [final](ranking-rules.md#the-final), or a guess before it. They are the same
   for everyone who sees the profile: nothing comes from a hidden ranking, nor from a shared one, the taste of a group.
 
-## Compatibility
+## Agreement
 
-The chance that two people prefer the same of two songs, from the music each ranked **alone**: 50% is no link between their tastes.
-It compares how far each song is from the mean of each one's ranking, not its place, and trusts a ranking as far as its duels
-allow ([the maths](ranking/compatibility.md)). Songs with too few duels do not count, and there is no score without enough songs in
-common (`COMPARABLE_FROM`, `MIN_TRACKS`). A hidden playlist of the other person is left out of the score and of everything
-compared, or it would be revealed. Whoever sees a profile can compare themselves with it.
+The share of pairs of songs that two people put in the same order, over the music each ranked **alone**: 50% is chance,
+100% the same ranking. Songs with too few duels do not count, and there is no score without enough songs in common
+(`COMPARABLE_FROM`, `MIN_TRACKS`). A hidden playlist of the other person is left out, or the score would reveal it.
 
 ## Common ranking of an album
 

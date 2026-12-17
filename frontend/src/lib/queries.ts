@@ -1,6 +1,6 @@
 import { QueryClient, queryOptions, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
-import { api, ApiError, session, type Comparison, type Friends, type HiddenProfile, type Member, type Playlist, type Profile, type ProfilePlaylist, type RankedTrack, type User } from "@/lib/api";
+import { api, ApiError, session, type Friends, type HiddenProfile, type Member, type Playlist, type Profile, type ProfilePlaylist, type RankedTrack, type User } from "@/lib/api";
 
 export function createQueryClient() {
   return new QueryClient({
@@ -40,10 +40,10 @@ export const similarPeopleQuery = queryOptions({ queryKey: ["similar-people"], q
 export const suggestionsQuery = queryOptions({ queryKey: ["suggestions"], queryFn: api.suggestions });
 /** It comes from all the rankings: whatever changes one of them puts it out of date. */
 export const finalQuery = queryOptions({ queryKey: ["final"], queryFn: api.final });
+/** Read again each time it is shown: any duel may have earned one. */
+export const skinsQuery = queryOptions({ queryKey: ["skins"], queryFn: api.skins, staleTime: 0 });
 export const profileQuery = (username: string) =>
   queryOptions({ queryKey: ["profile", username], queryFn: () => api.profile(username) });
-export const comparisonQuery = (username: string) =>
-  queryOptions({ queryKey: ["profile", username, "comparison"], queryFn: () => api.comparison(username) });
 export const profilePlaylistsQuery = (username: string, kind: Playlist["kind"]) =>
   queryOptions({ queryKey: ["profile", username, kind], queryFn: () => api.profilePlaylists(username, kind) });
 
@@ -180,7 +180,7 @@ export function relationIn({ friends, received, sent }: Friends, id: number): Pr
 }
 
 /** A change of what others see of me: every list of people may show it. */
-export function useProfileMutation(mutationFn: () => Promise<User>) {
+export function useProfileMutation<TVariables = void>(mutationFn: (variables: TVariables) => Promise<User>) {
   const client = useQueryClient();
   return useMutation({
     mutationFn,
@@ -199,7 +199,7 @@ export function useFriendsMutation<TVariables>(mutationFn: (variables: TVariable
     onSuccess: (friends) => {
       client.setQueryData(friendsQuery.queryKey, friends);
       // At once, or the button would offer the same thing again until the profile is reloaded.
-      client.setQueriesData<Profile | HiddenProfile | ProfilePlaylist[] | Comparison | null>({ queryKey: ["profile"] }, (old) =>
+      client.setQueriesData<Profile | HiddenProfile | ProfilePlaylist[]>({ queryKey: ["profile"] }, (old) =>
         old && "relation" in old && old.relation !== "self" ? { ...old, relation: relationIn(friends, old.user.user_id) } : old,
       );
       void client.invalidateQueries({ queryKey: ["suggestions"] });

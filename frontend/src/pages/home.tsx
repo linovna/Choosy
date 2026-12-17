@@ -5,6 +5,7 @@ import { useShell } from "@/components/app-shell";
 import { Count } from "@/components/count";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { FinalInvitation } from "@/components/final-invitation";
+import { NewSkins } from "@/components/new-skins";
 import { PlaylistCard } from "@/components/playlist-card";
 import { PlaylistMenu } from "@/components/playlist-menu";
 import { RecordShelf } from "@/components/ranking-badge";
@@ -32,7 +33,12 @@ export function HomePage() {
         <div className="flex items-center justify-between gap-4 py-6">
           <div>
             <h1 className="text-3xl sm:text-4xl">Your music</h1>
-            {playlists && <RecordShelf records={countRecords(playlists)} className="mt-3" />}
+            {playlists && (
+              <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3 empty:hidden">
+                <RecordShelf records={countRecords(playlists)} toCollection />
+                <NewSkins />
+              </div>
+            )}
           </div>
           {playlists && (
             <Button onClick={openImport}>

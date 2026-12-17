@@ -82,10 +82,11 @@ The logo, top left, is lively here as on the landing page, unless bigger eyes ar
   duel, the menu edits (title, cover: an image to send, or the one of Deezer), hides from the profile or deletes. Shared playlists are among the others, with a small sign; a member
   can only leave them.
 - A corner of each cover says how far its ranking is, here and on profiles: an empty ring before the first duel, a ring that
-  fills up, then its [record](ranking-rules.md#records), gold, platinum or diamond. A thin ring around the record fills up to the next
+  fills up, then its [record](ranking-rules.md#records), gold, platinum or diamond, in the [skin](#collection) one wears. A thin ring around the record fills up to the next
   one, a step each time every track has played once more. The figure shows with the mouse over the card.
 - Under the title, the records one has, best first: up to three discs of each, piled close together, then their number next to the three. Never out of how
-  many: adding an album must not look like falling behind.
+  many: adding an album must not look like falling behind. They lead to the [collection](#collection), and a button next to them
+  names the skins just earned until it is opened. The end of a dose names them too.
 - With nothing to rank yet, as just after signing up, the page is an invitation instead: "Which albums do you know by
   heart?", under the eyes of the mascot, and a wall of the most popular albums, timeless and recent (`frontend/src/lib/first-albums.ts`).
   - Badges above the wall show one category only: timeless (before 2010) or a style. "More" brings those fewer
@@ -285,7 +286,7 @@ the start of their profile, with a button to the whole of it. On a smaller one, 
   - A search of people by name. While typing, those with a close name take the place of what follows, and the closest one is
     shown. Only the button "Add" asks for friendship.
   - Cards with a large picture and the reason they are here: the requests, to accept or decline; "Friends of your friends" with
-    the number of friends in common; "Same taste as you" with the compatibility; the requests without an answer, taken back on
+    the number of friends in common; "Same taste as you" with the agreement; the requests without an answer, taken back on
     the profile. A card leads to the profile.
 - The search and the person chosen are in the address, so that Back finds them again.
 - Asking a person who already asked makes you friends at once.
@@ -298,20 +299,13 @@ Readable with two playlists as with two hundred: the first page gives an overvie
 - An arrow at the top left goes back to the page the visitor came from, as it was: a search, for instance.
 - Name, arrival, duels played, friends, records (those of the rankings the visitor may see), friends in common, and one button for the friendship: ask, take the request
   back, accept, or "Friends", whose menu removes the friend after a confirmation; the playlists already shared stay
-  shared. On a phone, the picture and the name make one line, and the rest takes the whole width under them. Then the tabs:
-  Overview, Compatibility (with enough in common), Albums and Playlists with their count.
+  shared. On a phone, the picture and the name make one line, and the rest takes the whole width under them. Then three tabs, the last
+  two with their count: Overview, Albums, Playlists.
 - Overview:
-  - Compatibility, with up to three tracks both love, up to three they disagree on, and the way to the whole comparison. Without
-    enough in common, what they ranked most, to rank it too.
+  - Agreement, with up to three tracks both love and up to three they disagree on.
   - Favourites: five tracks, with their preview, numbered once they come from the [final](#final). On one's own profile, the
     invitation to the final is above them, or what opens it; once it is over, a link leads back to it.
   - The five most ranked albums, then playlists, with "See all" when there are more. On a phone, rows scroll sideways.
-- Compatibility, from the figure to the songs ([how it is measured](ranking/compatibility.md)):
-  - the score, what it feels like in a few words, what it predicts, and whether it is still an early guess;
-  - "Your song", the one both surely love, and the one that divides them most;
-  - a map: each song in common, by how much each one loves it. Pointing at a dot shows the song, pressing it plays it;
-  - what both love, what only one loves, what neither loves. Two dots on a line show by how much: a place would not;
-  - album by album, the closest first, with the number one of each.
 - Albums and Playlists: everything, with a search (title, and artist for albums) and an order: most ranked, newest,
   title, artist for albums. Both are in the address, so that Back finds them again.
 - A playlist has the covers of its first three in a corner of its cover.
@@ -320,6 +314,16 @@ Readable with two playlists as with two hundred: the first page gives an overvie
   there, by a click on it: the rest is in the settings.
 - A profile that is closed to the visitor: the name, "Private profile" and the friendship button. Guests have no profile
   and see none.
+
+## Collection
+
+The [skins](ranking-rules.md#skins) of the records: a reward to find, then to wear.
+
+- At the top, the gold, the platinum and the diamond in the skin worn, large.
+- "Yours": a touch wears another one, at once and everywhere. Those earned since the last visit are marked "New".
+- "To find": the outline of each other skin, and what earns it. No count and no progress: nothing here is late.
+- A ranking shows the skin of the person it belongs to: theirs on their profile and on their rankings, one's own elsewhere.
+- Guests collect too, and keep everything with their account.
 
 ## Settings
 

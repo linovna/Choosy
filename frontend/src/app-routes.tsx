@@ -4,8 +4,9 @@ import { lazy, Suspense } from "react";
 import { Link, Navigate, Outlet, useLocation, type RouteObject } from "react-router";
 import { EmptyState, ErrorState } from "@/components/feedback";
 import { buttonVariants } from "@/components/ui/button";
-import { meQuery, playlistsQuery, useIsSignedIn } from "@/lib/queries";
+import { meQuery, playlistsQuery, useIsSignedIn, useMe } from "@/lib/queries";
 import { loadApp, orReload } from "@/lib/load-app";
+import { WornSkin } from "@/lib/worn-skin";
 import { LandingPage } from "@/pages/landing";
 
 // Apart from the landing page, which a new visitor then gets without waiting for the rest.
@@ -20,8 +21,8 @@ const FriendList = lazy(async () => ({ default: (await orReload(loadApp())).Frie
 const AddFriends = lazy(async () => ({ default: (await orReload(loadApp())).AddFriends }));
 const ProfilePage = lazy(async () => ({ default: (await orReload(loadApp())).ProfilePage }));
 const ProfileOverview = lazy(async () => ({ default: (await orReload(loadApp())).ProfileOverview }));
-const ProfileComparison = lazy(async () => ({ default: (await orReload(loadApp())).ProfileComparison }));
 const ProfileList = lazy(async () => ({ default: (await orReload(loadApp())).ProfileList }));
+const CollectionPage = lazy(async () => ({ default: (await orReload(loadApp())).CollectionPage }));
 const SettingsPage = lazy(async () => ({ default: (await orReload(loadApp())).SettingsPage }));
 
 /** What every page of the shell shows is asked for at the same time as their code. */
@@ -34,12 +35,15 @@ function Shell() {
 /** Signed out, "/" is the landing page and everything else leads to it. */
 function SignedIn() {
   const signedIn = useIsSignedIn();
+  const { data: me } = useMe();
   const { pathname } = useLocation();
   if (signedIn)
     return (
-      <Suspense>
-        <Outlet />
-      </Suspense>
+      <WornSkin value={me?.record_skin ?? null}>
+        <Suspense>
+          <Outlet />
+        </Suspense>
+      </WornSkin>
     );
   return pathname === "/" ? <LandingPage /> : <Navigate to="/" replace />;
 }
@@ -90,11 +94,11 @@ export const createRoutes = (): RouteObject[] => [
             element: <ProfilePage />,
             children: [
               { index: true, element: <ProfileOverview /> },
-              { path: "compatibility", element: <ProfileComparison /> },
               { path: "albums", element: <ProfileList key="album" kind="album" /> },
               { path: "playlists", element: <ProfileList key="playlist" kind="playlist" /> },
             ],
           },
+          { path: "/collection", element: <CollectionPage /> },
           { path: "/settings", element: <SettingsPage /> },
           { path: "*", element: <NotFound /> },
         ],

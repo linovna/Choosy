@@ -95,7 +95,7 @@ export const PALETTE_NAMES = Object.keys(PALETTES) as Palette[];
 const SEEDS = 10_000;
 
 /** Mulberry32: the same numbers everywhere for the same seed. */
-function randomFrom(seed: number): Random {
+export function randomFrom(seed: number): Random {
   let state = seed | 0;
   return () => {
     state = (state + 0x6d2b79f5) | 0;

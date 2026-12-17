@@ -17,7 +17,6 @@ tables of these pages mean the Elo it had before, kept in `backend/simulations/f
 | [`duels.md`](duels.md) | Which two tracks to ask about next? |
 | [`time-and-people.md`](time-and-people.md) | What when tastes move, when several people rank, when albums must be compared? |
 | [`final.md`](final.md) | Which tracks of all one's rankings meet in the final, and for how many duels? |
-| [`compatibility.md`](compatibility.md) | How close are the tastes of two people, and which songs say it best? |
 | [`everyone.md`](everyone.md) | How to read the rankings of many people as the taste of everyone? |
 | [`building.md`](building.md) | What does it cost to run, and what is stored? |
 

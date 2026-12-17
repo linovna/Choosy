@@ -12,6 +12,7 @@ from app.models.playlist_voice import PlaylistVoice
 from app.models.rate_limit import RateLimit
 from app.models.track import Track
 from app.models.user_photo import UserPhoto
+from app.models.user_skin import UserSkin
 
 __all__ = [
     "Album",
@@ -27,4 +28,5 @@ __all__ = [
     "RateLimit",
     "Track",
     "UserPhoto",
+    "UserSkin",
 ]

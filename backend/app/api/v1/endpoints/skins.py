@@ -1,0 +1,30 @@
+from fastapi import APIRouter, Depends, status
+from sqlalchemy.orm import Session
+
+from app.core.dependencies import get_current_user
+from app.db.session import get_db
+from app.models.app_user import AppUser
+from app.schemas.skins import SkinChoice, SkinPublic
+from app.schemas.users import UserPublic
+from app.services.skin_service import SkinService
+
+router = APIRouter()
+
+
+@router.get("/skins", response_model=list[SkinPublic])
+def list_skins(db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)) -> list[SkinPublic]:
+    """The whole collection. Those just earned are given here."""
+    return SkinService().collection(db, user=current_user)
+
+
+@router.post("/skins/seen", status_code=status.HTTP_204_NO_CONTENT)
+def mark_skins_seen(db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)) -> None:
+    SkinService().mark_seen(db, user=current_user)
+
+
+@router.put("/users/me/skin", response_model=UserPublic)
+def choose_skin(
+    payload: SkinChoice, db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)
+) -> AppUser:
+    """What the records of this person look like, for them and on their profile."""
+    return SkinService().choose(db, user=current_user, skin=payload.skin)
