@@ -211,7 +211,7 @@ function ViewButton({ view, current, label, children }: { view: View; current: V
 }
 
 const ROW =
-  "grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 px-2 md:grid-cols-[minmax(0,1fr)_9.5rem_3.5rem_4.5rem] xl:grid-cols-[minmax(0,1fr)_11rem_3.5rem_3.5rem_7rem_4.5rem] md:gap-x-5";
+  "grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 px-2 md:grid-cols-[minmax(0,1fr)_10.5rem_3.5rem_4.5rem] xl:grid-cols-[minmax(0,1fr)_12rem_3.5rem_3.5rem_7rem_4.5rem] md:gap-x-5";
 
 function Header({ sort, reversed, onSort }: Pick<Filters, "sort" | "reversed"> & { onSort: (sort: Sort) => void }) {
   const column = (by: Sort, className?: string) => (
@@ -297,10 +297,10 @@ function Progress({ playlist }: { playlist: Playlist }) {
       <RankingBadge playlist={playlist} className="relative bg-transparent shadow-none md:hidden" />
       <div className="flex items-center gap-3 max-md:hidden" title={next && `Next: ${next.name}`}>
         <RankingProgress value={progress} towards={next?.name ?? "diamond"} className="flex-1" />
-        <span className="flex w-18 items-center gap-1.5 text-sm text-muted-foreground tabular-nums">
+        <span className="flex w-22 shrink-0 items-center gap-1.5 text-sm text-muted-foreground tabular-nums">
           {record ? (
             <>
-              <RecordDisc record={record} ranking={playlist.playlist_id} className="size-5" />
+              <RecordDisc record={record} ranking={playlist.playlist_id} className="size-5 shrink-0" />
               <span className="first-letter:uppercase">{record}</span>
             </>
           ) : (
