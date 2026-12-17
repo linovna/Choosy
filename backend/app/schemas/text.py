@@ -6,8 +6,8 @@ from typing import Annotated
 
 from pydantic import AfterValidator, EmailStr
 
-# "Maximilien de La Rochefoucauld": a longer name does not fit the top of a profile. Also in frontend/src/lib/api.ts.
-MAX_NAME_LENGTH = 30
+# Short enough to fit wherever a name is written. Also in frontend/src/lib/api.ts.
+MAX_NAME_LENGTH = 20
 
 
 def _one_line(text: str, name: str, max_length: int) -> str:
@@ -21,7 +21,7 @@ def _one_line(text: str, name: str, max_length: int) -> str:
 
 
 def clean_username(username: str) -> str:
-    """Two usernames that look the same must be the same: "ｌｅａ" is "lea"."""
+    """In ordinary letters, as people look for them: "ｌｅａ" is "lea"."""
     return _one_line(unicodedata.normalize("NFKC", username), "name", MAX_NAME_LENGTH)
 
 

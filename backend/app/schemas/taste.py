@@ -33,11 +33,16 @@ class TastePlace(BaseModel):
     is_sure: bool = Field(description="Enough tracks for the place not to move much any more")
 
 
+class DotPerson(BaseModel):
+    code: str
+    username: str
+
+
 class TasteDots(BaseModel):
     """The people of one square of the map, at one level."""
 
     dots: list[int] = Field(default_factory=list, description="x, y, x, y… in ten-thousandths")
-    names: list[str | None] = Field(
+    people: list[DotPerson | None] = Field(
         default_factory=list, description="Of each dot, in the same order; null for those who may not be named"
     )
 

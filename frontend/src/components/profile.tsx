@@ -3,7 +3,7 @@ import { CheckIcon, ChevronRightIcon, EllipsisIcon, LockIcon, UserCheckIcon, Use
 import { memo, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
-import { Avatar, profilePath } from "@/components/avatar";
+import { Avatar } from "@/components/avatar";
 import { CompatibilityCard, CompatibilityPanel, FewSongs } from "@/components/comparison";
 import { Count } from "@/components/count";
 import { ErrorState, Skeleton } from "@/components/feedback";
@@ -26,6 +26,7 @@ import { cn } from "@/lib/cn";
 import { thumbnail } from "@/lib/cover-size";
 import { compact, exact, formatMonth, percent } from "@/lib/format";
 import { authorOf } from "@/lib/kinds";
+import { profilePath } from "@/lib/profile-path";
 import { profileQuery, useFriendsMutation, useMe } from "@/lib/queries";
 import { favouritesStory } from "@/lib/story";
 
@@ -115,8 +116,8 @@ function FriendSign() {
  * A glance at someone without leaving the page: what we share, what they love most, and what to do next. A press anywhere opens the
  * profile; the keyboard has the link of the name. `songs`: with room for those that bring us together or apart.
  */
-export function PocketProfile({ username, songs = false, className }: { username: string; songs?: boolean; className?: string }) {
-  const { data: profile, error, refetch } = useQuery(profileQuery(username));
+export function PocketProfile({ code, songs = false, className }: { code: string; songs?: boolean; className?: string }) {
+  const { data: profile, error, refetch } = useQuery(profileQuery(code));
   const navigate = useNavigate();
   if (error && !profile)
     return (
@@ -136,7 +137,7 @@ export function PocketProfile({ username, songs = false, className }: { username
     // What can be pressed keeps its own use, and so does a dialog opened from here, which is elsewhere in the page.
     if (!(target instanceof Element) || !currentTarget.contains(target) || target.closest("a, button")) return;
     if (window.getSelection()?.isCollapsed === false) return;
-    void navigate(profilePath(user.username));
+    void navigate(profilePath(user));
   };
   return (
     <div onClick={open} className={cn("group/preview flex cursor-pointer flex-col gap-5", className)}>
@@ -144,7 +145,7 @@ export function PocketProfile({ username, songs = false, className }: { username
         <Avatar person={user} className="size-16" />
         <div className="min-w-0">
           <h3 className="text-xl leading-tight wrap-break-word">
-            <Link to={profilePath(user.username)} data-tip="See profile" className="rounded-md">
+            <Link to={profilePath(user)} data-tip="See profile" className="rounded-md">
               {user.username}
               <ChevronRightIcon className="ml-1 inline size-5 text-muted-foreground transition group-hover/preview:translate-x-1 group-hover/preview:text-foreground" aria-hidden />
             </Link>
@@ -210,7 +211,7 @@ function FriendButton({ profile: { user, relation } }: { profile: Profile | Hidd
       return null;
     case "none":
       return (
-        <Button busy={add.isPending} onClick={() => add.mutate(user.username, { onError })}>
+        <Button busy={add.isPending} onClick={() => add.mutate(user.code, { onError })}>
           <UserPlusIcon /> Add friend
         </Button>
       );
@@ -339,7 +340,7 @@ export function ProfileSections({ profile }: { profile: Profile }) {
         <StoryDialog open={making} onOpenChange={setMaking} url={window.location.origin} stories={[favouritesStory({ tracks: profile.favourites })]} />
       )}
       <CompatibilityPanel profile={profile} />
-      {profile.relation === "self" && <FinalInvitation from={profilePath(profile.user.username)} explain />}
+      {profile.relation === "self" && <FinalInvitation from={profilePath(profile.user)} explain />}
       {profile.favourites.length > 0 && (
         <Section
           title="Favourites"
@@ -347,7 +348,7 @@ export function ProfileSections({ profile }: { profile: Profile }) {
             profile.relation === "self" && (
               <div className="flex gap-5">
                 {profile.favourites_are_chosen && (
-                  <Link to="/final" state={{ from: profilePath(profile.user.username) }} className={SECTION_LINK}>
+                  <Link to="/final" state={{ from: profilePath(profile.user) }} className={SECTION_LINK}>
                     Your final
                   </Link>
                 )}
@@ -370,7 +371,7 @@ export function ProfileSections({ profile }: { profile: Profile }) {
       {hasCollection(profile) && (
         <Section
           title="Collection"
-          seeAll={`${profilePath(profile.user.username)}/collection`}
+          seeAll={`${profilePath(profile.user)}/collection`}
         >
           <SkinCase profile={profile} />
         </Section>
@@ -379,7 +380,7 @@ export function ProfileSections({ profile }: { profile: Profile }) {
         const items = profile[path];
         return (
           items.length > 0 && (
-            <Section key={path} title={title} seeAll={profile[`nb_${path}`] > items.length ? `${profilePath(profile.user.username)}/${path}` : undefined}>
+            <Section key={path} title={title} seeAll={profile[`nb_${path}`] > items.length ? `${profilePath(profile.user)}/${path}` : undefined}>
               <Row>
                 {items.map((playlist) => (
                   <ProfileCard key={playlist.playlist_id} playlist={playlist} isMine={profile.relation === "self"} className={ROW_ITEM} />

@@ -1,10 +1,11 @@
-from typing import Annotated, Literal
+from typing import Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field
 
 from app.schemas.playlists import Kind
 from app.schemas.profiles import CompatibilityPublic, PodiumTrack
 from app.schemas.social import Relation, UserSummary
+from app.schemas.text import Username
 
 
 class InviteRequest(BaseModel):
@@ -17,7 +18,7 @@ class InviteLink(BaseModel):
 
 
 class InviteName(BaseModel):
-    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
+    name: Username
 
 
 class InviteNews(BaseModel):

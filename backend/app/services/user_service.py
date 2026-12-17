@@ -62,7 +62,7 @@ class UserService:
             db.commit()
         except IntegrityError as exc:
             db.rollback()
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Name or email already in use") from exc
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already in use") from exc
 
         db.refresh(user)
         return user

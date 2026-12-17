@@ -17,7 +17,7 @@ import { StoryDialog } from "@/components/story-dialog";
 import { Field } from "@/components/ui/field";
 import { ShareDialog } from "@/components/share-button";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { api, ApiError, session, type Compatibility, type Invite, type InviteComparison } from "@/lib/api";
+import { api, ApiError, MAX_NAME_LENGTH, session, type Compatibility, type Invite, type InviteComparison } from "@/lib/api";
 import { prediction, verdict } from "@/lib/compatibility";
 import { percent, plural } from "@/lib/format";
 import { groupPath, inviteUrl, pendingInvite } from "@/lib/invites";
@@ -175,7 +175,7 @@ function WhoAreYou({ sender, busy, onAnswer }: { sender: Invite["sender"]; busy:
     >
       <Avatar person={sender} className="size-14" />
       <h1 className="mt-4 text-3xl leading-[1.1] wrap-break-word sm:text-5xl">Your result is ready</h1>
-      <Field label={`What does ${sender.username} call you?`} name="name" value={name} onChange={(event) => setName(event.target.value)} maxLength={30} autoComplete="given-name" autoFocus required className="mt-8 w-full text-left" />
+      <Field label={`What does ${sender.username} call you?`} name="name" value={name} onChange={(event) => setName(event.target.value)} maxLength={MAX_NAME_LENGTH} autoComplete="given-name" autoFocus required className="mt-8 w-full text-left" />
       <Button type="submit" size="lg" className="mt-3 w-full" busy={busy} disabled={!name.trim()}>
         See how much you agree
       </Button>

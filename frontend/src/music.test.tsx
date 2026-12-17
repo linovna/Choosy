@@ -12,7 +12,7 @@ const sos = album(2, "SOS", "SZA");
 const am = album(3, "AM", "Arctic Monkeys", { nb_comparisons: 60, placement_progress: 1, nb_rounds: 5, last_duel_at: "2026-12-12T10:00:00Z" });
 const trip = playlist({ playlist_id: 4, title: "Road trip", creator: "lea", nb_comparisons: 2, placement_progress: 0.1, last_duel_at: "2026-12-11T10:00:00Z" });
 
-const person = { user_id: 2, username: "max", avatar_url: null, avatar_design: null, record_skin: null };
+const person = { user_id: 2, code: "maxcode", username: "max", avatar_url: null, avatar_design: null, record_skin: null };
 const suggested: Suggestions = {
   to_start: [],
   albums: [{ album_id: 50, title: "Ctrl", artist: "SZA", picture_med: null, picture_big: null, nb_people: 0, nb_friends: 1, reason: { kind: "friends", title: null, friends: [person], nb_friends: 1 } }],
@@ -20,7 +20,7 @@ const suggested: Suggestions = {
 
 function open(path: string, over: Parameters<typeof fakeApi>[0] = {}) {
   const calls = fakeApi({
-    "GET /users/me": () => ({ ...person, user_id: 1, username: "lea", email: "lea@example.com", is_guest: false }),
+    "GET /users/me": () => ({ ...person, user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", is_guest: false }),
     "GET /playlists": () => [trip, am, sos, blonde],
     "GET /friends": () => ({ friends: [], received: [], sent: [] }),
     "GET /skins": () => [],

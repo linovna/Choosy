@@ -1,7 +1,7 @@
 import { ChevronRightIcon } from "lucide-react";
 import { useState, type PointerEvent, type ReactNode } from "react";
 import { Link } from "react-router";
-import { Avatar, profilePath } from "@/components/avatar";
+import { Avatar } from "@/components/avatar";
 import { Cover } from "@/components/cover";
 import { HOW_PATH, HowWord } from "@/components/how-link";
 import { PlayableCover, PreviewButton } from "@/components/media";
@@ -12,6 +12,7 @@ import { prediction, verdict } from "@/lib/compatibility";
 import { thumbnail } from "@/lib/cover-size";
 import { percent, plural } from "@/lib/format";
 import { player } from "@/lib/player";
+import { profilePath } from "@/lib/profile-path";
 import { useMe } from "@/lib/queries";
 
 /** The colour of each person, everywhere in a comparison. */
@@ -36,7 +37,7 @@ export function CompatibilityPanel({ profile }: { profile: Profile }) {
         <p className="font-display text-7xl font-extrabold text-primary-text tabular-nums">{percent(compatibility.score)}</p>
         <p className="min-w-0 wrap-break-word text-muted-foreground">compatible with {user.username}</p>
       </div>
-      <Link to={`${profilePath(user.username)}/compatibility`} replace preventScrollReset className={buttonVariants({ variant: "secondary" })}>
+      <Link to={`${profilePath(user)}/compatibility`} replace preventScrollReset className={buttonVariants({ variant: "secondary" })}>
         Compare everything
       </Link>
     </section>
@@ -70,7 +71,7 @@ export function CompatibilityCard({ compatibility, person }: { compatibility: Co
         </div>
       </div>
       <h2 className="mt-4 text-2xl">
-        <Link to={`${profilePath(person.username)}/compatibility`} replace preventScrollReset data-tip="Compare everything" className="after:absolute after:inset-0 after:rounded-3xl">
+        <Link to={`${profilePath(person)}/compatibility`} replace preventScrollReset data-tip="Compare everything" className="after:absolute after:inset-0 after:rounded-3xl">
           {verdict(score)}
           <ChevronRightIcon className="ml-1 inline size-5 text-muted-foreground transition group-hover:translate-x-1 group-hover:text-foreground" aria-hidden />
         </Link>

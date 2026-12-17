@@ -1,3 +1,4 @@
+import secrets
 from datetime import datetime
 from typing import TYPE_CHECKING
 
@@ -5,10 +6,8 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
-    ColumnElement,
     DateTime,
     Identity,
-    Index,
     Integer,
     Text,
     false,
@@ -26,12 +25,24 @@ if TYPE_CHECKING:
 # Placeholder address of the guests, on a reserved domain (RFC 2606) that sign-up rejects.
 GUEST_EMAIL_DOMAIN = "guest.invalid"
 
+# No vowel, so no word, and nothing that looks like something else.
+CODE_CHARACTERS = "bcdfghjkmnpqrstvwxz23456789"
+CODE_LENGTH = 8
+
+
+def draw_code() -> str:
+    """By lot: numbers that follow each other would let anyone go through all the accounts."""
+    return "".join(secrets.choice(CODE_CHARACTERS) for _ in range(CODE_LENGTH))
+
 
 class AppUser(Base):
     __tablename__ = "app_user"
     __table_args__ = (CheckConstraint("visibility IN ('private', 'friends', 'public')", name="chk_user_visibility"),)
 
     user_id: Mapped[int] = mapped_column(Integer, Identity(always=False), primary_key=True)
+    # What the address of their profile ends with, whatever they are called.
+    code: Mapped[str] = mapped_column(Text, unique=True, nullable=False, default=draw_code)
+    # Several people may have the same.
     username: Mapped[str] = mapped_column(Text, nullable=False)
     email: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(Text, nullable=False)
@@ -68,11 +79,3 @@ class AppUser(Base):
     )
 
     playlists: Mapped[list["Playlist"]] = relationship("Playlist", back_populates="user", cascade="all, delete-orphan")
-
-
-# "Lea" and "lea" are the same person: people are found by username.
-Index("uq_app_user_username_lower", func.lower(AppUser.username), unique=True)
-
-
-def has_username(username: str) -> ColumnElement[bool]:
-    return func.lower(AppUser.username) == func.lower(username)

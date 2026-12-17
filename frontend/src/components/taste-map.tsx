@@ -1,13 +1,14 @@
 import { MinusIcon, PlusIcon, XIcon } from "lucide-react";
 import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from "react";
 import { Link } from "react-router";
-import { Avatar, profilePath } from "@/components/avatar";
+import { Avatar } from "@/components/avatar";
 import { PocketProfile } from "@/components/profile";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import type { FriendOnMap, TasteMap } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { exact } from "@/lib/format";
+import { profilePath } from "@/lib/profile-path";
 import { useMe } from "@/lib/queries";
 import { frame, nearest, readable, type Someone, type Spot } from "@/lib/taste-map";
 import { centred, moved, WHOLE, zoomed, type Camera } from "@/lib/taste-map-camera";
@@ -31,6 +32,8 @@ function picturesOf(crowd: number[], canvas: Element) {
   ready.set(crowd, all);
   return all;
 }
+
+type Chosen = Spot & { person: NonNullable<Someone["person"]> };
 
 interface TasteMapViewProps {
   map: TasteMap;
@@ -58,7 +61,7 @@ export function TasteMapView({ map, full = false, corner, title }: TasteMapViewP
   const { place, scale } = framed;
 
   const [pointed, setPointed] = useState<Someone | null>(null);
-  const [chosen, setChosen] = useState<(Spot & { name: string }) | null>(null);
+  const [chosen, setChosen] = useState<Chosen | null>(null);
   // Names follow the zoom by steps: choosing them for every picture would cost more than drawing it.
   const [closeness, setCloseness] = useState(1);
   const isFar = dotsShown(closeness) < 0.5;
@@ -131,7 +134,7 @@ export function TasteMapView({ map, full = false, corner, title }: TasteMapViewP
   useWheel(area, target, zoom);
   const hand = useHand(target, look, size);
 
-  const choose = (someone: Spot & { name: string }) => {
+  const choose = (someone: Chosen) => {
     setChosen(someone);
     // Out from under the window that opens: at the right of a large map, at the bottom of a small one.
     const { left, top } = place(someone);
@@ -164,7 +167,8 @@ export function TasteMapView({ map, full = false, corner, title }: TasteMapViewP
     const friend = (event.target as Element).closest<HTMLElement>("a")?.closest<HTMLElement>("[data-x]");
     if (friend) {
       if (!isPlain(event)) return;
-      choose({ ...spotOf(friend), name: friend.dataset.name! });
+      const person = friends.find(({ code }) => code === friend.dataset.code);
+      if (person) choose({ ...spotOf(friend), person });
       return;
     }
     // The second press of a double one, which zooms.
@@ -177,10 +181,10 @@ export function TasteMapView({ map, full = false, corner, title }: TasteMapViewP
     }
     const isTouch = window.matchMedia("(pointer: coarse)").matches;
     const someone = under(event, isTouch ? REACH.touch : REACH.mouse);
-    if (someone?.name) choose({ ...someone, name: someone.name });
+    if (someone?.person) choose({ ...someone, person: someone.person });
     else setChosen(null);
     // A finger does not hover: it learns here that this one has no name.
-    if (isTouch) setPointed(someone?.name ? null : someone);
+    if (isTouch) setPointed(someone?.person ? null : someone);
   };
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.target !== box.current || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -190,16 +194,16 @@ export function TasteMapView({ map, full = false, corner, title }: TasteMapViewP
     else if (event.key === "-") zoom(1 / STEP);
     else if (event.key === "0") look(WHOLE);
     else if (event.key === "Enter") {
-      const someone = nearest(squares.flatMap((square) => square.people).filter(({ name }) => name), { x: width / 2, y: height / 2 }, Infinity, place, camera.current, size);
-      if (someone?.name) {
+      const someone = nearest(squares.flatMap((square) => square.people).filter(({ person }) => person), { x: width / 2, y: height / 2 }, Infinity, place, camera.current, size);
+      if (someone?.person) {
         if (target.current.zoom < CLOSE) find(someone);
-        choose({ ...someone, name: someone.name });
+        choose({ ...someone, person: someone.person });
       }
     } else if (arrows[event.key] && target.current.zoom > 1) look(moved(target.current, ...arrows[event.key]!, size));
     else return;
     event.preventDefault();
   };
-  const isFriend = ({ name }: Someone) => friends.some((friend) => friend.username === name);
+  const isFriend = ({ person }: Someone) => friends.some((friend) => friend.code === person?.code);
   const ringOf = (someone: Someone) => (isFriend(someone) ? 32 : 2 * dotRadius(scale, closeness) + 10);
 
   return (
@@ -215,7 +219,7 @@ export function TasteMapView({ map, full = false, corner, title }: TasteMapViewP
           {title((friend) => {
             // Come closer, they may be out of sight.
             if (target.current.zoom > 1) find(friend);
-            choose({ ...friend, name: friend.username });
+            choose({ x: friend.x, y: friend.y, person: friend });
           })}
         </div>
       )}
@@ -230,7 +234,7 @@ export function TasteMapView({ map, full = false, corner, title }: TasteMapViewP
             "absolute inset-0 cursor-grab overflow-clip select-none active:cursor-grabbing",
             full ? "touch-none" : "touch-pan-y rounded-3xl",
             isFar && "cursor-zoom-in",
-            pointed?.name && "cursor-pointer",
+            pointed?.person && "cursor-pointer",
           )}
           onKeyDown={onKeyDown}
           onFocus={(event) => {
@@ -261,7 +265,7 @@ export function TasteMapView({ map, full = false, corner, title }: TasteMapViewP
               </span>
             </span>
           ))}
-          <Friends friends={friends} chosen={chosen?.name} />
+          <Friends friends={friends} chosen={chosen?.person.code} />
           {me && user && (
             <div {...pin(me)} className="pointer-events-none absolute top-0 left-0 z-10 will-change-transform" role="img" aria-label="You">
               <Avatar person={user} className="size-9 ring-3 ring-foreground" />
@@ -275,7 +279,7 @@ export function TasteMapView({ map, full = false, corner, title }: TasteMapViewP
                   <span className="block rounded-full ring-2 ring-foreground" style={{ width: ringOf(someone), height: ringOf(someone) }} />
                   {someone === pointed && (
                     <span className="absolute bottom-full left-1/2 mb-2 -translate-x-1/2 rounded-lg bg-foreground px-2.5 py-1 text-[0.8125rem] font-medium whitespace-nowrap text-page">
-                      {someone.name ?? "Private profile"}
+                      {someone.person?.username ?? "Private profile"}
                     </span>
                   )}
                 </div>
@@ -293,13 +297,13 @@ export function TasteMapView({ map, full = false, corner, title }: TasteMapViewP
         </div>
         {chosen && (
           <aside
-            aria-label={`Preview of ${chosen.name}`}
+            aria-label={`Preview of ${chosen.person.username}`}
             className={cn(
               "fixed inset-x-2 bottom-2 z-30 max-h-[60dvh] animate-in overflow-y-auto rounded-3xl bg-popover shadow-2xl ring-1 ring-foreground/10 duration-200 fade-in slide-in-from-bottom-2 sm:absolute sm:inset-x-auto sm:right-4 sm:bottom-auto sm:w-88",
               full ? "sm:top-32 sm:max-h-[calc(100%-9rem)]" : "sm:top-24 sm:max-h-[calc(100%-6rem)]",
             )}
           >
-            <PocketProfile key={chosen.name} username={chosen.name} className="p-5" />
+            <PocketProfile key={chosen.person.code} code={chosen.person.code} className="p-5" />
             <Button variant="ghost" size="icon-sm" className="absolute top-3 right-3" aria-label="Close" onClick={() => setChosen(null)}>
               <XIcon />
             </Button>
@@ -315,16 +319,16 @@ const Friends = memo(function Friends({ friends, chosen }: { friends: TasteMap["
   return (
     <ul aria-label="Your friends on the map">
       {friends.map((friend) => (
-        <li key={friend.user_id} {...pin(friend)} data-name={friend.username} className={cn("absolute top-0 left-0 will-change-transform hover:z-10", friend.username === chosen && "z-10")}>
+        <li key={friend.user_id} {...pin(friend)} data-code={friend.code} className={cn("absolute top-0 left-0 will-change-transform hover:z-10", friend.code === chosen && "z-10")}>
           <Link
-            to={profilePath(friend.username)}
+            to={profilePath(friend)}
             aria-label={friend.username}
             data-tip={friend.username}
             // The map shows a preview instead.
             onClick={(event) => isPlain(event) && event.preventDefault()}
             className={cn(
               "relative block rounded-full ring-2 ring-page transition-transform hover:scale-125",
-              friend.username === chosen && "after:absolute after:-inset-1 after:rounded-full after:ring-2 after:ring-foreground",
+              friend.code === chosen && "after:absolute after:-inset-1 after:rounded-full after:ring-2 after:ring-foreground",
             )}
           >
             <Avatar person={friend} className="size-6" />

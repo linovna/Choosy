@@ -73,7 +73,7 @@ export function FriendList() {
   const tasteOf = new Map(tastes?.map((taste) => [taste.user_id, taste]));
   const friends = sorted(data.friends, tasteOf, sort).filter((f) => normalize(f.username).includes(normalize(typed)));
   // Someone is always shown: the first one, until another is chosen, or once the one shown is no longer there.
-  const shown = friends.find((f) => f.username === params.get("u")) ?? friends[0];
+  const shown = friends.find((f) => f.code === params.get("u")) ?? friends[0];
   return (
     <div className={PEOPLE_AND_PREVIEW}>
       <div>
@@ -101,13 +101,13 @@ export function FriendList() {
               key={f.user_id}
               person={f}
               detail={<Compatible score={tasteOf.get(f.user_id)?.compatibility ?? null} />}
-              onPreview={() => show({ u: f.username })}
+              onPreview={() => show({ u: f.code })}
               current={wide && f === shown}
             />
           ))}
         </PersonCards>
       </div>
-      {wide && shown && <PersonPreview key={shown.user_id} username={shown.username} />}
+      {wide && shown && <PersonPreview key={shown.user_id} person={shown} />}
     </div>
   );
 }

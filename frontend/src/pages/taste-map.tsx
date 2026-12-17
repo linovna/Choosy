@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ImageIcon, MaximizeIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
-import { Avatar, profilePath } from "@/components/avatar";
+import { Avatar } from "@/components/avatar";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { HowWord, TASTES_PATH } from "@/components/how-link";
 import { NoOne } from "@/components/people";
@@ -12,6 +12,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { FullScreen } from "@/components/ui/full-screen";
 import type { FriendOnMap, TasteMap, TastePlace } from "@/lib/api";
 import { exact, percent } from "@/lib/format";
+import { profilePath } from "@/lib/profile-path";
 import { tasteMapQuery, useMe } from "@/lib/queries";
 import { tasteStory } from "@/lib/story";
 import { alongLine, rarityVerdict, spread } from "@/lib/taste-map";
@@ -119,7 +120,7 @@ function Rarity({ me, map, onFriend }: RarityProps) {
             {friends.map(({ friend, left }) => (
               <li key={friend.user_id} style={{ left }} className="absolute top-1/2 -translate-1/2 hover:z-10">
                 <Link
-                  to={profilePath(friend.username)}
+                  to={profilePath(friend)}
                   aria-label={friend.username}
                   data-tip={friend.username}
                   onClick={(event) => {

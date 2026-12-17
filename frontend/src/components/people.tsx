@@ -1,11 +1,12 @@
 import type { MouseEvent, ReactNode } from "react";
 import { Link } from "react-router";
-import { Avatar, profilePath } from "@/components/avatar";
+import { Avatar } from "@/components/avatar";
 import { Skeleton } from "@/components/feedback";
 import { BigMascot } from "@/components/mascot";
 import { PocketProfile } from "@/components/profile";
 import type { Person } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { profilePath } from "@/lib/profile-path";
 import { isWide } from "@/lib/wide-screen";
 
 /** People on the left, the one chosen among them on the right. On a small screen, the people alone. */
@@ -50,7 +51,7 @@ export function PersonCard({ person, detail, onPreview, current = false, childre
     >
       <Avatar person={person} className="size-18" />
       <Link
-        to={profilePath(person.username)}
+        to={profilePath(person)}
         onClick={onPreview && previewInstead(onPreview)}
         aria-current={current || undefined}
         data-tip={person.username}
@@ -65,10 +66,10 @@ export function PersonCard({ person, detail, onPreview, current = false, childre
 }
 
 /** It stays in sight while the page scrolls. Remounted for each person: give it a key. */
-export function PersonPreview({ username }: { username: string }) {
+export function PersonPreview({ person }: { person: Person }) {
   return (
-    <section aria-label={`Preview of ${username}`} className="sticky top-8 min-w-0 rounded-3xl bg-card">
-      <PocketProfile username={username} songs className="p-6" />
+    <section aria-label={`Preview of ${person.username}`} className="sticky top-8 min-w-0 rounded-3xl bg-card">
+      <PocketProfile code={person.code} songs className="p-6" />
     </section>
   );
 }

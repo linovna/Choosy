@@ -14,7 +14,7 @@ What each page shows and does. The look is in [`design-system.md`](design-system
 | Search | `/albums` |
 | Album, by everyone | `/albums/:id`, its id on Deezer |
 | Friends | `/friends`, `/friends/add`, `/friends/map` |
-| Profile | `/u/:username`, `/u/:username/playlists`, `/u/:username/albums` |
+| Profile | `/u/:profile`, `/u/:profile/playlists`, `/u/:profile/albums` |
 | Collection | `/collection`, `/collection/records` |
 | Settings | `/settings`, from the account menu |
 | How it works | `/how-it-works`, signed in or not; the other tabs at `/how-it-works/maths` and `/how-it-works/tastes` |

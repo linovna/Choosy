@@ -3,10 +3,11 @@ import { ArrowLeftIcon } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router";
-import { Avatar, profilePath } from "@/components/avatar";
+import { Avatar } from "@/components/avatar";
 import { buttonVariants } from "@/components/ui/button";
 import type { Person, Playlist } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { profilePath } from "@/lib/profile-path";
 import { playlistsQuery } from "@/lib/queries";
 import { useSameSection } from "@/lib/use-section";
 
@@ -63,7 +64,7 @@ export function WhoseRanking({ playlist: { owner }, mine }: { playlist: Playlist
       person={owner}
       title={
         <>
-          <Link to={profilePath(owner.username)} className="hover:underline">{owner.username}</Link>’s ranking
+          <Link to={profilePath(owner)} className="hover:underline">{owner.username}</Link>’s ranking
         </>
       }
     >
