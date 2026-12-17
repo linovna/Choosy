@@ -54,6 +54,7 @@ One choice for the whole account:
 ## What a profile shows
 
 - It lists what the person owns: a shared playlist is on its owner's profile only.
+- The Deezer profile someone imports from is for them only: it shows nowhere, not even to friends.
 - The number of duels includes those of hidden playlists, without naming them.
 - Favourites are the first five of the person's [final](ranking-rules.md#the-final), or a guess before it. They are the same
   for everyone who sees the profile: nothing comes from a hidden ranking, nor from a shared one, the taste of a group.

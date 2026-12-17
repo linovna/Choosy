@@ -14,6 +14,7 @@ const HomePage = lazy(async () => ({ default: (await orReload(loadApp())).HomePa
 const PlaylistPage = lazy(async () => ({ default: (await orReload(loadApp())).PlaylistPage }));
 const SearchPage = lazy(async () => ({ default: (await orReload(loadApp())).SearchPage }));
 const AlbumPage = lazy(async () => ({ default: (await orReload(loadApp())).AlbumPage }));
+const DeezerProfilePage = lazy(async () => ({ default: (await orReload(loadApp())).DeezerProfilePage }));
 const FriendsPage = lazy(async () => ({ default: (await orReload(loadApp())).FriendsPage }));
 const FriendList = lazy(async () => ({ default: (await orReload(loadApp())).FriendList }));
 const AddFriends = lazy(async () => ({ default: (await orReload(loadApp())).AddFriends }));
@@ -72,6 +73,7 @@ export const createRoutes = (): RouteObject[] => [
         children: [
           { path: "/", element: <HomePage /> },
           { path: "/playlists/:playlistId", element: <PlaylistPage />, children: [{ path: "chart" }, { path: "history" }, { path: "everyone" }] },
+          { path: "/import", element: <DeezerProfilePage /> },
           { path: "/albums", element: <SearchPage /> },
           { path: "/albums/:albumId", element: <AlbumPage /> },
           {

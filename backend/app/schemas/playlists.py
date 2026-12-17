@@ -8,6 +8,7 @@ from app.schemas.social import UserSummary
 from app.schemas.text import PlaylistTitle
 
 Kind = Literal["playlist", "album"]
+LinkKind = Literal["playlist", "album", "profile"]
 Role = Literal["owner", "member", "viewer"]
 
 
@@ -70,6 +71,15 @@ class PlaylistUpdateRequest(BaseModel):
         default=None, description="An image of Deezer; null goes back to the cover the playlist has there"
     )
     is_hidden: bool | None = None
+
+
+class DeezerLinkRequest(BaseModel):
+    link: str = Field(description="As shared by Deezer, with or without text around", min_length=1, max_length=500)
+
+
+class DeezerLinkPublic(BaseModel):
+    kind: LinkKind
+    deezer_id: int
 
 
 class ImportPlaylistRequest(BaseModel):

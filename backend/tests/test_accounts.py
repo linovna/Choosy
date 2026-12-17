@@ -148,6 +148,6 @@ def test_one_ipv6_home_is_one_visitor():
 
 
 def test_imports_are_limited_by_person(client, auth, deezer):
-    codes = [import_playlist(client, auth).status_code for _ in range(21)]
-    assert codes == [200] * 20 + [429]
+    codes = [import_playlist(client, auth).status_code for _ in range(31)]
+    assert codes == [200] * 30 + [429]
     assert import_playlist(client, sign_up(client, "max")).status_code == 200

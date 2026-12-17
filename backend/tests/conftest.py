@@ -66,6 +66,8 @@ class FakeDeezer:
     def __init__(self) -> None:
         self.tracks: list[dict] = [deezer_track(i) for i in (101, 102, 103, 104)]
         self.found: list[dict] = []
+        self.library: dict[str, list[dict]] = {"albums": [], "playlists": []}
+        self.private = False
         self.down = False
         self.calls: list[str] = []
 
@@ -100,6 +102,16 @@ class FakeDeezer:
         self._count(f"search {text}")
         return self.found[:limit]
 
+    def get_user(self, user_id: int) -> dict:
+        self._count("user")
+        return {"id": user_id, "name": "dadbond"}
+
+    def get_library(self, kind: str) -> list[dict]:
+        if self.private:
+            raise HTTPException(status_code=404, detail="Not found on Deezer, or not public")
+        self._count(kind)
+        return list(self.library[kind])
+
     def get_track(self, track_id: int) -> dict:
         self._count("track")
         return deezer_track(track_id)
@@ -123,6 +135,9 @@ def deezer(monkeypatch) -> FakeDeezer:
     monkeypatch.setattr(
         DeezerService, "search_albums", lambda _self, text, limit: fake.search_albums(text, limit=limit)
     )
+    monkeypatch.setattr(DeezerService, "get_user", lambda _self, i: fake.get_user(i))
+    monkeypatch.setattr(DeezerService, "get_user_albums", lambda _self, _i: fake.get_library("albums"))
+    monkeypatch.setattr(DeezerService, "get_user_playlists", lambda _self, _i: fake.get_library("playlists"))
     monkeypatch.setattr(DeezerService, "get_track", lambda _self, i: fake.get_track(i))
     return fake
 

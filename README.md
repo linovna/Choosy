@@ -5,7 +5,7 @@ do you prefer?* Each answer updates the ratings, and the list sorts itself from 
 least favourite.
 
 - **Rank** by clicking, swiping or with the arrow keys, with a 30-second preview of each song.
-- **Import** any album or public playlist from Deezer. Tracks that cannot be imported are listed with the reason.
+- **Import** any album or public playlist from Deezer, or pick among those of your own Deezer profile. Tracks that cannot be imported are listed with the reason.
 - **Albums first**: everyone ranks the same ones, so friends can compare. Playlists work the same way.
 - **Update** a playlist when it changes on Deezer, without losing its ranking.
 - **Rank together**: add friends and share an album or a playlist with them; everyone's duels move the same ranking.

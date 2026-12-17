@@ -13,6 +13,8 @@ export interface User {
   is_suggested: boolean;
   /** Who sees the profile, with the playlists and albums that are not hidden. */
   visibility: Visibility;
+  /** On Deezer: where they choose what to import. Nobody else sees it. */
+  deezer_profile_id: number | null;
 }
 
 /** What other people see of an account. */
@@ -285,6 +287,35 @@ export interface ImportReport {
   without_preview: ImportIssue[];
 }
 
+/** What a link of Deezer leads to. */
+export interface DeezerLink {
+  kind: Playlist["kind"] | "profile";
+  deezer_id: number;
+}
+
+/** An album or a playlist that can be imported. */
+export interface DeezerList {
+  kind: Playlist["kind"];
+  deezer_id: number;
+  title: string;
+  /** Artist of an album, creator of a playlist. */
+  author: string | null;
+  nb_tracks: number;
+  picture_med: string | null;
+  picture_big: string | null;
+  /** A playlist made by someone else. */
+  is_followed: boolean;
+}
+
+export interface DeezerProfile {
+  deezer_id: number;
+  name: string;
+  /** Favourites, the latest added first. */
+  albums: DeezerList[];
+  /** Public ones, their own first. */
+  playlists: DeezerList[];
+}
+
 export type SyncedTrack = Pick<Track, "track_id" | "title" | "artist" | "cover_url">;
 
 /** What changed on Deezer since the last update. */
@@ -392,6 +423,13 @@ export const api = {
 
   changePassword: (body: { current_password: string; new_password: string }) => request<Token>("POST", "/users/me/password", body),
   deleteAccount: (current_password: string) => request<null>("DELETE", "/users/me", { current_password }),
+
+  /** The link may be a short one, or come with text. */
+  openDeezerLink: (link: string) => request<DeezerLink>("POST", "/playlists/link", { link }),
+  /** Both ask Deezer, whose quota is shared by everyone. */
+  deezerProfile: () => request<DeezerProfile>("GET", "/users/me/deezer-profile"),
+  chooseDeezerProfile: (deezer_id: number) => request<DeezerProfile>("PUT", "/users/me/deezer-profile", { deezer_id }),
+  forgetDeezerProfile: () => request<null>("DELETE", "/users/me/deezer-profile"),
 
   playlists: () => request<Playlist[]>("GET", "/playlists"),
   playlist: (id: number) => request<Playlist>("GET", `/playlists/${id}`),

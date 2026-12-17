@@ -72,6 +72,7 @@ test("the import dialog starts afresh each time", async () => {
   fakeApi({
     ...base,
     "GET /playlists": () => [album()],
+    "POST /playlists/link": () => ({ kind: "album", deezer_id: 302127 }),
     "POST /playlists/import": () => ({ status: "exists", playlist: album(), skipped: [], without_preview: [] }),
   });
   renderApp("/");

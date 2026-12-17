@@ -95,7 +95,7 @@ export function AppShell() {
         {me && <UserMenu user={me} onSignUp={openSignUp} side="top" />}
       </aside>
 
-      <header ref={useScrollAway(playlists?.length !== 0)} className="sticky top-0 z-30 flex items-center justify-between bg-page/95 px-4 py-3 lg:hidden">
+      <header ref={useScrollAway(playlists?.length !== 0 && pathname !== "/import")} className="sticky top-0 z-30 flex items-center justify-between bg-page/95 px-4 py-3 lg:hidden">
         <Link to="/">
           <Logo life={lively ? "lively" : "calm"} follow={lively} />
         </Link>
@@ -124,7 +124,7 @@ export function AppShell() {
 
 /**
  * On small screens, the top bar leaves with the page as it goes down, and comes back as soon as it goes up. It moves as
- * much as the finger does, without an animation of its own. Not over the first albums, whose own bar sticks under it.
+ * much as the finger does, without an animation of its own. Not over a wall of covers to pick, whose own bar sticks under it.
  */
 function useScrollAway(enabled: boolean) {
   const bar = useRef<HTMLElement>(null);

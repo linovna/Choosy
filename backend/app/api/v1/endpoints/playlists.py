@@ -6,6 +6,8 @@ from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.models.playlist import Playlist
 from app.schemas.playlists import (
+    DeezerLinkPublic,
+    DeezerLinkRequest,
     ImportPlaylistRequest,
     ImportPlaylistResponse,
     PlaylistHistory,
@@ -25,8 +27,10 @@ from app.services.sharing_service import SharingService
 
 router = APIRouter()
 
-# Deezer limits the whole server: one person must not use it all.
-limit_imports = limit_by_user("import", 20)
+# Deezer limits the whole server: one person must not use it all. Enough for all that one choice can hold
+# (`MAX_PICKS` in `deezer-profile.tsx`), with a few retries.
+limit_imports = limit_by_user("import", 30)
+limit_links = limit_by_user("link", 20)
 
 
 @router.get("", response_model=list[PlaylistPublic])
@@ -78,6 +82,13 @@ def delete_playlist(
 ) -> dict:
     PlaylistService().delete_playlist(db, user_id=current_user.user_id, playlist_id=playlist_id)
     return {"ok": True}
+
+
+@router.post("/link", response_model=DeezerLinkPublic, dependencies=[Depends(limit_links)])
+def open_link(payload: DeezerLinkRequest) -> DeezerLinkPublic:
+    """What a link of Deezer leads to: an album, a playlist or a profile. Nothing is imported."""
+    kind, deezer_id = DeezerService().open_link(payload.link)
+    return DeezerLinkPublic(kind=kind, deezer_id=deezer_id)
 
 
 @router.post("/import", response_model=ImportPlaylistResponse, dependencies=[Depends(limit_imports)])

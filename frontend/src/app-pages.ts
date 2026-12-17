@@ -2,6 +2,7 @@
 export { AppShell } from "@/components/app-shell";
 export { AlbumPage } from "@/pages/album";
 export { AddFriends } from "@/pages/add-friends";
+export { DeezerProfilePage } from "@/pages/deezer-profile";
 export { FriendList, FriendsPage } from "@/pages/friends";
 export { HomePage } from "@/pages/home";
 export { PlaylistPage } from "@/pages/playlist";

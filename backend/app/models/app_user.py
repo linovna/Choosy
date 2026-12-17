@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     ColumnElement,
@@ -46,6 +47,8 @@ class AppUser(Base):
     visibility: Mapped[str] = mapped_column(Text, nullable=False, server_default="public")
     # Deleted after a while, unless the visitor turns it into a real account.
     is_guest: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
+    # On Deezer: where to choose what to import. For this person only, never shown to the others.
+    deezer_profile_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.current_timestamp()
     )

@@ -95,12 +95,28 @@ The logo, top left, is lively here as on the landing page, unless bigger eyes ar
     last cover picked.
   - "Start ranking" imports them and opens the first duel, on the first album picked. An album that could not be imported is
     named, and does not hold back the others; if none could, the choice stays, with a message.
-  - "Import from Deezer", next to it, is for any other album or playlist.
+  - "Import from Deezer", next to it, is for one's own music, or for any other album or playlist.
 - Above the albums, an invitation to the [final](#final) while there is something to play for: a first final, one left halfway, or
   challengers. The end of a dose offers it too.
-- Import: the Deezer link of an album or a public playlist.
+- Import: one field for the Deezer link of a profile, an album or a public playlist, the short links that the app of Deezer
+  shares included.
+  - A profile leads to the [choice of what to import](#import-from-a-deezer-profile). Once there is one, a button goes back there.
   - Already imported: open it, or start over, which erases its ranking.
   - Tracks left out (personal files, duplicates) or without a preview are listed with the reason.
+
+## Import from a Deezer profile
+
+Someone's favourite albums and public playlists, to pick those they want to rank. Never all at once: hundreds of empty rankings would
+bury the home page and the profile, and take the quota of Deezer from everyone.
+
+- The same wall of covers as for a first album. Badges show the albums, the latest added first, then their own playlists, then
+  those they follow. The search counts what it finds under each badge.
+- Nothing is picked at first. Twenty at a time at most, told once reached. What is already in "Your music" is dimmed and cannot
+  be picked. Singles, empty playlists and albums that left Deezer are left out.
+- "Start ranking" imports them one by one, says how far it is, then opens the first duel, like the first albums.
+- The profile is remembered, to come back without its link; "Change" takes another, "Forget" erases it. Only its id is kept, and
+  [nobody else sees it](social-rules.md#what-a-profile-shows).
+- A private profile shows nothing: the message says to make it public on Deezer, or to paste the link of an album.
 
 ## Playlist
 

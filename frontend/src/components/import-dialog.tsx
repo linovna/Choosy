@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -8,20 +9,30 @@ import { Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { api, type ImportIssue, type ImportReport } from "@/lib/api";
 import { exact, plural } from "@/lib/format";
-import { keep, usePlaylistMutation } from "@/lib/queries";
+import { deezerLink } from "@/lib/kinds";
+import { deezerProfileQuery, keep, meQuery, usePlaylistMutation, useMe } from "@/lib/queries";
 
 interface ImportDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-/** Link → (already there? replace or open it) → playlist, or a report when tracks are missing. */
+/**
+ * Link of an album or a playlist → (already there? replace or open it) → playlist, or a report when tracks are missing.
+ * Link of a profile → the page where one picks among what it holds.
+ */
 export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
   const [link, setLink] = useState("");
   const [report, setReport] = useState<ImportReport | null>(null);
   const navigate = useNavigate();
+  const client = useQueryClient();
+  const { data: me } = useMe();
+  const [isOpening, setIsOpening] = useState(false);
+  const [refusal, setRefusal] = useState<string>();
+  /** What the link leads to, once it is an album or a playlist. */
+  const [target, setTarget] = useState("");
   const run = usePlaylistMutation(
-    (overwrite: boolean) => api.importPlaylist(link.trim(), overwrite),
+    ({ link, overwrite }: { link: string; overwrite: boolean }) => api.importPlaylist(link, overwrite),
     (client, { playlist }) => keep.playlist(client, playlist),
   );
 
@@ -31,8 +42,13 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
     void navigate(`/playlists/${id}`);
   };
 
-  const submit = (overwrite: boolean) =>
-    run.mutate(overwrite, {
+  const openProfile = () => {
+    close();
+    void navigate("/import");
+  };
+
+  const submit = (link: string, overwrite: boolean) =>
+    run.mutate({ link, overwrite }, {
       onSuccess: (result) => {
         if (result.status === "imported" && result.skipped.length + result.without_preview.length === 0) {
           toast.success(`${result.playlist.title} is ready to rank`);
@@ -43,9 +59,27 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
       },
     });
 
-  const onSubmit = (event: FormEvent) => {
+  const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    submit(false);
+    run.reset();
+    setRefusal(undefined);
+    setIsOpening(true);
+    try {
+      const { kind, deezer_id } = await api.openDeezerLink(link.trim());
+      if (kind === "profile") {
+        const profile = await api.chooseDeezerProfile(deezer_id);
+        client.setQueryData(deezerProfileQuery.queryKey, profile);
+        client.setQueryData(meQuery.queryKey, (me) => me && { ...me, deezer_profile_id: deezer_id });
+        openProfile();
+      } else {
+        setTarget(deezerLink(kind, deezer_id));
+        submit(deezerLink(kind, deezer_id), false);
+      }
+    } catch (error) {
+      setRefusal((error as Error).message);
+    } finally {
+      setIsOpening(false);
+    }
   };
 
   const common = { open, onOpenChange };
@@ -65,7 +99,7 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
         </div>
         {run.error && <ErrorText>{run.error.message}</ErrorText>}
         <DialogFooter>
-          <Button variant="destructive" onClick={() => submit(true)} busy={run.isPending}>
+          <Button variant="destructive" onClick={() => submit(target, true)} busy={run.isPending}>
             Start over
           </Button>
           <Button onClick={() => openPlaylist(playlist.playlist_id)} disabled={run.isPending}>
@@ -89,21 +123,26 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
   }
 
   return (
-    <Dialog {...common} title="Import from Deezer" description="Copy the link of an album or a public playlist.">
-      <form onSubmit={onSubmit} className="flex flex-col gap-5">
+    <Dialog {...common} title="Import from Deezer" description="Paste the link of your profile to pick among your albums and playlists, or the link of one album or public playlist.">
+      <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-5">
         <Field
           label="Deezer link"
           name="link"
           value={link}
           onChange={(e) => setLink(e.target.value)}
-          placeholder="https://www.deezer.com/album/…"
-          error={run.error?.message}
+          placeholder="https://www.deezer.com/profile/…"
+          error={refusal ?? run.error?.message}
           autoComplete="off"
           autoFocus
           required
         />
         <DialogFooter>
-          <Button type="submit" busy={run.isPending} disabled={!link.trim()}>
+          {me?.deezer_profile_id != null && (
+            <Button variant="secondary" onClick={openProfile} disabled={isOpening || run.isPending}>
+              Pick from my profile
+            </Button>
+          )}
+          <Button type="submit" busy={isOpening || run.isPending} disabled={!link.trim()}>
             Import
           </Button>
         </DialogFooter>

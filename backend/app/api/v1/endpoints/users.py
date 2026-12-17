@@ -5,14 +5,19 @@ from app.core.dependencies import get_current_user, limit_by_user
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.schemas.auth import TokenResponse
+from app.schemas.deezer_profile import DeezerProfileChoice, DeezerProfilePublic
 from app.schemas.users import AccountDeleteRequest, PasswordChangeRequest, UserPublic, UserUpdateRequest
 from app.services.auth_service import AuthService
+from app.services.deezer_profile_service import DeezerProfileService
+from app.services.deezer_service import DeezerService
 from app.services.user_service import UserService
 
 router = APIRouter()
 
 # What tells whether a password is right.
 limit_passwords = limit_by_user("password", 20)
+# Three requests to Deezer, or more, each time.
+limit_deezer_profile = limit_by_user("deezer-profile", 10)
 
 
 @router.get("/me", response_model=UserPublic)
@@ -59,3 +64,24 @@ def change_password(
         db, user=current_user, current=payload.current_password, new=payload.new_password
     )
     return TokenResponse(access_token=token)
+
+
+@router.get("/me/deezer-profile", response_model=DeezerProfilePublic, dependencies=[Depends(limit_deezer_profile)])
+def get_deezer_profile(
+    db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)
+) -> DeezerProfilePublic:
+    """What can be imported from it, as it is now on Deezer."""
+    return DeezerProfileService().get(db, user=current_user, deezer=DeezerService())
+
+
+@router.put("/me/deezer-profile", response_model=DeezerProfilePublic, dependencies=[Depends(limit_deezer_profile)])
+def choose_deezer_profile(
+    payload: DeezerProfileChoice, db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)
+) -> DeezerProfilePublic:
+    """Remembers it for the next imports. Any public one will do: nothing says whose it is."""
+    return DeezerProfileService().choose(db, user=current_user, deezer_id=payload.deezer_id, deezer=DeezerService())
+
+
+@router.delete("/me/deezer-profile", status_code=status.HTTP_204_NO_CONTENT)
+def forget_deezer_profile(db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)) -> None:
+    DeezerProfileService().forget(db, user=current_user)

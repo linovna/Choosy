@@ -29,6 +29,8 @@ export const albumSearchQuery = (q: string) =>
 export const deezerSearchQuery = (q: string) =>
   // Asked once: neither Back nor a failure sends it again.
   queryOptions({ queryKey: ["albums", "deezer", q], queryFn: () => api.searchDeezer(q), staleTime: 10 * 60_000, retry: false });
+/** Without one, it is only asked for after `meQuery` says there is. */
+export const deezerProfileQuery = queryOptions({ queryKey: ["deezer-profile"], queryFn: api.deezerProfile, staleTime: 10 * 60_000, retry: false });
 export const albumQuery = (id: number) => queryOptions({ queryKey: ["albums", id], queryFn: () => api.album(id) });
 export const friendsQuery = queryOptions({ queryKey: ["friends"], queryFn: api.friends });
 export const friendRankingsQuery = (kind: Playlist["kind"], deezerId: number) =>

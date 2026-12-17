@@ -549,6 +549,7 @@ describe("import", () => {
     fakeApi({
       ...base,
       "GET /playlists": () => [],
+      "POST /playlists/link": () => ({ kind: "playlist", deezer_id: 123 }),
       "POST /playlists/import": () => ({
         status: "imported",
         playlist: playlist(),
@@ -570,6 +571,7 @@ describe("import", () => {
       "GET /playlists": () => [],
       "GET /playlists/1": () => playlist(),
       "GET /playlists/1/tracks": () => [],
+      "POST /playlists/link": () => ({ kind: "playlist", deezer_id: 123 }),
       "POST /playlists/import": (body) => ({
         status: (body as { overwrite: boolean }).overwrite ? "imported" : "exists",
         playlist: playlist({ nb_comparisons: 12 }),
@@ -583,8 +585,8 @@ describe("import", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Start over" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/playlists/1"));
     expect(calls.filter((c) => c.key === "POST /playlists/import").map((c) => c.body)).toMatchObject([
-      { overwrite: false },
-      { overwrite: true },
+      { link: "https://www.deezer.com/playlist/123", overwrite: false },
+      { link: "https://www.deezer.com/playlist/123", overwrite: true },
     ]);
   });
 });

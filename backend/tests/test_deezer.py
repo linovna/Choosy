@@ -152,3 +152,34 @@ def test_a_search_is_sent_as_text(monkeypatch):
     monkeypatch.setattr(DeezerService, "_get_json", lambda _self, url: asked.append(url) or {"data": [{"id": 1}, None]})
     assert DeezerService().search_albums("AC/DC & é", limit=5) == [{"id": 1}]
     assert asked == ["https://api.deezer.com/search/album?q=AC%2FDC+%26+%C3%A9&limit=5"]
+
+
+def to(url: str) -> httpx.Response:
+    return httpx.Response(302, headers={"location": url})
+
+
+def test_a_short_link_is_followed_to_what_it_leads_to(answers):
+    answers += [to("https://www.deezer.com/open?x=1"), to("https://www.deezer.com/fr/profile/2529?utm_source=x")]
+    assert DeezerService().open_link("Listen on Deezer https://link.deezer.com/s/30abCD") == ("profile", 2529)
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        to("https://www.deezer.com/deezer-links-404"),
+        to("https://elsewhere.test/album/12"),
+        to("http://www.deezer.com/album/12"),
+        httpx.Response(200),
+    ],
+)
+def test_a_short_link_to_nothing_useful_is_refused(answers, answer):
+    answers += [answer, httpx.Response(404)]
+    with pytest.raises(HTTPException) as caught:
+        DeezerService().open_link("https://link.deezer.com/s/30abCD")
+    assert caught.value.status_code == 400
+
+
+def test_a_profile_cannot_be_imported_as_a_playlist():
+    with pytest.raises(HTTPException) as caught:
+        DeezerService.parse_link("https://www.deezer.com/fr/profile/2529")
+    assert caught.value.status_code == 400
