@@ -66,8 +66,12 @@ What everyone thinks of the tracks of an album, computed each time it is read (`
 - Each ranking is a measure of the common taste. A precise one weighs more than one barely started, with a ceiling: nobody
   weighs like a crowd, however many duels they played. The more people differ, the closer to 50% the scores are. Why, and
   what else was tried: [the study](ranking/everyone.md).
-- Tracks that the rankings do not separate yet are [tied for now](#tied-for-now), and a favourite that
-  [stands out](#a-favourite-that-stands-out) is announced once every track has a score, as in anyone's ranking.
+- Tracks that the rankings do not separate yet are [tied for now](#tied-for-now), as in anyone's ranking.
+- **The favourites of everyone** are the first tracks that stand out together from all the others: one, two, three
+  (`MOST_FAVOURITES`), or none, once every track has a score. Each is compared with those below it only, since two favourites side
+  by side would hide each other. The group ends where the lead is the rarest, under `FAVOURITES_BELOW`, and never between two
+  tied tracks. It is less strict than [a favourite that stands out](#a-favourite-that-stands-out), whose rarity is only told when
+  the favourite is alone. They are at most `FAVOURITES_SHARE` of the album.
 - A ranking counts from the moment it has a podium (`PODIUM_FROM`), and in it the tracks with enough duels
   (`COMPARABLE_FROM`).
 - A track has no score below `MIN_PEOPLE_FOR_COMMON_SCORES` people, a setting of the [environment](../.env.example).
@@ -119,7 +123,7 @@ over, then platinum, then diamond. Each one takes twice as many duels as the one
 Records can change their look. Each skin draws the three of them its own way, and is earned by a feat (`backend/app/core/skins.py`).
 
 - Few feats only count duels or records. The others come from the music, the choices and the friends, if possible with a link to the
-  drawing: the snake bites its tail when the last song of an album comes first, the small one hides the large one for the eclipse.
+  drawing: the small one hides the large one for the eclipse, when a song beats a much stronger one.
 - Almost none depends on the day or the hour: one plays when one likes. The owl, between 2 and 6 in the morning, is the exception, on
   the clock of the person, which the browser tells.
 - A feat is told before it is done; what it gives shows only as an outline.

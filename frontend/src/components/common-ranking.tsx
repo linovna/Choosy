@@ -1,5 +1,6 @@
 import { Cover } from "@/components/cover";
-import { HowLink, HowWord, MATHS_PATH } from "@/components/how-link";
+import { Favourites } from "@/components/favourites";
+import { HowLink } from "@/components/how-link";
 import { Equalizer, PreviewButton } from "@/components/media";
 import { PopularityDots } from "@/components/popularity";
 import { TieBracket, TieLegend, tiesOf } from "@/components/ties";
@@ -7,12 +8,14 @@ import type { AlbumRanking } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@/lib/cover-size";
 import { usePreview } from "@/lib/player";
-import { rarityOf, TOP_THREE } from "@/lib/ranking";
+import { TOP_THREE } from "@/lib/ranking";
 
 /** The tracks of an album as everyone ranks them, with what the figures mean. */
 export function CommonRanking({ album }: { album: AlbumRanking }) {
   const rated = album.tracks.filter((row) => row.score !== null);
-  const ties = tiesOf(album.tracks);
+  // The favourites have their own place, above the list.
+  const others = album.tracks.slice(album.nb_favourites);
+  const ties = tiesOf(others);
   return (
     <>
       {rated.length === 0 && (
@@ -20,15 +23,8 @@ export function CommonRanking({ album }: { album: AlbumRanking }) {
           The common ranking appears once {album.people_needed === 1 ? "someone has" : `${album.people_needed} people have`} ranked this album.
         </p>
       )}
+      <Favourites album={album} />
       <section aria-label="Tracks">
-        {album.one_in !== null && rated[0] && (
-          <p className="mb-5 max-w-2xl text-sm text-balance">
-            <strong className="font-semibold">{rated[0].track.title}</strong> stands out for everyone.{" "}
-            <span className="text-muted-foreground">
-              <HowWord to={`${MATHS_PATH}#standout`}>{rarityOf(album.one_in, "album")}</HowWord>
-            </span>
-          </p>
-        )}
         {rated.length > 0 && (
           <div className={cn(ROW, "border-b py-2 text-xs font-medium text-muted-foreground")} aria-hidden>
             <span className="text-center">#</span>
@@ -39,11 +35,11 @@ export function CommonRanking({ album }: { album: AlbumRanking }) {
           </div>
         )}
         <ol className="pt-1">
-          {album.tracks.map((row, i) => (
-            <Row key={row.track.track_id} row={row} {...ties[i]!} rank={row.score === null ? null : i + 1} />
+          {others.map((row, i) => (
+            <Row key={row.track.track_id} row={row} {...ties[i]!} rank={row.score === null ? null : album.nb_favourites + i + 1} />
           ))}
         </ol>
-        <TieLegend rows={album.tracks}>Tied for now: more rankings will tell them apart.</TieLegend>
+        <TieLegend rows={others}>Tied for now: more rankings will tell them apart.</TieLegend>
         {rated.length > 0 && (
           <HowLink section="everyone" className="mt-6 ml-3 inline-block">
             How is this calculated?

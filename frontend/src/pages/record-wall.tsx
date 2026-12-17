@@ -63,6 +63,7 @@ function NextRecord({ playlist, record }: { playlist: Playlist; record: RecordNa
           <div className="min-w-0">
             <Link
               to={`/playlists/${playlist.playlist_id}/duel`}
+              viewTransition
               state={{ from: "/collection/records" }}
               className="block truncate text-sm font-semibold after:absolute after:-inset-96"
             >

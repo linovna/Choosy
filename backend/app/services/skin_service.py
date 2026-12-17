@@ -152,11 +152,6 @@ class SkinService:
             most_tracks=max((p.nb_tracks for p in gold), default=0),
             hours=sum(p.duration_sec for p in gold) / 3600,
             has_old=any(year < OLD for year in dated),
-            has_last_first=any(
-                ranked[0].position == max(song.position for song in ranked)
-                for p in albums
-                if len(ranked := songs[p.playlist_id]) > 1
-            ),
             has_all_winners=any(all(song.wins for song in songs[p.playlist_id]) for p in albums),
             has_shared_favourite=SkinService._shares_a_favourite(db, user, gold, songs),
             has_own_avatar=user.avatar_design is not None,
@@ -172,7 +167,6 @@ class SkinService:
             select(
                 PlaylistTrack.playlist_id,
                 PlaylistTrack.track_id,
-                PlaylistTrack.position,
                 PlaylistTrack.wins,
             )
             .where(PlaylistTrack.playlist_id.in_([p.playlist_id for p in rankings]), PlaylistTrack.hidden.is_(None))

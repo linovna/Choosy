@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { session, type Skin, type User } from "@/lib/api";
-import { SKINS, skinOf, trophyFacets, trophyUrl, wallSkins, type SkinName } from "@/lib/trophies";
+import { nextAct, SKINS, skinOf, trophyFacets, trophyUrl, wallSkins, type SkinName } from "@/lib/trophies";
 import { MOTIONS } from "@/lib/trophies/motions";
 import { fakeApi, playlist, renderApp } from "@/test/render";
 
@@ -24,7 +24,7 @@ test.each(Object.keys(SKINS) as SkinName[])("%s draws three different records, t
 });
 
 test("one of a kind: each ranking has its own coin", () => {
-  expect(trophyUrl("coin", "gold", 1)).not.toBe(trophyUrl("coin", "gold", 2));
+  for (const record of ["gold", "platinum"] as const) expect(trophyUrl("coin", record, 1)).not.toBe(trophyUrl("coin", record, 2));
   expect(trophyUrl("doughnut", "gold", 1)).toBe(trophyUrl("doughnut", "gold", 2));
 });
 
@@ -97,6 +97,14 @@ test("a skin with a scene plays it under the pointer, then comes back to rest", 
   expect(gold).toHaveAttribute("src", still);
   vi.useRealTimers();
   Reflect.deleteProperty(Element.prototype, "animate");
+});
+
+test("the owl spreads its wings, and now and then turns its head", () => {
+  const motions = Array.from({ length: 400 }, (_, i) => nextAct("owl", i * 5000).motion);
+  expect(motions[0]).toBe("spread");
+  expect(new Set(motions)).toEqual(new Set(["spread", "swivel"]));
+  // Side by side, they do the same.
+  expect(nextAct("owl", 400 * 5000 + 80)).toBe(nextAct("owl", 400 * 5000));
 });
 
 test("the wall mixes the skins found, and a new one does not shuffle it", () => {

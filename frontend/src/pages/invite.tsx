@@ -106,7 +106,7 @@ function Invitation({ token, invite, comparison }: { token: string; invite: Invi
     onSuccess: ({ playlist_id }) => {
       if (!waits) pendingInvite.remember(playlist_id, token);
       // "goOn": after a pause that was too early to compare, the next duel must not be that pause again.
-      void navigate(`/playlists/${playlist_id}/duel`, { state: { from: `/i/${token}`, goOn: pending } });
+      void navigate(`/playlists/${playlist_id}/duel`, { state: { from: `/i/${token}`, goOn: pending }, viewTransition: true });
     },
     onError: (error) => toast.error(error.message),
   });
@@ -257,7 +257,7 @@ function Result({ token, invite: { sender, title, befriends }, comparison: { rel
           >
             {hasShareMenu() ? `Tell ${name}` : `Copy the result for ${name}`}
           </SendButton>
-          <Link to={`/playlists/${playlistId}/duel`} state={{ from: `/playlists/${playlistId}`, goOn: true }} className={buttonVariants({ variant: "secondary" })}>
+          <Link to={`/playlists/${playlistId}/duel`} viewTransition state={{ from: `/playlists/${playlistId}`, goOn: true }} className={buttonVariants({ variant: "secondary" })}>
             Keep ranking
           </Link>
           <Link to={`/playlists/${playlistId}`} className={buttonVariants({ variant: "ghost" })}>

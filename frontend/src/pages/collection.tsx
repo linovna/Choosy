@@ -48,7 +48,6 @@ function Worn() {
           key={`${worn}.${record}`}
           record={record}
           skin={worn}
-          ranking={i + 2}
           arrives={i * 80}
           delay={i * 80}
           twinkles

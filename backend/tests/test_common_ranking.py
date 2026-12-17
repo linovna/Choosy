@@ -9,6 +9,7 @@ from test_social import add, my_id
 from app.core.config import get_settings
 from app.models import AppUser
 from app.services.common_ranking import Opinion, common_ranking, measure
+from app.services.rating_service import TrackRating, count_favourites
 
 ENOUGH = get_settings().min_people_for_common_scores
 TRACKS = range(1, 6)
@@ -111,15 +112,31 @@ def test_the_common_ranking_of_an_album(client, fans, session_factory):
     found = [t["score"] for t in body["tracks"]]
     assert found == sorted(found, reverse=True) and found[2] == pytest.approx(0.5)
     # A few points apart: nobody could tell them apart, and the page says so.
-    assert len({t["tie_group"] for t in body["tracks"]}) == 1 and body["one_in"] is None
+    assert len({t["tie_group"] for t in body["tracks"]}) == 1 and body["one_in"] is None and body["nb_favourites"] == 0
 
 
 def test_the_favourite_of_everyone_stands_out(client, fans, session_factory):
     for _, playlist_id in fans:
         rate(session_factory, playlist_id, {1: 1500, 2: 830, 3: 810, 4: 790, 5: 770})
     body = album(client, fans[0][0]).json()
-    assert body["one_in"] >= 20
+    assert body["one_in"] >= 20 and body["nb_favourites"] == 1
     assert body["tracks"][0]["tie_group"] is None and body["tracks"][0]["score"] > 0.9
+
+
+def test_several_favourites_stand_out_together():
+    others = [900, 860, 840, 800, 790, 760, 740, 700, 650]
+
+    def count(*leaders: float, doubt: float = 40) -> int:
+        return count_favourites([TrackRating(r, doubt) for r in (*leaders, *others)])
+
+    assert count(1400) == 1
+    assert count(1420, 1380) == 2
+    assert count(1420, 1400, 1380) == 3
+    # An ordinary first track, and one far ahead that the duels do not prove yet.
+    assert count(930) == count(1400, doubt=300) == 0
+    # A short album has fewer of them.
+    assert count_favourites([TrackRating(r, 40) for r in (1400, 1390, 800, 790, 780)]) == 0
+    assert count_favourites([TrackRating(1400, 40)]) == count_favourites([]) == 0
 
 
 def test_too_few_people_have_no_common_rating(client, fans):

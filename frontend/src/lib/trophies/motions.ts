@@ -27,6 +27,17 @@ export const MOTIONS = {
   toss: { frames: [REST, { ...REST, translate: "0 -32%", rotate: "-16deg" }, { ...REST, translate: "0 -32%", rotate: "14deg" }, { ...REST, scale: "1.1 0.9" }, REST], ms: 850 },
   /** The head turns, then the feathers settle. */
   swivel: { frames: [[0, "1 1"], [0.7, "1 1"], [0.75, "1.07 0.93"], [0.81, "0.97 1.04"], [0.88, "1 1"], [1, "1 1"]].map(([offset, scale]) => ({ ...REST, offset: Number(offset), scale: String(scale) })), ms: 3000 },
+  /** It fills its chest, and stays where it is. */
+  spread: {
+    frames: [[0, 1, 1], [0.08, 1.04, 0.95], [0.32, 0.98, 1.05], [0.5, 1.02, 0.98], [0.66, 0.99, 1.03], [0.9, 1.04, 0.95], [1, 1, 1]].map(([offset, x, y]) => ({
+      ...REST,
+      offset,
+      scale: `${x} ${y}`,
+      // The feet do not move. Another `transformOrigin` would also move the image, made larger for the wings.
+      translate: `0 ${(1 - y!) * 42}%`,
+    })),
+    ms: 2200,
+  },
   shake: { frames: tilt(-14, 11, -8, 5), ms: 700 },
   rock: { frames: tilt(-28, 20, -10), ms: 1300 },
   /** From the thread that holds it. */
@@ -48,7 +59,6 @@ export const MOTIONS = {
   /** The card first, then what it shows. */
   reveal: { frames: [[0, 0], [0.4, 360], [1, 360]].map(([offset, d]) => ({ offset, transform: `perspective(300px) rotateY(${d}deg)` })), ms: 2000 },
   compute: { frames: [REST, REST], ms: 2800 },
-  chase: { frames: [REST, REST], ms: 2800 },
   follow: { frames: [REST, REST], ms: 2800 },
   purr: { frames: [REST, REST], ms: 2200 },
   burn: { frames: [REST, REST], ms: 2600 },

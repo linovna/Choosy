@@ -16,7 +16,9 @@ def history(client, who, playlist_id):
 
 def test_a_track_moves_at_its_duels_and_drifts_between_them():
     stays = [Stay(2, 800, 900), Stay(5, 920, 1000)]
-    assert curve(stays, now=1010, moments=8) == [800, 800, 900, 910, 920, 1000, 1005, 1010]
+    assert curve(stays, now=1010, moments=8) == [800, 800, 840, 880, 920, 1000, 1005, 1010]
+    # Two duels at once: the first one no longer stands alone.
+    assert curve([Stay(1, 800, 900, several=True)], now=910, moments=3) == [800, 900, 910]
     assert curve([Stay(1, 800, 900)], now=890, moments=2) == [800, 890]
 
 

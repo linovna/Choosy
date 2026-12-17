@@ -69,6 +69,7 @@ export function RankCover({ playlist, canRank = true, isSmall, isRepeated, state
   return (
     <Link
       to={`${page}/duel`}
+      viewTransition
       state={state ?? { from: pathname + search }}
       {...(isRepeated ? silent : { "aria-label": `Rank ${playlist.title}` })}
       className={cn(COVER_HIT, className)}

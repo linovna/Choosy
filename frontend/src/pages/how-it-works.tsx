@@ -160,6 +160,7 @@ export function HowItWorksPage() {
             5, as often as not.
           </p>
           <p>It follows the gaps, not only the places: a song far ahead scores more than one that is first by a hair. And it compares the songs of one album, never two albums.</p>
+          <p>When one, two or three songs are far above all the others, they are everyone's favourites, at the top of the page. Many albums have none.</p>
           <Details maths="everyone">
             <p>
               A precise ranking weighs more than one barely started, up to a limit: nobody weighs like a crowd, however much they play. The more people

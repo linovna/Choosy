@@ -1,18 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { MascotSymbol } from "@/components/mascot";
-import { cn } from "@/lib/cn";
+import { PeepingEyes } from "@/components/peeping-eyes";
 
 /** For the button or the link: as high as the buttons next to it. */
 export const RANK_BUTTON = "relative h-12 rounded-2xl px-9 font-display text-xl font-extrabold tracking-tight";
 
 /** How close the mouse comes before the eyes do, then how far it goes before they leave, in pixels from the button. */
-const COMES = 80;
-const LEAVES = 120;
+const COMES = 130;
+const LEAVES = 180;
 
 /**
- * The eyes hidden behind the main button of a playlist: they peep over it when the mouse is close. They never look down, or
- * the button would hide their pupils. They take no room: the button is placed as if it had none. A thin gap keeps them apart
- * from it, since both are purple. Not on small screens, where those of the logo are too close.
+ * The eyes hidden behind the main button of a playlist: they peep over it when the mouse is close. They take no room: the
+ * button is placed as if it had none. A thin gap keeps them apart from it, since both are purple. Not on small screens, where
+ * those of the logo are too close.
  */
 export function RankEyes() {
   const place = useRef<HTMLSpanElement>(null);
@@ -39,9 +38,7 @@ export function RankEyes() {
 
   return (
     <span ref={place} aria-hidden className="pointer-events-none absolute inset-x-0 bottom-full mb-[3px] h-9 overflow-hidden max-lg:hidden">
-      <span className={cn("absolute top-full left-1/2 -translate-x-1/2 transition-transform duration-300 ease-out-soft", isUp && "-translate-y-[70%]")}>
-        <MascotSymbol follow lowest={0.2} className="size-auto h-7" />
-      </span>
+      <PeepingEyes isUp={isUp} className="h-7" />
     </span>
   );
 }

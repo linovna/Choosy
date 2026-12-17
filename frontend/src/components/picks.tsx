@@ -56,7 +56,7 @@ export function useImportPicks() {
       if (missing.length > 0) toast.error(`Not imported: ${missing.map((p) => p.title).join(", ")}. Try again later.`);
       // The duel page starts with it. The list, where the others are, is loaded again.
       client.setQueryData(playlistQuery(first.playlist_id).queryKey, first);
-      void navigate(`/playlists/${first.playlist_id}/duel`, { state: { from: "/" } });
+      void navigate(`/playlists/${first.playlist_id}/duel`, { state: { from: "/" }, viewTransition: true });
       void client.invalidateQueries({ queryKey: playlistsQuery.queryKey, exact: true });
       // Out of date, but only asked for again by the next page that shows them.
       void client.invalidateQueries({ queryKey: finalQuery.queryKey, refetchType: "none" });

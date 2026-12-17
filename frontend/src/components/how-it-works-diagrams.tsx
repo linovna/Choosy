@@ -179,6 +179,63 @@ export function ClimbFigure() {
   );
 }
 
+/** An album with two songs far ahead, as common ratings. */
+const TWO_AHEAD = [1270, 1240, 890, 850, 830, 800, 780, 760, 730, 700, 660];
+const AXIS = [400, 1400] as const;
+
+/** Why each favourite is compared with the songs below it only: with both of them in, the spread is too wide for any to stand out. */
+export function FavouritesFigure() {
+  const at = (rating: number) => ((rating - AXIS[0]) / (AXIS[1] - AXIS[0])) * 100;
+  const rows = [
+    { label: "The first, against all the others", tested: 0 },
+    { label: "The second, without the first", tested: 1 },
+  ].map((row) => {
+    const others = TWO_AHEAD.slice(row.tested + 1);
+    const mean = others.reduce((sum, r) => sum + r, 0) / others.length;
+    const spread = Math.sqrt(others.reduce((sum, r) => sum + (r - mean) ** 2, 0) / (others.length - 1));
+    return { ...row, from: mean - 2 * spread, to: mean + 2 * spread, gap: (TWO_AHEAD[row.tested]! - mean) / spread };
+  });
+  return (
+    <Figure title="Two favourites hide each other" note="The band is two deviations around the mean of the songs compared with. The hollow dot is left out.">
+      <div
+        role="img"
+        aria-label={rows.map((row) => `${row.label}: ${row.gap.toFixed(1)} deviations ahead.`).join(" ")}
+        className="text-xs text-muted-foreground tabular-nums"
+      >
+        {rows.map((row) => (
+          <div key={row.label} className="mb-5">
+            <p className="flex justify-between gap-4">
+              <span>{row.label}</span>
+              <span className="font-semibold text-foreground">{row.gap.toFixed(1)} deviations ahead</span>
+            </p>
+            <div className="relative mt-2 h-8 border-b border-foreground/8">
+              <span className="absolute inset-y-1.5 rounded-full bg-line-2/30" style={{ left: `${at(row.from)}%`, right: `${100 - at(row.to)}%` }} />
+              {TWO_AHEAD.map((rating, i) => (
+                <span
+                  key={rating}
+                  className={cn(
+                    "absolute top-1/2 size-3 -translate-1/2 rounded-full",
+                    i < row.tested ? "border-2 border-foreground/40" : i === row.tested ? "bg-line-1 ring-2 ring-card" : "bg-line-2",
+                  )}
+                  style={{ left: `${at(rating)}%` }}
+                />
+              ))}
+            </div>
+          </div>
+        ))}
+        <div className="relative h-4">
+          {[500, 700, 900, 1100, 1300].map((tick) => (
+            <span key={tick} className="absolute -translate-x-1/2" style={{ left: `${at(tick)}%` }}>
+              {tick}
+            </span>
+          ))}
+        </div>
+        <p className="mt-1 text-center">Common rating</p>
+      </div>
+    </Figure>
+  );
+}
+
 export function TiesFigure() {
   const [rounds, setRounds] = useState(6);
   const { moments } = useMemo(() => simulate(7), []);

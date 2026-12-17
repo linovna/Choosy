@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import type { Playlist, RecordName } from "@/lib/api";
 import { compact, percent, plural } from "@/lib/format";
 import { RECORD_NAMES, recordOf } from "@/lib/ranking";
-import { skinNamed, skinOf, trophyFacets, trophyScene, trophyUrl } from "@/lib/trophies";
+import { nextAct, skinNamed, skinOf, trophyFacets, trophyScene, trophyUrl } from "@/lib/trophies";
 import { play, stop } from "@/lib/trophies/motions";
 import { WornSkin } from "@/lib/worn-skin";
 
@@ -20,7 +20,7 @@ interface RecordDiscProps {
   record: RecordName;
   /** Instead of the one worn here. */
   skin?: string | null;
-  /** Which ranking earned it: some skins draw each one differently. */
+  /** Which ranking earned it: some skins draw each one differently. Without one, the model of the skin. */
   ranking?: number;
   /** It also moves once it is there, after this many ms. */
   arrives?: number;
@@ -37,8 +37,6 @@ interface RecordDiscProps {
 export function RecordDisc({ record, skin, ranking, arrives, delay = 0, twinkles = false, className, shadow }: RecordDiscProps) {
   const worn = use(WornSkin);
   const name = skinOf(skin === undefined ? worn : skin);
-  const { motion, scene } = skinNamed(name);
-  const hasScene = scene !== undefined;
   const url = trophyUrl(name, record, ranking);
   const disc = useRef<HTMLElement>(null);
   const diamond = useRef<HTMLSpanElement>(null);
@@ -47,16 +45,31 @@ export function RecordDisc({ record, skin, ranking, arrives, delay = 0, twinkles
     if (!current) return;
     const image = current instanceof HTMLImageElement ? current : current.querySelector("img");
     let timers: number[] = [];
+    let shown = 0;
+    /** `room`: it is drawn smaller in its image, to go past its sides, so the image is made larger. Both at once: it must be ready. */
+    const show = (src: string, room = 0) => {
+      const turn = ++shown;
+      const put = () => {
+        if (turn !== shown || !image) return;
+        image.src = src;
+        image.style.transform = room > 0 ? `scale(${1 + 2 * room})` : "";
+      };
+      if (room === 0 && !image?.style.transform) return put();
+      const next = new Image();
+      next.src = src;
+      void next.decode().then(put, put);
+    };
     const moveAfter = (wait: number) => {
-      const ms = play(current, motion, wait);
+      const act = nextAct(name);
+      const ms = play(current, act.motion, wait);
       if (!ms) return;
       if (diamond.current) shine(diamond.current, ms, wait);
-      if (!image || !url || !hasScene) return;
+      if (!image || !url || !act.scene) return;
       // The same drawing with its parts in motion, for as long as it lasts.
       timers.forEach((timer) => window.clearTimeout(timer));
       timers = [
-        window.setTimeout(() => (image.src = trophyScene(name, record, ranking)!), wait),
-        window.setTimeout(() => (image.src = url), wait + ms + 100),
+        window.setTimeout(() => show(trophyScene(name, record, ranking, act)!, act.room), wait),
+        window.setTimeout(() => show(url), wait + ms + 100),
       ];
     };
     const move = () => moveAfter(delay);
@@ -68,9 +81,13 @@ export function RecordDisc({ record, skin, ranking, arrives, delay = 0, twinkles
       timers.forEach((timer) => window.clearTimeout(timer));
       // One that waits would keep the next from starting.
       stop(current);
-      if (image && url) image.src = url;
+      shown++;
+      if (image && url) {
+        image.src = url;
+        image.style.transform = "";
+      }
     };
-  }, [name, record, ranking, url, motion, hasScene, arrives, delay]);
+  }, [name, record, ranking, url, arrives, delay]);
 
   if (record === "diamond")
     return (

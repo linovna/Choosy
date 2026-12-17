@@ -15,7 +15,13 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 
-from app.core.ranking import MIN_TRACKS_TO_STAND_OUT, STANDOUT_BELOW
+from app.core.ranking import (
+    FAVOURITES_BELOW,
+    FAVOURITES_SHARE,
+    MIN_TRACKS_TO_STAND_OUT,
+    MOST_FAVOURITES,
+    STANDOUT_BELOW,
+)
 
 START_RATING = 800.0
 LOGIT = math.log(10) / 400
@@ -179,6 +185,21 @@ def standout_one_in(ratings: Sequence[float], doubt: float) -> int | None:
         return None
     chance = rarity(ratings, doubt)
     return round(1 / max(chance, 0.001)) if chance < STANDOUT_BELOW else None
+
+
+def count_favourites(tracks: Sequence[TrackRating]) -> int:
+    """How many of the first tracks, best first, stand out together from all the others.
+
+    Two favourites hide each other: each one widens the spread that the other is judged by. So the second is judged
+    without the first, the third without the first two, as in the test of Rosner (1983). The group ends where the lead
+    over what follows is the rarest, and never between two tied tracks.
+    """
+    found, rarest = 0, FAVOURITES_BELOW
+    for place in range(min(MOST_FAVOURITES, int(len(tracks) * FAVOURITES_SHARE))):
+        chance = rarity([t.rating for t in tracks[place:]], tracks[place].doubt)
+        if chance < rarest and not are_tied(tracks[place], tracks[place + 1]):
+            found, rarest = place + 1, chance
+    return found
 
 
 def student_tail(t: float, freedom: int) -> float:

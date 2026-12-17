@@ -37,7 +37,7 @@ export function AppShell() {
   const { data: me } = useMe();
   const { data: playlists } = useQuery(playlistsQuery);
   const isLarge = useLargeScreen();
-  // On the home page the mascot is at its liveliest and watches the pointer; elsewhere it leaves room to the content.
+  // On the home page the mascot is at its liveliest; elsewhere it leaves room to the content.
   const { pathname } = useLocation();
   // Before the first album, bigger eyes have the page to themselves (`FirstAlbums`).
   const lively = pathname === "/" && playlists?.length !== 0;
@@ -58,7 +58,7 @@ export function AppShell() {
     <div className="min-h-dvh has-data-fills:flex has-data-fills:h-dvh has-data-fills:flex-col lg:grid! lg:grid-cols-[17rem_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-dvh flex-col gap-6 bg-card/60 p-4 lg:flex">
         <Link to="/" className="px-2 pt-2">
-          <Logo life={lively ? "lively" : "calm"} follow={lively} />
+          <Logo life={lively ? "lively" : "calm"} follow />
         </Link>
         <nav className="flex min-h-0 flex-1 flex-col gap-1" aria-label="Main">
           <NavLink to="/" end className={navClass}>
@@ -91,7 +91,7 @@ export function AppShell() {
 
       <header ref={useScrollAway(playlists?.length !== 0 && pathname !== "/import")} className="sticky top-0 z-30 flex items-center justify-between bg-page/95 px-4 py-3 lg:hidden">
         <Link to="/">
-          <Logo life={lively ? "lively" : "calm"} follow={lively} />
+          <Logo life={lively ? "lively" : "calm"} follow />
         </Link>
         <div className="flex items-center gap-2">
           <Link to="/music" aria-label="Your music" className={buttonVariants({ variant: "ghost", size: "icon" })}>

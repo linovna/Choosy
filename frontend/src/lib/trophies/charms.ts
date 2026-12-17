@@ -2,7 +2,7 @@
 import {
   bent, blob, circle, defs, eye, grain, group, hidden, INK, LILAC, line, linear, NIGHT, note, part, path, PLUM, polar, polygon, PURPLE, radial, repeat, ring, shadow, sparkle, star, stroke as plain, times, TURN, type Draw, type Ramp,
 } from "@/lib/trophies/draw";
-import { blink, follow, glance, morph, move, rise, turns, type Scene } from "@/lib/trophies/scene";
+import { blink, follow, glance, morph, move, rise, type Scene } from "@/lib/trophies/scene";
 
 /** With round ends. */
 const stroke = (d: string, colour: string, width: number, more = "") => plain(d, colour, width, `stroke-linecap="round" stroke-linejoin="round" ${more}`);
@@ -21,37 +21,6 @@ const disc = (cx: number, cy: number, r: number, m: Ramp, spin: string) => {
     part(spin, path(beam(1) + beam(-1), "#fff", 'opacity=".4"')) +
     circle(cx, cy, r * 0.36, PURPLE) + circle(cx, cy, r * 0.1, INK)
   );
-};
-
-/** It bites its tail around a record: it ends where it starts. */
-const [TAIL, HEAD] = [-1.05, TURN - 1.05 - 0.56];
-export const snake: Draw = (m, t) => {
-  const at = (a: number) => polar(33, a);
-  const scales = [14, 18, 24][t]!;
-  const spine = times(80, (i) => ({ at: at(TAIL + ((HEAD - TAIL) * i) / 79), r: 2.2 + 6 * Math.min(1, (i + 1) / 34) }));
-  const placed = (a: number, content: string, more = 0) => group(`transform="translate(${at(a).map((c) => c.toFixed(1)).join(" ")}) rotate(${Math.round((a * 360) / TURN + more)})"`, content);
-  return (
-    defs(metalBody(m), linear("h", [m[4], m[2], m[1]])) +
-    disc(48, 48, 20.5, m, "record") +
-    part("body",
-      spine.map(({ at: [x, y], r }) => circle(x, y, r + 1.3, m[0])).join("") +
-      spine.map(({ at: [x, y], r }, i) => circle(x, y, r, i < 8 ? m[1] : m[2])).join("") +
-      spine.slice(6).map(({ at: [x, y], r }) => { const inner = polar(31 - r * 0.1, Math.atan2(y - 48, x - 48)); return circle(inner[0], inner[1], r * 0.45, m[3], 'opacity=".5"'); }).join("") +
-      repeat(scales, (i) => placed(TAIL + 0.95 + ((HEAD - TAIL - 1.28) * i) / (scales - 1), path("M-5.6 0L0 -3.2L5.6 0L0 3.2Z", i % 2 ? PURPLE : m[4]))) +
-      part("head", placed(HEAD + 0.06,
-        hidden("tongue", stroke("M18 0H25M25 0L29 -3M25 0L29 3", "#ff5fb0", 1.8)) +
-        path("M-10 -11C2 -15 17 -10 19 0C17 10 2 15 -10 11Z", "url(#h)", `stroke="${m[0]}" stroke-width="1.3"`) +
-        part("eyes", eye(2, -6.4, 5.4, { gaze: [0.3, 0.1] }) + eye(2, 6.4, 5.4, { gaze: [0.3, -0.1] })) + circle(14, -2.4, 0.9, m[0]) + circle(14, 2.4, 0.9, m[0]), 90))) +
-    (t === 2 ? sparkle(86, 12, 8) + sparkle(9, 84, 6, LILAC) : "")
-  );
-};
-export const snakeScene: Scene = {
-  // It runs after its tail, and nearly has it each time.
-  body: { origin: "48px 48px", frames: "0%{transform:none}8%{transform:rotate(-14deg)}40%{transform:rotate(330deg)}48%{transform:rotate(345deg)}86%{transform:rotate(728deg)}100%{transform:rotate(720deg)}" },
-  head: { origin: "48px 48px", frames: "0%,10%,52%,100%{transform:none}24%{transform:rotate(-7deg)}38%,44%{transform:rotate(9deg)}68%{transform:rotate(-7deg)}82%,88%{transform:rotate(10deg)}" },
-  record: turns("48px 48px", -2),
-  tongue: { frames: "0%,42%,52%,90%,100%{opacity:0}44%,47%,50%{opacity:1}45.5%,48.5%{opacity:.2}92%,95%,98%{opacity:1}93.5%,96.5%{opacity:.2}" },
-  eyes: { origin: "2px 0px", frames: "0%,44%,50%,100%{transform:none}47%{transform:scaleX(.1)}" },
 };
 
 /** A record whose groove has no end. */
