@@ -36,3 +36,6 @@ Thumbs.db
 
 # Link to the Vercel project
 .vercel/
+
+# Rust
+target/

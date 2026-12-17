@@ -18,6 +18,11 @@ from numpy.typing import NDArray
 
 from app.services.taste_model import Floats, Ints, Opinions
 
+try:
+    import choosy_native
+except ImportError:  # it has to be compiled: see native/README.md
+    choosy_native = None
+
 # How many neighbours count for each person, about. Beyond three times as many, they no longer weigh anything.
 NEIGHBOURS = 30
 # Among whom they are looked for: the closest vectors.
@@ -80,7 +85,6 @@ def pulls(vectors: Floats, opinions: Opinions, sources: Ints) -> Pull:
 def draw(vectors: Floats, pull: Pull, start: Floats | None = None) -> Floats:
     """`start`: the places on the previous map. The new one is drawn in full, and as true as without it, but the groups
     stay where one is used to seeing them."""
-    count = len(vectors)
     if start is None:
         # The two directions along which people differ most: the map is the same each time, large groups well apart.
         centred = vectors - vectors.mean(0)
@@ -89,6 +93,19 @@ def draw(vectors: Floats, pull: Pull, start: Floats | None = None) -> Floats:
         start = centred @ (axes * np.sign(axes[np.abs(axes).argmax(0), [0, 1]]))
     # All close together: from there, anyone can still go anywhere.
     spots = (start / max(float(start.std()), 1e-9)).astype(np.float64)
+    spots = _moved_by_rust(spots, pull) if choosy_native else _moved(spots, pull)
+    return (spots / np.abs(spots).max()).astype(np.float32)
+
+
+def _moved_by_rust(spots: NDArray[np.float64], pull: Pull) -> NDArray[np.float64]:
+    starts = np.searchsorted(pull.one, np.arange(len(spots) + 1))
+    settings = {"steps": STEPS, "early_steps": EARLY_STEPS, "early_pull": EARLY_PULL, "cell": CELL}
+    return choosy_native.moved(spots, starts, pull.other, pull.share, **settings)
+
+
+def _moved(spots: NDArray[np.float64], pull: Pull) -> NDArray[np.float64]:
+    """The same as `native/src/lib.rs`, several times slower: for where it is not installed, and to check it."""
+    count = len(spots)
     speed, gain, grid = np.zeros_like(spots), np.ones_like(spots), None
     rate = max(count / EARLY_PULL, 10.0)
     for step in range(STEPS):
@@ -100,12 +117,11 @@ def draw(vectors: Floats, pull: Pull, start: Floats | None = None) -> Floats:
         together = np.stack([np.bincount(pull.one, near * gap, count) for gap in gaps.T], 1)
         slope = 4 * ((EARLY_PULL if early else 1) * together - grid.push(spots))
         gain = np.where(np.sign(slope) == np.sign(speed), np.maximum(gain * 0.8, 0.01), gain + 0.2)
-        speed = (0.5 if early else 0.8) * speed - rate * gain * slope
         # A single step never throws anyone across the map.
-        speed = np.clip(speed, -5, 5)
+        speed = np.clip((0.5 if early else 0.8) * speed - rate * gain * slope, -5, 5)
         spots = spots + speed
         spots -= spots.mean(0)
-    return (spots / np.abs(spots).max()).astype(np.float32)
+    return spots
 
 
 def settle(vectors: Floats, among: Floats, spots: Floats, *, nearest: int = 12) -> Floats:

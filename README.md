@@ -111,6 +111,7 @@ The page that explains the calculations to the users, and its parts with the for
 The vectors of tastes and the map of everyone (December 2026) are my idea, as a way to learn how such systems scale; so is
 sending the map in parts, as the maps of the world do. Claude Code
 chose the method, measured it on simulated people and wrote it. The study is in [`docs/ranking/vectors.md`](docs/ranking/vectors.md).
+Rewriting the slowest part of it in Rust, to learn that language, is my wish; Claude Code wrote it.
 
 The name Choosy, its mascot, the two eyes of the logo, and the description of the mascot's character (December 2026)
 come from proposals drawn and written by Claude Code, among which I chose. The app was called Music Rankings

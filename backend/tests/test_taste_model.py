@@ -81,6 +81,19 @@ def test_the_map_keeps_the_families_apart_and_stays_still(families):
     assert np.linalg.norm(settled - spots[:5], axis=1).max() < 0.5
 
 
+@pytest.mark.skipif(not taste_map.choosy_native, reason="needs the Rust module")
+def test_rust_moves_everyone_as_numpy_does(families, monkeypatch):
+    data, space = families
+    pull = taste_map.pulls(space.people, data, data.tracks // SONGS)
+    start = space.people[:, :2].astype(np.float64)
+    # Longer, and the last digits, which differ, would send a few people another way.
+    monkeypatch.setattr(taste_map, "STEPS", 15)
+    monkeypatch.setattr(taste_map, "EARLY_STEPS", 10)
+    moved = taste_map._moved(start, pull)
+    assert np.abs(moved - start).max() > 1
+    assert taste_map._moved_by_rust(start, pull) == pytest.approx(moved, abs=1e-2)
+
+
 def test_what_two_people_share_is_weighed_as_in_the_compatibility(families):
     data, space = families
     shared = taste_map._Shared.group(data, data.tracks // SONGS, 2 * PER_FAMILY)

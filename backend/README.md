@@ -237,3 +237,8 @@ docker compose exec backend python -m alembic revision --autogenerate -m "descri
 ```
 
 Read the generated file before committing it.
+
+## The part in Rust
+
+[`native/`](native/README.md) holds the slowest calculation of the map of tastes. Docker compiles it with the image. Elsewhere it is optional: without it, NumPy does
+the same, more slowly.

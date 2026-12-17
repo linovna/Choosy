@@ -4,3 +4,5 @@ __pycache__
 .ruff_cache
 .venv
 tests
+native/target
+native/dist
