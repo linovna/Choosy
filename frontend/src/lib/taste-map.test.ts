@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { frame, nearest, readable, spotsOf } from "@/lib/taste-map";
+import { frame, nearest, peopleOf, readable, spread, alongLine } from "@/lib/taste-map";
 
 test("the map fits the drawing, and a distance is the same both ways", () => {
   const { place } = frame([{ x: -1, y: -0.5 }, { x: 1, y: 0.5 }], 400, 400, 20);
@@ -13,8 +13,8 @@ test("a name is not written over a face, nor over a name more useful than it", (
   expect(readable(names, [{ x: 0.8, y: 0.8 }], place, 1000, 1000).map((n) => n.name)).toEqual(["Stromae", "Damso"]);
 });
 
-test("positions come as thousandths", () => {
-  expect(spotsOf([500, -250, 0, 1000])).toEqual([{ x: 0.5, y: -0.25 }, { x: 0, y: 1 }]);
+test("positions come as ten-thousandths, with the names that may be told", () => {
+  expect(peopleOf({ dots: [5000, -2500, 0, 10_000], names: ["lea", null] })).toEqual([{ x: 0.5, y: -0.25, name: "lea" }, { x: 0, y: 1, name: null }]);
 });
 
 test("a press finds the closest dot, zoomed or not, and nobody too far", () => {
@@ -24,4 +24,17 @@ test("a press finds the closest dot, zoomed or not, and nobody too far", () => {
   expect([press(51, 50), press(54, 50), press(70, 50)]).toEqual(["lea", "max", undefined]);
   expect(press(120, 100, { zoom: 2, x: 0, y: 0 })).toBeUndefined();
   expect(press(108, 100, { zoom: 2, x: 0, y: 0 })).toBe("max");
+});
+
+test("the ends of the line from mainstream to niche have more room than its middle", () => {
+  expect([0, 0.01, 0.5, 0.99, 1].map(alongLine)).toEqual([0, 0, 0.5, 1, 1]);
+  expect(alongLine(0.97) - alongLine(0.9)).toBeGreaterThan(2 * (alongLine(0.57) - alongLine(0.5)));
+});
+
+test("faces on a line stay in order, apart from each other, and on the line", () => {
+  const put = (...at: number[]) => spread(at.map((value) => ({ at: value, room: 0.1 }))).map((spot) => Math.round(100 * spot));
+  expect(put(0.2, 0.5, 0.9)).toEqual([20, 50, 90]);
+  expect(put(0.5, 0.98, 0.99, 1)).toEqual([50, 80, 90, 100]);
+  expect(put(0, 0, 0.05)).toEqual([0, 10, 20]);
+  expect(put()).toEqual([]);
 });

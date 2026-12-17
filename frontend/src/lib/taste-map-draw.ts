@@ -1,48 +1,72 @@
-import type { Frame, Spot } from "@/lib/taste-map";
+import type { Frame } from "@/lib/taste-map";
 import type { Camera } from "@/lib/taste-map-camera";
-import { farView, square } from "@/lib/taste-map-cloud";
-import { blur, cellOf, COLOURS, EDGE, GRID, outline, terrain, toCell, type Loop } from "@/lib/taste-terrain";
+import { square, type Canvas } from "@/lib/taste-map-cloud";
+import { paintOf, pathOf, type Pictures } from "@/lib/taste-map-pictures";
+import { dotsShown, type Square } from "@/lib/taste-squares";
+import { cellOf, COLOURS, EDGE, GRID, toCell } from "@/lib/taste-terrain";
 
-/** Draws the part of the map that a camera sees. Everything slow is done once, so that each picture only copies images and follows ready lines. */
-export type Draw = (camera: Camera) => void;
+/** Draws the part of the map that a camera sees. Everything slow is done once, in `taste-map-pictures`, so that each picture only copies images and follows ready lines. */
+export type Draw = (camera: Camera, squares: Square[]) => void;
 
-/** Where the lines of equal height are, 1 being the busiest place. */
-const LEVELS = [0.03, 0.1, 0.22, 0.38, 0.57, 0.78];
 /** The cloud gives way to the relief between these two zooms. */
 const [FAR, NEAR] = [1.15, 2.6];
 const SHADES = 5;
 
-export function prepare(canvas: HTMLCanvasElement, spots: Spot[], { place, scale }: Frame, width: number, height: number): Draw | null {
+/** Those who look the same, at x, y, x, y… in pixels of the whole map. */
+interface Dots {
+  picture: Canvas;
+  at: Float32Array;
+}
+
+/** The colours of the regions, as CSS writes them. */
+export function inksOf(element: Element): string[] {
+  const tokens = getComputedStyle(element);
+  return Array.from({ length: COLOURS }, (_, i) => tokens.getPropertyValue(`--color-region-${i + 1}`));
+}
+
+export function prepare(canvas: HTMLCanvasElement, pictures: Pictures, { place, scale }: Frame, width: number, height: number): Draw | null {
   const pen = canvas.getContext("2d");
-  if (!pen || spots.length === 0) return null;
+  if (!pen) return null;
   // Beyond 2, nobody sees the difference, and there are twice as many pixels to fill.
   const sharpness = Math.min(2, window.devicePixelRatio || 1);
   canvas.width = Math.round(width * sharpness);
   canvas.height = Math.round(height * sharpness);
-  const tokens = getComputedStyle(canvas);
-  const colours = Array.from({ length: COLOURS }, (_, i) => tokens.getPropertyValue(`--color-region-${i + 1}`));
-  const light = tokens.getPropertyValue("--color-foreground");
+  const colours = inksOf(canvas);
+  const light = getComputedStyle(canvas).getPropertyValue("--color-foreground");
 
-  const { ground, lines, paint, steps, cloud, dust } = pictures(spots, colours, pen);
+  const { ground, outlines, plain, steps, cloud, dust } = pictures;
+  const lines = outlines.map(pathOf);
+  const paint = paintOf(plain, pen);
   // From the cells of the ground to the pixels of the whole map.
   const cell = (scale * 2 * EDGE) / GRID;
   const corner = { left: place({ x: 0, y: 0 }).left * width - toCell(0) * cell, top: place({ x: 0, y: 0 }).top * height + toCell(0) * cell };
 
-  const groups = new Map<string, { picture: HTMLCanvasElement; at: number[]; high: number }>();
-  for (const spot of spots) {
-    const [region, high] = [ground.region[cellOf(spot)]!, ground.height[cellOf(spot)]!];
-    const shade = Math.min(SHADES - 1, Math.floor(Math.sqrt(high) * SHADES));
-    const colour = ground.colours[region] ?? 0;
-    const key = `${colour} ${shade}`;
-    const group = groups.get(key) ?? { picture: pearl(colours[colour]!, light, shade / (SHADES - 1)), at: [], high };
-    groups.set(key, group);
-    const { left, top } = place(spot);
-    group.at.push(left * width, top * height);
-  }
-  // The brightest on top.
-  const dots = [...groups.values()].sort((a, b) => a.high - b.high).map(({ picture, at }) => ({ picture, at: Float32Array.from(at) }));
+  const pearls = new Map<string, Canvas>();
+  const groupsOf = ({ people }: Square): Dots[] => {
+    const groups = new Map<string, { picture: Canvas; at: number[]; high: number }>();
+    for (const spot of people) {
+      const [region, high] = [ground.region[cellOf(spot)]!, ground.height[cellOf(spot)]!];
+      const shade = Math.min(SHADES - 1, Math.floor(Math.sqrt(high) * SHADES));
+      const colour = ground.colours[region] ?? 0;
+      const key = `${colour} ${shade}`;
+      const picture = pearls.get(key) ?? pearl(colours[colour]!, light, shade / (SHADES - 1));
+      pearls.set(key, picture);
+      const group = groups.get(key) ?? { picture, at: [], high };
+      groups.set(key, group);
+      const { left, top } = place(spot);
+      group.at.push(left * width, top * height);
+    }
+    // The brightest on top.
+    return [...groups.values()].sort((a, b) => a.high - b.high).map(({ picture, at }) => ({ picture, at: Float32Array.from(at) }));
+  };
+  const sorted = new WeakMap<Square, Dots[]>();
+  const dotsOf = (square: Square) => {
+    const dots = sorted.get(square) ?? groupsOf(square);
+    sorted.set(square, dots);
+    return dots;
+  };
 
-  return ({ zoom, x, y }) => {
+  return ({ zoom, x, y }, squares) => {
     pen.setTransform(1, 0, 0, 1, 0, 0);
     pen.clearRect(0, 0, canvas.width, canvas.height);
     const way = Math.min(1, Math.max(0, (zoom - FAR) / (NEAR - FAR)));
@@ -75,105 +99,28 @@ export function prepare(canvas: HTMLCanvasElement, spots: Spot[], { place, scale
     });
 
     pen.setTransform(sharpness, 0, 0, sharpness, 0, 0);
-    if (dotted === 0) return;
-    pen.globalAlpha = dotted;
     const side = (dotRadius(scale, zoom) * PEARL) / PEARL_RADIUS;
-    for (const { picture, at } of dots)
-      for (let i = 0; i < at.length; i += 2) {
-        const left = at[i]! * zoom + x - side / 2;
-        const top = at[i + 1]! * zoom + y - side / 2;
-        if (left > -side && top > -side && left < width && top < height) pen.drawImage(picture, left, top, side, side);
-      }
+    for (const square of squares) {
+      pen.globalAlpha = dotsShown(zoom, square.level);
+      if (pen.globalAlpha === 0) continue;
+      for (const { picture, at } of dotsOf(square))
+        for (let i = 0; i < at.length; i += 2) {
+          const left = at[i]! * zoom + x - side / 2;
+          const top = at[i + 1]! * zoom + y - side / 2;
+          if (left > -side && top > -side && left < width && top < height) pen.drawImage(picture, left, top, side, side);
+        }
+    }
   };
 }
-
-/** What does not depend on the size of the screen: it serves again in full screen, and when the window changes. */
-const ready = new WeakMap<Spot[], ReturnType<typeof paintAll>>();
-function pictures(spots: Spot[], colours: string[], pen: CanvasRenderingContext2D) {
-  const all = ready.get(spots) ?? paintAll(spots, colours, pen);
-  ready.set(spots, all);
-  return all;
-}
-
-function paintAll(spots: Spot[], colours: string[], pen: CanvasRenderingContext2D) {
-  const ground = terrain(spots);
-  const { glow, paint } = tint(ground, colours, pen);
-  const lines = LEVELS.map((level) => soft(outline(ground.height, level)));
-  return { ground, lines, paint, steps: terraces(glow, paint, lines), ...farView(ground, colours, lines, paint) };
-}
-
-/** From 0 to 1: seen from far away, the crowd is a cloud, and nobody can be told apart. */
-export const dotsShown = (zoom: number) => Math.min(1, Math.max(0, (zoom - 1.3) / 0.9));
 
 /** How large a dot is on the screen, for what is drawn around it. */
 export const dotRadius = (scale: number, zoom: number) => Math.min(2.2, Math.max(1.3, scale / 210)) * zoom ** 0.5;
-
-/** The colour of each place, sliding from a region to the next: as a faint light for the ground of the relief, and as a paint. */
-function tint({ height, region, colours }: ReturnType<typeof terrain>, tokens: string[], pen: CanvasRenderingContext2D) {
-  const [plain, brush] = square(GRID);
-  const [glow, smooth] = square(4 * GRID);
-  if (!brush || !smooth) return { glow, paint: "transparent" };
-  const inks = tokens.map((token) => {
-    brush.fillStyle = token;
-    brush.fillRect(0, 0, 1, 1);
-    return brush.getImageData(0, 0, 1, 1).data;
-  });
-  const parts = inks.map((_, c) => blur(height.map((high, i) => (colours[region[i]!] === c ? high + 0.02 : 0)), 5));
-  const picture = brush.createImageData(GRID, GRID);
-  const fill = (alpha: (high: number) => number) => {
-    for (let i = 0; i < GRID * GRID; i++) {
-      const all = parts.reduce((sum, part) => sum + part[i]!, 0);
-      for (let channel = 0; channel < 3; channel++)
-        picture.data[4 * i + channel] = all > 0 ? inks.reduce((sum, ink, c) => sum + ink[channel]! * parts[c]![i]!, 0) / all : inks[0]![channel]!;
-      picture.data[4 * i + 3] = 255 * alpha(height[i]!);
-    }
-    brush.putImageData(picture, 0, 0);
-  };
-  fill((high) => 0.5 * high ** 0.75);
-  smooth.imageSmoothingQuality = "high";
-  smooth.drawImage(plain, 0, 0, glow.width, glow.height);
-  fill(() => 1);
-  const paint = pen.createPattern(plain, "repeat");
-  paint?.setTransform(new DOMMatrix([1, 0, 0, 1, -0.5, -0.5]));
-  return { glow, paint: paint ?? "transparent" };
-}
-
-/**
- * The ground of the relief, one step higher inside each line. Filling such large shapes for every picture is what costs the most: they are
- * an image, whose edges are hidden by the lines, always sharp.
- */
-function terraces(glow: HTMLCanvasElement, paint: CanvasPattern | string, lines: Path2D[]): HTMLCanvasElement {
-  const [steps, brush] = square(8 * GRID);
-  if (!brush) return steps;
-  brush.globalAlpha = 0.25;
-  brush.drawImage(glow, 0, 0, steps.width, steps.height);
-  brush.setTransform(8, 0, 0, 8, 4, 4);
-  brush.globalAlpha = 0.085;
-  brush.fillStyle = paint;
-  for (const line of lines) brush.fill(line, "evenodd");
-  return steps;
-}
-
-/** Through the middle of each side, bent at each corner: round at any zoom. */
-function soft(loops: Loop[]): Path2D {
-  const path = new Path2D();
-  for (const loop of loops) {
-    const middle = (i: number) => {
-      const [a, b] = [loop[i % loop.length]!, loop[(i + 1) % loop.length]!];
-      return [(a.x + b.x) / 2, (a.y + b.y) / 2] as const;
-    };
-    path.moveTo(...middle(0));
-    for (let i = 1; i <= loop.length; i++) path.quadraticCurveTo(loop[i % loop.length]!.x, loop[i % loop.length]!.y, ...middle(i));
-    path.closePath();
-  }
-  return path;
-}
 
 const PEARL = 64;
 const PEARL_RADIUS = 15;
 
 /** Someone: a bead lit from above, in a faint light of its colour. Drawn once, then copied. */
-function pearl(colour: string, light: string, brightness: number): HTMLCanvasElement {
+function pearl(colour: string, light: string, brightness: number): Canvas {
   const [picture, brush] = square(PEARL);
   if (!brush) return picture;
   const middle = PEARL / 2;

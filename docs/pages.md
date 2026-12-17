@@ -23,10 +23,10 @@ What each page shows and does. The look is in [`design-system.md`](design-system
 Signed out, every other path leads to the landing page. On large screens, a side bar gives access to the
 search, [all one's music](#your-music), the albums, the playlists, the friends, the collection, the import and the account; on small ones, a top bar, which leaves as the page goes down and comes back as soon
 as it goes up. The account menu has the profile, the settings and signing out, and what the top bar has no room for: friends and
-collection. The number of friend requests waiting for an answer shows next to Friends, or on the account button of small screens.
+collection. A dot shows next to Friends while a friend request waits for an answer, or on the account button of small screens.
 
 In the side bar, the pages are written in white, larger than the music under them. One's music is recognised by its covers, which are large; the title is small and white, with the artist, or the
-creator of a playlist, under it. Its tooltip gives them whole.
+creator of a playlist, under it.
 
 Space is for the sound on every page: pressed, it pauses the preview being heard, or brings it back; held, it plays at three times the
 speed. It never presses a button, whatever has the focus, nor scrolls the page: Enter presses a button. Only a text field keeps it.
@@ -141,13 +141,13 @@ What should please ([what it may reveal](social-rules.md#suggested-albums)):
 
 Everything one ranks, shared playlists included, with its figures: as much as possible on one screen.
 
-- Albums, then playlists, as in the side bar and on profiles. A line gives the cover, title, artist and year of an album or Deezer creator of
+- Two tabs: albums, where it opens, and playlists. They are never mixed, and someone who has only one kind sees no tab. A line gives the cover, title, artist and year of an album or Deezer creator of
   a playlist, how far the ranking is, then the tracks, the duels and the last one. Narrow screens keep the first ones.
 - The menu edits (title, cover: an image to send, or the one of
   Deezer), hides from the profile or deletes; a member can only leave. A small sign says what is shared or hidden.
 - Covers instead of lines, for who prefers them: the choice is remembered on this device.
-- Filters: the search, tabs for albums or playlists only, and a menu for those not started, in progress or ranked (with a record). Each
-  choice counts what it would show. On a phone, one button opens this menu and the order together.
+- Filters: the search, and a menu for those not started, in progress or ranked (with a record). Each
+  choice and each tab counts what it would show. On a phone, one button opens this menu and the order together.
 - Sorted by the last duel at first. Progress goes on past the first record: gold comes after a ranking without one, and before
   platinum. The header of the list sorts it, or a menu where there is none. Choosing the same order again reverses it.
 - Filters and order are in the address, so that Back finds them again.
@@ -191,7 +191,7 @@ From top to bottom: what it is and what the others think of it, the actions, the
 ### Ranking
 
 - Tracks by rating, then in the order of Deezer when ratings are equal, with search, preview, record and rating. A track without any duel shows no rank.
-- The numbers of the first three are bold, in diamond, platinum and gold, from the rarest record down, once each track has played two duels on average. No podium with steps, here or anywhere else: it would repeat the first rows.
+- The numbers of the first three are bold and white, no more, once each track has played two duels on average. No podium, here or anywhere else: it would repeat the first rows.
 - The rows of an album are those of a playlist, with the cover on each, without the column of the album.
 - A bracket joins the tracks [tied for now](ranking-rules.md#tied-for-now), with one line under the list to say what it means.
 - A [favourite that stands out](ranking-rules.md#a-favourite-that-stands-out) is announced above the list, with its lead and how rare it is.
@@ -222,26 +222,32 @@ The rating of each track along the duels: the ratings the ranking showed at the 
   a click keeps it in colour. A finger only reads.
 - The best rated track of the moment under the pointer, or the finger, is heard: going along the chart replays the successive favourites.
   It stops when the pointer leaves. Crossing the chart quickly starts nothing.
-- A curve starts just before the first duel of its track. At most 150 moments are drawn, however many duels there are.
+- A curve starts at the second duel of its track, and fades in: all tracks have the same rating at first, and the jump of their first duel
+  would hide the rest. Its angles are rounded, without ever going past a rating. At most 150 moments are drawn, however many duels there are.
 - Full screen, from a button next to the tabs, to study it: the list goes beside the chart, and every curve has its title when there is room for all.
 
 ### Around the ranking
 
 - "Update from Deezer", in the menu, also in Your music, takes the latest tracks and keeps the ranking. It then lists the new tracks,
   those that are back with their rating, and those that left. The menu of a playlist says when it was last done.
-- "Share", with the icon everyone knows, opens a window. First the link to [send to a friend](social-rules.md#inviting-by-link): the
+- "Share", only the icon everyone knows, opens a window. First the link to [send to a friend](social-rules.md#inviting-by-link): the
   share menu of the phone, or a copied link on a computer, with a switch to offer one's friendship. Too early to compare, it says
   how many duels are missing. A guest is invited to create an account instead.
 - Once copied or sent, the button says it itself: its icon turns into a tick being drawn, and a wave leaves it. No message elsewhere.
 - Sending the link is the only thing this window asks. A quiet row under it, "Rank together", leads to a second view: the people who
-  rank the playlist, with the duels each played. The owner adds friends there and takes people out. Once shared, their pictures are
-  next to the button, except on a phone, and open this view. A member has only that.
+  rank the playlist, with the duels each played. The owner adds friends there and takes people out; a member does not have this row.
+- On the ranking of someone else, "Share" sends one's own, and says so; without one, there is only "Rank it too".
 - Deleting or starting over a shared playlist says that everyone loses it.
-- "Hidden" follows the figures when the owner keeps it off their profile; the members see the owner's name, which leads to their profile.
+- "Hidden" follows the figures when the owner keeps it off their profile.
+- A ranking made together opens under a banner: "David's shared ranking", or "Your shared ranking", and one line that says what it is.
+  On it, "Together" and each person, "You" first. Up to four people on a large screen, their names are on the banner; with more, or on a
+  smaller screen, one button with a few faces opens the list, so that the banner stays on one row. Choosing one shows [their own ranking](ranking-rules.md#several-people), in the
+  list and in "Track by track", and the banner takes their colours and says how many duels it rests on. The history and "Everyone" are
+  not of one person: they go back to "Together". The choice is in the address.
 - The ranking of someone else opens under a banner with their picture, its colours and "max's ranking"; the name leads to their
   profile. It unfolds while the list comes in from the right; the cover and the title stay, since the music is the same. "Back to
-  mine" leads to one's own ranking, which comes in from the left. Without one, the main button is "Rank it too".
-- The main button, "Rank", is a hand of cards that opens under the mouse.
+  mine" leads to one's own ranking, which comes in from the left ("Mine" on a phone). Without one, the main button is "Rank it too".
+- The main button, "Rank", has the eyes looking over its top edge; they come up under the mouse.
 - The [friends who rank it too](social-rules.md#friends-who-rank-the-same-music), as overlapping faces, those with the most
   duels first. A face opens that friend's ranking: ratings, duels played, progress. Beyond five, three dots list them all.
 
@@ -352,29 +358,33 @@ Where a [link](social-rules.md#inviting-by-link) leads. It must make a stranger 
 
 ## Friends
 
-Three tabs: one's friends, meeting people, and the map of tastes. On a large screen, a list is on the left and the person chosen in it on the right:
-the start of their profile, where a press anywhere opens the whole of it. On a smaller one, a name leads to the profile.
+Three tabs under the title: one's friends, meeting people, and the map of tastes. People are cards with their picture. On a large screen, a press on
+a friend or on someone found shows them beside the cards, where they stay in sight: compatibility, favourites to listen to, two songs both love, two that divide,
+and a press anywhere opens their profile. On a smaller one, it leads to the profile.
 
-- "Your friends": the first one is shown until another is chosen. No button beside the names nor in what is shown: removing a friend is rare, and
+- "Your friends": each card has the compatibility, and the most compatible come first. They can also be sorted by the newest friendship or by name, and found by name once
+  there are several. The first one is shown until another is chosen. No button on the cards: removing a friend is rare, and
   is done on their [profile](#profile). Without anyone yet, the eyes, what friends are for, and a button to the other tab.
-- "Add friends", with the number of requests waiting for an answer:
+- "Add friends", with a dot while a request waits for an answer:
   - A search of people by name. While typing, those with a close name take the place of what follows, and the closest one is
     shown. Only the button "Add" asks for friendship.
-  - Cards with a large picture and the reason they are here: the requests, to accept or decline; "Friends of your friends" with
-    the number of friends in common; "Same taste as you" with the compatibility, or "Loves the same kind of music" without enough music in common; the requests without an answer, taken back on
+  - The requests, to accept or decline; "Suggestions", all together, where each card says why: the number of friends in common first, then the compatibility,
+    or "Loves the same kind of music" without enough music in common; the requests without an answer, taken back on
     the profile. A card leads to the profile.
 - "Taste map": is my taste [niche or mainstream](ranking/vectors.md#niche-or-mainstream), and who is around me?
-  - In words first, with the part of the people whose taste is more common, and on a line from mainstream to niche.
+  - In words, with the part of the people whose taste is more common, and on a line from mainstream to niche, where the pictures of my friends are around mine.
+    It is written over the top of the map, which fades under it. Both ends of the line are stretched, where a small difference counts more. A friend pressed on the line shows on the map.
   - Then [everyone as a dot](social-rules.md#the-map-of-tastes). My picture stands out, my friends have theirs, and artists name the parts of the map.
     A name that would cover another, or a face, is left out: coming closer makes room for more.
   - Each crowd is a region with a colour of its own. From far away, nobody can be told apart: the map is a cloud with a sharp edge, under a fine dust, both
     denser where people are many, and duller where two regions mix. Closer, the dust fades and the dots come in its place, each one a person, on a
-    relief whose lines go around the crowded places.
-  - "Full screen" is how it is meant to be used: nothing else shows but my verdict. Back or Escape leaves it, and Back from a profile returns to it.
+    relief whose lines go around the crowded places. Among many thousands, the first dots are a sample, and more come at each step closer, until
+    everyone has theirs.
+  - The page is as high as the window, and does not scroll: the map takes the room that is left. "Full screen" is how it is meant to be used: nothing else shows but this. Back or Escape leaves it, and Back from a profile returns to it.
   - The pointer shows the name of a dot. A press on a dot or on a friend opens a small preview beside the map, which still moves: picture,
-    compatibility, favourites to listen to, "Add friend" and "See profile". A dot without a name says "Private profile". While there are no dots yet,
+    compatibility, favourites to listen to, "Add friend", and a press anywhere else opens the profile. A dot without a name says "Private profile". While there are no dots yet,
     a press on the cloud goes closer to that place.
-  - It moves like any map: drag, wheel, two fingers, double click, buttons, or the keyboard, where Enter shows who is in the middle. "Find me" brings my picture to
+  - It moves like any map: drag, wheel, two fingers, double click, the line from minus to plus, or the keyboard, where Enter shows who is in the middle. "Find me" brings my picture to
     the middle. Outside the full screen, while all of it shows, one finger, or the wheel going down, scrolls the page.
   - With too little ranked, the map shows without me. With fewer than 200 people, the eyes say how many it takes.
 - The search and the person chosen are in the address, so that Back finds them again.
@@ -386,13 +396,13 @@ the start of their profile, where a press anywhere opens the whole of it. On a s
 Readable with two playlists as with two hundred: the first page gives an overview, the others give everything.
 
 - An arrow at the top left goes back to the page the visitor came from, as it was: a search, for instance.
-- Name, arrival, records (those of the rankings the visitor may see), duels played, friends, friends in common, names on other
+- Name, since when they are on Choosy, records (those of the rankings the visitor may see), duels played, friends, friends in common, names on other
   networks, and the button that remains to be friends: ask, take the request back, accept. A sign on the picture says who is a friend.
   Removing a friend is rare: it is behind three dots at the top right, after a confirmation; the playlists already shared stay shared.
 - On a wide screen, at the right and on every tab: the [compatibility](ranking/compatibility.md), what it feels like in a few words,
   what it predicts, and whether it is still an early guess. It leads to the whole comparison. Without it, the duels and friends take
   this place. On a phone, it is on the overview instead, and at the top of its own tab.
-- On a phone, the picture and the name make one line, and the rest takes the whole width under them, the duels and friends in two boxes.
+- On a phone, the picture and the name make one line, and the rest takes the whole width under them, each figure in its box.
 - Tabs: Overview, Compatibility (with enough in common), Albums and Playlists with their count.
 - Overview:
   - Up to three tracks both love, and up to three they disagree on. Without enough in common, what they ranked most, to rank it
@@ -461,9 +471,9 @@ What is set where it is used is not repeated here: the volume and autoplay in th
 
 ### Account
 
-One dialog, from the settings or the picture of one's own profile. Playing with the picture is what people come for: it has the
-first place, on the left, large. The name, the email and the password are beside it, or under it on a phone. One "Save" for all;
-when the name or the email is refused, the picture is not saved either.
+One dialog, from the settings or the picture of one's own profile. In the settings, it shows
+everything: the picture, and the name, the email and the password beside it, or under it on a phone. On the profile, playing with
+the picture is what people come for: it opens on the picture alone, and "Account", at the top right, unfolds the rest. One "Save" for all; when the name or the email is refused, the picture is not saved either.
 
 The password looks like the other fields, and opens its own dialog. Another email asks for the current password, and so does
 another password, which signs out the other devices.
@@ -505,5 +515,5 @@ All of them:
 - Anyone can read it, without an account too, so that its address can be sent.
 - Somewhat hidden: a quiet link at the end of the settings, of a ranking and of the one of everyone once they have figures, the last two to their
   own section. Elsewhere, no text is added: words already there, where a figure raises the question, lead to its explanation under a faint dotted
-  line. They are the rarity and the closeness on the taste map, the songs in common of a compatibility, the rarity of a song that stands out, the
-  records of the collection, and the final that is not open yet. Nothing around the duels nor at the end of a dose.
+  line. They are the closeness on the taste map, the songs in common of a compatibility, the rarity of a song that stands out, and the final
+  that is not open yet. Nothing around the duels nor at the end of a dose.

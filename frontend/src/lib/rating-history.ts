@@ -2,10 +2,26 @@ import type { RatingHistory } from "@/lib/api";
 
 type Curve = (number | null)[];
 
-/** An SVG path, one unit per duel across and 0 to 1 down. */
+/**
+ * An SVG path, one unit per duel across and 0 to 1 down. Its angles are rounded, through every rating and never past one:
+ * between two duels, it stays between their ratings (monotone cubic).
+ */
 export function curvePath(curve: Curve, duels: number[], place: (rating: number) => number): string {
-  return curve
-    .map((rating, i) => (rating === null ? "" : `${curve[i - 1] == null ? "M" : "L"}${duels[i]} ${(1 - place(rating)).toFixed(4)}`))
+  const points = curve.flatMap((rating, i) => (rating === null ? [] : [{ x: duels[i]!, y: 1 - place(rating) }]));
+  const slopes = points.slice(1).map((to, i) => (to.y - points[i]!.y) / (to.x - points[i]!.x));
+  // Flat at a peak, a hollow, and both ends.
+  const tilt = (i: number) => {
+    const [before = 0, after = 0] = [slopes[i - 1], slopes[i]];
+    return before * after > 0 ? (2 * before * after) / (before + after) : 0;
+  };
+  const at = (x: number, y: number) => `${+x.toFixed(2)} ${y.toFixed(4)}`;
+  return points
+    .map((to, i) => {
+      if (i === 0) return `M${at(to.x, to.y)}`;
+      const from = points[i - 1]!;
+      const third = (to.x - from.x) / 3;
+      return `C${at(from.x + third, from.y + third * tilt(i - 1))} ${at(to.x - third, to.y - third * tilt(i))} ${at(to.x, to.y)}`;
+    })
     .join("");
 }
 

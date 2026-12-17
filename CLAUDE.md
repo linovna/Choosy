@@ -141,7 +141,8 @@ fix it in the same change. If that is a product choice, ask.
 - Routes stay thin: the logic is in `services/`.
 - Ratings, matchmaking and compatibility are pure functions, without database access.
 - Deezer is only called from `services/deezer_service.py`, which protects a quota shared by all visitors.
-  Tests fake it; never trigger the quota on purpose.
+  Tests fake it; never trigger the quota on purpose. One exception: the browser asks for a preview that the server does not
+  have, from `frontend/src/lib/deezer-preview.ts` ([ADR-003](docs/adr/003-matchmaking-and-previews.md)).
 - Access to a playlist goes through `accessible_to`, `visible_to`, `open_to`, `get_owned_playlist`, or
   `opened_by_link` for an invitation, `shown_to_everyone` for what is used without a name, `drawn_without_a_name` for the map of tastes, `counted_for_everyone` for common rankings and `ranked_by_friends` for those of friends, in
   `services/playlist_service.py`. Do not write another access rule elsewhere.

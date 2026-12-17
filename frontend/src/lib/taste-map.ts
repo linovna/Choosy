@@ -12,17 +12,17 @@ export interface Frame {
   scale: number;
 }
 
-/** Everyone, as large as the drawing allows: a distance is the same in every direction. */
-export function frame(spots: Spot[], width: number, height: number, margin: number): Frame {
+/** Everyone, as large as the drawing allows: a distance is the same in every direction. `above`: more room kept at the top, for a title. */
+export function frame(spots: Spot[], width: number, height: number, margin: number, above = 0): Frame {
   const xs = spots.map((s) => s.x);
   const ys = spots.map((s) => s.y);
   const [left, right, bottom, top] = [min(xs), max(xs), min(ys), max(ys)];
-  const scale = Math.min((width - 2 * margin) / Math.max(right - left, 1e-6), (height - 2 * margin) / Math.max(top - bottom, 1e-6));
+  const scale = Math.min((width - 2 * margin) / Math.max(right - left, 1e-6), (height - above - 2 * margin) / Math.max(top - bottom, 1e-6));
   return {
     scale,
     place: ({ x, y }) => ({
       left: 0.5 + ((x - (left + right) / 2) * scale) / width,
-      top: 0.5 - ((y - (bottom + top) / 2) * scale) / height,
+      top: 0.5 - ((y - (bottom + top) / 2) * scale - above / 2) / height,
     }),
   };
 }
@@ -31,14 +31,11 @@ export function frame(spots: Spot[], width: number, height: number, margin: numb
 const min = (values: number[]) => values.reduce((a, b) => Math.min(a, b), Infinity);
 const max = (values: number[]) => values.reduce((a, b) => Math.max(a, b), -Infinity);
 
-export function spotsOf(dots: number[]): Spot[] {
-  return Array.from({ length: dots.length / 2 }, (_, i) => ({ x: dots[2 * i]! / 1000, y: dots[2 * i + 1]! / 1000 }));
-}
+/** `name` is null for someone who may not be named. */
+export type Someone = Spot & { name: string | null };
 
-/** How wide everyone is for one unit of height, within what a page can show. */
-export function shapeOf(spots: Spot[]): number {
-  const wide = (values: number[]) => max(values) - min(values);
-  return Math.min(2, Math.max(0.9, wide(spots.map((s) => s.x)) / Math.max(wide(spots.map((s) => s.y)), 1e-6)));
+export function peopleOf({ dots, names }: { dots: number[]; names: (string | null)[] }): Someone[] {
+  return names.map((name, i) => ({ x: dots[2 * i]! / 10_000, y: dots[2 * i + 1]! / 10_000, name }));
 }
 
 /** The names that can be read: the first ones win, and none is written over a face. Sizes in pixels. */
@@ -62,6 +59,27 @@ export function rarityVerdict(rarity: number): string {
   if (rarity >= 0.4) return "Between niche and mainstream";
   if (rarity >= 0.2) return "Rather mainstream";
   return "A mainstream taste";
+}
+
+/**
+ * From a rarity to its place on the line from mainstream to niche, 0 to 1. Most people are around the middle, and few at the
+ * ends, as on a bell curve: there, a small difference of rarity is a large one of taste. (An approximation of its quantiles.)
+ */
+export function alongLine(rarity: number): number {
+  const bell = (share: number) => share ** 0.135 - (1 - share) ** 0.135;
+  const END = 0.99;
+  return 0.5 + bell(Math.min(END, Math.max(1 - END, rarity))) / (2 * bell(END));
+}
+
+/** Where faces go on a line, 0 to 1, for each of them to be seen: in their order, and where they are when there is room. Sorted by `at`. */
+export function spread(faces: { at: number; room: number }[]): number[] {
+  const spots = faces.map(({ at }) => at);
+  const gap = (i: number) => (faces[i]!.room + faces[i + 1]!.room) / 2;
+  for (let i = spots.length - 2; i >= 0; i--) spots[i] = Math.min(spots[i]!, spots[i + 1]! - gap(i));
+  // Pushed past the start, they come back from there.
+  if (spots.length > 0) spots[0] = Math.max(0, spots[0]!);
+  for (let i = 1; i < spots.length; i++) spots[i] = Math.max(spots[i]!, spots[i - 1]! + gap(i - 1));
+  return spots;
 }
 
 /** Who is the closest to a point of the screen, within `reach` pixels. */

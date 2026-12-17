@@ -18,7 +18,7 @@ pages is in [`pages.md`](pages.md).
 - **One purple action per screen.** Other buttons are neutral.
 - **Buttons that can be seen together have the same size and share an edge.** In a dialog, a button alone takes the whole
   width. Among fields, what opens something else has the box of a field (`FIELD_BOX`), not the shape of a button.
-- **Two covers side by side** (`DuelIcon`) mark every button that starts a duel, except the main one of a playlist, which is a hand of cards (`RankCards`).
+- **Two covers side by side** (`DuelIcon`) mark every button that starts a duel, except the main one of a playlist, which has the eyes behind it (`RankEyes`).
 - Ratings, counters and durations use tabular figures.
 - Counters stay short: exact up to 999, then three figures at most, one of them after the point when
   there is room: `4.2K`, `23.6K`, `460K`, `1.2M` (`compact` in `lib/format.ts`), with the exact figure
@@ -56,10 +56,11 @@ Names follow shadcn, so its recipes work unchanged.
 | `destructive`, `success` | deletion and errors; rating gains |
 | `line-1` to `line-6` | curves of a chart, in this order, always with the title next to the colour; the first two are me and the other person in a comparison; never anything else |
 | `region-1` to `region-8` | regions of the map of tastes, in the order of the wheel: muted, one for each region, always with names of artists on it; never anything else |
-| `gold`, `platinum`, `diamond` | the [records](ranking-rules.md#records) of finished rankings, and the numbers of the first three tracks of a list, the rarest first (`TOP_THREE`); nothing else: they stay a reward. Their skins have their own shades of each (`frontend/src/lib/trophies/draw.ts`): whatever the drawing, one must tell gold, platinum and diamond apart at 24 pixels |
+| `gold`, `platinum`, `diamond` | the [records](ranking-rules.md#records) of finished rankings; nothing else: they stay a reward. Their skins have their own shades of each (`frontend/src/lib/trophies/draw.ts`): whatever the drawing, one must tell gold, platinum and diamond apart at 24 pixels |
 | `ring` | keyboard focus |
 
 - Titles: `font-display`, extra bold. Text: `font-sans`.
+- The main pages open with `PageHead`: one size of title, low, with the tabs right under it, at the same place on every page.
 - Radii: `rounded-cover` for covers, `rounded-3xl` for panels and dialogs, `rounded-full` for buttons and search.
 - No hard-coded colour in components. Neutral overlays use `foreground` with an opacity.
 
@@ -73,17 +74,31 @@ Names follow shadcn, so its recipes work unchanged.
 - With "reduce motion" set in the system, transitions and animations are cut, except the fade of the halo: only its
   colours change.
 
+## Smoothness
+
+A phone has 16 ms to draw each picture of a movement, on a processor several times slower than the one of a laptop. What has
+frozen the app before, and must not come back:
+
+- **No live blur**, neither `backdrop-blur` nor `blur-*`, on what moves, fades, or repeats in a list: the browser computes it again
+  each time. The `Halo` blurs a cover once, and the page is blurred once behind a window.
+- **A calculation that takes more than 10 ms on a laptop runs beside the page**, through `inBackground` (`lib/background.ts`).
+- **A list that may have hundreds of rows** draws its first screen, then the rest (`useDeferredValue`), in rows with
+  `content-visibility: auto`. That property cuts what goes past the edge of its element, rounded corners included.
+- **What follows a finger has a layer of its own** (`will-change`); nothing else does, for each takes memory.
+- Measure in a browser with the processor slowed six times: a pause under 50 ms is not felt, one of 100 ms is.
+
 ## Tooltips
 
 A white bubble with a small arrow, shown on hover or keyboard focus. Nothing is only said there: a touch screen never shows it.
 
 - `components/ui/tooltip.tsx`, for an icon-only button whose icon does not say everything, in a few words. A toggle names its
   state in bold, then what it does. The button keeps its own accessible name. Not on a button that opens a menu or a dialog.
-  A record and the music of the side bar have two lines: what it is in bold, then a detail.
-- `data-tip="…"` on any element, for plain text: an exact figure, a sign, a title (`components/ui/tips.tsx`). A title only has
-  its bubble when it is cut. Never `title`, whose grey bubble belongs to the browser.
+  A record has two lines: what it is in bold, then a detail.
+- `data-tip="…"` on any element, for plain text: an exact figure, a sign, the title of a track (`components/ui/tips.tsx`), which only has
+  its bubble when it is cut. The title of an album or a playlist never has one: most are cut, so that bubbles would open everywhere, and
+  its page gives it whole. Never `title`, whose grey bubble belongs to the browser.
 
 ## Long texts
 
-One line with an ellipsis and the full text as a tooltip. On the duel page, titles are written on the covers
+One line with an ellipsis, and the full text as a tooltip where [it is worth one](#tooltips). On the duel page, titles are written on the covers
 and take up to three lines, smaller when they are long.

@@ -28,7 +28,7 @@ pair is chosen to teach as much as possible. The rules are in
 
 | Part | Technologies |
 |---|---|
-| Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic, NumPy, PostgreSQL with pgvector |
+| Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic, NumPy, Rust for one calculation, PostgreSQL with pgvector |
 | Frontend | TypeScript, React, Vite, Tailwind CSS, Base UI, TanStack Query, Motion |
 | Data | public Deezer API: albums, playlists, covers, previews |
 | Delivery | Vercel, Neon, Docker Compose, GitHub Actions |
@@ -46,6 +46,9 @@ The public site is on Vercel, with its database on Neon. Each push to `main` bui
 both jobs of the CI pass. Its migrations run before that, during the build. A version sent with `vercel deploy --prod`
 waits for the same jobs, so its commit must be on GitHub; otherwise, promote it by hand in Vercel.
 
+Each push to `dev` updates a second site, <https://choosy-git-dev-lean-8040.vercel.app>, open to everyone, so
+nothing private goes there. It has its own database on Neon, the test mode, and 1500 made-up people from `backend/scripts/populate.py`.
+
 On a server of your own instead, one container serves the app and the API on
 port 8080 of the host, for an HTTPS proxy to expose:
 
@@ -59,9 +62,11 @@ docker compose -f docker-compose.prod.yml up -d --build
 In a Python virtual environment:
 
 ```bash
-cd backend  && pip install -r requirements-dev.txt && ruff check . && ruff format --check . && pytest
+cd backend  && pip install -r requirements-dev.txt ./native && ruff check . && ruff format --check . && pytest
 cd frontend && npm ci && npm run lint && npm test && npm run build
 ```
+
+`./native` needs [Rust](https://rustup.rs); without it, [take the module from Docker](backend/native/README.md#install-it).
 
 The [CI](.github/workflows/ci.yml) runs them on every pull request, and the migrations on PostgreSQL.
 
@@ -105,8 +110,10 @@ wrote them.
 
 The page that explains the calculations to the users, and its parts with the formulas (December 2026), are my idea, written and drawn by Claude Code.
 
-The vectors of tastes and the map of everyone (December 2026) are my idea, as a way to learn how such systems scale. Claude Code
+The vectors of tastes and the map of everyone (December 2026) are my idea, as a way to learn how such systems scale; so is
+sending the map in parts, as the maps of the world do. Claude Code
 chose the method, measured it on simulated people and wrote it. The study is in [`docs/ranking/vectors.md`](docs/ranking/vectors.md).
+Rewriting the slowest part of it in Rust, to learn that language, is my wish; Claude Code wrote it.
 
 The name Choosy, its mascot, the two eyes of the logo, and the description of the mascot's character (December 2026)
 come from proposals drawn and written by Claude Code, among which I chose. The app was called Music Rankings

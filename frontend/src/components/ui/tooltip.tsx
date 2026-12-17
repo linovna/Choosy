@@ -64,8 +64,3 @@ export function TooltipLines({ title, detail }: { title: ReactNode; detail?: Rea
     </>
   );
 }
-
-/** Around a list: once a tooltip is open, those of its neighbours open without waiting. */
-export function TooltipGroup({ children }: { children: ReactNode }) {
-  return <TooltipPrimitive.Provider>{children}</TooltipPrimitive.Provider>;
-}

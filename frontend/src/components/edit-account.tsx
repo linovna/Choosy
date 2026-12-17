@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
-import { PencilIcon } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { ChevronDownIcon, PencilIcon } from "lucide-react";
+import { useCallback, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/avatar";
 import { ChangePasswordField } from "@/components/change-password";
@@ -9,11 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { api, type User } from "@/lib/api";
+import { cn } from "@/lib/cn";
 import { useProfileMutation } from "@/lib/queries";
 
-/** The one way to change the picture, the name, the email and the password, from the settings. */
+/** In the settings: everything that can be changed shows at once. */
 export function EditAccountButton({ user }: { user: User }) {
-  const { edit, dialog } = useEditAccount(user);
+  const { edit, dialog } = useEditAccount(user, "account");
   return (
     <>
       <Button variant="secondary" onClick={edit}>
@@ -24,12 +25,12 @@ export function EditAccountButton({ user }: { user: User }) {
   );
 }
 
-/** The avatar of the person signed in, on their profile: it opens the same dialog. */
+/** The avatar of the person signed in, on their profile: it opens the same dialog, on the picture alone. */
 export function EditableAvatar({ user, className }: { user: User; className?: string }) {
-  const { edit, dialog } = useEditAccount(user);
+  const { edit, dialog } = useEditAccount(user, "picture");
   return (
     <>
-      <button type="button" aria-label="Edit account" onClick={edit} className="group relative w-fit shrink-0 self-start rounded-full">
+      <button type="button" aria-label="Edit picture" onClick={edit} className="group relative w-fit shrink-0 self-start rounded-full">
         <Avatar person={user} className={className} />
         <span
           className="absolute right-0 bottom-0 grid size-[28%] min-h-7 min-w-7 place-items-center rounded-full bg-elevated ring-4 ring-page transition-colors group-hover:bg-foreground group-hover:text-page"
@@ -43,7 +44,9 @@ export function EditableAvatar({ user, className }: { user: User; className?: st
   );
 }
 
-function useEditAccount(user: User) {
+type Start = "picture" | "account";
+
+function useEditAccount(user: User, start: Start) {
   const [open, setOpen] = useState(false);
   // A new dialog each time: it must not keep what was left without saving.
   const [openings, setOpenings] = useState(0);
@@ -52,12 +55,16 @@ function useEditAccount(user: User) {
       setOpenings((n) => n + 1);
       setOpen(true);
     },
-    dialog: <EditAccountDialog key={openings} user={user} open={open} onOpenChange={setOpen} />,
+    dialog: <EditAccountDialog key={openings} user={user} start={start} open={open} onOpenChange={setOpen} />,
   };
 }
 
-/** The picture first, since it is what people come to play with; the rest stands beside it, or under it on a phone. */
-function EditAccountDialog({ user, ...dialog }: { user: User; open: boolean; onOpenChange: (open: boolean) => void }) {
+/**
+ * From the profile, the picture alone at first, since it is what people come to play with. "Account" unfolds the rest beside it, or under it on a phone.
+ * It does not fold back: what was typed there would be saved without being seen.
+ */
+function EditAccountDialog({ user, start, ...dialog }: { user: User; start: Start; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const [whole, setWhole] = useState(start === "account");
   const [username, setUsername] = useState(user.username);
   const [email, setEmail] = useState(user.email);
   const [password, setPassword] = useState("");
@@ -75,42 +82,63 @@ function EditAccountDialog({ user, ...dialog }: { user: User; open: boolean; onO
       if (picture.changed) await savePicture.mutateAsync();
     },
   });
+  // "Account" is gone: the keyboard goes on from what it showed. Not from a field, which would open the keyboard of a phone.
+  const showFields = useCallback((fields: HTMLDivElement | null) => {
+    if (!fields) return;
+    fields.focus({ preventScroll: true });
+    if (!window.matchMedia("(min-width: 48rem)").matches) fields.scrollIntoView({ behavior: "smooth" });
+  }, []);
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     save.mutate(undefined, {
       onSuccess: () => {
         dialog.onOpenChange(false);
-        toast.success("Account saved");
+        toast.success(renamed ? "Account saved" : "Picture saved");
       },
     });
   };
   return (
-    <Dialog {...dialog} title="Your account" wide>
-      <form onSubmit={onSubmit} className="grid gap-x-10 gap-y-6 md:grid-cols-[25rem_minmax(0,1fr)] md:grid-rows-[auto_1fr]">
-        <div className="min-w-0 md:row-span-2">
-          <PictureEditor user={user} draft={picture} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-5">
-          <Field label="Name" name="name" autoComplete="nickname" value={username} onChange={(e) => setUsername(e.target.value)} maxLength={50} required />
-          <Field label="Email" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-          {/* The same place for both: one password at a time. */}
-          {newEmail ? (
-            <Field
-              label="Current password"
-              hint="To confirm your new email."
-              name="current_password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          ) : (
-            <ChangePasswordField />
-          )}
-        </div>
+    <Dialog
+      {...dialog}
+      title={whole ? "Your account" : "Your picture"}
+      wide={whole}
+      action={
+        !whole && (
+          <Button variant="ghost" size="sm" onClick={() => setWhole(true)}>
+            Account <ChevronDownIcon className="md:-rotate-90" aria-hidden />
+          </Button>
+        )
+      }
+    >
+      <form onSubmit={onSubmit} className={cn("grid gap-x-10 gap-y-6", whole && "md:grid-cols-[25rem_minmax(0,1fr)]")}>
+        <PictureEditor user={user} draft={picture} />
+        {whole && (
+          <div
+            ref={start === "picture" ? showFields : undefined}
+            tabIndex={-1}
+            className={cn("flex min-w-0 flex-col gap-5 outline-none", start === "picture" && "animate-in fill-mode-backwards delay-100 duration-300 fade-in")}
+          >
+            <Field label="Name" name="name" autoComplete="nickname" value={username} onChange={(e) => setUsername(e.target.value)} maxLength={50} required />
+            <Field label="Email" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            {/* The same place for both: one password at a time. */}
+            {newEmail ? (
+              <Field
+                label="Current password"
+                hint="To confirm your new email."
+                name="current_password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            ) : (
+              <ChangePasswordField />
+            )}
+          </div>
+        )}
         {/* On a phone, it stays in sight while the picture changes, with what went wrong. */}
-        <div className="sticky -bottom-6 -mx-6 -mb-6 flex flex-col gap-3 bg-popover px-6 pt-3 pb-6 md:static md:m-0 md:self-end md:p-0">
+        <div className="sticky -bottom-6 -mx-6 -mb-6 flex flex-col gap-3 bg-popover px-6 pt-3 pb-6 md:static md:col-span-full md:m-0 md:p-0">
           {save.error && <ErrorText>{save.error.message}</ErrorText>}
           <DialogFooter>
             <Button type="submit" busy={save.isPending} disabled={!(renamed || picture.changed) || !username.trim() || picture.opening}>

@@ -1,0 +1,21 @@
+[package]
+name = "choosy-native"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+# The name that Python imports. "cdylib" is a library that another language can load.
+name = "choosy_native"
+crate-type = ["cdylib"]
+
+[profile.release]
+lto = true
+codegen-units = 1
+
+[dependencies]
+numpy = "0.30.0"
+pyo3 = { version = "0.30.1", features = ["abi3-py312"] }
+rayon = "1.12.0"
+realfft = "3.5.1"
+rustfft = "6.4.1"

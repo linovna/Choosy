@@ -6,7 +6,7 @@ import { onIntent } from "@/lib/intent";
 /** The parts of a page, each with its own address. Text only: a filled one would compete with the main button. */
 export function Tabs({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
   return (
-    <nav aria-label={label} className={cn("-mx-4 mb-8 flex gap-4 overflow-x-auto px-4 sm:mx-0 sm:gap-6 sm:px-0", className)}>
+    <nav aria-label={label} className={cn("-mx-4 mb-6 flex gap-4 overflow-x-auto px-4 max-[22rem]:gap-2 sm:mx-0 sm:gap-6 sm:px-0", className)}>
       {children}
     </nav>
   );

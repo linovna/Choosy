@@ -20,7 +20,7 @@ from app.services.deezer_service import DeezerService
 from app.services.demo_service import DemoDeezer
 from app.services.matchmaking_service import DuelSession, MatchmakingCandidate, MatchmakingService, PairKey
 from app.services.playlist_service import PlaylistService, accessible_to
-from app.services.preview_service import PreviewService, is_stale
+from app.services.preview_service import PreviewService, is_playable
 from app.services.rating_service import (
     SPREAD,
     Ranking,
@@ -170,7 +170,7 @@ class MatchupService:
             ).one()
             candidates = self._candidates(db, playlist_id=playlist_id)
             duel = self._choose_duel(db, user_id=user_id, playlist_id=playlist_id, candidates=candidates)
-            playable = not (is_stale(duel.track_a.track) or is_stale(duel.track_b.track))
+            playable = is_playable(duel.track_a.track) and is_playable(duel.track_b.track)
             return AfterAnswer(*figures, duel if playable else None)
         except Exception:
             logger.exception("No duel after an answer in playlist %s", playlist_id)

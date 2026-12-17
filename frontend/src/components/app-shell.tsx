@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronsUpDownIcon, Disc3Icon, HouseIcon, LibraryIcon, LogOutIcon, PlusIcon, SearchIcon, SettingsIcon, UserIcon, UserPlusIcon, UsersIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useOutletContext } from "react-router";
 import { Avatar, profilePath } from "@/components/avatar";
 import { Logo } from "@/components/brand";
@@ -10,8 +10,7 @@ import { RankCover } from "@/components/rank-cover";
 import { PendingRequests } from "@/components/pending-requests";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
-import { Tooltip, TooltipGroup, TooltipLines } from "@/components/ui/tooltip";
-import type { User } from "@/lib/api";
+import type { Playlist, User } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { authorOf, byKind } from "@/lib/kinds";
 import { onIntent } from "@/lib/intent";
@@ -19,6 +18,7 @@ import { preloadDuel } from "@/lib/load-app";
 import { playlistsQuery, prefetchPlaylist, useMe } from "@/lib/queries";
 import { signOut } from "@/lib/sign-out";
 import { maybeSurprise, PAGE_CHANCE } from "@/lib/surprises";
+import { useLargeScreen } from "@/lib/wide-screen";
 
 interface ShellContext {
   openImport: () => void;
@@ -36,7 +36,7 @@ export function AppShell() {
   const [openings, setOpenings] = useState(0);
   const { data: me } = useMe();
   const { data: playlists } = useQuery(playlistsQuery);
-  const client = useQueryClient();
+  const isLarge = useLargeScreen();
   // On the home page the mascot is at its liveliest and watches the pointer; elsewhere it leaves room to the content.
   const { pathname } = useLocation();
   // Before the first album, bigger eyes have the page to themselves (`FirstAlbums`).
@@ -54,7 +54,8 @@ export function AppShell() {
   };
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
+    // A page marked `data-fills` takes the height of the window, no more: what it draws adapts, instead of scrolling.
+    <div className="min-h-dvh has-data-fills:flex has-data-fills:h-dvh has-data-fills:flex-col lg:grid! lg:grid-cols-[17rem_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-dvh flex-col gap-6 bg-card/60 p-4 lg:flex">
         <Link to="/" className="px-2 pt-2">
           <Logo life={lively ? "lively" : "calm"} follow={lively} />
@@ -83,29 +84,7 @@ export function AppShell() {
               <PlusIcon />
             </Button>
           </div>
-          {/* As far as the edge of the side bar, where its scrollbar stays clear of the titles. */}
-          <ul className="scrollbar-slim -mr-4 -ml-1 min-h-0 flex-1 overflow-y-auto pr-2.5 pl-1">
-            <TooltipGroup>
-              {byKind(playlists ?? []).flatMap(({ items }) => items).map((p) => (
-                <li key={p.playlist_id} className="group/item relative">
-                  <RankCover playlist={p} isSmall isRepeated className="absolute top-1/2 left-3 z-10 -translate-y-1/2" coverClassName="size-12 rounded-lg" />
-                  <Tooltip side="right" content={<TooltipLines title={p.title} detail={authorOf(p)} />}>
-                    <NavLink to={`/playlists/${p.playlist_id}`} className={musicClass} {...onIntent(() => prefetchPlaylist(client, p))}>
-                      {/* Under the cover, which is a link of its own. */}
-                      <span className="size-12 shrink-0" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[0.8125rem] font-semibold">{p.title}</span>
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {p.nb_members > 0 && <UsersIcon className="mr-1.5 inline size-3.5 align-[-0.125em]" aria-label="Shared" />}
-                          {authorOf(p)}
-                        </span>
-                      </span>
-                    </NavLink>
-                  </Tooltip>
-                </li>
-              ))}
-            </TooltipGroup>
-          </ul>
+          {isLarge && <MusicList playlists={playlists} />}
         </nav>
         {me && <UserMenu user={me} onSignUp={openSignUp} side="top" />}
       </aside>
@@ -126,8 +105,8 @@ export function AppShell() {
       </header>
 
       {/* Clips the colour halo of the playlist page at the edge of the column. */}
-      <div className="min-w-0 overflow-x-clip">
-        <main className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-8 lg:pt-8">
+      <div className="min-w-0 overflow-x-clip has-data-fills:flex has-data-fills:min-h-0 has-data-fills:flex-1 has-data-fills:flex-col">
+        <main className="mx-auto w-full max-w-6xl px-4 pb-16 has-data-fills:flex has-data-fills:min-h-0 has-data-fills:flex-1 has-data-fills:flex-col has-data-fills:pb-4 sm:px-8 lg:pt-8">
           <Outlet context={{ openImport, openSignUp } satisfies ShellContext} />
         </main>
       </div>
@@ -139,6 +118,32 @@ export function AppShell() {
     </div>
   );
 }
+
+/** One's music, in the side bar. Apart: there may be a hundred, and the shell is drawn again at each change of page. */
+const MusicList = memo(function MusicList({ playlists = [] }: { playlists?: Playlist[] }) {
+  const client = useQueryClient();
+  return (
+    // As far as the edge of the side bar, where its scrollbar stays clear of the titles.
+    <ul className="scrollbar-slim -mr-4 -ml-1 min-h-0 flex-1 overflow-y-auto pr-2.5 pl-1">
+      {byKind(playlists).flatMap(({ items }) => items).map((p) => (
+        <li key={p.playlist_id} className="group/item relative">
+          <RankCover playlist={p} isSmall isRepeated className="absolute top-1/2 left-3 z-10 -translate-y-1/2" coverClassName="size-12 rounded-lg" />
+          <NavLink to={`/playlists/${p.playlist_id}`} className={musicClass} {...onIntent(() => prefetchPlaylist(client, p))}>
+            {/* Under the cover, which is a link of its own. */}
+            <span className="size-12 shrink-0" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[0.8125rem] font-semibold">{p.title}</span>
+              <span className="block truncate text-xs text-muted-foreground">
+                {p.nb_members > 0 && <UsersIcon className="mr-1.5 inline size-3.5 align-[-0.125em]" aria-label="Shared" />}
+                {authorOf(p)}
+              </span>
+            </span>
+          </NavLink>
+        </li>
+      ))}
+    </ul>
+  );
+});
 
 /**
  * On small screens, the top bar leaves with the page as it goes down, and comes back as soon as it goes up. It moves as
@@ -200,7 +205,7 @@ function UserMenu({ user, onSignUp, compact, side }: { user: User; onSignUp: () 
         <span className="relative">
           <Avatar person={user} />
           {/* The menu is the only way to the requests on small screens. */}
-          {compact && <PendingRequests className="absolute -top-1 -right-1" />}
+          {compact && <PendingRequests className="absolute -top-0.5 -right-0.5 size-3 ring-2 ring-page" />}
         </span>
         {!compact && (
           <>

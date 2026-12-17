@@ -29,10 +29,12 @@ interface RecordDiscProps {
   /** A diamond sparkles now and then, even when nobody comes near: for the few places made to look at it. */
   twinkles?: boolean;
   className?: string;
+  /** Not among the classes: around the sparks of a diamond, it would be computed again at each twinkle. */
+  shadow?: string;
 }
 
 /** A record, in the skin of the person it belongs to. It moves when the pointer enters the `group` around it. */
-export function RecordDisc({ record, skin, ranking, arrives, delay = 0, twinkles = false, className }: RecordDiscProps) {
+export function RecordDisc({ record, skin, ranking, arrives, delay = 0, twinkles = false, className, shadow }: RecordDiscProps) {
   const worn = use(WornSkin);
   const name = skinOf(skin === undefined ? worn : skin);
   const { motion, scene } = skinNamed(name);
@@ -73,15 +75,15 @@ export function RecordDisc({ record, skin, ranking, arrives, delay = 0, twinkles
   if (record === "diamond")
     return (
       <span ref={diamond} aria-hidden className={cn("relative block", !url && "rounded-full", className)}>
-        <span ref={disc} className="relative block size-full">
+        <span ref={disc} className={cn("relative block size-full", shadow)}>
           {url ? <img src={url} alt="" draggable={false} className="block size-full" /> : <span className={cn("block size-full rounded-full", DISCS.diamond)} />}
           <Glint shape={url} facets={trophyFacets(name)} />
         </span>
         <Sparks twinkles={twinkles} />
       </span>
     );
-  if (url) return <img ref={disc as Ref<HTMLImageElement>} src={url} alt="" draggable={false} className={cn("block", className)} />;
-  return <span ref={disc} aria-hidden className={cn("block rounded-full", DISCS[record], className)} />;
+  if (url) return <img ref={disc as Ref<HTMLImageElement>} src={url} alt="" draggable={false} className={cn("block", shadow, className)} />;
+  return <span ref={disc} aria-hidden className={cn("block rounded-full", DISCS[record], shadow, className)} />;
 }
 
 interface RankingBadgeProps {

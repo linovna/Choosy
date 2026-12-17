@@ -2,16 +2,9 @@ import { cn } from "@/lib/cn";
 import { plural } from "@/lib/format";
 import { usePendingRequests } from "@/lib/queries";
 
-/** How many friend requests wait for an answer. */
+/** Friend requests wait for an answer. A dot, as they are in sight one press further. */
 export function PendingRequests({ className }: { className?: string }) {
   const count = usePendingRequests();
   if (count === 0) return null;
-  return (
-    <span
-      className={cn("grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground tabular-nums", className)}
-      aria-label={plural(count, "friend request")}
-    >
-      {count}
-    </span>
-  );
+  return <span role="img" aria-label={plural(count, "friend request")} className={cn("size-2 shrink-0 rounded-full bg-primary", className)} />;
 }

@@ -5,25 +5,26 @@ export interface Camera {
   y: number;
 }
 
-interface Size {
+export interface Size {
   width: number;
   height: number;
+  /** How close one can come. */
+  closest: number;
 }
 
 export const WHOLE: Camera = { zoom: 1, x: 0, y: 0 };
-export const CLOSEST = 8;
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 /** The nearest view that stays on the map. */
-export function within({ zoom, x, y }: Camera, { width, height }: Size): Camera {
-  const kept = clamp(zoom, 1, CLOSEST);
+export function within({ zoom, x, y }: Camera, { width, height, closest }: Size): Camera {
+  const kept = clamp(zoom, 1, closest);
   return { zoom: kept, x: clamp(x, width * (1 - kept), 0), y: clamp(y, height * (1 - kept), 0) };
 }
 
 /** Closer or further, around a point of the screen that does not move. */
 export function zoomed(camera: Camera, by: number, around: { x: number; y: number }, size: Size): Camera {
-  const zoom = clamp(camera.zoom * by, 1, CLOSEST);
+  const zoom = clamp(camera.zoom * by, 1, size.closest);
   const kept = zoom / camera.zoom;
   return within({ zoom, x: around.x - (around.x - camera.x) * kept, y: around.y - (around.y - camera.y) * kept }, size);
 }

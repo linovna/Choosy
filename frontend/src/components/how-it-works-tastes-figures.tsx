@@ -1,9 +1,11 @@
-import { useMemo, useState } from "react";
-import { Figure, GREEN, ORANGE, PURPLE, Result, Results, rounded, Setting } from "@/components/how-it-works-figure";
+import { Suspense, use, useMemo, useState } from "react";
+import { Figure, GREEN, ORANGE, Pending, PURPLE, Result, Results, rounded, Setting } from "@/components/how-it-works-figure";
 import { Curves } from "@/components/plot";
 import { Button } from "@/components/ui/button";
+import { inBackground } from "@/lib/background";
 import { cn } from "@/lib/cn";
-import { ALBUMS, closeFrom, crowd, dot, drawMap, kept, smallWorld, SONGS_PER_ALBUM, TURNS, walk, type Spot } from "@/lib/taste-maths";
+import { TASTES } from "@/lib/rules";
+import { ALBUMS, kept, smallWorld, SONGS_PER_ALBUM, TURNS, walk, type Spot } from "@/lib/taste-maths";
 
 /** The figures of the tastes. Everyone in them is made up. */
 
@@ -234,6 +236,62 @@ export function SuggestionsFigure() {
   );
 }
 
+export function TrustFigure() {
+  return (
+    <Figure title="What the shared music decides" note="Ratings that are still in doubt count for less than a song each.">
+      <Curves
+        label="With no song in common, the vectors decide alone. With 40, the shared music decides half. With 120, three quarters."
+        x={{ title: "Songs that both have ranked", from: 0, to: 160, ticks: [0, 40, 80, 120, 160] }}
+        y={{ title: "Part of the closeness", from: 0, to: 1, ticks: [0, 0.5, 1], format: rounded }}
+        curves={[
+          { name: "Vectors", ...PURPLE, value: (songs) => TASTES.VECTOR_TRACKS / (songs + TASTES.VECTOR_TRACKS) },
+          { name: "Shared music", ...ORANGE, value: (songs) => songs / (songs + TASTES.VECTOR_TRACKS) },
+        ]}
+        at={24}
+        format={rounded}
+        place={(songs) => `${Math.round(songs)} songs in common`}
+      />
+    </Figure>
+  );
+}
+
+const NB_SHOWN = [4000, 12_000, 34_000];
+/** Where one looks, in shares of the map. */
+const LOOKED_AT = { x: 0.56, y: 0.2 };
+
+export function SquaresFigure() {
+  const [level, setLevel] = useState(0);
+  const side = 2 ** level;
+  const view = level === 0 ? { x: 0, y: 0, size: 1 } : { ...LOOKED_AT, size: 0.42 / level };
+  const isSeen = (column: number, row: number) =>
+    column / side < view.x + view.size && (column + 1) / side > view.x && row / side < view.y + view.size && (row + 1) / side > view.y;
+  const cells = Array.from({ length: side * side }, (_, i) => [i % side, Math.floor(i / side)] as const);
+  const sent = cells.filter(([column, row]) => isSeen(column, row)).length;
+  return (
+    <Figure title="Only what you look at is sent" note="For 50,000 people spread evenly. In purple, the squares that are asked for; the frame is the screen.">
+      <svg viewBox="0 0 400 220" className="w-full" role="img" aria-label={`Level ${level + 1}: ${sent} of ${cells.length} squares are asked for.`}>
+        {cells.map(([column, row]) => (
+          <rect
+            key={`${column}-${row}`}
+            x={100 + (column * 200) / side + 1.5}
+            y={10 + (row * 200) / side + 1.5}
+            width={200 / side - 3}
+            height={200 / side - 3}
+            rx={4}
+            className={isSeen(column, row) ? "fill-line-1" : "fill-foreground/10"}
+          />
+        ))}
+        <rect x={100 + view.x * 200} y={10 + view.y * 200} width={view.size * 200} height={view.size * 200} rx={6} strokeWidth={3} className="fill-none stroke-foreground" />
+      </svg>
+      <Setting text={["From afar", "Closer", "Closest"][level]!} label="How close one looks" value={level} onChange={setLevel} max={2} />
+      <Results>
+        <Result name="New people on this level">{NB_SHOWN[level]!.toLocaleString("en")}</Result>
+        <Result name="Sent to you">{Math.round((NB_SHOWN[level]! * sent) / cells.length).toLocaleString("en")}</Result>
+      </Results>
+    </Figure>
+  );
+}
+
 export function NearnessFigure() {
   return (
     <Figure title="Why the far ones are let go" note="Both are brought to 1 for two people at the same place.">
@@ -253,19 +311,10 @@ export function NearnessFigure() {
   );
 }
 
-const EVERY = 10;
-let drawn: ReturnType<typeof drawCrowd> | undefined;
-function drawCrowd() {
-  const { families, people } = crowd();
-  const close = closeFrom(people);
-  const alike = people.map((a, i) => people.map((b, j) => i !== j && dot(a, b) > close));
-  const company = alike.map((row) => row.filter(Boolean).length / (people.length - 1));
-  /** From the most common taste to the rarest. */
-  const ranked = people.map((_, i) => i).toSorted((a, b) => company[b]! - company[a]!);
-  return { families, people, moments: drawMap(people, EVERY), alike, company, ranked };
-}
+let drawn: ReturnType<typeof ask> | undefined;
+const ask = () => inBackground("tastes");
 /** Two figures show the same crowd: it is drawn once. */
-const theCrowd = () => (drawn ??= drawCrowd());
+const theCrowd = () => (drawn ??= ask());
 
 const FAMILIES = ["fill-line-1", "fill-line-2", "fill-line-3", "fill-line-4", "fill-line-5"];
 /** As large as the drawing allows, with the same scale in both directions. */
@@ -276,23 +325,30 @@ function onMap(spots: Spot[]) {
   return ([x, y]: Spot) => ({ cx: 200 + (x - (left + right) / 2) * scale, cy: 125 - (y - (bottom + top) / 2) * scale });
 }
 
-export function MapFigure() {
+const MAP_TITLE = "Watch the map draw itself";
+export const MapFigure = () => (
+  <Suspense fallback={<Pending title={MAP_TITLE} className="aspect-[4/3.6]" />}>
+    <MapDrawn />
+  </Suspense>
+);
+
+function MapDrawn() {
   const [moment, setMoment] = useState(0);
-  const { families, people, moments } = useMemo(() => theCrowd(), []);
+  const { families, people, every, moments } = use(theCrowd());
   const spots = moments[moment]!;
   const place = onMap(spots);
   const share = useMemo(() => kept(people, spots), [people, spots]);
   return (
     <Figure
-      title="Watch the map draw itself"
+      title={MAP_TITLE}
       note="Made-up people from five families of tastes, one colour each, and a few loners in grey. The calculation does not know the families. The axes mean nothing, so they have no title."
     >
-      <svg viewBox="0 0 400 250" className="w-full" role="img" aria-label={`After ${moment * EVERY} steps, ${rounded(share)} of the closest neighbours are still neighbours on the map.`}>
+      <svg viewBox="0 0 400 250" className="w-full" role="img" aria-label={`After ${moment * every} steps, ${rounded(share)} of the closest neighbours are still neighbours on the map.`}>
         {spots.map((spot, i) => (
           <circle key={i} {...place(spot)} r={4} className={cn("stroke-card", FAMILIES[families[i]!] ?? "fill-foreground/40")} />
         ))}
       </svg>
-      <Setting text={`${moment * EVERY} steps`} label="Steps of the drawing" value={moment} onChange={setMoment} max={moments.length - 1} />
+      <Setting text={`${moment * every} steps`} label="Steps of the drawing" value={moment} onChange={setMoment} max={moments.length - 1} />
       <Results>
         <Result name="True neighbours kept, of the ten closest">{rounded(share)}</Result>
       </Results>
@@ -300,14 +356,21 @@ export function MapFigure() {
   );
 }
 
-export function NicheFigure() {
-  const { moments, alike, company, ranked } = useMemo(() => theCrowd(), []);
+const NICHE_TITLE = "Niche or mainstream?";
+export const NicheFigure = () => (
+  <Suspense fallback={<Pending title={NICHE_TITLE} className="aspect-[4/4.2]" />}>
+    <NicheDrawn />
+  </Suspense>
+);
+
+function NicheDrawn() {
+  const { moments, alike, company, ranked } = use(theCrowd());
   const [chosen, setChosen] = useState(ranked[Math.floor(ranked.length / 2)]!);
   const spots = moments.at(-1)!;
   const place = onMap(spots);
   const more = company.filter((share) => share > company[chosen]!).length / (company.length - 1);
   return (
-    <Figure title="Niche or mainstream?" note="Touch anyone on the map. In purple, the people who share their taste.">
+    <Figure title={NICHE_TITLE} note="Touch anyone on the map. In purple, the people who share their taste.">
       <div className="mb-3 flex flex-wrap gap-2">
         <Button variant="secondary" size="sm" onClick={() => setChosen(ranked[0]!)}>
           The most common

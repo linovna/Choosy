@@ -4,3 +4,5 @@ docs
 backend/tests
 *.md
 docker-compose*.yml
+backend/native/target
+backend/native/dist

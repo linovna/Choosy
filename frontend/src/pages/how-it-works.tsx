@@ -77,8 +77,9 @@ export function HowItWorksPage() {
               duel: a song can move a little without having played.
             </p>
             <p>
-              <Term>The margin.</Term> 1240 ±90 means that the real rating is between 1150 and 1330, 95 times out of 100. It shrinks as you play.
-              You can show it from the settings.
+              <Term>The margin.</Term> 1240 ±90 means that the real rating is most likely between 1150 and 1330. This is not a
+              guarantee: with ordinary tastes, it holds a little over nine times out of ten, and less often
+              with very clear-cut tastes or on a short album whose duels keep coming back. It shrinks as you play. You can show it from the settings.
             </p>
             <p>
               <Term>Tied for now.</Term> Two songs are tied when the gap between them is too small for their margins. With ±100 each, that is under
@@ -172,7 +173,7 @@ export function HowItWorksPage() {
         <Section id="friends">
           <p>
             <Term>Ranking together.</Term> One person, one voice. Each has their own rating of each song, and the ranking shows the average. Playing
-            ten times more does not weigh ten times more.
+            ten times more does not weigh ten times more. You can also look at the ranking of each person, made from their duels only.
           </p>
           <p>
             <Term>Compatibility.</Term> The chance that you and someone else would pick the same of two songs. At 50%, your tastes have nothing to do

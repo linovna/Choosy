@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react";
-import { Choice, Figure, GREEN, ORANGE, PURPLE, Result, Results, rounded, Setting } from "@/components/how-it-works-figure";
+import { Suspense, use, useMemo, useState } from "react";
+import { Choice, Figure, GREEN, ORANGE, Pending, PURPLE, Result, Results, rounded, Setting } from "@/components/how-it-works-figure";
 import { Curves, PlotFrame } from "@/components/plot";
 import { Button } from "@/components/ui/button";
+import { inBackground } from "@/lib/background";
 import { cn } from "@/lib/cn";
-import { BETA, mean, quality, randomFrom, sigmoid, SIMULATED, simulate } from "@/lib/rating-maths";
+import { BETA, mean, randomFrom, sigmoid, SIMULATED, simulate } from "@/lib/rating-maths";
 import { RULES } from "@/lib/rules";
 import { normalFrom } from "@/lib/taste-maths";
 
@@ -19,6 +20,8 @@ const joined = (points: readonly (readonly [number, number])[]) => (x: number) =
   const [x1, y1] = points[next]!;
   return y0 + ((x - x0) / (x1 - x0)) * (y1 - y0);
 };
+
+type Reading = ReturnType<typeof joined>;
 
 export function GapFeltFigure() {
   const [gap, setGap] = useState(200);
@@ -57,23 +60,23 @@ export function GapFeltFigure() {
 
 const LISTENERS = 12;
 
-export function LearningFigure() {
-  const { choosy, elo } = useMemo(() => {
-    const listeners = range(1, LISTENERS, LISTENERS - 1).map((seed) => simulate(seed));
-    const errors = (reading: "choosy" | "elo") =>
-      range(0, SIMULATED.rounds, SIMULATED.rounds).map(
-        (round) =>
-          [
-            round,
-            mean(listeners.map(({ moments, tastes }) => quality(reading === "elo" ? moments[round]!.elo : moments[round]!.fit.ratings, tastes).error)),
-          ] as const,
-      );
-    return { choosy: joined(errors("choosy")), elo: joined(errors("elo")) };
-  }, []);
+const LEARNING_TITLE = "One step, or all the way";
+let learnt: ReturnType<typeof ask> | undefined;
+const ask = () => inBackground("learning", LISTENERS);
+
+export const LearningFigure = () => (
+  <Suspense fallback={<Pending title={LEARNING_TITLE} className="h-100 sm:h-112" />}>
+    <Learning />
+  </Suspense>
+);
+
+function Learning() {
+  const errors = use((learnt ??= ask()));
+  const [choosy, elo] = [errors.choosy, errors.elo].map((all) => joined(all.map((error, round) => [round, error] as const))) as [Reading, Reading];
   const most = Math.ceil(Math.max(...range(0, SIMULATED.rounds, SIMULATED.rounds).flatMap((round) => [choosy(round), elo(round)])) / 100) * 100;
   return (
     <Figure
-      title="One step, or all the way"
+      title={LEARNING_TITLE}
       note={`Mean of ${LISTENERS} simulated listeners, who each rank ${SIMULATED.tracks} songs. Both readings see the same duels. The Elo has K = ${SIMULATED.step}.`}
     >
       <Curves

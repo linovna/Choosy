@@ -49,6 +49,6 @@ function Why({ reason }: { reason: Reason }) {
       </span>
     );
   }
-  if (reason.kind === "taste") return <span data-tip={`Because you rank ${reason.title}`}>Goes with {reason.title}</span>;
+  if (reason.kind === "taste") return <>Goes with {reason.title}</>;
   return "You rank this artist";
 }

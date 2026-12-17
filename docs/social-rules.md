@@ -24,11 +24,15 @@ A playlist has one owner, who can add friends as members. There is still one ran
 | | Owner | Member |
 |---|---|---|
 | See, play duels | yes | yes |
+| See what each person thinks | yes | yes |
+| [Send a link](#inviting-by-link) to compare with one's own ranking | yes | yes |
 | Update from Deezer, remove a track | yes | no |
 | Rename, change the cover, hide, start over, delete | yes | no |
 | Add a friend, take someone out | yes | no |
 | Leave | no | yes |
 
+- Those who rank it see the [ranking of each](ranking-rules.md#several-people) of them, a closed profile included. A visitor sees only
+  the common one, and someone who left is no longer shown apart.
 - Only a friend can be added, without a second confirmation. Ending the friendship does not end the sharing.
 - The duels of someone who leaves stay, and so do those of a deleted account, without a name.
 - Deleting one's account deletes the playlists one owns, for everyone who ranks them, with all their duels.
@@ -37,17 +41,21 @@ A playlist has one owner, who can add friends as members. There is still one ran
 
 ## Inviting by link
 
-The owner of a ranking can send a link to anyone, on any network. Whoever opens it ranks the same music on their own, then sees
+Whoever ranks a music, as its owner or as a member, can send a link to anyone, on any network. Whoever opens it ranks the same music on their own, then sees
 how [compatible](#compatibility) they are on it. It is the way in for people who do not know Choosy.
 
 - The sender has an account, and has played enough for there to be something to compare: half a [dose](ranking-rules.md#dose).
+- In a ranking made together, each person has their own link, under their own name, and both the comparison and the duels it takes
+  are those of [this person alone](ranking-rules.md#several-people), never the mean of the group. Comparing shows nothing of the others.
+- Someone who only looks at a ranking cannot send it: it is not theirs. They send their own, once they have one.
 - Whoever opens it, signed out, plays at once as a [guest](#guests). The music becomes their own ranking, not a shared one.
 - The comparison comes once both have played enough. It shows the compatibility on this music, both top
   threes, and the songs that bring them together or divide them.
 - Sending the link is agreeing to this, even with a hidden ranking or a closed profile: the link opens only this, not the profile.
 - The sender chooses whether the link offers their friendship. If it does, anyone with an account who opens it can become their
   friend at once, without a request. A guest creates an account first.
-- A ranking always has the same link for each of these two choices. It cannot be turned off; it ends with the ranking or the account.
+- A person always has the same link for a ranking and each of these two choices. It cannot be turned off; it ends with the ranking,
+  the account, or when the person leaves a ranking made together.
 - The sender is not told who answered: the friend can send them the result.
 
 ## Who sees a profile
@@ -63,8 +71,8 @@ One choice for the whole account:
 - A playlist can be **hidden**: it leaves the profile, and only the people who rank it can open it.
 - To the others, a closed profile is a name, a picture and a button to ask for friendship. Nothing else shows, not even by a
   direct link to a playlist.
-- A visitor sees the ranking and plays the previews, and can import the same music to rank it. The duels, their history and the list
-  of members are for those who rank it.
+- A visitor sees the ranking and plays the previews, and can import the same music to rank it. The duels, their history, the list
+  of members and the ranking of each are for those who rank it.
 - People who already rank a shared playlist stay in it, whatever its owner chooses.
 
 ## What a profile shows
@@ -94,6 +102,7 @@ Everyone as a dot, close to those whose taste is close ([how](ranking/vectors.md
 - A hidden ranking stays out. Someone who hides one leaves the map at once, and comes back without it at their next visit or the next day.
 - A dot has a name only for those who may [see the profile](#who-sees-a-profile) behind it. Without a name, it says nothing more, and a friend whose
   profile is `private` is a dot like any other. Someone who opted out of being suggested is named to their friends only.
+- Friends see how niche each other's tastes are, when the profile is open to them: from the same rankings as the dot, without the hidden ones.
 - It names nobody by another way either: someone with a closed profile is never suggested for their taste.
 - Limit: where nearly everyone is public, the few dots without a name stand out, and a place tells the kind of music. It does not tell who.
 - My own place counts all I rank alone, hidden rankings included: nobody else sees it there.

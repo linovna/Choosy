@@ -7,6 +7,9 @@ export function createQueryClient() {
     defaultOptions: {
       queries: {
         staleTime: 30_000,
+        // Longer than a long run of duels, which no list outlives on screen: back from it, the lists are there at once.
+        // Not while the landing page is drawn in advance: the build would wait for that hour before it ends.
+        gcTime: typeof window === "undefined" ? Infinity : 60 * 60_000,
         // A refusal (4xx) will not change by asking again.
         retry: (count, error) => count < 2 && !(error instanceof ApiError && error.status >= 400 && error.status < 500),
       },
@@ -24,6 +27,9 @@ export const historyQuery = (id: number) =>
   queryOptions({ queryKey: ["playlists", id, "history"], queryFn: () => api.history(id) });
 export const membersQuery = (id: number) =>
   queryOptions({ queryKey: ["playlists", id, "members"], queryFn: () => api.members(id) });
+/** Under the tracks: what puts the ranking of all out of date does the same to that of each. */
+export const memberTracksQuery = (id: number, userId: number) =>
+  queryOptions({ queryKey: ["playlists", id, "tracks", userId], queryFn: () => api.memberTracks(id, userId) });
 export const albumSearchQuery = (q: string) =>
   queryOptions({ queryKey: ["albums", "search", q], queryFn: () => api.searchAlbums(q) });
 export const deezerSearchQuery = (q: string) =>
@@ -37,6 +43,8 @@ export const toRankQuery = queryOptions({ queryKey: ["playlists", "to-rank"], qu
 export const moreFromArtistQuery = queryOptions({ queryKey: ["more-from-artist"], queryFn: api.moreFromArtist, staleTime: 60 * 60_000, retry: false });
 export const albumQuery = (id: number) => queryOptions({ queryKey: ["albums", id], queryFn: () => api.album(id) });
 export const friendsQuery = queryOptions({ queryKey: ["friends"], queryFn: api.friends });
+/** Any duel may change it. */
+export const friendTastesQuery = queryOptions({ queryKey: ["friend-tastes"], queryFn: api.friendTastes, staleTime: 0 });
 export const inviteLinkQuery = (playlistId: number, befriends: boolean) =>
   queryOptions({ queryKey: ["playlists", playlistId, "invite", befriends], queryFn: () => api.createInvite(playlistId, befriends) });
 export const inviteQuery = (token: string) => queryOptions({ queryKey: ["invites", token], queryFn: () => api.invite(token) });
@@ -148,6 +156,7 @@ export const keep = {
   withoutTrack: (client: QueryClient, playlist: Playlist, trackId: number) =>
     Promise.all([
       patch<RankedTrack[]>(client, tracksQuery(playlist.playlist_id).queryKey, (rows) => rows.filter((r) => r.track.track_id !== trackId)),
+      client.invalidateQueries({ queryKey: tracksQuery(playlist.playlist_id).queryKey, predicate: ({ queryKey }) => queryKey.length > 3 }),
       client.invalidateQueries({ queryKey: historyQuery(playlist.playlist_id).queryKey }),
       keep.playlist(client, playlist),
     ]),
@@ -223,6 +232,7 @@ export function useFriendsMutation<TVariables>(mutationFn: (variables: TVariable
       void client.invalidateQueries({ queryKey: toRankQuery.queryKey });
       void client.invalidateQueries({ queryKey: ["similar-people"] });
       void client.invalidateQueries({ queryKey: ["friend-rankings"] });
+      void client.invalidateQueries({ queryKey: friendTastesQuery.queryKey });
       void client.invalidateQueries({ queryKey: ["albums"], predicate: ({ queryKey }) => queryKey[1] !== "deezer" });
       void client.invalidateQueries({ queryKey: ["profile"] });
     },

@@ -54,6 +54,14 @@ export interface Suggestion extends Person {
   nb_mutual_friends: number;
 }
 
+/** What my friends are sorted by, apart from their name. */
+export interface FriendTaste {
+  user_id: number;
+  /** As on their profile, 0 to 1. Null without enough music in common. */
+  compatibility: number | null;
+  friends_since: string;
+}
+
 /** A stranger who ranks like me. */
 export interface SimilarPerson extends Person {
   /** As on their profile, 0 to 1. Null without enough music in common: their taste is close anyway. */
@@ -66,23 +74,44 @@ export interface TastePlace {
   y: number;
   /** Part of the people whose taste is more common. */
   rarity: number;
-  /** Part of the people who share mine. */
-  share: number;
   is_sure: boolean;
 }
 
-/** No dot below `people_needed` people. */
+export interface FriendOnMap extends Person {
+  x: number;
+  y: number;
+  /** As mine, without what they hide. */
+  rarity: number;
+}
+
+/** Empty below `people_needed` people. Who each dot is comes apart: `TasteDots`. */
 export interface TasteMap {
   nb_people: number;
   people_needed: number;
-  /** x, y, x, y… in thousandths. */
+  /** Changes when the map is drawn again: the dots of another do not fit it. */
+  version: number;
+  /** Cell, people, cell, people… of the grid of `taste-terrain.ts`, without the empty ones. */
+  crowd: number[];
+  /** Of dots, each with more people than all those before. */
+  levels: number;
+  /** Artists, where those who rank them are. */
+  landmarks: { name: string; x: number; y: number }[];
+  friends: FriendOnMap[];
+  me: TastePlace | null;
+}
+
+/** One square of the map, among 2^level on each side, from the lowest x and y. */
+export interface TasteSquare {
+  level: number;
+  column: number;
+  row: number;
+}
+
+export interface TasteDots {
+  /** x, y, x, y… in ten-thousandths. */
   dots: number[];
   /** Of each dot, in the same order. Null for those who may not be named. */
   names: (string | null)[];
-  /** Artists, where those who rank them are. */
-  landmarks: { name: string; x: number; y: number }[];
-  friends: (Person & { x: number; y: number })[];
-  me: TastePlace | null;
 }
 
 export type Visibility = "private" | "friends" | "public";
@@ -287,10 +316,10 @@ export interface RankedTrack {
 
 /** The ratings at a few moments, evenly spaced in duels. Empty without any duel. */
 export interface RatingHistory {
-  /** Duels played at each moment, from 0. */
+  /** Duels played at each moment. */
   duels: number[];
   dates: string[];
-  /** By track id, the rating at each moment; null before its first duel. */
+  /** By track id, the rating at each moment; null until its second duel. */
   ratings: Record<string, (number | null)[]>;
 }
 
@@ -588,6 +617,8 @@ export const api = {
 
   history: (id: number) => request<RatingHistory>("GET", `/playlists/${id}/history`),
   members: (id: number) => request<Member[]>("GET", `/playlists/${id}/members`),
+  /** The ranking from the duels of one of them only. */
+  memberTracks: (id: number, userId: number) => request<RankedTrack[]>("GET", `/playlists/${id}/members/${userId}/tracks`),
   addMember: (id: number, userId: number) => request<Member[]>("POST", `/playlists/${id}/members`, { user_id: userId }),
   removeMember: (id: number, userId: number) => request<{ ok: true }>("DELETE", `/playlists/${id}/members/${userId}`),
 
@@ -608,10 +639,13 @@ export const api = {
     request<ProfilePlaylist[]>("GET", `/profiles/playlists?username=${encodeURIComponent(username)}&kind=${kind}`),
   suggestions: () => request<Suggestion[]>("GET", "/friends/suggestions"),
   tasteMap: () => request<TasteMap>("GET", "/taste/map"),
+  tasteDots: (version: number, { level, column, row }: TasteSquare) =>
+    request<TasteDots>("GET", `/taste/map/dots?version=${version}&level=${level}&column=${column}&row=${row}`),
   similarPeople: () => request<SimilarPerson[]>("GET", "/friends/similar"),
   /** Those whose name is close to the text. */
   searchPeople: (q: string) => request<Person[]>("GET", `/friends/search?q=${encodeURIComponent(q)}`),
   friends: () => request<Friends>("GET", "/friends"),
+  friendTastes: () => request<FriendTaste[]>("GET", "/friends/tastes"),
   friendRankings: (kind: Playlist["kind"], deezerId: number) =>
     request<FriendRanking[]>("GET", `/friends/rankings?kind=${kind}&deezer_id=${deezerId}`),
   /** The whole collection; those just earned are given by this request. Some are earned at night: it tells what time it is here. */

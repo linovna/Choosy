@@ -3,6 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { session } from "@/lib/api";
 import { fakeApi, renderApp } from "@/test/render";
 
+// These pages load their formulas: more than the usual second on a busy computer.
+const LOADING = { timeout: 4000 };
+
 afterEach(() => vi.unstubAllGlobals());
 
 test("anyone can read how it works without an account, and nothing is asked to the server", async () => {
@@ -31,7 +34,7 @@ test("the maths have their own tab, with real formulas", async () => {
   const error = vi.spyOn(console, "error");
   const router = renderApp("/how-it-works");
   await userEvent.click(await screen.findByRole("link", { name: "The maths" }));
-  expect(await screen.findByRole("heading", { name: "From Elo to a fit" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "From Elo to a fit" }, LOADING)).toBeInTheDocument();
   expect(router.state.location.pathname).toBe("/how-it-works/maths");
   expect(document.querySelectorAll(".katex-display").length).toBeGreaterThan(20);
   expect(document.querySelector(".katex-error")).toBeNull();
@@ -46,7 +49,7 @@ test("the tastes have theirs, where one person can be looked at", async () => {
   fakeApi({});
   const error = vi.spyOn(console, "error");
   renderApp("/how-it-works/tastes");
-  expect(await screen.findByRole("heading", { name: "A table full of holes" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "A table full of holes" }, LOADING)).toBeInTheDocument();
   expect(document.querySelector(".katex-error")).toBeNull();
   expect(error).not.toHaveBeenCalled();
 

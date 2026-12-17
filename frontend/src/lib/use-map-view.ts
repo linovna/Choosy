@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { reducedMotion } from "@/lib/motion";
-import { moved, nearer, WHOLE, zoomed, type Camera } from "@/lib/taste-map-camera";
+import { moved, nearer, WHOLE, zoomed, type Camera, type Size } from "@/lib/taste-map-camera";
 
 /** In milliseconds, how long the view takes to do two thirds of the way. */
 const GLIDE = 90;
@@ -83,7 +83,7 @@ export function useWheel(box: { current: HTMLElement | null }, target: { current
 }
 
 /** One finger or the mouse moves the map, with a little way on when it lets go; two fingers zoom. */
-export function useHand(target: { current: Camera }, look: (to: Camera, atOnce?: boolean) => void, size: { width: number; height: number }) {
+export function useHand(target: { current: Camera }, look: (to: Camera, atOnce?: boolean) => void, size: Size) {
   const fingers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef({ way: 0, isMoving: false, speed: { x: 0, y: 0 }, at: 0 });
 

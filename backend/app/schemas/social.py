@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -31,6 +32,16 @@ class SimilarPerson(UserSummary):
     compatibility: float | None = Field(
         description="The score shown on their profile, 0 to 1. Null for a close taste without enough music in common"
     )
+
+
+class FriendTaste(BaseModel):
+    """What one's friends are sorted by, apart from their name."""
+
+    user_id: int
+    compatibility: float | None = Field(
+        description="The score shown on their profile, 0 to 1. Null without enough music in common"
+    )
+    friends_since: datetime
 
 
 class FriendRequest(BaseModel):

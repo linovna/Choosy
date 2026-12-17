@@ -49,7 +49,8 @@ export function PreviewButton({ trackId, title, url, size = "sm", className }: P
       aria-label={failed ? `No preview for ${title}. Try again` : `${active ? "Pause" : "Play"} ${title}`}
       data-tip={failed ? "No preview for this track" : undefined}
       className={cn(
-        "relative grid place-items-center rounded-full bg-page/75 text-foreground backdrop-blur-md transition hover:scale-105 hover:bg-page/90 active:scale-95",
+        // No blur of what is behind: there is one of these on each row of a list, and on covers that move.
+        "relative grid place-items-center rounded-full bg-page/80 text-foreground transition hover:scale-105 hover:bg-page/90 active:scale-95",
         failed && "text-muted-foreground",
         box,
         className,
@@ -68,7 +69,8 @@ export function PreviewButton({ trackId, title, url, size = "sm", className }: P
             pathLength={1}
             strokeDasharray="1"
             strokeDashoffset={1 - progress}
-            className="stroke-primary-text transition-[stroke-dashoffset] duration-300 ease-linear"
+            // In steps too small to be seen: a transition from one to the next would have the page drawn without a pause.
+            className="stroke-primary-text"
           />
         )}
       </svg>

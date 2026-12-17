@@ -14,44 +14,32 @@ import { Dialog, ErrorText } from "@/components/ui/dialog";
 import { SwitchField } from "@/components/ui/switch";
 import { api, type Playlist } from "@/lib/api";
 import { plural } from "@/lib/format";
-import { cn } from "@/lib/cn";
 import { hasShareMenu, inviteUrl } from "@/lib/invites";
 import { authorOf } from "@/lib/kinds";
 import { friendsQuery, inviteLinkQuery, keep, membersQuery, useMe, usePlaylistMutation } from "@/lib/queries";
 
-/** Sends the ranking to a friend. Once several people rank it, their pictures open the window on them. */
-export function ShareButton({ playlist, onSignUp }: { playlist: Playlist; onSignUp: () => void }) {
+interface ShareButtonProps {
+  /** One that I rank. */
+  playlist: Playlist;
+  /** Says that mine is sent, when the page shows the ranking of someone else. */
+  title?: string;
+  onSignUp: () => void;
+}
+
+/** Sends my ranking to a friend. Its owner can also rank it with them. */
+export function ShareButton({ playlist, title = "Share", onSignUp }: ShareButtonProps) {
   const [open, setOpen] = useState(false);
-  const [onPeople, setOnPeople] = useState(false);
-  const show = (people: boolean) => {
-    setOnPeople(people);
-    setOpen(true);
-  };
   const { data: me } = useMe();
-  const shared = playlist.nb_members > 0;
-  const { data: members } = useQuery({ ...membersQuery(playlist.playlist_id), enabled: shared && playlist.role !== "viewer" });
-  if (!me || playlist.role === "viewer") return null;
+  if (!me) return null;
 
   return (
     <>
-      {playlist.role === "owner" && (
-        <Button variant="secondary" size="lg" onClick={() => show(false)} className="max-sm:px-4">
-          <ShareIcon /> Share
-        </Button>
-      )}
-      {shared && (
-        <button
-          type="button"
-          onClick={() => show(true)}
-          aria-label={`Shared: ${plural(playlist.nb_members + 1, "person", "people")}`}
-          // A phone has no room for both, and "Share" opens the same window.
-          className={cn("flex h-10 items-center rounded-full px-1.5 transition-colors hover:bg-foreground/10", playlist.role === "owner" && "max-sm:hidden")}
-        >
-          {members && <AvatarStack people={members} />}
-        </button>
-      )}
+      {/* The icon alone: everyone knows it, and "Rank" is what matters there. */}
+      <Button variant="secondary" size="lg" aria-label="Share" data-tip="Share" onClick={() => setOpen(true)} className="w-12 px-0">
+        <ShareIcon />
+      </Button>
       {me.is_guest ? (
-        <Dialog open={open} onOpenChange={setOpen} title="Share" description="Your friends rank the same music, then you see how much you agree. It takes an account, so that your ranking is still there when they answer.">
+        <Dialog open={open} onOpenChange={setOpen} title={title} description="Your friends rank the same music, then you see how much you agree. It takes an account, so that your ranking is still there when they answer.">
           <Button
             size="lg"
             onClick={() => {
@@ -63,45 +51,52 @@ export function ShareButton({ playlist, onSignUp }: { playlist: Playlist; onSign
           </Button>
         </Dialog>
       ) : (
-        <ShareDialog playlist={playlist} open={open} onOpenChange={setOpen} onPeople={onPeople} />
+        <ShareDialog playlist={playlist} title={title} open={open} onOpenChange={setOpen} />
       )}
     </>
   );
 }
 
-interface ShareDialogProps {
-  playlist: Playlist;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  /** Opens on the people who rank it together. */
-  onPeople?: boolean;
+/** At the end of a dose. A phone has the icon only: it leaves the room to the duel. */
+export function OpenShare({ onClick }: { onClick: () => void }) {
+  return (
+    <Button variant="secondary" size="lg" onClick={onClick} className="max-sm:w-12 max-sm:px-0">
+      <ShareIcon /> <span className="max-sm:sr-only">Share</span>
+    </Button>
+  );
 }
 
-/** One thing to do, send the link. Ranking together is rarer and takes choosing people: it has a view of its own, the only one of a member. */
-export function ShareDialog({ playlist, open, onOpenChange, onPeople = false }: ShareDialogProps) {
-  const isOwner = playlist.role === "owner";
-  const [people, setPeople] = useState(onPeople);
+interface ShareDialogProps {
+  playlist: Playlist;
+  title?: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+/** One thing to do, send the link. Ranking together is rarer and takes choosing people: it has a view of its own, for the owner, who chooses them. */
+export function ShareDialog({ playlist, title = "Share", open, onOpenChange }: ShareDialogProps) {
+  const [people, setPeople] = useState(false);
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
-    if (open) setPeople(onPeople);
+    if (open) setPeople(false);
   }
-  if (!isOwner || people)
+  if (people)
     return (
       <Dialog
         open={open}
         onOpenChange={onOpenChange}
         title="Rank together"
-        description={isOwner && "Invite your friends to rank it with you."}
-        onBack={isOwner ? () => setPeople(false) : undefined}
+        description="One ranking for all of you: its ratings are the average of everyone’s. Add friends to rank it with you."
+        onBack={() => setPeople(false)}
       >
-        <People playlist={playlist} isOwner={isOwner} />
+        <People playlist={playlist} />
       </Dialog>
     );
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="Share">
+    <Dialog open={open} onOpenChange={onOpenChange} title={title}>
       <SendLink playlist={playlist} />
-      <TogetherRow playlist={playlist} onClick={() => setPeople(true)} />
+      {playlist.role === "owner" && <TogetherRow playlist={playlist} onClick={() => setPeople(true)} />}
     </Dialog>
   );
 }
@@ -118,7 +113,7 @@ function SendLink({ playlist }: { playlist: Playlist }) {
         <Cover src={playlist.picture_med} className="w-24 shrink-0 sm:w-28" />
         <div className="min-w-0">
           <p className="font-display text-2xl leading-tight font-extrabold tracking-tight">Would they agree?</p>
-          <p className="mt-1.5 text-sm text-muted-foreground">{error ? `${error.message}.` : "Your friend ranks it too, no account needed. Then you compare."}</p>
+          <p className="mt-1.5 text-sm text-muted-foreground">{error ? `${error.message}.` : `Your friend ranks it too, no account needed. Then you compare${playlist.nb_members > 0 ? ", from your own duels only" : ""}.`}</p>
         </div>
       </div>
       {!error && (
@@ -171,10 +166,10 @@ function TogetherRow({ playlist, onClick }: { playlist: Playlist; onClick: () =>
 }
 
 /** Mounted with the dialog only, so that friends are not loaded for nothing. */
-function People({ playlist, isOwner }: { playlist: Playlist; isOwner: boolean }) {
+function People({ playlist }: { playlist: Playlist }) {
   const id = playlist.playlist_id;
   const members = useQuery(membersQuery(id));
-  const friends = useQuery({ ...friendsQuery, enabled: isOwner });
+  const friends = useQuery(friendsQuery);
   const add = usePlaylistMutation(
     (userId: number) => api.addMember(id, userId),
     (client, all) => keep.members(client, id, all),
@@ -184,10 +179,10 @@ function People({ playlist, isOwner }: { playlist: Playlist; isOwner: boolean })
   const error = members.error ?? friends.error;
 
   if (error) return <ErrorText>{error.message}</ErrorText>;
-  if (!members.data || (isOwner && !friends.data)) return <Skeleton className="h-14" />;
+  if (!members.data || !friends.data) return <Skeleton className="h-14" />;
 
   const inside = new Set(members.data.map((m) => m.user_id));
-  const others = friends.data?.friends.filter((f) => !inside.has(f.user_id)) ?? [];
+  const others = friends.data.friends.filter((f) => !inside.has(f.user_id));
   const onError = (e: Error) => toast.error(e.message);
 
   return (
@@ -204,7 +199,7 @@ function People({ playlist, isOwner }: { playlist: Playlist; isOwner: boolean })
               </>
             }
           >
-            {isOwner && !m.is_owner && (
+            {!m.is_owner && (
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -218,7 +213,7 @@ function People({ playlist, isOwner }: { playlist: Playlist; isOwner: boolean })
           </PersonRow>
         ))}
       </ul>
-      {isOwner && (others.length > 0 || friends.data?.friends.length === 0) && (
+      {(others.length > 0 || friends.data.friends.length === 0) && (
         <section className="border-t pt-5">
           <h3 className="mb-3 font-sans text-sm font-semibold tracking-normal">Your friends</h3>
           {others.length > 0 ? (

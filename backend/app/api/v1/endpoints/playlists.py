@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+
 from fastapi import APIRouter, Depends, Path
 from sqlalchemy.orm import Session
 
@@ -5,6 +7,7 @@ from app.core.dependencies import get_current_user, limit_by_user
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.models.playlist import Playlist
+from app.models.playlist_track import PlaylistTrack
 from app.schemas.playlists import (
     DeezerLinkPublic,
     DeezerLinkRequest,
@@ -23,7 +26,7 @@ from app.services.deezer_service import DeezerService
 from app.services.demo_service import DemoDeezer
 from app.services.history_service import HistoryService
 from app.services.playlist_service import PlaylistService, precision_of
-from app.services.sharing_service import SharingService
+from app.services.sharing_service import PersonalTrack, SharingService
 
 router = APIRouter()
 
@@ -137,7 +140,12 @@ def list_playlist_tracks(
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
 ) -> list[PlaylistTrackPublic]:
-    rows = PlaylistService().list_ranked_tracks(db, user=current_user, playlist_id=playlist_id, deezer=DemoDeezer())
+    return _ranked(
+        PlaylistService().list_ranked_tracks(db, user=current_user, playlist_id=playlist_id, deezer=DemoDeezer())
+    )
+
+
+def _ranked(rows: Sequence[PlaylistTrack | PersonalTrack]) -> list[PlaylistTrackPublic]:
     ties, one_in = precision_of(rows)
     return [
         PlaylistTrackPublic(
@@ -173,6 +181,19 @@ def list_members(
     current_user: AppUser = Depends(get_current_user),
 ) -> list[PlaylistMemberPublic]:
     return SharingService().list_members(db, user_id=current_user.user_id, playlist_id=playlist_id)
+
+
+@router.get("/{playlist_id}/members/{member_id}/tracks", response_model=list[PlaylistTrackPublic])
+def list_member_tracks(
+    playlist_id: int = Path(..., gt=0),
+    member_id: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+) -> list[PlaylistTrackPublic]:
+    """The ranking from the duels of one of the people who rank it, for those who rank it too."""
+    return _ranked(
+        SharingService().ranking_of(db, user_id=current_user.user_id, playlist_id=playlist_id, member_id=member_id)
+    )
 
 
 @router.post("/{playlist_id}/members", response_model=list[PlaylistMemberPublic])

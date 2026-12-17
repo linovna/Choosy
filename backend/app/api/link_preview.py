@@ -19,7 +19,9 @@ router = APIRouter(include_in_schema=False)
 
 def _site(request: Request) -> str:
     """The public address of the site: pictures need a whole one."""
-    if domain := os.getenv("VERCEL_PROJECT_PRODUCTION_URL"):
+    # The site of a branch, such as `dev`, has its own database: production does not know its links.
+    is_branch = os.getenv("VERCEL_ENV") == "preview"
+    if domain := os.getenv("VERCEL_BRANCH_URL" if is_branch else "VERCEL_PROJECT_PRODUCTION_URL"):
         return f"https://{domain}"
     scheme = request.headers.get("x-forwarded-proto", request.url.scheme)
     return f"{scheme}://{request.headers.get('host', '')}"

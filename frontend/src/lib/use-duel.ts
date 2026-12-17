@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, ApiError, type Change, type MatchupResult, type Pair, type Verdict } from "@/lib/api";
 import { blurCover } from "@/lib/cover-blur";
+import { withPreviews } from "@/lib/deezer-preview";
 import { player } from "@/lib/player";
 import { finalQuery, playlistQuery } from "@/lib/queries";
 import { LATE_CLICK_MS, RESULT_MS } from "@/lib/result-pause";
@@ -40,12 +41,12 @@ export interface DuelSource {
   undo: (client: QueryClient, comparisonId: number) => Promise<unknown>;
 }
 
-/** The next pair, once its covers are ready to be drawn and blurred. Asked for, unless it came with an answer. */
+/** The next pair, once its covers are ready to be drawn and blurred, and its previews known. Asked for, unless it came with an answer. */
 async function loadDuel(source: DuelSource, received?: Duel | null): Promise<Duel> {
   const duel = received ?? (await source.next());
   const covers = [duel.track_a, duel.track_b].flatMap(({ track: { cover_url: url } }) => [preloadImage(url), blurCover(url)]);
-  await Promise.race([Promise.all(covers), wait(COVER_TIMEOUT_MS)]);
-  return duel;
+  const [audible] = await Promise.all([withPreviews(duel), Promise.race([Promise.all(covers), wait(COVER_TIMEOUT_MS)])]);
+  return audible;
 }
 
 export interface Outcome {

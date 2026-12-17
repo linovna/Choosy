@@ -38,12 +38,11 @@ function First({ playlist, className }: { playlist: Playlist; className?: string
       </div>
       <RankCover playlist={playlist} isRepeated coverClassName="size-28 shadow-2xl sm:size-44" />
       <div className="min-w-0 flex-1">
-        <div className="group/text relative">
+        <div className="relative">
           <h2 className="truncate text-2xl leading-tight sm:text-3xl">
             <Link
               to={`/playlists/${playlist.playlist_id}`}
-              data-tip={playlist.title}
-              className="decoration-2 underline-offset-4 group-hover/text:underline after:absolute after:inset-0 after:rounded-lg"
+              className="after:absolute after:inset-0 after:rounded-lg"
             >
               {playlist.title}
             </Link>
@@ -77,7 +76,6 @@ function Other({ playlist }: { playlist: Playlist }) {
       <div className="min-w-0 flex-1">
         <Link
           to={`/playlists/${playlist.playlist_id}`}
-          data-tip={playlist.title}
           className="block truncate font-semibold after:absolute after:inset-0 after:rounded-2xl"
         >
           {playlist.title}

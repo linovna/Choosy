@@ -3,7 +3,7 @@
 Among very many people, who has the closest taste to mine, and is mine rare or common? The [compatibility](compatibility.md) judges two
 people well, but comparing everyone with everyone is out of reach, and it says nothing of two people without any music in
 common. The code is in `backend/app/services/taste_model.py` (the vectors), `taste_map.py` (the map) and `taste_space_service.py` (the database);
-the simulations in `backend/simulations/vectors.py` and `vector_index.py`.
+the simulations in `backend/simulations/vectors.py`, `vector_index.py` and `vector_map.py`.
 
 Everything below was measured on made-up people: families of tastes of unequal sizes, who rank a few albums near their taste,
 with the noise of a few duels. Real tastes may be less tidy; the order between the methods is what to keep.
@@ -74,8 +74,36 @@ about a point.
 ## The map
 
 32 dimensions do not fit on a screen. t-SNE gives each person a place so that their closest neighbours stay the closest. The axes mean nothing, and
-neither does the distance between two far groups. It compares everyone with everyone, so it draws 1,000 people; the others take place among those they resemble. Each day starts from the
-map of the day before, or everyone would have to look for themselves again. At most 6,000 dots are sent.
+neither does the distance between two far groups.
+
+**Who is close.** The vectors see all that someone ranks, but from afar; the [compatibility](compatibility.md) looks closely, but only at the music in common, often
+an album or two. The map uses both: the compatibility, which starts from what the vectors expect instead of from "no link known". The vectors count as
+much as 40 shared tracks without any doubt. From 20 to 80, the result is nearly the same.
+
+**Everyone is drawn.** The first version drew 1,000 people, and placed the others between those they resembled: halfway from two groups, they were next to people who had
+nothing to do with them. Now only close people attract each other, and the push of all the others is read on a grid, by a Fourier transform: the time grows
+as the number of people, not as its square.
+
+True link with the 20 people around on the map, in % (100: the same taste; `simulations.vector_map`):
+
+| | 1,500 people | 10,000 |
+| --- | --- | --- |
+| Anyone | 2.9 | 2.7 |
+| 1,000 people drawn, the others placed on it (before) | 38.4 | 39.7 |
+| Everyone drawn, from the vectors | 39.1 | 40.7 |
+| **Everyone drawn, from both** | 39.5 | 41.4 |
+| Without a map: the 20 closest vectors | 40.7 | 44.4 |
+
+The last line is what a flat map cannot reach: someone close to two far groups is drawn in one of them. So a friend with a high compatibility can still be far
+away, and a neighbour can have a low one, above all with little music in common. The percentage is the one to believe about two people.
+
+**From one day to the next**, the map is drawn again in full, but starts from the places of the day before: as true as a new one, and the large groups stay where they were.
+Someone new, or whose taste has changed, takes place where most of those they resemble are.
+
+**Sent in parts**, like the map of a country. The page first receives how many people are in each cell of a grid, enough for the regions, the cloud and the
+relief. The dots come by levels: 4,000 people drawn by lot, then four times as many on each level, in squares half as wide, asked for only around what is looked
+at. So everyone has a dot, and a page never receives more than a few thousand at once. The map is the same for all, but not the names: they depend on
+who may see whom, so a square is answered for one person and kept by their browser only.
 
 The artists written on it are those whose listeners are many and close together. At least ten people must rank one, for its name not to point at anybody.
 Up to 150 are sent, the most telling first: the page shows those that have room, and more when one comes closer.
@@ -94,6 +122,9 @@ border, two people of different colours can be closer than two of the same.
 
 ## Cost and limits
 
-- Learning takes about 4 seconds for 1,500 people and 11 for 5,000, drawing included. There is no scheduler, so the first visitor of the day waits for it, up to 2,000 people. Beyond,
-  it stops renewing itself: `python -m scripts.learn_tastes` must be scheduled.
+- Drawing the map was by far the longest part, so its steps are [written in Rust](../../backend/native/README.md). Once the neighbours are known, for 1,500, 10,000 and 50,000 people:
+  0.2, 0.6 and 3.5 seconds, instead of 5, 38 and 198 with NumPy, for a map as true.
+- Learning 50,000 people takes about 2 GB of memory, mostly to read the rankings. There is no scheduler, so the first visitor of the
+  day waits for the learning, up to 2,000 people. Beyond, it stops renewing itself: `python -m scripts.learn_tastes` must be scheduled.
+- With 50,000 people, the map then answers in 35 ms and a square of dots in 50 ms at most, on one computer.
 - All the rankings are read in memory. Towards a hundred thousand people, learning needs its own machine; answering does not.

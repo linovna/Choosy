@@ -6,8 +6,10 @@ import {
   NearnessFigure,
   NicheFigure,
   SearchFigure,
+  SquaresFigure,
   SuggestionsFigure,
   TableFigure,
+  TrustFigure,
 } from "@/components/how-it-works-tastes-figures";
 import { Formula, M } from "@/components/tex";
 import { TASTES } from "@/lib/rules";
@@ -175,13 +177,25 @@ export function HowItWorksTastesPage() {
           people towards them, and pushes the others away. For the first {TASTES.EARLY_STEPS} steps, the pull is {TASTES.EARLY_PULL} times too strong, so that the families can cross
           each other before they settle.
         </P>
+        <H3>Who is close to whom</H3>
+        <P>
+          Two things know how close two people are, and each misses something. The vectors see everything you rank, but from afar. The compatibility looks closely,
+          but only at the music you share, which is often an album or two. The map uses both: it starts from what the vectors expect, <M t="e_{uw}" />, then
+          the music in common corrects it.
+        </P>
+        <Formula t={tex`c_{uw} = \frac{\text{likeness}_{uw} + ${TASTES.VECTOR_TRACKS}\, e_{uw}}{\text{weight}_{uw} + ${TASTES.VECTOR_TRACKS}} \qquad e_{uw} = a + b \; v_u \cdot v_w`} />
+        <P>
+          The likeness and the weight are those of the compatibility. <M t="a" /> and <M t="b" /> are measured each day on the people who do share music. The number{" "}
+          {TASTES.VECTOR_TRACKS} was chosen on simulated crowds, where the true tastes are known: there, both together are closer to the truth than either alone.
+        </P>
+        <TrustFigure />
         <H3>What pulls, what pushes</H3>
         <P>
-          In the real space, <M t="P_{uw}" /> says how much two people are neighbours: a normal law of their distance, whose width is chosen for each person so
+          In the real space, <M t="P_{uw}" /> says how much two people are neighbours: a normal law of their distance, <M t={tex`d_{uw} = \sqrt{1 - c_{uw}}`} />, whose width is chosen for each person so
           that about {TASTES.NEIGHBOURS} people count. On the map, <M t="Q_{uw}" /> says the same of the places <M t="x" />, with another law:
         </P>
         <Formula
-          t={tex`P_{w|u} \propto e^{-\lVert v_u - v_w \rVert^2 / 2\sigma_u^2} \qquad Q_{uw} \propto \frac{1}{1 + \lVert x_u - x_w \rVert^2}`}
+          t={tex`P_{w|u} \propto e^{-d_{uw}^2 / 2\sigma_u^2} \qquad Q_{uw} \propto \frac{1}{1 + \lVert x_u - x_w \rVert^2}`}
         />
         <P>The places are moved, step after step, to make the second look like the first. The measure of what separates them is the divergence of Kullback and Leibler:</P>
         <Formula
@@ -197,10 +211,18 @@ export function HowItWorksTastesPage() {
           middle distance. In the plane there is not, and everyone would pile up in the centre. With a tail that falls slowly, they can be placed far away
           without paying for it.
         </P>
+        <H3>Everyone has a dot</H3>
         <P>
-          The method compares everyone with everyone, so {TASTES.CROWD.toLocaleString("en")} people drawn by lot make the map, and the others take their place among the six they resemble most. Each
-          new map starts from the one before. Otherwise you would have to look for yourself every morning.
+          Written like this, everyone is compared with everyone, at each step. For 50,000 people, that is more than a billion pairs. Two shortcuts avoid it. Only close people
+          attract each other, since the pull of the others is nearly zero. And the push, which hardly changes from one place to the next, is
+          calculated for a grid laid over the map, where one Fourier transform does it for everyone at once.
         </P>
+        <P>
+          The map is drawn once a day, the same for everyone, then handed out like the maps of a country. From afar, you receive how many people are in each place. As
+          you come closer, the dots arrive by squares, only around what you look at.
+        </P>
+        <SquaresFigure />
+        <P>Each new map starts from the one before, so that the large groups stay where they were. Otherwise you would have to look for yourself every morning.</P>
       </Section>
 
       <Section id="niche">
@@ -226,6 +248,11 @@ export function HowItWorksTastesPage() {
       </Section>
 
       <Section id="limits">
+        <P>
+          <strong>Some neighbours.</strong> A flat map cannot keep everyone in their place: someone close to two far groups is drawn in one of them. The percentage of a
+          profile is more exact about two people than the gap between their dots. It may also be low for a neighbour with whom you share little music: the
+          map has seen the rest.
+        </P>
         <P>
           <strong>Far groups.</strong> On the map, only neighbours mean something. Whether a group is at the top or at the bottom, and how far two groups are,
           says nothing.

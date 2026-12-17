@@ -1,33 +1,74 @@
-import { useQuery } from "@tanstack/react-query";
 import type { MouseEvent, ReactNode } from "react";
-import { useNavigate } from "react-router";
-import { profilePath } from "@/components/avatar";
-import { ErrorState, Skeleton } from "@/components/feedback";
+import { Link } from "react-router";
+import { Avatar, profilePath } from "@/components/avatar";
+import { Skeleton } from "@/components/feedback";
 import { BigMascot } from "@/components/mascot";
-import { PreviewHeader, ProfileSections, ProfileSkeleton } from "@/components/profile";
-import { profileQuery } from "@/lib/queries";
+import { PocketProfile } from "@/components/profile";
+import type { Person } from "@/lib/api";
+import { cn } from "@/lib/cn";
+import { isWide } from "@/lib/wide-screen";
 
-/** A list on the left, the person chosen in it on the right. On a small screen, the list alone. */
-export const LIST_AND_PROFILE = "xl:grid xl:grid-cols-[20rem_minmax(0,1fr)] xl:items-start xl:gap-12";
-/** Its own scroll: whoever is chosen at the bottom of a long list shows without going back up. The margin is for the rows. */
-export const LIST_SIDE = "xl:sticky xl:top-8 xl:-mx-3 xl:max-h-[calc(100dvh-4rem)] xl:overflow-y-auto xl:px-3";
+/** People on the left, the one chosen among them on the right. On a small screen, the people alone. */
+export const PEOPLE_AND_PREVIEW = "xl:grid xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start xl:gap-10";
+const CARDS = "grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] sm:gap-4";
 
-/** Remounted for each person: give it a key. A click anywhere opens the profile; the keyboard has the link of the name. */
-export function ProfilePreview({ username }: { username: string }) {
-  const { data: profile, error, refetch } = useQuery(profileQuery(username));
-  const navigate = useNavigate();
-  if (error && !profile) return <ErrorState error={error} onRetry={() => void refetch()} />;
-  if (!profile) return <ProfileSkeleton />;
-  const open = ({ target, currentTarget }: MouseEvent) => {
-    // What can be pressed keeps its own use, and so does a dialog opened from here, which is elsewhere in the page.
-    if (!(target instanceof Element) || !currentTarget.contains(target) || target.closest("a, button")) return;
-    if (window.getSelection()?.isCollapsed === false) return;
-    void navigate(profilePath(profile.user.username));
-  };
+export function PersonCards({ label, children }: { label?: string; children: ReactNode }) {
   return (
-    <section onClick={open} className="group/preview min-w-0 cursor-pointer" aria-label={`Preview of ${profile.user.username}`}>
-      <PreviewHeader profile={profile} />
-      {!profile.hidden && <ProfileSections profile={profile} preview />}
+    <ul aria-label={label} className={CARDS}>
+      {children}
+    </ul>
+  );
+}
+
+interface PersonCardProps {
+  person: Person;
+  /** Why this person is here, or how compatible we are. */
+  detail?: ReactNode;
+  /** On a large screen, shows the person beside the cards instead of leaving the page. */
+  onPreview?: () => void;
+  /** The one shown there. */
+  current?: boolean;
+  /** Buttons at the bottom. */
+  children?: ReactNode;
+}
+
+/** A small screen follows the link, and so does a click that asks for another tab. */
+const previewInstead = (preview: () => void) => (event: MouseEvent) => {
+  if (!isWide() || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  preview();
+};
+
+/** With room for the face. The whole card leads to the profile. */
+export function PersonCard({ person, detail, onPreview, current = false, children }: PersonCardProps) {
+  return (
+    <li
+      className={cn(
+        "relative flex min-w-0 flex-col items-center rounded-3xl bg-card px-3 py-4 text-center transition-colors hover:bg-elevated",
+        current && "bg-elevated",
+      )}
+    >
+      <Avatar person={person} className="size-18" />
+      <Link
+        to={profilePath(person.username)}
+        onClick={onPreview && previewInstead(onPreview)}
+        aria-current={current || undefined}
+        data-tip={person.username}
+        className="mt-3 block w-full truncate font-semibold after:absolute after:inset-0 after:rounded-3xl"
+      >
+        {person.username}
+      </Link>
+      {detail && <p className="w-full truncate text-sm text-muted-foreground">{detail}</p>}
+      {children && <div className="relative z-10 mt-3 flex items-center gap-1">{children}</div>}
+    </li>
+  );
+}
+
+/** It stays in sight while the page scrolls. Remounted for each person: give it a key. */
+export function PersonPreview({ username }: { username: string }) {
+  return (
+    <section aria-label={`Preview of ${username}`} className="sticky top-8 min-w-0 rounded-3xl bg-card">
+      <PocketProfile username={username} songs className="p-6" />
     </section>
   );
 }
@@ -45,9 +86,10 @@ export function NoOne({ title, children }: { title: string; children: ReactNode 
 
 export function PeopleLoading() {
   return (
-    <div className="space-y-2" aria-label="Loading">
-      <Skeleton className="h-14" />
-      <Skeleton className="h-14" />
+    <div className={CARDS} aria-label="Loading">
+      {Array.from({ length: 4 }, (_, i) => (
+        <Skeleton key={i} className="h-40 rounded-3xl" />
+      ))}
     </div>
   );
 }

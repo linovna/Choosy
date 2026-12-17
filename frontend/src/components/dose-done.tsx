@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { ShareIcon } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
@@ -7,7 +6,7 @@ import { DuelIcon } from "@/components/brand";
 import { BigMascot, type MascotHandle } from "@/components/mascot";
 import { RankCover } from "@/components/rank-cover";
 import { NewSkins } from "@/components/new-skins";
-import { ShareDialog } from "@/components/share-button";
+import { OpenShare, ShareDialog } from "@/components/share-button";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { Playlist } from "@/lib/api";
 import { doses } from "@/lib/doses";
@@ -71,11 +70,10 @@ export function DoseDone({ playlistId, onKeepGoing }: DoseDoneProps) {
             <li key={p.playlist_id} className="w-1/3 max-w-44 min-w-0">
               {/* Back still leads to where the visitor came from. */}
               <RankCover playlist={p} state={location.state} coverClassName="w-full" />
-              <div className="group/text relative pt-2.5">
+              <div className="relative pt-2.5">
                 <Link
                   to={`/playlists/${p.playlist_id}`}
-                  data-tip={p.title}
-                  className="block truncate text-sm font-semibold underline-offset-4 group-hover/text:underline after:absolute after:inset-0 after:rounded-lg sm:text-base"
+                  className="block truncate text-sm font-semibold after:absolute after:inset-0 after:rounded-lg sm:text-base"
                 >
                   {p.title}
                 </Link>
@@ -99,10 +97,8 @@ export function DoseDone({ playlistId, onKeepGoing }: DoseDoneProps) {
         <Button variant="secondary" size="lg" onClick={onKeepGoing}>
           Keep going
         </Button>
-        {playlist?.role === "owner" && me?.is_guest === false && (
-          <Button variant="secondary" size="lg" onClick={() => setSharing(true)}>
-            <ShareIcon /> Share
-          </Button>
+        {playlist && me?.is_guest === false && (
+          <OpenShare onClick={() => setSharing(true)} />
         )}
       </div>
       {playlist && <ShareDialog playlist={playlist} open={sharing} onOpenChange={setSharing} />}

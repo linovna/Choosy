@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Outlet, useLocation } from "react-router";
-import { HOW_PATH, HowWord } from "@/components/how-link";
+import { PageHead } from "@/components/page-head";
 import { RecordDisc } from "@/components/ranking-badge";
 import { Tab, Tabs } from "@/components/ui/tabs";
 import { skinsQuery, useMe } from "@/lib/queries";
@@ -16,20 +16,10 @@ export function CollectionPage() {
   return (
     <>
       <title>Collection · Choosy</title>
-      {/* The column on the left is as tall as the records worn: the tabs stay where they are from one to the other. */}
-      <div className="flex flex-col gap-x-8 gap-y-6 pt-6 pb-8 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-3xl sm:text-4xl">Collection</h1>
-          <p className="mt-2 text-muted-foreground">
-            {onRecords ? (
-              <>
-                Every ranking that <HowWord to={`${HOW_PATH}#records`}>earned a record</HowWord>.
-              </>
-            ) : (
-              "Pick what your records look like."
-            )}
-          </p>
-          <Tabs label="Collection" className="mt-4 mb-0">
+      <div className="mb-8 flex flex-col gap-x-8 gap-y-6 sm:flex-row sm:justify-between">
+        <div className="min-w-0 flex-1">
+          <PageHead title="Collection" />
+          <Tabs label="Collection">
             <Tab to="/collection" active={!onRecords}>
               Skins
               {onRecords && skins?.some((skin) => skin.is_new) && <span role="img" aria-label="New" className="mb-2 ml-1 inline-block size-2 rounded-full bg-primary" />}
@@ -38,6 +28,7 @@ export function CollectionPage() {
               Records
             </Tab>
           </Tabs>
+          <p className="text-muted-foreground">{onRecords ? "Every ranking that earned a record." : "Pick what your records look like."}</p>
         </div>
         {!onRecords && <Worn />}
       </div>
@@ -51,7 +42,7 @@ function Worn() {
   const { data: me } = useMe();
   const worn = skinOf(me?.record_skin);
   return (
-    <div className="group flex shrink-0 justify-center gap-3 sm:gap-5">
+    <div className="group flex shrink-0 justify-center gap-3 sm:gap-5 sm:pt-4 lg:pt-0">
       {RECORD_NAMES.map((record, i) => (
         <RecordDisc
           key={`${worn}.${record}`}

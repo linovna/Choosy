@@ -67,12 +67,7 @@ function Row({ row: { track, score }, rank, tiedAbove, tiedBelow }: RowProps) {
       )}
     >
       <TieBracket tiedAbove={tiedAbove} tiedBelow={tiedBelow} />
-      <span
-        className={cn(
-          "flex items-center justify-center text-sm text-muted-foreground tabular-nums",
-          rank && TOP_THREE[rank - 1],
-        )}
-      >
+      <span className={cn("flex items-center justify-center text-sm text-muted-foreground tabular-nums", rank && rank <= 3 && TOP_THREE)}>
         {playing ? <Equalizer className="text-primary-text" /> : (rank ?? "–")}
       </span>
       <div className="relative">

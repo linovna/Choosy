@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from itertools import chain
-from typing import Any
+from typing import Any, Protocol
 
 from fastapi import HTTPException, status
 from sqlalchemy import ColumnElement, and_, delete, false, func, or_, select, union
@@ -88,12 +89,20 @@ def visible_to(viewer: AppUser) -> ColumnElement[bool]:
 
 def opened_by_link(token: str) -> ColumnElement[bool]:
     """
-    The ranking whose owner sent this link: having it is enough to compare with the ranking, whatever the profile
-    shows. Nothing else opens: neither its page nor its duels.
+    The playlist of this link, as long as its sender ranks it: having the link is enough to compare with the sender,
+    whatever the profiles show. Nothing else opens: neither its page nor its duels.
     """
-    return and_(
-        Playlist.playlist_id.in_(select(Invite.playlist_id).where(Invite.token == token)),
-        Playlist.user.has(AppUser.is_active),
+    is_member = select(PlaylistMember.user_id).where(PlaylistMember.playlist_id == Playlist.playlist_id)
+    return (
+        select(Invite.token)
+        .where(
+            Invite.token == token,
+            Invite.playlist_id == Playlist.playlist_id,
+            Invite.user.has(AppUser.is_active),
+            or_(Invite.user_id == Playlist.user_id, Invite.user_id.in_(is_member.correlate(Playlist))),
+        )
+        .correlate(Playlist)
+        .exists()
     )
 
 
@@ -321,7 +330,9 @@ class PlaylistService:
     @staticmethod
     def _links(db: Session, playlist_id: int) -> list[dict[str, Any]]:
         rows = db.execute(
-            select(Invite.token, Invite.befriends, Invite.created_at).where(Invite.playlist_id == playlist_id)
+            select(Invite.token, Invite.user_id, Invite.befriends, Invite.created_at).where(
+                Invite.playlist_id == playlist_id
+            )
         )
         return [dict(row) for row in rows.mappings()]
 
@@ -536,7 +547,16 @@ class PlaylistService:
         return rows
 
 
-def precision_of(ranked: list[PlaylistTrack]) -> tuple[list[int | None], int | None]:
+class RankedRow(Protocol):
+    """A track in a ranking: that of a playlist, or of one of the people who rank it together."""
+
+    track_id: Any
+    elo_rating: Any
+    doubt: Any
+    matches_played: Any
+
+
+def precision_of(ranked: Sequence[RankedRow]) -> tuple[list[int | None], int | None]:
     """What the duels do not say yet, and what they already say: the groups of ties, then how rare the favourite is."""
     played = [pt for pt in ranked if pt.matches_played]
     groups = dict(

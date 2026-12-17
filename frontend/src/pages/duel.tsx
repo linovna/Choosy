@@ -18,7 +18,7 @@ import { Volume } from "@/components/ui/volume";
 import { Perch } from "@/components/visits";
 import type { Contender, Pair, RecordName, Track, Verdict } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { blurredCover, blurredCoverUrl } from "@/lib/cover-blur";
+import { blurredCover } from "@/lib/cover-blur";
 import { invitePath, pendingInvite } from "@/lib/invites";
 import { player, usePreviewStatus } from "@/lib/player";
 import { preferences, usePreference } from "@/lib/preferences";
@@ -73,8 +73,8 @@ function PlaylistDuel({ playlistId }: { playlistId: number }) {
       header={
         playlist && (
           // To its ranking, which a cover does not open: the way there for someone who came by a cover.
-          <Link to={`/playlists/${playlistId}`} className="group/text block rounded-lg py-1.5">
-            <p className="truncate text-sm font-semibold underline-offset-4 group-hover/text:underline">
+          <Link to={`/playlists/${playlistId}`} className="block rounded-lg py-1.5">
+            <p className="truncate text-sm font-semibold">
               {record && <RecordDisc record={record} ranking={playlistId} className="mr-2 inline-block size-4 align-[-0.15em]" />}
               {playlist.title}
             </p>
@@ -415,7 +415,8 @@ function Arena({ ref, matchup, outcome, x, lean, onDecide, dragControls }: Arena
       dragMomentum={false}
       onDragStart={() => (dragged.current = true)}
       onDragEnd={onDragEnd}
-      className={ARENA}
+      // A layer for each thing that follows the finger: otherwise both covers and the colours behind are painted again at each step.
+      className={cn(ARENA, "will-change-transform")}
     >
       <AnimatePresence mode="popLayout" initial={false}>
         {(["A", "B"] as const).map((side) => (
@@ -487,7 +488,7 @@ function ContenderCard({ side, contender, twin, lean, fate, strong, withArtist, 
   const shaded = twin !== undefined && (fate === "lost" || (fate === null && twinHeard));
 
   return (
-    <motion.article className="relative" style={{ scale, opacity, zIndex }}>
+    <motion.article className="relative will-change-[transform,opacity]" style={{ scale, opacity, zIndex }}>
       <div
         className={cn(
           "relative transition duration-300 ease-out-soft",
@@ -553,7 +554,7 @@ function ContenderCard({ side, contender, twin, lean, fate, strong, withArtist, 
             className="absolute top-2.5 right-2.5 sm:top-4 sm:right-4"
           />
         ) : (
-          <span className="absolute top-2.5 right-2.5 rounded-full bg-page/75 px-3 py-1.5 text-xs font-medium backdrop-blur-md sm:top-4 sm:right-4">
+          <span className="absolute top-2.5 right-2.5 rounded-full bg-page/80 px-3 py-1.5 text-xs font-medium sm:top-4 sm:right-4">
             No preview
           </span>
         )}
@@ -578,7 +579,7 @@ function RatingChange({ before, after }: { before: number; after: number }) {
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0 }}
-      className="absolute top-2.5 left-2.5 rounded-full bg-page/80 px-3.5 py-1.5 font-semibold tabular-nums backdrop-blur-md sm:top-4 sm:left-4"
+      className="absolute top-2.5 left-2.5 rounded-full bg-page/85 px-3.5 py-1.5 font-semibold tabular-nums sm:top-4 sm:left-4"
     >
       {Math.round(after)}{" "}
       <span className={cn(change > 0 ? "text-success" : change < 0 ? "text-destructive" : "text-muted-foreground")}>
@@ -635,11 +636,11 @@ function BackdropSide({ side, src, light, lean }: BackdropSideProps) {
       style={{ opacity }}
       aria-hidden
       className={cn(
-        "absolute inset-y-0 -z-30 w-3/4 overflow-hidden",
+        "absolute inset-y-0 -z-30 w-3/4 overflow-hidden will-change-[opacity]",
         side === "A" ? "left-0 mask-r-from-33% mask-r-to-100%" : "right-0 mask-l-from-33% mask-l-to-100%",
       )}
     >
-      <Halo src={blurredCoverUrl(src) ?? src} opacity={light} />
+      <Halo src={src} opacity={light} />
     </motion.div>
   );
 }

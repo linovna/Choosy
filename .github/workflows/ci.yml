@@ -30,6 +30,11 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements*.txt
       - run: pip install -r requirements-dev.txt
+      - name: The part in Rust compiles, and is used by the tests below
+        run: |
+          cargo fmt --check --manifest-path native/Cargo.toml
+          cargo clippy --locked --release --manifest-path native/Cargo.toml -- -D warnings
+          pip install ./native
       - run: ruff check . && ruff format --check .
       - run: pytest -m ""  # with the tests of the simulations, left out by default
       - name: Migrations apply, revert, and match the models

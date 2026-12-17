@@ -34,8 +34,13 @@ export function Article({ title, intro, sections, children }: { title: string; i
 export function Section({ id, children }: { id: string; children: ReactNode }) {
   const title = use(Sections).find(([section]) => section === id)?.[1];
   return (
-    // The top bar of small screens covers what is right under the edge.
-    <section id={id} aria-labelledby={`${id}-title`} className="flex scroll-mt-20 flex-col gap-5 lg:scroll-mt-8">
+    // The top bar of small screens covers what is right under the edge. Out of sight, a section is not laid out: all the
+    // formulas at once would freeze a phone. Its height is then a guess.
+    <section
+      id={id}
+      aria-labelledby={`${id}-title`}
+      className="flex scroll-mt-20 flex-col gap-5 [contain-intrinsic-size:auto_100rem] [content-visibility:auto] lg:scroll-mt-8"
+    >
       <h2 id={`${id}-title`} className="text-3xl">
         {title}
       </h2>

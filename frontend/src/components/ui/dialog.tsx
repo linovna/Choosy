@@ -15,8 +15,10 @@ interface DialogProps {
   onBack?: () => void;
   /** "alertdialog" for a confirmation: a click outside does not dismiss it. */
   alert?: boolean;
-  /** Room for two columns, from `md` up. */
+  /** Room for two columns, from `md` up. It may change while the window is open, which then widens. */
   wide?: boolean;
+  /** A quiet button next to the cross. */
+  action?: ReactNode;
 }
 
 /** Darkens and blurs the page behind a window: see `lib/page-blur.ts`. */
@@ -29,7 +31,7 @@ export function DialogBackdrop() {
   );
 }
 
-export function Dialog({ open, onOpenChange, title, description, children, onBack, alert = false, wide = false }: DialogProps) {
+export function Dialog({ open, onOpenChange, title, description, children, onBack, alert = false, wide = false, action }: DialogProps) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange} disablePointerDismissal={alert}>
       <DialogPrimitive.Portal>
@@ -38,6 +40,7 @@ export function Dialog({ open, onOpenChange, title, description, children, onBac
           role={alert ? "alertdialog" : "dialog"}
           className={cn(
             "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto rounded-3xl bg-popover p-6 shadow-2xl ring-1 ring-foreground/10 duration-150 outline-none data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-nested-dialog-open:opacity-0",
+            "overflow-x-hidden [transition:max-width_350ms_var(--ease-out-soft)]",
             wide && "md:max-w-3xl",
           )}
         >
@@ -57,6 +60,7 @@ export function Dialog({ open, onOpenChange, title, description, children, onBac
             )}
           </div>
           {children}
+          {action && <div className="absolute top-4 right-12">{action}</div>}
           {!alert && (
             <DialogPrimitive.Close
               render={<Button variant="ghost" size="icon-sm" className="absolute top-4 right-4" />}

@@ -31,10 +31,17 @@ export function prerenderLanding(): Plugin {
         });
         const fonts = Object.keys(bundle).filter((file) => /-latin-wght-normal.*\.woff2$/.test(file));
         const preload = fonts.map((file) => `<link rel="preload" href="/${file}" as="font" type="font/woff2" crossorigin>`).join("");
+        // The signed-in pages are a file that the first one asks for: both are loaded together.
+        const chunks = Object.values(bundle).flatMap((file) => (file.type === "chunk" ? file : []));
+        const needs = (file: string): string[] => [file, ...(chunks.find(({ fileName }) => fileName === file)?.imports ?? [])];
+        const app = chunks.find(({ name }) => name === "app-pages");
+        if (!app) throw new Error("No file for the signed-in pages: was `app-pages` renamed?");
+        const ahead = JSON.stringify(needs(app.fileName).filter((file) => !html.includes(file)));
         // A click made before the code is there is kept for it: `early` in `src/main.tsx`.
         const show =
           `if(location.pathname==="/"&&!localStorage.getItem(${JSON.stringify(TOKEN_KEY)})){` +
-          `root.append(landing.content);root.onclick=e=>{window.early=e.target.closest("button")}}`;
+          `root.append(landing.content);root.onclick=e=>{window.early=e.target.closest("button")}}` +
+          `else if(!location.pathname.startsWith("/i/"))${ahead}.map(f=>{document.head.append(Object.assign(document.createElement("link"),{rel:"modulepreload",href:"/"+f}))})`;
         return html
           .replace("</title>", `</title>${preload}`)
           .replace('<div id="root"></div>', () => `<div id="root"></div><template id="landing">${page}</template><script>${show}</script>`);

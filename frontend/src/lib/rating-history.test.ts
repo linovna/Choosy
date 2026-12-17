@@ -1,7 +1,17 @@
 import { closestMoment, closestTrack, curvePath, duelTicks, leaderAt, spread, toggleDrawn } from "@/lib/rating-history";
 
 test("a curve starts with the first duel of its track", () => {
-  expect(curvePath([null, 800, 900], [0, 5, 10], (rating) => rating / 1000)).toBe("M5 0.2000L10 0.1000");
+  expect(curvePath([null, 800, 900], [0, 5, 11], (rating) => rating / 1000)).toBe("M5 0.2000C7 0.2000 9 0.1000 11 0.1000");
+  expect(curvePath([null, null, 800], [0, 5, 11], (rating) => rating / 1000)).toBe("M11 0.2000");
+});
+
+test("a rounded curve goes through its ratings, and never past them", () => {
+  const path = curvePath([500, 800, 800, 600, 400], [0, 3, 6, 9, 12], (rating) => rating / 1000);
+  const heights = [...path.matchAll(/ (\d\.\d{4})/g)].map(([, y]) => Number(y));
+  expect(Math.min(...heights)).toBe(0.2);
+  expect(Math.max(...heights)).toBe(0.6);
+  // Nothing moves between two equal ratings.
+  expect(path).toContain("C4 0.2000 5 0.2000 6 0.2000");
 });
 
 test("what is under the pointer", () => {

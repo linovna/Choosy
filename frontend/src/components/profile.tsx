@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { CheckIcon, ChevronRightIcon, EllipsisIcon, LockIcon, UserCheckIcon, UserMinusIcon, UserPlusIcon, XIcon } from "lucide-react";
-import { memo, useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { memo, useState, type MouseEvent, type ReactNode } from "react";
+import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
-import { Avatar, AvatarStack, profilePath } from "@/components/avatar";
-import { CompatibilityCard, CompatibilityPanel } from "@/components/comparison";
+import { Avatar, profilePath } from "@/components/avatar";
+import { CompatibilityCard, CompatibilityPanel, FewSongs } from "@/components/comparison";
 import { Count } from "@/components/count";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { Cover } from "@/components/cover";
@@ -15,7 +15,7 @@ import { PersonRow } from "@/components/person-row";
 import { PlaylistCard } from "@/components/playlist-card";
 import { RecordShelf } from "@/components/ranking-badge";
 import { SkinCase } from "@/components/skin-case";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { HiddenSign } from "@/components/visibility";
@@ -26,13 +26,15 @@ import { compact, exact, formatMonth, percent } from "@/lib/format";
 import { authorOf } from "@/lib/kinds";
 import { NETWORKS } from "@/lib/networks";
 import { profileQuery, useFriendsMutation, useMe } from "@/lib/queries";
-import { WornSkin } from "@/lib/worn-skin";
 
 /** Albums first, as everywhere (ADR-008). */
 export const KINDS = [
   { path: "albums", kind: "album", title: "Albums" },
   { path: "playlists", kind: "playlist", title: "Playlists" },
 ] as const;
+
+/** Beyond, a name is written smaller: it keeps to two lines, and its words stay whole. */
+const LONG_NAME = 14;
 
 /** In the `@container/profile` of the page: the compatibility is beside the person where there is room, and lower down elsewhere. */
 export function ProfileHeader({ profile }: { profile: Profile | HiddenProfile }) {
@@ -54,17 +56,17 @@ export function ProfileHeader({ profile }: { profile: Profile | HiddenProfile })
         {/* Without anything to compare, the figures take the right of the screen. */}
         <div className={cn("contents sm:block sm:min-w-0 sm:flex-1", !compared && "xl:grid xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center xl:gap-x-12")}>
           <div className="min-w-0">
-            <h1 className="text-3xl leading-[1.05] wrap-break-word sm:text-5xl">
+            <h1 className={cn("leading-[1.05] wrap-break-word", user.username.length > LONG_NAME ? "text-2xl sm:text-4xl" : "text-3xl sm:text-5xl")}>
               {/* On a phone, the menu is level with the first line. */}
               {relation === "friends" && <span className="float-right h-7 w-8 sm:hidden" aria-hidden />}
               {user.username}
             </h1>
-            {profile.hidden ? <PrivateSign /> : <p className="mt-1 text-muted-foreground sm:mt-2">Since {formatMonth(profile.member_since)}</p>}
+            {profile.hidden ? <PrivateSign /> : <p className="mt-1 text-muted-foreground max-sm:text-sm sm:mt-2">On Choosy since {formatMonth(profile.member_since)}</p>}
             {!profile.hidden && <RecordShelf records={profile.records} toCollection={relation === "self"} className="mt-2 sm:mt-3" />}
           </div>
           {!profile.hidden && (
-            <div className={cn("col-span-2 flex flex-wrap items-center gap-x-8 gap-y-3 sm:mt-5", !compared && "xl:col-span-1 xl:mt-0 xl:gap-x-12")}>
-              <dl className="flex gap-3 max-sm:w-full max-sm:*:flex-1 max-sm:*:items-center max-sm:*:rounded-2xl max-sm:*:bg-card max-sm:*:py-3 sm:gap-8">
+            <div className={cn("col-span-2 flex gap-2 sm:mt-5 sm:gap-8", !compared && "xl:col-span-1 xl:mt-0 xl:gap-12")}>
+              <dl className="contents">
                 <Stat label="Duels" value={profile.nb_comparisons} />
                 <Stat label="Friends" value={profile.nb_friends} />
               </dl>
@@ -113,64 +115,44 @@ function SocialLinks({ socials, name, className }: { socials: Socials; name: str
   );
 }
 
-/** Next to a list: lower than the header of the page, and over the whole width. */
-export function PreviewHeader({ profile }: { profile: Profile | HiddenProfile }) {
-  const { user } = profile;
-  return (
-    <header className="flex items-center gap-8 pb-8">
-      <Avatar person={user} className="size-36" />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-6">
-          <div className="min-w-0">
-            <h2 className="text-4xl leading-[1.05] wrap-break-word">
-              <Link to={profilePath(user.username)} data-tip="See profile" className="rounded-md">
-                {user.username}
-                <ChevronRightIcon className="ml-1 inline size-7 text-muted-foreground transition group-hover/preview:translate-x-1 group-hover/preview:text-foreground" aria-hidden />
-              </Link>
-            </h2>
-            {profile.hidden ? <PrivateSign /> : <p className="mt-2 text-muted-foreground">Since {formatMonth(profile.member_since)}</p>}
-          </div>
-          {!profile.hidden && (
-            <dl className="flex shrink-0 gap-8">
-              <Stat label="Duels" value={profile.nb_comparisons} />
-              <Stat label="Friends" value={profile.nb_friends} />
-            </dl>
-          )}
-        </div>
-        {!profile.hidden && (
-          <WornSkin value={user.record_skin}>
-            <RecordShelf records={profile.records} className="mt-3" />
-          </WornSkin>
-        )}
-        {!profile.hidden && <SocialLinks socials={profile.socials} name={user.username} className="mt-3" />}
-        <div className="mt-4 flex flex-wrap items-center gap-3 empty:hidden">
-          {/* Between friends, there is nothing to do but end it: that is rare, and done on their profile. */}
-          <FriendButton profile={profile} />
-          {!profile.hidden && profile.mutual_friends.length > 0 && <MutualFriends people={profile.mutual_friends} />}
-        </div>
-      </div>
-    </header>
-  );
-}
-
-/** A glance at someone without leaving the page: what we share, what they love most, and what to do next. */
-export function PocketProfile({ username }: { username: string }) {
+/**
+ * A glance at someone without leaving the page: what we share, what they love most, and what to do next. A press anywhere opens the
+ * profile; the keyboard has the link of the name. `songs`: with room for those that bring us together or apart.
+ */
+export function PocketProfile({ username, songs = false, className }: { username: string; songs?: boolean; className?: string }) {
   const { data: profile, error, refetch } = useQuery(profileQuery(username));
-  if (error && !profile) return <ErrorState error={error} onRetry={() => void refetch()} />;
+  const navigate = useNavigate();
+  if (error && !profile)
+    return (
+      <div className={className}>
+        <ErrorState error={error} onRetry={() => void refetch()} />
+      </div>
+    );
   if (!profile)
     return (
-      <div className="flex items-center gap-4" aria-label="Loading">
+      <div className={cn("flex items-center gap-4", className)} aria-label="Loading">
         <Skeleton className="size-16 rounded-full" />
         <Skeleton className="h-6 w-1/2 rounded-full" />
       </div>
     );
   const { user } = profile;
+  const open = ({ target, currentTarget }: MouseEvent) => {
+    // What can be pressed keeps its own use, and so does a dialog opened from here, which is elsewhere in the page.
+    if (!(target instanceof Element) || !currentTarget.contains(target) || target.closest("a, button")) return;
+    if (window.getSelection()?.isCollapsed === false) return;
+    void navigate(profilePath(user.username));
+  };
   return (
-    <div className="flex flex-col gap-5">
+    <div onClick={open} className={cn("group/preview flex cursor-pointer flex-col gap-5", className)}>
       <div className="flex items-center gap-4 pr-8">
         <Avatar person={user} className="size-16" />
         <div className="min-w-0">
-          <h3 className="text-xl leading-tight wrap-break-word">{user.username}</h3>
+          <h3 className="text-xl leading-tight wrap-break-word">
+            <Link to={profilePath(user.username)} data-tip="See profile" className="rounded-md">
+              {user.username}
+              <ChevronRightIcon className="ml-1 inline size-5 text-muted-foreground transition group-hover/preview:translate-x-1 group-hover/preview:text-foreground" aria-hidden />
+            </Link>
+          </h3>
           {profile.hidden ? (
             <PrivateSign />
           ) : (
@@ -191,12 +173,10 @@ export function PocketProfile({ username }: { username: string }) {
           ))}
         </ul>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex empty:hidden">
         <FriendButton profile={profile} />
-        <Link to={profilePath(user.username)} className={buttonVariants({ variant: "secondary" })}>
-          See profile
-        </Link>
       </div>
+      {songs && !profile.hidden && profile.compatibility && <FewSongs compatibility={profile.compatibility} name={user.username} />}
     </div>
   );
 }
@@ -210,9 +190,12 @@ function PrivateSign() {
   );
 }
 
+/** On a phone, each figure has its box, and they share the width. */
+const FIGURE = "max-sm:flex-1 max-sm:items-center max-sm:rounded-2xl max-sm:bg-card max-sm:py-3";
+
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="flex flex-col-reverse">
+    <div className={cn("flex flex-col-reverse", FIGURE)}>
       <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="font-display text-2xl font-extrabold tabular-nums" data-tip={value > 999 ? exact(value) : undefined}>{compact(value)}</dd>
     </div>
@@ -286,6 +269,7 @@ export function FriendMenu({ friend }: { friend: Person }) {
   );
 }
 
+/** One more figure, with faces instead of a number: level with the others, and as wide. */
 function MutualFriends({ people }: { people: Person[] }) {
   const [open, setOpen] = useState(false);
   return (
@@ -293,9 +277,14 @@ function MutualFriends({ people }: { people: Person[] }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex h-10 items-center gap-3 rounded-full py-1 pr-4 pl-1.5 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
+        className={cn("group flex flex-col items-start rounded-lg text-sm whitespace-nowrap transition-colors max-sm:hover:bg-elevated", FIGURE)}
       >
-        <AvatarStack people={people} /> {people.length} in common
+        <span className="flex h-8 items-center -space-x-2" aria-hidden>
+          {people.slice(0, 3).map((p) => (
+            <Avatar key={p.user_id} person={p} className="size-7 ring-2 ring-card sm:ring-page" />
+          ))}
+        </span>
+        <span className="text-muted-foreground transition-colors group-hover:text-foreground">{people.length} in common</span>
       </button>
       <Dialog open={open} onOpenChange={setOpen} title="Friends in common">
         <ul className="-mx-3 max-h-80 overflow-y-auto px-3">
@@ -313,15 +302,15 @@ export const hasCollection = ({ relation, skins, records }: Profile) => relation
 
 export const SECTION_LINK = "text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground";
 
-/** `seeAll`: where the whole list is, when this shows a part of it. `replace`: a tab of this page, which Back does not go through. */
-function Section({ title, seeAll, replace, action, children }: { title: string; seeAll?: string; replace?: boolean; action?: ReactNode; children: ReactNode }) {
+/** `seeAll`: where the whole list is, when this shows a part of it. It is a tab of this page, which Back does not go through. */
+function Section({ title, seeAll, action, children }: { title: string; seeAll?: string; action?: ReactNode; children: ReactNode }) {
   return (
     <section aria-label={title}>
       <div className="mb-5 flex items-baseline justify-between gap-4">
         <h2 className="text-2xl">{title}</h2>
         {action}
         {seeAll && (
-          <Link to={seeAll} replace={replace} preventScrollReset={replace} aria-label={`See all ${title.toLowerCase()}`} className={SECTION_LINK}>
+          <Link to={seeAll} replace preventScrollReset aria-label={`See all ${title.toLowerCase()}`} className={SECTION_LINK}>
             See all
           </Link>
         )}
@@ -346,10 +335,10 @@ function TrackCover({ track, place }: { track: Track; place?: number }) {
 }
 
 /** What an open profile shows first: the compatibility, then the best of everything. */
-export function ProfileSections({ profile, preview = false }: { profile: Profile; preview?: boolean }) {
+export function ProfileSections({ profile }: { profile: Profile }) {
   return (
     <div className="@container flex flex-col gap-12">
-      <CompatibilityPanel profile={profile} replace={!preview} />
+      <CompatibilityPanel profile={profile} />
       {profile.relation === "self" && <FinalInvitation from={profilePath(profile.user.username)} explain />}
       {profile.favourites.length > 0 && (
         <Section
@@ -375,7 +364,6 @@ export function ProfileSections({ profile, preview = false }: { profile: Profile
       {hasCollection(profile) && (
         <Section
           title="Collection"
-          replace={!preview}
           seeAll={`${profilePath(profile.user.username)}/collection`}
         >
           <SkinCase profile={profile} />
@@ -385,7 +373,7 @@ export function ProfileSections({ profile, preview = false }: { profile: Profile
         const items = profile[path];
         return (
           items.length > 0 && (
-            <Section key={path} title={title} replace={!preview} seeAll={profile[`nb_${path}`] > items.length ? `${profilePath(profile.user.username)}/${path}` : undefined}>
+            <Section key={path} title={title} seeAll={profile[`nb_${path}`] > items.length ? `${profilePath(profile.user.username)}/${path}` : undefined}>
               <Row>
                 {items.map((playlist) => (
                   <ProfileCard key={playlist.playlist_id} playlist={playlist} isMine={profile.relation === "self"} className={ROW_ITEM} />

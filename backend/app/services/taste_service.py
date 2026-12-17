@@ -4,23 +4,26 @@ from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.ranking import COMPARABLE_FROM
 from app.models.app_user import AppUser
+from app.models.friendship import Friendship
 from app.models.playlist import Playlist
 from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
 from app.models.taste import TastePerson
-from app.schemas.social import SimilarPerson, UserSummary
+from app.schemas.social import FriendTaste, SimilarPerson, UserSummary
 from app.services.compatibility_service import Compatibility, compare
 from app.services.friend_service import friends_of_friends, linked_to
-from app.services.playlist_service import open_to
+from app.services.playlist_service import open_to, ranked_by_friends
 from app.services.rating_service import TrackRating
 from app.services.taste_space_service import TasteSpaceService
 
 # An album or a playlist of Deezer: two rankings of the same one can be compared.
 Source = tuple[str, int]
+# The same as two columns: the album, or else the playlist of Deezer.
+Music = tuple[int | None, int | None]
 
 SUGGESTIONS = 4
 # Those whose taste looks the closest are compared, not everyone.
@@ -90,15 +93,7 @@ class TasteService:
         The vectors say whom to compare among everyone, then the compatibility judges. Without vectors, for lack of
         people, those with the most music in common are compared.
         """
-        source = (Playlist.album_id, Playlist.deezer_playlist_id)
-        mine = {
-            (album, deezer): playlist_id
-            for playlist_id, album, deezer in db.execute(
-                select(Playlist.playlist_id, *source).where(
-                    Playlist.user_id == viewer.user_id, Playlist.nb_comparisons > 0, ~Playlist.members.any()
-                )
-            )
-        }
+        mine = self._mine(db, viewer)
         if not mine:
             return []
         is_stranger = and_(
@@ -114,10 +109,7 @@ class TasteService:
             Playlist.is_hidden.is_(False),
             Playlist.nb_comparisons > 0,
             ~Playlist.members.any(),
-            or_(
-                Playlist.album_id.in_([album for album, _ in mine if album is not None]),
-                Playlist.deezer_playlist_id.in_([deezer for _, deezer in mine if deezer is not None]),
-            ),
+            self._same_music(mine),
         )
         spaces = TasteSpaceService()
         space = spaces.current(db)
@@ -131,20 +123,8 @@ class TasteService:
             *closeness,
             *db.scalars(most_in_common.order_by(func.count().desc(), Playlist.user_id).limit(COMPARED)),
         ]
-        theirs: dict[int, dict[tuple[int | None, int | None], int]] = defaultdict(dict)
-        for user_id, playlist_id, album, deezer in db.execute(
-            select(Playlist.user_id, Playlist.playlist_id, *source).where(in_common, Playlist.user_id.in_(nearest))
-        ):
-            theirs[user_id][album, deezer] = playlist_id
-
-        ratings = comparable_ratings(
-            db, [*mine.values(), *(i for playlists in theirs.values() for i in playlists.values())]
-        )
-        close: dict[int, float] = {}
-        for user_id, playlists in theirs.items():
-            compatibility = compare((s, ratings[mine[s]], ratings[i]) for s, i in playlists.items())
-            if compatibility and compatibility.score >= CLOSE:
-                close[user_id] = compatibility.score
+        theirs = self._playlists_of(db, and_(in_common, Playlist.user_id.in_(nearest)))
+        close = {i: c.score for i, c in self._scores(db, mine, theirs).items() if c.score >= CLOSE}
         best = sorted(close, key=lambda i: (-close[i], i))[:SUGGESTIONS]
         if space and space.nb_people >= TRUSTED_ALONE_FROM:
             # Nothing in common to judge them on, so no figure either: after the others.
@@ -156,3 +136,68 @@ class TasteService:
             for i in best
             if i in people
         ]
+
+    def among_friends(self, db: Session, *, viewer: AppUser) -> list[FriendTaste]:
+        """Each friend, with the score of their profile: from what the viewer may see there, and nothing else."""
+        mine = self._mine(db, viewer)
+        theirs = self._playlists_of(db, and_(ranked_by_friends(viewer), self._same_music(mine))) if mine else {}
+        scores = self._scores(db, mine, theirs)
+        links = db.scalars(
+            select(Friendship).where(
+                or_(Friendship.user_low_id == viewer.user_id, Friendship.user_high_id == viewer.user_id),
+                Friendship.accepted_at.is_not(None),
+            )
+        )
+        found = []
+        for link in links:
+            friend_id = link.user_high_id if link.user_low_id == viewer.user_id else link.user_low_id
+            score = scores.get(friend_id)
+            found.append(
+                FriendTaste(
+                    user_id=friend_id, compatibility=score.score if score else None, friends_since=link.accepted_at
+                )
+            )
+        return found
+
+    @staticmethod
+    def _mine(db: Session, viewer: AppUser) -> dict[Music, int]:
+        """The rankings the viewer made alone."""
+        return {
+            (album, deezer): playlist_id
+            for playlist_id, album, deezer in db.execute(
+                select(Playlist.playlist_id, Playlist.album_id, Playlist.deezer_playlist_id).where(
+                    Playlist.user_id == viewer.user_id, Playlist.nb_comparisons > 0, ~Playlist.members.any()
+                )
+            )
+        }
+
+    @staticmethod
+    def _same_music(mine: dict[Music, int]) -> ColumnElement[bool]:
+        return or_(
+            Playlist.album_id.in_([album for album, _ in mine if album is not None]),
+            Playlist.deezer_playlist_id.in_([deezer for _, deezer in mine if deezer is not None]),
+        )
+
+    @staticmethod
+    def _playlists_of(db: Session, condition: ColumnElement[bool]) -> dict[int, dict[Music, int]]:
+        """Of each person, their rankings that meet the condition."""
+        theirs: dict[int, dict[Music, int]] = defaultdict(dict)
+        for user_id, playlist_id, album, deezer in db.execute(
+            select(Playlist.user_id, Playlist.playlist_id, Playlist.album_id, Playlist.deezer_playlist_id).where(
+                condition
+            )
+        ):
+            theirs[user_id][album, deezer] = playlist_id
+        return theirs
+
+    @staticmethod
+    def _scores(db: Session, mine: dict[Music, int], theirs: dict[int, dict[Music, int]]) -> dict[int, Compatibility]:
+        """With each person, all at once. Those without enough in common are left out."""
+        ratings = comparable_ratings(
+            db, [*mine.values(), *(i for playlists in theirs.values() for i in playlists.values())]
+        )
+        scores = {}
+        for user_id, playlists in theirs.items():
+            if found := compare((s, ratings[mine[s]], ratings[i]) for s, i in playlists.items()):
+                scores[user_id] = found
+        return scores

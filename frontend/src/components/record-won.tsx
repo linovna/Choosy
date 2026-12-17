@@ -87,7 +87,7 @@ export function RecordWon({ playlist, record, onClose }: RecordWonProps) {
               transformTemplate={(_, generated) => `perspective(900px) ${generated}`}
               className="size-full"
             >
-              <RecordDisc record={record} ranking={playlist.playlist_id} arrives={THERE_AT + 750} twinkles className="size-full drop-shadow-2xl" />
+              <RecordDisc record={record} ranking={playlist.playlist_id} arrives={THERE_AT + 750} twinkles shadow="drop-shadow-2xl" className="size-full" />
             </motion.div>
           </div>
           <div className="relative flex flex-col items-center gap-3">

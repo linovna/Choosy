@@ -12,7 +12,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { Tab, Tabs } from "@/components/ui/tabs";
 import type { Profile, ProfilePlaylist } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { compact, normalize } from "@/lib/format";
+import { compact, compareNames, normalize } from "@/lib/format";
 import { comparisonQuery, profilePlaylistsQuery, profileQuery, skinsQuery } from "@/lib/queries";
 import { isKnown, skinOf } from "@/lib/trophies";
 import { WornSkin } from "@/lib/worn-skin";
@@ -161,12 +161,11 @@ export function ProfileCollection() {
 }
 
 type Sort = "duels" | "recent" | "title" | "artist";
-const compare = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true });
 const SORTS: Record<Sort, { label: string; order: (a: ProfilePlaylist, b: ProfilePlaylist) => number }> = {
   duels: { label: "Most ranked", order: (a, b) => b.nb_comparisons - a.nb_comparisons },
   recent: { label: "Newest", order: (a, b) => b.created_at.localeCompare(a.created_at) },
-  title: { label: "Title", order: (a, b) => compare(a.title, b.title) },
-  artist: { label: "Artist", order: (a, b) => compare(a.artist ?? "", b.artist ?? "") || compare(a.title, b.title) },
+  title: { label: "Title", order: (a, b) => compareNames(a.title, b.title) },
+  artist: { label: "Artist", order: (a, b) => compareNames(a.artist ?? "", b.artist ?? "") || compareNames(a.title, b.title) },
 };
 
 /** Every album or every playlist. The search and the order are in the address, so that Back finds them again. */

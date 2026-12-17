@@ -4,6 +4,7 @@ import { memo, useDeferredValue, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useShell } from "@/components/app-shell";
 import { EmptyState, ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
+import { PageHead } from "@/components/page-head";
 import { PlaylistCard } from "@/components/playlist-card";
 import { PlaylistMenu } from "@/components/playlist-menu";
 import { RankCover } from "@/components/rank-cover";
@@ -31,10 +32,9 @@ export function MusicPage() {
     <>
       <title>Your music · Choosy</title>
       {!playlists?.length && (
-        <div className="flex items-center justify-between gap-4 pt-4 pb-5 lg:pt-0">
-          <h1 className="text-3xl">Your music</h1>
+        <PageHead title="Your music">
           <ImportButton />
-        </div>
+        </PageHead>
       )}
       {error && !playlists ? (
         <ErrorState error={error} onRetry={() => void refetch()} />
@@ -71,12 +71,14 @@ function Music({ playlists }: { playlists: Playlist[] }) {
     setParams(writeFilters({ ...filters, search: typed, ...change }), { replace: true, preventScrollReset: true });
   const view = usePreference("musicView");
 
-  const { kind, status } = filters;
+  const { status } = filters;
+  const kinds = byKind(playlists).map(({ title, items }) => ({ title, value: items[0]!.kind }));
+  // Someone who has only playlists sees them, whatever the address says.
+  const kind = (kinds.find((k) => k.value === filters.kind) ?? kinds[0]!).value;
   const matching = found(playlists, useDeferredValue(typed));
-  const ofKind = matching.filter((p) => !kind || p.kind === kind);
+  const ofKind = matching.filter((p) => p.kind === kind);
   const ofStatus = matching.filter((p) => !status || STATUSES[status].has(p));
-  const groups = byKind(sorted(ofKind.filter((p) => !status || STATUSES[status].has(p)), filters));
-  const hasBoth = byKind(playlists).length > 1;
+  const shown = sorted(ofStatus.filter((p) => p.kind === kind), filters);
   const sortBy = (sort: Sort) => show({ sort, reversed: sort === filters.sort && !filters.reversed });
 
   const statusItems = [null, ...(Object.keys(STATUSES) as Status[])].map((value) => (
@@ -94,8 +96,7 @@ function Music({ playlists }: { playlists: Playlist[] }) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3 pt-4 pb-4 lg:pt-0">
-        <h1 className="mr-auto text-3xl">Your music</h1>
+      <PageHead title="Your music">
         <SearchField
           label="Search your music"
           placeholder="Title or artist"
@@ -107,15 +108,15 @@ function Music({ playlists }: { playlists: Playlist[] }) {
           className="max-sm:order-last max-sm:w-full sm:w-60"
         />
         <ImportButton />
-      </div>
-      <div className="mb-5 flex items-center gap-4">
-        {hasBoth && (
+      </PageHead>
+      <div className="mb-6 flex items-center gap-4">
+        {kinds.length > 1 && (
           <Tabs label="Kind" className="mb-0 min-w-0">
-            {[{ value: null, title: "All", items: playlists }, ...byKind(playlists).map((k) => ({ ...k, value: k.items[0]!.kind }))].map(({ value, title }) => (
+            {kinds.map(({ value, title }) => (
               <Tab key={title} to={{ search: String(new URLSearchParams(writeFilters({ ...filters, search: typed, kind: value }))) }} active={kind === value}>
                 {title}{" "}
-                <span className="ml-0.5 text-sm font-medium tabular-nums opacity-60 max-sm:hidden">
-                  {ofStatus.filter((p) => !value || p.kind === value).length}
+                <span className="ml-0.5 text-sm font-medium tabular-nums opacity-60">
+                  {ofStatus.filter((p) => p.kind === value).length}
                 </span>
               </Tab>
             ))}
@@ -158,32 +159,23 @@ function Music({ playlists }: { playlists: Playlist[] }) {
         </div>
       </div>
 
-      {groups.length === 0 && <p className="py-12 text-center text-muted-foreground">{typed ? `Nothing matches “${typed}”.` : "Nothing here."}</p>}
-      {groups.map(({ title, items }, i) => (
-        <section key={title} aria-label={title} className="mb-8">
-          {hasBoth && !kind && (
-            <h2 className="mb-2 text-xl">
-              {title} <span className="ml-1 font-sans text-sm font-medium text-muted-foreground tabular-nums">{items.length}</span>
-            </h2>
-          )}
+      {shown.length === 0 && <p className="py-12 text-center text-muted-foreground">{typed ? `Nothing matches “${typed}”.` : "Nothing here."}</p>}
+      {shown.length > 0 && (
+        <section aria-label={byKind(shown)[0]!.title} className="mb-8">
           {view === "covers" ? (
             <ul className={COVERS}>
-              {items.map((p) => (
+              {shown.map((p) => (
                 <PlaylistCard key={p.playlist_id} playlist={p} detail={authorOf(p)} />
               ))}
             </ul>
           ) : (
             <>
-              {i === 0 && <Header {...filters} onSort={sortBy} />}
-              <ul>
-                {items.map((p) => (
-                  <Row key={p.playlist_id} playlist={p} />
-                ))}
-              </ul>
+              <Header {...filters} onSort={sortBy} />
+              <Rows items={shown} />
             </>
           )}
         </section>
-      ))}
+      )}
     </>
   );
 }
@@ -242,18 +234,31 @@ function Header({ sort, reversed, onSort }: Pick<Filters, "sort" | "reversed"> &
 
 const FIGURE = "text-right text-sm text-muted-foreground tabular-nums";
 
+const FIRST_ROWS = 20;
+
+/** The first screen at once, the others just after: see the tracks of a playlist. */
+function Rows({ items }: { items: Playlist[] }) {
+  const drawn = useDeferredValue(items.length, FIRST_ROWS);
+  return (
+    <ul style={drawn < items.length ? { minHeight: `${items.length * 3}rem` } : undefined}>
+      {items.slice(0, drawn).map((p) => (
+        <Row key={p.playlist_id} playlist={p} />
+      ))}
+    </ul>
+  );
+}
+
 /** There may be hundreds: a search does not draw them again. */
 const Row = memo(function Row({ playlist: p }: { playlist: Playlist }) {
   const client = useQueryClient();
   const canRank = p.nb_tracks >= 2;
   return (
-    <li className={cn(ROW, "group relative rounded-xl py-1 transition-colors hover:bg-foreground/5")}>
+    <li className={cn(ROW, "group relative rounded-xl py-1 transition-colors [contain-intrinsic-size:auto_3rem] [content-visibility:auto] hover:bg-foreground/5")}>
       <div className="flex min-w-0 items-center gap-3">
         <RankCover playlist={p} isSmall className="z-10" coverClassName="size-10 rounded-lg" />
         <div className="min-w-0">
           <Link
             to={`/playlists/${p.playlist_id}`}
-            data-tip={p.title}
             {...onIntent(() => prefetchPlaylist(client, p))}
             className="block truncate leading-snug font-medium after:absolute after:inset-0 after:rounded-xl"
           >

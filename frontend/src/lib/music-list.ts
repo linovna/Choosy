@@ -1,5 +1,5 @@
 import type { Playlist } from "@/lib/api";
-import { normalize } from "@/lib/format";
+import { compareNames, normalize } from "@/lib/format";
 import { authorOf } from "@/lib/kinds";
 import { RECORD_NAMES, recordOf } from "@/lib/ranking";
 
@@ -11,7 +11,6 @@ export const STATUSES = {
 } as const;
 export type Status = keyof typeof STATUSES;
 
-const text = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true });
 /** Each record is worth a whole ranking: 1.5 is half way from gold to platinum. */
 export const completionOf = (p: Playlist) => {
   const { record, next, progress } = recordOf(p);
@@ -26,14 +25,14 @@ export const SORTS = {
   tracks: { label: "Tracks", down: true, order: (a: Playlist, b: Playlist) => b.nb_tracks - a.nb_tracks },
   // Equal for all: the latest import first, as below.
   added: { label: "Date added", down: true, order: (a: Playlist, b: Playlist) => b.playlist_id - a.playlist_id },
-  title: { label: "Title", down: false, order: (a: Playlist, b: Playlist) => text(a.title, b.title) },
-  artist: { label: "Artist", down: false, order: (a: Playlist, b: Playlist) => text(authorOf(a) ?? "", authorOf(b) ?? "") || text(a.title, b.title) },
+  title: { label: "Title", down: false, order: (a: Playlist, b: Playlist) => compareNames(a.title, b.title) },
+  artist: { label: "Artist", down: false, order: (a: Playlist, b: Playlist) => compareNames(authorOf(a) ?? "", authorOf(b) ?? "") || compareNames(a.title, b.title) },
 } as const;
 export type Sort = keyof typeof SORTS;
 
 export interface Filters {
   search: string;
-  kind: Playlist["kind"] | null;
+  kind: Playlist["kind"];
   status: Status | null;
   sort: Sort;
   /** The other way round: the least advanced first, for instance. */
@@ -45,7 +44,7 @@ const oneOf = <T extends string>(value: string | null, among: readonly T[]) => a
 /** In the address, so that Back finds them again, and a link can lead to a part of the list. */
 export const readFilters = (params: URLSearchParams): Filters => ({
   search: params.get("q") ?? "",
-  kind: oneOf(params.get("kind"), ["album", "playlist"]),
+  kind: oneOf(params.get("kind"), ["album", "playlist"]) ?? "album",
   status: oneOf(params.get("status"), Object.keys(STATUSES) as Status[]),
   sort: oneOf(params.get("sort"), Object.keys(SORTS) as Sort[]) ?? "played",
   reversed: params.has("reversed"),
@@ -53,7 +52,7 @@ export const readFilters = (params: URLSearchParams): Filters => ({
 
 export const writeFilters = ({ search, kind, status, sort, reversed }: Filters): Record<string, string> => ({
   ...(search && { q: search }),
-  ...(kind && { kind }),
+  ...(kind !== "album" && { kind }),
   ...(status && { status }),
   ...(sort !== "played" && { sort }),
   ...(reversed && { reversed: "" }),

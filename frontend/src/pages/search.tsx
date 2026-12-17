@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router";
 import { AlbumCard } from "@/components/album-card";
 import { Count } from "@/components/count";
 import { ErrorState, Skeleton } from "@/components/feedback";
+import { PageHead } from "@/components/page-head";
 import { SearchField } from "@/components/ui/search-field";
 import type { Album } from "@/lib/api";
 import { albumSearchQuery, deezerSearchQuery } from "@/lib/queries";
@@ -65,8 +66,8 @@ export function SearchPage() {
   return (
     <>
       <title>Search · Choosy</title>
-      <h1 className="pt-6 text-3xl sm:text-4xl">Search an album</h1>
-      <form role="search" onSubmit={submit} className="mt-6 mb-10">
+      <PageHead title="Search an album" />
+      <form role="search" onSubmit={submit} className="mt-2 mb-8">
         <SearchField
           label="Album or artist"
           placeholder="Album or artist"

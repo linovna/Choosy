@@ -36,15 +36,15 @@ export function AlbumCard({ album, detail, toEveryone = false, className }: Albu
       )}
       <div className={CARD_TEXT}>
         {page ? (
-          <Link to={page} data-tip={album.title} className={CARD_TITLE}>
+          <Link to={page} className={CARD_TITLE}>
             {album.title}
           </Link>
         ) : (
-          <button type="button" onClick={rank} aria-busy={isStarting || undefined} aria-label={label} data-tip={album.title} className={CARD_TITLE}>
+          <button type="button" onClick={rank} aria-busy={isStarting || undefined} aria-label={label} className={CARD_TITLE}>
             {album.title}
           </button>
         )}
-        <p className="truncate text-sm text-muted-foreground" data-tip={album.artist}>
+        <p className="truncate text-sm text-muted-foreground">
           {album.artist}
         </p>
         {detail && <div className="truncate text-sm text-muted-foreground">{detail}</div>}
