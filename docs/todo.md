@@ -2,8 +2,7 @@
 
 Le système étudié dans [`ranking/`](ranking/README.md) est en place ([règles](ranking-rules.md)). Reste :
 
-- **si le volume arrive** : remplacer la place moyenne du [classement commun d'un album](ranking-rules.md#common-ranking-of-an-album)
-  par le modèle de l'étude, et un classement général limité aux albums que des duels relient
+- **si le volume arrive** : un classement général limité aux albums que des duels relient
 - les mesures que seuls de vrais comptes peuvent donner, et les choix de produit encore ouverts :
   [liste](ranking/README.md#what-is-still-open). L'extrait entendu en premier et le côté sont déjà enregistrés.
 

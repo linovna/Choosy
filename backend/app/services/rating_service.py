@@ -15,6 +15,8 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 
+from app.core.ranking import MIN_TRACKS_TO_STAND_OUT, STANDOUT_BELOW
+
 START_RATING = 800.0
 LOGIT = math.log(10) / 400
 
@@ -156,6 +158,14 @@ def rarity(ratings: Sequence[float], doubt: float) -> float:
     spread = math.sqrt(statistics.variance(others) * (1 + 1 / len(others)) + doubt**2)
     alone = student_tail((ratings[0] - statistics.fmean(others)) / spread, len(others) - 1)
     return 1 - (1 - alone) ** len(ratings)
+
+
+def standout_one_in(ratings: Sequence[float], doubt: float) -> int | None:
+    """How many ordinary rankings it takes to find a first track this far ahead; None when it does not stand out."""
+    if len(ratings) < MIN_TRACKS_TO_STAND_OUT:
+        return None
+    chance = rarity(ratings, doubt)
+    return round(1 / max(chance, 0.001)) if chance < STANDOUT_BELOW else None
 
 
 def student_tail(t: float, freedom: int) -> float:

@@ -221,6 +221,8 @@ consequences:
   decided;
 - with one duel per track, "my rating" is mostly everyone's. The doubt says so.
 
+What the application does with the rankings already made: [the study of the common ranking](everyone.md).
+
 The exact case, thousands of occasional listeners and a few diligent ones on a long album, is deduced from the model.
 The simulations stop at 100 people and 12 tracks.
 

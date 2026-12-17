@@ -10,7 +10,7 @@ from sqlalchemy import ColumnElement, and_, false, func, or_, select, union
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
-from app.core.ranking import PODIUM_FROM, STANDOUT_BELOW, is_provisional
+from app.core.ranking import PODIUM_FROM, is_provisional
 from app.models.album import Album
 from app.models.app_user import AppUser
 from app.models.playlist import Playlist
@@ -30,7 +30,7 @@ from app.services.catalog_service import (
 )
 from app.services.deezer_service import DeezerService
 from app.services.friend_service import friends_of
-from app.services.rating_service import TrackRating, rarity, tie_groups
+from app.services.rating_service import TrackRating, standout_one_in, tie_groups
 
 logger = logging.getLogger(__name__)
 
@@ -467,8 +467,6 @@ def precision_of(ranked: list[PlaylistTrack]) -> tuple[list[int | None], int | N
     )
     one_in = None
     # Tracks not placed yet are all in the middle: anything would stand out among them.
-    if len(ranked) > 3 and not any(is_provisional(pt.matches_played) for pt in ranked):
-        chance = rarity([pt.elo_rating for pt in ranked], ranked[0].doubt)
-        if chance < STANDOUT_BELOW:
-            one_in = round(1 / max(chance, 0.001))
+    if ranked and not any(is_provisional(pt.matches_played) for pt in ranked):
+        one_in = standout_one_in([pt.elo_rating for pt in ranked], ranked[0].doubt)
     return [groups.get(pt.track_id) for pt in ranked], one_in

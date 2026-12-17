@@ -16,7 +16,8 @@ const ranking = (over = {}) => ({
   ...album(),
   release_date: "2001-03-07",
   people_needed: 5,
-  tracks: [0.9, 0.52, 0.2, null].map((score, i) => ({ track: track(i + 1), score })),
+  one_in: null as number | null,
+  tracks: [0.9, 0.52, 0.2, null].map((score, i) => ({ track: track(i + 1), score, tie_group: null })),
   ...over,
 });
 
@@ -112,11 +113,21 @@ test("an album shows how everyone ranks it", async () => {
   expect(screen.getByRole("button", { name: "Rank this album" })).toBeInTheDocument();
 });
 
+test("an album shows the ties and the favourite of everyone", async () => {
+  const tracks = [0.9, 0.52, 0.5].map((score, i) => ({ track: track(i + 1), score, tie_group: i ? 1 : null }));
+  fakeApi({ ...base, "GET /albums/302127": () => ranking({ one_in: 40, tracks }) });
+  renderApp("/albums/302127");
+  expect(await screen.findByText("Only one album in 40 has such a clear favourite.")).toBeInTheDocument();
+  const rows = within(screen.getByRole("region", { name: "Tracks" })).getAllByRole("listitem");
+  expect(rows.map((row) => within(row).queryByTitle("Tied for now") !== null)).toEqual([false, true, true]);
+  expect(screen.getByText(/more rankings will tell them apart/)).toBeInTheDocument();
+});
+
 test("too few people: the tracks, without any score", async () => {
   fakeApi({
     ...base,
     "GET /playlists": () => [playlist({ playlist_id: 2, kind: "album", deezer_id: 302127, title: "Discovery" })],
-    "GET /albums/302127": () => ranking({ nb_people: 1, tracks: [{ track: track(1), score: null }] }),
+    "GET /albums/302127": () => ranking({ nb_people: 1, tracks: [{ track: track(1), score: null, tie_group: null }] }),
   });
   renderApp("/albums/302127");
   expect(await screen.findByText("Ranked by 1 person")).toBeInTheDocument();

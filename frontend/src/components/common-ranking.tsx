@@ -1,13 +1,16 @@
 import { Cover } from "@/components/cover";
 import { Equalizer, PreviewButton } from "@/components/media";
+import { TieBracket, TieLegend, tiesOf } from "@/components/ties";
 import type { AlbumRanking } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@/lib/cover-size";
 import { usePreview } from "@/lib/player";
+import { rarityOf } from "@/lib/ranking";
 
 /** The tracks of an album as everyone ranks them, with what the figures mean. */
 export function CommonRanking({ album }: { album: AlbumRanking }) {
   const rated = album.tracks.filter((row) => row.score !== null);
+  const ties = tiesOf(album.tracks);
   return (
     <>
       {rated.length === 0 && (
@@ -17,28 +20,45 @@ export function CommonRanking({ album }: { album: AlbumRanking }) {
       )}
       <section aria-label="Tracks">
         {rated.length > 0 && (
-          <p className="mb-3 text-sm text-muted-foreground">80% means preferred to 80% of the other tracks, on average.</p>
+          <p className="mb-3 text-sm text-muted-foreground">
+            How often people prefer each track to another one of the album. At 50%, as often as not.
+          </p>
+        )}
+        {album.one_in !== null && rated[0] && (
+          <p className="mb-5 max-w-2xl text-sm text-balance">
+            <strong className="font-semibold">{rated[0].track.title}</strong> stands out for everyone.{" "}
+            <span className="text-muted-foreground">{rarityOf(album.one_in, "album")}</span>
+          </p>
         )}
         <ol>
           {album.tracks.map((row, i) => (
-            <Row key={row.track.track_id} row={row} rank={row.score === null ? null : i + 1} />
+            <Row key={row.track.track_id} row={row} {...ties[i]!} rank={row.score === null ? null : i + 1} />
           ))}
         </ol>
+        <TieLegend rows={album.tracks}>Tied for now: more rankings will tell them apart.</TieLegend>
       </section>
     </>
   );
 }
 
-function Row({ row: { track, score }, rank }: { row: AlbumRanking["tracks"][number]; rank: number | null }) {
+interface RowProps {
+  row: AlbumRanking["tracks"][number];
+  rank: number | null;
+  tiedAbove: boolean;
+  tiedBelow: boolean;
+}
+
+function Row({ row: { track, score }, rank, tiedAbove, tiedBelow }: RowProps) {
   const { status } = usePreview(track.track_id);
   const playing = status === "playing";
   return (
     <li
       className={cn(
-        "group grid grid-cols-[1.75rem_3rem_minmax(0,1fr)_3rem] items-center gap-x-3 rounded-xl px-2 py-1.5 transition-colors hover:bg-foreground/5 sm:grid-cols-[2rem_3rem_minmax(0,1fr)_minmax(0,1fr)_3rem] sm:gap-x-4 sm:px-3",
+        "group relative grid grid-cols-[1.75rem_3rem_minmax(0,1fr)_3rem] items-center gap-x-3 rounded-xl px-2 py-1.5 transition-colors hover:bg-foreground/5 sm:grid-cols-[2rem_3rem_minmax(0,1fr)_minmax(0,1fr)_3rem] sm:gap-x-4 sm:px-3",
         status !== "idle" && "bg-foreground/5",
       )}
     >
+      <TieBracket tiedAbove={tiedAbove} tiedBelow={tiedBelow} />
       <span
         className={cn(
           "flex items-center justify-end text-sm text-muted-foreground tabular-nums",

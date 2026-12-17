@@ -153,6 +153,7 @@ The modules are in `backend/simulations/`. Run from `backend/`;
 | `simulations.strong` | Strong choices: readings, rationing, habits |
 | `simulations.regimes` | Every reading and choice on the three regimes: order, distance, scale, doubt, swaps |
 | `simulations.application` | The real services of the application, its dose and surprises included |
+| `simulations.everyone` | The common ranking of an album, from many rankings made alone |
 | `simulations.product` | Moving tastes, groups, standouts, albums, biases, computing time |
 
 ```bash
@@ -220,5 +221,6 @@ Sorting and choosing comparisons
 Statistics
 
 - Robbins, Monro (1951). A stochastic approximation method. *Annals of Mathematical Statistics* 22(3), 400–407.
+- DerSimonian, Laird (1986). Meta-analysis in clinical trials. *Controlled Clinical Trials* 7(3), 177–188.
 - Grubbs (1969). Procedures for detecting outlying observations in samples. *Technometrics* 11(1), 1–21.
 - Gill, Levit (1995). Applications of the van Trees inequality: a Bayesian Cramér-Rao bound. *Bernoulli* 1, 59–79.

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Collection
+from itertools import zip_longest
 
 from fastapi import HTTPException, status
 from sqlalchemy import ColumnElement, func, or_, select
@@ -19,9 +20,10 @@ from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
 from app.schemas.albums import AlbumPublic, AlbumRanking, AlbumTrackPublic
 from app.schemas.tracks import TrackPublic
-from app.services.common_ranking import common_scores
+from app.services.common_ranking import Opinion, common_ranking
 from app.services.deezer_service import DeezerService
 from app.services.playlist_service import accessible_to, counted_for_everyone, ranked_by_friends
+from app.services.rating_service import standout_one_in, tie_groups
 
 MAX_RESULTS = 24
 
@@ -82,9 +84,15 @@ class AlbumService:
         if not album or db.scalar(known.limit(1)) is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nobody has ranked this album yet")
 
-        ratings: dict[int, dict[int, float]] = defaultdict(dict)
+        people: dict[int, dict[int, Opinion]] = defaultdict(dict)
         rows = db.execute(
-            select(PlaylistTrack.playlist_id, PlaylistTrack.track_id, PlaylistTrack.elo_rating)
+            select(
+                PlaylistTrack.playlist_id,
+                PlaylistTrack.track_id,
+                PlaylistTrack.elo_rating,
+                PlaylistTrack.doubt,
+                Playlist.spread,
+            )
             .join(Playlist, Playlist.playlist_id == PlaylistTrack.playlist_id)
             .join(Track, Track.track_id == PlaylistTrack.track_id)
             .where(
@@ -96,12 +104,14 @@ class AlbumService:
                 PlaylistTrack.matches_played >= COMPARABLE_FROM,
             )
         )
-        for playlist_id, track_id, rating in rows:
-            ratings[playlist_id][track_id] = rating
+        for playlist_id, track_id, rating, doubt, spread in rows:
+            people[playlist_id][track_id] = Opinion(rating, doubt, spread)
         people_needed = get_settings().min_people_for_common_scores
-        scores = common_scores(ratings.values(), at_least=people_needed)
+        common = common_ranking(people.values(), at_least=people_needed)
         # The sort keeps the order of the album between equal scores.
-        tracks = sorted(album.tracks, key=lambda t: -scores.get(t.track_id, -1))
+        tracks = sorted(album.tracks, key=lambda t: -common[t.track_id].score if t.track_id in common else 1)
+        ranked = [common[t.track_id] for t in tracks if t.track_id in common]
+        ties = tie_groups([c.track for c in ranked])
         return AlbumRanking(
             **self._public(
                 album,
@@ -110,8 +120,15 @@ class AlbumService:
             ).model_dump(),
             release_date=album.release_date,
             people_needed=people_needed,
+            # Not before every track has its score: the missing one may be the favourite.
+            one_in=standout_one_in([c.track.rating for c in ranked], ranked[0].track.doubt)
+            if ranked and len(ranked) == len(tracks)
+            else None,
             tracks=[
-                AlbumTrackPublic(track=TrackPublic.model_validate(t), score=scores.get(t.track_id)) for t in tracks
+                AlbumTrackPublic(
+                    track=TrackPublic.model_validate(t), score=c.score if c else None, tie_group=tie if c else None
+                )
+                for t, c, tie in zip_longest(tracks, ranked, ties)
             ],
         )
 

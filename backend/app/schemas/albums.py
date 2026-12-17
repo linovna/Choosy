@@ -18,12 +18,14 @@ class AlbumPublic(BaseModel):
 class AlbumTrackPublic(BaseModel):
     track: TrackPublic
     score: float | None = Field(
-        description="Share of the other tracks it is preferred to, 0 to 1, on average over the people; "
+        description="How often someone taken at random prefers it to another track of the album, 0 to 1; "
         "null while too few people ranked it"
     )
+    tie_group: int | None = Field(description="The same for tracks that the rankings do not separate yet. Null: alone")
 
 
 class AlbumRanking(AlbumPublic):
     release_date: date | None = None
     people_needed: int = Field(description="How many people it takes to have common ratings")
+    one_in: int | None = Field(description="One album in how many has a first track this far ahead; null if ordinary")
     tracks: list[AlbumTrackPublic] = Field(description="Best score first, then in the order of the album")

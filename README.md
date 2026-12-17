@@ -95,6 +95,9 @@ I chose between its proposals. The study is in [`docs/ranking/`](docs/ranking/RE
 The final (December 2026), proposed by Claude Code and reshaped by me, so that it gathers the songs that stand out most rather
 than the first of each list, was designed and written by Claude Code, formula included.
 
+The common ranking of an album (December 2026) was redesigned by Claude Code, formula and study included, after I asked for a score
+with solid mathematical grounds.
+
 The name Choosy, its mascot, the two eyes of the logo, and the description of the mascot's character (December 2026)
 come from proposals drawn and written by Claude Code, among which I chose. The app was called Music Rankings
 before.

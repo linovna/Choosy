@@ -23,6 +23,14 @@ export function recordOf({ placement_progress, nb_rounds }: Pick<Playlist, "plac
   return { record: record?.name, next, progress };
 }
 
+/** The server does not count further: beyond, the figure would mean nothing. */
+const MOST_RARE = 1000;
+
+/** How rare a first track as far ahead is. */
+export function rarityOf(oneIn: number, kind: Playlist["kind"]) {
+  return `${oneIn < MOST_RARE ? "Only one" : "Fewer than one"} ${kind} in ${oneIn} has such a clear favourite.`;
+}
+
 export function countRecords(playlists: Playlist[]): Record<RecordName, number> {
   const counts = { gold: 0, platinum: 0, diamond: 0 };
   for (const { record } of playlists.map(recordOf)) if (record) counts[record]++;

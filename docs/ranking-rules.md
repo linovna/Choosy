@@ -54,11 +54,15 @@ longer weigh on the ratings.
 
 What everyone thinks of the tracks of an album, computed each time it is read (`backend/app/services/common_ranking.py`).
 
-- The score of a track is the share of the other tracks it is preferred to: for each person, then on average. The best
-  track of everyone has 100%, the last one 0%. It is not a rating: those of two people are not on the same scale, and
-  their mean would squash every gap.
-- One voice per person, however many duels they played. A ranking counts from the moment it has a podium
-  (`PODIUM_FROM`), and in it the tracks with enough duels (`COMPARABLE_FROM`).
+- The score of a track is how often someone taken at random prefers it to another track of the album. 50% is as often as
+  not. It follows the gaps, not only the places: a track far ahead scores more than one that is first by a hair.
+- Each ranking is a measure of the common taste. A precise one weighs more than one barely started, with a ceiling: nobody
+  weighs like a crowd, however many duels they played. The more people differ, the closer to 50% the scores are. Why, and
+  what else was tried: [the study](ranking/everyone.md).
+- Tracks that the rankings do not separate yet are [tied for now](#tied-for-now), and a favourite that
+  [stands out](#a-favourite-that-stands-out) is announced once every track has a score, as in anyone's ranking.
+- A ranking counts from the moment it has a podium (`PODIUM_FROM`), and in it the tracks with enough duels
+  (`COMPARABLE_FROM`).
 - A track has no score below `MIN_PEOPLE_FOR_COMMON_SCORES` people, a setting of the [environment](../.env.example).
 - It compares the tracks of one album, never two albums: no duel links them.
 - Whose rankings count is in the [social rules](social-rules.md#common-ranking-of-an-album).

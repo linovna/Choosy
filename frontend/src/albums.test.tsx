@@ -45,7 +45,7 @@ test("the ranking of everyone opens next to one's own", async () => {
     "GET /playlists/2": () => album(),
     "GET /albums/302127": () => ({
       album_id: 302127, title: "Discovery", artist: "Daft Punk", picture_med: null, picture_big: null, release_date: null,
-      nb_people: 12, nb_friends: 0, people_needed: 5, tracks: [{ track: track(1), score: 0.9 }],
+      nb_people: 12, nb_friends: 0, people_needed: 5, one_in: null, tracks: [{ track: track(1), score: 0.9, tie_group: null }],
     }),
   });
   renderApp("/playlists/2");

@@ -201,8 +201,10 @@ export interface AlbumRanking extends Album {
   release_date: string | null;
   /** How many people it takes to have common ratings. */
   people_needed: number;
-  /** Best score first. A score is the share of the other tracks it is preferred to, 0 to 1; null while too few people ranked it. */
-  tracks: { track: Track; score: number | null }[];
+  /** One album in how many has a first track this far ahead; null when it is an ordinary lead. */
+  one_in: number | null;
+  /** Best score first. A score is how often a track is preferred to another one, 0 to 1; null while too few people ranked it. */
+  tracks: { track: Track; score: number | null; tie_group: number | null }[];
 }
 
 export interface Contender {

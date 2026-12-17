@@ -17,6 +17,7 @@ tables of these pages mean the Elo it had before, kept in `backend/simulations/f
 | [`duels.md`](duels.md) | Which two tracks to ask about next? |
 | [`time-and-people.md`](time-and-people.md) | What when tastes move, when several people rank, when albums must be compared? |
 | [`final.md`](final.md) | Which tracks of all one's rankings meet in the final, and for how many duels? |
+| [`everyone.md`](everyone.md) | How to read the rankings of many people as the taste of everyone? |
 | [`building.md`](building.md) | What does it cost to run, and what is stored? |
 
 The same content, to look at and play with: [four pages with interactive figures](pages/1-overview.html), to open in a
@@ -135,6 +136,7 @@ answers bring one to three points of order: no record rewards them.
 | Duels far apart | Later, for the scale | At the start: they delay the order. |
 | Moving tastes | Yearly periods and a doubt that grows | Constant step: more noise than reactivity. Floors on the step: no effect before 35 to 85 duels per track. Half-life of answers: squeezes the scale even when nothing moves. |
 | Groups | Personal rating around a common one | Mean of separate Elo ratings, pull to the start per person, capped weights, one fit for all. Lino had first retained capped weights, then chose one voice per person. |
+| Album of everyone | Meta-analysis of the rankings | Mean place: ignores the gaps. Mean of the ratings or of the chances: squash them. All the duels at once: a second per visit, and too sure when people differ. |
 | Standout | Lead and rarity, computed when displayed | "Two standard deviations above the mean": only measures the size of the playlist. |
 | Biases | Make them measurable | Correcting them by calculation before knowing their size. |
 | General ranking | Only between albums that duels link | Comparing unlinked albums: the level is not measured at all. |

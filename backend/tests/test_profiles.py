@@ -39,13 +39,13 @@ def listed(client, auth, username, kind="playlist"):
     return client.get(f"{API}/profiles/playlists", params={"username": username, "kind": kind}, headers=auth)
 
 
-def rate(session_factory, playlist_id, ratings, matches=5) -> None:  # noqa: F811
+def rate(session_factory, playlist_id, ratings, matches=5, doubt=60) -> None:  # noqa: F811
     with session_factory() as db:
         for track_id, rating in ratings.items():
             db.execute(
                 update(PlaylistTrack)
                 .where(PlaylistTrack.playlist_id == playlist_id, PlaylistTrack.track_id == track_id)
-                .values(elo_rating=rating, matches_played=matches, wins=matches, losses=0, draws=0)
+                .values(elo_rating=rating, doubt=doubt, matches_played=matches, wins=matches, losses=0, draws=0)
             )
         db.commit()
 

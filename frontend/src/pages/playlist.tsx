@@ -17,6 +17,7 @@ import { PlaylistMenu } from "@/components/playlist-menu";
 import { RatingHistoryChart } from "@/components/rating-history";
 import { ShareButton } from "@/components/share-button";
 import { RankingBadge } from "@/components/ranking-badge";
+import { TieBracket, TieLegend, tiesOf } from "@/components/ties";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { SearchField } from "@/components/ui/search-field";
@@ -32,7 +33,7 @@ import { authorOf } from "@/lib/kinds";
 import { usePlayingTrackId, usePreviewStatus } from "@/lib/player";
 import { usePreference } from "@/lib/preferences";
 import { albumQuery, historyQuery, keep, tracksQuery, usePlaylist, usePlaylistMutation } from "@/lib/queries";
-import { PLACEMENT_MATCHES, PODIUM_FROM, recordOf } from "@/lib/ranking";
+import { PLACEMENT_MATCHES, PODIUM_FROM, rarityOf, recordOf } from "@/lib/ranking";
 import { useStartRanking } from "@/lib/use-my-album";
 
 export function PlaylistPage() {
@@ -218,9 +219,6 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
   );
 }
 
-/** The server does not count further: beyond, the figure would mean nothing. */
-const MOST_RARE = 1000;
-
 /** A favourite so far ahead that few rankings have one. */
 function Standout({ kind, tracks: [first, ...others] }: { kind: Playlist["kind"]; tracks: RankedTrack[] }) {
   if (!first?.one_in) return null;
@@ -229,7 +227,7 @@ function Standout({ kind, tracks: [first, ...others] }: { kind: Playlist["kind"]
     <p className="mb-5 max-w-2xl text-sm text-balance">
       <strong className="font-semibold">{first.track.title}</strong> stands out, {Math.round(lead)} points above the average.{" "}
       <span className="text-muted-foreground">
-        {first.one_in < MOST_RARE ? "Only one" : "Fewer than one"} {kind} in {first.one_in} has such a clear favourite.
+        {rarityOf(first.one_in, kind)}
       </span>
     </p>
   );
@@ -303,13 +301,12 @@ function TrackList({ playlist, tracks, search, hasPodium }: TrackListProps) {
     [reset, setToRemove],
   );
 
-  const tied = (row: RankedTrack, other: RankedTrack | undefined) => row.tie_group !== null && row.tie_group === other?.tie_group;
+  const ties = tiesOf(tracks);
   const rows = tracks
     .map((row, i) => ({
       row,
       rank: row.matches_played > 0 ? i + 1 : null,
-      tiedAbove: tied(row, tracks[i - 1]),
-      tiedBelow: tied(row, tracks[i + 1]),
+      ...ties[i]!,
     }))
     .filter(({ row: { track } }) => !needle || normalize(`${track.title} ${track.artist} ${track.album}`).includes(needle));
 
@@ -343,12 +340,7 @@ function TrackList({ playlist, tracks, search, hasPodium }: TrackListProps) {
           />
         ))}
       </ol>
-      {tracks.some((row) => row.tie_group !== null) && (
-        <p className="mt-4 flex items-center gap-2.5 px-3 text-sm text-muted-foreground">
-          <span className="h-5 w-1.5 rounded-l-sm border-y-2 border-l-2 border-foreground/30" aria-hidden />
-          Tied for now: more duels will tell them apart.
-        </p>
-      )}
+      <TieLegend rows={tracks}>Tied for now: more duels will tell them apart.</TieLegend>
       {rows.length === 0 && <p className="py-12 text-center text-muted-foreground">No track matches “{search}”.</p>}
 
       <ConfirmDialog
@@ -383,19 +375,7 @@ const TrackRow = memo(function TrackRow({ kind, row, rank, tiedAbove, tiedBelow,
   const playing = status === "playing";
   return (
     <li className={cn(ROW[kind], "group relative rounded-xl py-1.5 transition-colors hover:bg-foreground/5", status !== "idle" && "bg-foreground/5")}>
-      {(tiedAbove || tiedBelow) && (
-        // A bracket along the group.
-        <span
-          title="Tied for now"
-          className={cn(
-            "absolute inset-y-0 left-0 w-1.5 border-l-2 border-foreground/30",
-            !tiedAbove && "top-3 rounded-tl-sm border-t-2",
-            !tiedBelow && "bottom-3 rounded-bl-sm border-b-2",
-          )}
-        >
-          <span className="sr-only">Tied for now</span>
-        </span>
-      )}
+      <TieBracket tiedAbove={tiedAbove} tiedBelow={tiedBelow} />
       <span
         className={cn(
           "flex items-center justify-end text-sm text-muted-foreground tabular-nums",

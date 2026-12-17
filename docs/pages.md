@@ -198,6 +198,7 @@ Finds an album, to see how everyone ranks it or to be the first. On small screen
 The tracks of an album as [everyone ranks them](ranking-rules.md#common-ranking-of-an-album), with the number of people.
 
 - Each track with its place, its preview, a bar and its score in percent. A line says what the score means.
+- The bracket of the ties, and the favourite that stands out with how rare it is, as in [one's own ranking](#ranking).
 - While too few people rank it, the tracks are in the order of the album, without any score, and a line says how many
   people it takes.
 - The faces of the friends who rank it, as on a [playlist](#playlist).
