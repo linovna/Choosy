@@ -15,7 +15,7 @@ from datetime import UTC, datetime, timedelta
 import numpy as np
 from sqlalchemy import ColumnElement, Integer, Row, and_, case, delete, func, insert, or_, select, text
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from app.core.config import get_settings
 from app.core.ranking import COMPARABLE_FROM
@@ -173,7 +173,7 @@ class TasteSpaceService:
         cell = (row * GRID + column).label("cell")
         crowd = db.execute(select(cell, func.count()).group_by(cell).order_by(cell)).all()
         friends = db.execute(
-            select(AppUser, TastePerson.x, TastePerson.y)
+            select(AppUser, TastePerson.x, TastePerson.y, _share_of_crowd(space))
             .join(TastePerson, TastePerson.user_id == AppUser.user_id)
             # The dot of a friend with a closed profile stays without a name, like that of anyone.
             .where(AppUser.user_id.in_(friends_of(viewer.user_id)), AppUser.is_active, open_to(viewer))
@@ -187,7 +187,8 @@ class TasteSpaceService:
             levels=_levels(space.nb_people),
             landmarks=[Landmark(**landmark) for landmark in space.landmarks],
             friends=[
-                FriendOnMap(**UserSummary.model_validate(friend).model_dump(), x=x, y=y) for friend, x, y in friends
+                FriendOnMap(**UserSummary.model_validate(friend).model_dump(), x=x, y=y, rarity=_rarity(space, share))
+                for friend, x, y, share in friends
             ],
             me=self._describe(db, space, viewer, taste) if taste is not None else None,
         )
@@ -239,8 +240,7 @@ class TasteSpaceService:
                 PlaylistTrack.matches_played >= COMPARABLE_FROM,
             )
         )
-        rarer = np.searchsorted(space.company, float(share or 0), side="right") / len(space.company)
-        return TastePlace(x=x, y=y, rarity=1 - rarer, share=float(share or 0), is_sure=nb_tracks >= SURE_FROM)
+        return TastePlace(x=x, y=y, rarity=_rarity(space, share), is_sure=nb_tracks >= SURE_FROM)
 
     def _save(self, db: Session, space: TasteSpace, viewer: AppUser, taste: Floats | None) -> None:
         here = TastePerson.user_id == viewer.user_id
@@ -274,6 +274,23 @@ class TasteSpaceService:
         others = np.setdiff1d(np.arange(len(ids)), known)
         places[others] = taste_map.settle(people[others], people[known], places[known])
         return places
+
+
+def _share_of_crowd(space: TasteSpace) -> ColumnElement[float]:
+    """Of the crowd, the part that has the taste of the person of each row."""
+    crowd = aliased(TastePerson)
+    is_close = crowd.taste.max_inner_product(TastePerson.taste) < -space.close_from
+    return (
+        select(func.avg(case((is_close, 1.0), else_=0.0)))
+        .where(crowd.number < CROWD, crowd.user_id != TastePerson.user_id)
+        .correlate(TastePerson)
+        .scalar_subquery()
+    )
+
+
+def _rarity(space: TasteSpace, share: float | None) -> float:
+    """The part of the people who have more company than this share."""
+    return 1 - float(np.searchsorted(space.company, float(share or 0), side="right")) / len(space.company)
 
 
 def _levels(nb_people: int) -> int:

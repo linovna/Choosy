@@ -194,13 +194,14 @@ test("the map says how rare my taste is, and leads to my friends", async () => {
       crowd: [12880, 900, 14000, 600],
       levels: 1,
       landmarks: [{ name: "Stromae", x: -0.5, y: 0.2 }],
-      friends: [{ ...max, x: 0.4, y: 0.4 }],
-      me: { x: 0, y: 0.1, rarity: 0.83, share: 0.04, is_sure: true },
+      friends: [{ ...max, x: 0.4, y: 0.4, rarity: 0.2 }],
+      me: { x: 0, y: 0.1, rarity: 0.83, is_sure: true },
     }),
   });
   renderApp("/friends/map");
   expect(await screen.findByRole("heading", { name: "A niche taste" })).toBeInTheDocument();
-  expect(screen.getByRole("region", { name: "How rare my taste is" })).toHaveTextContent("Rarer than 83% of 1,500 people. About 4 in 100 share it.");
+  expect(screen.getByRole("region", { name: "How rare my taste is" })).toHaveTextContent("Rarer than 83% of 1,500 people.");
+  expect(within(screen.getByRole("list", { name: "Your friends, from mainstream to niche" })).getByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max");
   expect(within(screen.getByRole("list", { name: "Your friends on the map" })).getByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max");
 });
 
@@ -210,7 +211,7 @@ test("a friend on the map opens a preview, and Escape closes it before the full 
     "GET /playlists": () => [],
     "GET /friends": () => ({ friends: [max], received: [], sent: [] }),
     "GET /taste/map/dots": () => ({ dots: [0, 0, 5000, 5000], names: ["zoe", null] }),
-    "GET /taste/map": () => ({ nb_people: 1500, people_needed: 200, version: 1, crowd: [12880, 1500], levels: 1, landmarks: [], friends: [{ ...max, x: 0.4, y: 0.4 }], me: null }),
+    "GET /taste/map": () => ({ nb_people: 1500, people_needed: 200, version: 1, crowd: [12880, 1500], levels: 1, landmarks: [], friends: [{ ...max, x: 0.4, y: 0.4, rarity: 0.2 }], me: null }),
     "GET /profiles": () => ({ hidden: true, user: max, relation: "friends" }),
   });
   renderApp("/friends/map");

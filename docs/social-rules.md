@@ -97,6 +97,7 @@ Everyone as a dot, close to those whose taste is close ([how](ranking/vectors.md
 - A hidden ranking stays out. Someone who hides one leaves the map at once, and comes back without it at their next visit or the next day.
 - A dot has a name only for those who may [see the profile](#who-sees-a-profile) behind it. Without a name, it says nothing more, and a friend whose
   profile is `private` is a dot like any other. Someone who opted out of being suggested is named to their friends only.
+- Friends see how niche each other's tastes are, when the profile is open to them: from the same rankings as the dot, without the hidden ones.
 - It names nobody by another way either: someone with a closed profile is never suggested for their taste.
 - Limit: where nearly everyone is public, the few dots without a name stand out, and a place tells the kind of music. It does not tell who.
 - My own place counts all I rank alone, hidden rankings included: nobody else sees it there.

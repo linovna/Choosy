@@ -5,7 +5,7 @@ import { Avatar, profilePath } from "@/components/avatar";
 import { PocketProfile } from "@/components/profile";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import type { TasteMap } from "@/lib/api";
+import type { FriendOnMap, TasteMap } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { exact } from "@/lib/format";
 import { useMe } from "@/lib/queries";
@@ -38,12 +38,15 @@ interface TasteMapViewProps {
   full?: boolean;
   /** In a corner: the button that opens or closes the full screen. A small map has no room for the others. */
   corner: ReactNode;
+  /** What is written over the map, at the top left. `show`: what a friend in it opens. */
+  title?: (show: (friend: FriendOnMap) => void) => ReactNode;
 }
 
 /** Everyone on a canvas, for there are thousands, who come as one gets closer; what has a name is above, as text and links, and follows. */
-export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
+export function TasteMapView({ map, full = false, corner, title }: TasteMapViewProps) {
   const { data: user } = useMe();
   const { landmarks, friends, me } = map;
+  const isTitled = title !== undefined;
   // The map with its buttons, which the wheel must not scroll past.
   const area = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -51,7 +54,7 @@ export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
   const { width, height } = useSize(box);
   const size = useMemo(() => ({ width, height, closest: closestOf(map.levels) }), [width, height, map.levels]);
   const places = useMemo(() => placesOf(map.crowd), [map.crowd]);
-  const framed = useMemo(() => frame(me ? [...places, me] : places, width || 1, height || 1, width < 640 ? 32 : full ? 100 : 56), [places, me, width, height, full]);
+  const framed = useMemo(() => frame(me ? [...places, me] : places, width || 1, height || 1, width < 640 ? 32 : full ? 100 : 40, isTitled && width >= 900 ? 220 : 0), [places, me, width, height, full, isTitled]);
   const { squares, follow } = useSquares(map, framed, size);
   const { place, scale } = framed;
 
@@ -210,7 +213,7 @@ export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
         style={full ? undefined : { aspectRatio: shapeOf(places) }}
         className={cn(
           "relative w-full cursor-grab overflow-clip select-none active:cursor-grabbing",
-          full ? "h-full touch-none" : "max-h-[max(24rem,70dvh)] touch-pan-y rounded-3xl",
+          full ? "h-full touch-none" : "max-h-[max(24rem,calc(100dvh-15rem))] touch-pan-y rounded-3xl",
           isFar && "cursor-zoom-in",
           pointed?.name && "cursor-pointer",
         )}
@@ -264,6 +267,20 @@ export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
             ),
         )}
       </div>
+      {title && (
+        <div
+          className={cn(
+            "pointer-events-none absolute top-0 left-0 z-10 w-full max-w-112 bg-radial-[at_0%_0%] from-page from-60% to-transparent to-80%",
+            full ? "p-5 pr-20 pb-20 sm:p-6 sm:pr-32 sm:pb-28" : "pr-38 pb-24",
+          )}
+        >
+          {title((friend) => {
+            // Come closer, they may be out of sight.
+            if (target.current.zoom > 1) find(friend);
+            choose({ ...friend, name: friend.username });
+          })}
+        </div>
+      )}
       <div className={cn("absolute right-4 z-10", full ? "top-5 sm:right-5" : "bottom-0 sm:top-4 sm:bottom-auto")}>{corner}</div>
       <div className={cn("absolute items-center gap-2", full ? "bottom-5 left-4 flex sm:left-5" : "bottom-4 left-4 hidden sm:flex")}>
         <ZoomLine ref={zoomLine} closest={size.closest} onStep={zoom} onZoom={(to) => look(zoomed(target.current, to / target.current.zoom, { x: width / 2, y: height / 2 }, size), true)} />

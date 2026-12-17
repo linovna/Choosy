@@ -13,9 +13,15 @@ class Landmark(BaseModel):
     y: float = Coordinate
 
 
+Rarity = Field(ge=0, le=1, description="Part of the people whose taste is more common")
+
+
 class FriendOnMap(UserSummary):
+    """From what everyone may count: without what this friend hides."""
+
     x: float = Coordinate
     y: float = Coordinate
+    rarity: float = Rarity
 
 
 class TastePlace(BaseModel):
@@ -23,8 +29,7 @@ class TastePlace(BaseModel):
 
     x: float = Coordinate
     y: float = Coordinate
-    rarity: float = Field(description="Part of the people whose taste is more common, 0 to 1")
-    share: float = Field(description="Part of the people who share this taste, 0 to 1")
+    rarity: float = Rarity
     is_sure: bool = Field(description="Enough tracks for the place not to move much any more")
 
 

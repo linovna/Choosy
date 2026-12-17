@@ -109,7 +109,9 @@ def test_the_map_of_everyone(client, crowd):
     assert sum(body["crowd"][1::2]) == body["nb_people"]
     assert len(everyone(client, people["lea"], body)["dots"]) == 2 * (body["nb_people"] - 1), "everyone but oneself"
     assert [f["username"] for f in body["friends"]] == ["max"]
-    assert 0 <= body["me"]["rarity"] <= 1 and body["me"]["share"] > 0.1 and not body["me"]["is_sure"]
+    assert 0 <= body["me"]["rarity"] <= 1 and not body["me"]["is_sure"]
+    # A friend is told as rare as they read it themselves.
+    assert body["friends"][0]["rarity"] == pytest.approx(taste_map(client, people["max"])["me"]["rarity"], abs=0.03)
 
 
 def test_the_index_finds_a_close_taste_without_any_album_in_common(client, crowd, session_factory):

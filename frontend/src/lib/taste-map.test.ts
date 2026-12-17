@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { frame, nearest, peopleOf, readable } from "@/lib/taste-map";
+import { frame, nearest, peopleOf, readable, spread } from "@/lib/taste-map";
 
 test("the map fits the drawing, and a distance is the same both ways", () => {
   const { place } = frame([{ x: -1, y: -0.5 }, { x: 1, y: 0.5 }], 400, 400, 20);
@@ -24,4 +24,12 @@ test("a press finds the closest dot, zoomed or not, and nobody too far", () => {
   expect([press(51, 50), press(54, 50), press(70, 50)]).toEqual(["lea", "max", undefined]);
   expect(press(120, 100, { zoom: 2, x: 0, y: 0 })).toBeUndefined();
   expect(press(108, 100, { zoom: 2, x: 0, y: 0 })).toBe("max");
+});
+
+test("faces on a line stay in order, apart from each other, and on the line", () => {
+  const put = (...at: number[]) => spread(at.map((value) => ({ at: value, room: 0.1 }))).map((spot) => Math.round(100 * spot));
+  expect(put(0.2, 0.5, 0.9)).toEqual([20, 50, 90]);
+  expect(put(0.5, 0.98, 0.99, 1)).toEqual([50, 80, 90, 100]);
+  expect(put(0, 0, 0.05)).toEqual([0, 10, 20]);
+  expect(put()).toEqual([]);
 });

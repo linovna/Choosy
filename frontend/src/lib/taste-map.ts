@@ -12,16 +12,16 @@ export interface Frame {
   scale: number;
 }
 
-/** Everyone, as large as the drawing allows: a distance is the same in every direction. */
-export function frame(spots: Spot[], width: number, height: number, margin: number): Frame {
+/** Everyone, as large as the drawing allows: a distance is the same in every direction. `aside`: more room kept at the left, for a title. */
+export function frame(spots: Spot[], width: number, height: number, margin: number, aside = 0): Frame {
   const xs = spots.map((s) => s.x);
   const ys = spots.map((s) => s.y);
   const [left, right, bottom, top] = [min(xs), max(xs), min(ys), max(ys)];
-  const scale = Math.min((width - 2 * margin) / Math.max(right - left, 1e-6), (height - 2 * margin) / Math.max(top - bottom, 1e-6));
+  const scale = Math.min((width - aside - 2 * margin) / Math.max(right - left, 1e-6), (height - 2 * margin) / Math.max(top - bottom, 1e-6));
   return {
     scale,
     place: ({ x, y }) => ({
-      left: 0.5 + ((x - (left + right) / 2) * scale) / width,
+      left: 0.5 + ((x - (left + right) / 2) * scale + aside / 2) / width,
       top: 0.5 - ((y - (bottom + top) / 2) * scale) / height,
     }),
   };
@@ -65,6 +65,17 @@ export function rarityVerdict(rarity: number): string {
   if (rarity >= 0.4) return "Between niche and mainstream";
   if (rarity >= 0.2) return "Rather mainstream";
   return "A mainstream taste";
+}
+
+/** Where faces go on a line, 0 to 1, for each of them to be seen: in their order, and where they are when there is room. Sorted by `at`. */
+export function spread(faces: { at: number; room: number }[]): number[] {
+  const spots = faces.map(({ at }) => at);
+  const gap = (i: number) => (faces[i]!.room + faces[i + 1]!.room) / 2;
+  for (let i = spots.length - 2; i >= 0; i--) spots[i] = Math.min(spots[i]!, spots[i + 1]! - gap(i));
+  // Pushed past the start, they come back from there.
+  if (spots.length > 0) spots[0] = Math.max(0, spots[0]!);
+  for (let i = 1; i < spots.length; i++) spots[i] = Math.max(spots[i]!, spots[i - 1]! + gap(i - 1));
+  return spots;
 }
 
 /** Who is the closest to a point of the screen, within `reach` pixels. */

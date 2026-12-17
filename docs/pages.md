@@ -369,14 +369,15 @@ and a press anywhere opens their profile. On a smaller one, it leads to the prof
     or "Loves the same kind of music" without enough music in common; the requests without an answer, taken back on
     the profile. A card leads to the profile.
 - "Taste map": is my taste [niche or mainstream](ranking/vectors.md#niche-or-mainstream), and who is around me?
-  - In words first, with the part of the people whose taste is more common, and on a line from mainstream to niche.
+  - In words, with the part of the people whose taste is more common, and on a line from mainstream to niche, where the pictures of my friends are around mine.
+    On a large screen, it is written over the map, and a friend pressed on the line shows there; on a smaller one, it is above, and they lead to their profile.
   - Then [everyone as a dot](social-rules.md#the-map-of-tastes). My picture stands out, my friends have theirs, and artists name the parts of the map.
     A name that would cover another, or a face, is left out: coming closer makes room for more.
   - Each crowd is a region with a colour of its own. From far away, nobody can be told apart: the map is a cloud with a sharp edge, under a fine dust, both
     denser where people are many, and duller where two regions mix. Closer, the dust fades and the dots come in its place, each one a person, on a
     relief whose lines go around the crowded places. Among many thousands, the first dots are a sample, and more come at each step closer, until
     everyone has theirs.
-  - "Full screen" is how it is meant to be used: nothing else shows but my verdict. Back or Escape leaves it, and Back from a profile returns to it.
+  - "Full screen" is how it is meant to be used: nothing else shows but this. Back or Escape leaves it, and Back from a profile returns to it.
   - The pointer shows the name of a dot. A press on a dot or on a friend opens a small preview beside the map, which still moves: picture,
     compatibility, favourites to listen to, "Add friend", and a press anywhere else opens the profile. A dot without a name says "Private profile". While there are no dots yet,
     a press on the cloud goes closer to that place.

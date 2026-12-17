@@ -74,9 +74,14 @@ export interface TastePlace {
   y: number;
   /** Part of the people whose taste is more common. */
   rarity: number;
-  /** Part of the people who share mine. */
-  share: number;
   is_sure: boolean;
+}
+
+export interface FriendOnMap extends Person {
+  x: number;
+  y: number;
+  /** As mine, without what they hide. */
+  rarity: number;
 }
 
 /** Empty below `people_needed` people. Who each dot is comes apart: `TasteDots`. */
@@ -91,7 +96,7 @@ export interface TasteMap {
   levels: number;
   /** Artists, where those who rank them are. */
   landmarks: { name: string; x: number; y: number }[];
-  friends: (Person & { x: number; y: number })[];
+  friends: FriendOnMap[];
   me: TastePlace | null;
 }
 
