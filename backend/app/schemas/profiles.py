@@ -47,19 +47,54 @@ class Records(BaseModel):
     gold: int = 0
 
 
-class Disagreement(BaseModel):
+class ComparedTrack(BaseModel):
+    """What the current user and the owner of the profile think of a track that both ranked."""
+
     track: TrackPublic
-    my_rank: int = Field(description="Among the tracks both people ranked")
-    their_rank: int
+    my_love: float = Field(description="Distance from the mean of the ranking, in standard deviations: 0 is ordinary")
+    their_love: float
+    my_place: int = Field(description="Among the tracks of this ranking that both people ranked")
+    their_place: int
+    nb_compared: int = Field(description="How many these are")
 
 
-class AgreementPublic(BaseModel):
+class CompatibilityPublic(BaseModel):
     """Between the current user and the owner of the profile, on the playlists and albums each ranked alone."""
 
-    share: float = Field(description="Share of the pairs of tracks both put in the same order, 0 to 1; 0.5 is chance")
+    score: float = Field(description="Chance that both prefer the same of two tracks, 0 to 1; 0.5 without any link")
+    is_sure: bool = Field(description="False while there is too little in common: the score can still move a lot")
     nb_tracks: int
-    both_love: list[TrackPublic]
-    disagreements: list[Disagreement]
+    both_love: list[ComparedTrack] = Field(description="The surest first, like the other lists")
+    disagreements: list[ComparedTrack]
+
+
+class ComparedRanking(BaseModel):
+    """An album or a playlist that both ranked, and their compatibility on it."""
+
+    kind: Kind
+    title: str
+    artist: str | None = None
+    picture_med: str | None = None
+    my_playlist_id: int
+    their_playlist_id: int
+    score: float
+    nb_compared: int
+    my_first: TrackPublic
+    their_first: TrackPublic
+
+
+class ComparisonResponse(BaseModel):
+    """Everything that brings two people together, or sets them apart. Lists of tracks hold their ids."""
+
+    score: float
+    is_sure: bool
+    tracks: list[ComparedTrack] = Field(description="All those in common, each once")
+    both_love: list[int]
+    only_i_love: list[int]
+    only_they_love: list[int]
+    neither_loves: list[int]
+    disagreements: list[int] = Field(description="The two lists of what only one loves, the furthest apart first")
+    rankings: list[ComparedRanking] = Field(description="The closest tastes first")
 
 
 class HiddenProfile(BaseModel):
@@ -85,4 +120,6 @@ class ProfileResponse(BaseModel):
     playlists: list[ProfilePlaylist]
     favourites: list[TrackPublic] = Field(description="Best first, from what the profile shows to everyone")
     favourites_are_chosen: bool = Field(description="By the final of this person; otherwise guessed from the rankings")
-    agreement: AgreementPublic | None = None
+    compatibility: CompatibilityPublic | None = Field(
+        default=None, description="Null on one's own profile, and without enough in common"
+    )

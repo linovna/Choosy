@@ -50,7 +50,7 @@ export interface Suggestion extends Person {
 /** A stranger who ranks like me. */
 export interface SimilarPerson extends Person {
   /** As on their profile, 0 to 1. */
-  agreement: number;
+  compatibility: number;
 }
 
 export type Visibility = "private" | "friends" | "public";
@@ -77,13 +77,53 @@ export interface ProfilePlaylist
   podium: Pick<Track, "track_id" | "title" | "cover_url">[];
 }
 
+/** What two people think of a track that both ranked. */
+export interface ComparedTrack {
+  track: Track;
+  /** Distance from the mean of my ranking, in standard deviations: 0 is ordinary, 1 is loved. */
+  my_love: number;
+  their_love: number;
+  /** Among the `nb_compared` tracks of this ranking that both ranked. */
+  my_place: number;
+  their_place: number;
+  nb_compared: number;
+}
+
 /** Between me and someone else, on the playlists and albums we each ranked alone. */
-export interface Agreement {
-  /** Share of the pairs of tracks we put in the same order, 0 to 1; 0.5 is chance. */
-  share: number;
+export interface Compatibility {
+  /** Chance that we prefer the same of two tracks, 0 to 1; 0.5 without any link. */
+  score: number;
+  /** False while there is too little in common: the score can still move a lot. */
+  is_sure: boolean;
   nb_tracks: number;
-  both_love: Track[];
-  disagreements: { track: Track; my_rank: number; their_rank: number }[];
+  both_love: ComparedTrack[];
+  disagreements: ComparedTrack[];
+}
+
+/** Everything behind it. The lists hold ids of tracks, the surest first. */
+export interface Comparison {
+  score: number;
+  is_sure: boolean;
+  tracks: ComparedTrack[];
+  both_love: number[];
+  only_i_love: number[];
+  only_they_love: number[];
+  neither_loves: number[];
+  /** The two lists of what only one loves, the furthest apart first. */
+  disagreements: number[];
+  /** The closest tastes first. */
+  rankings: {
+    kind: "album" | "playlist";
+    title: string;
+    artist: string | null;
+    picture_med: string | null;
+    my_playlist_id: number;
+    their_playlist_id: number;
+    score: number;
+    nb_compared: number;
+    my_first: Track;
+    their_first: Track;
+  }[];
 }
 
 /** A profile I may not see. */
@@ -123,7 +163,8 @@ export interface Profile {
   favourites: Track[];
   /** By their final; otherwise guessed from their rankings. */
   favourites_are_chosen: boolean;
-  agreement: Agreement | null;
+  /** Null on my own profile, and without enough in common. */
+  compatibility: Compatibility | null;
 }
 
 /** Someone's ranking of an album or of a playlist: both work the same way. */
@@ -467,6 +508,8 @@ export const api = {
   removeMember: (id: number, userId: number) => request<{ ok: true }>("DELETE", `/playlists/${id}/members/${userId}`),
 
   profile: (username: string) => request<Profile | HiddenProfile>("GET", `/profiles?username=${encodeURIComponent(username)}`),
+  /** Null without enough in common. */
+  comparison: (username: string) => request<Comparison | null>("GET", `/profiles/comparison?username=${encodeURIComponent(username)}`),
   profilePlaylists: (username: string, kind: Playlist["kind"]) =>
     request<ProfilePlaylist[]>("GET", `/profiles/playlists?username=${encodeURIComponent(username)}&kind=${kind}`),
   suggestions: () => request<Suggestion[]>("GET", "/friends/suggestions"),

@@ -28,7 +28,7 @@ class SuggestedFriend(UserSummary):
 
 
 class SimilarPerson(UserSummary):
-    agreement: float = Field(description="As on their profile: share of the pairs of tracks both put in the same order")
+    compatibility: float = Field(description="The score shown on their profile, 0 to 1")
 
 
 class FriendRequest(BaseModel):

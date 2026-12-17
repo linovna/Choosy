@@ -21,6 +21,7 @@ const FriendList = lazy(async () => ({ default: (await orReload(loadApp())).Frie
 const AddFriends = lazy(async () => ({ default: (await orReload(loadApp())).AddFriends }));
 const ProfilePage = lazy(async () => ({ default: (await orReload(loadApp())).ProfilePage }));
 const ProfileOverview = lazy(async () => ({ default: (await orReload(loadApp())).ProfileOverview }));
+const ProfileComparison = lazy(async () => ({ default: (await orReload(loadApp())).ProfileComparison }));
 const ProfileList = lazy(async () => ({ default: (await orReload(loadApp())).ProfileList }));
 const CollectionPage = lazy(async () => ({ default: (await orReload(loadApp())).CollectionPage }));
 const SettingsPage = lazy(async () => ({ default: (await orReload(loadApp())).SettingsPage }));
@@ -94,6 +95,7 @@ export const createRoutes = (): RouteObject[] => [
             element: <ProfilePage />,
             children: [
               { index: true, element: <ProfileOverview /> },
+              { path: "compatibility", element: <ProfileComparison /> },
               { path: "albums", element: <ProfileList key="album" kind="album" /> },
               { path: "playlists", element: <ProfileList key="playlist" kind="playlist" /> },
             ],

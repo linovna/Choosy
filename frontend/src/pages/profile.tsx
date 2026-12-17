@@ -3,13 +3,14 @@ import { useDeferredValue, useState } from "react";
 import { Outlet, useLocation, useOutletContext, useParams, useSearchParams } from "react-router";
 import { profilePath } from "@/components/avatar";
 import { BackButton } from "@/components/back-button";
+import { ComparisonView } from "@/components/comparison";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { KINDS, ProfileCard, ProfileHeader, ProfileSections, ProfileSkeleton } from "@/components/profile";
 import { SearchField } from "@/components/ui/search-field";
 import { Tab, Tabs } from "@/components/ui/tabs";
 import type { Profile, ProfilePlaylist } from "@/lib/api";
 import { compact, normalize } from "@/lib/format";
-import { profilePlaylistsQuery, profileQuery } from "@/lib/queries";
+import { comparisonQuery, profilePlaylistsQuery, profileQuery } from "@/lib/queries";
 import { WornSkin } from "@/lib/worn-skin";
 
 export function ProfilePage() {
@@ -49,10 +50,16 @@ function ProfileTabs({ profile }: { profile: Profile }) {
   // Not NavLink: it misses the names that are encoded in the address.
   const current = useLocation().pathname.split("/")[3] ?? "";
   const kinds = KINDS.map((k) => ({ ...k, count: profile[`nb_${k.path}`] })).filter((k) => k.count > 0);
+  const compared = profile.compatibility !== null;
   if (kinds.length === 0) return null;
   return (
     <Tabs label="Profile">
       <Tab to={home} active={current === ""}>Overview</Tab>
+      {compared && (
+        <Tab to={`${home}/compatibility`} active={current === "compatibility"} load={() => void client.prefetchQuery(comparisonQuery(profile.user.username))}>
+          Compatibility
+        </Tab>
+      )}
       {kinds.map(({ path, kind, title, count }) => (
         <Tab
           key={path}
@@ -69,6 +76,16 @@ function ProfileTabs({ profile }: { profile: Profile }) {
 
 export function ProfileOverview() {
   return <ProfileSections profile={useProfile()} />;
+}
+
+/** Everything that brings me and this person together, or sets us apart. */
+export function ProfileComparison() {
+  const { user } = useProfile();
+  const { data, error, refetch } = useQuery(comparisonQuery(user.username));
+  if (error && !data) return <ErrorState error={error} onRetry={() => void refetch()} />;
+  if (data === undefined) return <Skeleton className="h-72 rounded-3xl" />;
+  if (!data) return <p className="py-12 text-center text-muted-foreground">Rank the same album or playlist, each on your side, to compare your tastes.</p>;
+  return <ComparisonView comparison={data} person={user} />;
 }
 
 type Sort = "duels" | "recent" | "title" | "artist";

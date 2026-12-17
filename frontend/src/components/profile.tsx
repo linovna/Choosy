@@ -4,11 +4,12 @@ import { Link } from "react-router";
 import { toast } from "sonner";
 import { Avatar, AvatarStack, profilePath } from "@/components/avatar";
 import { EditableAvatar } from "@/components/avatar-dialog";
+import { CompatibilityPanel } from "@/components/comparison";
 import { Count } from "@/components/count";
 import { Skeleton } from "@/components/feedback";
 import { Cover } from "@/components/cover";
 import { FinalInvitation } from "@/components/final-invitation";
-import { PlayableCover, TrackRow } from "@/components/media";
+import { PlayableCover } from "@/components/media";
 import { PersonRow } from "@/components/person-row";
 import { PlaylistCard } from "@/components/playlist-card";
 import { RecordShelf } from "@/components/ranking-badge";
@@ -16,10 +17,10 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { HiddenSign } from "@/components/visibility";
-import { api, type Agreement, type HiddenProfile, type Person, type Profile, type ProfilePlaylist, type Track } from "@/lib/api";
+import { api, type HiddenProfile, type Person, type Profile, type ProfilePlaylist, type Track } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@/lib/cover-size";
-import { compact, exact, formatMonth, percent } from "@/lib/format";
+import { compact, exact, formatMonth } from "@/lib/format";
 import { authorOf } from "@/lib/kinds";
 import { useFriendsMutation, useMe } from "@/lib/queries";
 import { WornSkin } from "@/lib/worn-skin";
@@ -205,43 +206,6 @@ function MutualFriends({ people }: { people: Person[] }) {
   );
 }
 
-function AgreementPanel({ agreement, name }: { agreement: Agreement; name: string }) {
-  const { share, both_love, disagreements } = agreement;
-  return (
-    <section aria-label="Agreement" className="flex flex-col gap-8 rounded-3xl bg-card p-6 sm:p-8 @2xl:flex-row @2xl:items-center @2xl:gap-12">
-      <div className="text-center @2xl:w-52 @2xl:shrink-0 @2xl:text-left" title={`Pairs of songs you both put in the same order, out of ${agreement.nb_tracks} songs`}>
-        <p className="font-display text-7xl font-extrabold text-primary-text tabular-nums">{percent(share)}</p>
-        <p className="mt-1 text-muted-foreground">agreement with {name}</p>
-      </div>
-      <div className="grid min-w-0 flex-1 gap-8 sm:grid-cols-2">
-        {both_love.length > 0 && (
-          <Examples title="You both love">
-            {both_love.map((track) => (
-              <TrackRow key={track.track_id} track={track} detail={track.artist} />
-            ))}
-          </Examples>
-        )}
-        {disagreements.length > 0 && (
-          <Examples title="You disagree on">
-            {disagreements.map(({ track, my_rank, their_rank }) => (
-              <TrackRow key={track.track_id} track={track} detail={`You #${my_rank}, ${name} #${their_rank}`} />
-            ))}
-          </Examples>
-        )}
-      </div>
-    </section>
-  );
-}
-
-function Examples({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <h3 className="mb-3 font-sans text-sm font-semibold tracking-normal">{title}</h3>
-      <ul className="space-y-3">{children}</ul>
-    </div>
-  );
-}
-
 const SECTION_LINK = "text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground";
 
 /** `seeAll`: where the whole list is, when this shows a part of it. `replace`: a tab of this page, which Back does not go through. */
@@ -276,11 +240,11 @@ function TrackCover({ track, place }: { track: Track; place?: number }) {
   );
 }
 
-/** What an open profile shows first: the agreement, then the best of everything. */
+/** What an open profile shows first: the compatibility, then the best of everything. */
 export function ProfileSections({ profile, preview = false }: { profile: Profile; preview?: boolean }) {
   return (
     <div className="@container flex flex-col gap-12">
-      {profile.agreement && <AgreementPanel agreement={profile.agreement} name={profile.user.username} />}
+      <CompatibilityPanel profile={profile} replace={!preview} />
       {profile.relation === "self" && <FinalInvitation from={profilePath(profile.user.username)} explain />}
       {profile.favourites.length > 0 && (
         <Section

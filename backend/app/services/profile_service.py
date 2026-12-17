@@ -2,7 +2,7 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.ranking import PODIUM_FROM, record_of
@@ -13,8 +13,10 @@ from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
 from app.models.track import Track
 from app.schemas.playlists import Kind
 from app.schemas.profiles import (
-    AgreementPublic,
-    Disagreement,
+    ComparedRanking,
+    ComparedTrack,
+    ComparisonResponse,
+    CompatibilityPublic,
     HiddenProfile,
     PodiumTrack,
     ProfilePlaylist,
@@ -23,11 +25,11 @@ from app.schemas.profiles import (
 )
 from app.schemas.social import UserSummary
 from app.schemas.tracks import TrackPublic
-from app.services.agreement_service import compare
+from app.services.compatibility_service import SharedTrack
 from app.services.final_service import FinalService
 from app.services.friend_service import FriendService, friends_of
 from app.services.playlist_service import open_to
-from app.services.taste_service import comparable_ratings
+from app.services.taste_service import InCommon, TasteService
 
 # Of each kind, on the first page of a profile.
 PREVIEW = 5
@@ -70,7 +72,7 @@ class ProfileService:
             playlists=self._cards(db, by_kind["playlist"][:PREVIEW]),
             favourites=[favourites[track_id] for track_id in final.favourites],
             favourites_are_chosen=final.is_decided and bool(final.placed),
-            agreement=None if is_me else self._agreement(db, viewer=viewer, playlists=playlists),
+            compatibility=None if is_me else self._compatibility(db, viewer=viewer, playlists=playlists),
         )
 
     def list_playlists(self, db: Session, *, viewer: AppUser, username: str, kind: Kind) -> list[ProfilePlaylist]:
@@ -79,6 +81,48 @@ class ProfileService:
         if not is_open:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This profile is private")
         return self._cards(db, [p for p in self._shown(db, viewer, person) if p.kind == kind])
+
+    def compare(self, db: Session, *, viewer: AppUser, username: str) -> ComparisonResponse | None:
+        """The viewer and this person. None without enough in common, and with oneself."""
+        person, is_open = self._person(db, viewer, username)
+        if not is_open:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This profile is private")
+        if person.user_id == viewer.user_id:
+            return None
+        common = TasteService().in_common(db, viewer=viewer, playlists=self._shown(db, viewer, person))
+        if not common:
+            return None
+        found = common.compatibility
+        compared = self._compared(db, common, found.tracks)
+        rankings = []
+        for r in found.rankings:
+            mine, theirs = common.mine[r.key], common.theirs[r.key]
+            their_first = next(t for t in r.tracks if t.theirs.place == 1)
+            rankings.append(
+                ComparedRanking(
+                    kind=theirs.kind,
+                    title=theirs.title,
+                    artist=theirs.artist,
+                    picture_med=theirs.picture_med,
+                    my_playlist_id=mine.playlist_id,
+                    their_playlist_id=theirs.playlist_id,
+                    score=r.score,
+                    nb_compared=len(r.tracks),
+                    my_first=compared[r.tracks[0].track_id].track,
+                    their_first=compared[their_first.track_id].track,
+                )
+            )
+        return ComparisonResponse(
+            score=found.score,
+            is_sure=found.is_sure,
+            tracks=list(compared.values()),
+            both_love=[t.track_id for t in found.loved],
+            only_i_love=[t.track_id for t in found.mine_only],
+            only_they_love=[t.track_id for t in found.theirs_only],
+            neither_loves=[t.track_id for t in found.left],
+            disagreements=[t.track_id for t in found.opposed],
+            rankings=rankings,
+        )
 
     @staticmethod
     def _person(db: Session, viewer: AppUser, username: str) -> tuple[AppUser, bool]:
@@ -145,36 +189,32 @@ class ProfileService:
             top[row.playlist_id].append(PodiumTrack.model_validate(row))
         return top
 
-    def _agreement(self, db: Session, *, viewer: AppUser, playlists: list[Playlist]) -> AgreementPublic | None:
-        """`playlists` are those the viewer may see: a hidden one must not show through the score."""
-        theirs = {(p.kind, p.deezer_id): p.playlist_id for p in playlists if p.nb_members == 0}
-        mine = {
-            (p.kind, p.deezer_id): p.playlist_id
-            for p in db.scalars(
-                select(Playlist).where(
-                    Playlist.user_id == viewer.user_id,
-                    or_(
-                        Playlist.album_id.in_([i for kind, i in theirs if kind == "album"]),
-                        Playlist.deezer_playlist_id.in_([i for kind, i in theirs if kind == "playlist"]),
-                    ),
-                    ~Playlist.members.any(),
-                )
-            )
-        }
-        if not mine:
+    def _compatibility(self, db: Session, *, viewer: AppUser, playlists: list[Playlist]) -> CompatibilityPublic | None:
+        common = TasteService().in_common(db, viewer=viewer, playlists=playlists)
+        if not common:
             return None
-        ratings = comparable_ratings(db, [*mine.values(), *(theirs[source] for source in mine)])
-        agreement = compare((ratings[mine[source]], ratings[theirs[source]]) for source in mine)
-        if not agreement:
-            return None
-        loved, opposed = agreement.loved[:EXAMPLES], agreement.opposed[:EXAMPLES]
-        tracks = self._tracks(db, {*loved, *(track_id for track_id, *_ in opposed)})
-        return AgreementPublic(
-            share=agreement.share,
-            nb_tracks=len(agreement.tracks),
-            both_love=[tracks[t] for t in loved],
-            disagreements=[
-                Disagreement(track=tracks[t], my_rank=my_rank, their_rank=their_rank)
-                for t, my_rank, their_rank in opposed
-            ],
+        found = common.compatibility
+        loved, opposed = found.loved[:EXAMPLES], found.opposed[:EXAMPLES]
+        compared = self._compared(db, common, [*loved, *opposed])
+        return CompatibilityPublic(
+            score=found.score,
+            is_sure=found.is_sure,
+            nb_tracks=len(found.tracks),
+            both_love=[compared[t.track_id] for t in loved],
+            disagreements=[compared[t.track_id] for t in opposed],
         )
+
+    def _compared(self, db: Session, common: InCommon, shared: list[SharedTrack]) -> dict[int, ComparedTrack]:
+        tracks = self._tracks(db, {t.track_id for t in shared})
+        sizes = {r.key: len(r.tracks) for r in common.compatibility.rankings}
+        return {
+            t.track_id: ComparedTrack(
+                track=tracks[t.track_id],
+                my_love=t.mine.love,
+                their_love=t.theirs.love,
+                my_place=t.mine.place,
+                their_place=t.theirs.place,
+                nb_compared=sizes[t.ranking],
+            )
+            for t in shared
+        }

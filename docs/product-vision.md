@@ -35,8 +35,8 @@ In the code and in these documents, "playlist" covers both unless stated otherwi
 
 Ranking is done alone in a few minutes; comparing is what makes it worth talking about. The app offers three things:
 
-- **Compare.** When two people ranked the same album on their own, they see how much they agree, the songs they both
-  love, and those that divide them.
+- **Compare.** When two people ranked the same album on their own, they see how compatible they are, the
+  songs they both love, and those that divide them. This is the heart of the social side.
 - **Discover someone's taste.** A profile shows what a person ranks and their favourite songs, chosen in a final between the
   best of all their rankings. Friends of friends are
   suggested.
