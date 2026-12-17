@@ -177,7 +177,6 @@ test("the map says how rare my taste is, and leads to my friends", async () => {
   renderApp("/friends/map");
   expect(await screen.findByRole("heading", { name: "A niche taste" })).toBeInTheDocument();
   expect(screen.getByRole("region", { name: "How rare my taste is" })).toHaveTextContent("Rarer than 83% of 1,500 people. About 4 in 100 share it.");
-  expect(screen.getByRole("link", { name: "Rarer than 83%" })).toHaveAttribute("href", "/how-it-works/tastes#niche");
   expect(within(screen.getByRole("list", { name: "Your friends on the map" })).getByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max");
 });
 

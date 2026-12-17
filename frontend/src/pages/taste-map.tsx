@@ -69,7 +69,7 @@ function Rarity({ me, nbPeople }: { me: TastePlace; nbPeople: number }) {
         <h2 className="text-3xl sm:text-4xl">{rarityVerdict(me.rarity)}</h2>
         <p className="mt-3 text-muted-foreground">
           {!me.is_sure && "An early guess. "}
-          <HowWord to={`${TASTES_PATH}#niche`}>{comparedTo(me.rarity)}</HowWord> of {exact(nbPeople)} people. {sharedBy(me.share)}
+          {comparedTo(me.rarity)} of {exact(nbPeople)} people. {sharedBy(me.share)}
         </p>
       </div>
       <div>

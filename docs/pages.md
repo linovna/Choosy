@@ -506,5 +506,5 @@ All of them:
 - Anyone can read it, without an account too, so that its address can be sent.
 - Somewhat hidden: a quiet link at the end of the settings, of a ranking and of the one of everyone once they have figures, the last two to their
   own section. Elsewhere, no text is added: words already there, where a figure raises the question, lead to its explanation under a faint dotted
-  line. They are the rarity and the closeness on the taste map, the songs in common of a compatibility, the rarity of a song that stands out, the
-  records of the collection, and the final that is not open yet. Nothing around the duels nor at the end of a dose.
+  line. They are the closeness on the taste map, the songs in common of a compatibility, the rarity of a song that stands out, and the final
+  that is not open yet. Nothing around the duels nor at the end of a dose.
