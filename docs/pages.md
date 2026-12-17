@@ -229,7 +229,7 @@ The rating of each track along the duels: the ratings the ranking showed at the 
 
 - "Update from Deezer", in the menu, also in Your music, takes the latest tracks and keeps the ranking. It then lists the new tracks,
   those that are back with their rating, and those that left. The menu of a playlist says when it was last done.
-- "Share", with the icon everyone knows, opens a window. First the link to [send to a friend](social-rules.md#inviting-by-link): the
+- "Share", with the icon everyone knows, alone on a phone, opens a window. First the link to [send to a friend](social-rules.md#inviting-by-link): the
   share menu of the phone, or a copied link on a computer, with a switch to offer one's friendship. Too early to compare, it says
   how many duels are missing. A guest is invited to create an account instead.
 - Once copied or sent, the button says it itself: its icon turns into a tick being drawn, and a wave leaves it. No message elsewhere.

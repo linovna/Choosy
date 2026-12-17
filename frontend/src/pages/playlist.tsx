@@ -201,7 +201,7 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
           </div>
         </Tooltip>
         <div className="min-w-0 xl:row-span-2">
-          <h1 className="-mt-1 line-clamp-3 text-2xl leading-[1.1] wrap-break-word sm:line-clamp-2 sm:text-4xl xl:text-[2.75rem]" data-tip={playlist.title}>
+          <h1 className="-mt-1 xl:-mt-1.5 line-clamp-3 text-2xl leading-[1.1] wrap-break-word sm:line-clamp-2 sm:text-4xl xl:text-[2.75rem]" data-tip={playlist.title}>
             {playlist.title}
           </h1>
           {authorOf(playlist) && (

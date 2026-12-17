@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { ShareIcon } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
@@ -7,7 +6,7 @@ import { DuelIcon } from "@/components/brand";
 import { BigMascot, type MascotHandle } from "@/components/mascot";
 import { RankCover } from "@/components/rank-cover";
 import { NewSkins } from "@/components/new-skins";
-import { ShareDialog } from "@/components/share-button";
+import { OpenShare, ShareDialog } from "@/components/share-button";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { Playlist } from "@/lib/api";
 import { doses } from "@/lib/doses";
@@ -99,9 +98,7 @@ export function DoseDone({ playlistId, onKeepGoing }: DoseDoneProps) {
           Keep going
         </Button>
         {playlist?.role === "owner" && me?.is_guest === false && (
-          <Button variant="secondary" size="lg" onClick={() => setSharing(true)}>
-            <ShareIcon /> Share
-          </Button>
+          <OpenShare onClick={() => setSharing(true)} />
         )}
       </div>
       {playlist && <ShareDialog playlist={playlist} open={sharing} onOpenChange={setSharing} />}

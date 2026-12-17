@@ -26,9 +26,7 @@ export function ShareButton({ playlist, onSignUp }: { playlist: Playlist; onSign
 
   return (
     <>
-      <Button variant="secondary" size="lg" onClick={() => setOpen(true)} className="max-sm:px-4">
-        <ShareIcon /> Share
-      </Button>
+      <OpenShare onClick={() => setOpen(true)} />
       {me.is_guest ? (
         <Dialog open={open} onOpenChange={setOpen} title="Share" description="Your friends rank the same music, then you see how much you agree. It takes an account, so that your ranking is still there when they answer.">
           <Button
@@ -45,6 +43,15 @@ export function ShareButton({ playlist, onSignUp }: { playlist: Playlist; onSign
         <ShareDialog playlist={playlist} open={open} onOpenChange={setOpen} />
       )}
     </>
+  );
+}
+
+/** A phone has the icon only: everyone knows it, and it leaves the room to the duel. */
+export function OpenShare({ onClick }: { onClick: () => void }) {
+  return (
+    <Button variant="secondary" size="lg" onClick={onClick} className="max-sm:w-12 max-sm:px-0">
+      <ShareIcon /> <span className="max-sm:sr-only">Share</span>
+    </Button>
   );
 }
 
