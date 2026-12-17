@@ -27,7 +27,7 @@ from app.models.track import Track
 from app.services.deezer_service import DeezerService
 from app.services.matchmaking_service import DuelSession, MatchmakingCandidate, MatchmakingService
 from app.services.matchup_service import ANSWERS, SKIPPED
-from app.services.preview_service import PreviewService, is_stale
+from app.services.preview_service import PreviewService, is_playable
 from app.services.rating_service import Ranking, Tally, TrackRating, keep_direction, refit
 from app.services.standout_service import Contender, choose_finalists, guess_favourites, standout_chance
 
@@ -285,7 +285,7 @@ class FinalService:
             keep_direction(Ranking(after.ratings), pair, ANSWERS[result], before)
             shown = [after.ratings[t].rating for t in pair]
         following = self._next_duel(db, after)
-        playable = not (is_stale(following.track_a) or is_stale(following.track_b))
+        playable = is_playable(following.track_a) and is_playable(following.track_b)
         return SavedAnswer(comparison_id, tuple(before), tuple(shown), after, following if playable else None)
 
     def undo_result(self, db: Session, *, user_id: int, comparison_id: int) -> None:

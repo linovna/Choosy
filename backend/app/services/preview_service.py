@@ -17,7 +17,8 @@ from app.services.deezer_service import DeezerService
 
 # Enough for a duel: both 30-second previews, and some hesitation.
 MARGIN_SECONDS = 2 * 60
-# A track that left the Deezer playlist stays stale after a refresh: do not ask for the playlist again.
+# A track that left the Deezer playlist stays stale after a refresh, and one that has no preview stays without: do not
+# ask for the playlist again.
 PLAYLIST_REFRESH_SECONDS = 10 * 60
 # After a failure, duels go on without sound for a while instead of waiting for Deezer one after the other.
 RETRY_SECONDS = 30
@@ -39,6 +40,19 @@ def expires_at(url: str | None) -> float:
 
 def is_stale(track: Track) -> bool:
     return track.preview_url is not None and expires_at(track.preview_url) < time.time() + MARGIN_SECONDS
+
+
+def is_playable(track: Track) -> bool:
+    return track.preview_url is not None and not is_stale(track)
+
+
+def _is_worth_asking(track: Track, source: tuple[Kind, int]) -> bool:
+    """Deezer leaves previews out at times, so a missing one is asked for again, with its whole source and not alone."""
+    return is_stale(track) or (track.preview_url is None and not _just_refreshed(source))
+
+
+def _just_refreshed(source: tuple[Kind, int]) -> bool:
+    return time.monotonic() - _refreshed_at.get(source, float("-inf")) < PLAYLIST_REFRESH_SECONDS
 
 
 def media_of(payload: dict[str, Any]) -> dict[str, str | None]:
@@ -66,7 +80,7 @@ class PreviewService:
         Never raises: a duel works without sound. The session is committed before each wait, for Deezer or for
         another request, so that nobody holds a connection to the database meanwhile.
         """
-        if not any(is_stale(t) for t in tracks):
+        if not any(_is_worth_asking(t, source) for t in tracks):
             return
         key = source
         if time.monotonic() < _retry_at.get(key, 0):
@@ -76,7 +90,7 @@ class PreviewService:
             return
         try:
             # Another request may have renewed them, or failed to, while this one waited: they are read again.
-            if time.monotonic() >= _retry_at.get(key, 0) and any(is_stale(t) for t in tracks):
+            if time.monotonic() >= _retry_at.get(key, 0) and any(_is_worth_asking(t, key) for t in tracks):
                 self._refresh_source(db, key=key, deezer=deezer)
                 self._refresh_tracks(db, tracks=tracks, deezer=deezer)
         except HTTPException:
@@ -85,7 +99,7 @@ class PreviewService:
             _locks[key].release()
 
     def _refresh_source(self, db: Session, *, key: tuple[Kind, int], deezer: DeezerService) -> None:
-        if time.monotonic() - _refreshed_at.get(key, float("-inf")) < PLAYLIST_REFRESH_SECONDS:
+        if _just_refreshed(key):
             return
         db.commit()
         try:
@@ -117,5 +131,6 @@ class PreviewService:
     @staticmethod
     def _store(track: Track, payload: dict[str, Any]) -> None:
         media = media_of(payload)
-        track.preview_url = media["preview_url"]
+        if media["preview_url"] or is_stale(track):  # an empty answer does not erase a preview that still plays
+            track.preview_url = media["preview_url"]
         track.cover_url = media["cover_url"] or track.cover_url

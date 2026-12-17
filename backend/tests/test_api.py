@@ -9,7 +9,7 @@ from app.core import config
 from app.core.security import NO_PASSWORD, verify_password
 from app.core.usernames import FIRST_WORDS
 from app.models import AppUser, Comparison, Playlist, PlaylistTrack, Track
-from app.services import demo_service
+from app.services import demo_service, preview_service
 from app.services.matchmaking_service import MatchmakingService
 from app.services.matchup_service import ANSWERS
 from app.services.preview_service import expires_at
@@ -175,6 +175,30 @@ def test_a_track_gone_from_the_deezer_playlist_is_renewed_alone(client, auth, de
     for _ in range(2):
         assert client.get(f"{API}/tracks/101/preview", headers=auth).status_code == 200
     assert deezer.calls == ["tracks", "track"]
+
+
+def test_previews_left_out_by_deezer_come_back(client, auth, deezer, session_factory):
+    deezer.tracks = [deezer_track(i, preview="") for i in (101, 102, 103, 104)]
+    playlist_id = import_playlist(client, auth).json()["playlist"]["playlist_id"]
+    deezer.calls.clear()
+    for _ in range(3):
+        pair, saved = play(client, auth, playlist_id)
+        assert pair["track_a"]["track"]["preview_url"] is None
+        assert saved["next"] is None, "asked for with its own request, which may wait for Deezer"
+    assert deezer.calls == ["tracks"], "not at every duel"
+
+    deezer.tracks = [deezer_track(i) for i in (101, 102, 103, 104)]
+    preview_service._refreshed_at.clear()
+    pair, _ = play(client, auth, playlist_id)
+    assert pair["track_a"]["track"]["preview_url"] and pair["track_b"]["track"]["preview_url"]
+    assert deezer.calls == ["tracks"] * 2
+
+
+def test_an_empty_answer_does_not_erase_a_preview_that_plays(client, auth, deezer, playlist_id, session_factory):
+    deezer.tracks = [deezer_track(i, preview="") for i in (101, 102, 103, 104)]
+    assert client.post(f"{API}/playlists/{playlist_id}/sync", headers=auth).status_code == 200
+    with session_factory() as db:
+        assert all(db.scalars(select(Track.preview_url)))
 
 
 def test_duel_works_when_deezer_is_down(client, auth, deezer, playlist_id, session_factory):

@@ -91,8 +91,9 @@ def save_tracks(db: Session, rows: dict[int, dict[str, Any]], *, album_id: int |
         values = {"track_id": track_id, **_track_values(t)}
         if album_id is not None:
             values |= {"album_id": album_id, "album_position": position}
-        # A link without an end date may be dead: only a later date is a reason to keep the old one.
-        if float("inf") > expires_at(known.get(track_id)) > expires_at(values["preview_url"]):
+        # A link without an end date may be dead: only a later date, or no new link, is a reason to keep the old one.
+        new_end = expires_at(values["preview_url"]) if values["preview_url"] else 0
+        if float("inf") > expires_at(known.get(track_id)) > new_end:
             values["preview_url"] = known[track_id]
         tracks.append(values)
 
