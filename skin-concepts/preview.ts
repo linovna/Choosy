@@ -25,8 +25,8 @@ const acts = (name: SkinName) => skinNamed(name).acts!;
 const drafts = JSON.parse(readFileSync(process.argv[2]!, "utf8")) as { galaxy: string[] };
 
 const ROWS: [string, string, ReturnType<typeof trio> | { still: string; loop: true }[]][] = [
-  ["Little ghost · flotte", "Nouveau : un drap dessiné image par image, qui ondule, traîne derrière lui et ouvre les bras.", trio("ghost", acts("ghost")(0.9, 1))],
-  ["Little ghost · disparaît", "Une fois sur quatre, à gauche ou à droite.", [tile("ghost", "gold", acts("ghost")(0.05, 1)), tile("ghost", "platinum", acts("ghost")(0.2, 1)), tile("ghost", "diamond", acts("ghost")(0.05, 1))]],
+  ["Little ghost · flotte", "Il dérive de gauche à droite et revient ; une fois sur trois, il fait peur à la fin.", [tile("ghost", "gold", acts("ghost")(0.9, 1)), tile("ghost", "platinum", acts("ghost")(0.3, 1)), tile("ghost", "diamond", acts("ghost")(0.9, 1))]],
+  ["Little ghost · disparaît", "Une fois sur quatre ; il revient en faisant peur deux fois sur trois, sinon simplement.", [tile("ghost", "gold", acts("ghost")(0.01, 1)), tile("ghost", "platinum", acts("ghost")(0.1, 1)), tile("ghost", "diamond", acts("ghost")(0.24, 1))]],
   ["Sound wave", "Nouveau : un analyseur de fréquences. Les graves en bas, les aigus en haut ; chaque barre monte d’un coup et retombe lentement, le point au-dessus garde le plus haut.", trio("wave")],
   ["The arcana", "Chaque survol tire une autre carte ; le fou, une fois sur quarante.", [...smooth.tarotPack.map((card, i) => tile("tarot", RECORDS[i % 3]!, { motion: "reveal", ...card } as Act)), tile("tarot", "gold", { motion: "reveal", ...smooth.tarotFool } as Act)]],
   ["Purring record · s’endort", "À la quatrième caresse d’affilée.", trio("cat", acts("cat")(0, 4))],
