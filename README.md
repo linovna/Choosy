@@ -1,7 +1,7 @@
 # Choosy
 
 Rank the songs of an album or a playlist by answering one question over and over: *which of these two tracks
-do you prefer?* Each answer updates an Elo rating, and the list sorts itself from favourite to
+do you prefer?* Each answer updates the ratings, and the list sorts itself from favourite to
 least favourite.
 
 - **Rank** by clicking, swiping or with the arrow keys, with a 30-second preview of each song.
@@ -16,8 +16,9 @@ least favourite.
 
 ## How the ranking works
 
-Each answer is a duel that moves the Elo ratings of both tracks. New tracks go through placement matches to find
-their level quickly, and the next pair is chosen to teach as much as possible. The rules are in
+The ratings are those that best explain all the answers at once, "much better" counting for more than "better", and each
+comes with its margin of error. When friends rank together, each person has one voice, however much they play. The next
+pair is chosen to teach as much as possible. The rules are in
 [`docs/ranking-rules.md`](docs/ranking-rules.md).
 
 ## Stack
@@ -65,7 +66,7 @@ The [CI](.github/workflows/ci.yml) runs them on every pull request, and the migr
 
 | Path | Content |
 |---|---|
-| `backend/` | FastAPI app: `api/` (routes), `services/` (Elo, matchmaking, Deezer), `models/`, `schemas/`, and the migrations |
+| `backend/` | FastAPI app: `api/` (routes), `services/` (ratings, matchmaking, Deezer), `models/`, `schemas/`, and the migrations |
 | `frontend/` | React app: `pages/`, `components/`, `lib/` (API client, audio player, duel logic) |
 | `docs/` | specification: product, ranking and social rules, pages, design system, decision records |
 | `CLAUDE.md` | rules for the AI coding agents, and where each piece of information lives |
@@ -85,7 +86,10 @@ Version 2.0 (December 2026) adds albums, friends, shared rankings, profiles and 
 Claude Code too, on my direction.
 
 Version 2.1 (December 2026) adds the name Choosy, a new landing page, a demo made of albums, undoing duels, custom
-covers, password changes and hosting on Vercel, written by Claude Code too, on my direction.
+covers, photos and pixel art avatars, password changes and hosting on Vercel, written by Claude Code too, on my direction.
+
+The ranking method (December 2026) was studied on simulated listeners, then written, by Claude Code, on my direction:
+I chose between its proposals. The study is in [`docs/ranking/`](docs/ranking/README.md).
 
 The name Choosy, its mascot, the two eyes of the logo, and the description of the mascot's character (December 2026)
 come from proposals drawn and written by Claude Code, among which I chose. The app was called Music Rankings

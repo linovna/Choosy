@@ -95,7 +95,7 @@ def test_who_can_look(client, auth, people, playlist_id, visibility, readers, is
             assert [p["playlist_id"] for p in body["playlists"]] == [p["playlist_id"] for p in full.json()] == shown
             assert body["nb_playlists"] == len(shown)
         else:
-            user = {"user_id": my_id(client, auth), "username": "lea", "avatar_url": None}
+            user = {"user_id": my_id(client, auth), "username": "lea", "avatar_url": None, "avatar_design": None}
             assert body == {"hidden": True, "user": user, "relation": "friends" if name == "max" else "none"}
             assert full.status_code == 403
     # One sees everything on one's own profile.
@@ -133,7 +133,12 @@ def test_profile(client, auth, people, playlist_id, session_factory):  # noqa: F
         play(client, auth, playlist_id)
     befriend(client, auth, people["zoe"])
     body = profile(client, people["zoe"], "lea")
-    assert body["user"] == {"user_id": my_id(client, auth), "username": "lea", "avatar_url": None}
+    assert body["user"] == {
+        "user_id": my_id(client, auth),
+        "username": "lea",
+        "avatar_url": None,
+        "avatar_design": None,
+    }
     assert (body["relation"], body["nb_friends"], body["nb_comparisons"], body["nb_playlists"]) == ("friends", 2, 3, 1)
     assert [u["username"] for u in body["mutual_friends"]] == ["max"]
     [shown] = body["playlists"]
@@ -234,6 +239,19 @@ def test_agreement(client, auth, people, deezer, session_factory):
     assert (agreement["disagreements"][0]["my_rank"], agreement["disagreements"][0]["their_rank"]) == (2, 8)
 
 
+def test_the_places_of_a_disagreement_are_those_of_the_playlist_page(client, auth, people, deezer, session_factory):
+    """Between equal ratings, the page keeps the order of Deezer, whatever the ids."""
+    deezer.tracks = [deezer_track(i) for i in range(8, 0, -1)]
+    ids = {name: import_playlist(client, people[name]).json()["playlist"]["playlist_id"] for name in ("lea", "max")}
+    rate(session_factory, ids["lea"], dict.fromkeys(range(2, 9), 1000) | {1: 1001})
+    rate(session_factory, ids["max"], {i: 1000 + i for i in range(1, 8)} | {8: 1})
+    tracks = client.get(f"{API}/playlists/{ids['lea']}/tracks", headers=auth).json()
+    page = {row["track"]["track_id"]: place for place, row in enumerate(tracks, start=1)}
+    disagreements = profile(client, auth, "max")["agreement"]["disagreements"]
+    assert disagreements
+    assert all(d["my_rank"] == page[d["track"]["track_id"]] for d in disagreements)
+
+
 def test_agreement_does_not_reveal_a_hidden_playlist(client, auth, people, deezer, session_factory):
     deezer.tracks = [deezer_track(i) for i in range(1, 9)]
     ids = {name: import_playlist(client, people[name]).json()["playlist"]["playlist_id"] for name in ("lea", "max")}
@@ -251,7 +269,10 @@ def test_count_pairs():
     assert count_pairs(up, down) == (0, 10)
     assert count_pairs({1: 1, 2: 1, 3: 2}, {1: 1, 2: 5, 3: 5}) == (1, 0), "ties do not count"
     assert count_pairs({1: 1, 2: 2}, {3: 1, 4: 2}) == (0, 0)
-    assert ranks({1: 5, 2: 9, 3: 5, 4: 99}, {1, 2, 3}) == {2: 1, 1: 2, 3: 3}
+
+
+def test_ranks_keep_the_order_of_the_playlist_page():
+    assert ranks({4: 99, 2: 9, 3: 5, 1: 5}, {1, 2, 3}) == {2: 1, 3: 2, 1: 3}
 
 
 def test_count_pairs_matches_the_definition_and_is_fast():

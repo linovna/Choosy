@@ -4,14 +4,18 @@ Who may do and see what. "Playlist" also means album.
 
 ## Friends
 
-- People are found by exact name: there is no directory, and nobody ever sees someone else's email address.
+- People are found by a name close to what is typed, accents, capitals and one mistake aside. They show their name and picture;
+  nobody ever sees someone else's email address.
+- Looking someone up asks nothing of them: their profile opens to whoever may see it, friend or not.
 - A friendship starts with a request that the other person accepts. Asking someone who already asked accepts.
-- Friends of friends are suggested, those with the most friends in common first. Anyone can opt out.
+- Friends of friends are suggested, those with the most friends in common first.
+- Anyone can opt out of being suggested ("Suggest me to other people"). They, and those whose profile is `private`, are then
+  found by their exact name only, except by their friends.
 
 ## Sharing a playlist
 
-A playlist has one owner, who can add friends as members. There is still one ranking: every duel moves the same
-ratings, with the same weight.
+A playlist has one owner, who can add friends as members. There is still one ranking, where each person has
+[one voice](ranking-rules.md#several-people), however many duels they play.
 
 | | Owner | Member |
 |---|---|---|
@@ -23,6 +27,7 @@ ratings, with the same weight.
 
 - Only a friend can be added, without a second confirmation. Ending the friendship does not end the sharing.
 - The duels of someone who leaves stay, and so do those of a deleted account, without a name.
+- Deleting one's account deletes the playlists one owns, for everyone who ranks them, with all their duels.
 - Starting over erases everyone's duels and keeps the members.
 - Someone can also have their own copy of the same music: the two rankings are separate.
 
@@ -37,9 +42,9 @@ One choice for the whole account:
 | `private` | nobody else |
 
 - A playlist can be **hidden**: it leaves the profile, and only the people who rank it can open it.
-- To the others, a closed profile is a name and a button to ask for friendship. Nothing else shows, not even by a
+- To the others, a closed profile is a name, a picture and a button to ask for friendship. Nothing else shows, not even by a
   direct link to a playlist.
-- A visitor sees the ranking and plays the previews, and can import the same music to rank it. The duels and the list
+- A visitor sees the ranking and plays the previews, and can import the same music to rank it. The duels, their history and the list
   of members are for those who rank it.
 - People who already rank a shared playlist stay in it, whatever its owner chooses.
 
@@ -60,9 +65,17 @@ The share of pairs of songs that two people put in the same order, over the musi
 
 - It counts the rankings anyone may see: album not hidden, on a `public` profile. Those shared with members are left out,
   since they are the taste of a group.
-- It shows how many people, never who.
-- An album that nobody ranks in public is not found on Choosy: its presence would reveal that someone hides a ranking.
+- It shows how many people, never who. Friends are named [apart](#friends-who-rank-the-same-music).
+- An album that nobody ranks in public, nor any friend, is not found on Choosy: its presence would reveal that someone hides a ranking.
 - Guests see it but do not count. Their duels count, past ones included, once they create an account.
+
+## Friends who rank the same music
+
+An album or a playlist shows which of one's friends rank it too, and leads to their rankings.
+
+- From the first duel, whether the ranking counts for everyone or not.
+- Only what their profile already shows: not a hidden ranking, nor anything of a `private` profile.
+- Rankings shared with members are left out, since they are the taste of a group.
 
 ## Guests
 

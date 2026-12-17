@@ -21,13 +21,19 @@ def new_username() -> str:
 
 
 class AuthService:
-    def register_user(self, db: Session, *, email: str, password: str) -> AppUser:
-        self._check_free(db, email=email)
-        user = AppUser(username=new_username(), email=email, password_hash=get_password_hash(password), is_active=True)
+    def register_user(self, db: Session, *, email: str, password: str) -> str:
+        """Creates the account and signs it in. Returns a token."""
+        self.check_free(db, email=email)
+        user = AppUser(
+            username=new_username(),
+            email=email,
+            password_hash=get_password_hash(password),
+            is_active=True,
+            last_login_at=datetime.now(UTC),
+        )
         db.add(user)
         self._save(db)
-        db.refresh(user)
-        return user
+        return token_of(user)
 
     def convert_guest(self, db: Session, *, user_id: int, email: str, password: str) -> str:
         """The same account, with its playlists and duels, under a real identity. Returns a new token."""
@@ -36,7 +42,7 @@ class AuthService:
         user = db.get(AppUser, user_id, with_for_update=True, populate_existing=True)
         if not user or not user.is_guest:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This account is not a guest account")
-        self._check_free(db, email=email)
+        self.check_free(db, email=email)
         user.username = new_username()
         user.email = email
         user.password_hash = password_hash
@@ -54,7 +60,7 @@ class AuthService:
         return token_of(user)
 
     @staticmethod
-    def _check_free(db: Session, *, email: str) -> None:
+    def check_free(db: Session, *, email: str) -> None:
         if db.scalar(select(AppUser.user_id).where(AppUser.email == email)):
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already in use")
 

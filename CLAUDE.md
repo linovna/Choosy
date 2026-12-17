@@ -6,42 +6,82 @@ laid out: [`README.md`](README.md).
 ## Working with Lino
 
 - Lino owns the product and decides what it does. Answer in French; code, documents and commits are in English.
-- The repository is public. Pushing, merging into `main`, deploying or publishing needs Lino's explicit agreement, each
-  time. Local commits are free. The squash merge into the local `dev` is described in "Branches".
+- The repository is public. Merging into `main`, deploying, publishing, or pushing anything else than `dev` needs Lino's
+  explicit agreement, each time. A finished feature goes to `dev`, here and on GitHub, without asking: see "Branches".
 - Never commit `.env`, and never send personal data to an outside service.
 - The README says what was done by AI and what was done by Lino: keep that statement exact.
 
 ## Branches
 
-`dev` gathers all finished work, so that Lino has one branch to look at. Nobody works on it directly.
+The closer to production, the rarer the commits:
+
+| Branch | What a commit is | When | Where |
+|---|---|---|---|
+| yours | a small step | as often as useful | this computer only |
+| `dev` | one finished feature | when it is finished and checked | here and on GitHub |
+| `main`, the public site | one merge of what `dev` has gathered | now and then, when Lino agrees | here and on GitHub |
+
+### Your branch
 
 - Start each task on its own branch, from `dev`. If the session opened on another base, run `git merge dev` first.
   Never start from, or merge, the unfinished branch of another session: it would enter `dev` twice.
-- When the task is finished and its checks pass, squash merge it into `dev`. Whether it is finished is yours to judge: it
-  may be obvious, or there may be more to do.
-- `dev` may be open in another folder, so do not check it out. From your branch, with everything committed:
+- Nobody works on `dev` or `main` directly.
+- Before stopping, commit everything, even unfinished work.
 
-  ```bash
-  git merge dev    # solve the conflicts here, and run the checks again if it brought anything
-  git push --receive-pack='git -c receive.denyCurrentBranch=updateInstead receive-pack' . \
-    "$(git commit-tree 'HEAD^{tree}' -p dev -m 'What changed and why')":refs/heads/dev
-  ```
+### A finished feature goes to `dev`
 
-  This only writes to the local repository. If it is refused, another session was faster (start again from `git merge dev`)
-  or the folder where `dev` is open has uncommitted changes (tell Lino, never force).
-- Once it is in `dev`, always delete the branch, here and on GitHub if it was pushed there: a branch that exists is work
-  that is not finished. Lino's agreement to delete is given by this rule, only for a branch whose work is all in `dev`.
+Whether it is finished is yours to judge: it may be obvious, or there may be more to do. With its checks passed and
+everything committed, squash merge it. `dev` is open in the main folder, which <http://localhost:5173> shows to Lino: do not
+check it out, the first push below updates that folder.
+
+```bash
+git merge dev    # solve the conflicts here, and run the checks again if it brought anything
+git push --receive-pack='git -c receive.denyCurrentBranch=updateInstead receive-pack' . \
+  "$(git commit-tree 'HEAD^{tree}' -p dev -m 'What changed and why')":refs/heads/dev
+git push origin dev
+```
+
+- The first push only writes to the local repository. If it is refused, another session was faster (start again from
+  `git merge dev`) or the main folder has uncommitted changes (tell Lino). Never force either push.
+- GitHub does not test `dev`, by choice, to spare its Actions: the checks you run here are the only ones before a release.
+- If the feature brings a migration: `docker compose restart backend` in the main folder, which applies it.
+- The message is what the history of `dev` keeps of the feature, in public: write it for someone who was not there.
+
+### Then clean up
+
+- Always delete the branch once it is in `dev`, here and on GitHub if it was pushed there: a branch that exists is work that
+  is not finished. Lino's agreement to delete is given by this rule, only for a branch whose work is all in `dev`.
 
   ```bash
   git diff --quiet dev && git switch --detach dev && git branch -D <branch>    # refuses if something is missing in dev
   ```
 
   To go on, create a new branch from `dev`.
-- A worktree goes the same way: once its work is in `dev` and nothing waits for Lino's answer, it is deleted. The folder of
-  your own session goes when the session is archived or deleted; remove with `git worktree remove`, never `--force`,
-  any other that you created or that no session uses.
-- Before stopping, commit everything, even unfinished work. End a finished task by telling Lino, in one sentence, whether
-  it is in `dev` and whether the session can be deleted; if not, what is left.
+- Stop the servers and containers that you started.
+- A worktree goes once its work is in `dev` and nothing waits for Lino's answer. The folder of your own session goes
+  when Lino deletes the session: never archive one, Lino would lose sight of it. Remove with `git worktree remove`, never
+  `--force`, any other that you created or that no session uses.
+- End by telling Lino, in one sentence, whether the work is in `dev` and whether the session can be deleted; if not, what is
+  left.
+
+### Now and then, `main` catches up with `dev`
+
+Once a feature is in `dev`, look at how late `main` is: `git log --oneline origin/main..dev`. When several features wait there,
+or one that visitors would miss, propose the release to Lino and say what it would bring. Otherwise, say nothing of it.
+
+With Lino's agreement, the whole of `dev` goes in one merge, through a pull request: the CI then passes before the database
+of production is migrated. Never push a commit to `main` directly.
+
+```bash
+gh pr create --base main --head dev --title 'What the release brings' --body '…'
+gh pr checks --watch
+gh pr merge --merge --match-head-commit "$(git rev-parse origin/dev)"    # what was checked, and nothing that came since
+git fetch origin
+git push --receive-pack='git -c receive.denyCurrentBranch=updateInstead receive-pack' . origin/main:refs/heads/main
+```
+
+If Lino asked for a part of `dev` only, say what else would leave with it, and ask. `dev` is never deleted. Afterwards, look at
+the public site.
 
 ## Reporting to Lino
 
@@ -94,11 +134,12 @@ fix it in the same change. If that is a product choice, ask.
 ## Code
 
 - Routes stay thin: the logic is in `services/`.
-- Elo, matchmaking and agreement are pure functions, without database access.
+- Ratings, matchmaking and agreement are pure functions, without database access.
 - Deezer is only called from `services/deezer_service.py`, which protects a quota shared by all visitors.
   Tests fake it; never trigger the quota on purpose.
 - Access to a playlist goes through `accessible_to`, `visible_to`, `open_to`, `get_owned_playlist`, or
-  `counted_for_everyone` for common rankings, in `services/playlist_service.py`. Do not write another access rule elsewhere.
+  `counted_for_everyone` for common rankings and `ranked_by_friends` for those of friends, in
+  `services/playlist_service.py`. Do not write another access rule elsewhere.
 - The schema changes only through an Alembic migration.
 - The frontend calls the API only from `frontend/src/lib/api.ts`, whose types mirror the schemas: change both.
 - Prefer the simple, usual solution. Not wanted: microservices, GraphQL, server-side rendering, a global state

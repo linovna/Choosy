@@ -7,8 +7,10 @@ from app.models.playlist import Playlist
 from app.models.playlist_cover import PlaylistCover
 from app.models.playlist_member import PlaylistMember
 from app.models.playlist_track import PlaylistTrack
+from app.models.playlist_voice import PlaylistVoice
 from app.models.rate_limit import RateLimit
 from app.models.track import Track
+from app.models.user_photo import UserPhoto
 
 __all__ = [
     "Album",
@@ -19,6 +21,8 @@ __all__ = [
     "PlaylistCover",
     "PlaylistMember",
     "PlaylistTrack",
+    "PlaylistVoice",
     "RateLimit",
     "Track",
+    "UserPhoto",
 ]

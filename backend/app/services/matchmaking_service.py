@@ -2,23 +2,25 @@ from __future__ import annotations
 
 import random
 from collections import Counter
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from itertools import count
-from math import inf
 from typing import TypeVar
 
 from app.core.ranking import (
     DUELS_BEFORE_PAUSE,
     DUELS_PER_DOSE,
+    FAVOURITE_BOOST,
+    FAVOURITE_SHARE,
     LONG_PLAYLIST,
+    MEETING_COST,
     PLACEMENT_MATCH_THRESHOLD,
     PODIUM_FROM,
     STABLE_SHARE,
     SURPRISE_CHANCE,
     WAIT_BEFORE_DUEL,
+    is_provisional,
 )
-from app.services.elo_service import is_provisional
 
 
 @dataclass(frozen=True)
@@ -54,12 +56,6 @@ def _pick_best(items: Iterable[T], key: Callable[[T], tuple], rng: random.Random
 
 def _canonical_pair_key(track_a_id: int, track_b_id: int) -> PairKey:
     return (track_a_id, track_b_id) if track_a_id <= track_b_id else (track_b_id, track_a_id)
-
-
-def _repeat_count(track_a_id: int, track_b_id: int, recent_pair_counts: Mapping[PairKey, int] | None) -> int:
-    if not recent_pair_counts:
-        return 0
-    return recent_pair_counts.get(_canonical_pair_key(track_a_id, track_b_id), 0)
 
 
 class DuelSession:
@@ -160,15 +156,18 @@ class MatchmakingService:
 
     The priority rules are deterministic; only exact ties are broken at random. ``surprise`` is how often they are
     set aside for a random pair, within the dose.
+    ``resting``: the tracks skipped a moment ago.
+    ``meetings_of`` gives, for one track, how many times it ever met each other one.
     Pass a seeded ``random.Random`` to make a sequence reproducible.
     """
 
     @staticmethod
     def select_matchup(
         candidates: list[MatchmakingCandidate],
-        recent_pair_counts: Mapping[PairKey, int] | None = None,
+        meetings_of: Callable[[int], Mapping[int, int]] = lambda _track_id: {},
         rng: random.Random | None = None,
         session: DuelSession | None = None,
+        resting: Collection[int] = (),
         surprise: float = SURPRISE_CHANCE,
     ) -> tuple[MatchmakingCandidate, MatchmakingCandidate] | None:
         if len(candidates) < 2:
@@ -178,10 +177,16 @@ class MatchmakingService:
 
         surprised = rng.random() < surprise
 
-        # Never three duels in a row for a track, unless too few others are left to make a pair.
+        # Never three duels in a row for a track, nor one just skipped, unless too few others are left to make a pair.
         rested = [c for c in candidates if c.track_id not in session.tired]
         if len(rested) < 2:
             rested = candidates
+        known = [c for c in rested if c.track_id not in resting]
+        if len(known) >= 2:
+            rested = known
+
+        by_rating = sorted(candidates, key=lambda c: (-c.elo_rating, rng.random()))
+        favourites = {c.track_id for c in by_rating[: max(2, int(len(candidates) * FAVOURITE_SHARE))]}
 
         # The earliest dose that still has a pair.
         for dose in count(1):
@@ -189,7 +194,7 @@ class MatchmakingService:
             extra = [c for c in rested if not session.has_room(c.track_id, dose) and session.may_exceed(c.track_id)]
             excluded = session.met_enough(dose)
             pair = _draw_among(fresh, excluded, rng) if surprised else None
-            pair = pair or _select_among(fresh, extra, excluded, recent_pair_counts, rng)
+            pair = pair or _select_among(fresh, extra, favourites, excluded, meetings_of, rng)
             if pair:
                 return pair
 
@@ -212,11 +217,15 @@ def _draw_among(
 def _select_among(
     fresh: list[MatchmakingCandidate],
     extra: list[MatchmakingCandidate],
+    favourites: set[int],
     excluded: set[PairKey],
-    recent_pair_counts: Mapping[PairKey, int] | None,
+    meetings_of: Callable[[int], Mapping[int, int]],
     rng: random.Random,
 ) -> tuple[MatchmakingCandidate, MatchmakingCandidate] | None:
-    """The best pair that is not excluded, or None. An ``extra`` track only meets a stable one that is ``fresh``."""
+    """The track that played least against the closest rating, or None if no pair is left.
+
+    An ``extra`` track only meets a stable one that is ``fresh``.
+    """
     stable = [c for c in fresh if not is_provisional(c.matches_played)]
 
     def opponents(track: MatchmakingCandidate, pool: list[MatchmakingCandidate]) -> Iterator[MatchmakingCandidate]:
@@ -226,44 +235,27 @@ def _select_among(
             if c.track_id != track.track_id and _canonical_pair_key(track.track_id, c.track_id) not in excluded
         )
 
-    # The tracks still in their dose come before those that go past it.
-    provisional = [c for c in fresh if is_provisional(c.matches_played) and next(opponents(c, fresh), None)] or [
-        c for c in extra if next(opponents(c, stable), None)
-    ]
-    if provisional:
-        seed = _pick_best(provisional, key=lambda c: (c.matches_played,), rng=rng)
-        opponent = _pick_best(
-            list(opponents(seed, stable)) or list(opponents(seed, fresh)),
-            key=lambda c: (
-                abs(seed.elo_rating - c.elo_rating),
-                _repeat_count(seed.track_id, c.track_id, recent_pair_counts),
-                c.matches_played,
-            ),
-            rng=rng,
-        )
-        return seed, opponent
-
-    # Along the ratings, each track only meets those above it that are no further than the closest pair so far.
-    ladder = sorted(enumerate(fresh), key=lambda place: place[1].elo_rating)
-    closest: list[tuple[int, int]] = []
-    smallest_gap = inf
-    for rung, (i, low) in enumerate(ladder):
-        for above in range(rung + 1, len(ladder)):
-            j, high = ladder[above]
-            gap = high.elo_rating - low.elo_rating
-            if gap > smallest_gap:
-                break
-            if _canonical_pair_key(low.track_id, high.track_id) in excluded:
-                continue
-            if gap < smallest_gap:
-                smallest_gap, closest = gap, []
-            closest.append((min(i, j), max(i, j)))
-    if not closest:
-        return None
-    # Back in the order of `fresh`, so that a seeded draw among ties does not depend on this walk.
-    i, j = _pick_best(
-        sorted(closest),
-        key=lambda pair: (_repeat_count(*(fresh[place].track_id for place in pair), recent_pair_counts),),
-        rng=rng,
-    )
-    return fresh[i], fresh[j]
+    # Provisional tracks first; those still in their dose come before those that go past it.
+    for tracks, pool in (
+        ([c for c in fresh if is_provisional(c.matches_played)], fresh),
+        (extra, stable),
+        (fresh, fresh),
+    ):
+        ready = [c for c in tracks if next(opponents(c, pool), None)]
+        if ready:
+            seed = _pick_best(
+                ready,
+                key=lambda c: (c.matches_played / (FAVOURITE_BOOST if c.track_id in favourites else 1),),
+                rng=rng,
+            )
+            met = meetings_of(seed.track_id)
+            opponent = _pick_best(
+                opponents(seed, pool),
+                key=lambda c: (
+                    abs(seed.elo_rating - c.elo_rating) + MEETING_COST * met.get(c.track_id, 0),
+                    c.matches_played,
+                ),
+                rng=rng,
+            )
+            return seed, opponent
+    return None

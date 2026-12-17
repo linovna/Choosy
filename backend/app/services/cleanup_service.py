@@ -17,6 +17,7 @@ from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
 from app.services.rate_limit_service import RateLimitService
+from app.services.user_service import delete_users
 
 logger = logging.getLogger(__name__)
 
@@ -71,9 +72,7 @@ class CleanupService:
             .with_for_update(skip_locked=True)
         ).all()
         if guest_ids:
-            # Before the accounts: otherwise each duel is first rewritten without its author, then deleted.
-            db.execute(delete(Playlist).where(Playlist.user_id.in_(guest_ids)))
-            db.execute(delete(AppUser).where(AppUser.user_id.in_(guest_ids)))
+            delete_users(db, guest_ids)
         db.commit()
 
     @staticmethod

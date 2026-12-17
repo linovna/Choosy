@@ -69,7 +69,7 @@ export const createRoutes = (): RouteObject[] => [
         element: <Shell />,
         children: [
           { path: "/", element: <HomePage /> },
-          { path: "/playlists/:playlistId", element: <PlaylistPage />, children: [{ path: "chart" }] },
+          { path: "/playlists/:playlistId", element: <PlaylistPage />, children: [{ path: "chart" }, { path: "history" }] },
           { path: "/albums", element: <SearchPage /> },
           { path: "/albums/:albumId", element: <AlbumPage /> },
           { path: "/friends", element: <FriendsPage /> },

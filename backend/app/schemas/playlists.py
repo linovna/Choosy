@@ -35,7 +35,9 @@ class PlaylistPublic(BaseModel):
     duration_sec: int
     picture_med: str | None = None
     picture_big: str | None = None
-    own_picture_big: str | None = Field(default=None, description="Its cover on Deezer, if the owner chose another")
+    own_picture_big: str | None = Field(
+        default=None, description="Its cover on Deezer, even when the owner chose another"
+    )
     owner: UserSummary
     role: Role = Field(default="owner", description="What the current user is in this playlist; a viewer only looks")
     is_hidden: bool = Field(description="Left out of the profile of its owner")
@@ -43,6 +45,19 @@ class PlaylistPublic(BaseModel):
     synced_at: datetime = Field(description="Last time the tracks were taken from Deezer")
     nb_comparisons: int = 0
     placement_progress: float = Field(default=0, description="Share of the placement matches played, 0 to 1")
+    nb_rounds: int = Field(default=0, description="Duels played by the track that played least; they give the record")
+
+    model_config = {"from_attributes": True}
+
+
+class PlaylistHistory(BaseModel):
+    """The ratings at a few moments, evenly spaced in duels. Empty without any duel."""
+
+    duels: list[int] = Field(description="Duels played at each moment, from 0")
+    dates: list[datetime]
+    ratings: dict[int, list[int | None]] = Field(
+        description="By track id, the rating at each moment; null before its first duel"
+    )
 
     model_config = {"from_attributes": True}
 

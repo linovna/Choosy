@@ -14,12 +14,15 @@ def test_the_number_of_duels_is_that_of_the_history(client, auth, deezer, playli
 
     def check(expected: int) -> None:
         with session_factory() as db:
-            in_history = db.scalar(select(func.count()).where(Comparison.playlist_id == playlist_id))
+            in_history = db.scalar(
+                select(func.count()).where(Comparison.playlist_id == playlist_id, Comparison.result != "S")
+            )
         shown = client.get(f"{API}/playlists/{playlist_id}", headers=auth).json()["nb_comparisons"]
         assert shown == in_history == expected
 
     check(0)
-    for a, b, result in ((101, 102, "A"), (102, 103, "B"), (103, 104, "D")):
+    answer(client, auth, playlist_id, 101, 104, "S")  # not counted
+    for a, b, result in ((101, 102, "A+"), (102, 103, "B"), (103, 104, "D")):
         last = answer(client, auth, playlist_id, a, b, result)
     check(3)
     assert undo(client, auth, last) == 200
@@ -65,6 +68,9 @@ def test_pages_take_few_statements(client, auth, deezer, playlist_id, session_fa
     for who in (auth, max_):  # the owner, then someone who only looks
         assert statements("GET", f"/playlists/{playlist_id}", who) == 2
         assert statements("GET", f"/playlists/{playlist_id}/tracks", who) == 3
+    for a, b in ((101, 102), (103, 104), (101, 103)):
+        answer(client, auth, playlist_id, a, b, "A")
+    assert statements("GET", f"/playlists/{playlist_id}/history", auth) == 3
     assert statements("GET", "/friends", auth) == statements("GET", "/friends/suggestions", auth) == 2
     assert statements("GET", "/profiles?username=lea", auth) <= 8
     assert statements("GET", "/profiles?username=lea", max_) <= 12

@@ -1,9 +1,9 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { session, type Friends, type HiddenProfile, type Member, type Person, type Profile, type ProfilePlaylist } from "@/lib/api";
 import { fakeApi, playlist, renderApp, track } from "@/test/render";
 
-const person = (user_id: number, username: string): Person => ({ user_id, username, avatar_url: null });
+const person = (user_id: number, username: string): Person => ({ user_id, username, avatar_url: null, avatar_design: null });
 const lea = { ...person(1, "lea"), email: "lea@example.com", is_guest: false, is_suggested: true, visibility: "public" };
 const max = person(2, "max");
 const zoe = person(3, "zoe");
@@ -18,23 +18,36 @@ describe("friends", () => {
       "GET /users/me": () => lea,
       "GET /playlists": () => [],
       "GET /friends": () => lists,
-      "POST /friends": (body) => {
-        if ((body as { username: string }).username !== "max") return Response.json({ detail: "Nobody has this name" }, { status: 404 });
-        return (lists = { ...lists, sent: [max] });
-      },
+      "GET /friends/search": () => [max],
+      "POST /friends": () => (lists = { ...lists, sent: [max] }),
       "POST /friends/2/accept": () => (lists = { ...lists, received: [], friends: [max] }),
     });
     renderApp("/friends");
     return calls;
   }
 
-  test("a request is sent by name, and an unknown one is refused", async () => {
-    setup();
-    await userEvent.type(await screen.findByLabelText("Add a friend"), "nobody{Enter}");
-    expect(await screen.findByText("Nobody has this name")).toBeInTheDocument();
-    await userEvent.clear(screen.getByLabelText("Add a friend"));
-    await userEvent.type(screen.getByLabelText("Add a friend"), " max {Enter}");
+  test("typing a name finds people, leads to their profile, and asks nothing of anyone", async () => {
+    const calls = setup();
+    await userEvent.type(await screen.findByLabelText("Find someone"), "ma{Enter}");
+    expect(await screen.findByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max");
+    expect(calls.some((c) => c.key === "POST /friends")).toBe(false);
+    await userEvent.click(screen.getByRole("button", { name: "Add max" }));
+    expect(await screen.findByText("Request sent")).toBeInTheDocument();
+    await userEvent.clear(screen.getByLabelText("Find someone"));
     expect(within(await screen.findByRole("region", { name: "Waiting for an answer" })).getByText("max")).toBeInTheDocument();
+  });
+
+  test("someone found who asked first can be accepted there", async () => {
+    setup({ received: [max] });
+    await userEvent.type(await screen.findByLabelText("Find someone"), "max");
+    await userEvent.click(within(await screen.findByRole("list", { name: "People found" })).getByRole("button", { name: "Accept max" }));
+    expect(await screen.findByText("Friend")).toBeInTheDocument();
+  });
+
+  test("a name nobody has", async () => {
+    fakeApi({ "GET /users/me": () => lea, "GET /playlists": () => [], "GET /friends": () => ({ friends: [], received: [], sent: [] }), "GET /friends/search": () => [] });
+    renderApp("/friends?q=nobody");
+    expect(await screen.findByText("Nobody has a name close to “nobody”.")).toBeInTheDocument();
   });
 
   test("accepting a request clears the badge", async () => {
@@ -82,6 +95,7 @@ describe("profile", () => {
     nb_comparisons: 1234,
     nb_albums: 0,
     nb_playlists: 0,
+    records: { gold: 0, platinum: 0, diamond: 0 },
     mutual_friends: [zoe],
     albums: [],
     playlists: [],
@@ -101,6 +115,10 @@ describe("profile", () => {
         current = { ...current, relation: "sent" };
         return { friends: [], received: [], sent: [max] };
       },
+      [`DELETE /friends/${max.user_id}`]: () => {
+        current = { ...current, relation: "none" };
+        return { friends: [], received: [], sent: [] };
+      },
     });
     const router = renderApp(`/u/${encodeURIComponent(start.user.username)}${path}`);
     return { calls, router };
@@ -115,8 +133,15 @@ describe("profile", () => {
     expect(within(await screen.findByRole("dialog")).getByRole("link", { name: "zoe" })).toHaveAttribute("href", "/u/zoe");
     await userEvent.keyboard("{Escape}");
     await userEvent.click(await screen.findByRole("button", { name: "Add friend" }));
-    expect(await screen.findByRole("link", { name: "Request sent" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Cancel request" })).toBeInTheDocument();
     expect(calls.find((c) => c.key === "POST /friends")?.body).toEqual({ username: "max/é 1" });
+  });
+
+  test("a request without an answer is taken back", async () => {
+    const { calls } = setup(profile({ relation: "sent" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Cancel request" }));
+    expect(await screen.findByRole("button", { name: "Add friend" })).toBeInTheDocument();
+    expect(calls.some((c) => c.key === `DELETE /friends/${max.user_id}`)).toBe(true);
   });
 
   test("private, shows a name and how to ask", async () => {
@@ -124,7 +149,7 @@ describe("profile", () => {
     expect(await screen.findByText("Private profile")).toBeInTheDocument();
     expect(screen.queryByText("Duels")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Add friend" }));
-    expect(await screen.findByRole("link", { name: "Request sent" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Cancel request" })).toBeInTheDocument();
   });
 
   test("shows the agreement and the playlists", async () => {
@@ -142,6 +167,7 @@ describe("profile", () => {
     const playlists = within(screen.getByRole("region", { name: "Playlists" }));
     expect(playlists.getByRole("link", { name: "Road trip" })).toHaveAttribute("href", "/playlists/1");
     expect(playlists.getByText("Song 3")).toBeInTheDocument();
+    expect(playlists.getByRole("img", { name: "50% ranked" })).toBeInTheDocument();
     expect(playlists.queryByText("See all")).not.toBeInTheDocument();
   });
 
@@ -258,6 +284,69 @@ test("the edit dialog closes once the new title is saved", async () => {
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 });
 
+test("the edit dialog forgets what was left without saving", async () => {
+  fakeApi({
+    "GET /users/me": () => lea,
+    "GET /playlists": () => [playlist()],
+    "GET /playlists/1": () => playlist(),
+    "GET /playlists/1/tracks": () => [],
+  });
+  renderApp("/playlists/1");
+  const open = async () => {
+    await userEvent.click(await screen.findByRole("button", { name: "Options for Road trip" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Edit" }));
+    return screen.findByRole("textbox", { name: "Title" });
+  };
+  await userEvent.type(await open(), " abandoned");
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(await open()).toHaveValue("Road trip");
+});
+
+test("another avatar is chosen in the settings, and shown everywhere", async () => {
+  let me: Person = lea;
+  const calls = fakeApi({
+    "GET /users/me": () => me,
+    "GET /playlists": () => [],
+    "PUT /users/me/avatar": (body) => (me = { ...lea, avatar_design: (body as { design: string }).design }),
+  });
+  renderApp("/settings");
+  const ground = (element: HTMLElement) => element.querySelector("svg")?.style.background;
+  const button = await screen.findByRole("button", { name: "Edit picture" });
+  await userEvent.click(button);
+  expect(await screen.findByRole("button", { name: "Save" })).toBeDisabled();
+  await userEvent.click(screen.getByRole("radio", { name: "waves" }));
+  await userEvent.click(screen.getByRole("radio", { name: "mono" }));
+  await userEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(calls.find((c) => c.key === "PUT /users/me/avatar")?.body).toEqual({ design: expect.stringMatching(/^waves\.mono\.\d+$/) });
+  expect(ground(button)).toBe("rgb(61, 58, 68)");
+  expect(ground(screen.getAllByRole("button", { name: "Your account" })[0]!)).toBe("rgb(61, 58, 68)");
+});
+
+test("the photo of someone is shown, or their drawing when it cannot be", async () => {
+  fakeApi({
+    "GET /users/me": () => lea,
+    "GET /playlists": () => [],
+    "GET /friends": () => ({ friends: [{ ...max, avatar_url: "/api/v1/photos/abc" }], received: [], sent: [] }),
+  });
+  renderApp("/friends");
+  const row = (await screen.findByText("max")).closest("li")!;
+  const photo = row.querySelector("img")!;
+  expect(photo).toHaveAttribute("src", "/api/v1/photos/abc");
+  fireEvent.error(photo);
+  expect(row.querySelector("svg")).toBeInTheDocument();
+});
+
+test("the name is shown as the server saved it", async () => {
+  fakeApi({ "GET /users/me": () => lea, "GET /playlists": () => [], "PATCH /users/me": () => ({ ...lea, username: "lea b" }) });
+  renderApp("/settings");
+  const name = await screen.findByLabelText("Name");
+  await userEvent.clear(name);
+  await userEvent.type(name, "lea  b{Enter}");
+  await waitFor(() => expect(name).toHaveValue("lea b"));
+});
+
 describe("shared playlist", () => {
   function setup({ owner = person(1, "lea"), others = [] as Person[] } = {}) {
     const members: Member[] = [owner, ...others].map((p) => ({ ...p, is_owner: p === owner, nb_comparisons: 5 }));
@@ -299,8 +388,8 @@ describe("shared playlist", () => {
 
     expect(screen.getByText("Song 1")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Remove Song 1" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Update from Deezer" })).not.toBeInTheDocument();
     await userEvent.click(await screen.findByRole("button", { name: "Options for Road trip" }));
+    expect(screen.queryByRole("menuitem", { name: "Update from Deezer" })).not.toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: "Delete" })).not.toBeInTheDocument();
     await userEvent.click(await screen.findByRole("menuitem", { name: "Leave" }));
     await userEvent.click(await screen.findByRole("button", { name: "Leave" }));
@@ -319,5 +408,41 @@ describe("shared playlist", () => {
     expect(await screen.findByRole("button", { name: "Options for Road trip" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Share with friends" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Friends/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("friends who rank the same music", () => {
+  const ranking = (id: number, name: string) => ({ ...person(id, name), playlist_id: id * 10, nb_comparisons: 12, placement_progress: 0.8 });
+  const setup = (rankings: unknown[], me: object = lea) =>
+    fakeApi({
+      "GET /users/me": () => me,
+      "GET /friends": () => ({ friends: [max], received: [], sent: [] }),
+      "GET /playlists": () => [],
+      "GET /playlists/20": () => playlist({ playlist_id: 20, owner: max, role: "viewer" }),
+      "GET /playlists/20/tracks": () => [],
+      "GET /friends/rankings": () => rankings,
+    });
+
+  test("a few faces, then all of them in a window", async () => {
+    setup(["max", "zoe", "tom", "ana", "leo", "eva", "sam"].map((name, i) => ranking(i + 2, name)));
+    const router = renderApp("/playlists/20");
+    // Max's ranking is the page itself.
+    expect(await screen.findByText("6 other friends ranked it")).toBeInTheDocument();
+    const faces = within(screen.getByRole("list", { name: "Friends who ranked it" }));
+    expect(faces.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/playlists/30", "/playlists/40", "/playlists/50", "/playlists/60", "/playlists/70"]);
+    await userEvent.click(faces.getByRole("button", { name: "See all the friends who ranked it" }));
+    const all = within(await screen.findByRole("dialog"));
+    expect(all.getAllByText("12 duels, 80% ranked")).toHaveLength(6);
+    await userEvent.click(all.getByRole("link", { name: /sam/ }));
+    expect(router.state.location.pathname).toBe("/playlists/80");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  test("nothing without any, and guests are not asked", async () => {
+    const calls = setup([ranking(2, "max")], { ...lea, is_guest: true });
+    renderApp("/playlists/20");
+    await screen.findByRole("heading", { name: "Road trip" });
+    expect(calls.map((c) => c.key)).not.toContain("GET /friends/rankings");
+    expect(screen.queryByRole("list", { name: "Friends who ranked it" })).not.toBeInTheDocument();
   });
 });

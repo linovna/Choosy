@@ -13,11 +13,12 @@ class Settings(BaseModel):
     jwt_secret_key: str = Field(default=DEFAULT_JWT_SECRET, repr=False)
     jwt_algorithm: str = "HS256"
     jwt_access_token_expire_minutes: int = 60 * 24
-    cors_origins: list[str] = Field(default_factory=list)
     # Given to guest accounts by POST /auth/demo, which is off when both are empty.
     demo_album_ids: list[int] = Field(default_factory=list)
     demo_playlist_ids: list[int] = Field(default_factory=list)
     demo_account_ttl_hours: int = 24
+    # Anyone can sign in to the test accounts, without a password: only to develop.
+    test_mode: bool = False
     # Fewer people than this, and the common scores of an album are only the taste of a few.
     min_people_for_common_scores: int = Field(default=5, ge=1)
 
@@ -26,12 +27,8 @@ class Settings(BaseModel):
         return bool(self.demo_album_ids or self.demo_playlist_ids)
 
 
-def _parse_list(raw_value: str | None) -> list[str]:
-    return [item.strip() for item in (raw_value or "").split(",") if item.strip()]
-
-
 def _parse_ids(raw_value: str | None) -> list[int]:
-    return [int(item) for item in _parse_list(raw_value) if item.isdigit()]
+    return [int(item) for item in (raw_value or "").split(",") if item.strip().isdigit()]
 
 
 @lru_cache
@@ -43,14 +40,16 @@ def get_settings() -> Settings:
         jwt_secret_key=os.getenv("JWT_SECRET_KEY", DEFAULT_JWT_SECRET),
         jwt_algorithm=os.getenv("JWT_ALGORITHM", "HS256"),
         jwt_access_token_expire_minutes=int(os.getenv("JWT_ACCESS_TOKEN_EXPIRE_MINUTES", str(60 * 24))),
-        cors_origins=_parse_list(os.getenv("CORS_ORIGINS")),
         demo_album_ids=_parse_ids(os.getenv("DEMO_ALBUM_IDS")),
         demo_playlist_ids=_parse_ids(os.getenv("DEMO_PLAYLIST_IDS")),
         demo_account_ttl_hours=int(os.getenv("DEMO_ACCOUNT_TTL_HOURS", "24")),
+        test_mode=(os.getenv("TEST_MODE") or "").strip().lower() in ("1", "true", "yes", "on"),
         min_people_for_common_scores=int(os.getenv("MIN_PEOPLE_FOR_COMMON_SCORES") or 5),
     )
     if settings.app_env == "production" and (
         settings.jwt_secret_key in (DEFAULT_JWT_SECRET, "change-me-for-dev") or len(settings.jwt_secret_key) < 32
     ):
         raise RuntimeError("Set a random JWT_SECRET_KEY of at least 32 characters in production.")
+    if settings.app_env == "production" and settings.test_mode:
+        raise RuntimeError("TEST_MODE opens accounts without a password: never in production.")
     return settings

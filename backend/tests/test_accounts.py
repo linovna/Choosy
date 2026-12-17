@@ -2,9 +2,10 @@ import pytest
 from conftest import sign_up
 from sqlalchemy import select, update
 from test_api import API, guest, import_playlist
+from test_covers import picture
 
 from app.core.config import get_settings
-from app.models import AppUser, RateLimit
+from app.models import AppUser, RateLimit, UserPhoto
 from app.services.rate_limit_service import visitor_key
 
 PASSWORD = "password123"
@@ -17,6 +18,10 @@ def register(client, **changes):
 
 def login(client, password, email="lea@example.com"):
     return client.post(f"{API}/auth/login", json={"email": email, "password": password})
+
+
+def delete_account(client, auth, password=PASSWORD):
+    return client.request("DELETE", f"{API}/users/me", json={"current_password": password}, headers=auth)
 
 
 @pytest.mark.parametrize("name", ["", "   ", "a​b", "a\x00b", "a‮b", "x" * 51])
@@ -54,8 +59,8 @@ def test_changing_the_password_ends_the_other_sessions(client, auth):
     new = {"current_password": PASSWORD, "new_password": "another-password"}
     assert client.post(url, json=new | {"current_password": "wrong"}, headers=auth).status_code == 403
     token = client.post(url, json=new, headers=auth).json()["access_token"]
-    assert client.get(f"{API}/auth/me", headers=auth).status_code == 401
-    assert client.get(f"{API}/auth/me", headers={"Authorization": f"Bearer {token}"}).status_code == 200
+    assert client.get(f"{API}/users/me", headers=auth).status_code == 401
+    assert client.get(f"{API}/users/me", headers={"Authorization": f"Bearer {token}"}).status_code == 200
     assert login(client, PASSWORD).status_code == 401
     assert login(client, "another-password").status_code == 200
 
@@ -77,12 +82,43 @@ def test_a_guest_has_no_password_to_change(client, deezer):
     assert client.post(f"{API}/users/me/password", json=body, headers=guest(client)).status_code == 403
 
 
+def test_deleting_the_account_leaves_nothing(client, auth, session_factory):
+    assert client.put(f"{API}/users/me/photo", content=picture(), headers=auth).status_code == 200
+    assert delete_account(client, auth).status_code == 204
+    assert client.get(f"{API}/users/me", headers=auth).status_code == 401
+    assert login(client, PASSWORD).status_code == 401
+    with session_factory() as db:
+        assert db.scalars(select(AppUser)).all() == db.scalars(select(UserPhoto)).all() == []
+    sign_up(client, "lea")
+
+
+def test_deleting_the_account_takes_the_password(client, auth, deezer):
+    refused = delete_account(client, auth, "wrong")
+    assert (refused.status_code, refused.json()["detail"]) == (403, "The current password is wrong")
+    assert delete_account(client, guest(client)).status_code == 403
+    assert client.get(f"{API}/users/me", headers=auth).status_code == 200
+
+
+def test_attempts_to_delete_the_account_are_limited(client, auth):
+    assert [delete_account(client, auth, "wrong").status_code for _ in range(21)] == [403] * 20 + [429]
+
+
+def test_an_address_is_checked_before_the_password(client, auth):
+    def check(email):
+        return client.post(f"{API}/auth/email-check", json={"email": email}).status_code
+
+    assert check("nina@example.com") == 204
+    assert check("Lea@Example.com") == 409, "taken, whatever its case"
+    assert check("nina@example") == 422
+    assert [check("nina@example.com") for _ in range(28)][-1] == 429
+
+
 def test_attempts_to_sign_in_are_limited(client, auth, session_factory):
     codes = [login(client, "wrong").status_code for _ in range(20)]
-    assert codes == [401] * 19 + [429], "the fixture signed in once"
+    assert codes == [401] * 20
     refused = login(client, PASSWORD)
     assert (refused.status_code, refused.headers["Retry-After"]) == (429, "60")
-    assert client.get(f"{API}/auth/me", headers=auth).status_code == 200
+    assert client.get(f"{API}/users/me", headers=auth).status_code == 200
     with session_factory() as db:
         assert all("testclient" not in key for key in db.scalars(select(RateLimit.key)))
         db.execute(update(RateLimit).values(started_at=db.scalar(select(AppUser.created_at)).replace(year=2020)))

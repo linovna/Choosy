@@ -25,6 +25,11 @@ class PlaylistTrack(Base):
     # Place on Deezer, from 1: the order of the tracks whose ratings are equal, hence of all of them at first.
     position: Mapped[int] = mapped_column(Integer, nullable=False)
     elo_rating: Mapped[float] = mapped_column(DOUBLE_PRECISION, nullable=False, server_default="800")
+    # Standard deviation of the rating, in points.
+    doubt: Mapped[float] = mapped_column(DOUBLE_PRECISION, nullable=False, server_default="300")
+    # Both at the start of the period (see `Playlist.period_started_at`). Null during the first one.
+    start_rating: Mapped[float | None] = mapped_column(DOUBLE_PRECISION, nullable=True)
+    start_doubt: Mapped[float | None] = mapped_column(DOUBLE_PRECISION, nullable=True)
     matches_played: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     wins: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     losses: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")

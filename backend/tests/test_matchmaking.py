@@ -1,12 +1,11 @@
 import random
 from collections import Counter
 from functools import partial
-from itertools import combinations
 
 import pytest
 
 from app.core.ranking import DUELS_BEFORE_PAUSE, LONG_PLAYLIST
-from app.services.matchmaking_service import DuelSession, MatchmakingService, _select_among
+from app.services.matchmaking_service import DuelSession, MatchmakingService
 from app.services.matchmaking_service import MatchmakingCandidate as C
 
 # The priorities alone; the surprises have their own tests.
@@ -42,20 +41,30 @@ def test_same_seed_gives_the_same_pair():
     assert select(tracks, rng=random.Random(7)) == select(tracks, rng=random.Random(7))
 
 
-def test_provisional_track_meets_the_closest_settled_track():
-    tracks = [C(1, 820, 2), C(2, 820, 3), C(3, 900, 9), C(4, 830, 9)]
+def test_the_track_that_played_least_meets_the_closest_rating():
+    tracks = [C(1, 820, 2), C(2, 810, 3), C(3, 900, 9), C(4, 825, 9)]
     assert ids(select(tracks)) == {1, 4}
+    tracks = [C(1, 700, 8), C(2, 900, 9), C(3, 910, 20), C(4, 1200, 20)]
+    assert ids(select(tracks)) == {1, 2}
 
 
-def test_settled_tracks_meet_at_the_closest_rating():
-    tracks = [C(1, 700, 9), C(2, 900, 9), C(3, 910, 9), C(4, 1200, 9)]
-    assert ids(select(tracks)) == {2, 3}
+def test_each_past_meeting_counts_as_a_hundred_points():
+    tracks = [C(1, 800, 8), C(2, 810, 9), C(3, 890, 9), C(4, 980, 20), C(5, 1200, 20)]
+    for times, opponent in ((0, 2), (1, 3), (2, 4)):
+        met = {1: {2: times, 3: max(0, times - 1)}}
+        assert ids(select(tracks, lambda track: met.get(track, {}))) == {1, opponent}  # noqa: B023
 
 
-def test_recent_pairs_are_avoided_at_equal_distance():
-    tracks = [C(1, 800, 9), C(2, 810, 9), C(3, 820, 9)]
-    for seed in range(20):
-        assert ids(select(tracks, {(1, 2): 1}, rng=random.Random(seed))) == {2, 3}
+def test_the_best_fifth_plays_half_as_much_again():
+    """Ten tracks: the best two are due until they have played 1.5 times as much."""
+    others = [C(i, 800 - 10 * i, 10) for i in range(3, 11)]
+    assert 1 in ids(select([C(1, 1500, 14), C(2, 1200, 16), *others]))
+    assert select([C(1, 1500, 16), C(2, 1200, 16), *others])[0].track_id >= 3
+
+
+def test_equal_ratings_do_not_make_favourites_of_the_first_tracks():
+    seeds = {select([C(i, 800, 9) for i in range(10)], rng=random.Random(s))[0].track_id for s in range(200)}
+    assert seeds == set(range(10))
 
 
 def play_until_the_dose_is_done(tracks, duels=(), seed=0, long_from=1000):
@@ -146,8 +155,8 @@ def test_a_half_ranked_playlist_keeps_the_limit():
 
 
 def test_some_duels_are_a_surprise():
-    """The closest pair is always the same: any other one was drawn."""
-    tracks = [C(1, 800, 9), C(2, 801, 9), *(C(i, 1000 * i, 9) for i in range(3, 20))]
+    """The track that played least and its neighbour are always the same: any other pair was drawn."""
+    tracks = [C(1, 800, 5), C(2, 801, 9), *(C(i, 1000 * i, 9) for i in range(3, 20))]
     rng = random.Random(0)
     surprises = sum(ids(MatchmakingService.select_matchup(tracks, rng=rng)) != {1, 2} for _ in range(1000))
     assert 200 < surprises < 300
@@ -160,22 +169,6 @@ def test_a_new_album_repeats_a_track_before_all_have_played():
         duels, _ = play_until_the_dose_is_done([C(i, 800, 0) for i in range(12)], seed=seed)
         repeated += len({t for duel in duels[:6] for t in duel}) < 12
     assert 80 < repeated < 180
-
-
-def test_settled_tracks_meet_as_if_every_pair_was_compared():
-    """The search stops early: same pair, same sides and same draw among ties as with the whole list."""
-    rng = random.Random(1)
-    for seed in range(2000):
-        size = rng.randint(2, 9)
-        tracks = [C(i, rng.choice([700, 800, 810, 820, rng.gauss(800, 50)]), 9) for i in rng.sample(range(99), size)]
-        played = [tuple(sorted(rng.sample([c.track_id for c in tracks], 2))) for _ in range(rng.randint(0, 6))]
-        excluded, recent = set(played[::2]), Counter(played)
-
-        pairs = [p for p in combinations(tracks, 2) if tuple(sorted(c.track_id for c in p)) not in excluded]
-        keys = [(abs(a.elo_rating - b.elo_rating), recent[tuple(sorted((a.track_id, b.track_id)))]) for a, b in pairs]
-        best = [pair for pair, key in zip(pairs, keys, strict=True) if key == min(keys)]
-        expected = random.Random(seed).choice(best) if best else None
-        assert _select_among(tracks, [], excluded, recent, random.Random(seed)) == expected
 
 
 def play_until_the_pause(tracks, duels=()):

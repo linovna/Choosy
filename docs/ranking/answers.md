@@ -202,8 +202,20 @@ strong choices, 60 playlists, margin of 75 points:
 | Under 100 points felt | 107 / 88 | 98 / 75 | 290 / 198 | 252 / 163 |
 
 The order does not suffer in either case. The margin must be fitted per person, like the threshold: a fixed one
-stretches the ratings of someone who never calls a draw, which hurts close tastes and, by luck, helps marked ones. That
-fit has not been simulated.
+stretches the ratings of someone who never calls a draw, which hurts close tastes and, by luck, helps marked ones.
+
+The margin is fitted from the share of draws of each person, as if their duels were all even: they nearly are, since
+opponents are chosen close. Ten imaginary answers without a draw keep one draw from making a habit. With the code of the
+application, without its dose, 60 playlists, distance at 10 / 20 duels per track:
+
+| Listener calls a draw | Close: margin of 75 | Fitted margin | Marked: margin of 75 | Fitted margin |
+| --- | --- | --- | --- | --- |
+| Never | 154 / 112 | 106 / 76 | 135 / 115 | 178 / 109 |
+| Under 50 points felt | 115 / 80 | 101 / 71 | 139 / 92 | 190 / 120 |
+| Under 100 points felt | 100 / 73 | 97 / 70 | 184 / 122 | 205 / 129 |
+
+The fitted margin is even across listeners, and never far worse than the best one on close tastes, where the fixed one
+may lose a third. On marked tastes the fixed margin keeps its lucky lead. The order stays the same within a point.
 
 A draw is also a real answer: with a listener who calls one under 60 points, the bold line of the main table needs 104
 answers for close tastes instead of 116.

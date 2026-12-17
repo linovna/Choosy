@@ -18,18 +18,23 @@ limit_searches = limit_by_user("search", 20)
 
 
 @router.get("", response_model=list[AlbumPublic])
-def search_albums(q: str = Query("", max_length=100), db: Session = Depends(get_db)) -> list[AlbumPublic]:
+def search_albums(
+    q: str = Query("", max_length=100),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+) -> list[AlbumPublic]:
     """Among the albums ranked here, most ranked first. Deezer is not asked."""
-    return AlbumService().search(db, text=q)
+    return AlbumService().search(db, viewer=current_user, text=q)
 
 
 @router.get("/deezer", response_model=list[AlbumPublic], dependencies=[Depends(limit_searches)])
 def search_deezer(
     q: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100), Query()],
     db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
 ) -> list[AlbumPublic]:
     """Among all the albums of Deezer. To call once the typing stops, not at each letter."""
-    return AlbumService().search_deezer(db, text=q, deezer=DeezerService())
+    return AlbumService().search_deezer(db, viewer=current_user, text=q, deezer=DeezerService())
 
 
 @router.get("/{album_id}", response_model=AlbumRanking)

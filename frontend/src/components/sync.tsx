@@ -1,4 +1,3 @@
-import { RefreshCwIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { TrackRow } from "@/components/media";
@@ -7,8 +6,8 @@ import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { api, type SyncedTrack, type SyncReport } from "@/lib/api";
 import { keep, usePlaylistMutation } from "@/lib/queries";
 
-/** Takes the latest tracks from Deezer, then shows what changed. The ranking is kept. */
-export function SyncButton({ playlistId }: { playlistId: number }) {
+/** Takes the latest tracks from Deezer, then shows what changed in `report`. The ranking is kept. */
+export function useSync(playlistId: number) {
   const [report, setReport] = useState<SyncReport | null>(null);
   const [open, setOpen] = useState(false);
   const sync = usePlaylistMutation(
@@ -16,33 +15,27 @@ export function SyncButton({ playlistId }: { playlistId: number }) {
     (client, { playlist }) => keep.newTracks(client, playlist),
   );
 
-  const run = () =>
+  const run = () => {
+    // The menu that asked for it is closed: this says that it is running.
+    const id = toast.loading("Updating from Deezer…");
     sync.mutate(undefined, {
       onSuccess: (result) => {
         if (result.added.length + result.returned.length + result.gone.length === 0) {
-          toast.success("Already up to date");
+          toast.success("Already up to date", { id });
           return;
         }
+        toast.dismiss(id);
         setReport(result);
         setOpen(true);
       },
-      onError: (error) => toast.error(error.message),
+      onError: (error) => toast.error(error.message, { id }),
     });
+  };
 
-  return (
-    <>
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={run}
-        disabled={sync.isPending}
-        focusableWhenDisabled
-        aria-busy={sync.isPending || undefined}
-        aria-label="Update from Deezer"
-        title="Update from Deezer"
-      >
-        <RefreshCwIcon className={sync.isPending ? "animate-spin" : undefined} />
-      </Button>
+  return {
+    run,
+    isRunning: sync.isPending,
+    report: (
       <Dialog open={open} onOpenChange={setOpen} title="Updated from Deezer">
         {report && (
           <>
@@ -55,8 +48,8 @@ export function SyncButton({ playlistId }: { playlistId: number }) {
           <Button onClick={() => setOpen(false)}>Done</Button>
         </DialogFooter>
       </Dialog>
-    </>
-  );
+    ),
+  };
 }
 
 function TrackGroup({ title, tracks }: { title: string; tracks: SyncedTrack[] }) {

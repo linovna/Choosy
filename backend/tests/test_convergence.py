@@ -1,6 +1,6 @@
-"""Speed of convergence of the real matchmaking and Elo services, on simulated playlists with fixed seeds.
+"""What the services of the application give in few duels, dose and surprises included, on simulated listeners.
 
-The floors sit a few points under the measured values. The full comparison: python -m simulations.convergence.
+The floors sit a few points under the values measured with 100 playlists: python -m simulations.application.
 """
 
 import statistics
@@ -8,18 +8,19 @@ from functools import cache
 
 import pytest
 
-from simulations.convergence import Run, mean_curve, order_accuracy, rating_error, reached, simulate
-
-SIZE = 50
+from simulations import convergence
+from simulations.application import follow
+from simulations.convergence import order_accuracy, rating_error, reached
 
 
 @cache
-def runs(strategy: str, mood: str) -> list[Run]:
-    return [simulate(strategy, SIZE, duels_per_track=20, mood=mood, seed=seed) for seed in range(10)]
+def mean(measure: str, shape: str, duels_per_track: int, size: int = 50) -> float:
+    return statistics.fmean(run[measure][duels_per_track - 1] for run in runs(shape, size))
 
 
-def accuracy(strategy: str, mood: str, duels_per_track: int) -> float:
-    return mean_curve(runs(strategy, mood), "accuracy")[duels_per_track - 1]
+@cache
+def runs(shape: str, size: int) -> list[dict[str, list[float]]]:
+    return [follow(seed, size, shape) for seed in range(12)]
 
 
 def test_measures():
@@ -32,18 +33,25 @@ def test_measures():
     assert reached([0.7, 0.9, 0.7], 0.8) is None
 
 
-def test_placement_ends_quickly_with_a_useful_order():
-    """What the user sees when the interface says "Ranked": about 160 duels, 76% of the pairs in order."""
-    done = runs("current", "noisy")
-    assert all(r.ranked_at is not None and r.ranked_at <= 4 * SIZE for r in done)
-    assert statistics.fmean(r.ranked_accuracy for r in done) > 0.72
+@pytest.mark.parametrize(
+    "shape, size, duels, order, points",
+    [
+        ("narrow", 50, 2, 0.67, 175),
+        ("narrow", 50, 10, 0.81, 112),
+        ("narrow", 50, 20, 0.86, 85),
+        ("wide", 50, 2, 0.75, 465),
+        ("wide", 50, 10, 0.91, 190),
+        ("wide", 50, 20, 0.94, 120),
+        ("narrow", 12, 2, 0.65, 185),
+        ("narrow", 12, 10, 0.81, 115),
+    ],
+)
+def test_the_ranking_is_right_early_then_precise(shape, size, duels, order, points):
+    assert mean("order", shape, duels, size) > order
+    assert mean("points", shape, duels, size) < points
 
 
-def test_ten_duels_per_track_give_a_good_order():
-    assert accuracy("current", "noisy", 10) > 0.77
-
-
-@pytest.mark.xfail(strict=True, reason="known limit after the placement, see docs/ranking/duels.md")
-def test_matchmaking_beats_random_pairs_in_the_long_run():
-    """Strict: once the matchmaking is fixed, this test asks to be unmarked."""
-    assert accuracy("current", "steady", 20) > accuracy("random", "steady", 20)
+def test_it_does_better_than_the_application_before():
+    """The Elo with two K-factors and the closest pairs, used until December 2026, could only win or lose."""
+    former = [convergence.simulate("current", 50, duels_per_track=10, mood="noisy", seed=seed) for seed in range(12)]
+    assert mean("order", "narrow", 10) > convergence.mean_curve(former, "accuracy")[9]

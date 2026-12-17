@@ -1,10 +1,9 @@
 """How many duels does a playlist need before its ranking is right?
 
 Every track gets a hidden rating, a simulated listener answers the duels, and the ranking found is compared
-with the hidden one. The "current" strategy runs the real matchmaking and Elo services, not a copy.
-The other strategies only exist here, as points of comparison.
+with the hidden one. The "current" strategy is what the application did until December 2026 (former.py).
 
-    DATABASE_URL=sqlite:// python -m simulations.convergence --help
+    python -m simulations.convergence --help
 
 (The database is never used, but importing the services asks for its address.)
 """
@@ -23,11 +22,10 @@ from functools import partial
 from itertools import combinations
 
 from app.core.ranking import PLACEMENT_MATCH_THRESHOLD
-from app.services.elo_service import EloService, EloUpdateInput
-from app.services.matchmaking_service import MatchmakingCandidate, MatchmakingService
+from simulations.former import EloService, EloUpdateInput, closest_pair
 
 START_RATING = 800.0
-RECENT_WINDOW = 50  # as in MatchupService.get_next_matchup
+RECENT_WINDOW = 50
 # Hidden ratings: normal law (mean, standard deviation), cut at the bounds below, see docs/ranking/method.md.
 SPREADS = {"narrow": (1000.0, 200.0, 400.0, 1600.0), "wide": (1600.0, 530.0, 10.0, 3200.0)}
 LOGIT = math.log(10) / 400
@@ -73,13 +71,8 @@ Strategy = Callable[[Session, random.Random], Pair]
 
 
 def current(session: Session, rng: random.Random) -> Pair:
-    """The priorities of the application, without its dose nor its surprises."""
-    tracks = [
-        MatchmakingCandidate(i, r, n) for i, (r, n) in enumerate(zip(session.ratings, session.played, strict=True))
-    ]
-    pair = MatchmakingService.select_matchup(tracks, recent_pair_counts=Counter(session.recent), rng=rng, surprise=0)
-    assert pair is not None
-    return pair[0].track_id, pair[1].track_id
+    """The priorities of the application until December 2026."""
+    return closest_pair(session.ratings, session.played, Counter(session.recent), rng)
 
 
 def random_pair(session: Session, rng: random.Random) -> Pair:

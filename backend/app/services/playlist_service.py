@@ -10,14 +10,15 @@ from sqlalchemy import ColumnElement, and_, false, func, or_, select, union
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
-from app.core.ranking import PODIUM_FROM
+from app.core.ranking import PODIUM_FROM, STANDOUT_BELOW, is_provisional
 from app.models.album import Album
 from app.models.app_user import AppUser
 from app.models.playlist import Playlist
 from app.models.playlist_member import PlaylistMember
 from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
 from app.models.track import Track
-from app.schemas.playlists import Role
+from app.schemas.playlists import Kind, Role
+from app.schemas.social import FriendRanking, UserSummary
 from app.services.catalog_service import (
     ImportIssue,
     ImportIssues,
@@ -29,6 +30,7 @@ from app.services.catalog_service import (
 )
 from app.services.deezer_service import DeezerService
 from app.services.friend_service import friends_of
+from app.services.rating_service import TrackRating, rarity, tie_groups
 
 logger = logging.getLogger(__name__)
 
@@ -100,6 +102,20 @@ def counted_for_everyone() -> ColumnElement[bool]:
     )
 
 
+def ranked_by_friends(viewer: AppUser) -> ColumnElement[bool]:
+    """
+    The rankings of someone's friends they may know of: those on the profiles they may see, each made by one person,
+    from the first duel. A hidden one stays out, even for someone it is shared with.
+    """
+    return and_(
+        Playlist.user_id.in_(friends_of(viewer.user_id)),
+        Playlist.user.has(open_to(viewer)),
+        Playlist.is_hidden.is_(False),
+        ~Playlist.members.any(),
+        Playlist.nb_comparisons > 0,
+    )
+
+
 def _creator(info: dict[str, Any]) -> str | None:
     creator = info.get("creator") if isinstance(info.get("creator"), dict) else {}
     return str(creator.get("name") or "").strip() or None
@@ -120,6 +136,24 @@ def _deezer_values(deezer_id: int, info: dict[str, Any]) -> dict[str, Any]:
 class PlaylistService:
     def list_playlists(self, db: Session, *, user_id: int) -> list[Playlist]:
         return list(db.scalars(select(Playlist).where(accessible_to(user_id)).order_by(Playlist.playlist_id.desc())))
+
+    def list_friend_rankings(self, db: Session, *, viewer: AppUser, kind: Kind, deezer_id: int) -> list[FriendRanking]:
+        """The friends who rank the same music on their side, most duels first."""
+        source = Playlist.album_id if kind == "album" else Playlist.deezer_playlist_id
+        rankings = db.scalars(
+            select(Playlist)
+            .where(source == deezer_id, ranked_by_friends(viewer))
+            .order_by(Playlist.nb_comparisons.desc(), Playlist.playlist_id)
+        )
+        return [
+            FriendRanking(
+                **UserSummary.model_validate(p.owner).model_dump(),
+                playlist_id=p.playlist_id,
+                nb_comparisons=p.nb_comparisons,
+                placement_progress=p.placement_progress,
+            )
+            for p in rankings
+        ]
 
     def get_playlist(self, db: Session, *, user_id: int, playlist_id: int) -> Playlist:
         playlist = db.scalar(select(Playlist).where(accessible_to(user_id), Playlist.playlist_id == playlist_id))
@@ -282,7 +316,7 @@ class PlaylistService:
             db.commit()
             rows = catalog_tracks(deezer.get_playlist_tracks(deezer_id), ImportIssues())
         for last_try in (False, True):
-            self._lock(db, playlist_id)
+            self.lock(db, playlist_id)
             if db.scalar(select(PlaylistTrack.track_id).where(PlaylistTrack.playlist_id == playlist_id).limit(1)):
                 db.commit()
                 return
@@ -322,7 +356,7 @@ class PlaylistService:
             info, payload = None, deezer.get_playlist_tracks(deezer_id)
         rows = catalog_tracks(payload, ImportIssues())
 
-        self._lock(db, playlist_id)
+        self.lock(db, playlist_id)
         if info:
             # Corrected for everyone; the others get the change in their ranking when they update it.
             save_album(db, album_id, info, rows)
@@ -369,7 +403,7 @@ class PlaylistService:
 
     def remove_track(self, db: Session, *, user_id: int, playlist_id: int, track_id: int) -> Playlist:
         playlist = self.get_owned_playlist(db, user_id=user_id, playlist_id=playlist_id)
-        self._lock(db, playlist_id)
+        self.lock(db, playlist_id)
         pt = db.get(PlaylistTrack, (playlist_id, track_id), populate_existing=True)
         if not pt or pt.hidden:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Track not found in playlist")
@@ -382,8 +416,8 @@ class PlaylistService:
         return playlist
 
     @staticmethod
-    def _lock(db: Session, playlist_id: int) -> None:
-        """One change to the list of tracks at a time. Duels can still be saved meanwhile."""
+    def lock(db: Session, playlist_id: int) -> None:
+        """One change at a time to the list of tracks or to the ratings."""
         found = db.scalar(
             select(Playlist.playlist_id).where(Playlist.playlist_id == playlist_id).with_for_update(key_share=True)
         )
@@ -419,3 +453,22 @@ class PlaylistService:
             self.load_tracks(db, playlist=playlist, deezer=deezer)
             rows = list(db.scalars(query))
         return rows
+
+
+def precision_of(ranked: list[PlaylistTrack]) -> tuple[list[int | None], int | None]:
+    """What the duels do not say yet, and what they already say: the groups of ties, then how rare the favourite is."""
+    played = [pt for pt in ranked if pt.matches_played]
+    groups = dict(
+        zip(
+            (pt.track_id for pt in played),
+            tie_groups([TrackRating(pt.elo_rating, pt.doubt) for pt in played]),
+            strict=True,
+        )
+    )
+    one_in = None
+    # Tracks not placed yet are all in the middle: anything would stand out among them.
+    if len(ranked) > 3 and not any(is_provisional(pt.matches_played) for pt in ranked):
+        chance = rarity([pt.elo_rating for pt in ranked], ranked[0].doubt)
+        if chance < STANDOUT_BELOW:
+            one_in = round(1 / max(chance, 0.001))
+    return [groups.get(pt.track_id) for pt in ranked], one_in

@@ -2,20 +2,22 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useShell } from "@/components/app-shell";
+import { EditableAvatar } from "@/components/avatar-dialog";
+import { ChangePasswordButton } from "@/components/change-password";
+import { DeleteAccountButton } from "@/components/delete-account";
 import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { SwitchField } from "@/components/ui/switch";
-import { Volume } from "@/components/ui/volume";
 import { VisibilityField } from "@/components/visibility";
-import { api, session, type User } from "@/lib/api";
-import { preferences, usePreferences } from "@/lib/preferences";
+import { api, type User } from "@/lib/api";
+import { preferences, usePreference } from "@/lib/preferences";
 import { meQuery, useMe } from "@/lib/queries";
 import { signOut } from "@/lib/sign-out";
 
 export function SettingsPage() {
   const { data: me } = useMe();
-  const prefs = usePreferences();
+  const showMargins = usePreference("showMargins");
   const { openSignUp } = useShell();
 
   return (
@@ -34,41 +36,37 @@ export function SettingsPage() {
             </div>
           </Section>
         )}
-        <Section title="Listening">
-          <SwitchField
-            label="Keep a preview playing during duels"
-            description="One of the two songs at random, then the other."
-            checked={prefs.autoplay}
-            onCheckedChange={(autoplay) => preferences.set({ autoplay })}
-          />
-          <div className="flex items-center justify-between gap-6">
-            <p className="text-sm font-medium">Volume of the previews</p>
-            <Volume />
-          </div>
-        </Section>
+        {me && !me.is_guest && (
+          <>
+            <Section title="Account">
+              <div className="flex flex-col gap-6 sm:flex-row sm:gap-8">
+                <EditableAvatar user={me} labelled className="size-32" />
+                <ProfileForm key={me.user_id} user={me} />
+              </div>
+              <div className="flex flex-col gap-2 border-t pt-5 sm:flex-row">
+                <ChangePasswordButton />
+                <Button variant="outline" onClick={signOut}>
+                  Sign out
+                </Button>
+                {/* Away from the others: it is not one to press by mistake. */}
+                <div className="flex flex-col sm:ml-auto">
+                  <DeleteAccountButton />
+                </div>
+              </div>
+            </Section>
+            <Section title="Privacy">
+              <Privacy user={me} />
+            </Section>
+          </>
+        )}
         <Section title="Rankings">
           <SwitchField
-            label="Ask before removing a track"
-            checked={prefs.confirmTrackRemoval}
-            onCheckedChange={(confirmTrackRemoval) => preferences.set({ confirmTrackRemoval })}
+            label="Show the margin of each rating"
+            description="1240 ±90: the real rating is almost surely within 90 points. It shrinks as you play."
+            checked={showMargins}
+            onCheckedChange={(showMargins) => preferences.set({ showMargins })}
           />
         </Section>
-        {me && !me.is_guest && (
-          <Section title="Privacy">
-            <Privacy user={me} />
-          </Section>
-        )}
-        {me && !me.is_guest && (
-          <Section title="Account">
-            <ProfileForm key={me.user_id} user={me} />
-            <PasswordForm />
-            <div>
-              <Button variant="outline" onClick={signOut}>
-                Sign out
-              </Button>
-            </div>
-          </Section>
-        )}
       </div>
     </div>
   );
@@ -90,7 +88,7 @@ function Privacy({ user }: { user: User }) {
     <>
       <VisibilityField value={visibility.isPending ? visibility.variables : user.visibility} onChange={(v) => visibility.mutate(v)} />
       <SwitchField
-        label="Suggest me to friends of my friends"
+        label="Suggest me to other people"
         checked={suggested.isPending ? suggested.variables : user.is_suggested}
         onCheckedChange={(checked) => suggested.mutate(checked)}
       />
@@ -117,6 +115,8 @@ function ProfileForm({ user }: { user: User }) {
     mutationFn: api.updateMe,
     onSuccess: (saved) => {
       client.setQueryData(meQuery.queryKey, saved);
+      // As the server tidied them.
+      setUsername(saved.username);
       setEmail(saved.email);
       setPassword("");
       toast.success("Profile saved");
@@ -124,12 +124,18 @@ function ProfileForm({ user }: { user: User }) {
   });
   const newEmail = email.trim().toLowerCase() !== user.email;
   const changed = username.trim() !== user.username || email.trim() !== user.email;
+  const cancel = () => {
+    setUsername(user.username);
+    setEmail(user.email);
+    setPassword("");
+    save.reset();
+  };
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     save.mutate({ username: username.trim(), ...(newEmail && { email: email.trim(), current_password: password }) });
   };
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4">
+    <form onSubmit={onSubmit} className="flex min-w-0 flex-1 flex-col gap-4">
       <Field label="Name" name="name" autoComplete="nickname" value={username} onChange={(e) => setUsername(e.target.value)} maxLength={50} required />
       <Field
         label="Email"
@@ -151,42 +157,16 @@ function ProfileForm({ user }: { user: User }) {
         />
       )}
       {save.error && <ErrorText>{save.error.message}</ErrorText>}
-      <div>
-        <Button type="submit" busy={save.isPending} disabled={!changed || !username.trim()}>
-          Save
-        </Button>
-      </div>
-    </form>
-  );
-}
-
-function PasswordForm() {
-  const save = useMutation({ mutationFn: api.changePassword });
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const values = new FormData(form);
-    save.mutate(
-      { current_password: String(values.get("current_password")), new_password: String(values.get("new_password")) },
-      {
-        onSuccess: (token) => {
-          session.set(token.access_token);
-          form.reset();
-          toast.success("Password changed");
-        },
-      },
-    );
-  };
-  return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4 border-t pt-5">
-      <Field label="Current password" name="current_password" type="password" autoComplete="current-password" required />
-      <Field label="New password (8 characters or more)" name="new_password" type="password" autoComplete="new-password" minLength={8} required />
-      {save.error && <ErrorText>{save.error.message}</ErrorText>}
-      <div>
-        <Button type="submit" busy={save.isPending}>
-          Change password
-        </Button>
-      </div>
+      {changed && (
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={cancel} disabled={save.isPending}>
+            Cancel
+          </Button>
+          <Button type="submit" busy={save.isPending} disabled={!username.trim()}>
+            Save
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

@@ -1,4 +1,4 @@
-import { addPerch, maybeSurprise, noteVisit, QUIET } from "@/lib/surprises";
+import { addPerch, maybeSurprise, QUIET } from "@/lib/surprises";
 
 /** A place on the page, at this distance from the top of a window 768 px high. */
 function perchAt(top: number) {
@@ -41,15 +41,14 @@ describe("surprises", () => {
     remove();
   });
 
-  it("two visits never follow each other closely, milestones included", () => {
+  it("two visits never follow each other closely", () => {
     const { come, remove } = perchAt(300);
-    noteVisit();
-    draw();
-    expect(come).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(QUIET);
     draw();
     draw();
     expect(come).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(QUIET);
+    draw();
+    expect(come).toHaveBeenCalledTimes(2);
     remove();
   });
 

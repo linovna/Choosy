@@ -10,6 +10,8 @@ pages is in [`pages.md`](pages.md).
 - **The covers bring the colour.** Surfaces stay neutral; the duel and playlist pages take their halo
   from the artwork. The `Halo` component draws it: the cover itself, blurred until only its colours are
   left, fading into the next one when it changes.
+- **People bring colour too.** Their avatars are drawn in pixel art with their own colours, the only ones outside the
+  tokens (`lib/pixel-avatar.ts`). A new pattern is a function there: a smooth shade, which the dithering turns into pixels.
 - **Motion stays in the background.** What moves by itself is slow, soft-edged and dim, behind the content
   (`Takeover`): no effect covers the page, shines or calls for attention.
 - **Space and few words.** No sentence that explains the interface, no filler content, no crowded page.
@@ -26,7 +28,8 @@ pages is in [`pages.md`](pages.md).
 The two o's of the name are two records and two eyes: the mascot of the brand and of the app. Who it is, how it
 is drawn and how it moves: [`brand/mascot.md`](brand/mascot.md). On a page:
 
-- `Logo` is the name with the eyes; `MascotSymbol` is the eyes alone, where the name has no room.
+- `Logo` is the name with the eyes; `MascotSymbol` is the eyes alone, where the name has no room;
+  `BigMascot` is the eyes large and in the middle of a page: always use it there, so that they behave the same.
 - `calm` next to content, `lively` where the mascot is the show, and there the eyes follow the pointer when it
   comes close. A click on the logo makes them react.
 - A page directs them through a ref: `play("delight")` plays a mood, `hold([x, y])` keeps them on something
@@ -49,6 +52,8 @@ Names follow shadcn, so its recipes work unchanged.
 | `primary` | purple **fills**: main button, progress, winner's ring |
 | `primary-text` | purple **text**: lighter, readable on every surface |
 | `destructive`, `success` | deletion and errors; rating gains |
+| `line-1` to `line-6` | curves of a chart, in this order, always with the title next to the colour; never anything else |
+| `gold`, `platinum`, `diamond` | the [records](ranking-rules.md#records) of finished rankings, nothing else: they stay a reward |
 | `ring` | keyboard focus |
 
 - Titles: `font-display`, extra bold. Text: `font-sans`.

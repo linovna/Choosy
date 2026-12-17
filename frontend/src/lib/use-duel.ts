@@ -1,5 +1,5 @@
 import { hashKey, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, ApiError, type Matchup, type MatchupResult, type Verdict } from "@/lib/api";
 import { blurCover } from "@/lib/cover-blur";
@@ -22,7 +22,7 @@ function preloadImage(url: string | null) {
 /** The next pair, once its covers are ready to be drawn and blurred. Asked for, unless it came with an answer. */
 async function loadMatchup(playlistId: number, received?: Matchup | null): Promise<Matchup> {
   const matchup = received ?? (await api.nextMatchup(playlistId));
-  const covers = [matchup.track_a, matchup.track_b].flatMap(({ cover_image_url: url }) => [preloadImage(url), blurCover(url)]);
+  const covers = [matchup.track_a, matchup.track_b].flatMap(({ track: { cover_url: url } }) => [preloadImage(url), blurCover(url)]);
   await Promise.race([Promise.all(covers), wait(COVER_TIMEOUT_MS)]);
   return matchup;
 }
@@ -37,11 +37,11 @@ export interface Outcome {
  * The figures of the playlist are known: it is not asked for again. Everything else the duel changed is out of date,
  * and loads again if it is on screen, for someone who left before the answer was saved.
  */
-function showProgress(client: QueryClient, playlistId: number, { nb_comparisons, placement_progress }: MatchupResult) {
+function showProgress(client: QueryClient, playlistId: number, { nb_comparisons, placement_progress, nb_rounds }: MatchupResult) {
   const { queryKey } = playlistQuery(playlistId);
   // One already on its way would bring the old figures back: it is started again instead.
-  const known = nb_comparisons != null && placement_progress != null && !client.isFetching({ queryKey, exact: true });
-  if (known) client.setQueryData(queryKey, (shown) => shown && { ...shown, nb_comparisons, placement_progress });
+  const known = nb_comparisons != null && placement_progress != null && nb_rounds != null && !client.isFetching({ queryKey, exact: true });
+  if (known) client.setQueryData(queryKey, (shown) => shown && { ...shown, nb_comparisons, placement_progress, nb_rounds });
   void client.invalidateQueries({ queryKey: ["profile"] });
   void client.invalidateQueries({ queryKey: ["playlists"], predicate: (q) => !known || q.queryHash !== hashKey(queryKey) });
 }
@@ -69,6 +69,17 @@ export function useDuel(playlistId: number) {
   const doseDone = query.data?.dose_done ?? false;
   const matchup = doseDone ? undefined : query.data;
 
+  /** The side heard first, sent along with the answer: it may have an advantage, which has to be measured. */
+  const firstHeard = useRef<"A" | "B" | undefined>(undefined);
+  useEffect(() => {
+    firstHeard.current = undefined;
+    if (!matchup) return;
+    const sides = { [matchup.track_a.track.track_id]: "A", [matchup.track_b.track.track_id]: "B" } as const;
+    return player.subscribe(() => {
+      firstHeard.current ??= sides[player.getPlayingTrackId() ?? -1];
+    });
+  }, [matchup]);
+
   /** Goes on with this playlist anyway. */
   const keepGoing = () =>
     client.setQueryData<Matchup>(queryKey, (waiting) => waiting && { ...waiting, dose_done: false });
@@ -85,12 +96,13 @@ export function useDuel(playlistId: number) {
           track_a_id: matchup.track_a.track.track_id,
           track_b_id: matchup.track_b.track.track_id,
           result: verdict,
+          first_heard: firstHeard.current,
         });
         setOutcome({ verdict, result });
         setAnswered((duels) => [...duels, { matchup, comparisonId: result.comparison_id }]);
         showProgress(client, playlistId, result);
         try {
-          const [next] = await Promise.all([loadMatchup(playlistId, result.next), wait(RESULT_MS)]);
+          const [next] = await Promise.all([loadMatchup(playlistId, result.next), verdict === "S" ? null : wait(RESULT_MS)]);
           client.setQueryData(["matchup", playlistId], next);
         } catch {
           // The answer is saved: drop this pair so it cannot be answered twice.

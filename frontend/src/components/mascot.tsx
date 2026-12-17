@@ -22,7 +22,7 @@ type EyesProps = {
   gap?: number;
   /** "still" never moves, "calm" blinks and glances, "lively" plays every mood now and then. */
   life?: "still" | "calm" | "lively";
-  /** The eyes follow the pointer when it comes close to them, or nearly "everywhere" when they are the centre of the page. */
+  /** The eyes follow the pointer when it comes close to them, or nearly "everywhere": see `BigMascot`. */
   follow?: boolean | "everywhere";
   /** Called when the eyes are startled, for what stands around them. */
   onStartle?: () => void;
@@ -120,4 +120,9 @@ export function MascotSymbol({ className, ...eyes }: { className?: string } & Om
       <MascotEyes x={-42.2} y={0} r={40} gap={4.4} {...eyes} />
     </svg>
   );
+}
+
+/** The eyes large and in the middle of a page, where they are the show: always lively, they follow the pointer nearly everywhere. */
+export function BigMascot(props: { className?: string; ref?: Ref<MascotHandle> }) {
+  return <MascotSymbol life="lively" follow="everywhere" {...props} />;
 }

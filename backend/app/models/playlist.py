@@ -15,6 +15,7 @@ from sqlalchemy import (
     false,
     func,
 )
+from sqlalchemy.dialects.postgresql import DOUBLE_PRECISION
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -66,6 +67,15 @@ class Playlist(Base):
     synced_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.current_timestamp()
     )
+
+    # Duels since all the ratings were last computed.
+    since_refit: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    # How far apart the ratings are expected to be, in points. Computed with them.
+    spread: Mapped[float] = mapped_column(DOUBLE_PRECISION, nullable=False, server_default="300")
+    # The ratings are computed from the duels of the current period. Those before are kept, but put away: their last
+    # one is `put_away_up_to`. Null until the first duel.
+    period_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    put_away_up_to: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
 
     user: Mapped["AppUser"] = relationship("AppUser", back_populates="playlists", lazy="joined", innerjoin=True)
     album: Mapped[Album | None] = relationship(lazy="joined")

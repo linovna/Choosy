@@ -1,4 +1,5 @@
 import { PreviewPlayer } from "@/lib/player";
+import { preferences } from "@/lib/preferences";
 
 function setup() {
   const audio = new Audio();
@@ -129,4 +130,20 @@ test("the speed stays for the next preview, even after a stop, until it is turne
   expect(player.getState()).toMatchObject({ trackId: 2, fast: true });
   player.setFast(false);
   expect(audio).toMatchObject({ playbackRate: 1, defaultPlaybackRate: 1 });
+});
+
+test("the volume and autoplay are kept: for the next preview, and after a reload", async () => {
+  const { audio, player } = setup();
+  await player.play(1, "https://p.test/1.mp3");
+  preferences.set({ volume: 0.3, autoplay: false });
+  await player.play(2, "https://p.test/2.mp3");
+  expect(audio.volume).toBe(0.3);
+
+  vi.resetModules();
+  const reloaded = await import("@/lib/preferences");
+  expect(reloaded.preferences).not.toBe(preferences);
+  expect(reloaded.preferences.get()).toMatchObject({ volume: 0.3, autoplay: false });
+  const next = new Audio();
+  new (await import("@/lib/player")).PreviewPlayer(next);
+  expect(next.volume).toBe(0.3);
 });

@@ -31,11 +31,11 @@ export const CLICK: Partial<Record<Mood, number>> = { startle: 5, wink: 2, delig
 export const NEAR = 360;
 const FADE = 140;
 /**
- * For eyes that follow it everywhere: the part of the screen, at the bottom, where the pointer is too far to be followed,
- * and the part above it where the gaze leaves it little by little. Shares of the height of the window.
+ * For eyes that follow it everywhere: the two bottom corners of the screen, where the pointer is too far to be followed, and
+ * the ring around them where the gaze leaves it little by little. Distances from the corner, in shares of both sides.
  */
-const BOTTOM = 0.12;
-const BOTTOM_FADE = 0.18;
+const CORNER = 0.2;
+const CORNER_FADE = 0.15;
 
 /** Draws a mood from weights. `not` is left out, so that the same one never comes twice in a row. */
 export function pickMood(weights: Partial<Record<Mood, number>>, not?: Mood, random = Math.random): Mood {
@@ -129,7 +129,7 @@ export type EyeParts = {
 };
 
 export type MascotOptions = {
-  /** Follow the pointer on the whole screen but its `BOTTOM`, not only within `NEAR`. */
+  /** Follow the pointer on the whole screen but its two bottom corners, not only within `NEAR`. */
   everywhere?: boolean;
   radius: number;
   rest?: Gaze;
@@ -315,10 +315,9 @@ export class Mascot {
     });
     if (offsets.includes(null)) return;
     const nearest = Math.min(...offsets.map((offset) => Math.hypot(offset![0], offset![1]) * offset![2]));
-    const share = Math.min(
-      1,
-      this.options.everywhere ? (1 - BOTTOM - clientY / window.innerHeight) / BOTTOM_FADE : (NEAR - nearest) / FADE,
-    );
+    const fromSide = Math.min(clientX, window.innerWidth - clientX) / window.innerWidth;
+    const fromCorner = Math.hypot(fromSide, 1 - clientY / window.innerHeight);
+    const share = Math.min(1, this.options.everywhere ? (fromCorner - CORNER) / CORNER_FADE : (NEAR - nearest) / FADE);
     if (share <= 0) {
       if (this.following) {
         this.following = false;

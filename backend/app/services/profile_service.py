@@ -1,11 +1,11 @@
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterable
 
 from fastapi import HTTPException, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.core.ranking import COMPARABLE_FROM, PLACEMENT_MATCH_THRESHOLD, PODIUM_FROM
+from app.core.ranking import COMPARABLE_FROM, PLACEMENT_MATCH_THRESHOLD, PODIUM_FROM, record_of
 from app.models.app_user import AppUser, has_username
 from app.models.comparison import Comparison
 from app.models.playlist import Playlist
@@ -19,10 +19,11 @@ from app.schemas.profiles import (
     PodiumTrack,
     ProfilePlaylist,
     ProfileResponse,
+    Records,
 )
 from app.schemas.social import UserSummary
 from app.schemas.tracks import TrackPublic
-from app.services.agreement_service import LOVED, MIN_TRACKS, OPPOSED, count_pairs, ranks
+from app.services.agreement_service import compare
 from app.services.friend_service import FriendService, friends_of
 from app.services.playlist_service import open_to
 
@@ -47,7 +48,9 @@ class ProfileService:
         nb_friends, nb_comparisons = db.execute(
             select(
                 select(func.count()).select_from(friends_of(person.user_id).subquery()).scalar_subquery(),
-                select(func.count()).where(Comparison.user_id == person.user_id).scalar_subquery(),
+                select(func.count())
+                .where(Comparison.user_id == person.user_id, Comparison.result != "S")
+                .scalar_subquery(),
             )
         ).one()
         return ProfileResponse(
@@ -58,6 +61,7 @@ class ProfileService:
             nb_comparisons=nb_comparisons,
             nb_albums=len(by_kind["album"]),
             nb_playlists=len(by_kind["playlist"]),
+            records=Records(**Counter(record for p in playlists if (record := record_of(p.nb_rounds)))),
             mutual_friends=[] if is_me else friends.mutual_friends(db, viewer.user_id, person.user_id),
             albums=self._cards(db, by_kind["album"][:PREVIEW]),
             playlists=self._cards(db, by_kind["playlist"][:PREVIEW]),
@@ -176,46 +180,28 @@ class ProfileService:
             return None
         ratings: dict[int, dict[int, float]] = defaultdict(dict)
         rows = db.execute(
-            select(PlaylistTrack.playlist_id, PlaylistTrack.track_id, PlaylistTrack.elo_rating).where(
+            select(PlaylistTrack.playlist_id, PlaylistTrack.track_id, PlaylistTrack.elo_rating)
+            .where(
                 PlaylistTrack.playlist_id.in_([*mine.values(), *(theirs[source] for source in mine)]),
                 PlaylistTrack.hidden.is_(None),
                 PlaylistTrack.matches_played >= COMPARABLE_FROM,
             )
+            .order_by(*RANKING_ORDER)
         )
         for playlist_id, track_id, rating in rows:
             ratings[playlist_id][track_id] = rating
 
-        same = opposite = 0
-        seen: set[int] = set()
-        loved: dict[int, float] = {}
-        opposed: dict[int, tuple[float, int, int]] = {}
-        for source, my_playlist in mine.items():
-            a, b = ratings[my_playlist], ratings[theirs[source]]
-            common = a.keys() & b.keys()
-            if len(common) < MIN_TRACKS:
-                continue
-            seen |= common
-            s, o = count_pairs(a, b)
-            same, opposite = same + s, opposite + o
-            my_ranks, their_ranks = ranks(a, common), ranks(b, common)
-            for track_id in common:
-                places = my_ranks[track_id], their_ranks[track_id]
-                worst, gap = max(places) / len(common), abs(places[0] - places[1]) / len(common)
-                if worst <= LOVED:
-                    loved[track_id] = min(worst, loved.get(track_id, 1))
-                if gap >= OPPOSED:
-                    opposed[track_id] = max((gap, *places), opposed.get(track_id, (0, 0, 0)))
-        if same + opposite == 0:
+        agreement = compare((ratings[mine[source]], ratings[theirs[source]]) for source in mine)
+        if not agreement:
             return None
-
-        best = sorted(loved, key=lambda t: (loved[t], t))[:EXAMPLES]
-        worst = sorted(opposed, key=lambda t: (-opposed[t][0], t))[:EXAMPLES]
-        tracks = self._tracks(db, {*best, *worst})
+        loved, opposed = agreement.loved[:EXAMPLES], agreement.opposed[:EXAMPLES]
+        tracks = self._tracks(db, {*loved, *(track_id for track_id, *_ in opposed)})
         return AgreementPublic(
-            share=same / (same + opposite),
-            nb_tracks=len(seen),
-            both_love=[tracks[t] for t in best],
+            share=agreement.share,
+            nb_tracks=len(agreement.tracks),
+            both_love=[tracks[t] for t in loved],
             disagreements=[
-                Disagreement(track=tracks[t], my_rank=opposed[t][1], their_rank=opposed[t][2]) for t in worst
+                Disagreement(track=tracks[t], my_rank=my_rank, their_rank=their_rank)
+                for t, my_rank, their_rank in opposed
             ],
         )

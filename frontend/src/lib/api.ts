@@ -4,7 +4,10 @@ export interface User {
   user_id: number;
   username: string;
   email: string;
+  /** Their photo. */
   avatar_url: string | null;
+  /** What draws their avatar when there is no photo: lib/pixel-avatar.ts. */
+  avatar_design: string | null;
   is_guest: boolean;
   /** Whether friends of friends are told about this person. */
   is_suggested: boolean;
@@ -13,7 +16,7 @@ export interface User {
 }
 
 /** What other people see of an account. */
-export type Person = Pick<User, "user_id" | "username" | "avatar_url">;
+export type Person = Pick<User, "user_id" | "username" | "avatar_url" | "avatar_design">;
 
 export interface Friends {
   friends: Person[];
@@ -26,6 +29,14 @@ export interface Friends {
 export interface Member extends Person {
   is_owner: boolean;
   nb_comparisons: number;
+}
+
+/** A friend who ranks the same album or playlist, on their side. */
+export interface FriendRanking extends Person {
+  /** Their ranking, which I may open. */
+  playlist_id: number;
+  nb_comparisons: number;
+  placement_progress: number;
 }
 
 export interface Suggestion extends Person {
@@ -49,6 +60,7 @@ export interface ProfilePlaylist
     | "nb_members"
     | "nb_comparisons"
     | "placement_progress"
+    | "nb_rounds"
   > {
   created_at: string;
   /** Empty until it is reliable, and for an album. */
@@ -69,6 +81,9 @@ export interface HiddenProfile extends Pick<Profile, "user" | "relation"> {
   hidden: true;
 }
 
+/** What a ranking earns as it gets more precise: see lib/ranking.ts. */
+export type RecordName = "gold" | "platinum" | "diamond";
+
 export interface Profile {
   hidden: false;
   user: Person;
@@ -78,6 +93,8 @@ export interface Profile {
   nb_comparisons: number;
   nb_albums: number;
   nb_playlists: number;
+  /** How many of their rankings have each record. */
+  records: Record<RecordName, number>;
   mutual_friends: Person[];
   /** The most ranked ones; the others are in profilePlaylists. */
   albums: ProfilePlaylist[];
@@ -117,6 +134,8 @@ export interface Playlist {
   nb_comparisons: number;
   /** Share of the placement duels played, 0 to 1: the ranking is meaningful at 1. */
   placement_progress: number;
+  /** Duels played by the track that played least: they give the record. */
+  nb_rounds: number;
 }
 
 export interface Track {
@@ -134,10 +153,25 @@ export interface RankedTrack {
   /** Place in the album or the playlist on Deezer; a removed track leaves a hole. */
   position: number;
   elo_rating: number;
+  /** Standard deviation of the rating, in points. */
+  doubt: number;
+  /** The same for tracks that the duels do not separate yet; null for a track on its own. */
+  tie_group: number | null;
+  /** On a first track far ahead of the others: one playlist in how many has such a favourite. */
+  one_in: number | null;
   matches_played: number;
   wins: number;
   losses: number;
   draws: number;
+}
+
+/** The ratings at a few moments, evenly spaced in duels. Empty without any duel. */
+export interface RatingHistory {
+  /** Duels played at each moment, from 0. */
+  duels: number[];
+  dates: string[];
+  /** By track id, the rating at each moment; null before its first duel. */
+  ratings: Record<string, (number | null)[]>;
 }
 
 /** An album as everyone ranks it. */
@@ -150,6 +184,8 @@ export interface Album {
   picture_big: string | null;
   /** People whose ranking counts in the common ratings. */
   nb_people: number;
+  /** My friends who rank it, whether they count there or not. */
+  nb_friends: number;
 }
 
 export interface AlbumRanking extends Album {
@@ -164,7 +200,6 @@ export interface Contender {
   track: Track;
   elo_rating: number;
   matches_played: number;
-  cover_image_url: string | null;
 }
 
 export interface Matchup {
@@ -175,7 +210,8 @@ export interface Matchup {
   dose_done: boolean;
 }
 
-export type Verdict = "A" | "B" | "D";
+/** "A" is the left track, "+" much better, "D" can't choose, "S" skipped: no rating changes. */
+export type Verdict = "A+" | "A" | "D" | "B" | "B+" | "S";
 
 export interface MatchupResult {
   comparison_id: number;
@@ -187,6 +223,7 @@ export interface MatchupResult {
   /** Figures of the playlist after this duel. Like `next`, null when they have to be asked for. */
   nb_comparisons: number | null;
   placement_progress: number | null;
+  nb_rounds: number | null;
   /** Null when the server could not find it at once, for instance because its previews have to be renewed. */
   next: Matchup | null;
 }
@@ -290,19 +327,27 @@ async function request<T>(method: string, path: string, body?: unknown, token = 
 type Token = { access_token: string };
 
 export const api = {
+  /** Refuses an address that is not valid, or that already has an account. */
+  checkEmail: (email: string) => request<null>("POST", "/auth/email-check", { email }),
   register: (body: { email: string; password: string }) =>
-    request<User>("POST", "/auth/register", body),
+    request<Token>("POST", "/auth/register", body),
   login: (body: { email: string; password: string }) => request<Token>("POST", "/auth/login", body),
-  demoStatus: () => request<{ enabled: boolean }>("GET", "/auth/demo"),
+  demoStatus: () => request<{ enabled: boolean; test_accounts?: string[] }>("GET", "/auth/demo"),
   startDemo: () => request<Token>("POST", "/auth/demo"),
+  /** In test mode only. */
+  testLogin: (username: string) => request<Token>("POST", "/auth/test-login", { username }),
   convertGuest: (body: { email: string; password: string }) =>
     request<Token>("POST", "/auth/convert", body),
   me: () => request<User>("GET", "/users/me"),
   updateMe: (body: { username?: string; email?: string; current_password?: string; is_suggested?: boolean; visibility?: Visibility }) => request<User>("PATCH", "/users/me", body),
+  uploadPhoto: (image: Blob) => request<User>("PUT", "/users/me/photo", image),
+  /** Replaces the photo, if there is one. */
+  chooseAvatar: (design: string) => request<User>("PUT", "/users/me/avatar", { design }),
   /** For an account just created, whose session is not open yet. */
   chooseName: (username: string, token: string) => request<User>("PATCH", "/users/me", { username }, token),
 
   changePassword: (body: { current_password: string; new_password: string }) => request<Token>("POST", "/users/me/password", body),
+  deleteAccount: (current_password: string) => request<null>("DELETE", "/users/me", { current_password }),
 
   playlists: () => request<Playlist[]>("GET", "/playlists"),
   playlist: (id: number) => request<Playlist>("GET", `/playlists/${id}`),
@@ -322,6 +367,7 @@ export const api = {
   searchDeezer: (q: string) => request<Album[]>("GET", `/albums/deezer?q=${encodeURIComponent(q)}`),
   album: (id: number) => request<AlbumRanking>("GET", `/albums/${id}`),
 
+  history: (id: number) => request<RatingHistory>("GET", `/playlists/${id}/history`),
   members: (id: number) => request<Member[]>("GET", `/playlists/${id}/members`),
   addMember: (id: number, userId: number) => request<Member[]>("POST", `/playlists/${id}/members`, { user_id: userId }),
   removeMember: (id: number, userId: number) => request<{ ok: true }>("DELETE", `/playlists/${id}/members/${userId}`),
@@ -330,7 +376,11 @@ export const api = {
   profilePlaylists: (username: string, kind: Playlist["kind"]) =>
     request<ProfilePlaylist[]>("GET", `/profiles/playlists?username=${encodeURIComponent(username)}&kind=${kind}`),
   suggestions: () => request<Suggestion[]>("GET", "/friends/suggestions"),
+  /** Those whose name is close to the text. */
+  searchPeople: (q: string) => request<Person[]>("GET", `/friends/search?q=${encodeURIComponent(q)}`),
   friends: () => request<Friends>("GET", "/friends"),
+  friendRankings: (kind: Playlist["kind"], deezerId: number) =>
+    request<FriendRanking[]>("GET", `/friends/rankings?kind=${kind}&deezer_id=${deezerId}`),
   /** Sends a request, or accepts the one this person already sent. */
   addFriend: (username: string) => request<Friends>("POST", "/friends", { username }),
   acceptFriend: (userId: number) => request<Friends>("POST", `/friends/${userId}/accept`),
@@ -339,7 +389,7 @@ export const api = {
 
   trackPreview: (trackId: number) => request<{ preview_url: string }>("GET", `/tracks/${trackId}/preview`),
   nextMatchup: (id: number) => request<Matchup>("GET", `/matchups/next?playlist_id=${id}`),
-  submitResult: (body: { playlist_id: number; track_a_id: number; track_b_id: number; result: Verdict }) =>
+  submitResult: (body: { playlist_id: number; track_a_id: number; track_b_id: number; result: Verdict; first_heard?: "A" | "B" }) =>
     request<MatchupResult>("POST", "/matchups/result", body),
   undoResult: (comparisonId: number) => request<{ ok: true }>("DELETE", `/matchups/${comparisonId}`),
 };

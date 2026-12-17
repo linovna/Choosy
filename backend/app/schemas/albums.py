@@ -12,6 +12,7 @@ class AlbumPublic(BaseModel):
     picture_med: str | None = None
     picture_big: str | None = None
     nb_people: int = Field(description="People whose ranking counts in the common ratings")
+    nb_friends: int = Field(description="Friends of the current user who rank it, counted in the common ratings or not")
 
 
 class AlbumTrackPublic(BaseModel):

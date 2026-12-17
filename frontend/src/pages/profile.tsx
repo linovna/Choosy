@@ -1,15 +1,17 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckIcon, ClockIcon, LockIcon, PencilIcon, UserPlusIcon, UsersIcon } from "lucide-react";
+import { CheckIcon, LockIcon, PencilIcon, UserPlusIcon, UsersIcon, XIcon } from "lucide-react";
 import { memo, useDeferredValue, useState, type ReactNode } from "react";
 import { Link, Outlet, useLocation, useOutletContext, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { Avatar, AvatarStack, profilePath } from "@/components/avatar";
+import { EditableAvatar } from "@/components/avatar-dialog";
 import { Count } from "@/components/count";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { Cover } from "@/components/cover";
 import { PlayableCover, TrackRow } from "@/components/media";
 import { PersonRow } from "@/components/person-row";
 import { PlaylistCard } from "@/components/playlist-card";
+import { RecordShelf } from "@/components/ranking-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { SearchField } from "@/components/ui/search-field";
@@ -19,7 +21,7 @@ import { api, type Agreement, type HiddenProfile, type Person, type Profile, typ
 import { thumbnail } from "@/lib/cover-size";
 import { compact, exact, formatMonth, normalize, percent } from "@/lib/format";
 import { authorOf } from "@/lib/kinds";
-import { profilePlaylistsQuery, profileQuery, useFriendsMutation } from "@/lib/queries";
+import { profilePlaylistsQuery, profileQuery, useFriendsMutation, useMe } from "@/lib/queries";
 
 /** Albums first, as everywhere (ADR-008). */
 const KINDS = [
@@ -180,9 +182,14 @@ function Row({ children }: { children: ReactNode }) {
 
 function Header({ profile }: { profile: Profile | HiddenProfile }) {
   const { user } = profile;
+  const { data: me } = useMe();
   return (
     <header className="flex items-center gap-5 pt-6 pb-8 sm:gap-8 sm:pb-12">
-      <Avatar name={user.username} className="size-24 text-5xl sm:size-40 sm:text-7xl" />
+      {profile.relation === "self" && me ? (
+        <EditableAvatar user={me} className="size-24 sm:size-40" />
+      ) : (
+        <Avatar person={user} className="size-24 sm:size-40" />
+      )}
       <div className="min-w-0 flex-1">
         <h1 className="text-3xl leading-[1.05] wrap-break-word sm:text-5xl">{user.username}</h1>
         {profile.hidden ? (
@@ -197,6 +204,7 @@ function Header({ profile }: { profile: Profile | HiddenProfile }) {
               <Stat label="Duels" value={profile.nb_comparisons} />
               <Stat label="Friends" value={profile.nb_friends} />
             </dl>
+            <RecordShelf records={profile.records} className="mt-4 sm:mt-5" />
           </>
         )}
         <div className="mt-4 flex flex-wrap items-center gap-3 sm:mt-6">
@@ -221,6 +229,7 @@ function FriendButton({ profile: { user, relation } }: { profile: Profile | Hidd
   const onError = (error: Error) => toast.error(error.message);
   const add = useFriendsMutation(api.addFriend);
   const accept = useFriendsMutation(api.acceptFriend);
+  const cancel = useFriendsMutation(api.removeFriend);
   switch (relation) {
     case "self":
       return (
@@ -240,15 +249,19 @@ function FriendButton({ profile: { user, relation } }: { profile: Profile | Hidd
           <CheckIcon /> Accept
         </Button>
       );
-    default: {
-      // Ending a friendship or taking a request back is on the friends page.
-      const [Icon, label] = relation === "friends" ? [UsersIcon, "Friends"] : [ClockIcon, "Request sent"];
+    case "sent":
+      return (
+        <Button variant="secondary" busy={cancel.isPending} onClick={() => cancel.mutate(user.user_id, { onError })}>
+          <XIcon /> Cancel request
+        </Button>
+      );
+    case "friends":
+      // Ending a friendship is on the friends page.
       return (
         <Link to="/friends" className={buttonVariants({ variant: "secondary" })}>
-          <Icon /> {label}
+          <UsersIcon /> Friends
         </Link>
       );
-    }
   }
 }
 
@@ -266,7 +279,7 @@ function MutualFriends({ people }: { people: Person[] }) {
       <Dialog open={open} onOpenChange={setOpen} title="Friends in common">
         <ul className="max-h-80 overflow-y-auto">
           {people.map((p) => (
-            <PersonRow key={p.user_id} username={p.username} onOpen={() => setOpen(false)} />
+            <PersonRow key={p.user_id} person={p} onOpen={() => setOpen(false)} />
           ))}
         </ul>
       </Dialog>
@@ -342,7 +355,7 @@ function TrackCover({ track }: { track: Track }) {
 
 /** Not drawn again at each letter of a search. */
 const ProfileCard = memo(function ProfileCard({ playlist, className }: { playlist: ProfilePlaylist; className?: string }) {
-  const { podium, placement_progress } = playlist;
+  const { podium } = playlist;
   return (
     <PlaylistCard
       playlist={playlist}
@@ -351,7 +364,6 @@ const ProfileCard = memo(function ProfileCard({ playlist, className }: { playlis
         <>
           {playlist.is_hidden && <HiddenSign iconOnly className="mr-0.5" />}
           {authorOf(playlist) ?? <Count n={playlist.nb_tracks} one="track" />}
-          {placement_progress < 1 && `, ${percent(placement_progress)} ranked`}
         </>
       }
       overlay={

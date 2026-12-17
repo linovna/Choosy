@@ -48,8 +48,13 @@ by the browser bars; it only scrolls when zoomed in a lot.
   name. The account exists once the password is given; someone who leaves before the name keeps a random one,
   changed in the settings. A guest gets the same questions in [a window of their own](#creating-an-account-as-a-guest).
 - "Sign in", in the corner, opens both fields at once. Leaving a form keeps the email and the password typed.
+- An address that is not valid, or that already has an account, is refused before the password is asked.
 - What the server refuses is said under the field concerned. An address already taken offers to sign in.
 - "Try it without an account", the quietest button, when the demo is enabled.
+- In test mode (`TEST_MODE`, development only), small buttons sign in to two ready-made accounts, Alice and Bob,
+  with albums and a playlist at different stages. The first click creates them, in about twenty seconds, with people to
+  meet: three friends of both, one of whom shares an album with them, and two strangers, one suggested and one private.
+  Their password is `password`, for the settings; once deleted there, they come back as new at the next click.
 - The page shows at once, even on a slow computer or network: it is drawn into the HTML when the app is built
   (`frontend/prerender.ts`), and what is clicked before its code arrives is kept. It loads without the code of the signed-in
   pages, and the covers at the size of the screen. The browser plays the movement of the covers on its own, so that a busy
@@ -72,9 +77,14 @@ like joining someone: the eyes stand on its top edge and keep company ([how](bra
 Albums come first, here as in the side bar and on profiles. Playlists follow, with the same cards and the same actions.
 The logo, top left, is lively here as on the landing page, unless bigger eyes are there (below).
 
-- Grid of albums, then of playlists: cover, title, artist of an album or Deezer creator of a playlist, progress. The cover opens the playlist, the round button starts a
+- Grid of albums, then of playlists: cover, title, artist of an album or Deezer creator of a playlist. The cover opens the playlist, the round button starts a
   duel, the menu edits (title, cover: an image to send, or the one of Deezer), hides from the profile or deletes. Shared playlists are among the others, with a small sign; a member
   can only leave them.
+- A corner of each cover says how far its ranking is, here and on profiles: an empty ring before the first duel, a ring that
+  fills up, then its [record](ranking-rules.md#records), gold, platinum or diamond. A thin ring around the record fills up to the next
+  one, a step each time every track has played once more. The figure shows with the mouse over the card.
+- Under the title, the records one has, best first: up to three discs of each, then one disc and their number. Never out of how
+  many: adding an album must not look like falling behind.
 - With nothing to rank yet, as just after signing up, the page is an invitation instead: "Which albums do you know by
   heart?", under the eyes of the mascot, and a wall of the most popular albums, timeless and recent (`frontend/src/lib/first-albums.ts`).
   - Badges above the wall show one category only: timeless (before 2010) or a style. "More" brings those fewer
@@ -94,27 +104,61 @@ The logo, top left, is lively here as on the landing page, unless bigger eyes ar
 An album has the same page, with its artist and its year, and without the date of the last update. Its menu
 has no "Edit": its title and cover are the same for everyone.
 
-- Cover, title, who made it on Deezer, number of tracks, length, duels played, last update from Deezer, progress.
+From top to bottom: what it is and what the others think of it, the actions, the views, then the view chosen.
+
+- Cover, title, who made it on Deezer, number of tracks, length, duels played, the [record](ranking-rules.md#records) once there is one,
+  and the progress to the next.
 - The halo behind the header takes the colours of the track being heard, then those of the playlist again.
-- Podium, once each track has played two duels on average: small, above the list. On an album it shows no cover, since
-  all its tracks share the one at the top of the page.
-- On an album, from the same moment, two tabs under the header: "Ranking", with the podium and the list, and "Track by
-  track", a chart with one point per track, in the order of the album, higher when the rating is higher.
-  - Heights are proportional to the ratings, and the scale fits the album. It never covers less than 200 points, so that
-    small differences look small.
-  - It always fits the width of the page. When there is no room for the titles, the numbers of the tracks replace them.
-  - Pointing at a track shows its title and rating; a click or a tap also plays it. The highest and the lowest always show
-    their rating. A track still being placed is hollow; one without any duel has no point, and the line stops there.
+- Actions: the duel, which is the main one, then sharing. Everything rarer is in the menu.
+- Views, as tabs, with the search of the ranking and the volume on the same line:
+  - "Ranking", always;
+  - "Track by track", on an album, once each track has played two duels on average;
+  - "[History](#history)", from the first duel. Not for a visitor, who does not see the duels.
+
+### Ranking
+
 - Tracks by rating, then in the order of Deezer when ratings are equal, with search, preview, record and rating. A track without any duel shows no rank.
-- The update button takes the latest tracks from Deezer and keeps the ranking. It then lists the new tracks,
-  those that are back with their rating, and those that left.
-- The share button, next to the update one, opens the list of people who rank the playlist, with the duels each
-  played. The owner adds friends there and takes people out. Once shared, the button shows their initials.
+- The first three have a large rank, once each track has played two duels on average. There is no podium above: it would repeat the first rows.
+- The rows of an album leave out what the header already says: the cover, the album, and the artist unless it is another one.
+- A bracket joins the tracks [tied for now](ranking-rules.md#tied-for-now), with one line under the list to say what it means.
+- A [favourite that stands out](ranking-rules.md#a-favourite-that-stands-out) is announced above the list, with its lead and how rare it is.
+- The margin of each rating, under it, for those who turned it on in the settings.
+- A visitor only looks and listens. One button imports the same playlist for them to rank.
+- Removing a track always asks for confirmation.
+
+### Track by track
+
+A chart with one point per track, in the order of the album, higher when the rating is higher.
+
+- Heights are proportional to the ratings, and the scale fits the album. It never covers less than 200 points, so that
+  small differences look small.
+- It always fits the width of the page. When there is no room for the titles, the numbers of the tracks replace them.
+- Pointing at a track shows its title and rating; a click or a tap also plays it. The highest and the lowest always show
+  their rating. A track still being placed is hollow; one without any duel has no point, and the line stops there.
+
+### History
+
+The rating of each track along the duels: the ratings the ranking showed at the time, up to those of today.
+
+- The five best tracks are drawn in colour, all the others in grey behind them. Along the bottom, the number of duels, not
+  the date: a month without playing would be a long flat line.
+- The list under the chart has every track, best first: a touch draws it in colour, or takes it off. Six at most, so that the colours stay
+  apart: the next one takes the place of the oldest.
+- Pointing at the chart gives the date and the ratings at that moment. With a mouse, the closest curve lights up with its title, and
+  a click keeps it in colour. A finger only reads.
+- A curve starts just before the first duel of its track. At most 60 moments are drawn, however many duels there are.
+
+### Around the ranking
+
+- "Update from Deezer", in the menu, also on the home page, takes the latest tracks and keeps the ranking. It then lists the new tracks,
+  those that are back with their rating, and those that left. The menu of a playlist says when it was last done.
+- The share button opens the list of people who rank the playlist, with the duels each
+  played. The owner adds friends there and takes people out. Once shared, the button shows their pictures.
 - Deleting or starting over a shared playlist says that everyone loses it.
 - "Hidden" follows the figures when the owner keeps it off their profile; the others see the owner's name, which leads to their profile.
 - Under an album, "See everyone's ranking" leads to [its common ranking](#album-by-everyone).
-- A visitor only looks and listens. One button imports the same playlist for them to rank.
-- Removing a track asks for confirmation, unless "Don't ask again" was ticked.
+- The [friends who rank it too](social-rules.md#friends-who-rank-the-same-music), as overlapping faces, those with the most
+  duels first. A face opens that friend's ranking: ratings, duels played, progress. Beyond five, three dots list them all.
 
 ## Search
 
@@ -124,7 +168,7 @@ Finds an album, to see how everyone ranks it or to be the first. On small screen
 - All the other albums follow by themselves once the typing stops, or at once with Enter. They come from Deezer, which the
   page does not mention: where an album comes from is not the visitor's concern. Never at each letter, since the quota is
   shared by everyone.
-- A ranked album says by how many people, and opens its common ranking. Any other says "Not ranked yet": a touch imports it
+- A ranked album says by how many people, or friends when it does not count for everyone yet, and opens its common ranking. Any other says "Not ranked yet": a touch imports it
   and opens its first duel, or opens it when it is already in one's music.
 - The search is in the address, so that Back finds it again.
 
@@ -135,6 +179,7 @@ The tracks of an album as [everyone ranks them](ranking-rules.md#common-ranking-
 - Podium, then each track with its place, its preview, a bar and its score in percent. A line says what the score means.
 - While too few people rank it, the tracks are in the order of the album, without any score, and a line says how many
   people it takes.
+- The faces of the friends who rank it, as on a [playlist](#playlist).
 - One button: "Rank this album", which opens the first duel, or "Your ranking".
 
 ## Duel
@@ -144,7 +189,9 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 | Action | Mouse or touch | Keyboard |
 |---|---|---|
 | Prefer left or right | click or tap the cover, or swipe towards it from anywhere below the header | ← → or Q D |
+| Much better | small button under the cover, or a longer swipe | Shift with the same keys |
 | Can't choose (draw) | button | ↓ or S |
+| Skip: one of them is unknown | small button next to "Can't choose" | none |
 | Play the other preview | play buttons | ↑ or Z |
 | Pause the preview, bring it back | pause button | Space |
 | Play at twice the speed, for a slow start | none | hold Space |
@@ -159,19 +206,20 @@ The heart of the app: fast, playable with one hand or on the keyboard.
   a preview that ends starts the other one, back and forth (the same one again when the other track has no
   preview). The headphones button turns both off, and its tooltip says whether it is on and what it does.
   A paused preview stays paused.
+- What each answer means is in the [ranking rules](ranking-rules.md#answers). A swipe that goes far enough for "much better"
+  says so on the cover before the finger is lifted. A skipped duel shows no rating: the next pair comes at once.
 - Ratings are hidden until the answer, so that they cannot influence it.
+- The bar at the top leads to the next record; the one already earned is next to the title.
 - The next pair loads while the result is shown, and appears with its covers ready.
 - A duel is answered once, even with repeated keys. If saving fails, the pair stays, with a message.
 - Undo brings the last pair back, to choose again, then the one before, up to the first duel of this visit. The button
   is at the top, away from the pair, and shows only when there is something to undo. What it erases is in the
   [ranking rules](ranking-rules.md#undo).
-- When a duel brings the ranking to 25, 50, 75 or 100 %, tiny eyes come out from behind the covers of the next pair
-  ([mascot](brand/mascot.md#visits)). They never delay a duel, and each milestone comes once per visit; none when that duel
-  leads to the pause below.
 - Back returns to the page the visitor came from.
 - Once the [dose](ranking-rules.md#dose) is done, or every 20 duels in a long playlist, the eyes of the mascot take the place of the pair, in silence, and look
-  at up to three other albums or playlists to rank: the same kind first, then the least ranked, without those whose
-  dose was just done (forgotten when the page is reloaded). "Keep going" brings the next pair; undo still works.
+  at up to three other albums or playlists of the visitor: one to finish, one never started (both of the same kind if
+  possible), and any other. All are drawn at random at each pause, and so is their order; a place that nothing fits goes to
+  any other. Those whose dose was just done are left out (forgotten when the page is reloaded). "Keep going" brings the next pair; undo still works.
 - Behind the pair, each side of the screen takes the colours of its cover, and both melt into each other in the
   middle. Dragging towards a cover lights its side and dims the other.
 - Once chosen, the winner's colours take the whole background for a moment, behind everything else: a round glow without
@@ -183,7 +231,11 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 
 ## Friends
 
-- Add someone by exact name. Asking a person who already asked makes you friends at once.
+- A search of people by name, always at the top, as on [Search](#search). While typing, those with a close name take the place
+  of the lists. A name leads to the profile; only the button "Add" asks for friendship. The search is in the address, so
+  that Back from a profile finds it again.
+- Without anyone yet, the eyes and what friends are for, in the middle of the page.
+- Asking a person who already asked makes you friends at once.
 - Requests to accept or decline, then people you may know with the number of friends in common, then friends, then requests without an answer, which can be cancelled.
 - Removing a friend asks for confirmation; the playlists already shared stay shared.
 - Names lead to profiles. Guests do not have this page.
@@ -192,7 +244,8 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 
 Readable with two playlists as with two hundred: the first page gives an overview, the others give everything.
 
-- Name, arrival, duels played, friends, friends in common, and one button for the friendship. Then three tabs, the last
+- Name, arrival, duels played, friends, records (those of the rankings the visitor may see), friends in common, and one button for the friendship: ask, take the request
+  back, accept, or go to the friends page. Then three tabs, the last
   two with their count: Overview, Albums, Playlists.
 - Overview:
   - Agreement, with up to three tracks both love and up to three they disagree on.
@@ -200,14 +253,33 @@ Readable with two playlists as with two hundred: the first page gives an overvie
   - The five most ranked albums, then playlists, with "See all" when there are more. On a phone, rows scroll sideways.
 - Albums and Playlists: everything, with a search (title, and artist for albums) and an order: most ranked, newest,
   title, artist for albums. Both are in the address, so that Back finds them again.
-- A playlist has its podium in a corner of its cover. The progress shows only while the ranking is unfinished.
+- A playlist has its podium in a corner of its cover.
 - An empty section or tab is not shown. One's own profile also shows what is hidden, with a sign.
 - A profile that is closed to the visitor: the name, "Private profile" and the friendship button. Guests have no profile
   and see none.
 
 ## Settings
 
-- Listening: autoplay, volume. Playlists: confirmation before removing a track. Kept in the browser.
-- Privacy: who can see my profile (public, friends, private); be suggested to the friends of one's friends. Not for guests.
-- Account: name, email (with the current password), password, sign out. Changing the password signs out the other devices. A guest sees a button
-  to create an account and keep the rankings instead, first on the page.
+From top to bottom:
+
+- A guest first sees a button to create an account and keep the rankings. They have neither of the next two.
+- Account: picture ([below](#picture)), name, email (with the current password). "Save" and "Cancel" only show once something has
+  changed. Under them, each in one button: change the password, sign out, delete the account.
+  - The password changes in a dialog, which asks for the current one. The other devices are signed out.
+  - Deleting asks for the password too, and says what is lost, for the person and for those they share playlists with. It is immediate
+    and for good.
+- Privacy: who can see my profile (public, friends, private); be suggested to other people.
+- Rankings: margin of each rating. Kept in the browser.
+
+What is set where it is used is not repeated here: the volume next to the previews, autoplay in the duel.
+
+### Picture
+
+From the settings or one's own profile. Everyone has an avatar without asking: a drawing in pixel art that goes with the
+account and never changes by itself. In the dialog:
+
+- a pattern, colours, or "Surprise me", which draws everything at random, the place of the pattern included;
+- or a photo, moved and enlarged behind a round window. Only the part that is seen leaves the device, whatever the weight
+  of the photo; the server keeps it at 320 pixels (`avatar_service.py`).
+
+Choosing a drawing deletes the photo. A guest has a drawing, and changes it once they have an account.

@@ -4,14 +4,15 @@ import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Halo } from "@/components/halo";
-import { MascotSymbol, type MascotHandle } from "@/components/mascot";
+import { BigMascot, type MascotHandle } from "@/components/mascot";
 import { Cover } from "@/components/cover";
 import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/dialog";
 import { api, type Playlist } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { plural } from "@/lib/format";
-import { albumLink, CATEGORIES, FIRST_ALBUMS, MAX_PICKS, type FirstAlbum } from "@/lib/first-albums";
+import { CATEGORIES, FIRST_ALBUMS, MAX_PICKS, type FirstAlbum } from "@/lib/first-albums";
+import { deezerLink } from "@/lib/kinds";
 import { playlistQuery, playlistsQuery } from "@/lib/queries";
 import { coverUrl } from "@/lib/sample-duels";
 
@@ -28,7 +29,7 @@ async function importAll(albums: FirstAlbum[]) {
   let failure: unknown;
   for (const album of albums) {
     try {
-      imported.push((await api.importPlaylist(albumLink(album), false)).playlist);
+      imported.push((await api.importPlaylist(deezerLink("album", album.id), false)).playlist);
     } catch (error) {
       failure = error;
       missing.push(album);
@@ -88,7 +89,7 @@ export function FirstAlbums({ onImport }: { onImport: () => void }) {
       </div>
 
       <div className="flex flex-col items-center text-center">
-        <MascotSymbol ref={eyes} life="lively" follow="everywhere" className="h-16 sm:h-24" />
+        <BigMascot ref={eyes} className="h-16 sm:h-24" />
         <h1 id="first-albums" className="mt-6 text-3xl text-balance sm:text-5xl">
           Which albums do you know by heart?
         </h1>

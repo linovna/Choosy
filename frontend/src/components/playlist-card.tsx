@@ -3,6 +3,7 @@ import { UsersIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Cover } from "@/components/cover";
+import { RankingBadge } from "@/components/ranking-badge";
 import { Perch } from "@/components/visits";
 import type { Playlist, ProfilePlaylist } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -17,13 +18,11 @@ interface PlaylistCardProps {
   overlay?: ReactNode;
   /** Next to the title. */
   action?: ReactNode;
-  /** Under the text. */
-  footer?: ReactNode;
   className?: string;
 }
 
 /** Cover and title of an album or a playlist; the whole card opens it. */
-export function PlaylistCard({ playlist, detail, overlay, action, footer, className }: PlaylistCardProps) {
+export function PlaylistCard({ playlist, detail, overlay, action, className }: PlaylistCardProps) {
   const client = useQueryClient();
   return (
     <li className={cn("group relative min-w-0", className)}>
@@ -33,6 +32,7 @@ export function PlaylistCard({ playlist, detail, overlay, action, footer, classN
           src={playlist.picture_big ?? playlist.picture_med}
           className="w-full transition duration-300 ease-out-soft group-hover:brightness-75"
         />
+        {playlist.nb_tracks >= 2 && <RankingBadge playlist={playlist} className="top-2 right-2" />}
         {overlay}
       </div>
       <div className="mt-3 flex items-start justify-between gap-1">
@@ -52,7 +52,6 @@ export function PlaylistCard({ playlist, detail, overlay, action, footer, classN
         </div>
         {action && <div className="relative z-10 -mt-1.5 -mr-2">{action}</div>}
       </div>
-      {footer}
     </li>
   );
 }

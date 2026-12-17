@@ -1,6 +1,6 @@
 import { QueryClient, queryOptions, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
-import { api, ApiError, session, type Friends, type HiddenProfile, type Member, type Playlist, type Profile, type ProfilePlaylist, type RankedTrack } from "@/lib/api";
+import { api, ApiError, session, type Friends, type HiddenProfile, type Member, type Playlist, type Profile, type ProfilePlaylist, type RankedTrack, type User } from "@/lib/api";
 
 export function createQueryClient() {
   return new QueryClient({
@@ -20,6 +20,8 @@ export const playlistQuery = (id: number) =>
   queryOptions({ queryKey: ["playlists", id], queryFn: () => api.playlist(id) });
 export const tracksQuery = (id: number) =>
   queryOptions({ queryKey: ["playlists", id, "tracks"], queryFn: () => api.playlistTracks(id) });
+export const historyQuery = (id: number) =>
+  queryOptions({ queryKey: ["playlists", id, "history"], queryFn: () => api.history(id) });
 export const membersQuery = (id: number) =>
   queryOptions({ queryKey: ["playlists", id, "members"], queryFn: () => api.members(id) });
 export const albumSearchQuery = (q: string) =>
@@ -29,6 +31,9 @@ export const deezerSearchQuery = (q: string) =>
   queryOptions({ queryKey: ["albums", "deezer", q], queryFn: () => api.searchDeezer(q), staleTime: 10 * 60_000, retry: false });
 export const albumQuery = (id: number) => queryOptions({ queryKey: ["albums", id], queryFn: () => api.album(id) });
 export const friendsQuery = queryOptions({ queryKey: ["friends"], queryFn: api.friends });
+export const friendRankingsQuery = (kind: Playlist["kind"], deezerId: number) =>
+  queryOptions({ queryKey: ["friend-rankings", kind, deezerId], queryFn: () => api.friendRankings(kind, deezerId) });
+export const peopleSearchQuery = (q: string) => queryOptions({ queryKey: ["people", q], queryFn: () => api.searchPeople(q) });
 export const suggestionsQuery = queryOptions({ queryKey: ["suggestions"], queryFn: api.suggestions });
 export const profileQuery = (username: string) =>
   queryOptions({ queryKey: ["profile", username], queryFn: () => api.profile(username) });
@@ -120,10 +125,15 @@ export const keep = {
   withoutTrack: (client: QueryClient, playlist: Playlist, trackId: number) =>
     Promise.all([
       patch<RankedTrack[]>(client, tracksQuery(playlist.playlist_id).queryKey, (rows) => rows.filter((r) => r.track.track_id !== trackId)),
+      client.invalidateQueries({ queryKey: historyQuery(playlist.playlist_id).queryKey }),
       keep.playlist(client, playlist),
     ]),
   newTracks: (client: QueryClient, playlist: Playlist) =>
-    Promise.all([client.invalidateQueries({ queryKey: tracksQuery(playlist.playlist_id).queryKey }), keep.playlist(client, playlist)]),
+    Promise.all([
+      client.invalidateQueries({ queryKey: tracksQuery(playlist.playlist_id).queryKey }),
+      client.invalidateQueries({ queryKey: historyQuery(playlist.playlist_id).queryKey }),
+      keep.playlist(client, playlist),
+    ]),
   /** Deleted or left. Its page is still open: asking for it again would only fail. */
   gone: (client: QueryClient, id: number) =>
     Promise.all([
@@ -156,9 +166,21 @@ export function usePlaylistMutation<TVariables, TData>(
 }
 
 /** What someone is to me, read in my lists. */
-function relationIn({ friends, received, sent }: Friends, id: number): Profile["relation"] {
+export function relationIn({ friends, received, sent }: Friends, id: number): Profile["relation"] {
   const has = (people: Friends["friends"]) => people.some((p) => p.user_id === id);
   return has(friends) ? "friends" : has(received) ? "received" : has(sent) ? "sent" : "none";
+}
+
+/** A change of what others see of me: every list of people may show it. */
+export function useProfileMutation(mutationFn: () => Promise<User>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: (me) => {
+      client.setQueryData(meQuery.queryKey, me);
+      void client.invalidateQueries({ predicate: ({ queryKey }) => queryKey[0] === "profile" || queryKey[0] === "playlists" || queryKey[0] === "friends" });
+    },
+  });
 }
 
 /** A change among friends: each one answers with the new lists. */
@@ -173,6 +195,8 @@ export function useFriendsMutation<TVariables>(mutationFn: (variables: TVariable
         old && "relation" in old && old.relation !== "self" ? { ...old, relation: relationIn(friends, old.user.user_id) } : old,
       );
       void client.invalidateQueries({ queryKey: ["suggestions"] });
+      void client.invalidateQueries({ queryKey: ["friend-rankings"] });
+      void client.invalidateQueries({ queryKey: ["albums"], predicate: ({ queryKey }) => queryKey[1] !== "deezer" });
       void client.invalidateQueries({ queryKey: ["profile"] });
     },
   });

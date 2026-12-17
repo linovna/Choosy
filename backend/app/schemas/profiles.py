@@ -30,12 +30,21 @@ class ProfilePlaylist(BaseModel):
     nb_members: int
     nb_comparisons: int
     placement_progress: float
+    nb_rounds: int
     podium: list[PodiumTrack] = Field(
         default_factory=list,
         description="First three tracks, once reliable. None for an album, whose tracks all have the same cover",
     )
 
     model_config = {"from_attributes": True}
+
+
+class Records(BaseModel):
+    """Rankings that earned each record, every one counted once, for its best."""
+
+    diamond: int = 0
+    platinum: int = 0
+    gold: int = 0
 
 
 class Disagreement(BaseModel):
@@ -70,6 +79,7 @@ class ProfileResponse(BaseModel):
     nb_comparisons: int = Field(description="Duels played, hidden playlists and albums included")
     nb_albums: int = Field(description="Those the current user may see here")
     nb_playlists: int
+    records: Records = Field(description="Of the playlists and albums the current user may see here")
     mutual_friends: list[UserSummary]
     albums: list[ProfilePlaylist] = Field(description="The most ranked ones; the others are in /profiles/playlists")
     playlists: list[ProfilePlaylist]

@@ -46,7 +46,6 @@ def _track_in_matchup(pt: PlaylistTrack) -> TrackInMatchup:
         track=TrackPublic.model_validate(pt.track),
         elo_rating=pt.elo_rating,
         matches_played=pt.matches_played,
-        cover_image_url=pt.track.cover_url,
     )
 
 
@@ -67,6 +66,7 @@ def submit_matchup_result(
         track_a_id=payload.track_a_id,
         track_b_id=payload.track_b_id,
         result=payload.result,
+        first_heard=payload.first_heard,
     )
     after = service.after_answer(db, user_id=user_id, playlist_id=playlist_id)
     return SubmitMatchupResultResponse(
@@ -81,6 +81,7 @@ def submit_matchup_result(
         rating_b_after=comparison.rating_b_after,
         nb_comparisons=after.nb_comparisons,
         placement_progress=after.placement_progress,
+        nb_rounds=after.nb_rounds,
         next=after.next_duel and _next_matchup(playlist_id, after.next_duel),
     )
 

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { session } from "@/lib/api";
 import { fakeApi, playlist, renderApp, track } from "@/test/render";
 
-const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, is_guest: false, is_suggested: true, visibility: "public" };
+const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, is_guest: false, is_suggested: true, visibility: "public" };
 const album = (over = {}) => playlist({ playlist_id: 2, kind: "album", deezer_id: 302127, title: "Discovery", artist: "Daft Punk", release_date: "2001-03-07", ...over });
 const base = {
   "GET /users/me": () => lea,
@@ -19,7 +19,7 @@ test("albums and playlists are apart on the home page", async () => {
   renderApp("/");
   const albums = within(await screen.findByRole("region", { name: "Albums" }));
   expect(albums.getByRole("link", { name: "Discovery" })).toHaveAttribute("href", "/playlists/2");
-  expect(albums.getByText("Daft Punk, 4 tracks")).toBeInTheDocument();
+  expect(albums.getByText("Daft Punk")).toBeInTheDocument();
   expect(albums.queryByText("Road trip")).not.toBeInTheDocument();
   expect(within(screen.getByRole("region", { name: "Playlists" })).getByRole("link", { name: "Road trip" })).toBeInTheDocument();
 });
@@ -28,11 +28,11 @@ test("an album shows its artist, and no update date", async () => {
   const calls = fakeApi({ ...base, "GET /playlists": () => [album()], "GET /playlists/2": () => album(), "PATCH /playlists/2": () => album() });
   renderApp("/playlists/2");
   expect(await screen.findByText("Daft Punk, 2001")).toBeInTheDocument();
-  expect(screen.queryByText(/^updated/)).not.toBeInTheDocument();
   expect(await screen.findByPlaceholderText("Search in this album")).toBeInTheDocument();
   // Its title and its cover are the same for everyone.
   await userEvent.click(screen.getByRole("button", { name: "Options for Discovery" }));
   const hide = await screen.findByRole("menuitem", { name: "Hide from profile" });
+  expect(screen.queryByText(/^Last time/)).not.toBeInTheDocument();
   expect(screen.queryByRole("menuitem", { name: "Edit" })).not.toBeInTheDocument();
   await userEvent.click(hide);
   await waitFor(() => expect(calls.find((c) => c.key === "PATCH /playlists/2")?.body).toEqual({ is_hidden: true }));
@@ -42,7 +42,7 @@ test("a visitor ranks the same album, not the playlist with that number", async 
   const calls = fakeApi({
     ...base,
     "GET /playlists": () => [],
-    "GET /playlists/2": () => album({ owner: { user_id: 2, username: "max", avatar_url: null }, role: "viewer" }),
+    "GET /playlists/2": () => album({ owner: { user_id: 2, username: "max", avatar_url: null, avatar_design: null }, role: "viewer" }),
     "POST /playlists/import": () => ({ status: "imported", playlist: album({ playlist_id: 3 }), skipped: [], without_preview: [] }),
   });
   const router = renderApp("/playlists/2");

@@ -3,8 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { session, type Album } from "@/lib/api";
 import { fakeApi, playlist, renderApp, track } from "@/test/render";
 
-const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, is_guest: false, is_suggested: true, visibility: "public" };
-const album = (over: Partial<Album> = {}): Album => ({ album_id: 302127, title: "Discovery", artist: "Daft Punk", picture_med: null, picture_big: null, nb_people: 12, ...over });
+const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, is_guest: false, is_suggested: true, visibility: "public" };
+const album = (over: Partial<Album> = {}): Album => ({ album_id: 302127, title: "Discovery", artist: "Daft Punk", picture_med: null, picture_big: null, nb_people: 12, nb_friends: 0, ...over });
 const homework = album({ album_id: 7, title: "Homework", nb_people: 0 });
 const base = {
   "GET /users/me": () => lea,
@@ -46,6 +46,21 @@ test("typing finds the ranked albums, then all the others once it stops", async 
   await userEvent.type(screen.getByRole("searchbox"), "d");
   await new Promise((done) => setTimeout(done, 1000));
   expect(asked()).toBe(1);
+});
+
+test("an album only a friend ranks opens, with their face", async () => {
+  fakeApi({
+    ...base,
+    "GET /friends": () => ({ friends: [{ user_id: 2, username: "max", avatar_url: null, avatar_design: null }], received: [], sent: [] }),
+    "GET /albums": () => [album({ nb_people: 0, nb_friends: 1 })],
+    "GET /albums/302127": () => ranking({ nb_people: 0, nb_friends: 1 }),
+    "GET /friends/rankings": () => [{ user_id: 2, username: "max", avatar_url: null, avatar_design: null, playlist_id: 8, nb_comparisons: 3, placement_progress: 0.2 }],
+  });
+  renderApp("/albums");
+  expect(await screen.findByText("Ranked by 1 friend")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("link", { name: "Discovery" }));
+  expect(await screen.findByText("1 friend ranked it")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "max's ranking" })).toHaveAttribute("href", "/playlists/8");
 });
 
 test("nothing anywhere says so", async () => {

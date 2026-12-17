@@ -19,7 +19,7 @@ class SharingService:
         duels = dict(
             db.execute(
                 select(Comparison.user_id, func.count())
-                .where(Comparison.playlist_id == playlist_id)
+                .where(Comparison.playlist_id == playlist_id, Comparison.result != "S")
                 .group_by(Comparison.user_id)
             ).all()
         )

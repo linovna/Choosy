@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { session, type Playlist } from "@/lib/api";
 import { formatTrackDuration } from "@/lib/format";
@@ -10,14 +10,14 @@ import { fakeApi, playlist, renderApp, renderWithClient, track } from "@/test/re
 // Called once by each row of the track list.
 vi.mock("@/lib/format", { spy: true });
 
-const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, is_guest: false, is_suggested: true, visibility: "public" };
-const max = { user_id: 2, username: "max", avatar_url: null };
+const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, is_guest: false, is_suggested: true, visibility: "public" };
+const max = { user_id: 2, username: "max", avatar_url: null, avatar_design: null };
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const row = (id: number) => ({ track: track(id), elo_rating: 900 - id, matches_played: 6, wins: 3, losses: 2, draws: 1 });
 
 beforeEach(() => {
   session.set("token");
-  preferences.set({ confirmTrackRemoval: true, autoplay: false });
+  preferences.set({ autoplay: false });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -26,7 +26,7 @@ function setup(path: string, { tracks = 3, over = {} as Partial<Playlist> } = {}
   let rows = Array.from({ length: tracks }, (_, i) => row(i + 1));
   let gone = false;
   const missing = () => Response.json({ detail: "Playlist not found" }, { status: 404 });
-  const members = [{ user_id: 1, username: "lea", avatar_url: null, is_owner: true, nb_comparisons: 6 }];
+  const members = [{ user_id: 1, username: "lea", avatar_url: null, avatar_design: null, is_owner: true, nb_comparisons: 6 }];
   const calls = fakeApi({
     "GET /users/me": () => lea,
     "GET /friends": () => ({ friends: [max], received: [], sent: [] }),
@@ -70,11 +70,12 @@ const menu = async (item: string, title = "Road trip") => {
 const confirm = async (label: string) =>
   userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: label }));
 
-test("a playlist of the list opens with what is known, and asks for its tracks only", async () => {
+test("a playlist of the list opens with what is known, and asks for its tracks and the friends who rank it", async () => {
   const { during } = setup("/");
   await screen.findAllByRole("link", { name: "Road trip" });
   const open = () => userEvent.click(screen.getAllByRole("link", { name: "Road trip" })[0]!);
-  expect(await during(open)).toEqual(["GET /playlists/1/tracks"]);
+  // Sent together: either can come first.
+  expect((await during(open)).sort()).toEqual(["GET /friends/rankings", "GET /playlists/1/tracks"]);
   expect(screen.getByText("Song 1")).toBeInTheDocument();
 });
 
@@ -83,7 +84,8 @@ test("the mouse resting on a playlist loads it ahead", async () => {
   const link = (await screen.findAllByRole("link", { name: "Road trip" }))[0]!;
   expect(await during(() => userEvent.hover(link))).toEqual(["GET /playlists/1/tracks"]);
   await userEvent.unhover(link);
-  expect(await during(() => userEvent.click(link))).toEqual([]);
+  // The faces of friends come after: the page does not wait for them.
+  expect(await during(() => userEvent.click(link))).toEqual(["GET /friends/rankings"]);
   expect(screen.getByText("Song 1")).toBeInTheDocument();
 });
 
@@ -128,7 +130,7 @@ describe("a change shows what the server answered, and reloads only the list", (
 
   test("updating from Deezer, which also changes the tracks", async () => {
     const { during } = await page();
-    const requests = await during(() => userEvent.click(screen.getByRole("button", { name: "Update from Deezer" })));
+    const requests = await during(() => menu("Update from Deezer"));
     expect(requests).toEqual(["POST /playlists/1/sync", "GET /playlists/1/tracks", "GET /playlists"]);
   });
 
@@ -182,7 +184,6 @@ describe("a change made while something else moves", () => {
   const base = { "GET /users/me": () => lea, "GET /friends": noFriend };
 
   test("removing a track does not stop the ranking from being loaded again", async () => {
-    preferences.set({ confirmTrackRemoval: false });
     let duel = false;
     let removed = false;
     const current = () => playlist({ nb_comparisons: 6, nb_tracks: removed ? 2 : 3 });
@@ -205,13 +206,14 @@ describe("a change made while something else moves", () => {
     duel = true;
     void client.invalidateQueries({ queryKey: ["playlists", 1, "tracks"] });
     await userEvent.click(screen.getByRole("button", { name: "Remove Song 2" }));
+    await confirm("Remove");
     expect(await screen.findByText("1111", undefined, { timeout: 2000 })).toBeInTheDocument();
     expect(screen.queryByText("Song 2")).not.toBeInTheDocument();
   });
 
   test("adding a friend does not make an old number of duels look fresh", async () => {
     let duels = 6;
-    const members = [{ user_id: 1, username: "lea", avatar_url: null, is_owner: true, nb_comparisons: 6 }];
+    const members = [{ user_id: 1, username: "lea", avatar_url: null, avatar_design: null, is_owner: true, nb_comparisons: 6 }];
     const current = () => playlist({ nb_comparisons: duels, nb_members: members.length - 1 });
     fakeApi({
       ...base,
@@ -240,7 +242,6 @@ describe("a change made while something else moves", () => {
   });
 
   test("two quick removals leave the right number of tracks, even when the first is slower", async () => {
-    preferences.set({ confirmTrackRemoval: false });
     const gone = new Set<number>();
     const current = () => playlist({ nb_comparisons: 6, nb_tracks: 3 - gone.size });
     const remove = (id: number, ms: number) => async () => {
@@ -258,8 +259,14 @@ describe("a change made while something else moves", () => {
       "DELETE /playlists/1/tracks/3": remove(3, 50),
     });
     renderApp("/playlists/1");
-    fireEvent.click(await screen.findByRole("button", { name: "Remove Song 2" }));
-    fireEvent.click(screen.getByRole("button", { name: "Remove Song 3" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Remove Song 2" }));
+    await confirm("Remove");
+    // The dialog waits for the answer, unless it is closed.
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(screen.getByText("Song 2")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Remove Song 3" }));
+    await confirm("Remove");
     await act(() => wait(800));
     expect(screen.getByText("1 track", { exact: false })).toBeInTheDocument();
     expect(screen.queryByText("Song 3")).not.toBeInTheDocument();

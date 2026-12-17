@@ -1,11 +1,11 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_current_user, limit_by_user
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.schemas.auth import TokenResponse
-from app.schemas.users import PasswordChangeRequest, UserPublic, UserUpdateRequest
+from app.schemas.users import AccountDeleteRequest, PasswordChangeRequest, UserPublic, UserUpdateRequest
 from app.services.auth_service import AuthService
 from app.services.user_service import UserService
 
@@ -37,6 +37,15 @@ def update_me(
         is_suggested=payload.is_suggested,
         visibility=payload.visibility,
     )
+
+
+@router.delete("/me", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(limit_passwords)])
+def delete_me(
+    payload: AccountDeleteRequest,
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+) -> None:
+    UserService().delete_me(db, user=current_user, current_password=payload.current_password)
 
 
 @router.post("/me/password", response_model=TokenResponse, dependencies=[Depends(limit_passwords)])

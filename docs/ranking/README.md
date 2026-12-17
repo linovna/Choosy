@@ -4,9 +4,9 @@ How to turn "which of these two tracks do you prefer?" into a ranking that is ri
 right for years, and still works with several people. This folder holds everything the simulations taught: the
 candidates, the figures, what was retained and what was not.
 
-It is research, not a description of the application. The rules in force are in
-[`ranking-rules.md`](../ranking-rules.md), and the order in which to build what is recommended here is in
-[`todo.md`](../todo.md). The recommended system is simulated, not built.
+It is research, not a description of the application, which has used the recommended system since December 2026: the
+rules in force are in [`ranking-rules.md`](../ranking-rules.md). "The app", "current" and "the rules in force" in the
+tables of these pages mean the Elo it had before, kept in `backend/simulations/former.py` as a reference.
 
 | Document | Question |
 | --- | --- |
@@ -16,7 +16,7 @@ It is research, not a description of the application. The rules in force are in
 | [`answers.md`](answers.md) | What may the listener answer, and how do their habits distort it? |
 | [`duels.md`](duels.md) | Which two tracks to ask about next? |
 | [`time-and-people.md`](time-and-people.md) | What when tastes move, when several people rank, when albums must be compared? |
-| [`building.md`](building.md) | What does it cost to run, and what must be stored? |
+| [`building.md`](building.md) | What does it cost to run, and what is stored? |
 
 The same content, to look at and play with: [four pages with interactive figures](pages/1-overview.html), to open in a
 browser from a copy of the repository. They are generated from these documents, which stay the source: after a change
@@ -48,7 +48,8 @@ here, run `python3 docs/ranking/pages/source/build.py`.
 - Four answers always available, "better" and "much better" on each side, read as intervals of the gap felt. The
   threshold of "much better" is fitted per person, held near 400 points while there are few answers
   ([why no limit](answers.md#should-strong-choices-be-limited)).
-- A draw is read as a small gap, "I do not know this track" is stored and not counted.
+- A draw is read as a gap under a margin, fitted per person from their share of draws
+  ([why](answers.md#draws)). "I do not know this track" is stored and not counted.
 - Every rating comes with its doubt. Two tracks are settled when their gap exceeds `2 √(σᵢ² + σⱼ²)`; otherwise they
   are tied for now.
 
@@ -88,9 +89,36 @@ assumes, on 50 tracks:
 Giving the same rating to everybody would score 50%, with a distance of 195 points for close tastes and 520 for
 marked ones. The words are defined in [`method.md`](method.md).
 
+The application adds [rules of its own](../ranking-rules.md#dose): two duels per track and one meeting per pair in a session,
+never three duels in a row, one duel in four at random. Played with its real code on 100 playlists
+(`simulations.application`), they cost about one point of order at the very start, and bring the ratings a little closer to the truth
+later on, since random pairs measure the far gaps too:
+
+| Duels per track | Close tastes: pairs in order | Distance | Marked tastes: pairs in order | Distance |
+| --- | --- | --- | --- | --- |
+| 2 (50 answers) | 70.2% | 160 | 78.1% | 424 |
+| 10 (250 answers) | 84.0% | 100 | 92.9% | 155 |
+| 20 (500 answers) | 88.3% | 74 | 95.3% | 98 |
+
+### What each record is worth
+
+The [records](../ranking-rules.md#records) of the application, on an album of 12 tracks (`simulations.application`'s code, 120
+playlists). The duels are counted per track on average; the rule asks them of every track, so a real record comes a little later and is
+worth a little more.
+
+| Record | Duels per track | Answers | Close tastes: pairs in order | Distance | Marked tastes: pairs in order | Distance |
+| --- | --- | --- | --- | --- | --- | --- |
+| Gold | 5 | 30 | 80% | 122 | 91% | 247 |
+| Platinum | 10 | 60 | 85% | 96 | 94% | 158 |
+| Diamond | 20 | 120 | 89% | 67 | 96% | 101 |
+| None beyond | 40 | 240 | 92% | 49 | 97% | 67 |
+
+From gold to diamond, the order gains little and the distance to the real ratings is about halved. Beyond, twice as many
+answers bring one to three points of order: no record rewards them.
+
 ## Register of decisions
 
-"Retained" means recommended by the studies. Lino decides what is built.
+"Retained" means recommended by the studies, then built, except the piles, the far duels and the general ranking.
 
 | Question | Retained | Not retained, and why |
 | --- | --- | --- |
@@ -105,7 +133,7 @@ marked ones. The words are defined in [`method.md`](method.md).
 | Favourites | Best fifth × 1.5 | × 2: costs more and ranks no better. |
 | Duels far apart | Later, for the scale | At the start: they delay the order. |
 | Moving tastes | Yearly periods and a doubt that grows | Constant step: more noise than reactivity. Floors on the step: no effect before 35 to 85 duels per track. Half-life of answers: squeezes the scale even when nothing moves. |
-| Groups | Personal rating around a common one | Mean of separate Elo ratings, pull to the start per person, capped weights, one fit for all. Lino had retained capped weights before this comparison: his to settle again. |
+| Groups | Personal rating around a common one | Mean of separate Elo ratings, pull to the start per person, capped weights, one fit for all. Lino had first retained capped weights, then chose one voice per person. |
 | Standout | Lead and rarity, computed when displayed | "Two standard deviations above the mean": only measures the size of the playlist. |
 | Biases | Make them measurable | Correcting them by calculation before knowing their size. |
 | General ranking | Only between albums that duels link | Comparing unlinked albums: the level is not measured at all. |
@@ -128,12 +156,9 @@ Conclusions that changed along the way, so that nobody takes an older artefact f
 Experiments on simulated listeners, none of them run:
 
 - the whole system at once over several years: periods have only been played with a plain fitted spread, balanced
-  duels and a full refit per answer;
-- the favourites and the round of refits under the "dose" rule of [`ranking-rules.md`](../ranking-rules.md) (two duels
-  per track and one meeting per pair in a session);
+  duels and a full refit per answer, by one person;
 - an album ranked by thousands of occasional listeners and a few diligent ones;
 - moving tastes for a listener with marked tastes;
-- a draw margin fitted per person;
 - tracks added to a playlist already ranked;
 - far duels introduced after the first rounds only;
 - choosing between three tracks or more at once, and starting from a free hint such as play counts.
@@ -148,5 +173,4 @@ Measures that only real accounts can give:
 Product choices:
 
 - how strict the balance between members of a group should be (the fitted distance, or a larger one);
-- whether someone new to an album starts from the common rating or from a blank page;
-- how to show the doubt, ties for now, and a track that moved although it was not in the duel.
+- whether someone new to an album starts from the common rating or from a blank page.

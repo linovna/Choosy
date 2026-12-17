@@ -7,7 +7,7 @@ then serves the Elo, Bradley-Terry and Bayesian readers, and a draw is the inter
 An algorithm is a reader (ratings from the answers) and a chooser (the next duel). The results are in
 docs/ranking/answers.md.
 
-    DATABASE_URL=sqlite:// python -m simulations.strong --runs 400 --shares 0 0.1 0.2 1
+    python -m simulations.strong --runs 400 --shares 0 0.1 0.2 1
 """
 
 from __future__ import annotations
@@ -24,7 +24,6 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from functools import partial
 
-from app.services.elo_service import EloService, EloUpdateInput
 from simulations.convergence import (
     LOGIT,
     RECENT_WINDOW,
@@ -39,6 +38,7 @@ from simulations.convergence import (
     top_overlap,
 )
 from simulations.early import tiers
+from simulations.former import EloService, EloUpdateInput
 
 INF = math.inf
 PRIOR_SD = 300.0

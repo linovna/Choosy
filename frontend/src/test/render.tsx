@@ -27,7 +27,6 @@ export const contender = (id: number): Contender => ({
   track: track(id),
   elo_rating: 800,
   matches_played: 0,
-  cover_image_url: null,
 });
 
 export const playlist = (over: Partial<Playlist> = {}): Playlist => ({
@@ -44,13 +43,14 @@ export const playlist = (over: Partial<Playlist> = {}): Playlist => ({
   picture_med: null,
   picture_big: null,
   own_picture_big: null,
-  owner: { user_id: 1, username: "lea", avatar_url: null },
+  owner: { user_id: 1, username: "lea", avatar_url: null, avatar_design: null },
   role: "owner",
   is_hidden: false,
   nb_members: 0,
   synced_at: new Date().toISOString(),
   nb_comparisons: 0,
   placement_progress: 0,
+  nb_rounds: 0,
   ...over,
 });
 

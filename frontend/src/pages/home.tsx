@@ -5,17 +5,18 @@ import { Link } from "react-router";
 import { useShell } from "@/components/app-shell";
 import { DuelIcon } from "@/components/brand";
 import { Count } from "@/components/count";
-import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
+import { ErrorState, Skeleton } from "@/components/feedback";
 import { PlaylistCard } from "@/components/playlist-card";
 import { PlaylistMenu } from "@/components/playlist-menu";
+import { RecordShelf } from "@/components/ranking-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { Playlist } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { percent } from "@/lib/format";
 import { authorOf, byKind } from "@/lib/kinds";
 import { orReload } from "@/lib/load-app";
 import { playlistsQuery } from "@/lib/queries";
+import { countRecords } from "@/lib/ranking";
 
 // With its long list of albums, only for those who have none. Imported from here, it shares the code already loaded.
 const FirstAlbums = lazy(async () => ({ default: (await orReload(import("@/components/first-albums"))).FirstAlbums }));
@@ -32,7 +33,10 @@ export function HomePage() {
       <title>Your music · Choosy</title>
       {playlists?.length !== 0 && (
         <div className="flex items-center justify-between gap-4 py-6">
-          <h1 className="text-3xl sm:text-4xl">Your music</h1>
+          <div>
+            <h1 className="text-3xl sm:text-4xl">Your music</h1>
+            {playlists && <RecordShelf records={countRecords(playlists)} className="mt-3" />}
+          </div>
           {playlists && (
             <Button onClick={openImport}>
               <PlusIcon /> Import
@@ -79,25 +83,10 @@ function HomeSkeleton() {
 }
 
 function HomeCard({ playlist }: { playlist: Playlist }) {
-  const { nb_comparisons, placement_progress } = playlist;
-  const author = authorOf(playlist);
   return (
     <PlaylistCard
       playlist={playlist}
-      detail={
-        <>
-          {author && `${author}, `}
-          {nb_comparisons === 0 ? (
-            <Count n={playlist.nb_tracks} one="track" />
-          ) : placement_progress < 1 ? (
-            `${percent(placement_progress)} ranked`
-          ) : author ? (
-            "ranked"
-          ) : (
-            "Ranked"
-          )}
-        </>
-      }
+      detail={authorOf(playlist) ?? <Count n={playlist.nb_tracks} one="track" />}
       overlay={
         playlist.nb_tracks >= 2 && (
           <Tooltip content={`Rank this ${playlist.kind}`} side="top">
@@ -116,7 +105,6 @@ function HomeCard({ playlist }: { playlist: Playlist }) {
         )
       }
       action={<PlaylistMenu playlist={playlist} />}
-      footer={nb_comparisons > 0 && <RankingProgress value={placement_progress} className="mt-2" />}
     />
   );
 }

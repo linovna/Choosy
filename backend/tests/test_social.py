@@ -1,9 +1,11 @@
 import pytest
 from conftest import sign_up
-from sqlalchemy import delete, select
-from test_api import API, answer, import_playlist, play, ranking, undo
+from sqlalchemy import select
+from test_accounts import delete_account
+from test_api import API, answer, import_playlist, play, ranking, refitted, undo
 
-from app.models import AppUser, Comparison
+from app.core.names import closeness
+from app.models import Comparison
 
 
 def ask(client, auth, username):
@@ -45,6 +47,57 @@ def shared(client, auth, max_auth, friends, playlist_id) -> int:  # noqa: F811
     """Lea's playlist, shared with Max."""
     assert add(client, auth, playlist_id, my_id(client, max_auth)).status_code == 200
     return playlist_id
+
+
+# --- search ---
+
+
+def found(client, auth, text) -> list[str]:
+    res = client.get(f"{API}/friends/search", params={"q": text}, headers=auth)
+    assert res.status_code == 200, res.text
+    return [p["username"] for p in res.json()]
+
+
+@pytest.mark.parametrize(
+    ("typed", "name", "expected"),
+    [
+        ("max", "max", 0),
+        ("ma", "max", 1),
+        ("dup", "max dupont", 2),
+        ("upon", "max dupont", 3),
+        ("mxa", "max", None),
+        ("dupint", "dupont", 4),
+        ("duppont", "dupont", 4),
+        ("dpont", "dupont", 4),
+        ("duopnt", "dupont", 4),
+        ("marc", "dupont", None),
+        ("dupontel", "dupont", None),
+    ],
+)
+def test_closeness_of_names(typed, name, expected):
+    assert closeness(typed, name) == expected
+
+
+def test_people_are_found_by_a_close_name_without_asking_them(client, auth, max_auth):
+    sign_up(client, "Maxime")
+    sign_up(client, "Élodie")
+    assert found(client, auth, "ma") == ["max", "Maxime"]
+    assert found(client, auth, "max") == ["max", "Maxime"]
+    assert found(client, auth, "elo") == ["Élodie"]
+    assert found(client, auth, "maxmie") == ["Maxime"]
+    assert found(client, auth, "lea") == [], "not oneself"
+    assert found(client, auth, "  ") == []
+    assert names(client, auth)["sent"] == []
+
+
+@pytest.mark.parametrize("choice", [{"is_suggested": False}, {"visibility": "private"}])
+def test_discreet_people_only_answer_to_their_exact_name(client, auth, max_auth, choice):
+    client.patch(f"{API}/users/me", json=choice, headers=max_auth)
+    assert found(client, auth, "ma") == []
+    assert found(client, auth, "MAX") == ["max"]
+    ask(client, auth, "max")
+    ask(client, max_auth, "lea")
+    assert found(client, auth, "ma") == ["max"], "a friend is always found"
 
 
 # --- friends ---
@@ -123,28 +176,22 @@ def test_everyone_moves_the_same_ratings(client, auth, max_auth, shared, session
     assert list(people) == ["lea", "max"]
     assert [(m["is_owner"], m["nb_comparisons"]) for m in people.values()] == [(True, 1), (False, 2)]
 
-    ratings: dict[int, float] = {}
-    with session_factory() as db:
-        for c in db.scalars(select(Comparison).order_by(Comparison.comparison_id)):
-            assert (ratings.get(c.track_a_id, 800), ratings.get(c.track_b_id, 800)) == (
-                c.rating_a_before,
-                c.rating_b_before,
-            )
-            ratings |= {c.track_a_id: c.rating_a_after, c.track_b_id: c.rating_b_after}
+    expected = refitted(session_factory)
+    for track_id, row in ranking(client, auth, shared).items():
+        assert row["elo_rating"] == pytest.approx(expected[track_id], abs=25)
 
 
 def test_undoing_a_duel_of_a_shared_playlist(client, auth, max_auth, shared):
     mine = answer(client, auth, shared, 101, 102)
     assert undo(client, max_auth, mine) == 404, "someone else's duel"
 
-    answer(client, max_auth, shared, 103, 104)
-    assert undo(client, auth, mine) == 200, "a duel on other tracks changes nothing"
-
-    mine = answer(client, auth, shared, 101, 102)
-    answer(client, max_auth, shared, 102, 103)
+    theirs = answer(client, max_auth, shared, 102, 103)
     before = ranking(client, auth, shared)
-    assert undo(client, auth, mine) == 409, "the other duel started from the ratings of this one"
-    assert ranking(client, auth, shared) == before
+    assert undo(client, auth, mine) == 200, "whatever the others played since"
+    after = ranking(client, auth, shared)
+    assert (after[101]["matches_played"], after[102]["matches_played"]) == (0, 1)
+    assert after != before
+    assert undo(client, max_auth, theirs) == 200
 
 
 def test_what_a_member_can_do(client, auth, max_auth, shared):
@@ -206,10 +253,21 @@ def test_a_member_can_also_have_a_personal_copy(client, auth, max_auth, shared):
 
 def test_duels_outlive_the_account_that_played_them(client, auth, max_auth, shared, session_factory):
     play(client, max_auth, shared)
+    assert delete_account(client, max_auth).status_code == 204
     with session_factory() as db:
-        db.execute(delete(AppUser).where(AppUser.username == "max"))
-        db.commit()
         [duel] = db.scalars(select(Comparison)).all()
         assert duel.user_id is None
+        assert duel.voice_id is not None, "still one voice in the ratings"
     assert list(members(client, auth, shared)) == ["lea"]
     assert names(client, auth)["friends"] == []
+
+
+def test_a_playlist_goes_with_the_account_of_its_owner(client, auth, max_auth, shared, session_factory):
+    play(client, auth, shared)
+    play(client, max_auth, shared)
+    kept = import_playlist(client, max_auth).json()["playlist"]["playlist_id"]
+    assert delete_account(client, auth).status_code == 204
+    assert [p["playlist_id"] for p in client.get(f"{API}/playlists", headers=max_auth).json()] == [kept]
+    assert names(client, max_auth)["friends"] == []
+    with session_factory() as db:
+        assert db.scalars(select(Comparison)).all() == []

@@ -112,7 +112,7 @@ function Results({ title, albums }: { title: string; albums?: Album[] }) {
       <h2 className="mb-5 text-2xl">{title}</h2>
       {albums ? (
         <ul className={GRID}>
-          {albums.map((album) => (album.nb_people > 0 ? <RankedCard key={album.album_id} album={album} /> : <NewCard key={album.album_id} album={album} />))}
+          {albums.map((album) => (album.nb_people + album.nb_friends > 0 ? <RankedCard key={album.album_id} album={album} /> : <NewCard key={album.album_id} album={album} />))}
         </ul>
       ) : (
         <Loading />
@@ -126,7 +126,13 @@ const HIT = "block w-full truncate text-left font-semibold after:absolute after:
 /** Opens what everyone thinks of it. */
 function RankedCard({ album }: { album: Album }) {
   return (
-    <Card album={album} detail={<>Ranked by <Count n={album.nb_people} one="person" many="people" /></>}>
+    <Card
+      album={album}
+      detail={
+        // A friend may rank it without counting for everyone.
+        <>Ranked by {album.nb_people > 0 ? <Count n={album.nb_people} one="person" many="people" /> : <Count n={album.nb_friends} one="friend" />}</>
+      }
+    >
       <Link to={`/albums/${album.album_id}`} title={album.title} className={HIT}>
         {album.title}
       </Link>

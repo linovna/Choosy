@@ -5,6 +5,7 @@ os.environ["DATABASE_URL"] = "sqlite+pysqlite:///:memory:"
 os.environ["JWT_SECRET_KEY"] = "test-secret-key-that-is-long-enough-for-hs256"
 os.environ["DEMO_PLAYLIST_IDS"] = "777"
 os.environ["MIN_PEOPLE_FOR_COMMON_SCORES"] = "5"
+os.environ["TEST_MODE"] = ""
 
 import bcrypt
 import pytest
@@ -158,7 +159,6 @@ def sign_up(client: TestClient, name: str) -> dict[str, str]:
     email = f"{name}@example.com"
     res = client.post("/api/v1/auth/register", json={"email": email, "password": "password123"})
     assert res.status_code == 201, res.text
-    res = client.post("/api/v1/auth/login", json={"email": email, "password": "password123"})
     headers = {"Authorization": f"Bearer {res.json()['access_token']}"}
     # Sign-up gives a random name: the tests need a known one.
     assert client.patch("/api/v1/users/me", json={"username": name}, headers=headers).status_code == 200

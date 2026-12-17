@@ -43,7 +43,7 @@ interface SignUpStepsProps extends FormProps {
 
 /**
  * One question at a time: email, password, name. The account exists once the password is given: an address already
- * taken is known before the last question, and leaving there loses nothing but the choice of the name.
+ * taken is known at the first question, and leaving there loses nothing but the choice of the name.
  */
 export function SignUpSteps({ draft, onDraftChange, create, onDone, onLeave, onSignIn, autoFocus, bare, onStep, onType, onRefused, buttons }: SignUpStepsProps) {
   const [step, setStep] = useState<Step>("email");
@@ -59,6 +59,11 @@ export function SignUpSteps({ draft, onDraftChange, create, onDone, onLeave, onS
 
   const submit = useMutation({
     mutationFn: async () => {
+      if (step === "email") {
+        await api.checkEmail(draft.email.trim());
+        go("password");
+        return;
+      }
       if (token === null) {
         if (draft.password.length < MIN_PASSWORD) throw new Error(`Use ${MIN_PASSWORD} characters or more.`);
         if (new TextEncoder().encode(draft.password).length > MAX_PASSWORD) throw new Error("This password is too long.");
@@ -70,15 +75,14 @@ export function SignUpSteps({ draft, onDraftChange, create, onDone, onLeave, onS
       await onDone(token, await api.chooseName(name.trim(), token));
     },
     onError: (error) => {
+      // Checked at the first step, but someone may have taken it since.
       if (step === "password" && emailError(error)) go("email");
       onRefused?.();
     },
   });
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (step !== "email") return submit.mutate();
-    submit.reset();
-    go("password");
+    submit.mutate();
   };
   const edit = (change: () => void) => {
     if (submit.error) submit.reset();
@@ -114,11 +118,13 @@ export function SignUpSteps({ draft, onDraftChange, create, onDone, onLeave, onS
           autoComplete="email"
           placeholder="you@example.com"
           value={draft.email}
+          // What is being checked is what the account will have.
+          readOnly={submit.isPending}
           onChange={(e) => type(e.target.value, () => onDraftChange({ ...draft, email: e.target.value }))}
           error={
-            emailError(submit.error) && (
+            submit.error && (
               <>
-                {emailError(submit.error)}{" "}
+                {emailError(submit.error) ?? submit.error.message}{" "}
                 {onSignIn && isStatus(submit.error, 409) && (
                   <button type="button" onClick={onSignIn} className="rounded font-semibold text-foreground underline underline-offset-4">
                     Sign in

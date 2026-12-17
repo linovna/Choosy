@@ -1,11 +1,13 @@
-from fastapi import APIRouter, Depends, Path
+from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_registered_user
 from app.db.session import get_db
 from app.models.app_user import AppUser
-from app.schemas.social import FriendRequest, FriendsResponse, SuggestedFriend
+from app.schemas.playlists import Kind
+from app.schemas.social import FriendRanking, FriendRequest, FriendsResponse, SuggestedFriend, UserSummary
 from app.services.friend_service import FriendService
+from app.services.playlist_service import PlaylistService
 
 router = APIRouter()
 
@@ -23,6 +25,27 @@ def suggest_friends(
 ) -> list[SuggestedFriend]:
     """Friends of friends, most friends in common first."""
     return FriendService().suggestions(db, user_id=current_user.user_id)
+
+
+@router.get("/search", response_model=list[UserSummary])
+def search_people(
+    q: str = Query(..., min_length=1, max_length=50),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_registered_user),
+) -> list[UserSummary]:
+    """People whose name is close to the text, the closest first."""
+    return FriendService().search(db, user_id=current_user.user_id, text=q)
+
+
+@router.get("/rankings", response_model=list[FriendRanking])
+def list_friend_rankings(
+    kind: Kind,
+    deezer_id: int = Query(..., gt=0, lt=2**63),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_registered_user),
+) -> list[FriendRanking]:
+    """The friends who rank this album or Deezer playlist, most duels first."""
+    return PlaylistService().list_friend_rankings(db, viewer=current_user, kind=kind, deezer_id=deezer_id)
 
 
 @router.post("", response_model=FriendsResponse)

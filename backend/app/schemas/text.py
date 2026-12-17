@@ -3,7 +3,7 @@
 import unicodedata
 from typing import Annotated
 
-from pydantic import AfterValidator
+from pydantic import AfterValidator, EmailStr
 
 
 def _one_line(text: str, name: str, max_length: int) -> str:
@@ -34,6 +34,8 @@ def _new_password(password: str) -> str:
     return password
 
 
+# Stored and compared in lower case: one address is one account.
+Email = Annotated[EmailStr, AfterValidator(str.lower)]
 Username = Annotated[str, AfterValidator(clean_username)]
 PlaylistTitle = Annotated[str, AfterValidator(lambda title: _one_line(title, "title", 200))]
 NewPassword = Annotated[str, AfterValidator(_new_password)]

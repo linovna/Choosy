@@ -44,11 +44,32 @@
   --color-primary-text: #c78bff;
   --color-ring: #c78bff;
 
+  /* Curves of a chart, in this order: neighbours stay apart for colour-blind people. */
+  --color-line-1: #b15aff;
+  --color-line-2: #e76624;
+  --color-line-3: #00a888;
+  --color-line-4: #d28e05;
+  --color-line-5: #e24d8b;
+  --color-line-6: #338ced;
+
   --color-destructive: #ff8f8f;
   --color-success: #6fd7a7;
+  --color-gold: #f2b93b;
+  --color-platinum: #a7b1bf;
+  --color-diamond: #4fc9f5;
 
   --radius-cover: 0.75rem;
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-unroll: unroll 900ms var(--ease-out-soft);
+  @keyframes unroll {
+    from {
+      clip-path: inset(-1rem 100% -1rem -1rem);
+    }
+    to {
+      clip-path: inset(-1rem -1rem -1rem -1rem);
+    }
+  }
 
   --animate-equalize: equalize 900ms ease-in-out infinite;
   @keyframes equalize {
@@ -60,6 +81,27 @@
       transform: scaleY(1);
     }
   }
+}
+
+/* A record seen from above, in the metal of its name: its hole, its label, its grooves, and the light that turns with it. */
+@utility record-* {
+  --metal: --value(--color-*);
+  --light: color-mix(in oklab, var(--metal) 30%, white);
+  background:
+    radial-gradient(circle, var(--color-page) 0 9%, var(--light) 10% 25%, transparent 26%),
+    repeating-radial-gradient(circle, transparent 0 1.5px, rgb(0 0 0 / 0.16) 2px 2.5px),
+    conic-gradient(from 20deg, var(--metal), var(--light) 12%, var(--metal) 25% 50%, var(--light) 62%, var(--metal) 75%);
+}
+/* Cut like a stone: more sides, and the colours that a diamond throws. */
+@utility record-cut {
+  background:
+    radial-gradient(circle, var(--color-page) 0 9%, white 10% 25%, transparent 26%),
+    conic-gradient(
+      from 20deg,
+      var(--metal) 0 8%, white 8% 14%, var(--color-primary-text) 14% 22%, var(--light) 22% 34%, var(--metal) 34% 46%,
+      white 46% 52%, var(--light) 52% 62%, var(--metal) 62% 72%, var(--color-primary-text) 72% 78%, white 78% 86%,
+      var(--light) 86%
+    );
 }
 
 @layer base {

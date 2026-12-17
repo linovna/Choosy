@@ -1,0 +1,37 @@
+import { closestMoment, closestTrack, curvePath, duelTicks, spread, toggleDrawn } from "@/lib/rating-history";
+
+test("a curve starts with the first duel of its track", () => {
+  expect(curvePath([null, 800, 900], [0, 5, 10], (rating) => rating / 1000)).toBe("M5 0.2000L10 0.1000");
+});
+
+test("what is under the pointer", () => {
+  expect(closestMoment([0, 10, 20, 23], 14)).toBe(1);
+  expect(closestMoment([0, 10, 20, 23], 99)).toBe(3);
+  const ratings = { 1: [null, 800], 2: [800, 900] };
+  expect(closestTrack(ratings, 1, 860, 50)).toBe(2);
+  expect(closestTrack(ratings, 1, 860, 30)).toBeNull();
+  expect(closestTrack(ratings, 0, 800, 30)).toBe(2);
+});
+
+test("titles that would overlap move apart, and stay in the chart", () => {
+  expect(spread([0.2, 0.8], 0.1)).toEqual([0.2, 0.8]);
+  const [high, low, middle] = spread([1, 0.95, 0.97], 0.1) as [number, number, number];
+  expect(high).toBe(1);
+  expect(high - middle).toBeCloseTo(0.1);
+  expect(middle - low).toBeCloseTo(0.1);
+});
+
+test("round numbers of duels", () => {
+  expect(duelTicks(1)).toEqual([0, 1]);
+  expect(duelTicks(14)).toEqual([0, 5, 10]);
+  expect(duelTicks(150)).toEqual([0, 50, 100, 150]);
+  expect(duelTicks(50_000)).toEqual([0, 10_000, 20_000, 30_000, 40_000, 50_000]);
+});
+
+test("a track keeps its colour; a new one takes a free colour, or that of the oldest", () => {
+  const drawn = new Map([[1, 0], [2, 1], [3, 2]]);
+  const without = toggleDrawn(drawn, 2, 3);
+  expect([...without]).toEqual([[1, 0], [3, 2]]);
+  expect(toggleDrawn(without, 4, 3).get(4)).toBe(1);
+  expect([...toggleDrawn(drawn, 4, 3)]).toEqual([[2, 1], [3, 2], [4, 0]]);
+});

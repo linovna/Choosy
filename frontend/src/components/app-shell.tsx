@@ -152,7 +152,7 @@ function UserMenu({ user, onSignUp, compact, side }: { user: User; onSignUp: () 
         className="flex items-center gap-3 rounded-2xl p-1 text-left transition-colors hover:bg-foreground/5 data-popup-open:bg-foreground/10 lg:p-2"
       >
         <span className="relative">
-          <Avatar name={name} />
+          <Avatar person={user} />
           {/* The menu is the only way to the requests on small screens. */}
           {compact && <PendingRequests className="absolute -top-1 -right-1" />}
         </span>
