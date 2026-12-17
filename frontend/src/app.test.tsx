@@ -6,7 +6,7 @@ import { preferences } from "@/lib/preferences";
 import { SONGS } from "@/lib/sample-duels";
 import { contender, fakeApi, playlist, renderApp, track } from "@/test/render";
 
-const me = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false };
+const me = { user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false };
 const base = { "GET /users/me": () => me, "GET /auth/demo": () => ({ enabled: true }), "POST /auth/email-check": () => null };
 
 beforeEach(() => {
@@ -883,13 +883,11 @@ describe("session", () => {
 
   test("signing up asks one thing at a time, then opens the app", async () => {
     session.clear();
-    const taken = new Set(["lea"]);
     const calls = fakeApi({
       ...base,
       "GET /playlists": () => [playlist()],
       "POST /auth/register": () => ({ access_token: "mine" }),
-      "PATCH /users/me": (body) =>
-        taken.has((body as { username: string }).username) ? Response.json({ detail: "Name or email already in use" }, { status: 409 }) : me,
+      "PATCH /users/me": () => me,
     });
     renderApp("/");
     await userEvent.click(await screen.findByRole("button", { name: "Sign up" }));
@@ -907,10 +905,8 @@ describe("session", () => {
     expect(session.get()).toBeNull();
 
     await userEvent.keyboard("lea{Enter}");
-    expect(await screen.findByText("This name is taken.")).toBeInTheDocument();
-    await userEvent.keyboard("2{Enter}");
     expect(await screen.findByRole("heading", { name: "Up next" })).toBeInTheDocument();
-    expect(calls.filter((c) => c.key === "PATCH /users/me").at(-1)?.body).toEqual({ username: "lea2" });
+    expect(calls.filter((c) => c.key === "PATCH /users/me").at(-1)?.body).toEqual({ username: "lea" });
     expect(session.get()).toBe("mine");
   });
 

@@ -6,6 +6,8 @@ Who may do and see what. "Playlist" also means album.
 
 - People are found by a name close to what is typed, accents, capitals and one mistake aside. They show their name and picture;
   nobody ever sees someone else's email address.
+- Several people may have the same name: their pictures and their profiles tell them apart. The address of a profile stays the same when its owner
+  changes name ([ADR-014](adr/014-free-names.md)).
 - Looking someone up asks nothing of them: their profile opens to whoever may see it, friend or not.
 - A friendship starts with a request that the other person accepts. Asking someone who already asked accepts.
 - Two kinds of people are suggested, a few of each:

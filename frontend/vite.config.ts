@@ -16,10 +16,10 @@ export default defineConfig({
   test: {
     globals: true,
     restoreMocks: true,
-    // Longer than what one search may wait: src/test/setup.ts.
-    testTimeout: 20_000,
     // Several sessions work on the same computer: more processes cost more without ending sooner.
     maxWorkers: 4,
+    // For the same reason. Longer than the wait for an element, whose message says what is missing: src/test/setup.ts.
+    testTimeout: 30_000,
     environment: "jsdom",
     setupFiles: "./src/test/setup.ts",
     projects: [

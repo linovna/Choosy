@@ -1,6 +1,6 @@
 /** The trophies drawn pixel by pixel, on the grid of the avatars and with the same dithering (`pixel-avatar.ts`). */
 import { type Motif, MOTIFS, randomFrom, SIDE } from "@/lib/pixel-avatar";
-import { hidden, INK, LILAC, part, PLUM, PURPLE, type Draw, type Ramp } from "@/lib/trophies/draw";
+import { hidden, INK, LILAC, part, PLUM, PURPLE, TURN, type Draw, type Ramp } from "@/lib/trophies/draw";
 import { turns, type Scene } from "@/lib/trophies/scene";
 
 const { floor, hypot, max, min } = Math;
@@ -290,14 +290,32 @@ export const owlSpread: Scene = {
   shut: shown([8, 21], [94.5, 97]),
 };
 
-/** The sheet of the ghost. `step`: how far its folds have gone, in pixels. `arms`: raised, to scare. */
-const sheet = (metal: Ramp, step = 0, arms = false) =>
-  new Grid(metal).fill(
-    (x, y) =>
-      (y < 12 ? hypot(x - 12, y - 12) <= 8.6 : x > 3.4 && x < 20.6 && y < (floor((x - 3 + step) / 3) % 2 ? 20 : 22)) ||
-      (arms && (hypot(x - 2.6, y - 11) <= 2.5 || hypot(x - 21.4, y - 11) <= 2.5)),
-    (x, y) => light(x, y) + 0.5,
-  );
+/** How a sheet hangs: where its head is, in pixels, how far its hem trails behind, and how much it crouches or spreads its arms. */
+interface Hang {
+  x: number;
+  y: number;
+  /** Positive: the hem trails to the right, as when it goes left. */
+  drag: number;
+  /** The waves along its hem and its sides, in radians. */
+  wave: number;
+  crouch: number;
+  boo: number;
+}
+const HANGS: Hang = { x: 0, y: 0, drag: 0, wave: 0, crouch: 0, boo: 0 };
+/** Its sheet: a head, then cloth that falls, ripples and trails. */
+const cloth = ({ x: hx, y: hy, drag, wave, crouch, boo }: Hang): Mask => (x, y) => {
+  const [u, v] = [x - hx, y - hy - crouch];
+  const down = Math.max(0, v - 12) / 9;
+  const shift = drag * down ** 1.4 * 2.4 + 0.7 * Math.sin(wave - v * 0.7) * down;
+  const spread = boo * 2.2 * down + crouch * 1.4 * down;
+  const arm = boo > 0 && (hypot(u - 12 - (8.6 + boo * 2.6), v - 12.5 + boo * 2.5) <= 2.4 * boo || hypot(u - 12 + (8.6 + boo * 2.6), v - 12.5 + boo * 2.5) <= 2.4 * boo);
+  if (arm) return true;
+  if (v < 12) return hypot(u - 12, v - 12) <= 8.6 + boo * 0.3;
+  const hem = 21 - crouch * 0.6 + boo * 0.6 + 1.25 * Math.sin((u - shift) * 1.15 + wave * 1.3);
+  return (u > 3.4 - spread + shift && u < 20.6 + spread + shift && v < hem);
+};
+/** The sheet of the ghost. `step`: how far its waves have gone. `arms`: raised, to scare. */
+const sheet = (metal: Ramp, step = 0, arms = false) => new Grid(metal).fill(cloth({ ...HANGS, wave: (step / 6) * TURN, boo: arms ? 1 : 0 }), (x, y) => light(x, y) + 0.5);
 /** It takes a crown, then an aura. */
 export const ghost: Draw = (metal, tier) => {
   const eyes = new Grid(metal);
@@ -312,7 +330,7 @@ export const ghost: Draw = (metal, tier) => {
     for (const x of [8, 11, 12, 15]) crown.dot(x, 1, PURPLE).dot(x, 0, LILAC);
   }
   if (tier === 2) crown.spark(2, 6).spark(21, 7);
-  return part("all", part("body", sheet(metal).svg()) + part("face", eyes.svg() + part("pupils", pupils.svg()) + crown.svg()));
+  return part("still", part("all", part("body", sheet(metal).svg()) + part("face", eyes.svg() + part("pupils", pupils.svg()) + crown.svg())));
 };
 const FOLDS = 6;
 /** Its sheet in the wind, and all its arms up. Under the face, which does not change. */
@@ -330,14 +348,53 @@ const fluttering = (every: number, ...spans: [from: number, to: number][]) => {
   return seen;
 };
 const foldsOf = (seen: [number, number][][]): Scene => Object.fromEntries(seen.slice(1).map((spans, i) => [`fold${i + 1}`, shown(...spans)]));
-const floating = fluttering(2.2, [4, 72], [90, 98]);
+/** Where it is at each part of its scene, from 0 to 100: it drifts left, then right, gathers itself, and jumps out. */
+const DRIFT: [at: number, hang: Partial<Hang>, look: number][] = [
+  [0, {}, 0], [12, { x: -1, y: -1, drag: 0.7 }, -2], [30, { x: -3, y: -2, drag: 1.2 }, -2], [40, { x: -2, y: -1, drag: -0.5 }, 0],
+  [55, { x: 3, y: -2, drag: -1.2 }, 0], [64, { x: 1, y: 0, drag: 0.6 }, -1], [71, { y: 1, crouch: 1 }, -1], [77, { y: -2, boo: 1 }, -1],
+  [87, { y: -2, boo: 1 }, -1], [93, { y: -1, drag: 0.2 }, 0], [100, {}, 0],
+];
+const POSES_OF_THE_GHOST = 32;
+/** The scene played as a flip book, one drawing for each moment: cloth is not moved whole. */
+const MARGIN = 3;
+export const ghostRoom = MARGIN / SIDE;
+const hangAt = (at: number): [Hang, number] => {
+  const next = Math.max(1, DRIFT.findIndex(([stop]) => stop >= at));
+  const [[from, a, look], [to, b]] = [DRIFT[next - 1]!, DRIFT[next]!];
+  const t = (at - from) / (to - from);
+  const eased = t * t * (3 - 2 * t);
+  const value = (key: keyof Hang) => (a[key] ?? 0) + ((b[key] ?? 0) - (a[key] ?? 0)) * eased;
+  return [{ x: Math.round(value("x")), y: Math.round(value("y")), drag: value("drag"), crouch: Math.round(value("crouch")), boo: value("boo") > 0.5 ? 1 : 0, wave: (at / 100) * TURN * 3 }, look];
+};
+const flipBooks = new Map<string, string>();
+export function ghostFlipBook(metal: Ramp, tier: 0 | 1 | 2) {
+  const key = `${metal[2]}${tier}`;
+  let book = flipBooks.get(key);
+  if (book) return book;
+  book = Array.from({ length: POSES_OF_THE_GHOST }, (_, i) => {
+    const [hang, look] = hangAt((i / (POSES_OF_THE_GHOST - 1)) * 100);
+    const [x, y] = [hang.x, hang.y + hang.crouch];
+    const grid = new Grid(metal, MARGIN).fill(cloth(hang), (i, j) => light(i - x, j - y) + 0.5);
+    for (const cx of [8, 16]) {
+      grid.fill(disc(cx + x, 12 + y, 3.1), () => "#ffffff", false);
+      grid.rect(cx + x + look / 2, 11 + y, 2, 2, INK).dot(cx + x + look / 2, 11 + y, LILAC);
+    }
+    if (hang.boo) grid.fill(oval(12 + x, 17.2 + y, 2.1, 2.6), () => INK, false).rect(11 + x, 18 + y, 2, 1, PURPLE);
+    if (tier > 0) {
+      grid.rect(8 + x, 2 + y, 8, 2, PURPLE);
+      for (const cx of [8, 11, 12, 15]) grid.dot(cx + x, 1 + y, PURPLE).dot(cx + x, y, LILAC);
+    }
+    if (tier === 2) grid.spark(2 + x, 6 + y).spark(21 + x, 7 + y);
+    return hidden(`pose${i}`, grid.svg());
+  }).join("");
+  flipBooks.set(key, book);
+  return book;
+}
 export const ghostScene: Scene = {
-  ...foldsOf(floating),
-  body: away(...floating.slice(1).flat().toSorted(([a], [b]) => a - b), [72, 90]),
-  boo: shown([72, 90]),
-  mouth: shown([73, 89]),
-  // It looks where it goes, then at you.
-  pupils: jumps([8, -2], [34, -1], [42, 0], [70, -1], [92, 0]),
+  still: { frames: "0%,100%{opacity:0}" },
+  ...Object.fromEntries(Array.from({ length: POSES_OF_THE_GHOST - 1 }, (_, i) => [`pose${i}`, shown([(i * 100) / POSES_OF_THE_GHOST, ((i + 1) * 100) / POSES_OF_THE_GHOST])])),
+  // The last stays until the drawing at rest takes its place.
+  [`pose${POSES_OF_THE_GHOST - 1}`]: { frames: `0%,${100 - 100 / POSES_OF_THE_GHOST}%{opacity:0;animation-timing-function:step-end}${100 - 100 / POSES_OF_THE_GHOST}%,100%{opacity:1}` },
 };
 /** What is left of it, as a part of its pixels, while it goes or comes. */
 const FADING = [0.75, 0.5, 0.25];

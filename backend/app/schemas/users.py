@@ -19,6 +19,7 @@ class Socials(BaseModel):
 
 class UserPublic(Socials):
     user_id: int
+    code: str = Field(description="What the address of their profile ends with")
     username: str
     # Plain str: already validated on input, and guest accounts use a reserved domain.
     email: str

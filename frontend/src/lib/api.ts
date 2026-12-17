@@ -8,10 +8,13 @@ export interface Socials {
 }
 
 /** Characters in the name of a person, as in backend/app/schemas/text.py. */
-export const MAX_NAME_LENGTH = 30;
+export const MAX_NAME_LENGTH = 20;
 
 export interface User extends Socials {
   user_id: number;
+  /** What the address of their profile ends with: lib/profile-path.ts. */
+  code: string;
+  /** Others may have the same. */
   username: string;
   email: string;
   /** Their photo. */
@@ -32,7 +35,7 @@ export interface User extends Socials {
 }
 
 /** What other people see of an account. */
-export type Person = Pick<User, "user_id" | "username" | "avatar_url" | "avatar_design" | "record_skin">;
+export type Person = Pick<User, "user_id" | "code" | "username" | "avatar_url" | "avatar_design" | "record_skin">;
 
 export interface Friends {
   friends: Person[];
@@ -116,7 +119,7 @@ export interface TasteDots {
   /** x, y, x, y… in ten-thousandths. */
   dots: number[];
   /** Of each dot, in the same order. Null for those who may not be named. */
-  names: (string | null)[];
+  people: (Pick<Person, "code" | "username"> | null)[];
 }
 
 export type Visibility = "private" | "friends" | "public";
@@ -670,11 +673,11 @@ export const api = {
   /** Accepts the friendship offered with the link. */
   acceptInviteFriend: (token: string) => request<null>("POST", `/invites/${token}/friend`),
 
-  profile: (username: string) => request<Profile | HiddenProfile>("GET", `/profiles?username=${encodeURIComponent(username)}`),
+  profile: (code: string) => request<Profile | HiddenProfile>("GET", `/profiles?code=${encodeURIComponent(code)}`),
   /** Null without enough in common. */
-  comparison: (username: string) => request<Comparison | null>("GET", `/profiles/comparison?username=${encodeURIComponent(username)}`),
-  profilePlaylists: (username: string, kind: Playlist["kind"]) =>
-    request<ProfilePlaylist[]>("GET", `/profiles/playlists?username=${encodeURIComponent(username)}&kind=${kind}`),
+  comparison: (code: string) => request<Comparison | null>("GET", `/profiles/comparison?code=${encodeURIComponent(code)}`),
+  profilePlaylists: (code: string, kind: Playlist["kind"]) =>
+    request<ProfilePlaylist[]>("GET", `/profiles/playlists?code=${encodeURIComponent(code)}&kind=${kind}`),
   suggestions: () => request<Suggestion[]>("GET", "/friends/suggestions"),
   tasteMap: () => request<TasteMap>("GET", "/taste/map"),
   tasteDots: (version: number, { level, column, row }: TasteSquare) =>
@@ -693,7 +696,7 @@ export const api = {
   unlockSkins: (all: boolean) => request<null>(all ? "POST" : "DELETE", "/skins/all"),
   chooseSkin: (skin: string) => request<User>("PUT", "/users/me/skin", { skin }),
   /** Sends a request, or accepts the one this person already sent. */
-  addFriend: (username: string) => request<Friends>("POST", "/friends", { username }),
+  addFriend: (code: string) => request<Friends>("POST", "/friends", { code }),
   acceptFriend: (userId: number) => request<Friends>("POST", `/friends/${userId}/accept`),
   /** Ends a friendship, declines a request or takes one back. */
   removeFriend: (userId: number) => request<Friends>("DELETE", `/friends/${userId}`),

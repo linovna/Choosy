@@ -194,6 +194,9 @@ export type MascotOptions = {
 };
 
 const STAR = "M0-1Q.14-.14 1 0Q.14.14 0 1Q-.14.14-1 0Q-.14-.14 0-1Z";
+/** How long a star lasts, in seconds, and when it is at its largest, as a share of it. */
+const STAR_LIFE = 0.85;
+const STAR_PEAK = 0.35;
 const SVG = "http://www.w3.org/2000/svg";
 const CANCELLED = Symbol("cancelled");
 const OPEN: [top: number, bottom: number] = [0, 0];
@@ -316,6 +319,8 @@ export class Mascot {
   private readonly born = performance.now();
   private mood: Mood | null = null;
   private moodAt = -Infinity;
+  /** The stars of a delight in the air. Below 0, its age is the time before it shows. */
+  private stars: { node: SVGPathElement; cx: number; cy: number; size: number; age: number }[] = [];
   /** What the skin of each eye needs. */
   private readonly paces: Pace[] = [];
   /** Where each eye was, and how fast it went, at the last drawing of its skin. */
@@ -452,7 +457,10 @@ export class Mascot {
     this.small = radius < SMALL;
     if (radius > 0) this.scale = radius / this.options.radius;
     if (seen) this.wake();
-    else moving.delete(this);
+    else {
+      moving.delete(this);
+      this.clearStars();
+    }
   }
 
   /** Stops everything: to call when the eyes leave the page. */
@@ -461,6 +469,7 @@ export class Mascot {
     this.life = null;
     for (const timer of this.timers) clearTimeout(timer);
     this.timers.clear();
+    this.clearStars();
     moving.delete(this);
     if (!moving.size) {
       clearTimeout(slow);
@@ -489,7 +498,8 @@ export class Mascot {
       for (const c of CHANNELS)
         for (let n = 0; n < steps; n++) if (stepSpring(springs[c], SPRINGS[c][0], SPRINGS[c][1], dt / steps, near)) active = true;
     this.draw(dt);
-    if ((active && !this.drifting) || this.paces.includes("full")) return "full";
+    this.twinkle(dt);
+    if ((active && !this.drifting) || this.stars.length || this.paces.includes("full")) return "full";
     this.drifting = true;
     if (this.breathes && this.paces.includes("steady")) return "steady";
     return active || this.breathes ? "slow" : "still";
@@ -708,26 +718,43 @@ export class Mascot {
           ? (first.cx + other.cx) / 2 + (Math.random() - 0.5) * r * 5.2
           : (which ? other : first).cx + r * (0.9 + Math.random() * 0.5);
       const cy = first.cy - r * (0.7 + Math.random() * 0.9);
-      const group = document.createElementNS(SVG, "g");
-      group.setAttribute("transform", `translate(${cx} ${cy}) scale(${r * (0.14 + Math.random() * 0.2)})`);
-      const star = document.createElementNS(SVG, "path");
-      star.setAttribute("d", STAR);
-      star.setAttribute("fill", Math.random() < 0.5 ? "var(--color-foreground)" : "var(--color-primary-text)");
-      star.setAttribute("opacity", "0");
-      star.style.transformBox = "fill-box";
-      star.style.transformOrigin = "center";
-      group.append(star);
-      layer.append(group);
-      star.animate?.(
-        [
-          { transform: "scale(0) rotate(-40deg)", opacity: 0 },
-          { transform: "scale(1.15) rotate(0deg)", opacity: 1, offset: 0.35 },
-          { transform: "scale(0) rotate(50deg)", opacity: 0 },
-        ],
-        { duration: 850, delay: i * 70, easing: "ease-out" },
-      );
-      this.later(() => group.remove(), 1500);
+      const node = document.createElementNS(SVG, "path");
+      node.setAttribute("d", STAR);
+      node.setAttribute("fill", Math.random() < 0.5 ? "var(--color-foreground)" : "var(--color-primary-text)");
+      node.setAttribute("opacity", "0");
+      layer.append(node);
+      this.stars.push({ node, cx, cy, size: r * (0.14 + Math.random() * 0.2), age: -i * 0.07 });
     }
+    this.wake();
+  }
+
+  /**
+   * Each star turns as it grows, then fades. Drawn here like the eyes, not by an animation of the browser: some graphics cards then
+   * enlarge a picture of the star made when it was a dot, and it looks like a blurred square.
+   */
+  private twinkle(dt: number) {
+    this.stars = this.stars.filter((star) => {
+      star.age += dt;
+      if (star.age >= STAR_LIFE) {
+        star.node.remove();
+        return false;
+      }
+      const at = 1 - (1 - Math.max(0, star.age) / STAR_LIFE) ** 1.7;
+      const shown = at < STAR_PEAK ? at / STAR_PEAK : (1 - at) / (1 - STAR_PEAK);
+      const turn = (at - STAR_PEAK) * (at < STAR_PEAK ? 114 : 77);
+      write(
+        star.node,
+        "transform",
+        `translate(${round(star.cx, 0.01)} ${round(star.cy, 0.01)}) rotate(${round(turn, 0.1)}) scale(${round(star.size * shown * 1.15, 0.01)})`,
+      );
+      write(star.node, "opacity", round(shown, 0.01));
+      return true;
+    });
+  }
+
+  private clearStars() {
+    for (const { node } of this.stars) node.remove();
+    this.stars = [];
   }
 
   private readonly moods: Record<Mood, () => Promise<void>> = {

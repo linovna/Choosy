@@ -1,7 +1,7 @@
 """What a page asks of the database: the number of statements, each a trip to Neon, and figures that must stay true."""
 
 import pytest
-from conftest import deezer_track, sign_up
+from conftest import code_of, deezer_track, sign_up
 from sqlalchemy import event, func, select
 from test_api import API, answer, import_playlist, undo
 from test_profiles import befriend, rate
@@ -73,11 +73,12 @@ def test_pages_take_few_statements(client, auth, deezer, playlist_id, session_fa
     assert statements("GET", f"/playlists/{playlist_id}/history", auth) == 3
     assert statements("GET", "/friends", auth) == statements("GET", "/friends/suggestions", auth) == 2
     assert statements("GET", "/friends/similar", auth) <= 8
-    assert statements("GET", "/profiles?username=lea", auth) <= 9
-    assert statements("GET", "/profiles?username=lea", max_) <= 14
+    code = code_of("lea")
+    assert statements("GET", f"/profiles?code={code}", auth) <= 9
+    assert statements("GET", f"/profiles?code={code}", max_) <= 14
     assert statements("GET", "/suggestions", auth) <= 10
     assert statements("GET", "/final", auth) <= 5
-    assert statements("GET", "/profiles/playlists?username=lea&kind=playlist", max_) <= 4
+    assert statements("GET", f"/profiles/playlists?code={code}&kind=playlist", max_) <= 4
 
 
 def test_an_update_takes_as_many_statements_whatever_changed(client, auth, deezer, playlist_id, statements):

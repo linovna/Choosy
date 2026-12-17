@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { session } from "@/lib/api";
 import { fakeApi, playlist, renderApp, track } from "@/test/render";
 
-const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
+const lea = { user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
 const album = (over = {}) => playlist({ playlist_id: 2, kind: "album", deezer_id: 302127, title: "Discovery", artist: "Daft Punk", release_date: "2001-03-07", ...over });
 const base = {
   "GET /users/me": () => lea,
@@ -60,7 +60,7 @@ test("a visitor ranks the same album, not the playlist with that number", async 
   const calls = fakeApi({
     ...base,
     "GET /playlists": () => [],
-    "GET /playlists/2": () => album({ owner: { user_id: 2, username: "max", avatar_url: null, avatar_design: null, record_skin: null }, role: "viewer" }),
+    "GET /playlists/2": () => album({ owner: { user_id: 2, code: "maxcode", username: "max", avatar_url: null, avatar_design: null, record_skin: null }, role: "viewer" }),
     "POST /playlists/import": () => ({ status: "imported", playlist: album({ playlist_id: 3 }), skipped: [], without_preview: [] }),
   });
   const router = renderApp("/playlists/2");

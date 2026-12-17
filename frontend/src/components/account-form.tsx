@@ -163,7 +163,7 @@ export function SignUpSteps({ draft, onDraftChange, create, onDone, onLeave, onS
           maxLength={MAX_NAME_LENGTH}
           value={name}
           onChange={(e) => type(e.target.value, () => setName(e.target.value))}
-          error={isStatus(submit.error, 409) ? "This name is taken." : submit.error?.message}
+          error={submit.error?.message}
         />
       )}
       {buttons({ label: step === "name" ? "Start ranking" : "Continue", busy: submit.isPending, back })}

@@ -6,7 +6,7 @@ import { nextAct, SKINS, skinOf, trophyFacets, trophyScene, trophyUrl, wallSkins
 import { MOTIONS } from "@/lib/trophies/motions";
 import { fakeApi, playlist, renderApp } from "@/test/render";
 
-const lea: User = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_suggested: true, visibility: "public", deezer_profile_id: null, instagram: null, tiktok: null, snapchat: null };
+const lea: User = { user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_suggested: true, visibility: "public", deezer_profile_id: null, instagram: null, tiktok: null, snapchat: null };
 const skin = (name: string, over: Partial<Skin> = {}): Skin => ({ name, how: `How to get ${name}`, is_earned: true, is_new: false, ...over });
 
 beforeEach(() => session.set("token"));
@@ -218,7 +218,7 @@ test("a profile shows the skins of its owner, who alone can change them", async 
     // Albums, then playlists.
     "GET /profiles/playlists": () => lists.shift() ?? [],
   });
-  renderApp("/u/lea");
+  renderApp("/u/lea-leacode");
   expect(await screen.findByRole("heading", { name: "Collection" })).toBeInTheDocument();
   expect(["Classic", "Extra life", "Cut stone"].map((title) => screen.getByText(title).closest("li")?.querySelector("img")?.getAttribute("src"))).toEqual([
     undefined,

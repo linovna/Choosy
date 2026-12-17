@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronsUpDownIcon, Disc3Icon, HouseIcon, LibraryIcon, LogOutIcon, PlusIcon, SearchIcon, SettingsIcon, UserIcon, UserPlusIcon, UsersIcon } from "lucide-react";
 import { memo, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useOutletContext } from "react-router";
-import { Avatar, profilePath } from "@/components/avatar";
+import { Avatar } from "@/components/avatar";
 import { Logo } from "@/components/brand";
 import { CreateAccountDialog } from "@/components/create-account-dialog";
 import { ImportDialog } from "@/components/import-dialog";
@@ -16,6 +16,7 @@ import { cn } from "@/lib/cn";
 import { authorOf, byKind } from "@/lib/kinds";
 import { onIntent } from "@/lib/intent";
 import { preloadDuel } from "@/lib/load-app";
+import { profilePath } from "@/lib/profile-path";
 import { playlistsQuery, prefetchPlaylist, useMe } from "@/lib/queries";
 import { signOut } from "@/lib/sign-out";
 import { maybeSurprise, PAGE_CHANCE } from "@/lib/surprises";
@@ -222,7 +223,7 @@ function UserMenu({ user, onSignUp, compact, side }: { user: User; onSignUp: () 
       </MenuTrigger>
       <MenuContent side={side}>
         {!user.is_guest && (
-          <MenuItem onClick={() => void navigate(profilePath(user.username))}>
+          <MenuItem onClick={() => void navigate(profilePath(user))}>
             <UserIcon /> Your profile
           </MenuItem>
         )}

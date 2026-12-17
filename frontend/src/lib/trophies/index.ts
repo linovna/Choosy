@@ -18,7 +18,7 @@ interface Act {
   /** What is only there meanwhile, behind the rest. */
   behind?: (metal: Ramp) => string;
   /** The same, in front of the rest. */
-  front?: (metal: Ramp) => string;
+  front?: (metal: Ramp, tier: 0 | 1 | 2) => string;
   /** How far it then goes past each side, as a part of its size. */
   room?: number;
   /** A diamond does not shine meanwhile. */
@@ -42,7 +42,7 @@ interface Skin extends Act {
 
 const OWL_TURNS: Act = { motion: "swivel", scene: pixel.owlScene };
 const OWL_SPREADS: Act = { motion: "spread", scene: pixel.owlSpread, behind: pixel.owlWings, room: pixel.owlRoom };
-const GHOST_FLOATS: Act = { motion: "float", scene: pixel.ghostScene, behind: pixel.ghostSheets, front: pixel.ghostMouth };
+const GHOST_FLOATS: Act = { motion: "float", scene: pixel.ghostScene, front: pixel.ghostFlipBook, room: pixel.ghostRoom };
 const [GHOST_LEFT, GHOST_RIGHT] = ([-1, 1] as const).map((side): Act => ({ motion: "vanish", scene: pixel.ghostVanish(side), behind: pixel.ghostFading, front: pixel.ghostMouth, room: pixel.ghostVanishRoom, calm: true })) as [Act, Act];
 const CODER_THINKS: Act = { motion: "compute", scene: pixel.coderScene };
 const CODER_CRASHES: Act = { motion: "crash", scene: pixel.coderCrash, front: pixel.coderScreens, calm: true };
@@ -153,7 +153,7 @@ export function trophyScene(name: SkinName, record: RecordName, ranking = 0, { s
   const { draw, unique } = skinNamed(name);
   if (!draw || !scene) return undefined;
   const tier = TIERS[record];
-  return address(`${behind?.(RAMPS[record]) ?? ""}${draw(RAMPS[record], tier, unique ? ranking : 0, tint)}${front?.(RAMPS[record]) ?? ""}${played(typeof scene === "function" ? scene(tier) : scene, MOTIONS[motion].ms)}<!--${times++}-->`, room);
+  return address(`${behind?.(RAMPS[record]) ?? ""}${draw(RAMPS[record], tier, unique ? ranking : 0, tint)}${front?.(RAMPS[record], tier) ?? ""}${played(typeof scene === "function" ? scene(tier) : scene, MOTIONS[motion].ms)}<!--${times++}-->`, room);
 }
 
 /** Few of them at a time, as when one turns a stone in the light. */

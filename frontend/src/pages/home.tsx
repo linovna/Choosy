@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
-import { lazy, Suspense } from "react";
-import { Link } from "react-router";
+import { lazy, Suspense, useState } from "react";
+import { Link, useLocation } from "react-router";
 import { useShell } from "@/components/app-shell";
 import { Count } from "@/components/count";
 import { ErrorState, Skeleton } from "@/components/feedback";
@@ -37,11 +37,15 @@ export function HomePage() {
   const { openImport } = useShell();
   const { data: playlists, error, refetch } = useQuery(playlistsQuery);
   const { data: toRank, isPending } = useQuery(toRankQuery);
+  // The first albums stay until the duel opens: the list, no longer empty, can come before it. Back here is another visit.
+  const { key: visit } = useLocation();
+  const [left, setLeft] = useState<string>();
+  const picking = playlists?.length === 0 || left === visit;
 
   return (
     <>
       <title>Choosy</title>
-      {playlists?.length !== 0 && (
+      {!picking && (
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pt-4 pb-5 lg:pt-0">
           <h1 className="text-3xl">Up next</h1>
           {playlists && (
@@ -62,12 +66,12 @@ export function HomePage() {
 
       {error && !playlists ? (
         <ErrorState error={error} onRetry={() => void refetch()} />
-      ) : !playlists || (playlists.length > 0 && isPending) ? (
-        <HomeSkeleton />
-      ) : playlists.length === 0 ? (
+      ) : picking ? (
         <Suspense fallback={<HomeSkeleton />}>
-          <FirstAlbums onImport={openImport} />
+          <FirstAlbums onImport={openImport} onLeave={() => setLeft(visit)} />
         </Suspense>
+      ) : !playlists || isPending ? (
+        <HomeSkeleton />
       ) : (
         // Without the suggestions of the server, the page does with what it knows.
         <Shelves playlists={playlists} toRank={toRank ?? { to_start: [], albums: [] }} />

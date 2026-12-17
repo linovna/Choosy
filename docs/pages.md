@@ -14,7 +14,7 @@ What each page shows and does. The look is in [`design-system.md`](design-system
 | Search | `/albums` |
 | Album, by everyone | `/albums/:id`, its id on Deezer |
 | Friends | `/friends`, `/friends/add`, `/friends/map` |
-| Profile | `/u/:username`, `/u/:username/playlists`, `/u/:username/albums` |
+| Profile | `/u/:profile`, `/u/:profile/playlists`, `/u/:profile/albums` |
 | Collection | `/collection`, `/collection/records` |
 | Settings | `/settings`, from the account menu |
 | How it works | `/how-it-works`, signed in or not; the other tabs at `/how-it-works/maths` and `/how-it-works/tastes` |
@@ -429,18 +429,20 @@ and a press anywhere opens their profile. On a smaller one, it leads to the prof
 
 Readable with two playlists as with two hundred: the first page gives an overview, the others give everything.
 
-- An arrow at the top left goes back to the page the visitor came from, as it was: a search, for instance.
+- An arrow in the top left corner goes back to the page the visitor came from, as it was: a search, for instance. It has no line of its
+  own, except on a phone: the person starts at the top.
+- The halo behind the header takes the colours of their first favourite.
 - Name, since when they are on Choosy, records (those of the rankings the visitor may see), duels played, friends, friends in common, names on other
   networks, and the button that remains to be friends: ask, take the request back, accept. A sign on the picture says who is a friend.
-  Removing a friend is rare: it is behind three dots at the top right, after a confirmation; the playlists already shared stay shared.
+  Removing a friend is rare: it is behind three dots next to the name, after a confirmation; the playlists already shared stay shared.
 - On a wide screen, at the right and on every tab: the [compatibility](ranking/compatibility.md), what it feels like in a few words,
   what it predicts, and whether it is still an early guess. It leads to the whole comparison. Without it, the duels and friends take
   this place. On a phone, it is on the overview instead, and at the top of its own tab.
 - On a phone, the picture and the name make one line, and the rest takes the whole width under them, each figure in its box.
 - Tabs: Overview, Compatibility (with enough in common), Albums and Playlists with their count.
 - Overview:
-  - Up to three tracks both love, and up to three they disagree on. Without enough in common, what they ranked most, to rank it
-    too.
+  - It is about the person: what is in common has its own tab. Without enough in common, what they ranked most comes first, to rank
+    it too.
   - Favourites: five tracks, with their preview, numbered once they come from the [final](#final). On one's own profile, the
     invitation to the final is above them, or what opens it; once it is over, a link leads back to it.
   - Collection: the [skins](#collection) found, the one worn framed, and the way to the whole collection. Not shown to the others while
@@ -449,9 +451,8 @@ Readable with two playlists as with two hundred: the first page gives an overvie
 - Collection, in the order of the [Collection page](#collection): the skins this person found, with the feat behind each one, those of the
   eyes if they have any, then their records on the wall. On one's own profile, a link leads to change skin.
 - Compatibility, song by song:
-  - "Your song", the one both surely love, and the one that divides them most;
-  - a map: each song in common, by how much each one loves it. Pointing at a dot shows the song, pressing it plays it;
-  - what both love, what only one loves, what neither loves. Two dots on a line show by how much: a place would not;
+  - what both love and what they disagree on, side by side in one card. Two dots on a line show by how much: a place would not;
+  - a map: each song in common, by how much each one loves it. Pointing at a dot shows the song beside it, pressing it plays it;
   - album by album, the closest first, with the number one of each.
 - Albums and Playlists: everything, with a search (title, and artist for albums) and an order: most ranked, newest,
   title, artist for albums. Both are in the address, so that Back finds them again.
@@ -474,8 +475,8 @@ Skins (`/collection`), where it opens, with a dot on the tab while some are new:
   role: the turntable plays, the moon leaves the sun and comes back, the look has the moods of the mascot, the owl spreads its wings. It plays when the pointer comes
   over the card, here as on every cover, and when the skin is chosen. Not with "reduce motion".
 - A few have a behaviour of their own, to discover: no page tells them. They stay few, or they would not be special.
-  - The owl turns its head all the way round one time in three. The ghost vanishes one time in four, all but its eyes, and comes back on
-    one side. The programmer crashes one time in twenty, then starts again.
+  - The owl turns its head all the way round one time in three. The ghost, a sheet drawn pose by pose, vanishes one time in four, all but
+    its eyes, and comes back on one side. The programmer crashes one time in twenty, then starts again.
   - The cat, stroked more than three times in a row, falls asleep for a few seconds.
   - The arcana turn over and show another card of the pack, then come back: sun, moon and star still tell gold, platinum and diamond. One card,
     the fool, is very rare.

@@ -162,7 +162,7 @@ export const createRoutes = (): RouteObject[] => [
             ],
           },
           {
-            path: "/u/:username",
+            path: "/u/:profile",
             element: <ProfilePage />,
             children: [
               { index: true, element: <ProfileOverview /> },

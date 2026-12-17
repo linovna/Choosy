@@ -1,44 +1,45 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useState } from "react";
 import { Link, Outlet, useLocation, useOutletContext, useParams, useSearchParams } from "react-router";
-import { profilePath } from "@/components/avatar";
 import { BackButton } from "@/components/back-button";
 import { ComparisonView } from "@/components/comparison";
 import { ErrorState, Skeleton } from "@/components/feedback";
-import { FriendMenu, hasCollection, KINDS, ProfileCard, ProfileHeader, ProfileSections, ProfileSkeleton, SECTION_LINK } from "@/components/profile";
+import { hasCollection, KINDS, ProfileCard, ProfileHeader, ProfileSections, ProfileSkeleton, SECTION_LINK } from "@/components/profile";
+import { Halo } from "@/components/halo";
 import { RecordFrames, WALL_GRID } from "@/components/record-frames";
 import { EYES_GRID, EyesDetails, SKIN_GRID, SkinDetails } from "@/components/skin-case";
 import { SearchField } from "@/components/ui/search-field";
 import { Tab, Tabs } from "@/components/ui/tabs";
 import type { Profile, ProfilePlaylist } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { thumbnail } from "@/lib/cover-size";
 import { compact, compareNames, normalize } from "@/lib/format";
+import { codeIn, profilePath } from "@/lib/profile-path";
 import { comparisonQuery, profilePlaylistsQuery, profileQuery, skinsQuery } from "@/lib/queries";
 import { areEyes } from "@/lib/eyes/names";
 import { isKnown, skinOf } from "@/lib/trophies";
 import { WornSkin } from "@/lib/worn-skin";
 
 export function ProfilePage() {
-  const username = useParams().username ?? "";
-  const { data: profile } = useQuery(profileQuery(username));
+  const code = codeIn(useParams().profile ?? "");
+  const { data: profile } = useQuery(profileQuery(code));
+  const colours = profile && !profile.hidden && (profile.favourites[0]?.cover_url ?? profile.albums[0]?.picture_med);
   return (
-    <div className="@container/profile relative">
-      {/* On a phone, this line takes no room without an arrow: the menu is then level with the name. */}
-      <div className="flex items-center sm:min-h-10">
-        <BackButton key={username} />
-        {profile?.relation === "friends" && (
-          <div className="absolute top-0 right-0 max-sm:first:top-3">
-            <FriendMenu key={username} friend={profile.user} />
-          </div>
-        )}
+    <div className="@container/profile relative isolate">
+      <div className="pointer-events-none absolute inset-x-[-50vw] -top-8 -z-10 h-112 overflow-hidden mask-b-from-20%" aria-hidden>
+        {colours && <Halo key={code} src={thumbnail(colours)} opacity={0.35} className="scale-150 saturate-150" />}
       </div>
-      <ProfileContent username={username} />
+      {/* In the corner of the page, over the round picture: it takes no line, except on a phone. */}
+      <div className="sm:absolute sm:top-1 sm:left-0 lg:-top-5">
+        <BackButton key={code} />
+      </div>
+      <ProfileContent code={code} />
     </div>
   );
 }
 
-function ProfileContent({ username }: { username: string }) {
-  const { data: profile, error, refetch } = useQuery(profileQuery(username));
+function ProfileContent({ code }: { code: string }) {
+  const { data: profile, error, refetch } = useQuery(profileQuery(code));
   if (error && !profile) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (!profile) return <ProfileSkeleton />;
 
@@ -60,8 +61,8 @@ const useProfile = () => useOutletContext<Profile>();
 
 function ProfileTabs({ profile }: { profile: Profile }) {
   const client = useQueryClient();
-  const home = profilePath(profile.user.username);
-  // Not NavLink: it misses the names that are encoded in the address.
+  const home = profilePath(profile.user);
+  // Not NavLink: the name in the address may be an old one.
   const current = useLocation().pathname.split("/")[3] ?? "";
   const kinds = KINDS.map((k) => ({ ...k, count: profile[`nb_${k.path}`] })).filter((k) => k.count > 0);
   const compared = profile.compatibility !== null;
@@ -70,7 +71,7 @@ function ProfileTabs({ profile }: { profile: Profile }) {
     <Tabs label="Profile">
       <Tab to={home} active={current === ""}>Overview</Tab>
       {compared && (
-        <Tab to={`${home}/compatibility`} active={current === "compatibility"} load={() => void client.prefetchQuery(comparisonQuery(profile.user.username))}>
+        <Tab to={`${home}/compatibility`} active={current === "compatibility"} load={() => void client.prefetchQuery(comparisonQuery(profile.user.code))}>
           Compatibility
         </Tab>
       )}
@@ -78,7 +79,7 @@ function ProfileTabs({ profile }: { profile: Profile }) {
         <Tab
           to={`${home}/collection`}
           active={current === "collection"}
-          load={() => kinds.forEach(({ kind }) => void client.prefetchQuery(profilePlaylistsQuery(profile.user.username, kind)))}
+          load={() => kinds.forEach(({ kind }) => void client.prefetchQuery(profilePlaylistsQuery(profile.user.code, kind)))}
         >
           Collection
         </Tab>
@@ -88,7 +89,7 @@ function ProfileTabs({ profile }: { profile: Profile }) {
           key={path}
           to={`${home}/${path}`}
           active={current === path}
-          load={() => void client.prefetchQuery(profilePlaylistsQuery(profile.user.username, kind))}
+          load={() => void client.prefetchQuery(profilePlaylistsQuery(profile.user.code, kind))}
         >
           {title} <span className="ml-1 tabular-nums opacity-60">{compact(count)}</span>
         </Tab>
@@ -104,7 +105,7 @@ export function ProfileOverview() {
 /** Everything that brings me and this person together, or sets us apart. */
 export function ProfileComparison() {
   const { user } = useProfile();
-  const { data, error, refetch } = useQuery(comparisonQuery(user.username));
+  const { data, error, refetch } = useQuery(comparisonQuery(user.code));
   if (error && !data) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (data === undefined) return <Skeleton className="h-72 rounded-3xl" />;
   if (!data) return <p className="py-12 text-center text-muted-foreground">Rank the same album or playlist, each on your side, to compare your tastes.</p>;
@@ -114,8 +115,8 @@ export function ProfileComparison() {
 /** The skins this person found and how, those of the eyes apart, then their records on the wall: the order of the Collection page. */
 export function ProfileCollection() {
   const { user, relation, skins, records } = useProfile();
-  const albums = useQuery(profilePlaylistsQuery(user.username, "album"));
-  const playlists = useQuery(profilePlaylistsQuery(user.username, "playlist"));
+  const albums = useQuery(profilePlaylistsQuery(user.code, "album"));
+  const playlists = useQuery(profilePlaylistsQuery(user.code, "playlist"));
   // What earns a skin is the same for everyone.
   const { data: feats } = useQuery(skinsQuery);
   const found = ["classic", ...skins].filter(isKnown);
@@ -186,7 +187,7 @@ const SORTS: Record<Sort, { label: string; order: (a: ProfilePlaylist, b: Profil
 /** Every album or every playlist. The search and the order are in the address, so that Back finds them again. */
 export function ProfileList({ kind }: { kind: ProfilePlaylist["kind"] }) {
   const { user, relation } = useProfile();
-  const { data, error, refetch } = useQuery(profilePlaylistsQuery(user.username, kind));
+  const { data, error, refetch } = useQuery(profilePlaylistsQuery(user.code, kind));
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState(params.get("q") ?? "");
   const needle = normalize(useDeferredValue(search));

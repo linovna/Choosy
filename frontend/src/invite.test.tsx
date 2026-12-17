@@ -4,8 +4,8 @@ import { session, type InviteComparison } from "@/lib/api";
 import { pendingInvite } from "@/lib/invites";
 import { contender, fakeApi, playlist, renderApp, track } from "@/test/render";
 
-const lea = { user_id: 1, username: "lea", avatar_url: null, avatar_design: null };
-const account = { ...lea, user_id: 2, username: "max", email: "max@example.com", is_guest: false, is_suggested: true, visibility: "public", instagram: null, tiktok: null, snapchat: null };
+const lea = { user_id: 1, code: "leacode", username: "lea", avatar_url: null, avatar_design: null };
+const account = { ...lea, user_id: 2, code: "maxcode", username: "max", email: "max@example.com", is_guest: false, is_suggested: true, visibility: "public", instagram: null, tiktok: null, snapchat: null };
 const guest = { ...account, username: "guest-1", is_guest: true };
 const invite = { sender: lea, befriends: true, kind: "album", title: "Discovery", artist: "Daft Punk", picture_med: null, picture_big: null, nb_tracks: 8 };
 const comparison = (over: Partial<InviteComparison> = {}): InviteComparison => ({
@@ -162,7 +162,7 @@ describe("everyone who answered", () => {
       "GET /users/me": () => account,
       "GET /playlists": () => [mine],
       "GET /invites": () => (seen ? [] : [{ token: "abc", kind: "album", title: "Discovery", picture_med: null, people: group.people }]),
-      "GET /invites/abc": () => ({ ...invite, sender: { ...lea, user_id: 2, username: "max" } }),
+      "GET /invites/abc": () => ({ ...invite, sender: { ...lea, user_id: 2, code: "maxcode", username: "max" } }),
       "GET /invites/abc/comparison": () => comparison({ is_sender: true, relation: "self", compatibility: null }),
       "GET /invites/abc/group": () => {
         seen = true;

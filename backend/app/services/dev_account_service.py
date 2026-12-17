@@ -16,11 +16,11 @@ from app.core.config import get_settings
 from app.core.ranking import RECORDS
 from app.core.security import get_password_hash
 from app.core.skins import CLASSIC
-from app.models.app_user import AppUser, has_username
+from app.models.app_user import AppUser
 from app.models.comparison import Comparison
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
-from app.services.auth_service import new_username, token_of
+from app.services.auth_service import token_of
 from app.services.demo_service import DemoDeezer
 from app.services.final_service import FinalService
 from app.services.friend_service import FriendService
@@ -165,7 +165,7 @@ TEST_ACCOUNTS = {
             "Lena", (DevList(BACK_TO_BLACK, 4), DevList(RANDOM_ACCESS_MEMORIES, 3)), like_alice=0.7, skin="heart"
         ),
         DevAccount("Marius", (DevList(ILLMATIC, GOLD), DevList(TOP_WORLDWIDE, 1))),  # nothing in common
-        DevAccount("Maximilien de La Rochefoucauld", (DevList(DISCOVERY, 4), DevList(RANDOM_ACCESS_MEMORIES, 3))),
+        DevAccount("Maximilien Rochefort", (DevList(DISCOVERY, 4), DevList(RANDOM_ACCESS_MEMORIES, 3))),
         # Another one for Bob, whose taste is close to his.
         DevAccount("Nora", (DevList(THRILLER, 4), DevList(RANDOM_ACCESS_MEMORIES, GOLD)), like_alice=-0.9),
         # Friends of friends.
@@ -185,7 +185,7 @@ TEST_ACCOUNTS = {
 FRIENDS = (
     *combinations(("Alice", "Bob", "Chloe", "David", "Emma"), 2),
     *(("Alice", name) for name in ("Hugo", "Ines", "Jules", "Karim", "Lena", "Marius")),
-    ("Alice", "Maximilien de La Rochefoucauld"),
+    ("Alice", "Maximilien Rochefort"),
     ("Alice", "Nora"),
     ("Bob", "Nora"),
     ("Chloe", "Felix"),
@@ -242,10 +242,8 @@ class DevAccountService:
 
     @staticmethod
     def _create(db: Session, account: DevAccount, password_hash: str) -> int:
-        # Taken if the account before this one got another email address in the settings.
-        taken = db.scalar(select(AppUser.user_id).where(has_username(account.username)))
         user = AppUser(
-            username=new_username(db) if taken else account.username,
+            username=account.username,
             email=account.email,
             password_hash=password_hash,
             is_active=True,
@@ -257,7 +255,7 @@ class DevAccountService:
 
     @staticmethod
     def _ask(db: Session, asking_id: int, asked_id: int) -> None:
-        FriendService().request(db, user_id=asking_id, username=db.get(AppUser, asked_id).username)
+        FriendService().request(db, user_id=asking_id, code=db.get(AppUser, asked_id).code)
 
     def _befriend(self, db: Session, first_id: int, second_id: int) -> None:
         self._ask(db, first_id, second_id)

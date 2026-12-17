@@ -25,7 +25,7 @@ from app.models.playlist_track import PlaylistTrack
 from app.models.taste import DIMENSIONS, TastePerson, TasteSpace, TasteTrack
 from app.models.track import Track
 from app.schemas.social import UserSummary
-from app.schemas.taste import FriendOnMap, Landmark, TasteDots, TasteMapPublic, TastePlace
+from app.schemas.taste import DotPerson, FriendOnMap, Landmark, TasteDots, TasteMapPublic, TastePlace
 from app.services import taste_map, taste_model
 from app.services.compatibility_service import MIN_TRACKS
 from app.services.friend_service import friends_of
@@ -213,13 +213,14 @@ class TasteSpaceService:
         is_friend = AppUser.user_id.in_(friends_of(viewer.user_id))
         may_be_named = and_(open_to(viewer), or_(AppUser.is_suggested, is_friend))
         dots = db.execute(
-            select(TastePerson.x, TastePerson.y, case((may_be_named, AppUser.username)).label("name"))
+            select(TastePerson.x, TastePerson.y, AppUser.code, AppUser.username, may_be_named.label("is_named"))
             .join(AppUser, AppUser.user_id == TastePerson.user_id)
             .where(TastePerson.user_id != viewer.user_id, *here)
             .order_by(TastePerson.x)  # says nothing of who is who
         ).all()
         return TasteDots(
-            dots=[round(10_000 * value) for dot in dots for value in (dot.x, dot.y)], names=[dot.name for dot in dots]
+            dots=[round(10_000 * value) for dot in dots for value in (dot.x, dot.y)],
+            people=[DotPerson(code=dot.code, username=dot.username) if dot.is_named else None for dot in dots],
         )
 
     def _describe(self, db: Session, space: TasteSpace, viewer: AppUser, taste: Floats) -> TastePlace:

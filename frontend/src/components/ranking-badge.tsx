@@ -132,7 +132,7 @@ export function RankingBadge({ playlist, skin, className, ref }: RankingBadgePro
       ref={ref}
       role="img"
       aria-label={label}
-      className={cn("pointer-events-none absolute grid size-8 place-items-center rounded-full bg-page shadow-lg sm:size-9", className)}
+      className={cn("pointer-events-none absolute grid size-10 place-items-center rounded-full bg-page shadow-lg sm:size-11", className)}
     >
       <svg viewBox="-20 -20 40 40" className="absolute inset-0 size-full -rotate-90" fill="none" strokeWidth={width}>
         {!record && <circle r={radius} className="stroke-foreground/25" />}
@@ -152,7 +152,7 @@ export function RankingBadge({ playlist, skin, className, ref }: RankingBadgePro
           skin={skin}
           ranking={playlist.playlist_id}
           cover={playlist.picture_med}
-          className={draw ? "size-[86%]" : "size-4/5"}
+          className={draw ? "size-[88%]" : "size-4/5"}
         />
       ) : (
         progress > 0 && (
