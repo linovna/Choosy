@@ -10,7 +10,8 @@ the previous version stays online.
 
 **Price.** Memory is not shared between instances: limits per visitor are counted in the database, but the Deezer quota is
 still counted by each instance. Deezer counts by IP address, and those of Vercel are shared with other sites. A migration
-must also suit the version still online while the new one is built. Only production has a database, so previews do not work.
+must also suit the version still online while the new one is built. The previews share one
+database, apart from that of production: it follows `dev`, and the preview of another branch may not suit it.
 
 **Rejected.** A rented server: more work for one small demo. `docker-compose.prod.yml` stays as the way out. Rewriting
 the API in Node: Vercel runs FastAPI as it is.
