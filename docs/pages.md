@@ -205,6 +205,8 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 - Shortcuts work wherever the focus is, except on the volume slider (and Space on a focused button).
 - Space held plays at twice the speed, at the same pitch, until it is released, even when the preview or the duel
   changes meanwhile. A paused preview starts again. The play button shows ×2.
+- The volume is set next to the headphones button, when the window is wide enough. Never on a touch screen: a phone has its
+  own buttons, and previews play at full volume there, so that those buttons decide alone.
 - One preview at a time, and always one while a duel is open: a random side plays as soon as it opens, and
   a preview that ends starts the other one, back and forth (the same one again when the other track has no
   preview). The headphones button turns both off, and its tooltip says whether it is on and what it does.

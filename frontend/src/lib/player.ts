@@ -11,6 +11,9 @@ export interface PlayerState {
   fast: boolean;
 }
 
+/** A touch screen has its own volume buttons: the app adds no limit, and no mute, that nothing on screen could undo. */
+const chosenVolume = () => (window.matchMedia("(pointer: coarse)").matches ? 1 : preferences.get().volume);
+
 const IDLE: PlayerState = { trackId: null, status: "idle", progress: 0, fast: false };
 
 /**
@@ -31,9 +34,9 @@ export class PreviewPlayer {
   constructor(audio = new Audio(), freshUrl = (trackId: number) => api.trackPreview(trackId).then((r) => r.preview_url)) {
     this.audio = audio;
     this.freshUrl = freshUrl;
-    audio.volume = preferences.get().volume;
+    audio.volume = chosenVolume();
     preferences.subscribe(() => {
-      audio.volume = preferences.get().volume;
+      audio.volume = chosenVolume();
     });
     audio.addEventListener("playing", () => this.update({ status: "playing" }));
     audio.addEventListener("ended", () => {

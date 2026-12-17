@@ -4,7 +4,7 @@ import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/cn";
 import { preferences, usePreference } from "@/lib/preferences";
 
-/** The one volume of the app: every preview follows it. */
+/** The one volume of the app: every preview follows it. Not on a touch screen, which has its own buttons (see `player.ts`). */
 export function Volume({ className }: { className?: string }) {
   const volume = usePreference("volume");
   const Icon = volume === 0 ? VolumeXIcon : volume < 0.5 ? Volume1Icon : Volume2Icon;
@@ -13,7 +13,7 @@ export function Volume({ className }: { className?: string }) {
     preferences.set(volume > 0 ? { volume: 0, volumeBeforeMute: volume } : { volume: preferences.get().volumeBeforeMute });
 
   return (
-    <div className={cn("flex items-center gap-1", className)}>
+    <div className={cn("flex items-center gap-1 pointer-coarse:hidden", className)}>
       <Button variant="ghost" size="icon" onClick={toggleMute} aria-label={volume === 0 ? "Unmute" : "Mute"}>
         <Icon />
       </Button>

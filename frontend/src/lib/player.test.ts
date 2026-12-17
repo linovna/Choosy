@@ -132,6 +132,20 @@ test("the speed stays for the next preview, even after a stop, until it is turne
   expect(audio).toMatchObject({ playbackRate: 1, defaultPlaybackRate: 1 });
 });
 
+test("a touch screen plays at full volume, whatever was set before: only its buttons change it", () => {
+  const { matchMedia } = window;
+  window.matchMedia = (query) => ({ ...matchMedia(query), matches: query === "(pointer: coarse)" });
+  try {
+    preferences.set({ volume: 0 });
+    const { audio } = setup();
+    expect(audio.volume).toBe(1);
+    preferences.set({ volume: 0.3 });
+    expect(audio.volume).toBe(1);
+  } finally {
+    window.matchMedia = matchMedia;
+  }
+});
+
 test("the volume and autoplay are kept: for the next preview, and after a reload", async () => {
   const { audio, player } = setup();
   await player.play(1, "https://p.test/1.mp3");
