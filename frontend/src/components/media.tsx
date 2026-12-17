@@ -74,7 +74,7 @@ export function PreviewButton({ trackId, title, url, size = "sm", className }: P
       </svg>
       {active && fast ? (
         <span className="text-lg font-semibold sm:text-xl" aria-hidden>
-          ×2
+          ×3
         </span>
       ) : (
         <Icon className={cn(icon, !failed && "fill-current", !active && !failed && "translate-x-[6%]")} aria-hidden />

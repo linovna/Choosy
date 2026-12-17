@@ -7,7 +7,7 @@ export interface PlayerState {
   status: "idle" | "loading" | "playing" | "paused" | "error";
   /** 0 to 1. */
   progress: number;
-  /** Played at twice the speed. */
+  /** Played at three times the speed. */
   fast: boolean;
 }
 
@@ -98,11 +98,11 @@ export class PreviewPlayer {
     }
   }
 
-  /** Twice the speed, at the same pitch, until told otherwise, even when the preview stops or changes. */
+  /** Three times the speed, to reach the good part sooner, at the same pitch, until told otherwise, even when the preview stops or changes. */
   setFast(fast: boolean) {
     if (fast === this.state.fast) return;
     // A new source goes back to the default rate, so both are set.
-    this.audio.defaultPlaybackRate = this.audio.playbackRate = fast ? 2 : 1;
+    this.audio.defaultPlaybackRate = this.audio.playbackRate = fast ? 3 : 1;
     this.update({ fast });
   }
 

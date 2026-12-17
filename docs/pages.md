@@ -235,15 +235,15 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 | Skip: one of them is unknown | quiet button under "Can't choose" | none |
 | Play the other preview | play buttons | ↑ or Z |
 | Pause the preview, bring it back | pause button | Space |
-| Play at twice the speed, for a slow start | none | hold Space |
+| Play at three times the speed, to reach the good part | none | hold Space |
 | Undo the last choice | button at the top | Backspace |
 
 - Z Q S D do what the arrows do. Keys are read by their place on the keyboard, so they are W A S D on a
   QWERTY layout.
 - Shortcuts work wherever the focus is, except on the volume slider. Space is only for the
   preview, even on a button that has just been used: Enter presses a button.
-- Space held plays at twice the speed, at the same pitch, until it is released, even when the preview or the duel
-  changes meanwhile. A paused preview starts again. The play button shows ×2.
+- Space held plays at three times the speed, at the same pitch, until it is released, even when the preview or the duel
+  changes meanwhile. A paused preview starts again. The play button shows ×3.
 - The covers are what one looks at: they take all the height there is, and the buttons under them stay small and quiet.
 - The titles are written large on the covers, with the artist under each of them; once for both when the cover and the artist
   are the same, as in an album.
