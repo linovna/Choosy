@@ -92,16 +92,9 @@
     repeating-radial-gradient(circle, transparent 0 1.5px, rgb(0 0 0 / 0.16) 2px 2.5px),
     conic-gradient(from 20deg, var(--metal), var(--light) 12%, var(--metal) 25% 50%, var(--light) 62%, var(--metal) 75%);
 }
-/* Cut like a stone: more sides, and the colours that a diamond throws. */
+/* Cut like a stone, which gradients cannot draw. */
 @utility record-cut {
-  background:
-    radial-gradient(circle, var(--color-page) 0 9%, white 10% 25%, transparent 26%),
-    conic-gradient(
-      from 20deg,
-      var(--metal) 0 8%, white 8% 14%, var(--color-primary-text) 14% 22%, var(--light) 22% 34%, var(--metal) 34% 46%,
-      white 46% 52%, var(--light) 52% 62%, var(--metal) 62% 72%, var(--color-primary-text) 72% 78%, white 78% 86%,
-      var(--light) 86%
-    );
+  background: url("./assets/diamond-record.svg") center / contain no-repeat;
 }
 
 @layer base {
