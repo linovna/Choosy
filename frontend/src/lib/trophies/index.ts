@@ -24,7 +24,7 @@ interface Skin extends Act {
   title: string;
   /** Without one, it is the record of `RecordDisc`, drawn by the style sheet. */
   draw?: Draw;
-  /** What it does instead, one time in two. */
+  /** What it does instead, one time in three. */
   other?: Act;
   /** The parts of the diamond one that flash when it moves, each as a white shape. */
   lights?: () => string[];
@@ -97,7 +97,7 @@ export function trophyUrl(name: SkinName, record: RecordName, ranking = 0): stri
   return url;
 }
 
-/** Those side by side start together, and do the same. */
+/** Those that start within this many ms of each other do the same: side by side, or as the pointer runs over many covers. */
 const TOGETHER = 400;
 const lastActs = new Map<SkinName, { at: number; act: Act }>();
 /** What a trophy does this time. Chance alone decides: the same several times in a row is all the funnier. */
@@ -105,8 +105,7 @@ export function nextAct(name: SkinName, now = performance.now()): Act {
   const skin: Skin = skinNamed(name);
   if (!skin.other) return skin;
   const last = lastActs.get(name);
-  if (last && now - last.at < TOGETHER) return last.act;
-  const act = Math.random() < 0.5 ? skin.other : skin;
+  const act = last && now - last.at < TOGETHER ? last.act : Math.random() < 1 / 3 ? skin.other : skin;
   lastActs.set(name, { at: now, act });
   return act;
 }

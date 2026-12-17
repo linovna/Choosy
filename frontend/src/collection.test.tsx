@@ -113,8 +113,9 @@ test("a skin with a scene plays it under the pointer, then comes back to rest", 
 test("the owl spreads its wings or turns its head", () => {
   const motions = Array.from({ length: 400 }, (_, i) => nextAct("owl", i * 5000).motion);
   expect(new Set(motions)).toEqual(new Set(["spread", "swivel"]));
-  // Side by side, they do the same.
-  expect(nextAct("owl", 400 * 5000 + 80)).toBe(nextAct("owl", 400 * 5000));
+  // Many in a row, each soon after the one before, do the same.
+  const together = Array.from({ length: 40 }, (_, i) => nextAct("owl", 400 * 5000 + i * 300).motion);
+  expect(new Set(together).size).toBe(1);
 });
 
 test("the wall mixes the skins found, and a new one does not shuffle it", () => {
