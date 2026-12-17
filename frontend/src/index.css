@@ -92,9 +92,21 @@
     repeating-radial-gradient(circle, transparent 0 1.5px, rgb(0 0 0 / 0.16) 2px 2.5px),
     conic-gradient(from 20deg, var(--metal), var(--light) 12%, var(--metal) 25% 50%, var(--light) 62%, var(--metal) 75%);
 }
-/* Cut like a stone, which gradients cannot draw. */
-@utility record-cut {
-  background: url("./assets/diamond-record.svg") center / contain no-repeat;
+/* The best of the three: the same record in ice, with a second, thinner light across, and the first one split as by a prism. */
+@utility record-iridescent {
+  --metal: #8fd3f2;
+  --shade: #79c5ea;
+  --light: #f4fcff;
+  background:
+    radial-gradient(circle, var(--color-page) 0 9%, var(--light) 10% 25%, transparent 26%),
+    repeating-radial-gradient(circle, transparent 0 1.5px, rgb(0 0 0 / 0.14) 2px 2.5px),
+    conic-gradient(
+      from 20deg,
+      var(--metal), #d3deff 7%, white 11.5% 12.5%, #d6f6ee 17%, var(--metal) 24%,
+      var(--shade) 30%, var(--metal) 36%, var(--light) 40%, var(--metal) 44% 50%,
+      #e0d8ff 57%, white 61.5% 62.5%, #cdf3f5 67%, var(--metal) 74%,
+      var(--shade) 80%, var(--metal) 86%, var(--light) 90%, var(--metal) 94%
+    );
 }
 
 @layer base {

@@ -11,7 +11,7 @@ import { WornSkin } from "@/lib/worn-skin";
 const DISCS: Record<RecordName, string> = {
   gold: "record-gold",
   platinum: "record-platinum",
-  diamond: "record-diamond record-cut",
+  diamond: "record-iridescent",
 };
 const STROKES: Record<RecordName, string> = { gold: "stroke-gold", platinum: "stroke-platinum", diamond: "stroke-diamond" };
 
