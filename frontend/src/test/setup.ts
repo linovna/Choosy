@@ -1,5 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 
+// The tests of the duel spent more than half of their time waiting for this pause.
+vi.mock("@/lib/result-pause", () => ({ RESULT_MS: 30 }));
+
 // jsdom has no audio and no matchMedia.
 window.HTMLMediaElement.prototype.play = () => Promise.resolve();
 window.HTMLMediaElement.prototype.pause = () => {};

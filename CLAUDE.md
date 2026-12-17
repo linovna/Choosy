@@ -87,7 +87,8 @@ the public site.
 
 Lino follows several tasks at once: a report must be understood in under a minute.
 
-- Start with the outcome in one or two sentences. Then only what changes something for Lino: a visible behaviour,
+- Open with one line that recalls what Lino asked and where to look at it (page, address): Lino comes back from another
+  task. Then the outcome in one or two sentences. Then only what changes something for Lino: a visible behaviour,
   a choice made on Lino's behalf, a risk, a decision to take. A small task needs nothing after the outcome.
 - Success is the default, so do not report it: checks that pass, steps followed, files touched, nothing pushed. Report
   what failed, what could not be checked, and what differs from the request.
@@ -149,5 +150,11 @@ fix it in the same change. If that is a product choice, ask.
 
 ## Before you finish
 
-Run the checks of the README for the sides you changed, and look at the changed screens in a browser. If a change to
-the API does not show: `docker compose restart backend`.
+Checks are what takes the most time in a session, so run each one once:
+
+- While you work, run only the tests of what you change: `pytest tests/test_x.py`, `npx vitest run src/x.test.tsx`.
+- Once the work is finished, run the checks of the README for the sides you changed. Run them again only if you, or a
+  merge of `dev`, changed the code since.
+- Wait for a page or a server with a condition (`waitFor`, `curl --retry`), not a fixed `sleep`.
+
+Also look at the changed screens in a browser. If a change to the API does not show: `docker compose restart backend`.
