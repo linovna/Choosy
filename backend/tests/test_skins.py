@@ -9,8 +9,8 @@ from test_api import API, guest, import_playlist, play
 from test_profiles import befriend, profile, rate
 
 from app.core.config import get_settings
-from app.core.skins import SKINS, UNBEATEN, Feats, Habits, earned, habits
-from app.models import Album, AppUser, Comparison, Playlist
+from app.core.skins import LONG, SKINS, UNBEATEN, UPSET, Feats, earned
+from app.models import Album, AppUser, Comparison, Playlist, PlaylistTrack, Track
 from app.services.skin_service import SkinService
 
 TRACKS = (101, 102, 103, 104)
@@ -40,10 +40,8 @@ def test_everyone_starts_with_the_classic_one(client, auth):
 
 
 def test_every_skin_can_be_earned():
-    def most(kind, **more):
-        return kind(**{f.name: f.type is bool or 10_000 for f in fields(kind) if f.name not in more}, **more)
-
-    assert earned(most(Feats, habits=most(Habits, seasons=4))) == list(SKINS)
+    most = Feats(**{f.name: f.type is bool or 10_000 for f in fields(Feats)})
+    assert earned(most) == list(SKINS)
 
 
 def test_a_record_earns_skins_for_good(client, auth, playlist_id, session_factory):
@@ -70,36 +68,6 @@ def test_albums_count_by_artist_and_by_decade(client, auth, deezer, session_fact
     assert not {"cat", "cassette"} & owned(client, auth)
 
 
-def at(*when, ranking=1, duels=1):
-    return ranking, datetime(*when), duels
-
-
-@pytest.mark.parametrize(
-    ("played", "name", "value"),
-    [
-        ([at(2026, 5, 4, 1)], "at_night", False),
-        ([at(2026, 5, 4, 2)], "at_night", True),
-        ([at(2026, 5, 4, 6)], "at_night", False),
-        ([at(2026, 5, 9, 20)], "on_saturday_night", False),
-        ([at(2026, 5, 9, 21)], "on_saturday_night", True),
-        ([at(2026, 5, 10, 1)], "on_saturday_night", True),
-        ([at(2026, 5, 10, 21)], "on_saturday_night", False),
-        ([at(2026, 5, 4, 0), at(2026, 5, 5, 12)], "at_noon_and_midnight", False),
-        ([at(2026, 5, 4, 0), at(2026, 5, 4, 12, ranking=2)], "at_noon_and_midnight", True),
-        ([at(2026, 2, 13, 9)], "on_friday_13", True),
-        ([at(2026, 5, 13, 9)], "on_friday_13", False),
-        ([at(2026, 12, 24, 9)], "at_christmas", False),
-        ([at(2026, 12, 31, 9)], "at_christmas", True),
-        ([at(2026, 2, 27), at(2026, 2, 28), at(2026, 3, 1), at(2026, 3, 3)], "days_in_a_row", 3),
-        ([at(2025, 12, 1), at(2026, 2, 1), at(2026, 3, 1), at(2026, 6, 1)], "seasons", 3),
-        ([at(2026, 1, 1), at(2026, 1, 20, ranking=2), at(2026, 1, 31)], "away", 30),
-        ([at(2026, 1, 1, duels=3), at(2026, 1, 1, 9, ranking=2, duels=4), at(2026, 1, 2)], "in_a_day", 7),
-    ],
-)
-def test_when_someone_plays(played, name, value):
-    assert getattr(habits(played), name) == value
-
-
 def test_duels_count_on_the_clock_of_the_person(client, auth, playlist_id, session_factory):
     for result in "AAAAD":
         play(client, auth, playlist_id, result)
@@ -110,9 +78,8 @@ def test_duels_count_on_the_clock_of_the_person(client, auth, playlist_id, sessi
         db.commit()
         user_id = db.scalar(select(Playlist.user_id))
         there, here = (SkinService._feats(db, user_id, ZoneInfo(name)) for name in ("Europe/London", "Europe/Paris"))
-    assert (there.habits.duels, there.habits.days, there.habits.in_a_day) == (5, 2, 3)
-    assert (here.habits.duels, here.habits.days, here.habits.in_a_day) == (5, 1, 5)
-    assert (here.duels_on_one, here.undecided) == (5, 1)
+    assert (there.duels, there.duels_in_a_day, there.duels_on_one) == (5, 3, 5)
+    assert (here.duels, here.duels_in_a_day, here.undecided) == (5, 5, 1)
 
     def awake(zone):
         return "owl" in {
@@ -135,6 +102,67 @@ def test_what_one_makes_earns_skins(client, auth, playlist_id, session_factory):
     link = client.post(f"{API}/playlists/{playlist_id}/invites", json={"befriends": False}, headers=auth)
     assert link.status_code in (200, 201), link.text
     assert {"crown", "cassette", "bauhaus", "foil"} <= owned(client, auth)
+
+
+def feats(session_factory, name="lea"):
+    with session_factory() as db:
+        return SkinService._feats(db, db.scalar(select(AppUser.user_id).where(AppUser.username == name)))
+
+
+def gold_album(client, who, session_factory, ratings) -> int:
+    """The album 1, with these ratings for its songs, in their order on it."""
+    album = import_playlist(client, who, ref="https://www.deezer.com/album/1").json()["playlist"]["playlist_id"]
+    client.get(f"{API}/playlists/{album}/tracks", headers=who)
+    with session_factory() as db:
+        songs = db.scalars(
+            select(PlaylistTrack).where(PlaylistTrack.playlist_id == album).order_by(PlaylistTrack.position)
+        ).all()
+        assert len(songs) == len(ratings)
+        for song, rating in zip(songs, ratings, strict=True):
+            song.elo_rating, song.matches_played, song.wins, song.losses = rating, 5, 3, 2
+        db.commit()
+    return album
+
+
+def test_what_the_order_of_an_album_tells(client, auth, deezer, session_factory):
+    album = gold_album(client, auth, session_factory, (900, 800, 700, 600))
+    told = feats(session_factory)
+    assert (told.has_last_first, told.has_all_winners, told.has_long_song) == (False, True, False)
+    with session_factory() as db:
+        last = db.scalars(
+            select(PlaylistTrack).where(PlaylistTrack.playlist_id == album).order_by(PlaylistTrack.position.desc())
+        ).first()
+        last.elo_rating, last.wins, last.losses = 1000, 0, 5
+        db.execute(update(Track).where(Track.track_id == last.track_id).values(duration_sec=LONG * 60 + 1))
+        db.commit()
+    told = feats(session_factory)
+    assert (told.has_last_first, told.has_all_winners, told.has_long_song) == (True, False, True)
+
+
+def test_the_same_favourite_as_a_friend(client, auth, deezer, session_factory):
+    max_ = sign_up(client, "max")
+    gold_album(client, auth, session_factory, (900, 800, 700, 600))
+    theirs = gold_album(client, max_, session_factory, (900, 600, 700, 800))
+    assert not feats(session_factory).has_shared_favourite, "not friends yet"
+    befriend(client, auth, max_)
+    assert feats(session_factory).has_shared_favourite
+    with session_factory() as db:
+        db.execute(update(Playlist).where(Playlist.playlist_id == theirs).values(is_hidden=True))
+        db.commit()
+    assert not feats(session_factory).has_shared_favourite, "a hidden ranking tells nothing"
+
+
+@pytest.mark.parametrize(
+    ("result", "gap", "is_upset"),
+    [("A", -UPSET, True), ("B+", UPSET, True), ("B", -UPSET, False), ("D", UPSET, False), ("A", 1 - UPSET, False)],
+)
+def test_an_upset(client, auth, playlist_id, session_factory, result, gap, is_upset):
+    play(client, auth, playlist_id, result)
+    with session_factory() as db:
+        db.execute(update(Comparison).values(rating_a_before=800 + gap, rating_b_before=800))
+        db.commit()
+    told = feats(session_factory)
+    assert (told.has_upset, told.much_better) == (is_upset, int("+" in result))
 
 
 def test_friends_and_shared_rankings_count_for_both(client, auth, playlist_id, session_factory):
