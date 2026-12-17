@@ -7,7 +7,7 @@ with a large table each time. Lino also wants to learn Rust on a real part of th
 
 **Decision.** Only that loop is in Rust, called from Python with PyO3 and compiled by maturin. The app does not start without it. Vercel compiles it
 during the build, which its documentation does not promise for a Python backend: its image has Cargo, as tried on 2026-12-17, and the build takes one
-more minute.
+more minute. It compiles outside of the folder of the app: the 160 MB of intermediate files would go online with it, beyond what Vercel allows.
 
 **Price.** The first build of the Docker image downloads about 3 GB of tools, and the tests need the compiled module. If Vercel removed Cargo, builds
 would fail and the version online would stay: the module would then have to be sent already compiled. A second language to keep up to date.
