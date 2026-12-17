@@ -4,20 +4,28 @@
  */
 import type { RecordName } from "@/lib/api";
 import * as charms from "@/lib/trophies/charms";
-import { grain, RAMPS, type Draw } from "@/lib/trophies/draw";
+import { grain, RAMPS, type Draw, type Ramp } from "@/lib/trophies/draw";
 import { MOTIONS, type MotionName } from "@/lib/trophies/motions";
 import * as pixel from "@/lib/trophies/pixel";
 import { played, type Scenes } from "@/lib/trophies/scene";
 import * as smooth from "@/lib/trophies/smooth";
 
-interface Skin {
-  title: string;
-  /** Without one, it is the record of `RecordDisc`, drawn by the style sheet. */
-  draw?: Draw;
-  /** What it does when someone comes near. */
+/** Something it does when someone comes near. */
+interface Act {
   motion: MotionName;
   /** What its parts do meanwhile. */
   scene?: Scenes;
+  /** What is only there meanwhile, behind the rest. */
+  behind?: (metal: Ramp) => string;
+  /** How far it then goes past each side, as a part of its size. */
+  room?: number;
+}
+interface Skin extends Act {
+  title: string;
+  /** Without one, it is the record of `RecordDisc`, drawn by the style sheet. */
+  draw?: Draw;
+  /** What it does instead, now and then: a surprise for those who wear it. */
+  rare?: Act;
   /** The parts of the diamond one that flash when it moves, each as a white shape. */
   lights?: () => string[];
   /** Each ranking has its own. */
@@ -48,7 +56,7 @@ export const SKINS = {
   disco: { title: "Disco ball", motion: "swing", draw: smooth.disco, lights: smooth.discoLights },
   gem: { title: "Cut stone", motion: "shine", draw: smooth.gem, lights: smooth.gemLights },
   origami: { title: "Paper crane", motion: "fly", draw: smooth.origami, scene: smooth.origamiScene },
-  owl: { title: "Night owl", motion: "swivel", draw: pixel.owl, scene: pixel.owlScene },
+  owl: { title: "Night owl", motion: "spread", draw: pixel.owl, scene: pixel.owlSpread, behind: pixel.owlWings, room: pixel.owlRoom, rare: { motion: "swivel", scene: pixel.owlScene } },
   wave: { title: "Sound wave", motion: "weave", draw: smooth.wave, scene: smooth.waveScene },
   foil: { title: "Foil sticker", motion: "gleam", draw: charms.foil, scene: charms.foilScene },
   tarot: { title: "The arcana", motion: "reveal", draw: smooth.tarot, scene: smooth.tarotScene },
@@ -70,7 +78,8 @@ export const skinOf = (name: string | null | undefined): SkinName => (name && is
 
 const TIERS = { gold: 0, platinum: 1, diamond: 2 } as const;
 const drawn = new Map<string, string>();
-const address = (drawing: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">${drawing}</svg>`)}`;
+const address = (drawing: string, room = 0) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[-room, -room, 1 + 2 * room, 1 + 2 * room].map((part) => part * 96).join(" ")}">${drawing}</svg>`)}`;
 
 /**
  * The address of a trophy, for an image: drawn once, however many covers show it, and apart from the page, where the names
@@ -88,16 +97,32 @@ export function trophyUrl(name: SkinName, record: RecordName, ranking = 0): stri
   return url;
 }
 
+/** It may come twice in a row: all the funnier. */
+const RARELY = 1 / 4;
+/** Those side by side start together, and do the same. */
+const TOGETHER = 400;
+const lastActs = new Map<SkinName, { at: number; act: Act }>();
+/** What a trophy does this time. The first time, what it does most often. */
+export function nextAct(name: SkinName, now = performance.now()): Act {
+  const skin: Skin = skinNamed(name);
+  if (!skin.rare) return skin;
+  const last = lastActs.get(name);
+  if (last && now - last.at < TOGETHER) return last.act;
+  const act = last && Math.random() < RARELY ? skin.rare : skin;
+  lastActs.set(name, { at: now, act });
+  return act;
+}
+
 let times = 0;
 /**
  * The same trophy playing its scene once, from the moment the image is loaded. A new address each time: an image already seen
  * would be at the end of its scene.
  */
-export function trophyScene(name: SkinName, record: RecordName, ranking = 0): string | undefined {
-  const { draw, scene, motion, unique } = skinNamed(name);
+export function trophyScene(name: SkinName, record: RecordName, ranking = 0, { scene, motion, behind, room }: Act = skinNamed(name)): string | undefined {
+  const { draw, unique } = skinNamed(name);
   if (!draw || !scene) return undefined;
   const tier = TIERS[record];
-  return address(`${draw(RAMPS[record], tier, unique ? ranking : 0)}${played(typeof scene === "function" ? scene(tier) : scene, MOTIONS[motion].ms)}<!--${times++}-->`);
+  return address(`${behind?.(RAMPS[record]) ?? ""}${draw(RAMPS[record], tier, unique ? ranking : 0)}${played(typeof scene === "function" ? scene(tier) : scene, MOTIONS[motion].ms)}<!--${times++}-->`, room);
 }
 
 /** Few of them at a time, as when one turns a stone in the light. */
