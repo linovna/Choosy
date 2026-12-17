@@ -173,7 +173,7 @@ From top to bottom: what it is and what the others think of it, the actions, the
 ### Ranking
 
 - Tracks by rating, then in the order of Deezer when ratings are equal, with search, preview, record and rating. A track without any duel shows no rank.
-- The first three have a large rank, once each track has played two duels on average. No podium with steps, here or anywhere else: it would repeat the first rows.
+- The numbers of the first three are bold, in diamond, platinum and gold, from the rarest record down, once each track has played two duels on average. No podium with steps, here or anywhere else: it would repeat the first rows.
 - The rows of an album are those of a playlist, with the cover on each, without the column of the album.
 - A bracket joins the tracks [tied for now](ranking-rules.md#tied-for-now), with one line under the list to say what it means.
 - A [favourite that stands out](ranking-rules.md#a-favourite-that-stands-out) is announced above the list, with its lead and how rare it is.
@@ -221,6 +221,7 @@ The rating of each track along the duels: the ratings the ranking showed at the 
 - The ranking of someone else opens under a banner with their picture, its colours and "max's ranking"; the name leads to their
   profile. It unfolds while the list comes in from the right; the cover and the title stay, since the music is the same. "Back to
   mine" leads to one's own ranking, which comes in from the left. Without one, the main button is "Rank it too".
+- The main button, "Rank", is a hand of cards that opens under the mouse.
 - The [friends who rank it too](social-rules.md#friends-who-rank-the-same-music), as overlapping faces, those with the most
   duels first. A face opens that friend's ranking: ratings, duels played, progress. Beyond five, three dots list them all.
 

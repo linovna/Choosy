@@ -52,7 +52,7 @@ test("the ranking of everyone opens next to one's own", async () => {
   await userEvent.click(await screen.findByRole("link", { name: "Everyone" }));
   expect(await screen.findByText("90%")).toBeInTheDocument();
   expect(screen.getByText("Ranked by 12 people")).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Start ranking" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Rank" })).toBeInTheDocument();
 });
 
 test("a visitor ranks the same album, not the playlist with that number", async () => {

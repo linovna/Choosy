@@ -21,7 +21,7 @@ export function useMine({ kind, deezer_id, role }: Playlist) {
   return same.find((p) => p.role === "owner") ?? same[0];
 }
 
-/** Says whose ranking this is, in the colours of their picture, and leads back to mine. */
+/** Says whose ranking this is, in the colours of their picture, and leads back to mine: in white, which goes with them all. */
 export function WhoseRanking({ playlist: { owner }, mine }: { playlist: Playlist; mine: Playlist | undefined }) {
   const still = useReducedMotion();
   return (
@@ -48,7 +48,7 @@ export function WhoseRanking({ playlist: { owner }, mine }: { playlist: Playlist
         </span>
       </p>
       {mine && (
-        <Link to={`/playlists/${mine.playlist_id}`} state={BACK} className={cn(buttonVariants(), "max-sm:w-full")}>
+        <Link to={`/playlists/${mine.playlist_id}`} state={BACK} className={cn(buttonVariants({ variant: "light" }), "max-sm:w-full")}>
           <ArrowLeftIcon /> Back to mine
         </Link>
       )}

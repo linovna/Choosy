@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { AlbumChart } from "@/components/album-chart";
 import { useShell } from "@/components/app-shell";
 import { Avatar, profilePath } from "@/components/avatar";
-import { DuelIcon } from "@/components/brand";
 import { CommonRanking } from "@/components/common-ranking";
 import { Count } from "@/components/count";
 import { ErrorState, Skeleton } from "@/components/feedback";
@@ -17,6 +16,7 @@ import { Equalizer, PreviewButton } from "@/components/media";
 import { PlaylistMenu } from "@/components/playlist-menu";
 import { RatingHistoryChart } from "@/components/rating-history";
 import { ShareButton } from "@/components/share-button";
+import { RANK_CARDS, RankCards } from "@/components/rank-cards";
 import { RankingBadge } from "@/components/ranking-badge";
 import { TieBracket, TieLegend, tiesOf } from "@/components/ties";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -34,7 +34,7 @@ import { authorOf } from "@/lib/kinds";
 import { usePlayingTrackId, usePreviewStatus } from "@/lib/player";
 import { usePreference } from "@/lib/preferences";
 import { albumQuery, historyQuery, keep, tracksQuery, usePlaylist, usePlaylistMutation } from "@/lib/queries";
-import { PLACEMENT_MATCHES, PODIUM_FROM, rarityOf, recordOf } from "@/lib/ranking";
+import { PLACEMENT_MATCHES, PODIUM_FROM, rarityOf, recordOf, TOP_THREE } from "@/lib/ranking";
 import { useStartRanking } from "@/lib/use-my-album";
 
 export function PlaylistPage() {
@@ -159,7 +159,7 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
   // The halo takes the colours of the track being heard, then those of the playlist again.
   const playingId = usePlayingTrackId();
   const playing = playingId === null ? undefined : tracks.find(({ track }) => track.track_id === playingId);
-  const { nb_tracks, nb_comparisons, role } = playlist;
+  const { nb_tracks, role } = playlist;
   const mine = useMine(playlist);
   const { record, next, progress } = recordOf(playlist);
   const reached = record ? `${record} record` : `${percent(progress)} ranked`;
@@ -206,8 +206,8 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
             {role !== "viewer" && nb_tracks >= 2 && (
               <div className="relative max-sm:flex-1 xl:ml-2">
                 <Perch className="h-6 sm:h-7" />
-                <Link to={`/playlists/${playlist.playlist_id}/duel`} className={cn(buttonVariants({ size: "lg" }), "max-sm:w-full max-sm:px-4")}>
-                  <DuelIcon className="size-7" /> {nb_comparisons === 0 ? "Start ranking" : "Keep ranking"}
+                <Link to={`/playlists/${playlist.playlist_id}/duel`} className={cn(buttonVariants(), RANK_CARDS)}>
+                  <RankCards>Rank</RankCards>
                 </Link>
               </div>
             )}
@@ -240,8 +240,8 @@ function RankItToo({ playlist }: { playlist: Playlist }) {
   const navigate = useNavigate();
   const { start, isStarting } = useStartRanking(playlist, ({ playlist_id }) => void navigate(`/playlists/${playlist_id}`));
   return (
-    <Button size="lg" busy={isStarting} onClick={start}>
-      <DuelIcon className="size-7" /> Rank it too
+    <Button busy={isStarting} onClick={start} className={RANK_CARDS}>
+      <RankCards>Rank it too</RankCards>
     </Button>
   );
 }
@@ -321,7 +321,7 @@ function TrackList({ playlist, tracks, search, hasPodium }: TrackListProps) {
   return (
     <section aria-label="Tracks" style={columns}>
       <div className={cn(ROW[playlist.kind], "border-b py-2 text-xs font-medium text-muted-foreground max-sm:hidden")} aria-hidden>
-        <span className="text-right">#</span>
+        <span className="text-center">#</span>
         <span>Track</span>
         {playlist.kind === "playlist" && <span className="max-xl:hidden">Album</span>}
         <span className="text-right max-xl:hidden" title="Wins, draws, losses">
@@ -380,9 +380,8 @@ const TrackRow = memo(function TrackRow({ kind, row, rank, tiedAbove, tiedBelow,
       <TieBracket tiedAbove={tiedAbove} tiedBelow={tiedBelow} />
       <span
         className={cn(
-          "flex items-center justify-end text-sm text-muted-foreground tabular-nums",
-          onPodium && "font-display text-2xl leading-none font-extrabold text-foreground",
-          onPodium && rank === 1 && "text-primary-text",
+          "flex items-center justify-center text-sm text-muted-foreground tabular-nums",
+          onPodium && rank && TOP_THREE[rank - 1],
         )}
       >
         {playing ? <Equalizer className="text-primary-text" /> : (rank ?? <span title="Not ranked yet">–</span>)}
