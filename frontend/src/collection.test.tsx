@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { session, type Skin, type User } from "@/lib/api";
@@ -107,4 +107,27 @@ test("a skin that could not be worn is taken off", async () => {
   await userEvent.click(await screen.findByRole("radio", { name: "Cut paper" }));
   expect(await screen.findByText("You haven't earned this skin yet")).toBeInTheDocument();
   expect(screen.getByRole("radio", { name: "Classic" })).toBeChecked();
+});
+
+test("in test mode only, a button unlocks every skin, then goes back", async () => {
+  let all = false;
+  const handlers = {
+    "GET /users/me": () => lea,
+    "GET /playlists": () => [],
+    "GET /skins": () => [skin("classic"), skin("gem", { is_earned: all })],
+    "POST /skins/all": () => ((all = true), null),
+    "DELETE /skins/all": () => ((all = false), null),
+  };
+  fakeApi({ ...handlers, "GET /auth/demo": () => ({ enabled: true, test_accounts: ["Alice"] }) });
+  renderApp("/collection");
+  await userEvent.click(await screen.findByRole("button", { name: "Test: unlock all" }));
+  expect(await screen.findByRole("radio", { name: "Cut stone" })).toBeInTheDocument();
+  await userEvent.click(await screen.findByRole("button", { name: "Test: only mine" }));
+  expect(await screen.findByText("How to get gem")).toBeInTheDocument();
+  cleanup();
+
+  fakeApi({ ...handlers, "GET /auth/demo": () => ({ enabled: true, test_accounts: [] }) });
+  renderApp("/collection");
+  expect(await screen.findByRole("radio", { name: "Classic" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Test/ })).not.toBeInTheDocument();
 });

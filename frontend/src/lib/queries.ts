@@ -51,6 +51,8 @@ export const suggestionsQuery = queryOptions({ queryKey: ["suggestions"], queryF
 /** It comes from all the rankings: whatever changes one of them puts it out of date. */
 export const finalQuery = queryOptions({ queryKey: ["final"], queryFn: api.final });
 /** Read again each time it is shown: any duel may have earned one. */
+/** What this server offers without an account. Test accounts mean that it is in test mode. */
+export const demoQuery = queryOptions({ queryKey: ["demo"], queryFn: api.demoStatus, staleTime: Infinity });
 export const skinsQuery = queryOptions({ queryKey: ["skins"], queryFn: api.skins, staleTime: 0 });
 export const profileQuery = (username: string) =>
   queryOptions({ queryKey: ["profile", username], queryFn: () => api.profile(username) });

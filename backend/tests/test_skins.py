@@ -6,6 +6,7 @@ from sqlalchemy import update
 from test_api import API, guest, import_playlist
 from test_profiles import befriend, profile, rate
 
+from app.core.config import get_settings
 from app.core.skins import SKINS, Feats, earned
 from app.models import Album
 
@@ -108,3 +109,19 @@ def test_a_long_ranking(client, auth, deezer, session_factory, nb_tracks):
     playlist = import_playlist(client, auth).json()["playlist"]
     rate(session_factory, playlist["playlist_id"], dict.fromkeys(ids, 800))
     assert ("ghost" in owned(client, auth)) is (nb_tracks == 20)
+
+
+def test_only_the_test_mode_unlocks_every_skin(client, auth, playlist_id, session_factory, monkeypatch):
+    play_all(session_factory, playlist_id, 5)
+    mine = owned(client, auth)
+    assert client.post(f"{API}/skins/all", headers=auth).status_code == 404
+    assert client.delete(f"{API}/skins/all", headers=auth).status_code == 404
+    assert owned(client, auth) == mine
+
+    monkeypatch.setattr(get_settings(), "test_mode", True)
+    assert client.post(f"{API}/skins/all", headers=auth).status_code == 204
+    assert owned(client, auth) == {"classic", *SKINS}
+    assert choose(client, auth, "holo").status_code == 200
+    assert client.delete(f"{API}/skins/all", headers=auth).status_code == 204
+    assert owned(client, auth) == mine
+    assert client.get(f"{API}/users/me", headers=auth).json()["record_skin"] is None

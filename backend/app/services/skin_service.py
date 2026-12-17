@@ -1,7 +1,8 @@
 from collections import Counter
+from collections.abc import Iterable
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.orm import Session
 
@@ -22,14 +23,7 @@ class SkinService:
         """Every skin, after giving those just earned: no other moment has to think of it."""
         seen = self._owned(db, user.user_id)
         if missing := [name for name in earned(self._feats(db, user.user_id)) if name not in seen]:
-            dialect = postgresql if db.get_bind().dialect.name == "postgresql" else sqlite
-            # Two pages may ask at the same time.
-            db.execute(
-                dialect.insert(UserSkin)
-                .values([{"user_id": user.user_id, "skin": name} for name in missing])
-                .on_conflict_do_nothing()
-            )
-            db.commit()
+            self._give(db, user.user_id, missing)
             seen |= dict.fromkeys(missing, False)
         return [
             SkinPublic(name=CLASSIC, is_earned=True),
@@ -43,6 +37,19 @@ class SkinService:
         db.execute(update(UserSkin).where(UserSkin.user_id == user.user_id).values(is_seen=True))
         db.commit()
 
+    def unlock_all(self, db: Session, *, user: AppUser) -> None:
+        """For the test mode."""
+        self._give(db, user.user_id, SKINS)
+        self.mark_seen(db, user=user)
+
+    def keep_earned(self, db: Session, *, user: AppUser) -> None:
+        """Undoes `unlock_all`. One earned by a ranking deleted since goes too: nothing tells it from the others."""
+        kept = earned(self._feats(db, user.user_id))
+        db.execute(delete(UserSkin).where(UserSkin.user_id == user.user_id, UserSkin.skin.not_in(kept)))
+        if user.record_skin not in kept:
+            user.record_skin = None
+        db.commit()
+
     def choose(self, db: Session, *, user: AppUser, skin: str) -> AppUser:
         if skin != CLASSIC and skin not in self._owned(db, user.user_id):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You haven't earned this skin yet")
@@ -50,6 +57,17 @@ class SkinService:
         db.commit()
         db.refresh(user)
         return user
+
+    @staticmethod
+    def _give(db: Session, user_id: int, names: Iterable[str]) -> None:
+        dialect = postgresql if db.get_bind().dialect.name == "postgresql" else sqlite
+        # Two pages may ask at the same time.
+        db.execute(
+            dialect.insert(UserSkin)
+            .values([{"user_id": user_id, "skin": name} for name in names])
+            .on_conflict_do_nothing()
+        )
+        db.commit()
 
     @staticmethod
     def earned_by(db: Session, user_id: int) -> list[str]:

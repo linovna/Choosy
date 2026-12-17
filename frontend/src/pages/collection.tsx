@@ -4,9 +4,10 @@ import { useEffect } from "react";
 import { toast } from "sonner";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { RecordDisc } from "@/components/ranking-badge";
+import { Button } from "@/components/ui/button";
 import { api, type Skin } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { meQuery, skinsQuery, useMe, useProfileMutation } from "@/lib/queries";
+import { demoQuery, meQuery, skinsQuery, useMe, useProfileMutation } from "@/lib/queries";
 import { RECORD_NAMES } from "@/lib/ranking";
 import { isKnown, skinNamed, skinOf, type SkinName } from "@/lib/trophies";
 
@@ -72,7 +73,10 @@ export function CollectionPage() {
         </div>
       ) : (
         <>
-          <h2 className="mb-4 text-2xl">Yours</h2>
+          <div className="mb-4 flex items-center justify-between gap-4">
+            <h2 className="text-2xl">Yours</h2>
+            <TestUnlock all={toFind.length > 0} />
+          </div>
           <div role="radiogroup" aria-label="Skin of your records" className={GRID}>
             {skins.filter((skin) => skin.is_earned).map(({ name, how }) => (
               <button
@@ -110,6 +114,24 @@ export function CollectionPage() {
         </>
       )}
     </>
+  );
+}
+
+/** In test mode only: to see every skin without earning it, then to go back. */
+function TestUnlock({ all }: { all: boolean }) {
+  const inTestMode = !!useQuery(demoQuery).data?.test_accounts?.length;
+  const client = useQueryClient();
+  const unlock = useMutation({
+    mutationFn: api.unlockSkins,
+    // The skin worn may have gone too, here and on the profile.
+    onSuccess: () => client.invalidateQueries(),
+    onError: (error) => toast.error(error.message),
+  });
+  if (!inTestMode) return null;
+  return (
+    <Button size="sm" variant="secondary" onClick={() => unlock.mutate(all)} busy={unlock.isPending}>
+      {all ? "Test: unlock all" : "Test: only mine"}
+    </Button>
   );
 }
 

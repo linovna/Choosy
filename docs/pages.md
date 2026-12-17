@@ -57,10 +57,11 @@ by the browser bars; it only scrolls when zoomed in a lot.
 - An address that is not valid, or that already has an account, is refused before the password is asked.
 - What the server refuses is said under the field concerned. An address already taken offers to sign in.
 - "Try it without an account", the quietest button, when the demo is enabled.
-- In test mode (`TEST_MODE`, development only), small buttons sign in to two ready-made accounts, Alice and Bob,
-  with albums and a playlist at different stages. The first click creates them, in about twenty seconds, with people to
-  meet: three friends of both, one of whom shares an album with them, and two strangers, one suggested and one private.
-  Their password is `password`, for the settings; once deleted there, they come back as new at the next click.
+- In test mode (`TEST_MODE`, development only), small buttons sign in to two ready-made accounts. The first click creates them, in
+  about half a minute, with the people around them (`dev_account_service.py`). Their password is `password`, for the settings; once deleted there, they come back as new at the next click.
+  - Alice has been there for long: one diamond, two platinum and five gold records, a hidden album, a collection well filled, a final
+    played, twelve friends with every degree of compatibility, requests to answer and people to meet.
+  - Bob is at an earlier stage: two gold records, a final to play, skins that he has not seen yet, five friends.
 - The page shows at once, even on a slow computer or network: it is drawn into the HTML when the app is built
   (`frontend/prerender.ts`), and what is clicked before its code arrives is kept. It loads without the code of the signed-in
   pages, and the covers at the size of the screen. The browser plays the movement of the covers on its own, so that a busy
@@ -389,6 +390,7 @@ The [skins](ranking-rules.md#skins) of the records: a reward to find, then to we
 - "To find": the outline of each other skin, and what earns it. No count and no progress: nothing here is late.
 - A ranking shows the skin of the person it belongs to: theirs on their profile and on their rankings, one's own elsewhere.
 - Guests collect too, and keep everything with their account.
+- In test mode, a small button unlocks every skin, to see and wear them all; it then goes back to those really earned.
 
 ## Settings
 

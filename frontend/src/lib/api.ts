@@ -591,6 +591,8 @@ export const api = {
   /** The whole collection; those just earned are given by this request. */
   skins: () => request<Skin[]>("GET", "/skins"),
   markSkinsSeen: () => request<null>("POST", "/skins/seen"),
+  /** In test mode only: every skin, or only those earned again. */
+  unlockSkins: (all: boolean) => request<null>(all ? "POST" : "DELETE", "/skins/all"),
   chooseSkin: (skin: string) => request<User>("PUT", "/users/me/skin", { skin }),
   /** Sends a request, or accepts the one this person already sent. */
   addFriend: (username: string) => request<Friends>("POST", "/friends", { username }),
