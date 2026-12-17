@@ -133,7 +133,7 @@ class SkinService:
         gold = [p for p in playlists if p.nb_rounds >= RECORDS["gold"]]
         songs = SkinService._songs(db, gold)
         albums = [p for p in gold if p.kind == "album"]
-        dated = [p.release_date.year for p in gold if p.release_date]
+        dated = [p.release_date for p in gold if p.release_date]
         artists = Counter(p.artist for p in gold if p.artist)
         user = db.get_one(AppUser, user_id)
         return Feats(
@@ -147,11 +147,12 @@ class SkinService:
             partners=max((p.nb_members for p in playlists), default=0),
             artists=len(artists),
             same_artist=max(artists.values(), default=0),
-            same_year=max(Counter(dated).values(), default=0),
-            decades=len({year // 10 for year in dated}),
+            same_year=max(Counter(day.year for day in dated).values(), default=0),
+            decades=len({day.year // 10 for day in dated}),
             most_tracks=max((p.nb_tracks for p in gold), default=0),
             hours=sum(p.duration_sec for p in gold) / 3600,
-            has_old=any(year < OLD for year in dated),
+            has_old=any(day.year < OLD for day in dated),
+            has_summer=any(6 <= day.month <= 8 for day in dated),
             has_all_winners=any(all(song.wins for song in songs[p.playlist_id]) for p in albums),
             has_shared_favourite=SkinService._shares_a_favourite(db, user, gold, songs),
             has_own_avatar=user.avatar_design is not None,

@@ -65,7 +65,11 @@ def test_albums_count_by_artist_and_by_decade(client, auth, deezer, session_fact
             db.execute(update(Album).where(Album.album_id == i).values(release_date=date(year, 1, 1)))
             db.commit()
     assert {"turntable", "ticket", "pick"} <= owned(client, auth)
-    assert not {"cat", "cassette"} & owned(client, auth)
+    assert not {"cat", "cassette", "summer"} & owned(client, auth)
+    with session_factory() as db:
+        db.execute(update(Album).where(Album.album_id == 2).values(release_date=date(1985, 8, 31)))
+        db.commit()
+    assert "summer" in owned(client, auth)
 
 
 def test_duels_count_on_the_clock_of_the_person(client, auth, playlist_id, session_factory):
