@@ -280,7 +280,8 @@ The tracks of an album as [everyone ranks them](ranking-rules.md#common-ranking-
 - Each track with its place, its preview and its popularity: the score out of ten, with one decimal, and five dots. The last dot grows with
   what is left, and those that are empty are only points. No sentence explains it: a mark out of ten is understood at once.
 - The [favourites of everyone](ranking-rules.md#common-ranking-of-an-album), one to three tracks, leave the list for a banner above it, in the
-  colours of the cover, with their mark in large. They all have the same size there. An album without any has no banner. Alone, a favourite
+  colours of the cover, with their mark in large. They all have the same size there. On a wide screen, each mark is on the left,
+  above or beside its own title, never at the end of the line, where it would touch the next track. An album without any has no banner. Alone, a favourite
   may also have how rare it is, as in [one's own ranking](#ranking).
 - The bracket of the ties.
 - While too few people rank it, the tracks are in the order of the album, without any score, and a line says how many
