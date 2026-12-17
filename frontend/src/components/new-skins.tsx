@@ -13,7 +13,7 @@ export function NewSkins({ className }: { className?: string }) {
   if (!first) return null;
   return (
     <Link
-      to="/collection/skins"
+      to="/collection"
       className={cn("inline-flex items-center gap-2.5 rounded-full bg-primary/20 py-1.5 pr-4 pl-2 text-sm font-semibold text-primary-text transition-colors hover:bg-primary/30", className)}
     >
       <span className="flex -space-x-2">

@@ -62,7 +62,7 @@ export function ProfileHeader({ profile }: { profile: Profile | HiddenProfile })
             {!profile.hidden && <RecordShelf records={profile.records} toCollection={relation === "self"} className="mt-2 sm:mt-3" />}
           </div>
           {!profile.hidden && (
-            <div className={cn("col-span-2 flex flex-wrap items-center gap-x-8 gap-y-3 sm:mt-5", !compared && "xl:mt-0 xl:gap-x-12")}>
+            <div className={cn("col-span-2 flex flex-wrap items-center gap-x-8 gap-y-3 sm:mt-5", !compared && "xl:col-span-1 xl:mt-0 xl:gap-x-12")}>
               <dl className="flex gap-3 max-sm:w-full max-sm:*:flex-1 max-sm:*:items-center max-sm:*:rounded-2xl max-sm:*:bg-card max-sm:*:py-3 sm:gap-8">
                 <Stat label="Duels" value={profile.nb_comparisons} />
                 <Stat label="Friends" value={profile.nb_friends} />
@@ -259,7 +259,10 @@ function MutualFriends({ people }: { people: Person[] }) {
   );
 }
 
-const SECTION_LINK = "text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground";
+/** One's own always shows, to make one want more; that of someone else, once there is something in it. */
+export const hasCollection = ({ relation, skins, records }: Profile) => relation === "self" || skins.length > 0 || Object.values(records).some((n) => n > 0);
+
+export const SECTION_LINK = "text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground";
 
 /** `seeAll`: where the whole list is, when this shows a part of it. `replace`: a tab of this page, which Back does not go through. */
 function Section({ title, seeAll, replace, action, children }: { title: string; seeAll?: string; replace?: boolean; action?: ReactNode; children: ReactNode }) {
@@ -320,16 +323,11 @@ export function ProfileSections({ profile, preview = false }: { profile: Profile
           </Row>
         </Section>
       )}
-      {(profile.relation === "self" || profile.skins.length > 0) && (
+      {hasCollection(profile) && (
         <Section
           title="Collection"
-          action={
-            profile.relation === "self" && (
-              <Link to="/collection/skins" className={SECTION_LINK}>
-                Change skin
-              </Link>
-            )
-          }
+          replace={!preview}
+          seeAll={`${profilePath(profile.user.username)}/collection`}
         >
           <SkinCase profile={profile} />
         </Section>

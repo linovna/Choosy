@@ -26,6 +26,7 @@ const ProfilePage = lazy(async () => ({ default: (await orReload(loadApp())).Pro
 const ProfileOverview = lazy(async () => ({ default: (await orReload(loadApp())).ProfileOverview }));
 const ProfileComparison = lazy(async () => ({ default: (await orReload(loadApp())).ProfileComparison }));
 const ProfileList = lazy(async () => ({ default: (await orReload(loadApp())).ProfileList }));
+const ProfileCollection = lazy(async () => ({ default: (await orReload(loadApp())).ProfileCollection }));
 const CollectionPage = lazy(async () => ({ default: (await orReload(loadApp())).CollectionPage }));
 const RecordWall = lazy(async () => ({ default: (await orReload(loadApp())).RecordWall }));
 const SkinList = lazy(async () => ({ default: (await orReload(loadApp())).SkinList }));
@@ -121,6 +122,7 @@ export const createRoutes = (): RouteObject[] => [
             children: [
               { index: true, element: <ProfileOverview /> },
               { path: "compatibility", element: <ProfileComparison /> },
+              { path: "collection", element: <ProfileCollection /> },
               { path: "albums", element: <ProfileList key="album" kind="album" /> },
               { path: "playlists", element: <ProfileList key="playlist" kind="playlist" /> },
             ],
@@ -129,8 +131,8 @@ export const createRoutes = (): RouteObject[] => [
             path: "/collection",
             element: <CollectionPage />,
             children: [
-              { index: true, element: <RecordWall /> },
-              { path: "skins", element: <SkinList /> },
+              { index: true, element: <SkinList /> },
+              { path: "records", element: <RecordWall /> },
             ],
           },
           { path: "/settings", element: <SettingsPage /> },

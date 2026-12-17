@@ -3,13 +3,11 @@ import { CheckIcon } from "lucide-react";
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { ErrorState, Skeleton } from "@/components/feedback";
-import { RecordDisc } from "@/components/ranking-badge";
+import { SKIN_GRID, SkinDetails, Trio } from "@/components/skin-case";
 import { Button } from "@/components/ui/button";
 import { api, type Skin } from "@/lib/api";
-import { cn } from "@/lib/cn";
 import { demoQuery, meQuery, skinsQuery, useMe, useProfileMutation } from "@/lib/queries";
-import { RECORD_NAMES } from "@/lib/ranking";
-import { isKnown, skinNamed, skinOf, type SkinName } from "@/lib/trophies";
+import { isKnown, skinOf, type SkinName } from "@/lib/trophies";
 
 type KnownSkin = Skin & { name: SkinName };
 
@@ -53,7 +51,7 @@ export function SkinList() {
   return (
     <>
       {!skins ? (
-        <div className={GRID} aria-label="Loading">
+        <div className={SKIN_GRID} aria-label="Loading">
           {Array.from({ length: 4 }, (_, i) => (
             <Skeleton key={i} className="h-28 rounded-2xl" />
           ))}
@@ -64,7 +62,7 @@ export function SkinList() {
             <h2 className="text-2xl">Yours</h2>
             <TestUnlock all={toFind.length > 0} />
           </div>
-          <div role="radiogroup" aria-label="Skin of your records" className={GRID}>
+          <div role="radiogroup" aria-label="Skin of your records" className={SKIN_GRID}>
             {skins.filter((skin) => skin.is_earned).map(({ name, how }) => (
               <button
                 key={name}
@@ -78,19 +76,14 @@ export function SkinList() {
                 {fresh?.includes(name) && (
                   <span className="absolute -top-2 left-3 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">New</span>
                 )}
-                <Trio skin={name} />
-                <span>
-                  <span className="block text-sm font-semibold">{skinNamed(name).title}</span>
-                  {/* What was done to deserve it, to look back on. */}
-                  <span className="mt-0.5 block text-xs text-balance text-muted-foreground">{how ?? "Yours from the start"}</span>
-                </span>
+                <SkinDetails name={name} how={how} />
               </button>
             ))}
           </div>
           {toFind.length > 0 && (
             <>
               <h2 className="mt-10 mb-4 text-2xl">To find</h2>
-              <ul className={GRID}>
+              <ul className={SKIN_GRID}>
                 {toFind.map(({ name, how }) => (
                   <li key={name} className="group flex flex-col items-center gap-3 rounded-2xl border border-border px-2 py-4 text-center">
                     {/* Its outline only: the colours are the surprise. */}
@@ -122,17 +115,5 @@ function TestUnlock({ all }: { all: boolean }) {
     <Button size="sm" variant="secondary" onClick={() => unlock.mutate(all)} busy={unlock.isPending}>
       {all ? "Test: unlock all" : "Test: only mine"}
     </Button>
-  );
-}
-
-const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5";
-
-function Trio({ skin, className }: { skin: SkinName; className?: string }) {
-  return (
-    <span className={cn("flex gap-1.5", className)}>
-      {RECORD_NAMES.map((record, i) => (
-        <RecordDisc key={record} record={record} skin={skin} ranking={i + 2} delay={i * 80} className="size-10 sm:size-11" />
-      ))}
-    </span>
   );
 }

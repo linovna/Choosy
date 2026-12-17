@@ -168,7 +168,7 @@ export function RecordShelf({ records, toCollection = false, className }: Record
   );
   if (!toCollection) return shelf;
   return (
-    <Link to="/collection" title="Your collection" className={cn("-m-1.5 block w-fit rounded-full p-1.5 transition-colors hover:bg-foreground/10", className)}>
+    <Link to="/collection/records" title="Your collection" className={cn("-m-1.5 block w-fit rounded-full p-1.5 transition-colors hover:bg-foreground/10", className)}>
       {shelf}
     </Link>
   );

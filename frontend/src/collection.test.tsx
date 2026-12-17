@@ -72,7 +72,7 @@ test("a trophy moves in its own way when the pointer comes over its card", async
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
   HTMLElement.prototype.animate = animate;
   fakeApi({ "GET /users/me": () => lea, "GET /playlists": () => [], "GET /skins": () => [skin("classic"), skin("heart")] });
-  renderApp("/collection/skins");
+  renderApp("/collection");
   const heart = await screen.findByRole("radio", { name: /^Extra life/ });
   animate.mockClear();
   await userEvent.hover(heart);
@@ -111,7 +111,7 @@ test("the records hang on the wall, the rarest first, with the closest one to ea
       playlist({ playlist_id: 4, title: "IGOR", placement_progress: 0.1 }),
     ],
   });
-  renderApp("/collection");
+  renderApp("/collection/records");
   const wall = within(await screen.findByRole("list", { name: "Your records" }));
   expect(wall.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/playlists/2", "/playlists/1", "/playlists/3/duel"]);
   const [first, , last] = wall.getAllByRole("listitem");
@@ -119,12 +119,12 @@ test("the records hang on the wall, the rarest first, with the closest one to ea
   expect(first!.querySelector(`img[src="${trophyUrl("paper", "diamond", 2)}"]`)).toBeInTheDocument();
   expect(last).toHaveTextContent("AM1 duel to gold");
   // The new skin is told on its tab, and stays new until it is opened.
-  expect(await screen.findByRole("link", { name: /^Skins\s*New$/ })).toHaveAttribute("href", "/collection/skins");
+  expect(await screen.findByRole("link", { name: /^Skins\s*New$/ })).toHaveAttribute("href", "/collection");
 });
 
 test("an empty wall says how to fill it", async () => {
   fakeApi({ "GET /users/me": () => lea, "GET /playlists": () => [], "GET /skins": () => [skin("classic")] });
-  renderApp("/collection");
+  renderApp("/collection/records");
   expect(await screen.findByText("Your wall is waiting")).toBeInTheDocument();
 });
 
@@ -134,7 +134,12 @@ test("a profile shows the skins of its owner, who alone can change them", async 
     nb_playlists: 0, records: { gold: 1, platinum: 2, diamond: 0 }, skins: ["heart", "gem", "unknown"], mutual_friends: [], albums: [], playlists: [], favourites: [],
     favourites_are_chosen: false, compatibility: null,
   };
-  fakeApi({ "GET /users/me": () => ({ ...lea, user_id: 2 }), "GET /playlists": () => [], "GET /profiles": () => profile });
+  const lists = [[playlist({ playlist_id: 4, title: "SOS", placement_progress: 1, nb_rounds: 12 })], [playlist({ playlist_id: 5, title: "Mix", placement_progress: 0.5 })]];
+  fakeApi({ "GET /users/me": () => ({ ...lea, user_id: 2 }), "GET /playlists": () => [], "GET /profiles": () => profile,
+    "GET /skins": () => [skin("classic", { how: null }), skin("heart", { is_earned: false })],
+    // Albums, then playlists.
+    "GET /profiles/playlists": () => lists.shift() ?? [],
+  });
   renderApp("/u/lea");
   expect(await screen.findByRole("heading", { name: "Collection" })).toBeInTheDocument();
   expect(["Classic", "Extra life", "Cut stone"].map((title) => screen.getByTitle(title).querySelector("img")?.getAttribute("src"))).toEqual([
@@ -142,6 +147,12 @@ test("a profile shows the skins of its owner, who alone can change them", async 
     trophyUrl("heart", "platinum"),
     trophyUrl("gem", "platinum"),
   ]);
+
+  // Its own tab: their records on the wall, then each skin with the feat behind it.
+  await userEvent.click(within(screen.getByRole("navigation", { name: "Profile" })).getByRole("link", { name: "Collection" }));
+  const wall = within(await screen.findByRole("list", { name: "Records of lea" }));
+  expect(wall.getAllByRole("link").map((link) => link.textContent)).toEqual(["SOS"]);
+  expect(await screen.findByText("How to get heart")).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Change skin" })).not.toBeInTheDocument();
 });
 
@@ -152,7 +163,7 @@ test("a skin that could not be worn is taken off", async () => {
     "GET /skins": () => [skin("classic"), skin("paper")],
     "PUT /users/me/skin": () => Response.json({ detail: "You haven't earned this skin yet" }, { status: 403 }),
   });
-  renderApp("/collection/skins");
+  renderApp("/collection");
   await userEvent.click(await screen.findByRole("radio", { name: /^Cut paper/ }));
   expect(await screen.findByText("You haven't earned this skin yet")).toBeInTheDocument();
   expect(screen.getByRole("radio", { name: /^Classic/ })).toBeChecked();
@@ -168,7 +179,7 @@ test("in test mode only, a button unlocks every skin, then goes back", async () 
     "DELETE /skins/all": () => ((all = false), null),
   };
   fakeApi({ ...handlers, "GET /auth/demo": () => ({ enabled: true, test_accounts: ["Alice"] }) });
-  renderApp("/collection/skins");
+  renderApp("/collection");
   await userEvent.click(await screen.findByRole("button", { name: "Test: unlock all" }));
   expect(await screen.findByRole("radio", { name: /^Cut stone/ })).toBeInTheDocument();
   await userEvent.click(await screen.findByRole("button", { name: "Test: only mine" }));
@@ -176,7 +187,7 @@ test("in test mode only, a button unlocks every skin, then goes back", async () 
   cleanup();
 
   fakeApi({ ...handlers, "GET /auth/demo": () => ({ enabled: true, test_accounts: [] }) });
-  renderApp("/collection/skins");
+  renderApp("/collection");
   expect(await screen.findByRole("radio", { name: /^Classic/ })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /Test/ })).not.toBeInTheDocument();
 });

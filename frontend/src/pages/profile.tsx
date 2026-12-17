@@ -1,16 +1,20 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useState } from "react";
-import { Outlet, useLocation, useOutletContext, useParams, useSearchParams } from "react-router";
+import { Link, Outlet, useLocation, useOutletContext, useParams, useSearchParams } from "react-router";
 import { profilePath } from "@/components/avatar";
 import { BackButton } from "@/components/back-button";
 import { ComparisonView } from "@/components/comparison";
 import { ErrorState, Skeleton } from "@/components/feedback";
-import { FriendMenu, KINDS, ProfileCard, ProfileHeader, ProfileSections, ProfileSkeleton } from "@/components/profile";
+import { FriendMenu, hasCollection, KINDS, ProfileCard, ProfileHeader, ProfileSections, ProfileSkeleton, SECTION_LINK } from "@/components/profile";
+import { RecordFrames, WALL_GRID } from "@/components/record-frames";
+import { SKIN_GRID, SkinDetails } from "@/components/skin-case";
 import { SearchField } from "@/components/ui/search-field";
 import { Tab, Tabs } from "@/components/ui/tabs";
 import type { Profile, ProfilePlaylist } from "@/lib/api";
+import { cn } from "@/lib/cn";
 import { compact, normalize } from "@/lib/format";
-import { comparisonQuery, profilePlaylistsQuery, profileQuery } from "@/lib/queries";
+import { comparisonQuery, profilePlaylistsQuery, profileQuery, skinsQuery } from "@/lib/queries";
+import { isKnown, skinOf } from "@/lib/trophies";
 import { WornSkin } from "@/lib/worn-skin";
 
 export function ProfilePage() {
@@ -60,13 +64,22 @@ function ProfileTabs({ profile }: { profile: Profile }) {
   const current = useLocation().pathname.split("/")[3] ?? "";
   const kinds = KINDS.map((k) => ({ ...k, count: profile[`nb_${k.path}`] })).filter((k) => k.count > 0);
   const compared = profile.compatibility !== null;
-  if (kinds.length === 0) return null;
+  if (kinds.length === 0 && !hasCollection(profile)) return null;
   return (
     <Tabs label="Profile">
       <Tab to={home} active={current === ""}>Overview</Tab>
       {compared && (
         <Tab to={`${home}/compatibility`} active={current === "compatibility"} load={() => void client.prefetchQuery(comparisonQuery(profile.user.username))}>
           Compatibility
+        </Tab>
+      )}
+      {hasCollection(profile) && (
+        <Tab
+          to={`${home}/collection`}
+          active={current === "collection"}
+          load={() => kinds.forEach(({ kind }) => void client.prefetchQuery(profilePlaylistsQuery(profile.user.username, kind)))}
+        >
+          Collection
         </Tab>
       )}
       {kinds.map(({ path, kind, title, count }) => (
@@ -95,6 +108,56 @@ export function ProfileComparison() {
   if (data === undefined) return <Skeleton className="h-72 rounded-3xl" />;
   if (!data) return <p className="py-12 text-center text-muted-foreground">Rank the same album or playlist, each on your side, to compare your tastes.</p>;
   return <ComparisonView comparison={data} person={user} />;
+}
+
+/** The records of this person on their wall, then the skins they found and how. */
+export function ProfileCollection() {
+  const { user, relation, skins, records } = useProfile();
+  const albums = useQuery(profilePlaylistsQuery(user.username, "album"));
+  const playlists = useQuery(profilePlaylistsQuery(user.username, "playlist"));
+  // What earns a skin is the same for everyone.
+  const { data: feats } = useQuery(skinsQuery);
+  const found = ["classic", ...skins].filter(isKnown);
+  const worn = skinOf(user.record_skin);
+  const failed = [albums, playlists].find((list) => list.error && !list.data);
+  const hasRecords = Object.values(records).some((n) => n > 0);
+  return (
+    <div className="flex flex-col gap-12">
+      {hasRecords && (
+        <section aria-label="Records">
+          <h2 className="mb-5 text-2xl">Records</h2>
+          {failed ? (
+            <ErrorState error={failed.error!} onRetry={() => void failed.refetch()} />
+          ) : albums.data && playlists.data ? (
+            <RecordFrames label={`Records of ${user.username}`} playlists={[...albums.data, ...playlists.data]} worn={worn} found={found} />
+          ) : (
+            <div className={WALL_GRID} aria-label="Loading">
+              {Array.from({ length: 5 }, (_, i) => (
+                <Skeleton key={i} className="aspect-4/5 rounded-xl" />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+      <section aria-label="Skins">
+        <div className="mb-5 flex items-baseline justify-between gap-4">
+          <h2 className="text-2xl">Skins</h2>
+          {relation === "self" && (
+            <Link to="/collection" className={SECTION_LINK}>
+              Change skin
+            </Link>
+          )}
+        </div>
+        <ul className={SKIN_GRID}>
+          {found.map((name) => (
+            <li key={name} className={cn("group flex flex-col items-center gap-3 rounded-2xl bg-card px-3 py-4", name === worn && "ring-2 ring-primary")}>
+              <SkinDetails name={name} how={feats?.find((skin) => skin.name === name)?.how} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
 }
 
 type Sort = "duels" | "recent" | "title" | "artist";
