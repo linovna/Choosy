@@ -184,7 +184,7 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
           {role !== "owner" && (
             <Link
               to={profilePath(playlist.owner.username)}
-              className="mt-2 inline-flex items-center gap-2 rounded-full pr-3 text-sm font-semibold transition-colors hover:bg-foreground/10"
+              className="mt-1 -mb-1 -ml-1 inline-flex items-center gap-2 rounded-full p-1 pr-3 text-sm font-semibold transition-colors hover:bg-foreground/10"
             >
               <Avatar person={playlist.owner} className="size-7" /> {playlist.owner.username}
             </Link>
