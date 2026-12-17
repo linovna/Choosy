@@ -1,5 +1,6 @@
 import type { Frame, Spot } from "@/lib/taste-map";
 import type { Camera } from "@/lib/taste-map-camera";
+import { farView, square } from "@/lib/taste-map-cloud";
 import { blur, cellOf, COLOURS, EDGE, GRID, outline, terrain, toCell, type Loop } from "@/lib/taste-terrain";
 
 /** Draws the part of the map that a camera sees. Everything slow is done once, so that each picture only copies images and follows ready lines. */
@@ -7,7 +8,7 @@ export type Draw = (camera: Camera) => void;
 
 /** Where the lines of equal height are, 1 being the busiest place. */
 const LEVELS = [0.03, 0.1, 0.22, 0.38, 0.57, 0.78];
-/** The colours of the regions give way to the relief between these two zooms. */
+/** The cloud gives way to the relief between these two zooms. */
 const [FAR, NEAR] = [1.15, 2.6];
 const SHADES = 5;
 
@@ -22,10 +23,7 @@ export function prepare(canvas: HTMLCanvasElement, spots: Spot[], { place, scale
   const colours = Array.from({ length: COLOURS }, (_, i) => tokens.getPropertyValue(`--color-region-${i + 1}`));
   const light = tokens.getPropertyValue("--color-foreground");
 
-  const ground = terrain(spots);
-  const { glow, paint } = tint(ground, colours, pen);
-  const lines = LEVELS.map((level) => soft(outline(ground.height, level)));
-  const steps = terraces(glow, paint, lines);
+  const { ground, lines, paint, steps, cloud, dust } = pictures(spots, colours, pen);
   // From the cells of the ground to the pixels of the whole map.
   const cell = (scale * 2 * EDGE) / GRID;
   const corner = { left: place({ x: 0, y: 0 }).left * width - toCell(0) * cell, top: place({ x: 0, y: 0 }).top * height + toCell(0) * cell };
@@ -55,21 +53,30 @@ export function prepare(canvas: HTMLCanvasElement, spots: Spot[], { place, scale
     pen.setTransform(size, 0, 0, -size, (corner.left * zoom + x) * sharpness, (corner.top * zoom + y) * sharpness);
     if (relief < 1) {
       pen.globalAlpha = 1 - relief;
-      pen.drawImage(glow, -0.5, -0.5, GRID, GRID);
+      pen.drawImage(cloud, -0.5, -0.5, GRID, GRID);
     }
     if (relief > 0) {
       pen.globalAlpha = relief;
       pen.drawImage(steps, -0.5, -0.5, GRID, GRID);
-      pen.strokeStyle = paint;
-      pen.lineWidth = 1.25 / (cell * zoom);
-      lines.forEach((line, i) => {
-        pen.globalAlpha = (0.3 + 0.1 * i) * relief;
-        pen.stroke(line);
-      });
     }
+    // Grains that stand for nobody give way to the dots, which are people.
+    const dotted = dotsShown(zoom);
+    if (dotted < 1) {
+      pen.globalAlpha = 1 - dotted;
+      pen.drawImage(dust, -0.5, -0.5, GRID, GRID);
+    }
+    pen.strokeStyle = paint;
+    pen.lineWidth = 1.25 / (cell * zoom);
+    lines.forEach((line, i) => {
+      // From far away, the edge of the crowd is what counts.
+      const fromFar = i === 0 ? 0.9 : 0.4;
+      pen.globalAlpha = fromFar + (0.3 + 0.1 * i - fromFar) * relief;
+      pen.stroke(line);
+    });
 
     pen.setTransform(sharpness, 0, 0, sharpness, 0, 0);
-    pen.globalAlpha = 1;
+    if (dotted === 0) return;
+    pen.globalAlpha = dotted;
     const side = (dotRadius(scale, zoom) * PEARL) / PEARL_RADIUS;
     for (const { picture, at } of dots)
       for (let i = 0; i < at.length; i += 2) {
@@ -80,10 +87,28 @@ export function prepare(canvas: HTMLCanvasElement, spots: Spot[], { place, scale
   };
 }
 
+/** What does not depend on the size of the screen: it serves again in full screen, and when the window changes. */
+const ready = new WeakMap<Spot[], ReturnType<typeof paintAll>>();
+function pictures(spots: Spot[], colours: string[], pen: CanvasRenderingContext2D) {
+  const all = ready.get(spots) ?? paintAll(spots, colours, pen);
+  ready.set(spots, all);
+  return all;
+}
+
+function paintAll(spots: Spot[], colours: string[], pen: CanvasRenderingContext2D) {
+  const ground = terrain(spots);
+  const { glow, paint } = tint(ground, colours, pen);
+  const lines = LEVELS.map((level) => soft(outline(ground.height, level)));
+  return { ground, lines, paint, steps: terraces(glow, paint, lines), ...farView(ground, colours, lines, paint) };
+}
+
+/** From 0 to 1: seen from far away, the crowd is a cloud, and nobody can be told apart. */
+export const dotsShown = (zoom: number) => Math.min(1, Math.max(0, (zoom - 1.3) / 0.9));
+
 /** How large a dot is on the screen, for what is drawn around it. */
 export const dotRadius = (scale: number, zoom: number) => Math.min(2.2, Math.max(1.3, scale / 210)) * zoom ** 0.5;
 
-/** The colour of each place, sliding from a region to the next: as a light where people are, and as a paint for the relief. */
+/** The colour of each place, sliding from a region to the next: as a faint light for the ground of the relief, and as a paint. */
 function tint({ height, region, colours }: ReturnType<typeof terrain>, tokens: string[], pen: CanvasRenderingContext2D) {
   const [plain, brush] = square(GRID);
   const [glow, smooth] = square(4 * GRID);
@@ -167,10 +192,4 @@ function pearl(colour: string, light: string, brightness: number): HTMLCanvasEle
   brush.arc(middle, middle, PEARL_RADIUS, 0, 2 * Math.PI);
   brush.fill();
   return picture;
-}
-
-function square(side: number) {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = side;
-  return [canvas, canvas.getContext("2d")] as const;
 }

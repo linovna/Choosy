@@ -38,7 +38,7 @@ export function TasteMapPage() {
           }
         />
         <figcaption className="mt-4 px-4 text-center text-sm text-muted-foreground sm:px-0">
-          Each dot is someone. The closer two dots, <HowWord to={`${TASTES_PATH}#map`}>the closer their tastes</HowWord>.
+          Come closer: each dot is someone. The closer two dots, <HowWord to={`${TASTES_PATH}#map`}>the closer their tastes</HowWord>.
         </figcaption>
       </figure>
       <FullScreen open={full.isOpen} onClose={full.close} title="Taste map">

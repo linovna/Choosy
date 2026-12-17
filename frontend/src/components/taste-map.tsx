@@ -11,15 +11,25 @@ import { exact } from "@/lib/format";
 import { useMe } from "@/lib/queries";
 import { frame, nearest, readable, shapeOf, spotsOf, type Spot } from "@/lib/taste-map";
 import { centred, CLOSEST, moved, WHOLE, zoomed, type Camera } from "@/lib/taste-map-camera";
-import { dotRadius, prepare, type Draw } from "@/lib/taste-map-draw";
+import { dotRadius, dotsShown, prepare, type Draw } from "@/lib/taste-map-draw";
 import { useGlide, useHand, useSize, useWheel } from "@/lib/use-map-view";
 
 const STEP = 1.8;
+/** Close enough for the dots to be seen, and pressed. */
+const CLOSE = 2.2;
 /** In pixels, how far from a dot a press still counts: a finger is wider than a pointer. */
 const REACH = { mouse: 12, touch: 22 };
 
 /** `name` is null for someone who may not be named. */
 type Someone = Spot & { name: string | null };
+
+/** The same list for the page and for the full screen: what is drawn from it is kept with it. */
+const known = new WeakMap<TasteMap, Someone[]>();
+function peopleOf(map: TasteMap): Someone[] {
+  const people = known.get(map) ?? spotsOf(map.dots).map((spot, i) => ({ ...spot, name: map.names[i] ?? null }));
+  known.set(map, people);
+  return people;
+}
 
 interface TasteMapViewProps {
   map: TasteMap;
@@ -32,21 +42,22 @@ interface TasteMapViewProps {
 /** Everyone on a canvas, for there are thousands; what has a name is above, as text and links, and follows. */
 export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
   const { data: user } = useMe();
-  const { dots, names, landmarks, friends, me } = map;
+  const { landmarks, friends, me } = map;
   // The map with its buttons, which the wheel must not scroll past.
   const area = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const size = useSize(box);
   const { width, height } = size;
-  const people = useMemo<Someone[]>(() => spotsOf(dots).map((spot, i) => ({ ...spot, name: names[i] ?? null })), [dots, names]);
-  const framed = useMemo(() => frame(me ? [...people, me] : people, width || 1, height || 1, width < 640 ? 20 : full ? 72 : 40), [people, me, width, height, full]);
+  const people = peopleOf(map);
+  const framed = useMemo(() => frame(me ? [...people, me] : people, width || 1, height || 1, width < 640 ? 32 : full ? 100 : 56), [people, me, width, height, full]);
   const { place, scale } = framed;
 
   const [pointed, setPointed] = useState<Someone | null>(null);
   const [chosen, setChosen] = useState<(Spot & { name: string }) | null>(null);
   // Names follow the zoom by steps: choosing them for every picture would cost more than drawing it.
   const [closeness, setCloseness] = useState(1);
+  const isFar = dotsShown(closeness) < 0.5;
   const named = useMemo(() => {
     const closer = (spot: Spot) => {
       const { left, top } = place(spot);
@@ -106,7 +117,7 @@ export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
     else look(moved(target.current, 0, Math.min(0, height * 0.35 - at.y), size));
   };
   const under = (event: { clientX: number; clientY: number }, reach: number) => {
-    if (!box.current) return null;
+    if (!box.current || dotsShown(camera.current.zoom) < 0.5) return null;
     const { left, top } = box.current.getBoundingClientRect();
     return nearest(people, { x: event.clientX - left, y: event.clientY - top }, reach, place, camera.current, size);
   };
@@ -130,6 +141,14 @@ export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
       choose({ ...spotOf(friend), name: friend.dataset.name! });
       return;
     }
+    // The second press of a double one, which zooms.
+    if (event.detail > 1) return;
+    if (!chosen && dotsShown(camera.current.zoom) < 0.5) {
+      // Nobody can be told apart from here: it takes one there.
+      const { left, top } = box.current!.getBoundingClientRect();
+      zoom(CLOSE / target.current.zoom, { x: event.clientX - left, y: event.clientY - top });
+      return;
+    }
     const isTouch = window.matchMedia("(pointer: coarse)").matches;
     const someone = under(event, isTouch ? REACH.touch : REACH.mouse);
     if (someone?.name) choose({ ...someone, name: someone.name });
@@ -146,7 +165,10 @@ export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
     else if (event.key === "0") look(WHOLE);
     else if (event.key === "Enter") {
       const someone = nearest(people.filter(({ name }) => name), { x: width / 2, y: height / 2 }, Infinity, place, camera.current, size);
-      if (someone?.name) choose({ ...someone, name: someone.name });
+      if (someone?.name) {
+        if (target.current.zoom < CLOSE) find(someone);
+        choose({ ...someone, name: someone.name });
+      }
     } else if (arrows[event.key] && target.current.zoom > 1) look(moved(target.current, ...arrows[event.key]!, size));
     else return;
     event.preventDefault();
@@ -164,6 +186,7 @@ export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
         className={cn(
           "relative w-full cursor-grab overflow-clip select-none active:cursor-grabbing",
           full ? "h-full touch-none" : "max-h-[max(24rem,70dvh)] touch-pan-y rounded-3xl",
+          isFar && "cursor-zoom-in",
           pointed?.name && "cursor-pointer",
         )}
         onKeyDown={onKeyDown}
