@@ -23,7 +23,7 @@ const shape = (points: [number, number][]): Mask => (x, y) =>
     return b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a ? !inside : inside;
   }, false);
 
-class Grid {
+export class Grid {
   readonly pixels = new Map<number, string>();
   constructor(readonly metal: Ramp) {}
 
