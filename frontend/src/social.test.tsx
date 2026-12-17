@@ -415,6 +415,7 @@ describe("name and email", () => {
     const calls = fakeApi({
       "GET /users/me": () => me,
       "GET /playlists": () => [],
+      "POST /users/me/password": () => ({ access_token: "new" }),
       "PATCH /users/me": (body) => {
         const saved = save(body);
         if (!(saved instanceof Response)) me = saved as object;
@@ -425,8 +426,8 @@ describe("name and email", () => {
     return calls;
   }
   const open = async () => {
-    await userEvent.click(await screen.findByRole("button", { name: "Edit profile" }));
-    return within(await screen.findByRole("dialog", { name: "Your profile" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Edit account" }));
+    return within(await screen.findByRole("dialog", { name: "Your account" }));
   };
   const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
@@ -439,6 +440,20 @@ describe("name and email", () => {
     await userEvent.type(dialog.getByLabelText("Name"), "lea  b{Enter}");
     await closed();
     expect(within(screen.getByRole("main")).getByText("lea b")).toBeInTheDocument();
+  });
+
+  test("the password changes from there, without saving the rest", async () => {
+    const calls = setup(() => lea);
+    const dialog = await open();
+    await userEvent.type(dialog.getByLabelText("Name"), "h");
+    await userEvent.click(dialog.getByRole("button", { name: "Change password" }));
+    const password = within(await screen.findByRole("dialog", { name: "Change your password" }));
+    await userEvent.type(password.getByLabelText("Current password"), "password123");
+    await userEvent.type(password.getByLabelText(/New password/), "password456{Enter}");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Change your password" })).not.toBeInTheDocument());
+    expect(calls.map((c) => c.key)).toContain("POST /users/me/password");
+    expect(calls.map((c) => c.key)).not.toContain("PATCH /users/me");
+    expect(dialog.getByLabelText("Name")).toHaveValue("leah");
   });
 
   test("another email asks for the password, and a refusal stays in the dialog until it is closed", async () => {

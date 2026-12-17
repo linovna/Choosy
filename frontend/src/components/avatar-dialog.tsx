@@ -3,7 +3,7 @@ import { DicesIcon, ImageUpIcon, PencilIcon, ZoomInIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent, type ComponentProps, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Avatar, PixelAvatar } from "@/components/avatar";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
 import { api, type User } from "@/lib/api";
@@ -12,8 +12,8 @@ import { cutPhoto, dragged, drawFrame, inside, MAX_ZOOM, openPhoto, WHOLE, type 
 import { designOf, MOTIF_NAMES, PALETTE_NAMES, PALETTES, randomDesign, writeDesign, type Design } from "@/lib/pixel-avatar";
 import { useProfileMutation } from "@/lib/queries";
 
-/** The avatar of the person signed in, which opens the dialog that changes it. `labelled`: says so in words, where there is room. */
-export function EditableAvatar({ user, labelled, className }: { user: User; labelled?: boolean; className?: string }) {
+/** The avatar of the person signed in, which opens the dialog that changes it. `onCard`: what is behind is a card, not the page. */
+export function EditableAvatar({ user, onCard, className }: { user: User; onCard?: boolean; className?: string }) {
   const [open, setOpen] = useState(false);
   // A new dialog each time: it must not keep what was left without saving.
   const [openings, setOpenings] = useState(0);
@@ -26,18 +26,13 @@ export function EditableAvatar({ user, labelled, className }: { user: User; labe
           setOpenings((n) => n + 1);
           setOpen(true);
         }}
-        className={cn("group relative w-fit shrink-0", labelled ? "flex flex-col items-center gap-3 rounded-full sm:rounded-3xl" : "self-start rounded-full")}
+        className={cn("group relative w-fit shrink-0 rounded-full", !onCard && "self-start")}
       >
         <Avatar person={user} className={className} />
-        {labelled && (
-          <span className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "group-hover:bg-foreground/15 max-sm:hidden")}>
-            <PencilIcon aria-hidden /> Edit picture
-          </span>
-        )}
         <span
           className={cn(
             "absolute right-0 bottom-0 grid size-[28%] min-h-7 min-w-7 place-items-center rounded-full bg-elevated ring-4 transition-colors group-hover:bg-foreground group-hover:text-page",
-            labelled ? "ring-card sm:hidden" : "ring-page",
+            onCard ? "ring-card" : "ring-page",
           )}
           aria-hidden
         >

@@ -292,15 +292,15 @@ Readable with two playlists as with two hundred: the first page gives an overvie
 From top to bottom:
 
 - A guest first sees a button to create an account and keep the rankings. They have neither of the next two.
-- Account: picture ([below](#picture)), name, email. They are shown, not fields: "Edit profile" opens a dialog, where another email
-  asks for the current password. Under them, each in one button: change the password, sign out, delete the account.
-  - The password changes in a dialog, which asks for the current one. The other devices are signed out.
-  - Deleting asks for the password too, and says what is lost, for the person and for those they share playlists with. It is immediate
-    and for good.
+- Account: picture ([below](#picture)), name, email. They are shown, not fields, and there is one button: "Edit account" opens a
+  dialog for the name, the email and the password. Another email asks for the current password, and so does another password,
+  which signs out the other devices.
 - Privacy: who can see my profile (public, friends, private); be suggested to other people.
 - Rankings: margin of each rating. Kept in the browser.
+- "Delete account", alone at the end. It asks for the password, and says what is lost, for the person and for those they share
+  playlists with. It is immediate and for good.
 
-What is set where it is used is not repeated here: the volume and autoplay in the duel.
+What is set where it is used is not repeated here: the volume and autoplay in the duel, signing out in the account menu.
 
 ### Picture
 

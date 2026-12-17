@@ -13,7 +13,8 @@ export function ChangePasswordButton() {
   return (
     <>
       <Button
-        variant="outline"
+        variant="secondary"
+        size="sm"
         onClick={() => {
           setOpenings((n) => n + 1);
           setOpen(true);
@@ -37,6 +38,8 @@ function ChangePasswordDialog(dialog: { open: boolean; onOpenChange: (open: bool
   });
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // For React, this dialog is inside the form of the account, which would be sent too.
+    event.stopPropagation();
     const values = new FormData(event.currentTarget);
     save.mutate(
       { current_password: String(values.get("current_password")), new_password: String(values.get("new_password")) },

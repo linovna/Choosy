@@ -3,9 +3,8 @@ import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { useShell } from "@/components/app-shell";
 import { EditableAvatar } from "@/components/avatar-dialog";
-import { ChangePasswordButton } from "@/components/change-password";
 import { DeleteAccountButton } from "@/components/delete-account";
-import { EditProfileButton } from "@/components/edit-profile";
+import { EditAccountButton } from "@/components/edit-account";
 import { Button } from "@/components/ui/button";
 import { SwitchField } from "@/components/ui/switch";
 import { VisibilityField } from "@/components/visibility";
@@ -38,28 +37,15 @@ export function SettingsPage() {
         {me && !me.is_guest && (
           <>
             <Section title="Account">
-              <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-stretch sm:gap-8">
-                <EditableAvatar user={me} labelled className="size-28 sm:size-32" />
-                {/* Side by side, its button is level with the one of the picture. */}
-                <div className="flex w-full min-w-0 flex-1 flex-col items-center gap-3 sm:items-start">
-                  <div className="my-auto w-full max-sm:text-center">
-                    <p className="line-clamp-2 font-display text-2xl leading-tight font-extrabold tracking-tight wrap-anywhere sm:text-4xl">{me.username}</p>
-                    <p className="mt-1 truncate text-sm text-muted-foreground sm:text-base" title={me.email}>
-                      {me.email}
-                    </p>
-                  </div>
-                  <EditProfileButton user={me} />
+              <div className="flex flex-col items-center gap-4 sm:flex-row sm:gap-6">
+                <EditableAvatar user={me} onCard className="size-28" />
+                <div className="w-full min-w-0 flex-1 max-sm:text-center">
+                  <p className="line-clamp-2 font-display text-2xl leading-tight font-extrabold tracking-tight wrap-anywhere sm:text-3xl">{me.username}</p>
+                  <p className="mt-1 truncate text-sm text-muted-foreground sm:text-base" title={me.email}>
+                    {me.email}
+                  </p>
                 </div>
-              </div>
-              <div className="flex flex-col gap-2 border-t pt-5 sm:flex-row">
-                <ChangePasswordButton />
-                <Button variant="outline" onClick={signOut}>
-                  Sign out
-                </Button>
-                {/* Away from the others: it is not one to press by mistake. */}
-                <div className="flex flex-col sm:ml-auto">
-                  <DeleteAccountButton />
-                </div>
+                <EditAccountButton user={me} />
               </div>
             </Section>
             <Section title="Privacy">
@@ -75,6 +61,12 @@ export function SettingsPage() {
             onCheckedChange={(showMargins) => preferences.set({ showMargins })}
           />
         </Section>
+        {/* Last and apart: nobody comes for it often, nor should press it by mistake. */}
+        {me && !me.is_guest && (
+          <div className="flex justify-center">
+            <DeleteAccountButton />
+          </div>
+        )}
       </div>
     </div>
   );
