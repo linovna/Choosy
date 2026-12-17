@@ -6,7 +6,7 @@ from itertools import chain
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import ColumnElement, and_, false, func, or_, select, union
+from sqlalchemy import ColumnElement, and_, delete, false, func, or_, select, union
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
@@ -17,6 +17,7 @@ from app.models.invite import Invite
 from app.models.playlist import Playlist
 from app.models.playlist_member import PlaylistMember
 from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
+from app.models.taste import TastePerson
 from app.models.track import Track
 from app.schemas.playlists import Kind, Role
 from app.schemas.social import FriendRanking, UserSummary
@@ -103,6 +104,14 @@ def counted_for_everyone() -> ColumnElement[bool]:
     """
     return and_(
         Playlist.album_id.is_not(None),
+        shown_to_everyone(),
+        Playlist.placement_progress >= PODIUM_FROM,
+    )
+
+
+def shown_to_everyone() -> ColumnElement[bool]:
+    """The rankings anyone with an account may see, each made by one person: what may be used without naming them."""
+    return and_(
         Playlist.is_hidden.is_(False),
         ~Playlist.members.any(),
         Playlist.user_id.in_(
@@ -110,7 +119,6 @@ def counted_for_everyone() -> ColumnElement[bool]:
                 AppUser.is_guest.is_(False), AppUser.is_active, AppUser.visibility == "public"
             )
         ),
-        Playlist.placement_progress >= PODIUM_FROM,
     )
 
 
@@ -209,6 +217,8 @@ class PlaylistService:
             playlist.own_title = title
         if is_hidden is not None:
             playlist.is_hidden = is_hidden
+            if is_hidden:
+                db.execute(delete(TastePerson).where(TastePerson.user_id == user_id))
 
         db.add(playlist)
         db.commit()

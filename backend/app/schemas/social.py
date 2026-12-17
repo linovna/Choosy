@@ -28,7 +28,9 @@ class SuggestedFriend(UserSummary):
 
 
 class SimilarPerson(UserSummary):
-    compatibility: float = Field(description="The score shown on their profile, 0 to 1")
+    compatibility: float | None = Field(
+        description="The score shown on their profile, 0 to 1. Null for a close taste without enough music in common"
+    )
 
 
 class FriendRequest(BaseModel):

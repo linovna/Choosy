@@ -13,3 +13,4 @@ export { RecordWall } from "@/pages/record-wall";
 export { SearchPage } from "@/pages/search";
 export { SettingsPage } from "@/pages/settings";
 export { SkinList } from "@/pages/skins";
+export { TasteMapPage } from "@/pages/taste-map";

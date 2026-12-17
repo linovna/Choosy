@@ -61,6 +61,8 @@ Rien à faire avant que la base approche la limite de l'offre de Neon. Estimatio
 qui ont chacune joué 1 000 duels et classé 800 titres, soit 0,4 Mo par personne. Un duel prend environ 190 octets, index compris,
 et les duels font près de la moitié du total.
 
+- **planifier l'apprentissage des goûts** (`scripts/learn_tastes.py`) avant 2 000 personnes : au-delà, la [carte des
+  goûts](ranking/vectors.md#cost-and-limits) ne se renouvelle plus toute seule. Vercel Schedules est à étudier
 - **comptes inactifs** : décider s'il faut les supprimer, après combien de temps et avec quel avertissement. Rien ne le fait
 - **alléger un duel** : quatre notes sont gardées par duel (`rating_*_before/after`). À revoir avec l'étape 1 du nouveau système,
   qui change déjà leur sens. Ne pas supprimer de duels : le nouveau calcul en a besoin

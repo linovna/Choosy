@@ -12,6 +12,7 @@ least favourite.
 - **Play the final**: the songs that stand out most in all your rankings meet, and your five favourites go on your profile.
 - **Share** a ranking by link: your friend ranks the same music at once, without an account, then you see how compatible you are.
 - **Compare**: profiles show the albums and playlists people rank, and how compatible you are with them.
+- **Taste map**: everyone as a dot, close to those who love the same things, to see whether your taste is niche or mainstream.
 - **Search** an album to see how everyone ranks its tracks.
 - **Try it without an account**: a guest gets well-known albums to rank, deleted after 24 hours unless they
   create an account, which keeps their ranking.
@@ -27,7 +28,7 @@ pair is chosen to teach as much as possible. The rules are in
 
 | Part | Technologies |
 |---|---|
-| Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic, PostgreSQL |
+| Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic, NumPy, PostgreSQL with pgvector |
 | Frontend | TypeScript, React, Vite, Tailwind CSS, Base UI, TanStack Query, Motion |
 | Data | public Deezer API: albums, playlists, covers, previews |
 | Delivery | Vercel, Neon, Docker Compose, GitHub Actions |
@@ -103,6 +104,9 @@ The share link and the names on other networks (December 2026) are my ideas; Cla
 wrote them.
 
 The page that explains the calculations to the users, and its part with the formulas (December 2026), are my idea, written and drawn by Claude Code.
+
+The vectors of tastes and the map of everyone (December 2026) are my idea, as a way to learn how such systems scale. Claude Code
+chose the method, measured it on simulated people and wrote it. The study is in [`docs/ranking/vectors.md`](docs/ranking/vectors.md).
 
 The name Choosy, its mascot, the two eyes of the logo, and the description of the mascot's character (December 2026)
 come from proposals drawn and written by Claude Code, among which I chose. The app was called Music Rankings

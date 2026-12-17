@@ -27,6 +27,10 @@ erDiagram
     app_user ||--o{ final_comparison : "plays in their final"
     track ||--o{ playlist_track : "is rated in"
     track ||--o{ comparison : "meets another in"
+    taste_space ||--o{ taste_person : places
+    taste_space ||--o{ taste_track : places
+    app_user ||--o| taste_person : "may be"
+    track ||--o| taste_track : "may be"
 
     app_user {
         int user_id PK
@@ -107,6 +111,29 @@ erDiagram
         text token UK
         bytea content
     }
+    taste_space {
+        int space_id PK
+        timestamptz learned_at
+        int nb_people
+        bytea overlap
+        bytea shape
+        float close_from
+        jsonb company
+        jsonb landmarks
+    }
+    taste_person {
+        int user_id PK, FK
+        int space_id FK
+        vector taste "32 numbers, HNSW index"
+        float x
+        float y
+        int number "order drawn by lot"
+    }
+    taste_track {
+        bigint track_id PK, FK
+        int space_id FK
+        vector taste "32 numbers"
+    }
     rate_limit {
         text key PK
         timestamptz started_at
@@ -175,6 +202,14 @@ With the development stack running, all routes are on <http://localhost:8000/doc
 - `429`: too many sign-ins, email checks, new accounts, imports, searches on Deezer, covers, photos or passwords in a
   minute. Counted in `rate_limit`, by account or by hashed address.
 - `502`: Deezer does not answer. `503`: the Deezer quota is used up, try again after `Retry-After`.
+
+## A crowd to develop with
+
+The map of tastes needs 200 people. In test mode, this adds made-up ones, who rank well-known albums, then `--remove` takes them away:
+
+```bash
+docker compose exec backend python -m scripts.populate --people 1500
+```
 
 ## Ranking simulation
 

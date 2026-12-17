@@ -47,6 +47,8 @@ export const friendRankingsQuery = (kind: Playlist["kind"], deezerId: number) =>
   queryOptions({ queryKey: ["friend-rankings", kind, deezerId], queryFn: () => api.friendRankings(kind, deezerId) });
 export const peopleSearchQuery = (q: string) => queryOptions({ queryKey: ["people", q], queryFn: () => api.searchPeople(q) });
 export const similarPeopleQuery = queryOptions({ queryKey: ["similar-people"], queryFn: api.similarPeople });
+/** Any duel may move me on it. */
+export const tasteMapQuery = queryOptions({ queryKey: ["taste-map"], queryFn: api.tasteMap, staleTime: 0 });
 export const suggestionsQuery = queryOptions({ queryKey: ["suggestions"], queryFn: api.suggestions });
 /** It comes from all the rankings: whatever changes one of them puts it out of date. */
 export const finalQuery = queryOptions({ queryKey: ["final"], queryFn: api.final });

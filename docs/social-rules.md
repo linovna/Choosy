@@ -11,7 +11,8 @@ Who may do and see what. "Playlist" also means album.
 - Two kinds of people are suggested, a few of each:
   - friends of friends, those with the most friends in common first;
   - strangers with nearly the same taste, by their [compatibility](#compatibility) with us. Only what they show to everyone
-    counts.
+    counts. They are [looked for among everyone](ranking/vectors.md); once there are enough people, someone without any music in common
+    can be suggested too, without a figure.
 - Anyone can opt out of being suggested ("Suggest me to other people"). They, and those whose profile is `private`, are then
   found by their exact name only, except by their friends.
 
@@ -83,6 +84,17 @@ It compares how far each song is from the mean of each one's ranking, not its pl
 allow ([the maths](ranking/compatibility.md)). Songs with too few duels do not count, and there is no score without enough songs in
 common (`COMPARABLE_FROM`, `MIN_TRACKS`). A hidden playlist of the other person is left out of the score and of everything
 compared, or it would be revealed. Whoever sees a profile can compare themselves with it.
+
+## The map of tastes
+
+Everyone as a dot, close to those whose taste is close ([how](ranking/vectors.md)).
+
+- It is made of the rankings anyone may see: not hidden, made alone, on a `public` profile. Someone who closes their profile or hides a ranking
+  leaves it at once; they come back, without what is hidden, at their next visit or the next day.
+- The dots have no name. Only friends who are on the map are named, to their friends.
+- My own place counts all I rank alone, hidden rankings included: nobody else sees it there.
+- An artist is named only when enough people rank them.
+- Guests do not see it and are not on it.
 
 ## Common ranking of an album
 

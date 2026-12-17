@@ -22,6 +22,7 @@ const DeezerProfilePage = lazy(async () => ({ default: (await orReload(loadApp()
 const FriendsPage = lazy(async () => ({ default: (await orReload(loadApp())).FriendsPage }));
 const FriendList = lazy(async () => ({ default: (await orReload(loadApp())).FriendList }));
 const AddFriends = lazy(async () => ({ default: (await orReload(loadApp())).AddFriends }));
+const TasteMapPage = lazy(async () => ({ default: (await orReload(loadApp())).TasteMapPage }));
 const ProfilePage = lazy(async () => ({ default: (await orReload(loadApp())).ProfilePage }));
 const ProfileOverview = lazy(async () => ({ default: (await orReload(loadApp())).ProfileOverview }));
 const ProfileComparison = lazy(async () => ({ default: (await orReload(loadApp())).ProfileComparison }));
@@ -114,6 +115,7 @@ export const createRoutes = (): RouteObject[] => [
             children: [
               { index: true, element: <FriendList /> },
               { path: "add", element: <AddFriends /> },
+              { path: "map", element: <TasteMapPage /> },
             ],
           },
           {

@@ -11,7 +11,7 @@ import bcrypt
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -147,6 +147,8 @@ def engine():
     """One for all the tests: an engine remembers the SQL it compiled."""
     if POSTGRES_URL:
         engine = create_engine(POSTGRES_URL, pool_size=20)
+        with engine.begin() as db:
+            db.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
     else:
         engine = create_engine(
             "sqlite+pysqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool

@@ -157,6 +157,37 @@ test("a friend of a friend is suggested, then asked", async () => {
   expect(calls.find((c) => c.key === "POST /friends")?.body).toEqual({ username: "zoe" });
 });
 
+test("the map says how rare my taste is, and leads to my friends", async () => {
+  fakeApi({
+    "GET /users/me": () => lea,
+    "GET /playlists": () => [],
+    "GET /friends": () => ({ friends: [max], received: [], sent: [] }),
+    "GET /taste/map": () => ({
+      nb_people: 1500,
+      people_needed: 200,
+      dots: [0, 0, 500, 500, -500, 250],
+      landmarks: [{ name: "Stromae", x: -0.5, y: 0.2 }],
+      friends: [{ ...max, x: 0.4, y: 0.4 }],
+      me: { x: 0, y: 0.1, rarity: 0.83, share: 0.04, is_sure: true },
+    }),
+  });
+  renderApp("/friends/map");
+  expect(await screen.findByRole("heading", { name: "A niche taste" })).toBeInTheDocument();
+  expect(screen.getByText(/Rarer than 83% of 1,500 people. About 4 in 100 share it./)).toBeInTheDocument();
+  expect(within(screen.getByRole("list", { name: "Your friends on the map" })).getByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max");
+});
+
+test("without enough people, the map says what it waits for", async () => {
+  fakeApi({
+    "GET /users/me": () => lea,
+    "GET /playlists": () => [],
+    "GET /friends": () => ({ friends: [], received: [], sent: [] }),
+    "GET /taste/map": () => ({ nb_people: 12, people_needed: 200, dots: [], landmarks: [], friends: [], me: null }),
+  });
+  renderApp("/friends/map");
+  expect(await screen.findByRole("heading", { name: "The map needs a crowd" })).toBeInTheDocument();
+});
+
 describe("profile", () => {
   const card = (id: number, over: Partial<ProfilePlaylist> = {}): ProfilePlaylist => ({
     ...playlist({ playlist_id: id, title: `Playlist ${id}` }),

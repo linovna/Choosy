@@ -13,7 +13,7 @@ What each page shows and does. The look is in [`design-system.md`](design-system
 | Final | `/final` |
 | Search | `/albums` |
 | Album, by everyone | `/albums/:id`, its id on Deezer |
-| Friends | `/friends`, `/friends/add` |
+| Friends | `/friends`, `/friends/add`, `/friends/map` |
 | Profile | `/u/:username`, `/u/:username/playlists`, `/u/:username/albums` |
 | Collection | `/collection`, `/collection/records` |
 | Settings | `/settings`, from the account menu |
@@ -334,7 +334,7 @@ Where a [link](social-rules.md#inviting-by-link) leads. It must make a stranger 
 
 ## Friends
 
-Two tabs: one's friends, and meeting people. On a large screen, a list is on the left and the person chosen in it on the right:
+Three tabs: one's friends, meeting people, and the map of tastes. On a large screen, a list is on the left and the person chosen in it on the right:
 the start of their profile, where a press anywhere opens the whole of it. On a smaller one, a name leads to the profile.
 
 - "Your friends": the first one is shown until another is chosen. No button beside the names nor in what is shown: removing a friend is rare, and
@@ -343,8 +343,13 @@ the start of their profile, where a press anywhere opens the whole of it. On a s
   - A search of people by name. While typing, those with a close name take the place of what follows, and the closest one is
     shown. Only the button "Add" asks for friendship.
   - Cards with a large picture and the reason they are here: the requests, to accept or decline; "Friends of your friends" with
-    the number of friends in common; "Same taste as you" with the compatibility; the requests without an answer, taken back on
+    the number of friends in common; "Same taste as you" with the compatibility, or "Loves the same kind of music" without enough music in common; the requests without an answer, taken back on
     the profile. A card leads to the profile.
+- "Taste map": is my taste [niche or mainstream](ranking/vectors.md#niche-or-mainstream), and who is around me?
+  - In words first, with the part of the people whose taste is more common, and on a line from mainstream to niche.
+  - Then [everyone as a dot](social-rules.md#the-map-of-tastes), brighter where they are many. My picture stands out, my friends have theirs, which leads to their profile, and
+    artists name the parts of the map. A name that would cover another, or a face, is left out.
+  - With too little ranked, the map shows without me. With fewer than 200 people, the eyes say how many it takes.
 - The search and the person chosen are in the address, so that Back finds them again.
 - Asking a person who already asked makes you friends at once.
 - Guests do not have this page.

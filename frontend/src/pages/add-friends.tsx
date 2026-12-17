@@ -133,7 +133,7 @@ function PeopleToMeet() {
       <Cards title="Friends of your friends" people={mutual} detail={(p) => `${plural(p.nb_mutual_friends, "friend")} in common`}>
         {askButton}
       </Cards>
-      <Cards title="Same taste as you" people={similar} detail={(p) => `${percent(p.compatibility)} compatible`}>
+      <Cards title="Same taste as you" people={similar} detail={(p) => (p.compatibility === null ? "Loves the same kind of music" : `${percent(p.compatibility)} compatible`)}>
         {askButton}
       </Cards>
       {/* Taking a request back is rare: their profile does it. */}

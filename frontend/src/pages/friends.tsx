@@ -11,11 +11,12 @@ import { friendsQuery, useMe } from "@/lib/queries";
 import { useWideScreen } from "@/lib/wide-screen";
 
 const ADD = "/friends/add";
+const MAP = "/friends/map";
 
 /** One's friends on one side, meeting people on the other. */
 export function FriendsPage() {
   const { data: me } = useMe();
-  const adding = useLocation().pathname === ADD;
+  const { pathname } = useLocation();
   if (!me) return null;
   if (me.is_guest) return <Navigate to="/" replace />;
   return (
@@ -24,11 +25,12 @@ export function FriendsPage() {
       <div className="flex flex-wrap items-center justify-between gap-4 pt-6 pb-8">
         <h1 className="text-3xl sm:text-4xl">Friends</h1>
         <Tabs label="Friends" className="mb-0">
-          <Tab to="/friends" active={!adding}>Your friends</Tab>
-          <Tab to={ADD} active={adding}>
+          <Tab to="/friends" active={pathname === "/friends"}>Your friends</Tab>
+          <Tab to={ADD} active={pathname === ADD}>
             Add friends
             <PendingRequests className="ml-2 inline-grid" />
           </Tab>
+          <Tab to={MAP} active={pathname === MAP}>Taste map</Tab>
         </Tabs>
       </div>
       <Outlet />

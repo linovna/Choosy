@@ -11,6 +11,7 @@ from app.models.playlist_member import PlaylistMember
 from app.models.playlist_track import PlaylistTrack
 from app.models.playlist_voice import PlaylistVoice
 from app.models.rate_limit import RateLimit
+from app.models.taste import TastePerson, TasteSpace, TasteTrack
 from app.models.track import Track
 from app.models.user_photo import UserPhoto
 from app.models.user_skin import UserSkin
@@ -28,6 +29,9 @@ __all__ = [
     "PlaylistTrack",
     "PlaylistVoice",
     "RateLimit",
+    "TastePerson",
+    "TasteSpace",
+    "TasteTrack",
     "Track",
     "UserPhoto",
     "UserSkin",

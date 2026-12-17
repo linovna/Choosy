@@ -11,20 +11,24 @@ from app.core.ranking import COMPARABLE_FROM
 from app.models.app_user import AppUser
 from app.models.playlist import Playlist
 from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
+from app.models.taste import TastePerson
 from app.schemas.social import SimilarPerson, UserSummary
 from app.services.compatibility_service import Compatibility, compare
 from app.services.friend_service import friends_of_friends, linked_to
 from app.services.playlist_service import open_to
 from app.services.rating_service import TrackRating
+from app.services.taste_space_service import TasteSpaceService
 
 # An album or a playlist of Deezer: two rankings of the same one can be compared.
 Source = tuple[str, int]
 
 SUGGESTIONS = 4
-# Those with the most music in common are compared, not everyone.
+# Those whose taste looks the closest are compared, not everyone.
 COMPARED = 60
 # A few songs in common can only reach it with nearly the same order: the score starts from 50%.
 CLOSE = 0.6
+# With this many people, two vectors can be trusted for people without any music in common. docs/ranking/vectors.md
+TRUSTED_ALONE_FROM = 1000
 
 
 def comparable_ratings(
@@ -82,6 +86,9 @@ class TasteService:
         """
         Strangers who put the same songs in nearly the same order, the closest first. Friends of friends are left out:
         they are suggested apart. Only what each shows to everyone counts, or the suggestion would reveal the rest.
+
+        The vectors say whom to compare among everyone, then the compatibility judges. Without vectors, for lack of
+        people, those with the most music in common are compared.
         """
         source = (Playlist.album_id, Playlist.deezer_playlist_id)
         mine = {
@@ -94,7 +101,7 @@ class TasteService:
         }
         if not mine:
             return []
-        strangers = select(AppUser.user_id).where(
+        is_stranger = and_(
             AppUser.user_id != viewer.user_id,
             AppUser.user_id.not_in(linked_to(viewer.user_id)),
             AppUser.user_id.not_in(select(friends_of_friends(viewer.user_id).c.person_id)),
@@ -103,7 +110,7 @@ class TasteService:
             open_to(viewer),
         )
         in_common = and_(
-            Playlist.user_id.in_(strangers),
+            Playlist.user_id.in_(select(AppUser.user_id).where(is_stranger)),
             Playlist.is_hidden.is_(False),
             Playlist.nb_comparisons > 0,
             ~Playlist.members.any(),
@@ -112,20 +119,23 @@ class TasteService:
                 Playlist.deezer_playlist_id.in_([deezer for _, deezer in mine if deezer is not None]),
             ),
         )
-        nearest = (
-            select(Playlist.user_id)
-            .where(in_common)
-            .group_by(Playlist.user_id)
-            .order_by(func.count().desc(), Playlist.user_id)
-            .limit(COMPARED)
-        )
+        spaces = TasteSpaceService()
+        space = spaces.current(db)
+        taste = spaces.find(db, space, viewer=viewer) if space else None
+        closeness = {} if taste is None else spaces.closest(db, taste, among=is_stranger, limit=COMPARED)
+        most_in_common = select(Playlist.user_id).where(in_common).group_by(Playlist.user_id)
+        if closeness:
+            # Newcomers have no vector until their next visit or the next day: they are still looked for as before.
+            most_in_common = most_in_common.where(Playlist.user_id.not_in(select(TastePerson.user_id)))
+        nearest = [
+            *closeness,
+            *db.scalars(most_in_common.order_by(func.count().desc(), Playlist.user_id).limit(COMPARED)),
+        ]
         theirs: dict[int, dict[tuple[int | None, int | None], int]] = defaultdict(dict)
         for user_id, playlist_id, album, deezer in db.execute(
             select(Playlist.user_id, Playlist.playlist_id, *source).where(in_common, Playlist.user_id.in_(nearest))
         ):
             theirs[user_id][album, deezer] = playlist_id
-        if not theirs:
-            return []
 
         ratings = comparable_ratings(
             db, [*mine.values(), *(i for playlists in theirs.values() for i in playlists.values())]
@@ -136,9 +146,13 @@ class TasteService:
             if compatibility and compatibility.score >= CLOSE:
                 close[user_id] = compatibility.score
         best = sorted(close, key=lambda i: (-close[i], i))[:SUGGESTIONS]
+        if space and space.nb_people >= TRUSTED_ALONE_FROM:
+            # Nothing in common to judge them on, so no figure either: after the others.
+            unknown = [i for i, c in closeness.items() if i not in theirs and c > space.close_from]
+            best = [*best, *sorted(unknown, key=lambda i: -closeness[i])][:SUGGESTIONS]
         people = {p.user_id: p for p in db.scalars(select(AppUser).where(AppUser.user_id.in_(best)))}
         return [
-            SimilarPerson(**UserSummary.model_validate(people[i]).model_dump(), compatibility=close[i])
+            SimilarPerson(**UserSummary.model_validate(people[i]).model_dump(), compatibility=close.get(i))
             for i in best
             if i in people
         ]

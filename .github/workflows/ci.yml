@@ -17,7 +17,7 @@ jobs:
         working-directory: backend
     services:
       postgres:
-        image: postgres:16
+        image: pgvector/pgvector:pg16-trixie
         env:
           POSTGRES_PASSWORD: postgres
         ports: ["5432:5432"]
@@ -36,6 +36,10 @@ jobs:
         env:
           DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/postgres
         run: alembic upgrade head && alembic check && alembic downgrade base
+      - name: What only PostgreSQL does, the search among vectors and simultaneous requests
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/postgres
+        run: pytest tests/test_taste_space.py tests/test_postgres.py
 
   frontend:
     runs-on: ubuntu-latest

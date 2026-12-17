@@ -45,8 +45,12 @@ mako==1.4.3
     # via alembic
 markupsafe==3.0.4
     # via mako
+numpy==2.5.5
+    # via -r requirements.in
 opentelemetry-api==1.46.1
     # via fastapi
+pgvector==0.5.1
+    # via -r requirements.in
 pillow==13.0.0
     # via -r requirements.in
 psycopg==3.3.10

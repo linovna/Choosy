@@ -1,7 +1,8 @@
 # Development: hot reload on both sides. Production: docker-compose.prod.yml.
 services:
   postgres:
-    image: postgres:16
+    # PostgreSQL 16 with pgvector, for the map of tastes.
+    image: pgvector/pgvector:pg16-trixie
     container_name: choosy-postgres
     restart: unless-stopped
     environment:

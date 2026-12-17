@@ -56,8 +56,31 @@ export interface Suggestion extends Person {
 
 /** A stranger who ranks like me. */
 export interface SimilarPerson extends Person {
-  /** As on their profile, 0 to 1. */
-  compatibility: number;
+  /** As on their profile, 0 to 1. Null without enough music in common: their taste is close anyway. */
+  compatibility: number | null;
+}
+
+/** Where I am among everyone. Between -1 and 1, and the axes mean nothing. */
+export interface TastePlace {
+  x: number;
+  y: number;
+  /** Part of the people whose taste is more common. */
+  rarity: number;
+  /** Part of the people who share mine. */
+  share: number;
+  is_sure: boolean;
+}
+
+/** No dot below `people_needed` people. */
+export interface TasteMap {
+  nb_people: number;
+  people_needed: number;
+  /** x, y, x, y… in thousandths. */
+  dots: number[];
+  /** Artists, where those who rank them are. */
+  landmarks: { name: string; x: number; y: number }[];
+  friends: (Person & { x: number; y: number })[];
+  me: TastePlace | null;
 }
 
 export type Visibility = "private" | "friends" | "public";
@@ -582,6 +605,7 @@ export const api = {
   profilePlaylists: (username: string, kind: Playlist["kind"]) =>
     request<ProfilePlaylist[]>("GET", `/profiles/playlists?username=${encodeURIComponent(username)}&kind=${kind}`),
   suggestions: () => request<Suggestion[]>("GET", "/friends/suggestions"),
+  tasteMap: () => request<TasteMap>("GET", "/taste/map"),
   similarPeople: () => request<SimilarPerson[]>("GET", "/friends/similar"),
   /** Those whose name is close to the text. */
   searchPeople: (q: string) => request<Person[]>("GET", `/friends/search?q=${encodeURIComponent(q)}`),

@@ -4,7 +4,8 @@ name: choosy-prod
 
 services:
   postgres:
-    image: postgres:16
+    # PostgreSQL 16 with pgvector, for the map of tastes.
+    image: pgvector/pgvector:pg16-trixie
     restart: unless-stopped
     environment:
       POSTGRES_DB: choosy
