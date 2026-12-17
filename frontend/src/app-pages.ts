@@ -1,5 +1,6 @@
 /** The pages of someone signed in, loaded together: going from one to the other never waits for code. */
 export { AppShell } from "@/components/app-shell";
+export { SpaceBar } from "@/lib/space";
 export { AlbumPage } from "@/pages/album";
 export { CollectionPage } from "@/pages/collection";
 export { AddFriends } from "@/pages/add-friends";

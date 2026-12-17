@@ -98,6 +98,11 @@ export class PreviewPlayer {
     }
   }
 
+  /** Pauses the preview being heard, or brings back the last one, whatever started it. Nothing without one. */
+  toggleCurrent = () => {
+    if (this.state.trackId !== null) this.toggle(this.state.trackId);
+  };
+
   /** Three times the speed, to reach the good part sooner, at the same pitch, until told otherwise, even when the preview stops or changes. */
   setFast(fast: boolean) {
     if (fast === this.state.fast) return;

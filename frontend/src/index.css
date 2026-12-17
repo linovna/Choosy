@@ -129,6 +129,25 @@
   background: linear-gradient(110deg, transparent 38%, rgb(79 201 245 / 0.7) 43%, white 48% 52%, rgb(255 184 236 / 0.8) 56%, rgb(199 139 255 / 0.6) 60%, transparent 65%) 130% 0 / 300% 100% no-repeat;
 }
 
+/* A thin thumb alone, without the arrows Windows draws. Exactly 0.5rem wide, for the layout around it. */
+@utility scrollbar-slim {
+  scrollbar-gutter: stable;
+  @supports selector(::-webkit-scrollbar) {
+    /* The standard property would win over the rules below. */
+    scrollbar-color: auto;
+    &::-webkit-scrollbar {
+      width: 0.5rem;
+    }
+    &::-webkit-scrollbar-thumb {
+      border-radius: 999px;
+      background: var(--color-elevated);
+    }
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+  }
+}
+
 /* The frame of a record on the wall: a plain band of satin metal. */
 @utility frame-* {
   --metal: --value(--color-*);

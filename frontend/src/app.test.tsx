@@ -580,6 +580,33 @@ describe("autoplay", () => {
   });
 });
 
+test("Space is for the sound on every page, and never presses the button that has the focus", async () => {
+  const play = vi.spyOn(window.HTMLMediaElement.prototype, "play").mockResolvedValue();
+  player.stop();
+  fakeApi({ ...base, "GET /playlists": () => [] });
+  renderApp("/");
+  const button = await screen.findByRole("button", { name: "Import music" });
+  button.focus();
+  // In silence, there is nothing to bring back.
+  await userEvent.keyboard(" ");
+  expect(play).not.toHaveBeenCalled();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+  void player.play(11, "https://p.test/11.mp3");
+  await userEvent.keyboard(" ");
+  expect(player.getState()).toMatchObject({ trackId: 11, status: "paused" });
+  const before = play.mock.calls.length;
+  await userEvent.keyboard(" ");
+  expect(play).toHaveBeenCalledTimes(before + 1);
+
+  await userEvent.keyboard("{Enter}");
+  const link = within(await screen.findByRole("dialog")).getByLabelText("Deezer link");
+  await userEvent.type(link, "a b");
+  expect(link).toHaveValue("a b");
+  expect(play).toHaveBeenCalledTimes(before + 1);
+  player.stop();
+});
+
 describe("import", () => {
   test("lists the tracks that were left out", async () => {
     fakeApi({

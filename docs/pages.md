@@ -25,6 +25,12 @@ search, [all one's music](#your-music), the albums, the playlists, the friends, 
 as it goes up. The account menu has the profile, the settings and signing out, and what the top bar has no room for: friends and
 collection. The number of friend requests waiting for an answer shows next to Friends, or on the account button of small screens.
 
+In the side bar, one's music is recognised by its covers, which are large; the title is small and white, with the artist, or the
+creator of a playlist, under it.
+
+Space is for the sound on every page: pressed, it pauses the preview being heard, or brings it back; held, it plays at three times the
+speed. It never presses a button, whatever has the focus, nor scrolls the page: Enter presses a button. Only a text field keeps it.
+
 The logo is on every page, and its eyes are alive: see the mascot in [`design-system.md`](design-system.md). Now and then,
 tiny eyes also turn up by surprise over a cover or a button ([visits](brand/mascot.md#visits)).
 
@@ -279,8 +285,8 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 
 - Z Q S D do what the arrows do. Keys are read by their place on the keyboard, so they are W A S D on a
   QWERTY layout.
-- Shortcuts work wherever the focus is, except on the volume slider. Space is only for the
-  preview, even on a button that has just been used: Enter presses a button.
+- Shortcuts work wherever the focus is, except on the volume slider. Space works as [everywhere](#ui-specifications), and starts a preview
+  when none was heard.
 - Space held plays at three times the speed, at the same pitch, until it is released, even when the preview or the duel
   changes meanwhile. A paused preview starts again. The play button shows ×3.
 - The covers are what one looks at: they take all the height there is, and the buttons under them stay small and quiet.

@@ -12,7 +12,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import type { User } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { byKind } from "@/lib/kinds";
+import { authorOf, byKind } from "@/lib/kinds";
 import { onIntent } from "@/lib/intent";
 import { preloadDuel } from "@/lib/load-app";
 import { playlistsQuery, prefetchPlaylist, useMe } from "@/lib/queries";
@@ -82,13 +82,19 @@ export function AppShell() {
               <PlusIcon />
             </Button>
           </div>
-          <ul className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+          {/* As far as the edge of the side bar, where its scrollbar stays clear of the titles. */}
+          <ul className="scrollbar-slim -mr-4 -ml-1 min-h-0 flex-1 overflow-y-auto pr-2 pl-1">
             {byKind(playlists ?? []).flatMap(({ items }) => items).map((p) => (
               <li key={p.playlist_id}>
-                <NavLink to={`/playlists/${p.playlist_id}`} className={navClass} {...onIntent(() => prefetchPlaylist(client, p))}>
-                  <Cover src={p.picture_med} className="size-9 rounded-lg" />
-                  <span className="min-w-0 truncate">{p.title}</span>
-                  {p.nb_members > 0 && <UsersIcon className="ml-auto size-4 shrink-0" aria-label="Shared" />}
+                <NavLink to={`/playlists/${p.playlist_id}`} title={p.title} className={musicClass} {...onIntent(() => prefetchPlaylist(client, p))}>
+                  <Cover src={p.picture_med} className="size-12 rounded-lg" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[0.8125rem] font-semibold">{p.title}</span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {p.nb_members > 0 && <UsersIcon className="mr-1.5 inline size-3.5 align-[-0.125em]" aria-label="Shared" />}
+                      {authorOf(p)}
+                    </span>
+                  </span>
                 </NavLink>
               </li>
             ))}
@@ -168,6 +174,11 @@ function navClass({ isActive }: { isActive: boolean }) {
     "flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition-colors",
     isActive ? "bg-foreground/10 text-foreground" : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
   );
+}
+
+/** A line of one's music: its title is always white, so only the background says which one is open. */
+function musicClass({ isActive }: { isActive: boolean }) {
+  return cn("flex items-center gap-3 rounded-xl px-3 py-1.5 transition-colors", isActive ? "bg-foreground/10" : "hover:bg-foreground/5");
 }
 
 function UserMenu({ user, onSignUp, compact, side }: { user: User; onSignUp: () => void; compact?: boolean; side?: "top" }) {

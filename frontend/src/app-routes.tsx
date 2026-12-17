@@ -12,6 +12,7 @@ import { LandingPage } from "@/pages/landing";
 
 // Apart from the landing page, which a new visitor then gets without waiting for the rest.
 const AppShell = lazy(async () => ({ default: (await orReload(loadApp())).AppShell }));
+const SpaceBar = lazy(async () => ({ default: (await orReload(loadApp())).SpaceBar }));
 const VisitorShell = lazy(async () => ({ default: (await orReload(import("@/components/visitor-shell"))).VisitorShell }));
 const HomePage = lazy(async () => ({ default: (await orReload(loadApp())).HomePage }));
 const MusicPage = lazy(async () => ({ default: (await orReload(loadApp())).MusicPage }));
@@ -58,6 +59,11 @@ function SignedIn() {
         <Suspense>
           <Outlet />
         </Suspense>
+        {signedIn && (
+          <Suspense>
+            <SpaceBar />
+          </Suspense>
+        )}
       </WornSkin>
     );
   return pathname === "/" ? <LandingPage /> : <Navigate to="/" replace />;
