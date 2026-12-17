@@ -81,6 +81,15 @@ export function stepSpring(spring: Spring, stiffness: number, damping: number, d
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
+/**
+ * The reflection at the bottom of an eye: what lies between its rim and a flatter curve, `depth` below the middle. Never
+ * beyond the rim, so it needs no clip of its own.
+ */
+const reflection = (r: number, depth: number, length = (value: number) => String(+value.toFixed(4))) => {
+  const [rim, curve] = [length(r), length(Math.min(r, depth))];
+  return `M-${rim} 0A${rim} ${rim} 0 0 0 ${rim} 0A${rim} ${curve} 0 0 1 -${rim} 0Z`;
+};
+
 /** What to draw for one eye of radius `r`, from the value of each channel. Shared by the first paint and each frame. */
 export function pose(r: number, v: Record<Channel, number>) {
   let gx = v.gx;
@@ -105,6 +114,8 @@ export function pose(r: number, v: Record<Channel, number>) {
     lidHeight: height,
     /** The pupil fades when the eye is nearly shut, so a closed eye is a plain line. */
     opacity: clamp((1 - top - bottom - 0.1) / 0.14, 0, 1),
+    /** The light stays below while the eye turns: the reflection slides a little against the gaze. */
+    reflection: { tilt: (-gx * reach * 36) / r, shade: r * 0.75 + gy * reach * 0.16, deep: r * 0.9125 + gy * reach * 0.16 },
     pupil: { cx: gx * reach, cy: gy * reach, r: pupil },
     glint: { cx: gx * reach - pupil * 0.36 - gx * pupil * 0.08, cy: gy * reach - pupil * 0.36 - gy * pupil * 0.08, r: pupil * 0.3 * glint },
     spark: { cx: gx * reach + pupil * 0.4, cy: gy * reach + pupil * 0.3, r: pupil * 0.12 * glint },
@@ -114,7 +125,8 @@ export function pose(r: number, v: Record<Channel, number>) {
 /** The pose of an eye that looks at `gaze` and does nothing else. */
 export function restPose(r: number, gaze: Gaze = REST) {
   const values = Object.fromEntries(CHANNELS.map((c) => [c, SPRINGS[c][2]])) as Record<Channel, number>;
-  return pose(r, { ...values, gx: gaze[0], gy: gaze[1] });
+  const { reflection: light, ...rest } = pose(r, { ...values, gx: gaze[0], gy: gaze[1] });
+  return { ...rest, reflection: { transform: `rotate(${+light.tilt.toFixed(4)})`, shade: reflection(r, light.shade), deep: reflection(r, light.deep) } };
 }
 
 /** The SVG nodes of one eye, and the centre they are drawn around. */
@@ -123,6 +135,10 @@ export type EyeParts = {
   cy: number;
   group: SVGGElement;
   lid: SVGRectElement;
+  /** The two tones of the reflection at the bottom, and what turns them. */
+  reflection: SVGGElement;
+  shade: SVGPathElement;
+  deep: SVGPathElement;
   pupil: SVGCircleElement;
   glint: SVGCircleElement;
   spark: SVGCircleElement;
@@ -441,6 +457,9 @@ export class Mascot {
       write(parts.group, "transform", `translate(${length(parts.cx + p.dx)} ${length(parts.cy + p.dy)}) scale(${ratio(p.sx * breath)} ${ratio(p.sy * breath)})`);
       write(parts.lid, "y", length(p.lidY));
       write(parts.lid, "height", length(p.lidHeight));
+      write(parts.reflection, "transform", `rotate(${round(p.reflection.tilt, 0.1)})`);
+      write(parts.shade, "d", reflection(r, p.reflection.shade, length));
+      write(parts.deep, "d", reflection(r, p.reflection.deep, length));
       for (const [node, circle, opacity] of [
         [parts.pupil, p.pupil, p.opacity],
         [parts.glint, p.glint, p.opacity],

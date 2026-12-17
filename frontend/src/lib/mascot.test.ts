@@ -6,8 +6,8 @@ function eyes(): EyeParts[] {
   const svg = document.createElementNS(SVG, "svg");
   document.body.append(svg);
   return [0, 100].map((cx) => {
-    const make = <K extends "g" | "rect" | "circle">(tag: K) => svg.appendChild(document.createElementNS(SVG, tag));
-    return { cx, cy: 0, group: make("g"), lid: make("rect"), pupil: make("circle"), glint: make("circle"), spark: make("circle") };
+    const make = <K extends "g" | "rect" | "circle" | "path">(tag: K) => svg.appendChild(document.createElementNS(SVG, tag));
+    return { cx, cy: 0, group: make("g"), lid: make("rect"), reflection: make("g"), shade: make("path"), deep: make("path"), pupil: make("circle"), glint: make("circle"), spark: make("circle") };
   });
 }
 

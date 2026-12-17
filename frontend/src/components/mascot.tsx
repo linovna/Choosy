@@ -106,6 +106,10 @@ export function MascotEyes({ x, y, r, gap = r * 0.11, life = "calm", follow = fa
             >
               <g clipPath={`url(#${id}-${i})`}>
                 <circle r={r} className="fill-primary" />
+                <g ref={(node) => void (parts.reflection = node ?? undefined)} transform={rest.reflection.transform}>
+                  <path ref={(node) => void (parts.shade = node ?? undefined)} d={rest.reflection.shade} className="fill-primary-shade" />
+                  <path ref={(node) => void (parts.deep = node ?? undefined)} d={rest.reflection.deep} className="fill-primary-deep" />
+                </g>
                 <circle ref={(node) => void (parts.pupil = node ?? undefined)} {...rest.pupil} className="fill-page" />
                 <circle ref={(node) => void (parts.glint = node ?? undefined)} {...rest.glint} className="fill-foreground" />
                 <circle ref={(node) => void (parts.spark = node ?? undefined)} {...rest.spark} className="fill-foreground" opacity={0.75} />
