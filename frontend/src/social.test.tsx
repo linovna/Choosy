@@ -169,6 +169,7 @@ describe("profile", () => {
     albums: [],
     playlists: [],
     favourites: [],
+    favourites_are_chosen: false,
     agreement: null,
     ...over,
   });

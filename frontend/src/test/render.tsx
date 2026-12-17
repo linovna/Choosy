@@ -6,6 +6,7 @@ import { Toaster } from "sonner";
 import "@/app-pages";
 import "@/components/first-albums";
 import "@/pages/duel";
+import "@/pages/final";
 import { createRoutes } from "@/app-routes";
 import type { Contender, Playlist, Track } from "@/lib/api";
 import { createQueryClient } from "@/lib/queries";

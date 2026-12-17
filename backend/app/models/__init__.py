@@ -2,6 +2,7 @@ from app.models import playlist_stats  # noqa: E402, F401, I001  (adds computed 
 from app.models.album import Album
 from app.models.app_user import AppUser
 from app.models.comparison import Comparison
+from app.models.final_comparison import FinalComparison
 from app.models.friendship import Friendship
 from app.models.playlist import Playlist
 from app.models.playlist_cover import PlaylistCover
@@ -16,6 +17,7 @@ __all__ = [
     "Album",
     "AppUser",
     "Comparison",
+    "FinalComparison",
     "Friendship",
     "Playlist",
     "PlaylistCover",

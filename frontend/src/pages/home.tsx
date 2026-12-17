@@ -6,6 +6,7 @@ import { useShell } from "@/components/app-shell";
 import { DuelIcon } from "@/components/brand";
 import { Count } from "@/components/count";
 import { ErrorState, Skeleton } from "@/components/feedback";
+import { FinalInvitation } from "@/components/final-invitation";
 import { PlaylistCard } from "@/components/playlist-card";
 import { PlaylistMenu } from "@/components/playlist-menu";
 import { RecordShelf } from "@/components/ranking-badge";
@@ -54,16 +55,19 @@ export function HomePage() {
           <FirstAlbums onImport={openImport} />
         </Suspense>
       ) : (
-        groups.map(({ title, items }) => (
-          <section key={title} aria-label={title} className="mb-12">
-            {groups.length > 1 && <h2 className="mb-5 text-2xl">{title}</h2>}
-            <ul className={GRID}>
-              {items.map((p) => (
-                <HomeCard key={p.playlist_id} playlist={p} />
-              ))}
-            </ul>
-          </section>
-        ))
+        <>
+          <FinalInvitation from="/" className="mb-10" />
+          {groups.map(({ title, items }) => (
+            <section key={title} aria-label={title} className="mb-12">
+              {groups.length > 1 && <h2 className="mb-5 text-2xl">{title}</h2>}
+              <ul className={GRID}>
+                {items.map((p) => (
+                  <HomeCard key={p.playlist_id} playlist={p} />
+                ))}
+              </ul>
+            </section>
+          ))}
+        </>
       )}
     </>
   );

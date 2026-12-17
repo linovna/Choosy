@@ -36,6 +36,8 @@ export const friendRankingsQuery = (kind: Playlist["kind"], deezerId: number) =>
 export const peopleSearchQuery = (q: string) => queryOptions({ queryKey: ["people", q], queryFn: () => api.searchPeople(q) });
 export const similarPeopleQuery = queryOptions({ queryKey: ["similar-people"], queryFn: api.similarPeople });
 export const suggestionsQuery = queryOptions({ queryKey: ["suggestions"], queryFn: api.suggestions });
+/** It comes from all the rankings: whatever changes one of them puts it out of date. */
+export const finalQuery = queryOptions({ queryKey: ["final"], queryFn: api.final });
 export const profileQuery = (username: string) =>
   queryOptions({ queryKey: ["profile", username], queryFn: () => api.profile(username) });
 export const profilePlaylistsQuery = (username: string, kind: Playlist["kind"]) =>
@@ -159,6 +161,7 @@ export function usePlaylistMutation<TVariables, TData>(
     scope: scope === undefined ? undefined : { id: scope },
     onSuccess: async (data, variables) => {
       void client.invalidateQueries({ queryKey: ["profile"] });
+      void client.invalidateQueries({ queryKey: finalQuery.queryKey });
       if (!onAnswer) return client.invalidateQueries({ queryKey: ["playlists"] });
       await onAnswer(client, data, variables);
       void client.invalidateQueries({ queryKey: playlistsQuery.queryKey, exact: true });

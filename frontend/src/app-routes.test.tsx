@@ -21,6 +21,7 @@ test("the profile and the list are asked for without waiting for the code, only 
     "GET /users/me": () => ({ user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, is_guest: false }),
     "GET /playlists": () => [playlist()],
     "GET /friends": () => ({ friends: [], received: [], sent: [] }),
+    "GET /final": () => ({ rankings_needed: 3, is_decided: false, is_over: false, progress: 0, finalists: [] }),
   });
   const asked = () => calls.map((c) => c.key).filter((key) => key !== "GET /auth/demo");
 
@@ -39,5 +40,5 @@ test("the profile and the list are asked for without waiting for the code, only 
   code.arrive();
   expect(await screen.findByRole("heading", { name: "Your music" })).toBeInTheDocument();
   await wait(100);
-  expect(asked()).toEqual(["GET /users/me", "GET /playlists", "GET /friends"]);
+  expect(asked()).toEqual(["GET /users/me", "GET /playlists", "GET /friends", "GET /final"]);
 });

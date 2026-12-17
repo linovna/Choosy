@@ -105,7 +105,10 @@ export interface Profile {
   /** The most ranked ones; the others are in profilePlaylists. */
   albums: ProfilePlaylist[];
   playlists: ProfilePlaylist[];
+  /** Best first. */
   favourites: Track[];
+  /** By their final; otherwise guessed from their rankings. */
+  favourites_are_chosen: boolean;
   agreement: Agreement | null;
 }
 
@@ -208,10 +211,14 @@ export interface Contender {
   matches_played: number;
 }
 
-export interface Matchup {
-  playlist_id: number;
+/** Two tracks to choose between. */
+export interface Pair {
   track_a: Contender;
   track_b: Contender;
+}
+
+export interface Matchup extends Pair {
+  playlist_id: number;
   /** Enough of this playlist for now: suggest something else before this duel. */
   dose_done: boolean;
 }
@@ -219,19 +226,48 @@ export interface Matchup {
 /** "A" is the left track, "+" much better, "D" can't choose, "S" skipped: no rating changes. */
 export type Verdict = "A+" | "A" | "D" | "B" | "B+" | "S";
 
-export interface MatchupResult {
+/** What an answer changed. */
+export interface Change {
   comparison_id: number;
   result: Verdict;
   rating_a_before: number;
   rating_b_before: number;
   rating_a_after: number;
   rating_b_after: number;
+}
+
+export interface MatchupResult extends Change {
   /** Figures of the playlist after this duel. Like `next`, null when they have to be asked for. */
   nb_comparisons: number | null;
   placement_progress: number | null;
   nb_rounds: number | null;
   /** Null when the server could not find it at once, for instance because its previews have to be renewed. */
   next: Matchup | null;
+}
+
+/** Where the tracks that stand out most in all my rankings meet. */
+export interface Final {
+  /** How many more rankings it takes to open it; 0 once it is open. */
+  rankings_needed: number;
+  /** Played to its end once: the favourites of my profile come from it. */
+  is_decided: boolean;
+  /** Nobody is left to place. Newcomers open it again. */
+  is_over: boolean;
+  /** 0 to 1. */
+  progress: number;
+  /** Best first, once they have played. */
+  finalists: { track: Track; playlist_id: number; playlist_title: string; is_settled: boolean }[];
+}
+
+export interface FinalMatchup extends Pair {
+  /** This duel only makes the result more precise. */
+  is_over: boolean;
+}
+
+export interface FinalResult extends Change {
+  progress: number;
+  /** Null when its previews have to be renewed first: it then has to be asked for. */
+  next: FinalMatchup | null;
 }
 
 export interface ImportIssue {
@@ -399,4 +435,9 @@ export const api = {
   submitResult: (body: { playlist_id: number; track_a_id: number; track_b_id: number; result: Verdict; first_heard?: "A" | "B" }) =>
     request<MatchupResult>("POST", "/matchups/result", body),
   undoResult: (comparisonId: number) => request<{ ok: true }>("DELETE", `/matchups/${comparisonId}`),
+
+  final: () => request<Final>("GET", "/final"),
+  nextFinalDuel: () => request<FinalMatchup>("GET", "/final/next"),
+  submitFinalResult: (body: { track_a_id: number; track_b_id: number; result: Verdict }) => request<FinalResult>("POST", "/final/result", body),
+  undoFinalResult: (comparisonId: number) => request<{ ok: true }>("DELETE", `/final/${comparisonId}`),
 };

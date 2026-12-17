@@ -100,6 +100,7 @@ export const createRoutes = (): RouteObject[] => [
         // Loaded on demand: it carries the animation library.
         lazy: { Component: async () => (await orReload(import("@/pages/duel"))).DuelPage },
       },
+      { path: "/final", lazy: { Component: async () => (await orReload(import("@/pages/final"))).FinalPage } },
     ],
   },
 ];

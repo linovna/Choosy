@@ -9,6 +9,7 @@ What each page shows and does. The look is in [`design-system.md`](design-system
 | Home | `/` |
 | Playlist | `/playlists/:id` |
 | Duel | `/playlists/:id/duel` |
+| Final | `/final` |
 | Search | `/albums` |
 | Album, by everyone | `/albums/:id`, its id on Deezer |
 | Friends | `/friends`, `/friends/add` |
@@ -95,6 +96,8 @@ The logo, top left, is lively here as on the landing page, unless bigger eyes ar
   - "Start ranking" imports them and opens the first duel, on the first album picked. An album that could not be imported is
     named, and does not hold back the others; if none could, the choice stays, with a message.
   - "Import from Deezer", next to it, is for any other album or playlist.
+- Above the albums, an invitation to the [final](#final) while there is something to play for: a first final, one left halfway, or
+  challengers. The end of a dose offers it too.
 - Import: the Deezer link of an album or a public playlist.
   - Already imported: open it, or start over, which erases its ranking.
   - Tracks left out (personal files, duplicates) or without a preview are listed with the reason.
@@ -164,6 +167,16 @@ The rating of each track along the duels: the ratings the ranking showed at the 
 - "Hidden" follows the figures when the owner keeps it off their profile; the others see the owner's name, which leads to their profile.
 - The [friends who rank it too](social-rules.md#friends-who-rank-the-same-music), as overlapping faces, those with the most
   duels first. A face opens that friend's ranking: ratings, duels played, progress. Beyond five, three dots list them all.
+
+## Final
+
+Where the tracks that stand out most in all one's rankings meet ([rules](ranking-rules.md#the-final)).
+
+- It opens on the finalists and one button, or on the challengers alone. One left halfway goes on at once.
+- Then the [duel page](#duel), with the progress of the final instead of that of a playlist.
+- It ends on the five favourites, the first one larger, in its colours: "See your profile", or "Keep going", which is then never
+  interrupted. Undo takes back the end too.
+- Not open yet, it says how many albums are missing. Guests can play it; they have no profile to show it on.
 
 ## Search
 
@@ -264,7 +277,8 @@ Readable with two playlists as with two hundred: the first page gives an overvie
   two with their count: Overview, Albums, Playlists.
 - Overview:
   - Agreement, with up to three tracks both love and up to three they disagree on.
-  - Favourites: the five best placed tracks, with their preview.
+  - Favourites: five tracks, with their preview, numbered once they come from the [final](#final). On one's own profile, the
+    invitation to the final is above them, or what opens it; once it is over, a link leads back to it.
   - The five most ranked albums, then playlists, with "See all" when there are more. On a phone, rows scroll sideways.
 - Albums and Playlists: everything, with a search (title, and artist for albums) and an order: most ranked, newest,
   title, artist for albums. Both are in the address, so that Back finds them again.

@@ -13,6 +13,7 @@ from app.core.config import get_settings
 from app.models.album import Album
 from app.models.app_user import AppUser
 from app.models.comparison import Comparison
+from app.models.final_comparison import FinalComparison
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
@@ -34,8 +35,11 @@ ALBUM_KEPT = timedelta(days=7)
 def _unused_track() -> ColumnElement[bool]:
     return and_(
         ~select(PlaylistTrack.track_id).where(PlaylistTrack.track_id == Track.track_id).exists(),
-        ~select(Comparison.comparison_id).where(Comparison.track_a_id == Track.track_id).exists(),
-        ~select(Comparison.comparison_id).where(Comparison.track_b_id == Track.track_id).exists(),
+        *(
+            ~select(duel.comparison_id).where(side == Track.track_id).exists()
+            for duel in (Comparison, FinalComparison)
+            for side in (duel.track_a_id, duel.track_b_id)
+        ),
     )
 
 

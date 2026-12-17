@@ -5,7 +5,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.core.ranking import PLACEMENT_MATCH_THRESHOLD, PODIUM_FROM, record_of
+from app.core.ranking import PODIUM_FROM, record_of
 from app.models.app_user import AppUser, has_username
 from app.models.comparison import Comparison
 from app.models.playlist import Playlist
@@ -24,6 +24,7 @@ from app.schemas.profiles import (
 from app.schemas.social import UserSummary
 from app.schemas.tracks import TrackPublic
 from app.services.agreement_service import compare
+from app.services.final_service import FinalService
 from app.services.friend_service import FriendService, friends_of
 from app.services.playlist_service import open_to
 from app.services.taste_service import comparable_ratings
@@ -31,7 +32,6 @@ from app.services.taste_service import comparable_ratings
 # Of each kind, on the first page of a profile.
 PREVIEW = 5
 PODIUM = 3
-FAVOURITES = 5
 EXAMPLES = 3
 
 
@@ -54,6 +54,8 @@ class ProfileService:
                 .scalar_subquery(),
             )
         ).one()
+        final = FinalService().load(db, user_id=person.user_id)
+        favourites = self._tracks(db, final.favourites)
         return ProfileResponse(
             user=UserSummary.model_validate(person),
             relation=relation,
@@ -66,7 +68,8 @@ class ProfileService:
             mutual_friends=[] if is_me else friends.mutual_friends(db, viewer.user_id, person.user_id),
             albums=self._cards(db, by_kind["album"][:PREVIEW]),
             playlists=self._cards(db, by_kind["playlist"][:PREVIEW]),
-            favourites=self._favourites(db, playlists),
+            favourites=[favourites[track_id] for track_id in final.favourites],
+            favourites_are_chosen=final.is_decided and bool(final.placed),
             agreement=None if is_me else self._agreement(db, viewer=viewer, playlists=playlists),
         )
 
@@ -116,7 +119,6 @@ class ProfileService:
             select(
                 PlaylistTrack.playlist_id,
                 PlaylistTrack.track_id,
-                PlaylistTrack.matches_played,
                 func.row_number()
                 .over(
                     partition_by=PlaylistTrack.playlist_id,
@@ -142,24 +144,6 @@ class ProfileService:
         for row in rows:
             top[row.playlist_id].append(PodiumTrack.model_validate(row))
         return top
-
-    def _favourites(self, db: Session, playlists: list[Playlist]) -> list[TrackPublic]:
-        """Best placed tracks. First of a hundred comes before first of ten."""
-        alone = {
-            p.playlist_id: p.nb_tracks for p in playlists if p.nb_members == 0 and p.placement_progress >= PODIUM_FROM
-        }
-        if not alone:
-            return []
-        ranked = self._ranked([p for p in playlists if p.playlist_id in alone])
-        rows = db.execute(
-            select(ranked.c.playlist_id, ranked.c.track_id, ranked.c.place).where(
-                ranked.c.place <= FAVOURITES, ranked.c.matches_played >= PLACEMENT_MATCH_THRESHOLD
-            )
-        ).all()
-        ordered = sorted(rows, key=lambda r: (r.place / alone[r.playlist_id], r.track_id))
-        best = list(dict.fromkeys(r.track_id for r in ordered))[:FAVOURITES]
-        tracks = self._tracks(db, best)
-        return [tracks[track_id] for track_id in best]
 
     def _agreement(self, db: Session, *, viewer: AppUser, playlists: list[Playlist]) -> AgreementPublic | None:
         """`playlists` are those the viewer may see: a hidden one must not show through the score."""

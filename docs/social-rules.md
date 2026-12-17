@@ -55,8 +55,8 @@ One choice for the whole account:
 
 - It lists what the person owns: a shared playlist is on its owner's profile only.
 - The number of duels includes those of hidden playlists, without naming them.
-- Favourites are compared by place, not by rating: ratings of two playlists are not on the same scale. Shared playlists
-  are left out, since they are the taste of a group.
+- Favourites are the first five of the person's [final](ranking-rules.md#the-final), or a guess before it. They are the same
+  for everyone who sees the profile: nothing comes from a hidden ranking, nor from a shared one, the taste of a group.
 
 ## Agreement
 

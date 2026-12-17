@@ -22,6 +22,7 @@ erDiagram
     app_user ||--o| user_photo : "may have"
     playlist ||--o{ playlist_track : rates
     playlist ||--o{ comparison : "is ranked by"
+    app_user ||--o{ final_comparison : "plays in their final"
     track ||--o{ playlist_track : "is rated in"
     track ||--o{ comparison : "meets another in"
 
@@ -141,6 +142,7 @@ erDiagram
 - A track or an album that no playlist uses any more is deleted, like the guests of the day before: a few at a time, when a
   new guest arrives (`cleanup_service.py`). Without the demo, nothing is cleaned.
 - `comparison` is one duel, with both ratings before and after: the ratings can be rebuilt from the history.
+- `final_comparison` is one duel of the [final](../docs/ranking-rules.md#the-final). Neither its ratings nor its finalists are saved.
 
 ## API conventions
 

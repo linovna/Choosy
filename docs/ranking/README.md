@@ -16,6 +16,7 @@ tables of these pages mean the Elo it had before, kept in `backend/simulations/f
 | [`answers.md`](answers.md) | What may the listener answer, and how do their habits distort it? |
 | [`duels.md`](duels.md) | Which two tracks to ask about next? |
 | [`time-and-people.md`](time-and-people.md) | What when tastes move, when several people rank, when albums must be compared? |
+| [`final.md`](final.md) | Which tracks of all one's rankings meet in the final, and for how many duels? |
 | [`building.md`](building.md) | What does it cost to run, and what is stored? |
 
 The same content, to look at and play with: [four pages with interactive figures](pages/1-overview.html), to open in a

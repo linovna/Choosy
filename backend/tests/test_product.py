@@ -6,7 +6,7 @@ import statistics
 
 import pytest
 
-from app.services.rating_service import _student_tail, rarity
+from app.services.rating_service import rarity, student_tail
 from simulations.convergence import LOGIT
 from simulations.product import (
     Checkpointed,
@@ -86,8 +86,9 @@ def test_a_shrinking_step_still_follows_a_track_that_changes_place():
 
 
 def test_the_same_lead_is_rarer_in_an_album_than_in_a_long_playlist():
-    assert _student_tail(2.228, 10) == pytest.approx(0.025, abs=1e-4)
-    assert _student_tail(0.0, 5) == 0.5
+    assert student_tail(2.228, 10) == pytest.approx(0.025, abs=1e-4)
+    assert student_tail(0.0, 5) == 0.5
+    assert student_tail(0.01, 5) == pytest.approx(0.5, abs=0.005)
 
     def chance(size: int, spreads: float) -> float:
         normal = statistics.NormalDist(800, 200)

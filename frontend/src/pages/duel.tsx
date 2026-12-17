@@ -1,6 +1,6 @@
 import { ArrowLeftIcon, ChevronsUpIcon, EqualIcon, HeadphonesIcon, Undo2Icon } from "lucide-react";
 import { AnimatePresence, motion, useDragControls, useMotionValue, useReducedMotion, useTransform, type DragControls, type MotionValue, type PanInfo } from "motion/react";
-import { useCallback, useEffect, useEffectEvent, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router";
 import { Count } from "@/components/count";
 import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
@@ -14,7 +14,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Volume } from "@/components/ui/volume";
 import { Perch } from "@/components/visits";
-import type { Contender, Matchup, Track, Verdict } from "@/lib/api";
+import type { Contender, Pair, Track, Verdict } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { blurredCover, blurredCoverUrl } from "@/lib/cover-blur";
 import { player, usePreviewStatus } from "@/lib/player";
@@ -22,7 +22,7 @@ import { preferences, usePreference } from "@/lib/preferences";
 import { usePlaylist } from "@/lib/queries";
 import { recordOf } from "@/lib/ranking";
 import { DUEL_CHANCE, maybeSurprise } from "@/lib/surprises";
-import { useDuel, type Outcome } from "@/lib/use-duel";
+import { playlistDuels, useDuel, type DuelSource, type Outcome } from "@/lib/use-duel";
 
 /** How far the finger goes to choose, in pixels; a quick flick can be shorter. */
 const SWIPE_DISTANCE = 60;
@@ -38,15 +38,61 @@ const HOLD_DELAY = 300;
 
 export function DuelPage() {
   const id = Number(useParams().playlistId);
-  return <Duel key={id} playlistId={id} />;
+  return <PlaylistDuel key={id} playlistId={id} />;
 }
 
-function Duel({ playlistId }: { playlistId: number }) {
-  const { matchup, doseDone, keepGoing, outcome, decide: answer, undo, canUndo, undoing, error, retry } = useDuel(playlistId);
+function PlaylistDuel({ playlistId }: { playlistId: number }) {
+  const source = useMemo(() => playlistDuels(playlistId), [playlistId]);
   const { data: playlist } = usePlaylist(playlistId);
+  const { record, progress } = playlist ? recordOf(playlist) : { record: undefined, progress: 0 };
+
+  // Someone else's playlist, only to look at.
+  if (playlist?.role === "viewer") return <Navigate to={`/playlists/${playlistId}`} replace />;
+
+  return (
+    <DuelScreen
+      source={source}
+      title={playlist?.title ?? "Choosy"}
+      back={`/playlists/${playlistId}`}
+      pause={(keepGoing) => <DoseDone playlistId={playlistId} onKeepGoing={keepGoing} />}
+      header={
+        playlist && (
+          <>
+            <div className="flex items-baseline justify-between gap-3 text-sm">
+              <p className="truncate font-semibold">
+                {record && <RecordDisc record={record} className="mr-2 inline-block size-4 align-[-0.15em]" />}
+                {playlist.title}
+              </p>
+              <p className="shrink-0 text-muted-foreground tabular-nums">
+                <Count n={playlist.nb_comparisons} one="duel" />
+              </p>
+            </div>
+            <RankingProgress value={progress} className="mt-1.5" />
+          </>
+        )
+      }
+    />
+  );
+}
+
+interface DuelScreenProps {
+  source: DuelSource;
+  /** Of the browser tab. */
+  title: string;
+  /** Where the arrow leads, for someone who did not come from another page. */
+  back: string;
+  /** What is being ranked, and how far it is. */
+  header: ReactNode;
+  /** Instead of the next pair, when it waits. */
+  pause: (keepGoing: () => void) => ReactNode;
+}
+
+/** Two covers over the whole window, whatever they are chosen for. */
+export function DuelScreen({ source, title, back, header, pause }: DuelScreenProps) {
+  const { matchup, paused, keepGoing, outcome, decide: answer, undo, canUndo, undoing, error, retry } = useDuel(source);
   const autoplay = usePreference("autoplay");
   const dragControls = useDragControls();
-  const from = (useLocation().state as { from?: string } | null)?.from ?? `/playlists/${playlistId}`;
+  const from = (useLocation().state as { from?: string } | null)?.from ?? back;
   // How far the pair is dragged; shared with the backdrop, which follows it.
   const x = useMotionValue(0);
   const lean = useTransform(x, [-STRONG_LEAN, -FULL_LEAN, 0, FULL_LEAN, STRONG_LEAN], [-2, -1, 0, 1, 2]);
@@ -70,7 +116,7 @@ function Duel({ playlistId }: { playlistId: number }) {
   const winner = chosen === "A" ? matchup?.track_a : chosen === "B" ? matchup?.track_b : undefined;
   const winnerCover = blurredCover(winner?.track.cover_url);
 
-  useShortcuts(matchup, doseDone, decide, undo);
+  useShortcuts(matchup, paused, decide, undo);
   useSpace(matchup);
   useEffect(() => () => player.stop(), []);
   useEffect(() => {
@@ -89,18 +135,13 @@ function Duel({ playlistId }: { playlistId: number }) {
     });
   }, [matchup]);
 
-  const { record, progress } = playlist ? recordOf(playlist) : { record: undefined, progress: 0 };
-
-  // Someone else's playlist, only to look at.
-  if (playlist?.role === "viewer") return <Navigate to={`/playlists/${playlistId}`} replace />;
-
   return (
     <div
       className="relative isolate flex min-h-dvh flex-col overflow-hidden"
       // A clicked button keeps the focus, and Space would then press it instead of pausing the preview.
       onPointerUp={() => (document.activeElement as HTMLElement | null)?.blur()}
     >
-      <title>{`Which do you prefer? · ${playlist?.title ?? "Choosy"}`}</title>
+      <title>{`Which do you prefer? · ${title}`}</title>
       <Backdrop matchup={matchup} lean={lean} />
       <AnimatePresence>
         {winnerCover && !reduced && (
@@ -113,20 +154,7 @@ function Duel({ playlistId }: { playlistId: number }) {
           <ArrowLeftIcon />
         </Link>
         <div className="min-w-0 flex-1 sm:max-w-xs">
-          {playlist && (
-            <>
-              <div className="flex items-baseline justify-between gap-3 text-sm">
-                <p className="truncate font-semibold">
-                  {record && <RecordDisc record={record} className="mr-2 inline-block size-4 align-[-0.15em]" />}
-                  {playlist.title}
-                </p>
-                <p className="shrink-0 text-muted-foreground tabular-nums">
-                  <Count n={playlist.nb_comparisons} one="duel" />
-                </p>
-              </div>
-              <RankingProgress value={progress} className="mt-1.5" />
-            </>
-          )}
+          {header}
         </div>
         <div className="ml-auto flex items-center gap-1">
           {/* First, so that the others do not move when it appears. */}
@@ -163,9 +191,9 @@ function Duel({ playlistId }: { playlistId: number }) {
         className="flex flex-1 touch-pan-y flex-col items-center justify-center gap-6 px-3 pb-6 select-none sm:gap-8 sm:px-6 [@media(max-height:42rem)]:gap-4 [@media(max-height:42rem)]:pb-3"
         onPointerDown={(event) => dragControls.start(event)}
       >
-        {!doseDone && <h1 className="text-center text-3xl sm:text-5xl">Which do you prefer?</h1>}
-        {doseDone ? (
-          <DoseDone playlistId={playlistId} onKeepGoing={keepGoing} />
+        {!paused && <h1 className="text-center text-3xl sm:text-5xl">Which do you prefer?</h1>}
+        {paused ? (
+          pause(keepGoing)
         ) : error && !matchup ? (
           <ErrorState error={error} onRetry={retry} />
         ) : !matchup ? (
@@ -232,7 +260,7 @@ const ARENA = "grid grid-cols-2 gap-3 sm:gap-8";
 const TWIN_WIDTH = "sm:max-w-[clamp(22rem,calc((100dvh-27.5rem)*2),56rem)]";
 
 /** Two tracks of one album: nothing but the title and the sound tells them apart. */
-function haveSameCover({ track_a, track_b }: Matchup) {
+function haveSameCover({ track_a, track_b }: Pair) {
   return track_a.track.cover_url !== null && track_a.track.cover_url === track_b.track.cover_url;
 }
 
@@ -266,7 +294,7 @@ function fateOf(outcome: Outcome | null, side: Side): Fate {
 
 interface ArenaProps {
   ref: RefObject<HTMLDivElement | null>;
-  matchup: Matchup;
+  matchup: Pair;
   outcome: Outcome | null;
   /** Horizontal drag of the pair, in pixels. */
   x: MotionValue<number>;
@@ -494,7 +522,7 @@ function RatingChange({ before, after }: { before: number; after: number }) {
 }
 
 interface BackdropProps {
-  matchup: Matchup | undefined;
+  matchup: Pair | undefined;
   lean: MotionValue<number>;
 }
 
@@ -578,17 +606,17 @@ const KEYS: Partial<Record<string, "A" | "B" | "D" | "other" | "undo">> = {
 const TYPING = "input, textarea, [role='dialog'], [role='slider']";
 
 /**
- * Keys work wherever the focus is, except where they already mean something. Without a pair, once the dose
- * is done, only undo is left.
+ * Keys work wherever the focus is, except where they already mean something. Without a pair, during a pause,
+ * only undo is left.
  */
 function useShortcuts(
-  matchup: Matchup | undefined,
-  doseDone: boolean,
+  matchup: Pair | undefined,
+  paused: boolean,
   decide: (verdict: Verdict) => void,
   undo: () => void,
 ) {
   useEffect(() => {
-    if (!matchup && !doseDone) return;
+    if (!matchup && !paused) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
       if ((event.target as HTMLElement).closest(TYPING)) return;
@@ -609,14 +637,14 @@ function useShortcuts(
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [matchup, doseDone, decide, undo]);
+  }, [matchup, paused, decide, undo]);
 }
 
 /**
  * Space pressed pauses the preview or brings it back; held, it plays at twice the speed until released,
  * even if the duel changes meanwhile. Only the release tells them apart, so that is when a press acts.
  */
-function useSpace(matchup: Matchup | undefined) {
+function useSpace(matchup: Pair | undefined) {
   const press = useEffectEvent(() => matchup && togglePreview(matchup));
   const hold = useEffectEvent(() => {
     player.setFast(true);
@@ -665,7 +693,7 @@ function useSpace(matchup: Matchup | undefined) {
 }
 
 /** Pauses the preview of this duel, or brings it back; without one, starts a preview. */
-function togglePreview(matchup: Matchup) {
+function togglePreview(matchup: Pair) {
   const { trackId, status } = player.getState();
   const current = [matchup.track_a, matchup.track_b].find((c) => c.track.track_id === trackId)?.track;
   if (current?.preview_url && status !== "error") player.toggle(current.track_id, current.preview_url);
@@ -673,7 +701,7 @@ function togglePreview(matchup: Matchup) {
 }
 
 /** Plays the left preview, then the right one, and so on; the same one again when the other track has none. */
-function switchPreview({ track_a, track_b }: Matchup) {
+function switchPreview({ track_a, track_b }: Pair) {
   const current = player.getState().trackId;
   const order = current === track_a.track.track_id ? [track_b, track_a] : [track_a, track_b];
   const next = order.find((c) => c.track.preview_url);

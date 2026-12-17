@@ -71,7 +71,14 @@ TEST_ACCOUNTS = {
     for account in (
         DevAccount(
             "Alice",
-            (DevList(TOP_FRANCE, 1), DevList(THRILLER, 0), DevList(BROL, 2), DevList(RANDOM_ACCESS_MEMORIES, 8)),
+            (
+                DevList(TOP_FRANCE, 1),
+                DevList(THRILLER, 0),
+                DevList(BROL, 2),
+                # The third ranking far enough: it opens her final.
+                DevList(NEVERMIND, 3),
+                DevList(RANDOM_ACCESS_MEMORIES, 8),
+            ),
         ),
         DevAccount("Bob", (DevList(TOP_WORLDWIDE, 1), DevList(NEVERMIND, 3), DevList(RANDOM_ACCESS_MEMORIES, 6))),
         # Friends of both.

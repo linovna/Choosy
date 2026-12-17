@@ -7,6 +7,7 @@ import { EditableAvatar } from "@/components/avatar-dialog";
 import { Count } from "@/components/count";
 import { Skeleton } from "@/components/feedback";
 import { Cover } from "@/components/cover";
+import { FinalInvitation } from "@/components/final-invitation";
 import { PlayableCover, TrackRow } from "@/components/media";
 import { PersonRow } from "@/components/person-row";
 import { PlaylistCard } from "@/components/playlist-card";
@@ -16,6 +17,7 @@ import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { HiddenSign } from "@/components/visibility";
 import { api, type Agreement, type HiddenProfile, type Person, type Profile, type ProfilePlaylist, type Track } from "@/lib/api";
+import { cn } from "@/lib/cn";
 import { thumbnail } from "@/lib/cover-size";
 import { compact, exact, formatMonth, percent } from "@/lib/format";
 import { authorOf } from "@/lib/kinds";
@@ -240,14 +242,17 @@ function Examples({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+const SECTION_LINK = "text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground";
+
 /** `seeAll`: where the whole list is, when this shows a part of it. `replace`: a tab of this page, which Back does not go through. */
-function Section({ title, seeAll, replace, children }: { title: string; seeAll?: string; replace?: boolean; children: ReactNode }) {
+function Section({ title, seeAll, replace, action, children }: { title: string; seeAll?: string; replace?: boolean; action?: ReactNode; children: ReactNode }) {
   return (
     <section aria-label={title}>
       <div className="mb-5 flex items-baseline justify-between gap-4">
         <h2 className="text-2xl">{title}</h2>
+        {action}
         {seeAll && (
-          <Link to={seeAll} replace={replace} preventScrollReset={replace} aria-label={`See all ${title.toLowerCase()}`} className="text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground">
+          <Link to={seeAll} replace={replace} preventScrollReset={replace} aria-label={`See all ${title.toLowerCase()}`} className={SECTION_LINK}>
             See all
           </Link>
         )}
@@ -257,11 +262,13 @@ function Section({ title, seeAll, replace, children }: { title: string; seeAll?:
   );
 }
 
-function TrackCover({ track }: { track: Track }) {
+/** `place`: in the final of this person. */
+function TrackCover({ track, place }: { track: Track; place?: number }) {
   return (
     <>
       <PlayableCover track={track} />
       <p className="mt-3 truncate font-semibold" title={track.title}>
+        {place && <span className={cn("mr-2 font-display font-extrabold", place === 1 && "text-primary-text")}>{place}</span>}
         {track.title}
       </p>
       <p className="truncate text-sm text-muted-foreground">{track.artist}</p>
@@ -274,12 +281,23 @@ export function ProfileSections({ profile, preview = false }: { profile: Profile
   return (
     <div className="@container flex flex-col gap-12">
       {profile.agreement && <AgreementPanel agreement={profile.agreement} name={profile.user.username} />}
+      {profile.relation === "self" && <FinalInvitation from={profilePath(profile.user.username)} explain />}
       {profile.favourites.length > 0 && (
-        <Section title="Favourites">
+        <Section
+          title="Favourites"
+          action={
+            profile.relation === "self" &&
+            profile.favourites_are_chosen && (
+              <Link to="/final" state={{ from: profilePath(profile.user.username) }} className={SECTION_LINK}>
+                Your final
+              </Link>
+            )
+          }
+        >
           <Row>
-            {profile.favourites.map((track) => (
+            {profile.favourites.map((track, i) => (
               <li key={track.track_id} className={ROW_ITEM}>
-                <TrackCover track={track} />
+                <TrackCover track={track} place={profile.favourites_are_chosen ? i + 1 : undefined} />
               </li>
             ))}
           </Row>

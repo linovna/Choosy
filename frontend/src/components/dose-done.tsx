@@ -5,10 +5,11 @@ import { Link, useLocation } from "react-router";
 import { DuelIcon } from "@/components/brand";
 import { BigMascot, type MascotHandle } from "@/components/mascot";
 import { Cover } from "@/components/cover";
+import { invitationTo, isWaiting } from "@/lib/final";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { Playlist } from "@/lib/api";
 import { authorOf } from "@/lib/kinds";
-import { playlistsQuery } from "@/lib/queries";
+import { finalQuery, playlistsQuery } from "@/lib/queries";
 import { drawSuggestions } from "@/lib/suggestions";
 
 /** The server starts a new session after this long: the playlist can be suggested again. */
@@ -32,6 +33,7 @@ interface DoseDoneProps {
 /** Enough of this playlist for now: the eyes suggest something else, and one can still go on. */
 export function DoseDone({ playlistId, onKeepGoing }: DoseDoneProps) {
   const { data: playlists } = useQuery(playlistsQuery);
+  const { data: final } = useQuery(finalQuery);
   const location = useLocation();
   const reduced = useReducedMotion();
   const eyes = useRef<MascotHandle>(null);
@@ -90,7 +92,12 @@ export function DoseDone({ playlistId, onKeepGoing }: DoseDoneProps) {
         </ul>
       )}
       <div className="flex items-center gap-3">
-        {suggestions?.length === 0 && (
+        {final && isWaiting(final) && (
+          <Link to="/final" state={location.state} className={buttonVariants({ size: "lg" })}>
+            <DuelIcon className="size-6" /> {invitationTo(final)}
+          </Link>
+        )}
+        {suggestions?.length === 0 && !(final && isWaiting(final)) && (
           <Link to="/" className={buttonVariants({ size: "lg" })}>
             Your music
           </Link>

@@ -63,6 +63,25 @@ What everyone thinks of the tracks of an album, computed each time it is read (`
 - It compares the tracks of one album, never two albums: no duel links them.
 - Whose rankings count is in the [social rules](social-rules.md#common-ranking-of-an-album).
 
+## The final
+
+Ratings of two rankings are not on the same scale, and no duel links them: nothing says whether one's favourite of an album
+goes before that of another. So the best tracks of all one's rankings meet in a final, with the same duels, and its first
+five are the [favourites of the profile](social-rules.md#what-a-profile-shows). Which tracks enter and why these
+figures: [the study](ranking/final.md).
+
+- **Who enters**: the tracks least likely to be that far ahead of the rest of their ranking (`standout_chance`). A wide lead
+  counts most, against the spread of the others and the doubt on the ratings. A long ranking helps, without deciding. At most
+  `FINALISTS` tracks, `FINALISTS_PER_RANKING` of each ranking, and one version of a song.
+- **From which rankings**: one's own, not hidden, not shared, and far enough to have a podium (`PODIUM_FROM`). The
+  final opens with `MIN_FINALISTS` tracks, which takes three rankings.
+- **Its end**: every finalist has played `FINAL_DUELS` duels of it. One can go on, to be more precise.
+- **Challengers**: once it is over, a track that stands out more than a finalist takes its place and has to play its own
+  duels. The first five only lose their place in a duel, and the profile keeps showing them meanwhile.
+- The duels of the final change no other rating. Only they are saved: the rest is computed from them and from the rankings.
+- A ranking that is hidden, shared or deleted takes its tracks out of the final; they come back as they were.
+- Before a final is over, the favourites are a guess: the track that stands out most in each ranking, then the second of each.
+
 ## Undo
 
 Someone can undo their last duel in a playlist, then the one before, and so on, whatever the others played since. The duel

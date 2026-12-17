@@ -83,5 +83,6 @@ class ProfileResponse(BaseModel):
     mutual_friends: list[UserSummary]
     albums: list[ProfilePlaylist] = Field(description="The most ranked ones; the others are in /profiles/playlists")
     playlists: list[ProfilePlaylist]
-    favourites: list[TrackPublic]
+    favourites: list[TrackPublic] = Field(description="Best first, from what the profile shows to everyone")
+    favourites_are_chosen: bool = Field(description="By the final of this person; otherwise guessed from the rankings")
     agreement: AgreementPublic | None = None
