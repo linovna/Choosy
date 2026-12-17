@@ -1,6 +1,6 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { Maximize2Icon, Minimize2Icon } from "lucide-react";
-import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { Equalizer } from "@/components/media";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import type { RankedTrack, RatingHistory } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { exact, formatDay } from "@/lib/format";
 import { player, usePlayingTrackId } from "@/lib/player";
-import { closestMoment, closestTrack, curvePath, duelTicks, leaderAt, shownPart, spread, toggleDrawn, type Drawn } from "@/lib/rating-history";
+import { closestMoment, closestTrack, curvePath, duelTicks, leaderAt, spread, toggleDrawn, type Drawn } from "@/lib/rating-history";
 import { ratingScale } from "@/lib/rating-scale";
 
 const COLOURS = ["text-line-1", "text-line-2", "text-line-3", "text-line-4", "text-line-5", "text-line-6"];
@@ -22,8 +22,6 @@ const TITLE_GAP = 0.055;
 /** The same in full screen, where the height depends on the window: in pixels, then what is around the chart. */
 const TITLE_HEIGHT = 19;
 const AROUND_FULL = 200;
-/** A curve that starts on its way comes in gently, over this share of the width: the first duel of its track is left out. */
-const FADE = 0.06;
 
 const onResize = (listener: () => void) => {
   window.addEventListener("resize", listener);
@@ -35,7 +33,7 @@ const CHART_HEIGHT = "h-72 sm:h-[clamp(14rem,100dvh-23rem,32rem)]";
 
 interface Curve {
   row: RankedTrack;
-  ratings: (number | null)[];
+  ratings: number[];
   colour: string;
 }
 
@@ -49,8 +47,7 @@ interface RatingHistoryChartProps {
 }
 
 /** The ratings duel after duel: the favourites in colour, all the others behind them. */
-export function RatingHistoryChart({ title, history: whole, tracks, corner }: RatingHistoryChartProps) {
-  const history = useMemo(() => shownPart(whole), [whole]);
+export function RatingHistoryChart({ title, history, tracks, corner }: RatingHistoryChartProps) {
   const rows = tracks.filter(({ track }) => history.ratings[track.track_id]);
   const [drawn, setDrawn] = useState<Drawn>(() => new Map(rows.slice(0, DRAWN_AT_FIRST).map(({ track }, i) => [track.track_id, i])));
   const [full, setFull] = useState(false);
@@ -104,7 +101,7 @@ export function RatingHistoryChart({ title, history: whole, tracks, corner }: Ra
 }
 
 interface ChartProps {
-  history: ReturnType<typeof shownPart>;
+  history: RatingHistory;
   rows: RankedTrack[];
   drawn: Drawn;
   setDrawn: (change: (now: Drawn) => Drawn) => void;
@@ -112,7 +109,7 @@ interface ChartProps {
   full?: boolean;
 }
 
-function Chart({ history: { duels, dates, ratings, isLong }, rows, drawn, setDrawn, full = false }: ChartProps) {
+function Chart({ history: { duels, dates, ratings }, rows, drawn, setDrawn, full = false }: ChartProps) {
   const [pointedId, setPointedId] = useState<number | null>(null);
   const [moment, setMoment] = useState<number | null>(null);
 
@@ -145,11 +142,8 @@ function Chart({ history: { duels, dates, ratings, isLong }, rows, drawn, setDra
   }, [reading]);
 
   const total = duels.at(-1) ?? 0;
-  // At least one duel wide: there may be a single moment.
-  const from = Math.min(duels[0] ?? 0, total - 1);
-  const width = total - from;
   const { place, at, ticks, behind } = useMemo(() => {
-    const scale = ratingScale(Object.values(ratings).flatMap((curve) => curve.filter((rating) => rating !== null)));
+    const scale = ratingScale(Object.values(ratings).flatMap((curve) => curve));
     return { ...scale, behind: Object.values(ratings).map((curve) => curvePath(curve, duels, scale.place)).join("") };
   }, [ratings, duels]);
 
@@ -172,7 +166,7 @@ function Chart({ history: { duels, dates, ratings, isLong }, rows, drawn, setDra
 
   const point = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
-    const under = closestMoment(duels, from + ((event.clientX - box.left) / box.width) * width);
+    const under = closestMoment(duels, ((event.clientX - box.left) / box.width) * total);
     setMoment(under);
     if (event.pointerType !== "mouse") return;
     const rating = at((box.bottom - event.clientY) / box.height);
@@ -213,10 +207,10 @@ function Chart({ history: { duels, dates, ratings, isLong }, rows, drawn, setDra
                 <span className="absolute right-full mr-3 -translate-y-1/2 text-xs text-muted-foreground tabular-nums">{tick}</span>
               </div>
             ))}
-            <Behind path={behind} from={from} width={width} />
-            <svg viewBox={`${from} 0 ${width} 1`} preserveAspectRatio="none" className="absolute inset-0 size-full animate-unroll overflow-visible">
+            <Behind path={behind} total={total} />
+            <svg viewBox={`0 0 ${total} 1`} preserveAspectRatio="none" className="absolute inset-0 size-full animate-unroll overflow-visible">
               {curves.map(({ row, ratings, colour }) => (
-                <CurveLine key={row.track.track_id} ratings={ratings} duels={duels} place={place} fade={isLong && ratings[0] !== null ? 0 : FADE * width} isPointed={row.track.track_id === pointedId} colour={colour} />
+                <CurveLine key={row.track.track_id} ratings={ratings} duels={duels} place={place} isPointed={row.track.track_id === pointedId} colour={colour} />
               ))}
             </svg>
 
@@ -235,7 +229,7 @@ function Chart({ history: { duels, dates, ratings, isLong }, rows, drawn, setDra
 
             {moment !== null && (
               <Readout
-                x={(duels[moment]! - from) / width}
+                x={duels[moment]! / total}
                 title={`${exact(duels[moment]!)} ${duels[moment] === 1 ? "duel" : "duels"}, ${formatDay(dates[moment]!)}`}
                 curves={curves}
                 moment={moment}
@@ -246,8 +240,8 @@ function Chart({ history: { duels, dates, ratings, isLong }, rows, drawn, setDra
             )}
 
             <div className="absolute inset-x-0 top-full mt-3 h-4 text-xs text-muted-foreground tabular-nums">
-              {duelTicks(from, total).map((tick) => (
-                <span key={tick} className="absolute -translate-x-1/2" style={{ left: `${((tick - from) / width) * 100}%` }}>
+              {duelTicks(total).map((tick) => (
+                <span key={tick} className="absolute -translate-x-1/2" style={{ left: `${(tick / total) * 100}%` }}>
                   {exact(tick)}
                 </span>
               ))}
@@ -337,45 +331,34 @@ const Tracks = memo(function Tracks({ rows, drawn, toggle, point, full }: Tracks
 });
 
 /** Every curve in one path, drawn once, on a layer of its own: there may be hundreds, and the pointer moves over them. */
-const Behind = memo(function Behind({ path, from, width }: { path: string; from: number; width: number }) {
+const Behind = memo(function Behind({ path, total }: { path: string; total: number }) {
   return (
-    <svg viewBox={`${from} 0 ${width} 1`} preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible will-change-transform">
+    <svg viewBox={`0 0 ${total} 1`} preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible will-change-transform">
       <path d={path} fill="none" strokeWidth={1} strokeLinejoin="round" vectorEffect="non-scaling-stroke" className="stroke-foreground/12" />
     </svg>
   );
 });
 
 interface CurveLineProps {
-  ratings: (number | null)[];
+  ratings: number[];
   duels: number[];
   place: (rating: number) => number;
-  /** Over how many duels it comes in; 0 when it starts with the chart. */
-  fade: number;
   isPointed: boolean;
   colour: string;
 }
 
-const CurveLine = memo(function CurveLine({ ratings, duels, place, fade, isPointed, colour }: CurveLineProps) {
-  const id = useId();
-  const start = duels[ratings.findIndex((rating) => rating !== null)] ?? 0;
+const CurveLine = memo(function CurveLine({ ratings, duels, place, isPointed, colour }: CurveLineProps) {
   return (
-    <g className={colour}>
-      {fade > 0 && (
-        <linearGradient id={id} gradientUnits="userSpaceOnUse" x1={start} x2={start + fade} y1={0} y2={0}>
-          <stop stopColor="currentColor" stopOpacity={0} />
-          <stop offset={1} stopColor="currentColor" />
-        </linearGradient>
-      )}
-      <path
-        d={curvePath(ratings, duels, place)}
-        fill="none"
-        stroke={fade > 0 ? `url(#${id})` : "currentColor"}
-        strokeWidth={isPointed ? 3.5 : 2}
-        strokeLinejoin="round"
-        strokeLinecap="round"
-        vectorEffect="non-scaling-stroke"
-      />
-    </g>
+    <path
+      d={curvePath(ratings, duels, place)}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={isPointed ? 3.5 : 2}
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      vectorEffect="non-scaling-stroke"
+      className={colour}
+    />
   );
 });
 

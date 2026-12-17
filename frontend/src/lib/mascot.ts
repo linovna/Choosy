@@ -151,6 +151,8 @@ export type MascotOptions = {
   /** Follow the pointer on the whole screen but its two bottom corners, not only within `NEAR`. */
   everywhere?: boolean;
   radius: number;
+  /** The lowest they look, from 0, level, to 1: for eyes half hidden behind an edge, which would hide their pupils. */
+  lowest?: number;
   rest?: Gaze;
   /** Where the stars of a delighted mood are added. */
   stars?: SVGGElement | null;
@@ -505,7 +507,7 @@ export class Mascot {
 
   private look(x: number, y: number, which?: Which) {
     this.set("gx", x, which);
-    this.set("gy", y, which);
+    this.set("gy", Math.min(y, this.options.lowest ?? 1), which);
   }
 
   /** Both eyes look the same way. */

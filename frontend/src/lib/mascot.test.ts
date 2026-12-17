@@ -87,6 +87,18 @@ describe("the eyes of the mascot", () => {
     vi.useRealTimers();
   });
 
+  it("does not look lower than told, for eyes half hidden behind an edge", () => {
+    const parts = eyes();
+    parts[0]!.group.ownerSVGElement!.getScreenCTM = () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) as DOMMatrix;
+    const mascot = new Mascot(parts, { radius: 40, lowest: 0.2 });
+    const target = () => (mascot as unknown as { eyes: { springs: { gy: { target: number } } }[] }).eyes.map((eye) => eye.springs.gy.target);
+    mascot.lookAt(0, 150);
+    expect(target()).toEqual([0.2, 0.2]);
+    mascot.lookAt(0, -150);
+    expect(target()[0]).toBeLessThan(-0.5);
+    mascot.destroy();
+  });
+
   it("follows the pointer everywhere when told to, but in the two bottom corners", () => {
     const parts = eyes();
     parts[0]!.group.ownerSVGElement!.getScreenCTM = () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) as DOMMatrix;

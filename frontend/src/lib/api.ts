@@ -319,8 +319,8 @@ export interface RatingHistory {
   /** Duels played at each moment. */
   duels: number[];
   dates: string[];
-  /** By track id, the rating at each moment; null until its second duel. */
-  ratings: Record<string, (number | null)[]>;
+  /** By track id, the rating at each moment, from before any duel to now. */
+  ratings: Record<string, number[]>;
 }
 
 /** An album as everyone ranks it. */

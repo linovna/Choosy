@@ -28,16 +28,15 @@ class Stay(NamedTuple):
     moment: int
     before: float
     after: float
-    several: bool = False  # more than one duel
 
 
 @dataclass(frozen=True)
 class History:
-    """The ratings at a few moments, the last one being now."""
+    """The ratings at a few moments, from before any duel to now."""
 
     duels: list[int]  # played so far
-    dates: list[datetime]  # of the last of them
-    ratings: dict[int, list[int | None]]
+    dates: list[datetime]  # of the last of them; of the first duel, for the first moment
+    ratings: dict[int, list[int]]
 
 
 class HistoryService:
@@ -102,33 +101,20 @@ class HistoryService:
             stays = []
             for moment, inside in groupby(played, attrgetter("moment")):
                 first, *others = inside
-                stays.append(Stay(moment, first.before, (others or [first])[-1].after, several=bool(others)))
+                stays.append(Stay(moment, first.before, (others or [first])[-1].after))
             ratings[track_id] = curve(stays, now=played[0].elo_rating, moments=len(duels))
-        # Until a track has started, there is nothing to draw.
-        first = min((next(i for i, v in enumerate(c) if v is not None) for c in ratings.values()), default=0)
-        return History(duels[first:], dates[first:], {track_id: c[first:] for track_id, c in ratings.items()})
+        return History(duels, dates, ratings)
 
 
-def curve(stays: Iterable[Stay], *, now: float, moments: int) -> list[int | None]:
-    """The rating of a track at each moment, None until its second duel.
-
-    Every track starts with the same rating, and its first duel moves it far at once: that jump would hide the rest.
-    A track with a single duel starts there.
+def curve(stays: Iterable[Stay], *, now: float, moments: int) -> list[int]:
+    """The rating of a track at each moment. Until its first duel, it keeps the one it started with.
 
     Between its duels, a track also moves a little when the ratings are refitted. Only where it ends up is known: the
     way there is drawn as a straight line. The last moment is the rating of the ranking.
     """
-    values: list[float | None] = [None] * moments
-    stays = list(stays)
-    last = None
-    for moment, before, after, _ in [*stays, Stay(moments, now, now)]:
-        if last is not None:
-            start, idle = values[last], moment - 1 - last
-            for i in range(1, idle + 1):
-                values[last + i] = start + (before - start) * i / idle
-        if moment < moments:
-            values[moment] = after
-            last = moment
-    values[-1] = now
-    start = stays[0 if stays[0].several or len(stays) == 1 else 1].moment
-    return [None if value is None or moment < start else round(value) for moment, value in enumerate(values)]
+    values: list[float] = []
+    for moment, before, after in [*stays, Stay(moments, now, now)]:
+        start, idle = values[-1] if values else before, moment - len(values)
+        values += [start + (before - start) * i / idle for i in range(1, idle + 1)]
+        values.append(after)
+    return [round(value) for value in [*values[: moments - 1], now]]

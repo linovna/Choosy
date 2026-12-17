@@ -1,13 +1,11 @@
 import type { RatingHistory } from "@/lib/api";
 
-type Curve = (number | null)[];
-
 /**
  * An SVG path, one unit per duel across and 0 to 1 down. Its angles are rounded, through every rating and never past one:
  * between two duels, it stays between their ratings (monotone cubic).
  */
-export function curvePath(curve: Curve, duels: number[], place: (rating: number) => number): string {
-  const points = curve.flatMap((rating, i) => (rating === null ? [] : [{ x: duels[i]!, y: 1 - place(rating) }]));
+export function curvePath(curve: number[], duels: number[], place: (rating: number) => number): string {
+  const points = curve.map((rating, i) => ({ x: duels[i]!, y: 1 - place(rating) }));
   const slopes = points.slice(1).map((to, i) => (to.y - points[i]!.y) / (to.x - points[i]!.x));
   // Flat at a peak, a hollow, and both ends.
   const tilt = (i: number) => {
@@ -23,29 +21,6 @@ export function curvePath(curve: Curve, duels: number[], place: (rating: number)
       return `C${at(from.x + third, from.y + third * tilt(i - 1))} ${at(to.x - third, to.y - third * tilt(i))} ${at(to.x, to.y)}`;
     })
     .join("");
-}
-
-/** A history is long once most of its tracks have started within this first share of it. */
-const EARLY = 0.2;
-const MOST = 0.8;
-
-/**
- * What the chart shows of a history. A long one starts once its tracks have all played twice, as if that were the beginning;
- * those that came later still start on their way. A short one starts with the first track that has, and each joins in turn.
- */
-export function shownPart({ duels, dates, ratings }: RatingHistory): RatingHistory & { isLong: boolean } {
-  const total = duels.at(-1) ?? 0;
-  const starts = Object.values(ratings).map((curve) => curve.findIndex((rating) => rating !== null));
-  const first = Math.min(...starts.map((i) => duels[i] ?? total));
-  const early = starts.filter((i) => (duels[i] ?? total) <= first + (total - first) * EARLY);
-  const isLong = early.length >= starts.length * MOST && total > first;
-  const from = isLong ? Math.max(...early) : 0;
-  return {
-    duels: duels.slice(from),
-    dates: dates.slice(from),
-    ratings: Object.fromEntries(Object.entries(ratings).map(([id, curve]) => [id, curve.slice(from)])),
-    isLong,
-  };
 }
 
 /** The moment closest to that many duels. */
@@ -91,13 +66,11 @@ export function spread(places: number[], gap: number): number[] {
   return placed;
 }
 
-/** Round numbers of duels to write under the chart, about five of them. */
-export function duelTicks(from: number, total: number): number[] {
-  const width = total - from;
-  const unit = 10 ** Math.floor(Math.log10(width));
-  const step = [0.2, 0.25, 0.5, 1, 2].map((s) => s * unit).find((s) => Number.isInteger(s) && width / s <= 5) ?? 1;
-  const first = Math.ceil(from / step);
-  return Array.from({ length: Math.floor(total / step) - first + 1 }, (_, i) => (first + i) * step);
+/** Round numbers of duels to write under the chart, four to six of them. */
+export function duelTicks(total: number): number[] {
+  const unit = 10 ** Math.floor(Math.log10(total));
+  const step = [0.2, 0.25, 0.5, 1, 2].map((s) => s * unit).find((s) => Number.isInteger(s) && total / s <= 5) ?? 1;
+  return Array.from({ length: Math.floor(total / step) + 1 }, (_, i) => i * step);
 }
 
 /** The tracks drawn in colour, each with its colour for as long as it is drawn. */

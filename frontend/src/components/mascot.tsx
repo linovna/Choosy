@@ -24,6 +24,8 @@ type EyesProps = {
   life?: "still" | "calm" | "lively";
   /** The eyes follow the pointer when it comes close to them, or nearly "everywhere": see `BigMascot`. */
   follow?: boolean | "everywhere";
+  /** The lowest they look: see `MascotOptions`. */
+  lowest?: number;
   /** Called when the eyes are startled, for what stands around them. */
   onStartle?: () => void;
   ref?: Ref<MascotHandle>;
@@ -41,7 +43,7 @@ type Nodes = Partial<Omit<EyeParts, "cx" | "cy">>;
  * The two eyes of Choosy, to draw inside an `<svg>`. A click makes them jump, or now and then play another mood.
  * They stay in their resting pose with "reduce motion".
  */
-export function MascotEyes({ x, y, r, gap = r * 0.11, life = "calm", follow = false, onStartle, ref }: EyesProps) {
+export function MascotEyes({ x, y, r, gap = r * 0.11, life = "calm", follow = false, lowest, onStartle, ref }: EyesProps) {
   const id = useId();
   const nodes = useRef<[Nodes, Nodes]>([{}, {}]);
   const stars = useRef<SVGGElement>(null);
@@ -51,7 +53,7 @@ export function MascotEyes({ x, y, r, gap = r * 0.11, life = "calm", follow = fa
   useEffect(() => {
     const eyes = nodes.current.map((parts, i) => ({ cx: x + i * (2 * r + gap), cy: y, ...parts })) as EyeParts[];
     const still = life === "still" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const created = new Mascot(eyes, { radius: r, stars: stars.current, onStartle: startled, still, everywhere: follow === "everywhere" });
+    const created = new Mascot(eyes, { radius: r, lowest, stars: stars.current, onStartle: startled, still, everywhere: follow === "everywhere" });
     mascot.current = created;
     if (life !== "still") created.live(life === "lively" ? LIVELY : CALM);
     const move = (event: PointerEvent) => created.lookAt(event.clientX, event.clientY);
@@ -71,7 +73,7 @@ export function MascotEyes({ x, y, r, gap = r * 0.11, life = "calm", follow = fa
       created.destroy();
       mascot.current = null;
     };
-  }, [x, y, r, gap, life, follow]);
+  }, [x, y, r, gap, life, follow, lowest]);
 
   useImperativeHandle(
     ref,
