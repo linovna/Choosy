@@ -33,27 +33,26 @@ export function ProfileHeader({ profile }: { profile: Profile | HiddenProfile })
   const { user } = profile;
   const { data: me } = useMe();
   return (
-    <header className="flex items-center gap-5 pt-6 pb-8 sm:gap-8 sm:pb-12">
+    // On a phone, the picture and the name make one line, and what follows takes the whole width under them.
+    <header className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-5 pt-4 pb-8 sm:flex sm:gap-8 sm:pt-6 sm:pb-12">
       {profile.relation === "self" && me ? (
         <EditableAvatar user={me} className="size-24 sm:size-40" />
       ) : (
         <Avatar person={user} className="size-24 sm:size-40" />
       )}
-      <div className="min-w-0 flex-1">
-        <h1 className="text-3xl leading-[1.05] wrap-break-word sm:text-5xl">{user.username}</h1>
-        {profile.hidden ? (
-          <PrivateSign />
-        ) : (
-          <>
-            <p className="mt-2 text-muted-foreground">Since {formatMonth(profile.member_since)}</p>
-            <dl className="mt-3 flex gap-8 sm:mt-5">
-              <Stat label="Duels" value={profile.nb_comparisons} />
-              <Stat label="Friends" value={profile.nb_friends} />
-            </dl>
-            <RecordShelf records={profile.records} className="mt-4 sm:mt-5" />
-          </>
+      <div className="contents sm:block sm:min-w-0 sm:flex-1">
+        <div className="min-w-0">
+          <h1 className="text-3xl leading-[1.05] wrap-break-word sm:text-5xl">{user.username}</h1>
+          {profile.hidden ? <PrivateSign /> : <p className="mt-1 text-muted-foreground sm:mt-2">Since {formatMonth(profile.member_since)}</p>}
+          {!profile.hidden && <RecordShelf records={profile.records} className="mt-2 sm:mt-3" />}
+        </div>
+        {!profile.hidden && (
+          <dl className="col-span-2 flex gap-3 max-sm:*:flex-1 max-sm:*:items-center max-sm:*:rounded-2xl max-sm:*:bg-card max-sm:*:py-3 sm:mt-5 sm:gap-8">
+            <Stat label="Duels" value={profile.nb_comparisons} />
+            <Stat label="Friends" value={profile.nb_friends} />
+          </dl>
         )}
-        <div className="mt-4 flex flex-wrap items-center gap-3 empty:hidden sm:mt-6">
+        <div className="col-span-2 flex flex-wrap items-center gap-3 empty:hidden max-sm:*:first:flex-1 sm:mt-6">
           <FriendButton profile={profile} />
           {!profile.hidden && profile.mutual_friends.length > 0 && <MutualFriends people={profile.mutual_friends} />}
         </div>
@@ -186,7 +185,7 @@ function MutualFriends({ people }: { people: Person[] }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex h-10 items-center gap-3 rounded-full py-1 pr-4 pl-1.5 text-sm text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
+        className="flex h-10 items-center gap-3 rounded-full py-1 pr-4 pl-1.5 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
       >
         <AvatarStack people={people} /> {people.length} in common
       </button>
@@ -358,7 +357,7 @@ export const ProfileCard = memo(function ProfileCard({ playlist, isMine, classNa
 
 export function ProfileSkeleton() {
   return (
-    <div className="flex items-center gap-5 pt-6 sm:gap-8" aria-label="Loading">
+    <div className="flex items-center gap-5 pt-4 sm:gap-8 sm:pt-6" aria-label="Loading">
       <Skeleton className="size-24 rounded-full sm:size-40" />
       <div className="w-full flex-1 space-y-4">
         <Skeleton className="h-12 w-1/2 rounded-2xl" />

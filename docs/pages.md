@@ -298,7 +298,7 @@ Readable with two playlists as with two hundred: the first page gives an overvie
 - An arrow at the top left goes back to the page the visitor came from, as it was: a search, for instance.
 - Name, arrival, duels played, friends, records (those of the rankings the visitor may see), friends in common, and one button for the friendship: ask, take the request
   back, accept, or "Friends", whose menu removes the friend after a confirmation; the playlists already shared stay
-  shared. Then three tabs, the last
+  shared. On a phone, the picture and the name make one line, and the rest takes the whole width under them. Then three tabs, the last
   two with their count: Overview, Albums, Playlists.
 - Overview:
   - Agreement, with up to three tracks both love and up to three they disagree on.
