@@ -24,14 +24,19 @@ beforeEach(() => localStorage.clear());
 afterEach(() => vi.unstubAllGlobals());
 
 test("a new visitor plays at once, then sees the agreement at the first pause", async () => {
+  // As on the server: nothing to compare before the first duels.
+  let played = false;
   fakeApi({
     "GET /invites/abc": () => invite,
     "POST /invites/abc/guest": () => ({ playlist_id: 7, access_token: "guest-token" }),
-    "GET /invites/abc/comparison": () => comparison(),
+    "GET /invites/abc/comparison": () => (played ? comparison() : comparison({ waiting_for: "me", compatibility: null })),
     "GET /users/me": () => guest,
     "GET /playlists": () => [mine],
     "GET /playlists/7": () => mine,
-    "GET /matchups/next": () => ({ playlist_id: 7, track_a: contender(5), track_b: contender(6), dose_done: true }),
+    "GET /matchups/next": () => {
+      played = true;
+      return { playlist_id: 7, track_a: contender(5), track_b: contender(6), dose_done: true };
+    },
   });
   renderApp("/i/abc");
   expect(await screen.findByRole("heading", { name: "I ranked Discovery. Would you agree?" })).toBeInTheDocument();

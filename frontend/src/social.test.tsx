@@ -293,7 +293,7 @@ describe("profile", () => {
     expect(neither.getAllByRole("listitem")).toHaveLength(6);
 
     const albums = within(screen.getByRole("region", { name: "Album by album" }));
-    expect(albums.getByText("The same number one on 1 of 2.")).toBeInTheDocument();
+    expect(albums.getByText("Same number one: Song 1")).toBeInTheDocument();
     expect(albums.getByRole("link", { name: "Discovery" })).toHaveAttribute("href", "/playlists/8");
   });
 

@@ -82,7 +82,8 @@ export function ComparisonView({ comparison, person }: { comparison: Comparison;
     <div className="@container flex flex-col gap-14">
       <Score comparison={comparison} person={person} />
       {(ours || divides) && (
-        <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2">
+        // Alone, a song stays in the middle, under the score.
+        <div className={cn("grid grid-cols-1 gap-4", ours && divides ? "@2xl:grid-cols-2" : "mx-auto w-full max-w-xl")}>
           {ours && <Highlight title="Your song" song={ours} name={name} />}
           {divides && <Highlight title="The song that divides you" song={divides} name={name} />}
         </div>
@@ -105,11 +106,12 @@ export function ComparisonView({ comparison, person }: { comparison: Comparison;
   );
 }
 
+/** What explains a section goes right under its title: at the other end of a wide screen, nothing would link them. */
 function Heading({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+    <div className="mb-6">
       <h2 className="text-2xl">{title}</h2>
-      {children}
+      {children && <div className="mt-2">{children}</div>}
     </div>
   );
 }
@@ -247,7 +249,7 @@ function TasteMap({ tracks, start, name }: { tracks: ComparedTrack[]; start: Com
   return (
     <section aria-label="Map of your tastes">
       <Heading title="Map of your tastes">
-        <p className="text-sm text-muted-foreground">On the diagonal, you love a song as much as each other.</p>
+        <p className="text-sm text-balance text-muted-foreground">Each dot is a song. The closer to the dashed line, the more you agree on it.</p>
       </Heading>
       <div className="grid grid-cols-1 items-center gap-6 @2xl:grid-cols-[minmax(0,32rem)_minmax(0,1fr)] @2xl:gap-12">
         <div className="pb-7 pl-7" aria-hidden>
@@ -293,7 +295,6 @@ function TasteMap({ tracks, start, name }: { tracks: ComparedTrack[]; start: Com
               <Gauge song={pointed} />
             </div>
           </div>
-          <p className="mt-5 text-sm text-balance text-muted-foreground">Each dot is a song. Point at one to see it, press it to listen.</p>
         </div>
       </div>
     </section>
@@ -306,14 +307,9 @@ function Corner({ className, children }: { className: string; children: ReactNod
 
 /** The closest tastes first. */
 function Rankings({ rankings, name }: { rankings: Comparison["rankings"]; name: string }) {
-  const agreed = rankings.filter((r) => r.my_first.track_id === r.their_first.track_id).length;
   return (
     <section aria-label="Album by album">
-      <Heading title={rankings.some((r) => r.kind === "album") ? "Album by album" : "Playlist by playlist"}>
-        <p className="text-sm text-muted-foreground">
-          {agreed === 0 ? "Never the same number one." : `The same number one on ${agreed} of ${rankings.length}.`}
-        </p>
-      </Heading>
+      <Heading title={rankings.some((r) => r.kind === "album") ? "Album by album" : "Playlist by playlist"} />
       <ul className="space-y-3">
         {rankings.map((r) => (
           <li key={r.their_playlist_id} className="relative flex items-center gap-4 rounded-2xl bg-card p-3 pr-5 transition-colors hover:bg-elevated sm:gap-5">
