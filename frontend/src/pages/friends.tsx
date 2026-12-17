@@ -61,10 +61,10 @@ function Friends() {
 
   const suggestions = suggested && (
     <div className="flex flex-col gap-10">
-      <Suggestions title="Same taste as you" people={similar} detail={(p) => `${percent(p.agreement)} agreement`} onPreview={choose}>
+      <Suggestions title="Friends of your friends" people={mutual} detail={(p) => `${plural(p.nb_mutual_friends, "friend")} in common`} onPreview={choose}>
         {askButton}
       </Suggestions>
-      <Suggestions title="Friends of your friends" people={mutual} detail={(p) => `${plural(p.nb_mutual_friends, "friend")} in common`} onPreview={choose}>
+      <Suggestions title="Same taste as you" people={similar} detail={(p) => `${percent(p.agreement)} agreement`} onPreview={choose}>
         {askButton}
       </Suggestions>
     </div>

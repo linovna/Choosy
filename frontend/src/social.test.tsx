@@ -106,6 +106,7 @@ test("a friend of a friend is suggested, then asked", async () => {
     "GET /playlists": () => [],
     "GET /friends": () => ({ friends: [max], received: [], sent: [] }),
     "GET /friends/suggestions": () => suggestions,
+    "GET /friends/similar": () => [{ ...person(4, "tom"), agreement: 0.8 }],
     "POST /friends": () => {
       suggestions = [];
       return { friends: [max], received: [], sent: [zoe] };
@@ -113,6 +114,8 @@ test("a friend of a friend is suggested, then asked", async () => {
   });
   renderApp("/friends");
   expect(await screen.findByText("1 friend in common")).toBeInTheDocument();
+  const strangers = screen.getByRole("region", { name: "Same taste as you" });
+  expect(screen.getByRole("region", { name: "Friends of your friends" }).compareDocumentPosition(strangers)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   await userEvent.click(screen.getByRole("button", { name: "Add zoe" }));
   expect(within(await screen.findByRole("region", { name: "Waiting for an answer" })).getByText("zoe")).toBeInTheDocument();
   await waitFor(() => expect(screen.queryByRole("region", { name: "Friends of your friends" })).not.toBeInTheDocument());

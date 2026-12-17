@@ -237,8 +237,8 @@ The heart of the app: fast, playable with one hand or on the keyboard.
   their profile, with a button to the whole of it. Nobody chosen: the closest name during a search, the suggestions
   otherwise. On a smaller screen, a name leads to the profile, and the suggestions follow the lists.
 - The search and the person chosen are in the address, so that Back finds them again.
-- Suggestions are cards, with a large picture and the reason: "Same taste as you" with the agreement, then "Friends of your
-  friends" with the number of friends in common.
+- Suggestions are cards, with a large picture and the reason: "Friends of your friends" with the number of friends in
+  common, then "Same taste as you" with the agreement.
 - Without anyone yet, the eyes and what friends are for, in the middle of the page.
 - Asking a person who already asked makes you friends at once.
 - Requests to accept or decline, then friends, then requests without an answer, which can be cancelled.

@@ -9,9 +9,9 @@ Who may do and see what. "Playlist" also means album.
 - Looking someone up asks nothing of them: their profile opens to whoever may see it, friend or not.
 - A friendship starts with a request that the other person accepts. Asking someone who already asked accepts.
 - Two kinds of people are suggested, a few of each:
+  - friends of friends, those with the most friends in common first;
   - strangers with nearly the same taste, by their [agreement](#agreement) with us. Only what they show to everyone counts. A
-    few songs can agree by luck, so the fewer there are in common, the closer the agreement must be (`taste_service.py`);
-  - friends of friends, those with the most friends in common first.
+    few songs can agree by luck, so the fewer there are in common, the closer the agreement must be (`taste_service.py`).
 - Anyone can opt out of being suggested ("Suggest me to other people"). They, and those whose profile is `private`, are then
   found by their exact name only, except by their friends.
 
