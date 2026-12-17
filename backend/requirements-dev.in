@@ -1,4 +1,5 @@
-pytest
-ruff
 -c requirements.txt
 -r requirements.in
+pytest
+pytest-xdist
+ruff

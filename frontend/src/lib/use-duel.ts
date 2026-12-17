@@ -5,9 +5,8 @@ import { api, ApiError, type Matchup, type MatchupResult, type Verdict } from "@
 import { blurCover } from "@/lib/cover-blur";
 import { player } from "@/lib/player";
 import { playlistQuery } from "@/lib/queries";
+import { RESULT_MS } from "@/lib/result-pause";
 
-/** How long the result stays on screen; the next duel loads meanwhile. */
-const RESULT_MS = 600;
 const COVER_TIMEOUT_MS = 1500;
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));

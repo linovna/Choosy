@@ -14,11 +14,16 @@ export default defineConfig({
     proxy: { "/api": { target: process.env.API_PROXY_TARGET ?? "http://127.0.0.1:8000", changeOrigin: true } },
   },
   test: {
-    environment: "jsdom",
     globals: true,
-    setupFiles: "./src/test/setup.ts",
     restoreMocks: true,
     // Several sessions work on the same computer: more processes cost more without ending sooner.
     maxWorkers: 4,
+    environment: "jsdom",
+    setupFiles: "./src/test/setup.ts",
+    projects: [
+      { extends: true, test: { name: "pages", include: ["src/**/*.test.tsx"] } },
+      // Short files, which share their process: starting a page for each took a third of the time.
+      { extends: true, test: { name: "functions", include: ["src/**/*.test.ts"], isolate: false } },
+    ],
   },
 });
