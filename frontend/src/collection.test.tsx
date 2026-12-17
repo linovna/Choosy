@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { session, type Skin, type User } from "@/lib/api";
-import { nextAct, SKINS, skinOf, trophyFacets, trophyUrl, wallSkins, type SkinName } from "@/lib/trophies";
+import { nextAct, SKINS, skinOf, trophyFacets, trophyScene, trophyUrl, wallSkins, type SkinName } from "@/lib/trophies";
 import { MOTIONS } from "@/lib/trophies/motions";
 import { fakeApi, playlist, renderApp } from "@/test/render";
 
@@ -116,6 +116,41 @@ test("the owl spreads its wings or turns its head", () => {
   // Many in a row, each soon after the one before, do the same.
   const together = Array.from({ length: 40 }, (_, i) => nextAct("owl", 400 * 5000 + i * 300).motion);
   expect(new Set(together).size).toBe(1);
+});
+
+test("the cat falls asleep when it is stroked too much, and wakes up", () => {
+  const motions = Array.from({ length: 4 }, (_, i) => nextAct("cat", 1e6 + i * 3000).motion);
+  expect(motions).toEqual(["purr", "purr", "purr", "doze"]);
+  expect(nextAct("cat", 1e6 + 9000 + MOTIONS.doze.ms).motion).toBe("purr");
+});
+
+test("the arcana: three cards side by side are never the same, and the fool is rare", () => {
+  const random = vi.spyOn(Math, "random");
+  const drawn = (chance: number) => {
+    random.mockReturnValueOnce(chance);
+    return nextAct("tarot");
+  };
+  for (let i = 0; i < 60; i++) expect(new Set([drawn(0.3), drawn(i % 2 ? 0.3 : 0.8), drawn(0.8)]).size).toBe(3);
+  const fool = drawn(0.01);
+  expect(Array.from({ length: 50 }, (_, i) => drawn(0.03 + i * 0.019))).not.toContain(fool);
+  random.mockRestore();
+});
+
+test("the snow of the globe has the colour of the cover, and no other skin takes it", () => {
+  expect(trophyUrl("globe", "gold", 1, 200)).not.toBe(trophyUrl("globe", "gold", 1));
+  expect(trophyUrl("cat", "gold", 1, 200)).toBe(trophyUrl("cat", "gold", 1));
+});
+
+test("every scene is a drawing the browser can read", () => {
+  for (const name of Object.keys(SKINS) as SkinName[]) {
+    const acts = new Set(Array.from({ length: 300 }, (_, i) => nextAct(name, 1e7 + i * 3000)));
+    for (const act of acts) {
+      if (!act.scene) continue;
+      const svg = new DOMParser().parseFromString(decodeURIComponent(trophyScene(name, "diamond", 3, act)!.split(",").slice(1).join(",")), "image/svg+xml");
+      expect(svg.querySelector("parsererror")).toBeNull();
+      expect(svg.documentElement.outerHTML).not.toMatch(/NaN|undefined/);
+    }
+  }
 });
 
 test("the wall mixes the skins found, and a new one does not shuffle it", () => {

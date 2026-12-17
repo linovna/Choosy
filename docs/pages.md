@@ -473,11 +473,20 @@ Skins (`/collection`), where it opens, with a dot on the tab while some are new:
 - Each skin has its own motion, like the record that turns: the heart beats, the disco ball swings. For some, each part plays its
   role: the turntable plays, the moon leaves the sun and comes back, the look has the moods of the mascot, the owl spreads its wings. It plays when the pointer comes
   over the card, here as on every cover, and when the skin is chosen. Not with "reduce motion".
-- The owl has a second one: one time in three, by chance, it turns its head all the way round. Those set off together, side by side or as the pointer runs over several covers, do the same.
+- A few have a behaviour of their own, to discover: no page tells them. They stay few, or they would not be special.
+  - The owl turns its head all the way round one time in three. The ghost vanishes one time in four, all but its eyes, and comes back on
+    one side. The programmer crashes one time in twenty, then starts again.
+  - The cat, stroked more than three times in a row, falls asleep for a few seconds.
+  - The arcana turn over and show another card of the pack, then come back: sun, moon and star still tell gold, platinum and diamond. One card,
+    the fool, is very rare.
+  - The snow of the globe has the strongest colour of the cover, on every ranking; white for a cover in black and white, and in the collection.
+  - Each ranking has its own coin in "One of a kind", from its number: always the same.
+
+  Those set off together, side by side or as the pointer runs over several covers, do the same, except the cards.
 - A diamond does more, whatever its skin, since it is hard to earn: it swells and glows, a light split as by a prism crosses it, sparks
   fly, and the facets of the cut stone and of the disco ball flash. On the wall, it also sparkles on its own.
 - "Yours": a touch wears another one, at once and everywhere. Under its name, the feat that earned it, to look back on. Those earned since the last visit are marked "New".
-- "To find": the outline of each other skin, and what earns it. No count and no progress: nothing here is late.
+- Both go from the easiest skin to the hardest. "To find": the outline of each other skin, and what earns it. No count and no progress: nothing here is late.
 - A ranking shows the skin of the person it belongs to: theirs on their profile and on their rankings, one's own elsewhere.
 - Guests collect too, and keep everything with their account.
 - In test mode, a small button unlocks every skin, to see and wear them all; it then goes back to those really earned.

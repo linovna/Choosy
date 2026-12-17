@@ -3,10 +3,11 @@ import { Link } from "react-router";
 import { Glint, shine, Sparks } from "@/components/brilliance";
 import { cn } from "@/lib/cn";
 import type { Playlist, RecordName } from "@/lib/api";
+import { useCoverTint } from "@/lib/cover-tint";
 import { compact, percent, plural } from "@/lib/format";
 import { RECORD_NAMES, recordOf } from "@/lib/ranking";
 import { nextAct, skinNamed, skinOf, trophyFacets, trophyScene, trophyUrl } from "@/lib/trophies";
-import { play, stop } from "@/lib/trophies/motions";
+import { isMoving, play, stop } from "@/lib/trophies/motions";
 import { WornSkin } from "@/lib/worn-skin";
 
 const DISCS: Record<RecordName, string> = {
@@ -22,6 +23,8 @@ interface RecordDiscProps {
   skin?: string | null;
   /** Which ranking earned it: some skins draw each one differently. Without one, the model of the skin. */
   ranking?: number;
+  /** The cover of this ranking, the middle size: some skins take its colour. */
+  cover?: string | null;
   /** It also moves once it is there, after this many ms. */
   arrives?: number;
   /** Before it moves, in ms: side by side, they follow each other. */
@@ -34,10 +37,11 @@ interface RecordDiscProps {
 }
 
 /** A record, in the skin of the person it belongs to. It moves when the pointer enters the `group` around it. */
-export function RecordDisc({ record, skin, ranking, arrives, delay = 0, twinkles = false, className, shadow }: RecordDiscProps) {
+export function RecordDisc({ record, skin, ranking, cover, arrives, delay = 0, twinkles = false, className, shadow }: RecordDiscProps) {
   const worn = use(WornSkin);
   const name = skinOf(skin === undefined ? worn : skin);
-  const url = trophyUrl(name, record, ranking);
+  const tint = useCoverTint(skinNamed(name).tinted ? cover : undefined);
+  const url = trophyUrl(name, record, ranking, tint);
   const disc = useRef<HTMLElement>(null);
   const diamond = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -60,15 +64,16 @@ export function RecordDisc({ record, skin, ranking, arrives, delay = 0, twinkles
       void next.decode().then(put, put);
     };
     const moveAfter = (wait: number) => {
+      if (isMoving(current)) return;
       const act = nextAct(name);
       const ms = play(current, act.motion, wait);
       if (!ms) return;
-      if (diamond.current) shine(diamond.current, ms, wait);
+      if (diamond.current && !act.calm) shine(diamond.current, ms, wait);
       if (!image || !url || !act.scene) return;
       // The same drawing with its parts in motion, for as long as it lasts.
       timers.forEach((timer) => window.clearTimeout(timer));
       timers = [
-        window.setTimeout(() => show(trophyScene(name, record, ranking, act)!, act.room), wait),
+        window.setTimeout(() => show(trophyScene(name, record, ranking, act, tint)!, act.room), wait),
         window.setTimeout(() => show(url), wait + ms + 100),
       ];
     };
@@ -87,7 +92,7 @@ export function RecordDisc({ record, skin, ranking, arrives, delay = 0, twinkles
         image.style.transform = "";
       }
     };
-  }, [name, record, ranking, url, arrives, delay]);
+  }, [name, record, ranking, tint, url, arrives, delay]);
 
   if (record === "diamond")
     return (
@@ -104,7 +109,7 @@ export function RecordDisc({ record, skin, ranking, arrives, delay = 0, twinkles
 }
 
 interface RankingBadgeProps {
-  playlist: Pick<Playlist, "placement_progress" | "nb_rounds"> & { playlist_id?: number };
+  playlist: Pick<Playlist, "placement_progress" | "nb_rounds"> & Partial<Pick<Playlist, "playlist_id" | "picture_med">>;
   /** Instead of the one worn here. */
   skin?: string | null;
   className?: string;
@@ -146,6 +151,7 @@ export function RankingBadge({ playlist, skin, className, ref }: RankingBadgePro
           record={record}
           skin={skin}
           ranking={playlist.playlist_id}
+          cover={playlist.picture_med}
           className={draw ? "size-[86%]" : "size-4/5"}
         />
       ) : (
