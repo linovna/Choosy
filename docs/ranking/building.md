@@ -59,7 +59,7 @@ needed, since it always is.
 
 **Playlist.** Fitted spread, answers since the last refit, start of the period and last duel put away.
 
-**Voice.** One per person and playlist, with their threshold of "much better" and their margin for draws. It stays when the
+**Voice.** One per person and playlist, with their threshold of "much better", their margin for draws and how much they repeat their answers. It stays when the
 account is deleted: otherwise all the duels without an author would be read as one very active person.
 
 **Ratings before and after a duel.** What the person saw move on the screen, the local update. The ratings before it are

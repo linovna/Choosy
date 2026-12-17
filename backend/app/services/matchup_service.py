@@ -207,7 +207,9 @@ class MatchupService:
         voices = self._voices(db, playlist_id)
         mine = next((v for v in voices.values() if v.user_id == user_id), None)
         if mine is None:
-            mine = PlaylistVoice(playlist_id=playlist_id, user_id=user_id, strong_gap=Voice.strong_gap, draw_gap=0.0)
+            mine = PlaylistVoice(
+                playlist_id=playlist_id, user_id=user_id, strong_gap=Voice.strong_gap, draw_gap=0.0, repeat=Voice.repeat
+            )
             db.add(mine)
             db.flush()
             voices[mine.voice_id] = mine
@@ -385,7 +387,7 @@ class MatchupService:
                 for track_id, pt in pts.items()
                 if pt.hidden is None or pt.matches_played
             },
-            voices={voice_id: Voice(v.strong_gap, v.draw_gap) for voice_id, v in voices.items()},
+            voices={voice_id: Voice(v.strong_gap, v.draw_gap, v.repeat) for voice_id, v in voices.items()},
             spread=playlist.spread,
             months=max(0.0, months),
         )
@@ -404,7 +406,8 @@ class MatchupService:
                 track.start_doubt,
             )
         for voice_id, voice in ranking.voices.items():
-            voices[voice_id].strong_gap, voices[voice_id].draw_gap = voice.strong_gap, voice.draw_gap
+            row = voices[voice_id]
+            row.strong_gap, row.draw_gap, row.repeat = voice.strong_gap, voice.draw_gap, voice.repeat
 
     def _close_period(
         self,

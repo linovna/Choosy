@@ -3,18 +3,19 @@ import { ANSWERS, chanceOf, information, newFit, quality, rarity, refit, simulat
 /** What `refit` of `rating_service.py` finds from these duels, then its `student_tail`. */
 const DUELS = [[1, 2, -1], [3, 5, 1], [0, 5, 2], [2, 0, -2], [4, 2, -2], [1, 0, -2], [0, 2, 2], [1, 5, 2], [5, 2, -2], [4, 2, -1], [4, 1, -2], [3, 2, -2], [4, 2, -2], [2, 4, 2], [2, 4, -1], [3, 4, 0], [3, 1, -2], [2, 0, -2], [3, 2, 0], [5, 3, -1], [1, 5, 1], [1, 3, 0], [2, 3, 1], [2, 4, -1], [2, 0, -1], [5, 1, -2], [4, 5, 2], [0, 2, 2], [2, 3, -2], [2, 0, -1], [2, 5, -1], [2, 5, 2], [5, 3, -1], [4, 0, -2], [1, 3, 1], [2, 3, 1], [1, 2, 1], [2, 0, -2], [2, 5, 2], [4, 0, -2]] as [number, number, Answer][];
 const SERVER = {
-  ratings: [504.797, 104.028, 62.9, -75.074, -128.531, -293.405],
-  doubts: [113.461, 92.163, 66.252, 78.461, 96.344, 92.18],
-  spread: 269.304,
-  strongGap: 284.710,
+  ratings: [467.054, 95.633, 56.917, -76.092, -111.69, -284.085],
+  doubts: [142.766, 102.449, 87.393, 93.406, 111.388, 107.4],
+  spread: 268.812,
+  strongGap: 269.224,
   drawGap: 20.871,
+  repeat: 0.2308,
 };
 
 test("the figures calculate as the server does", () => {
   const fit = refit(newFit(6), DUELS.map(([first, second, answer]) => ({ first, second, answer })));
   fit.ratings.forEach((rating, i) => expect(rating).toBeCloseTo(SERVER.ratings[i]!, 2));
   fit.doubts.forEach((doubt, i) => expect(doubt).toBeCloseTo(SERVER.doubts[i]!, 2));
-  for (const name of ["spread", "strongGap", "drawGap"] as const) expect(fit[name]).toBeCloseTo(SERVER[name], 2);
+  for (const name of ["spread", "strongGap", "drawGap", "repeat"] as const) expect(fit[name]).toBeCloseTo(SERVER[name], 2);
   for (const [t, freedom, tail] of [[0.5, 3, 0.32572398], [2, 10, 0.03669402], [4, 28, 0.0002101]] as const) expect(studentTail(t, freedom)).toBeCloseTo(tail, 6);
 });
 

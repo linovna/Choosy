@@ -122,6 +122,21 @@ export function HowItWorksMathsPage() {
             The {RULES.DRAW_WEIGHT} imaginary answers keep one early draw from looking like a habit, and <M t="m" /> never exceeds{" "}
             <M t="\tau/2" />.
           </P>
+          <H3>The same two songs again</H3>
+          <P>
+            On a short album, pairs come back. If you hesitate, each answer is a new clue. If you always answer the same, the second one says nothing
+            that the first had not. So the <M t="k" /> duels of a pair weigh together
+          </P>
+          <Formula t={tex`\frac{k}{1 + (k - 1)\,\rho}`} />
+          <P>
+            duels: all of them when <M t="\rho = 0" />, only one when <M t="\rho = 1" />. Your <M t="\rho" /> is learned. With <M t="p" /> the chance of
+            the favourite, two answers to a pair agree by luck with a chance <M t="p^2 + (1-p)^2" />; agreeing more often than that is repeating
+            yourself. It starts at {RULES.REPEAT}, a guess worth {RULES.REPEAT_WEIGHT} repeats.
+          </P>
+          <P>
+            For simulated listeners who never change their answers, on 12 songs and after 20 duels per song, the margins then hold 94% of the real
+            ratings, instead of 73%. Those who do hesitate lose almost nothing.
+          </P>
         </Section>
 
         <Section id="information">
@@ -301,16 +316,16 @@ export function HowItWorksMathsPage() {
           <P>
             On simulated lists of 50 songs, 36 to 60% of the pairs are told apart after 10 duels per song, and 98 to 99.9% of those are in the right
             order. “This one is above that one” is much safer to say than “by so many points”, without ever being certain: on a
-            short album, up to about one in twenty can be wrong when you like the songs almost equally, or always answer the same pair the same way.
+            short album, after 5 duels per song, about one in twenty is wrong when you like the songs almost equally.
           </P>
           <P>
             Being tied is not transitive: A can be tied with B, and B with C, while A is clearly above C. Linking neighbours would tie the whole list
             together. So a group starts from its first song and takes those tied with <em>that one</em>, and the next group starts where it ends.
           </P>
           <Aside title="What the margin does not say">
-            It is not a guarantee. An answer repeated on the same pair counts as a new proof, even if you would always give it: on a short album,
-            the margins then end up too small. With clear-cut tastes, the spread is underestimated at first, and the margins with it: in
-            our simulations they hold 51% of the real ratings after 2 duels per song, 74% after 10, 82% after 20. With closer tastes, they hold 92 to 94% from the start. The order is reliable well before the size of the gaps.
+            It is not a guarantee. With clear-cut tastes, the spread is underestimated at first, and the margins with it: in our simulations they
+            hold 51% of the real ratings after 2 duels per song, 74% after 10, 82% after 20. With closer tastes, they hold 92 to 94% from the
+            start. The order is reliable well before the size of the gaps.
           </Aside>
         </Section>
 

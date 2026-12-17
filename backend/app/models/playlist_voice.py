@@ -24,3 +24,5 @@ class PlaylistVoice(Base):
     # What "much better" and "can't choose" mean for this person, in points. Computed from their answers.
     strong_gap: Mapped[float] = mapped_column(DOUBLE_PRECISION, nullable=False, server_default="400")
     draw_gap: Mapped[float] = mapped_column(DOUBLE_PRECISION, nullable=False, server_default="0")
+    # How much an answer given again to the same pair is a mere repeat, from 0 to 1. Computed too.
+    repeat: Mapped[float] = mapped_column(DOUBLE_PRECISION, nullable=False, server_default="0.5")

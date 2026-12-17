@@ -20,11 +20,13 @@ Why these rules, what they give and what was rejected: the [ranking research](ra
 - Each track has a rating per playlist. All tracks start at 800, and 400 points ahead is ten wins for one loss, as in Elo.
 - The ratings are those that best explain **all the duels at once**: their order does not matter. Nothing depends on
   the last duel more than on the first one.
+- A pair that comes back counts a little less each time: someone who always gives the same answer to the same pair teaches nothing new by
+  giving it again. [How much less](ranking/doubt.md#a-pair-that-comes-back) is learned for each person and playlist, from 0 to a mere repeat.
 - How far apart the ratings spread is learned for each playlist.
 - An answer moves its two tracks at once: by a hundred points or two at first, then less and less. The other tracks follow once per round (one duel per track on average), so
   a track can move a little without having played. The track just preferred never goes down before that.
 - Each rating has a **margin**, which shrinks with the duels. With ordinary tastes the real rating is within it a little over nine times out of ten. It is
-  not a guarantee: [less often](ranking/doubt.md#is-the-margin-true) with marked tastes, or when the same pairs come back and get the same answer. Whoever wants it
+  not a guarantee: [less often](ranking/doubt.md#is-the-margin-true) with marked tastes. Whoever wants it
   shown turns it on in the settings.
 - The duels of a track taken out still count for the ratings of the others.
 

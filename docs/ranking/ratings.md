@@ -212,8 +212,7 @@ Bradley-Terry gives each rating a doubt `σ`. A pair is **settled** when its gap
 win or a loss only: 20% and 29% at 10, 40% and 65% at 20, 55% and 80% at 40, again at least 99% right. The complete
 system: 36% and 60% at 10, 98.4% and 99.9% right.)
 
-"This one is above that one" is therefore nearly always true, a little less
-on a short album [whose pairs come back](doubt.md#a-pair-that-comes-back). "By so many points" is not, for marked tastes. The doubt
+"This one is above that one" is therefore nearly always true. "By so many points" is not, for marked tastes. The doubt
 should cover about 95% of the real gaps; it covers, at 2 / 10 / 20 duels per track:
 
 | Tastes and listener | Fixed prior | Spread fitted | Complete system |

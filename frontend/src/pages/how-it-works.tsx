@@ -77,9 +77,13 @@ export function HowItWorksPage() {
               duel: a song can move a little without having played.
             </p>
             <p>
+              <Term>A duel that comes back.</Term> If you always give the same answer to the same two songs, giving it again proves nothing new: it
+              counts for less. How much less is learned from your answers.
+            </p>
+            <p>
               <Term>The margin.</Term> 1240 ±90 means that the real rating is most likely between 1150 and 1330. This is not a
               guarantee: with ordinary tastes, it holds a little over nine times out of ten, and less often
-              with very clear-cut tastes or on a short album whose duels keep coming back. It shrinks as you play. You can show it from the settings.
+              with very clear-cut tastes. It shrinks as you play. You can show it from the settings.
             </p>
             <p>
               <Term>Tied for now.</Term> Two songs are tied when the gap between them is too small for their margins. With ±100 each, that is under

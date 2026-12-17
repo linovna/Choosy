@@ -7,7 +7,7 @@ does it say something to anyone? The words are in [`method.md`](method.md). Prot
 **Short answer.** The margin is honest for ordinary tastes but cannot become small: that is the price of a duel, not a flaw of the
 calculation. Say the doubt in **places** ("3rd to 6th", eight times out of ten) instead of points, and sum up the ranking with the **share of
 the pairs in the right order**. Both hold where the margin in points fails. And count a pair that comes back for
-less, as much less as the person repeats their answers. None of the three is built: Lino kept
+less, as much less as the person repeats their answers. The last one is built. Lino kept
 the margin in points, for those who turn it on, with a promise that says what it is worth.
 
 ## Why the margin is large
@@ -108,7 +108,7 @@ One figure for the whole ranking, which rises as one plays. Up to 10 duels per t
 
 ## What the study recommends
 
-Not built: Lino chose to keep the display as it is. The first one does not depend on the display, and is still to be decided.
+The first one is built, and gives the same figures as above with the real code. The next two are not: Lino chose to keep the display as it is.
 
 1. Count repeats for less, with `ρ` fitted per person.
 2. Show places, at 80%, in place of the margin in points.
