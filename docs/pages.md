@@ -357,7 +357,7 @@ Where a [link](social-rules.md#inviting-by-link) leads. It must make a stranger 
 
 Three tabs under the title: one's friends, meeting people, and the map of tastes. People are cards with their picture. On a large screen, a press on
 a friend or on someone found shows them beside the cards, where they stay in sight: compatibility, favourites to listen to, two songs both love, two that divide,
-and "See profile". On a smaller one, it leads to the profile.
+and a press anywhere opens their profile. On a smaller one, it leads to the profile.
 
 - "Your friends": each card has the compatibility, and the most compatible come first. They can also be sorted by the newest friendship or by name, and found by name once
   there are several. The first one is shown until another is chosen. No button on the cards: removing a friend is rare, and
@@ -378,7 +378,7 @@ and "See profile". On a smaller one, it leads to the profile.
     everyone has theirs.
   - "Full screen" is how it is meant to be used: nothing else shows but my verdict. Back or Escape leaves it, and Back from a profile returns to it.
   - The pointer shows the name of a dot. A press on a dot or on a friend opens a small preview beside the map, which still moves: picture,
-    compatibility, favourites to listen to, "Add friend" and "See profile". A dot without a name says "Private profile". While there are no dots yet,
+    compatibility, favourites to listen to, "Add friend", and a press anywhere else opens the profile. A dot without a name says "Private profile". While there are no dots yet,
     a press on the cloud goes closer to that place.
   - It moves like any map: drag, wheel, two fingers, double click, the line from minus to plus, or the keyboard, where Enter shows who is in the middle. "Find me" brings my picture to
     the middle. Outside the full screen, while all of it shows, one finger, or the wheel going down, scrolls the page.

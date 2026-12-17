@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { CheckIcon, EllipsisIcon, LockIcon, UserCheckIcon, UserMinusIcon, UserPlusIcon, XIcon } from "lucide-react";
-import { memo, useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { CheckIcon, ChevronRightIcon, EllipsisIcon, LockIcon, UserCheckIcon, UserMinusIcon, UserPlusIcon, XIcon } from "lucide-react";
+import { memo, useState, type MouseEvent, type ReactNode } from "react";
+import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Avatar, AvatarStack, profilePath } from "@/components/avatar";
 import { CompatibilityCard, CompatibilityPanel, FewSongs } from "@/components/comparison";
@@ -15,7 +15,7 @@ import { PersonRow } from "@/components/person-row";
 import { PlaylistCard } from "@/components/playlist-card";
 import { RecordShelf } from "@/components/ranking-badge";
 import { SkinCase } from "@/components/skin-case";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { HiddenSign } from "@/components/visibility";
@@ -112,24 +112,44 @@ function SocialLinks({ socials, name, className }: { socials: Socials; name: str
   );
 }
 
-/** A glance at someone without leaving the page: what we share, what they love most, and what to do next. `songs`: with room for those that bring us together or apart. */
-export function PocketProfile({ username, songs = false }: { username: string; songs?: boolean }) {
+/**
+ * A glance at someone without leaving the page: what we share, what they love most, and what to do next. A press anywhere opens the
+ * profile; the keyboard has the link of the name. `songs`: with room for those that bring us together or apart.
+ */
+export function PocketProfile({ username, songs = false, className }: { username: string; songs?: boolean; className?: string }) {
   const { data: profile, error, refetch } = useQuery(profileQuery(username));
-  if (error && !profile) return <ErrorState error={error} onRetry={() => void refetch()} />;
+  const navigate = useNavigate();
+  if (error && !profile)
+    return (
+      <div className={className}>
+        <ErrorState error={error} onRetry={() => void refetch()} />
+      </div>
+    );
   if (!profile)
     return (
-      <div className="flex items-center gap-4" aria-label="Loading">
+      <div className={cn("flex items-center gap-4", className)} aria-label="Loading">
         <Skeleton className="size-16 rounded-full" />
         <Skeleton className="h-6 w-1/2 rounded-full" />
       </div>
     );
   const { user } = profile;
+  const open = ({ target, currentTarget }: MouseEvent) => {
+    // What can be pressed keeps its own use, and so does a dialog opened from here, which is elsewhere in the page.
+    if (!(target instanceof Element) || !currentTarget.contains(target) || target.closest("a, button")) return;
+    if (window.getSelection()?.isCollapsed === false) return;
+    void navigate(profilePath(user.username));
+  };
   return (
-    <div className="flex flex-col gap-5">
+    <div onClick={open} className={cn("group/preview flex cursor-pointer flex-col gap-5", className)}>
       <div className="flex items-center gap-4 pr-8">
         <Avatar person={user} className="size-16" />
         <div className="min-w-0">
-          <h3 className="text-xl leading-tight wrap-break-word">{user.username}</h3>
+          <h3 className="text-xl leading-tight wrap-break-word">
+            <Link to={profilePath(user.username)} data-tip="See profile" className="rounded-md">
+              {user.username}
+              <ChevronRightIcon className="ml-1 inline size-5 text-muted-foreground transition group-hover/preview:translate-x-1 group-hover/preview:text-foreground" aria-hidden />
+            </Link>
+          </h3>
           {profile.hidden ? (
             <PrivateSign />
           ) : (
@@ -150,11 +170,8 @@ export function PocketProfile({ username, songs = false }: { username: string; s
           ))}
         </ul>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex empty:hidden">
         <FriendButton profile={profile} />
-        <Link to={profilePath(user.username)} className={buttonVariants({ variant: "secondary" })}>
-          See profile
-        </Link>
       </div>
       {songs && !profile.hidden && profile.compatibility && <FewSongs compatibility={profile.compatibility} name={user.username} />}
     </div>

@@ -124,11 +124,13 @@ describe("on a large screen", () => {
     expect(await screen.findByRole("region", { name: "Preview of max" })).toBeInTheDocument();
   });
 
-  test("the preview leads to the profile, where a friend is removed", async () => {
-    setup("/friends");
+  test("a press anywhere on the preview opens the profile, where a friend is removed", async () => {
+    const { router } = setup("/friends");
     const preview = within(await screen.findByRole("region", { name: "Preview of max" }));
-    expect(await preview.findByRole("link", { name: "See profile" })).toHaveAttribute("href", "/u/max");
+    expect(await preview.findByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max");
     expect(preview.queryByRole("button", { name: "More" })).not.toBeInTheDocument();
+    await userEvent.click(preview.getByText("Private profile"));
+    expect(router.state.location.pathname).toBe("/u/max");
   });
 });
 
@@ -216,7 +218,7 @@ test("a friend on the map opens a preview, and Escape closes it before the full 
   const full = await screen.findByRole("dialog", { name: "Taste map" });
   await userEvent.click(within(full).getByRole("link", { name: "max" }));
   const preview = await within(full).findByRole("complementary", { name: "Preview of max" });
-  expect(await within(preview).findByRole("link", { name: "See profile" })).toHaveAttribute("href", "/u/max");
+  expect(await within(preview).findByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max");
   await userEvent.keyboard("{Escape}");
   expect(preview).not.toBeInTheDocument();
   expect(full).toBeInTheDocument();

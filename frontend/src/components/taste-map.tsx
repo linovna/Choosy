@@ -254,9 +254,9 @@ export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
       {chosen && (
         <aside
           aria-label={`Preview of ${chosen.name}`}
-          className="fixed inset-x-2 bottom-2 z-30 max-h-[60dvh] animate-in overflow-y-auto rounded-3xl bg-popover p-5 shadow-2xl ring-1 ring-foreground/10 duration-200 fade-in slide-in-from-bottom-2 sm:absolute sm:inset-x-auto sm:top-18 sm:right-4 sm:bottom-auto sm:max-h-[calc(100%-5.5rem)] sm:w-88"
+          className="fixed inset-x-2 bottom-2 z-30 max-h-[60dvh] animate-in overflow-y-auto rounded-3xl bg-popover shadow-2xl ring-1 ring-foreground/10 duration-200 fade-in slide-in-from-bottom-2 sm:absolute sm:inset-x-auto sm:top-18 sm:right-4 sm:bottom-auto sm:max-h-[calc(100%-5.5rem)] sm:w-88"
         >
-          <PocketProfile key={chosen.name} username={chosen.name} />
+          <PocketProfile key={chosen.name} username={chosen.name} className="p-5" />
           <Button variant="ghost" size="icon-sm" className="absolute top-3 right-3" aria-label="Close" onClick={() => setChosen(null)}>
             <XIcon />
           </Button>

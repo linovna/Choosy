@@ -67,8 +67,8 @@ export function PersonCard({ person, detail, onPreview, current = false, childre
 /** It stays in sight while the page scrolls. Remounted for each person: give it a key. */
 export function PersonPreview({ username }: { username: string }) {
   return (
-    <section aria-label={`Preview of ${username}`} className="sticky top-8 min-w-0 rounded-3xl bg-card p-6">
-      <PocketProfile username={username} songs />
+    <section aria-label={`Preview of ${username}`} className="sticky top-8 min-w-0 rounded-3xl bg-card">
+      <PocketProfile username={username} songs className="p-6" />
     </section>
   );
 }
