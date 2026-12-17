@@ -83,7 +83,7 @@ The logo, top left, is lively here as on the landing page, unless bigger eyes ar
 - A corner of each cover says how far its ranking is, here and on profiles: an empty ring before the first duel, a ring that
   fills up, then its [record](ranking-rules.md#records), gold, platinum or diamond. A thin ring around the record fills up to the next
   one, a step each time every track has played once more. The figure shows with the mouse over the card.
-- Under the title, the records one has, best first: up to three discs of each, then one disc and their number. Never out of how
+- Under the title, the records one has, best first: up to three discs of each, piled close together, then their number next to the three. Never out of how
   many: adding an album must not look like falling behind.
 - With nothing to rank yet, as just after signing up, the page is an invitation instead: "Which albums do you know by
   heart?", under the eyes of the mascot, and a wall of the most popular albums, timeless and recent (`frontend/src/lib/first-albums.ts`).

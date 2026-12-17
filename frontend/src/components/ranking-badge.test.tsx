@@ -22,11 +22,11 @@ test("the way to the next record starts again from zero", () => {
   expect(recordOf({ placement_progress: 1, nb_rounds: 31 })).toMatchObject({ record: "diamond", next: undefined });
 });
 
-test("the shelf shows the best first, as discs then as a number, and nothing without a record", () => {
+test("the shelf shows the best first, as a pile then with their number, and nothing without a record", () => {
   const { container, rerender } = render(<RecordShelf records={{ gold: 12, platinum: 0, diamond: 2 }} />);
   expect(screen.getAllByRole("listitem").map((item) => item.title)).toEqual(["2 diamond records", "12 gold records"]);
   expect(container.querySelectorAll(".record-diamond")).toHaveLength(2);
-  expect(container.querySelectorAll(".record-gold")).toHaveLength(1);
+  expect(container.querySelectorAll(".record-gold")).toHaveLength(3);
   expect(screen.getByText("12")).toBeInTheDocument();
   rerender(<RecordShelf records={{ gold: 0, platinum: 0, diamond: 0 }} />);
   expect(container).toBeEmptyDOMElement();

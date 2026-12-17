@@ -54,7 +54,7 @@ export function RankingBadge({ playlist, className }: { playlist: Pick<Playlist,
   );
 }
 
-/** As many discs as records, until there are too many to count at a glance. */
+/** As many discs as records, up to a small pile; beyond, their number goes with it. */
 const MOST_DISCS = 3;
 
 /** The records someone has, best first. Never out of how many: adding an album must not look like falling behind. */
@@ -69,8 +69,8 @@ export function RecordShelf({ records, className }: { records: Record<RecordName
         return (
           <li key={name} title={label} className="flex items-center">
             <span className="sr-only">{label}</span>
-            <span aria-hidden className="flex -space-x-2">
-              {Array.from({ length: n > MOST_DISCS ? 1 : n }, (_, i) => (
+            <span aria-hidden className="flex -space-x-4">
+              {Array.from({ length: Math.min(n, MOST_DISCS) }, (_, i) => (
                 <RecordDisc key={i} record={name} className="size-7 ring-2 ring-page" />
               ))}
             </span>
