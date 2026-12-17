@@ -271,6 +271,9 @@ const ROW = {
     "grid grid-cols-[max(1.75rem,var(--rank-width))_minmax(0,1fr)_auto_2rem] items-center gap-x-3 px-2 sm:grid-cols-[max(2rem,var(--rank-width))_minmax(0,1fr)_4.5rem_4rem_2rem] sm:gap-x-4 sm:px-3 xl:grid-cols-[max(2rem,var(--rank-width))_minmax(0,1fr)_max(5.5rem,var(--record-width))_4.5rem_4rem_2rem]",
 };
 
+/** On a phone, the titles take the room of the button that removes a track, for those who have none. */
+const ROW_TO_READ = "max-sm:grid-cols-[max(1.75rem,var(--rank-width))_minmax(0,1fr)_auto]";
+
 /** Room for that many figures. `ch` is measured on the list, in the base size; the figures are in `text-sm`. */
 const figures = (count: number) => `${count * 0.875}ch`;
 const record = (row: RankedTrack, format = compact) => [row.wins, row.draws, row.losses].map(format).join(" / ");
@@ -409,7 +412,7 @@ const TrackRow = memo(function TrackRow({ kind, row, rank, tiedAbove, tiedBelow,
   return (
     // Not drawn out of sight. On its own element: it cuts what it holds to its shape, and the rounded corners would cut the brackets of the ties.
     <li className="[contain-intrinsic-size:auto_3.75rem] [content-visibility:auto]">
-      <div className={cn(ROW[kind], "group relative rounded-xl py-1.5 transition-colors hover:bg-foreground/5", status !== "idle" && "bg-foreground/5")}>
+      <div className={cn(ROW[kind], !onRemove && ROW_TO_READ, "group relative rounded-xl py-1.5 transition-colors hover:bg-foreground/5", status !== "idle" && "bg-foreground/5")}>
         <TieBracket tiedAbove={tiedAbove} tiedBelow={tiedBelow} />
         <span
           className={cn(

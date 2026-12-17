@@ -29,7 +29,7 @@ export function RankingBanner({ person, title, detail, children }: { person: Per
       initial={still ? false : { opacity: 0, scaleX: 0.6, y: -24 }}
       animate={{ opacity: 1, scaleX: 1, y: 0 }}
       transition={SPRING}
-      className="relative isolate mb-7 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 overflow-hidden rounded-2xl bg-elevated p-3 sm:pr-4"
+      className="relative isolate mb-5 flex items-center justify-between gap-2 overflow-hidden sm:mb-7 sm:gap-4 rounded-2xl bg-elevated p-3 sm:pr-4"
     >
       <div className="pointer-events-none absolute inset-0 -z-10 opacity-45 blur-2xl saturate-150" aria-hidden>
         <Avatar person={person} className="absolute top-1/2 left-0 size-full -translate-y-1/2 scale-125 rounded-none object-cover" />
@@ -45,8 +45,8 @@ export function RankingBanner({ person, title, detail, children }: { person: Per
           <Avatar person={person} className="size-11" />
         </motion.span>
         <div className="min-w-0">
-          <p className="truncate text-lg font-bold">{title}</p>
-          {detail && <p className="text-sm text-foreground/80">{detail}</p>}
+          <p className="line-clamp-2 leading-tight font-bold wrap-break-word sm:text-lg">{title}</p>
+          {detail && <p className="mt-0.5 text-[0.8125rem] leading-tight text-foreground/80 sm:text-sm">{detail}</p>}
         </div>
       </div>
       {children}
@@ -66,8 +66,8 @@ export function WhoseRanking({ playlist: { owner }, mine }: { playlist: Playlist
       }
     >
       {mine && (
-        <Link to={`/playlists/${mine.playlist_id}`} state={BACK} className={cn(buttonVariants({ variant: "light" }), "max-sm:w-full")}>
-          <ArrowLeftIcon /> Back to mine
+        <Link to={`/playlists/${mine.playlist_id}`} state={BACK} aria-label="Back to mine" className={cn(buttonVariants({ variant: "light" }), "max-sm:px-4")}>
+          <ArrowLeftIcon /> <span className="max-sm:hidden">Back to mine</span><span className="sm:hidden">Mine</span>
         </Link>
       )}
     </RankingBanner>

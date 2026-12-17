@@ -711,17 +711,22 @@ describe("shared playlist", () => {
 
   test("each person has a ranking of their own", async () => {
     const { calls, router } = setup({ owner: max, others: [person(1, "lea")] });
-    const people = within(await screen.findByRole("navigation", { name: "Whose ranking" }));
-    expect(screen.getByText(/shared ranking/)).toHaveTextContent("max’s shared ranking");
-    expect(people.getByRole("link", { name: "Together" })).toHaveAttribute("aria-current", "true");
-    await userEvent.click(people.getByRole("link", { name: "max" }));
+    const choose = async (name: RegExp) => {
+      await userEvent.click(await screen.findByRole("button", { name: "Choose whose ranking to see" }));
+      const people = within(await screen.findByRole("navigation", { name: "Whose ranking" }));
+      await userEvent.click(people.getByRole("link", { name }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    };
+    expect(await screen.findByText(/shared ranking/)).toHaveTextContent("max’s shared ranking");
+    expect(screen.getByText("Average of 2 people")).toBeInTheDocument();
+    await choose(/^max/);
     expect(await screen.findByText("Song 2")).toBeInTheDocument();
     expect(screen.queryByText("Song 1")).not.toBeInTheDocument();
     expect(screen.getByText(/own ranking/)).toHaveTextContent("max’s own ranking");
-    expect(screen.getByText("From their 5 duels here, without those of the others.")).toBeInTheDocument();
+    expect(screen.getByText("From their 5 duels only")).toBeInTheDocument();
     expect(router.state.location.search).toBe(`?by=${max.user_id}`);
     expect(calls.some((c) => c.key === `GET /playlists/1/members/${max.user_id}/tracks`)).toBe(true);
-    await userEvent.click(people.getByRole("link", { name: "Together" }));
+    await choose(/Together/);
     expect(await screen.findByText("Song 1")).toBeInTheDocument();
   });
 

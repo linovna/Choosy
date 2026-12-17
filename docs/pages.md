@@ -239,12 +239,13 @@ The rating of each track along the duels: the ratings the ranking showed at the 
 - Deleting or starting over a shared playlist says that everyone loses it.
 - "Hidden" follows the figures when the owner keeps it off their profile.
 - A ranking made together opens under a banner: "David's shared ranking", or "Your shared ranking", and one line that says what it is.
-  On it, "Together" and each person, "You" included: choosing one shows [their own ranking](ranking-rules.md#several-people), in the
+  On it, "Together" and each person, "You" first. Up to four people on a large screen, their names are on the banner; with more, or on a
+  smaller screen, one button with a few faces opens the list, so that the banner stays on one row. Choosing one shows [their own ranking](ranking-rules.md#several-people), in the
   list and in "Track by track", and the banner takes their colours and says how many duels it rests on. The history and "Everyone" are
   not of one person: they go back to "Together". The choice is in the address.
 - The ranking of someone else opens under a banner with their picture, its colours and "max's ranking"; the name leads to their
   profile. It unfolds while the list comes in from the right; the cover and the title stay, since the music is the same. "Back to
-  mine" leads to one's own ranking, which comes in from the left. Without one, the main button is "Rank it too".
+  mine" leads to one's own ranking, which comes in from the left ("Mine" on a phone). Without one, the main button is "Rank it too".
 - The main button, "Rank", is a hand of cards that opens under the mouse.
 - The [friends who rank it too](social-rules.md#friends-who-rank-the-same-music), as overlapping faces, those with the most
   duels first. A face opens that friend's ranking: ratings, duels played, progress. Beyond five, three dots list them all.

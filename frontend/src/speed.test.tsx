@@ -140,7 +140,7 @@ describe("a change shows what the server answered, and reloads only the list", (
     await userEvent.click(await screen.findByRole("button", { name: /Rank together/ }));
     const add = await screen.findByRole("button", { name: "Add max" });
     expect(await during(() => userEvent.click(add))).toEqual(["POST /playlists/1/members", "GET /playlists"]);
-    expect(screen.getByRole("navigation", { name: "Whose ranking", hidden: true })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Choose whose ranking to see", hidden: true })).toBeInTheDocument();
   });
 
   test("deleting, without asking again for what is gone", async () => {
@@ -240,7 +240,7 @@ describe("a change made while something else moves", () => {
     void client.invalidateQueries({ queryKey: ["playlists", 1], exact: true });
     await userEvent.click(add);
     expect(await screen.findByRole("img", { name: "70% ranked", hidden: true }, { timeout: 2000 })).toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: "Whose ranking", hidden: true })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Choose whose ranking to see", hidden: true })).toBeInTheDocument();
   });
 
   test("two quick removals leave the right number of tracks, even when the first is slower", async () => {
