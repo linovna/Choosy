@@ -335,6 +335,8 @@ come in from both sides; the same way back.
 - A record just earned takes the whole window, once the result has been seen: the cover turns over, and its other side is the record in
   the skin worn, large, with its motion. The rarer, the more pieces of metal fly. The next pair, or the end of the dose, waits behind it
   in silence. With "reduce motion", it only appears.
+- Eyes just earned, rarer than any record, take the whole window in the same way, after the record that brought them or on Home: they come in
+  shut, open on the person, and sparks fly. "Wear them" is the main button, then a story, then "Not now". Once on each device.
 - The next pair loads while the result is shown, and appears with its covers ready.
 - Choosing comes first, how much comes after: the chosen cover asks "Much better?" as long as the result is shown, about a
   second, and the same choice again says yes. The result then stays as long once more. The new answer takes the place of the
@@ -364,11 +366,13 @@ Where a [link](social-rules.md#inviting-by-link) leads. It must make a stranger 
 
 - In a message, the link shows a picture: the cover, the eyes looking at it, "Do we hear the same thing?", and who asks.
 - The page: the same cover under the eyes, the sender, "I ranked Discovery. Would you agree?", and one button, "Start", which opens the first duel.
-  "I have an account" signs in on the spot. Under the button, who will see the result. The sender is led to the page of the group, or to their own ranking while nobody answered.
+  "I have an account" signs in on the spot. The sender is led to the page of the group, or to their own ranking while nobody answered.
 - Someone who ranked it already has one button, to see how much they agree. A guest says who they are first, when the result is ready.
 - Too early to compare, the same page says who still has to play.
-- The result: the [compatibility](#profile) on this music alone, in large, then the main action before the details. It is to become friends, or to keep one's ranking, both
-  through an account for a guest; for someone who has nothing left to do, to ask another friend.
+- The result: the [compatibility](#profile) on this music alone, in large, then the main action before the details. It is to become friends, or, for someone
+  who has nothing left to do, to ask another friend.
+- A guest has the score only. Their button, "See everything", creates an account; under it, the details out of focus behind a lock say what it opens.
+  The friendship of the link follows once the account exists. They can still make a story.
 - Then both top threes, what both love and what divides them; everyone who answered, a [story](#stories), going on, or seeing one's ranking.
 - The group, for those who are in it: who agrees with me most, as the title; one button to ask more friends; everyone from the closest to me, each one leading to our comparison;
   then what is said of the [whole group](social-rules.md#inviting-by-link).
@@ -386,8 +390,10 @@ The link is copied along, to paste in a "Link" sticker, since an image cannot be
 | Who agrees with me | the group of an invitation |
 | My favourite songs | the end of the final, or one's own profile |
 | My taste, from mainstream to niche | the map of tastes |
+| New eyes | the window of eyes just earned |
 
-They share one look: the logo, the colours of the cover out of focus, few words and very large. What matters stays away from the top and the bottom, which
+They share one look: the logo, the colours of the cover out of focus and kept deep, a fine grain, few words and very large, cards like those of the app. A question
+and the address close each one. What matters stays away from the top and the bottom, which
 these apps cover. The browser draws them (`frontend/src/lib/story.ts`).
 
 ## Friends

@@ -216,6 +216,8 @@ export interface InviteComparison {
   /** Who has to play more before we compare. */
   waiting_for: "me" | "sender" | null;
   compatibility: Compatibility | null;
+  /** A guest has the score only: the rest comes with an account. */
+  is_brief: boolean;
   my_top: Pick<Track, "track_id" | "title" | "cover_url">[];
   their_top: Pick<Track, "track_id" | "title" | "cover_url">[];
 }

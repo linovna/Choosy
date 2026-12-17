@@ -16,6 +16,7 @@ const comparison = (over: Partial<InviteComparison> = {}): InviteComparison => (
   relation: "none",
   playlist_id: 7,
   waiting_for: null,
+  is_brief: false,
   compatibility: { score: 0.78, is_sure: false, nb_tracks: 8, both_love: [], disagreements: [{ track: track(5), my_love: 1.5, their_love: -1.5, my_place: 1, their_place: 8, nb_compared: 8 }] },
   my_top: [track(5)],
   their_top: [track(6)],
@@ -26,13 +27,16 @@ const mine = playlist({ playlist_id: 7, kind: "album", title: "Discovery", artis
 beforeEach(() => localStorage.clear());
 afterEach(() => vi.unstubAllGlobals());
 
-test("a new visitor plays at once, then sees the agreement at the first pause", async () => {
+test("a new visitor plays at once, sees the score at the first pause, and the rest with an account", async () => {
   // As on the server: nothing to compare before the first duels.
   let played = false;
   fakeApi({
     "GET /invites/abc": () => invite,
     "POST /invites/abc/guest": () => ({ playlist_id: 7, access_token: "guest-token" }),
-    "GET /invites/abc/comparison": () => (played ? comparison() : comparison({ waiting_for: "me", compatibility: null })),
+    "GET /invites/abc/comparison": () =>
+      played
+        ? comparison({ is_brief: true, my_top: [], their_top: [], compatibility: { score: 0.78, is_sure: false, nb_tracks: 8, both_love: [], disagreements: [] } })
+        : comparison({ waiting_for: "me", compatibility: null }),
     "GET /users/me": () => guest,
     "GET /playlists": () => [mine],
     "GET /playlists/7": () => mine,
@@ -46,10 +50,11 @@ test("a new visitor plays at once, then sees the agreement at the first pause", 
   await userEvent.click(screen.getByRole("button", { name: "Start" }));
   expect(await screen.findByRole("heading", { name: "On the same wavelength" })).toBeInTheDocument();
   expect(screen.getByText("78%")).toBeInTheDocument();
-  expect(screen.getByText("You #1, lea #8 of 8")).toBeInTheDocument();
   expect(session.get()).toBe("guest-token");
   await waitFor(() => expect(pendingInvite.of(7)).toBeUndefined());
-  expect(screen.getByRole("button", { name: "Be friends with lea" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "See everything" })).toBeInTheDocument();
+  expect(screen.getByText("Your top 3 and lea's")).toBeInTheDocument();
+  expect(screen.queryByText("You #1, lea #8 of 8")).not.toBeInTheDocument();
 });
 
 test("too early to compare: the duels go on past the pause", async () => {
@@ -125,8 +130,7 @@ test("someone who ranked it before agrees first to be compared", async () => {
     "GET /playlists/7": () => mine,
   });
   renderApp("/i/abc");
-  expect(await screen.findByText("lea and the others who answer will see how much you agree.")).toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "See how much you agree" }));
+  await userEvent.click(await screen.findByRole("button", { name: "See how much you agree" }));
   expect(await screen.findByText("78%")).toBeInTheDocument();
 });
 

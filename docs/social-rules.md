@@ -58,11 +58,12 @@ how [compatible](#compatibility) they are on it. It is the way in for people who
   friend at once, without a request. A guest creates an account first.
 - A person always has the same link for a ranking and each of these two choices. It cannot be turned off; it ends with the ranking,
   the account, or when the person leaves a ranking made together.
-- Answering is agreeing to be compared, with the sender and with everyone who answers the same person about the same ranking. The page says
-  so before the first duel; someone who had ranked this music already agrees with a button. Until then, nobody is told anything.
+- Answering is agreeing to be compared, with the sender and with everyone who answers the same person about the same ranking. It is a social
+  network, and sharing is what it is for: nothing warns of it. Someone who had ranked this music already agrees with a button. Until then, nobody is told anything.
 - Once someone has seen their result, the sender is told, and the others can see them too: their name, their picture, and how much
   each agrees with the others, the latest thirty. With three people or more, also the closest two, the favourite of all, and what divides them most.
-- A guest has no name: they say how the sender calls them before seeing their result.
+- A guest has no name: they say how the sender calls them before seeing their result. They see the score and its sentence; the songs, the
+  top threes and the others who answered come with an account. The sender sees them like anyone.
 - Those who answered can pass on the link, for more people to join. It is then the one without the friendship of the sender, who chose whom to offer it to.
 
 ## Stories
