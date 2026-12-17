@@ -46,8 +46,8 @@ The public site is on Vercel, with its database on Neon. Each push to `main` bui
 both jobs of the CI pass. Its migrations run before that, during the build. A version sent with `vercel deploy --prod`
 waits for the same jobs, so its commit must be on GitHub; otherwise, promote it by hand in Vercel.
 
-Each push to `dev` updates a second site, <https://choosy-git-dev-lean-8040.vercel.app>, open only to members of the Vercel
-team. It has its own database on Neon, the test mode, and 1500 made-up people from `backend/scripts/populate.py`.
+Each push to `dev` updates a second site, <https://choosy-git-dev-lean-8040.vercel.app>, open to everyone, so
+nothing private goes there. It has its own database on Neon, the test mode, and 1500 made-up people from `backend/scripts/populate.py`.
 
 On a server of your own instead, one container serves the app and the API on
 port 8080 of the host, for an HTTPS proxy to expose:

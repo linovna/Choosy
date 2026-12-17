@@ -1,4 +1,5 @@
 import io
+from types import SimpleNamespace
 
 import pytest
 from conftest import deezer_track, sign_up
@@ -7,6 +8,7 @@ from test_api import API, import_playlist, play
 from test_profiles import hide, profile, rate, show_to
 from test_social import ask, names
 
+from app.api.link_preview import _site
 from app.models import Invite, Playlist
 from app.services.deezer_service import DeezerService
 
@@ -145,6 +147,15 @@ def test_the_page_of_a_link_for_messages(client, auth, token):
     assert page.status_code == 200 and "L&quot;&lt;b&gt; ranked Discovery" in page.text and "<b>" not in page.text
     assert f'content="http://testserver/api/v1/invites/{token}/card.jpg"' in page.text
     assert client.get("/i/nothing").status_code == 404
+
+
+def test_the_picture_of_a_link_is_on_the_site_that_made_it(monkeypatch):
+    request = SimpleNamespace(headers={"host": "one-deployment.test"}, url=SimpleNamespace(scheme="https"))
+    monkeypatch.setenv("VERCEL_PROJECT_PRODUCTION_URL", "choosy.test")
+    monkeypatch.setenv("VERCEL_BRANCH_URL", "dev.choosy.test")
+    for env, site in (("production", "https://choosy.test"), ("preview", "https://dev.choosy.test")):
+        monkeypatch.setenv("VERCEL_ENV", env)
+        assert _site(request) == site
 
 
 @pytest.mark.parametrize("cover", [None, b"broken", "image"])
