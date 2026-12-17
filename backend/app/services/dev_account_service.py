@@ -141,7 +141,7 @@ class DevAccountService:
         # Taken if the account before this one got another email address in the settings.
         taken = db.scalar(select(AppUser.user_id).where(has_username(account.username)))
         user = AppUser(
-            username=new_username() if taken else account.username,
+            username=new_username(db) if taken else account.username,
             email=account.email,
             password_hash=get_password_hash(TEST_PASSWORD),
             is_active=True,

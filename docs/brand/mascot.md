@@ -130,8 +130,9 @@ The first real meeting with the mascot: the eyes climb on the edge of the window
 | Moment | The eyes |
 |---|---|
 | The window opens | Peep over the edge, climb on it, look at the person and `plead` |
+| The pointer moves | [Follow it](#motion), like all the large eyes |
 | Something is typed | Read it, from left to right. Typing cuts any mood |
-| Nothing is typed for a while | `eager`, then `plead`, in turn |
+| Nothing is typed for a while, and the pointer is still | `eager`, then `plead`, in turn |
 | An answer is given | `delight` |
 | The password | Go down and shut, so as not to look. Now and then they `peek`, and shut at once if the person types |
 | Something is refused | `startle` |

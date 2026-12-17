@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { XIcon } from "lucide-react";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { SignUpSteps, STEPS, type Credentials, type Step } from "@/components/account-form";
-import { MascotSymbol, type MascotHandle } from "@/components/mascot";
+import { BigMascot, type MascotHandle } from "@/components/mascot";
 import { Button } from "@/components/ui/button";
 import { DialogBackdrop } from "@/components/ui/dialog";
 import { api, session } from "@/lib/api";
@@ -22,7 +22,7 @@ export function CreateAccountDialog({ open, onOpenChange }: CreateAccountDialogP
   // Kept here: closing the window by accident must not erase what was typed.
   const [draft, setDraft] = useState<Credentials>({ email: "", password: "" });
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange} disablePointerDismissal>
       <DialogPrimitive.Portal>
         <DialogBackdrop />
         {/* High on a phone: the keyboard takes the bottom. Held by its top: the eyes must not move with the height of the content. */}
@@ -152,7 +152,7 @@ function Perched({ eyes }: { eyes: RefObject<MascotHandle | null> }) {
     <div className="pointer-events-none relative z-10 h-18 shrink-0 [clip-path:inset(-8rem_-8rem_0)] sm:h-28 sm:short:h-18" aria-hidden>
       {/* 8% is the empty margin of the symbol: the eyes stand on the edge. */}
       <div ref={body} className="flex h-full justify-center" style={{ transform: "translateY(8%)" }}>
-        <MascotSymbol ref={eyes} className="pointer-events-auto block h-full" />
+        <BigMascot ref={eyes} className="pointer-events-auto block h-full" />
       </div>
     </div>
   );
@@ -164,17 +164,27 @@ const caret = (length: number): Gaze => [-0.7 + Math.min(1, length / 28) * 1.4, 
 /** How long without typing before the eyes do something, in ms. */
 const PATIENCE = 4500;
 
+/** The eyes follow the pointer: nothing takes them away from it before it has been still for this long, in ms. */
+const STILL = 2000;
+
 /**
- * What the eyes do meanwhile: they ask for the account, read what is typed, shut for the password with a peek now
+ * What the eyes do meanwhile: they follow the pointer, ask for the account, read what is typed, shut for the password with a peek now
  * and then, and are delighted at each answer. When nothing is typed for a while, they cannot wait.
  */
 function useCompany(eyes: RefObject<MascotHandle | null>) {
   const step = useRef<Step | null>("email");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
+  const pointed = useRef(-Infinity);
+  /** The first `plead`, when the window opens, waits for nothing. */
+  const asked = useRef(false);
+
   const playIn = (ms: number, mood: Mood) => {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
+      const impatient = mood === "eager" || (mood === "plead" && asked.current);
+      if (impatient && performance.now() - pointed.current < STILL) return playIn(STILL, mood);
+      asked.current = true;
       eyes.current?.play(mood);
       if (step.current === "password") playIn(between(5000, 9000), "peek");
       else if (step.current) playIn(between(7000, 11000), mood === "eager" ? "plead" : "eager");
@@ -185,7 +195,12 @@ function useCompany(eyes: RefObject<MascotHandle | null>) {
   useEffect(() => {
     eyes.current?.hold(PERSON);
     start.current(CLIMB + 250, "plead");
-    return () => clearTimeout(timer.current);
+    const move = () => void (pointed.current = performance.now());
+    window.addEventListener("pointermove", move);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      clearTimeout(timer.current);
+    };
   }, [eyes]);
 
   return {

@@ -867,7 +867,7 @@ describe("session", () => {
       "GET /playlists": () => [playlist()],
       "POST /auth/convert": () => {
         // A real account from here on, before it has the name of its owner.
-        user = { ...me, username: "listener-1" };
+        user = { ...me, username: "Velvet Encore" };
         return { access_token: "mine" };
       },
       "PATCH /users/me": () => (user = me),
@@ -896,7 +896,7 @@ describe("session", () => {
       ...base,
       "GET /users/me": () => user,
       "POST /auth/convert": () => {
-        user = { ...me, username: "listener-1" };
+        user = { ...me, username: "Velvet Encore" };
         return { access_token: "mine" };
       },
     });
@@ -905,12 +905,14 @@ describe("session", () => {
     const email = await screen.findByLabelText("Your email");
     // Only the cross leaves before the account exists.
     expect(within(screen.getByRole("dialog")).getAllByRole("button").map((button) => button.textContent || button.ariaLabel)).toEqual(["Continue", "Close"]);
+    await userEvent.click(document.querySelector("[class*='bg-black/70']")!);
+    expect(email).toBeInTheDocument();
     await userEvent.type(email, "lea@example.com{Enter}");
     await userEvent.type(await screen.findByLabelText("Your password"), "password123{Enter}");
     await screen.findByLabelText("Your name");
     await userEvent.click(screen.getByRole("button", { name: "Later" }));
     expect(await screen.findByRole("heading", { name: "Account" })).toBeInTheDocument();
-    expect(within(screen.getByRole("main")).getByText("listener-1")).toBeInTheDocument();
+    expect(within(screen.getByRole("main")).getByText("Velvet Encore")).toBeInTheDocument();
   });
 
   test("an address already used is refused before the password, and signing in keeps it", async () => {

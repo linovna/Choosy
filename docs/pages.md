@@ -71,7 +71,9 @@ like joining someone: the eyes stand on its top edge and keep company ([how](bra
 
 - One question at a time, each with a title that speaks to the person: email, password, name. The buttons take the whole width: the
   main one, and from the second question a quiet one under it. Dots show the progress.
-- Before the account exists, only the cross leaves: no button suggests giving up. Once it exists, "Later" skips the name.
+- Before the account exists, only the cross (or Escape) leaves: no button suggests giving up, and a click beside the window
+  does nothing. Once it exists, "Later" skips the name: the account then has one made
+  of two words of music, like "Velvet Encore" (`backend/app/core/usernames.py`). It is not suggested in the field.
 - What was typed is kept when the window closes.
 - The end greets the person by their name; they stay on the page where they were.
 

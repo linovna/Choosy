@@ -1,4 +1,3 @@
-import secrets
 from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException, status
@@ -7,17 +6,21 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.security import create_access_token, get_password_hash, verify_password
-from app.models.app_user import AppUser
+from app.core.usernames import draw_username
+from app.models.app_user import AppUser, has_username
 
 
 def token_of(user: AppUser, *, expires_delta: timedelta | None = None) -> str:
     return create_access_token(subject=str(user.user_id), password_hash=user.password_hash, expires_delta=expires_delta)
 
 
-def new_username() -> str:
-    """Until the person chooses one, at the last step of sign-up. Not taken from the email address, which nobody else
-    may see."""
-    return f"listener-{secrets.token_hex(4)}"
+def new_username(db: Session) -> str:
+    """A free name, until the person chooses one."""
+    for attempt in range(20):
+        username = draw_username(numbered=attempt >= 5)
+        if not db.scalar(select(AppUser.user_id).where(has_username(username))):
+            break
+    return username
 
 
 class AuthService:
@@ -25,7 +28,7 @@ class AuthService:
         """Creates the account and signs it in. Returns a token."""
         self.check_free(db, email=email)
         user = AppUser(
-            username=new_username(),
+            username=new_username(db),
             email=email,
             password_hash=get_password_hash(password),
             is_active=True,
@@ -43,7 +46,7 @@ class AuthService:
         if not user or not user.is_guest:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This account is not a guest account")
         self.check_free(db, email=email)
-        user.username = new_username()
+        user.username = new_username(db)
         user.email = email
         user.password_hash = password_hash
         user.is_guest = False

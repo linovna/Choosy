@@ -3,6 +3,7 @@ from sqlalchemy import select
 from test_api import API
 
 from app.core.config import get_settings
+from app.core.usernames import FIRST_WORDS
 from app.models import AppUser
 
 
@@ -88,7 +89,7 @@ def test_a_test_account_that_changed_its_address_leaves_room_for_another(client,
     change = {"email": "alice@example.com", "current_password": "password"}
     assert client.patch(f"{API}/users/me", json=change, headers=headers).status_code == 200
     me = client.get(f"{API}/users/me", headers=headers_of(client, "Alice")).json()
-    assert me["username"].startswith("listener-")
+    assert me["username"].split()[0] in FIRST_WORDS
 
 
 def test_without_deezer_no_half_made_account_remains(client, deezer, test_mode, session_factory):
