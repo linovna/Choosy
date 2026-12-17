@@ -101,32 +101,60 @@ The logo, top left, is lively here as on the landing page, unless bigger eyes ar
 An album has the same page, with its artist and its year, and without the date of the last update. Its menu
 has no "Edit": its title and cover are the same for everyone.
 
-- Cover, title, who made it on Deezer, number of tracks, length, duels played, last update from Deezer, progress.
+From top to bottom: what it is and what the others think of it, the actions, the views, then the view chosen.
+
+- Cover, title, who made it on Deezer, number of tracks, length, duels played, progress until every track is placed.
 - The halo behind the header takes the colours of the track being heard, then those of the playlist again.
-- Podium, once each track has played two duels on average: small, above the list. On an album it shows no cover, since
-  all its tracks share the one at the top of the page.
-- On an album, from the same moment, two tabs under the header: "Ranking", with the podium and the list, and "Track by
-  track", a chart with one point per track, in the order of the album, higher when the rating is higher.
-  - Heights are proportional to the ratings, and the scale fits the album. It never covers less than 200 points, so that
-    small differences look small.
-  - It always fits the width of the page. When there is no room for the titles, the numbers of the tracks replace them.
-  - Pointing at a track shows its title and rating; a click or a tap also plays it. The highest and the lowest always show
-    their rating. A track still being placed is hollow; one without any duel has no point, and the line stops there.
+- Actions: the duel, which is the main one, then sharing. Everything rarer is in the menu.
+- Views, as tabs, with the search of the ranking and the volume on the same line:
+  - "Ranking", always;
+  - "Track by track", on an album, once each track has played two duels on average;
+  - "[History](#history)", from the first duel. Not for a visitor, who does not see the duels.
+
+### Ranking
+
 - Tracks by rating, then in the order of Deezer when ratings are equal, with search, preview, record and rating. A track without any duel shows no rank.
+- The first three have a large rank, once each track has played two duels on average. There is no podium above: it would repeat the first rows.
+- The rows of an album leave out what the header already says: the cover, the album, and the artist unless it is another one.
 - A bracket joins the tracks [tied for now](ranking-rules.md#tied-for-now), with one line under the list to say what it means.
 - A [favourite that stands out](ranking-rules.md#a-favourite-that-stands-out) is announced above the list, with its lead and how rare it is.
 - The margin of each rating, under it, for those who turned it on in the settings.
-- The update button takes the latest tracks from Deezer and keeps the ranking. It then lists the new tracks,
-  those that are back with their rating, and those that left.
-- The share button, next to the update one, opens the list of people who rank the playlist, with the duels each
+- A visitor only looks and listens. One button imports the same playlist for them to rank.
+- Removing a track always asks for confirmation.
+
+### Track by track
+
+A chart with one point per track, in the order of the album, higher when the rating is higher.
+
+- Heights are proportional to the ratings, and the scale fits the album. It never covers less than 200 points, so that
+  small differences look small.
+- It always fits the width of the page. When there is no room for the titles, the numbers of the tracks replace them.
+- Pointing at a track shows its title and rating; a click or a tap also plays it. The highest and the lowest always show
+  their rating. A track still being placed is hollow; one without any duel has no point, and the line stops there.
+
+### History
+
+The rating of each track along the duels: the ratings the ranking showed at the time, up to those of today.
+
+- The five best tracks are drawn in colour, all the others in grey behind them. Along the bottom, the number of duels, not
+  the date: a month without playing would be a long flat line.
+- The list under the chart has every track, best first: a touch draws it in colour, or takes it off. Six at most, so that the colours stay
+  apart: the next one takes the place of the oldest.
+- Pointing at the chart gives the date and the ratings at that moment. With a mouse, the closest curve lights up with its title, and
+  a click keeps it in colour. A finger only reads.
+- A curve starts just before the first duel of its track. At most 60 moments are drawn, however many duels there are.
+
+### Around the ranking
+
+- "Update from Deezer", in the menu, also on the home page, takes the latest tracks and keeps the ranking. It then lists the new tracks,
+  those that are back with their rating, and those that left. The menu of a playlist says when it was last done.
+- The share button opens the list of people who rank the playlist, with the duels each
   played. The owner adds friends there and takes people out. Once shared, the button shows their pictures.
 - Deleting or starting over a shared playlist says that everyone loses it.
 - "Hidden" follows the figures when the owner keeps it off their profile; the others see the owner's name, which leads to their profile.
 - Under an album, "See everyone's ranking" leads to [its common ranking](#album-by-everyone).
 - The [friends who rank it too](social-rules.md#friends-who-rank-the-same-music), as overlapping faces, those with the most
   duels first. A face opens that friend's ranking: ratings, duels played, progress. Beyond five, three dots list them all.
-- A visitor only looks and listens. One button imports the same playlist for them to rank.
-- Removing a track always asks for confirmation.
 
 ## Search
 

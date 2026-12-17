@@ -130,7 +130,7 @@ describe("a change shows what the server answered, and reloads only the list", (
 
   test("updating from Deezer, which also changes the tracks", async () => {
     const { during } = await page();
-    const requests = await during(() => userEvent.click(screen.getByRole("button", { name: "Update from Deezer" })));
+    const requests = await during(() => menu("Update from Deezer"));
     expect(requests).toEqual(["POST /playlists/1/sync", "GET /playlists/1/tracks", "GET /playlists"]);
   });
 

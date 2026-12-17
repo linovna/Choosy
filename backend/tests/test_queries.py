@@ -68,6 +68,9 @@ def test_pages_take_few_statements(client, auth, deezer, playlist_id, session_fa
     for who in (auth, max_):  # the owner, then someone who only looks
         assert statements("GET", f"/playlists/{playlist_id}", who) == 2
         assert statements("GET", f"/playlists/{playlist_id}/tracks", who) == 3
+    for a, b in ((101, 102), (103, 104), (101, 103)):
+        answer(client, auth, playlist_id, a, b, "A")
+    assert statements("GET", f"/playlists/{playlist_id}/history", auth) == 3
     assert statements("GET", "/friends", auth) == statements("GET", "/friends/suggestions", auth) == 2
     assert statements("GET", "/profiles?username=lea", auth) <= 8
     assert statements("GET", "/profiles?username=lea", max_) <= 12

@@ -20,6 +20,8 @@ export const playlistQuery = (id: number) =>
   queryOptions({ queryKey: ["playlists", id], queryFn: () => api.playlist(id) });
 export const tracksQuery = (id: number) =>
   queryOptions({ queryKey: ["playlists", id, "tracks"], queryFn: () => api.playlistTracks(id) });
+export const historyQuery = (id: number) =>
+  queryOptions({ queryKey: ["playlists", id, "history"], queryFn: () => api.history(id) });
 export const membersQuery = (id: number) =>
   queryOptions({ queryKey: ["playlists", id, "members"], queryFn: () => api.members(id) });
 export const albumSearchQuery = (q: string) =>
@@ -123,10 +125,15 @@ export const keep = {
   withoutTrack: (client: QueryClient, playlist: Playlist, trackId: number) =>
     Promise.all([
       patch<RankedTrack[]>(client, tracksQuery(playlist.playlist_id).queryKey, (rows) => rows.filter((r) => r.track.track_id !== trackId)),
+      client.invalidateQueries({ queryKey: historyQuery(playlist.playlist_id).queryKey }),
       keep.playlist(client, playlist),
     ]),
   newTracks: (client: QueryClient, playlist: Playlist) =>
-    Promise.all([client.invalidateQueries({ queryKey: tracksQuery(playlist.playlist_id).queryKey }), keep.playlist(client, playlist)]),
+    Promise.all([
+      client.invalidateQueries({ queryKey: tracksQuery(playlist.playlist_id).queryKey }),
+      client.invalidateQueries({ queryKey: historyQuery(playlist.playlist_id).queryKey }),
+      keep.playlist(client, playlist),
+    ]),
   /** Deleted or left. Its page is still open: asking for it again would only fail. */
   gone: (client: QueryClient, id: number) =>
     Promise.all([

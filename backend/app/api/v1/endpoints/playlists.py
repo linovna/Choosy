@@ -8,6 +8,7 @@ from app.models.playlist import Playlist
 from app.schemas.playlists import (
     ImportPlaylistRequest,
     ImportPlaylistResponse,
+    PlaylistHistory,
     PlaylistPublic,
     PlaylistUpdateRequest,
     Role,
@@ -18,6 +19,7 @@ from app.schemas.tracks import PlaylistTrackPublic, TrackPublic
 from app.services.cover_service import CoverService
 from app.services.deezer_service import DeezerService
 from app.services.demo_service import DemoDeezer
+from app.services.history_service import HistoryService
 from app.services.playlist_service import PlaylistService, precision_of
 from app.services.sharing_service import SharingService
 
@@ -141,6 +143,16 @@ def list_playlist_tracks(
         )
         for place, (pt, tie) in enumerate(zip(rows, ties, strict=True))
     ]
+
+
+@router.get("/{playlist_id}/history", response_model=PlaylistHistory)
+def get_history(
+    playlist_id: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+):
+    """The ratings along the duels. The titles are those of the list of tracks."""
+    return HistoryService().get_history(db, user_id=current_user.user_id, playlist_id=playlist_id)
 
 
 @router.get("/{playlist_id}/members", response_model=list[PlaylistMemberPublic])

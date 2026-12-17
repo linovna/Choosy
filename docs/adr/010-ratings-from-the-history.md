@@ -9,8 +9,8 @@ settles, cannot read "much better", and lets the most active person of a shared 
 with one voice per person and a doubt per rating. Each duel therefore keeps its author's voice, its sides and its exact
 answer, and a year of duels can be put away behind its ratings. Figures: [`docs/ranking/`](../ranking/README.md).
 
-**Price.** The playlist is locked during an answer, and all its ratings may change at once. A rating cannot be followed
-duel by duel in the history: a curve has to be computed again. Undoing gives ratings close to the former ones, not equal.
+**Price.** The playlist is locked during an answer, and all its ratings may change at once. The history of a
+rating is only known at the duels of its track. Undoing gives ratings close to the former ones, not equal.
 
 **Rejected.** An Elo whose step shrinks: simpler, but it learns neither the scale nor the meaning of a strong choice.
 Capped weights per person: more balanced between two opposite tastes, but a newcomer disturbs the ranking twice as much.

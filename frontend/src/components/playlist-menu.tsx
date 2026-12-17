@@ -1,13 +1,14 @@
-import { EllipsisIcon, EyeIcon, EyeOffIcon, LogOutIcon, PencilIcon, Trash2Icon } from "lucide-react";
+import { EllipsisIcon, EyeIcon, EyeOffIcon, LogOutIcon, PencilIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Cover } from "@/components/cover";
+import { useSync } from "@/components/sync";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog, Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { api, type Playlist } from "@/lib/api";
-import { exact, plural } from "@/lib/format";
+import { exact, formatDaysAgo, plural } from "@/lib/format";
 import { keep, useMe, usePlaylistMutation } from "@/lib/queries";
 
 interface PlaylistMenuProps {
@@ -16,7 +17,7 @@ interface PlaylistMenuProps {
   onGone?: () => void;
 }
 
-/** "…" button of a playlist: its owner edits or deletes it, a member leaves it. */
+/** "…" button of a playlist: its owner edits, updates or deletes it, a member leaves it. */
 export function PlaylistMenu(props: PlaylistMenuProps) {
   const { data: me } = useMe();
   if (!me || props.playlist.role === "viewer") return null;
@@ -70,6 +71,7 @@ function OwnerMenu({ playlist, onGone, canHide }: PlaylistMenuProps & { canHide:
     setOpenings((n) => n + 1);
     setDialog("edit");
   };
+  const sync = useSync(playlist.playlist_id);
   const hide = usePlaylistMutation((is_hidden: boolean) => api.updatePlaylist(playlist.playlist_id, { is_hidden }), keep.playlist);
   const remove = usePlaylistMutation(
     () => api.deletePlaylist(playlist.playlist_id),
@@ -87,6 +89,16 @@ function OwnerMenu({ playlist, onGone, canHide }: PlaylistMenuProps & { canHide:
               <PencilIcon /> Edit
             </MenuItem>
           )}
+          <MenuItem onClick={sync.run} disabled={sync.isRunning} aria-label="Update from Deezer">
+            <RefreshCwIcon />
+            <span>
+              Update from Deezer
+              {/* The tracks of an album do not change. */}
+              {playlist.kind === "playlist" && (
+                <span className="block text-xs font-normal text-muted-foreground">Last time: {formatDaysAgo(playlist.synced_at)}</span>
+              )}
+            </span>
+          </MenuItem>
           {canHide && (
             <MenuItem onClick={() => hide.mutate(!playlist.is_hidden, { onError: (error) => toast.error(error.message) })}>
               {playlist.is_hidden ? <EyeIcon /> : <EyeOffIcon />} {playlist.is_hidden ? "Show on profile" : "Hide from profile"}
@@ -98,6 +110,7 @@ function OwnerMenu({ playlist, onGone, canHide }: PlaylistMenuProps & { canHide:
         </MenuContent>
       </Menu>
 
+      {sync.report}
       <EditDialog
         key={openings}
         playlist={playlist}

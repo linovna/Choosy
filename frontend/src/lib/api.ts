@@ -157,6 +157,15 @@ export interface RankedTrack {
   draws: number;
 }
 
+/** The ratings at a few moments, evenly spaced in duels. Empty without any duel. */
+export interface RatingHistory {
+  /** Duels played at each moment, from 0. */
+  duels: number[];
+  dates: string[];
+  /** By track id, the rating at each moment; null before its first duel. */
+  ratings: Record<string, (number | null)[]>;
+}
+
 /** An album as everyone ranks it. */
 export interface Album {
   /** On Deezer. */
@@ -349,6 +358,7 @@ export const api = {
   searchDeezer: (q: string) => request<Album[]>("GET", `/albums/deezer?q=${encodeURIComponent(q)}`),
   album: (id: number) => request<AlbumRanking>("GET", `/albums/${id}`),
 
+  history: (id: number) => request<RatingHistory>("GET", `/playlists/${id}/history`),
   members: (id: number) => request<Member[]>("GET", `/playlists/${id}/members`),
   addMember: (id: number, userId: number) => request<Member[]>("POST", `/playlists/${id}/members`, { user_id: userId }),
   removeMember: (id: number, userId: number) => request<{ ok: true }>("DELETE", `/playlists/${id}/members/${userId}`),

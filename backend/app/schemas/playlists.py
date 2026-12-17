@@ -49,6 +49,18 @@ class PlaylistPublic(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class PlaylistHistory(BaseModel):
+    """The ratings at a few moments, evenly spaced in duels. Empty without any duel."""
+
+    duels: list[int] = Field(description="Duels played at each moment, from 0")
+    dates: list[datetime]
+    ratings: dict[int, list[int | None]] = Field(
+        description="By track id, the rating at each moment; null before its first duel"
+    )
+
+    model_config = {"from_attributes": True}
+
+
 class PlaylistUpdateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

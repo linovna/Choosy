@@ -387,8 +387,8 @@ describe("shared playlist", () => {
 
     expect(screen.getByText("Song 1")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Remove Song 1" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Update from Deezer" })).not.toBeInTheDocument();
     await userEvent.click(await screen.findByRole("button", { name: "Options for Road trip" }));
+    expect(screen.queryByRole("menuitem", { name: "Update from Deezer" })).not.toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: "Delete" })).not.toBeInTheDocument();
     await userEvent.click(await screen.findByRole("menuitem", { name: "Leave" }));
     await userEvent.click(await screen.findByRole("button", { name: "Leave" }));

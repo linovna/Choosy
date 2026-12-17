@@ -99,7 +99,7 @@ Ranking must not feel repetitive, above all with a short album. So each person r
 - When every pair left would break that, the dose is done: the app suggests ranking something else.
 - From 30 tracks (`LONG_PLAYLIST`), a dose would be too long: the app suggests it every 20 duels instead
   (`DUELS_BEFORE_PAUSE`), even if a dose ends in between. What was heard still counts after such a pause. A shorter
-  playlist always reaches the end of its dose, and its podium is there at the first pause: when the last tracks of the
+  playlist always reaches the end of its dose, and its first three places stand out at the first pause: when the last tracks of the
   dose cannot meet, one more duel completes it, where a track may play a
   third time or a pair meet again.
 - Whoever keeps going after the end of a dose gets another one, with the same limits again, and so on.

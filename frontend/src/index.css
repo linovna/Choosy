@@ -44,6 +44,14 @@
   --color-primary-text: #c78bff;
   --color-ring: #c78bff;
 
+  /* Curves of a chart, in this order: neighbours stay apart for colour-blind people. */
+  --color-line-1: #b15aff;
+  --color-line-2: #e76624;
+  --color-line-3: #00a888;
+  --color-line-4: #d28e05;
+  --color-line-5: #e24d8b;
+  --color-line-6: #338ced;
+
   --color-destructive: #ff8f8f;
   --color-success: #6fd7a7;
   --color-gold: #f2b93b;
@@ -51,6 +59,16 @@
 
   --radius-cover: 0.75rem;
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-unroll: unroll 900ms var(--ease-out-soft);
+  @keyframes unroll {
+    from {
+      clip-path: inset(-1rem 100% -1rem -1rem);
+    }
+    to {
+      clip-path: inset(-1rem -1rem -1rem -1rem);
+    }
+  }
 
   --animate-equalize: equalize 900ms ease-in-out infinite;
   @keyframes equalize {

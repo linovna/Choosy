@@ -44,7 +44,7 @@ One choice for the whole account:
 - A playlist can be **hidden**: it leaves the profile, and only the people who rank it can open it.
 - To the others, a closed profile is a name, a picture and a button to ask for friendship. Nothing else shows, not even by a
   direct link to a playlist.
-- A visitor sees the ranking and plays the previews, and can import the same music to rank it. The duels and the list
+- A visitor sees the ranking and plays the previews, and can import the same music to rank it. The duels, their history and the list
   of members are for those who rank it.
 - People who already rank a shared playlist stay in it, whatever its owner chooses.
 

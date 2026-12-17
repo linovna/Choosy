@@ -62,9 +62,10 @@ needed, since it always is.
 **Voice.** One per person and playlist, with their threshold of "much better" and their margin for draws. It stays when the
 account is deleted: otherwise all the duels without an author would be read as one very active person.
 
-**Ratings before and after a duel.** What the person saw move on the screen, the local update. They do not describe the
-whole playlist, since the other tracks move at the next refit. Curves over time are computed by replaying the refit at
-a few dates.
+**Ratings before and after a duel.** What the person saw move on the screen, the local update. The ratings before it are
+those of the ranking at that moment, refits included: they draw the [history](../pages.md#history) in one statement, without any
+calculation (`history_service.py`). Between two duels of a track, its small moves at the refits are not known. Reading it takes about
+30 ms after 500 duels, 0.6 s after 50,000.
 
 **The duels of a track** are found by the indexes on each side of the duel. Those of a track removed from the playlist stay in the
 calculation, since they still teach something about the others.

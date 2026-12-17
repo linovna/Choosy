@@ -52,6 +52,7 @@ Names follow shadcn, so its recipes work unchanged.
 | `primary` | purple **fills**: main button, progress, winner's ring |
 | `primary-text` | purple **text**: lighter, readable on every surface |
 | `destructive`, `success` | deletion and errors; rating gains |
+| `line-1` to `line-6` | curves of a chart, in this order, always with the title next to the colour; never anything else |
 | `gold`, `gold-light` | the gold record of a finished ranking, nothing else: it stays a reward |
 | `ring` | keyboard focus |
 

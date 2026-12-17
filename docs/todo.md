@@ -7,11 +7,6 @@ Le système étudié dans [`ranking/`](ranking/README.md) est en place ([règles
 - les mesures que seuls de vrais comptes peuvent donner, et les choix de produit encore ouverts :
   [liste](ranking/README.md#what-is-still-open). L'extrait entendu en premier et le côté sont déjà enregistrés.
 
-## Historique des notes
-
-Un onglet de plus sur la page d'une playlist ou d'un album, à côté de « Ranking » et « Track by track » : l'évolution de la
-note de chaque titre dans le temps.
-
 ## Ambition : l'IMDb de la musique
 
 Devenir la référence que l'on consulte pour savoir quelle musique est populaire, à quel point, et pour comparer des
@@ -114,18 +109,6 @@ Ce qu'il faut savoir de Web Analytics :
 - Il s'arrête à 50 000 pages vues par mois, et n'a pas d'événements personnalisés : duels et inscriptions se comptent chez nous.
 - Un visiteur est oublié après 24 heures : additionner les jours compte plusieurs fois ceux qui reviennent.
 - Les pages sont comptées sans pseudo ni numéro (`frontend/src/lib/page-pattern.ts`) : on ne sait pas qui a vu quoi.
-
-## Historique d'une playlist
-
-Voir l'évolution des notes d'une playlist au fil des duels. `Comparison` garde ce que la personne a vu bouger, pas les
-autres titres, réajustés à chaque tour : rejouer le calcul à quelques dates
-([détail](ranking/building.md#what-is-stored)).
-
-À faire de manière optimisée :
-- une seule requête pour toute la playlist, jamais une par titre
-- un nombre de points limité par courbe (par jour ou tous les N duels), calculé en SQL et non dans le navigateur
-- quelques titres affichés au départ (le top 5), les autres à la demande
-- mesurer avec 50 000 duels avant d'ajouter un index ou un cache
 
 ## Exportation des playlists back to Deezer
 

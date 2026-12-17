@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { cn } from "@/lib/cn";
 import { onIntent } from "@/lib/intent";
 
 /** The parts of a page, each with its own address. */
-export function Tabs({ label, children }: { label: string; children: ReactNode }) {
+export function Tabs({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
   return (
-    <nav aria-label={label} className="-mx-4 mb-8 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+    <nav aria-label={label} className={cn("-mx-4 mb-8 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0", className)}>
       {children}
     </nav>
   );
