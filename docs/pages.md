@@ -352,7 +352,7 @@ Where a [link](social-rules.md#inviting-by-link) leads. It must make a stranger 
 
 ## Friends
 
-Three tabs: one's friends, meeting people, and the map of tastes. On a large screen, a list is on the left and the person chosen in it on the right:
+Three tabs under the title: one's friends, meeting people, and the map of tastes. On a large screen, a list is on the left and the person chosen in it on the right:
 the start of their profile, where a press anywhere opens the whole of it. On a smaller one, a name leads to the profile.
 
 - "Your friends": the first one is shown until another is chosen. No button beside the names nor in what is shown: removing a friend is rare, and
@@ -506,5 +506,5 @@ All of them:
 - Anyone can read it, without an account too, so that its address can be sent.
 - Somewhat hidden: a quiet link at the end of the settings, of a ranking and of the one of everyone once they have figures, the last two to their
   own section. Elsewhere, no text is added: words already there, where a figure raises the question, lead to its explanation under a faint dotted
-  line. They are the rarity and the closeness on the taste map, the songs in common of a compatibility, the rarity of a song that stands out, the
-  records of the collection, and the final that is not open yet. Nothing around the duels nor at the end of a dose.
+  line. They are the closeness on the taste map, the songs in common of a compatibility, the rarity of a song that stands out, and the final
+  that is not open yet. Nothing around the duels nor at the end of a dose.
