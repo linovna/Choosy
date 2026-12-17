@@ -52,15 +52,6 @@ export function SkinList() {
   const toFind = skins?.filter((skin) => !skin.is_earned) ?? [];
   return (
     <>
-      <div className="mb-4 flex items-center justify-between gap-4">
-        <p className="text-muted-foreground">Pick what your records look like.</p>
-        <div className="group flex shrink-0 gap-1.5 sm:gap-3">
-          {RECORD_NAMES.map((record, i) => (
-            <RecordDisc key={`${worn}.${record}`} record={record} skin={worn} ranking={i + 2} arrives={i * 80} delay={i * 80} className="size-11" />
-          ))}
-        </div>
-      </div>
-
       {!skins ? (
         <div className={GRID} aria-label="Loading">
           {Array.from({ length: 4 }, (_, i) => (

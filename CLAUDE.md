@@ -37,10 +37,12 @@ check it out, the first push below updates that folder.
 ```bash
 git merge dev    # solve the conflicts here, and run the checks again if it brought anything
 git push --receive-pack='git -c receive.denyCurrentBranch=updateInstead receive-pack' . \
-  "$(git commit-tree 'HEAD^{tree}' -p dev -m 'What changed and why')":refs/heads/dev
+  "$(git commit-tree 'HEAD^{tree}' -p "$(git merge-base HEAD dev)" -m 'What changed and why')":refs/heads/dev
 git push origin dev
 ```
 
+- The parent is the `dev` that you merged and checked, never `-p dev`: with it, what another session pushed in the meantime, or what
+  an unfinished merge left out, would be erased without a word.
 - The first push only writes to the local repository. If it is refused, another session was faster (start again from
   `git merge dev`) or the main folder has uncommitted changes (tell Lino). Never force either push.
 - GitHub does not test `dev`, by choice, to spare its Actions: the checks you run here are the only ones before a release.
