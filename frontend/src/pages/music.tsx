@@ -71,12 +71,14 @@ function Music({ playlists }: { playlists: Playlist[] }) {
     setParams(writeFilters({ ...filters, search: typed, ...change }), { replace: true, preventScrollReset: true });
   const view = usePreference("musicView");
 
-  const { kind, status } = filters;
+  const { status } = filters;
+  const kinds = byKind(playlists).map(({ title, items }) => ({ title, value: items[0]!.kind }));
+  // Someone who has only playlists sees them, whatever the address says.
+  const kind = (kinds.find((k) => k.value === filters.kind) ?? kinds[0]!).value;
   const matching = found(playlists, useDeferredValue(typed));
-  const ofKind = matching.filter((p) => !kind || p.kind === kind);
+  const ofKind = matching.filter((p) => p.kind === kind);
   const ofStatus = matching.filter((p) => !status || STATUSES[status].has(p));
-  const groups = byKind(sorted(ofKind.filter((p) => !status || STATUSES[status].has(p)), filters));
-  const hasBoth = byKind(playlists).length > 1;
+  const shown = sorted(ofStatus.filter((p) => p.kind === kind), filters);
   const sortBy = (sort: Sort) => show({ sort, reversed: sort === filters.sort && !filters.reversed });
 
   const statusItems = [null, ...(Object.keys(STATUSES) as Status[])].map((value) => (
@@ -108,13 +110,13 @@ function Music({ playlists }: { playlists: Playlist[] }) {
         <ImportButton />
       </PageHead>
       <div className="mb-6 flex items-center gap-4">
-        {hasBoth && (
+        {kinds.length > 1 && (
           <Tabs label="Kind" className="mb-0 min-w-0">
-            {[{ value: null, title: "All", items: playlists }, ...byKind(playlists).map((k) => ({ ...k, value: k.items[0]!.kind }))].map(({ value, title }) => (
+            {kinds.map(({ value, title }) => (
               <Tab key={title} to={{ search: String(new URLSearchParams(writeFilters({ ...filters, search: typed, kind: value }))) }} active={kind === value}>
                 {title}{" "}
-                <span className="ml-0.5 text-sm font-medium tabular-nums opacity-60 max-sm:hidden">
-                  {ofStatus.filter((p) => !value || p.kind === value).length}
+                <span className="ml-0.5 text-sm font-medium tabular-nums opacity-60">
+                  {ofStatus.filter((p) => p.kind === value).length}
                 </span>
               </Tab>
             ))}
@@ -157,28 +159,23 @@ function Music({ playlists }: { playlists: Playlist[] }) {
         </div>
       </div>
 
-      {groups.length === 0 && <p className="py-12 text-center text-muted-foreground">{typed ? `Nothing matches “${typed}”.` : "Nothing here."}</p>}
-      {groups.map(({ title, items }, i) => (
-        <section key={title} aria-label={title} className="mb-8">
-          {hasBoth && !kind && (
-            <h2 className="mb-2 text-xl">
-              {title} <span className="ml-1 font-sans text-sm font-medium text-muted-foreground tabular-nums">{items.length}</span>
-            </h2>
-          )}
+      {shown.length === 0 && <p className="py-12 text-center text-muted-foreground">{typed ? `Nothing matches “${typed}”.` : "Nothing here."}</p>}
+      {shown.length > 0 && (
+        <section aria-label={byKind(shown)[0]!.title} className="mb-8">
           {view === "covers" ? (
             <ul className={COVERS}>
-              {items.map((p) => (
+              {shown.map((p) => (
                 <PlaylistCard key={p.playlist_id} playlist={p} detail={authorOf(p)} />
               ))}
             </ul>
           ) : (
             <>
-              {i === 0 && <Header {...filters} onSort={sortBy} />}
-              <Rows items={items} />
+              <Header {...filters} onSort={sortBy} />
+              <Rows items={shown} />
             </>
           )}
         </section>
-      ))}
+      )}
     </>
   );
 }

@@ -141,13 +141,13 @@ What should please ([what it may reveal](social-rules.md#suggested-albums)):
 
 Everything one ranks, shared playlists included, with its figures: as much as possible on one screen.
 
-- Albums, then playlists, as in the side bar and on profiles. A line gives the cover, title, artist and year of an album or Deezer creator of
+- Two tabs: albums, where it opens, and playlists. They are never mixed, and someone who has only one kind sees no tab. A line gives the cover, title, artist and year of an album or Deezer creator of
   a playlist, how far the ranking is, then the tracks, the duels and the last one. Narrow screens keep the first ones.
 - The menu edits (title, cover: an image to send, or the one of
   Deezer), hides from the profile or deletes; a member can only leave. A small sign says what is shared or hidden.
 - Covers instead of lines, for who prefers them: the choice is remembered on this device.
-- Filters: the search, tabs for albums or playlists only, and a menu for those not started, in progress or ranked (with a record). Each
-  choice counts what it would show. On a phone, one button opens this menu and the order together.
+- Filters: the search, and a menu for those not started, in progress or ranked (with a record). Each
+  choice and each tab counts what it would show. On a phone, one button opens this menu and the order together.
 - Sorted by the last duel at first. Progress goes on past the first record: gold comes after a ranking without one, and before
   platinum. The header of the list sorts it, or a menu where there is none. Choosing the same order again reverses it.
 - Filters and order are in the address, so that Back finds them again.

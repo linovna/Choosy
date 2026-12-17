@@ -69,7 +69,7 @@ test("all the music, sorted, filtered and searched, with everything in the addre
   const { router } = open("/music");
   await screen.findByRole("region", { name: "Albums" });
   expect(titles("Albums")).toEqual(["AM", "Blonde", "SOS"]);
-  expect(titles("Playlists")).toEqual(["Road trip"]);
+  expect(screen.queryByRole("region", { name: "Playlists" })).not.toBeInTheDocument();
 
   // Twice the same order: the least advanced first.
   await userEvent.click(screen.getByRole("button", { name: "Progress" }));
@@ -78,14 +78,14 @@ test("all the music, sorted, filtered and searched, with everything in the addre
   expect(router.state.location.search).toBe("?sort=progress&reversed=");
 
   await userEvent.click(screen.getByRole("button", { name: "Any progress" }));
-  await userEvent.click(await screen.findByRole("menuitem", { name: /^In progress\s*2$/ }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: /^In progress\s*1$/ }));
   expect(titles("Albums")).toEqual(["Blonde"]);
   const kinds = within(screen.getByRole("navigation", { name: "Kind" }));
-  expect(kinds.getByRole("link", { name: /^Playlists\s*1$/ })).toBeInTheDocument();
+  await userEvent.click(kinds.getByRole("link", { name: /^Playlists\s*1$/ }));
+  expect(router.state.location.search).toBe("?kind=playlist&status=started&sort=progress&reversed=");
+  expect(titles("Playlists")).toEqual(["Road trip"]);
+  expect(screen.queryByRole("region", { name: "Albums" })).not.toBeInTheDocument();
   await userEvent.click(kinds.getByRole("link", { name: /^Albums\s*1$/ }));
-  expect(router.state.location.search).toBe("?kind=album&status=started&sort=progress&reversed=");
-  expect(screen.queryByRole("region", { name: "Playlists" })).not.toBeInTheDocument();
-  await userEvent.click(kinds.getByRole("link", { name: /^All/ }));
   await userEvent.click(screen.getByRole("button", { name: /^In progress/ }));
   await userEvent.click(await screen.findByRole("menuitem", { name: /^Any progress/ }));
 

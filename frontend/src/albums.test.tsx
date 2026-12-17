@@ -21,6 +21,7 @@ test("albums and playlists are apart in your music", async () => {
   expect(albums.getByRole("link", { name: "Discovery" })).toHaveAttribute("href", "/playlists/2");
   expect(albums.getByText("Daft Punk")).toBeInTheDocument();
   expect(albums.queryByText("Road trip")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("link", { name: /^Playlists\s*1$/ }));
   expect(within(screen.getByRole("region", { name: "Playlists" })).getByRole("link", { name: "Road trip" })).toBeInTheDocument();
 });
 

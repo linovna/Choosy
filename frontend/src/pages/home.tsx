@@ -83,7 +83,7 @@ function Shelves({ playlists, toRank }: { playlists: Playlist[]; toRank: Suggest
         <Shelf
           title="Ready to rank"
           action={
-            <Link to="/music?status=new" className="px-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground">
+            <Link to={`/music?${waiting.some((p) => p.kind === "album") ? "" : "kind=playlist&"}status=new`} className="px-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground">
               See all
             </Link>
           }
