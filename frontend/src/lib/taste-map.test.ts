@@ -1,15 +1,10 @@
 import { expect, test } from "vitest";
-import { crowding, frame, readable, spotsOf } from "@/lib/taste-map";
+import { frame, nearest, readable, spotsOf } from "@/lib/taste-map";
 
 test("the map fits the drawing, and a distance is the same both ways", () => {
   const { place } = frame([{ x: -1, y: -0.5 }, { x: 1, y: 0.5 }], 400, 400, 20);
   expect(place({ x: -1, y: 0 }).left).toBeCloseTo(0.05);
   expect(place({ x: 0, y: 0.5 }).top).toBeCloseTo(0.5 - 0.225);
-});
-
-test("the busiest place is where most people are", () => {
-  const points = [...Array.from({ length: 5 }, () => ({ left: 0.2, top: 0.2 })), { left: 0.9, top: 0.9 }];
-  expect(points.map(crowding(points).at)).toEqual([1, 1, 1, 1, 1, expect.closeTo(0.2)]);
 });
 
 test("a name is not written over a face, nor over a name more useful than it", () => {
@@ -20,4 +15,13 @@ test("a name is not written over a face, nor over a name more useful than it", (
 
 test("positions come as thousandths", () => {
   expect(spotsOf([500, -250, 0, 1000])).toEqual([{ x: 0.5, y: -0.25 }, { x: 0, y: 1 }]);
+});
+
+test("a press finds the closest dot, zoomed or not, and nobody too far", () => {
+  const { place } = frame([{ x: -1, y: -1 }, { x: 1, y: 1 }], 100, 100, 0);
+  const people = [{ x: 0, y: 0, name: "lea" }, { x: 0.1, y: 0, name: "max" }];
+  const press = (x: number, y: number, camera = { zoom: 1, x: 0, y: 0 }) => nearest(people, { x, y }, 8, place, camera, { width: 100, height: 100 })?.name;
+  expect([press(51, 50), press(54, 50), press(70, 50)]).toEqual(["lea", "max", undefined]);
+  expect(press(120, 100, { zoom: 2, x: 0, y: 0 })).toBeUndefined();
+  expect(press(108, 100, { zoom: 2, x: 0, y: 0 })).toBe("max");
 });

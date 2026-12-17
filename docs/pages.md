@@ -362,10 +362,15 @@ the start of their profile, where a press anywhere opens the whole of it. On a s
     the profile. A card leads to the profile.
 - "Taste map": is my taste [niche or mainstream](ranking/vectors.md#niche-or-mainstream), and who is around me?
   - In words first, with the part of the people whose taste is more common, and on a line from mainstream to niche.
-  - Then [everyone as a dot](social-rules.md#the-map-of-tastes), brighter where they are many. My picture stands out, my friends have theirs, which leads to their profile, and
-    artists name the parts of the map. A name that would cover another, or a face, is left out: coming closer makes room for more.
-  - It moves like any map: drag, wheel, two fingers, double click, buttons, or the keyboard. "Find me" brings my picture to the middle. While all of it
-    shows, one finger, or the wheel going down, scrolls the page.
+  - Then [everyone as a dot](social-rules.md#the-map-of-tastes). My picture stands out, my friends have theirs, and artists name the parts of the map.
+    A name that would cover another, or a face, is left out: coming closer makes room for more.
+  - Each crowd is a region with a colour of its own. From far away, the colours say where the crowds are; closer, they give way to a relief, whose lines go
+    around the places where people are many.
+  - "Full screen" is how it is meant to be used: nothing else shows but my verdict. Back or Escape leaves it, and Back from a profile returns to it.
+  - The pointer shows the name of a dot. A press on a dot or on a friend opens a small preview beside the map, which still moves: picture,
+    compatibility, favourites to listen to, "Add friend" and "See profile". A dot without a name says "Private profile".
+  - It moves like any map: drag, wheel, two fingers, double click, buttons, or the keyboard, where Enter shows who is in the middle. "Find me" brings my picture to
+    the middle. Outside the full screen, while all of it shows, one finger, or the wheel going down, scrolls the page.
   - With too little ranked, the map shows without me. With fewer than 200 people, the eyes say how many it takes.
 - The search and the person chosen are in the address, so that Back finds them again.
 - Asking a person who already asked makes you friends at once.

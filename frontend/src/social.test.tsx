@@ -166,6 +166,7 @@ test("the map says how rare my taste is, and leads to my friends", async () => {
       nb_people: 1500,
       people_needed: 200,
       dots: [0, 0, 500, 500, -500, 250],
+      names: ["zoe", null, null],
       landmarks: [{ name: "Stromae", x: -0.5, y: 0.2 }],
       friends: [{ ...max, x: 0.4, y: 0.4 }],
       me: { x: 0, y: 0.1, rarity: 0.83, share: 0.04, is_sure: true },
@@ -178,12 +179,33 @@ test("the map says how rare my taste is, and leads to my friends", async () => {
   expect(within(screen.getByRole("list", { name: "Your friends on the map" })).getByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max");
 });
 
+test("a friend on the map opens a preview, and Escape closes it before the full screen", async () => {
+  fakeApi({
+    "GET /users/me": () => lea,
+    "GET /playlists": () => [],
+    "GET /friends": () => ({ friends: [max], received: [], sent: [] }),
+    "GET /taste/map": () => ({ nb_people: 1500, people_needed: 200, dots: [0, 0], names: [null], landmarks: [], friends: [{ ...max, x: 0.4, y: 0.4 }], me: null }),
+    "GET /profiles": () => ({ hidden: true, user: max, relation: "friends" }),
+  });
+  renderApp("/friends/map");
+  await userEvent.click(await screen.findByRole("button", { name: "Full screen" }));
+  const full = await screen.findByRole("dialog", { name: "Taste map" });
+  await userEvent.click(within(full).getByRole("link", { name: "max" }));
+  const preview = await within(full).findByRole("complementary", { name: "Preview of max" });
+  expect(await within(preview).findByRole("link", { name: "See profile" })).toHaveAttribute("href", "/u/max");
+  await userEvent.keyboard("{Escape}");
+  expect(preview).not.toBeInTheDocument();
+  expect(full).toBeInTheDocument();
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Taste map" })).not.toBeInTheDocument());
+});
+
 test("without enough people, the map says what it waits for", async () => {
   fakeApi({
     "GET /users/me": () => lea,
     "GET /playlists": () => [],
     "GET /friends": () => ({ friends: [], received: [], sent: [] }),
-    "GET /taste/map": () => ({ nb_people: 12, people_needed: 200, dots: [], landmarks: [], friends: [], me: null }),
+    "GET /taste/map": () => ({ nb_people: 12, people_needed: 200, dots: [], names: [], landmarks: [], friends: [], me: null }),
   });
   renderApp("/friends/map");
   expect(await screen.findByRole("heading", { name: "The map needs a crowd" })).toBeInTheDocument();

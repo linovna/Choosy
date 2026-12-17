@@ -1,18 +1,22 @@
 import { useQuery } from "@tanstack/react-query";
+import { MaximizeIcon, XIcon } from "lucide-react";
 import { Link } from "react-router";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { HowWord, TASTES_PATH } from "@/components/how-link";
 import { NoOne } from "@/components/people";
 import { TasteMapView } from "@/components/taste-map";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { FullScreen } from "@/components/ui/full-screen";
 import type { TastePlace } from "@/lib/api";
 import { exact, percent } from "@/lib/format";
 import { tasteMapQuery } from "@/lib/queries";
 import { rarityVerdict } from "@/lib/taste-map";
+import { useFullScreen } from "@/lib/use-full-screen";
 
 /** Everyone as a dot, the closer the more their tastes are alike: is mine in the crowd, or on its own? */
 export function TasteMapPage() {
   const { data, error, refetch } = useQuery(tasteMapQuery);
+  const full = useFullScreen();
   if (error && !data) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (!data) return <Skeleton className="h-[60dvh] rounded-3xl" />;
   if (data.dots.length === 0)
@@ -24,7 +28,36 @@ export function TasteMapPage() {
   return (
     <div className="flex flex-col gap-8">
       {data.me ? <Rarity me={data.me} nbPeople={data.nb_people} /> : <NotPlaced />}
-      <TasteMapView map={data} />
+      <figure className="-mx-4 sm:mx-0">
+        <TasteMapView
+          map={data}
+          corner={
+            <Button variant="light" onClick={full.open}>
+              <MaximizeIcon aria-hidden /> Full screen
+            </Button>
+          }
+        />
+        <figcaption className="mt-4 px-4 text-center text-sm text-muted-foreground sm:px-0">
+          Each dot is someone. The closer two dots, <HowWord to={`${TASTES_PATH}#map`}>the closer their tastes</HowWord>.
+        </figcaption>
+      </figure>
+      <FullScreen open={full.isOpen} onClose={full.close} title="Taste map">
+        <TasteMapView
+          full
+          map={data}
+          corner={
+            <Button variant="secondary" size="icon" className="bg-elevated hover:bg-muted" aria-label="Leave the full screen" onClick={full.close}>
+              <XIcon />
+            </Button>
+          }
+        />
+        {data.me && (
+          <div className="pointer-events-none absolute inset-x-0 top-0 bg-linear-to-b from-page via-page/70 to-transparent p-5 pr-20 pb-12">
+            <p className="font-display text-2xl font-extrabold sm:text-3xl">{rarityVerdict(data.me.rarity)}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{comparedTo(data.me.rarity)} of {exact(data.nb_people)} people</p>
+          </div>
+        )}
+      </FullScreen>
     </div>
   );
 }

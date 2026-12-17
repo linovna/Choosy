@@ -108,6 +108,17 @@ def test_the_index_finds_a_close_taste_without_any_album_in_common(client, crowd
         assert found[ids["tom"]] > space.close_from
 
 
+def test_dots_have_the_names_of_those_who_agree_to_be_shown(client, crowd, session_factory):
+    people, _ = crowd
+    names = taste_map(client, people["lea"])["names"]
+    assert len(names) == MIN_PEOPLE + 22
+    # The crowd opted out of suggestions: only a friend may still find them here.
+    assert sorted(filter(None, names)) == ["max", "tom"]
+    for name in ("max", "tom"):
+        client.patch(f"{API}/users/me", json={"is_suggested": False}, headers=people[name])
+    assert [name for name in taste_map(client, people["lea"])["names"] if name] == ["max"]
+
+
 def suggested(client, auth) -> list[str]:
     return [person["username"] for person in client.get(f"{API}/friends/similar", headers=auth).json()]
 
@@ -126,6 +137,7 @@ def test_a_closed_profile_is_a_dot_without_a_name(client, crowd, session_factory
     # A friend is named only when their profile is open to us: Max in the first case, nobody in the second.
     assert [f["username"] for f in body["friends"]] == (["max"] if visibility == "friends" else [])
     assert "tom" not in suggested(client, people["lea"])
+    assert ("max" in body["names"], "tom" in body["names"]) == (visibility == "friends", False)
 
 
 def test_a_hidden_ranking_leaves_the_vector(client, crowd, session_factory):

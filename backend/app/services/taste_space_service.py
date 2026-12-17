@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 import numpy as np
-from sqlalchemy import ColumnElement, Row, case, delete, func, insert, select, text
+from sqlalchemy import ColumnElement, Row, and_, case, delete, func, insert, or_, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -51,9 +51,9 @@ DOTS = 6000
 NEAREST_ON_MAP = 6
 # As wide as the part of the map that a name stands for.
 LANDMARK_REACH = 0.16
-LANDMARKS = 60
+LANDMARKS = 150
 # Closer than that, two artists say the same thing. The page shows those that have room, more and more when zooming in.
-LANDMARK_GAP = 0.05
+LANDMARK_GAP = 0.02
 
 
 @dataclass(frozen=True)
@@ -159,8 +159,12 @@ class TasteSpaceService:
         if not space:
             return TasteMapPublic(nb_people=_count_people(db), people_needed=MIN_PEOPLE)
         taste = self.find(db, space, viewer=viewer)
+        # Those whose profile is open to us, unless they do not want to be shown to people they do not know.
+        is_friend = AppUser.user_id.in_(friends_of(viewer.user_id))
+        may_be_named = and_(open_to(viewer), or_(AppUser.is_suggested, is_friend))
         dots = db.execute(
-            select(TastePerson.x, TastePerson.y)
+            select(TastePerson.x, TastePerson.y, case((may_be_named, AppUser.username)).label("name"))
+            .join(AppUser, AppUser.user_id == TastePerson.user_id)
             .where(TastePerson.number < DOTS, TastePerson.user_id != viewer.user_id)
             .order_by(TastePerson.x)  # says nothing of who is who
         ).all()
@@ -168,13 +172,14 @@ class TasteSpaceService:
             select(AppUser, TastePerson.x, TastePerson.y)
             .join(TastePerson, TastePerson.user_id == AppUser.user_id)
             # The dot of a friend with a closed profile stays without a name, like that of anyone.
-            .where(AppUser.user_id.in_(friends_of(viewer.user_id)), AppUser.is_active, open_to(viewer))
+            .where(is_friend, AppUser.is_active, open_to(viewer))
             .order_by(AppUser.username)
         ).all()
         return TasteMapPublic(
             nb_people=space.nb_people,
             people_needed=MIN_PEOPLE,
-            dots=[round(1000 * value) for dot in dots for value in dot],
+            dots=[round(1000 * value) for dot in dots for value in (dot.x, dot.y)],
+            names=[dot.name for dot in dots],
             landmarks=[Landmark(**landmark) for landmark in space.landmarks],
             friends=[
                 FriendOnMap(**UserSummary.model_validate(friend).model_dump(), x=x, y=y) for friend, x, y in friends

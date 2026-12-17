@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { CheckIcon, ChevronRightIcon, EllipsisIcon, LockIcon, UserCheckIcon, UserMinusIcon, UserPlusIcon, XIcon } from "lucide-react";
 import { memo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
@@ -5,7 +6,7 @@ import { toast } from "sonner";
 import { Avatar, AvatarStack, profilePath } from "@/components/avatar";
 import { CompatibilityCard, CompatibilityPanel } from "@/components/comparison";
 import { Count } from "@/components/count";
-import { Skeleton } from "@/components/feedback";
+import { ErrorState, Skeleton } from "@/components/feedback";
 import { Cover } from "@/components/cover";
 import { EditableAvatar } from "@/components/edit-account";
 import { FinalInvitation } from "@/components/final-invitation";
@@ -14,17 +15,17 @@ import { PersonRow } from "@/components/person-row";
 import { PlaylistCard } from "@/components/playlist-card";
 import { RecordShelf } from "@/components/ranking-badge";
 import { SkinCase } from "@/components/skin-case";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { HiddenSign } from "@/components/visibility";
 import { api, type HiddenProfile, type Person, type Profile, type ProfilePlaylist, type Socials, type Track } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@/lib/cover-size";
-import { compact, exact, formatMonth } from "@/lib/format";
+import { compact, exact, formatMonth, percent } from "@/lib/format";
 import { authorOf } from "@/lib/kinds";
 import { NETWORKS } from "@/lib/networks";
-import { useFriendsMutation, useMe } from "@/lib/queries";
+import { profileQuery, useFriendsMutation, useMe } from "@/lib/queries";
 import { WornSkin } from "@/lib/worn-skin";
 
 /** Albums first, as everywhere (ADR-008). */
@@ -149,6 +150,54 @@ export function PreviewHeader({ profile }: { profile: Profile | HiddenProfile })
         </div>
       </div>
     </header>
+  );
+}
+
+/** A glance at someone without leaving the page: what we share, what they love most, and what to do next. */
+export function PocketProfile({ username }: { username: string }) {
+  const { data: profile, error, refetch } = useQuery(profileQuery(username));
+  if (error && !profile) return <ErrorState error={error} onRetry={() => void refetch()} />;
+  if (!profile)
+    return (
+      <div className="flex items-center gap-4" aria-label="Loading">
+        <Skeleton className="size-16 rounded-full" />
+        <Skeleton className="h-6 w-1/2 rounded-full" />
+      </div>
+    );
+  const { user } = profile;
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex items-center gap-4 pr-8">
+        <Avatar person={user} className="size-16" />
+        <div className="min-w-0">
+          <h3 className="text-xl leading-tight wrap-break-word">{user.username}</h3>
+          {profile.hidden ? (
+            <PrivateSign />
+          ) : (
+            profile.compatibility && (
+              <p className="mt-1 text-sm text-muted-foreground">
+                <span className="font-display text-lg font-extrabold text-primary-text tabular-nums">{percent(profile.compatibility.score)}</span> compatible
+              </p>
+            )
+          )}
+        </div>
+      </div>
+      {!profile.hidden && profile.favourites.length > 0 && (
+        <ul aria-label="Favourites" className="grid grid-cols-4 gap-2">
+          {profile.favourites.slice(0, 4).map((track) => (
+            <li key={track.track_id} data-tip={`${track.title}, ${track.artist}`}>
+              <PlayableCover track={track} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <FriendButton profile={profile} />
+        <Link to={profilePath(user.username)} className={buttonVariants({ variant: "secondary" })}>
+          See profile
+        </Link>
+      </div>
+    </div>
   );
 }
 

@@ -34,7 +34,10 @@ class TasteMapPublic(BaseModel):
     nb_people: int
     people_needed: int = Field(description="Below this number of people, there is no map")
     dots: list[int] = Field(
-        default_factory=list, description="x, y, x, y… in thousandths, without any name; a sample when there are many"
+        default_factory=list, description="x, y, x, y… in thousandths; a sample when there are many"
+    )
+    names: list[str | None] = Field(
+        default_factory=list, description="Of each dot, in the same order; null for those who may not be named"
     )
     landmarks: list[Landmark] = Field(default_factory=list)
     friends: list[FriendOnMap] = Field(default_factory=list)

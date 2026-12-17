@@ -77,6 +77,8 @@ export interface TasteMap {
   people_needed: number;
   /** x, y, x, y… in thousandths. */
   dots: number[];
+  /** Of each dot, in the same order. Null for those who may not be named. */
+  names: (string | null)[];
   /** Artists, where those who rank them are. */
   landmarks: { name: string; x: number; y: number }[];
   friends: (Person & { x: number; y: number })[];

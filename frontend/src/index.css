@@ -98,6 +98,20 @@
   }
 }
 
+/* Read by the drawing only, where Tailwind does not see them. */
+@theme static {
+  /* Regions of the map of tastes, around the wheel: those that touch are given colours far apart. */
+  --color-region-1: #8048d1;
+  --color-region-2: #af50a4;
+  --color-region-3: #c7436d;
+  --color-region-4: #c96736;
+  --color-region-5: #bf8f34;
+  --color-region-6: #599853;
+  --color-region-7: #1ba8b5;
+  --color-region-8: #417acc;
+}
+
+
 /* A record seen from above, in the metal of its name: its hole, its label, its grooves, and the light that turns with it. */
 @utility record-* {
   --metal: --value(--color-*);

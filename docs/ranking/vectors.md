@@ -78,7 +78,11 @@ neither does the distance between two far groups. It compares everyone with ever
 map of the day before, or everyone would have to look for themselves again. At most 6,000 dots are sent.
 
 The artists written on it are those whose listeners are many and close together. At least ten people must rank one, for its name not to point at anybody.
-Up to 60 are sent, the most telling first: the page shows those that have room, and more when one comes closer.
+Up to 150 are sent, the most telling first: the page shows those that have room, and more when one comes closer.
+
+The regions are the hills of the crowd, found by the page itself (`frontend/src/lib/taste-terrain.ts`): water poured on the map runs down from each top, and two hills
+are one when the pass between them is nearly as high as the lower one. So a colour says where people gather on the map, not which genre they like. Near a
+border, two people of different colours can be closer than two of the same.
 
 ## Settings
 

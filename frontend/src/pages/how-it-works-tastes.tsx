@@ -239,8 +239,8 @@ export function HowItWorksTastesPage() {
           methods is what to keep.
         </P>
         <P>
-          <strong>Private things.</strong> Everyone counts, closed profiles too, for the map to be right. But a dot has no name: only friends whose profile is open to
-          you have their picture. Hidden rankings are left out. The artists written on the map need at least ten people each, so
+          <strong>Private things.</strong> Everyone counts, closed profiles too, for the map to be right. But a dot only gives a name if that profile is open to you, and
+          only friends have their picture. Hidden rankings are left out. The artists written on the map need at least ten people each, so
           that a name never points at someone.
         </P>
       </Section>

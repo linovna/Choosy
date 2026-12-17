@@ -92,9 +92,10 @@ Everyone as a dot, close to those whose taste is close ([how](ranking/vectors.md
 - It counts what each person ranks alone, whatever their profile shows: the more people, the more reliable it is. The settings say so to
   those who close their profile.
 - A hidden ranking stays out. Someone who hides one leaves the map at once, and comes back without it at their next visit or the next day.
-- The dots have no name, and nothing on the page leads from a dot to a person. Only friends are named, to those who may
-  [see their profile](#who-sees-a-profile): a friend whose profile is `private` is a dot like any other.
-- It names nobody else by another way either: someone with a closed profile is never suggested for their taste.
+- A dot has a name only for those who may [see the profile](#who-sees-a-profile) behind it. Without a name, it says nothing more, and a friend whose
+  profile is `private` is a dot like any other. Someone who opted out of being suggested is named to their friends only.
+- It names nobody by another way either: someone with a closed profile is never suggested for their taste.
+- Limit: where nearly everyone is public, the few dots without a name stand out, and a place tells the kind of music. It does not tell who.
 - My own place counts all I rank alone, hidden rankings included: nobody else sees it there.
 - An artist is named only when enough people rank them.
 - Guests do not see it and are not on it.
