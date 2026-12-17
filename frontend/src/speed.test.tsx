@@ -51,13 +51,21 @@ function setup(path: string, { tracks = 3, over = {} as Partial<Playlist> } = {}
     "POST /playlists/1/sync": () => ({ playlist: current, added: [], returned: [], gone: [] }),
     "POST /playlists/import": () => ({ status: "imported", playlist: current, skipped: [], without_preview: [] }),
   });
-  const router = renderApp(path);
+  const { router, client } = renderWithClient(path);
+  /** Until that long brings no new request, and none is on its way: on a busy computer, a page takes longer to settle. */
+  const quiet = async (ms: number) => {
+    let before;
+    do {
+      before = calls.length;
+      await act(() => wait(ms));
+    } while (calls.length > before || client.isFetching() > 0 || client.isMutating() > 0);
+  };
   /** The requests made by an action, once everything is quiet. */
   const during = async (action: () => Promise<unknown>) => {
-    await act(() => wait(50));
+    await quiet(50);
     calls.length = 0;
     await action();
-    await act(() => wait(300));
+    await quiet(300);
     return calls.map((c) => c.key);
   };
   return { router, during };
