@@ -41,7 +41,6 @@ export const SKINS = {
   glass: { title: "Rose window", motion: "weave", draw: smooth.glass, scene: smooth.glassScene },
   ghost: { title: "Little ghost", motion: "float", draw: pixel.ghost, scene: pixel.ghostScene },
   bauhaus: { title: "Bauhaus", motion: "arrange", draw: smooth.bauhaus, scene: smooth.bauhausScene },
-  hamster: { title: "Hamster wheel", motion: "race", draw: charms.hamster, scene: charms.hamsterScene },
   coder: { title: "Pair programmer", motion: "compute", draw: pixel.coder, scene: pixel.coderScene },
   snake: { title: "Snake", motion: "chase", draw: charms.snake, scene: charms.snakeScene },
   globe: { title: "Snow globe", motion: "snowfall", draw: charms.globe, scene: charms.globeScene },
@@ -59,7 +58,6 @@ export const SKINS = {
   saturn: { title: "Saturn", motion: "orbit", draw: smooth.saturn, scene: smooth.saturnScene },
   rosette: { title: "Banknote", motion: "weave", draw: smooth.rosette, scene: smooth.rosetteScene },
   endless: { title: "Endless groove", motion: "follow", draw: charms.endless, scene: charms.endlessScene },
-  melting: { title: "Melting look", motion: "melt", draw: smooth.melting, scene: smooth.meltingScene },
   eclipse: { title: "Eclipse", motion: "pass", draw: smooth.eclipse, scene: smooth.eclipseScene },
   look: { title: "The look", motion: "stare", draw: smooth.look, scene: smooth.lookScene },
 } satisfies Record<string, Skin>;

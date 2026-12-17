@@ -1,6 +1,6 @@
 /** The trophies drawn with curves. Each one has its own technique: glass, neon, ink, liquid metal. */
 import {
-  blob, circle, defs, type Draw, eye, grain, group, hidden, INK, LILAC, line, linear, NIGHT, note, part, path, PLUM, polar, polygon, PURPLE, radial, type Ramp, repeat, ring, shadow, sparkle, star, stroke, times, TURN,
+  blob, circle, defs, type Draw, eye, grain, group, hidden, INK, LILAC, line, linear, NIGHT, note, part, path, PLUM, polar, polygon, PURPLE, radial, repeat, ring, shadow, sparkle, star, stroke, times, TURN,
 } from "@/lib/trophies/draw";
 import { blinks, DOWN, LEFT, lids, living, type Mood, mooded, type Pair, RIGHT, roll, unwinks, UP } from "@/lib/trophies/eyes";
 import { MOTIONS } from "@/lib/trophies/motions";
@@ -421,69 +421,6 @@ export const dahliaScene: Scene = {
   rowz: opens(0.42, -40),
   rowy: opens(0.54, 40),
   rowx: opens(0.66, -40),
-};
-
-/** Liquid metal: the drawing becomes a height, the light on it a grey, and each grey what a mirror would show there. */
-const liquid = (id: string, m: Ramp, tint: readonly [string, string]) => {
-  const mirror = [m[0], m[1], m[3], m[4], m[4], m[2], INK, m[0], tint[0], m[2], m[3], m[4], tint[1], m[4], "#ffffff", "#ffffff"];
-  const channel = (name: string, at: number) =>
-    `<feFunc${name} type="table" tableValues="${mirror.map((colour) => (parseInt(colour.slice(at, at + 2), 16) / 255).toFixed(2)).join(" ")}"/>`;
-  return (
-    `<filter id="${id}" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">` +
-    '<feGaussianBlur in="SourceAlpha" stdDeviation="7" result="wide"/><feGaussianBlur in="SourceAlpha" stdDeviation="2.7" result="near"/>' +
-    '<feComposite in="wide" in2="near" operator="arithmetic" k2=".72" k3=".28" result="height"/>' +
-    '<feDiffuseLighting in="height" surfaceScale="26" diffuseConstant="1.05" lighting-color="#fff"><feDistantLight azimuth="238" elevation="42"/></feDiffuseLighting>' +
-    `<feGaussianBlur stdDeviation="1"/><feComponentTransfer>${channel("R", 1)}${channel("G", 3)}${channel("B", 5)}</feComponentTransfer><feComposite in2="SourceAlpha" operator="in" result="metal"/>` +
-    '<feSpecularLighting in="height" surfaceScale="26" specularConstant="1.1" specularExponent="38" lighting-color="#fff"><feDistantLight azimuth="235" elevation="55"/></feSpecularLighting><feComposite in2="SourceAlpha" operator="in" result="shine"/>' +
-    '<feMerge><feMergeNode in="metal"/><feMergeNode in="shine"/></feMerge></filter>'
-  );
-};
-/** The eyes of Choosy, which had to look at too many duels. */
-const MELTING: Pair = { left: 27, right: 69, y: 36, r: 21, pupil: [6, 0] };
-const DRIPS: [x: number, y: number, long: number, wide: number][][] = [
-  [[20, 54, 10, 3.6], [34, 56, 20, 4.6], [75, 54, 13, 3.8]],
-  [[20, 54, 16, 3.6], [34, 56, 26, 4.6], [75, 54, 12, 3.8], [62, 56, 18, 4]],
-  [[20, 54, 18, 3.6], [34, 56, 28, 4.6], [75, 54, 24, 3.8], [62, 56, 14, 4]],
-];
-export const melting: Draw = (m, t) => {
-  const drip = ([x, y, long, w]: (typeof DRIPS)[number][number], i: number) =>
-    part(`drip${i}`, path(`M${x - w * 1.9} ${y}Q${x - w} ${y + 4} ${x - w} ${y + long * 0.5}V${y + long}A${w} ${w} 0 0 0 ${x + w} ${y + long}V${y + long * 0.5}Q${x + w} ${y + 4} ${x + w * 1.9} ${y}Z`, "#fff"));
-  const pupil = (side: "left" | "right") => {
-    const x = MELTING[side] + 6;
-    return part(`${side}Pupil`, circle(x, 36, 8.5, INK) + (t === 2 ? sparkle(x - 1, 35, 7) : circle(x - 3, 33, 2.8, "#fff")));
-  };
-  return (
-    defs(liquid("f", m, t === 2 ? [PURPLE, "#ffb8ec"] : t === 1 ? [PLUM, "#dcd3f5"] : [m[1], m[3]])) +
-    group('filter="url(#f)"',
-      part("balls", circle(27, 38, 22, "#fff") + circle(69, 38, 22, "#fff") + path("M30 44H66V56Q48 50 30 56Z", "#fff")) +
-      DRIPS[t]!.map(drip).join("") +
-      DRIPS[t]!.slice(0, 3).map(([x, y, long, w], i) => hidden(`drop${i}`, circle(x, y + long, w * 0.95, "#fff"))).join("") +
-      (t === 2 ? circle(48, 78, 4, "#fff") + circle(62, 89, 3, "#fff") : "")) +
-    part("pupils", pupil("left") + (t === 1 ? part("shut", stroke("M60 40Q70 27 80 40", INK, 5, 'stroke-linecap="round"')) + hidden("opened", pupil("right")) : pupil("right")))
-  );
-};
-/** It grows, lets a drop go, and draws back. */
-const drips = (x: number, y: number, at: number) => ({
-  origin: `${x}px ${y}px`,
-  frames: `0%,${at - 20}%,100%{transform:none}${at}%{transform:scale(.92,1.14)}${at + 5}%{transform:scale(1.06,.7)}${at + 14}%{transform:scale(1,1.08)}${at + 22}%{transform:none}`,
-});
-const drops = (at: number) => ({ frames: `0%,${at - 2}%{opacity:0;transform:translateY(6px)}${at - 1}%{opacity:1;transform:translateY(7px);animation-timing-function:cubic-bezier(.5,0,1,.6)}${at + 16}%{opacity:1;transform:translateY(60px) scaleY(1.3)}${at + 17}%,100%{opacity:0;transform:translateY(60px)}` });
-const WEARY: [Mood, Mood, Mood] = [
-  { gaze: [[150, LEFT], [1000, DOWN], [1900, RIGHT], [2600, "home"]] },
-  { gaze: [[450, LEFT], [1200, RIGHT], [1900, "home"]] },
-  { gaze: [[100, LEFT], ...roll(500, 1500), [2100, "home"]], pupil: [[2100, 1.25], [2900, 1]] },
-];
-export const meltingScene = (tier: 0 | 1 | 2): Scene => {
-  const { leftPupil, rightPupil } = mooded(MELTING, WEARY[tier], MOTIONS.melt.ms);
-  return {
-    leftPupil: leftPupil!,
-    rightPupil: rightPupil!,
-    ...unwinks(2500, MOTIONS.melt.ms),
-    pupils: { origin: "48px 36px", frames: "0%,30%,36%,100%{transform:none}33%{transform:scaleY(.08)}" },
-    balls: move("48px 60px", "scale(1.03,.95)", "scale(.98,1.03)", "scale(1.03,.95)", "scale(.99,1.02)"),
-    ...Object.fromEntries(DRIPS[tier]!.map(([x, y], i) => [`drip${i}`, drips(x, y, [34, 52, 70, 44][i]!)])),
-    ...Object.fromEntries(times(3, (i) => [`drop${i}`, drops([34, 52, 70][i]!)])),
-  };
 };
 
 /** Three cards: the sun, the moon and the star. */

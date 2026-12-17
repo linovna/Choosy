@@ -23,41 +23,6 @@ const disc = (cx: number, cy: number, r: number, m: Ramp, spin: string) => {
   );
 };
 
-/** Always the same songs, and it runs. */
-export const hamster: Draw = (m, t) => {
-  const spokes = [12, 16, 20][t]!;
-  const leg = (x: number, y: number, name: string) => part(name, stroke(`M${x} ${y}L${x - 3} ${y + 7}H${x + 1}`, m[1], 4.2));
-  return (
-    defs(metalBody(m), linear("p", [LILAC, PURPLE, PLUM]), radial("k", ["#3a2460", NIGHT, INK], [0.5, 0.4], 0.7)) +
-    path("M30 92L44 54H52L66 92H58L48 64L38 92Z", "url(#p)") +
-    circle(48, 44, 42, "url(#b)") + circle(48, 44, 35, "url(#k)") + repeat(3, (i) => circle(48, 44, 36.8 + i * 1.9, "none", `stroke="${m[0]}" stroke-width=".6" opacity=".5"`)) +
-    part("wheel",
-      repeat(spokes, (i) => stroke(line([polar(34.5, (i / spokes) * TURN, 48, 44), polar(30, (i / spokes) * TURN, 48, 44)]), i % 4 ? m[3] : LILAC, 2.2)) +
-      stroke(line([polar(38.5, -2.5, 48, 44), polar(38.5, -2.3, 48, 44), polar(38.5, -2.1, 48, 44)]), "#fff", 3, 'opacity=".8"')) +
-    part("rider", part("bob",
-      leg(37, 67, "leg1") + leg(59, 67, "leg0") +
-      path("M27 60C25 44 34 35 47 35C62 35 70 44 70 56C70 67 60 72 48 72C36 72 28 69 27 60Z", "url(#b)", `stroke="${m[1]}" stroke-width="1"`) +
-      part("ears", circle(37, 36, 6, m[2]) + circle(37, 36, 3.2, "#ff9ed6") + circle(58, 36, 6, m[2]) + circle(58, 36, 3.2, "#ff9ed6")) +
-      part("eyes", eye(46, 50, 6.6) + eye(61, 50, 6.6, { wink: t === 1 })) +
-      oval(55, 57.5, 2.2, 1.6, PLUM) + stroke("M52 60Q55 63 58 60", PLUM, 1.6) + oval(41, 59, 3.5, 2, "#ff7fc8", 'opacity=".6"') +
-      leg(43, 69, "leg2") + leg(65, 67, "leg3"))) +
-    (t === 2 ? sparkle(86, 10, 8) + sparkle(9, 80, 6) : "")
-  );
-};
-const strides = (x: number, y: number, way: 1 | -1) => ({
-  origin: `${x}px ${y}px`,
-  frames: `0%,64%,100%{transform:none}${times(14, (i) => `${4 + i * 4}%{transform:rotate(${way * (i % 2 ? -34 : 34)}deg)}`).join("")}`,
-});
-export const hamsterScene: Scene = {
-  // It runs faster and faster, stops, and the wheel takes it all the way round.
-  wheel: { origin: "48px 44px", frames: "0%{transform:none;animation-timing-function:cubic-bezier(.5,0,.8,.7)}60%{transform:rotate(700deg);animation-timing-function:cubic-bezier(.2,.5,.4,1)}100%{transform:rotate(1080deg)}" },
-  rider: { origin: "48px 44px", frames: "0%,61%{transform:none;animation-timing-function:cubic-bezier(.4,0,.5,1)}90%{transform:rotate(372deg)}96%{transform:rotate(356deg)}100%{transform:rotate(360deg)}" },
-  bob: { frames: `0%,64%,100%{transform:none}${times(14, (i) => `${4 + i * 4}%{transform:translateY(${i % 2 ? 1 : -2.5}px)}`).join("")}` },
-  leg0: strides(59, 67, 1), leg1: strides(37, 67, -1), leg2: strides(43, 69, 1), leg3: strides(65, 67, -1),
-  ears: move("48px 42px", "translateY(1.5px)", "none", "translateY(1.5px)", "none", "translateY(1.5px)", "none"),
-  eyes: { origin: "48px 50px", frames: "0%,62%,92%,97%,100%{transform:none}66%,86%{transform:scale(1.14)}95%{transform:scaleY(.08)}" },
-};
-
 /** It bites its tail around a record: it ends where it starts. */
 const [TAIL, HEAD] = [-1.05, TURN - 1.05 - 0.56];
 export const snake: Draw = (m, t) => {
