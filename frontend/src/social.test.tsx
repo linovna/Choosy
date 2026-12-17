@@ -106,7 +106,7 @@ describe("on a large screen", () => {
       "GET /friends/search": () => [max, zoe],
       "GET /profiles": () => ({ hidden: true, user: max, relation: "friends" }) satisfies HiddenProfile,
     });
-    renderApp(path);
+    return { router: renderApp(path) };
   };
 
   test("the first friend is shown next to the list, then the one chosen", async () => {
@@ -115,13 +115,22 @@ describe("on a large screen", () => {
     expect(await screen.findByRole("region", { name: "Preview of max" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("link", { name: "zoe" }));
     expect(await screen.findByRole("link", { name: "zoe", current: true })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "max", current: false })).toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "Your friends" })).getByRole("link", { name: "max", current: false })).toBeInTheDocument();
   });
 
   test("a search shows the closest name at once", async () => {
     setup("/friends/add?q=m");
     expect(await screen.findByRole("link", { name: "max", current: true })).toBeInTheDocument();
-    expect(await screen.findByRole("link", { name: "See profile" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Preview of max" })).toBeInTheDocument();
+  });
+
+  test("a press anywhere on the preview opens the profile", async () => {
+    const { router } = setup("/friends");
+    const preview = await screen.findByRole("region", { name: "Preview of max" });
+    expect(within(preview).queryByRole("button", { name: "Friends" })).not.toBeInTheDocument();
+    expect(within(preview).getByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max");
+    await userEvent.click(within(preview).getByText("Private profile"));
+    expect(router.state.location.pathname).toBe("/u/max");
   });
 });
 

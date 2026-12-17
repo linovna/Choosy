@@ -25,15 +25,18 @@ export function CompatibilityPanel({ profile, replace }: { profile: Profile; rep
   if (!compatibility) return <NotYet profile={profile} />;
   const { score, both_love, disagreements } = compatibility;
   return (
-    <section aria-label="Compatibility" className="flex flex-col gap-8 rounded-3xl bg-card p-6 sm:p-8 @2xl:flex-row @2xl:items-center @2xl:gap-12">
-      <div className="flex flex-col items-center text-center @2xl:w-56 @2xl:shrink-0 @2xl:items-start @2xl:text-left">
-        <p className="font-display text-7xl font-extrabold text-primary-text tabular-nums">{percent(score)}</p>
-        <p className="mt-1 text-muted-foreground">compatible with {user.username}</p>
-        <Link to={`${profilePath(user.username)}/compatibility`} replace={replace} preventScrollReset={replace} className={cn(buttonVariants({ variant: "secondary" }), "mt-5")}>
+    <section aria-label="Compatibility" className="flex flex-col gap-8 rounded-3xl bg-card p-6 sm:p-8 @4xl:flex-row @4xl:items-center @4xl:gap-12">
+      {/* On one line above the songs, until there is room beside them without cutting their titles. */}
+      <div className="flex flex-col items-center gap-5 text-center @lg:flex-row @lg:justify-between @lg:text-left @4xl:w-56 @4xl:shrink-0 @4xl:flex-col @4xl:items-start">
+        <div className="min-w-0 @lg:flex @lg:items-baseline @lg:gap-4 @4xl:block">
+          <p className="font-display text-7xl font-extrabold text-primary-text tabular-nums">{percent(score)}</p>
+          <p className="mt-1 min-w-0 wrap-break-word text-muted-foreground">compatible with {user.username}</p>
+        </div>
+        <Link to={`${profilePath(user.username)}/compatibility`} replace={replace} preventScrollReset={replace} className={buttonVariants({ variant: "secondary", className: "shrink-0" })}>
           Compare everything
         </Link>
       </div>
-      <div className="grid min-w-0 flex-1 grid-cols-1 gap-8 sm:grid-cols-2">
+      <div className={cn("grid min-w-0 flex-1 grid-cols-1 gap-8", both_love.length > 0 && disagreements.length > 0 && "@lg:grid-cols-2")}>
         {both_love.length > 0 && <Songs title="You both love" songs={both_love} name={user.username} />}
         {disagreements.length > 0 && <Songs title="You disagree on" songs={disagreements} name={user.username} />}
       </div>
@@ -198,9 +201,10 @@ function Gauge({ song }: { song: ComparedTrack }) {
   const mine = at(song.my_love);
   const theirs = at(song.their_love);
   return (
-    <div className="relative mx-1.5 mt-2 h-3" aria-hidden>
+    <div className="@container relative mx-1.5 mt-2 h-3" aria-hidden>
       <div className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-elevated" />
-      <div className="absolute top-0 left-1/2 h-full w-0.5 -translate-x-1/2 rounded-full bg-elevated" />
+      {/* The middle. On a short line, it only crowds the two dots. */}
+      <div className="absolute top-0 left-1/2 hidden h-full w-0.5 -translate-x-1/2 rounded-full bg-elevated @min-[14rem]:block" />
       <div className="absolute top-1/2 h-0.5 -translate-y-1/2 bg-foreground/40" style={{ left: `${Math.min(mine, theirs)}%`, width: `${Math.abs(mine - theirs)}%` }} />
       <span className={cn("absolute size-3 -translate-x-1/2 rounded-full ring-2 ring-page", THEIRS)} style={{ left: `${theirs}%` }} />
       <span className={cn("absolute size-3 -translate-x-1/2 rounded-full ring-2 ring-page", MINE)} style={{ left: `${mine}%` }} />
@@ -219,7 +223,6 @@ function Legend({ name }: { name: string }) {
           <span className={cn("size-3 rounded-full", colour)} aria-hidden /> {who}
         </span>
       ))}
-      <span>Left: less loved. Right: more.</span>
     </p>
   );
 }

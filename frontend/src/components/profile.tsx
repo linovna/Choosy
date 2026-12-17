@@ -1,4 +1,4 @@
-import { CheckIcon, ChevronDownIcon, LockIcon, UserMinusIcon, UserPlusIcon, UsersIcon, XIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, ChevronRightIcon, LockIcon, UserMinusIcon, UserPlusIcon, UsersIcon, XIcon } from "lucide-react";
 import { memo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -14,7 +14,7 @@ import { PersonRow } from "@/components/person-row";
 import { PlaylistCard } from "@/components/playlist-card";
 import { RecordShelf } from "@/components/ranking-badge";
 import { SkinCase } from "@/components/skin-case";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { HiddenSign } from "@/components/visibility";
@@ -92,7 +92,12 @@ export function PreviewHeader({ profile }: { profile: Profile | HiddenProfile })
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-6">
           <div className="min-w-0">
-            <h2 className="text-4xl leading-[1.05] wrap-break-word">{user.username}</h2>
+            <h2 className="text-4xl leading-[1.05] wrap-break-word">
+              <Link to={profilePath(user.username)} title="See profile" className="rounded-md">
+                {user.username}
+                <ChevronRightIcon className="ml-1 inline size-7 text-muted-foreground transition group-hover/preview:translate-x-1 group-hover/preview:text-foreground" aria-hidden />
+              </Link>
+            </h2>
             {profile.hidden ? <PrivateSign /> : <p className="mt-2 text-muted-foreground">Since {formatMonth(profile.member_since)}</p>}
           </div>
           {!profile.hidden && (
@@ -108,11 +113,9 @@ export function PreviewHeader({ profile }: { profile: Profile | HiddenProfile })
           </WornSkin>
         )}
         {!profile.hidden && <SocialLinks socials={profile.socials} name={user.username} className="mt-3" />}
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <FriendButton profile={profile} />
-          <Link to={profilePath(user.username)} className={buttonVariants({ variant: "secondary" })}>
-            See profile
-          </Link>
+        <div className="mt-4 flex flex-wrap items-center gap-3 empty:hidden">
+          {/* Between friends, there is nothing to do but end it: that is rare, and done on their profile. */}
+          {profile.relation !== "friends" && <FriendButton profile={profile} />}
           {!profile.hidden && profile.mutual_friends.length > 0 && <MutualFriends people={profile.mutual_friends} />}
         </div>
       </div>

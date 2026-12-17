@@ -333,9 +333,9 @@ Where a [link](social-rules.md#inviting-by-link) leads. It must make a stranger 
 ## Friends
 
 Two tabs: one's friends, and meeting people. On a large screen, a list is on the left and the person chosen in it on the right:
-the start of their profile, with a button to the whole of it. On a smaller one, a name leads to the profile.
+the start of their profile, where a press anywhere opens the whole of it. On a smaller one, a name leads to the profile.
 
-- "Your friends": the first one is shown until another is chosen. No button beside the names: removing a friend is rare, and
+- "Your friends": the first one is shown until another is chosen. No button beside the names nor in what is shown: removing a friend is rare, and
   is done on their [profile](#profile). Without anyone yet, the eyes, what friends are for, and a button to the other tab.
 - "Add friends", with the number of requests waiting for an answer:
   - A search of people by name. While typing, those with a close name take the place of what follows, and the closest one is
