@@ -42,12 +42,14 @@ Everything is a fraction of the radius `R` of one eye. `pose` in `frontend/src/l
 | Pupil | Disc of radius `0.33 R`; travels up to `0.58 R` from the centre | `page`: a hole, like the centre of a record |
 | Glint | Disc of radius `0.1 R`, on the upper left of the pupil | white |
 | Second glint | Disc of radius `0.04 R`, on the lower right of the pupil, at 75 % | white |
+| White reflection | A comma along the rim, at the upper left, and its dot; `SHINE` in `lib/mascot.ts` holds the numbers | white |
 | Lids | The eye is cut from the top and from the bottom; shut, it is a line and the pupil is gone | none |
 
 - **At rest** the gaze is `[0.36, -0.12]`: up and to the right. Every fixed version shows this pose.
 - **In the name**, the eyes replace the two o's and stand on the baseline. The letters are the outlines of
   "ch" and "sy" in the title font, Bricolage Grotesque at weight 800.
-- **The light comes from above and does not move**: when the eye turns, the reflection slides a little the other way. It gives the eye
+- **The light comes from above and does not move**: when the eye turns, the reflection at the bottom slides a little the other way
+  and the white one stays where it is, over the pupil too. They give the eye
   its volume in flat tones, at every size, down to the browser tab.
 - **Colours never change with the surface**: purple eye, dark pupil, white glint, on dark and on light. Only
   the letters change: `foreground` on dark, near-black on light.
@@ -59,6 +61,9 @@ Everything is a fraction of the radius `R` of one eye. `pose` in `frontend/src/l
   (`choosy-icon.svg`). Only where a platform refuses transparency, the home screen of an iPhone, do they
   stand on the flat `page` colour (`apple-touch-icon.png`).
 - Keep the height of one eye free around the symbol and around the name.
+
+Two other white reflections were liked and are kept aside, not used anywhere: a [light crescent](aside/symbol-crescent.svg) facing the
+one at the bottom, and a [drop](aside/symbol-drop.svg).
 
 Not done:
 

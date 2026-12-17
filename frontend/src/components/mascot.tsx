@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useId, useImperativeHandle, useRef, type Ref } from "react";
 import { cn } from "@/lib/cn";
-import { CALM, LIVELY, Mascot, restPose, type EyeParts, type Gaze, type Mood } from "@/lib/mascot";
+import { CALM, LIVELY, Mascot, restPose, SHINE, type EyeParts, type Gaze, type Mood } from "@/lib/mascot";
 
 /**
  * What a page holds to direct the eyes: `ref.current?.play("delight")` plays a mood, `hold([-0.8, 0.6])` keeps
@@ -113,6 +113,11 @@ export function MascotEyes({ x, y, r, gap = r * 0.11, life = "calm", follow = fa
                 <circle ref={(node) => void (parts.pupil = node ?? undefined)} {...rest.pupil} className="fill-page" />
                 <circle ref={(node) => void (parts.glint = node ?? undefined)} {...rest.glint} className="fill-foreground" />
                 <circle ref={(node) => void (parts.spark = node ?? undefined)} {...rest.spark} className="fill-foreground" opacity={0.75} />
+                {/* The lamp does not move: this one stays where it is, over the pupil too. */}
+                <g transform={`scale(${r})`} className="fill-foreground stroke-foreground">
+                  <path d={SHINE.stroke} strokeWidth={SHINE.width} strokeLinecap="round" fill="none" />
+                  <circle {...SHINE.dot} stroke="none" />
+                </g>
               </g>
             </g>
           </g>

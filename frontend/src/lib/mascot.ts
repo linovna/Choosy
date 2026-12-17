@@ -90,6 +90,9 @@ const reflection = (r: number, depth: number, length = (value: number) => String
   return `M-${rim} 0A${rim} ${rim} 0 0 0 ${rim} 0A${rim} ${curve} 0 0 1 -${rim} 0Z`;
 };
 
+/** The white reflection at the top left, for an eye of radius 1: a comma along the rim, and its dot. */
+export const SHINE = { stroke: "M-.81-.2175A.8375.8375 0 0 1-.3-.7825", width: 0.085, dot: { cx: -0.115, cy: -0.83, r: 0.0425 } };
+
 /** What to draw for one eye of radius `r`, from the value of each channel. Shared by the first paint and each frame. */
 export function pose(r: number, v: Record<Channel, number>) {
   let gx = v.gx;
