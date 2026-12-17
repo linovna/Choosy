@@ -59,6 +59,10 @@ on the rankings, and the error is the doubt on their own rating.
   their duels, so nobody ever weighs like a crowd.
 - **The score** averages, over the other tracks, the chance that the common ratings give, brought closer to 50% by how much people
   differ.
+- **The favourites** are found by the test of rarity, repeated without the tracks above (Rosner, 1983). With 11 to 18 tracks and a
+  doubt of 60 or less, one, two or three tracks 400 points ahead are counted right 78 to 99% of the time; 250 points ahead, 26 to 81%. An
+  album of ordinary tracks is given favourites 15 to 29% of the time, about 5% with a doubt of 110. With a limit of 5% instead of 20%, two or three
+  tracks far ahead were missed about half of the time. (`python -m simulations.everyone --favourites`)
 - **Ties and standout** are those of any ranking, computed on `g` and its doubt. With 5 people who agree, 41% of the pairs are told
   apart, 68% with 20 and 85% with 100. Of the pairs told apart, less than 1% are in the wrong order, 3% with 5 people who differ.
 

@@ -23,7 +23,7 @@ from app.schemas.tracks import TrackPublic
 from app.services.common_ranking import Opinion, common_ranking
 from app.services.deezer_service import DeezerService
 from app.services.playlist_service import accessible_to, counted_for_everyone, ranked_by_friends
-from app.services.rating_service import standout_one_in, tie_groups
+from app.services.rating_service import count_favourites, standout_one_in, tie_groups
 
 MAX_RESULTS = 24
 
@@ -112,6 +112,8 @@ class AlbumService:
         tracks = sorted(album.tracks, key=lambda t: -common[t.track_id].score if t.track_id in common else 1)
         ranked = [common[t.track_id] for t in tracks if t.track_id in common]
         ties = tie_groups([c.track for c in ranked])
+        # Not before every track has its score: the missing one may be a favourite.
+        nb_favourites = count_favourites([c.track for c in ranked]) if len(ranked) == len(tracks) else 0
         return AlbumRanking(
             **self._public(
                 album,
@@ -120,9 +122,9 @@ class AlbumService:
             ).model_dump(),
             release_date=album.release_date,
             people_needed=people_needed,
-            # Not before every track has its score: the missing one may be the favourite.
+            nb_favourites=nb_favourites,
             one_in=standout_one_in([c.track.rating for c in ranked], ranked[0].track.doubt)
-            if ranked and len(ranked) == len(tracks)
+            if nb_favourites == 1
             else None,
             tracks=[
                 AlbumTrackPublic(

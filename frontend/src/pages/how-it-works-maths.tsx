@@ -5,6 +5,7 @@ import {
   ClimbFigure,
   CompatibilityFigure,
   DriftFigure,
+  FavouritesFigure,
   GapFeltFigure,
   LearningFigure,
   NextDuelFigure,
@@ -485,6 +486,22 @@ export function HowItWorksMathsPage() {
             And one thing this score cannot say: a song that everyone finds average and one that half of the people love and the other half hates both
             end near 50%.
           </P>
+          <H3>One favourite, or several</H3>
+          <P>
+            An album may have two or three songs far above the rest. The test of <a href="#standout">the favourite that stands out</a> would miss
+            them: each one widens the spread that the other is judged by.
+          </P>
+          <FavouritesFigure />
+          <P>
+            So the test is repeated, in the spirit of Rosner (1983): the first song against all the others, the second without the first, the third
+            without the first two. With <M t="p_k" /> the rarity of the lead of song <M t="k" /> over those below it:
+          </P>
+          <Formula t={tex`K = \arg\min_{k \le ${RULES.MOST_FAVOURITES}} p_k \quad \text{if} \quad p_K < ${RULES.FAVOURITES_BELOW}`} />
+          <P>
+            The first <M t="K" /> songs are everyone's favourites. A <M t="k" /> whose song is tied with the next one is not considered. On simulated albums of 11
+            to 18 songs with precise ratings, when one, two or three songs are 400 points ahead, the right number is found about nine times out of ten.
+            In return, about one ordinary album in five is given a favourite that it does not really have.
+          </P>
         </Section>
 
         <Section id="compatibility">
@@ -602,6 +619,7 @@ const REFERENCES = [
   ["Cortez, Tossounian (2024)", "Convergence and stationary distribution of Elo rating systems", "arXiv:2410.09180"],
   ["Maystre, Grossglauser (2017)", "Just sort it! A simple and effective approach to active preference learning", "ICML"],
   ["Grubbs (1969)", "Procedures for detecting outlying observations in samples", "Technometrics 11"],
+  ["Rosner (1983)", "Percentage points for a generalized ESD many-outlier procedure", "Technometrics 25"],
   ["DerSimonian, Laird (1986)", "Meta-analysis in clinical trials", "Controlled Clinical Trials 7"],
   ["MacKay (1992)", "The evidence framework applied to classification networks", "Neural Computation 4"],
   ["Sheppard (1899)", "On the application of the theory of error to cases of normal distribution and normal correlation", "Philosophical Transactions of the Royal Society A 192"],

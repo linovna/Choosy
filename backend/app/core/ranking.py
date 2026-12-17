@@ -30,6 +30,12 @@ COMPARABLE_FROM = 2
 # A first track as far ahead as one ordinary playlist in twenty has, or fewer, is a real favourite.
 STANDOUT_BELOW = 0.05
 
+# The favourites of everyone: how many an album may have, as a number and as a share of its tracks, and how rare their
+# lead must be. Less strict than above: what they get is a place at the top, not a figure of their rarity.
+MOST_FAVOURITES = 3
+FAVOURITES_SHARE = 0.3
+FAVOURITES_BELOW = 0.2
+
 # What someone hears of one track before the app suggests ranking something else.
 DUELS_PER_DOSE = 2
 
