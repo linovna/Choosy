@@ -1,7 +1,7 @@
 import { PencilIcon } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { ChangePasswordButton } from "@/components/change-password";
+import { ChangePasswordField } from "@/components/change-password";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
@@ -52,7 +52,8 @@ function EditAccountDialog({ user, ...dialog }: { user: User; open: boolean; onO
       <form onSubmit={onSubmit} className="flex flex-col gap-5">
         <Field label="Name" name="name" autoComplete="nickname" value={username} onChange={(e) => setUsername(e.target.value)} maxLength={50} required />
         <Field label="Email" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        {newEmail && (
+        {/* The same place for both: one password at a time. */}
+        {newEmail ? (
           <Field
             label="Current password"
             hint="To confirm your new email."
@@ -63,12 +64,10 @@ function EditAccountDialog({ user, ...dialog }: { user: User; open: boolean; onO
             onChange={(e) => setPassword(e.target.value)}
             required
           />
+        ) : (
+          <ChangePasswordField />
         )}
         {save.error && <ErrorText>{save.error.message}</ErrorText>}
-        <div className="flex items-center justify-between gap-4">
-          <p className="text-sm font-medium">Password</p>
-          <ChangePasswordButton />
-        </div>
         <DialogFooter>
           <Button type="submit" busy={save.isPending} disabled={!changed || !username.trim()}>
             Save

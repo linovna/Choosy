@@ -2,7 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Toaster } from "sonner";
-import { ChangePasswordButton } from "@/components/change-password";
+import { ChangePasswordField } from "@/components/change-password";
 import { session } from "@/lib/api";
 import { createQueryClient } from "@/lib/queries";
 import { fakeApi } from "@/test/render";
@@ -18,7 +18,7 @@ function setup(answer: () => unknown) {
   const calls = fakeApi({ "POST /users/me/password": answer });
   render(
     <QueryClientProvider client={createQueryClient()}>
-      <ChangePasswordButton />
+      <ChangePasswordField />
       <Toaster />
     </QueryClientProvider>,
   );

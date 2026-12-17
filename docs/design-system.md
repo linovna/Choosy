@@ -16,6 +16,8 @@ pages is in [`pages.md`](pages.md).
   (`Takeover`): no effect covers the page, shines or calls for attention.
 - **Space and few words.** No sentence that explains the interface, no filler content, no crowded page.
 - **One purple action per screen.** Other buttons are neutral.
+- **Buttons that can be seen together have the same size and share an edge.** In a dialog, a button alone takes the whole
+  width. Among fields, what opens something else has the box of a field (`FIELD_BOX`), not the shape of a button.
 - **Two covers side by side** (`DuelIcon`) mark every button that starts a duel.
 - Ratings, counters and durations use tabular figures.
 - Counters stay short: exact up to 999, then three figures at most, one of them after the point when

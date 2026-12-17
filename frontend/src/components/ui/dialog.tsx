@@ -46,8 +46,9 @@ export function Dialog({ open, onOpenChange, title, description, children, alert
   );
 }
 
+/** A button alone is as wide as what is above it. */
 export function DialogFooter({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cn("flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", className)} {...props} />;
+  return <div className={cn("flex flex-col-reverse gap-2 sm:flex-row sm:justify-end *:only:w-full", className)} {...props} />;
 }
 
 interface ConfirmDialogProps extends Omit<DialogProps, "alert"> {

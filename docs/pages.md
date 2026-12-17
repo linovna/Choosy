@@ -302,8 +302,8 @@ From top to bottom:
 
 - A guest first sees a button to create an account and keep the rankings. They have neither of the next two.
 - Account: picture ([below](#picture)), name, email. They are shown, not fields, and there is one button: "Edit account" opens a
-  dialog for the name, the email and the password. Another email asks for the current password, and so does another password,
-  which signs out the other devices.
+  dialog for the name, the email and the password. The password looks like the other fields, and opens its own
+  dialog. Another email asks for the current password, and so does another password, which signs out the other devices.
 - Privacy: who can see my profile (public, friends, private); be suggested to other people.
 - Rankings: margin of each rating. Kept in the browser.
 - "Delete account", alone at the end. It asks for the password, and says what is lost, for the person and for those they share
