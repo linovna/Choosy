@@ -49,7 +49,7 @@ export const SKINS = {
   disco: { title: "Disco ball", motion: "swing", draw: smooth.disco, lights: smooth.discoLights },
   gem: { title: "Cut stone", motion: "shine", draw: smooth.gem, lights: smooth.gemLights },
   origami: { title: "Paper crane", motion: "fly", draw: smooth.origami, scene: smooth.origamiScene },
-  owl: { title: "Night owl", motion: "wonder", draw: pixel.owl, scene: pixel.owlScene },
+  owl: { title: "Night owl", motion: "swivel", draw: pixel.owl, scene: pixel.owlScene },
   wave: { title: "Sound wave", motion: "weave", draw: smooth.wave, scene: smooth.waveScene },
   foil: { title: "Foil sticker", motion: "gleam", draw: charms.foil, scene: charms.foilScene },
   tarot: { title: "The arcana", motion: "reveal", draw: smooth.tarot, scene: smooth.tarotScene },
