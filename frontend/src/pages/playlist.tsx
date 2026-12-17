@@ -59,6 +59,7 @@ function Views({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[]
   const { playlist_id: id, deezer_id: deezerId, kind, role, nb_comparisons, placement_progress } = playlist;
   const client = useQueryClient();
   const [search, setSearch] = useState("");
+  const [corner, setCorner] = useState<HTMLElement | null>(null);
   const view = useLocation().pathname.split("/")[3];
   const hasPodium = placement_progress >= PODIUM_FROM && tracks !== undefined && tracks.length >= 3;
   const hasChart = hasPodium && kind === "album";
@@ -95,13 +96,14 @@ function Views({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[]
             className="w-full sm:w-60"
           />
         )}
+        <div ref={setCorner} className="empty:hidden max-sm:w-full" />
       </div>
       {!tracks ? (
         <TracksSkeleton />
       ) : shown === "chart" ? (
         <AlbumChart tracks={tracks} />
       ) : shown === "history" ? (
-        <HistoryView playlist={playlist} tracks={tracks} />
+        <HistoryView playlist={playlist} tracks={tracks} corner={corner} />
       ) : shown === "everyone" ? (
         <EveryoneView albumId={deezerId} />
       ) : (
@@ -133,11 +135,11 @@ function EveryoneView({ albumId }: { albumId: number }) {
   return <TracksSkeleton />;
 }
 
-function HistoryView({ playlist: { playlist_id: playlistId, title }, tracks }: { playlist: Playlist; tracks: RankedTrack[] }) {
+function HistoryView({ playlist: { playlist_id: playlistId, title }, tracks, corner }: { playlist: Playlist; tracks: RankedTrack[]; corner: HTMLElement | null }) {
   const { data, error, refetch } = useQuery(historyQuery(playlistId));
   // Every track that played may have been removed since.
   if (data && Object.keys(data.ratings).length === 0) return <p className="py-12 text-center text-muted-foreground">None of these tracks has played yet.</p>;
-  if (data) return <RatingHistoryChart title={title} history={data} tracks={tracks} />;
+  if (data) return <RatingHistoryChart title={title} history={data} tracks={tracks} corner={corner} />;
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
   return (
     <div aria-label="Loading">

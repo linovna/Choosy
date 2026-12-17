@@ -152,7 +152,7 @@ The rating of each track along the duels: the ratings the ranking showed at the 
 - The best rated track of the moment under the pointer, or the finger, is heard: going along the chart replays the successive favourites.
   It stops when the pointer leaves. Crossing the chart quickly starts nothing.
 - A curve starts just before the first duel of its track. At most 150 moments are drawn, however many duels there are.
-- Full screen, to study it: the list goes beside the chart, and every curve has its title when there is room for all.
+- Full screen, from a button next to the tabs, to study it: the list goes beside the chart, and every curve has its title when there is room for all.
 
 ### Around the ranking
 

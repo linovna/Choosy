@@ -1,6 +1,7 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { Maximize2Icon, Minimize2Icon } from "lucide-react";
-import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
+import { createPortal } from "react-dom";
 import { Equalizer } from "@/components/media";
 import { Button } from "@/components/ui/button";
 import type { RankedTrack, RatingHistory } from "@/lib/api";
@@ -20,7 +21,7 @@ const REACH = 16;
 const TITLE_GAP = 0.055;
 /** The same in full screen, where the height depends on the window: in pixels, then what is around the chart. */
 const TITLE_HEIGHT = 19;
-const AROUND_FULL = 190;
+const AROUND_FULL = 200;
 
 const onResize = (listener: () => void) => {
   window.addEventListener("resize", listener);
@@ -41,10 +42,12 @@ interface RatingHistoryChartProps {
   history: RatingHistory;
   /** Best first. */
   tracks: RankedTrack[];
+  /** Where the button of the full screen goes: next to the tabs, not in the chart, where it would touch the titles. */
+  corner: HTMLElement | null;
 }
 
 /** The ratings duel after duel: the favourites in colour, all the others behind them. */
-export function RatingHistoryChart({ title, history, tracks }: RatingHistoryChartProps) {
+export function RatingHistoryChart({ title, history, tracks, corner }: RatingHistoryChartProps) {
   const rows = tracks.filter(({ track }) => history.ratings[track.track_id]);
   const [drawn, setDrawn] = useState<Drawn>(() => new Map(rows.slice(0, DRAWN_AT_FIRST).map(({ track }, i) => [track.track_id, i])));
   const [full, setFull] = useState(false);
@@ -72,20 +75,20 @@ export function RatingHistoryChart({ title, history, tracks }: RatingHistoryChar
 
   return (
     <>
-      <Chart
-        {...shared}
-        action={
-          <Button variant="ghost" size="sm" onClick={open}>
+      {corner &&
+        createPortal(
+          <Button variant="secondary" onClick={open} className="max-sm:w-full">
             <Maximize2Icon /> Full screen
-          </Button>
-        }
-      />
+          </Button>,
+          corner,
+        )}
+      <Chart {...shared} />
       <Dialog.Root open={full} onOpenChange={(now) => !now && close()}>
         <Dialog.Portal>
-          <Dialog.Popup className="fixed inset-0 z-50 flex flex-col bg-page px-4 pt-3 pb-4 outline-none sm:px-6">
-            <div className="flex items-center justify-between gap-4">
-              <Dialog.Title className="truncate text-xl">{title}</Dialog.Title>
-              <Dialog.Close render={<Button variant="ghost" size="sm" />}>
+          <Dialog.Popup className="fixed inset-0 z-50 flex flex-col bg-page px-4 pt-4 pb-4 outline-none sm:px-8 sm:pt-6">
+            <div className="mb-4 flex items-center justify-between gap-4">
+              <Dialog.Title className="truncate text-xl sm:text-2xl">{title}</Dialog.Title>
+              <Dialog.Close render={<Button variant="secondary" />}>
                 <Minimize2Icon /> Exit full screen
               </Dialog.Close>
             </div>
@@ -104,10 +107,9 @@ interface ChartProps {
   setDrawn: (change: (now: Drawn) => Drawn) => void;
   /** Fills the screen, with the list on its side. */
   full?: boolean;
-  action?: ReactNode;
 }
 
-function Chart({ history: { duels, dates, ratings }, rows, drawn, setDrawn, full = false, action }: ChartProps) {
+function Chart({ history: { duels, dates, ratings }, rows, drawn, setDrawn, full = false }: ChartProps) {
   const playingId = usePlayingTrackId();
   const [pointedId, setPointedId] = useState<number | null>(null);
   const [moment, setMoment] = useState<number | null>(null);
@@ -182,12 +184,9 @@ function Chart({ history: { duels, dates, ratings }, rows, drawn, setDrawn, full
       className={full ? "flex min-h-0 flex-1 flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:grid-rows-[minmax(0,1fr)] lg:gap-8" : "mb-10"}
     >
       <div className={cn(full && "flex min-h-0 flex-1 flex-col")}>
-        <div className="mb-3 flex h-8 items-center justify-between">
-          <p className="text-xs text-muted-foreground" aria-hidden>
-            Rating
-          </p>
-          {action}
-        </div>
+        <p className="mb-3 text-xs text-muted-foreground" aria-hidden>
+          Rating
+        </p>
         <div className={cn("pr-2 pl-11 sm:pr-44", full && "flex min-h-0 flex-1 flex-col")}>
           <div
             ref={chart}
