@@ -464,7 +464,9 @@ From top to bottom:
 
 - A guest first sees a button to create an account and keep the rankings. They have none of the next three.
 - Account: picture, name, email. They are shown, not fields, and there is one button, "Edit account" ([below](#account)).
-- Where to find you: one's name on Instagram, TikTok and Snapchat, or the address of the page. They are links on the [profile](#profile).
+- Where to find you: Instagram, TikTok and Snapchat. Each one given is a card: a press changes the name, the arrow opens the page to check
+  it, the cross removes it. The others are buttons to add them. One types a name or pastes the address of the page. On the
+  [profile](#profile), each is a label with its logo, which opens the page.
 - Privacy: who can see my profile (public, friends, private); be suggested to other people.
 - Rankings: margin of each rating. Kept in the browser.
 - "Delete account", alone at the end. It asks for the password, and says what is lost, for the person and for those they share

@@ -175,11 +175,17 @@ test("the names on other networks are saved from the settings", async () => {
     "GET /users/me": () => account,
     "GET /playlists": () => [],
     "GET /friends": () => ({ friends: [], received: [], sent: [] }),
-    "PATCH /users/me": () => ({ ...account, instagram: "max.m" }),
+    "PATCH /users/me": (body) => ({ ...account, instagram: (body as { instagram: string }).instagram.replace("@", "") || null }),
   });
   renderApp("/settings");
-  await userEvent.type(await screen.findByLabelText("Instagram"), "@max.m");
-  await userEvent.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(screen.getByLabelText("Instagram")).toHaveValue("max.m"));
+  await userEvent.click(await screen.findByRole("button", { name: "Add Instagram" }));
+  await userEvent.type(screen.getByLabelText("Instagram"), "@max.m{Enter}");
+  expect(await screen.findByText("max.m")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Add Instagram" })).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Open Instagram" })).toHaveAttribute("href", "https://www.instagram.com/max.m/");
   expect(calls.find((c) => c.key === "PATCH /users/me")?.body).toEqual({ instagram: "@max.m" });
+
+  await userEvent.click(screen.getByRole("button", { name: "Remove Instagram" }));
+  expect(await screen.findByRole("button", { name: "Add Instagram" })).toBeInTheDocument();
+  expect(calls.filter((c) => c.key === "PATCH /users/me").at(-1)?.body).toEqual({ instagram: "" });
 });
