@@ -229,7 +229,7 @@ The rating of each track along the duels: the ratings the ranking showed at the 
 
 - "Update from Deezer", in the menu, also in Your music, takes the latest tracks and keeps the ranking. It then lists the new tracks,
   those that are back with their rating, and those that left. The menu of a playlist says when it was last done.
-- "Share", with the icon everyone knows, alone on a phone, opens a window. First the link to [send to a friend](social-rules.md#inviting-by-link): the
+- "Share", only the icon everyone knows, opens a window. First the link to [send to a friend](social-rules.md#inviting-by-link): the
   share menu of the phone, or a copied link on a computer, with a switch to offer one's friendship. Too early to compare, it says
   how many duels are missing. A guest is invited to create an account instead.
 - Once copied or sent, the button says it itself: its icon turns into a tick being drawn, and a wave leaves it. No message elsewhere.
@@ -370,14 +370,14 @@ and a press anywhere opens their profile. On a smaller one, it leads to the prof
     the profile. A card leads to the profile.
 - "Taste map": is my taste [niche or mainstream](ranking/vectors.md#niche-or-mainstream), and who is around me?
   - In words, with the part of the people whose taste is more common, and on a line from mainstream to niche, where the pictures of my friends are around mine.
-    On a large screen, it is written over the map, and a friend pressed on the line shows there; on a smaller one, it is above, and they lead to their profile.
+    A friend pressed on the line shows on the map.
   - Then [everyone as a dot](social-rules.md#the-map-of-tastes). My picture stands out, my friends have theirs, and artists name the parts of the map.
     A name that would cover another, or a face, is left out: coming closer makes room for more.
   - Each crowd is a region with a colour of its own. From far away, nobody can be told apart: the map is a cloud with a sharp edge, under a fine dust, both
     denser where people are many, and duller where two regions mix. Closer, the dust fades and the dots come in its place, each one a person, on a
     relief whose lines go around the crowded places. Among many thousands, the first dots are a sample, and more come at each step closer, until
     everyone has theirs.
-  - "Full screen" is how it is meant to be used: nothing else shows but this. Back or Escape leaves it, and Back from a profile returns to it.
+  - The page is as high as the window, and does not scroll: the map takes the room that is left. "Full screen" is how it is meant to be used: nothing else shows but this. Back or Escape leaves it, and Back from a profile returns to it.
   - The pointer shows the name of a dot. A press on a dot or on a friend opens a small preview beside the map, which still moves: picture,
     compatibility, favourites to listen to, "Add friend", and a press anywhere else opens the profile. A dot without a name says "Private profile". While there are no dots yet,
     a press on the cloud goes closer to that place.

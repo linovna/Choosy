@@ -12,17 +12,17 @@ export interface Frame {
   scale: number;
 }
 
-/** Everyone, as large as the drawing allows: a distance is the same in every direction. `aside`: more room kept at the left, for a title. */
-export function frame(spots: Spot[], width: number, height: number, margin: number, aside = 0): Frame {
+/** Everyone, as large as the drawing allows: a distance is the same in every direction. `above`: more room kept at the top, for a title. */
+export function frame(spots: Spot[], width: number, height: number, margin: number, above = 0): Frame {
   const xs = spots.map((s) => s.x);
   const ys = spots.map((s) => s.y);
   const [left, right, bottom, top] = [min(xs), max(xs), min(ys), max(ys)];
-  const scale = Math.min((width - aside - 2 * margin) / Math.max(right - left, 1e-6), (height - 2 * margin) / Math.max(top - bottom, 1e-6));
+  const scale = Math.min((width - 2 * margin) / Math.max(right - left, 1e-6), (height - above - 2 * margin) / Math.max(top - bottom, 1e-6));
   return {
     scale,
     place: ({ x, y }) => ({
-      left: 0.5 + ((x - (left + right) / 2) * scale + aside / 2) / width,
-      top: 0.5 - ((y - (bottom + top) / 2) * scale) / height,
+      left: 0.5 + ((x - (left + right) / 2) * scale) / width,
+      top: 0.5 - ((y - (bottom + top) / 2) * scale - above / 2) / height,
     }),
   };
 }
@@ -36,12 +36,6 @@ export type Someone = Spot & { name: string | null };
 
 export function peopleOf({ dots, names }: { dots: number[]; names: (string | null)[] }): Someone[] {
   return names.map((name, i) => ({ x: dots[2 * i]! / 10_000, y: dots[2 * i + 1]! / 10_000, name }));
-}
-
-/** How wide everyone is for one unit of height, within what a page can show. */
-export function shapeOf(spots: Spot[]): number {
-  const wide = (values: number[]) => max(values) - min(values);
-  return Math.min(2, Math.max(0.9, wide(spots.map((s) => s.x)) / Math.max(wide(spots.map((s) => s.y)), 1e-6)));
 }
 
 /** The names that can be read: the first ones win, and none is written over a face. Sizes in pixels. */

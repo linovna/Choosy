@@ -21,7 +21,7 @@ export function TasteMapPage() {
   const full = useFullScreen();
   const isWide = useWideScreen();
   if (error && !data) return <ErrorState error={error} onRetry={() => void refetch()} />;
-  if (!data) return <Skeleton className="h-[60dvh] rounded-3xl" />;
+  if (!data) return <Skeleton data-fills className="min-h-56 flex-1 rounded-3xl" />;
   if (data.crowd.length === 0)
     return (
       <NoOne title="The map needs a crowd">
@@ -40,19 +40,19 @@ export function TasteMapPage() {
       )
     : undefined;
   return (
-    <div className="flex flex-col gap-8">
-      {!me ? <NotPlaced /> : !isWide && <Rarity me={me} map={data} />}
-      <figure className="-mx-4 sm:mx-0">
+    <div data-fills className="flex min-h-0 flex-1 flex-col gap-4">
+      {!me && <NotPlaced />}
+      <figure className="flex min-h-0 flex-1 flex-col">
         <TasteMapView
           map={data}
-          title={isWide ? title : undefined}
+          title={title}
           corner={
             <Button variant="light" onClick={full.open}>
               <MaximizeIcon aria-hidden /> Full screen
             </Button>
           }
         />
-        <figcaption className="mt-4 px-4 text-center text-sm text-muted-foreground sm:px-0">
+        <figcaption className="mt-3 text-center text-sm text-muted-foreground">
           Come closer: each dot is someone. The closer two dots, <HowWord to={`${TASTES_PATH}#map`}>the closer their tastes</HowWord>.
         </figcaption>
       </figure>
@@ -75,46 +75,50 @@ export function TasteMapPage() {
 interface RarityProps {
   me: TastePlace;
   map: TasteMap;
-  /** Over the map, a friend on the line shows there. Elsewhere, they lead to their profile. */
-  onFriend?: (friend: FriendOnMap) => void;
+  /** Pressed on the line, a friend shows on the map. */
+  onFriend: (friend: FriendOnMap) => void;
 }
 
 /** My taste in words, then on a line from mainstream to niche, among those of my friends. */
 function Rarity({ me, map, onFriend }: RarityProps) {
   const { friends, mine } = onLine(me, map.friends);
   return (
-    <section aria-label="How rare my taste is">
-      <h2 className="text-3xl text-balance">{rarityVerdict(me.rarity)}</h2>
-      <p className="mt-2 text-muted-foreground">
-        {!me.is_sure && "An early guess. "}
-        {comparedTo(me.rarity)} of {exact(map.nb_people)} people.
-      </p>
-      <div className="relative isolate mx-4 mt-8 h-1.5 rounded-full bg-elevated">
-        <span className="absolute inset-y-0 -inset-x-4 -z-10 rounded-full bg-elevated" aria-hidden />
-        <ul aria-label="Your friends, from mainstream to niche">
-          {friends.map(({ friend, left }) => (
-            <li key={friend.user_id} style={{ left }} className="absolute top-1/2 -translate-1/2 hover:z-10">
-              <Link
-                to={profilePath(friend.username)}
-                aria-label={friend.username}
-                data-tip={friend.username}
-                onClick={(event) => {
-                  if (!onFriend || event.ctrlKey || event.metaKey || event.shiftKey) return;
-                  event.preventDefault();
-                  onFriend(friend);
-                }}
-                className="pointer-events-auto block rounded-full ring-2 ring-page transition-transform hover:scale-125"
-              >
-                <Avatar person={friend} className="size-6" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <Me left={mine} />
+    <section aria-label="How rare my taste is" className="flex flex-col gap-x-12 gap-y-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="shrink-0">
+        <h2 className="text-2xl sm:text-3xl">{rarityVerdict(me.rarity)}</h2>
+        <p className="mt-1 text-sm text-muted-foreground sm:text-base">
+          {!me.is_sure && "An early guess. "}
+          {comparedTo(me.rarity)} of {exact(map.nb_people)} people.
+        </p>
       </div>
-      <div className="mt-6 flex justify-between text-sm text-muted-foreground" aria-hidden>
-        <span>Mainstream</span>
-        <span>Niche</span>
+      <div className="min-w-0 sm:max-w-2xl sm:flex-1">
+        <div className="relative isolate mx-4 mt-3 h-1.5 rounded-full bg-elevated">
+          <span className="absolute inset-y-0 -inset-x-4 -z-10 rounded-full bg-elevated" aria-hidden />
+          <ul aria-label="Your friends, from mainstream to niche">
+            {friends.map(({ friend, left }) => (
+              <li key={friend.user_id} style={{ left }} className="absolute top-1/2 -translate-1/2 hover:z-10">
+                <Link
+                  to={profilePath(friend.username)}
+                  aria-label={friend.username}
+                  data-tip={friend.username}
+                  onClick={(event) => {
+                    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+                    event.preventDefault();
+                    onFriend(friend);
+                  }}
+                  className="pointer-events-auto block rounded-full ring-2 ring-page transition-transform hover:scale-125"
+                >
+                  <Avatar person={friend} className="size-6" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Me left={mine} />
+        </div>
+        <div className="mt-5 flex justify-between text-sm text-muted-foreground" aria-hidden>
+          <span>Mainstream</span>
+          <span>Niche</span>
+        </div>
       </div>
     </section>
   );
@@ -122,11 +126,11 @@ function Rarity({ me, map, onFriend }: RarityProps) {
 
 /** Where each one goes on the line. Friends are often alike: side by side, they would hide one another. */
 function onLine(me: TastePlace, friends: FriendOnMap[]) {
-  const room = Math.min(0.045, 0.8 / (friends.length + 3));
+  const room = Math.min(0.05, 0.8 / (friends.length + 2));
   const all = [
     ...friends.map((friend) => ({ friend, at: friend.rarity, room })),
     // My picture is larger.
-    { friend: null, at: me.rarity, room: 3 * room },
+    { friend: null, at: me.rarity, room: 1.6 * room },
   ].sort((a, b) => a.at - b.at);
   const placed = spread(all).map((at, i) => ({ friend: all[i]!.friend, left: `${100 * at}%` }));
   return {

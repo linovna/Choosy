@@ -54,7 +54,8 @@ export function AppShell() {
   };
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
+    // A page marked `data-fills` takes the height of the window, no more: what it draws adapts, instead of scrolling.
+    <div className="min-h-dvh has-data-fills:flex has-data-fills:h-dvh has-data-fills:flex-col lg:grid! lg:grid-cols-[17rem_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-dvh flex-col gap-6 bg-card/60 p-4 lg:flex">
         <Link to="/" className="px-2 pt-2">
           <Logo life={lively ? "lively" : "calm"} follow={lively} />
@@ -104,8 +105,8 @@ export function AppShell() {
       </header>
 
       {/* Clips the colour halo of the playlist page at the edge of the column. */}
-      <div className="min-w-0 overflow-x-clip">
-        <main className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-8 lg:pt-8">
+      <div className="min-w-0 overflow-x-clip has-data-fills:flex has-data-fills:min-h-0 has-data-fills:flex-1 has-data-fills:flex-col">
+        <main className="mx-auto w-full max-w-6xl px-4 pb-16 has-data-fills:flex has-data-fills:min-h-0 has-data-fills:flex-1 has-data-fills:flex-col has-data-fills:pb-4 sm:px-8 lg:pt-8">
           <Outlet context={{ openImport, openSignUp } satisfies ShellContext} />
         </main>
       </div>
