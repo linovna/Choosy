@@ -38,7 +38,7 @@ def test_everyone_starts_with_the_classic_one(client, auth):
 
 
 def test_every_skin_can_be_earned():
-    most = Feats(*[10_000] * 12, has_old=True, friends=10_000, has_final=True)
+    most = Feats(*[10_000] * 13, has_old=True, friends=10_000, has_final=True)
     assert earned(most) == list(SKINS)
 
 
@@ -67,18 +67,23 @@ def test_albums_count_by_artist_and_by_decade(client, auth, deezer, session_fact
 
 
 def test_many_duels_in_a_day_or_on_one_ranking_count(client, auth, playlist_id, session_factory):
-    play_all(session_factory, playlist_id, 2)
+    for _ in range(5):
+        pair = client.get(f"{API}/matchups/next", params={"playlist_id": playlist_id}, headers=auth).json()
+        a, b = (pair[side]["track"]["track_id"] for side in ("track_a", "track_b"))
+        answer = {"playlist_id": playlist_id, "track_a_id": a, "track_b_id": b, "result": "A"}
+        assert client.post(f"{API}/matchups/result", json=answer, headers=auth).status_code == 200
     with session_factory() as db:
         user_id = db.scalar(select(Playlist.user_id).where(Playlist.playlist_id == playlist_id))
         duels = db.scalars(select(Comparison).where(Comparison.user_id == user_id)).all()
+        assert len(duels) == 5
         feats = SkinService._feats(db, user_id)
-        assert (feats.duels_in_a_day, feats.duels_on_one) == (len(duels), len(duels))
+        assert (feats.duels_in_a_day, feats.duels_on_one, feats.days) == (5, 5, 1)
         # Half of them on another day.
         for duel in duels[::2]:
             duel.created_at -= timedelta(days=3)
         db.flush()
         feats = SkinService._feats(db, user_id)
-        assert (feats.duels_in_a_day, feats.duels_on_one) == (len(duels) - len(duels) // 2, len(duels))
+        assert (feats.duels_in_a_day, feats.duels_on_one, feats.days) == (3, 5, 2)
 
 
 def test_friends_and_shared_rankings_count_for_both(client, auth, playlist_id, session_factory):

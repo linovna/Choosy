@@ -163,3 +163,39 @@ export const heart: Draw = (metal, tier) => {
   if (tier === 2) grid.spark(18, 6, true);
   return grid.svg();
 };
+
+/** The one that helps to write the app, as it looks in a terminal. It puts headphones on for the rarer records. */
+export const coder: Draw = (metal, tier) => {
+  const layer = (draw: (grid: Grid) => Grid) => draw(new Grid(metal)).svg();
+  const box = (x: number, y: number, w: number, h: number): Mask => (i, j) => i > x && i < x + w && j > y && j < y + h;
+  const legs = [[5, 8], [14, 17]].flat();
+  const top = 7;
+  return (
+    part("left", layer((g) => g.fill(box(1, top + 4, 4, 3)))) + part("right", layer((g) => g.fill(box(19, top + 4, 4, 3)))) +
+    legs.map((x, i) => part(`leg${i % 2}`, layer((g) => g.fill(box(x, top + 9, 2, 5), () => 1.4)))).join("") +
+    part("body", layer((g) => {
+      g.fill(box(4, top, 16, 11), (x, y) => light(x, y) + 0.4);
+      if (tier > 0) {
+        g.rect(6, top - 3, 12, 1, LILAC).rect(4, top - 2, 16, 1, PURPLE).rect(3, top - 1, 2, 2, PURPLE).rect(19, top - 1, 2, 2, PURPLE);
+        for (const x of [2, 19]) g.rect(x, top + 1, 3, 5, PURPLE).rect(x, top + 1, 1, 4, LILAC).rect(x + 2, top + 2, 1, 4, PLUM);
+      }
+      return g;
+    }) + part("eyes", layer((g) => (tier === 1 ? g.rect(8, top + 3, 2, 4, INK).rect(13, top + 5, 1, 1, INK).rect(14, top + 4, 2, 1, INK).rect(16, top + 5, 1, 1, INK) : g.rect(8, top + 3, 2, 4, INK).rect(14, top + 3, 2, 4, INK))))) +
+    // It thinks.
+    `<g class="thought" opacity="0"><path d="M82 4V20M75 8L89 16M75 16L89 8" stroke="${LILAC}" stroke-width="3" stroke-linecap="round"/></g>` +
+    (tier === 2 ? layer((g) => g.spark(2, 3).spark(21, 21)) : "")
+  );
+};
+const steps = (...stops: [at: number, x: number, y: number][]) => ({
+  frames: `0%{transform:none;animation-timing-function:step-end}${stops.map(([at, x, y]) => `${at}%{transform:translate(${x * 4}px,${y * 4}px);animation-timing-function:step-end}`).join("")}100%{transform:none}`,
+});
+export const coderScene: Scene = {
+  // It thinks, then has it: arms up, and a little dance.
+  thought: { origin: "82px 12px", frames: `0%,4%{opacity:0;animation-timing-function:step-end}${Array.from({ length: 9 }, (_, i) => `${6 + i * 4}%{opacity:1;transform:rotate(${i * 30}deg) scale(${[0.6, 0.8, 1, 1.1, 1, 0.8][i % 6]});animation-timing-function:step-end}`).join("")}42%,100%{opacity:0}` },
+  eyes: steps([8, 1, -1], [26, 2, -1], [42, 0, 0]),
+  body: steps([44, 0, -1], [50, 0, 0], [56, 0, -1], [62, 0, 0], [68, 0, -1], [74, 0, 0], [80, 0, -1], [86, 0, 0]),
+  left: steps([44, 0, -4], [50, 0, -2], [56, 0, -4], [62, 0, -2], [68, 0, -4], [74, 0, -2], [80, 0, -4], [86, 0, 0]),
+  right: steps([44, 0, -2], [50, 0, -4], [56, 0, -2], [62, 0, -4], [68, 0, -2], [74, 0, -4], [80, 0, -2], [86, 0, 0]),
+  leg0: steps([44, 0, -1], [50, 0, 0], [56, 0, -1], [62, 0, 0], [68, 0, -1], [74, 0, 0], [80, 0, -1], [86, 0, 0]),
+  leg1: steps([50, 0, -1], [56, 0, 0], [62, 0, -1], [68, 0, 0], [74, 0, -1], [80, 0, 0], [86, 0, 0]),
+};

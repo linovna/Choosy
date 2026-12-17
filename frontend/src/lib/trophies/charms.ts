@@ -2,14 +2,13 @@
 import {
   bent, blob, circle, defs, eye, grain, group, hidden, INK, LILAC, line, linear, NIGHT, note, part, path, PLUM, polar, polygon, PURPLE, radial, repeat, ring, shadow, sparkle, star, stroke as plain, times, TURN, type Draw, type Ramp,
 } from "@/lib/trophies/draw";
-import { blink, follow, glance, morph, move, rise, type Scene } from "@/lib/trophies/scene";
+import { blink, follow, glance, morph, move, rise, turns, type Scene } from "@/lib/trophies/scene";
 
 /** With round ends. */
 const stroke = (d: string, colour: string, width: number, more = "") => plain(d, colour, width, `stroke-linecap="round" stroke-linejoin="round" ${more}`);
 const oval = (cx: number, cy: number, rx: number, ry: number, fill: string, more = "") => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}" ${more}/>`;
 const rect = (x: number, y: number, w: number, h: number, r: number, fill: string, more = "") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" ${more}/>`;
 const clip = (id: string, d: string) => `<clipPath id="${id}"><path d="${d}"/></clipPath>`;
-const mirrored = (side: string) => side + group('transform="matrix(-1 0 0 1 96 0)"', side);
 const metalBody = (m: Ramp) => radial("b", [m[4], m[3], m[2], m[1]], [0.34, 0.24], 0.85);
 const cheeks = (x1: number, x2: number, y: number, rx: number, ry: number, colour = "#ff7fc8") => oval(x1, y, rx, ry, colour, 'opacity=".55"') + oval(x2, y, rx, ry, colour, 'opacity=".55"');
 
@@ -24,29 +23,115 @@ const disc = (cx: number, cy: number, r: number, m: Ramp, spin: string) => {
   );
 };
 
-/** The song that goes round all day. */
-export const headphones: Draw = (m, t) => {
-  const high = [[7, 12, 7], [10, 18, 10], [14, 25, 14]][t]!;
-  const band = "M17 56V46A31 31 0 0 1 79 46V56";
+/** Always the same songs, and it runs. */
+export const hamster: Draw = (m, t) => {
+  const spokes = [12, 16, 20][t]!;
+  const leg = (x: number, y: number, name: string) => part(name, stroke(`M${x} ${y}L${x - 3} ${y + 7}H${x + 1}`, m[1], 4.2));
   return (
-    defs(linear("b", [m[4], m[2], m[1]]), linear("c", [m[3], m[2], m[1]], [1, 0.4]), linear("p", [LILAC, PURPLE, PLUM])) +
-    stroke(band, m[0], 10) + stroke(band, "url(#b)", 7.6) + stroke("M26 28A28 28 0 0 1 70 28", "url(#p)", 5) + stroke("M21 36Q26 20 40 16", "#fff", 1.8, 'opacity=".75"') +
-    mirrored(part("cup",
-      rect(22, 50, 12, 36, 6, "url(#p)") + rect(6, 48, 20, 40, 10, "url(#c)", `stroke="${m[0]}" stroke-width="1.4"`) +
-      circle(15.5, 68, 6, m[1]) + circle(15.5, 68, 3.4, m[4]) + stroke("M11 55Q12 52 15 51.5", "#fff", 1.8, 'opacity=".8"'))) +
-    high.map((h, i) => part(`bar${i}`, stroke(`M${41 + i * 7} ${68 - h / 2}V${68 + h / 2}`, i === 1 ? m[3] : LILAC, 3.6))).join("") +
-    (t === 2 ? sparkle(48, 40, 9) : "") +
-    hidden("note0", group('transform="translate(26 34) scale(.3)"', note(LILAC))) + hidden("note1", group('transform="translate(44 36) scale(.26)"', note(m[3])))
+    defs(metalBody(m), linear("p", [LILAC, PURPLE, PLUM]), radial("k", ["#3a2460", NIGHT, INK], [0.5, 0.4], 0.7)) +
+    path("M30 92L44 54H52L66 92H58L48 64L38 92Z", "url(#p)") +
+    circle(48, 44, 42, "url(#b)") + circle(48, 44, 35, "url(#k)") + repeat(3, (i) => circle(48, 44, 36.8 + i * 1.9, "none", `stroke="${m[0]}" stroke-width=".6" opacity=".5"`)) +
+    part("wheel",
+      repeat(spokes, (i) => stroke(line([polar(34.5, (i / spokes) * TURN, 48, 44), polar(30, (i / spokes) * TURN, 48, 44)]), i % 4 ? m[3] : LILAC, 2.2)) +
+      stroke(line([polar(38.5, -2.5, 48, 44), polar(38.5, -2.3, 48, 44), polar(38.5, -2.1, 48, 44)]), "#fff", 3, 'opacity=".8"')) +
+    part("rider", part("bob",
+      leg(37, 67, "leg1") + leg(59, 67, "leg0") +
+      path("M27 60C25 44 34 35 47 35C62 35 70 44 70 56C70 67 60 72 48 72C36 72 28 69 27 60Z", "url(#b)", `stroke="${m[1]}" stroke-width="1"`) +
+      part("ears", circle(37, 36, 6, m[2]) + circle(37, 36, 3.2, "#ff9ed6") + circle(58, 36, 6, m[2]) + circle(58, 36, 3.2, "#ff9ed6")) +
+      part("eyes", eye(46, 50, 6.6) + eye(61, 50, 6.6, { wink: t === 1 })) +
+      oval(55, 57.5, 2.2, 1.6, PLUM) + stroke("M52 60Q55 63 58 60", PLUM, 1.6) + oval(41, 59, 3.5, 2, "#ff7fc8", 'opacity=".6"') +
+      leg(43, 69, "leg2") + leg(65, 67, "leg3"))) +
+    (t === 2 ? sparkle(86, 10, 8) + sparkle(9, 80, 6) : "")
   );
 };
-export const headphonesScene: Scene = {
-  cup: move("16px 68px", "scale(1.1)", "none", "scale(1.1)", "none", "scale(1.1)", "none", "scale(1.1)"),
-  bar0: move("41px 68px", "scaleY(2.4)", "scaleY(.5)", "scaleY(2)", "scaleY(.7)", "scaleY(2.5)", "scaleY(.6)"),
-  bar1: move("48px 68px", "scaleY(.4)", "scaleY(1.7)", "scaleY(.5)", "scaleY(1.8)", "scaleY(.4)", "scaleY(1.5)"),
-  bar2: move("55px 68px", "scaleY(1.8)", "scaleY(.6)", "scaleY(2.5)", "scaleY(.5)", "scaleY(1.9)", "scaleY(.8)"),
-  note0: rise("-12px", "-26px", 0.05, 0.6),
-  note1: rise("12px", "-30px", 0.35, 0.95),
+const strides = (x: number, y: number, way: 1 | -1) => ({
+  origin: `${x}px ${y}px`,
+  frames: `0%,64%,100%{transform:none}${times(14, (i) => `${4 + i * 4}%{transform:rotate(${way * (i % 2 ? -34 : 34)}deg)}`).join("")}`,
+});
+export const hamsterScene: Scene = {
+  // It runs faster and faster, stops, and the wheel takes it all the way round.
+  wheel: { origin: "48px 44px", frames: "0%{transform:none;animation-timing-function:cubic-bezier(.5,0,.8,.7)}60%{transform:rotate(700deg);animation-timing-function:cubic-bezier(.2,.5,.4,1)}100%{transform:rotate(1080deg)}" },
+  rider: { origin: "48px 44px", frames: "0%,61%{transform:none;animation-timing-function:cubic-bezier(.4,0,.5,1)}90%{transform:rotate(372deg)}96%{transform:rotate(356deg)}100%{transform:rotate(360deg)}" },
+  bob: { frames: `0%,64%,100%{transform:none}${times(14, (i) => `${4 + i * 4}%{transform:translateY(${i % 2 ? 1 : -2.5}px)}`).join("")}` },
+  leg0: strides(59, 67, 1), leg1: strides(37, 67, -1), leg2: strides(43, 69, 1), leg3: strides(65, 67, -1),
+  ears: move("48px 42px", "translateY(1.5px)", "none", "translateY(1.5px)", "none", "translateY(1.5px)", "none"),
+  eyes: { origin: "48px 50px", frames: "0%,62%,92%,97%,100%{transform:none}66%,86%{transform:scale(1.14)}95%{transform:scaleY(.08)}" },
 };
+
+/** It bites its tail around a record: it ends where it starts. */
+const [TAIL, HEAD] = [-1.05, TURN - 1.05 - 0.56];
+export const snake: Draw = (m, t) => {
+  const at = (a: number) => polar(33, a);
+  const scales = [14, 18, 24][t]!;
+  const spine = times(80, (i) => ({ at: at(TAIL + ((HEAD - TAIL) * i) / 79), r: 2.2 + 6 * Math.min(1, (i + 1) / 34) }));
+  const placed = (a: number, content: string, more = 0) => group(`transform="translate(${at(a).map((c) => c.toFixed(1)).join(" ")}) rotate(${Math.round((a * 360) / TURN + more)})"`, content);
+  return (
+    defs(metalBody(m), linear("h", [m[4], m[2], m[1]])) +
+    disc(48, 48, 20.5, m, "record") +
+    part("body",
+      spine.map(({ at: [x, y], r }) => circle(x, y, r + 1.3, m[0])).join("") +
+      spine.map(({ at: [x, y], r }, i) => circle(x, y, r, i < 8 ? m[1] : m[2])).join("") +
+      spine.slice(6).map(({ at: [x, y], r }) => { const inner = polar(31 - r * 0.1, Math.atan2(y - 48, x - 48)); return circle(inner[0], inner[1], r * 0.45, m[3], 'opacity=".5"'); }).join("") +
+      repeat(scales, (i) => placed(TAIL + 0.95 + ((HEAD - TAIL - 1.28) * i) / (scales - 1), path("M-5.6 0L0 -3.2L5.6 0L0 3.2Z", i % 2 ? PURPLE : m[4]))) +
+      part("head", placed(HEAD + 0.06,
+        hidden("tongue", stroke("M18 0H25M25 0L29 -3M25 0L29 3", "#ff5fb0", 1.8)) +
+        path("M-10 -11C2 -15 17 -10 19 0C17 10 2 15 -10 11Z", "url(#h)", `stroke="${m[0]}" stroke-width="1.3"`) +
+        part("eyes", eye(2, -6.4, 5.4, { gaze: [0.3, 0.1] }) + eye(2, 6.4, 5.4, { gaze: [0.3, -0.1] })) + circle(14, -2.4, 0.9, m[0]) + circle(14, 2.4, 0.9, m[0]), 90))) +
+    (t === 2 ? sparkle(86, 12, 8) + sparkle(9, 84, 6, LILAC) : "")
+  );
+};
+export const snakeScene: Scene = {
+  // It runs after its tail, and nearly has it each time.
+  body: { origin: "48px 48px", frames: "0%{transform:none}8%{transform:rotate(-14deg)}40%{transform:rotate(330deg)}48%{transform:rotate(345deg)}86%{transform:rotate(728deg)}100%{transform:rotate(720deg)}" },
+  head: { origin: "48px 48px", frames: "0%,10%,52%,100%{transform:none}24%{transform:rotate(-7deg)}38%,44%{transform:rotate(9deg)}68%{transform:rotate(-7deg)}82%,88%{transform:rotate(10deg)}" },
+  record: turns("48px 48px", -2),
+  tongue: { frames: "0%,42%,52%,90%,100%{opacity:0}44%,47%,50%{opacity:1}45.5%,48.5%{opacity:.2}92%,95%,98%{opacity:1}93.5%,96.5%{opacity:.2}" },
+  eyes: { origin: "2px 0px", frames: "0%,44%,50%,100%{transform:none}47%{transform:scaleX(.1)}" },
+};
+
+/** A record whose groove has no end. */
+const LOOP = 90;
+const onLoop = (a: number): [number, number] => { const s = 1 + Math.sin(a) ** 2; return [48 + (37 * Math.cos(a)) / s, 48 + (40 * Math.sin(a) * Math.cos(a)) / s]; };
+/** The same, `off` to one side. */
+const beside = (a: number, off: number): [number, number] => {
+  const [[x, y], [u, v]] = [onLoop(a), onLoop(a + 0.01)];
+  const far = Math.hypot(u - x, v - y);
+  return [x - ((v - y) / far) * off, y + ((u - x) / far) * off];
+};
+/** The strand that passes over the other. */
+const OVER = [14, 32] as const;
+export const endless: Draw = (m, t) => {
+  const along = (off: number, from: number, to: number) => line(times(to - from + 1, (i) => beside(((from + i) / LOOP) * TURN, off)));
+  const strand = (from: number, to: number) =>
+    repeat(to - from, (i) => {
+      const [a, b] = [((from + i) / LOOP) * TURN, ((from + i + 1) / LOOP) * TURN];
+      const tone = m[1 + Math.round(1.5 + 1.5 * Math.cos(a * 2 + 0.8))]!;
+      return polygon([beside(a, 8.6), beside(b, 8.6), beside(b, -8.6), beside(a, -8.6)], tone, `stroke="${tone}" stroke-width=".8"`);
+    }) +
+    [-5.8, -3.1, 3.1, 5.8].map((off) => stroke(along(off, from, to), m[0], 0.7, 'opacity=".75"')).join("") +
+    stroke(along(0, from, to), PURPLE, [2.2, 2.8, 3.4][t]!) + [8.6, -8.6].map((off) => stroke(along(off, from, to), m[0], 1.2)).join("");
+  const riders = (where: string) => repeat(5, (i) => hidden(`${where}${i}`, i === 0 ? circle(48, 48, 5.4, "#fff") + circle(48, 48, 2.4, PURPLE) : circle(48, 48, 4.4 - i * 0.7, i % 2 ? LILAC : "#fff", 'opacity=".8"')));
+  return (
+    defs(shadow("s", 1, 1.5, 0.6)) +
+    strand(0, LOOP) + riders("under") + group('filter="url(#s)"', strand(...OVER)) + riders("over") +
+    (t > 0 ? sparkle(78, 20, 9) : "") + (t === 2 ? sparkle(18, 78, 8, LILAC) + sparkle(48, 16, 6) : "")
+  );
+};
+/** A light that follows the groove twice, with its trail, over the crossing then under it. */
+const rides = (isOver: boolean, late: number) => {
+  const steps = 72;
+  return {
+    frames: times(steps + 1, (i) => {
+      const gone = Math.max(0, i / steps - late * 0.014);
+      const turn = (2 * gone * gone * (3 - 2 * gone) + 0.25) % 1;
+      const [x, y] = onLoop(turn * TURN);
+      const isOnTop = turn * LOOP > OVER[0] + 1 && turn * LOOP < OVER[1] - 1;
+      const isSeen = i > 2 && i < steps - 2 && isOnTop === isOver;
+      return `${((i / steps) * 100).toFixed(1)}%{opacity:${isSeen ? 1 : 0};transform:translate(${(x - 48).toFixed(1)}px,${(y - 48).toFixed(1)}px);animation-timing-function:linear}`;
+    }).join(""),
+  };
+};
+export const endlessScene: Scene = Object.fromEntries(times(5, (i) => [[`under${i}`, rides(false, i)], [`over${i}`, rides(true, i)]]).flat());
 
 /** A hundred duels in a day, and it still burns. */
 const FIRE = "M50 3C51 7.2 53.3 10.9 56.4 14.4C59.5 17.9 63.3 21.2 67 24.7C73.9 31.2 80 38.4 81 56C82 67 78.5 76.6 72.5 83.2C66.5 89.8 57.5 93 48 93C38.5 93 29.5 89.8 23.3 83.2C17.2 76.6 14 67 15 57C16 50 18.8 45.2 21.2 40.8C23.8 36.2 26 31.5 26 25C29.5 26.5 32.5 28.8 34.8 31.6C37 34.5 38.5 37.5 39 41C42.5 36 45.8 30.2 47.6 24C49.5 17.5 51 10.5 50 3Z";

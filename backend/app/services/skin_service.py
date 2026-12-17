@@ -90,11 +90,12 @@ class SkinService:
             counts = select(func.count().label("n")).where(*answered).group_by(by).subquery()
             return select(func.coalesce(func.max(counts.c.n), 0)).scalar_subquery()
 
-        duels, in_a_day, on_one, friends, finals = db.execute(
+        duels, in_a_day, on_one, days, friends, finals = db.execute(
             select(
                 select(func.count()).where(*answered).scalar_subquery(),
                 most(func.date(Comparison.created_at)),
                 most(Comparison.playlist_id),
+                select(func.count(func.date(Comparison.created_at).distinct())).where(*answered).scalar_subquery(),
                 select(func.count()).select_from(friends_of(user_id).subquery()).scalar_subquery(),
                 select(func.count())
                 .where(FinalComparison.user_id == user_id, FinalComparison.is_last)
@@ -109,6 +110,7 @@ class SkinService:
             duels=duels,
             duels_in_a_day=in_a_day,
             duels_on_one=on_one,
+            days=days,
             gold=len(gold),
             platinum=sum(p.nb_rounds >= RECORDS["platinum"] for p in gold),
             diamond=sum(p.nb_rounds >= RECORDS["diamond"] for p in gold),

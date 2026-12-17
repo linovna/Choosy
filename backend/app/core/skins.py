@@ -17,6 +17,7 @@ class Feats:
     # The most in one day, and on one album or playlist.
     duels_in_a_day: int = 0
     duels_on_one: int = 0
+    days: int = 0
     gold: int = 0
     platinum: int = 0
     diamond: int = 0
@@ -47,9 +48,10 @@ SKINS: dict[str, Skin] = {
     "coin": Skin("Earn 3 gold records", lambda f: f.gold >= 3),
     "cassette": Skin("Earn gold on a playlist", lambda f: f.playlists >= 1),
     "cherries": Skin("Earn gold with someone else", lambda f: f.shared >= 1),
-    "headphones": Skin("Play 100 duels on one album or playlist", lambda f: f.duels_on_one >= 100),
+    "hamster": Skin("Play 100 duels on one album or playlist", lambda f: f.duels_on_one >= 100),
     "dahlia": Skin("Play 250 duels", lambda f: f.duels >= 250),
     "flame": Skin("Play 100 duels in a day", lambda f: f.duels_in_a_day >= 100),
+    "coder": Skin("Play on 10 different days", lambda f: f.days >= 10),
     "ghost": Skin("Earn gold on 20 tracks or more", lambda f: f.most_tracks >= 20),
     "globe": Skin(f"Earn gold on an album from before {OLD}", lambda f: f.has_old),
     "turntable": Skin("Earn 5 gold records", lambda f: f.gold >= 5),
@@ -58,6 +60,7 @@ SKINS: dict[str, Skin] = {
     "jellyfish": Skin("Make 5 friends", lambda f: f.friends >= 5),
     "tarot": Skin("Finish your final", lambda f: f.has_final),
     "ticket": Skin("Earn gold on 3 albums by one artist", lambda f: f.same_artist >= 3),
+    "snake": Skin("Play 300 duels on one album or playlist", lambda f: f.duels_on_one >= 300),
     "disco": Skin("Play 500 duels", lambda f: f.duels >= 500),
     "gem": Skin("Earn a diamond record", lambda f: f.diamond >= 1),
     "crown": Skin("Earn 10 gold records", lambda f: f.gold >= 10),
@@ -69,7 +72,8 @@ SKINS: dict[str, Skin] = {
     "saturn": Skin("Earn 3 diamond records", lambda f: f.diamond >= 3),
     "bauhaus": Skin("Earn 20 gold records", lambda f: f.gold >= 20),
     "rosette": Skin("Earn 10 platinum records", lambda f: f.platinum >= 10),
-    "chrome": Skin("Play 2,500 duels", lambda f: f.duels >= 2500),
+    "endless": Skin("Play 2,500 duels", lambda f: f.duels >= 2500),
+    "melting": Skin("Play 250 duels in a day", lambda f: f.duels_in_a_day >= 250),
     "cup": Skin("Earn 30 gold records", lambda f: f.gold >= 30),
     "eclipse": Skin("Earn 5 diamond records", lambda f: f.diamond >= 5),
     "holo": Skin("Play 5,000 duels", lambda f: f.duels >= 5000),
