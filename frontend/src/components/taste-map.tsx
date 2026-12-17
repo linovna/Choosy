@@ -173,8 +173,8 @@ export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
     else return;
     event.preventDefault();
   };
-  // Around the picture of a friend, even enlarged under the pointer; around a dot for the others.
-  const ringOf = ({ name }: Someone) => (friends.some((friend) => friend.username === name) ? 32 : 2 * dotRadius(scale, closeness) + 10);
+  const isFriend = ({ name }: Someone) => friends.some((friend) => friend.username === name);
+  const ringOf = (someone: Someone) => (isFriend(someone) ? 32 : 2 * dotRadius(scale, closeness) + 10);
 
   return (
     <div ref={area} className={cn("relative", full && "size-full")}>
@@ -219,13 +219,14 @@ export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
             </span>
           </span>
         ))}
-        <Friends friends={friends} />
+        <Friends friends={friends} chosen={chosen?.name} />
         {me && user && (
           <div {...pin(me)} className="pointer-events-none absolute top-0 left-0 z-10 will-change-transform" role="img" aria-label="You">
             <Avatar person={user} className="size-9 ring-3 ring-foreground" />
           </div>
         )}
-        {[chosen, pointed].map(
+        {/* A friend who is chosen has the ring on their picture. */}
+        {[chosen && isFriend(chosen) ? null : chosen, pointed].map(
           (someone, i) =>
             someone && (
               <div key={i} {...pin(someone)} className="pointer-events-none absolute top-0 left-0 z-20">
@@ -261,18 +262,21 @@ export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
 }
 
 /** Apart, so that a zoom does not draw all these faces again. */
-const Friends = memo(function Friends({ friends }: { friends: TasteMap["friends"] }) {
+const Friends = memo(function Friends({ friends, chosen }: { friends: TasteMap["friends"]; chosen?: string }) {
   return (
     <ul aria-label="Your friends on the map">
       {friends.map((friend) => (
-        <li key={friend.user_id} {...pin(friend)} data-name={friend.username} className="absolute top-0 left-0 will-change-transform hover:z-10">
+        <li key={friend.user_id} {...pin(friend)} data-name={friend.username} className={cn("absolute top-0 left-0 will-change-transform hover:z-10", friend.username === chosen && "z-10")}>
           <Link
             to={profilePath(friend.username)}
             aria-label={friend.username}
             data-tip={friend.username}
             // The map shows a preview instead.
             onClick={(event) => isPlain(event) && event.preventDefault()}
-            className="block rounded-full ring-2 ring-page transition-transform hover:scale-125"
+            className={cn(
+              "relative block rounded-full ring-2 ring-page transition-transform hover:scale-125",
+              friend.username === chosen && "after:absolute after:-inset-1 after:rounded-full after:ring-2 after:ring-foreground",
+            )}
           >
             <Avatar person={friend} className="size-6" />
           </Link>
