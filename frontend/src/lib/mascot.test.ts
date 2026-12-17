@@ -1,4 +1,4 @@
-import { CLICK, Mascot, MOODS, NEAR, pickMood, restPose, stepSpring, type EyeParts } from "@/lib/mascot";
+import { CLICK, LIVELY, Mascot, MOODS, NEAR, pickMood, restPose, stepSpring, type EyeParts } from "@/lib/mascot";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -112,6 +112,36 @@ describe("the eyes of the mascot", () => {
     const total = Object.values(CLICK).reduce((sum, weight) => sum + weight, 0);
     expect(pickMood(CLICK, undefined, () => 5.5 / total)).toBe("wink");
     expect(pickMood(CLICK, undefined, () => 7.5 / total)).toBe("delight");
+  });
+
+  it("left alone, only breathes and drifts, a few times a second", async () => {
+    vi.useFakeTimers();
+    // High draws: the first blink and the first mood come after the time measured here.
+    vi.spyOn(Math, "random").mockReturnValue(0.9);
+    const mascot = new Mascot(eyes(), { radius: 40 });
+    mascot.show(true, 48);
+    mascot.live(LIVELY);
+    await vi.advanceTimersByTimeAsync(500);
+    const step = vi.spyOn(mascot, "step");
+    await vi.advanceTimersByTimeAsync(3500);
+    expect(step.mock.calls.length).toBeGreaterThan(10);
+    expect(step.mock.calls.length).toBeLessThan(40);
+    mascot.destroy();
+    vi.useRealTimers();
+  });
+
+  it("a logo at rest draws nothing", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, "random").mockReturnValue(0.9);
+    const mascot = new Mascot(eyes(), { radius: 40 });
+    mascot.show(true, 12);
+    mascot.live(LIVELY);
+    await vi.advanceTimersByTimeAsync(500);
+    const step = vi.spyOn(mascot, "step");
+    await vi.advanceTimersByTimeAsync(3500);
+    expect(step).not.toHaveBeenCalled();
+    mascot.destroy();
+    vi.useRealTimers();
   });
 
   it("does not move with reduce motion", async () => {

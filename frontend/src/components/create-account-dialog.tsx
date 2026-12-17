@@ -23,7 +23,7 @@ export function CreateAccountDialog({ open, onOpenChange }: CreateAccountDialogP
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm duration-200 data-closed:animate-out data-closed:fade-out-0 data-open:animate-in data-open:fade-in-0" />
+        <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/80 duration-200 data-closed:animate-out data-closed:fade-out-0 data-open:animate-in data-open:fade-in-0" />
         {/* High on a phone: the keyboard takes the bottom. Held by its top: the eyes must not move with the height of the content. */}
         <DialogPrimitive.Popup className="fixed inset-x-4 top-4 z-50 mx-auto flex max-h-[calc(100dvh-2rem)] max-w-sm flex-col duration-200 ease-out-soft outline-none data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-6 sm:top-[max(1rem,calc(50dvh-15.5rem))]">
           <Conversation draft={draft} onDraftChange={setDraft} onClose={() => onOpenChange(false)} />

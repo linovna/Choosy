@@ -95,7 +95,7 @@ export function AppShell() {
         {me && <UserMenu user={me} onSignUp={openSignUp} side="top" />}
       </aside>
 
-      <header className="sticky top-0 z-30 flex items-center justify-between bg-page/85 px-4 py-3 backdrop-blur-lg lg:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between bg-page/95 px-4 py-3 lg:hidden">
         <Link to="/">
           <Logo life={lively ? "lively" : "calm"} follow={lively} />
         </Link>

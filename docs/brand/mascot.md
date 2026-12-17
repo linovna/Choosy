@@ -78,7 +78,10 @@ Not done:
   the glint that never stop, each eye a little out of step with the other.
 - **Nothing drawn that nobody sees.** At the size of the logo, the breath, the twinkle and the drift move by less than half
   a pixel: the eyes leave them out. Out of sight, they stop drawing. They are on every page, so they must cost nothing at
-  rest.
+  rest. Larger, they draw the breath and the drift ten times a second, and a real move sixty times, even on a faster screen.
+- **Never a `backdrop-blur` under the eyes or around them.** The browser computes the blur of the whole surface again each time
+  something moves over it, which slows the computer down. What is behind a window is darkened instead, and the bar at the top
+  of small screens is nearly opaque.
 - **Following the pointer, only from close.** The eyes follow the pointer when it comes within 360 pixels
   of them, the corner of the page around the logo. Each eye aims on its own, so they converge on what is
   close; over the last 140 pixels the gaze leaves rest little by little. Further away they are at rest:
