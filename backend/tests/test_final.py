@@ -159,9 +159,9 @@ def final_of(client, auth):
     return res.json()
 
 
-def submit(client, auth, duel, result="A"):
+def submit(client, auth, duel, result="A", **more):
     body = {"track_a_id": duel["track_a"]["track"]["track_id"], "track_b_id": duel["track_b"]["track"]["track_id"]}
-    return client.post(f"{API}/final/result", json=body | {"result": result}, headers=auth)
+    return client.post(f"{API}/final/result", json=body | {"result": result} | more, headers=auth)
 
 
 def play_out(client, auth, favourite):
@@ -222,6 +222,17 @@ def test_the_profile_shows_the_winners(client, auth, rankings):
     assert undo(more["comparison_id"]) == undo(last["comparison_id"]) == 200
     assert final_of(client, auth)["is_decided"] is False
     assert profile(client, zoe, "lea")["favourites_are_chosen"] is False
+
+
+def test_the_last_answer_can_become_much_better(client, auth, rankings):
+    duel = client.get(f"{API}/final/next", headers=auth).json()
+    first = submit(client, auth, duel).json()
+    second = submit(client, auth, duel, "A+", replaces=first["comparison_id"]).json()
+    assert second["rating_a_before"] == first["rating_a_before"]
+    assert second["rating_a_after"] > first["rating_a_after"]
+    assert submit(client, auth, first["next"], replaces=second["comparison_id"]).status_code == 400
+    assert client.delete(f"{API}/final/{second['comparison_id']}", headers=auth).status_code == 200
+    assert client.get(f"{API}/final", headers=auth).json()["progress"] == 0
 
 
 def test_a_new_ranking_sends_challengers(client, auth, rankings, deezer, session_factory):

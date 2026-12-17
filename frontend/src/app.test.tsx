@@ -69,16 +69,59 @@ describe("duel", () => {
     expect(answers()).toMatchObject([{ result }]);
   });
 
-  test("a button under each cover says that a song is much better", async () => {
+  test.each(["click", "key"])("the same %s again says that the song is much better, and replaces the answer", async (way) => {
+    const { answers, undos } = setup();
+    const choose = async (name: RegExp) =>
+      way === "key" ? userEvent.keyboard("{ArrowRight}") : userEvent.click(screen.getByRole("button", { name }));
+    await pairOf(11);
+    await choose(/Prefer Song 12/);
+    expect(screen.getByText("Much better?")).toBeInTheDocument();
+    await choose(/Song 12 is much better/);
+    expect(screen.queryByText("Much better?")).not.toBeInTheDocument();
+    await pairOf(21);
+    expect(answers()).toMatchObject([{ result: "B" }, { result: "B+", replaces: 1, track_b_id: 12 }]);
+
+    // One duel, undone at once.
+    await waitFor(() => expect(undoButton()).toHaveAttribute("aria-disabled", "false"));
+    await userEvent.click(undoButton()!);
+    await pairOf(11);
+    expect(undos()).toHaveLength(1);
+    await waitFor(() => expect(undoButton()).not.toBeInTheDocument());
+  });
+
+  test("the other song, or a third time, changes nothing once the choice is made", async () => {
     const { answers } = setup();
-    await userEvent.click(await screen.findByRole("button", { name: "Song 12 is much better" }));
-    expect(answers()).toMatchObject([{ result: "B+" }]);
-    expect(await screen.findByText("+32")).toBeInTheDocument();
+    await pairOf(11);
+    await userEvent.keyboard("{ArrowLeft}{ArrowRight}{ArrowDown}");
+    expect(answers()).toHaveLength(1);
+    await pairOf(21);
+    await userEvent.keyboard("{ArrowLeft}{ArrowLeft}{ArrowLeft}");
+    await pairOf(31);
+    expect(answers().map((answer) => (answer as { result: string }).result)).toEqual(["A", "A", "A+"]);
+  });
+
+  test("when \"much better\" cannot be saved, the first answer stays", async () => {
+    let sent = 0;
+    fakeApi({
+      ...base,
+      "GET /playlists/1": () => playlist(),
+      "GET /matchups/next": () => ({ playlist_id: 1, track_a: contender(sent * 10 + 11), track_b: contender(sent * 10 + 12) }),
+      "POST /matchups/result": () =>
+        sent++
+          ? Response.json({ detail: "No luck" }, { status: 500 })
+          : { comparison_id: 1, result: "A", rating_a_before: 800, rating_b_before: 800, rating_a_after: 832, rating_b_after: 768 },
+    });
+    renderApp("/playlists/1/duel");
+    await pairOf(11);
+    await userEvent.keyboard("{ArrowLeft}{ArrowLeft}");
+    await waitFor(() => expect(screen.queryByRole("button", { name: /Prefer Song 11/ })).not.toBeInTheDocument());
+    expect(sent).toBe(2);
+    expect(undoButton()).toBeInTheDocument();
   });
 
   test("a skipped duel shows no rating, brings the next pair, and can be undone", async () => {
     const { answers, undos } = setup();
-    await userEvent.click(await screen.findByRole("button", { name: "Skip" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Skip/ }));
     expect(answers()).toMatchObject([{ result: "S" }]);
     expect(await screen.findByRole("button", { name: /Prefer Song 21/ })).toBeInTheDocument();
     expect(screen.queryByText("+32")).not.toBeInTheDocument();
@@ -172,17 +215,16 @@ describe("duel", () => {
     await waitFor(() => expect(calls.map((c) => c.key)).toContain("GET /playlists/1/tracks"));
     await act(() => router.navigate("/playlists/1/duel"));
     await pairOf(11);
-    expect(await screen.findByText("7 duels")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "50");
     calls.length = 0;
 
     await answerThen(21);
-    expect(screen.getByText("8 duels")).toBeInTheDocument();
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "60");
     expect(calls.map((c) => c.key)).toEqual(["POST /matchups/result"]);
 
     await userEvent.keyboard("{Backspace}");
     await pairOf(11);
-    expect(await screen.findByText("7 duels")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "50"));
 
     await answerThen(21);
     calls.length = 0;
@@ -218,14 +260,7 @@ describe("duel", () => {
     await answerThen(21);
     expect(calls.filter((c) => c.key === "GET /playlists/1")).toHaveLength(3);
     await release();
-    expect(await screen.findByText("8 duels")).toBeInTheDocument();
-  });
-
-  test("a duel is answered only once", async () => {
-    const { answers } = setup();
-    await screen.findByRole("button", { name: /Prefer Song 11/ });
-    await userEvent.keyboard("{ArrowLeft}{ArrowLeft}{ArrowRight}");
-    expect(answers()).toHaveLength(1);
+    await waitFor(() => expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "60"));
   });
 
   const undoButton = () => screen.queryByRole("button", { name: "Undo your last choice" });
@@ -358,14 +393,25 @@ describe("autoplay", () => {
     expect(play).not.toHaveBeenCalled();
   });
 
-  test("the headphones button says what it does, and its state", async () => {
+  test("it is set in the sound panel, or with one button on a touch screen", async () => {
     await open();
-    const headphones = screen.getByRole("button", { name: "Autoplay previews" });
-    await userEvent.hover(headphones);
-    expect(await screen.findByText("Autoplay is off")).toBeInTheDocument();
-    await userEvent.click(headphones);
-    expect(await screen.findByText("Autoplay is on")).toBeInTheDocument();
-    expect(screen.getByText(/then the other one follows/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Sound" }));
+    const autoplay = await screen.findByRole("switch", { name: "Autoplay" });
+    expect(autoplay).not.toBeChecked();
+    await userEvent.click(autoplay);
+    expect(autoplay).toBeChecked();
+    expect(preferences.get().autoplay).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: "Autoplay previews", hidden: true }));
+    expect(preferences.get().autoplay).toBe(false);
+  });
+
+  test("the shortcuts still answer while their list is open", async () => {
+    await open();
+    await userEvent.click(screen.getByRole("button", { name: "Keyboard shortcuts" }));
+    expect(await screen.findByText("Other preview")).toBeInTheDocument();
+    const play = spy();
+    await userEvent.keyboard("{ArrowUp}");
+    expect(play).toHaveBeenCalledOnce();
   });
 
   /** The app's audio element, once it has been asked to play. */
@@ -613,12 +659,12 @@ describe("playlist", () => {
   test("a large counter is shortened and keeps its exact figure on hover", async () => {
     fakeApi({
       ...base,
-      "GET /playlists": () => [playlist({ nb_comparisons: 1_234_567 })],
-      "GET /playlists/1": () => playlist({ nb_comparisons: 1_234_567 }),
-      "GET /matchups/next": () => ({ playlist_id: 1, track_a: contender(1), track_b: contender(2), dose_done: false }),
+      "GET /playlists": () => [playlist({ nb_tracks: 1_234_567 })],
+      "GET /playlists/1": () => playlist({ nb_tracks: 1_234_567 }),
+      "GET /playlists/1/tracks": () => [],
     });
-    renderApp("/playlists/1/duel");
-    expect(await screen.findByText("1.2M duels")).toHaveAttribute("title", "1,234,567 duels");
+    renderApp("/playlists/1");
+    expect(await screen.findByText("1.2M tracks")).toHaveAttribute("title", "1,234,567 tracks");
   });
 
   test("search ignores accents and case", async () => {
@@ -695,9 +741,12 @@ describe("playlist", () => {
       "GET /matchups/next": () => ({ playlist_id: 1, track_a: contender(1), track_b: contender(2), dose_done: false }),
     });
     renderApp("/playlists/1/duel");
+    const openSound = async () => userEvent.click(await screen.findByRole("button", { name: "Sound" }));
+    await openSound();
     await userEvent.click(await screen.findByRole("button", { name: "Mute" }));
     cleanup();
     renderApp("/playlists/1/duel");
+    await openSound();
     expect(await screen.findByRole("slider", { name: "Volume" })).toHaveValue("0");
     await userEvent.click(screen.getByRole("button", { name: "Unmute" }));
     expect(screen.getByRole("slider", { name: "Volume" })).toHaveValue("30");

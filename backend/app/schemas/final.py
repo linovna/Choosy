@@ -31,6 +31,9 @@ class SubmitFinalResultRequest(BaseModel):
     track_a_id: int = Field(..., gt=0)
     track_b_id: int = Field(..., gt=0)
     result: Result
+    replaces: int | None = Field(
+        None, gt=0, description="The duel just answered, for the same pair: this answer takes its place"
+    )
 
 
 class SubmitFinalResultResponse(BaseModel):

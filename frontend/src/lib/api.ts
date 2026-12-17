@@ -432,12 +432,12 @@ export const api = {
 
   trackPreview: (trackId: number) => request<{ preview_url: string }>("GET", `/tracks/${trackId}/preview`),
   nextMatchup: (id: number) => request<Matchup>("GET", `/matchups/next?playlist_id=${id}`),
-  submitResult: (body: { playlist_id: number; track_a_id: number; track_b_id: number; result: Verdict; first_heard?: "A" | "B" }) =>
+  submitResult: (body: { playlist_id: number; track_a_id: number; track_b_id: number; result: Verdict; first_heard?: "A" | "B"; replaces?: number }) =>
     request<MatchupResult>("POST", "/matchups/result", body),
   undoResult: (comparisonId: number) => request<{ ok: true }>("DELETE", `/matchups/${comparisonId}`),
 
   final: () => request<Final>("GET", "/final"),
   nextFinalDuel: () => request<FinalMatchup>("GET", "/final/next"),
-  submitFinalResult: (body: { track_a_id: number; track_b_id: number; result: Verdict }) => request<FinalResult>("POST", "/final/result", body),
+  submitFinalResult: (body: { track_a_id: number; track_b_id: number; result: Verdict; replaces?: number }) => request<FinalResult>("POST", "/final/result", body),
   undoFinalResult: (comparisonId: number) => request<{ ok: true }>("DELETE", `/final/${comparisonId}`),
 };

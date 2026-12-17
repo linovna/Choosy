@@ -70,6 +70,7 @@ def submit_result(
         track_a_id=payload.track_a_id,
         track_b_id=payload.track_b_id,
         result=payload.result,
+        replaces=payload.replaces,
     )
     return SubmitFinalResultResponse(
         comparison_id=saved.comparison_id,

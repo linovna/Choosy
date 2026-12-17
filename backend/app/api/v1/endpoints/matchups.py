@@ -67,6 +67,7 @@ def submit_matchup_result(
         track_b_id=payload.track_b_id,
         result=payload.result,
         first_heard=payload.first_heard,
+        replaces=payload.replaces,
     )
     after = service.after_answer(db, user_id=user_id, playlist_id=playlist_id)
     return SubmitMatchupResultResponse(

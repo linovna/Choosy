@@ -77,6 +77,20 @@ test("someone who goes on after the end is not stopped at each duel", async () =
   expect(await screen.findByRole("button", { name: "Prefer Song 3 by Artist 3" }, { timeout: 4000 })).toBeInTheDocument();
 });
 
+test("a last answer made stronger still leads to the result", async () => {
+  const calls = fakeApi({
+    ...base,
+    "GET /final": () => final({ progress: 0.9 }),
+    "GET /final/next": () => duel(1, 2),
+    "POST /final/result": () => result({ progress: 1, next: duel(3, 4, true) }),
+  });
+  renderApp("/final");
+  await userEvent.click(await screen.findByRole("button", { name: "Prefer Song 1 by Artist 1" }));
+  await userEvent.click(screen.getByRole("button", { name: "Song 1 is much better" }));
+  expect(await screen.findByRole("heading", { name: "Your five favourites" }, { timeout: 4000 })).toBeInTheDocument();
+  expect(calls.filter((c) => c.key === "POST /final/result").at(-1)?.body).toMatchObject({ result: "A+", replaces: 7 });
+});
+
 test("a final left halfway goes on at once, and a closed one says what opens it", async () => {
   let state = final({ progress: 0.4 });
   fakeApi({ ...base, "GET /final": () => state, "GET /final/next": () => duel(1, 2) });

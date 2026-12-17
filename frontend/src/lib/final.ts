@@ -24,6 +24,8 @@ export function invitationTo(final: Final): string {
  */
 export function finalDuels(): DuelSource {
   let wasOver = false;
+  /** Before the last answer, which another one may replace. */
+  let wasOverBefore = false;
   const toDuel = ({ is_over, ...pair }: FinalMatchup): Duel => {
     const isPause = is_over && !wasOver;
     wasOver = is_over;
@@ -34,8 +36,10 @@ export function finalDuels(): DuelSource {
   return {
     queryKey: ["final-duel"],
     next: async () => toDuel(await api.nextFinalDuel()),
-    async answer(client, { track_a_id, track_b_id, result }) {
-      const { progress, next, ...change } = await api.submitFinalResult({ track_a_id, track_b_id, result });
+    async answer(client, { track_a_id, track_b_id, result, replaces }) {
+      const { progress, next, ...change } = await api.submitFinalResult({ track_a_id, track_b_id, result, replaces });
+      if (replaces) wasOver = wasOverBefore;
+      wasOverBefore = wasOver;
       client.setQueryData(finalQuery.queryKey, (final) => final && { ...final, progress });
       void (progress < 1 ? leaveForLater(client) : client.invalidateQueries({ queryKey: finalQuery.queryKey }));
       void client.invalidateQueries({ queryKey: ["profile"] });

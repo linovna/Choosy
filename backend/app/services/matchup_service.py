@@ -186,7 +186,9 @@ class MatchupService:
         track_b_id: int,
         result: str,
         first_heard: str | None = None,
+        replaces: int | None = None,
     ) -> Comparison:
+        """``replaces``: the last duel of this person, which this answer takes the place of, or nothing changes."""
         if track_a_id == track_b_id:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Tracks must be distinct")
 
@@ -195,6 +197,12 @@ class MatchupService:
         # A track gone from Deezer while its duel was on screen keeps its rating: the answer still counts.
         if any(track_id not in pts or pts[track_id].hidden == "removed" for track_id in pair):
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Track not found in playlist")
+
+        erased = None
+        if replaces is not None:
+            erased = self._erase(db, playlist, pts, user_id=user_id, comparison_id=replaces)
+            if (erased.track_a_id, erased.track_b_id) != pair:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Not the same duel")
 
         voices = self._voices(db, playlist_id)
         mine = next((v for v in voices.values() if v.user_id == user_id), None)
@@ -207,6 +215,9 @@ class MatchupService:
         before = after = [pts[track_id].elo_rating for track_id in pair]
         if result != SKIPPED:
             after = self._learn(db, playlist, pts, voices, mine.voice_id, pair, result)
+        if erased:
+            # What the person saw before the first answer: erasing a duel does not bring it back to the point.
+            before = [erased.rating_a_before, erased.rating_b_before]
         comparison = Comparison(
             playlist_id=playlist_id,
             user_id=user_id,
@@ -275,9 +286,17 @@ class MatchupService:
         if playlist_id is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Duel not found")
         playlist, pts = self._lock_tracks(db, user_id=user_id, playlist_id=playlist_id)
-        # Read again under the lock: a second click waited, and finds nothing left to undo.
+        self._erase(db, playlist, pts, user_id=user_id, comparison_id=comparison_id)
+        db.commit()
+
+    def _erase(
+        self, db: Session, playlist: Playlist, pts: dict[int, PlaylistTrack], *, user_id: int, comparison_id: int
+    ) -> Comparison:
+        """Takes the last duel of this person out of a locked playlist, without the commit. Gives what it was."""
+        playlist_id = playlist.playlist_id
+        # Read under the lock: a second click waited, and finds nothing left to undo.
         comparison = db.get(Comparison, comparison_id)
-        if not comparison:
+        if not comparison or (comparison.user_id, comparison.playlist_id) != (user_id, playlist_id):
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Duel not found")
 
         later = db.scalar(
@@ -308,7 +327,7 @@ class MatchupService:
             refit(ranking, tallies, sweeps=UNDO_SWEEPS)
             playlist.since_refit = 0
             self._save(ranking, playlist, pts, voices)
-        db.commit()
+        return comparison
 
     # --- The ratings, between the database and the pure calculation ---
 

@@ -246,10 +246,17 @@ class FinalService:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Rank more albums to open your final")
         return final
 
-    def submit_result(self, db: Session, *, user_id: int, track_a_id: int, track_b_id: int, result: str) -> SavedAnswer:
+    def submit_result(
+        self, db: Session, *, user_id: int, track_a_id: int, track_b_id: int, result: str, replaces: int | None = None
+    ) -> SavedAnswer:
+        """``replaces``: the last duel of this person, which this answer takes the place of, or nothing changes."""
         pair = (track_a_id, track_b_id)
         if track_a_id == track_b_id:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Tracks must be distinct")
+        if replaces is not None:
+            erased = self._erase(db, user_id=user_id, comparison_id=replaces)
+            if (erased.track_a_id, erased.track_b_id) != pair:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Not the same duel")
         final = self._open_final(db, user_id)
         # A finalist that lost its place while its duel was on screen is still in a ranking: the answer counts.
         if not final.ratings.keys() >= {*pair}:
@@ -281,9 +288,14 @@ class FinalService:
         playable = not (is_stale(following.track_a) or is_stale(following.track_b))
         return SavedAnswer(comparison_id, tuple(before), tuple(shown), after, following if playable else None)
 
-    @staticmethod
-    def undo_result(db: Session, *, user_id: int, comparison_id: int) -> None:
+    def undo_result(self, db: Session, *, user_id: int, comparison_id: int) -> None:
         """Erase the last duel of this person in their final."""
+        self._erase(db, user_id=user_id, comparison_id=comparison_id)
+        db.commit()
+
+    @staticmethod
+    def _erase(db: Session, *, user_id: int, comparison_id: int) -> FinalComparison:
+        """Without the commit. Gives what it was."""
         latest = db.scalar(
             select(FinalComparison)
             .where(FinalComparison.user_id == user_id, FinalComparison.comparison_id >= comparison_id)
@@ -298,4 +310,5 @@ class FinalService:
                 status_code=status.HTTP_409_CONFLICT, detail="Too late to undo: another duel was played since"
             )
         db.delete(latest)
-        db.commit()
+        db.flush()
+        return latest

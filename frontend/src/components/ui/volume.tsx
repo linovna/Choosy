@@ -17,7 +17,7 @@ export function Volume({ className }: { className?: string }) {
       <Button variant="ghost" size="icon" onClick={toggleMute} aria-label={volume === 0 ? "Unmute" : "Mute"}>
         <Icon />
       </Button>
-      <Slider label="Volume" value={Math.round(volume * 100)} onChange={(value) => preferences.set({ volume: value / 100 })} className="w-24" />
+      <Slider label="Volume" value={Math.round(volume * 100)} onChange={(value) => preferences.set({ volume: value / 100 })} className="min-w-24 flex-1" />
     </div>
   );
 }

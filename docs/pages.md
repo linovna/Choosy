@@ -207,31 +207,36 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 | Action | Mouse or touch | Keyboard |
 |---|---|---|
 | Prefer left or right | click or tap the cover, or swipe towards it from anywhere below the header | ← → or Q D |
-| Much better | small button under the cover, or a longer swipe | Shift with the same keys |
+| Much better | the same cover again, right after choosing it, or a longer swipe | the same key again, or Shift with it |
 | Can't choose (draw) | button | ↓ or S |
-| Skip: one of them is unknown | small button next to "Can't choose" | none |
+| Skip: one of them is unknown | quiet button under "Can't choose" | none |
 | Play the other preview | play buttons | ↑ or Z |
 | Pause the preview, bring it back | pause button | Space |
 | Play at twice the speed, for a slow start | none | hold Space |
-| Undo the last choice | button next to "Can't choose" | Backspace |
+| Undo the last choice | button at the top | Backspace |
 
 - Z Q S D do what the arrows do. Keys are read by their place on the keyboard, so they are W A S D on a
   QWERTY layout.
 - Shortcuts work wherever the focus is, except on the volume slider (and Space on a focused button).
 - Space held plays at twice the speed, at the same pitch, until it is released, even when the preview or the duel
   changes meanwhile. A paused preview starts again. The play button shows ×2.
-- The volume is set next to the headphones button, when the window is wide enough. Never on a touch screen: a phone has its
-  own buttons, and previews play at full volume there, so that those buttons decide alone.
+- Only what answers the question is around the pair. The keys are listed behind the keyboard button, at the top, and the sound
+  button next to it opens the volume and the autoplay.
+- On a touch screen, one headphones button turns the autoplay on and off instead. No volume there: a phone has its own
+  buttons, and previews play at full volume, so that those buttons decide alone.
 - One preview at a time, and always one while a duel is open: a random side plays as soon as it opens, and
   a preview that ends starts the other one, back and forth (the same one again when the other track has no
-  preview). The headphones button turns both off, and its tooltip says whether it is on and what it does.
-  A paused preview stays paused.
+  preview). Turning the autoplay off stops both. A paused preview stays paused.
 - What each answer means is in the [ranking rules](ranking-rules.md#answers). A swipe that goes far enough for "much better"
   says so on the cover before the finger is lifted. A skipped duel shows no rating: the next pair comes at once.
 - Ratings are hidden until the answer, so that they cannot influence it.
 - The bar at the top leads to the next record; the one already earned is next to the title.
 - The next pair loads while the result is shown, and appears with its covers ready.
-- A duel is answered once, even with repeated keys. If saving fails, the pair stays, with a message.
+- Choosing comes first, how much comes after: the chosen cover asks "Much better?" as long as the result is shown, about a
+  second, and the same choice again says yes. The result then stays as long once more. The new answer takes the place of the
+  first one, which stays if that fails.
+- A duel is otherwise answered once, even with repeated keys. If saving fails, the pair stays, with a message. A click
+  that comes just too late for "much better" does not answer the next duel.
 - Undo brings the last pair back, to choose again, then the one before, up to the first duel of this visit. The button
   is at the top, away from the pair, and shows only when there is something to undo. What it erases is in the
   [ranking rules](ranking-rules.md#undo).
@@ -246,8 +251,8 @@ The heart of the app: fast, playable with one hand or on the keyboard.
   a visible edge grows from the click (or from the chosen cover after a key or a swipe), then melts into the colours of
   the next duel. It is an atmosphere: pleasant, never what one looks at. Nothing of this on a draw, nor with "reduce
   motion". The loser fades and loses its colours.
-- Two tracks with the same cover, as in an album: the titles are written large on the covers, the artist and the
-  album once under them. The cover and the side of the screen of the track not being heard are darker.
+- Two tracks with the same cover, as in an album: the titles are written large on the covers, the artist
+  once under them. The cover and the side of the screen of the track not being heard are darker.
 
 ## Friends
 
