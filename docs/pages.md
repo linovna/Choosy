@@ -251,8 +251,8 @@ The rating of each track along the duels: the ratings the ranking showed at the 
   smaller screen, one button with a few faces opens the list, so that the banner stays on one row. Choosing one shows [their own ranking](ranking-rules.md#several-people), in the
   list and in "Track by track", and the banner takes their colours and says how many duels it rests on. The history and "Everyone" are
   not of one person: they go back to "Together". The choice is in the address.
-- The ranking of someone else opens under a banner with their picture, its colours and "max's ranking"; the name leads to their
-  profile. It unfolds while the list comes in from the right; the cover and the title stay, since the music is the same. "Back to
+- The ranking of someone else opens under a banner with their picture, its colours and "max's ranking"; the name and the picture lead to their
+  profile, here as on a shared ranking. It unfolds while the list comes in from the right; the cover and the title stay, since the music is the same. "Back to
   mine" leads to one's own ranking, which comes in from the left ("Mine" on a phone). Without one, the main button is "Rank it too".
 - The main button, "Rank", hides the eyes: when the mouse is close, they come up halfway over its top edge, follow it, and go down when it leaves. Not on small screens, where the logo is close.
 - The [friends who rank it too](social-rules.md#friends-who-rank-the-same-music), as overlapping faces, those with the most
@@ -436,7 +436,7 @@ and a press anywhere opens their profile. On a smaller one, it leads to the prof
 Readable with two playlists as with two hundred: the first page gives an overview, the others give everything.
 
 - An arrow in the top left corner goes back to the page the visitor came from, as it was: a search, for instance. It says which
-  page, with its cover when it has one. It has no line of its own, except on a phone: the person starts at the top.
+  page, in words: a cover there would compete with the picture of the person. It has no line of its own, except on a phone: the person starts at the top.
 - Name, since when they are on Choosy, records (those of the rankings the visitor may see), duels played, friends, friends in common, names on other
   networks, and the button that remains to be friends: ask, take the request back, accept. A sign on the picture says who is a friend.
   Removing a friend is rare: it is behind three dots next to the name, after a confirmation; the playlists already shared stay shared.
@@ -458,7 +458,7 @@ Readable with two playlists as with two hundred: the first page gives an overvie
 - Compatibility, song by song:
   - what both love and what they disagree on, side by side in one card. Two dots on a line show by how much: a place would not;
   - a map: each song in common, by how much each one loves it. Pointing at a dot shows the song beside it, pressing it plays it;
-  - album by album, the closest first, with the number one of each.
+  - album by album, the closest first, with a line that says what it shows: how close the two rankings are, and the number one of each.
 - Albums and Playlists: everything, with a search (title, and artist for albums) and an order: most ranked, newest,
   title, artist for albums. Both are in the address, so that Back finds them again.
 - A playlist has the covers of its first three in a corner of its cover.

@@ -12,7 +12,6 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { ApiError, type AlbumRanking } from "@/lib/api";
 import { albumQuery } from "@/lib/queries";
 import { useMyAlbum } from "@/lib/use-my-album";
-import { usePageLabel } from "@/lib/pages-behind";
 
 /** How everyone ranks the tracks of an album. */
 export function AlbumPage() {
@@ -48,7 +47,6 @@ export function AlbumPage() {
 
 function Header({ album }: { album: AlbumRanking }) {
   const { mine, start, isStarting } = useMyAlbum(album.album_id);
-  usePageLabel({ picture: album.picture_med, detail: "By everyone" });
   return (
     <header className="relative isolate pt-6 pb-8">
       <div className="pointer-events-none absolute inset-x-[-50vw] -top-8 -bottom-10 -z-10 overflow-hidden mask-b-from-20%" aria-hidden>
