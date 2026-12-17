@@ -44,7 +44,13 @@ export function ProfileHeader({ profile }: { profile: Profile | HiddenProfile })
   const { data: me } = useMe();
   const compared = !profile.hidden && profile.compatibility !== null;
   return (
-    <header className="flex items-center gap-8 pt-4 pb-8 sm:pt-2 sm:pb-10 @6xl/profile:gap-12">
+    <header
+      className={cn(
+        "relative flex items-center gap-8 pt-4 pb-8 sm:pt-12 sm:pb-10 lg:pt-8 @6xl/profile:gap-12",
+        // The card is higher than the picture: that alone leaves room for the arrow of the page.
+        compared && "lg:@4xl/profile:pt-0",
+      )}
+    >
       {/* On a phone, the picture and the name make one line, and what follows takes the whole width under them. */}
       <div className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-5 sm:flex sm:gap-8">
         {relation === "self" && me ? (
@@ -58,11 +64,16 @@ export function ProfileHeader({ profile }: { profile: Profile | HiddenProfile })
         {/* Without anything to compare, the figures take the right of the screen. */}
         <div className={cn("contents sm:block sm:min-w-0 sm:flex-1", !compared && "xl:grid xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center xl:gap-x-12")}>
           <div className="min-w-0">
-            <h1 className={cn("leading-[1.05] wrap-break-word", user.username.length > LONG_NAME ? "text-2xl sm:text-4xl" : "text-3xl sm:text-5xl")}>
+            <h1 className={cn("leading-[1.05] sm:inline wrap-break-word", user.username.length > LONG_NAME ? "text-2xl sm:text-4xl" : "text-3xl sm:text-5xl")}>
               {/* On a phone, the menu is level with the first line. */}
               {relation === "friends" && <span className="float-right h-7 w-8 sm:hidden" aria-hidden />}
               {user.username}
             </h1>
+            {relation === "friends" && (
+              <span className="max-sm:absolute max-sm:top-3 max-sm:right-0 sm:ml-2 sm:inline-block sm:align-middle">
+                <FriendMenu key={user.username} friend={user} />
+              </span>
+            )}
             {profile.hidden ? <PrivateSign /> : <p className="mt-1 text-muted-foreground max-sm:text-sm sm:mt-2">On Choosy since {formatMonth(profile.member_since)}</p>}
             {!profile.hidden && <RecordShelf records={profile.records} toCollection={relation === "self"} className="mt-2 sm:mt-3" />}
           </div>
@@ -219,13 +230,13 @@ function FriendButton({ profile: { user, relation } }: { profile: Profile | Hidd
 }
 
 /** Ending a friendship is rare: it stays out of sight, behind three dots. */
-export function FriendMenu({ friend }: { friend: Person }) {
+function FriendMenu({ friend }: { friend: Person }) {
   const [removing, setRemoving] = useState(false);
   const remove = useFriendsMutation(api.removeFriend);
   return (
     <>
       <Menu>
-        <MenuTrigger render={<Button variant="ghost" size="icon" aria-label="More" data-tip="More" className="-mr-2.5" />}>
+        <MenuTrigger render={<Button variant="ghost" size="icon" aria-label="More" data-tip="More" className="max-sm:-mr-2.5 sm:-my-2" />}>
           <EllipsisIcon />
         </MenuTrigger>
         <MenuContent>
@@ -319,7 +330,7 @@ function TrackCover({ track, place }: { track: Track; place?: number }) {
   );
 }
 
-/** What an open profile shows first: the compatibility, then the best of everything. */
+/** What an open profile shows first: the best of everything. */
 export function ProfileSections({ profile }: { profile: Profile }) {
   const [making, setMaking] = useState(false);
   return (

@@ -21,40 +21,25 @@ const THEIRS = "bg-line-2";
 const REACH = 2.5;
 
 /**
- * The score, a few songs, and the way to the rest. Or what it takes to have a score. On a wide profile, the header already has the
- * score. The comparison is a tab of this page, which Back does not go through.
+ * Where the header has no room for the score: the score, and the way to the rest. Or, on any screen, what it takes to have one.
+ * The comparison is a tab of this page, which Back does not go through.
  */
 export function CompatibilityPanel({ profile }: { profile: Profile }) {
   const { compatibility, user } = profile;
   if (!compatibility) return <NotYet profile={profile} />;
-  const hasSongs = compatibility.both_love.length + compatibility.disagreements.length > 0;
   return (
-    <section aria-label="Compatibility" className={cn("flex flex-col gap-8 rounded-3xl bg-card p-6 sm:p-8", !hasSongs && "@4xl/profile:hidden")}>
-      <div className="flex flex-col items-center justify-between gap-x-6 gap-y-5 text-center @lg:flex-row @lg:text-left @4xl/profile:hidden">
-        <div className="min-w-0 @lg:flex @lg:flex-wrap @lg:items-baseline @lg:gap-x-4">
-          <p className="font-display text-7xl font-extrabold text-primary-text tabular-nums">{percent(compatibility.score)}</p>
-          <p className="min-w-0 wrap-break-word text-muted-foreground">compatible with {user.username}</p>
-        </div>
-        <Link
-          to={`${profilePath(user.username)}/compatibility`}
-          replace
-          preventScrollReset
-          className={buttonVariants({ variant: "secondary" })}
-        >
-          Compare everything
-        </Link>
+    <section
+      aria-label="Compatibility"
+      className="flex flex-col items-center justify-between gap-x-6 gap-y-5 rounded-3xl bg-card p-6 text-center sm:p-8 @lg:flex-row @lg:text-left @4xl/profile:hidden"
+    >
+      <div className="min-w-0 @lg:flex @lg:flex-wrap @lg:items-baseline @lg:gap-x-4">
+        <p className="font-display text-7xl font-extrabold text-primary-text tabular-nums">{percent(compatibility.score)}</p>
+        <p className="min-w-0 wrap-break-word text-muted-foreground">compatible with {user.username}</p>
       </div>
-      {hasSongs && <Examples compatibility={compatibility} name={user.username} />}
+      <Link to={`${profilePath(user.username)}/compatibility`} replace preventScrollReset className={buttonVariants({ variant: "secondary" })}>
+        Compare everything
+      </Link>
     </section>
-  );
-}
-
-function Examples({ compatibility: { both_love, disagreements }, name }: { compatibility: Compatibility; name: string }) {
-  return (
-    <div className={cn("grid grid-cols-1 gap-8 @4xl:gap-12", both_love.length > 0 && disagreements.length > 0 && "@lg:grid-cols-2")}>
-      {both_love.length > 0 && <Songs title="You both love" songs={both_love} name={name} />}
-      {disagreements.length > 0 && <Songs title="You disagree on" songs={disagreements} name={name} />}
-    </div>
   );
 }
 
@@ -118,42 +103,32 @@ function NotYet({ profile }: { profile: Profile }) {
 
 /** The whole comparison with someone, from the score to each song. */
 export function ComparisonView({ comparison, person }: { comparison: Comparison; person: Person }) {
-  const { tracks, rankings, both_love, only_i_love, only_they_love, neither_loves, disagreements } = comparison;
+  const { tracks, rankings } = comparison;
   const name = person.username;
   const byId = new Map(tracks.map((t) => [t.track.track_id, t]));
   const songs = (ids: number[]) => ids.flatMap((id) => byId.get(id) ?? []);
-  const [ours] = songs(both_love);
-  const [divides] = songs(disagreements);
-  const start = ours ?? divides ?? tracks[0];
   const lists = [
-    { title: "You both love", songs: songs(both_love) },
-    { title: `You love, not ${name}`, songs: songs(only_i_love) },
-    { title: `${name} loves, not you`, songs: songs(only_they_love) },
-    { title: "Neither of you loves", songs: songs(neither_loves) },
+    { title: "You both love", songs: songs(comparison.both_love) },
+    { title: "You disagree on", songs: songs(comparison.disagreements) },
   ].filter((list) => list.songs.length > 0);
+  const start = lists[0]?.songs[0] ?? tracks[0];
   return (
     <div className="@container flex flex-col gap-14">
       <Score comparison={comparison} person={person} />
-      {(ours || divides) && (
-        // Alone, a song takes the whole width.
-        <div className={cn("grid grid-cols-1 gap-4", ours && divides && "@2xl:grid-cols-2")}>
-          {ours && <Highlight title="Your song" song={ours} name={name} />}
-          {divides && <Highlight title="The song that divides you" song={divides} name={name} />}
-        </div>
-      )}
-      {start && <TasteMap tracks={tracks} start={start} name={name} />}
       {lists.length > 0 && (
         <section aria-label="Song by song">
           <Heading title="Song by song">
             <Legend name={name} />
           </Heading>
-          <div className="grid grid-cols-1 gap-x-12 gap-y-10 @2xl:grid-cols-2">
+          {/* Alone, a list takes the whole width. */}
+          <div className={cn("grid grid-cols-1 gap-x-12 gap-y-10 rounded-3xl bg-card p-5 sm:p-8", lists.length > 1 && "@2xl:grid-cols-2")}>
             {lists.map((list) => (
               <Songs key={list.title} {...list} name={name} limit={5} />
             ))}
           </div>
         </section>
       )}
+      {start && <TasteMap tracks={tracks} start={start} name={name} />}
       <Rankings rankings={rankings} name={name} />
     </div>
   );
@@ -190,25 +165,6 @@ function Score({ comparison: { score, is_sure, tracks }, person }: { comparison:
       <p className="mt-3 text-balance text-muted-foreground">
         {prediction(score)} {is_sure ? "From" : "An early guess, from"} <InCommon count={tracks.length} />.
       </p>
-    </section>
-  );
-}
-
-function Highlight({ title, song, name }: { title: string; song: ComparedTrack; name: string }) {
-  return (
-    <section aria-label={title} className="flex items-center gap-5 rounded-3xl bg-card p-5 sm:gap-6 sm:p-6">
-      <div className="w-28 shrink-0 sm:w-36">
-        <PlayableCover track={song.track} />
-      </div>
-      <div className="min-w-0 flex-1">
-        <h2 className="font-sans text-sm font-semibold tracking-normal text-muted-foreground">{title}</h2>
-        <p className="mt-1 line-clamp-2 font-display text-2xl leading-tight font-extrabold">{song.track.title}</p>
-        <p className="truncate text-sm text-muted-foreground">{song.track.artist}</p>
-        <div className="mt-4">
-          <Places song={song} name={name} />
-          <Gauge song={song} />
-        </div>
-      </div>
     </section>
   );
 }
@@ -309,7 +265,8 @@ function TasteMap({ tracks, start, name }: { tracks: ComparedTrack[]; start: Com
       <Heading title="Map of your tastes">
         <p className="text-sm text-balance text-muted-foreground">Each dot is a song. The closer to the dashed line, the more you agree on it.</p>
       </Heading>
-      <div className="grid grid-cols-1 items-center gap-6 @2xl:grid-cols-[minmax(0,32rem)_minmax(0,1fr)] @2xl:gap-12">
+      {/* With these shares, the cover of the song makes its card about as high as the map. */}
+      <div className="grid grid-cols-1 gap-6 @2xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="pb-7 pl-7" aria-hidden>
           <div
             className="relative aspect-square cursor-pointer touch-pan-y rounded-2xl bg-card"
@@ -341,17 +298,15 @@ function TasteMap({ tracks, start, name }: { tracks: ComparedTrack[]; start: Com
             </p>
           </div>
         </div>
-        <div>
-          <div className="flex items-center gap-5 @2xl:block">
-            <div className="w-28 shrink-0 @2xl:w-56">
-              <PlayableCover track={pointed.track} />
-            </div>
-            <div className="min-w-0 flex-1 @2xl:mt-4 @2xl:max-w-80">
-              <p className="truncate font-display text-xl font-extrabold">{pointed.track.title}</p>
-              <p className="truncate text-sm text-muted-foreground">{pointed.track.artist}</p>
-              <Places song={pointed} name={name} />
-              <Gauge song={pointed} />
-            </div>
+        <div className="flex items-center gap-5 rounded-2xl bg-card p-5 @2xl:mb-7 @2xl:flex-col @2xl:items-stretch @2xl:justify-between @2xl:gap-4 @2xl:p-6">
+          <div className="w-28 shrink-0 @2xl:w-full">
+            <PlayableCover track={pointed.track} />
+          </div>
+          <div className="min-w-0 flex-1 @2xl:flex-none">
+            <p className="truncate font-display text-xl font-extrabold">{pointed.track.title}</p>
+            <p className="truncate text-sm text-muted-foreground">{pointed.track.artist}</p>
+            <Places song={pointed} name={name} />
+            <Gauge song={pointed} />
           </div>
         </div>
       </div>
@@ -368,7 +323,7 @@ function Rankings({ rankings, name }: { rankings: Comparison["rankings"]; name: 
   return (
     <section aria-label="Album by album">
       <Heading title={rankings.some((r) => r.kind === "album") ? "Album by album" : "Playlist by playlist"} />
-      <ul className="space-y-3">
+      <ul className={cn("grid grid-cols-1 gap-3", rankings.length > 1 && "@3xl:grid-cols-2")}>
         {rankings.map((r) => (
           <li key={r.their_playlist_id} className="relative flex items-center gap-4 rounded-2xl bg-card p-3 pr-5 transition-colors hover:bg-elevated sm:gap-5">
             <Cover src={thumbnail(r.picture_med)} className="size-16 shrink-0 rounded-xl sm:size-20" />

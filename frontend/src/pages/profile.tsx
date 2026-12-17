@@ -5,13 +5,15 @@ import { profilePath } from "@/components/avatar";
 import { BackButton } from "@/components/back-button";
 import { ComparisonView } from "@/components/comparison";
 import { ErrorState, Skeleton } from "@/components/feedback";
-import { FriendMenu, hasCollection, KINDS, ProfileCard, ProfileHeader, ProfileSections, ProfileSkeleton, SECTION_LINK } from "@/components/profile";
+import { hasCollection, KINDS, ProfileCard, ProfileHeader, ProfileSections, ProfileSkeleton, SECTION_LINK } from "@/components/profile";
+import { Halo } from "@/components/halo";
 import { RecordFrames, WALL_GRID } from "@/components/record-frames";
 import { EYES_GRID, EyesDetails, SKIN_GRID, SkinDetails } from "@/components/skin-case";
 import { SearchField } from "@/components/ui/search-field";
 import { Tab, Tabs } from "@/components/ui/tabs";
 import type { Profile, ProfilePlaylist } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { thumbnail } from "@/lib/cover-size";
 import { compact, compareNames, normalize } from "@/lib/format";
 import { comparisonQuery, profilePlaylistsQuery, profileQuery, skinsQuery } from "@/lib/queries";
 import { areEyes } from "@/lib/eyes/names";
@@ -21,16 +23,15 @@ import { WornSkin } from "@/lib/worn-skin";
 export function ProfilePage() {
   const username = useParams().username ?? "";
   const { data: profile } = useQuery(profileQuery(username));
+  const colours = profile && !profile.hidden && (profile.favourites[0]?.cover_url ?? profile.albums[0]?.picture_med);
   return (
-    <div className="@container/profile relative">
-      {/* On a phone, this line takes no room without an arrow: the menu is then level with the name. */}
-      <div className="flex items-center sm:min-h-10">
+    <div className="@container/profile relative isolate">
+      <div className="pointer-events-none absolute inset-x-[-50vw] -top-8 -z-10 h-112 overflow-hidden mask-b-from-20%" aria-hidden>
+        {colours && <Halo key={username} src={thumbnail(colours)} opacity={0.35} className="scale-150 saturate-150" />}
+      </div>
+      {/* In the corner of the page, over the round picture: it takes no line, except on a phone. */}
+      <div className="sm:absolute sm:top-1 sm:left-0 lg:-top-5">
         <BackButton key={username} />
-        {profile?.relation === "friends" && (
-          <div className="absolute top-0 right-0 max-sm:first:top-3">
-            <FriendMenu key={username} friend={profile.user} />
-          </div>
-        )}
       </div>
       <ProfileContent username={username} />
     </div>

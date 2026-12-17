@@ -333,7 +333,8 @@ describe("profile", () => {
     expect(screen.getByRole("img", { name: "Your friend" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Score" })).toHaveTextContent("pick the same song about 7 times. From 20 songs in common.");
     expect(screen.getByRole("link", { name: "20 songs in common" })).toHaveAttribute("href", "/how-it-works#friends");
-    expect(within(screen.getByRole("region", { name: "You disagree on" })).getByText("You #2, max/é 1 #19 of 20")).toBeInTheDocument();
+    // The songs are in the tab of the comparison.
+    expect(screen.queryByRole("region", { name: "You disagree on" })).not.toBeInTheDocument();
     const playlists = within(screen.getByRole("region", { name: "Playlists" }));
     expect(playlists.getByRole("link", { name: "Road trip" })).toHaveAttribute("href", "/playlists/1");
     expect(playlists.getByText("Song 3")).toBeInTheDocument();
@@ -349,16 +350,16 @@ describe("profile", () => {
   });
 
   test("compares everything", async () => {
-    const tracks = [song(1, 2, 1.5), song(2, 1.5, -1), ...[3, 4, 5, 6, 7, 8].map((id) => song(id, -1, -1.2))];
+    const tracks = [song(1, 2, 1.5), ...[2, 3, 4, 5, 6, 7].map((id) => song(id, 1.5, -1)), song(8, -1, -1.2)];
     const comparison: Comparison = {
       score: 0.728,
       is_sure: false,
       tracks,
       both_love: [1],
-      only_i_love: [2],
+      only_i_love: [2, 3, 4, 5, 6, 7],
       only_they_love: [],
-      neither_loves: [3, 4, 5, 6, 7, 8],
-      disagreements: [2],
+      neither_loves: [8],
+      disagreements: [2, 3, 4, 5, 6, 7],
       rankings: [
         { kind: "album", title: "Discovery", artist: "Daft Punk", picture_med: null, my_playlist_id: 7, their_playlist_id: 8, score: 0.8, nb_compared: 8, my_first: track(1), their_first: track(1) },
         { kind: "album", title: "Brol", artist: "Angèle", picture_med: null, my_playlist_id: 9, their_playlist_id: 10, score: 0.5, nb_compared: 8, my_first: track(2), their_first: track(3) },
@@ -371,14 +372,12 @@ describe("profile", () => {
     const scores = screen.getAllByRole("region", { name: "Score" });
     expect(scores).toHaveLength(2);
     scores.forEach((score) => expect(score).toHaveTextContent("An early guess, from 8 songs in common."));
-    expect(within(screen.getByRole("region", { name: "Your song" })).getByText("Song 1")).toBeInTheDocument();
-    expect(within(screen.getByRole("region", { name: "The song that divides you" })).getByText("Song 2")).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "max/é 1 loves, not you" })).not.toBeInTheDocument();
-
-    const neither = within(screen.getByRole("region", { name: "Neither of you loves" }));
-    expect(neither.getAllByRole("listitem")).toHaveLength(5);
-    await userEvent.click(neither.getByRole("button", { name: "Show all 6" }));
-    expect(neither.getAllByRole("listitem")).toHaveLength(6);
+    expect(within(screen.getByRole("region", { name: "You both love" })).getByText("Song 1")).toBeInTheDocument();
+    const apart = within(screen.getByRole("region", { name: "You disagree on" }));
+    expect(apart.getByText("You #2, max/é 1 #19 of 20")).toBeInTheDocument();
+    expect(apart.getAllByRole("listitem")).toHaveLength(5);
+    await userEvent.click(apart.getByRole("button", { name: "Show all 6" }));
+    expect(apart.getAllByRole("listitem")).toHaveLength(6);
 
     const albums = within(screen.getByRole("region", { name: "Album by album" }));
     expect(albums.getByText("Same number one: Song 1")).toBeInTheDocument();
