@@ -168,8 +168,8 @@ test("deleting from the list says so", async () => {
 
 test("a search or a dialog does not draw the rows of a long list again", async () => {
   const { during } = setup("/playlists/1", { tracks: 200 });
-  // Two hundred rows take more than the usual second on a busy computer, or on GitHub.
-  await screen.findByText("Song 200", undefined, { timeout: 4000 });
+  // Counted, not looked for: each failed search through so many rows delays those still to be drawn.
+  await waitFor(() => expect(document.querySelectorAll("[aria-label=Tracks] li").length).toBe(200));
   const search = screen.getByRole("searchbox");
   const remove = screen.getByRole("button", { name: "Remove Song 2" });
   vi.mocked(formatTrackDuration).mockClear();

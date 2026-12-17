@@ -1,4 +1,8 @@
 import "@testing-library/jest-dom/vitest";
+import { configure } from "@testing-library/react";
+
+// The usual second is too short for a page to open on a busy computer, or on GitHub. Only a test that fails waits that long.
+configure({ asyncUtilTimeout: 5000 });
 
 // The tests of the duel spent more than half of their time waiting for this pause. It leaves time
 // to choose the same song again, even when all the files run at once.
