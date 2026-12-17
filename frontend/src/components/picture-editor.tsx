@@ -1,89 +1,64 @@
 import { useMutation } from "@tanstack/react-query";
-import { DicesIcon, ImageUpIcon, PencilIcon, ZoomInIcon } from "lucide-react";
+import { DicesIcon, ImageUpIcon, ZoomInIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent, type ComponentProps, type ReactNode } from "react";
-import { toast } from "sonner";
 import { Avatar, PixelAvatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
+import { ErrorText } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
 import { api, type User } from "@/lib/api";
-import { cn } from "@/lib/cn";
 import { cutPhoto, dragged, drawFrame, inside, MAX_ZOOM, openPhoto, WHOLE, type Frame } from "@/lib/photo";
 import { designOf, MOTIF_NAMES, PALETTE_NAMES, PALETTES, randomDesign, writeDesign, type Design } from "@/lib/pixel-avatar";
-import { useProfileMutation } from "@/lib/queries";
-
-/** The avatar of the person signed in, which opens the dialog that changes it. `onCard`: what is behind is a card, not the page. */
-export function EditableAvatar({ user, onCard, className }: { user: User; onCard?: boolean; className?: string }) {
-  const [open, setOpen] = useState(false);
-  // A new dialog each time: it must not keep what was left without saving.
-  const [openings, setOpenings] = useState(0);
-  return (
-    <>
-      <button
-        type="button"
-        aria-label="Edit picture"
-        onClick={() => {
-          setOpenings((n) => n + 1);
-          setOpen(true);
-        }}
-        className={cn("group relative w-fit shrink-0 rounded-full", !onCard && "self-start")}
-      >
-        <Avatar person={user} className={className} />
-        <span
-          className={cn(
-            "absolute right-0 bottom-0 grid size-[28%] min-h-7 min-w-7 place-items-center rounded-full bg-elevated ring-4 transition-colors group-hover:bg-foreground group-hover:text-page",
-            onCard ? "ring-card" : "ring-page",
-          )}
-          aria-hidden
-        >
-          <PencilIcon className="size-1/2" />
-        </span>
-      </button>
-      <AvatarDialog key={openings} user={user} open={open} onOpenChange={setOpen} />
-    </>
-  );
-}
 
 type Picture = { kind: "current" } | { kind: "drawing" } | { kind: "photo"; photo: HTMLCanvasElement };
 
-function AvatarDialog({ user, ...dialog }: { user: User; open: boolean; onOpenChange: (open: boolean) => void }) {
+/** The picture being made, kept by the dialog that saves it. */
+export function usePictureDraft(user: User) {
   const [picture, setPicture] = useState<Picture>({ kind: "current" });
   const [design, setDesign] = useState(() => designOf(user));
   const [frame, setFrame] = useState<Frame>(WHOLE);
-  const file = useRef<HTMLInputElement>(null);
-  const open = useMutation({
+  const photo = useMutation({
     mutationFn: openPhoto,
     onSuccess: (photo) => {
       setFrame(WHOLE);
       setPicture({ kind: "photo", photo });
     },
   });
-  const save = useProfileMutation(async () =>
-    picture.kind === "photo" ? api.uploadPhoto(await cutPhoto(picture.photo, frame)) : api.chooseAvatar(writeDesign(design)),
-  );
-
-  const draw = (change: Partial<Design>) => {
-    open.reset();
-    save.reset();
-    setDesign((old) => ({ ...old, ...change }));
-    setPicture({ kind: "drawing" });
+  return {
+    picture,
+    design,
+    frame,
+    setFrame,
+    opening: photo.isPending,
+    error: photo.error,
+    changed: picture.kind !== "current",
+    draw: (change: Partial<Design>) => {
+      photo.reset();
+      setDesign((old) => ({ ...old, ...change }));
+      setPicture({ kind: "drawing" });
+    },
+    open: (file: File) => photo.mutate(file),
+    save: async () => (picture.kind === "photo" ? api.uploadPhoto(await cutPhoto(picture.photo, frame)) : api.chooseAvatar(writeDesign(design))),
   };
+}
+
+/** The picture in large, and everything that changes it. */
+export function PictureEditor({ user, draft }: { user: User; draft: ReturnType<typeof usePictureDraft> }) {
+  const { picture, design, draw } = draft;
+  const file = useRef<HTMLInputElement>(null);
   const onFile = (event: ChangeEvent<HTMLInputElement>) => {
     const chosen = event.target.files?.[0];
     // The same file can be chosen again.
     event.target.value = "";
-    save.reset();
-    if (chosen) open.mutate(chosen);
+    if (chosen) draft.open(chosen);
   };
   // With a photo, no drawing is the one shown.
   const drawn = picture.kind === "drawing" || (picture.kind === "current" && !user.avatar_url);
-  const error = open.error ?? save.error;
 
   return (
-    <Dialog {...dialog} title="Your picture">
+    <div className="flex min-w-0 flex-col gap-5">
       <div className="flex flex-col items-center gap-3">
         {picture.kind === "photo" ? (
-          <PhotoFrame photo={picture.photo} frame={frame} onChange={setFrame} />
+          <PhotoFrame photo={picture.photo} frame={draft.frame} onChange={draft.setFrame} />
         ) : drawn ? (
           <PixelAvatar design={design} className="size-44" />
         ) : (
@@ -93,7 +68,7 @@ function AvatarDialog({ user, ...dialog }: { user: User; open: boolean; onOpenCh
           <Button variant="secondary" size="sm" onClick={() => draw(randomDesign())}>
             <DicesIcon /> Surprise me
           </Button>
-          <Button variant="secondary" size="sm" onClick={() => file.current?.click()} busy={open.isPending}>
+          <Button variant="secondary" size="sm" onClick={() => file.current?.click()} busy={draft.opening}>
             <ImageUpIcon /> {picture.kind === "photo" ? "Another photo" : "Upload a photo"}
           </Button>
           <input ref={file} type="file" accept="image/*" aria-label="Photo" onChange={onFile} className="hidden" />
@@ -114,25 +89,8 @@ function AvatarDialog({ user, ...dialog }: { user: User; open: boolean; onOpenCh
           </Choice>
         ))}
       </Choices>
-
-      {error && <ErrorText>{error.message}</ErrorText>}
-      <DialogFooter>
-        <Button
-          busy={save.isPending}
-          disabled={picture.kind === "current"}
-          onClick={() =>
-            save.mutate(undefined, {
-              onSuccess: () => {
-                dialog.onOpenChange(false);
-                toast.success("Picture saved");
-              },
-            })
-          }
-        >
-          Save
-        </Button>
-      </DialogFooter>
-    </Dialog>
+      {draft.error && <ErrorText>{draft.error.message}</ErrorText>}
+    </div>
   );
 }
 

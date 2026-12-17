@@ -15,6 +15,8 @@ interface DialogProps {
   onBack?: () => void;
   /** "alertdialog" for a confirmation: a click outside does not dismiss it. */
   alert?: boolean;
+  /** Room for two columns, from `md` up. */
+  wide?: boolean;
 }
 
 /** Darkens and blurs the page behind a window: see `lib/page-blur.ts`. */
@@ -27,14 +29,17 @@ export function DialogBackdrop() {
   );
 }
 
-export function Dialog({ open, onOpenChange, title, description, children, onBack, alert = false }: DialogProps) {
+export function Dialog({ open, onOpenChange, title, description, children, onBack, alert = false, wide = false }: DialogProps) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange} disablePointerDismissal={alert}>
       <DialogPrimitive.Portal>
         <DialogBackdrop />
         <DialogPrimitive.Popup
           role={alert ? "alertdialog" : "dialog"}
-          className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto rounded-3xl bg-popover p-6 shadow-2xl ring-1 ring-foreground/10 duration-150 outline-none data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-nested-dialog-open:opacity-0"
+          className={cn(
+            "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto rounded-3xl bg-popover p-6 shadow-2xl ring-1 ring-foreground/10 duration-150 outline-none data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-nested-dialog-open:opacity-0",
+            wide && "md:max-w-3xl",
+          )}
         >
           <div className="flex flex-col gap-2 pr-8">
             <div className="flex items-center gap-1">

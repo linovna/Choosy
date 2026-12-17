@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useShell } from "@/components/app-shell";
-import { EditableAvatar } from "@/components/avatar-dialog";
+import { Avatar } from "@/components/avatar";
 import { DeleteAccountButton } from "@/components/delete-account";
 import { EditAccountButton } from "@/components/edit-account";
 import { HowLink } from "@/components/how-link";
@@ -42,7 +42,7 @@ export function SettingsPage() {
           <>
             <Section title="Account">
               <div className="flex flex-col items-center gap-4 sm:flex-row sm:gap-6">
-                <EditableAvatar user={me} onCard className="size-28" />
+                <Avatar person={me} className="size-28" />
                 <div className="w-full min-w-0 flex-1 max-sm:text-center">
                   <p className="line-clamp-2 font-display text-2xl leading-tight font-extrabold tracking-tight wrap-anywhere sm:text-3xl">{me.username}</p>
                   <p className="mt-1 truncate text-sm text-muted-foreground sm:text-base" title={me.email}>

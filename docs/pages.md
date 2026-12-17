@@ -381,8 +381,8 @@ Readable with two playlists as with two hundred: the first page gives an overvie
   title, artist for albums. Both are in the address, so that Back finds them again.
 - A playlist has the covers of its first three in a corner of its cover.
 - On one's own profile, the cards have a round button, which starts a duel.
-- An empty section or tab is not shown. One's own profile also shows what is hidden, with a sign. Only the picture is edited
-  there, by a click on it: the rest is in the settings.
+- An empty section or tab is not shown. One's own profile also shows what is hidden, with a sign. The picture
+  opens the dialog of the [account](#account).
 - A profile that is closed to the visitor: the name, "Private profile" and the friendship button. Guests have no profile
   and see none.
 
@@ -418,9 +418,7 @@ Records (`/collection/records`):
 From top to bottom:
 
 - A guest first sees a button to create an account and keep the rankings. They have none of the next three.
-- Account: picture ([below](#picture)), name, email. They are shown, not fields, and there is one button: "Edit account" opens a
-  dialog for the name, the email and the password. The password looks like the other fields, and opens its own
-  dialog. Another email asks for the current password, and so does another password, which signs out the other devices.
+- Account: picture, name, email. They are shown, not fields, and there is one button, "Edit account" ([below](#account)).
 - Where to find you: one's name on Instagram, TikTok and Snapchat, or the address of the page. They are links on the [profile](#profile).
 - Privacy: who can see my profile (public, friends, private); be suggested to other people.
 - Rankings: margin of each rating. Kept in the browser.
@@ -429,10 +427,16 @@ From top to bottom:
 
 What is set where it is used is not repeated here: the volume and autoplay in the duel, signing out in the account menu.
 
-### Picture
+### Account
 
-From the settings or one's own profile. Everyone has an avatar without asking: a drawing in pixel art that goes with the
-account and never changes by itself. In the dialog:
+One dialog, from the settings or the picture of one's own profile. Playing with the picture is what people come for: it has the
+first place, on the left, large. The name, the email and the password are beside it, or under it on a phone. One "Save" for all;
+when the name or the email is refused, the picture is not saved either.
+
+The password looks like the other fields, and opens its own dialog. Another email asks for the current password, and so does
+another password, which signs out the other devices.
+
+Everyone has an avatar without asking: a drawing in pixel art that goes with the account and never changes by itself. To change it:
 
 - a pattern, colours, or "Surprise me", which draws everything at random, the place of the pattern included;
 - or a photo, moved and enlarged behind a round window. Only the part that is seen leaves the device, whatever the weight

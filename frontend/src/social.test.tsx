@@ -468,16 +468,40 @@ test("another avatar is chosen in the settings, and shown everywhere", async () 
   });
   renderApp("/settings");
   const ground = (element: HTMLElement) => element.querySelector("svg")?.style.background;
-  const button = await screen.findByRole("button", { name: "Edit picture" });
-  await userEvent.click(button);
+  await userEvent.click(await screen.findByRole("button", { name: "Edit account" }));
   expect(await screen.findByRole("button", { name: "Save" })).toBeDisabled();
   await userEvent.click(screen.getByRole("radio", { name: "waves" }));
   await userEvent.click(screen.getByRole("radio", { name: "mono" }));
   await userEvent.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  // The name and the email did not change: they are not sent.
+  expect(calls.map((c) => c.key)).not.toContain("PATCH /users/me");
   expect(calls.find((c) => c.key === "PUT /users/me/avatar")?.body).toEqual({ design: expect.stringMatching(/^waves\.mono\.\d+$/) });
-  expect(ground(button)).toBe("rgb(61, 58, 68)");
   expect(ground(screen.getAllByRole("button", { name: "Your account" })[0]!)).toBe("rgb(61, 58, 68)");
+});
+
+test("the picture and the name are saved together, and neither when the account is refused", async () => {
+  let me: Person = lea;
+  let refused = true;
+  const calls = fakeApi({
+    "GET /users/me": () => me,
+    "GET /playlists": () => [],
+    "PATCH /users/me": () => (refused ? Response.json({ detail: "No" }, { status: 422 }) : (me = { ...me, username: "leah" })),
+    "PUT /users/me/avatar": (body) => (me = { ...me, avatar_design: (body as { design: string }).design }),
+  });
+  renderApp("/settings");
+  await userEvent.click(await screen.findByRole("button", { name: "Edit account" }));
+  const dialog = within(await screen.findByRole("dialog", { name: "Your account" }));
+  await userEvent.click(dialog.getByRole("radio", { name: "waves" }));
+  await userEvent.type(dialog.getByLabelText("Name"), "h");
+  await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+  expect(await dialog.findByRole("alert")).toBeInTheDocument();
+  expect(calls.map((c) => c.key)).not.toContain("PUT /users/me/avatar");
+  refused = false;
+  await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(calls.map((c) => c.key)).toContain("PUT /users/me/avatar");
+  expect(within(screen.getByRole("main")).getByText("leah")).toBeInTheDocument();
 });
 
 test("the photo of someone is shown, or their drawing when it cannot be", async () => {
