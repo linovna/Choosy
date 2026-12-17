@@ -12,7 +12,7 @@ import { isKnown, skinOf } from "@/lib/trophies";
 const EYES = "/collection/eyes";
 const RECORDS = "/collection/records";
 
-/** The skins to dress one's records and the large eyes with, and these records on the wall. */
+/** The skins to dress one's records and the eyes with, and these records on the wall. */
 export function CollectionPage() {
   const { pathname } = useLocation();
   const onRecords = pathname === RECORDS;
@@ -39,7 +39,7 @@ export function CollectionPage() {
             </Tab>
           </Tabs>
           <p className="text-muted-foreground">
-            {onRecords ? "Every ranking that earned a record." : onEyes ? "Rare looks for the large eyes you meet in the app." : "Pick what your records look like."}
+            {onRecords ? "Every ranking that earned a record." : onEyes ? "Rare looks for the eyes of Choosy." : "Pick what your records look like."}
           </p>
         </div>
         {onEyes ? <BigMascot className="mx-auto h-32 shrink-0 sm:mx-0 sm:h-28 lg:h-36" /> : !onRecords && <Worn />}

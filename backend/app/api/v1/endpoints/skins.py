@@ -65,6 +65,6 @@ def lock_skins(db: Session = Depends(get_db), current_user: AppUser = Depends(ge
 def choose_skin(
     payload: SkinChoice, db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)
 ) -> AppUser:
-    """What the records of this person look like, for them and on their profile, or the large eyes of the app, for them:
+    """What the records of this person look like, for them and on their profile, or the eyes of the app, for them:
     the name tells which."""
     return SkinService().choose(db, user=current_user, skin=payload.skin)

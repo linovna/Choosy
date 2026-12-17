@@ -17,7 +17,7 @@ export interface User extends Socials {
   avatar_design: string | null;
   /** What their records look like: lib/trophies. Null: the classic one. */
   record_skin: string | null;
-  /** What the large eyes look like: lib/eyes. Null: the classic ones. */
+  /** What the eyes of the app look like: lib/eyes. Null: the classic ones. */
   eyes_skin: string | null;
   is_guest: boolean;
   /** Whether friends of friends are told about this person. */
@@ -213,7 +213,7 @@ export interface HiddenProfile extends Pick<Profile, "user" | "relation"> {
   hidden: true;
 }
 
-/** A look for the records or for the large eyes, to collect. */
+/** A look for the records or for the eyes of the app, to collect. */
 export interface Skin {
   name: string;
   /** What earns it; null for the one everybody has. */

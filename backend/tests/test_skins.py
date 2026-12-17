@@ -259,7 +259,7 @@ def test_what_earns_the_eyes_is_counted(client, auth, playlist_id, deezer, sessi
         db.execute(update(Album).values(release_date=date(1979, 12, 31)))
         db.commit()
     told = feats(session_factory)
-    assert (told.days, told.albums, told.seventies, told.alike) == (2, 1, 1, 0)
+    assert (told.days, told.albums, told.seventies, told.favourites_in_common) == (2, 1, 1, 0)
     assert (told.platinum_artist, told.diamond_decades) == (0, 0)
     with session_factory() as db:
         db.execute(update(PlaylistTrack).values(matches_played=20, wins=20, losses=0, draws=0))
@@ -270,4 +270,4 @@ def test_what_earns_the_eyes_is_counted(client, auth, playlist_id, deezer, sessi
         friend = sign_up(client, name)
         befriend(client, auth, friend)
         gold_album(client, friend, session_factory, (900, 600, 700, 800))
-    assert feats(session_factory).alike == 2
+    assert feats(session_factory).favourites_in_common == 2

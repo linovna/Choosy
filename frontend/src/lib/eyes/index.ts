@@ -7,7 +7,7 @@ import { prism } from "@/lib/eyes/prism";
 import { print } from "@/lib/eyes/print";
 import { vinyl } from "@/lib/eyes/vinyl";
 
-/** The drawings of the large eyes. What earns each one: `backend/app/core/skins.py`. */
+/** The drawings of the eyes. What earns each one: `backend/app/core/skins.py`. */
 export const EYE_SKINS: Record<DrawnEyes, EyeSkin> = {
   "eyes-print": print,
   "eyes-lava": lava,

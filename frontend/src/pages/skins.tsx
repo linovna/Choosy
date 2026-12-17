@@ -26,7 +26,7 @@ export function SkinList() {
   );
 }
 
-/** Those of the large eyes. */
+/** Those of the eyes. */
 export function EyesList() {
   return (
     <Wardrobe

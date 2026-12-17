@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
+import { Logo } from "@/components/brand";
 import { BigMascot } from "@/components/mascot";
 import { session, type Skin, type User } from "@/lib/api";
 import { EYE_SKINS } from "@/lib/eyes";
@@ -39,6 +40,17 @@ test("the large eyes wear the skin chosen, once its drawing is there", async () 
   expect(container.querySelector("svg")).not.toHaveClass("invisible");
   expect([eyesOf("eyes-lava"), eyesOf("from the future"), eyesOf("toString"), eyesOf(null)]).toEqual(["eyes-lava", "eyes", "eyes", "eyes"]);
   expect(Object.keys(EYES)).toEqual(["eyes", ...Object.keys(EYE_SKINS)]);
+});
+
+test("the name wears it too, and never goes without its eyes", async () => {
+  const { container } = render(
+    <WornEyes value="eyes-prism">
+      <Logo />
+    </WornEyes>,
+  );
+  expect(container.querySelector(".fill-primary, [data-k]")).toBeInTheDocument();
+  await waitFor(() => expect(container.querySelectorAll('[data-k="halo"]')).toHaveLength(2));
+  expect(container.querySelector(".fill-primary")).not.toBeInTheDocument();
 });
 
 test("a skin of the eyes is announced, then worn from its own tab", async () => {

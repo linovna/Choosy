@@ -437,7 +437,7 @@ Readable with two playlists as with two hundred: the first page gives an overvie
 
 ## Collection
 
-Three tabs: the [skins](ranking-rules.md#skins) of the records and those of the large eyes, rewards to find, then to wear, and the records,
+Three tabs: the [skins](ranking-rules.md#skins) of the records and those of the eyes, rewards to find, then to wear, and the records,
 to contemplate.
 
 Skins (`/collection`), where it opens, with a dot on the tab while some are new:

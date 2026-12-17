@@ -56,8 +56,8 @@ class Feats:
     has_all_winners: bool = False
     # The first song of a friend too, on the same album or playlist.
     has_shared_favourite: bool = False
-    # How many friends it is so with.
-    alike: int = 0
+    # How many times: one friend may count for several rankings.
+    favourites_in_common: int = 0
     # The most people who rank something with them.
     partners: int = 0
     friends: int = 0
@@ -117,14 +117,15 @@ SKINS: dict[str, Skin] = {
 }
 
 
-# The large eyes of the app: few of them, and dearer than most skins of records. Even the first takes hundreds of duels,
+# The eyes of the app: few of them, and dearer than most skins of records. Even the first takes hundreds of duels,
 # the last ones months. Each asks for something else: an artist, a decade, friends, time, a collection, all of music.
 EYES: dict[str, Skin] = {
     "eyes-print": Skin("Earn platinum on 5 albums by one artist", lambda f: f.platinum_artist >= 5),
     "eyes-lava": Skin("Earn gold on 10 albums of the 1970s", lambda f: f.seventies >= 10),
-    "eyes-night": Skin("Have the same favourite as 3 friends, on gold records", lambda f: f.alike >= 3),
-    # One more coin in the machine.
-    "eyes-pixels": Skin("Play on 60 different days", lambda f: f.days >= 60),
+    # Each one is a star: it takes three to draw a figure.
+    "eyes-night": Skin("Share 3 favourites with friends, on gold records", lambda f: f.favourites_in_common >= 3),
+    # As many as the bits of the console.
+    "eyes-pixels": Skin("Play on 64 different days", lambda f: f.days >= 64),
     # As many as the turns a minute.
     "eyes-vinyl": Skin("Earn gold on 33 albums", lambda f: f.albums >= 33),
     # As many as the colours of the rainbow.

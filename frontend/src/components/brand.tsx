@@ -1,6 +1,7 @@
-import { useImperativeHandle, useRef, type ComponentProps } from "react";
-import { EYES_LAYER, MascotEyes, type MascotHandle } from "@/components/mascot";
+import { use, useImperativeHandle, useRef, type ComponentProps } from "react";
+import { EYES_LAYER, MascotEyes, useEyeSkin, type MascotHandle } from "@/components/mascot";
 import { cn } from "@/lib/cn";
+import { WornEyes } from "@/lib/worn-skin";
 
 /**
  * The outlines of "ch" and "sy" in the title font (Bricolage Grotesque 800), each with its place on the line.
@@ -19,9 +20,13 @@ const LETTERS: Record<"before" | "after", [x: number, outline: string][]> = {
 
 type LogoProps = { className?: string } & Pick<ComponentProps<typeof MascotEyes>, "life" | "follow" | "ref">;
 
-/** The name, with the mascot's eyes for its two o's. They blink and glance; a click on the name makes them react. */
+/**
+ * The name, with the mascot's eyes for its two o's. They blink and glance; a click on the name makes them react. In the app they
+ * wear the skin this person chose, and the classic one until its drawing is there: the name is never without its o's.
+ */
 export function Logo({ className, life = "calm", follow, ref }: LogoProps) {
   const eyes = useRef<MascotHandle>(null);
+  const { name, skin } = useEyeSkin(use(WornEyes));
   useImperativeHandle(
     ref,
     () => ({
@@ -56,7 +61,7 @@ export function Logo({ className, life = "calm", follow, ref }: LogoProps) {
           ))}
         </g>
       ))}
-      <MascotEyes x={215.82} y={-45} r={47} gap={5} life={life} follow={follow} onStartle={jolt} ref={eyes} />
+      <MascotEyes key={skin ? name : "eyes"} skin={skin} x={215.82} y={-45} r={47} gap={5} life={life} follow={follow} onStartle={jolt} ref={eyes} />
     </svg>
   );
 }

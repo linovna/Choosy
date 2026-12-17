@@ -1,4 +1,4 @@
-/** What the skins of the eyes share. Each eye is drawn around 0, with the radius of the symbol of the brand. */
+/** What the skins of the eyes share. Each eye is drawn around 0, for a radius of 40 whatever its size. */
 import { write, type EyeParts, type Look } from "@/lib/mascot";
 import { INK } from "@/lib/trophies/draw";
 

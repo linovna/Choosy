@@ -122,7 +122,7 @@ over, then platinum, then diamond. Each one takes twice as many duels as the one
 
 ### Skins
 
-Records can change their look, and so can the large eyes. Each skin of the records draws the three of them its own way, and is earned by a feat (`backend/app/core/skins.py`).
+Records can change their look, and so can the eyes of the app. Each skin of the records draws the three of them its own way, and is earned by a feat (`backend/app/core/skins.py`).
 
 - Few feats only count duels or records. The others come from the music, the choices and the friends, if possible with a link to the
   drawing: the small one hides the large one for the eclipse, when a song beats a much stronger one.
@@ -132,7 +132,7 @@ Records can change their look, and so can the large eyes. Each skin of the recor
 - A skin is earned for good, even if the record or the ranking behind it goes. A better record counts for the lower ones.
 - Shared rankings count for each person who ranks them.
 - The first skins come within the first album, so that everybody has a choice early. The last ones take months.
-- The [large eyes](brand/mascot.md#skins) have skins too, in the same file: few, and dear. They take hundreds of duels at least, and each asks for
+- The [eyes](brand/mascot.md#skins) have skins too, in the same file: few, and dear. They take hundreds of duels at least, and each asks for
   something different, so that no one way of playing gives them all.
 
 ## Matchmaking

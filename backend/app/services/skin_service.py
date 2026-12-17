@@ -148,7 +148,7 @@ class SkinService:
         platinum = [p for p in gold if p.nb_rounds >= RECORDS["platinum"]]
         diamond = [p for p in platinum if p.nb_rounds >= RECORDS["diamond"]]
         user = db.get_one(AppUser, user_id)
-        alike = SkinService._friends_alike(db, user, gold, songs)
+        in_common = SkinService._favourites_in_common(db, user, gold, songs)
         return Feats(
             **told._mapping,
             duels=by_day.total(),
@@ -172,8 +172,8 @@ class SkinService:
             has_old=any(day.year < OLD for day in dated),
             has_summer=any(6 <= day.month <= 8 for day in dated),
             has_all_winners=any(all(song.wins for song in songs[p.playlist_id]) for p in albums),
-            has_shared_favourite=alike > 0,
-            alike=alike,
+            has_shared_favourite=in_common > 0,
+            favourites_in_common=in_common,
             has_own_avatar=user.avatar_design is not None,
             has_deezer=user.deezer_profile_id is not None,
             played_at_night=played_at_night,
@@ -197,8 +197,8 @@ class SkinService:
         return songs
 
     @staticmethod
-    def _friends_alike(db: Session, user: AppUser, gold: list[Playlist], songs: dict[int, list[Row]]) -> int:
-        """How many friends have the same first song on something both finished, as far as this person may see."""
+    def _favourites_in_common(db: Session, user: AppUser, gold: list[Playlist], songs: dict[int, list[Row]]) -> int:
+        """How many times a friend has the same first song on something both finished, as far as this person may see."""
         favourites = {(p.kind, p.deezer_id): songs[p.playlist_id][0].track_id for p in gold if songs[p.playlist_id]}
         same = or_(
             Playlist.album_id.in_([p.album_id for p in gold if p.album_id]),
@@ -210,7 +210,7 @@ class SkinService:
         first = SkinService._songs(db, theirs)
         return len(
             {
-                p.user_id
+                (p.user_id, p.kind, p.deezer_id)
                 for p in theirs
                 if first[p.playlist_id] and first[p.playlist_id][0].track_id == favourites.get((p.kind, p.deezer_id))
             }

@@ -2,7 +2,7 @@ import { use, useEffect, useEffectEvent, useId, useImperativeHandle, useRef, use
 import { cn } from "@/lib/cn";
 import type { EyeSkin, Find } from "@/lib/eyes/draw";
 import { eyesOf } from "@/lib/eyes/names";
-import { CALM, LIVELY, Mascot, restPose, SHINE, type EyeParts, type Gaze, type Mood } from "@/lib/mascot";
+import { CALM, LIVELY, Mascot, restPose, SHINE, type EyeParts, type Gaze, type Look, type Mood } from "@/lib/mascot";
 import { WornEyes } from "@/lib/worn-skin";
 
 /**
@@ -31,7 +31,7 @@ type EyesProps = {
   lowest?: number;
   /** Called when the eyes are startled, for what stands around them. */
   onStartle?: () => void;
-  /** Drawn instead of the classic eyes, for a radius of 40 only. */
+  /** Drawn instead of the classic eyes. */
   skin?: EyeSkin;
   ref?: Ref<MascotHandle>;
 };
@@ -44,11 +44,17 @@ export const EYES_LAYER = "will-change-transform";
 
 type Nodes = { [Part in "group" | "lid" | "reflection" | "shade" | "deep" | "pupil" | "glint" | "spark"]?: SVGElement };
 
-/** Makes the drawing of a skin ready to be moved by the engine. */
-function dress(skin: EyeSkin, { group, lid }: Nodes, eye: 0 | 1) {
+/** The radius for which the skins are drawn: `R` in `lib/eyes/draw.ts`, which the landing page does without. */
+const DRAWN_FOR = 40;
+
+/** Makes the drawing of a skin ready to be moved by the engine, for eyes `scale` times as large as it is drawn. */
+function dress(skin: EyeSkin, scale: number, { group, lid }: Nodes, eye: 0 | 1) {
   const parts = new Map(Array.from(group!.querySelectorAll<SVGElement>("[data-k]"), (node) => [node.dataset.k, node]));
   const find: Find = (key) => parts.get(key)!;
-  return { group, lid, paint: skin.animate(find, eye), grain: skin.grain };
+  const animate = skin.animate(find, eye);
+  const paint = ({ x, y, r, pushX, pushY, ...look }: Look) =>
+    animate({ ...look, x: x / scale, y: y / scale, r: r / scale, pushX: pushX / scale, pushY: pushY / scale });
+  return { group, lid, paint, grain: skin.grain && skin.grain * scale };
 }
 
 /**
@@ -66,7 +72,7 @@ export function MascotEyes({ x, y, r, gap = r * 0.11, life = "calm", follow = fa
     const eyes = nodes.current.map((parts, i) => ({
       cx: x + i * (2 * r + gap),
       cy: y,
-      ...(skin ? dress(skin, parts, i as 0 | 1) : parts),
+      ...(skin ? dress(skin, r / DRAWN_FOR, parts, i as 0 | 1) : parts),
     })) as EyeParts[];
     const still = life === "still" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const created = new Mascot(eyes, { radius: r, lowest, stars: stars.current, onStartle: startled, still, everywhere: follow === "everywhere" });
@@ -129,7 +135,9 @@ export function MascotEyes({ x, y, r, gap = r * 0.11, life = "calm", follow = fa
             >
               <g clipPath={`url(#${id}-${i})`}>
                 {skin ? (
-                  <g clipPath={skin.grain ? undefined : `url(#${id}-ball)`} dangerouslySetInnerHTML={{ __html: skin.body(`${id}-${i}-`, i) }} />
+                  <g clipPath={skin.grain ? undefined : `url(#${id}-ball)`}>
+                    <g transform={`scale(${r / DRAWN_FOR})`} dangerouslySetInnerHTML={{ __html: skin.body(`${id}-${i}-`, i) }} />
+                  </g>
                 ) : (
                   <>
                     <circle r={r} className="fill-primary" />
@@ -168,9 +176,9 @@ export function MascotSymbol({ className, ...eyes }: { className?: string } & Om
 
 let drawings: Promise<typeof import("@/lib/eyes")> | undefined;
 
-/** The eyes in one of their skins. Its drawing comes when it is needed: until then their room is empty. */
-export function DressedEyes({ skin, className, ...eyes }: { skin: string | null } & Omit<Parameters<typeof MascotSymbol>[0], "skin">) {
-  const name = eyesOf(skin);
+/** A skin by its name, none for the classic eyes. Its drawing comes when it is needed: `isWaiting` until then. */
+export function useEyeSkin(worn: string | null) {
+  const name = eyesOf(worn);
   const [skins, setSkins] = useState<typeof import("@/lib/eyes").EYE_SKINS | null>();
   const isPlain = name === "eyes";
   useEffect(() => {
@@ -187,13 +195,18 @@ export function DressedEyes({ skin, className, ...eyes }: { skin: string | null 
     );
     return () => void (isShown = false);
   }, [isPlain]);
-  const isWaiting = !isPlain && skins === undefined;
-  return <MascotSymbol key={name} skin={isPlain ? undefined : skins?.[name]} className={cn(isWaiting && "invisible", className)} {...eyes} />;
+  return { name, skin: isPlain ? undefined : skins?.[name], isWaiting: !isPlain && skins === undefined };
+}
+
+/** The eyes in one of their skins. Their room is empty until its drawing is there. */
+export function DressedEyes({ skin: worn, className, ...eyes }: { skin: string | null } & Omit<Parameters<typeof MascotSymbol>[0], "skin">) {
+  const { name, skin, isWaiting } = useEyeSkin(worn);
+  return <MascotSymbol key={name} skin={skin} className={cn(isWaiting && "invisible", className)} {...eyes} />;
 }
 
 /**
  * The eyes large and in the middle of a page, where they are the show: always lively, they follow the pointer nearly everywhere,
- * and wear the skin this person chose. The name and the small eyes never wear one.
+ * and wear the skin this person chose, as those of the name do.
  */
 export function BigMascot(props: { className?: string; ref?: Ref<MascotHandle> }) {
   return <DressedEyes skin={use(WornEyes)} life="lively" follow="everywhere" {...props} />;
