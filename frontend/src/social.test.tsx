@@ -580,6 +580,7 @@ describe("shared playlist", () => {
   test("the owner adds a friend", async () => {
     setup();
     await userEvent.click(await screen.findByRole("button", { name: "Share" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Rank together/ }));
     await userEvent.click(await screen.findByRole("button", { name: "Add max" }));
     expect(screen.getByRole("button", { name: "Remove Song 1", hidden: true })).toBeInTheDocument();
     const inside = screen.getByRole("list", { name: "In this playlist" });

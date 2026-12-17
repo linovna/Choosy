@@ -132,6 +132,7 @@ describe("sharing", () => {
     await waitFor(() => expect(dialog.getByRole("button", { name: "Copy the link" })).toBeEnabled());
     await user.click(dialog.getByRole("button", { name: "Copy the link" }));
     expect(await navigator.clipboard.readText()).toBe(`I ranked Discovery by Daft Punk. Would you agree? ${location.origin}/i/friend`);
+    expect(dialog.getByRole("status")).toHaveTextContent("Link copied");
     await user.click(dialog.getByRole("switch", { name: "Offer to be friends" }));
     await waitFor(() => expect(dialog.getByRole("button", { name: "Copy the link" })).toBeEnabled());
     await user.click(dialog.getByRole("button", { name: "Copy the link" }));
@@ -142,6 +143,21 @@ describe("sharing", () => {
     setup({ "POST /playlists/7/invites": () => Response.json({ detail: "Play 2 more duels first" }, { status: 409 }) });
     await userEvent.click(await screen.findByRole("button", { name: "Share" }));
     expect(await screen.findByText("Play 2 more duels first.")).toBeInTheDocument();
+  });
+
+  test("ranking together is a second view, and the window opens again on the link", async () => {
+    const user = userEvent.setup();
+    setup({ "GET /friends": () => ({ friends: [lea], received: [], sent: [] }), "GET /playlists/7/members": () => [{ ...account, is_owner: true, nb_comparisons: 8 }] });
+    await user.click(await screen.findByRole("button", { name: "Share" }));
+    await user.click(await screen.findByRole("button", { name: /Rank together/ }));
+    expect(await screen.findByRole("button", { name: "Add lea" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Copy the link" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(await screen.findByRole("button", { name: "Copy the link" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Rank together/ }));
+    await user.keyboard("{Escape}");
+    await user.click(await screen.findByRole("button", { name: "Share" }));
+    expect(await screen.findByRole("button", { name: "Copy the link" })).toBeInTheDocument();
   });
 
   test("a guest is offered an account first", async () => {

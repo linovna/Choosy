@@ -12,13 +12,14 @@ import { CreateAccountDialog } from "@/components/create-account-dialog";
 import { EmptyState, ErrorState } from "@/components/feedback";
 import { Halo } from "@/components/halo";
 import { MascotSymbol, type MascotHandle } from "@/components/mascot";
+import { SendButton } from "@/components/send-button";
 import { ShareDialog } from "@/components/share-button";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { api, ApiError, session, type Compatibility, type Invite, type InviteComparison } from "@/lib/api";
 import { prediction, verdict } from "@/lib/compatibility";
 import { thumbnail } from "@/lib/cover-size";
 import { percent } from "@/lib/format";
-import { hasShareMenu, inviteUrl, pendingInvite, sendLink } from "@/lib/invites";
+import { hasShareMenu, inviteUrl, pendingInvite } from "@/lib/invites";
 import { loadApp, preloadDuel } from "@/lib/load-app";
 import { inviteComparisonQuery, inviteQuery, useIsSignedIn, useMe, usePlaylist } from "@/lib/queries";
 
@@ -201,10 +202,6 @@ function Result({ token, invite: { sender, title, befriends }, comparison: { rel
     onError: (error) => toast.error(error.message),
   });
   const share = percent(compatibility.score);
-  const tell = async () => {
-    const text = `We are ${share} compatible on ${title}.`;
-    if ((await sendLink(text, inviteUrl(token))) === "copied") toast.success("Message copied");
-  };
   const canBefriend = befriends && relation !== "friends";
 
   return (
@@ -249,9 +246,15 @@ function Result({ token, invite: { sender, title, befriends }, comparison: { rel
       </div>
 
         <div className="mt-8 flex flex-wrap justify-center gap-2">
-          <Button variant="secondary" onClick={() => void tell()}>
-            {hasShareMenu() ? <SendIcon /> : <CopyIcon />} <span className="max-w-[50vw] truncate">{hasShareMenu() ? `Tell ${name}` : `Copy the result for ${name}`}</span>
-          </Button>
+          <SendButton
+            variant="secondary"
+            className="max-w-full"
+            copied="Result copied"
+            icon={hasShareMenu() ? <SendIcon /> : <CopyIcon />}
+            message={{ text: `We are ${share} compatible on ${title}.`, url: inviteUrl(token) }}
+          >
+            {hasShareMenu() ? `Tell ${name}` : `Copy the result for ${name}`}
+          </SendButton>
           <Link to={`/playlists/${playlistId}/duel`} state={{ from: `/playlists/${playlistId}`, goOn: true }} className={buttonVariants({ variant: "secondary" })}>
             Keep ranking
           </Link>

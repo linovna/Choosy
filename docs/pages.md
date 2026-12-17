@@ -216,8 +216,10 @@ The rating of each track along the duels: the ratings the ranking showed at the 
 - "Share", with the icon everyone knows, opens a window. First the link to [send to a friend](social-rules.md#inviting-by-link): the
   share menu of the phone, or a copied link on a computer, with a switch to offer one's friendship. Too early to compare, it says
   how many duels are missing. A guest is invited to create an account instead.
-- Under it, "Rank together": the people who rank the playlist, with the duels each played. The owner adds friends there and
-  takes people out. Once shared, their pictures are next to the button, except on a phone. A member has the pictures only.
+- Once copied or sent, the button says it itself: its icon turns into a tick being drawn, and a wave leaves it. No message elsewhere.
+- Sending the link is the only thing this window asks. A quiet row under it, "Rank together", leads to a second view: the people who
+  rank the playlist, with the duels each played. The owner adds friends there and takes people out. Once shared, their pictures are
+  next to the button, except on a phone, and open this view. A member has only that.
 - Deleting or starting over a shared playlist says that everyone loses it.
 - "Hidden" follows the figures when the owner keeps it off their profile; the members see the owner's name, which leads to their profile.
 - The ranking of someone else opens under a banner with their picture, its colours and "max's ranking"; the name leads to their
