@@ -402,7 +402,7 @@ Readable with two playlists as with two hundred: the first page gives an overvie
 - On a wide screen, at the right and on every tab: the [compatibility](ranking/compatibility.md), what it feels like in a few words,
   what it predicts, and whether it is still an early guess. It leads to the whole comparison. Without it, the duels and friends take
   this place. On a phone, it is on the overview instead, and at the top of its own tab.
-- On a phone, the picture and the name make one line, and the rest takes the whole width under them, the duels and friends in two boxes.
+- On a phone, the picture and the name make one line, and the rest takes the whole width under them, each figure in its box.
 - Tabs: Overview, Compatibility (with enough in common), Albums and Playlists with their count.
 - Overview:
   - Up to three tracks both love, and up to three they disagree on. Without enough in common, what they ranked most, to rank it

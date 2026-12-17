@@ -3,7 +3,7 @@ import { CheckIcon, ChevronRightIcon, EllipsisIcon, LockIcon, UserCheckIcon, Use
 import { memo, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
-import { Avatar, AvatarStack, profilePath } from "@/components/avatar";
+import { Avatar, profilePath } from "@/components/avatar";
 import { CompatibilityCard, CompatibilityPanel, FewSongs } from "@/components/comparison";
 import { Count } from "@/components/count";
 import { ErrorState, Skeleton } from "@/components/feedback";
@@ -33,6 +33,9 @@ export const KINDS = [
   { path: "playlists", kind: "playlist", title: "Playlists" },
 ] as const;
 
+/** Beyond, a name is written smaller: it keeps to two lines, and its words stay whole. */
+const LONG_NAME = 14;
+
 /** In the `@container/profile` of the page: the compatibility is beside the person where there is room, and lower down elsewhere. */
 export function ProfileHeader({ profile }: { profile: Profile | HiddenProfile }) {
   const { user, relation } = profile;
@@ -53,17 +56,17 @@ export function ProfileHeader({ profile }: { profile: Profile | HiddenProfile })
         {/* Without anything to compare, the figures take the right of the screen. */}
         <div className={cn("contents sm:block sm:min-w-0 sm:flex-1", !compared && "xl:grid xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center xl:gap-x-12")}>
           <div className="min-w-0">
-            <h1 className="text-3xl leading-[1.05] wrap-break-word sm:text-5xl">
+            <h1 className={cn("leading-[1.05] wrap-break-word", user.username.length > LONG_NAME ? "text-2xl sm:text-4xl" : "text-3xl sm:text-5xl")}>
               {/* On a phone, the menu is level with the first line. */}
               {relation === "friends" && <span className="float-right h-7 w-8 sm:hidden" aria-hidden />}
               {user.username}
             </h1>
-            {profile.hidden ? <PrivateSign /> : <p className="mt-1 text-muted-foreground sm:mt-2">On Choosy since {formatMonth(profile.member_since)}</p>}
+            {profile.hidden ? <PrivateSign /> : <p className="mt-1 text-muted-foreground max-sm:text-sm sm:mt-2">On Choosy since {formatMonth(profile.member_since)}</p>}
             {!profile.hidden && <RecordShelf records={profile.records} toCollection={relation === "self"} className="mt-2 sm:mt-3" />}
           </div>
           {!profile.hidden && (
-            <div className={cn("col-span-2 flex flex-wrap items-center gap-x-8 gap-y-3 sm:mt-5", !compared && "xl:col-span-1 xl:mt-0 xl:gap-x-12")}>
-              <dl className="flex gap-3 max-sm:w-full max-sm:*:flex-1 max-sm:*:items-center max-sm:*:rounded-2xl max-sm:*:bg-card max-sm:*:py-3 sm:gap-8">
+            <div className={cn("col-span-2 flex gap-2 sm:mt-5 sm:gap-8", !compared && "xl:col-span-1 xl:mt-0 xl:gap-12")}>
+              <dl className="contents">
                 <Stat label="Duels" value={profile.nb_comparisons} />
                 <Stat label="Friends" value={profile.nb_friends} />
               </dl>
@@ -187,9 +190,12 @@ function PrivateSign() {
   );
 }
 
+/** On a phone, each figure has its box, and they share the width. */
+const FIGURE = "max-sm:flex-1 max-sm:items-center max-sm:rounded-2xl max-sm:bg-card max-sm:py-3";
+
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="flex flex-col-reverse">
+    <div className={cn("flex flex-col-reverse", FIGURE)}>
       <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="font-display text-2xl font-extrabold tabular-nums" data-tip={value > 999 ? exact(value) : undefined}>{compact(value)}</dd>
     </div>
@@ -263,6 +269,7 @@ export function FriendMenu({ friend }: { friend: Person }) {
   );
 }
 
+/** One more figure, with faces instead of a number: level with the others, and as wide. */
 function MutualFriends({ people }: { people: Person[] }) {
   const [open, setOpen] = useState(false);
   return (
@@ -270,9 +277,14 @@ function MutualFriends({ people }: { people: Person[] }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex h-10 items-center gap-3 rounded-full py-1 pr-4 pl-1.5 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
+        className={cn("group flex flex-col items-start rounded-lg text-sm whitespace-nowrap transition-colors max-sm:hover:bg-elevated", FIGURE)}
       >
-        <AvatarStack people={people} /> {people.length} in common
+        <span className="flex h-8 items-center -space-x-2" aria-hidden>
+          {people.slice(0, 3).map((p) => (
+            <Avatar key={p.user_id} person={p} className="size-7 ring-2 ring-card sm:ring-page" />
+          ))}
+        </span>
+        <span className="text-muted-foreground transition-colors group-hover:text-foreground">{people.length} in common</span>
       </button>
       <Dialog open={open} onOpenChange={setOpen} title="Friends in common">
         <ul className="-mx-3 max-h-80 overflow-y-auto px-3">
