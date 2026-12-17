@@ -217,7 +217,7 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
             {role === "viewer" && !mine && <RankItToo playlist={playlist} />}
             {role !== "viewer" && nb_tracks >= 2 && (
               <div className="max-sm:flex-1 xl:ml-2">
-                <Link to={`/playlists/${playlist.playlist_id}/duel`} className={cn(buttonVariants(), RANK_BUTTON)}>
+                <Link to={`/playlists/${playlist.playlist_id}/duel`} viewTransition className={cn(buttonVariants(), RANK_BUTTON)}>
                   <RankEyes /> Rank
                 </Link>
               </div>

@@ -32,7 +32,7 @@ is drawn and how it moves: [`brand/mascot.md`](brand/mascot.md). On a page:
 
 - `Logo` is the name with the eyes; `MascotSymbol` is the eyes alone, where the name has no room;
   `BigMascot` is the eyes large and in the middle of a page: always use it there, so that they behave the same.
-- `calm` next to content, `lively` where the mascot is the show, and there the eyes follow the pointer when it
+- `calm` next to content, `lively` where the mascot is the show. The eyes follow the pointer when it
   comes close. A click on the logo makes them react.
 - A page directs them through a ref: `play("delight")` plays a mood, `hold([x, y])` keeps them on something
   until `hold(null)`. A new mood goes in `lib/mascot.ts`, not in a page.

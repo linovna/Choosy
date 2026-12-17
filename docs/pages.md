@@ -222,7 +222,8 @@ The rating of each track along the duels: the ratings the ranking showed at the 
   a click keeps it in colour. A finger only reads.
 - The best rated track of the moment under the pointer, or the finger, is heard: going along the chart replays the successive favourites.
   It stops when the pointer leaves. Crossing the chart quickly starts nothing.
-- The chart goes from the first duel to now. Every track starts at the same rating, keeps it until its first duel, then goes its way.
+- The chart goes from the first duel to now. Every track starts at the same rating, keeps it until its first duel, then goes its way. The leap of the
+  first duel is left out, as the next ones correct it: the curve goes straight to where the track is when it plays again.
   Its angles are rounded, without ever going past a rating. At most 150 moments are drawn, however many duels there are.
 - Full screen, from a button next to the tabs, to study it: the list goes beside the chart, and every curve has its title when there is room for all.
 
@@ -289,7 +290,8 @@ The tracks of an album as [everyone ranks them](ranking-rules.md#common-ranking-
 
 ## Duel
 
-The heart of the app: fast, playable with one hand or on the keyboard.
+The heart of the app: fast, playable with one hand or on the keyboard. The page one comes from melts into it, and the first covers
+come in from both sides; the same way back.
 
 | Action | Mouse or touch | Keyboard |
 |---|---|---|

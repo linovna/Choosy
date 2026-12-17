@@ -151,19 +151,16 @@ They react to each answer but do not measure the progress: the dots do. With "re
 
 ### Visits
 
-Easter eggs: tiny eyes peep over the top edge of a cover, come up, do their number and sink back, in about four seconds.
-They come for no reason, never to mark a progress, and rarely enough to stay a pleasant surprise. They say nothing about the
-choice just made, ignore the pointer, and do not come with "reduce motion". `components/visits.tsx` directs them.
+Easter eggs: tiny eyes peep over the top edge of a cover, look around, wink or cross their eyes, and go down after four
+seconds. They come for no reason, never to mark a progress, and rarely enough to stay a pleasant surprise. They say nothing about
+the choice just made, and do not come with "reduce motion". `components/visits.tsx` directs them.
 
 - during the duels, over the covers: about one pair of tracks out of 40;
 - elsewhere, a few seconds after a page opens, about one page out of 15: over a cover of a list, or over the cover of a
   playlist. Only an edge that shows can hide them: no visit over bare background;
 - never twice within three minutes, whatever the pages and even if the app is loaded again, and never behind a dialog or a menu.
 
-The eyes never stay in the air. They belong to a cover: never over the space between two, up with the edge of the one that
-grows under the pointer, and along with the covers under the finger. Once the duel is answered they jump and dive before
-the covers go, then change hiding place: they come up once behind the other cover of the next pair, and wink. The answer
-after that sends them away.
-
-One pair comes each time, at a random place, and looks around, winks, crosses its eyes, gets a fright at being seen, or
-bounces on one side, dives, and goes on at the other. The odds are in `lib/surprises.ts`.
+They come up as those of the button "Rank" do (`PeepingEyes`): in one move, halfway, since they hide; they follow the pointer, and
+never look down, where the edge would hide their pupils. They belong to a cover: never over the space between two, up with the edge of
+the one that grows under the pointer, and along with the covers under the finger. Once the duel is answered, they go down for good.
+The odds are in `lib/surprises.ts`.

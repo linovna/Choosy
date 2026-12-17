@@ -56,6 +56,7 @@ function First({ playlist, className }: { playlist: Playlist; className?: string
         </p>
         <Link
           to={`/playlists/${playlist.playlist_id}/duel`}
+          viewTransition
           state={{ from: "/" }}
           aria-label={`Rank ${playlist.title}`}
           className={cn(buttonVariants(), "mt-3 sm:mt-4")}

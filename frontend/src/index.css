@@ -217,7 +217,17 @@
       display: none;
     }
   }
+  /* From a page to the duels and back, a link with `viewTransition`: one page melts into the other. */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 400ms;
+    animation-timing-function: var(--ease-out-soft);
+  }
   @media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: none;
+    }
     /* The halo still fades: nothing moves. */
     *:not([data-slot="spinner"], [data-slot="halo"]),
     *::before,

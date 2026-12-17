@@ -171,7 +171,7 @@ export function DuelScreen({ source, title, back, header, interlude, pause }: Du
       </AnimatePresence>
 
       <header className="flex items-center gap-3 p-3 sm:p-5">
-        <Link to={from} aria-label="Back" className={buttonVariants({ variant: "ghost", size: "icon" })}>
+        <Link to={from} viewTransition aria-label="Back" className={buttonVariants({ variant: "ghost", size: "icon" })}>
           <ArrowLeftIcon />
         </Link>
         <div className="min-w-0 flex-1 sm:max-w-56">
@@ -196,7 +196,8 @@ export function DuelScreen({ source, title, back, header, interlude, pause }: Du
         ) : error && !matchup ? (
           <ErrorState error={error} onRetry={retry} />
         ) : !matchup ? (
-          <div className={cn(ARENA, ARENA_WIDTH)} aria-label="Loading">
+          // Only for those who wait: most of the time the pair is there before.
+          <div className={cn(ARENA, ARENA_WIDTH, "animate-in fill-mode-backwards delay-500 duration-300 fade-in")} aria-label="Loading">
             <Skeleton className={COVER_SHAPE} />
             <Skeleton className={COVER_SHAPE} />
           </div>
@@ -210,7 +211,7 @@ export function DuelScreen({ source, title, back, header, interlude, pause }: Du
               <Arena ref={arena} matchup={matchup} outcome={outcome} x={x} lean={lean} onDecide={decide} dragControls={dragControls} />
             </div>
             {/* One above the other, like the buttons of the landing page, but quiet: one looks at the covers. */}
-            <div className="flex flex-col items-center gap-1">
+            <div className="flex animate-in flex-col items-center gap-1 duration-500 fade-in">
               <Button
                 variant="secondary"
                 onClick={() => decide("D")}
@@ -418,7 +419,7 @@ function Arena({ ref, matchup, outcome, x, lean, onDecide, dragControls }: Arena
       // A layer for each thing that follows the finger: otherwise both covers and the colours behind are painted again at each step.
       className={cn(ARENA, "will-change-transform")}
     >
-      <AnimatePresence mode="popLayout" initial={false}>
+      <AnimatePresence mode="popLayout">
         {(["A", "B"] as const).map((side) => (
           <motion.div
             key={`${key}-${side}`}
