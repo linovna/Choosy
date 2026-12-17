@@ -6,7 +6,8 @@
 with a large table each time. Lino also wants to learn Rust on a real part of the app.
 
 **Decision.** Only that loop is in Rust, called from Python with PyO3 and compiled by maturin. NumPy stays as a replacement and as a reference for the
-tests: whether Vercel can compile Rust for a Python backend is not documented, and the site must not depend on it.
+tests. Vercel can compile and run the module too, which its documentation does not say: tried on 2026-12-17 in a separate project, its build image has
+Cargo, the build takes one more minute, and on its two cores the steps for 1,500 people take 0.5 second instead of 10. The site does not use it yet.
 
 **Price.** The same calculation is written twice. The first build of the Docker image downloads about 3 GB of tools. A second language to keep up to date.
 
