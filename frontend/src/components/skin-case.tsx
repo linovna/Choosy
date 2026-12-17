@@ -1,6 +1,9 @@
+import { useEffect, useRef } from "react";
+import { DressedEyes, type MascotHandle } from "@/components/mascot";
 import { RecordDisc } from "@/components/ranking-badge";
 import type { Profile } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { EYES, type EyesName } from "@/lib/eyes/names";
 import { RECORD_NAMES } from "@/lib/ranking";
 import { isKnown, skinNamed, skinOf, type SkinName } from "@/lib/trophies";
 
@@ -25,6 +28,9 @@ export function SkinCase({ profile }: { profile: Profile }) {
 
 export const SKIN_GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5";
 
+/** For the eyes, fewer and larger. */
+export const EYES_GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3";
+
 /** Gold, platinum and diamond in one skin. */
 export function Trio({ skin, className }: { skin: SkinName; className?: string }) {
   return (
@@ -41,10 +47,48 @@ export function SkinDetails({ name, how }: { name: SkinName; how: string | null 
   return (
     <>
       <Trio skin={name} />
-      <span className="text-center">
-        <span className="block text-sm font-semibold">{skinNamed(name).title}</span>
-        <span className="mt-0.5 block text-xs text-balance text-muted-foreground">{how ?? (name === "classic" && "There from the start")}</span>
-      </span>
+      <Feat title={skinNamed(name).title} how={how} isFirst={name === "classic"} />
     </>
+  );
+}
+
+function Feat({ title, how, isFirst }: { title: string; how: string | null | undefined; isFirst: boolean }) {
+  return (
+    <span className="text-center">
+      <span className="block text-sm font-semibold">{title}</span>
+      <span className="mt-0.5 block text-xs text-balance text-muted-foreground">{how ?? (isFirst && "There from the start")}</span>
+    </span>
+  );
+}
+
+/** The same for the eyes: they do nothing, so that a page may show them all, until the pointer enters the `group` around them. */
+export function EyesDetails({ name, how }: { name: EyesName; how: string | null | undefined }) {
+  const place = useRef<HTMLSpanElement>(null);
+  const eyes = useRef<MascotHandle>(null);
+  useEffect(() => {
+    const group = place.current?.closest(".group");
+    // Half the time what shakes them, half the time what pleases them: each skin has something for both.
+    const play = () => eyes.current?.play(Math.random() < 0.5 ? "startle" : "delight");
+    group?.addEventListener("pointerenter", play);
+    return () => group?.removeEventListener("pointerenter", play);
+  }, []);
+  return (
+    <>
+      <span ref={place} aria-hidden className="pointer-events-none">
+        <DressedEyes ref={eyes} skin={name} life="asked" className="h-16 sm:h-24" />
+      </span>
+      <Feat title={EYES[name]} how={how} isFirst={name === "eyes"} />
+    </>
+  );
+}
+
+/** Eyes still to find: they sleep. */
+export function ShutEyes() {
+  return (
+    <svg viewBox="-90 -48 180 96" aria-hidden className="h-16 w-auto sm:h-24">
+      {[-42.2, 42.2].map((x) => (
+        <path key={x} d={`M${x - 36} 4Q${x} 22 ${x + 36} 4`} fill="none" strokeWidth={5} strokeLinecap="round" className="stroke-foreground/20" />
+      ))}
+    </svg>
   );
 }

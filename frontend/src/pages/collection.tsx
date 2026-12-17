@@ -1,18 +1,24 @@
 import { useQuery } from "@tanstack/react-query";
 import { Outlet, useLocation } from "react-router";
+import { BigMascot } from "@/components/mascot";
 import { PageHead } from "@/components/page-head";
 import { RecordDisc } from "@/components/ranking-badge";
 import { Tab, Tabs } from "@/components/ui/tabs";
+import { areEyes } from "@/lib/eyes/names";
 import { skinsQuery, useMe } from "@/lib/queries";
 import { RECORD_NAMES } from "@/lib/ranking";
-import { skinOf } from "@/lib/trophies";
+import { isKnown, skinOf } from "@/lib/trophies";
 
+const EYES = "/collection/eyes";
 const RECORDS = "/collection/records";
 
-/** The skins to dress one's records with, and these records on the wall. */
+/** The skins to dress one's records and the large eyes with, and these records on the wall. */
 export function CollectionPage() {
-  const onRecords = useLocation().pathname === RECORDS;
+  const { pathname } = useLocation();
+  const onRecords = pathname === RECORDS;
+  const onEyes = pathname === EYES;
   const { data: skins } = useQuery(skinsQuery);
+  const hasNew = (isMine: (name: string) => boolean) => skins?.some((skin) => skin.is_new && isMine(skin.name));
   return (
     <>
       <title>Collection · Choosy</title>
@@ -20,21 +26,32 @@ export function CollectionPage() {
         <div className="min-w-0 flex-1">
           <PageHead title="Collection" />
           <Tabs label="Collection">
-            <Tab to="/collection" active={!onRecords}>
+            <Tab to="/collection" active={!onRecords && !onEyes}>
               Skins
-              {onRecords && skins?.some((skin) => skin.is_new) && <span role="img" aria-label="New" className="mb-2 ml-1 inline-block size-2 rounded-full bg-primary" />}
+              {(onRecords || onEyes) && hasNew(isKnown) && <NewDot />}
+            </Tab>
+            <Tab to={EYES} active={onEyes}>
+              Eyes
+              {!onEyes && hasNew(areEyes) && <NewDot />}
             </Tab>
             <Tab to={RECORDS} active={onRecords}>
               Records
             </Tab>
           </Tabs>
-          <p className="text-muted-foreground">{onRecords ? "Every ranking that earned a record." : "Pick what your records look like."}</p>
+          <p className="text-muted-foreground">
+            {onRecords ? "Every ranking that earned a record." : onEyes ? "Rare looks for the large eyes you meet in the app." : "Pick what your records look like."}
+          </p>
         </div>
-        {!onRecords && <Worn />}
+        {onEyes ? <BigMascot className="mx-auto h-32 shrink-0 sm:mx-0 sm:h-28 lg:h-36" /> : !onRecords && <Worn />}
       </div>
       <Outlet />
     </>
   );
+}
+
+/** Something to discover on another tab. */
+function NewDot() {
+  return <span role="img" aria-label="New" className="mb-2 ml-1 inline-block size-2 rounded-full bg-primary" />;
 }
 
 /** The records in the skin worn, the one place where they are large enough to see every detail. */

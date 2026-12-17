@@ -6,7 +6,7 @@ import { preferences } from "@/lib/preferences";
 import { SONGS } from "@/lib/sample-duels";
 import { contender, fakeApi, playlist, renderApp, track } from "@/test/render";
 
-const me = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, is_guest: false };
+const me = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false };
 const base = { "GET /users/me": () => me, "GET /auth/demo": () => ({ enabled: true }), "POST /auth/email-check": () => null };
 
 beforeEach(() => {

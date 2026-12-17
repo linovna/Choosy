@@ -15,7 +15,7 @@ afterEach(() => vi.unstubAllGlobals());
 function setup(refused: number[] = []) {
   const mine: ReturnType<typeof playlist>[] = [];
   const calls = fakeApi({
-    "GET /users/me": () => ({ user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, is_guest: false }),
+    "GET /users/me": () => ({ user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false }),
     // Slower than the opening of the duel, once there is something.
     "GET /playlists": () => new Promise((resolve) => setTimeout(() => resolve(mine), mine.length > 0 ? 100 : 0)),
     "POST /playlists/import": (body) => {

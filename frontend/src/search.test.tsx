@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { session, type Album } from "@/lib/api";
 import { fakeApi, playlist, renderApp, track } from "@/test/render";
 
-const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
+const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
 const album = (over: Partial<Album> = {}): Album => ({ album_id: 302127, title: "Discovery", artist: "Daft Punk", picture_med: null, picture_big: null, nb_people: 12, nb_friends: 0, ...over });
 const homework = album({ album_id: 7, title: "Homework", nb_people: 0 });
 const base = {

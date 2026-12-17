@@ -5,3 +5,6 @@ import { createContext } from "react";
  * gives it: the drawings (`lib/trophies`) come with the pages, not with the landing page.
  */
 export const WornSkin = createContext<string | null>(null);
+
+/** The skin of the large eyes of the app: always one's own. */
+export const WornEyes = createContext<string | null>(null);

@@ -10,7 +10,7 @@ import { fakeApi, playlist, renderApp, renderWithClient, track } from "@/test/re
 // Called once by each row of the track list.
 vi.mock("@/lib/format", { spy: true });
 
-const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
+const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
 const max = { user_id: 2, username: "max", avatar_url: null, avatar_design: null, record_skin: null };
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const row = (id: number) => ({ track: track(id), elo_rating: 900 - id, matches_played: 6, wins: 3, losses: 2, draws: 1 });

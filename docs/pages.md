@@ -420,8 +420,8 @@ Readable with two playlists as with two hundred: the first page gives an overvie
   - Collection: the [skins](#collection) found, the one worn framed, and the way to the whole collection. Not shown to the others while
     there is nothing in it.
   - The five most ranked albums, then playlists, with "See all" when there are more. On a phone, rows scroll sideways.
-- Collection, in the order of the [Collection page](#collection): the skins this person found, with the feat behind each one, then their
-  records on the wall. On one's own profile, a link leads to change skin.
+- Collection, in the order of the [Collection page](#collection): the skins this person found, with the feat behind each one, those of the
+  eyes if they have any, then their records on the wall. On one's own profile, a link leads to change skin.
 - Compatibility, song by song:
   - "Your song", the one both surely love, and the one that divides them most;
   - a map: each song in common, by how much each one loves it. Pointing at a dot shows the song, pressing it plays it;
@@ -437,7 +437,8 @@ Readable with two playlists as with two hundred: the first page gives an overvie
 
 ## Collection
 
-Two tabs: the [skins](ranking-rules.md#skins), a reward to find, then to wear, and the records that they dress, to contemplate.
+Three tabs: the [skins](ranking-rules.md#skins) of the records and those of the large eyes, rewards to find, then to wear, and the records,
+to contemplate.
 
 Skins (`/collection`), where it opens, with a dot on the tab while some are new:
 
@@ -454,6 +455,12 @@ Skins (`/collection`), where it opens, with a dot on the tab while some are new:
 - A ranking shows the skin of the person it belongs to: theirs on their profile and on their rankings, one's own elsewhere.
 - Guests collect too, and keep everything with their account.
 - In test mode, a small button unlocks every skin, to see and wear them all; it then goes back to those really earned.
+
+Eyes (`/collection/eyes`), with its own dot:
+
+- At the top, the large eyes in the [skin](brand/mascot.md#skins) worn, alive. Below, the same two parts as for the records, with fewer and
+  larger cards. The eyes of a card only move when the pointer comes over it.
+- Those still to find sleep: two closed eyes, and the feat that wakes them.
 
 Records (`/collection/records`):
 

@@ -45,6 +45,8 @@ class AppUser(Base):
     snapchat: Mapped[str | None] = mapped_column(Text, nullable=True)
     # What their records look like, among the skins they earned: `core/skins.py`. Null: the classic one.
     record_skin: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # The same for the large eyes of the app, which only they see.
+    eyes_skin: Mapped[str | None] = mapped_column(Text, nullable=True)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
     # Whether friends of friends are told about this person.

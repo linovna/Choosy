@@ -21,6 +21,9 @@ FONT = Path(__file__).parent.parent / "assets" / "bricolage-grotesque-800.ttf"
 PAGE = (15, 13, 19)
 FOREGROUND = (253, 252, 254)
 PURPLE = (162, 56, 255)
+SHADE = (138, 36, 230)
+DEEP = (116, 21, 204)
+WHITE = (255, 255, 255)
 # Drawn larger, then reduced: Pillow does not smooth the edges of circles.
 SMOOTH = 3
 
@@ -91,8 +94,18 @@ class InviteCard:
             draw.ellipse((x - size, y - size, x + size, y + size), fill=(*colour, 255))
 
         for centre in (r, 3 * r + gap):
-            disc(centre, r, r - 1, PURPLE)
+            # The reflection at the bottom: each tone leaves only what is below its curve.
+            disc(centre, r, r - 1, DEEP)
+            for curve, colour in ((0.91, SHADE), (0.75, PURPLE)):
+                box = (centre - r + 1, r - curve * r, centre + r - 1, r + curve * r)
+                draw.chord(box, 0, 180, fill=(*colour, 255))
+            draw.pieslice((centre - r + 1, 1, centre + r - 1, 2 * r - 1), 180, 360, fill=(*PURPLE, 255))
             disc(centre - 0.34 * r, r + 0.16 * r, 0.36 * r, PAGE)
-            disc(centre - 0.46 * r, r + 0.03 * r, 0.11 * r, (255, 255, 255))
+            disc(centre - 0.46 * r, r + 0.03 * r, 0.11 * r, WHITE)
+            # The white one: a comma along the rim, with round ends, and its dot.
+            rim = 0.88 * r
+            draw.arc((centre - rim, r - rim, centre + rim, r + rim), 195, 249, fill=WHITE, width=round(0.085 * r))
+            for x, y in ((0.81, 0.2175), (0.3, 0.7825), (0.115, 0.83)):
+                disc(centre - x * r, r - y * r, 0.0425 * r, WHITE)
         layer = layer.resize((layer.width // SMOOTH, layer.height // SMOOTH), Image.Resampling.LANCZOS)
         card.paste(layer, (left, top), layer)

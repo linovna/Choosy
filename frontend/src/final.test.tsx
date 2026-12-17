@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { session, type Final, type FinalMatchup, type FinalResult, type Profile } from "@/lib/api";
 import { contender, fakeApi, playlist, renderApp, track } from "@/test/render";
 
-const lea = { user_id: 1, username: "lea", avatar_url: null, avatar_design: null, record_skin: null, email: "lea@example.com", is_guest: false, is_suggested: true, visibility: "public" };
+const lea = { user_id: 1, username: "lea", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, email: "lea@example.com", is_guest: false, is_suggested: true, visibility: "public" };
 
 const final = (over: Partial<Final> = {}): Final => ({
   rankings_needed: 0,

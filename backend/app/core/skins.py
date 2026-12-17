@@ -1,10 +1,15 @@
-"""How each skin of the records is earned. What they look like: frontend/src/lib/trophies, by the same names."""
+"""How each skin is earned, for the records and for the eyes.
+
+What they look like, by the same names: frontend/src/lib/trophies and frontend/src/lib/eyes.
+"""
 
 from collections.abc import Callable
 from dataclasses import dataclass
 
 # The one everybody has, and the only one that is not earned.
 CLASSIC = "classic"
+# The same for the eyes, whose skins all start with this: both kinds share one table and one route.
+CLASSIC_EYES = "eyes"
 # An album that came out before this year is an old one.
 OLD = 1990
 # Wins that a track needs, without a loss, to be unbeaten.
@@ -20,6 +25,8 @@ class Feats:
     duels: int = 0
     # The most in one day.
     duels_in_a_day: int = 0
+    # On how many different days.
+    days: int = 0
     undecided: int = 0
     much_better: int = 0
     gold: int = 0
@@ -27,10 +34,17 @@ class Feats:
     diamond: int = 0
     # Among the gold records:
     shared: int = 0
+    albums: int = 0
     artists: int = 0
     # Of the artist with the most.
     same_artist: int = 0
+    # The same among the platinum albums.
+    platinum_artist: int = 0
     decades: int = 0
+    # Among the diamond ones.
+    diamond_decades: int = 0
+    # Albums of the 1970s.
+    seventies: int = 0
     most_tracks: int = 0
     hours: float = 0
     # Albums that came out the same year.
@@ -42,6 +56,8 @@ class Feats:
     has_all_winners: bool = False
     # The first song of a friend too, on the same album or playlist.
     has_shared_favourite: bool = False
+    # How many friends it is so with.
+    alike: int = 0
     # The most people who rank something with them.
     partners: int = 0
     friends: int = 0
@@ -90,16 +106,35 @@ SKINS: dict[str, Skin] = {
     "globe": Skin("Earn gold on 3 albums of the same year", lambda f: f.same_year >= 3),
     "ticket": Skin("Earn gold on 3 albums by one artist", lambda f: f.same_artist >= 3),
     "gem": Skin("Earn a diamond record", lambda f: f.diamond >= 1),
+    "endless": Skin("Play on 30 different days", lambda f: f.days >= 30),
     "pick": Skin("Earn gold in 4 decades", lambda f: f.decades >= 4),
     "rosette": Skin("Earn gold on 10 hours of music in all", lambda f: f.hours >= 10),
     # As many as the cranes to fold for a wish.
     "origami": Skin("Play 1,000 duels", lambda f: f.duels >= 1000),
     "saturn": Skin("Earn 3 diamond records", lambda f: f.diamond >= 3),
-    "endless": Skin("Play 2,500 duels", lambda f: f.duels >= 2500),
     "holo": Skin("Play 5,000 duels", lambda f: f.duels >= 5000),
     "look": Skin("Earn 10 diamond records", lambda f: f.diamond >= 10),
 }
 
 
+# The large eyes of the app: few of them, and dearer than most skins of records. Even the first takes hundreds of duels,
+# the last ones months. Each asks for something else: an artist, a decade, friends, time, a collection, all of music.
+EYES: dict[str, Skin] = {
+    "eyes-print": Skin("Earn platinum on 5 albums by one artist", lambda f: f.platinum_artist >= 5),
+    "eyes-lava": Skin("Earn gold on 10 albums of the 1970s", lambda f: f.seventies >= 10),
+    "eyes-night": Skin("Have the same favourite as 3 friends, on gold records", lambda f: f.alike >= 3),
+    # One more coin in the machine.
+    "eyes-pixels": Skin("Play on 60 different days", lambda f: f.days >= 60),
+    # As many as the turns a minute.
+    "eyes-vinyl": Skin("Earn gold on 33 albums", lambda f: f.albums >= 33),
+    # As many as the colours of the rainbow.
+    "eyes-prism": Skin("Earn diamond in 7 decades", lambda f: f.diamond_decades >= 7),
+}
+
+
+def is_for_eyes(name: str) -> bool:
+    return name == CLASSIC_EYES or name in EYES
+
+
 def earned(feats: Feats) -> list[str]:
-    return [name for name, skin in SKINS.items() if skin.is_earned(feats)]
+    return [name for name, skin in (SKINS | EYES).items() if skin.is_earned(feats)]

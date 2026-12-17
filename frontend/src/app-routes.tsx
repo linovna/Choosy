@@ -7,7 +7,7 @@ import { HOW_PATH, HOW_PATHS } from "@/components/how-link";
 import { buttonVariants } from "@/components/ui/button";
 import { meQuery, playlistsQuery, toRankQuery, useIsSignedIn, useMe } from "@/lib/queries";
 import { loadApp, orReload } from "@/lib/load-app";
-import { WornSkin } from "@/lib/worn-skin";
+import { WornEyes, WornSkin } from "@/lib/worn-skin";
 import { LandingPage } from "@/pages/landing";
 
 // Apart from the landing page, which a new visitor then gets without waiting for the rest.
@@ -33,6 +33,7 @@ const ProfileCollection = lazy(async () => ({ default: (await orReload(loadApp()
 const CollectionPage = lazy(async () => ({ default: (await orReload(loadApp())).CollectionPage }));
 const RecordWall = lazy(async () => ({ default: (await orReload(loadApp())).RecordWall }));
 const SkinList = lazy(async () => ({ default: (await orReload(loadApp())).SkinList }));
+const EyesList = lazy(async () => ({ default: (await orReload(loadApp())).EyesList }));
 const SettingsPage = lazy(async () => ({ default: (await orReload(loadApp())).SettingsPage }));
 
 // On its own: whoever opens a link from a message waits for this page only.
@@ -71,15 +72,17 @@ function SignedIn() {
   if (signedIn || HOW_PATHS.includes(pathname))
     return (
       <WornSkin value={me?.record_skin ?? null}>
-        <Suspense>
-          <Outlet />
-        </Suspense>
-        {signedIn && (
+        <WornEyes value={me?.eyes_skin ?? null}>
           <Suspense>
-            <SpaceBar />
-            <Tips />
+            <Outlet />
           </Suspense>
-        )}
+          {signedIn && (
+            <Suspense>
+              <SpaceBar />
+              <Tips />
+            </Suspense>
+          )}
+        </WornEyes>
       </WornSkin>
     );
   return pathname === "/" ? <LandingPage /> : <Navigate to="/" replace />;
@@ -156,6 +159,7 @@ export const createRoutes = (): RouteObject[] => [
             element: <CollectionPage />,
             children: [
               { index: true, element: <SkinList /> },
+              { path: "eyes", element: <EyesList /> },
               { path: "records", element: <RecordWall /> },
             ],
           },

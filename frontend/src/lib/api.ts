@@ -17,6 +17,8 @@ export interface User extends Socials {
   avatar_design: string | null;
   /** What their records look like: lib/trophies. Null: the classic one. */
   record_skin: string | null;
+  /** What the large eyes look like: lib/eyes. Null: the classic ones. */
+  eyes_skin: string | null;
   is_guest: boolean;
   /** Whether friends of friends are told about this person. */
   is_suggested: boolean;
@@ -211,7 +213,7 @@ export interface HiddenProfile extends Pick<Profile, "user" | "relation"> {
   hidden: true;
 }
 
-/** A look for the records, to collect. */
+/** A look for the records or for the large eyes, to collect. */
 export interface Skin {
   name: string;
   /** What earns it; null for the one everybody has. */
@@ -236,7 +238,7 @@ export interface Profile {
   nb_playlists: number;
   /** How many of their rankings have each record. */
   records: Record<RecordName, number>;
-  /** The skins they earned, oldest first; the classic one goes without saying. */
+  /** The skins they earned, of the records and of the eyes, oldest first; the classic ones go without saying. */
   skins: string[];
   mutual_friends: Person[];
   /** The most ranked ones; the others are in profilePlaylists. */
@@ -652,7 +654,7 @@ export const api = {
     request<FriendRanking[]>("GET", `/friends/rankings?kind=${kind}&deezer_id=${deezerId}`),
   /** The whole collection; those just earned are given by this request. Some are earned at night: it tells what time it is here. */
   skins: () => request<Skin[]>("GET", `/skins?zone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`),
-  markSkinsSeen: () => request<null>("POST", "/skins/seen"),
+  markSkinsSeen: (kind: "records" | "eyes") => request<null>("POST", `/skins/seen?kind=${kind}`),
   /** In test mode only: every skin, or only those earned again. */
   unlockSkins: (all: boolean) => request<null>(all ? "POST" : "DELETE", "/skins/all"),
   chooseSkin: (skin: string) => request<User>("PUT", "/users/me/skin", { skin }),

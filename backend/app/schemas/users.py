@@ -28,6 +28,7 @@ class UserPublic(Socials):
     avatar_url: str | None = None
     avatar_design: str | None = None
     record_skin: str | None = None
+    eyes_skin: str | None = None
     deezer_profile_id: int | None = Field(default=None, description="Where they choose what to import")
 
     model_config = {"from_attributes": True}

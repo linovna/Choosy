@@ -73,6 +73,8 @@ Not done:
 - the eyes turned, slanted or stretched out of a mood;
 - the eyes as a loading spinner or as a progress indicator.
 
+[Skins](#skins) are the one exception to the colours and to the gradients.
+
 One exception: the [skins](../ranking-rules.md#skins) of the records, small collectables where the eyes may be in metal, or belong to
 an owl, a cat or a cup. They are drawings of the mascot, not the mascot: they only move under the pointer, with a [mood](#moods) of their own, and appear
 nowhere else.
@@ -105,6 +107,28 @@ nowhere else.
   `judge`, a `beat`, a `plead` or a `hesitate`, never the same twice in a row. The weights are `CLICK` in
   `lib/mascot.ts`.
 - **Reduce motion**: the resting pose, nothing else.
+
+### Skins
+
+The large eyes (`BigMascot`) can wear another drawing, earned by a [rare feat](../ranking-rules.md#skins) and chosen in the
+[collection](../pages.md#collection). The name, the icons and the small eyes never do: the brand keeps one face. A skin worn shows only
+to the person who wears it.
+
+- Few of them, each a world of its own, where the eyes stay recognisable: two balls and a dark pupil with its glint.
+- Each reacts in its own way to what the eyes live:
+
+| Skin | What it is | What only it does |
+|---|---|---|
+| Gig poster | Silk-screen dots for the shadow and the light | A jump sends a wave through the dots, and the inks slip |
+| Lava lamp | Wax that flows, melts together and goes round the pupil | Everything is shaken when the eyes jump or turn |
+| Constellation | A quaver on the left, Lyra on the right, under the milky way | A start scatters the stars, which draw their figure again; shooting stars |
+| 8-bit | The same eyes on an old console | Hearts for a delight, a broken picture for a start |
+| Black vinyl | A record that turns | A start scratches it, the music speeds it up, a nap stops it |
+| Prism | The light of a diamond record | A whole turn of light with sparks, for a delight or a start |
+
+- On a ball, the grooves turn with the gaze and the light stays where the lamp is.
+- A skin is drawn as rarely as it can: thirty times a second if it never stops, ten otherwise, and every frame only while something
+  happens. Each says so itself (`lib/eyes`).
 
 ### Moods
 
