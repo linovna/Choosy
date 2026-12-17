@@ -47,7 +47,10 @@ def is_playable(track: Track) -> bool:
 
 
 def _is_worth_asking(track: Track, source: tuple[Kind, int]) -> bool:
-    """Deezer leaves previews out at times, so a missing one is asked for again, with its whole source and not alone."""
+    """
+    A missing preview may come back, since Deezer leaves it out according to the country it sees the server in (ADR-003).
+    It is asked for again with its whole source, not alone.
+    """
     return is_stale(track) or (track.preview_url is None and not _just_refreshed(source))
 
 
