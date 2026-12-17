@@ -3,39 +3,70 @@ import { usePrefetchQuery } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
 import { Link, Navigate, Outlet, useLocation, type RouteObject } from "react-router";
 import { EmptyState, ErrorState } from "@/components/feedback";
+import { HOW_PATH, HOW_PATHS } from "@/components/how-link";
 import { buttonVariants } from "@/components/ui/button";
-import { meQuery, playlistsQuery, useIsSignedIn } from "@/lib/queries";
+import { meQuery, playlistsQuery, useIsSignedIn, useMe } from "@/lib/queries";
 import { loadApp, orReload } from "@/lib/load-app";
+import { WornSkin } from "@/lib/worn-skin";
 import { LandingPage } from "@/pages/landing";
 
 // Apart from the landing page, which a new visitor then gets without waiting for the rest.
 const AppShell = lazy(async () => ({ default: (await orReload(loadApp())).AppShell }));
+const SpaceBar = lazy(async () => ({ default: (await orReload(loadApp())).SpaceBar }));
+const Tips = lazy(async () => ({ default: (await orReload(loadApp())).Tips }));
+const VisitorShell = lazy(async () => ({ default: (await orReload(import("@/components/visitor-shell"))).VisitorShell }));
 const HomePage = lazy(async () => ({ default: (await orReload(loadApp())).HomePage }));
+const MusicPage = lazy(async () => ({ default: (await orReload(loadApp())).MusicPage }));
 const PlaylistPage = lazy(async () => ({ default: (await orReload(loadApp())).PlaylistPage }));
 const SearchPage = lazy(async () => ({ default: (await orReload(loadApp())).SearchPage }));
 const AlbumPage = lazy(async () => ({ default: (await orReload(loadApp())).AlbumPage }));
+const DeezerProfilePage = lazy(async () => ({ default: (await orReload(loadApp())).DeezerProfilePage }));
 const FriendsPage = lazy(async () => ({ default: (await orReload(loadApp())).FriendsPage }));
+const FriendList = lazy(async () => ({ default: (await orReload(loadApp())).FriendList }));
+const AddFriends = lazy(async () => ({ default: (await orReload(loadApp())).AddFriends }));
+const TasteMapPage = lazy(async () => ({ default: (await orReload(loadApp())).TasteMapPage }));
 const ProfilePage = lazy(async () => ({ default: (await orReload(loadApp())).ProfilePage }));
 const ProfileOverview = lazy(async () => ({ default: (await orReload(loadApp())).ProfileOverview }));
+const ProfileComparison = lazy(async () => ({ default: (await orReload(loadApp())).ProfileComparison }));
 const ProfileList = lazy(async () => ({ default: (await orReload(loadApp())).ProfileList }));
+const ProfileCollection = lazy(async () => ({ default: (await orReload(loadApp())).ProfileCollection }));
+const CollectionPage = lazy(async () => ({ default: (await orReload(loadApp())).CollectionPage }));
+const RecordWall = lazy(async () => ({ default: (await orReload(loadApp())).RecordWall }));
+const SkinList = lazy(async () => ({ default: (await orReload(loadApp())).SkinList }));
 const SettingsPage = lazy(async () => ({ default: (await orReload(loadApp())).SettingsPage }));
 
-/** What every page of the shell shows is asked for at the same time as their code. */
+// On its own: whoever opens a link from a message waits for this page only.
+const InvitePage = lazy(async () => ({ default: (await orReload(import("@/pages/invite"))).InvitePage }));
+
 function Shell() {
+  return useIsSignedIn() ? <OwnShell /> : <VisitorShell />;
+}
+
+/** What every page of the shell shows is asked for at the same time as their code. */
+function OwnShell() {
   usePrefetchQuery(meQuery);
   usePrefetchQuery(playlistsQuery);
   return <AppShell />;
 }
 
-/** Signed out, "/" is the landing page and everything else leads to it. */
+/** Signed out, "/" is the landing page and everything else leads to it, except what anyone may read. */
 function SignedIn() {
   const signedIn = useIsSignedIn();
+  const { data: me } = useMe();
   const { pathname } = useLocation();
-  if (signedIn)
+  if (signedIn || HOW_PATHS.includes(pathname))
     return (
-      <Suspense>
-        <Outlet />
-      </Suspense>
+      <WornSkin value={me?.record_skin ?? null}>
+        <Suspense>
+          <Outlet />
+        </Suspense>
+        {signedIn && (
+          <Suspense>
+            <SpaceBar />
+            <Tips />
+          </Suspense>
+        )}
+      </WornSkin>
     );
   return pathname === "/" ? <LandingPage /> : <Navigate to="/" replace />;
 }
@@ -62,6 +93,18 @@ function Crash() {
 /** A function: the router keeps its own state in the route objects. */
 export const createRoutes = (): RouteObject[] => [
   {
+    // Signed in or not.
+    path: "/i/:token",
+    errorElement: <Crash />,
+    element: (
+      <Suspense>
+        <InvitePage />
+      </Suspense>
+    ),
+    // Where the page for messaging apps sends a person: that address never gives the page again (backend/app/api/link_preview.py).
+    children: [{ path: "open" }],
+  },
+  {
     errorElement: <Crash />,
     element: <SignedIn />,
     children: [
@@ -69,20 +112,50 @@ export const createRoutes = (): RouteObject[] => [
         element: <Shell />,
         children: [
           { path: "/", element: <HomePage /> },
-          { path: "/playlists/:playlistId", element: <PlaylistPage />, children: [{ path: "chart" }, { path: "history" }] },
+          { path: "/music", element: <MusicPage /> },
+          { path: "/playlists/:playlistId", element: <PlaylistPage />, children: [{ path: "chart" }, { path: "history" }, { path: "everyone" }] },
+          { path: "/import", element: <DeezerProfilePage /> },
           { path: "/albums", element: <SearchPage /> },
           { path: "/albums/:albumId", element: <AlbumPage /> },
-          { path: "/friends", element: <FriendsPage /> },
+          {
+            path: "/friends",
+            element: <FriendsPage />,
+            children: [
+              { index: true, element: <FriendList /> },
+              { path: "add", element: <AddFriends /> },
+              { path: "map", element: <TasteMapPage /> },
+            ],
+          },
           {
             path: "/u/:username",
             element: <ProfilePage />,
             children: [
               { index: true, element: <ProfileOverview /> },
+              { path: "compatibility", element: <ProfileComparison /> },
+              { path: "collection", element: <ProfileCollection /> },
               { path: "albums", element: <ProfileList key="album" kind="album" /> },
               { path: "playlists", element: <ProfileList key="playlist" kind="playlist" /> },
             ],
           },
+          {
+            path: "/collection",
+            element: <CollectionPage />,
+            children: [
+              { index: true, element: <SkinList /> },
+              { path: "records", element: <RecordWall /> },
+            ],
+          },
           { path: "/settings", element: <SettingsPage /> },
+          // On demand: few people read it.
+          {
+            path: HOW_PATH,
+            lazy: { Component: async () => (await orReload(import("@/pages/how-it-works-layout"))).HowItWorksLayout },
+            children: [
+              { index: true, lazy: { Component: async () => (await orReload(import("@/pages/how-it-works"))).HowItWorksPage } },
+              { path: "maths", lazy: { Component: async () => (await orReload(import("@/pages/how-it-works-maths"))).HowItWorksMathsPage } },
+              { path: "tastes", lazy: { Component: async () => (await orReload(import("@/pages/how-it-works-tastes"))).HowItWorksTastesPage } },
+            ],
+          },
           { path: "*", element: <NotFound /> },
         ],
       },
@@ -91,6 +164,7 @@ export const createRoutes = (): RouteObject[] => [
         // Loaded on demand: it carries the animation library.
         lazy: { Component: async () => (await orReload(import("@/pages/duel"))).DuelPage },
       },
+      { path: "/final", lazy: { Component: async () => (await orReload(import("@/pages/final"))).FinalPage } },
     ],
   },
 ];

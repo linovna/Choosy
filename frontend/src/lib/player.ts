@@ -7,9 +7,12 @@ export interface PlayerState {
   status: "idle" | "loading" | "playing" | "paused" | "error";
   /** 0 to 1. */
   progress: number;
-  /** Played at twice the speed. */
+  /** Played at three times the speed. */
   fast: boolean;
 }
+
+/** A touch screen has its own volume buttons: the app adds no limit, and no mute, that nothing on screen could undo. */
+const chosenVolume = () => (window.matchMedia("(pointer: coarse)").matches ? 1 : preferences.get().volume);
 
 const IDLE: PlayerState = { trackId: null, status: "idle", progress: 0, fast: false };
 
@@ -31,9 +34,9 @@ export class PreviewPlayer {
   constructor(audio = new Audio(), freshUrl = (trackId: number) => api.trackPreview(trackId).then((r) => r.preview_url)) {
     this.audio = audio;
     this.freshUrl = freshUrl;
-    audio.volume = preferences.get().volume;
+    audio.volume = chosenVolume();
     preferences.subscribe(() => {
-      audio.volume = preferences.get().volume;
+      audio.volume = chosenVolume();
     });
     audio.addEventListener("playing", () => this.update({ status: "playing" }));
     audio.addEventListener("ended", () => {
@@ -95,11 +98,16 @@ export class PreviewPlayer {
     }
   }
 
-  /** Twice the speed, at the same pitch, until told otherwise, even when the preview stops or changes. */
+  /** Pauses the preview being heard, or brings back the last one, whatever started it. Nothing without one. */
+  toggleCurrent = () => {
+    if (this.state.trackId !== null) this.toggle(this.state.trackId);
+  };
+
+  /** Three times the speed, to reach the good part sooner, at the same pitch, until told otherwise, even when the preview stops or changes. */
   setFast(fast: boolean) {
     if (fast === this.state.fast) return;
     // A new source goes back to the default rate, so both are set.
-    this.audio.defaultPlaybackRate = this.audio.playbackRate = fast ? 2 : 1;
+    this.audio.defaultPlaybackRate = this.audio.playbackRate = fast ? 3 : 1;
     this.update({ fast });
   }
 

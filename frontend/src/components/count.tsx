@@ -4,5 +4,5 @@ import { exact, plural } from "@/lib/format";
 export function Count({ n, one, many }: { n: number; one: string; many?: string }) {
   const short = plural(n, one, many);
   const full = plural(n, one, many, exact);
-  return short === full ? short : <span title={full}>{short}</span>;
+  return short === full ? short : <span data-tip={full}>{short}</span>;
 }

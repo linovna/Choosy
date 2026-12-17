@@ -10,8 +10,8 @@ import { fakeApi, playlist, renderApp, renderWithClient, track } from "@/test/re
 // Called once by each row of the track list.
 vi.mock("@/lib/format", { spy: true });
 
-const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, is_guest: false, is_suggested: true, visibility: "public" };
-const max = { user_id: 2, username: "max", avatar_url: null, avatar_design: null };
+const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
+const max = { user_id: 2, username: "max", avatar_url: null, avatar_design: null, record_skin: null };
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const row = (id: number) => ({ track: track(id), elo_rating: 900 - id, matches_played: 6, wins: 3, losses: 2, draws: 1 });
 
@@ -26,7 +26,7 @@ function setup(path: string, { tracks = 3, over = {} as Partial<Playlist> } = {}
   let rows = Array.from({ length: tracks }, (_, i) => row(i + 1));
   let gone = false;
   const missing = () => Response.json({ detail: "Playlist not found" }, { status: 404 });
-  const members = [{ user_id: 1, username: "lea", avatar_url: null, avatar_design: null, is_owner: true, nb_comparisons: 6 }];
+  const members = [{ user_id: 1, username: "lea", avatar_url: null, avatar_design: null, record_skin: null, is_owner: true, nb_comparisons: 6 }];
   const calls = fakeApi({
     "GET /users/me": () => lea,
     "GET /friends": () => ({ friends: [max], received: [], sent: [] }),
@@ -136,7 +136,8 @@ describe("a change shows what the server answered, and reloads only the list", (
 
   test("adding a friend", async () => {
     const { during } = await page();
-    await userEvent.click(screen.getByRole("button", { name: "Share with friends" }));
+    await userEvent.click(screen.getByRole("button", { name: "Share" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Rank together/ }));
     const add = await screen.findByRole("button", { name: "Add max" });
     expect(await during(() => userEvent.click(add))).toEqual(["POST /playlists/1/members", "GET /playlists"]);
     expect(screen.getByRole("button", { name: "Shared: 2 people", hidden: true })).toBeInTheDocument();
@@ -148,14 +149,14 @@ describe("a change shows what the server answered, and reloads only the list", (
       await menu("Delete");
       await confirm("Delete");
     });
-    expect(requests).toEqual(["DELETE /playlists/1", "GET /playlists"]);
+    expect(requests).toEqual(["DELETE /playlists/1", "GET /playlists", "GET /suggestions"]);
     expect(router.state.location.pathname).toBe("/");
     expect(screen.getByText("Road trip deleted")).toBeInTheDocument();
   });
 });
 
-test("deleting from the home page says so", async () => {
-  const { during } = setup("/", { over: { title: "Beach" } });
+test("deleting from the list says so", async () => {
+  const { during } = setup("/music", { over: { title: "Beach" } });
   await screen.findAllByRole("link", { name: "Beach" });
   await during(async () => {
     await menu("Delete", "Beach");
@@ -213,8 +214,8 @@ describe("a change made while something else moves", () => {
 
   test("adding a friend does not make an old number of duels look fresh", async () => {
     let duels = 6;
-    const members = [{ user_id: 1, username: "lea", avatar_url: null, avatar_design: null, is_owner: true, nb_comparisons: 6 }];
-    const current = () => playlist({ nb_comparisons: duels, nb_members: members.length - 1 });
+    const members = [{ user_id: 1, username: "lea", avatar_url: null, avatar_design: null, record_skin: null, is_owner: true, nb_comparisons: 6 }];
+    const current = () => playlist({ nb_comparisons: duels, placement_progress: duels / 10, nb_members: members.length - 1 });
     fakeApi({
       ...base,
       "GET /friends": () => ({ ...noFriend(), friends: [max] }),
@@ -232,12 +233,13 @@ describe("a change made while something else moves", () => {
       },
     });
     const { client } = renderWithClient("/playlists/1");
-    await userEvent.click(await screen.findByRole("button", { name: "Share with friends" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Share" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Rank together/ }));
     const add = await screen.findByRole("button", { name: "Add max" });
     duels = 7;
     void client.invalidateQueries({ queryKey: ["playlists", 1], exact: true });
     await userEvent.click(add);
-    expect(await screen.findByText("7 duels", { exact: false }, { timeout: 2000 })).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: "70% ranked", hidden: true }, { timeout: 2000 })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Shared: 2 people", hidden: true })).toBeInTheDocument();
   });
 

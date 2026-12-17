@@ -6,7 +6,7 @@ import { preferences } from "@/lib/preferences";
 import { SONGS } from "@/lib/sample-duels";
 import { contender, fakeApi, playlist, renderApp, track } from "@/test/render";
 
-const me = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, is_guest: false };
+const me = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, is_guest: false };
 const base = { "GET /users/me": () => me, "GET /auth/demo": () => ({ enabled: true }), "POST /auth/email-check": () => null };
 
 beforeEach(() => {
@@ -51,6 +51,34 @@ describe("duel", () => {
     expect(await screen.findByRole("button", { name: /Prefer Song 21/ }, { timeout: 3000 })).toBeInTheDocument();
   });
 
+  test("a record just earned takes the window, once, and the next pair waits behind it", async () => {
+    let rounds = 4;
+    let round = 0;
+    const calls = fakeApi({
+      ...base,
+      "GET /skins": () => [],
+      "GET /playlists": () => [playlist({ nb_rounds: rounds, placement_progress: 0.9 })],
+      "GET /playlists/1": () => playlist({ nb_rounds: rounds, placement_progress: 0.9 }),
+      "GET /matchups/next": () => (round++, { playlist_id: 1, track_a: contender(round * 10 + 1), track_b: contender(round * 10 + 2) }),
+      "POST /matchups/result": () => {
+        rounds = 5;
+        return { comparison_id: round, result: "A", rating_a_before: 800, rating_b_before: 800, rating_a_after: 832, rating_b_after: 768, nb_comparisons: 9, placement_progress: 1, nb_rounds: 5, next: null };
+      },
+    });
+    renderApp("/playlists/1/duel");
+    await userEvent.click(await screen.findByRole("button", { name: /Prefer Song 11/ }));
+    const won = await screen.findByRole("dialog", { name: "gold record" }, { timeout: 3000 });
+    expect(within(won).getByText("Road trip")).toBeInTheDocument();
+    const answers = () => calls.filter((call) => call.key === "POST /matchups/result");
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(answers()).toHaveLength(1);
+    await userEvent.click(within(won).getByRole("button", { name: "Keep going" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await userEvent.click(await screen.findByRole("button", { name: /Prefer Song 21/ }));
+    await screen.findByRole("button", { name: /Prefer Song 31/ }, { timeout: 3000 });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   test.each([
     ["{ArrowLeft}", "A"],
     ["{ArrowRight}", "B"],
@@ -69,16 +97,59 @@ describe("duel", () => {
     expect(answers()).toMatchObject([{ result }]);
   });
 
-  test("a button under each cover says that a song is much better", async () => {
+  test.each(["click", "key"])("the same %s again says that the song is much better, and replaces the answer", async (way) => {
+    const { answers, undos } = setup();
+    const choose = async (name: RegExp) =>
+      way === "key" ? userEvent.keyboard("{ArrowRight}") : userEvent.click(screen.getByRole("button", { name }));
+    await pairOf(11);
+    await choose(/Prefer Song 12/);
+    expect(screen.getByText("Much better?")).toBeInTheDocument();
+    await choose(/Song 12 is much better/);
+    expect(screen.queryByText("Much better?")).not.toBeInTheDocument();
+    await pairOf(21);
+    expect(answers()).toMatchObject([{ result: "B" }, { result: "B+", replaces: 1, track_b_id: 12 }]);
+
+    // One duel, undone at once.
+    await waitFor(() => expect(undoButton()).toHaveAttribute("aria-disabled", "false"));
+    await userEvent.click(undoButton()!);
+    await pairOf(11);
+    expect(undos()).toHaveLength(1);
+    await waitFor(() => expect(undoButton()).not.toBeInTheDocument());
+  });
+
+  test("the other song, or a third time, changes nothing once the choice is made", async () => {
     const { answers } = setup();
-    await userEvent.click(await screen.findByRole("button", { name: "Song 12 is much better" }));
-    expect(answers()).toMatchObject([{ result: "B+" }]);
-    expect(await screen.findByText("+32")).toBeInTheDocument();
+    await pairOf(11);
+    await userEvent.keyboard("{ArrowLeft}{ArrowRight}{ArrowDown}");
+    expect(answers()).toHaveLength(1);
+    await pairOf(21);
+    await userEvent.keyboard("{ArrowLeft}{ArrowLeft}{ArrowLeft}");
+    await pairOf(31);
+    expect(answers().map((answer) => (answer as { result: string }).result)).toEqual(["A", "A", "A+"]);
+  });
+
+  test("when \"much better\" cannot be saved, the first answer stays", async () => {
+    let sent = 0;
+    fakeApi({
+      ...base,
+      "GET /playlists/1": () => playlist(),
+      "GET /matchups/next": () => ({ playlist_id: 1, track_a: contender(sent * 10 + 11), track_b: contender(sent * 10 + 12) }),
+      "POST /matchups/result": () =>
+        sent++
+          ? Response.json({ detail: "No luck" }, { status: 500 })
+          : { comparison_id: 1, result: "A", rating_a_before: 800, rating_b_before: 800, rating_a_after: 832, rating_b_after: 768 },
+    });
+    renderApp("/playlists/1/duel");
+    await pairOf(11);
+    await userEvent.keyboard("{ArrowLeft}{ArrowLeft}");
+    await waitFor(() => expect(screen.queryByRole("button", { name: /Prefer Song 11/ })).not.toBeInTheDocument());
+    expect(sent).toBe(2);
+    expect(undoButton()).toBeInTheDocument();
   });
 
   test("a skipped duel shows no rating, brings the next pair, and can be undone", async () => {
     const { answers, undos } = setup();
-    await userEvent.click(await screen.findByRole("button", { name: "Skip" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Skip/ }));
     expect(answers()).toMatchObject([{ result: "S" }]);
     expect(await screen.findByRole("button", { name: /Prefer Song 21/ })).toBeInTheDocument();
     expect(screen.queryByText("+32")).not.toBeInTheDocument();
@@ -172,17 +243,16 @@ describe("duel", () => {
     await waitFor(() => expect(calls.map((c) => c.key)).toContain("GET /playlists/1/tracks"));
     await act(() => router.navigate("/playlists/1/duel"));
     await pairOf(11);
-    expect(await screen.findByText("7 duels")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "50");
     calls.length = 0;
 
     await answerThen(21);
-    expect(screen.getByText("8 duels")).toBeInTheDocument();
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "60");
     expect(calls.map((c) => c.key)).toEqual(["POST /matchups/result"]);
 
     await userEvent.keyboard("{Backspace}");
     await pairOf(11);
-    expect(await screen.findByText("7 duels")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "50"));
 
     await answerThen(21);
     calls.length = 0;
@@ -218,14 +288,7 @@ describe("duel", () => {
     await answerThen(21);
     expect(calls.filter((c) => c.key === "GET /playlists/1")).toHaveLength(3);
     await release();
-    expect(await screen.findByText("8 duels")).toBeInTheDocument();
-  });
-
-  test("a duel is answered only once", async () => {
-    const { answers } = setup();
-    await screen.findByRole("button", { name: /Prefer Song 11/ });
-    await userEvent.keyboard("{ArrowLeft}{ArrowLeft}{ArrowRight}");
-    expect(answers()).toHaveLength(1);
+    await waitFor(() => expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "60"));
   });
 
   const undoButton = () => screen.queryByRole("button", { name: "Undo your last choice" });
@@ -358,14 +421,25 @@ describe("autoplay", () => {
     expect(play).not.toHaveBeenCalled();
   });
 
-  test("the headphones button says what it does, and its state", async () => {
+  test("it is set in the sound panel, or with one button on a touch screen", async () => {
     await open();
-    const headphones = screen.getByRole("button", { name: "Autoplay previews" });
-    await userEvent.hover(headphones);
-    expect(await screen.findByText("Autoplay is off")).toBeInTheDocument();
-    await userEvent.click(headphones);
-    expect(await screen.findByText("Autoplay is on")).toBeInTheDocument();
-    expect(screen.getByText(/then the other one follows/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Sound" }));
+    const autoplay = await screen.findByRole("switch", { name: "Autoplay" });
+    expect(autoplay).not.toBeChecked();
+    await userEvent.click(autoplay);
+    expect(autoplay).toBeChecked();
+    expect(preferences.get().autoplay).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: "Autoplay previews", hidden: true }));
+    expect(preferences.get().autoplay).toBe(false);
+  });
+
+  test("the shortcuts still answer while their list is open", async () => {
+    await open();
+    await userEvent.click(screen.getByRole("button", { name: "Keyboard shortcuts" }));
+    expect(await screen.findByText("Other preview")).toBeInTheDocument();
+    const play = spy();
+    await userEvent.keyboard("{ArrowUp}");
+    expect(play).toHaveBeenCalledOnce();
   });
 
   /** The app's audio element, once it has been asked to play. */
@@ -411,20 +485,56 @@ describe("autoplay", () => {
     expect(player.getState().trackId).toBe(first);
   });
 
-  test("Space held plays at twice the speed until released, without pausing", async () => {
+  test.each(["Sound", "Keyboard shortcuts"])("Space pauses the preview, whatever was done with the %s button", async (name) => {
+    preferences.set({ autoplay: true });
+    const { play } = await audioElement();
+    await waitFor(() => expect(play).toHaveBeenCalledOnce());
+    const button = screen.getByRole("button", { name });
+    const panel = () => screen.queryByRole("dialog", { name });
+    const pause = vi.spyOn(window.HTMLMediaElement.prototype, "pause");
+    /** How many times the preview was paused or brought back. */
+    const toggles = () => pause.mock.calls.length + play.mock.calls.length - 1;
+    pause.mockClear();
+
+    await userEvent.click(button);
+    expect(await screen.findByRole("dialog", { name })).toBeInTheDocument();
+    await userEvent.keyboard(" ");
+    expect(toggles()).toBe(1);
+    expect(panel()).toBeInTheDocument();
+
+    await userEvent.click(button);
+    await waitFor(() => expect(panel()).not.toBeInTheDocument());
+    await userEvent.keyboard(" ");
+    expect(toggles()).toBe(2);
+    // Even with the focus on it, as with Tab: Enter is what opens it.
+    button.focus();
+    await userEvent.keyboard(" ");
+    expect(toggles()).toBe(3);
+    expect(panel()).not.toBeInTheDocument();
+    await userEvent.keyboard("{Enter}");
+    expect(await screen.findByRole("dialog", { name })).toBeInTheDocument();
+    if (name !== "Sound") return;
+    const autoplay = screen.getByRole("switch");
+    autoplay.focus();
+    await userEvent.keyboard(" ");
+    expect(toggles()).toBe(4);
+    expect(autoplay).toBeChecked();
+  });
+
+  test("Space held plays at three times the speed until released, without pausing", async () => {
     preferences.set({ autoplay: true });
     const { play, audio } = await audioElement();
     await waitFor(() => expect(play).toHaveBeenCalledOnce());
 
     await userEvent.keyboard("{ >}");
-    expect(await screen.findByText("×2")).toBeInTheDocument();
-    expect(audio().playbackRate).toBe(2);
+    expect(await screen.findByText("×3")).toBeInTheDocument();
+    expect(audio().playbackRate).toBe(3);
     // The same key, repeated by the keyboard, must not scroll the page.
     expect(fireEvent.keyDown(document.body, { code: "Space", repeat: true })).toBe(false);
 
     fireEvent.keyUp(document.body, { code: "Space" });
     expect(audio().playbackRate).toBe(1);
-    expect(screen.queryByText("×2")).not.toBeInTheDocument();
+    expect(screen.queryByText("×3")).not.toBeInTheDocument();
     expect(player.getState().status).toBe("loading");
     expect(play).toHaveBeenCalledOnce();
   });
@@ -448,11 +558,11 @@ describe("autoplay", () => {
     await waitFor(() => expect(play).toHaveBeenCalledOnce());
 
     fireEvent.keyDown(document.body, { code: "Space" });
-    await screen.findByText("×2");
+    await screen.findByText("×3");
     fireEvent.keyDown(document.body, { code: "ArrowLeft" });
     await waitFor(() => expect([21, 22]).toContain(player.getState().trackId), { timeout: 3000 });
     const audio = play.mock.contexts.at(-1) as HTMLAudioElement;
-    expect(audio.playbackRate).toBe(2);
+    expect(audio.playbackRate).toBe(3);
 
     fireEvent.keyUp(document.body, { code: "Space" });
     expect(audio.playbackRate).toBe(1);
@@ -463,7 +573,7 @@ describe("autoplay", () => {
     const { play, audio } = await audioElement();
     fireEvent.keyDown(document.body, { code: "Space" });
     await waitFor(() => expect(play).toHaveBeenCalledOnce());
-    expect(audio().playbackRate).toBe(2);
+    expect(audio().playbackRate).toBe(3);
     fireEvent.blur(window);
     expect(audio().playbackRate).toBe(1);
     fireEvent.keyUp(document.body, { code: "Space" });
@@ -498,11 +608,39 @@ describe("autoplay", () => {
   });
 });
 
+test("Space is for the sound on every page, and never presses the button that has the focus", async () => {
+  const play = vi.spyOn(window.HTMLMediaElement.prototype, "play").mockResolvedValue();
+  player.stop();
+  fakeApi({ ...base, "GET /playlists": () => [] });
+  renderApp("/");
+  const button = await screen.findByRole("button", { name: "Import music" });
+  button.focus();
+  // In silence, there is nothing to bring back.
+  await userEvent.keyboard(" ");
+  expect(play).not.toHaveBeenCalled();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+  void player.play(11, "https://p.test/11.mp3");
+  await userEvent.keyboard(" ");
+  expect(player.getState()).toMatchObject({ trackId: 11, status: "paused" });
+  const before = play.mock.calls.length;
+  await userEvent.keyboard(" ");
+  expect(play).toHaveBeenCalledTimes(before + 1);
+
+  await userEvent.keyboard("{Enter}");
+  const link = within(await screen.findByRole("dialog")).getByLabelText("Deezer link");
+  await userEvent.type(link, "a b");
+  expect(link).toHaveValue("a b");
+  expect(play).toHaveBeenCalledTimes(before + 1);
+  player.stop();
+});
+
 describe("import", () => {
   test("lists the tracks that were left out", async () => {
     fakeApi({
       ...base,
       "GET /playlists": () => [],
+      "POST /playlists/link": () => ({ kind: "playlist", deezer_id: 123 }),
       "POST /playlists/import": () => ({
         status: "imported",
         playlist: playlist(),
@@ -524,6 +662,7 @@ describe("import", () => {
       "GET /playlists": () => [],
       "GET /playlists/1": () => playlist(),
       "GET /playlists/1/tracks": () => [],
+      "POST /playlists/link": () => ({ kind: "playlist", deezer_id: 123 }),
       "POST /playlists/import": (body) => ({
         status: (body as { overwrite: boolean }).overwrite ? "imported" : "exists",
         playlist: playlist({ nb_comparisons: 12 }),
@@ -537,8 +676,8 @@ describe("import", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Start over" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/playlists/1"));
     expect(calls.filter((c) => c.key === "POST /playlists/import").map((c) => c.body)).toMatchObject([
-      { overwrite: false },
-      { overwrite: true },
+      { link: "https://www.deezer.com/playlist/123", overwrite: false },
+      { link: "https://www.deezer.com/playlist/123", overwrite: true },
     ]);
   });
 });
@@ -556,8 +695,8 @@ describe("precision of a ranking", () => {
 
   test("tracks tied for now are marked, the others are not", async () => {
     show(rows([{}, { tie_group: 1 }, { tie_group: 1 }]));
-    const tied = (title: string) => within(screen.getByTitle(title).closest("li")!).queryByTitle("Tied for now");
-    await screen.findByTitle("Song 1");
+    const tied = (title: string) => within(screen.getByText(title).closest("li")!).queryByText("Tied for now");
+    await screen.findByText("Song 1");
     expect(tied("Song 1")).not.toBeInTheDocument();
     expect(tied("Song 2")).toBeInTheDocument();
     expect(tied("Song 3")).toBeInTheDocument();
@@ -566,7 +705,7 @@ describe("precision of a ranking", () => {
 
   test("the margin of each rating only shows for those who ask for it", async () => {
     show(rows([{}, {}]));
-    await screen.findByTitle("Song 1");
+    await screen.findByText("Song 1");
     expect(screen.queryByText("±90")).not.toBeInTheDocument();
     act(() => preferences.set({ showMargins: true }));
     expect(screen.getAllByText("±90")).toHaveLength(2);
@@ -613,12 +752,12 @@ describe("playlist", () => {
   test("a large counter is shortened and keeps its exact figure on hover", async () => {
     fakeApi({
       ...base,
-      "GET /playlists": () => [playlist({ nb_comparisons: 1_234_567 })],
-      "GET /playlists/1": () => playlist({ nb_comparisons: 1_234_567 }),
+      "GET /playlists": () => [playlist({ nb_tracks: 1_234_567 })],
+      "GET /playlists/1": () => playlist({ nb_tracks: 1_234_567 }),
       "GET /playlists/1/tracks": () => [],
     });
     renderApp("/playlists/1");
-    expect(await screen.findByText("1.2M duels")).toHaveAttribute("title", "1,234,567 duels");
+    expect(await screen.findByText("1.2M tracks")).toHaveAttribute("data-tip", "1,234,567 tracks");
   });
 
   test("search ignores accents and case", async () => {
@@ -688,10 +827,19 @@ describe("playlist", () => {
 
   test("the volume is kept from one page to the next, and unmuting goes back to it", async () => {
     preferences.set({ volume: 0.3 });
-    setup();
+    fakeApi({
+      ...base,
+      "GET /playlists": () => [playlist()],
+      "GET /playlists/1": () => playlist(),
+      "GET /matchups/next": () => ({ playlist_id: 1, track_a: contender(1), track_b: contender(2), dose_done: false }),
+    });
+    renderApp("/playlists/1/duel");
+    const openSound = async () => userEvent.click(await screen.findByRole("button", { name: "Sound" }));
+    await openSound();
     await userEvent.click(await screen.findByRole("button", { name: "Mute" }));
     cleanup();
     renderApp("/playlists/1/duel");
+    await openSound();
     expect(await screen.findByRole("slider", { name: "Volume" })).toHaveValue("0");
     await userEvent.click(screen.getByRole("button", { name: "Unmute" }));
     expect(screen.getByRole("slider", { name: "Volume" })).toHaveValue("30");
@@ -729,7 +877,7 @@ describe("session", () => {
     const account = within(await screen.findByRole("region", { name: "Sign in" }));
     await userEvent.type(account.getByLabelText("Email"), "lea@example.com");
     await userEvent.type(account.getByLabelText("Password"), "password123{Enter}");
-    expect(await screen.findByRole("heading", { name: "Your music" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Up next" })).toBeInTheDocument();
     expect(calls.find((c) => c.key === "POST /auth/login")?.body).toEqual({ email: "lea@example.com", password: "password123" });
   });
 
@@ -761,7 +909,7 @@ describe("session", () => {
     await userEvent.keyboard("lea{Enter}");
     expect(await screen.findByText("This name is taken.")).toBeInTheDocument();
     await userEvent.keyboard("2{Enter}");
-    expect(await screen.findByRole("heading", { name: "Your music" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Up next" })).toBeInTheDocument();
     expect(calls.filter((c) => c.key === "PATCH /users/me").at(-1)?.body).toEqual({ username: "lea2" });
     expect(session.get()).toBe("mine");
   });
@@ -774,7 +922,7 @@ describe("session", () => {
       "GET /playlists": () => [playlist()],
       "POST /auth/convert": () => {
         // A real account from here on, before it has the name of its owner.
-        user = { ...me, username: "listener-1" };
+        user = { ...me, username: "Velvet Encore" };
         return { access_token: "mine" };
       },
       "PATCH /users/me": () => (user = me),
@@ -803,18 +951,23 @@ describe("session", () => {
       ...base,
       "GET /users/me": () => user,
       "POST /auth/convert": () => {
-        user = { ...me, username: "listener-1" };
+        user = { ...me, username: "Velvet Encore" };
         return { access_token: "mine" };
       },
     });
     renderApp("/settings");
     await userEvent.click(await screen.findByRole("button", { name: "Create an account" }));
-    await userEvent.type(await screen.findByLabelText("Your email"), "lea@example.com{Enter}");
+    const email = await screen.findByLabelText("Your email");
+    // Only the cross leaves before the account exists.
+    expect(within(screen.getByRole("dialog")).getAllByRole("button").map((button) => button.textContent || button.ariaLabel)).toEqual(["Continue", "Close"]);
+    await userEvent.click(document.querySelector("[class*='bg-black/70']")!);
+    expect(email).toBeInTheDocument();
+    await userEvent.type(email, "lea@example.com{Enter}");
     await userEvent.type(await screen.findByLabelText("Your password"), "password123{Enter}");
     await screen.findByLabelText("Your name");
     await userEvent.click(screen.getByRole("button", { name: "Later" }));
     expect(await screen.findByRole("heading", { name: "Account" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Name")).toHaveValue("listener-1");
+    expect(within(screen.getByRole("main")).getByText("Velvet Encore")).toBeInTheDocument();
   });
 
   test("an address already used is refused before the password, and signing in keeps it", async () => {
@@ -846,7 +999,7 @@ describe("session", () => {
     fakeApi({ ...base, "GET /playlists": () => [playlist()], "POST /auth/demo": () => ({ access_token: "guest" }) });
     renderApp("/");
     await userEvent.click(await screen.findByRole("button", { name: "Try it without an account" }));
-    expect(await screen.findByRole("heading", { name: "Your music" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Up next" })).toBeInTheDocument();
     expect(session.get()).toBe("guest");
   });
 
@@ -860,7 +1013,7 @@ describe("session", () => {
     });
     renderApp("/");
     await userEvent.click(await screen.findByRole("button", { name: "Bob" }));
-    expect(await screen.findByRole("heading", { name: "Your music" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Up next" })).toBeInTheDocument();
     expect(session.get()).toBe("bob");
     expect(calls.find((c) => c.key === "POST /auth/test-login")?.body).toEqual({ username: "Bob" });
   });

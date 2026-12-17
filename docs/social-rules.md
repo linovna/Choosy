@@ -8,7 +8,11 @@ Who may do and see what. "Playlist" also means album.
   nobody ever sees someone else's email address.
 - Looking someone up asks nothing of them: their profile opens to whoever may see it, friend or not.
 - A friendship starts with a request that the other person accepts. Asking someone who already asked accepts.
-- Friends of friends are suggested, those with the most friends in common first.
+- Two kinds of people are suggested, a few of each:
+  - friends of friends, those with the most friends in common first;
+  - strangers with nearly the same taste, by their [compatibility](#compatibility) with us. Only what they show to everyone
+    counts. They are [looked for among everyone](ranking/vectors.md); once there are enough people, someone without any music in common
+    can be suggested too, without a figure.
 - Anyone can opt out of being suggested ("Suggest me to other people"). They, and those whose profile is `private`, are then
   found by their exact name only, except by their friends.
 
@@ -31,6 +35,21 @@ A playlist has one owner, who can add friends as members. There is still one ran
 - Starting over erases everyone's duels and keeps the members.
 - Someone can also have their own copy of the same music: the two rankings are separate.
 
+## Inviting by link
+
+The owner of a ranking can send a link to anyone, on any network. Whoever opens it ranks the same music on their own, then sees
+how [compatible](#compatibility) they are on it. It is the way in for people who do not know Choosy.
+
+- The sender has an account, and has played enough for there to be something to compare: half a [dose](ranking-rules.md#dose).
+- Whoever opens it, signed out, plays at once as a [guest](#guests). The music becomes their own ranking, not a shared one.
+- The comparison comes once both have played enough. It shows the compatibility on this music, both top
+  threes, and the songs that bring them together or divide them.
+- Sending the link is agreeing to this, even with a hidden ranking or a closed profile: the link opens only this, not the profile.
+- The sender chooses whether the link offers their friendship. If it does, anyone with an account who opens it can become their
+  friend at once, without a request. A guest creates an account first.
+- A ranking always has the same link for each of these two choices. It cannot be turned off; it ends with the ranking or the account.
+- The sender is not told who answered: the friend can send them the result.
+
 ## Who sees a profile
 
 One choice for the whole account:
@@ -50,16 +69,36 @@ One choice for the whole account:
 
 ## What a profile shows
 
+- Where to find the person on other networks (Instagram, TikTok, Snapchat), if they gave it: the app has no messages, and two people
+  with the same taste may want to talk. Whoever may see the profile sees them, nobody else.
 - It lists what the person owns: a shared playlist is on its owner's profile only.
+- The Deezer profile someone imports from is for them only: it shows nowhere, not even to friends.
 - The number of duels includes those of hidden playlists, without naming them.
-- Favourites are compared by place, not by rating: ratings of two playlists are not on the same scale. Shared playlists
-  are left out, since they are the taste of a group.
+- Favourites are the first five of the person's [final](ranking-rules.md#the-final), or a guess before it. They are the same
+  for everyone who sees the profile: nothing comes from a hidden ranking, nor from a shared one, the taste of a group.
 
-## Agreement
+## Compatibility
 
-The share of pairs of songs that two people put in the same order, over the music each ranked **alone**: 50% is chance,
-100% the same ranking. Songs with too few duels do not count, and there is no score without enough songs in common
-(`COMPARABLE_FROM`, `MIN_TRACKS`). A hidden playlist of the other person is left out, or the score would reveal it.
+The chance that two people prefer the same of two songs, from the music each ranked **alone**: 50% is no link between their tastes.
+It compares how far each song is from the mean of each one's ranking, not its place, and trusts a ranking as far as its duels
+allow ([the maths](ranking/compatibility.md)). Songs with too few duels do not count, and there is no score without enough songs in
+common (`COMPARABLE_FROM`, `MIN_TRACKS`). A hidden playlist of the other person is left out of the score and of everything
+compared, or it would be revealed. Whoever sees a profile can compare themselves with it.
+
+## The map of tastes
+
+Everyone as a dot, close to those whose taste is close ([how](ranking/vectors.md)).
+
+- It counts what each person ranks alone, whatever their profile shows: the more people, the more reliable it is. The settings say so to
+  those who close their profile.
+- A hidden ranking stays out. Someone who hides one leaves the map at once, and comes back without it at their next visit or the next day.
+- A dot has a name only for those who may [see the profile](#who-sees-a-profile) behind it. Without a name, it says nothing more, and a friend whose
+  profile is `private` is a dot like any other. Someone who opted out of being suggested is named to their friends only.
+- It names nobody by another way either: someone with a closed profile is never suggested for their taste.
+- Limit: where nearly everyone is public, the few dots without a name stand out, and a place tells the kind of music. It does not tell who.
+- My own place counts all I rank alone, hidden rankings included: nobody else sees it there.
+- An artist is named only when enough people rank them.
+- Guests do not see it and are not on it.
 
 ## Common ranking of an album
 
@@ -77,7 +116,13 @@ An album or a playlist shows which of one's friends rank it too, and leads to th
 - Only what their profile already shows: not a hidden ranking, nor anything of a `private` profile.
 - Rankings shared with members are left out, since they are the taste of a group.
 
+## Suggested albums
+
+The home page suggests albums from what others rank, and shows no more than the search does: the rankings that
+[count for everyone](#common-ranking-of-an-album), without any name, and those of [friends](#friends-who-rank-the-same-music), who are named.
+
 ## Guests
 
-A guest of the demo has no friends, shares nothing, sees no profile and has none. Once they create an account, they keep
+A guest has no friends, shares nothing, sees no profile and has none. They only compare with someone whose
+[link](#inviting-by-link) they opened. Once they create an account, they keep
 their rankings and become someone like the others.

@@ -34,7 +34,7 @@ export function AvatarStack({ people }: { people: Person[] }) {
   return (
     <span className="flex -space-x-2">
       {people.slice(0, SHOWN).map((p) => (
-        <span key={p.user_id} className="rounded-full ring-2 ring-page" title={p.username}>
+        <span key={p.user_id} className="rounded-full ring-2 ring-page" data-tip={p.username}>
           <Avatar person={p} className="size-8" />
         </span>
       ))}

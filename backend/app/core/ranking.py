@@ -63,3 +63,19 @@ SURPRISE_CHANCE = 0.25
 
 # Without any duel for this long, the next one starts a new session.
 SESSION_GAP = timedelta(hours=1)
+
+# The final: the tracks that stand out most of all one's rankings meet, whatever the ranking they come from. Why these
+# figures: docs/ranking/final.md.
+FINALISTS = 12
+# Three rankings: with fewer, there is little to choose between.
+MIN_FINALISTS = 8
+RANKINGS_FOR_A_FINAL = 3
+FINALISTS_PER_RANKING = 3
+# The final is over once every finalist has played this many duels of it, skipped ones included.
+FINAL_DUELS = 4
+# How many of them a profile shows.
+FAVOURITES = 5
+# A finalist keeps its place unless a newcomer stands out clearly more: their chances are multiplied by this.
+FINALIST_ADVANTAGE = 0.7
+# In a shorter list, nothing tells an ordinary lead from a large one.
+MIN_TRACKS_TO_STAND_OUT = 4

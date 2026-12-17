@@ -1,0 +1,77 @@
+from fastapi import APIRouter, Depends, Path, Response, status
+from sqlalchemy.orm import Session
+
+from app.core.dependencies import get_current_user, get_registered_user, limit_by_visitor
+from app.db.session import get_db
+from app.models.app_user import AppUser
+from app.schemas.invites import InviteComparison, InviteLink, InvitePublic, InviteRequest, InviteStarted
+from app.services.invite_card import InviteCard
+from app.services.invite_service import InviteService
+
+router = APIRouter()
+
+Token = Path(..., max_length=64)
+
+
+@router.post("/playlists/{playlist_id}/invites", response_model=InviteLink)
+def create_invite(
+    payload: InviteRequest,
+    playlist_id: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+    # A guest disappears after a day, and the link with them.
+    current_user: AppUser = Depends(get_registered_user),
+) -> InviteLink:
+    """The link to send. The same one each time."""
+    invite = InviteService().link(db, user=current_user, playlist_id=playlist_id, befriends=payload.befriends)
+    return InviteLink(token=invite.token)
+
+
+@router.get("/invites/{token}", response_model=InvitePublic)
+def get_invite(token: str = Token, db: Session = Depends(get_db)) -> InvitePublic:
+    """Without a session."""
+    return InviteService().show(db, token=token)
+
+
+@router.get("/invites/{token}/card.jpg", response_class=Response, responses={200: {"content": {"image/jpeg": {}}}})
+def get_card(token: str = Token, db: Session = Depends(get_db)) -> Response:
+    """The image that messages show with the link."""
+    picture = InviteService().read(db, token=token).playlist.picture_big
+    return Response(
+        InviteCard().draw(db, picture=picture),
+        media_type="image/jpeg",
+        headers={"Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff"},
+    )
+
+
+@router.post(
+    "/invites/{token}/guest",
+    response_model=InviteStarted,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_by_visitor("new-account", 20))],
+)
+def start_as_guest(token: str = Token, db: Session = Depends(get_db)) -> InviteStarted:
+    """A guest account with this music to rank, for someone signed out."""
+    return InviteService().start_as_guest(db, token=token)
+
+
+@router.post("/invites/{token}/start", response_model=InviteStarted)
+def start(
+    token: str = Token, db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)
+) -> InviteStarted:
+    return InviteService().start(db, user=current_user, token=token)
+
+
+@router.get("/invites/{token}/comparison", response_model=InviteComparison)
+def compare(
+    token: str = Token, db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)
+) -> InviteComparison:
+    """How much the current user agrees with the sender, once both have played enough."""
+    return InviteService().compare(db, user=current_user, token=token)
+
+
+@router.post("/invites/{token}/friend", status_code=status.HTTP_204_NO_CONTENT)
+def befriend(
+    token: str = Token, db: Session = Depends(get_db), current_user: AppUser = Depends(get_registered_user)
+) -> None:
+    """Accepts the friendship offered with the link."""
+    InviteService().befriend(db, user=current_user, token=token)

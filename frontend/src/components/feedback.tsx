@@ -1,6 +1,7 @@
 import { CloudOffIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import type { RecordName } from "@/lib/api";
 import { cn } from "@/lib/cn";
 
 export function Skeleton({ className }: { className?: string }) {
@@ -35,8 +36,10 @@ export function ErrorState({ error, onRetry }: { error: Error; onRetry: () => vo
   );
 }
 
-/** Share of the placement duels played, 0 to 1. */
-export function RankingProgress({ value, className }: { value: number; className?: string }) {
+const TOWARDS: Record<RecordName, string> = { gold: "bg-primary", platinum: "bg-platinum", diamond: "bg-diamond" };
+
+/** Share of the way to the next record, 0 to 1. After the first one, in the colour of the next, as on the covers. */
+export function RankingProgress({ value, towards = "gold", className }: { value: number; towards?: RecordName; className?: string }) {
   return (
     <div
       role="progressbar"
@@ -47,7 +50,7 @@ export function RankingProgress({ value, className }: { value: number; className
       className={cn("h-1 overflow-hidden rounded-full bg-foreground/15", className)}
     >
       <div
-        className="h-full origin-left rounded-full bg-primary transition-transform duration-500 ease-out-soft"
+        className={cn("h-full origin-left rounded-full transition-transform duration-500 ease-out-soft", TOWARDS[towards])}
         style={{ transform: `scaleX(${value})` }}
       />
     </div>

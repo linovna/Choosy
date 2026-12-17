@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { session, type Album } from "@/lib/api";
 import { fakeApi, playlist, renderApp, track } from "@/test/render";
 
-const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, is_guest: false, is_suggested: true, visibility: "public" };
+const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
 const album = (over: Partial<Album> = {}): Album => ({ album_id: 302127, title: "Discovery", artist: "Daft Punk", picture_med: null, picture_big: null, nb_people: 12, nb_friends: 0, ...over });
 const homework = album({ album_id: 7, title: "Homework", nb_people: 0 });
 const base = {
@@ -16,7 +16,8 @@ const ranking = (over = {}) => ({
   ...album(),
   release_date: "2001-03-07",
   people_needed: 5,
-  tracks: [0.9, 0.52, 0.2, null].map((score, i) => ({ track: track(i + 1), score })),
+  one_in: null as number | null,
+  tracks: [0.9, 0.52, 0.2, null].map((score, i) => ({ track: track(i + 1), score, tie_group: null })),
   ...over,
 });
 
@@ -51,10 +52,10 @@ test("typing finds the ranked albums, then all the others once it stops", async 
 test("an album only a friend ranks opens, with their face", async () => {
   fakeApi({
     ...base,
-    "GET /friends": () => ({ friends: [{ user_id: 2, username: "max", avatar_url: null, avatar_design: null }], received: [], sent: [] }),
+    "GET /friends": () => ({ friends: [{ user_id: 2, username: "max", avatar_url: null, avatar_design: null, record_skin: null }], received: [], sent: [] }),
     "GET /albums": () => [album({ nb_people: 0, nb_friends: 1 })],
     "GET /albums/302127": () => ranking({ nb_people: 0, nb_friends: 1 }),
-    "GET /friends/rankings": () => [{ user_id: 2, username: "max", avatar_url: null, avatar_design: null, playlist_id: 8, nb_comparisons: 3, placement_progress: 0.2 }],
+    "GET /friends/rankings": () => [{ user_id: 2, username: "max", avatar_url: null, avatar_design: null, record_skin: null, playlist_id: 8, nb_comparisons: 3, placement_progress: 0.2 }],
   });
   renderApp("/albums");
   expect(await screen.findByText("Ranked by 1 friend")).toBeInTheDocument();
@@ -77,9 +78,9 @@ test("the side bar starts the search afresh, and leaving forgets what was being 
   await userEvent.click(nav.getByRole("link", { name: "Search" }));
   await waitFor(() => expect(screen.getByRole("searchbox")).toHaveValue(""));
   await userEvent.type(screen.getByRole("searchbox"), "x");
-  await userEvent.click(nav.getByRole("link", { name: "Settings" }));
+  await userEvent.click(nav.getByRole("link", { name: "Collection" }));
   await new Promise((done) => setTimeout(done, 400));
-  expect(router.state.location.pathname).toBe("/settings");
+  expect(router.state.location.pathname).toBe("/collection");
 });
 
 test("an album nobody ranked starts with its first duel", async () => {
@@ -108,21 +109,29 @@ test("an album shows how everyone ranks it", async () => {
   renderApp("/albums/302127");
   expect(await screen.findByText("Daft Punk, 2001")).toBeInTheDocument();
   const rows = within(screen.getByRole("region", { name: "Tracks" })).getAllByRole("listitem");
-  expect(rows.map((row) => row.textContent)).toEqual(["1Song 190%", "2Song 252%", "3Song 320%", "–Song 4–"]);
-  expect(screen.getByRole("region", { name: "Top 3" })).toBeInTheDocument();
+  expect(rows.map((row) => row.textContent)).toEqual(["1Song 1Artist 190%", "2Song 2Artist 252%", "3Song 3Artist 320%", "–Song 4Artist 4–"]);
   expect(screen.getByRole("button", { name: "Rank this album" })).toBeInTheDocument();
+});
+
+test("an album shows the ties and the favourite of everyone", async () => {
+  const tracks = [0.9, 0.52, 0.5].map((score, i) => ({ track: track(i + 1), score, tie_group: i ? 1 : null }));
+  fakeApi({ ...base, "GET /albums/302127": () => ranking({ one_in: 40, tracks }) });
+  renderApp("/albums/302127");
+  expect(await screen.findByText("Only one album in 40 has such a clear favourite.")).toBeInTheDocument();
+  const rows = within(screen.getByRole("region", { name: "Tracks" })).getAllByRole("listitem");
+  expect(rows.map((row) => within(row).queryByText("Tied for now") !== null)).toEqual([false, true, true]);
+  expect(screen.getByText(/more rankings will tell them apart/)).toBeInTheDocument();
 });
 
 test("too few people: the tracks, without any score", async () => {
   fakeApi({
     ...base,
     "GET /playlists": () => [playlist({ playlist_id: 2, kind: "album", deezer_id: 302127, title: "Discovery" })],
-    "GET /albums/302127": () => ranking({ nb_people: 1, tracks: [{ track: track(1), score: null }] }),
+    "GET /albums/302127": () => ranking({ nb_people: 1, tracks: [{ track: track(1), score: null, tie_group: null }] }),
   });
   renderApp("/albums/302127");
   expect(await screen.findByText("Ranked by 1 person")).toBeInTheDocument();
   expect(screen.getByText(/appears once 5 people/)).toBeInTheDocument();
-  expect(screen.queryByRole("region", { name: "Top 3" })).not.toBeInTheDocument();
   expect(await screen.findByRole("link", { name: "Your ranking" })).toHaveAttribute("href", "/playlists/2");
 });
 

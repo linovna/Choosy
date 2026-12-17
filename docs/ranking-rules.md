@@ -54,14 +54,37 @@ longer weigh on the ratings.
 
 What everyone thinks of the tracks of an album, computed each time it is read (`backend/app/services/common_ranking.py`).
 
-- The score of a track is the share of the other tracks it is preferred to: for each person, then on average. The best
-  track of everyone has 100%, the last one 0%. It is not a rating: those of two people are not on the same scale, and
-  their mean would squash every gap.
-- One voice per person, however many duels they played. A ranking counts from the moment it has a podium
-  (`PODIUM_FROM`), and in it the tracks with enough duels (`COMPARABLE_FROM`).
+- The score of a track is how often someone taken at random prefers it to another track of the album. 50% is as often as
+  not. It follows the gaps, not only the places: a track far ahead scores more than one that is first by a hair.
+- Each ranking is a measure of the common taste. A precise one weighs more than one barely started, with a ceiling: nobody
+  weighs like a crowd, however many duels they played. The more people differ, the closer to 50% the scores are. Why, and
+  what else was tried: [the study](ranking/everyone.md).
+- Tracks that the rankings do not separate yet are [tied for now](#tied-for-now), and a favourite that
+  [stands out](#a-favourite-that-stands-out) is announced once every track has a score, as in anyone's ranking.
+- A ranking counts from the moment it has a podium (`PODIUM_FROM`), and in it the tracks with enough duels
+  (`COMPARABLE_FROM`).
 - A track has no score below `MIN_PEOPLE_FOR_COMMON_SCORES` people, a setting of the [environment](../.env.example).
 - It compares the tracks of one album, never two albums: no duel links them.
 - Whose rankings count is in the [social rules](social-rules.md#common-ranking-of-an-album).
+
+## The final
+
+Ratings of two rankings are not on the same scale, and no duel links them: nothing says whether one's favourite of an album
+goes before that of another. So the best tracks of all one's rankings meet in a final, with the same duels, and its first
+five are the [favourites of the profile](social-rules.md#what-a-profile-shows). Which tracks enter and why these
+figures: [the study](ranking/final.md).
+
+- **Who enters**: the tracks least likely to be that far ahead of the rest of their ranking (`standout_chance`). A wide lead
+  counts most, against the spread of the others and the doubt on the ratings. A long ranking helps, without deciding. At most
+  `FINALISTS` tracks, `FINALISTS_PER_RANKING` of each ranking, and one version of a song.
+- **From which rankings**: one's own, not hidden, not shared, and far enough to have a podium (`PODIUM_FROM`). The
+  final opens with `MIN_FINALISTS` tracks, which takes three rankings.
+- **Its end**: every finalist has played `FINAL_DUELS` duels of it. One can go on, to be more precise.
+- **Challengers**: once it is over, a track that stands out more than a finalist takes its place and has to play its own
+  duels. The first five only lose their place in a duel, and the profile keeps showing them meanwhile.
+- The duels of the final change no other rating. Only they are saved: the rest is computed from them and from the rankings.
+- A ranking that is hidden, shared or deleted takes its tracks out of the final; they come back as they were.
+- Before a final is over, the favourites are a guess: the track that stands out most in each ranking, then the second of each.
 
 ## Undo
 
@@ -83,6 +106,18 @@ over, then platinum, then diamond. Each one takes twice as many duels as the one
   closer they came: [what each is worth](ranking/README.md#what-each-record-is-worth). Even a diamond does not mean a perfect ranking.
 - The track that played least decides. A track added to a playlist takes the record back, until it has caught up.
 - A record stays when a [new year](#over-the-years) opens: the duels were played.
+
+### Skins
+
+Records can change their look. Each skin draws the three of them its own way, and is earned by a feat (`backend/app/core/skins.py`).
+
+- Few feats only count duels or records. The others are ways of living with the app, if possible with a link to the drawing: the owl
+  plays between 2 and 6 in the morning, the crown goes to a song that nobody beats, the arcana to a Friday the 13th.
+- Hours and days are those of the clock of the person, which the browser tells.
+- A feat is told before it is done; what it gives shows only as an outline.
+- A skin is earned for good, even if the record or the ranking behind it goes. A better record counts for the lower ones.
+- Shared rankings count for each person who ranks them.
+- The first skins come within the first album, so that everybody has a choice early. The last ones take months.
 
 ## Matchmaking
 

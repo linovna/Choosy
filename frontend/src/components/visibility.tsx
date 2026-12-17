@@ -11,7 +11,7 @@ const CHOICES = {
 /** On a playlist or an album that its owner keeps off their profile. */
 export function HiddenSign({ iconOnly, className }: { iconOnly?: boolean; className?: string }) {
   return (
-    <span className={cn("whitespace-nowrap", className)} title="Not on your profile">
+    <span className={cn("whitespace-nowrap", className)} data-tip="Not on your profile">
       <EyeOffIcon className="mr-1 inline size-4 align-[-0.125em]" aria-hidden /> <span className={iconOnly ? "sr-only" : undefined}>Hidden</span>
     </span>
   );

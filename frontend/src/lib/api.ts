@@ -1,6 +1,13 @@
 /** Typed client for the REST API. Types mirror backend/app/schemas. */
 
-export interface User {
+/** Usernames on other networks. */
+export interface Socials {
+  instagram: string | null;
+  tiktok: string | null;
+  snapchat: string | null;
+}
+
+export interface User extends Socials {
   user_id: number;
   username: string;
   email: string;
@@ -8,15 +15,19 @@ export interface User {
   avatar_url: string | null;
   /** What draws their avatar when there is no photo: lib/pixel-avatar.ts. */
   avatar_design: string | null;
+  /** What their records look like: lib/trophies. Null: the classic one. */
+  record_skin: string | null;
   is_guest: boolean;
   /** Whether friends of friends are told about this person. */
   is_suggested: boolean;
   /** Who sees the profile, with the playlists and albums that are not hidden. */
   visibility: Visibility;
+  /** On Deezer: where they choose what to import. Nobody else sees it. */
+  deezer_profile_id: number | null;
 }
 
 /** What other people see of an account. */
-export type Person = Pick<User, "user_id" | "username" | "avatar_url" | "avatar_design">;
+export type Person = Pick<User, "user_id" | "username" | "avatar_url" | "avatar_design" | "record_skin">;
 
 export interface Friends {
   friends: Person[];
@@ -43,6 +54,37 @@ export interface Suggestion extends Person {
   nb_mutual_friends: number;
 }
 
+/** A stranger who ranks like me. */
+export interface SimilarPerson extends Person {
+  /** As on their profile, 0 to 1. Null without enough music in common: their taste is close anyway. */
+  compatibility: number | null;
+}
+
+/** Where I am among everyone. Between -1 and 1, and the axes mean nothing. */
+export interface TastePlace {
+  x: number;
+  y: number;
+  /** Part of the people whose taste is more common. */
+  rarity: number;
+  /** Part of the people who share mine. */
+  share: number;
+  is_sure: boolean;
+}
+
+/** No dot below `people_needed` people. */
+export interface TasteMap {
+  nb_people: number;
+  people_needed: number;
+  /** x, y, x, y… in thousandths. */
+  dots: number[];
+  /** Of each dot, in the same order. Null for those who may not be named. */
+  names: (string | null)[];
+  /** Artists, where those who rank them are. */
+  landmarks: { name: string; x: number; y: number }[];
+  friends: (Person & { x: number; y: number })[];
+  me: TastePlace | null;
+}
+
 export type Visibility = "private" | "friends" | "public";
 
 export interface ProfilePlaylist
@@ -67,18 +109,87 @@ export interface ProfilePlaylist
   podium: Pick<Track, "track_id" | "title" | "cover_url">[];
 }
 
+/** What two people think of a track that both ranked. */
+export interface ComparedTrack {
+  track: Track;
+  /** Distance from the mean of my ranking, in standard deviations: 0 is ordinary, 1 is loved. */
+  my_love: number;
+  their_love: number;
+  /** Among the `nb_compared` tracks of this ranking that both ranked. */
+  my_place: number;
+  their_place: number;
+  nb_compared: number;
+}
+
 /** Between me and someone else, on the playlists and albums we each ranked alone. */
-export interface Agreement {
-  /** Share of the pairs of tracks we put in the same order, 0 to 1; 0.5 is chance. */
-  share: number;
+export interface Compatibility {
+  /** Chance that we prefer the same of two tracks, 0 to 1; 0.5 without any link. */
+  score: number;
+  /** False while there is too little in common: the score can still move a lot. */
+  is_sure: boolean;
   nb_tracks: number;
-  both_love: Track[];
-  disagreements: { track: Track; my_rank: number; their_rank: number }[];
+  both_love: ComparedTrack[];
+  disagreements: ComparedTrack[];
+}
+
+/** Everything behind it. The lists hold ids of tracks, the surest first. */
+export interface Comparison {
+  score: number;
+  is_sure: boolean;
+  tracks: ComparedTrack[];
+  both_love: number[];
+  only_i_love: number[];
+  only_they_love: number[];
+  neither_loves: number[];
+  /** The two lists of what only one loves, the furthest apart first. */
+  disagreements: number[];
+  /** The closest tastes first. */
+  rankings: {
+    kind: "album" | "playlist";
+    title: string;
+    artist: string | null;
+    picture_med: string | null;
+    my_playlist_id: number;
+    their_playlist_id: number;
+    score: number;
+    nb_compared: number;
+    my_first: Track;
+    their_first: Track;
+  }[];
+}
+
+/** What a link to compare shows before any duel. */
+export interface Invite extends Pick<Playlist, "kind" | "title" | "artist" | "picture_med" | "picture_big" | "nb_tracks"> {
+  sender: Person;
+  /** The sender offers their friendship along. */
+  befriends: boolean;
+}
+
+export interface InviteComparison {
+  is_sender: boolean;
+  relation: Profile["relation"];
+  /** My ranking of the same music, if there is one. */
+  playlist_id: number | null;
+  /** Who has to play more before we compare. */
+  waiting_for: "me" | "sender" | null;
+  compatibility: Compatibility | null;
+  my_top: Pick<Track, "track_id" | "title" | "cover_url">[];
+  their_top: Pick<Track, "track_id" | "title" | "cover_url">[];
 }
 
 /** A profile I may not see. */
 export interface HiddenProfile extends Pick<Profile, "user" | "relation"> {
   hidden: true;
+}
+
+/** A look for the records, to collect. */
+export interface Skin {
+  name: string;
+  /** What earns it; null for the one everybody has. */
+  how: string | null;
+  is_earned: boolean;
+  /** Earned since the collection was last opened. */
+  is_new: boolean;
 }
 
 /** What a ranking earns as it gets more precise: see lib/ranking.ts. */
@@ -88,6 +199,7 @@ export interface Profile {
   hidden: false;
   user: Person;
   relation: "self" | "friends" | "received" | "sent" | "none";
+  socials: Socials;
   member_since: string;
   nb_friends: number;
   nb_comparisons: number;
@@ -95,12 +207,18 @@ export interface Profile {
   nb_playlists: number;
   /** How many of their rankings have each record. */
   records: Record<RecordName, number>;
+  /** The skins they earned, oldest first; the classic one goes without saying. */
+  skins: string[];
   mutual_friends: Person[];
   /** The most ranked ones; the others are in profilePlaylists. */
   albums: ProfilePlaylist[];
   playlists: ProfilePlaylist[];
+  /** Best first. */
   favourites: Track[];
-  agreement: Agreement | null;
+  /** By their final; otherwise guessed from their rankings. */
+  favourites_are_chosen: boolean;
+  /** Null on my own profile, and without enough in common. */
+  compatibility: Compatibility | null;
 }
 
 /** Someone's ranking of an album or of a playlist: both work the same way. */
@@ -136,6 +254,8 @@ export interface Playlist {
   placement_progress: number;
   /** Duels played by the track that played least: they give the record. */
   nb_rounds: number;
+  /** Of anyone who ranks it. */
+  last_duel_at: string | null;
 }
 
 export interface Track {
@@ -188,12 +308,38 @@ export interface Album {
   nb_friends: number;
 }
 
+/** Why an album is suggested. */
+export interface Reason {
+  kind: "friends" | "artist" | "taste";
+  /** For "taste": the album of mine that the same people rank. */
+  title: string | null;
+  /** For "friends": a few of them. */
+  friends: Person[];
+  nb_friends: number;
+}
+
+/** What to rank next, the most promising first. */
+export interface Suggestions {
+  /** My albums without any duel. */
+  to_start: { playlist_id: number; reason: Reason | null }[];
+  /** Albums I do not have. Without a reason: only popular. */
+  albums: (Album & { reason: Reason | null })[];
+}
+
+/** Albums I do not have, by an artist I rank a lot. */
+export interface ArtistSuggestion {
+  artist: string;
+  albums: Album[];
+}
+
 export interface AlbumRanking extends Album {
   release_date: string | null;
   /** How many people it takes to have common ratings. */
   people_needed: number;
-  /** Best score first. A score is the share of the other tracks it is preferred to, 0 to 1; null while too few people ranked it. */
-  tracks: { track: Track; score: number | null }[];
+  /** One album in how many has a first track this far ahead; null when it is an ordinary lead. */
+  one_in: number | null;
+  /** Best score first. A score is how often a track is preferred to another one, 0 to 1; null while too few people ranked it. */
+  tracks: { track: Track; score: number | null; tie_group: number | null }[];
 }
 
 export interface Contender {
@@ -202,10 +348,14 @@ export interface Contender {
   matches_played: number;
 }
 
-export interface Matchup {
-  playlist_id: number;
+/** Two tracks to choose between. */
+export interface Pair {
   track_a: Contender;
   track_b: Contender;
+}
+
+export interface Matchup extends Pair {
+  playlist_id: number;
   /** Enough of this playlist for now: suggest something else before this duel. */
   dose_done: boolean;
 }
@@ -213,19 +363,48 @@ export interface Matchup {
 /** "A" is the left track, "+" much better, "D" can't choose, "S" skipped: no rating changes. */
 export type Verdict = "A+" | "A" | "D" | "B" | "B+" | "S";
 
-export interface MatchupResult {
+/** What an answer changed. */
+export interface Change {
   comparison_id: number;
   result: Verdict;
   rating_a_before: number;
   rating_b_before: number;
   rating_a_after: number;
   rating_b_after: number;
+}
+
+export interface MatchupResult extends Change {
   /** Figures of the playlist after this duel. Like `next`, null when they have to be asked for. */
   nb_comparisons: number | null;
   placement_progress: number | null;
   nb_rounds: number | null;
   /** Null when the server could not find it at once, for instance because its previews have to be renewed. */
   next: Matchup | null;
+}
+
+/** Where the tracks that stand out most in all my rankings meet. */
+export interface Final {
+  /** How many more rankings it takes to open it; 0 once it is open. */
+  rankings_needed: number;
+  /** Played to its end once: the favourites of my profile come from it. */
+  is_decided: boolean;
+  /** Nobody is left to place. Newcomers open it again. */
+  is_over: boolean;
+  /** 0 to 1. */
+  progress: number;
+  /** Best first, once they have played. */
+  finalists: { track: Track; playlist_id: number; playlist_title: string; is_settled: boolean }[];
+}
+
+export interface FinalMatchup extends Pair {
+  /** This duel only makes the result more precise. */
+  is_over: boolean;
+}
+
+export interface FinalResult extends Change {
+  progress: number;
+  /** Null when its previews have to be renewed first: it then has to be asked for. */
+  next: FinalMatchup | null;
 }
 
 export interface ImportIssue {
@@ -239,6 +418,35 @@ export interface ImportReport {
   playlist: Playlist;
   skipped: ImportIssue[];
   without_preview: ImportIssue[];
+}
+
+/** What a link of Deezer leads to. */
+export interface DeezerLink {
+  kind: Playlist["kind"] | "profile";
+  deezer_id: number;
+}
+
+/** An album or a playlist that can be imported. */
+export interface DeezerList {
+  kind: Playlist["kind"];
+  deezer_id: number;
+  title: string;
+  /** Artist of an album, creator of a playlist. */
+  author: string | null;
+  nb_tracks: number;
+  picture_med: string | null;
+  picture_big: string | null;
+  /** A playlist made by someone else. */
+  is_followed: boolean;
+}
+
+export interface DeezerProfile {
+  deezer_id: number;
+  name: string;
+  /** Favourites, the latest added first. */
+  albums: DeezerList[];
+  /** Public ones, their own first. */
+  playlists: DeezerList[];
 }
 
 export type SyncedTrack = Pick<Track, "track_id" | "title" | "artist" | "cover_url">;
@@ -339,7 +547,7 @@ export const api = {
   convertGuest: (body: { email: string; password: string }) =>
     request<Token>("POST", "/auth/convert", body),
   me: () => request<User>("GET", "/users/me"),
-  updateMe: (body: { username?: string; email?: string; current_password?: string; is_suggested?: boolean; visibility?: Visibility }) => request<User>("PATCH", "/users/me", body),
+  updateMe: (body: { username?: string; email?: string; current_password?: string; is_suggested?: boolean; visibility?: Visibility } & { [network in keyof Socials]?: string }) => request<User>("PATCH", "/users/me", body),
   uploadPhoto: (image: Blob) => request<User>("PUT", "/users/me/photo", image),
   /** Replaces the photo, if there is one. */
   chooseAvatar: (design: string) => request<User>("PUT", "/users/me/avatar", { design }),
@@ -348,6 +556,13 @@ export const api = {
 
   changePassword: (body: { current_password: string; new_password: string }) => request<Token>("POST", "/users/me/password", body),
   deleteAccount: (current_password: string) => request<null>("DELETE", "/users/me", { current_password }),
+
+  /** The link may be a short one, or come with text. */
+  openDeezerLink: (link: string) => request<DeezerLink>("POST", "/playlists/link", { link }),
+  /** Both ask Deezer, whose quota is shared by everyone. */
+  deezerProfile: () => request<DeezerProfile>("GET", "/users/me/deezer-profile"),
+  chooseDeezerProfile: (deezer_id: number) => request<DeezerProfile>("PUT", "/users/me/deezer-profile", { deezer_id }),
+  forgetDeezerProfile: () => request<null>("DELETE", "/users/me/deezer-profile"),
 
   playlists: () => request<Playlist[]>("GET", "/playlists"),
   playlist: (id: number) => request<Playlist>("GET", `/playlists/${id}`),
@@ -367,20 +582,44 @@ export const api = {
   searchDeezer: (q: string) => request<Album[]>("GET", `/albums/deezer?q=${encodeURIComponent(q)}`),
   album: (id: number) => request<AlbumRanking>("GET", `/albums/${id}`),
 
+  toRank: () => request<Suggestions>("GET", "/suggestions"),
+  /** May ask Deezer. Null when there is nothing to show. */
+  moreFromArtist: () => request<ArtistSuggestion | null>("GET", "/suggestions/artist"),
+
   history: (id: number) => request<RatingHistory>("GET", `/playlists/${id}/history`),
   members: (id: number) => request<Member[]>("GET", `/playlists/${id}/members`),
   addMember: (id: number, userId: number) => request<Member[]>("POST", `/playlists/${id}/members`, { user_id: userId }),
   removeMember: (id: number, userId: number) => request<{ ok: true }>("DELETE", `/playlists/${id}/members/${userId}`),
 
+  /** The link to send: always the same one for a ranking and a choice. */
+  createInvite: (id: number, befriends: boolean) => request<{ token: string }>("POST", `/playlists/${id}/invites`, { befriends }),
+  invite: (token: string) => request<Invite>("GET", `/invites/${token}`),
+  /** Signed out: a guest account comes with the music to rank. */
+  startInviteAsGuest: (token: string) => request<{ playlist_id: number; access_token: string }>("POST", `/invites/${token}/guest`),
+  startInvite: (token: string) => request<{ playlist_id: number }>("POST", `/invites/${token}/start`),
+  inviteComparison: (token: string) => request<InviteComparison>("GET", `/invites/${token}/comparison`),
+  /** Accepts the friendship offered with the link. */
+  acceptInviteFriend: (token: string) => request<null>("POST", `/invites/${token}/friend`),
+
   profile: (username: string) => request<Profile | HiddenProfile>("GET", `/profiles?username=${encodeURIComponent(username)}`),
+  /** Null without enough in common. */
+  comparison: (username: string) => request<Comparison | null>("GET", `/profiles/comparison?username=${encodeURIComponent(username)}`),
   profilePlaylists: (username: string, kind: Playlist["kind"]) =>
     request<ProfilePlaylist[]>("GET", `/profiles/playlists?username=${encodeURIComponent(username)}&kind=${kind}`),
   suggestions: () => request<Suggestion[]>("GET", "/friends/suggestions"),
+  tasteMap: () => request<TasteMap>("GET", "/taste/map"),
+  similarPeople: () => request<SimilarPerson[]>("GET", "/friends/similar"),
   /** Those whose name is close to the text. */
   searchPeople: (q: string) => request<Person[]>("GET", `/friends/search?q=${encodeURIComponent(q)}`),
   friends: () => request<Friends>("GET", "/friends"),
   friendRankings: (kind: Playlist["kind"], deezerId: number) =>
     request<FriendRanking[]>("GET", `/friends/rankings?kind=${kind}&deezer_id=${deezerId}`),
+  /** The whole collection; those just earned are given by this request. Some are earned at night: it tells what time it is here. */
+  skins: () => request<Skin[]>("GET", `/skins?zone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`),
+  markSkinsSeen: () => request<null>("POST", "/skins/seen"),
+  /** In test mode only: every skin, or only those earned again. */
+  unlockSkins: (all: boolean) => request<null>(all ? "POST" : "DELETE", "/skins/all"),
+  chooseSkin: (skin: string) => request<User>("PUT", "/users/me/skin", { skin }),
   /** Sends a request, or accepts the one this person already sent. */
   addFriend: (username: string) => request<Friends>("POST", "/friends", { username }),
   acceptFriend: (userId: number) => request<Friends>("POST", `/friends/${userId}/accept`),
@@ -389,7 +628,12 @@ export const api = {
 
   trackPreview: (trackId: number) => request<{ preview_url: string }>("GET", `/tracks/${trackId}/preview`),
   nextMatchup: (id: number) => request<Matchup>("GET", `/matchups/next?playlist_id=${id}`),
-  submitResult: (body: { playlist_id: number; track_a_id: number; track_b_id: number; result: Verdict; first_heard?: "A" | "B" }) =>
+  submitResult: (body: { playlist_id: number; track_a_id: number; track_b_id: number; result: Verdict; first_heard?: "A" | "B"; replaces?: number }) =>
     request<MatchupResult>("POST", "/matchups/result", body),
   undoResult: (comparisonId: number) => request<{ ok: true }>("DELETE", `/matchups/${comparisonId}`),
+
+  final: () => request<Final>("GET", "/final"),
+  nextFinalDuel: () => request<FinalMatchup>("GET", "/final/next"),
+  submitFinalResult: (body: { track_a_id: number; track_b_id: number; result: Verdict; replaces?: number }) => request<FinalResult>("POST", "/final/result", body),
+  undoFinalResult: (comparisonId: number) => request<{ ok: true }>("DELETE", `/final/${comparisonId}`),
 };

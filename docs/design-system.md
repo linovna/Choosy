@@ -16,7 +16,9 @@ pages is in [`pages.md`](pages.md).
   (`Takeover`): no effect covers the page, shines or calls for attention.
 - **Space and few words.** No sentence that explains the interface, no filler content, no crowded page.
 - **One purple action per screen.** Other buttons are neutral.
-- **Two covers side by side** (`DuelIcon`) mark every button that starts a duel.
+- **Buttons that can be seen together have the same size and share an edge.** In a dialog, a button alone takes the whole
+  width. Among fields, what opens something else has the box of a field (`FIELD_BOX`), not the shape of a button.
+- **Two covers side by side** (`DuelIcon`) mark every button that starts a duel, except the main one of a playlist, which is a hand of cards (`RankCards`).
 - Ratings, counters and durations use tabular figures.
 - Counters stay short: exact up to 999, then three figures at most, one of them after the point when
   there is room: `4.2K`, `23.6K`, `460K`, `1.2M` (`compact` in `lib/format.ts`), with the exact figure
@@ -52,8 +54,9 @@ Names follow shadcn, so its recipes work unchanged.
 | `primary` | purple **fills**: main button, progress, winner's ring |
 | `primary-text` | purple **text**: lighter, readable on every surface |
 | `destructive`, `success` | deletion and errors; rating gains |
-| `line-1` to `line-6` | curves of a chart, in this order, always with the title next to the colour; never anything else |
-| `gold`, `platinum`, `diamond` | the [records](ranking-rules.md#records) of finished rankings, nothing else: they stay a reward |
+| `line-1` to `line-6` | curves of a chart, in this order, always with the title next to the colour; the first two are me and the other person in a comparison; never anything else |
+| `region-1` to `region-8` | regions of the map of tastes, in the order of the wheel: muted, one for each region, always with names of artists on it; never anything else |
+| `gold`, `platinum`, `diamond` | the [records](ranking-rules.md#records) of finished rankings, and the numbers of the first three tracks of a list, the rarest first (`TOP_THREE`); nothing else: they stay a reward. Their skins have their own shades of each (`frontend/src/lib/trophies/draw.ts`): whatever the drawing, one must tell gold, platinum and diamond apart at 24 pixels |
 | `ring` | keyboard focus |
 
 - Titles: `font-display`, extra bold. Text: `font-sans`.
@@ -65,19 +68,22 @@ Names follow shadcn, so its recipes work unchanged.
 - Hover lightens the surface, press scales the button down slightly, focus shows the `ring` outline.
 - A button whose action is running shows a spinner, ignores clicks and keeps the focus.
 - Every list has a loading skeleton, an empty state that says what to do, and an error with "Try again".
-- Actions shown on hover are always visible on touch screens.
+- Actions shown on hover are always visible on touch screens. One exception: the cover that starts a duel (`RankCover`), whose sign would
+  hide the picture.
 - With "reduce motion" set in the system, transitions and animations are cut, except the fade of the halo: only its
   colours change.
 
 ## Tooltips
 
-An icon-only button whose icon does not say everything gets a tooltip (`components/ui/tooltip.tsx`): a few
-words, shown on hover or keyboard focus. A toggle names its state in bold, then what it does. The button
-keeps its own accessible name. Not on a button that opens a menu or a dialog, and nothing that is only said
-there: a touch screen never shows it.
+A white bubble with a small arrow, shown on hover or keyboard focus. Nothing is only said there: a touch screen never shows it.
+
+- `components/ui/tooltip.tsx`, for an icon-only button whose icon does not say everything, in a few words. A toggle names its
+  state in bold, then what it does. The button keeps its own accessible name. Not on a button that opens a menu or a dialog.
+  A record and the music of the side bar have two lines: what it is in bold, then a detail.
+- `data-tip="…"` on any element, for plain text: an exact figure, a sign, a title (`components/ui/tips.tsx`). A title only has
+  its bubble when it is cut. Never `title`, whose grey bubble belongs to the browser.
 
 ## Long texts
 
-One line with an ellipsis and the full text as a tooltip. On the duel page, titles take up to two
-lines in a block of fixed height, so nothing moves from one duel to the next. Written on the cover, they take up
-to three lines, smaller when they are long.
+One line with an ellipsis and the full text as a tooltip. On the duel page, titles are written on the covers
+and take up to three lines, smaller when they are long.

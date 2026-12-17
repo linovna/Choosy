@@ -1,15 +1,12 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { LoaderCircleIcon } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router";
-import { DuelIcon } from "@/components/brand";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router";
+import { AlbumCard } from "@/components/album-card";
 import { Count } from "@/components/count";
 import { ErrorState, Skeleton } from "@/components/feedback";
-import { Cover } from "@/components/cover";
 import { SearchField } from "@/components/ui/search-field";
 import type { Album } from "@/lib/api";
 import { albumSearchQuery, deezerSearchQuery } from "@/lib/queries";
-import { useMyAlbum } from "@/lib/use-my-album";
 
 const GRID = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 md:grid-cols-4 xl:grid-cols-6";
 const TYPING_PAUSE = 250;
@@ -112,7 +109,10 @@ function Results({ title, albums }: { title: string; albums?: Album[] }) {
       <h2 className="mb-5 text-2xl">{title}</h2>
       {albums ? (
         <ul className={GRID}>
-          {albums.map((album) => (album.nb_people + album.nb_friends > 0 ? <RankedCard key={album.album_id} album={album} /> : <NewCard key={album.album_id} album={album} />))}
+          {albums.map((album) => {
+            const isRanked = album.nb_people + album.nb_friends > 0;
+            return <AlbumCard key={album.album_id} album={album} toEveryone={isRanked} detail={isRanked ? <RankedBy album={album} /> : "Not ranked yet"} />;
+          })}
         </ul>
       ) : (
         <Loading />
@@ -121,69 +121,10 @@ function Results({ title, albums }: { title: string; albums?: Album[] }) {
   );
 }
 
-const HIT = "block w-full truncate text-left font-semibold after:absolute after:inset-0 after:rounded-cover";
-
-/** Opens what everyone thinks of it. */
-function RankedCard({ album }: { album: Album }) {
-  return (
-    <Card
-      album={album}
-      detail={
-        // A friend may rank it without counting for everyone.
-        <>Ranked by {album.nb_people > 0 ? <Count n={album.nb_people} one="person" many="people" /> : <Count n={album.nb_friends} one="friend" />}</>
-      }
-    >
-      <Link to={`/albums/${album.album_id}`} title={album.title} className={HIT}>
-        {album.title}
-      </Link>
-    </Card>
-  );
-}
-
-/** Nobody's ranking can be shown: opens mine, or starts it. */
-function NewCard({ album }: { album: Album }) {
-  const { mine, start, isStarting } = useMyAlbum(album.album_id);
-  return (
-    <Card
-      album={album}
-      detail={mine ? "In your music" : "Not ranked yet"}
-      overlay={
-        !mine && (
-          <span className="absolute right-3 bottom-3 grid size-10 place-items-center rounded-full bg-foreground text-page shadow-lg" aria-hidden>
-            {isStarting ? <LoaderCircleIcon className="size-5 animate-spin" /> : <DuelIcon className="size-7" />}
-          </span>
-        )
-      }
-    >
-      {mine ? (
-        <Link to={`/playlists/${mine.playlist_id}`} title={album.title} className={HIT}>
-          {album.title}
-        </Link>
-      ) : (
-        <button type="button" onClick={() => !isStarting && start()} aria-busy={isStarting || undefined} aria-label={`Rank ${album.title}`} title={album.title} className={HIT}>
-          {album.title}
-        </button>
-      )}
-    </Card>
-  );
-}
-
-/** `children` is the title, whose link or button covers the whole card. */
-function Card({ album, detail, overlay, children }: { album: Album; detail: ReactNode; overlay?: ReactNode; children: ReactNode }) {
-  return (
-    <li className="group relative min-w-0">
-      <div className="relative mb-3">
-        <Cover src={album.picture_big ?? album.picture_med} className="w-full transition duration-300 ease-out-soft group-hover:brightness-75" />
-        {overlay}
-      </div>
-      {children}
-      <p className="truncate text-sm text-muted-foreground" title={album.artist}>
-        {album.artist}
-      </p>
-      <p className="truncate text-sm text-muted-foreground">{detail}</p>
-    </li>
-  );
-}
+/** A friend may rank it without counting for everyone. */
+const RankedBy = ({ album }: { album: Album }) => (
+  <>Ranked by {album.nb_people > 0 ? <Count n={album.nb_people} one="person" many="people" /> : <Count n={album.nb_friends} one="friend" />}</>
+);
 
 function Loading() {
   return (

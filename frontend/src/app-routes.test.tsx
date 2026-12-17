@@ -18,9 +18,12 @@ afterEach(() => vi.unstubAllGlobals());
 test("the profile and the list are asked for without waiting for the code, only once, and only signed in", async () => {
   const calls = fakeApi({
     "GET /auth/demo": () => ({ enabled: true }),
-    "GET /users/me": () => ({ user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, is_guest: false }),
+    "GET /users/me": () => ({ user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, is_guest: false }),
     "GET /playlists": () => [playlist()],
     "GET /friends": () => ({ friends: [], received: [], sent: [] }),
+    "GET /suggestions": () => ({ to_start: [], albums: [] }),
+    "GET /suggestions/artist": () => null,
+    "GET /final": () => ({ rankings_needed: 3, is_decided: false, is_over: false, progress: 0, finalists: [] }),
   });
   const asked = () => calls.map((c) => c.key).filter((key) => key !== "GET /auth/demo");
 
@@ -33,11 +36,11 @@ test("the profile and the list are asked for without waiting for the code, only 
   session.set("token");
   renderApp("/");
   await wait(50);
-  expect(asked()).toEqual(["GET /users/me", "GET /playlists"]);
-  expect(screen.queryByRole("heading", { name: "Your music" })).not.toBeInTheDocument();
+  expect(asked().sort()).toEqual(["GET /playlists", "GET /users/me"]);
+  expect(screen.queryByRole("heading", { name: "Up next" })).not.toBeInTheDocument();
 
   code.arrive();
-  expect(await screen.findByRole("heading", { name: "Your music" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Up next" })).toBeInTheDocument();
   await wait(100);
-  expect(asked()).toEqual(["GET /users/me", "GET /playlists", "GET /friends"]);
+  expect(asked().sort()).toEqual(["GET /final", "GET /friends", "GET /playlists", "GET /skins", "GET /suggestions", "GET /suggestions/artist", "GET /users/me"]);
 });

@@ -41,7 +41,7 @@ export const CATEGORIES: Category[] = [
   { name: "Latin", has: styled("latin"), extra: true },
 ];
 
-/** Enough to start, quick to import, and half the number of imports the server allows in a minute. */
+/** Enough to start, quick to import, and well under the number of imports the server allows in a minute. */
 export const MAX_PICKS = 10;
 
 /** In the order of the page: ages and styles alternate, and the first ones speak to the most people. */

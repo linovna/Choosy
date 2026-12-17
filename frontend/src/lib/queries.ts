@@ -1,6 +1,6 @@
 import { QueryClient, queryOptions, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
-import { api, ApiError, session, type Friends, type HiddenProfile, type Member, type Playlist, type Profile, type ProfilePlaylist, type RankedTrack, type User } from "@/lib/api";
+import { api, ApiError, session, type Comparison, type Friends, type HiddenProfile, type Member, type Playlist, type Profile, type ProfilePlaylist, type RankedTrack, type User } from "@/lib/api";
 
 export function createQueryClient() {
   return new QueryClient({
@@ -29,14 +29,37 @@ export const albumSearchQuery = (q: string) =>
 export const deezerSearchQuery = (q: string) =>
   // Asked once: neither Back nor a failure sends it again.
   queryOptions({ queryKey: ["albums", "deezer", q], queryFn: () => api.searchDeezer(q), staleTime: 10 * 60_000, retry: false });
+/** Without one, it is only asked for after `meQuery` says there is. */
+export const deezerProfileQuery = queryOptions({ queryKey: ["deezer-profile"], queryFn: api.deezerProfile, staleTime: 10 * 60_000, retry: false });
+/** Under the playlists, which any duel and any import put out of date: both change what to rank next. */
+export const toRankQuery = queryOptions({ queryKey: ["playlists", "to-rank"], queryFn: api.toRank });
+/** Another artist each day: no need to ask again before. */
+export const moreFromArtistQuery = queryOptions({ queryKey: ["more-from-artist"], queryFn: api.moreFromArtist, staleTime: 60 * 60_000, retry: false });
 export const albumQuery = (id: number) => queryOptions({ queryKey: ["albums", id], queryFn: () => api.album(id) });
 export const friendsQuery = queryOptions({ queryKey: ["friends"], queryFn: api.friends });
+export const inviteLinkQuery = (playlistId: number, befriends: boolean) =>
+  queryOptions({ queryKey: ["playlists", playlistId, "invite", befriends], queryFn: () => api.createInvite(playlistId, befriends) });
+export const inviteQuery = (token: string) => queryOptions({ queryKey: ["invites", token], queryFn: () => api.invite(token) });
+/** Forgotten with its page: the duels played meanwhile change it. */
+export const inviteComparisonQuery = (token: string) =>
+  queryOptions({ queryKey: ["invites", token, "comparison"], queryFn: () => api.inviteComparison(token), gcTime: 0 });
 export const friendRankingsQuery = (kind: Playlist["kind"], deezerId: number) =>
   queryOptions({ queryKey: ["friend-rankings", kind, deezerId], queryFn: () => api.friendRankings(kind, deezerId) });
 export const peopleSearchQuery = (q: string) => queryOptions({ queryKey: ["people", q], queryFn: () => api.searchPeople(q) });
+export const similarPeopleQuery = queryOptions({ queryKey: ["similar-people"], queryFn: api.similarPeople });
+/** Any duel may move me on it. */
+export const tasteMapQuery = queryOptions({ queryKey: ["taste-map"], queryFn: api.tasteMap, staleTime: 0 });
 export const suggestionsQuery = queryOptions({ queryKey: ["suggestions"], queryFn: api.suggestions });
+/** It comes from all the rankings: whatever changes one of them puts it out of date. */
+export const finalQuery = queryOptions({ queryKey: ["final"], queryFn: api.final });
+/** Read again each time it is shown: any duel may have earned one. */
+/** What this server offers without an account. Test accounts mean that it is in test mode. */
+export const demoQuery = queryOptions({ queryKey: ["demo"], queryFn: api.demoStatus, staleTime: Infinity });
+export const skinsQuery = queryOptions({ queryKey: ["skins"], queryFn: api.skins, staleTime: 0 });
 export const profileQuery = (username: string) =>
   queryOptions({ queryKey: ["profile", username], queryFn: () => api.profile(username) });
+export const comparisonQuery = (username: string) =>
+  queryOptions({ queryKey: ["profile", username, "comparison"], queryFn: () => api.comparison(username) });
 export const profilePlaylistsQuery = (username: string, kind: Playlist["kind"]) =>
   queryOptions({ queryKey: ["profile", username, kind], queryFn: () => api.profilePlaylists(username, kind) });
 
@@ -158,8 +181,10 @@ export function usePlaylistMutation<TVariables, TData>(
     scope: scope === undefined ? undefined : { id: scope },
     onSuccess: async (data, variables) => {
       void client.invalidateQueries({ queryKey: ["profile"] });
+      void client.invalidateQueries({ queryKey: finalQuery.queryKey });
       if (!onAnswer) return client.invalidateQueries({ queryKey: ["playlists"] });
       await onAnswer(client, data, variables);
+      void client.invalidateQueries({ queryKey: toRankQuery.queryKey });
       void client.invalidateQueries({ queryKey: playlistsQuery.queryKey, exact: true });
     },
   });
@@ -172,7 +197,7 @@ export function relationIn({ friends, received, sent }: Friends, id: number): Pr
 }
 
 /** A change of what others see of me: every list of people may show it. */
-export function useProfileMutation(mutationFn: () => Promise<User>) {
+export function useProfileMutation<TVariables = void>(mutationFn: (variables: TVariables) => Promise<User>) {
   const client = useQueryClient();
   return useMutation({
     mutationFn,
@@ -191,10 +216,12 @@ export function useFriendsMutation<TVariables>(mutationFn: (variables: TVariable
     onSuccess: (friends) => {
       client.setQueryData(friendsQuery.queryKey, friends);
       // At once, or the button would offer the same thing again until the profile is reloaded.
-      client.setQueriesData<Profile | HiddenProfile | ProfilePlaylist[]>({ queryKey: ["profile"] }, (old) =>
+      client.setQueriesData<Profile | HiddenProfile | ProfilePlaylist[] | Comparison | null>({ queryKey: ["profile"] }, (old) =>
         old && "relation" in old && old.relation !== "self" ? { ...old, relation: relationIn(friends, old.user.user_id) } : old,
       );
       void client.invalidateQueries({ queryKey: ["suggestions"] });
+      void client.invalidateQueries({ queryKey: toRankQuery.queryKey });
+      void client.invalidateQueries({ queryKey: ["similar-people"] });
       void client.invalidateQueries({ queryKey: ["friend-rankings"] });
       void client.invalidateQueries({ queryKey: ["albums"], predicate: ({ queryKey }) => queryKey[1] !== "deezer" });
       void client.invalidateQueries({ queryKey: ["profile"] });

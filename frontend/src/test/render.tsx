@@ -5,7 +5,15 @@ import { Toaster } from "sonner";
 // Loaded on demand by the app: here at once, so that no test waits for them.
 import "@/app-pages";
 import "@/components/first-albums";
+import "@/components/for-you";
 import "@/pages/duel";
+import "@/pages/final";
+import "@/pages/invite";
+import "@/components/visitor-shell";
+import "@/pages/how-it-works";
+import "@/pages/how-it-works-layout";
+import "@/pages/how-it-works-maths";
+import "@/pages/how-it-works-tastes";
 import { createRoutes } from "@/app-routes";
 import type { Contender, Playlist, Track } from "@/lib/api";
 import { createQueryClient } from "@/lib/queries";
@@ -43,7 +51,7 @@ export const playlist = (over: Partial<Playlist> = {}): Playlist => ({
   picture_med: null,
   picture_big: null,
   own_picture_big: null,
-  owner: { user_id: 1, username: "lea", avatar_url: null, avatar_design: null },
+  owner: { user_id: 1, username: "lea", avatar_url: null, avatar_design: null, record_skin: null },
   role: "owner",
   is_hidden: false,
   nb_members: 0,
@@ -51,6 +59,7 @@ export const playlist = (over: Partial<Playlist> = {}): Playlist => ({
   nb_comparisons: 0,
   placement_progress: 0,
   nb_rounds: 0,
+  last_duel_at: null,
   ...over,
 });
 

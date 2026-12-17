@@ -69,11 +69,11 @@ const SPRINGS: Record<Channel, [stiffness: number, damping: number, rest: number
 
 export type Spring = { value: number; target: number; speed: number };
 
-/** One step of a damped spring. Returns whether it still moves. */
-export function stepSpring(spring: Spring, stiffness: number, damping: number, dt: number): boolean {
+/** One step of a damped spring. Returns whether it still moves by more than `near`, the distance nobody sees. */
+export function stepSpring(spring: Spring, stiffness: number, damping: number, dt: number, near = 0.0005): boolean {
   spring.speed += (stiffness * (spring.target - spring.value) - damping * spring.speed) * dt;
   spring.value += spring.speed * dt;
-  if (Math.abs(spring.target - spring.value) > 0.0005 || Math.abs(spring.speed) > 0.005) return true;
+  if (Math.abs(spring.target - spring.value) > near || Math.abs(spring.speed) > near * 10) return true;
   spring.value = spring.target;
   spring.speed = 0;
   return false;
@@ -150,15 +150,24 @@ const SHUT: [top: number, bottom: number] = [0.5, 0.44];
 const DUCKED = 0.82;
 type Which = 0 | 1 | undefined;
 
-/** Between two drawings of the breath alone: too slow a movement to need sixty a second. */
-const BREATH_MS = 100;
+/**
+ * The least time between two drawings, in ms: sixty a second at most. A faster screen would only make the same movement
+ * cost two or four times more.
+ */
+const FRAME_MS = 11;
+/** The same for the breath and the drift of the gaze alone: too slow to need more than ten a second. */
+const SLOW_MS = 100;
+/** The longest step of a spring, in seconds: longer ones would make it unstable. */
+const STEP = 0.0085;
 /**
  * Below this radius on screen, in pixels, the breath and the drift of the gaze move by less than half a pixel, as in the
  * logo: nobody sees them, and they would keep the processor busy for as long as the page is open.
  */
 const SMALL = 16;
+/** A move smaller than this, in pixels of the screen, is not drawn. */
+const UNSEEN = 0.1;
 
-/** Writes an attribute only when it changes by something visible: each write makes the browser lay out and paint the drawing. */
+/** Writes an attribute only when it changes: each write makes the browser lay out and paint the drawing. */
 const written = new WeakMap<Element, Record<string, string>>();
 function write(node: Element, name: string, value: string) {
   let known = written.get(node);
@@ -167,33 +176,60 @@ function write(node: Element, name: string, value: string) {
   known[name] = value;
   node.setAttribute(name, value);
 }
-const short = (value: number) => String(Math.round(value * 100) / 100);
-const fine = (value: number) => String(Math.round(value * 1000) / 1000);
+/** Rounds to a multiple of `grain`, and to what can be written shortly. */
+const round = (value: number, grain: number) => String(+(Math.round(value / grain) * grain).toFixed(4));
+
+/** How much the eyes move: not at all, by what can be drawn slowly, or by what needs every frame. */
+type Pace = "still" | "slow" | "full";
 
 // One animation loop for every mascot on the page; it stops when all of them are at rest, and slows down when they only
-// breathe.
+// breathe or drift.
 const moving = new Set<Mascot>();
 let frame = 0;
-let breath: ReturnType<typeof setTimeout> | undefined;
+let slow: ReturnType<typeof setTimeout> | undefined;
+/** The frame asked for belongs to the slow pace. */
+let resumed = false;
 let last = 0;
 function loop(now: number) {
-  const dt = clamp((now - last) / 1000, 0.001, 0.034);
+  if (now - last < FRAME_MS) {
+    frame = requestAnimationFrame(loop);
+    return;
+  }
+  // Long enough for the slow pace; after a pause of the page, the eyes go on from where they were.
+  const dt = clamp((now - last) / 1000, 0.001, 0.15);
   last = now;
   frame = 0;
-  let active = false;
+  resumed = false;
+  let full = false;
   for (const mascot of moving) {
-    if (mascot.step(dt)) active = true;
-    else if (!mascot.breathes) moving.delete(mascot);
+    const pace = mascot.step(dt);
+    if (pace === "full") full = true;
+    else if (pace === "still") moving.delete(mascot);
   }
-  if (active) frame = requestAnimationFrame(loop);
-  else if (moving.size) breath = setTimeout(start, BREATH_MS);
+  if (full) frame = requestAnimationFrame(loop);
+  else if (moving.size) slow = setTimeout(resume, SLOW_MS);
 }
-/** At full speed, even when the loop was only breathing. */
+function resume() {
+  slow = undefined;
+  resumed = true;
+  frame ||= requestAnimationFrame(loop);
+}
+/** At full speed, even when the loop was slow. */
 function start() {
-  clearTimeout(breath);
-  if (frame) return;
-  last = performance.now();
+  if (frame && !resumed) return;
+  resumed = false;
+  cancelAnimationFrame(frame);
+  clearTimeout(slow);
+  slow = undefined;
+  // What is asked now starts now: the time already waited is not part of it.
+  last = performance.now() - 1000 / 60;
   frame = requestAnimationFrame(loop);
+}
+/** At the slow pace, unless something faster is going on. */
+function startSlowly() {
+  if (frame || slow !== undefined) return;
+  last = performance.now();
+  slow = setTimeout(resume, SLOW_MS);
 }
 
 export class Mascot {
@@ -214,6 +250,10 @@ export class Mascot {
   private following = false;
   private seen = true;
   private small = false;
+  /** Pixels of the screen for one unit of the drawing. Until it is known, as large as the eyes ever are. */
+  private scale = 5;
+  /** Only the drift of the gaze is moving the springs. */
+  private drifting = true;
   private poked?: Mood;
 
   constructor(
@@ -237,6 +277,7 @@ export class Mascot {
   /** Plays a mood now, cutting the one in progress. Resolves when it ends or is cut. */
   async play(mood: Mood, asked = true): Promise<void> {
     if (this.options.still) return;
+    if (this.behindWindow) return this.idleSoon();
     this.generation++;
     this.reset();
     this.busy = true;
@@ -270,7 +311,7 @@ export class Mascot {
     this.blinkSoon();
     this.driftSoon();
     this.idleSoon();
-    if (life.ambient) this.wake();
+    if (this.breathes) this.wakeSlowly();
   }
 
   /**
@@ -303,18 +344,14 @@ export class Mascot {
   lookAt(clientX: number, clientY: number) {
     if (this.options.still || !this.seen) return;
     const r = this.options.radius;
-    const offsets = this.eyes.map(({ parts }) => {
-      const matrix = parts.group.ownerSVGElement?.getScreenCTM?.();
-      if (!matrix) return null;
-      const scale = Math.hypot(matrix.a, matrix.b) || 1;
-      return [
-        (clientX - (matrix.a * parts.cx + matrix.c * parts.cy + matrix.e)) / scale,
-        (clientY - (matrix.b * parts.cx + matrix.d * parts.cy + matrix.f)) / scale,
-        scale,
-      ] as const;
-    });
-    if (offsets.includes(null)) return;
-    const nearest = Math.min(...offsets.map((offset) => Math.hypot(offset![0], offset![1]) * offset![2]));
+    const matrix = this.eyes[0]?.parts.group.ownerSVGElement?.getScreenCTM?.();
+    if (!matrix) return;
+    const scale = Math.hypot(matrix.a, matrix.b) || 1;
+    const offsets = this.eyes.map(
+      ({ parts: { cx, cy } }) =>
+        [(clientX - (matrix.a * cx + matrix.c * cy + matrix.e)) / scale, (clientY - (matrix.b * cx + matrix.d * cy + matrix.f)) / scale] as const,
+    );
+    const nearest = Math.min(...offsets.map(([dx, dy]) => Math.hypot(dx, dy))) * scale;
     const fromSide = Math.min(clientX, window.innerWidth - clientX) / window.innerWidth;
     const fromCorner = Math.hypot(fromSide, 1 - clientY / window.innerHeight);
     const share = Math.min(1, this.options.everywhere ? (fromCorner - CORNER) / CORNER_FADE : (NEAR - nearest) / FADE);
@@ -335,8 +372,7 @@ export class Mascot {
     }
     this.following = true;
     const [restX, restY] = this.held ?? this.rest;
-    offsets.forEach((offset, i) => {
-      const [dx, dy] = offset!;
+    offsets.forEach(([dx, dy], i) => {
       const distance = Math.hypot(dx, dy) || 1;
       const pull = Math.min(1, (distance / (distance + r * 1.6)) * 1.25) / distance;
       this.look(restX + (dx * pull - restX) * share, restY + (dy * pull - restY) * share, i as Which);
@@ -347,6 +383,7 @@ export class Mascot {
   show(seen: boolean, radius: number) {
     this.seen = seen;
     this.small = radius < SMALL;
+    if (radius > 0) this.scale = radius / this.options.radius;
     if (seen) this.wake();
     else moving.delete(this);
   }
@@ -359,55 +396,75 @@ export class Mascot {
     this.timers.clear();
     moving.delete(this);
     if (!moving.size) {
-      clearTimeout(breath);
+      clearTimeout(slow);
+      slow = undefined;
       cancelAnimationFrame(frame);
       frame = 0;
     }
+  }
+
+  /** Blurred behind a window: hardly seen, and each move would make the browser paint the blur again. */
+  private get behindWindow() {
+    return Boolean(this.eyes[0]?.parts.group.closest("[data-page-blur]"));
   }
 
   get breathes() {
     return Boolean(this.life?.ambient) && !this.small;
   }
 
-  /** Advances the springs and redraws. Returns whether something still moves, apart from the breath. */
-  step(dt: number): boolean {
+  /** Advances the springs and redraws. Returns the pace the next drawing needs. */
+  step(dt: number): Pace {
+    if (this.behindWindow) return "still";
     let active = false;
+    const near = UNSEEN / (this.options.radius * this.scale);
+    const steps = Math.ceil(dt / STEP);
     for (const { springs } of this.eyes)
       for (const c of CHANNELS)
-        for (let n = 0; n < 2; n++) if (stepSpring(springs[c], SPRINGS[c][0], SPRINGS[c][1], dt / 2)) active = true;
+        for (let n = 0; n < steps; n++) if (stepSpring(springs[c], SPRINGS[c][0], SPRINGS[c][1], dt / steps, near)) active = true;
     this.draw();
-    return active;
+    if (active && !this.drifting) return "full";
+    this.drifting = true;
+    return active || this.breathes ? "slow" : "still";
   }
 
   private draw() {
     const r = this.options.radius;
     const seconds = this.breathes ? performance.now() / 1000 : null;
+    const length = (value: number) => round(value, Math.max(0.01, UNSEEN / this.scale));
+    const ratio = (value: number) => round(value, Math.max(0.001, UNSEEN / (r * this.scale)));
     this.eyes.forEach(({ parts, springs }, i) => {
       const values = Object.fromEntries(CHANNELS.map((c) => [c, springs[c].value])) as Record<Channel, number>;
       // Each eye breathes and twinkles a little out of step with the other.
       const breath = seconds === null ? 1 : 1 + 0.012 * Math.sin(seconds * 1.7 + i * 1.3);
       if (seconds !== null) values.gl *= 1 + 0.1 * Math.sin(seconds * 5 + i * 3.9);
       const p = pose(r, values);
-      write(parts.group, "transform", `translate(${short(parts.cx + p.dx)} ${short(parts.cy + p.dy)}) scale(${fine(p.sx * breath)} ${fine(p.sy * breath)})`);
-      write(parts.lid, "y", short(p.lidY));
-      write(parts.lid, "height", short(p.lidHeight));
+      write(parts.group, "transform", `translate(${length(parts.cx + p.dx)} ${length(parts.cy + p.dy)}) scale(${ratio(p.sx * breath)} ${ratio(p.sy * breath)})`);
+      write(parts.lid, "y", length(p.lidY));
+      write(parts.lid, "height", length(p.lidHeight));
       for (const [node, circle, opacity] of [
         [parts.pupil, p.pupil, p.opacity],
         [parts.glint, p.glint, p.opacity],
         [parts.spark, p.spark, p.opacity * 0.75],
       ] as const) {
-        write(node, "cx", short(circle.cx));
-        write(node, "cy", short(circle.cy));
-        write(node, "r", short(circle.r));
-        write(node, "opacity", fine(opacity));
+        write(node, "cx", length(circle.cx));
+        write(node, "cy", length(circle.cy));
+        write(node, "r", length(circle.r));
+        write(node, "opacity", round(opacity, 0.01));
       }
     });
   }
 
   private wake() {
-    if (typeof requestAnimationFrame !== "function" || !this.seen) return;
+    if (typeof requestAnimationFrame !== "function" || !this.seen || this.behindWindow) return;
+    this.drifting = false;
     moving.add(this);
     start();
+  }
+
+  private wakeSlowly() {
+    if (typeof requestAnimationFrame !== "function" || !this.seen || this.behindWindow) return;
+    moving.add(this);
+    startSlowly();
   }
 
   private set(channel: Channel, target: number, which?: Which) {
@@ -506,7 +563,15 @@ export class Mascot {
     this.later(
       () => {
         if (!this.life) return;
-        if (!this.busy && !this.following && !this.small) this.look(this.base[0] + (Math.random() - 0.5) * 0.09, this.base[1] + (Math.random() - 0.5) * 0.07);
+        if (!this.busy && !this.following && !this.small) {
+          const x = this.base[0] + (Math.random() - 0.5) * 0.09;
+          const y = this.base[1] + (Math.random() - 0.5) * 0.07;
+          for (const { springs } of this.eyes) {
+            springs.gx.target = x;
+            springs.gy.target = y;
+          }
+          this.wakeSlowly();
+        }
         this.driftSoon();
       },
       400 + Math.random() * 1200,

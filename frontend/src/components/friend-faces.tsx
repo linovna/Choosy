@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { EllipsisIcon } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -8,7 +8,8 @@ import { Dialog } from "@/components/ui/dialog";
 import type { FriendRanking, Playlist } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { percent, plural } from "@/lib/format";
-import { friendRankingsQuery, friendsQuery, useMe } from "@/lib/queries";
+import { onIntent } from "@/lib/intent";
+import { friendRankingsQuery, friendsQuery, prefetchPlaylist, useMe } from "@/lib/queries";
 
 const SHOWN = 5;
 const FACE =
@@ -27,6 +28,7 @@ interface FriendFacesProps {
 /** The friends who rank this music too: each face opens their ranking. Nothing without any. */
 export function FriendFaces({ kind, deezerId, except, className }: FriendFacesProps) {
   const [open, setOpen] = useState(false);
+  const client = useQueryClient();
   const { data: me } = useMe();
   const registered = me !== undefined && !me.is_guest;
   // The side bar loads them anyway: without any friend, there is nothing to ask.
@@ -45,8 +47,9 @@ export function FriendFaces({ kind, deezerId, except, className }: FriendFacesPr
             <Link
               to={`/playlists/${f.playlist_id}`}
               className={cn("relative", FACE)}
-              title={`${f.username}: ${effort(f)}`}
+              data-tip={`${f.username}: ${effort(f)}`}
               aria-label={`${f.username}'s ranking`}
+              {...onIntent(() => prefetchPlaylist(client, f))}
             >
               <Avatar person={f} />
             </Link>
@@ -54,7 +57,7 @@ export function FriendFaces({ kind, deezerId, except, className }: FriendFacesPr
         ))}
         {friends.length > SHOWN && (
           <li className="flex">
-            <button type="button" onClick={() => setOpen(true)} className={cn("relative", FACE)} title="See them all" aria-label="See all the friends who ranked it">
+            <button type="button" onClick={() => setOpen(true)} className={cn("relative", FACE)} data-tip="See them all" aria-label="See all the friends who ranked it">
               <span className="grid size-9 place-items-center rounded-full bg-elevated">
                 <EllipsisIcon className="size-4" />
               </span>
@@ -64,7 +67,7 @@ export function FriendFaces({ kind, deezerId, except, className }: FriendFacesPr
       </ul>
       <p className="text-sm text-muted-foreground">{title}</p>
       <Dialog open={open} onOpenChange={setOpen} title={title}>
-        <ul className="max-h-96 overflow-y-auto">
+        <ul className="-mx-3 max-h-96 overflow-y-auto px-3">
           {friends.map((f) => (
             <PersonRow key={f.user_id} person={f} to={`/playlists/${f.playlist_id}`} detail={effort(f)} onOpen={() => setOpen(false)} />
           ))}

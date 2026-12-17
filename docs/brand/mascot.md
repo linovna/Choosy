@@ -65,6 +65,10 @@ Not done:
 - the eyes turned, slanted or stretched out of a mood;
 - the eyes as a loading spinner or as a progress indicator.
 
+One exception: the [skins](../ranking-rules.md#skins) of the records, small collectables where the eyes may be in metal, or belong to
+an owl, a cat or a cup. They are drawings of the mascot, not the mascot: they only move under the pointer, with a [mood](#moods) of their own, and appear
+nowhere else.
+
 ## Motion
 
 - **Springs, not timelines.** Gaze, size, jump, pupil, lids and glint are each a damped spring: a move starts
@@ -78,7 +82,10 @@ Not done:
   the glint that never stop, each eye a little out of step with the other.
 - **Nothing drawn that nobody sees.** At the size of the logo, the breath, the twinkle and the drift move by less than half
   a pixel: the eyes leave them out. Out of sight, they stop drawing. They are on every page, so they must cost nothing at
-  rest.
+  rest. Larger, they draw the breath and the drift ten times a second, and a real move sixty times, even on a faster screen.
+- **Never a `backdrop-blur` under the eyes or around them.** The browser computes the blur of the whole surface again each time
+  something moves over it, which slows the computer down. Behind a window, the page itself is blurred, once
+  (`lib/page-blur.ts`), and its eyes pause. The bar at the top of small screens is nearly opaque instead.
 - **Following the pointer, only from close.** The eyes follow the pointer when it comes within 360 pixels
   of them, the corner of the page around the logo. Each eye aims on its own, so they converge on what is
   close; over the last 140 pixels the gaze leaves rest little by little. Further away they are at rest:
@@ -124,8 +131,9 @@ The first real meeting with the mascot: the eyes climb on the edge of the window
 | Moment | The eyes |
 |---|---|
 | The window opens | Peep over the edge, climb on it, look at the person and `plead` |
+| The pointer moves | [Follow it](#motion), like all the large eyes |
 | Something is typed | Read it, from left to right. Typing cuts any mood |
-| Nothing is typed for a while | `eager`, then `plead`, in turn |
+| Nothing is typed for a while, and the pointer is still | `eager`, then `plead`, in turn |
 | An answer is given | `delight` |
 | The password | Go down and shut, so as not to look. Now and then they `peek`, and shut at once if the person types |
 | Something is refused | `startle` |
@@ -142,7 +150,7 @@ choice just made, ignore the pointer, and do not come with "reduce motion". `com
 - during the duels, over the covers: about one pair of tracks out of 40;
 - elsewhere, a few seconds after a page opens, about one page out of 15: over a cover of a list, or over the cover or the
   ranking button of a playlist. Only an edge that shows can hide them: no visit over bare background;
-- never twice within three minutes, and never behind a dialog or a menu.
+- never twice within three minutes, whatever the pages and even if the app is loaded again, and never behind a dialog or a menu.
 
 The eyes never stay in the air. They belong to a cover: never over the space between two, up with the edge of the one that
 grows under the pointer, and along with the covers under the finger. Once the duel is answered they jump and dive before

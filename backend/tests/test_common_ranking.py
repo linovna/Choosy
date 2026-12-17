@@ -8,7 +8,7 @@ from test_social import add, my_id
 
 from app.core.config import get_settings
 from app.models import AppUser
-from app.services.common_ranking import common_scores, preferred_share
+from app.services.common_ranking import Opinion, common_ranking, measure
 
 ENOUGH = get_settings().min_people_for_common_scores
 TRACKS = range(1, 6)
@@ -41,16 +41,62 @@ def scores(client, headers) -> dict[int, float | None]:
     return {t["track"]["track_id"]: t["score"] for t in album(client, headers).json()["tracks"]}
 
 
-def test_preferred_share():
-    assert preferred_share({1: 900, 2: 800, 3: 700}) == {1: 1, 2: 0.5, 3: 0}
-    assert preferred_share({1: 900, 2: 800, 3: 800}) == {1: 1, 2: 0.25, 3: 0.25}
-    assert preferred_share({1: 900}) == preferred_share({}) == {}
+def opinions(ratings: dict[int, float], doubt: float = 60) -> dict[int, Opinion]:
+    return {track_id: Opinion(rating, doubt) for track_id, rating in ratings.items()}
 
 
-def test_common_scores_are_one_voice_per_person_whatever_the_scale():
-    assert common_scores([{1: 2000, 2: 100}, {1: 801, 2: 802}], at_least=2) == {1: 0.5, 2: 0.5}
-    # A track that too few people ranked has no score, but still says something about the others.
-    assert common_scores([{1: 3, 2: 2, 3: 1}, {1: 2, 2: 1}], at_least=2) == {1: 1, 2: 0.25}
+def score_of(people: list[dict[int, Opinion]], track_id: int = 1) -> float:
+    return common_ranking(people, at_least=1)[track_id].score
+
+
+def test_the_gaps_count_not_only_the_places():
+    narrow = [opinions({1: 840, 2: 800, 3: 760})] * 10
+    wide = [opinions({1: 1200, 2: 800, 3: 400})] * 10
+    assert 0.5 < score_of(narrow) < 0.65
+    assert score_of(wide) > 0.85
+    assert score_of(wide, 2) == pytest.approx(0.5, abs=0.01)
+
+
+def test_only_the_gaps_of_a_person_count_not_their_level():
+    """Someone who only ranked the best tracks does not lower them: their ratings are around the middle too."""
+    everything = [opinions({1: 1100, 2: 1000, 3: 700, 4: 400})] * 10
+    best_only = [opinions({1: 850, 2: 750})] * 10
+    alone, together = (common_ranking(people, at_least=1) for people in (everything, everything + best_only))
+    assert together[2].score == pytest.approx(alone[2].score, abs=0.03)
+
+
+def test_a_sure_ranking_weighs_more_without_deciding_alone():
+    likes_first, likes_second = {1: 1000, 2: 800, 3: 600}, {1: 800, 2: 1000, 3: 600}
+    assert score_of([opinions(likes_first, 60), opinions(likes_second, 200)]) > score_of(
+        [opinions(likes_first, 60), opinions(likes_second, 200)], 2
+    )
+    # Three people against one, even one who played far more.
+    crowd = [opinions(likes_second, 90)] * 3 + [opinions(likes_first, 20)]
+    assert score_of(crowd, 2) > score_of(crowd, 1)
+
+
+def test_people_who_do_not_agree_bring_the_scores_closer():
+    one_taste = [opinions({1: 1000, 2: 800, 3: 600})] * 10
+    two_tastes = [opinions({1: 1400, 2: 800, 3: 200})] * 5 + [opinions({1: 600, 2: 800, 3: 1000})] * 5
+    assert 0.5 < score_of(two_tastes) < score_of(one_taste)
+    assert common_ranking(two_tastes, at_least=1)[1].track.doubt > common_ranking(one_taste, at_least=1)[1].track.doubt
+
+
+def test_the_hold_on_a_rating_is_taken_back():
+    """A few duels leave the ratings near their start, which is not an opinion."""
+    value, said = measure(Opinion(860, 200))
+    assert value > 60 and 1 / said > 200**2
+    assert measure(Opinion(800, 300)) is None
+
+
+def test_a_track_that_too_few_people_ranked_has_no_score():
+    people = [opinions({1: 900, 2: 800, 3: 700}), opinions({1: 900, 2: 800})]
+    assert common_ranking(people, at_least=2).keys() == {1, 2}
+    assert common_ranking(people, at_least=3) == common_ranking([], at_least=1) == {}
+
+
+def test_duels_that_say_nothing_give_even_scores():
+    assert score_of([opinions({1: 800, 2: 800, 3: 800}, doubt=300)]) == 0.5
 
 
 def test_the_common_ranking_of_an_album(client, fans, session_factory):
@@ -62,7 +108,18 @@ def test_the_common_ranking_of_an_album(client, fans, session_factory):
         ENOUGH,
     )
     assert [t["track"]["track_id"] for t in body["tracks"]] == list(TRACKS)
-    assert [t["score"] for t in body["tracks"]] == pytest.approx([0.8, 0.65, 0.5, 0.35, 0.2])
+    found = [t["score"] for t in body["tracks"]]
+    assert found == sorted(found, reverse=True) and found[2] == pytest.approx(0.5)
+    # A few points apart: nobody could tell them apart, and the page says so.
+    assert len({t["tie_group"] for t in body["tracks"]}) == 1 and body["one_in"] is None
+
+
+def test_the_favourite_of_everyone_stands_out(client, fans, session_factory):
+    for _, playlist_id in fans:
+        rate(session_factory, playlist_id, {1: 1500, 2: 830, 3: 810, 4: 790, 5: 770})
+    body = album(client, fans[0][0]).json()
+    assert body["one_in"] >= 20
+    assert body["tracks"][0]["tie_group"] is None and body["tracks"][0]["score"] > 0.9
 
 
 def test_too_few_people_have_no_common_rating(client, fans):
@@ -115,7 +172,7 @@ def test_a_guest_sees_the_ratings_and_counts_once_they_have_an_account(client, f
     visitor = guest(client)
     playlist_id = import_playlist(client, visitor, ref=ALBUM).json()["playlist"]["playlist_id"]
     rate(session_factory, playlist_id, BEST_FIRST)
-    assert scores(client, visitor)[1] == 1
+    assert scores(client, visitor)[1] > 0.5
     assert album(client, visitor).json()["nb_people"] == ENOUGH
     res = client.post(
         f"{API}/auth/convert", json={"email": "n@example.com", "password": "password123"}, headers=visitor

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { session } from "@/lib/api";
 import { fakeApi, playlist, renderApp, track } from "@/test/render";
 
-const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, is_guest: false, is_suggested: true, visibility: "public" };
+const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
 const album = (over = {}) => playlist({ playlist_id: 2, kind: "album", deezer_id: 302127, title: "Discovery", artist: "Daft Punk", release_date: "2001-03-07", ...over });
 const base = {
   "GET /users/me": () => lea,
@@ -14,9 +14,9 @@ const base = {
 beforeEach(() => session.set("token"));
 afterEach(() => vi.unstubAllGlobals());
 
-test("albums and playlists are apart on the home page", async () => {
+test("albums and playlists are apart in your music", async () => {
   fakeApi({ ...base, "GET /playlists": () => [playlist(), album()] });
-  renderApp("/");
+  renderApp("/music");
   const albums = within(await screen.findByRole("region", { name: "Albums" }));
   expect(albums.getByRole("link", { name: "Discovery" })).toHaveAttribute("href", "/playlists/2");
   expect(albums.getByText("Daft Punk")).toBeInTheDocument();
@@ -38,11 +38,28 @@ test("an album shows its artist, and no update date", async () => {
   await waitFor(() => expect(calls.find((c) => c.key === "PATCH /playlists/2")?.body).toEqual({ is_hidden: true }));
 });
 
+test("the ranking of everyone opens next to one's own", async () => {
+  fakeApi({
+    ...base,
+    "GET /playlists": () => [album()],
+    "GET /playlists/2": () => album(),
+    "GET /albums/302127": () => ({
+      album_id: 302127, title: "Discovery", artist: "Daft Punk", picture_med: null, picture_big: null, release_date: null,
+      nb_people: 12, nb_friends: 0, people_needed: 5, one_in: null, tracks: [{ track: track(1), score: 0.9, tie_group: null }],
+    }),
+  });
+  renderApp("/playlists/2");
+  await userEvent.click(await screen.findByRole("link", { name: "Everyone" }));
+  expect(await screen.findByText("90%")).toBeInTheDocument();
+  expect(screen.getByText("Ranked by 12 people")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Rank" })).toBeInTheDocument();
+});
+
 test("a visitor ranks the same album, not the playlist with that number", async () => {
   const calls = fakeApi({
     ...base,
     "GET /playlists": () => [],
-    "GET /playlists/2": () => album({ owner: { user_id: 2, username: "max", avatar_url: null, avatar_design: null }, role: "viewer" }),
+    "GET /playlists/2": () => album({ owner: { user_id: 2, username: "max", avatar_url: null, avatar_design: null, record_skin: null }, role: "viewer" }),
     "POST /playlists/import": () => ({ status: "imported", playlist: album({ playlist_id: 3 }), skipped: [], without_preview: [] }),
   });
   const router = renderApp("/playlists/2");
@@ -55,6 +72,7 @@ test("the import dialog starts afresh each time", async () => {
   fakeApi({
     ...base,
     "GET /playlists": () => [album()],
+    "POST /playlists/link": () => ({ kind: "album", deezer_id: 302127 }),
     "POST /playlists/import": () => ({ status: "exists", playlist: album(), skipped: [], without_preview: [] }),
   });
   renderApp("/");

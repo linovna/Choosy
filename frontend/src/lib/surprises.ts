@@ -8,14 +8,17 @@ import { reducedMotion } from "@/lib/motion";
 export const DUEL_CHANCE = 1 / 40;
 /** One page opened out of 15. */
 export const PAGE_CHANCE = 1 / 15;
-/** The least time between two visits, in ms. */
+/** The least time between two visits, whatever the page, in ms. */
 export const QUIET = 3 * 60_000;
 
 /** A place the eyes can come up from: above its bottom edge. */
 export type Perch = { element: Element; come: () => void };
 
 const perches = new Set<Perch>();
-let lastVisit = -Infinity;
+
+/** When the eyes last came: kept in the browser, since the page may have been loaded again, or be open twice. */
+const LAST_VISIT = "choosy_last_visit";
+const sinceLastVisit = () => Date.now() - Number(localStorage.getItem(LAST_VISIT));
 
 export function addPerch(perch: Perch) {
   perches.add(perch);
@@ -30,13 +33,13 @@ export function maybeSurprise(chance: number, delay: number): () => void {
 }
 
 function surprise() {
-  if (Date.now() - lastVisit < QUIET || document.hidden || reducedMotion()) return;
+  if (sinceLastVisit() < QUIET || document.hidden || reducedMotion()) return;
   // Not while a dialog or a menu is open: they would come behind it.
   if (document.querySelector("[role='dialog'], [role='alertdialog'], [role='menu']")) return;
   const visible = [...perches].filter(({ element }) => isInView(element));
   const perch = visible[Math.floor(Math.random() * visible.length)];
   if (!perch) return;
-  lastVisit = Date.now();
+  localStorage.setItem(LAST_VISIT, String(Date.now()));
   perch.come();
 }
 

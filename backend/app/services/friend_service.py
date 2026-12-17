@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 
 from fastapi import HTTPException, status
-from sqlalchemy import CompoundSelect, func, or_, select, union, union_all
+from sqlalchemy import CompoundSelect, Subquery, func, or_, select, union, union_all
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
@@ -10,7 +10,7 @@ from app.models.app_user import AppUser, has_username
 from app.models.friendship import Friendship
 from app.schemas.social import FriendsResponse, Relation, SuggestedFriend, UserSummary
 
-SUGGESTIONS = 10
+SUGGESTIONS = 4
 SEARCH_RESULTS = 10
 
 
@@ -21,6 +21,26 @@ def friends_of(user_id: int) -> CompoundSelect:
         select(Friendship.user_high_id).where(Friendship.user_low_id == user_id, accepted),
         select(Friendship.user_low_id).where(Friendship.user_high_id == user_id, accepted),
     )
+
+
+def linked_to(user_id: int) -> CompoundSelect:
+    """Ids of someone's friends, and of those with a request waiting on either side."""
+    return union(
+        select(Friendship.user_high_id).where(Friendship.user_low_id == user_id),
+        select(Friendship.user_low_id).where(Friendship.user_high_id == user_id),
+    )
+
+
+def friends_of_friends(user_id: int) -> Subquery:
+    """`person_id`: the friends of each friend, as many times as there are friends in common; oneself included."""
+    accepted = Friendship.accepted_at.is_not(None)
+    # The friendship can be in either direction.
+    return union_all(
+        select(Friendship.user_high_id.label("person_id")).where(
+            Friendship.user_low_id.in_(friends_of(user_id)), accepted
+        ),
+        select(Friendship.user_low_id).where(Friendship.user_high_id.in_(friends_of(user_id)), accepted),
+    ).subquery()
 
 
 class FriendService:
@@ -73,6 +93,23 @@ class FriendService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Friend request not found")
         self._accept(db, link)
 
+    def befriend(self, db: Session, *, user_id: int, other_id: int) -> None:
+        """Friends at once: both agreed in another way than a request. Harmless if they already are."""
+        link = self._link(db, user_id, other_id)
+        if not link:
+            low, high = sorted((user_id, other_id))
+            link = Friendship(user_low_id=low, user_high_id=high, requested_by_id=other_id)
+            db.add(link)
+        if link.accepted_at:
+            return
+        try:
+            self._accept(db, link)
+        except IntegrityError:
+            # Sent twice, or a request came at the same moment.
+            db.rollback()
+            if (link := self._link(db, user_id, other_id)) and not link.accepted_at:
+                self._accept(db, link)
+
     def remove(self, db: Session, *, user_id: int, other_id: int) -> None:
         """Ends a friendship, declines a request or takes one back."""
         link = self._link(db, user_id, other_id)
@@ -83,26 +120,14 @@ class FriendService:
 
     def suggestions(self, db: Session, *, user_id: int) -> list[SuggestedFriend]:
         """Friends of friends, most friends in common first."""
-        accepted = Friendship.accepted_at.is_not(None)
-        # The friends of each friend. The friendship can be in either direction.
-        pairs = union_all(
-            select(Friendship.user_high_id.label("person_id")).where(
-                Friendship.user_low_id.in_(friends_of(user_id)), accepted
-            ),
-            select(Friendship.user_low_id).where(Friendship.user_high_id.in_(friends_of(user_id)), accepted),
-        ).subquery()
-        # Friends already, or a request waiting on either side.
-        linked = union(
-            select(Friendship.user_high_id).where(Friendship.user_low_id == user_id),
-            select(Friendship.user_low_id).where(Friendship.user_high_id == user_id),
-        )
+        pairs = friends_of_friends(user_id)
         in_common = func.count()
         people = db.execute(
             select(AppUser, in_common)
             .join(pairs, pairs.c.person_id == AppUser.user_id)
             .where(
                 AppUser.user_id != user_id,
-                AppUser.user_id.not_in(linked),
+                AppUser.user_id.not_in(linked_to(user_id)),
                 AppUser.is_active,
                 AppUser.is_suggested,
                 AppUser.is_guest.is_(False),

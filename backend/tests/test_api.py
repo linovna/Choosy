@@ -7,6 +7,7 @@ from sqlalchemy import event, select, update
 
 from app.core import config
 from app.core.security import NO_PASSWORD, verify_password
+from app.core.usernames import FIRST_WORDS
 from app.models import AppUser, Comparison, Playlist, PlaylistTrack, Track
 from app.services import demo_service
 from app.services.matchmaking_service import MatchmakingService
@@ -65,7 +66,7 @@ def test_the_given_username_tells_nothing_of_the_email(client):
         res = client.post(f"{API}/auth/register", json={"email": f"{name}@example.com", "password": "password123"})
         # Signing up signs in.
         headers = {"Authorization": f"Bearer {res.json()['access_token']}"}
-        assert client.get(f"{API}/users/me", headers=headers).json()["username"].startswith("listener-")
+        assert client.get(f"{API}/users/me", headers=headers).json()["username"].split()[0] in FIRST_WORDS
 
 
 def test_production_refuses_a_default_secret(monkeypatch):
@@ -433,6 +434,29 @@ def test_much_better_counts_as_a_win_and_moves_more(client, auth, playlist_id):
     assert gain("A+") > 1.5 * gain("A") > 0
 
 
+def test_an_answer_just_given_can_become_much_better(client, auth, playlist_id, session_factory):
+    def send(result, pair=(101, 102), headers=auth, **more):
+        body = {"playlist_id": playlist_id, "track_a_id": pair[0], "track_b_id": pair[1], "result": result, **more}
+        return client.post(f"{API}/matchups/result", json=body, headers=headers)
+
+    first = send("A").json()
+    second = send("A+", replaces=first["comparison_id"]).json()
+    assert second["rating_a_before"] == first["rating_a_before"]
+    assert second["rating_a_after"] > first["rating_a_after"]
+    assert second["nb_comparisons"] == 1
+    assert figures(ranking(client, auth, playlist_id))[101] == (1, 1, 0, 0)
+    with session_factory() as db:
+        assert [c.result for c in db.scalars(select(Comparison))] == ["A+"]
+
+    # Refused as a whole: what was there stays.
+    before = ranking(client, auth, playlist_id)
+    assert send("A+", pair=(102, 103), replaces=second["comparison_id"]).status_code == 400
+    assert send("A+", headers=sign_up(client, "max"), replaces=second["comparison_id"]).status_code == 404
+    assert ranking(client, auth, playlist_id) == before
+    send("A", pair=(103, 104))
+    assert send("A+", replaces=second["comparison_id"]).status_code == 409
+
+
 def test_a_skipped_duel_changes_nothing_and_its_pair_waits(client, auth, playlist_id, session_factory):
     before = ranking(client, auth, playlist_id)
     pair, res = play(client, auth, playlist_id, "S")
@@ -734,7 +758,7 @@ def test_a_guest_becomes_an_account_and_keeps_everything(client, deezer, session
     new = {"Authorization": f"Bearer {res.json()['access_token']}"}
     me = client.get(f"{API}/users/me", headers=new).json()
     assert (me["email"], me["is_guest"]) == ("nina@example.com", False)
-    assert me["username"].startswith("listener-")
+    assert me["username"].split()[0] in FIRST_WORDS
 
     with session_factory() as db:
         db.execute(update(AppUser).values(created_at=datetime.now(UTC) - timedelta(days=3)))

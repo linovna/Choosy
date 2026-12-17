@@ -1,17 +1,95 @@
+import { use, useEffect, useRef, type Ref } from "react";
+import { Link } from "react-router";
+import { Glint, shine, Sparks } from "@/components/brilliance";
 import { cn } from "@/lib/cn";
 import type { Playlist, RecordName } from "@/lib/api";
 import { compact, percent, plural } from "@/lib/format";
 import { RECORD_NAMES, recordOf } from "@/lib/ranking";
+import { skinNamed, skinOf, trophyFacets, trophyScene, trophyUrl } from "@/lib/trophies";
+import { play, stop } from "@/lib/trophies/motions";
+import { WornSkin } from "@/lib/worn-skin";
 
 const DISCS: Record<RecordName, string> = {
   gold: "record-gold",
   platinum: "record-platinum",
-  diamond: "record-diamond record-cut",
+  diamond: "record-iridescent",
 };
 const STROKES: Record<RecordName, string> = { gold: "stroke-gold", platinum: "stroke-platinum", diamond: "stroke-diamond" };
 
-export function RecordDisc({ record, className }: { record: RecordName; className?: string }) {
-  return <span aria-hidden className={cn("block rounded-full", DISCS[record], className)} />;
+interface RecordDiscProps {
+  record: RecordName;
+  /** Instead of the one worn here. */
+  skin?: string | null;
+  /** Which ranking earned it: some skins draw each one differently. */
+  ranking?: number;
+  /** It also moves once it is there, after this many ms. */
+  arrives?: number;
+  /** Before it moves, in ms: side by side, they follow each other. */
+  delay?: number;
+  /** A diamond sparkles now and then, even when nobody comes near: for the few places made to look at it. */
+  twinkles?: boolean;
+  className?: string;
+}
+
+/** A record, in the skin of the person it belongs to. It moves when the pointer enters the `group` around it. */
+export function RecordDisc({ record, skin, ranking, arrives, delay = 0, twinkles = false, className }: RecordDiscProps) {
+  const worn = use(WornSkin);
+  const name = skinOf(skin === undefined ? worn : skin);
+  const { motion, scene } = skinNamed(name);
+  const hasScene = scene !== undefined;
+  const url = trophyUrl(name, record, ranking);
+  const disc = useRef<HTMLElement>(null);
+  const diamond = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const { current } = disc;
+    if (!current) return;
+    const image = current instanceof HTMLImageElement ? current : current.querySelector("img");
+    let timers: number[] = [];
+    const moveAfter = (wait: number) => {
+      const ms = play(current, motion, wait);
+      if (!ms) return;
+      if (diamond.current) shine(diamond.current, ms, wait);
+      if (!image || !url || !hasScene) return;
+      // The same drawing with its parts in motion, for as long as it lasts.
+      timers.forEach((timer) => window.clearTimeout(timer));
+      timers = [
+        window.setTimeout(() => (image.src = trophyScene(name, record, ranking)!), wait),
+        window.setTimeout(() => (image.src = url), wait + ms + 100),
+      ];
+    };
+    const move = () => moveAfter(delay);
+    if (arrives !== undefined) moveAfter(arrives);
+    const group = current.closest(".group");
+    group?.addEventListener("pointerenter", move);
+    return () => {
+      group?.removeEventListener("pointerenter", move);
+      timers.forEach((timer) => window.clearTimeout(timer));
+      // One that waits would keep the next from starting.
+      stop(current);
+      if (image && url) image.src = url;
+    };
+  }, [name, record, ranking, url, motion, hasScene, arrives, delay]);
+
+  if (record === "diamond")
+    return (
+      <span ref={diamond} aria-hidden className={cn("relative block", !url && "rounded-full", className)}>
+        <span ref={disc} className="relative block size-full">
+          {url ? <img src={url} alt="" draggable={false} className="block size-full" /> : <span className={cn("block size-full rounded-full", DISCS.diamond)} />}
+          <Glint shape={url} facets={trophyFacets(name)} />
+        </span>
+        <Sparks twinkles={twinkles} />
+      </span>
+    );
+  if (url) return <img ref={disc as Ref<HTMLImageElement>} src={url} alt="" draggable={false} className={cn("block", className)} />;
+  return <span ref={disc} aria-hidden className={cn("block rounded-full", DISCS[record], className)} />;
+}
+
+interface RankingBadgeProps {
+  playlist: Pick<Playlist, "placement_progress" | "nb_rounds"> & { playlist_id?: number };
+  /** Instead of the one worn here. */
+  skin?: string | null;
+  className?: string;
+  ref?: Ref<HTMLDivElement>;
 }
 
 /**
@@ -19,12 +97,15 @@ export function RecordDisc({ record, className }: { record: RecordName; classNam
  * with a thin ring around it that fills up to the next record. The figure shows when the mouse is over the card, which
  * must be a `group`.
  */
-export function RankingBadge({ playlist, className }: { playlist: Pick<Playlist, "placement_progress" | "nb_rounds">; className?: string }) {
+export function RankingBadge({ playlist, skin, className, ref }: RankingBadgeProps) {
+  const worn = use(WornSkin);
+  const { draw } = skinNamed(skinOf(skin === undefined ? worn : skin));
   const { record, next, progress } = recordOf(playlist);
   const label = record ? `${record} record` : progress > 0 ? `${percent(progress)} ranked` : "Not ranked yet";
   const [radius, width] = record ? [17.5, 2] : [14, 4];
   return (
     <div
+      ref={ref}
       role="img"
       aria-label={label}
       className={cn("pointer-events-none absolute grid size-8 place-items-center rounded-full bg-page shadow-lg sm:size-9", className)}
@@ -42,7 +123,12 @@ export function RankingBadge({ playlist, className }: { playlist: Pick<Playlist,
         )}
       </svg>
       {record ? (
-        <RecordDisc record={record} className="size-4/5 transition-transform duration-1000 ease-out-soft group-hover:rotate-360" />
+        <RecordDisc
+          record={record}
+          skin={skin}
+          ranking={playlist.playlist_id}
+          className={draw ? "size-[86%]" : "size-4/5"}
+        />
       ) : (
         progress > 0 && (
           <span aria-hidden className="text-[0.625rem] font-semibold tabular-nums opacity-0 transition-opacity group-hover:opacity-100">
@@ -54,24 +140,39 @@ export function RankingBadge({ playlist, className }: { playlist: Pick<Playlist,
   );
 }
 
-/** As many discs as records, until there are too many to count at a glance. */
+/** As many discs as records, up to a small pile; beyond, their number goes with it. */
 const MOST_DISCS = 3;
 
+interface RecordShelfProps {
+  records: Record<RecordName, number>;
+  /** For one's own: it leads to the wall where they hang. */
+  toCollection?: boolean;
+  className?: string;
+}
+
 /** The records someone has, best first. Never out of how many: adding an album must not look like falling behind. */
-export function RecordShelf({ records, className }: { records: Record<RecordName, number>; className?: string }) {
+export function RecordShelf({ records, toCollection = false, className }: RecordShelfProps) {
+  const isDrawn = skinNamed(skinOf(use(WornSkin))).draw !== undefined;
   const owned = RECORD_NAMES.filter((name) => records[name] > 0).reverse();
   if (owned.length === 0) return null;
-  return (
-    <ul aria-label="Records" className={cn("flex flex-wrap items-center gap-x-4 gap-y-2", className)}>
+  const shelf = (
+    <ul aria-label="Records" className={cn("flex flex-wrap items-center gap-x-4 gap-y-2", !toCollection && className)}>
       {owned.map((name) => {
         const n = records[name];
         const label = plural(n, `${name} record`);
         return (
-          <li key={name} title={label} className="flex items-center">
+          <li key={name} data-tip={label} className="group flex items-center">
             <span className="sr-only">{label}</span>
-            <span aria-hidden className="flex -space-x-2">
-              {Array.from({ length: n > MOST_DISCS ? 1 : n }, (_, i) => (
-                <RecordDisc key={i} record={name} className="size-7 ring-2 ring-page" />
+            <span aria-hidden className="flex -space-x-4">
+              {Array.from({ length: Math.min(n, MOST_DISCS) }, (_, i) => (
+                <RecordDisc
+                  key={i}
+                  record={name}
+                  ranking={i + 1}
+                  delay={i * 80}
+                  // Each one is cut out from the next, whatever its shape.
+                  className={isDrawn ? "size-8 drop-shadow-[-2px_0_0_var(--color-page)]" : "size-7 ring-2 ring-page"}
+                />
               ))}
             </span>
             {n > MOST_DISCS && (
@@ -83,5 +184,11 @@ export function RecordShelf({ records, className }: { records: Record<RecordName
         );
       })}
     </ul>
+  );
+  if (!toCollection) return shelf;
+  return (
+    <Link to="/collection/records" data-tip="Your collection" className={cn("-m-1.5 block w-fit rounded-full p-1.5 transition-colors hover:bg-foreground/10", className)}>
+      {shelf}
+    </Link>
   );
 }

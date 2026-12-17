@@ -1,18 +1,35 @@
-import { memo, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { Dialog } from "@base-ui/react/dialog";
+import { Maximize2Icon, Minimize2Icon } from "lucide-react";
+import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
+import { createPortal } from "react-dom";
+import { Equalizer } from "@/components/media";
+import { Button } from "@/components/ui/button";
 import type { RankedTrack, RatingHistory } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { exact, formatDay } from "@/lib/format";
-import { closestMoment, closestTrack, curvePath, duelTicks, spread, toggleDrawn, type Drawn } from "@/lib/rating-history";
+import { player, usePlayingTrackId } from "@/lib/player";
+import { closestMoment, closestTrack, curvePath, duelTicks, leaderAt, spread, toggleDrawn, type Drawn } from "@/lib/rating-history";
 import { ratingScale } from "@/lib/rating-scale";
 
 const COLOURS = ["text-line-1", "text-line-2", "text-line-3", "text-line-4", "text-line-5", "text-line-6"];
 const DRAWN_AT_FIRST = 5;
+/** How long a track has to lead under the pointer before it is heard: crossing the chart must not start them all. */
+const REST_MS = 120;
 /** How near a curve the mouse has to be, in pixels. */
 const REACH = 16;
 /** Between two titles at the end of the curves, as a share of the height of the chart. */
 const TITLE_GAP = 0.055;
+/** The same in full screen, where the height depends on the window: in pixels, then what is around the chart. */
+const TITLE_HEIGHT = 19;
+const AROUND_FULL = 200;
 
-const CHART_HEIGHT = "h-72 sm:h-96";
+const onResize = (listener: () => void) => {
+  window.addEventListener("resize", listener);
+  return () => window.removeEventListener("resize", listener);
+};
+
+/** On large screens, all of it shows without scrolling, down to the title of the axis. */
+const CHART_HEIGHT = "h-72 sm:h-[clamp(14rem,100dvh-23rem,32rem)]";
 
 interface Curve {
   row: RankedTrack;
@@ -20,11 +37,80 @@ interface Curve {
   colour: string;
 }
 
-/** The ratings duel after duel: the favourites in colour, all the others behind them. `tracks`: best first. */
-export function RatingHistoryChart({ history, tracks }: { history: RatingHistory; tracks: RankedTrack[] }) {
-  const { duels, dates, ratings } = history;
-  const rows = tracks.filter(({ track }) => ratings[track.track_id]);
+interface RatingHistoryChartProps {
+  title: string;
+  history: RatingHistory;
+  /** Best first. */
+  tracks: RankedTrack[];
+  /** Where the button of the full screen goes: next to the tabs, not in the chart, where it would touch the titles. */
+  corner: HTMLElement | null;
+}
+
+/** The ratings duel after duel: the favourites in colour, all the others behind them. */
+export function RatingHistoryChart({ title, history, tracks, corner }: RatingHistoryChartProps) {
+  const rows = tracks.filter(({ track }) => history.ratings[track.track_id]);
   const [drawn, setDrawn] = useState<Drawn>(() => new Map(rows.slice(0, DRAWN_AT_FIRST).map(({ track }, i) => [track.track_id, i])));
+  const [full, setFull] = useState(false);
+  const shared = { history, rows, drawn, setDrawn };
+
+  // Without its bars, the browser leaves the whole screen. An iPhone refuses: the chart then fills the window.
+  const open = () => {
+    setFull(true);
+    void document.documentElement.requestFullscreen?.().catch(() => {});
+  };
+  const close = () => {
+    setFull(false);
+    if (document.fullscreenElement) void document.exitFullscreen();
+  };
+  useEffect(() => {
+    if (!full) return;
+    // The Escape key leaves the full screen of the browser without reaching the page.
+    const left = () => !document.fullscreenElement && setFull(false);
+    document.addEventListener("fullscreenchange", left);
+    return () => {
+      document.removeEventListener("fullscreenchange", left);
+      if (document.fullscreenElement) void document.exitFullscreen();
+    };
+  }, [full]);
+
+  return (
+    <>
+      {corner &&
+        createPortal(
+          <Button variant="secondary" onClick={open} className="max-sm:w-full">
+            <Maximize2Icon /> Full screen
+          </Button>,
+          corner,
+        )}
+      <Chart {...shared} />
+      <Dialog.Root open={full} onOpenChange={(now) => !now && close()}>
+        <Dialog.Portal>
+          <Dialog.Popup className="fixed inset-0 z-50 flex flex-col bg-page px-4 pt-4 pb-4 outline-none sm:px-8 sm:pt-6">
+            <div className="mb-4 flex items-center justify-between gap-4">
+              <Dialog.Title className="truncate text-xl sm:text-2xl">{title}</Dialog.Title>
+              <Dialog.Close render={<Button variant="secondary" />}>
+                <Minimize2Icon /> Exit full screen
+              </Dialog.Close>
+            </div>
+            <Chart {...shared} full />
+          </Dialog.Popup>
+        </Dialog.Portal>
+      </Dialog.Root>
+    </>
+  );
+}
+
+interface ChartProps {
+  history: RatingHistory;
+  rows: RankedTrack[];
+  drawn: Drawn;
+  setDrawn: (change: (now: Drawn) => Drawn) => void;
+  /** Fills the screen, with the list on its side. */
+  full?: boolean;
+}
+
+function Chart({ history: { duels, dates, ratings }, rows, drawn, setDrawn, full = false }: ChartProps) {
+  const playingId = usePlayingTrackId();
   const [pointedId, setPointedId] = useState<number | null>(null);
   const [moment, setMoment] = useState<number | null>(null);
 
@@ -39,6 +125,23 @@ export function RatingHistoryChart({ history, tracks }: { history: RatingHistory
     return () => document.removeEventListener("pointerdown", away);
   }, [reading]);
 
+  // The best rated track of the moment is the one heard.
+  const leaderId = moment === null ? null : leaderAt(ratings, rows.map(({ track }) => track.track_id), moment);
+  const leaderUrl = rows.find(({ track }) => track.track_id === leaderId)?.track.preview_url;
+  useEffect(() => {
+    if (leaderId === null) return;
+    const play = () => void player.play(leaderId, leaderUrl);
+    const timer = setTimeout(() => player.getPlayingTrackId() !== leaderId && play(), REST_MS);
+    const stopListening = player.onEnded(play);
+    return () => {
+      clearTimeout(timer);
+      stopListening();
+    };
+  }, [leaderId, leaderUrl]);
+  useEffect(() => {
+    if (reading) return () => player.stop();
+  }, [reading]);
+
   const total = duels.at(-1) ?? 0;
   const { place, at, ticks, behind } = useMemo(() => {
     const scale = ratingScale(Object.values(ratings).flatMap((curve) => curve.filter((rating) => rating !== null)));
@@ -48,11 +151,18 @@ export function RatingHistoryChart({ history, tracks }: { history: RatingHistory
   const curves: Curve[] = rows.flatMap((row) => {
     const id = row.track.track_id;
     const colour = drawn.get(id);
-    if (colour === undefined && id !== pointedId) return [];
+    if (colour === undefined && id !== pointedId && id !== leaderId) return [];
     return [{ row, ratings: ratings[id] ?? [], colour: colour === undefined ? "text-foreground" : COLOURS[colour]! }];
   });
   const ends = curves.map((curve) => place(curve.ratings.at(-1) ?? 0));
-  const titles = spread(ends, TITLE_GAP);
+  // In full screen, every curve has its title when they all fit. Otherwise, those in colour.
+  const windowHeight = useSyncExternalStore(onResize, () => window.innerHeight);
+  const gap = full ? TITLE_HEIGHT / Math.max(windowHeight - AROUND_FULL, TITLE_HEIGHT) : TITLE_GAP;
+  const named: { row: RankedTrack; end: number; colour?: string }[] =
+    full && rows.length * gap <= 1
+      ? rows.map((row) => ({ row, end: place(ratings[row.track.track_id]?.at(-1) ?? 0), colour: curves.find((curve) => curve.row === row)?.colour }))
+      : curves.map(({ row, colour }, i) => ({ row, end: ends[i]!, colour }));
+  const titles = spread(named.map(({ end }) => end), gap);
   const toggle = (id: number) => setDrawn((now) => toggleDrawn(now, id, COLOURS.length));
 
   const point = (event: PointerEvent<HTMLDivElement>) => {
@@ -69,96 +179,140 @@ export function RatingHistoryChart({ history, tracks }: { history: RatingHistory
   };
 
   return (
-    <section aria-label="History" className="mb-10">
-      <p className="mb-3 text-xs text-muted-foreground" aria-hidden>
-        Rating
-      </p>
-      <div className="pr-2 pl-11 sm:pr-44">
-        <div
-          ref={chart}
-          className={cn("relative touch-pan-y", CHART_HEIGHT, pointedId !== null && "cursor-pointer")}
-          onPointerMove={point}
-          onPointerDown={point}
-          onPointerLeave={(event) => event.pointerType === "mouse" && leave()}
-          onPointerCancel={leave}
-          // A finger only reads: it would choose a curve at each touch.
-          onClick={() => pointedId !== null && toggle(pointedId)}
-          aria-hidden
-        >
-          {ticks.map((tick) => (
-            <div key={tick} className="absolute inset-x-0 border-t border-foreground/8" style={{ bottom: `${place(tick) * 100}%` }}>
-              <span className="absolute right-full mr-3 -translate-y-1/2 text-xs text-muted-foreground tabular-nums">{tick}</span>
-            </div>
-          ))}
-          <Behind path={behind} total={total} />
-          <svg viewBox={`0 0 ${total} 1`} preserveAspectRatio="none" className="absolute inset-0 size-full animate-unroll overflow-visible">
-            {curves.map(({ row, ratings, colour }) => (
-              <path
-                key={row.track.track_id}
-                d={curvePath(ratings, duels, place)}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={row.track.track_id === pointedId ? 3.5 : 2}
-                strokeLinejoin="round"
-                strokeLinecap="round"
-                vectorEffect="non-scaling-stroke"
-                className={colour}
-              />
-            ))}
-          </svg>
-
-          {curves.map(({ row, colour }, i) => (
-            <div key={row.track.track_id} className={colour}>
-              <Dot x={1} y={ends[i]!} />
-              {/* Its own mark: close to others, a title may be far from the end of its curve. */}
-              <span className="absolute left-full ml-4 flex w-38 translate-y-1/2 items-center gap-2 max-sm:hidden" style={{ bottom: `${titles[i]! * 100}%` }}>
-                <span className="h-1 w-3 shrink-0 rounded-full bg-current" />
-                <span className={cn("truncate text-sm text-muted-foreground", row.track.track_id === pointedId && "font-medium text-foreground")}>
-                  {row.track.title}
-                </span>
-              </span>
-            </div>
-          ))}
-
-          {moment !== null && (
-            <Readout
-              x={duels[moment]! / total}
-              title={`${exact(duels[moment]!)} ${duels[moment] === 1 ? "duel" : "duels"}, ${formatDay(dates[moment]!)}`}
-              curves={curves}
-              moment={moment}
-              pointedId={pointedId}
-              place={place}
-            />
-          )}
-
-          <div className="absolute inset-x-0 top-full mt-3 h-4 text-xs text-muted-foreground tabular-nums">
-            {duelTicks(total).map((tick) => (
-              <span key={tick} className="absolute -translate-x-1/2" style={{ left: `${(tick / total) * 100}%` }}>
-                {exact(tick)}
-              </span>
-            ))}
-          </div>
-        </div>
-        <p className="mt-9 text-center text-xs text-muted-foreground" aria-hidden>
-          Duels played
+    <section
+      aria-label="History"
+      className={full ? "flex min-h-0 flex-1 flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:grid-rows-[minmax(0,1fr)] lg:gap-8" : "mb-10"}
+    >
+      <div className={cn(full && "flex min-h-0 flex-1 flex-col")}>
+        <p className="mb-3 text-xs text-muted-foreground" aria-hidden>
+          Rating
         </p>
+        <div className={cn("pr-2 pl-11 sm:pr-44", full && "flex min-h-0 flex-1 flex-col")}>
+          <div
+            ref={chart}
+            className={cn("relative touch-pan-y", full ? "min-h-0 flex-1" : CHART_HEIGHT, pointedId !== null && "cursor-pointer")}
+            onPointerMove={point}
+            onPointerDown={point}
+            onPointerLeave={(event) => event.pointerType === "mouse" && leave()}
+            onPointerCancel={leave}
+            // A finger only reads: it would choose a curve at each touch.
+            onClick={() => {
+              if (pointedId !== null) toggle(pointedId);
+              // A browser keeps quiet until the first click on the page.
+              if (leaderId !== null && player.getState().status === "paused") void player.play(leaderId, leaderUrl);
+            }}
+            aria-hidden
+          >
+            {ticks.map((tick) => (
+              <div key={tick} className="absolute inset-x-0 border-t border-foreground/8" style={{ bottom: `${place(tick) * 100}%` }}>
+                <span className="absolute right-full mr-3 -translate-y-1/2 text-xs text-muted-foreground tabular-nums">{tick}</span>
+              </div>
+            ))}
+            <Behind path={behind} total={total} />
+            <svg viewBox={`0 0 ${total} 1`} preserveAspectRatio="none" className="absolute inset-0 size-full animate-unroll overflow-visible">
+              {curves.map(({ row, ratings, colour }) => (
+                <path
+                  key={row.track.track_id}
+                  d={curvePath(ratings, duels, place)}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={row.track.track_id === pointedId ? 3.5 : 2}
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                  vectorEffect="non-scaling-stroke"
+                  className={colour}
+                />
+              ))}
+            </svg>
+
+            {named.map(({ row, end, colour }, i) => (
+              <div key={row.track.track_id} className={colour ?? "text-foreground/25"}>
+                {colour && <Dot x={1} y={end} />}
+                {/* Its own mark: close to others, a title may be far from the end of its curve. */}
+                <span className="absolute left-full ml-4 flex w-38 translate-y-1/2 items-center gap-2 max-sm:hidden" style={{ bottom: `${titles[i]! * 100}%` }}>
+                  <span className="h-1 w-3 shrink-0 rounded-full bg-current" />
+                  <span className={cn("truncate text-sm text-muted-foreground", row.track.track_id === pointedId && "font-medium text-foreground")}>
+                    {row.track.title}
+                  </span>
+                </span>
+              </div>
+            ))}
+
+            {moment !== null && (
+              <Readout
+                x={duels[moment]! / total}
+                title={`${exact(duels[moment]!)} ${duels[moment] === 1 ? "duel" : "duels"}, ${formatDay(dates[moment]!)}`}
+                curves={curves}
+                moment={moment}
+                pointedId={pointedId}
+                leaderId={leaderId}
+                place={place}
+              />
+            )}
+
+            <div className="absolute inset-x-0 top-full mt-3 h-4 text-xs text-muted-foreground tabular-nums">
+              {duelTicks(total).map((tick) => (
+                <span key={tick} className="absolute -translate-x-1/2" style={{ left: `${(tick / total) * 100}%` }}>
+                  {exact(tick)}
+                </span>
+              ))}
+            </div>
+          </div>
+          <p className="mt-9 text-center text-xs text-muted-foreground" aria-hidden>
+            Duels played
+          </p>
+        </div>
       </div>
 
-      <ul aria-label="Tracks to draw" className="mt-8 gap-x-6 sm:columns-2 xl:columns-3" onPointerLeave={() => setPointedId(null)}>
+      <ul
+        aria-label="Tracks to draw"
+        className={
+          full
+            ? "min-h-0 overflow-y-auto max-lg:h-2/5 max-lg:shrink-0 short:max-lg:hidden"
+            : "mt-8 gap-x-6 sm:columns-2 xl:columns-3"
+        }
+        onPointerLeave={() => setPointedId(null)}
+      >
         {rows.map(({ track, elo_rating }, i) => {
-          const colour = drawn.get(track.track_id);
+          const id = track.track_id;
+          const colour = drawn.get(id);
+          const playing = id === playingId;
           return (
-            <li key={track.track_id} className="break-inside-avoid">
+            <li
+              key={id}
+              onPointerEnter={(event) => event.pointerType === "mouse" && setPointedId(id)}
+              className={cn(
+                "flex break-inside-avoid items-center rounded-xl text-sm text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground",
+                (colour !== undefined || playing) && "text-foreground",
+              )}
+            >
               <button
                 type="button"
+                aria-label={`Draw ${track.title}`}
                 aria-pressed={colour !== undefined}
-                onClick={() => toggle(track.track_id)}
-                onPointerEnter={(event) => event.pointerType === "mouse" && setPointedId(track.track_id)}
-                className="flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground aria-pressed:text-foreground sm:h-9"
+                onClick={() => toggle(id)}
+                className="group/line grid h-11 w-10 shrink-0 place-items-center rounded-xl sm:h-9"
               >
-                <span className={cn("h-1 w-4 shrink-0 rounded-full", colour === undefined ? "bg-foreground/15" : ["bg-current", COLOURS[colour]])} />
-                <span className="w-6 shrink-0 text-right text-muted-foreground tabular-nums">{i + 1}</span>
-                <span className="min-w-0 flex-1 truncate" title={track.title}>
+                <span
+                  className={cn(
+                    "h-1 w-4 rounded-full transition-[height] group-hover/line:h-2",
+                    colour === undefined ? "bg-foreground/15 group-hover/line:bg-foreground/40" : ["bg-current", COLOURS[colour]],
+                  )}
+                />
+              </button>
+              <button
+                type="button"
+                aria-label={`${playing ? "Pause" : "Play"} ${track.title}`}
+                onClick={() => {
+                  player.toggle(id, track.preview_url);
+                  if (colour === undefined) toggle(id);
+                }}
+                className="flex h-11 min-w-0 flex-1 items-center gap-3 rounded-xl pr-3 text-left sm:h-9"
+              >
+                <span className="flex w-6 shrink-0 justify-end text-muted-foreground tabular-nums">
+                  {playing ? <Equalizer className="text-primary-text" /> : i + 1}
+                </span>
+                <span className={cn("min-w-0 flex-1 truncate", playing && "text-primary-text")} data-tip={track.title}>
                   {track.title}
                 </span>
                 <span className="font-semibold tabular-nums">{Math.round(elo_rating)}</span>
@@ -196,11 +350,13 @@ interface ReadoutProps {
   curves: Curve[];
   moment: number;
   pointedId: number | null;
+  /** The one being heard. */
+  leaderId: number | null;
   place: (rating: number) => number;
 }
 
 /** The curves in colour at one moment, best first. */
-function Readout({ x, title, curves, moment, pointedId, place }: ReadoutProps) {
+function Readout({ x, title, curves, moment, pointedId, leaderId, place }: ReadoutProps) {
   const values = curves
     .flatMap(({ row, ratings, colour }) => {
       const rating = ratings[moment];
@@ -223,7 +379,9 @@ function Readout({ x, title, curves, moment, pointedId, place }: ReadoutProps) {
         <p className="text-xs text-muted-foreground tabular-nums">{title}</p>
         {values.map(({ track, rating, colour }) => (
           <p key={track.track_id} className="mt-1.5 flex items-center gap-2">
-            <span className={cn("h-1 w-3 shrink-0 rounded-full bg-current", colour)} />
+            <span className={cn("grid w-4 shrink-0 place-items-center", colour)}>
+              {track.track_id === leaderId ? <Equalizer className="h-3" /> : <span className="h-1 w-3 rounded-full bg-current" />}
+            </span>
             <span className="font-semibold tabular-nums">{rating}</span>
             <span className={cn("truncate text-muted-foreground", track.track_id === pointedId && "text-foreground")}>{track.title}</span>
           </p>

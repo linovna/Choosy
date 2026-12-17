@@ -37,10 +37,12 @@ check it out, the first push below updates that folder.
 ```bash
 git merge dev    # solve the conflicts here, and run the checks again if it brought anything
 git push --receive-pack='git -c receive.denyCurrentBranch=updateInstead receive-pack' . \
-  "$(git commit-tree 'HEAD^{tree}' -p dev -m 'What changed and why')":refs/heads/dev
+  "$(git commit-tree 'HEAD^{tree}' -p "$(git merge-base HEAD dev)" -m 'What changed and why')":refs/heads/dev
 git push origin dev
 ```
 
+- The parent is the `dev` that you merged and checked, never `-p dev`: with it, what another session pushed in the meantime, or what
+  an unfinished merge left out, would be erased without a word.
 - The first push only writes to the local repository. If it is refused, another session was faster (start again from
   `git merge dev`) or the main folder has uncommitted changes (tell Lino). Never force either push.
 - GitHub does not test `dev`, by choice, to spare its Actions: the checks you run here are the only ones before a release.
@@ -87,7 +89,8 @@ the public site.
 
 Lino follows several tasks at once: a report must be understood in under a minute.
 
-- Start with the outcome in one or two sentences. Then only what changes something for Lino: a visible behaviour,
+- Open with one line that recalls what Lino asked and where to look at it (page, address): Lino comes back from another
+  task. Then the outcome in one or two sentences. Then only what changes something for Lino: a visible behaviour,
   a choice made on Lino's behalf, a risk, a decision to take. A small task needs nothing after the outcome.
 - Success is the default, so do not report it: checks that pass, steps followed, files touched, nothing pushed. Report
   what failed, what could not be checked, and what differs from the request.
@@ -125,6 +128,8 @@ fix it in the same change. If that is a product choice, ask.
 - Do not describe what the code already shows (columns, routes, file lists, versions). A detail the code
   cannot show goes in a comment or a docstring next to it.
 - A change of behaviour updates its document in the same commit.
+- A change of the ranking or social rules also updates the page that tells them to the users, `frontend/src/pages/how-it-works.tsx`,
+  and those with the formulas, `how-it-works-maths.tsx` and `how-it-works-tastes.tsx`.
 - No activity log: the commit message says what changed and why.
 - An ADR keeps one thing: the reason for a choice that is costly to reverse (schema, infrastructure, a major
   library), and what was rejected. Most changes need none. Twenty lines at most, from
@@ -134,11 +139,11 @@ fix it in the same change. If that is a product choice, ask.
 ## Code
 
 - Routes stay thin: the logic is in `services/`.
-- Ratings, matchmaking and agreement are pure functions, without database access.
+- Ratings, matchmaking and compatibility are pure functions, without database access.
 - Deezer is only called from `services/deezer_service.py`, which protects a quota shared by all visitors.
   Tests fake it; never trigger the quota on purpose.
 - Access to a playlist goes through `accessible_to`, `visible_to`, `open_to`, `get_owned_playlist`, or
-  `counted_for_everyone` for common rankings and `ranked_by_friends` for those of friends, in
+  `opened_by_link` for an invitation, `shown_to_everyone` for what is used without a name, `drawn_without_a_name` for the map of tastes, `counted_for_everyone` for common rankings and `ranked_by_friends` for those of friends, in
   `services/playlist_service.py`. Do not write another access rule elsewhere.
 - The schema changes only through an Alembic migration.
 - The frontend calls the API only from `frontend/src/lib/api.ts`, whose types mirror the schemas: change both.
@@ -146,8 +151,15 @@ fix it in the same change. If that is a product choice, ask.
   library, Kubernetes. Docker Compose runs the app in development, Vercel and Neon host it (`vercel.json`).
 - No server draws a page when it is visited. A page that is the same for everyone may be drawn once, during the build, as the
   landing page is (`frontend/prerender.ts`): it must then render without a browser (`window`, `localStorage`).
+  One exception: the preview of a share link, for messaging apps only ([ADR-011](docs/adr/011-link-previews.md)).
 
 ## Before you finish
 
-Run the checks of the README for the sides you changed, and look at the changed screens in a browser. If a change to
-the API does not show: `docker compose restart backend`.
+Checks are what takes the most time in a session, so run each one once:
+
+- While you work, run only the tests of what you change: `pytest tests/test_x.py`, `npx vitest run src/x.test.tsx`.
+- Once the work is finished, run the checks of the README for the sides you changed. Run them again only if you, or a
+  merge of `dev`, changed the code since.
+- Wait for a page or a server with a condition (`waitFor`, `curl --retry`), not a fixed `sleep`.
+
+Also look at the changed screens in a browser. If a change to the API does not show: `docker compose restart backend`.

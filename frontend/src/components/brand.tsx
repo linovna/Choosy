@@ -1,5 +1,5 @@
 import { useImperativeHandle, useRef, type ComponentProps } from "react";
-import { MascotEyes, type MascotHandle } from "@/components/mascot";
+import { EYES_LAYER, MascotEyes, type MascotHandle } from "@/components/mascot";
 import { cn } from "@/lib/cn";
 
 /**
@@ -43,7 +43,7 @@ export function Logo({ className, life = "calm", follow, ref }: LogoProps) {
       ),
     );
   return (
-    <svg viewBox="0 -108 525.52 134" className={cn("h-7 w-auto overflow-visible text-foreground", className)}
+    <svg viewBox="0 -108 525.52 134" className={cn("h-7 w-auto overflow-visible text-foreground", EYES_LAYER, className)}
       role="img"
       aria-label="Choosy"
       // Anywhere on the name; the eyes answer their own clicks.

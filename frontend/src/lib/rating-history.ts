@@ -27,6 +27,17 @@ export function closestTrack(ratings: RatingHistory["ratings"], moment: number, 
   return closest;
 }
 
+/** The best rated track at that moment, among `ids`; the first of them when several are level. */
+export function leaderAt(ratings: RatingHistory["ratings"], ids: number[], moment: number): number | null {
+  let leader: number | null = null;
+  let best = -Infinity;
+  for (const id of ids) {
+    const rating = ratings[id]?.[moment] ?? -Infinity;
+    if (rating > best) [leader, best] = [id, rating];
+  }
+  return leader;
+}
+
 /** Moves labels apart, along an axis from 0 to 1, as little as needed. Gives their places in the order received. */
 export function spread(places: number[], gap: number): number[] {
   const order = places.map((_, i) => i).sort((a, b) => places[a]! - places[b]!);

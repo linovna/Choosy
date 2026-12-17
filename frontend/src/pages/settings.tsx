@@ -1,16 +1,18 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useShell } from "@/components/app-shell";
-import { EditableAvatar } from "@/components/avatar-dialog";
-import { ChangePasswordButton } from "@/components/change-password";
+import { Avatar } from "@/components/avatar";
 import { DeleteAccountButton } from "@/components/delete-account";
+import { EditAccountButton } from "@/components/edit-account";
+import { HowLink } from "@/components/how-link";
 import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { SwitchField } from "@/components/ui/switch";
 import { VisibilityField } from "@/components/visibility";
 import { api, type User } from "@/lib/api";
+import { NETWORKS } from "@/lib/networks";
 import { preferences, usePreference } from "@/lib/preferences";
 import { meQuery, useMe } from "@/lib/queries";
 import { signOut } from "@/lib/sign-out";
@@ -39,20 +41,19 @@ export function SettingsPage() {
         {me && !me.is_guest && (
           <>
             <Section title="Account">
-              <div className="flex flex-col gap-6 sm:flex-row sm:gap-8">
-                <EditableAvatar user={me} labelled className="size-32" />
-                <ProfileForm key={me.user_id} user={me} />
-              </div>
-              <div className="flex flex-col gap-2 border-t pt-5 sm:flex-row">
-                <ChangePasswordButton />
-                <Button variant="outline" onClick={signOut}>
-                  Sign out
-                </Button>
-                {/* Away from the others: it is not one to press by mistake. */}
-                <div className="flex flex-col sm:ml-auto">
-                  <DeleteAccountButton />
+              <div className="flex flex-col items-center gap-4 sm:flex-row sm:gap-6">
+                <Avatar person={me} className="size-28" />
+                <div className="w-full min-w-0 flex-1 max-sm:text-center">
+                  <p className="line-clamp-2 font-display text-2xl leading-tight font-extrabold tracking-tight wrap-anywhere sm:text-3xl">{me.username}</p>
+                  <p className="mt-1 truncate text-sm text-muted-foreground sm:text-base" data-tip={me.email}>
+                    {me.email}
+                  </p>
                 </div>
+                <EditAccountButton user={me} />
               </div>
+            </Section>
+            <Section title="Where to find you">
+              <SocialsForm key={me.user_id} user={me} />
             </Section>
             <Section title="Privacy">
               <Privacy user={me} />
@@ -67,6 +68,13 @@ export function SettingsPage() {
             onCheckedChange={(showMargins) => preferences.set({ showMargins })}
           />
         </Section>
+        {/* Last and apart: nobody comes for it often, nor should press it by mistake. */}
+        {me && !me.is_guest && (
+          <div className="flex justify-center">
+            <DeleteAccountButton />
+          </div>
+        )}
+        <HowLink className="self-center">How it works</HowLink>
       </div>
     </div>
   );
@@ -83,10 +91,14 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Privacy({ user }: { user: User }) {
   const visibility = usePrivacy("visibility");
+  const chosen = visibility.isPending ? visibility.variables : user.visibility;
   const suggested = usePrivacy("is_suggested");
   return (
     <>
-      <VisibilityField value={visibility.isPending ? visibility.variables : user.visibility} onChange={(v) => visibility.mutate(v)} />
+      <div>
+        <VisibilityField value={chosen} onChange={(v) => visibility.mutate(v)} />
+        {chosen !== "public" && <p className="mt-3 text-sm text-muted-foreground">You still count on the taste map, as a dot without a name.</p>}
+      </div>
       <SwitchField
         label="Suggest me to other people"
         checked={suggested.isPending ? suggested.variables : user.is_suggested}
@@ -106,63 +118,59 @@ function usePrivacy<K extends "visibility" | "is_suggested">(field: K) {
   });
 }
 
-function ProfileForm({ user }: { user: User }) {
+function SocialsForm({ user }: { user: User }) {
   const client = useQueryClient();
-  const [username, setUsername] = useState(user.username);
-  const [email, setEmail] = useState(user.email);
-  const [password, setPassword] = useState("");
+  const saved = { instagram: user.instagram ?? "", tiktok: user.tiktok ?? "", snapchat: user.snapchat ?? "" };
+  const [names, setNames] = useState(saved);
   const save = useMutation({
     mutationFn: api.updateMe,
-    onSuccess: (saved) => {
-      client.setQueryData(meQuery.queryKey, saved);
-      // As the server tidied them.
-      setUsername(saved.username);
-      setEmail(saved.email);
-      setPassword("");
+    onSuccess: (me) => {
+      client.setQueryData(meQuery.queryKey, me);
+      void client.invalidateQueries({ queryKey: ["profile"] });
+      // As the server read them: an address becomes a name.
+      setNames({ instagram: me.instagram ?? "", tiktok: me.tiktok ?? "", snapchat: me.snapchat ?? "" });
       toast.success("Profile saved");
     },
   });
-  const newEmail = email.trim().toLowerCase() !== user.email;
-  const changed = username.trim() !== user.username || email.trim() !== user.email;
-  const cancel = () => {
-    setUsername(user.username);
-    setEmail(user.email);
-    setPassword("");
-    save.reset();
-  };
-  const onSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    save.mutate({ username: username.trim(), ...(newEmail && { email: email.trim(), current_password: password }) });
-  };
+  const changed = NETWORKS.filter(({ key }) => names[key].trim() !== saved[key]);
   return (
-    <form onSubmit={onSubmit} className="flex min-w-0 flex-1 flex-col gap-4">
-      <Field label="Name" name="name" autoComplete="nickname" value={username} onChange={(e) => setUsername(e.target.value)} maxLength={50} required />
-      <Field
-        label="Email"
-        name="email"
-        type="email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        required
-      />
-      {newEmail && (
-        <Field
-          label="Current password"
-          name="current_password"
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
-      )}
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        save.mutate(Object.fromEntries(changed.map(({ key }) => [key, names[key]])));
+      }}
+      className="flex flex-col gap-4"
+    >
+      <p className="text-sm text-muted-foreground">Whoever can see your profile sees these too, and can write to you there.</p>
+      <div className="grid gap-4 sm:grid-cols-3">
+        {NETWORKS.map(({ key, label }) => (
+          <Field
+            key={key}
+            label={label}
+            name={key}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder="username"
+            value={names[key]}
+            onChange={(e) => setNames({ ...names, [key]: e.target.value })}
+          />
+        ))}
+      </div>
       {save.error && <ErrorText>{save.error.message}</ErrorText>}
-      {changed && (
+      {changed.length > 0 && (
         <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={cancel} disabled={save.isPending}>
+          <Button
+            variant="ghost"
+            disabled={save.isPending}
+            onClick={() => {
+              setNames(saved);
+              save.reset();
+            }}
+          >
             Cancel
           </Button>
-          <Button type="submit" busy={save.isPending} disabled={!username.trim()}>
+          <Button type="submit" busy={save.isPending}>
             Save
           </Button>
         </div>

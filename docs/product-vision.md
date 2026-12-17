@@ -33,11 +33,14 @@ In the code and in these documents, "playlist" covers both unless stated otherwi
 
 ## The social side
 
-Ranking is done alone in a few minutes; comparing is what makes it worth talking about. The app offers three things:
+Ranking is done alone in a few minutes; comparing is what makes it worth talking about. The app offers four things:
 
-- **Compare.** When two people ranked the same album on their own, they see how much they agree, the songs they both
-  love, and those that divide them.
-- **Discover someone's taste.** A profile shows what a person ranks and their favourite songs. Friends of friends are
+- **Invite.** A link sent to anyone asks "Would you agree?": they rank the same music at once, without an account, and both see
+  how compatible they are. It is the main way in for newcomers.
+- **Compare.** When two people ranked the same album on their own, they see how compatible they are, the
+  songs they both love, and those that divide them. This is the heart of the social side.
+- **Discover someone's taste.** A profile shows what a person ranks and their favourite songs, chosen in a final between the
+  best of all their rankings. Friends of friends are
   suggested.
 - **Rank together.** Friends can share one ranking: everyone's duels move the same ratings, and the result is the
   taste of the group.
@@ -55,7 +58,8 @@ The details are in the [social rules](social-rules.md).
 ## Trying it
 
 A visitor can play at once, without an account, with a few albums already there. If they like it, they
-create an account and keep their rankings. The social features are for real accounts only.
+create an account and keep their rankings. The social features are for real accounts only,
+except comparing with the person who sent them a link.
 
 ## Limits
 

@@ -28,6 +28,9 @@ class SubmitMatchupResultRequest(BaseModel):
     track_b_id: int = Field(..., gt=0)
     result: Result
     first_heard: Literal["A", "B"] | None = Field(None, description="The side whose preview played first")
+    replaces: int | None = Field(
+        None, gt=0, description="The duel just answered, for the same pair: this answer takes its place"
+    )
 
 
 class SubmitMatchupResultResponse(BaseModel):

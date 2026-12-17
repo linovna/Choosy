@@ -126,10 +126,24 @@ test("the speed stays for the next preview, even after a stop, until it is turne
   player.stop();
   await player.play(2, "https://p.test/2.mp3");
   // A browser goes back to the default rate with each source; jsdom does not.
-  expect(audio).toMatchObject({ playbackRate: 2, defaultPlaybackRate: 2 });
+  expect(audio).toMatchObject({ playbackRate: 3, defaultPlaybackRate: 3 });
   expect(player.getState()).toMatchObject({ trackId: 2, fast: true });
   player.setFast(false);
   expect(audio).toMatchObject({ playbackRate: 1, defaultPlaybackRate: 1 });
+});
+
+test("a touch screen plays at full volume, whatever was set before: only its buttons change it", () => {
+  const { matchMedia } = window;
+  window.matchMedia = (query) => ({ ...matchMedia(query), matches: query === "(pointer: coarse)" });
+  try {
+    preferences.set({ volume: 0 });
+    const { audio } = setup();
+    expect(audio.volume).toBe(1);
+    preferences.set({ volume: 0.3 });
+    expect(audio.volume).toBe(1);
+  } finally {
+    window.matchMedia = matchMedia;
+  }
 });
 
 test("the volume and autoplay are kept: for the next preview, and after a reload", async () => {

@@ -5,11 +5,14 @@ do you prefer?* Each answer updates the ratings, and the list sorts itself from 
 least favourite.
 
 - **Rank** by clicking, swiping or with the arrow keys, with a 30-second preview of each song.
-- **Import** any album or public playlist from Deezer. Tracks that cannot be imported are listed with the reason.
+- **Import** any album or public playlist from Deezer, or pick among those of your own Deezer profile. Tracks that cannot be imported are listed with the reason.
 - **Albums first**: everyone ranks the same ones, so friends can compare. Playlists work the same way.
 - **Update** a playlist when it changes on Deezer, without losing its ranking.
 - **Rank together**: add friends and share an album or a playlist with them; everyone's duels move the same ranking.
-- **Compare**: profiles show the albums and playlists people rank, and how much you agree with them.
+- **Play the final**: the songs that stand out most in all your rankings meet, and your five favourites go on your profile.
+- **Share** a ranking by link: your friend ranks the same music at once, without an account, then you see how compatible you are.
+- **Compare**: profiles show the albums and playlists people rank, and how compatible you are with them.
+- **Taste map**: everyone as a dot, close to those who love the same things, to see whether your taste is niche or mainstream.
 - **Search** an album to see how everyone ranks its tracks.
 - **Try it without an account**: a guest gets well-known albums to rank, deleted after 24 hours unless they
   create an account, which keeps their ranking.
@@ -25,7 +28,7 @@ pair is chosen to teach as much as possible. The rules are in
 
 | Part | Technologies |
 |---|---|
-| Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic, PostgreSQL |
+| Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic, NumPy, PostgreSQL with pgvector |
 | Frontend | TypeScript, React, Vite, Tailwind CSS, Base UI, TanStack Query, Motion |
 | Data | public Deezer API: albums, playlists, covers, previews |
 | Delivery | Vercel, Neon, Docker Compose, GitHub Actions |
@@ -90,6 +93,20 @@ covers, photos and pixel art avatars, password changes and hosting on Vercel, wr
 
 The ranking method (December 2026) was studied on simulated listeners, then written, by Claude Code, on my direction:
 I chose between its proposals. The study is in [`docs/ranking/`](docs/ranking/README.md).
+
+The final (December 2026), proposed by Claude Code and reshaped by me, so that it gathers the songs that stand out most rather
+than the first of each list, was designed and written by Claude Code, formula included.
+
+The common ranking of an album (December 2026) was redesigned by Claude Code, formula and study included, after I asked for a score
+with solid mathematical grounds.
+
+The share link and the names on other networks (December 2026) are my ideas; Claude Code proposed how they work in detail and
+wrote them.
+
+The page that explains the calculations to the users, and its parts with the formulas (December 2026), are my idea, written and drawn by Claude Code.
+
+The vectors of tastes and the map of everyone (December 2026) are my idea, as a way to learn how such systems scale. Claude Code
+chose the method, measured it on simulated people and wrote it. The study is in [`docs/ranking/vectors.md`](docs/ranking/vectors.md).
 
 The name Choosy, its mascot, the two eyes of the logo, and the description of the mascot's character (December 2026)
 come from proposals drawn and written by Claude Code, among which I chose. The app was called Music Rankings

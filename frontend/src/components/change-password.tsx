@@ -3,24 +3,32 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
-import { Field } from "@/components/ui/field";
+import { Field, FIELD_BOX } from "@/components/ui/field";
 import { api, session } from "@/lib/api";
+import { cn } from "@/lib/cn";
 
-export function ChangePasswordButton() {
+/** Looks like the fields around it, and opens a dialog. */
+export function ChangePasswordField() {
   const [open, setOpen] = useState(false);
   // A new dialog each time: it must not keep what was typed, nor an old error.
   const [openings, setOpenings] = useState(0);
   return (
     <>
-      <Button
-        variant="outline"
-        onClick={() => {
-          setOpenings((n) => n + 1);
-          setOpen(true);
-        }}
-      >
-        Change password
-      </Button>
+      <div className="flex flex-col gap-1.5">
+        <p className="text-sm font-medium">Password</p>
+        <button
+          type="button"
+          aria-label="Change password"
+          onClick={() => {
+            setOpenings((n) => n + 1);
+            setOpen(true);
+          }}
+          className={cn(FIELD_BOX, "flex items-center justify-between")}
+        >
+          <span aria-hidden>••••••••</span>
+          <span className="font-semibold text-primary-text">Change</span>
+        </button>
+      </div>
       <ChangePasswordDialog key={openings} open={open} onOpenChange={setOpen} />
     </>
   );
@@ -37,6 +45,8 @@ function ChangePasswordDialog(dialog: { open: boolean; onOpenChange: (open: bool
   });
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // For React, this dialog is inside the form of the account, which would be sent too.
+    event.stopPropagation();
     const values = new FormData(event.currentTarget);
     save.mutate(
       { current_password: String(values.get("current_password")), new_password: String(values.get("new_password")) },

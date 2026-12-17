@@ -8,6 +8,7 @@ from app.schemas.social import UserSummary
 from app.schemas.text import PlaylistTitle
 
 Kind = Literal["playlist", "album"]
+LinkKind = Literal["playlist", "album", "profile"]
 Role = Literal["owner", "member", "viewer"]
 
 
@@ -46,6 +47,7 @@ class PlaylistPublic(BaseModel):
     nb_comparisons: int = 0
     placement_progress: float = Field(default=0, description="Share of the placement matches played, 0 to 1")
     nb_rounds: int = Field(default=0, description="Duels played by the track that played least; they give the record")
+    last_duel_at: datetime | None = Field(default=None, description="Of anyone who ranks it; null without any duel")
 
     model_config = {"from_attributes": True}
 
@@ -70,6 +72,15 @@ class PlaylistUpdateRequest(BaseModel):
         default=None, description="An image of Deezer; null goes back to the cover the playlist has there"
     )
     is_hidden: bool | None = None
+
+
+class DeezerLinkRequest(BaseModel):
+    link: str = Field(description="As shared by Deezer, with or without text around", min_length=1, max_length=500)
+
+
+class DeezerLinkPublic(BaseModel):
+    kind: LinkKind
+    deezer_id: int
 
 
 class ImportPlaylistRequest(BaseModel):

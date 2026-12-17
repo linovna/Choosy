@@ -1,8 +1,9 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { XIcon } from "lucide-react";
+import { ChevronLeftIcon, XIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { blurPage } from "@/lib/page-blur";
 
 interface DialogProps {
   open: boolean;
@@ -10,21 +11,45 @@ interface DialogProps {
   title: string;
   description?: ReactNode;
   children?: ReactNode;
+  /** This is a second view of the window: the arrow before the title goes back to the first. */
+  onBack?: () => void;
   /** "alertdialog" for a confirmation: a click outside does not dismiss it. */
   alert?: boolean;
+  /** Room for two columns, from `md` up. */
+  wide?: boolean;
 }
 
-export function Dialog({ open, onOpenChange, title, description, children, alert = false }: DialogProps) {
+/** Darkens and blurs the page behind a window: see `lib/page-blur.ts`. */
+export function DialogBackdrop() {
+  return (
+    <DialogPrimitive.Backdrop
+      ref={blurPage}
+      className="fixed inset-0 z-50 bg-black/70 duration-150 data-closed:animate-out data-closed:fade-out-0 data-open:animate-in data-open:fade-in-0"
+    />
+  );
+}
+
+export function Dialog({ open, onOpenChange, title, description, children, onBack, alert = false, wide = false }: DialogProps) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange} disablePointerDismissal={alert}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm duration-150 data-closed:animate-out data-closed:fade-out-0 data-open:animate-in data-open:fade-in-0" />
+        <DialogBackdrop />
         <DialogPrimitive.Popup
           role={alert ? "alertdialog" : "dialog"}
-          className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto rounded-3xl bg-popover p-6 shadow-2xl ring-1 ring-foreground/10 duration-150 outline-none data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95"
+          className={cn(
+            "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto rounded-3xl bg-popover p-6 shadow-2xl ring-1 ring-foreground/10 duration-150 outline-none data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-nested-dialog-open:opacity-0",
+            wide && "md:max-w-3xl",
+          )}
         >
           <div className="flex flex-col gap-2 pr-8">
-            <DialogPrimitive.Title className="text-xl leading-tight">{title}</DialogPrimitive.Title>
+            <div className="flex items-center gap-1">
+              {onBack && (
+                <Button variant="ghost" size="icon-sm" className="-my-1.5 -ml-2" onClick={onBack} aria-label="Back" autoFocus>
+                  <ChevronLeftIcon />
+                </Button>
+              )}
+              <DialogPrimitive.Title className="text-xl leading-tight">{title}</DialogPrimitive.Title>
+            </div>
             {description && (
               <DialogPrimitive.Description render={<div />} className="text-sm leading-relaxed text-muted-foreground">
                 {description}
@@ -46,8 +71,9 @@ export function Dialog({ open, onOpenChange, title, description, children, alert
   );
 }
 
+/** A button alone is as wide as what is above it. */
 export function DialogFooter({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cn("flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", className)} {...props} />;
+  return <div className={cn("flex flex-col-reverse gap-2 sm:flex-row sm:justify-end *:only:w-full", className)} {...props} />;
 }
 
 interface ConfirmDialogProps extends Omit<DialogProps, "alert"> {

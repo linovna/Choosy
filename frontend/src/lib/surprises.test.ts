@@ -52,6 +52,26 @@ describe("surprises", () => {
     remove();
   });
 
+  it("nor after the app is loaded again", async () => {
+    const { come, remove } = perchAt(300);
+    draw();
+    remove();
+    vi.resetModules();
+    const again = await import("@/lib/surprises");
+    const later = vi.fn();
+    const element = document.createElement("div");
+    element.getBoundingClientRect = () => new DOMRect(0, 300, 200, 28);
+    again.addPerch({ element, come: later });
+    again.maybeSurprise(1, 0);
+    vi.advanceTimersByTime(1);
+    expect(come).toHaveBeenCalledOnce();
+    expect(later).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(QUIET);
+    again.maybeSurprise(1, 0);
+    vi.advanceTimersByTime(1);
+    expect(later).toHaveBeenCalledOnce();
+  });
+
   it("only where it can be seen: on the screen, and not behind a dialog", () => {
     const above = perchAt(-40);
     const below = perchAt(2000);

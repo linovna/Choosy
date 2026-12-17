@@ -57,6 +57,8 @@
   --color-gold: #f2b93b;
   --color-platinum: #a7b1bf;
   --color-diamond: #4fc9f5;
+  /* Diamond over a large surface, where its colour would be too strong. */
+  --color-ice: #8fdcf8;
 
   --radius-cover: 0.75rem;
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
@@ -71,6 +73,19 @@
     }
   }
 
+  --animate-twinkle: twinkle 6s ease-in-out infinite;
+  @keyframes twinkle {
+    0%,
+    16%,
+    100% {
+      scale: 0;
+      rotate: 0deg;
+    }
+    8% {
+      scale: 1;
+      rotate: 45deg;
+    }
+  }
   --animate-equalize: equalize 900ms ease-in-out infinite;
   @keyframes equalize {
     0%,
@@ -83,6 +98,20 @@
   }
 }
 
+/* Read by the drawing only, where Tailwind does not see them. */
+@theme static {
+  /* Regions of the map of tastes, around the wheel: those that touch are given colours far apart. */
+  --color-region-1: #8048d1;
+  --color-region-2: #af50a4;
+  --color-region-3: #c7436d;
+  --color-region-4: #c96736;
+  --color-region-5: #bf8f34;
+  --color-region-6: #599853;
+  --color-region-7: #1ba8b5;
+  --color-region-8: #417acc;
+}
+
+
 /* A record seen from above, in the metal of its name: its hole, its label, its grooves, and the light that turns with it. */
 @utility record-* {
   --metal: --value(--color-*);
@@ -92,16 +121,57 @@
     repeating-radial-gradient(circle, transparent 0 1.5px, rgb(0 0 0 / 0.16) 2px 2.5px),
     conic-gradient(from 20deg, var(--metal), var(--light) 12%, var(--metal) 25% 50%, var(--light) 62%, var(--metal) 75%);
 }
-/* Cut like a stone: more sides, and the colours that a diamond throws. */
-@utility record-cut {
+/* The best of the three: the same record in ice, with a second, thinner light across, and the first one split as by a prism. */
+@utility record-iridescent {
+  --metal: #8fd3f2;
+  --shade: #79c5ea;
+  --light: #f4fcff;
   background:
-    radial-gradient(circle, var(--color-page) 0 9%, white 10% 25%, transparent 26%),
+    radial-gradient(circle, var(--color-page) 0 9%, var(--light) 10% 25%, transparent 26%),
+    repeating-radial-gradient(circle, transparent 0 1.5px, rgb(0 0 0 / 0.14) 2px 2.5px),
     conic-gradient(
       from 20deg,
-      var(--metal) 0 8%, white 8% 14%, var(--color-primary-text) 14% 22%, var(--light) 22% 34%, var(--metal) 34% 46%,
-      white 46% 52%, var(--light) 52% 62%, var(--metal) 62% 72%, var(--color-primary-text) 72% 78%, white 78% 86%,
-      var(--light) 86%
+      var(--metal), #d3deff 7%, white 11.5% 12.5%, #d6f6ee 17%, var(--metal) 24%,
+      var(--shade) 30%, var(--metal) 36%, var(--light) 40%, var(--metal) 44% 50%,
+      #e0d8ff 57%, white 61.5% 62.5%, #cdf3f5 67%, var(--metal) 74%,
+      var(--shade) 80%, var(--metal) 86%, var(--light) 90%, var(--metal) 94%
     );
+}
+
+/* A ray of white edged with the colours of a prism, to move across. */
+@utility prism-light {
+  background: linear-gradient(110deg, transparent 38%, rgb(79 201 245 / 0.7) 43%, white 48% 52%, rgb(255 184 236 / 0.8) 56%, rgb(199 139 255 / 0.6) 60%, transparent 65%) 130% 0 / 300% 100% no-repeat;
+}
+
+/* Light behind a record just earned, in the current colour: wide rays that fade before the edge. */
+@utility record-rays {
+  background: repeating-conic-gradient(from 0deg, currentColor 0deg 7deg, transparent 13deg 23deg, currentColor 30deg);
+  mask-image: radial-gradient(circle closest-side, black 20%, transparent);
+}
+
+/* A thin thumb alone, without the arrows Windows draws. Exactly 0.375rem wide, for the layout around it. */
+@utility scrollbar-slim {
+  scrollbar-gutter: stable;
+  @supports selector(::-webkit-scrollbar) {
+    /* The standard property would win over the rules below. */
+    scrollbar-color: auto;
+    &::-webkit-scrollbar {
+      width: 0.375rem;
+    }
+    &::-webkit-scrollbar-thumb {
+      border-radius: 999px;
+      background: var(--color-elevated);
+    }
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+  }
+}
+
+/* The frame of a record on the wall: a plain band of satin metal. */
+@utility frame-* {
+  --metal: --value(--color-*);
+  background: linear-gradient(165deg, color-mix(in oklab, var(--metal) 82%, white), var(--metal) 40%, color-mix(in oklab, var(--metal) 82%, black));
 }
 
 @layer base {
@@ -126,6 +196,23 @@
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
+  }
+  /* Behind a window: `lib/page-blur.ts` says why nothing inside may have a layer of its own. */
+  [data-page-blur] {
+    filter: blur(4px);
+    * {
+      will-change: auto !important;
+      backdrop-filter: none !important;
+    }
+    .animate-equalize,
+    .animate-spin {
+      animation: none !important;
+    }
+    /* Eyes on a visit. */
+    [data-perch],
+    [data-milestone] {
+      display: none;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     /* The halo still fades: nothing moves. */

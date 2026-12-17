@@ -3,8 +3,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { XIcon } from "lucide-react";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { SignUpSteps, STEPS, type Credentials, type Step } from "@/components/account-form";
-import { MascotSymbol, type MascotHandle } from "@/components/mascot";
+import { BigMascot, type MascotHandle } from "@/components/mascot";
 import { Button } from "@/components/ui/button";
+import { DialogBackdrop } from "@/components/ui/dialog";
 import { api, session } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import type { Gaze, Mood } from "@/lib/mascot";
@@ -14,27 +15,29 @@ import { meQuery } from "@/lib/queries";
 interface CreateAccountDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The account exists and is signed in, even if its name comes later. */
+  onCreated?: () => unknown;
 }
 
 /** Turns the guest signed in into a real account, with its playlists and rankings, in the company of the eyes. */
-export function CreateAccountDialog({ open, onOpenChange }: CreateAccountDialogProps) {
+export function CreateAccountDialog({ open, onOpenChange, onCreated }: CreateAccountDialogProps) {
   // Kept here: closing the window by accident must not erase what was typed.
   const [draft, setDraft] = useState<Credentials>({ email: "", password: "" });
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange} disablePointerDismissal>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm duration-200 data-closed:animate-out data-closed:fade-out-0 data-open:animate-in data-open:fade-in-0" />
+        <DialogBackdrop />
         {/* High on a phone: the keyboard takes the bottom. Held by its top: the eyes must not move with the height of the content. */}
         <DialogPrimitive.Popup className="fixed inset-x-4 top-4 z-50 mx-auto flex max-h-[calc(100dvh-2rem)] max-w-sm flex-col duration-200 ease-out-soft outline-none data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-6 sm:top-[max(1rem,calc(50dvh-15.5rem))]">
-          <Conversation draft={draft} onDraftChange={setDraft} onClose={() => onOpenChange(false)} />
+          <Conversation draft={draft} onDraftChange={setDraft} onClose={() => onOpenChange(false)} onCreated={onCreated} />
         </DialogPrimitive.Popup>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );
 }
 
-const WORDS: Record<Step, { title: string; text: string; leave: string }> = {
-  email: { title: "Stay with us?", text: "With an account, your rankings stay too.", leave: "Not now" },
+const WORDS: Record<Step, { title: string; text: string; leave?: string }> = {
+  email: { title: "Stay with us?", text: "With an account, your rankings stay too." },
   password: { title: "Now, a password", text: "Go ahead, nobody's looking.", leave: "Back" },
   name: { title: "And you are?", text: "Your friends will find you by this name.", leave: "Later" },
 };
@@ -43,9 +46,10 @@ interface ConversationProps {
   draft: Credentials;
   onDraftChange: (draft: Credentials) => void;
   onClose: () => void;
+  onCreated?: () => unknown;
 }
 
-function Conversation({ draft, onDraftChange, onClose }: ConversationProps) {
+function Conversation({ draft, onDraftChange, onClose, onCreated }: ConversationProps) {
   const client = useQueryClient();
   const eyes = useRef<MascotHandle>(null);
   const [step, setStep] = useState<Step>("email");
@@ -76,6 +80,7 @@ function Conversation({ draft, onDraftChange, onClose }: ConversationProps) {
                 session.set(access_token);
                 // From here on it is a real account, even if the window is closed before the name.
                 void client.invalidateQueries({ queryKey: meQuery.queryKey });
+                void onCreated?.();
                 return access_token;
               }}
               onStep={(to, moved) => {
@@ -89,15 +94,16 @@ function Conversation({ draft, onDraftChange, onClose }: ConversationProps) {
                 setName(user.username);
                 onDone();
               }}
-              onLeave={onClose}
               buttons={({ label, busy, back }) => (
                 <div className="mt-5 flex flex-col gap-2">
                   <Button type="submit" size="lg" busy={busy}>
                     {step === "name" ? "That's me" : label}
                   </Button>
-                  <Button variant="ghost" onClick={back ?? onClose} disabled={busy}>
-                    {WORDS[step].leave}
-                  </Button>
+                  {WORDS[step].leave && (
+                    <Button variant="ghost" onClick={back ?? onClose} disabled={busy}>
+                      {WORDS[step].leave}
+                    </Button>
+                  )}
                 </div>
               )}
             />
@@ -150,7 +156,7 @@ function Perched({ eyes }: { eyes: RefObject<MascotHandle | null> }) {
     <div className="pointer-events-none relative z-10 h-18 shrink-0 [clip-path:inset(-8rem_-8rem_0)] sm:h-28 sm:short:h-18" aria-hidden>
       {/* 8% is the empty margin of the symbol: the eyes stand on the edge. */}
       <div ref={body} className="flex h-full justify-center" style={{ transform: "translateY(8%)" }}>
-        <MascotSymbol ref={eyes} className="pointer-events-auto block h-full" />
+        <BigMascot ref={eyes} className="pointer-events-auto block h-full" />
       </div>
     </div>
   );
@@ -162,17 +168,27 @@ const caret = (length: number): Gaze => [-0.7 + Math.min(1, length / 28) * 1.4, 
 /** How long without typing before the eyes do something, in ms. */
 const PATIENCE = 4500;
 
+/** The eyes follow the pointer: nothing takes them away from it before it has been still for this long, in ms. */
+const STILL = 2000;
+
 /**
- * What the eyes do meanwhile: they ask for the account, read what is typed, shut for the password with a peek now
+ * What the eyes do meanwhile: they follow the pointer, ask for the account, read what is typed, shut for the password with a peek now
  * and then, and are delighted at each answer. When nothing is typed for a while, they cannot wait.
  */
 function useCompany(eyes: RefObject<MascotHandle | null>) {
   const step = useRef<Step | null>("email");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
+  const pointed = useRef(-Infinity);
+  /** The first `plead`, when the window opens, waits for nothing. */
+  const asked = useRef(false);
+
   const playIn = (ms: number, mood: Mood) => {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
+      const impatient = mood === "eager" || (mood === "plead" && asked.current);
+      if (impatient && performance.now() - pointed.current < STILL) return playIn(STILL, mood);
+      asked.current = true;
       eyes.current?.play(mood);
       if (step.current === "password") playIn(between(5000, 9000), "peek");
       else if (step.current) playIn(between(7000, 11000), mood === "eager" ? "plead" : "eager");
@@ -183,7 +199,12 @@ function useCompany(eyes: RefObject<MascotHandle | null>) {
   useEffect(() => {
     eyes.current?.hold(PERSON);
     start.current(CLIMB + 250, "plead");
-    return () => clearTimeout(timer.current);
+    const move = () => void (pointed.current = performance.now());
+    window.addEventListener("pointermove", move);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      clearTimeout(timer.current);
+    };
   }, [eyes]);
 
   return {

@@ -3,6 +3,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import DataError
 
+from app.api.link_preview import router as link_preview_router
 from app.api.router import api_router
 from app.core.config import get_settings
 
@@ -37,6 +38,7 @@ def create_app() -> FastAPI:
         return {"status": "ok", "version": settings.app_version}
 
     app.include_router(api_router)
+    app.include_router(link_preview_router)
     return app
 
 

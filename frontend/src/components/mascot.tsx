@@ -29,6 +29,12 @@ type EyesProps = {
   ref?: Ref<MascotHandle>;
 };
 
+/**
+ * For the `<svg>` around the eyes: a layer of its own, so that a move repaints the eyes and not the page around them, which
+ * may hold a blurred cover.
+ */
+export const EYES_LAYER = "will-change-transform";
+
 type Nodes = Partial<Omit<EyeParts, "cx" | "cy">>;
 
 /**
@@ -116,7 +122,7 @@ export function MascotEyes({ x, y, r, gap = r * 0.11, life = "calm", follow = fa
 /** The eyes alone: the symbol of the brand, where the name has no room. */
 export function MascotSymbol({ className, ...eyes }: { className?: string } & Omit<EyesProps, "x" | "y" | "r" | "gap">) {
   return (
-    <svg viewBox="-90 -48 180 96" className={cn("h-8 w-auto overflow-visible", className)} role="img" aria-label="Choosy">
+    <svg viewBox="-90 -48 180 96" className={cn("h-8 w-auto overflow-visible", EYES_LAYER, className)} role="img" aria-label="Choosy">
       <MascotEyes x={-42.2} y={0} r={40} gap={4.4} {...eyes} />
     </svg>
   );

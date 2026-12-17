@@ -2,12 +2,22 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.schemas.text import Email, NewPassword, Username
+from app.schemas.text import Email, Handle, NewPassword, Username
 
 Visibility = Literal["private", "friends", "public"]
 
 
-class UserPublic(BaseModel):
+class Socials(BaseModel):
+    """Usernames on other networks."""
+
+    instagram: str | None = None
+    tiktok: str | None = None
+    snapchat: str | None = None
+
+    model_config = {"from_attributes": True}
+
+
+class UserPublic(Socials):
     user_id: int
     username: str
     # Plain str: already validated on input, and guest accounts use a reserved domain.
@@ -17,6 +27,8 @@ class UserPublic(BaseModel):
     visibility: Visibility = "public"
     avatar_url: str | None = None
     avatar_design: str | None = None
+    record_skin: str | None = None
+    deezer_profile_id: int | None = Field(default=None, description="Where they choose what to import")
 
     model_config = {"from_attributes": True}
 
@@ -27,6 +39,11 @@ class UserUpdateRequest(BaseModel):
     current_password: str | None = Field(default=None, description="Needed to change the email")
     is_suggested: bool | None = Field(default=None, description="Suggest this person to the friends of their friends")
     visibility: Visibility | None = Field(default=None, description="Who sees the profile and what it lists")
+    instagram: Handle | None = Field(
+        default=None, description="Username there, or the address of the page; empty for none"
+    )
+    tiktok: Handle | None = None
+    snapchat: Handle | None = None
 
 
 class AvatarChoice(BaseModel):

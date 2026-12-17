@@ -12,7 +12,7 @@ from urllib.parse import urlencode
 import httpx
 from fastapi import HTTPException, status
 
-from app.schemas.playlists import Kind
+from app.schemas.playlists import Kind, LinkKind
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +37,12 @@ MAX_PAGES = 10
 MAX_WAIT_SECONDS = 5.0
 MAX_AT_ONCE = 15
 SLOT_WAIT_SECONDS = 2.0
+
+# The apps that draw a link do not wait long for its picture.
+IMAGE_TIMEOUT_SECONDS = 3.0
+# What "Share" gives in the app of Deezer: an address that only leads to the real one.
+SHORT_LINK = re.compile(r"link\.deezer\.com/s/([A-Za-z0-9_-]{1,64})")
+MAX_REDIRECTS = 3
 
 
 class DeezerGate:
@@ -90,6 +96,11 @@ def _incomplete() -> HTTPException:
     )
 
 
+def _read_link(link: str) -> tuple[LinkKind, int] | None:
+    match = re.search(r"/(playlist|album|profile)/([0-9]{1,18})(?![0-9])", link)
+    return (match.group(1), int(match.group(2))) if match else None
+
+
 _gate = DeezerGate()
 _slots = threading.BoundedSemaphore(MAX_AT_ONCE)
 _http = httpx.Client(timeout=httpx.Timeout(10.0, connect=5.0))
@@ -133,14 +144,57 @@ class DeezerService:
     @staticmethod
     def parse_link(link: str) -> tuple[Kind, int]:
         """The kind and the Deezer id."""
-        match = re.search(r"/(playlist|album)/([0-9]{1,18})(?![0-9])", link)
-        if match:
-            return match.group(1), int(match.group(2))
+        found = _read_link(link)
+        if found and found[0] != "profile":
+            return found
 
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Paste the Deezer link of a playlist or an album",
         )
+
+    def open_link(self, link: str) -> tuple[LinkKind, int]:
+        """What a link leads to, a short one included, whatever text comes with it."""
+        found = _read_link(link)
+        short = SHORT_LINK.search(link)
+        if not found and short:
+            found = self._follow(f"https://link.deezer.com/s/{short.group(1)}")
+        if found:
+            return found
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Paste the Deezer link of an album, a playlist or a profile",
+        )
+
+    def _follow(self, url: str) -> tuple[LinkKind, int] | None:
+        """Reads where a short link leads, without opening the page. It is not the API: the quota does not count it."""
+        for _ in range(MAX_REDIRECTS):
+            try:
+                resp = _http.get(url, timeout=self._timeout)
+            except httpx.HTTPError as exc:
+                raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Deezer did not answer") from exc
+            if not resp.has_redirect_location:
+                return None
+            target = resp.url.join(resp.headers["location"])
+            # Nowhere else: the server must not be sent to an address of someone's choice.
+            if target.scheme != "https" or not target.host.endswith(".deezer.com"):
+                return None
+            found = _read_link(target.path)
+            if found:
+                return found
+            url = str(target)
+        return None
+
+    def get_user(self, deezer_user_id: int) -> dict[str, Any]:
+        return self._get_json(f"{DEEZER_API_BASE}/user/{deezer_user_id}")
+
+    def get_user_albums(self, deezer_user_id: int) -> list[dict[str, Any]]:
+        """The favourite ones. Not found when the profile is private."""
+        return self._get_all(f"{DEEZER_API_BASE}/user/{deezer_user_id}/albums?limit={PAGE_SIZE}")
+
+    def get_user_playlists(self, deezer_user_id: int) -> list[dict[str, Any]]:
+        """The public ones, those of other people that they follow included."""
+        return self._get_all(f"{DEEZER_API_BASE}/user/{deezer_user_id}/playlists?limit={PAGE_SIZE}")
 
     def get_playlist(self, deezer_playlist_id: int) -> dict[str, Any]:
         return self._get_json(f"{DEEZER_API_BASE}/playlist/{deezer_playlist_id}")
@@ -191,6 +245,18 @@ class DeezerService:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail=f"More than {MAX_PAGES * PAGE_SIZE} tracks is too many"
         )
+
+    @staticmethod
+    def get_image(url: str) -> bytes | None:
+        """A cover, if it comes quickly. From the image servers of Deezer, which do not count in the quota."""
+        if not (httpx.URL(url).host or "").endswith(".dzcdn.net"):
+            return None
+        try:
+            resp = _http.get(url, timeout=IMAGE_TIMEOUT_SECONDS)
+            resp.raise_for_status()
+        except httpx.HTTPError:
+            return None
+        return resp.content
 
     def get_track(self, track_id: int) -> dict[str, Any]:
         return self._get_json(f"{DEEZER_API_BASE}/track/{track_id}")

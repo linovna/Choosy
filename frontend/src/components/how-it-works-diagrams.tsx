@@ -1,0 +1,471 @@
+import { useMemo, useState } from "react";
+import { Choice, Figure, GREEN, ORANGE, PURPLE, Result, Results, rounded, Setting } from "@/components/how-it-works-figure";
+import { Curves, PlotFrame } from "@/components/plot";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/cn";
+import { BETA, mean, quality, randomFrom, sigmoid, SIMULATED, simulate } from "@/lib/rating-maths";
+import { RULES } from "@/lib/rules";
+import { normalFrom } from "@/lib/taste-maths";
+
+/** The figures of the maths that show an idea at work, one per section. The other ones are in `how-it-works-figures`. */
+
+const signed = (value: number) => (value > 0 ? `+${Math.round(value)}` : String(Math.round(value)).replace("-", "−"));
+const range = (from: number, to: number, steps: number) => Array.from({ length: steps + 1 }, (_, i) => from + (i / steps) * (to - from));
+
+/** A measure known at a few places only, joined by straight lines. */
+const joined = (points: readonly (readonly [number, number])[]) => (x: number) => {
+  const next = Math.max(1, points.findIndex(([at]) => at >= x));
+  const [x0, y0] = points[next - 1]!;
+  const [x1, y1] = points[next]!;
+  return y0 + ((x - x0) / (x1 - x0)) * (y1 - y0);
+};
+
+export function GapFeltFigure() {
+  const [gap, setGap] = useState(200);
+  const from = -1200;
+  const to = 1800;
+  const density = (u: number) => 4 * sigmoid(BETA * (u - gap)) * (1 - sigmoid(BETA * (u - gap)));
+  const at = (u: number) => (u - from) / (to - from);
+  const area = (low: number, high: number) =>
+    `M${at(low)} 1${range(low, high, 120)
+      .map((u) => `L${at(u)} ${1 - density(u) / 1.1}`)
+      .join("")}L${at(high)} 1Z`;
+  const chance = sigmoid(BETA * gap);
+  return (
+    <Figure title="The gap you feel, from one duel to the next" note="Move the real gap: the whole hill moves with it, and more of it passes on the side of A.">
+      <PlotFrame
+        x={{ title: "Gap felt between A and B, in points", from, to, ticks: [-800, 0, 800, 1600], format: signed }}
+        y={{ title: "How often it is felt", from: 0, to: 1.1, ticks: [0], format: () => "" }}
+        label={`For a real gap of ${gap} points, the gap felt is above zero ${rounded(chance)} of the time.`}
+      >
+        <svg viewBox="0 0 1 1" preserveAspectRatio="none" className="absolute inset-0 size-full" aria-hidden>
+          <path d={area(from, 0)} className="fill-line-2" />
+          <path d={area(0, to)} className="fill-line-1" />
+        </svg>
+        <div className="absolute inset-y-0 border-l border-dashed border-foreground/60" style={{ left: `${at(gap) * 100}%` }}>
+          <span className="absolute top-0 left-2 whitespace-nowrap text-foreground">Real gap</span>
+        </div>
+      </PlotFrame>
+      <Setting text={`A is ${gap} points ahead`} label="Real gap" value={gap} onChange={setGap} max={600} />
+      <Results>
+        <Result name="You choose A">{rounded(chance)}</Result>
+        <Result name="You choose B">{rounded(1 - chance)}</Result>
+      </Results>
+    </Figure>
+  );
+}
+
+const LISTENERS = 12;
+
+export function LearningFigure() {
+  const { choosy, elo } = useMemo(() => {
+    const listeners = range(1, LISTENERS, LISTENERS - 1).map((seed) => simulate(seed));
+    const errors = (reading: "choosy" | "elo") =>
+      range(0, SIMULATED.rounds, SIMULATED.rounds).map(
+        (round) =>
+          [
+            round,
+            mean(listeners.map(({ moments, tastes }) => quality(reading === "elo" ? moments[round]!.elo : moments[round]!.fit.ratings, tastes).error)),
+          ] as const,
+      );
+    return { choosy: joined(errors("choosy")), elo: joined(errors("elo")) };
+  }, []);
+  const most = Math.ceil(Math.max(...range(0, SIMULATED.rounds, SIMULATED.rounds).flatMap((round) => [choosy(round), elo(round)])) / 100) * 100;
+  return (
+    <Figure
+      title="One step, or all the way"
+      note={`Mean of ${LISTENERS} simulated listeners, who each rank ${SIMULATED.tracks} songs. Both readings see the same duels. The Elo has K = ${SIMULATED.step}.`}
+    >
+      <Curves
+        label="The error of the fit falls quickly from the first duels. The error of the Elo of chess falls much more slowly."
+        x={{ title: "Duels per song", from: 0, to: SIMULATED.rounds, ticks: [0, 10, 20, 30, 40] }}
+        y={{ title: "Typical error, in points", from: 0, to: most, ticks: range(0, most, most / 100) }}
+        curves={[
+          { name: "Fit on all the duels", ...PURPLE, value: choosy },
+          { name: "Elo of chess", ...ORANGE, value: elo },
+        ]}
+        at={10}
+        format={(value) => String(Math.round(value))}
+        place={(n) => `${Math.round(n)} duels per song`}
+      />
+    </Figure>
+  );
+}
+
+/** One song and its duels: the opponent, from the start, and whether it won. */
+const MET = [
+  [-80, true],
+  [60, true],
+  [150, true],
+  [240, true],
+  [330, false],
+  [300, true],
+  [420, false],
+  [380, true],
+] as const;
+const { TAIL_DEGREES, SPREAD } = RULES;
+const likelihood = (rating: number) =>
+  MET.reduce<number>((sum, [other, won]) => sum + Math.log(sigmoid(BETA * (won ? rating - other : other - rating))), 0) -
+  ((TAIL_DEGREES + 1) / 2) * Math.log(1 + rating ** 2 / (TAIL_DEGREES * SPREAD ** 2));
+
+/** The steps of Newton from the start, as the server makes them when the other songs stay where they are. */
+const CLIMB = range(1, 5, 4).reduce<number[]>(
+  (places) => {
+    const at = places.at(-1)!;
+    const held = (TAIL_DEGREES + 1) / (TAIL_DEGREES + at ** 2 / SPREAD ** 2) / SPREAD ** 2;
+    const chances = MET.map(([other, won]) => [sigmoid(BETA * (at - other)), won ? 1 : 0] as const);
+    const slope = chances.reduce<number>((sum, [p, won]) => sum + BETA * (won - p), 0) - held * at;
+    const curvature = chances.reduce<number>((sum, [p]) => sum + BETA ** 2 * p * (1 - p), 0) + held;
+    return [...places, at + Math.min(Math.max(slope / curvature, -1 / BETA), 1 / BETA)];
+  },
+  [0],
+);
+
+export function ClimbFigure() {
+  const [step, setStep] = useState(1);
+  const from = -400;
+  const to = 900;
+  const top = likelihood(CLIMB.at(-1)!);
+  const low = likelihood(from);
+  const up = (rating: number) => (likelihood(rating) - low) / (top - low) / 1.08;
+  const across = (rating: number) => (rating - from) / (to - from);
+  return (
+    <Figure
+      title="Climbing to the most likely rating"
+      note="A song that won six duels out of eight. The width of the top is its doubt: the sharper the hill, the surer the rating."
+    >
+      <PlotFrame
+        x={{ title: `Rating of the song, from the start at ${RULES.START_RATING}`, from, to, ticks: [-400, 0, 400, 800], format: signed }}
+        y={{ title: "How well it explains the answers", from: 0, to: 1.08, ticks: [0], format: () => "" }}
+        label={`After ${step} steps the song is ${Math.round(CLIMB[step]!)} points from the start, close to the top of the hill.`}
+      >
+        <svg viewBox="0 0 1 1" preserveAspectRatio="none" className="absolute inset-0 size-full" aria-hidden>
+          <path
+            d={range(from, to, 120)
+              .map((rating, i) => `${i ? "L" : "M"}${across(rating)} ${1 - up(rating)}`)
+              .join("")}
+            fill="none"
+            strokeWidth={2}
+            vectorEffect="non-scaling-stroke"
+            className="stroke-foreground/35"
+          />
+          <path
+            d={CLIMB.slice(0, step + 1)
+              .map((rating, i) => `${i ? "L" : "M"}${across(rating)} ${1 - up(rating)}`)
+              .join("")}
+            fill="none"
+            strokeWidth={2}
+            vectorEffect="non-scaling-stroke"
+            className="stroke-line-1"
+          />
+        </svg>
+        {CLIMB.slice(0, step + 1).map((rating, i) => (
+          <span
+            key={i}
+            className={cn("absolute -translate-x-1/2 translate-y-1/2 rounded-full bg-line-1 ring-2 ring-card", i === step ? "size-4" : "size-2.5")}
+            style={{ left: `${across(rating) * 100}%`, bottom: `${up(rating) * 100}%` }}
+          />
+        ))}
+      </PlotFrame>
+      <Setting text={`${step} ${step === 1 ? "step" : "steps"}`} label="Steps" value={step} onChange={setStep} max={CLIMB.length - 1} />
+      <Results>
+        <Result name="Rating">{RULES.START_RATING + Math.round(CLIMB[step]!)}</Result>
+        <Result name="Last step">{step ? signed(CLIMB[step]! - CLIMB[step - 1]!) : "–"}</Result>
+      </Results>
+    </Figure>
+  );
+}
+
+export function TiesFigure() {
+  const [rounds, setRounds] = useState(6);
+  const { moments } = useMemo(() => simulate(7), []);
+  const { fit } = moments[rounds]!;
+  const songs = fit.ratings.map((rating, i) => ({ rating, doubt: fit.doubts[i]! })).toSorted((a, b) => b.rating - a.rating);
+  const most = useMemo(
+    () => Math.ceil(Math.max(...moments.flatMap((m) => m.fit.ratings.map((rating, i) => Math.abs(rating) + 2 * m.fit.doubts[i]!))) / 200) * 200,
+    [moments],
+  );
+  const places: number[] = [];
+  songs.forEach((song, i) => {
+    const first = i ? songs[places[i - 1]!]! : song;
+    places.push(i && first.rating - song.rating <= 2 * Math.hypot(first.doubt, song.doubt) ? places[i - 1]! : i);
+  });
+  const at = (value: number) => ((value + most) / (2 * most)) * 100;
+  const groups = new Set(places).size;
+  return (
+    <Figure title="Ties melt away as you play" note="Each bar is the margin of a song. Songs that share a place have the same colour, and number.">
+      <div role="img" aria-label={`After ${rounds} duels per song, ${songs.length} songs share ${groups} places.`} className="text-xs text-muted-foreground tabular-nums">
+        <p className="mb-2">Place</p>
+        {songs.map((song, i) => {
+          const odd = [...new Set(places)].indexOf(places[i]!) % 2;
+          return (
+            <div key={i} className="flex h-6 items-center gap-3">
+              <span className="w-5 text-right font-semibold text-foreground">{places[i]! + 1}</span>
+              <div className="relative h-full flex-1 border-b border-foreground/8">
+                <span
+                  className={cn("absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full transition-all duration-300", odd ? "bg-line-2/40" : "bg-line-1/40")}
+                  style={{ left: `${at(song.rating - 2 * song.doubt)}%`, right: `${100 - at(song.rating + 2 * song.doubt)}%` }}
+                />
+                <span
+                  className={cn("absolute top-1/2 size-3 -translate-1/2 rounded-full ring-2 ring-card transition-all duration-300", odd ? "bg-line-2" : "bg-line-1")}
+                  style={{ left: `${at(song.rating)}%` }}
+                />
+              </div>
+            </div>
+          );
+        })}
+        <div className="relative mt-2 ml-8 h-4">
+          {[-most / 2, 0, most / 2].map((tick) => (
+            <span key={tick} className="absolute -translate-x-1/2" style={{ left: `${at(tick)}%` }}>
+              {RULES.START_RATING + tick}
+            </span>
+          ))}
+        </div>
+        <p className="mt-1 ml-8 text-center">Rating</p>
+      </div>
+      <Setting text={`${rounds} duels per song`} label="Duels per song" value={rounds} onChange={setRounds} max={SIMULATED.rounds} />
+    </Figure>
+  );
+}
+
+const PLAYERS = [1090, 1010, 960, 840, 800, 730, 640, 560];
+const LETTERS = "ABCDEFGH";
+
+export function NextDuelFigure() {
+  const [{ duels, met }, setPlayed] = useState(() => ({ duels: [3, 2, 2, 2, 1, 2, 2, 2], met: ["3,4"] }));
+  // The best fifth of eight songs is the first two.
+  const turn = PLAYERS.map((_, i) => duels[i]! / (i < 2 ? RULES.FAVOURITE_BOOST : 1));
+  const first = turn.indexOf(Math.min(...turn));
+  const meetings = (i: number) => met.filter((pair) => pair === [first, i].toSorted((a, b) => a - b).join()).length;
+  const prices = PLAYERS.map((rating, i) => (i === first ? Infinity : Math.abs(rating - PLAYERS[first]!) + RULES.MEETING_COST * meetings(i)));
+  const second = prices.indexOf(Math.min(...prices));
+  const widest = Math.max(600, ...prices.filter(Number.isFinite));
+  const play = () =>
+    setPlayed({
+      duels: duels.map((n, i) => (i === first || i === second ? n + 1 : n)),
+      met: [...met, [first, second].toSorted((a, b) => a - b).join()],
+    });
+  return (
+    <Figure title="Who plays next?" note={`The shortest bar wins. Here the ratings stay still, so that one can follow: in the app they move after each answer.`}>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p aria-live="polite">
+          <strong>{LETTERS[first]}</strong> has waited the longest. It meets <strong>{LETTERS[second]}</strong>.
+        </p>
+        <Button variant="secondary" size="sm" onClick={play}>
+          Play it
+        </Button>
+      </div>
+      <div className="grid grid-cols-[auto_auto_auto_1fr] items-center gap-x-4 gap-y-1.5 text-sm tabular-nums">
+        <span className="text-xs text-muted-foreground">Song</span>
+        <span className="text-right text-xs text-muted-foreground">Rating</span>
+        <span className="text-right text-xs text-muted-foreground">Duels</span>
+        <span className="flex flex-wrap gap-x-4 text-xs text-muted-foreground">
+          Price to meet {LETTERS[first]}, in points:
+          <span className="flex items-center gap-1.5">
+            <span className="size-2.5 rounded-full bg-line-1" aria-hidden /> gap
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="size-2.5 rounded-full bg-line-2" aria-hidden /> already met
+          </span>
+        </span>
+        {PLAYERS.map((rating, i) => {
+          const chosen = i === first || i === second;
+          return (
+            <div key={rating} className={cn("col-span-4 grid grid-cols-subgrid items-center", !chosen && "text-muted-foreground")}>
+              <span className={cn(chosen && "font-semibold")}>{LETTERS[i]}</span>
+              <span className="text-right">{rating}</span>
+              <span className="text-right">{duels[i]}</span>
+              {i === first ? (
+                <span>plays</span>
+              ) : (
+                <span className="flex h-5 items-center gap-0.5">
+                  <span className="h-2 rounded-full bg-line-1 transition-all" style={{ width: `${(Math.abs(rating - PLAYERS[first]!) / widest) * 80}%` }} />
+                  {meetings(i) > 0 && (
+                    <span className="h-2 rounded-full bg-line-2 transition-all" style={{ width: `${((RULES.MEETING_COST * meetings(i)) / widest) * 80}%` }} />
+                  )}
+                  <span className="pl-2">{prices[i]}</span>
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </Figure>
+  );
+}
+
+export function DriftFigure() {
+  const [doubt, setDoubt] = useState(60);
+  return (
+    <Figure title="Doubt comes back with time" note={`It stops at ${SPREAD} points, the doubt on a song that has never played. This is a real ceiling of the calculation.`}>
+      <Curves
+        label="The doubt on a rating grows quickly in the first months, then more slowly, up to the doubt of a new song."
+        x={{ title: "Months since the end of the period", from: 0, to: 120, ticks: [0, 24, 48, 72, 96, 120] }}
+        y={{ title: "Doubt on the rating, in points", from: 0, to: 350, ticks: [0, 100, 200, 300] }}
+        curves={[{ name: "Doubt", ...PURPLE, value: (months) => Math.min(Math.sqrt(doubt ** 2 + RULES.DRIFT ** 2 * months), SPREAD) }]}
+        at={12}
+        format={(value) => String(Math.round(value))}
+        place={(months) => `${Math.round(months)} months later`}
+      />
+      <Setting text={`${doubt} points at first`} label="Doubt at the end of the period" value={doubt} onChange={setDoubt} min={30} max={250} />
+    </Figure>
+  );
+}
+
+/** Five people on one song: what their duels say by themselves, and the doubt on their rating. */
+const OPINIONS = [
+  ["Many duels", 380, 60],
+  ["A good number", 450, 90],
+  ["Some", 300, 140],
+  ["A few", 520, 200],
+  ["Hardly any", 700, 230],
+] as const;
+const HELD = (TAIL_DEGREES + 1) / TAIL_DEGREES / SPREAD ** 2;
+const DIFFER = 100;
+const SIDES = [
+  ["rated", "As rated"],
+  ["said", "Caution taken back"],
+] as const;
+
+export function CautionFigure() {
+  const [side, setSide] = useState<(typeof SIDES)[number][0]>("rated");
+  const people = OPINIONS.map(([name, says, doubt]) => {
+    const said = 1 / doubt ** 2 - HELD;
+    return { name, says, rated: says * said * doubt ** 2, doubt, blur: 1 / Math.sqrt(said), weight: 1 / (1 / said + DIFFER ** 2) };
+  });
+  const all = people.reduce((sum, person) => sum + person.weight, 0);
+  const rows = people.map((person) =>
+    side === "said"
+      ? { name: person.name, at: person.says, blur: person.blur, share: person.weight / all }
+      : { name: person.name, at: person.rated, blur: person.doubt, share: 1 / people.length },
+  );
+  const together =
+    side === "said" ? people.reduce((sum, person) => sum + person.weight * person.says, 0) / (all + HELD) : mean(people.map((person) => person.rated));
+  const across = (value: number) => ((value + 200) / 1500) * 100;
+  return (
+    <Figure
+      title="Five people, one song"
+      note="The bars are one doubt on each side. The larger the dot, the more the opinion weighs: the plain mean on one side, the weights of the formula below on the other."
+    >
+      <div className="mb-5 flex">
+        <Choice label="What is combined" options={SIDES} value={side} onChange={setSide} />
+      </div>
+      <div role="img" aria-label={`Together, these five opinions put the song ${Math.round(together)} points above the start.`} className="text-sm tabular-nums">
+        {rows.map(({ name, at, blur, share }) => (
+          <div key={name} className="flex h-9 items-center gap-3">
+            <span className="w-28 shrink-0 text-muted-foreground">{name}</span>
+            <div className="relative h-full flex-1 border-b border-foreground/8">
+              <span
+                className="absolute top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-primary-text/50 transition-all duration-300"
+                style={{ left: `${across(at - blur)}%`, right: `${100 - across(at + blur)}%` }}
+              />
+              <span
+                className="absolute top-1/2 -translate-1/2 rounded-full bg-line-1 ring-2 ring-card transition-all duration-300"
+                style={{ left: `${across(at)}%`, width: 44 * Math.sqrt(share), height: 44 * Math.sqrt(share) }}
+              />
+            </div>
+          </div>
+        ))}
+        <div className="flex h-11 items-center gap-3">
+          <span className="w-28 shrink-0 font-semibold">Together</span>
+          <div className="relative h-full flex-1">
+            <span className="absolute top-1/2 size-4 -translate-1/2 rotate-45 rounded-xs bg-line-2 transition-all duration-300" style={{ left: `${across(together)}%` }} />
+            <span className="absolute top-1/2 -translate-y-1/2 pl-4 font-semibold transition-all duration-300" style={{ left: `${across(together)}%` }}>
+              {signed(together)}
+            </span>
+          </div>
+        </div>
+        <div className="relative ml-31 h-4 text-xs text-muted-foreground">
+          {[0, 400, 800, 1200].map((tick) => (
+            <span key={tick} className="absolute -translate-x-1/2" style={{ left: `${across(tick)}%` }}>
+              {signed(tick)}
+            </span>
+          ))}
+        </div>
+        <p className="mt-1 ml-31 text-center text-xs text-muted-foreground">Rating of the song, in points from the start</p>
+      </div>
+    </Figure>
+  );
+}
+
+export function CompatibilityFigure() {
+  const [link, setLink] = useState(60);
+  const songs = useMemo(() => {
+    const random = randomFrom(11);
+    const draw = () => Math.min(Math.max(normalFrom(random), -2), 2);
+    return Array.from({ length: 40 }, () => [draw(), draw()] as const);
+  }, []);
+  const rho = link / 100;
+  const across = (value: number) => ((value + 3) / 6) * 100;
+  const axis = { from: -3, to: 3, ticks: [-2, 0, 2], format: signed };
+  return (
+    <Figure
+      title="Two people, the same songs"
+      note="Each dot is a song. In purple, both lean the same way; in orange, one loves what the other leaves. The opinions are made up."
+    >
+      <PlotFrame
+        x={{ title: "Your opinion, in standard deviations", ...axis }}
+        y={{ title: "Their opinion", ...axis }}
+        label={`With a correlation of ${rho}, two songs are put in the same order ${rounded(0.5 + Math.asin(rho) / Math.PI)} of the time.`}
+      >
+        <div className="absolute inset-y-0 left-1/2 border-l border-foreground/25" />
+        {songs.map(([x, own], i) => {
+          const y = rho * x + Math.sqrt(1 - rho ** 2) * own;
+          return (
+            <span
+              key={i}
+              className={cn("absolute size-2.5 -translate-x-1/2 translate-y-1/2 rounded-full ring-2 ring-card", x * y > 0 ? "bg-line-1" : "bg-line-2")}
+              style={{ left: `${across(x)}%`, bottom: `${across(y)}%` }}
+            />
+          );
+        })}
+      </PlotFrame>
+      <Setting text={`Correlation ${rho.toFixed(2).replace("-", "−")}`} label="Correlation, in hundredths" value={link} onChange={setLink} min={-100} max={100} />
+      <Results>
+        <Result name="Compatibility">{rounded(0.5 + Math.asin(rho) / Math.PI)}</Result>
+      </Results>
+    </Figure>
+  );
+}
+
+export function SeatsFigure() {
+  return (
+    <Figure
+      title="The first song of an ordinary list"
+      note="A first song in an ordinary list of n is about as far ahead as one song in n. The lowest chances enter the final."
+    >
+      <Curves
+        label="With the chance alone, long lists get much lower figures. With the whole size, every list gets the same. The square root is in between."
+        x={{ title: "Songs in the list", from: 8, to: 200, ticks: [8, 50, 100, 150, 200] }}
+        y={{ title: "Chance read", from: 0, to: 0.7, ticks: [0, 0.2, 0.4, 0.6], format: rounded }}
+        curves={[
+          { name: "Whole size, n", ...GREEN, value: (n) => 1 - (1 - 1 / n) ** n },
+          { name: "Square root, used here", ...PURPLE, value: (n) => 1 - (1 - 1 / n) ** Math.sqrt(n) },
+          { name: "Chance alone, 1", ...ORANGE, value: (n) => 1 / n },
+        ]}
+        at={100}
+        format={rounded}
+        place={(n) => `${Math.round(n)} songs`}
+      />
+    </Figure>
+  );
+}
+
+export function ResultsFigure() {
+  return (
+    <Figure title="How fast the order comes" note="The three measures of the table, joined by lines. A ranking made by luck has half of its pairs in order.">
+      <Curves
+        label="Pairs in the right order by duels per song: clear-cut tastes go from 78 to 95 percent, close ones from 70 to 88 percent."
+        x={{ title: "Duels per song", from: 2, to: 20, ticks: [2, 10, 20] }}
+        y={{ title: "Pairs in the right order", from: 0.5, to: 1, ticks: [0.5, 0.6, 0.7, 0.8, 0.9, 1], format: rounded }}
+        curves={[
+          { name: "Clear-cut tastes", ...PURPLE, value: joined([[2, 0.781], [10, 0.929], [20, 0.953]]) },
+          { name: "Close tastes", ...ORANGE, value: joined([[2, 0.702], [10, 0.84], [20, 0.883]]) },
+        ]}
+        at={10}
+        format={rounded}
+        place={(n) => `${Math.round(n)} duels per song`}
+      />
+    </Figure>
+  );
+}

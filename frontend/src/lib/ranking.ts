@@ -6,11 +6,14 @@ export const PLACEMENT_MATCHES = 5;
 export const PODIUM_FROM = 0.4;
 
 /** Duels that every track must have played to earn each record, as on the server. */
-const RECORDS: { name: RecordName; rounds: number }[] = [
+export const RECORDS: { name: RecordName; rounds: number }[] = [
   { name: "gold", rounds: PLACEMENT_MATCHES },
   { name: "platinum", rounds: 10 },
   { name: "diamond", rounds: 20 },
 ];
+/** The numbers of the first three, in the metals of the records, the rarest first: diamond, platinum, gold. */
+export const TOP_THREE = ["text-diamond", "text-platinum", "text-gold"].map((metal) => `font-display text-xl leading-none font-extrabold ${metal}`);
+
 export const RECORD_NAMES = RECORDS.map((r) => r.name);
 
 /** The record a ranking has, the next one, and how far it is from it, 0 to 1. */
@@ -21,6 +24,22 @@ export function recordOf({ placement_progress, nb_rounds }: Pick<Playlist, "plac
   // Up to the first one, each duel counts. Then one step per round: a duel more for every track.
   const progress = !record ? placement_progress : next ? (nb_rounds - record.rounds) / (next.rounds - record.rounds) : 1;
   return { record: record?.name, next, progress };
+}
+
+/** About how many duels are left before the next record: a duel counts for two tracks. 0 with the last one. */
+export function duelsLeft(playlist: Pick<Playlist, "placement_progress" | "nb_rounds" | "nb_tracks">) {
+  const { record, next } = recordOf(playlist);
+  if (!next) return 0;
+  const perTrack = record ? next.rounds - playlist.nb_rounds : (1 - playlist.placement_progress) * next.rounds;
+  return Math.max(1, Math.round((perTrack * playlist.nb_tracks) / 2));
+}
+
+/** The server does not count further: beyond, the figure would mean nothing. */
+const MOST_RARE = 1000;
+
+/** How rare a first track as far ahead is. */
+export function rarityOf(oneIn: number, kind: Playlist["kind"]) {
+  return `${oneIn < MOST_RARE ? "Only one" : "Fewer than one"} ${kind} in ${oneIn} has such a clear favourite.`;
 }
 
 export function countRecords(playlists: Playlist[]): Record<RecordName, number> {

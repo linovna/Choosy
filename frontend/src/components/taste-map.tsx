@@ -1,0 +1,304 @@
+import { LocateFixedIcon, MinusIcon, PlusIcon, XIcon } from "lucide-react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { Link } from "react-router";
+import { Avatar, profilePath } from "@/components/avatar";
+import { PocketProfile } from "@/components/profile";
+import { Button } from "@/components/ui/button";
+import { Tooltip } from "@/components/ui/tooltip";
+import type { TasteMap } from "@/lib/api";
+import { cn } from "@/lib/cn";
+import { exact } from "@/lib/format";
+import { useMe } from "@/lib/queries";
+import { frame, nearest, readable, shapeOf, spotsOf, type Spot } from "@/lib/taste-map";
+import { centred, CLOSEST, moved, WHOLE, zoomed, type Camera } from "@/lib/taste-map-camera";
+import { dotRadius, dotsShown, prepare, type Draw } from "@/lib/taste-map-draw";
+import { useGlide, useHand, useSize, useWheel } from "@/lib/use-map-view";
+
+const STEP = 1.8;
+/** Close enough for the dots to be seen, and pressed. */
+const CLOSE = 2.2;
+/** In pixels, how far from a dot a press still counts: a finger is wider than a pointer. */
+const REACH = { mouse: 12, touch: 22 };
+
+/** `name` is null for someone who may not be named. */
+type Someone = Spot & { name: string | null };
+
+/** The same list for the page and for the full screen: what is drawn from it is kept with it. */
+const known = new WeakMap<TasteMap, Someone[]>();
+function peopleOf(map: TasteMap): Someone[] {
+  const people = known.get(map) ?? spotsOf(map.dots).map((spot, i) => ({ ...spot, name: map.names[i] ?? null }));
+  known.set(map, people);
+  return people;
+}
+
+interface TasteMapViewProps {
+  map: TasteMap;
+  /** It fills what is around it, instead of taking the shape of the crowd. */
+  full?: boolean;
+  /** In a corner: the button that opens or closes the full screen. A small map has no room for the others. */
+  corner: ReactNode;
+}
+
+/** Everyone on a canvas, for there are thousands; what has a name is above, as text and links, and follows. */
+export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
+  const { data: user } = useMe();
+  const { landmarks, friends, me } = map;
+  // The map with its buttons, which the wheel must not scroll past.
+  const area = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const size = useSize(box);
+  const { width, height } = size;
+  const people = peopleOf(map);
+  const framed = useMemo(() => frame(me ? [...people, me] : people, width || 1, height || 1, width < 640 ? 32 : full ? 100 : 56), [people, me, width, height, full]);
+  const { place, scale } = framed;
+
+  const [pointed, setPointed] = useState<Someone | null>(null);
+  const [chosen, setChosen] = useState<(Spot & { name: string }) | null>(null);
+  // Names follow the zoom by steps: choosing them for every picture would cost more than drawing it.
+  const [closeness, setCloseness] = useState(1);
+  const isFar = dotsShown(closeness) < 0.5;
+  const named = useMemo(() => {
+    const closer = (spot: Spot) => {
+      const { left, top } = place(spot);
+      return { left: left * closeness, top: top * closeness };
+    };
+    return readable(landmarks, me ? [me, ...friends] : friends, closer, width, height);
+  }, [landmarks, friends, me, place, closeness, width, height]);
+
+  const draw = useRef<Draw>(null);
+  const pinUp = useCallback(
+    ({ zoom, x, y }: Camera) => {
+      for (const pin of box.current?.querySelectorAll<HTMLElement>("[data-x]") ?? []) {
+        const { left, top } = place(spotOf(pin));
+        pin.style.transform = `translate(${left * width * zoom + x}px, ${top * height * zoom + y}px) translate(-50%, -50%)`;
+      }
+    },
+    [place, width, height],
+  );
+  const show = useCallback(
+    (camera: Camera) => {
+      draw.current?.(camera);
+      pinUp(camera);
+      // One finger scrolls the page as long as there is nothing to move. In full screen, there is no page.
+      if (box.current) box.current.style.touchAction = full || camera.zoom > 1 ? "none" : "pan-y";
+      setCloseness(2 ** (Math.round(Math.log2(camera.zoom) * 3) / 3));
+    },
+    [pinUp, full],
+  );
+  const { look, target, camera } = useGlide(show);
+  // What has just appeared is put in its place before it is seen.
+  useLayoutEffect(() => pinUp(camera.current));
+
+  const before = useRef({ width: 0, height: 0 });
+  useEffect(() => {
+    if (!canvas.current || width === 0) return;
+    draw.current = prepare(canvas.current, people, framed, width, height);
+    // The window changes its size: the same place stays in the middle.
+    const { zoom, x, y } = target.current;
+    const was = before.current;
+    const middle = was.width > 0 ? { left: (was.width / 2 - x) / (zoom * was.width), top: (was.height / 2 - y) / (zoom * was.height) } : { left: 0.5, top: 0.5 };
+    before.current = { width, height };
+    look(centred(middle, zoom, { width, height }), true);
+  }, [people, framed, width, height, look, target]);
+
+  const zoom = (by: number, around = { x: width / 2, y: height / 2 }) => look(zoomed(target.current, by, around, size));
+  const find = (spot: Spot) => look(centred(place(spot), Math.max(4, target.current.zoom), size));
+  useWheel(area, target, zoom);
+  const hand = useHand(target, look, size);
+
+  const choose = (someone: Spot & { name: string }) => {
+    setChosen(someone);
+    // Out from under the window that opens: at the right of a large map, at the bottom of a small one.
+    const { left, top } = place(someone);
+    const { zoom, x, y } = target.current;
+    const at = { x: left * width * zoom + x, y: top * height * zoom + y };
+    if (width >= 640) look(moved(target.current, Math.min(0, width - 420 - at.x), 0, size));
+    else look(moved(target.current, 0, Math.min(0, height * 0.35 - at.y), size));
+  };
+  const under = (event: { clientX: number; clientY: number }, reach: number) => {
+    if (!box.current || dotsShown(camera.current.zoom) < 0.5) return null;
+    const { left, top } = box.current.getBoundingClientRect();
+    return nearest(people, { x: event.clientX - left, y: event.clientY - top }, reach, place, camera.current, size);
+  };
+  useEffect(() => {
+    if (!chosen) return;
+    // Before the full screen hears it, which would close too.
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      setChosen(null);
+      box.current?.focus({ preventScroll: true });
+    };
+    window.addEventListener("keydown", onKey, { capture: true });
+    return () => window.removeEventListener("keydown", onKey, { capture: true });
+  }, [chosen]);
+
+  const onClick = (event: MouseEvent<HTMLElement>) => {
+    const friend = (event.target as Element).closest<HTMLElement>("a")?.closest<HTMLElement>("[data-x]");
+    if (friend) {
+      if (!isPlain(event)) return;
+      choose({ ...spotOf(friend), name: friend.dataset.name! });
+      return;
+    }
+    // The second press of a double one, which zooms.
+    if (event.detail > 1) return;
+    if (!chosen && dotsShown(camera.current.zoom) < 0.5) {
+      // Nobody can be told apart from here: it takes one there.
+      const { left, top } = box.current!.getBoundingClientRect();
+      zoom(CLOSE / target.current.zoom, { x: event.clientX - left, y: event.clientY - top });
+      return;
+    }
+    const isTouch = window.matchMedia("(pointer: coarse)").matches;
+    const someone = under(event, isTouch ? REACH.touch : REACH.mouse);
+    if (someone?.name) choose({ ...someone, name: someone.name });
+    else setChosen(null);
+    // A finger does not hover: it learns here that this one has no name.
+    if (isTouch) setPointed(someone?.name ? null : someone);
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.target !== box.current || event.ctrlKey || event.metaKey || event.altKey) return;
+    const far = 80;
+    const arrows: Record<string, [number, number]> = { ArrowLeft: [far, 0], ArrowRight: [-far, 0], ArrowUp: [0, far], ArrowDown: [0, -far] };
+    if (event.key === "+" || event.key === "=") zoom(STEP);
+    else if (event.key === "-") zoom(1 / STEP);
+    else if (event.key === "0") look(WHOLE);
+    else if (event.key === "Enter") {
+      const someone = nearest(people.filter(({ name }) => name), { x: width / 2, y: height / 2 }, Infinity, place, camera.current, size);
+      if (someone?.name) {
+        if (target.current.zoom < CLOSE) find(someone);
+        choose({ ...someone, name: someone.name });
+      }
+    } else if (arrows[event.key] && target.current.zoom > 1) look(moved(target.current, ...arrows[event.key]!, size));
+    else return;
+    event.preventDefault();
+  };
+  const isFriend = ({ name }: Someone) => friends.some((friend) => friend.username === name);
+  const ringOf = (someone: Someone) => (isFriend(someone) ? 32 : 2 * dotRadius(scale, closeness) + 10);
+
+  return (
+    <div ref={area} className={cn("relative", full && "size-full")}>
+      <div
+        ref={box}
+        role="group"
+        tabIndex={0}
+        aria-label="Map of tastes. Arrows move it, plus and minus zoom, Enter shows who is in the middle."
+        style={full ? undefined : { aspectRatio: shapeOf(people) }}
+        className={cn(
+          "relative w-full cursor-grab overflow-clip select-none active:cursor-grabbing",
+          full ? "h-full touch-none" : "max-h-[max(24rem,70dvh)] touch-pan-y rounded-3xl",
+          isFar && "cursor-zoom-in",
+          pointed?.name && "cursor-pointer",
+        )}
+        onKeyDown={onKeyDown}
+        onFocus={(event) => {
+          // Reached with the keyboard, a friend may be out of sight.
+          const friend = event.target.matches(":focus-visible") && event.target.closest<HTMLElement>("[data-x]");
+          if (friend && target.current.zoom > 1) find(spotOf(friend));
+        }}
+        onDragStart={(event) => event.preventDefault()}
+        onDoubleClick={(event) => {
+          const { left, top } = event.currentTarget.getBoundingClientRect();
+          zoom(STEP, { x: event.clientX - left, y: event.clientY - top });
+        }}
+        onClick={onClick}
+        onPointerLeave={() => setPointed(null)}
+        {...hand}
+        onPointerMove={(event) => {
+          hand.onPointerMove(event);
+          if (event.pointerType === "touch") return;
+          const isOnFace = (event.target as Element).closest("a");
+          setPointed(event.buttons === 0 && !isOnFace ? under(event, REACH.mouse) : null);
+        }}
+      >
+        <canvas ref={canvas} className="absolute inset-0 size-full animate-in fade-in duration-1000" role="img" aria-label={`${exact(map.nb_people)} people, placed by taste`} />
+        {named.map((landmark) => (
+          <span key={landmark.name} {...pin(landmark)} className="pointer-events-none absolute top-0 left-0 will-change-transform">
+            <span className="block w-max max-w-32 animate-in text-center font-display text-xs leading-tight font-bold text-foreground fade-in duration-500 [text-shadow:0_0_6px_var(--color-page),0_0_3px_var(--color-page),0_0_2px_var(--color-page)] sm:text-sm">
+              {landmark.name}
+            </span>
+          </span>
+        ))}
+        <Friends friends={friends} chosen={chosen?.name} />
+        {me && user && (
+          <div {...pin(me)} className="pointer-events-none absolute top-0 left-0 z-10 will-change-transform" role="img" aria-label="You">
+            <Avatar person={user} className="size-9 ring-3 ring-foreground" />
+          </div>
+        )}
+        {/* A friend who is chosen has the ring on their picture. */}
+        {[chosen && isFriend(chosen) ? null : chosen, pointed].map(
+          (someone, i) =>
+            someone && (
+              <div key={i} {...pin(someone)} className="pointer-events-none absolute top-0 left-0 z-20">
+                <span className="block rounded-full ring-2 ring-foreground" style={{ width: ringOf(someone), height: ringOf(someone) }} />
+                {someone === pointed && (
+                  <span className="absolute bottom-full left-1/2 mb-2 -translate-x-1/2 rounded-lg bg-foreground px-2.5 py-1 text-[0.8125rem] font-medium whitespace-nowrap text-page">
+                    {someone.name ?? "Private profile"}
+                  </span>
+                )}
+              </div>
+            ),
+        )}
+      </div>
+      <div className={cn("absolute right-4 z-10", full ? "top-5 sm:right-5" : "bottom-0 sm:top-4 sm:bottom-auto")}>{corner}</div>
+      <div className={cn("absolute flex-col gap-2", full ? "bottom-5 left-4 flex sm:left-5" : "bottom-4 left-4 hidden sm:flex")}>
+        {me && <Control label="Find me" onClick={() => find(me)}><LocateFixedIcon aria-hidden /></Control>}
+        <Control label="Zoom in" onClick={() => zoom(STEP)} disabled={closeness >= CLOSEST}><PlusIcon aria-hidden /></Control>
+        <Control label="Zoom out" onClick={() => zoom(1 / STEP)} disabled={closeness <= 1}><MinusIcon aria-hidden /></Control>
+      </div>
+      {chosen && (
+        <aside
+          aria-label={`Preview of ${chosen.name}`}
+          className="fixed inset-x-2 bottom-2 z-30 max-h-[60dvh] animate-in overflow-y-auto rounded-3xl bg-popover p-5 shadow-2xl ring-1 ring-foreground/10 duration-200 fade-in slide-in-from-bottom-2 sm:absolute sm:inset-x-auto sm:top-18 sm:right-4 sm:bottom-auto sm:max-h-[calc(100%-5.5rem)] sm:w-88"
+        >
+          <PocketProfile key={chosen.name} username={chosen.name} />
+          <Button variant="ghost" size="icon-sm" className="absolute top-3 right-3" aria-label="Close" onClick={() => setChosen(null)}>
+            <XIcon />
+          </Button>
+        </aside>
+      )}
+    </div>
+  );
+}
+
+/** Apart, so that a zoom does not draw all these faces again. */
+const Friends = memo(function Friends({ friends, chosen }: { friends: TasteMap["friends"]; chosen?: string }) {
+  return (
+    <ul aria-label="Your friends on the map">
+      {friends.map((friend) => (
+        <li key={friend.user_id} {...pin(friend)} data-name={friend.username} className={cn("absolute top-0 left-0 will-change-transform hover:z-10", friend.username === chosen && "z-10")}>
+          <Link
+            to={profilePath(friend.username)}
+            aria-label={friend.username}
+            data-tip={friend.username}
+            // The map shows a preview instead.
+            onClick={(event) => isPlain(event) && event.preventDefault()}
+            className={cn(
+              "relative block rounded-full ring-2 ring-page transition-transform hover:scale-125",
+              friend.username === chosen && "after:absolute after:-inset-1 after:rounded-full after:ring-2 after:ring-foreground",
+            )}
+          >
+            <Avatar person={friend} className="size-6" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+});
+
+/** Otherwise they ask for a new tab. */
+const isPlain = (event: MouseEvent) => !event.ctrlKey && !event.metaKey && !event.shiftKey;
+
+/** Where it is, for the view to move it without a new render. */
+const pin = ({ x, y }: Spot) => ({ "data-x": x, "data-y": y });
+const spotOf = ({ dataset }: HTMLElement): Spot => ({ x: Number(dataset.x), y: Number(dataset.y) });
+
+function Control({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: ReactNode }) {
+  return (
+    <Tooltip content={label} side="top">
+      <Button variant="secondary" size="icon" aria-label={label} onClick={onClick} disabled={disabled} focusableWhenDisabled className="bg-elevated hover:bg-muted">
+        {children}
+      </Button>
+    </Tooltip>
+  );
+}

@@ -8,6 +8,7 @@ import { SampleDuel } from "@/components/sample-duel";
 import { Button } from "@/components/ui/button";
 import { api, session } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { demoQuery } from "@/lib/queries";
 import { loadApp } from "@/lib/load-app";
 import { coverUrl, SONGS, useSampleDuels, type Duels } from "@/lib/sample-duels";
 
@@ -122,7 +123,7 @@ function MainButton({ under, ...props }: ComponentProps<typeof Button> & { under
   );
 }
 
-const useDemoStatus = () => useQuery({ queryKey: ["demo"], queryFn: api.demoStatus, staleTime: Infinity }).data;
+const useDemoStatus = () => useQuery(demoQuery).data;
 
 /** In test mode only. Above the page, so that the page itself looks the same as in production. */
 function TestAccounts() {

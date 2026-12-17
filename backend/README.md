@@ -19,11 +19,18 @@ erDiagram
     album |o--o{ track : contains
     playlist ||--o{ playlist_member : "is shared with"
     playlist ||--o| playlist_cover : "may have"
+    playlist ||--o{ invite : "is sent with"
     app_user ||--o| user_photo : "may have"
+    app_user ||--o{ user_skin : earned
     playlist ||--o{ playlist_track : rates
     playlist ||--o{ comparison : "is ranked by"
+    app_user ||--o{ final_comparison : "plays in their final"
     track ||--o{ playlist_track : "is rated in"
     track ||--o{ comparison : "meets another in"
+    taste_space ||--o{ taste_person : places
+    taste_space ||--o{ taste_track : places
+    app_user ||--o| taste_person : "may be"
+    track ||--o| taste_track : "may be"
 
     app_user {
         int user_id PK
@@ -32,11 +39,15 @@ erDiagram
         text password_hash
         text avatar_url "nullable"
         text avatar_design "nullable"
+        text record_skin "nullable"
         timestamptz last_login_at "nullable"
         boolean is_active
         boolean is_suggested
         text visibility "private, friends or public"
         boolean is_guest
+        text instagram "nullable"
+        text tiktok "nullable"
+        text snapchat "nullable"
         timestamptz created_at
         timestamptz updated_at
     }
@@ -44,6 +55,12 @@ erDiagram
         int user_id PK, FK
         text token UK
         bytea content
+    }
+    user_skin {
+        int user_id PK, FK
+        text skin PK
+        boolean is_seen
+        timestamptz earned_at
     }
     friendship {
         int user_low_id PK, FK
@@ -94,10 +111,39 @@ erDiagram
         text token UK
         bytea content
     }
+    taste_space {
+        int space_id PK
+        timestamptz learned_at
+        int nb_people
+        bytea overlap
+        bytea shape
+        float close_from
+        jsonb company
+        jsonb landmarks
+    }
+    taste_person {
+        int user_id PK, FK
+        int space_id FK
+        vector taste "32 numbers, HNSW index"
+        float x
+        float y
+        int number "order drawn by lot"
+    }
+    taste_track {
+        bigint track_id PK, FK
+        int space_id FK
+        vector taste "32 numbers"
+    }
     rate_limit {
         text key PK
         timestamptz started_at
         int hits
+    }
+    invite {
+        text token PK
+        int playlist_id FK "unique with befriends"
+        boolean befriends
+        timestamptz created_at
     }
     playlist_member {
         int playlist_id PK, FK
@@ -141,6 +187,7 @@ erDiagram
 - A track or an album that no playlist uses any more is deleted, like the guests of the day before: a few at a time, when a
   new guest arrives (`cleanup_service.py`). Without the demo, nothing is cleaned.
 - `comparison` is one duel, with both ratings before and after: the ratings can be rebuilt from the history.
+- `final_comparison` is one duel of the [final](../docs/ranking-rules.md#the-final). Neither its ratings nor its finalists are saved.
 
 ## API conventions
 
@@ -151,9 +198,18 @@ With the development stack running, all routes are on <http://localhost:8000/doc
   A member who tries what is reserved for the owner gets `403` ([social rules](../docs/social-rules.md)).
 - The `/playlists` and `/matchups` routes also serve albums. A `deezer_id` means nothing without its `kind`: an album and
   a playlist can have the same number.
+- `/i/{token}` is outside `/api`: it is the page that messaging apps read to draw a link ([ADR-011](../docs/adr/011-link-previews.md)).
 - `429`: too many sign-ins, email checks, new accounts, imports, searches on Deezer, covers, photos or passwords in a
   minute. Counted in `rate_limit`, by account or by hashed address.
 - `502`: Deezer does not answer. `503`: the Deezer quota is used up, try again after `Retry-After`.
+
+## A crowd to develop with
+
+The map of tastes needs 200 people. In test mode, this adds made-up ones, who rank well-known albums, then `--remove` takes them away:
+
+```bash
+docker compose exec backend python -m scripts.populate --people 1500
+```
 
 ## Ranking simulation
 
@@ -164,7 +220,7 @@ python -m simulations.convergence --sizes 50 --spreads narrow
 Compares the matchmaking with other strategies on simulated playlists; `simulations.application` measures the real
 services, as the app plays them; `simulations.early` compares whole
 algorithms on the first duels, and `simulations.strong` for duels with strong choices. `simulations.regimes` adds
-the distance to the hidden ratings and the long run; `simulations.product` plays tastes that move, several people on
+the distance to the hidden ratings and the long run; `simulations.compatibility` compares two people; `simulations.product` plays tastes that move, several people on
 one playlist, a track far ahead, albums linked by a few duels and the cost of the calculation. `--help` lists the
 options. The results are in [`docs/ranking/`](../docs/ranking/README.md).
 

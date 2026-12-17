@@ -1,8 +1,7 @@
-import { ArrowLeftIcon, ChevronsUpIcon, EqualIcon, HeadphonesIcon, Undo2Icon } from "lucide-react";
+import { ArrowLeftIcon, ChevronsUpIcon, EqualIcon, HeadphonesIcon, KeyboardIcon, Undo2Icon, Volume1Icon, Volume2Icon, VolumeXIcon } from "lucide-react";
 import { AnimatePresence, motion, useDragControls, useMotionValue, useReducedMotion, useTransform, type DragControls, type MotionValue, type PanInfo } from "motion/react";
-import { useCallback, useEffect, useEffectEvent, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router";
-import { Count } from "@/components/count";
 import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
 import { DoseDone } from "@/components/dose-done";
 import { Halo } from "@/components/halo";
@@ -10,19 +9,24 @@ import { Cover } from "@/components/cover";
 import { PreviewButton } from "@/components/media";
 import { Takeover, type Point } from "@/components/takeover";
 import { RecordDisc } from "@/components/ranking-badge";
+import { RecordWon } from "@/components/record-won";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Popover } from "@/components/ui/popover";
+import { SwitchField } from "@/components/ui/switch";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Volume } from "@/components/ui/volume";
 import { Perch } from "@/components/visits";
-import type { Contender, Matchup, Track, Verdict } from "@/lib/api";
+import type { Contender, Pair, RecordName, Track, Verdict } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { blurredCover, blurredCoverUrl } from "@/lib/cover-blur";
+import { invitePath, pendingInvite } from "@/lib/invites";
 import { player, usePreviewStatus } from "@/lib/player";
 import { preferences, usePreference } from "@/lib/preferences";
 import { usePlaylist } from "@/lib/queries";
-import { recordOf } from "@/lib/ranking";
+import { RECORD_NAMES, recordOf } from "@/lib/ranking";
+import { useSpaceToggle } from "@/lib/space";
 import { DUEL_CHANCE, maybeSurprise } from "@/lib/surprises";
-import { useDuel, type Outcome } from "@/lib/use-duel";
+import { playlistDuels, useDuel, type DuelSource, type Outcome } from "@/lib/use-duel";
 
 /** How far the finger goes to choose, in pixels; a quick flick can be shorter. */
 const SWIPE_DISTANCE = 60;
@@ -33,20 +37,76 @@ const FULL_LEAN = SWIPE_DISTANCE * DRAG_ELASTIC;
 /** Going on that far says "much better". */
 const STRONG_DISTANCE = 150;
 const STRONG_LEAN = STRONG_DISTANCE * DRAG_ELASTIC;
-/** Space kept down longer than this, in ms, is held rather than pressed. */
-const HOLD_DELAY = 300;
 
 export function DuelPage() {
   const id = Number(useParams().playlistId);
-  return <Duel key={id} playlistId={id} />;
+  return <PlaylistDuel key={id} playlistId={id} />;
 }
 
-function Duel({ playlistId }: { playlistId: number }) {
-  const { matchup, doseDone, keepGoing, outcome, decide: answer, undo, canUndo, undoing, error, retry } = useDuel(playlistId);
+function PlaylistDuel({ playlistId }: { playlistId: number }) {
+  const goOn = (useLocation().state as { goOn?: boolean } | null)?.goOn;
+  const source = useMemo(() => playlistDuels(playlistId, goOn), [playlistId, goOn]);
+  // Someone sent a link to this music: what was promised comes at the first pause.
+  const invite = pendingInvite.of(playlistId);
   const { data: playlist } = usePlaylist(playlistId);
-  const autoplay = usePreference("autoplay");
+  const { record, progress } = playlist ? recordOf(playlist) : { record: undefined, progress: 0 };
+
+  // A record that comes while one plays is celebrated. Undoing its last duel takes it back.
+  const rank = playlist && (record ? RECORD_NAMES.indexOf(record) : -1);
+  const [known, setKnown] = useState(rank);
+  const [won, setWon] = useState<RecordName>();
+  if (rank !== undefined && rank !== known) {
+    setKnown(rank);
+    setWon(known !== undefined && rank > known ? record : undefined);
+  }
+
+  // Someone else's playlist, only to look at.
+  if (playlist?.role === "viewer") return <Navigate to={`/playlists/${playlistId}`} replace />;
+
+  return (
+    <DuelScreen
+      source={source}
+      title={playlist?.title ?? "Choosy"}
+      back={`/playlists/${playlistId}`}
+      interlude={playlist && won && <RecordWon playlist={playlist} record={won} onClose={() => setWon(undefined)} />}
+      pause={(keepGoing) => (invite ? <Navigate to={invitePath(invite)} replace /> : <DoseDone playlistId={playlistId} onKeepGoing={keepGoing} />)}
+      header={
+        playlist && (
+          // To its ranking, which a cover does not open: the way there for someone who came by a cover.
+          <Link to={`/playlists/${playlistId}`} className="group/text block rounded-lg py-1.5">
+            <p className="truncate text-sm font-semibold underline-offset-4 group-hover/text:underline">
+              {record && <RecordDisc record={record} ranking={playlistId} className="mr-2 inline-block size-4 align-[-0.15em]" />}
+              {playlist.title}
+            </p>
+            <RankingProgress value={progress} className="mt-1.5" />
+          </Link>
+        )
+      }
+    />
+  );
+}
+
+interface DuelScreenProps {
+  source: DuelSource;
+  /** Of the browser tab. */
+  title: string;
+  /** Where the arrow leads, for someone who did not come from another page. */
+  back: string;
+  /** What is being ranked, and how far it is. */
+  header: ReactNode;
+  /** Over everything once the result has been seen. The next pair waits in silence behind it. */
+  interlude?: ReactNode;
+  /** Instead of the next pair, when it waits. */
+  pause: (keepGoing: () => void) => ReactNode;
+}
+
+/** Two covers over the whole window, whatever they are chosen for. */
+export function DuelScreen({ source, title, back, header, interlude, pause }: DuelScreenProps) {
+  const { matchup, paused, keepGoing, outcome, decide: answer, insist, undo, canUndo, undoing, error, retry } = useDuel(source);
+  /** The pair one hears and answers: none behind an interlude. */
+  const heard = interlude ? undefined : matchup;
   const dragControls = useDragControls();
-  const from = (useLocation().state as { from?: string } | null)?.from ?? `/playlists/${playlistId}`;
+  const from = (useLocation().state as { from?: string } | null)?.from ?? back;
   // How far the pair is dragged; shared with the backdrop, which follows it.
   const x = useMotionValue(0);
   const lean = useTransform(x, [-STRONG_LEAN, -FULL_LEAN, 0, FULL_LEAN, STRONG_LEAN], [-2, -1, 0, 1, 2]);
@@ -57,42 +117,43 @@ function Duel({ playlistId }: { playlistId: number }) {
   const [start, setStart] = useState({ choice: 0, origin: { x: 0, y: 0 } });
   const decide = useCallback(
     (verdict: Verdict, click?: Point) => {
-      if (outcome) return;
+      if (outcome) {
+        // The same side again: "much better".
+        const side = sideOf(verdict);
+        if (side && side === sideOf(outcome.verdict)) insist();
+        return;
+      }
       const box = arena.current?.getBoundingClientRect();
       const cover = box && { x: box.left + box.width * (sideOf(verdict) === "A" ? 0.25 : 0.75), y: box.top + box.width / 4 };
       setStart(({ choice, origin }) => ({ choice: choice + 1, origin: click ?? cover ?? origin }));
       void answer(verdict);
     },
-    [answer, outcome],
+    [answer, insist, outcome],
   );
 
   const chosen = outcome && sideOf(outcome.verdict);
   const winner = chosen === "A" ? matchup?.track_a : chosen === "B" ? matchup?.track_b : undefined;
   const winnerCover = blurredCover(winner?.track.cover_url);
 
-  useShortcuts(matchup, doseDone, decide, undo);
-  useSpace(matchup);
+  // The result can still be made "much better" before the interlude.
+  useShortcuts(outcome ? matchup : heard, paused && !interlude, decide, undo);
+  useSpaceToggle(() => heard && togglePreview(heard), heard !== undefined);
   useEffect(() => () => player.stop(), []);
   useEffect(() => {
-    if (!matchup || !preferences.get().autoplay) return;
-    const audible = [matchup.track_a, matchup.track_b].filter((c) => c.track.preview_url);
+    if (!heard || !preferences.get().autoplay) return;
+    const audible = [heard.track_a, heard.track_b].filter((c) => c.track.preview_url);
     const pick = audible[Math.floor(Math.random() * audible.length)];
     if (pick?.track.preview_url) void player.play(pick.track.track_id, pick.track.preview_url);
-  }, [matchup]);
+  }, [heard]);
   // Once the new covers have settled.
-  useEffect(() => (matchup ? maybeSurprise(DUEL_CHANCE, 700) : undefined), [matchup]);
+  useEffect(() => (heard ? maybeSurprise(DUEL_CHANCE, 700) : undefined), [heard]);
   // A duel is never silent: a preview that ends starts the other one, back and forth.
   useEffect(() => {
-    if (!matchup) return;
+    if (!heard) return;
     return player.onEnded(() => {
-      if (preferences.get().autoplay) switchPreview(matchup);
+      if (preferences.get().autoplay) switchPreview(heard);
     });
-  }, [matchup]);
-
-  const { record, progress } = playlist ? recordOf(playlist) : { record: undefined, progress: 0 };
-
-  // Someone else's playlist, only to look at.
-  if (playlist?.role === "viewer") return <Navigate to={`/playlists/${playlistId}`} replace />;
+  }, [heard]);
 
   return (
     <div
@@ -100,7 +161,8 @@ function Duel({ playlistId }: { playlistId: number }) {
       // A clicked button keeps the focus, and Space would then press it instead of pausing the preview.
       onPointerUp={() => (document.activeElement as HTMLElement | null)?.blur()}
     >
-      <title>{`Which do you prefer? · ${playlist?.title ?? "Choosy"}`}</title>
+      <title>{`Which do you prefer? · ${title}`}</title>
+      {!outcome && interlude}
       <Backdrop matchup={matchup} lean={lean} />
       <AnimatePresence>
         {winnerCover && !reduced && (
@@ -112,95 +174,61 @@ function Duel({ playlistId }: { playlistId: number }) {
         <Link to={from} aria-label="Back" className={buttonVariants({ variant: "ghost", size: "icon" })}>
           <ArrowLeftIcon />
         </Link>
-        <div className="min-w-0 flex-1 sm:max-w-xs">
-          {playlist && (
-            <>
-              <div className="flex items-baseline justify-between gap-3 text-sm">
-                <p className="truncate font-semibold">
-                  {record && <RecordDisc record={record} className="mr-2 inline-block size-4 align-[-0.15em]" />}
-                  {playlist.title}
-                </p>
-                <p className="shrink-0 text-muted-foreground tabular-nums">
-                  <Count n={playlist.nb_comparisons} one="duel" />
-                </p>
-              </div>
-              <RankingProgress value={progress} className="mt-1.5" />
-            </>
-          )}
+        <div className="min-w-0 flex-1 sm:max-w-56">
+          {header}
         </div>
         <div className="ml-auto flex items-center gap-1">
           {/* First, so that the others do not move when it appears. */}
           {canUndo && <UndoButton onUndo={undo} busy={undoing} disabled={outcome !== null} />}
-          <Tooltip
-            content={
-              <>
-                <strong className="block font-semibold">Autoplay is {autoplay ? "on" : "off"}</strong>
-                <span className="text-muted-foreground">
-                  {autoplay
-                    ? "A preview starts with each duel, then the other one follows."
-                    : "Previews play only when you press play."}
-                </span>
-              </>
-            }
-          >
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-pressed={autoplay}
-              aria-label="Autoplay previews"
-              onClick={() => preferences.set({ autoplay: !autoplay })}
-              className={cn(autoplay && "bg-primary/25 text-primary-text hover:bg-primary/35 hover:text-primary-text")}
-            >
-              <HeadphonesIcon />
-            </Button>
-          </Tooltip>
-          <Volume className="max-sm:hidden" />
+          <KeyboardButton />
+          <SoundButton />
         </div>
       </header>
 
       {/* A swipe can start anywhere below the header: the thumb rests under the covers. */}
       <main
-        className="flex flex-1 touch-pan-y flex-col items-center justify-center gap-6 px-3 pb-6 select-none sm:gap-8 sm:px-6 [@media(max-height:42rem)]:gap-4 [@media(max-height:42rem)]:pb-3"
+        className="flex flex-1 touch-pan-y flex-col items-center justify-center gap-6 px-3 pb-6 select-none sm:px-6 [@media(max-height:42rem)]:gap-4 [@media(max-height:42rem)]:pb-3"
         onPointerDown={(event) => dragControls.start(event)}
       >
-        {!doseDone && <h1 className="text-center text-3xl sm:text-5xl">Which do you prefer?</h1>}
-        {doseDone ? (
-          <DoseDone playlistId={playlistId} onKeepGoing={keepGoing} />
+        {!paused && <h1 className="text-center text-3xl sm:text-5xl">Which do you prefer?</h1>}
+        {paused ? (
+          pause(keepGoing)
         ) : error && !matchup ? (
           <ErrorState error={error} onRetry={retry} />
         ) : !matchup ? (
           <div className={cn(ARENA, ARENA_WIDTH)} aria-label="Loading">
-            <Skeleton className="aspect-square w-full" />
-            <Skeleton className="aspect-square w-full" />
+            <Skeleton className={COVER_SHAPE} />
+            <Skeleton className={COVER_SHAPE} />
           </div>
         ) : (
           <>
-            <div className={cn("group/covers relative", ARENA_WIDTH, haveSameCover(matchup) && TWIN_WIDTH)}>
+            <div className={cn("group/covers relative", ARENA_WIDTH)}>
               {/* The eyes follow the covers under the finger. */}
               <motion.div style={{ x }} className="pointer-events-none absolute inset-0">
                 <Perch leaving={outcome !== null} />
               </motion.div>
               <Arena ref={arena} matchup={matchup} outcome={outcome} x={x} lean={lean} onDecide={decide} dragControls={dragControls} />
             </div>
-            {/* As wide on both sides: "Can't choose" stays in the middle. */}
-            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
-              <Button variant="secondary" size="lg" onClick={() => decide("D")} aria-disabled={outcome !== null} className="col-start-2">
+            {/* One above the other, like the buttons of the landing page, but quiet: one looks at the covers. */}
+            <div className="flex flex-col items-center gap-1">
+              <Button
+                variant="secondary"
+                onClick={() => decide("D")}
+                aria-disabled={outcome !== null}
+                className="min-w-44 bg-foreground/8 text-foreground/80 hover:text-foreground"
+              >
                 <EqualIcon /> Can't choose
               </Button>
-              <Tooltip content="You don't know one of them: no rating changes">
-                <Button variant="ghost" size="sm" onClick={() => decide("S")} aria-disabled={outcome !== null} className="justify-self-start">
-                  Skip
-                </Button>
-              </Tooltip>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => decide("S")}
+                aria-disabled={outcome !== null}
+                className="font-medium text-muted-foreground pointer-coarse:h-10"
+              >
+                Don't know one? Skip
+              </Button>
             </div>
-            <p className="flex items-center gap-x-5 text-sm text-muted-foreground pointer-coarse:hidden">
-              <Hint keys="← →">choose</Hint>
-              <Hint keys="Shift + ← →">much better</Hint>
-              <Hint keys="↓">can't choose</Hint>
-              <Hint keys="↑">other preview</Hint>
-              <Hint keys="Space">pause, hold for ×2</Hint>
-            </p>
-            <p className="text-center text-sm text-muted-foreground pointer-fine:hidden">Tap or swipe, further for much better</p>
           </>
         )}
       </main>
@@ -225,14 +253,88 @@ function UndoButton({ onUndo, busy, disabled }: { onUndo: () => Promise<void>; b
   );
 }
 
+/** On a touch screen, which has its own buttons for the volume (see `player.ts`), only the autoplay is left to set. */
+function SoundButton() {
+  const autoplay = usePreference("autoplay");
+  const volume = usePreference("volume");
+  const Icon = volume === 0 ? VolumeXIcon : volume < 0.5 ? Volume1Icon : Volume2Icon;
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-pressed={autoplay}
+        aria-label="Autoplay previews"
+        onClick={() => preferences.set({ autoplay: !autoplay })}
+        className={cn("pointer-fine:hidden", autoplay && "bg-primary/25 text-primary-text hover:bg-primary/35 hover:text-primary-text")}
+      >
+        <HeadphonesIcon />
+      </Button>
+      <Popover
+        label="Sound"
+        trigger={
+          <Button variant="ghost" size="icon" aria-label="Sound" className="pointer-coarse:hidden">
+            <Icon />
+          </Button>
+        }
+      >
+        <Volume className="-mt-1 -ml-2.5" />
+        <div className="mt-4">
+          <SwitchField
+            label="Autoplay"
+            description="Previews play on their own."
+            checked={autoplay}
+            onCheckedChange={(checked) => preferences.set({ autoplay: checked })}
+          />
+        </div>
+      </Popover>
+    </>
+  );
+}
+
+const SHORTCUTS = [
+  ["← →", "Choose"],
+  ["Same again", "Much better"],
+  ["↓", "Can't choose"],
+  ["↑", "Other preview"],
+  ["Space", "Pause, hold for ×3"],
+  ["Backspace", "Undo"],
+];
+
+function KeyboardButton() {
+  return (
+    <Popover
+      label="Keyboard shortcuts"
+      trigger={
+        <Button variant="ghost" size="icon" aria-label="Keyboard shortcuts" className="pointer-coarse:hidden">
+          <KeyboardIcon />
+        </Button>
+      }
+    >
+      <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 text-sm">
+        {SHORTCUTS.map(([keys, action]) => (
+          <div key={keys} className="contents">
+            <dt>
+              <kbd className="rounded-md bg-foreground/10 px-2 py-0.5 font-sans text-xs font-semibold">{keys}</kbd>
+            </dt>
+            <dd className="text-muted-foreground">{action}</dd>
+          </div>
+        ))}
+      </dl>
+    </Popover>
+  );
+}
+
 /** From tablets up, the covers also shrink with the height: title, pair and buttons fit without scrolling. */
-const ARENA_WIDTH = "w-full max-w-4xl sm:max-w-[clamp(22rem,calc((100dvh-31.5rem)*2),56rem)]";
-const ARENA = "grid grid-cols-2 gap-3 sm:gap-8";
-/** The titles are on the covers: what they took under them goes to the covers. */
-const TWIN_WIDTH = "sm:max-w-[clamp(22rem,calc((100dvh-27.5rem)*2),56rem)]";
+const ARENA_WIDTH = "w-full sm:max-w-[clamp(22rem,calc((100dvh-21rem)*2),76rem)]";
+const ARENA = "grid grid-cols-2 gap-3 sm:gap-x-5";
+/** Taller on a phone, where the width is what is missing. */
+const COVER_SHAPE = "w-full rounded-cover max-sm:aspect-3/4 sm:aspect-square";
+/** Under the covers; always there, so the page does not jump from one duel to the next. */
+const ARTIST = "h-5 truncate px-1 text-center text-sm text-muted-foreground sm:h-6 sm:text-base";
 
 /** Two tracks of one album: nothing but the title and the sound tells them apart. */
-function haveSameCover({ track_a, track_b }: Matchup) {
+function haveSameCover({ track_a, track_b }: Pair) {
   return track_a.track.cover_url !== null && track_a.track.cover_url === track_b.track.cover_url;
 }
 
@@ -266,7 +368,7 @@ function fateOf(outcome: Outcome | null, side: Side): Fate {
 
 interface ArenaProps {
   ref: RefObject<HTMLDivElement | null>;
-  matchup: Matchup;
+  matchup: Pair;
   outcome: Outcome | null;
   /** Horizontal drag of the pair, in pixels. */
   x: MotionValue<number>;
@@ -298,7 +400,8 @@ function Arena({ ref, matchup, outcome, x, lean, onDecide, dragControls }: Arena
   const result = outcome?.verdict === "S" ? null : outcome?.result;
   const twins = haveSameCover(matchup);
   const [a, b] = [matchup.track_a.track, matchup.track_b.track];
-  const sameArtist = a.artist === b.artist;
+  // As in an album: written once for both.
+  const oneArtist = twins && a.artist === b.artist;
 
   return (
     <motion.div
@@ -331,6 +434,7 @@ function Arena({ ref, matchup, outcome, x, lean, onDecide, dragControls }: Arena
               lean={lean}
               fate={fateOf(outcome, side)}
               strong={outcome?.verdict === `${side}+`}
+              withArtist={!oneArtist}
               rating={
                 result &&
                 (side === "A"
@@ -338,17 +442,11 @@ function Arena({ ref, matchup, outcome, x, lean, onDecide, dragControls }: Arena
                   : { before: result.rating_b_before, after: result.rating_b_after })
               }
               onPick={(click) => pick(side, click)}
-              onPickStrong={(click) => pick(`${side}+`, click)}
             />
           </motion.div>
         ))}
       </AnimatePresence>
-      {twins && (
-        <p className="col-span-2 truncate px-1 text-center text-sm sm:text-base">
-          {sameArtist && <span className="font-medium">{a.artist} · </span>}
-          <span className="text-muted-foreground">{a.album}</span>
-        </p>
-      )}
+      {oneArtist && <p className={cn("col-span-2 sm:mt-4", ARTIST)}>{a.artist}</p>}
     </motion.div>
   );
 }
@@ -362,33 +460,38 @@ interface ContenderCardProps {
   fate: Fate;
   /** Chosen as much better. */
   strong: boolean;
+  withArtist: boolean;
   rating: { before: number; after: number } | null | undefined;
   onPick: (click?: Point) => void;
-  onPickStrong: (click?: Point) => void;
 }
 
 /** A key pressed on a button is a click without a place. */
 const placeOf = (event: MouseEvent): Point | undefined => (event.detail > 0 ? { x: event.clientX, y: event.clientY } : undefined);
 
-function ContenderCard({ side, contender, twin, lean, fate, strong, rating, onPick, onPickStrong }: ContenderCardProps) {
+/** In the middle of the cover. */
+const MUCH_BETTER =
+  "pointer-events-none absolute inset-0 m-auto flex size-fit items-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-semibold whitespace-nowrap shadow-2xl sm:px-6 sm:py-3.5 sm:text-lg";
+
+function ContenderCard({ side, contender, twin, lean, fate, strong, withArtist, rating, onPick }: ContenderCardProps) {
   const { track } = contender;
   const towards = useTransform(lean, (v) => (side === "A" ? -v : v));
   const scale = useTransform(towards, [-1, 0, 1], [0.94, 1, 1.05]);
   const opacity = useTransform(towards, [-1, 0, 1], [0.45, 1, 1]);
   const ring = useTransform(towards, [0, 1], [0, 1]);
+  // Above the other one, which its sign may reach.
+  const zIndex = useTransform(towards, (v) => (v > 0 ? 1 : 0));
   const strongSign = useTransform(towards, [1.8, 2], [0, 1]);
+  // Held back while the cover follows the finger, or a phone would show only half of it.
+  const strongShift = useTransform(lean, [-2, 0, 2], [60, 0, -60]);
   const twinHeard = useHeard(twin?.track_id ?? -1);
   const shaded = twin !== undefined && (fate === "lost" || (fate === null && twinHeard));
 
-  // The title of a twin takes the bottom of its cover.
-  const corner = twin ? "top-2.5 sm:top-4" : "bottom-2.5 sm:bottom-4";
-
   return (
-    <motion.article style={{ scale, opacity }}>
+    <motion.article className="relative" style={{ scale, opacity, zIndex }}>
       <div
         className={cn(
           "relative transition duration-300 ease-out-soft",
-          fate === "won" && "scale-[1.04]",
+          fate === "won" && (strong ? "scale-[1.025]" : "scale-[1.02]"),
           fate === "lost" && "scale-95 opacity-35 grayscale",
         )}
       >
@@ -396,45 +499,49 @@ function ContenderCard({ side, contender, twin, lean, fate, strong, rating, onPi
           type="button"
           data-cover={side}
           onClick={(event) => onPick(placeOf(event))}
-          aria-label={`Prefer ${track.title} by ${track.artist}`}
-          className="block w-full rounded-2xl transition-transform duration-300 ease-out-soft focus-visible:outline-offset-4 pointer-fine:hover:scale-[1.02]"
+          aria-label={fate === "won" ? `${track.title} is much better` : `Prefer ${track.title} by ${track.artist}`}
+          className="block w-full touch-manipulation rounded-cover transition-transform duration-300 ease-out-soft focus-visible:outline-offset-4 pointer-fine:hover:scale-[1.02]"
         >
           <Cover
             src={track.cover_url}
             className={cn(
-              "w-full rounded-2xl shadow-2xl transition-[filter] duration-500 ease-out-soft",
-              twin && "max-sm:aspect-3/4",
+              COVER_SHAPE,
+              "shadow-2xl transition-[filter] duration-500 ease-out-soft",
               shaded && "brightness-60 saturate-60",
             )}
           />
-          {twin && (
-            <span className="absolute inset-0 flex flex-col justify-end rounded-2xl bg-linear-to-t from-page/95 via-page/60 via-35% to-transparent to-70% p-3 text-left sm:p-5">
-              <span
-                title={track.title}
-                className={cn(
-                  "line-clamp-3 font-display leading-[1.05] font-extrabold tracking-tight wrap-break-word transition-colors duration-500",
-                  titleSize(track.title),
-                  shaded && "text-foreground/70",
-                )}
-              >
-                {track.title}
-              </span>
-              {twin.artist !== track.artist && <span className="mt-1 truncate text-sm font-medium">{track.artist}</span>}
+          <span className="absolute inset-0 flex flex-col justify-end rounded-cover bg-linear-to-t from-page/95 via-page/60 via-35% to-transparent to-70% p-3 text-left sm:p-5">
+            <span
+              data-tip={track.title}
+              className={cn(
+                "line-clamp-3 font-display leading-[1.05] font-extrabold tracking-tight wrap-break-word transition-colors duration-500",
+                titleSize(track.title),
+                shaded && "text-foreground/70",
+              )}
+            >
+              {track.title}
             </span>
-          )}
+          </span>
           <motion.span
             style={{ opacity: ring }}
-            className="pointer-events-none absolute inset-0 rounded-2xl ring-4 ring-primary"
+            className="pointer-events-none absolute inset-0 rounded-cover ring-4 ring-primary"
             aria-hidden
           />
-          {fate === "won" && <span className="absolute inset-0 rounded-2xl ring-4 ring-primary" aria-hidden />}
+          {fate === "won" && (
+            <span className={cn("absolute inset-0 rounded-cover ring-primary transition-shadow duration-200", strong ? "ring-8" : "ring-4")} aria-hidden />
+          )}
+          {fate === "won" && !strong && (
+            <span className={cn(MUCH_BETTER, "bg-foreground text-page duration-200 animate-in fade-in-0 zoom-in-75")} aria-hidden>
+              <ChevronsUpIcon className="size-[1.2em]" /> Much better?
+            </span>
+          )}
           {/* While the finger is far enough, then until the next duel. */}
           <motion.span
-            style={{ opacity: strong ? 1 : strongSign }}
-            className="pointer-events-none absolute inset-x-0 top-1/2 mx-auto w-fit -translate-y-1/2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground sm:text-base"
+            style={{ opacity: strong ? 1 : strongSign, x: strongShift }}
+            className={cn(MUCH_BETTER, "bg-primary text-primary-foreground transition-transform duration-200 ease-out-soft", strong && "scale-110")}
             aria-hidden
           >
-            Much better
+            <ChevronsUpIcon className="size-[1.2em]" /> Much better
           </motion.span>
         </button>
         {track.preview_url ? (
@@ -443,10 +550,10 @@ function ContenderCard({ side, contender, twin, lean, fate, strong, rating, onPi
             title={track.title}
             url={track.preview_url}
             size="lg"
-            className={cn("absolute right-2.5 sm:right-4", corner)}
+            className="absolute top-2.5 right-2.5 sm:top-4 sm:right-4"
           />
         ) : (
-          <span className={cn("absolute right-2.5 rounded-full bg-page/75 px-3 py-1.5 text-xs font-medium backdrop-blur-md sm:right-4", corner)}>
+          <span className="absolute top-2.5 right-2.5 rounded-full bg-page/75 px-3 py-1.5 text-xs font-medium backdrop-blur-md sm:top-4 sm:right-4">
             No preview
           </span>
         )}
@@ -454,23 +561,11 @@ function ContenderCard({ side, contender, twin, lean, fate, strong, rating, onPi
           {rating && <RatingChange {...rating} />}
         </AnimatePresence>
       </div>
-      {!twin && (
-        // Fixed height, so the page does not jump from one duel to the next.
-        <div className={cn("mt-3 h-24 px-1 text-center transition-opacity duration-300 sm:mt-5 sm:h-26", fate === "lost" && "opacity-35")}>
-          <h2 className="line-clamp-2 text-lg leading-tight sm:text-2xl" title={track.title}>
-            {track.title}
-          </h2>
-          <p className="mt-1 truncate text-sm font-medium sm:text-base">{track.artist}</p>
-          <p className="truncate text-sm text-muted-foreground" title={track.album}>
-            {track.album}
-          </p>
-        </div>
+      {withArtist && (
+        <p className={cn("mt-3 transition-opacity duration-300 sm:mt-7", ARTIST, fate === "lost" && "opacity-35")} data-tip={track.artist}>
+          {track.artist}
+        </p>
       )}
-      <div className={cn("mt-1 text-center transition-opacity duration-300", fate === "lost" && "opacity-35")}>
-        <Button variant="ghost" size="sm" onClick={(event) => onPickStrong(placeOf(event))} aria-label={`${track.title} is much better`}>
-          <ChevronsUpIcon /> Much better
-        </Button>
-      </div>
     </motion.article>
   );
 }
@@ -494,7 +589,7 @@ function RatingChange({ before, after }: { before: number; after: number }) {
 }
 
 interface BackdropProps {
-  matchup: Matchup | undefined;
+  matchup: Pair | undefined;
   lean: MotionValue<number>;
 }
 
@@ -549,15 +644,6 @@ function BackdropSide({ side, src, light, lean }: BackdropSideProps) {
   );
 }
 
-function Hint({ keys, children }: { keys: string; children: ReactNode }) {
-  return (
-    <span>
-      <kbd className="mr-1.5 rounded-md bg-foreground/10 px-2 py-0.5 font-sans text-xs font-semibold text-foreground">{keys}</kbd>
-      {children}
-    </span>
-  );
-}
-
 /**
  * The arrows, and the cross under the left hand. Keys are read by their place on the keyboard:
  * Z Q S D on a French layout, W A S D on a QWERTY one. With Shift, the chosen one is much better.
@@ -578,17 +664,17 @@ const KEYS: Partial<Record<string, "A" | "B" | "D" | "other" | "undo">> = {
 const TYPING = "input, textarea, [role='dialog'], [role='slider']";
 
 /**
- * Keys work wherever the focus is, except where they already mean something. Without a pair, once the dose
- * is done, only undo is left.
+ * Keys work wherever the focus is, except where they already mean something. Without a pair, during a pause,
+ * only undo is left.
  */
 function useShortcuts(
-  matchup: Matchup | undefined,
-  doseDone: boolean,
+  matchup: Pair | undefined,
+  paused: boolean,
   decide: (verdict: Verdict) => void,
   undo: () => void,
 ) {
   useEffect(() => {
-    if (!matchup && !doseDone) return;
+    if (!matchup && !paused) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
       if ((event.target as HTMLElement).closest(TYPING)) return;
@@ -609,63 +695,11 @@ function useShortcuts(
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [matchup, doseDone, decide, undo]);
-}
-
-/**
- * Space pressed pauses the preview or brings it back; held, it plays at twice the speed until released,
- * even if the duel changes meanwhile. Only the release tells them apart, so that is when a press acts.
- */
-function useSpace(matchup: Matchup | undefined) {
-  const press = useEffectEvent(() => matchup && togglePreview(matchup));
-  const hold = useEffectEvent(() => {
-    player.setFast(true);
-    const { status } = player.getState();
-    if (matchup && status !== "playing" && status !== "loading") togglePreview(matchup);
-  });
-
-  useEffect(() => {
-    let down = false;
-    let held = false;
-    let timer: number | undefined;
-    /** True if Space was down, and released before the delay. */
-    const release = () => {
-      const pressed = down && !held;
-      down = held = false;
-      clearTimeout(timer);
-      player.setFast(false);
-      return pressed;
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.code !== "Space" || event.ctrlKey || event.metaKey || event.altKey) return;
-      if (!down && (event.target as HTMLElement).closest(`${TYPING}, button, a`)) return;
-      // Repeats too: each of them would scroll the page.
-      event.preventDefault();
-      if (down || event.repeat) return;
-      down = true;
-      timer = window.setTimeout(() => {
-        held = true;
-        hold();
-      }, HOLD_DELAY);
-    };
-    const onKeyUp = (event: KeyboardEvent) => {
-      if (event.code === "Space" && release()) press();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("keyup", onKeyUp);
-    // The release of a key is not heard from another window.
-    window.addEventListener("blur", release);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("keyup", onKeyUp);
-      window.removeEventListener("blur", release);
-      release();
-    };
-  }, []);
+  }, [matchup, paused, decide, undo]);
 }
 
 /** Pauses the preview of this duel, or brings it back; without one, starts a preview. */
-function togglePreview(matchup: Matchup) {
+function togglePreview(matchup: Pair) {
   const { trackId, status } = player.getState();
   const current = [matchup.track_a, matchup.track_b].find((c) => c.track.track_id === trackId)?.track;
   if (current?.preview_url && status !== "error") player.toggle(current.track_id, current.preview_url);
@@ -673,7 +707,7 @@ function togglePreview(matchup: Matchup) {
 }
 
 /** Plays the left preview, then the right one, and so on; the same one again when the other track has none. */
-function switchPreview({ track_a, track_b }: Matchup) {
+function switchPreview({ track_a, track_b }: Pair) {
   const current = player.getState().trackId;
   const order = current === track_a.track.track_id ? [track_b, track_a] : [track_a, track_b];
   const next = order.find((c) => c.track.preview_url);

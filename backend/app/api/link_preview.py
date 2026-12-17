@@ -1,0 +1,59 @@
+"""
+The page that messaging apps read to draw a link: they do not run the app, so its title and picture are written here.
+Only for them: people get the app at the same address (`vercel.json`, `nginx.conf`).
+"""
+
+import os
+from html import escape
+
+from fastapi import APIRouter, Depends, HTTPException, Path, Request
+from fastapi.responses import HTMLResponse
+from sqlalchemy.orm import Session
+
+from app.db.session import get_db
+from app.services.invite_card import CARD_SIZE
+from app.services.invite_service import InviteService
+
+router = APIRouter(include_in_schema=False)
+
+
+def _site(request: Request) -> str:
+    """The public address of the site: pictures need a whole one."""
+    if domain := os.getenv("VERCEL_PROJECT_PRODUCTION_URL"):
+        return f"https://{domain}"
+    scheme = request.headers.get("x-forwarded-proto", request.url.scheme)
+    return f"{scheme}://{request.headers.get('host', '')}"
+
+
+@router.get("/i/{token}", response_class=HTMLResponse)
+def preview_invite(request: Request, token: str = Path(..., max_length=64), db: Session = Depends(get_db)):
+    site = _site(request)
+    tags = {"og:site_name": "Choosy", "og:type": "website"}
+    try:
+        invite = InviteService().show(db, token=token)
+    except HTTPException:
+        title, description, code = "Choosy", "Rank the songs you love, two at a time.", 404
+    else:
+        title = f"{invite.sender.username} ranked {invite.title}. Would you agree?"
+        description = "Pick your favourites two songs at a time, then see how alike your tastes are. No account needed."
+        code = 200
+        width, height = CARD_SIZE
+        tags |= {
+            "og:url": f"{site}/i/{token}",
+            "og:image": f"{site}/api/v1/invites/{token}/card.jpg",
+            "og:image:type": "image/jpeg",
+            "og:image:width": str(width),
+            "og:image:height": str(height),
+            "og:image:alt": f"The cover of {invite.title}",
+        }
+    tags |= {"og:title": title, "og:description": description}
+    metas = "".join(f'<meta property="{name}" content="{escape(value)}">' for name, value in tags.items())
+    page = (
+        f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{escape(title)}</title>'
+        f'<meta name="description" content="{escape(description)}"><meta name="robots" content="noindex">'
+        f'<meta name="twitter:card" content="summary_large_image">{metas}</head>'
+        # For a person taken for a robot: this address is always the app.
+        f'<body><a href="/i/{escape(token)}/open">{escape(title)}</a></body></html>'
+    )
+    headers = {"Content-Security-Policy": "default-src 'none'", "Cache-Control": "no-store"}
+    return HTMLResponse(page, status_code=code, headers=headers)

@@ -15,6 +15,8 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 
+from app.core.ranking import MIN_TRACKS_TO_STAND_OUT, STANDOUT_BELOW
+
 START_RATING = 800.0
 LOGIT = math.log(10) / 400
 
@@ -154,23 +156,29 @@ def rarity(ratings: Sequence[float], doubt: float) -> float:
     """
     others = ratings[1:]
     spread = math.sqrt(statistics.variance(others) * (1 + 1 / len(others)) + doubt**2)
-    alone = _student_tail((ratings[0] - statistics.fmean(others)) / spread, len(others) - 1)
+    alone = student_tail((ratings[0] - statistics.fmean(others)) / spread, len(others) - 1)
     return 1 - (1 - alone) ** len(ratings)
 
 
-def _student_tail(t: float, freedom: int) -> float:
+def standout_one_in(ratings: Sequence[float], doubt: float) -> int | None:
+    """How many ordinary rankings it takes to find a first track this far ahead; None when it does not stand out."""
+    if len(ratings) < MIN_TRACKS_TO_STAND_OUT:
+        return None
+    chance = rarity(ratings, doubt)
+    return round(1 / max(chance, 0.001)) if chance < STANDOUT_BELOW else None
+
+
+def student_tail(t: float, freedom: int) -> float:
     """Chance that a Student variable exceeds t."""
     if t <= 0:
-        return 1 - _student_tail(-t, freedom) if t < 0 else 0.5
-    x, a = freedom / (freedom + t * t), freedom / 2
-    steps = 400
+        return 1 - student_tail(-t, freedom) if t < 0 else 0.5
+    # The incomplete beta function, seen as an angle: nothing is infinite at its ends. Integrated by Simpson's rule.
+    angle, steps = math.atan(math.sqrt(freedom) / t), 100
     total = 0.0
-    for k in range(steps + 1):  # Simpson's rule for the incomplete beta function, from 0 to x
-        u = x * k / steps
-        value = u ** (a - 1) / math.sqrt(1 - u) if u else (1.0 if a == 1 else 0.0)
-        total += value * (1 if k in (0, steps) else 4 if k % 2 else 2)
-    beta = math.exp(math.lgamma(a) + math.lgamma(0.5) - math.lgamma(a + 0.5))
-    return 0.5 * total * x / steps / 3 / beta
+    for k in range(steps + 1):
+        total += math.sin(angle * k / steps) ** (freedom - 1) * (1 if k in (0, steps) else 4 if k % 2 else 2)
+    beta = math.exp(math.lgamma(freedom / 2) + math.lgamma(0.5) - math.lgamma((freedom + 1) / 2))
+    return total * angle / steps / 3 / beta
 
 
 def sigmoid(x: float) -> float:

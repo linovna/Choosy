@@ -11,7 +11,7 @@ import bcrypt
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -23,6 +23,13 @@ from app.services.deezer_service import DeezerService
 
 # An empty database, whose tables are deleted: the same tests then run on PostgreSQL.
 POSTGRES_URL = os.getenv("TEST_DATABASE_URL")
+
+
+def pytest_xdist_auto_num_workers(config) -> int:
+    """Four processes for the whole suite, as several sessions work on the same computer. None for chosen tests,
+    over before the processes start, nor on PostgreSQL, where the tests share one database."""
+    chosen = config.option.file_or_dir or config.option.keyword
+    return 0 if POSTGRES_URL or chosen else min(4, os.cpu_count() or 1)
 
 
 _gensalt = bcrypt.gensalt
@@ -59,6 +66,8 @@ class FakeDeezer:
     def __init__(self) -> None:
         self.tracks: list[dict] = [deezer_track(i) for i in (101, 102, 103, 104)]
         self.found: list[dict] = []
+        self.library: dict[str, list[dict]] = {"albums": [], "playlists": []}
+        self.private = False
         self.down = False
         self.calls: list[str] = []
 
@@ -93,6 +102,16 @@ class FakeDeezer:
         self._count(f"search {text}")
         return self.found[:limit]
 
+    def get_user(self, user_id: int) -> dict:
+        self._count("user")
+        return {"id": user_id, "name": "dadbond"}
+
+    def get_library(self, kind: str) -> list[dict]:
+        if self.private:
+            raise HTTPException(status_code=404, detail="Not found on Deezer, or not public")
+        self._count(kind)
+        return list(self.library[kind])
+
     def get_track(self, track_id: int) -> dict:
         self._count("track")
         return deezer_track(track_id)
@@ -116,6 +135,9 @@ def deezer(monkeypatch) -> FakeDeezer:
     monkeypatch.setattr(
         DeezerService, "search_albums", lambda _self, text, limit: fake.search_albums(text, limit=limit)
     )
+    monkeypatch.setattr(DeezerService, "get_user", lambda _self, i: fake.get_user(i))
+    monkeypatch.setattr(DeezerService, "get_user_albums", lambda _self, _i: fake.get_library("albums"))
+    monkeypatch.setattr(DeezerService, "get_user_playlists", lambda _self, _i: fake.get_library("playlists"))
     monkeypatch.setattr(DeezerService, "get_track", lambda _self, i: fake.get_track(i))
     return fake
 
@@ -125,6 +147,8 @@ def engine():
     """One for all the tests: an engine remembers the SQL it compiled."""
     if POSTGRES_URL:
         engine = create_engine(POSTGRES_URL, pool_size=20)
+        with engine.begin() as db:
+            db.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
     else:
         engine = create_engine(
             "sqlite+pysqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool
@@ -135,10 +159,21 @@ def engine():
     engine.dispose()
 
 
-@pytest.fixture
-def session_factory(engine):
+@pytest.fixture(scope="session")
+def empty_tables(engine) -> bytes | None:
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
+    return None if POSTGRES_URL else engine.raw_connection().driver_connection.serialize()
+
+
+@pytest.fixture
+def session_factory(engine, empty_tables):
+    """Tables as new for each test, the ids starting at 1 again. SQLite restores a copy, faster than creating them."""
+    if empty_tables is None:
+        Base.metadata.drop_all(bind=engine)
+        Base.metadata.create_all(bind=engine)
+    else:
+        engine.raw_connection().driver_connection.deserialize(empty_tables)
     return sessionmaker(bind=engine, autoflush=False)
 
 

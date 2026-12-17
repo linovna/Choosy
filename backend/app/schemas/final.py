@@ -1,0 +1,47 @@
+from pydantic import BaseModel, Field
+
+from app.schemas.matchups import Result, TrackInMatchup
+from app.schemas.tracks import TrackPublic
+
+
+class FinalistPublic(BaseModel):
+    track: TrackPublic
+    playlist_id: int = Field(description="The ranking where it stands out")
+    playlist_title: str
+    is_settled: bool = Field(description="It has played enough duels of the final")
+
+
+class FinalPublic(BaseModel):
+    """The final of the current user, where the best tracks of all their rankings meet."""
+
+    rankings_needed: int = Field(description="How many more rankings it takes to open it; 0 once it is open")
+    is_decided: bool = Field(description="It was played to its end once: the favourites of the profile come from it")
+    is_over: bool = Field(description="Nobody is left to place. Newcomers open it again")
+    progress: float = Field(description="Share of its duels played, 0 to 1")
+    finalists: list[FinalistPublic] = Field(description="Best first, once they have played")
+
+
+class FinalMatchup(BaseModel):
+    track_a: TrackInMatchup
+    track_b: TrackInMatchup
+    is_over: bool = Field(description="This duel only makes the result more precise")
+
+
+class SubmitFinalResultRequest(BaseModel):
+    track_a_id: int = Field(..., gt=0)
+    track_b_id: int = Field(..., gt=0)
+    result: Result
+    replaces: int | None = Field(
+        None, gt=0, description="The duel just answered, for the same pair: this answer takes its place"
+    )
+
+
+class SubmitFinalResultResponse(BaseModel):
+    comparison_id: int
+    result: Result
+    rating_a_before: float
+    rating_b_before: float
+    rating_a_after: float
+    rating_b_after: float
+    progress: float
+    next: FinalMatchup | None = Field(description="Null when `GET /final/next` has to wait for fresh previews")

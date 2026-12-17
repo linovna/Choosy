@@ -1,21 +1,22 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronsUpDownIcon, HouseIcon, LogOutIcon, PlusIcon, SearchIcon, SettingsIcon, UserIcon, UserPlusIcon, UsersIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ChevronsUpDownIcon, Disc3Icon, HouseIcon, LibraryIcon, LogOutIcon, PlusIcon, SearchIcon, SettingsIcon, UserIcon, UserPlusIcon, UsersIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useOutletContext } from "react-router";
 import { Avatar, profilePath } from "@/components/avatar";
 import { Logo } from "@/components/brand";
 import { CreateAccountDialog } from "@/components/create-account-dialog";
 import { ImportDialog } from "@/components/import-dialog";
-import { Cover } from "@/components/cover";
+import { RankCover } from "@/components/rank-cover";
+import { PendingRequests } from "@/components/pending-requests";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
+import { Tooltip, TooltipGroup, TooltipLines } from "@/components/ui/tooltip";
 import type { User } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { plural } from "@/lib/format";
-import { byKind } from "@/lib/kinds";
+import { authorOf, byKind } from "@/lib/kinds";
 import { onIntent } from "@/lib/intent";
 import { preloadDuel } from "@/lib/load-app";
-import { playlistsQuery, prefetchPlaylist, useMe, usePendingRequests } from "@/lib/queries";
+import { playlistsQuery, prefetchPlaylist, useMe } from "@/lib/queries";
 import { signOut } from "@/lib/sign-out";
 import { maybeSurprise, PAGE_CHANCE } from "@/lib/surprises";
 
@@ -71,35 +72,52 @@ export function AppShell() {
               <PendingRequests className="ml-auto" />
             </NavLink>
           )}
-          <NavLink to="/settings" className={navClass}>
-            <SettingsIcon className="size-5" aria-hidden /> Settings
+          <NavLink to="/collection" className={navClass}>
+            <Disc3Icon className="size-5" aria-hidden /> Collection
           </NavLink>
-          <div className="mt-6 mb-1 flex items-center justify-between pl-3">
-            <p className="text-sm font-semibold text-muted-foreground">Your music</p>
-            <Button variant="ghost" size="icon-sm" onClick={openImport} aria-label="Import music">
+          <div className="relative mt-6">
+            <NavLink to="/music" className={navClass}>
+              <LibraryIcon className="size-5" aria-hidden /> Your music
+            </NavLink>
+            <Button variant="ghost" size="icon-sm" onClick={openImport} aria-label="Import music" className="absolute top-1/2 right-1 -translate-y-1/2">
               <PlusIcon />
             </Button>
           </div>
-          <ul className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
-            {byKind(playlists ?? []).flatMap(({ items }) => items).map((p) => (
-              <li key={p.playlist_id}>
-                <NavLink to={`/playlists/${p.playlist_id}`} className={navClass} {...onIntent(() => prefetchPlaylist(client, p))}>
-                  <Cover src={p.picture_med} className="size-9 rounded-lg" />
-                  <span className="min-w-0 truncate">{p.title}</span>
-                  {p.nb_members > 0 && <UsersIcon className="ml-auto size-4 shrink-0" aria-label="Shared" />}
-                </NavLink>
-              </li>
-            ))}
+          {/* As far as the edge of the side bar, where its scrollbar stays clear of the titles. */}
+          <ul className="scrollbar-slim -mr-4 -ml-1 min-h-0 flex-1 overflow-y-auto pr-2.5 pl-1">
+            <TooltipGroup>
+              {byKind(playlists ?? []).flatMap(({ items }) => items).map((p) => (
+                <li key={p.playlist_id} className="group/item relative">
+                  <RankCover playlist={p} isSmall isRepeated className="absolute top-1/2 left-3 z-10 -translate-y-1/2" coverClassName="size-12 rounded-lg" />
+                  <Tooltip side="right" content={<TooltipLines title={p.title} detail={authorOf(p)} />}>
+                    <NavLink to={`/playlists/${p.playlist_id}`} className={musicClass} {...onIntent(() => prefetchPlaylist(client, p))}>
+                      {/* Under the cover, which is a link of its own. */}
+                      <span className="size-12 shrink-0" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[0.8125rem] font-semibold">{p.title}</span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                          {p.nb_members > 0 && <UsersIcon className="mr-1.5 inline size-3.5 align-[-0.125em]" aria-label="Shared" />}
+                          {authorOf(p)}
+                        </span>
+                      </span>
+                    </NavLink>
+                  </Tooltip>
+                </li>
+              ))}
+            </TooltipGroup>
           </ul>
         </nav>
         {me && <UserMenu user={me} onSignUp={openSignUp} side="top" />}
       </aside>
 
-      <header className="sticky top-0 z-30 flex items-center justify-between bg-page/85 px-4 py-3 backdrop-blur-lg lg:hidden">
+      <header ref={useScrollAway(playlists?.length !== 0 && pathname !== "/import")} className="sticky top-0 z-30 flex items-center justify-between bg-page/95 px-4 py-3 lg:hidden">
         <Link to="/">
           <Logo life={lively ? "lively" : "calm"} follow={lively} />
         </Link>
         <div className="flex items-center gap-2">
+          <Link to="/music" aria-label="Your music" className={buttonVariants({ variant: "ghost", size: "icon" })}>
+            <LibraryIcon />
+          </Link>
           <Link to="/albums" aria-label="Search albums" className={buttonVariants({ variant: "ghost", size: "icon" })}>
             <SearchIcon />
           </Link>
@@ -122,24 +140,52 @@ export function AppShell() {
   );
 }
 
+/**
+ * On small screens, the top bar leaves with the page as it goes down, and comes back as soon as it goes up. It moves as
+ * much as the finger does, without an animation of its own. Not over a wall of covers to pick, whose own bar sticks under it.
+ */
+function useScrollAway(enabled: boolean) {
+  const bar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let hidden = 0;
+    let last = window.scrollY;
+    const move = (by: number) => {
+      const { current } = bar;
+      if (!current) return;
+      hidden = Math.min(Math.max(hidden + by, 0), current.offsetHeight, Math.max(window.scrollY, 0));
+      current.style.translate = `0 ${-hidden}px`;
+    };
+    const scrolled = () => {
+      // Past the top or the bottom, an iPhone bounces: not a move of the visitor.
+      const now = Math.min(Math.max(window.scrollY, 0), document.documentElement.scrollHeight - window.innerHeight);
+      move(now - last);
+      last = now;
+    };
+    const { current } = bar;
+    if (current) current.style.translate = "";
+    // Reached with the keyboard, it must be seen.
+    const show = () => move(-Infinity);
+    window.addEventListener("scroll", scrolled, { passive: true });
+    current?.addEventListener("focusin", show);
+    return () => {
+      window.removeEventListener("scroll", scrolled);
+      current?.removeEventListener("focusin", show);
+    };
+  }, [enabled]);
+  return bar;
+}
+
 function navClass({ isActive }: { isActive: boolean }) {
   return cn(
-    "flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition-colors",
-    isActive ? "bg-foreground/10 text-foreground" : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
+    "flex items-center gap-3 rounded-xl px-3 py-2 text-[0.9375rem] font-bold transition-colors [&>svg]:transition-colors",
+    isActive ? "bg-foreground/10" : "hover:bg-foreground/5 [&:not(:hover)>svg]:text-muted-foreground",
   );
 }
 
-function PendingRequests({ className }: { className?: string }) {
-  const count = usePendingRequests();
-  if (count === 0) return null;
-  return (
-    <span
-      className={cn("grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground tabular-nums", className)}
-      aria-label={plural(count, "friend request")}
-    >
-      {count}
-    </span>
-  );
+/** A line of one's music: its title is always white, so only the background says which one is open. */
+function musicClass({ isActive }: { isActive: boolean }) {
+  return cn("flex items-center gap-3 rounded-xl px-3 py-1.5 transition-colors", isActive ? "bg-foreground/10" : "group-hover/item:bg-foreground/5");
 }
 
 function UserMenu({ user, onSignUp, compact, side }: { user: User; onSignUp: () => void; compact?: boolean; side?: "top" }) {
@@ -168,14 +214,20 @@ function UserMenu({ user, onSignUp, compact, side }: { user: User; onSignUp: () 
       </MenuTrigger>
       <MenuContent side={side}>
         {!user.is_guest && (
-          <>
-            <MenuItem onClick={() => void navigate(profilePath(user.username))}>
-              <UserIcon /> Your profile
-            </MenuItem>
-            <MenuItem onClick={() => void navigate("/friends")}>
-              <UsersIcon /> Friends
-            </MenuItem>
-          </>
+          <MenuItem onClick={() => void navigate(profilePath(user.username))}>
+            <UserIcon /> Your profile
+          </MenuItem>
+        )}
+        {/* On large screens, they are in the side bar. */}
+        {compact && !user.is_guest && (
+          <MenuItem onClick={() => void navigate("/friends")}>
+            <UsersIcon /> Friends
+          </MenuItem>
+        )}
+        {compact && (
+          <MenuItem onClick={() => void navigate("/collection")}>
+            <Disc3Icon /> Collection
+          </MenuItem>
         )}
         {user.is_guest && (
           <MenuItem onClick={onSignUp}>

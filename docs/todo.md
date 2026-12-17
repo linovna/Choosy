@@ -2,8 +2,7 @@
 
 Le système étudié dans [`ranking/`](ranking/README.md) est en place ([règles](ranking-rules.md)). Reste :
 
-- **si le volume arrive** : remplacer la place moyenne du [classement commun d'un album](ranking-rules.md#common-ranking-of-an-album)
-  par le modèle de l'étude, et un classement général limité aux albums que des duels relient
+- **si le volume arrive** : un classement général limité aux albums que des duels relient
 - les mesures que seuls de vrais comptes peuvent donner, et les choix de produit encore ouverts :
   [liste](ranking/README.md#what-is-still-open). L'extrait entendu en premier et le côté sont déjà enregistrés.
 
@@ -19,7 +18,8 @@ Ce qui existe est dans [`social-rules.md`](social-rules.md). La suite, à cadrer
 
 - **Le goût de chacun dans une playlist partagée.** Le calcul le trouve déjà
   (`rating_service.py`), mais ne garde que le classement commun.
-- **Invitation par lien**, pour quelqu'un qui n'a pas encore de compte.
+- **Savoir qui a répondu à un lien de partage** : aujourd'hui, l'ami doit renvoyer lui-même le résultat.
+- **Une image pour les stories** Instagram et Snapchat : le résultat de la comparaison, ou son top 3.
 
 ## Interactions à ajouter
 
@@ -31,6 +31,7 @@ Ce qui existe est dans [`social-rules.md`](social-rules.md). La suite, à cadrer
 
 Hébergée sur Vercel et Neon ([ADR-009](adr/009-vercel-and-neon.md)). Il reste à :
 
+- **vérifier l'aperçu des liens de partage** une fois en ligne : envoyer un lien sur WhatsApp, Instagram et Messages
 - **surveiller Deezer** : il compte son quota par adresse IP, et celles de Vercel sont partagées
 - **sauvegarder la base**
 - lancer les tests PostgreSQL dans la CI
@@ -51,7 +52,7 @@ Restes de l'optimisation du 16 décembre 2026 :
 Restes de la relecture du code du 16 décembre 2026, à faire après le nouveau système de classement, qui touche les mêmes fichiers :
 
 - `playlist_service.py` : sortir l'import et la mise à jour depuis Deezer dans leur propre fichier
-- `pages/duel.tsx` : sortir le clavier et le contrôle des extraits
+- `pages/duel.tsx` : sortir les raccourcis et le choix des extraits
 - les tests du backend s'importent des outils entre eux : les mettre dans un fichier commun
 
 ## Quand l'application aura plus d'utilisateurs
@@ -60,6 +61,8 @@ Rien à faire avant que la base approche la limite de l'offre de Neon. Estimatio
 qui ont chacune joué 1 000 duels et classé 800 titres, soit 0,4 Mo par personne. Un duel prend environ 190 octets, index compris,
 et les duels font près de la moitié du total.
 
+- **planifier l'apprentissage des goûts** (`scripts/learn_tastes.py`) avant 2 000 personnes : au-delà, la [carte des
+  goûts](ranking/vectors.md#cost-and-limits) ne se renouvelle plus toute seule. Vercel Schedules est à étudier
 - **comptes inactifs** : décider s'il faut les supprimer, après combien de temps et avec quel avertissement. Rien ne le fait
 - **alléger un duel** : quatre notes sont gardées par duel (`rating_*_before/after`). À revoir avec l'étape 1 du nouveau système,
   qui change déjà leur sens. Ne pas supprimer de duels : le nouveau calcul en a besoin
