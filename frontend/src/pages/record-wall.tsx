@@ -43,6 +43,7 @@ export function RecordWall() {
   return (
     <RecordFrames
       label="Your records"
+      featured
       playlists={latest}
       worn={me?.record_skin}
       found={(skins ?? []).filter((skin) => skin.is_earned).map((skin) => skin.name)}

@@ -152,6 +152,7 @@ test("a profile shows the skins of its owner, who alone can change them", async 
   await userEvent.click(within(screen.getByRole("navigation", { name: "Profile" })).getByRole("link", { name: "Collection" }));
   const wall = within(await screen.findByRole("list", { name: "Records of lea" }));
   expect(wall.getAllByRole("link").map((link) => link.textContent)).toEqual(["SOS"]);
+  expect(wall.getByRole("listitem")).not.toHaveClass("col-span-2");
   expect(await screen.findByText("How to get heart")).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Change skin" })).not.toBeInTheDocument();
 });

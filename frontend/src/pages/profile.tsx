@@ -110,7 +110,7 @@ export function ProfileComparison() {
   return <ComparisonView comparison={data} person={user} />;
 }
 
-/** The records of this person on their wall, then the skins they found and how. */
+/** The skins this person found and how, then their records on the wall: the order of the Collection page. */
 export function ProfileCollection() {
   const { user, relation, skins, records } = useProfile();
   const albums = useQuery(profilePlaylistsQuery(user.username, "album"));
@@ -123,22 +123,6 @@ export function ProfileCollection() {
   const hasRecords = Object.values(records).some((n) => n > 0);
   return (
     <div className="flex flex-col gap-12">
-      {hasRecords && (
-        <section aria-label="Records">
-          <h2 className="mb-5 text-2xl">Records</h2>
-          {failed ? (
-            <ErrorState error={failed.error!} onRetry={() => void failed.refetch()} />
-          ) : albums.data && playlists.data ? (
-            <RecordFrames label={`Records of ${user.username}`} playlists={[...albums.data, ...playlists.data]} worn={worn} found={found} />
-          ) : (
-            <div className={WALL_GRID} aria-label="Loading">
-              {Array.from({ length: 5 }, (_, i) => (
-                <Skeleton key={i} className="aspect-4/5 rounded-xl" />
-              ))}
-            </div>
-          )}
-        </section>
-      )}
       <section aria-label="Skins">
         <div className="mb-5 flex items-baseline justify-between gap-4">
           <h2 className="text-2xl">Skins</h2>
@@ -156,6 +140,22 @@ export function ProfileCollection() {
           ))}
         </ul>
       </section>
+      {hasRecords && (
+        <section aria-label="Records">
+          <h2 className="mb-5 text-2xl">Records</h2>
+          {failed ? (
+            <ErrorState error={failed.error!} onRetry={() => void failed.refetch()} />
+          ) : albums.data && playlists.data ? (
+            <RecordFrames label={`Records of ${user.username}`} playlists={[...albums.data, ...playlists.data]} worn={worn} found={found} />
+          ) : (
+            <div className={WALL_GRID} aria-label="Loading">
+              {Array.from({ length: 5 }, (_, i) => (
+                <Skeleton key={i} className="aspect-4/5 rounded-xl" />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }

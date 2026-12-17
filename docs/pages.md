@@ -370,8 +370,8 @@ Readable with two playlists as with two hundred: the first page gives an overvie
   - Collection: the [skins](#collection) found, the one worn framed, and the way to the whole collection. Not shown to the others while
     there is nothing in it.
   - The five most ranked albums, then playlists, with "See all" when there are more. On a phone, rows scroll sideways.
-- Collection: the records of this person on their [wall](#collection), then the skins they found, with the feat behind each one. On
-  one's own profile, a link leads to change skin.
+- Collection, in the order of the [Collection page](#collection): the skins this person found, with the feat behind each one, then their
+  records on the wall, all frames of the same size. On one's own profile, a link leads to change skin.
 - Compatibility, song by song:
   - "Your song", the one both surely love, and the one that divides them most;
   - a map: each song in common, by how much each one loves it. Pointing at a dot shows the song, pressing it plays it;

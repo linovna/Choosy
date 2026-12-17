@@ -24,15 +24,17 @@ interface RecordFramesProps {
   worn: string | null | undefined;
   found: string[];
   label: string;
+  /** The first frame is larger than the others. */
+  featured?: boolean;
   /** After the last frame. */
   children?: ReactNode;
 }
 
 /**
  * The rankings that earned a record, framed like the records on the walls of a studio. The rarest first, then in the order
- * given, and the first one larger. The skins found share the wall: the more there are, the richer it looks.
+ * given. The skins found share the wall: the more there are, the richer it looks.
  */
-export function RecordFrames({ playlists, worn, found, label, children }: RecordFramesProps) {
+export function RecordFrames({ playlists, worn, found, label, featured = false, children }: RecordFramesProps) {
   const rarity = (playlist: Playlist | ProfilePlaylist) => RECORD_NAMES.indexOf(recordOf(playlist).record!);
   const framed = playlists.filter((p) => recordOf(p).record).sort((a, b) => rarity(b) - rarity(a));
   const dressed = wallSkins(
@@ -43,14 +45,14 @@ export function RecordFrames({ playlists, worn, found, label, children }: Record
   return (
     <ul aria-label={label} className={WALL_GRID}>
       {framed.map((playlist, i) => (
-        <FramedRecord key={playlist.playlist_id} playlist={playlist} record={recordOf(playlist).record!} skin={dressed[i]!} place={i} />
+        <FramedRecord key={playlist.playlist_id} playlist={playlist} record={recordOf(playlist).record!} skin={dressed[i]!} place={i} large={featured && i === 0} />
       ))}
       {children}
     </ul>
   );
 }
 
-function FramedRecord({ playlist, record, skin, place }: { playlist: Playlist | ProfilePlaylist; record: RecordName; skin: SkinName; place: number }) {
+function FramedRecord({ playlist, record, skin, place, large }: { playlist: Playlist | ProfilePlaylist; record: RecordName; skin: SkinName; place: number; large: boolean }) {
   const client = useQueryClient();
   const cover = thumbnail(playlist.picture_big ?? playlist.picture_med);
   return (
@@ -58,7 +60,7 @@ function FramedRecord({ playlist, record, skin, place }: { playlist: Playlist | 
       className={cn(
         "group relative flex rounded-xl p-1.5 shadow-xl shadow-black/50 transition-transform duration-300 ease-out-soft focus-within:-translate-y-1 hover:-translate-y-1 motion-reduce:transition-none",
         FRAMES[record],
-        place === 0 && "col-span-2 row-span-2",
+        large && "col-span-2 row-span-2",
       )}
     >
       <Mat>
