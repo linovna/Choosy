@@ -52,3 +52,15 @@ export function countRecords(playlists: Playlist[]): Record<RecordName, number> 
   for (const { record } of playlists.map(recordOf)) if (record) counts[record]++;
   return counts;
 }
+
+/** From here, being preferred counts as always: there is always someone to prefer another track. */
+export const AS_GOOD_AS_ALWAYS = 0.95;
+
+/** How often a track of an album is preferred to another one, as a mark out of ten. 5 is as often as not. */
+export function popularityOf(score: number): number {
+  const mark = 5 + (5 * (score - 0.5)) / (AS_GOOD_AS_ALWAYS - 0.5);
+  return Math.round(Math.max(0, Math.min(10, mark)) * 10) / 10;
+}
+
+/** With one decimal, which a full mark and a zero do not need. */
+export const formatMark = (mark: number) => (mark === 10 || mark === 0 ? String(mark) : mark.toFixed(1));

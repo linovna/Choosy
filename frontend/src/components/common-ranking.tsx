@@ -8,7 +8,7 @@ import type { AlbumRanking } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@/lib/cover-size";
 import { usePreview } from "@/lib/player";
-import { TOP_THREE } from "@/lib/ranking";
+import { formatMark, popularityOf, TOP_THREE } from "@/lib/ranking";
 
 /** The tracks of an album as everyone ranks them, with what the figures mean. */
 export function CommonRanking({ album }: { album: AlbumRanking }) {
@@ -94,9 +94,9 @@ function Row({ row: { track, score }, rank, tiedAbove, tiedBelow }: RowProps) {
       </div>
       {/* On a phone, the dots go under the mark: the title keeps its room. */}
       <div className="flex flex-col-reverse items-end gap-1.5 sm:flex-row sm:items-center sm:gap-4">
-        {score !== null && <PopularityDots mark={score * 10} className="h-1.5 sm:h-2.5" />}
+        {score !== null && <PopularityDots mark={popularityOf(score)} className="h-1.5 sm:h-2.5" />}
         <span className="text-right leading-none font-semibold tabular-nums sm:w-9 sm:text-lg sm:leading-none">
-          {score === null ? "–" : (score * 10).toFixed(1)}
+          {score === null ? "–" : formatMark(popularityOf(score))}
           {score !== null && <span className="sr-only"> out of 10</span>}
         </span>
       </div>

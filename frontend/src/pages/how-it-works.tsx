@@ -156,8 +156,8 @@ export function HowItWorksPage() {
 
         <Section id="everyone">
           <p>
-            The popularity of a song is how often someone taken at random prefers it to another song of the album: 7.5 is three times out of four. At
-            5, as often as not.
+            The popularity of a song is how often someone taken at random prefers it to another song of the album, out of ten. 5 is as often as not.
+            A 10 is rare: nearly everyone has to prefer it to nearly every other song.
           </p>
           <p>It follows the gaps, not only the places: a song far ahead scores more than one that is first by a hair. And it compares the songs of one album, never two albums.</p>
           <p>When one, two or three songs are far above all the others, they are everyone's favourites, at the top of the page. Many albums have none.</p>
