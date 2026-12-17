@@ -293,7 +293,7 @@ export function ProfileSections({ profile, preview = false }: { profile: Profile
           title="Collection"
           action={
             profile.relation === "self" && (
-              <Link to="/collection" className={SECTION_LINK}>
+              <Link to="/collection/skins" className={SECTION_LINK}>
                 Change skin
               </Link>
             )

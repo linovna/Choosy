@@ -27,6 +27,8 @@ const ProfileOverview = lazy(async () => ({ default: (await orReload(loadApp()))
 const ProfileComparison = lazy(async () => ({ default: (await orReload(loadApp())).ProfileComparison }));
 const ProfileList = lazy(async () => ({ default: (await orReload(loadApp())).ProfileList }));
 const CollectionPage = lazy(async () => ({ default: (await orReload(loadApp())).CollectionPage }));
+const RecordWall = lazy(async () => ({ default: (await orReload(loadApp())).RecordWall }));
+const SkinList = lazy(async () => ({ default: (await orReload(loadApp())).SkinList }));
 const SettingsPage = lazy(async () => ({ default: (await orReload(loadApp())).SettingsPage }));
 
 // On its own: whoever opens a link from a message waits for this page only.
@@ -123,7 +125,14 @@ export const createRoutes = (): RouteObject[] => [
               { path: "playlists", element: <ProfileList key="playlist" kind="playlist" /> },
             ],
           },
-          { path: "/collection", element: <CollectionPage /> },
+          {
+            path: "/collection",
+            element: <CollectionPage />,
+            children: [
+              { index: true, element: <RecordWall /> },
+              { path: "skins", element: <SkinList /> },
+            ],
+          },
           { path: "/settings", element: <SettingsPage /> },
           // On demand: few people read it.
           { path: HOW_PATH, lazy: { Component: async () => (await orReload(import("@/pages/how-it-works"))).HowItWorksPage } },

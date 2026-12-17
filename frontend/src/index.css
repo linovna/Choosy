@@ -97,6 +97,19 @@
   background: url("./assets/diamond-record.svg") center / contain no-repeat;
 }
 
+/* The frame of a record on the wall, lit from the top left. */
+@utility frame-* {
+  --metal: --value(--color-*);
+  background: linear-gradient(
+    145deg,
+    color-mix(in oklab, var(--metal) 45%, white),
+    var(--metal) 22%,
+    color-mix(in oklab, var(--metal) 45%, black) 55%,
+    var(--metal) 85%,
+    color-mix(in oklab, var(--metal) 60%, white)
+  );
+}
+
 @layer base {
   * {
     @apply border-border;

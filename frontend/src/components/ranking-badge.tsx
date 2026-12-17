@@ -21,15 +21,15 @@ interface RecordDiscProps {
   skin?: string | null;
   /** Which ranking earned it: some skins draw each one differently. */
   ranking?: number;
-  /** It also moves as soon as it is there. */
-  arrives?: boolean;
+  /** It also moves once it is there, after this many ms. */
+  arrives?: number;
   /** Before it moves, in ms: side by side, they follow each other. */
   delay?: number;
   className?: string;
 }
 
 /** A record, in the skin of the person it belongs to. It moves when the pointer enters the `group` around it. */
-export function RecordDisc({ record, skin, ranking, arrives = false, delay = 0, className }: RecordDiscProps) {
+export function RecordDisc({ record, skin, ranking, arrives, delay = 0, className }: RecordDiscProps) {
   const worn = use(WornSkin);
   const name = skinOf(skin === undefined ? worn : skin);
   const { motion } = skinNamed(name);
@@ -38,7 +38,7 @@ export function RecordDisc({ record, skin, ranking, arrives = false, delay = 0, 
     const { current } = disc;
     if (!current) return;
     const move = () => play(current, motion, delay);
-    if (arrives) move();
+    if (arrives !== undefined) play(current, motion, arrives);
     const group = current.closest(".group");
     group?.addEventListener("pointerenter", move);
     return () => group?.removeEventListener("pointerenter", move);
@@ -108,7 +108,7 @@ const MOST_DISCS = 3;
 
 interface RecordShelfProps {
   records: Record<RecordName, number>;
-  /** For one's own: it leads to the skins they can wear. */
+  /** For one's own: it leads to the wall where they hang. */
   toCollection?: boolean;
   className?: string;
 }

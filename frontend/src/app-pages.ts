@@ -9,5 +9,7 @@ export { HomePage } from "@/pages/home";
 export { MusicPage } from "@/pages/music";
 export { PlaylistPage } from "@/pages/playlist";
 export { ProfileComparison, ProfileList, ProfileOverview, ProfilePage } from "@/pages/profile";
+export { RecordWall } from "@/pages/record-wall";
 export { SearchPage } from "@/pages/search";
 export { SettingsPage } from "@/pages/settings";
+export { SkinList } from "@/pages/skins";

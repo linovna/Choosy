@@ -15,7 +15,7 @@ What each page shows and does. The look is in [`design-system.md`](design-system
 | Album, by everyone | `/albums/:id`, its id on Deezer |
 | Friends | `/friends`, `/friends/add` |
 | Profile | `/u/:username`, `/u/:username/playlists`, `/u/:username/albums` |
-| Collection | `/collection` |
+| Collection | `/collection`, `/collection/skins` |
 | Settings | `/settings`, from the account menu |
 | How it works | `/how-it-works`, signed in or not |
 | Invitation | `/i/:token`, signed in or not |
@@ -381,9 +381,18 @@ Readable with two playlists as with two hundred: the first page gives an overvie
 
 ## Collection
 
-The [skins](ranking-rules.md#skins) of the records: a reward to find, then to wear.
+Two tabs: the records to contemplate, and the [skins](ranking-rules.md#skins) to dress them with, a reward to find, then to wear.
 
-- Next to the title, the gold, the platinum and the diamond in the skin worn: small, so that the collection shows at once.
+Records (`/collection`):
+
+- A wall of frames, as in a studio: one for each ranking with a record, in its metal, over the colours of the cover, with the number of
+  duels it took. The rarest first, then the latest played. It opens the ranking.
+- The first rows move as the page opens, one after the other. Under the pointer, a frame rises and the light crosses its glass.
+- Last, a single empty place: the ranking closest to its next record, and about how many duels are left. Never a list of what is missing.
+
+Skins (`/collection/skins`), with a dot on the tab while some are new:
+
+- At the top, the gold, the platinum and the diamond in the skin worn: small, so that the collection shows at once.
 - Each skin has its own motion, like the record that turns: the heart beats, the disco ball swings. It plays when the pointer comes
   over the card, here as on every cover, and when the skin is chosen. Not with "reduce motion".
 - "Yours": a touch wears another one, at once and everywhere. Those earned since the last visit are marked "New".
