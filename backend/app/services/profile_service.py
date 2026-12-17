@@ -29,6 +29,7 @@ from app.services.compatibility_service import SharedTrack
 from app.services.final_service import FinalService
 from app.services.friend_service import FriendService, friends_of
 from app.services.playlist_service import open_to
+from app.services.skin_service import SkinService
 from app.services.taste_service import InCommon, TasteService
 
 # Of each kind, on the first page of a profile.
@@ -67,6 +68,7 @@ class ProfileService:
             nb_albums=len(by_kind["album"]),
             nb_playlists=len(by_kind["playlist"]),
             records=Records(**Counter(record for p in playlists if (record := record_of(p.nb_rounds)))),
+            skins=SkinService.earned_by(db, person.user_id),
             mutual_friends=[] if is_me else friends.mutual_friends(db, viewer.user_id, person.user_id),
             albums=self._cards(db, by_kind["album"][:PREVIEW]),
             playlists=self._cards(db, by_kind["playlist"][:PREVIEW]),

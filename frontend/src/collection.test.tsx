@@ -1,8 +1,9 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { session, type Skin, type User } from "@/lib/api";
 import { SKINS, skinOf, trophyUrl, type SkinName } from "@/lib/trophies";
+import { MOTIONS } from "@/lib/trophies/motions";
 import { fakeApi, playlist, renderApp } from "@/test/render";
 
 const lea: User = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, is_guest: false, is_suggested: true, visibility: "public", deezer_profile_id: null };
@@ -62,6 +63,37 @@ test("a new skin is announced at home, worn in the collection, and shown on the 
   const badge = await screen.findByRole("img", { name: "gold record" });
   expect(badge.querySelector("img")).toHaveAttribute("src", trophyUrl("paper", "gold"));
   expect(screen.queryByRole("link", { name: /New skin/ })).not.toBeInTheDocument();
+});
+
+test("a trophy moves in its own way when the pointer comes over its card", async () => {
+  const animate = vi.fn<HTMLElement["animate"]>();
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
+  HTMLElement.prototype.animate = animate;
+  fakeApi({ "GET /users/me": () => lea, "GET /playlists": () => [], "GET /skins": () => [skin("classic"), skin("heart")] });
+  renderApp("/collection");
+  const heart = await screen.findByRole("radio", { name: "Extra life" });
+  animate.mockClear();
+  await userEvent.hover(heart);
+  expect(animate).toHaveBeenCalledTimes(3);
+  expect(animate.mock.calls.map(([, options]) => options)).toEqual([0, 80, 160].map((delay) => ({ id: "trophy", duration: MOTIONS.beat.ms, delay })));
+  Reflect.deleteProperty(HTMLElement.prototype, "animate");
+});
+
+test("a profile shows the skins of its owner, who alone can change them", async () => {
+  const profile = {
+    hidden: false, user: { ...lea, record_skin: "heart" }, relation: "none", member_since: "2026-01-01T00:00:00Z", nb_friends: 0, nb_comparisons: 10, nb_albums: 0,
+    nb_playlists: 0, records: { gold: 1, platinum: 2, diamond: 0 }, skins: ["heart", "gem", "unknown"], mutual_friends: [], albums: [], playlists: [], favourites: [],
+    favourites_are_chosen: false, compatibility: null,
+  };
+  fakeApi({ "GET /users/me": () => ({ ...lea, user_id: 2 }), "GET /playlists": () => [], "GET /profiles": () => profile });
+  renderApp("/u/lea");
+  expect(await screen.findByRole("heading", { name: "Collection" })).toBeInTheDocument();
+  expect(["Classic", "Extra life", "Cut stone"].map((title) => screen.getByTitle(title).querySelector("img")?.getAttribute("src"))).toEqual([
+    undefined,
+    trophyUrl("heart", "platinum"),
+    trophyUrl("gem", "platinum"),
+  ]);
+  expect(screen.queryByRole("link", { name: "Change skin" })).not.toBeInTheDocument();
 });
 
 test("a skin that could not be worn is taken off", async () => {

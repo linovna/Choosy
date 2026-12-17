@@ -14,11 +14,13 @@ What each page shows and does. The look is in [`design-system.md`](design-system
 | Album, by everyone | `/albums/:id`, its id on Deezer |
 | Friends | `/friends`, `/friends/add` |
 | Profile | `/u/:username`, `/u/:username/playlists`, `/u/:username/albums` |
-| Settings | `/settings` |
+| Collection | `/collection` |
+| Settings | `/settings`, from the account menu |
 
 Signed out, every path leads to the landing page. On large screens, a side bar gives access to the
-search, the albums, the playlists, the friends, the import and the account; on small ones, a top bar, which leaves as the page goes down and comes back as soon
-as it goes up. The number of friend requests waiting for an answer shows next to Friends, or on the account button of small screens.
+search, the albums, the playlists, the friends, the collection, the import and the account; on small ones, a top bar, which leaves as the page goes down and comes back as soon
+as it goes up. The account menu has the profile, the settings and signing out, and what the top bar has no room for: friends and
+collection. The number of friend requests waiting for an answer shows next to Friends, or on the account button of small screens.
 
 The logo is on every page, and its eyes are alive: see the mascot in [`design-system.md`](design-system.md). Now and then,
 tiny eyes also turn up by surprise over a cover or a button ([visits](brand/mascot.md#visits)).
@@ -233,15 +235,15 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 | Skip: one of them is unknown | quiet button under "Can't choose" | none |
 | Play the other preview | play buttons | ↑ or Z |
 | Pause the preview, bring it back | pause button | Space |
-| Play at three times the speed, to reach the good part | none | hold Space |
+| Play at twice the speed, for a slow start | none | hold Space |
 | Undo the last choice | button at the top | Backspace |
 
 - Z Q S D do what the arrows do. Keys are read by their place on the keyboard, so they are W A S D on a
   QWERTY layout.
 - Shortcuts work wherever the focus is, except on the volume slider. Space is only for the
   preview, even on a button that has just been used: Enter presses a button.
-- Space held plays at three times the speed, at the same pitch, until it is released, even when the preview or the duel
-  changes meanwhile. A paused preview starts again. The play button shows ×3.
+- Space held plays at twice the speed, at the same pitch, until it is released, even when the preview or the duel
+  changes meanwhile. A paused preview starts again. The play button shows ×2.
 - The covers are what one looks at: they take all the height there is, and the buttons under them stay small and quiet.
 - The titles are written large on the covers, with the artist under each of them; once for both when the cover and the artist
   are the same, as in an album.
@@ -309,6 +311,8 @@ Readable with two playlists as with two hundred: the first page gives an overvie
     enough in common, what they ranked most, to rank it too.
   - Favourites: five tracks, with their preview, numbered once they come from the [final](#final). On one's own profile, the
     invitation to the final is above them, or what opens it; once it is over, a link leads back to it.
+  - Collection: the [skins](#collection) found, the one worn framed. On one's own profile, a link leads to change it. Not shown to the
+    others while there is none.
   - The five most ranked albums, then playlists, with "See all" when there are more. On a phone, rows scroll sideways.
 - Compatibility, from the figure to the songs ([how it is measured](ranking/compatibility.md)):
   - the score, what it feels like in a few words, what it predicts, and whether it is still an early guess;
@@ -329,7 +333,9 @@ Readable with two playlists as with two hundred: the first page gives an overvie
 
 The [skins](ranking-rules.md#skins) of the records: a reward to find, then to wear.
 
-- At the top, the gold, the platinum and the diamond in the skin worn, large.
+- Next to the title, the gold, the platinum and the diamond in the skin worn: small, so that the collection shows at once.
+- Each skin has its own motion, like the record that turns: the heart beats, the disco ball swings. It plays when the pointer comes
+  over the card, here as on every cover, and when the skin is chosen. Not with "reduce motion".
 - "Yours": a touch wears another one, at once and everywhere. Those earned since the last visit are marked "New".
 - "To find": the outline of each other skin, and what earns it. No count and no progress: nothing here is late.
 - A ranking shows the skin of the person it belongs to: theirs on their profile and on their rankings, one's own elsewhere.

@@ -21,6 +21,7 @@ pnpm-debug.log*
 dist/
 build/
 coverage/
+*.tsbuildinfo
 
 # Environment and local config
 .env

@@ -118,7 +118,7 @@ test.each([
 
 test("a profile numbers the favourites that were chosen, and only its owner is invited", async () => {
   const profile: Profile = {
-    hidden: false, user: lea, relation: "self", member_since: "2026-01-01T00:00:00Z", nb_friends: 0, nb_comparisons: 10, nb_albums: 0, nb_playlists: 0,
+    hidden: false, user: lea, relation: "self", member_since: "2026-01-01T00:00:00Z", nb_friends: 0, nb_comparisons: 10, nb_albums: 0, skins: [], nb_playlists: 0,
     records: { gold: 0, platinum: 0, diamond: 0 }, mutual_friends: [], albums: [], playlists: [], favourites: [track(1), track(2)], favourites_are_chosen: true, compatibility: null,
   };
   let shown = profile;

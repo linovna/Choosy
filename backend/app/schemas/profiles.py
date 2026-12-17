@@ -115,6 +115,7 @@ class ProfileResponse(BaseModel):
     nb_albums: int = Field(description="Those the current user may see here")
     nb_playlists: int
     records: Records = Field(description="Of the playlists and albums the current user may see here")
+    skins: list[str] = Field(description="The skins of records they earned, oldest first, without the classic one")
     mutual_friends: list[UserSummary]
     albums: list[ProfilePlaylist] = Field(description="The most ranked ones; the others are in /profiles/playlists")
     playlists: list[ProfilePlaylist]

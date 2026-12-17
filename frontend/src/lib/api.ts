@@ -155,6 +155,8 @@ export interface Profile {
   nb_playlists: number;
   /** How many of their rankings have each record. */
   records: Record<RecordName, number>;
+  /** The skins they earned, oldest first; the classic one goes without saying. */
+  skins: string[];
   mutual_friends: Person[];
   /** The most ranked ones; the others are in profilePlaylists. */
   albums: ProfilePlaylist[];
