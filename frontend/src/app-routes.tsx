@@ -3,7 +3,7 @@ import { usePrefetchQuery } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
 import { Link, Navigate, Outlet, useLocation, type RouteObject } from "react-router";
 import { EmptyState, ErrorState } from "@/components/feedback";
-import { HOW_PATH, MATHS_PATH } from "@/components/how-link";
+import { HOW_PATH, HOW_PATHS } from "@/components/how-link";
 import { buttonVariants } from "@/components/ui/button";
 import { meQuery, playlistsQuery, useIsSignedIn, useMe } from "@/lib/queries";
 import { loadApp, orReload } from "@/lib/load-app";
@@ -53,7 +53,7 @@ function SignedIn() {
   const signedIn = useIsSignedIn();
   const { data: me } = useMe();
   const { pathname } = useLocation();
-  if (signedIn || pathname === HOW_PATH || pathname === MATHS_PATH)
+  if (signedIn || HOW_PATHS.includes(pathname))
     return (
       <WornSkin value={me?.record_skin ?? null}>
         <Suspense>
@@ -151,6 +151,7 @@ export const createRoutes = (): RouteObject[] => [
             children: [
               { index: true, lazy: { Component: async () => (await orReload(import("@/pages/how-it-works"))).HowItWorksPage } },
               { path: "maths", lazy: { Component: async () => (await orReload(import("@/pages/how-it-works-maths"))).HowItWorksMathsPage } },
+              { path: "tastes", lazy: { Component: async () => (await orReload(import("@/pages/how-it-works-tastes"))).HowItWorksTastesPage } },
             ],
           },
           { path: "*", element: <NotFound /> },

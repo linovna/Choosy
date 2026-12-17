@@ -6,18 +6,6 @@ Le système étudié dans [`ranking/`](ranking/README.md) est en place ([règles
 - les mesures que seuls de vrais comptes peuvent donner, et les choix de produit encore ouverts :
   [liste](ranking/README.md#what-is-still-open). L'extrait entendu en premier et le côté sont déjà enregistrés.
 
-## « How it works » : les maths des goûts
-
-La page `/how-it-works/maths` s'arrête à la compatibilité entre deux personnes. Les vecteurs de goûts et la carte sont arrivés après :
-y expliquer, avec formules et figures, à partir de [l'étude](ranking/vectors.md) :
-
-- comment les classements d'une personne deviennent un vecteur, et comment on trouve les plus proches parmi tout le monde
-- comment la carte de tout le monde est dessinée, et ce qu'elle ne dit pas
-- comment on mesure si un goût est niche ou répandu
-
-À placer à la suite des autres sections, ou dans un troisième onglet si c'est trop volumineux. Dire aussi l'essentiel en deux
-phrases dans « In short ».
-
 ## Ambition : l'IMDb de la musique
 
 Devenir la référence que l'on consulte pour savoir quelle musique est populaire, à quel point, et pour comparer des

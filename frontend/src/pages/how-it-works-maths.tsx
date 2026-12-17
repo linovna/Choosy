@@ -1,5 +1,17 @@
-import type { ReactNode } from "react";
+import { Article, Aside, H3, P, References, Section, Table } from "@/components/how-it-works-article";
 import { AnswersFigure, HoldFigure, InformationFigure, ListenerFigure, RarityFigure, VoicesFigure } from "@/components/how-it-works-figures";
+import {
+  CautionFigure,
+  ClimbFigure,
+  CompatibilityFigure,
+  DriftFigure,
+  GapFeltFigure,
+  LearningFigure,
+  NextDuelFigure,
+  ResultsFigure,
+  SeatsFigure,
+  TiesFigure,
+} from "@/components/how-it-works-diagrams";
 import { Formula, M } from "@/components/tex";
 import { RULES } from "@/lib/rules";
 
@@ -32,28 +44,11 @@ const SECTIONS = [
  */
 export function HowItWorksMathsPage() {
   return (
-    <div className="xl:grid xl:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] xl:gap-14">
-      <title>The maths · Choosy</title>
-      <header className="pb-12 xl:col-start-1">
-        <p className="text-lg leading-relaxed text-muted-foreground">
-          The models behind every figure of the app, with their formulas, why they were chosen, and what they cannot do. Some ease with probability
-          helps. The sentences can be read without the formulas.
-        </p>
-      </header>
-      <nav aria-label="On this page" className="mb-14 self-start text-sm xl:sticky xl:top-8 xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:mb-0">
-        <ol className="grid gap-x-6 sm:grid-cols-2 xl:grid-cols-1">
-          {SECTIONS.map(([id, title], i) => (
-            <li key={id}>
-              <a href={`#${id}`} className="flex gap-3 rounded-lg py-1.5 text-muted-foreground transition-colors hover:text-foreground">
-                <span className="w-5 shrink-0 text-right tabular-nums opacity-60">{i + 1}</span>
-                {title}
-              </a>
-            </li>
-          ))}
-        </ol>
-      </nav>
-
-      <div className="flex min-w-0 flex-col gap-20 xl:col-start-1">
+    <Article
+      title="The maths"
+      intro="The models behind every figure of the app, with their formulas, why they were chosen, and what they cannot do. Some ease with probability helps. The figures can be read without the formulas."
+      sections={SECTIONS}
+    >
         <Section id="model">
           <P>
             Nobody can say whether a song deserves 14 or 15 out of 20. But anyone can say which of two songs they prefer. The whole system rests on
@@ -69,6 +64,7 @@ export function HowItWorksMathsPage() {
             <M t="\sigma(x) = 1/(1+e^{-x})" />:
           </P>
           <Formula t={tex`P(i \succ j) = \sigma\big(\beta\,(r_i - r_j)\big) = \frac{1}{1 + 10^{-(r_i - r_j)/400}}`} />
+          <GapFeltFigure />
           <P>
             This is the model of Bradley and Terry (1952), and also the expected score in the Elo rating of chess. The two differ in what they do with
             it, as we will see. The 400 is a convention inherited from chess: 400 points ahead is ten wins for one loss. The start at{" "}
@@ -201,6 +197,7 @@ export function HowItWorksMathsPage() {
               ["The same, with “much better”", "95.6%", "104"],
             ]}
           />
+          <LearningFigure />
           <P>
             The lesson of this table came as a surprise to us: <em>the order is easy, the scale is hard</em>. Every serious method finds nearly the
             same order. What they disagree on is by how much a song is preferred.
@@ -266,6 +263,7 @@ export function HowItWorksMathsPage() {
             the spread and one for <M t="\tau" />; {RULES.FULL_SWEEPS} passes make a refit. It starts from the ratings already there, so it only has a
             short way to go.
           </P>
+          <ClimbFigure />
           <H3>Between two refits</H3>
           <P>
             Refitting everything at each answer would be a waste. When you rank alone, an answer first moves its two songs only, with{" "}
@@ -299,6 +297,7 @@ export function HowItWorksMathsPage() {
           </P>
           <P>Two songs are told apart when their gap exceeds twice its own doubt. Otherwise they are tied for now:</P>
           <Formula t={tex`|r_i - r_j| \le 2\sqrt{\sigma_i^2 + \sigma_j^2}`} />
+          <TiesFigure />
           <P>
             On simulated lists of 50 songs, 36 to 60% of the pairs are told apart after 10 duels per song, and 98 to 99.9% of those are in the right
             order. “This one is above that one” can be said safely.
@@ -322,6 +321,7 @@ export function HowItWorksMathsPage() {
           <Formula
             t={tex`i = \arg\min_i \frac{n_i}{f_i}, \qquad f_i \in \{1, ${RULES.FAVOURITE_BOOST}\} \qquad j = \arg\min_{j \ne i} \; |r_i - r_j| + ${RULES.MEETING_COST}\,k_{ij}`}
           />
+          <NextDuelFigure />
           <P>
             where <M t="n_i" /> counts the duels of a song and <M t="k_{ij}" /> the past meetings of a pair. It may look crude next to what
             information theory offers: compute, for every possible pair, how much its answer should teach, and ask for the best one. We tried it.
@@ -368,6 +368,7 @@ export function HowItWorksMathsPage() {
             doubt then grows with the months <M t="t" />, up to the one of a song that has never played:
           </P>
           <Formula t={tex`\mu_i \sim \mathcal{N}\!\left(\mu_i^{\text{old}},\; \min\big(\sigma_i^2 + ${RULES.DRIFT}^2\,t,\; s^2\big)\right)`} />
+          <DriftFigure />
           <P>
             It is a random walk: each month adds an independent drift of {RULES.DRIFT} points, and variances add up. The Glicko system of chess has
             the same idea for players who stop playing. What was sure becomes less so, and new answers weigh more, without throwing anything away.
@@ -447,6 +448,7 @@ export function HowItWorksMathsPage() {
             themselves:
           </P>
           <Formula t={tex`\frac{1}{v_{ui}} = \frac{1}{\sigma_{ui}^2} - h_{ui}, \qquad y_{ui} = \mu_{ui}\,\frac{v_{ui}}{\sigma_{ui}^2}`} />
+          <CautionFigure />
           <P>Each opinion then weighs according to its precision, with the same ceiling as among friends:</P>
           <Formula t={tex`\omega_{ui} = \frac{1}{v_{ui} + \tau^2}, \qquad g_i = \frac{\sum_u \omega_{ui}\,(y_{ui} - a_u)}{\sum_u \omega_{ui} + h_i}`} />
           <P>
@@ -496,6 +498,7 @@ export function HowItWorksMathsPage() {
             <M t="\rho" />, the probability to put two songs in the same order is
           </P>
           <Formula t={tex`C = \frac12 + \frac{\arcsin \rho}{\pi}`} />
+          <CompatibilityFigure />
           <Table head={["Correlation", "−0.5", "0", "0.3", "0.5", "0.8", "1"]} rows={[["Compatibility", "33%", "50%", "60%", "67%", "80%", "100%"]]} />
           <P>
             This is why 70% is already a lot. With one album in common, the figure is still about 10 points away from the truth, and the app calls it
@@ -519,6 +522,7 @@ export function HowItWorksMathsPage() {
             and the power is a square root:
           </P>
           <Formula t={tex`v = \operatorname{Var}(r_{\text{others}}) + \overline{\sigma^2_{\text{others}}}, \qquad \text{chance} = 1 - (1 - p)^{\sqrt{n}}`} />
+          <SeatsFigure />
           <P>
             With a power of 1, the first of a list of 100 nearly always passes before the first of 12, and long playlists take half of the seats. With{" "}
             <M t="n" />, both are as common, and being first among a hundred earns nothing. The square root is in between. It is a choice rather than
@@ -555,6 +559,7 @@ export function HowItWorksMathsPage() {
               ["20", "88.3%", "74", "95.3%", "98"],
             ]}
           />
+          <ResultsFigure />
           <H3>What remains unknown</H3>
           <P>
             These listeners answer as the model assumes. The comparisons between methods are solid; the percentages themselves are less so for a real
@@ -564,16 +569,9 @@ export function HowItWorksMathsPage() {
         </Section>
 
         <Section id="references">
-          <ul className="flex flex-col gap-3 text-base leading-relaxed text-muted-foreground">
-            {REFERENCES.map(([who, what, where]) => (
-              <li key={what}>
-                {who}. <span className="text-foreground">{what}</span>. {where}.
-              </li>
-            ))}
-          </ul>
+          <References list={REFERENCES} />
         </Section>
-      </div>
-    </div>
+    </Article>
   );
 }
 
@@ -591,64 +589,3 @@ const REFERENCES = [
   ["MacKay (1992)", "The evidence framework applied to classification networks", "Neural Computation 4"],
   ["Sheppard (1899)", "On the application of the theory of error to cases of normal distribution and normal correlation", "Philosophical Transactions of the Royal Society A 192"],
 ] as const;
-
-function Section({ id, children }: { id: (typeof SECTIONS)[number][0]; children: ReactNode }) {
-  const index = SECTIONS.findIndex(([section]) => section === id);
-  return (
-    // The top bar of small screens covers what is right under the edge.
-    <section id={id} aria-labelledby={`${id}-title`} className="flex scroll-mt-20 flex-col gap-5 lg:scroll-mt-8">
-      <h2 id={`${id}-title`} className="text-3xl">
-        {SECTIONS[index]![1]}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
-const P = ({ children }: { children: ReactNode }) => <p className="text-[1.0625rem] leading-[1.7] text-foreground/85">{children}</p>;
-const H3 = ({ children }: { children: ReactNode }) => <h3 className="mt-3 text-xl">{children}</h3>;
-
-function Aside({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <aside className="border-l-2 border-foreground/15 pl-5 text-base leading-relaxed text-muted-foreground">
-      <p className="mb-1 font-semibold text-foreground">{title}</p>
-      {children}
-    </aside>
-  );
-}
-
-function Table({ caption, head, rows }: { caption?: string; head: string[]; rows: ReactNode[][] }) {
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-base tabular-nums">
-        {caption && <caption className="caption-bottom pt-3 text-left text-sm text-muted-foreground">{caption}</caption>}
-        <thead className="text-sm text-muted-foreground">
-          <tr>
-            {head.map((title, i) => (
-              <th key={i} className={i ? "py-2 pl-4 text-right font-medium" : "py-2 font-medium"}>
-                {title}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, r) => (
-            <tr key={r} className="border-t">
-              {row.map((cell, i) =>
-                i ? (
-                  <td key={i} className="py-2.5 pl-4 text-right">
-                    {cell}
-                  </td>
-                ) : (
-                  <th key={i} scope="row" className="py-2.5 font-semibold">
-                    {cell}
-                  </th>
-                ),
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}

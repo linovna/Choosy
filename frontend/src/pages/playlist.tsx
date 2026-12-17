@@ -10,7 +10,7 @@ import { CommonRanking } from "@/components/common-ranking";
 import { Count } from "@/components/count";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { FriendFaces } from "@/components/friend-faces";
-import { HowLink } from "@/components/how-link";
+import { HowLink, HowWord, MATHS_PATH } from "@/components/how-link";
 import { Halo } from "@/components/halo";
 import { Cover } from "@/components/cover";
 import { Equalizer, PreviewButton } from "@/components/media";
@@ -230,7 +230,7 @@ function Standout({ kind, tracks: [first, ...others] }: { kind: Playlist["kind"]
     <p className="mb-5 max-w-2xl text-sm text-balance">
       <strong className="font-semibold">{first.track.title}</strong> stands out, {Math.round(lead)} points above the average.{" "}
       <span className="text-muted-foreground">
-        {rarityOf(first.one_in, kind)}
+        <HowWord to={`${MATHS_PATH}#standout`}>{rarityOf(first.one_in, kind)}</HowWord>
       </span>
     </p>
   );

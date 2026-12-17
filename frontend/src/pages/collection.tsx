@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Outlet, useLocation } from "react-router";
+import { HOW_PATH, HowWord } from "@/components/how-link";
 import { RecordDisc } from "@/components/ranking-badge";
 import { Tab, Tabs } from "@/components/ui/tabs";
 import { skinsQuery, useMe } from "@/lib/queries";
@@ -19,7 +20,15 @@ export function CollectionPage() {
       <div className="flex flex-col gap-x-8 gap-y-6 pt-6 pb-8 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-3xl sm:text-4xl">Collection</h1>
-          <p className="mt-2 text-muted-foreground">{onRecords ? "Every ranking that earned a record." : "Pick what your records look like."}</p>
+          <p className="mt-2 text-muted-foreground">
+            {onRecords ? (
+              <>
+                Every ranking that <HowWord to={`${HOW_PATH}#records`}>earned a record</HowWord>.
+              </>
+            ) : (
+              "Pick what your records look like."
+            )}
+          </p>
           <Tabs label="Collection" className="mt-4 mb-0">
             <Tab to="/collection" active={!onRecords}>
               Skins

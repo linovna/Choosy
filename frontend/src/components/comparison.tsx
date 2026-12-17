@@ -3,6 +3,7 @@ import { useState, type PointerEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Avatar, profilePath } from "@/components/avatar";
 import { Cover } from "@/components/cover";
+import { HOW_PATH, HowWord } from "@/components/how-link";
 import { PlayableCover, PreviewButton } from "@/components/media";
 import { buttonVariants } from "@/components/ui/button";
 import type { ComparedTrack, Comparison, Compatibility, Person, Profile } from "@/lib/api";
@@ -80,7 +81,7 @@ export function CompatibilityCard({ compatibility, person }: { compatibility: Co
         </Link>
       </h2>
       <p className="mt-1.5 text-sm text-balance text-muted-foreground">
-        {prediction(score)} {is_sure ? "From" : "An early guess, from"} {plural(nb_tracks, "song")} in common.
+        {prediction(score)} {is_sure ? "From" : "An early guess, from"} <InCommon count={nb_tracks} />.
       </p>
     </section>
   );
@@ -158,6 +159,13 @@ function Heading({ title, children }: { title: string; children?: ReactNode }) {
   );
 }
 
+/** What the score comes from. Above the link of the whole card, where there is one. */
+const InCommon = ({ count }: { count: number }) => (
+  <span className="relative">
+    <HowWord to={`${HOW_PATH}#friends`}>{plural(count, "song")} in common</HowWord>
+  </span>
+);
+
 /** Where the header has no room for the score. */
 function Score({ comparison: { score, is_sure, tracks }, person }: { comparison: Comparison; person: Person }) {
   const { data: me } = useMe();
@@ -170,7 +178,7 @@ function Score({ comparison: { score, is_sure, tracks }, person }: { comparison:
       <p className="mt-4 font-display text-8xl font-extrabold text-primary-text tabular-nums sm:text-9xl">{percent(score)}</p>
       <h2 className="mt-1 text-3xl">{verdict(score)}</h2>
       <p className="mt-3 text-balance text-muted-foreground">
-        {prediction(score)} {is_sure ? "From" : "An early guess, from"} {plural(tracks.length, "song")} in common.
+        {prediction(score)} {is_sure ? "From" : "An early guess, from"} <InCommon count={tracks.length} />.
       </p>
     </section>
   );

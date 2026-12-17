@@ -1,26 +1,10 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
+import { apart, Choice, Figure, GREEN, ORANGE, PURPLE, Result, Results, rounded, Setting } from "@/components/how-it-works-figure";
 import { Curves, PlotFrame } from "@/components/plot";
 import { Button } from "@/components/ui/button";
-import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/cn";
 import { ANSWERS, chanceOf, hold, information, quality, rarity, SIMULATED, simulate } from "@/lib/rating-maths";
 import { RULES } from "@/lib/rules";
-
-function Figure({ title, children, note }: { title: string; children: ReactNode; note?: ReactNode }) {
-  return (
-    <figure className="my-2 rounded-3xl bg-card p-5 sm:p-6">
-      <p className="mb-4 font-display text-lg font-extrabold tracking-tight">{title}</p>
-      {children}
-      {note && <figcaption className="mt-4 text-sm text-muted-foreground">{note}</figcaption>}
-    </figure>
-  );
-}
-
-const rounded = (share: number) => `${Math.round(share * 100)}%`;
-const apart = (gap: number) => `${Math.round(gap)} points`;
-const PURPLE = { line: "stroke-line-1", fill: "bg-line-1" };
-const ORANGE = { line: "stroke-line-2", fill: "bg-line-2" };
-const GREEN = { line: "stroke-line-3", fill: "bg-line-3" };
 
 const BANDS = [
   ["Much better", "bg-line-1", "fill-line-1"],
@@ -44,10 +28,7 @@ export function AnswersFigure() {
         format={rounded}
         place={apart}
       />
-      <div className="mt-4 flex items-center gap-4 text-sm tabular-nums">
-        <span className="w-44 shrink-0 text-muted-foreground">“Much better” from {strong}</span>
-        <Slider label="Gap from which this person says much better" value={strong} onChange={setStrong} min={100} max={900} className="flex-1" />
-      </div>
+      <Setting text={`“Much better” from ${strong}`} label="Gap from which this person says much better" value={strong} onChange={setStrong} min={100} max={900} />
     </Figure>
   );
 }
@@ -129,10 +110,7 @@ export function VoicesFigure() {
         format={(value) => value.toFixed(1)}
         place={(n) => `${Math.round(n)} duels`}
       />
-      <div className="mt-4 flex items-center gap-4 text-sm tabular-nums">
-        <span className="w-44 shrink-0 text-muted-foreground">Tastes {apartness} points apart</span>
-        <Slider label="How far apart the tastes of the group are" value={apartness} onChange={setApartness} min={90} max={400} className="flex-1" />
-      </div>
+      <Setting text={`Tastes ${apartness} points apart`} label="How far apart the tastes of the group are" value={apartness} onChange={setApartness} min={90} max={400} />
     </Figure>
   );
 }
@@ -169,19 +147,7 @@ export function ListenerFigure() {
       note={`Each dot is one of ${SIMULATED.tracks} songs. On the diagonal, its rating is exact; the bars are the margins. Both readings see the same duels. The Elo has K = ${SIMULATED.step} and takes “much better” as a win.`}
     >
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div role="group" aria-label="Reading of the duels" className="flex rounded-full bg-foreground/5 p-1">
-          {READINGS.map(([id, name]) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={reading === id}
-              onClick={() => setReading(id)}
-              className="rounded-full px-4 py-1.5 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground aria-pressed:bg-foreground/15 aria-pressed:text-foreground"
-            >
-              {name}
-            </button>
-          ))}
-        </div>
+        <Choice label="Reading of the duels" options={READINGS} value={reading} onChange={setReading} />
         <Button variant="secondary" size="sm" onClick={() => setSeed(seed + 1)}>
           Another listener
         </Button>
@@ -209,20 +175,11 @@ export function ListenerFigure() {
           </div>
         ))}
       </PlotFrame>
-      <div className="mt-5 flex items-center gap-4 text-sm tabular-nums">
-        <span className="w-32 shrink-0 text-muted-foreground">{rounds} duels per song</span>
-        <Slider label="Duels per song" value={rounds} onChange={setRounds} max={SIMULATED.rounds} className="flex-1" />
-      </div>
-      <dl className="mt-3 grid grid-cols-2 gap-4 tabular-nums">
-        <div>
-          <dt className="text-sm text-muted-foreground">Pairs in the right order</dt>
-          <dd className="font-display text-3xl font-extrabold">{rounded(order)}</dd>
-        </div>
-        <div>
-          <dt className="text-sm text-muted-foreground">Typical error, in points</dt>
-          <dd className="font-display text-3xl font-extrabold">{Math.round(error)}</dd>
-        </div>
-      </dl>
+      <Setting text={`${rounds} duels per song`} label="Duels per song" value={rounds} onChange={setRounds} max={SIMULATED.rounds} />
+      <Results>
+        <Result name="Pairs in the right order">{rounded(order)}</Result>
+        <Result name="Typical error, in points">{Math.round(error)}</Result>
+      </Results>
     </Figure>
   );
 }

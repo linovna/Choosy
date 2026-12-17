@@ -1,9 +1,9 @@
 import { Outlet, useLocation } from "react-router";
 import { BackButton } from "@/components/back-button";
-import { HOW_PATH, MATHS_PATH } from "@/components/how-link";
+import { HOW_PATH, MATHS_PATH, TASTES_PATH } from "@/components/how-link";
 import { Tab, Tabs } from "@/components/ui/tabs";
 
-/** Two pages for two readers: what things mean, and the science behind. */
+/** What things mean, then the science behind: of the rankings, and of the tastes of everyone. */
 export function HowItWorksLayout() {
   const { pathname } = useLocation();
   return (
@@ -17,6 +17,9 @@ export function HowItWorksLayout() {
           </Tab>
           <Tab to={MATHS_PATH} active={pathname === MATHS_PATH}>
             The maths
+          </Tab>
+          <Tab to={TASTES_PATH} active={pathname === TASTES_PATH}>
+            Tastes
           </Tab>
         </Tabs>
       </header>

@@ -1,5 +1,6 @@
 import { ChevronRightIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { HowWord, MATHS_PATH } from "@/components/how-link";
 import { RecordDisc } from "@/components/ranking-badge";
 import { Slider } from "@/components/ui/slider";
 import type { RecordName } from "@/lib/api";
@@ -45,7 +46,7 @@ export function HowItWorksPage() {
             <Answer name="Can't choose">They are worth about the same: their ratings come closer.</Answer>
             <Answer name="Skip">You don't know one of them. Nothing changes, and both stay away for {RULES.SKIP_REST} duels.</Answer>
           </dl>
-          <Details>
+          <Details maths="answers">
             <p>
               “Much better” does not mean the same for everyone. It starts as a gap of about {RULES.STRONG_GAP} points, then the app learns yours
               from your answers: if you say it all the time, it means less.
@@ -62,7 +63,7 @@ export function HowItWorksPage() {
           </p>
           <p>The gap between two ratings is a prediction: how likely you are to prefer one to the other.</p>
           <GapDemo />
-          <Details>
+          <Details maths="model">
             <p>
               The scale is the one of chess: 400 points ahead is ten wins for one loss. The chance to win is{" "}
               <Formula>1 / (1 + 10^(−gap / 400))</Formula>. The method is known as the Bradley–Terry model.
@@ -100,7 +101,7 @@ export function HowItWorksPage() {
             far ahead, your answer is known in advance.
           </p>
           <p>One duel in {1 / RULES.SURPRISE_CHANCE} is a surprise: two songs at random.</p>
-          <Details>
+          <Details maths="matchmaking">
             <p>
               New songs go first, until they have played {RULES.PLACEMENT_MATCH_THRESHOLD} duels. After that, the best{" "}
               {percent(RULES.FAVOURITE_SHARE)} play {RULES.FAVOURITE_BOOST} times as often as the others, since their order matters most.
@@ -138,7 +139,7 @@ export function HowItWorksPage() {
             The song that played least decides.
           </p>
           <RecordsDemo />
-          <Details>
+          <Details maths="tests">
             <p>
               The share of pairs in the right order comes from simulated listeners, whose real tastes are known, on an album of 12 songs. It is lower
               when someone likes all the songs about the same, higher when their tastes are clear-cut.
@@ -153,7 +154,7 @@ export function HowItWorksPage() {
             The score of a song is how often someone taken at random prefers it to another song of the album. At 50%, as often as not.
           </p>
           <p>It follows the gaps, not only the places: a song far ahead scores more than one that is first by a hair.</p>
-          <Details>
+          <Details maths="everyone">
             <p>
               A precise ranking weighs more than one barely started, up to a limit: nobody weighs like a crowd, however much they play. The more people
               disagree, the closer to 50% the scores are.
@@ -177,7 +178,7 @@ export function HowItWorksPage() {
             <Term>Compatibility.</Term> The chance that you and someone else would pick the same of two songs. At 50%, your tastes have nothing to do
             with each other.
           </p>
-          <Details>
+          <Details maths="groups">
             <p>
               Compatibility uses the albums and playlists you both ranked, each on your own, with at least {RULES.MIN_TRACKS} songs in common that
               both of you have played enough.
@@ -198,7 +199,7 @@ export function HowItWorksPage() {
             A rating only means something inside its own album: 1200 here is not 1200 there. So the songs that stand out most in your rankings meet in
             a final, and the first {RULES.FAVOURITES} are the favourites on your profile.
           </p>
-          <Details>
+          <Details maths="final">
             <p>
               Up to {RULES.FINALISTS} songs enter, {RULES.FINALISTS_PER_RANKING} per ranking at most, and only one version of a song. What counts is
               how rare such a lead is: how far ahead of the rest the song is, how spread out the others are, and how sure the ratings are.
@@ -230,14 +231,22 @@ function Section({ id, children }: { id: (typeof SECTIONS)[number][0]; children:
   );
 }
 
-function Details({ children }: { children: ReactNode }) {
+/** `maths`: the section of "The maths" that goes further. */
+function Details({ maths, children }: { maths?: string; children: ReactNode }) {
   return (
     <details className="group/details">
       <summary className="-ml-1 inline-flex cursor-pointer list-none items-center gap-1 rounded-full py-1 pr-3 text-sm font-semibold text-primary-text [&::-webkit-details-marker]:hidden">
         <ChevronRightIcon className="size-4 transition-transform group-open/details:rotate-90" aria-hidden />
         The details
       </summary>
-      <div className="mt-2 flex flex-col gap-3 border-l-2 border-foreground/10 pl-5 text-base text-muted-foreground">{children}</div>
+      <div className="mt-2 flex flex-col gap-3 border-l-2 border-foreground/10 pl-5 text-base text-muted-foreground">
+        {children}
+        {maths && (
+          <p className="text-sm">
+            <HowWord to={`${MATHS_PATH}#${maths}`}>With the formulas</HowWord>
+          </p>
+        )}
+      </div>
     </details>
   );
 }

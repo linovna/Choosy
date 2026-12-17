@@ -173,7 +173,8 @@ test("the map says how rare my taste is, and leads to my friends", async () => {
   });
   renderApp("/friends/map");
   expect(await screen.findByRole("heading", { name: "A niche taste" })).toBeInTheDocument();
-  expect(screen.getByText(/Rarer than 83% of 1,500 people. About 4 in 100 share it./)).toBeInTheDocument();
+  expect(screen.getByRole("region", { name: "How rare my taste is" })).toHaveTextContent("Rarer than 83% of 1,500 people. About 4 in 100 share it.");
+  expect(screen.getByRole("link", { name: "Rarer than 83%" })).toHaveAttribute("href", "/how-it-works/tastes#niche");
   expect(within(screen.getByRole("list", { name: "Your friends on the map" })).getByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max");
 });
 
@@ -280,7 +281,8 @@ describe("profile", () => {
     const compatibility = within(await screen.findByRole("region", { name: "Compatibility" }));
     expect(compatibility.getByText("72%")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Your friend" })).toBeInTheDocument();
-    expect(within(screen.getByRole("region", { name: "Score" })).getByText(/pick the same song about 7 times\. From 20 songs in common/)).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Score" })).toHaveTextContent("pick the same song about 7 times. From 20 songs in common.");
+    expect(screen.getByRole("link", { name: "20 songs in common" })).toHaveAttribute("href", "/how-it-works#friends");
     expect(within(screen.getByRole("region", { name: "You disagree on" })).getByText("You #2, max/é 1 #19 of 20")).toBeInTheDocument();
     const playlists = within(screen.getByRole("region", { name: "Playlists" }));
     expect(playlists.getByRole("link", { name: "Road trip" })).toHaveAttribute("href", "/playlists/1");
@@ -316,7 +318,9 @@ describe("profile", () => {
     await userEvent.click(await screen.findByRole("link", { name: "On the same wavelength" }));
     expect(await screen.findByRole("region", { name: "Map of your tastes" })).toBeInTheDocument();
     // In the header of a wide screen, or above the songs: the styles show one of them.
-    expect(screen.getAllByText(/An early guess, from 8 songs in common/)).toHaveLength(2);
+    const scores = screen.getAllByRole("region", { name: "Score" });
+    expect(scores).toHaveLength(2);
+    scores.forEach((score) => expect(score).toHaveTextContent("An early guess, from 8 songs in common."));
     expect(within(screen.getByRole("region", { name: "Your song" })).getByText("Song 1")).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "The song that divides you" })).getByText("Song 2")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "max/é 1 loves, not you" })).not.toBeInTheDocument();

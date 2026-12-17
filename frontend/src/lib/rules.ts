@@ -40,6 +40,20 @@ export const RULES = {
   PODIUM_FROM,
 };
 
+/** Those of the tastes. Apart, since some have the name of another one. */
+export const TASTES = {
+  DIMENSIONS: 32,
+  UNKNOWN_WEIGHT: 0.02,
+  CAUTION: 15,
+  SWEEPS: 10,
+  CLOSEST_PAIRS: 0.15,
+  NEIGHBOURS: 20,
+  EARLY_STEPS: 100,
+  EARLY_PULL: 8,
+  MIN_PEOPLE: 200,
+  CROWD: 1000,
+};
+
 /** Chance that a track this many points ahead is preferred, as in Elo. */
 export const chanceToWin = (gap: number) => 1 / (1 + 10 ** (-gap / 400));
 

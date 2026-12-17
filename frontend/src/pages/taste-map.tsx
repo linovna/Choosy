@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Avatar, profilePath } from "@/components/avatar";
 import { ErrorState, Skeleton } from "@/components/feedback";
+import { HowWord, TASTES_PATH } from "@/components/how-link";
 import { NoOne } from "@/components/people";
 import { buttonVariants } from "@/components/ui/button";
 import type { TasteMap, TastePlace } from "@/lib/api";
@@ -36,7 +37,7 @@ function Rarity({ me, nbPeople }: { me: TastePlace; nbPeople: number }) {
         <h2 className="text-3xl sm:text-4xl">{rarityVerdict(me.rarity)}</h2>
         <p className="mt-3 text-muted-foreground">
           {!me.is_sure && "An early guess. "}
-          {comparedTo(me.rarity)} of {exact(nbPeople)} people. {sharedBy(me.share)}
+          <HowWord to={`${TASTES_PATH}#niche`}>{comparedTo(me.rarity)}</HowWord> of {exact(nbPeople)} people. {sharedBy(me.share)}
         </p>
       </div>
       <div>
@@ -135,7 +136,7 @@ function Map({ map }: { map: TasteMap }) {
         )}
       </div>
       <figcaption className="mt-4 px-4 text-center text-sm text-muted-foreground sm:px-0">
-        Each dot is someone. The closer two dots, the closer their tastes.
+        Each dot is someone. The closer two dots, <HowWord to={`${TASTES_PATH}#map`}>the closer their tastes</HowWord>.
       </figcaption>
     </figure>
   );

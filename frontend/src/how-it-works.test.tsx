@@ -40,3 +40,16 @@ test("the maths have their own tab, with real formulas", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Elo of chess" }));
   expect(screen.getByRole("img", { name: /After 10 duels per song/ })).toBeInTheDocument();
 });
+
+test("the tastes have theirs, where one person can be looked at", async () => {
+  session.clear();
+  fakeApi({});
+  const error = vi.spyOn(console, "error");
+  renderApp("/how-it-works/tastes");
+  expect(await screen.findByRole("heading", { name: "A table full of holes" })).toBeInTheDocument();
+  expect(document.querySelector(".katex-error")).toBeNull();
+  expect(error).not.toHaveBeenCalled();
+
+  await userEvent.click(screen.getByRole("button", { name: "The rarest" }));
+  expect(screen.getByRole("img", { name: /have a more common one/ })).toHaveAccessibleName(/(9\d|100)% have/);
+});

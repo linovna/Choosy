@@ -17,7 +17,7 @@ What each page shows and does. The look is in [`design-system.md`](design-system
 | Profile | `/u/:username`, `/u/:username/playlists`, `/u/:username/albums` |
 | Collection | `/collection`, `/collection/records` |
 | Settings | `/settings`, from the account menu |
-| How it works | `/how-it-works`, signed in or not; the second tab at `/how-it-works/maths` |
+| How it works | `/how-it-works`, signed in or not; the other tabs at `/how-it-works/maths` and `/how-it-works/tastes` |
 | Invitation | `/i/:token`, signed in or not |
 
 Signed out, every other path leads to the landing page. On large screens, a side bar gives access to the
@@ -457,7 +457,7 @@ Choosing a drawing deletes the photo. A guest has a drawing, and changes it once
 
 ## How it works
 
-For those who wonder where a figure comes from. Two tabs, for two readers: "In short" and "The maths".
+For those who wonder where a figure comes from. Three tabs: "In short" for everyone, "The maths" and "Tastes" for who wants the science.
 
 "In short": answers, ratings, choice of the duels, doses, records, everyone, friends, final.
 
@@ -469,13 +469,20 @@ For those who wonder where a figure comes from. Two tabs, for two readers: "In s
 "The maths", much longer: each model with its formulas, why it was chosen, what it gives in the simulations and what it cannot do.
 
 - Sections can be read one by one, from the contents: beside the text on large screens, above it on small ones.
-- The figures are curves to point at, some with a setting. One shows a simulated listener whose real tastes are known: one adds duels and
-  watches the ratings found get closer to them, with the calculation of the app or with the Elo of chess.
+- **Every idea has its figure**, to point at or to play with: they are what keeps people reading. A new section
+  comes with one. The main one is a simulated listener whose real tastes are known: one adds duels and watches the ratings found get closer to
+  them, with the calculation of the app or with the Elo of chess.
 - The figures calculate as the server does (`frontend/src/lib/rating-maths.ts`), which a test checks. The results of simulations come from
   [the studies](ranking/README.md).
 
-Both:
+"Tastes", the same for the [vectors and the map](ranking/vectors.md): the table of opinions that fills up, two tastes as two directions, the
+search from neighbour to neighbour, the map that draws itself, and a crowd where one looks at anyone to see how rare their taste is. The people
+in it are made up, and the figures calculate as the server does (`frontend/src/lib/taste-maths.ts`).
+
+All of them:
 
 - Anyone can read it, without an account too, so that its address can be sent.
-- Somewhat hidden: a quiet link at the end of the settings, of a ranking and of the one of everyone once they have figures, the last two to their own section.
-  Nowhere else, above all not around the duels. They lead to "In short".
+- Somewhat hidden: a quiet link at the end of the settings, of a ranking and of the one of everyone once they have figures, the last two to their
+  own section. Elsewhere, no text is added: words already there, where a figure raises the question, lead to its explanation under a faint dotted
+  line. They are the rarity and the closeness on the taste map, the songs in common of a compatibility, the rarity of a song that stands out, the
+  records of the collection, and the final that is not open yet. Nothing around the duels nor at the end of a dose.

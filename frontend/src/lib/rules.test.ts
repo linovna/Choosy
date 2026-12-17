@@ -1,14 +1,19 @@
 import { readFileSync } from "node:fs";
 import { RECORDS } from "@/lib/ranking";
-import { chanceToWin, doseOf, duelsForRecords, RULES } from "@/lib/rules";
+import { chanceToWin, doseOf, duelsForRecords, RULES, TASTES } from "@/lib/rules";
 
-const backend = ["core/ranking", "services/rating_service", "services/compatibility_service"]
-  .map((file) => readFileSync(`${process.cwd()}/../backend/app/${file}.py`, "utf8"))
-  .join("\n");
+const read = (...files: string[]) => files.map((file) => readFileSync(`${process.cwd()}/../backend/app/${file}.py`, "utf8")).join("\n");
+const backend = read("core/ranking", "services/rating_service", "services/compatibility_service");
+// `EARLY_STEPS, EARLY_PULL = 100, 8.0` is one line there.
+const tastes = read("services/taste_model", "services/taste_map", "services/taste_space_service").replace(/^(\w+), (\w+) = (.+), (.+)$/gm, "$1 = $3\n$2 = $4");
 
 test.each(Object.entries(RULES))("the page tells the %s of the server", (name, value) => {
   const found = new RegExp(`^${name} = ([\\d.]+)`, "m").exec(backend);
   expect(Number(found?.[1])).toBe(value);
+});
+
+test.each(Object.entries(TASTES))("the page tells the %s of the tastes", (name, value) => {
+  expect(Number(new RegExp(`^${name} = ([\\d.]+)`, "m").exec(tastes)?.[1])).toBe(value);
 });
 
 test("the records of the server", () => {

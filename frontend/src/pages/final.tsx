@@ -8,6 +8,7 @@ import { DuelIcon } from "@/components/brand";
 import { Cover } from "@/components/cover";
 import { EmptyState, ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
 import { describe } from "@/components/final-invitation";
+import { HOW_PATH, HowWord } from "@/components/how-link";
 import { Halo } from "@/components/halo";
 import { BigMascot, type MascotHandle } from "@/components/mascot";
 import { PlayableCover } from "@/components/media";
@@ -91,7 +92,7 @@ function Closed({ needed }: { needed: number }) {
       title="Your final is not open yet"
       action={<Link to="/music" className={buttonVariants()}>Your music</Link>}
     >
-      Rank {needed === 1 ? "one more album" : `${needed} more albums`}: the songs that stand out most will meet here.
+      Rank {needed === 1 ? "one more album" : `${needed} more albums`}: the songs that <HowWord to={`${HOW_PATH}#final`}>stand out most</HowWord> will meet here.
     </EmptyState>
   );
 }

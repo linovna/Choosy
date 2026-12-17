@@ -1,5 +1,5 @@
 import { Cover } from "@/components/cover";
-import { HowLink } from "@/components/how-link";
+import { HowLink, HowWord, MATHS_PATH } from "@/components/how-link";
 import { Equalizer, PreviewButton } from "@/components/media";
 import { TieBracket, TieLegend, tiesOf } from "@/components/ties";
 import type { AlbumRanking } from "@/lib/api";
@@ -28,7 +28,9 @@ export function CommonRanking({ album }: { album: AlbumRanking }) {
         {album.one_in !== null && rated[0] && (
           <p className="mb-5 max-w-2xl text-sm text-balance">
             <strong className="font-semibold">{rated[0].track.title}</strong> stands out for everyone.{" "}
-            <span className="text-muted-foreground">{rarityOf(album.one_in, "album")}</span>
+            <span className="text-muted-foreground">
+              <HowWord to={`${MATHS_PATH}#standout`}>{rarityOf(album.one_in, "album")}</HowWord>
+            </span>
           </p>
         )}
         <ol>
