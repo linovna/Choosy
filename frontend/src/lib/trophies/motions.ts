@@ -59,7 +59,6 @@ export const MOTIONS = {
   /** The card first, then what it shows. */
   reveal: { frames: [[0, 0], [0.4, 360], [1, 360]].map(([offset, d]) => ({ offset, transform: `perspective(300px) rotateY(${d}deg)` })), ms: 2000 },
   compute: { frames: [REST, REST], ms: 2800 },
-  chase: { frames: [REST, REST], ms: 2800 },
   follow: { frames: [REST, REST], ms: 2800 },
   purr: { frames: [REST, REST], ms: 2200 },
   burn: { frames: [REST, REST], ms: 2600 },

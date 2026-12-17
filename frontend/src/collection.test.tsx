@@ -24,7 +24,7 @@ test.each(Object.keys(SKINS) as SkinName[])("%s draws three different records, t
 });
 
 test("one of a kind: each ranking has its own coin", () => {
-  expect(trophyUrl("coin", "gold", 1)).not.toBe(trophyUrl("coin", "gold", 2));
+  for (const record of ["gold", "platinum"] as const) expect(trophyUrl("coin", record, 1)).not.toBe(trophyUrl("coin", record, 2));
   expect(trophyUrl("doughnut", "gold", 1)).toBe(trophyUrl("doughnut", "gold", 2));
 });
 

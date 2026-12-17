@@ -20,7 +20,7 @@ interface RecordDiscProps {
   record: RecordName;
   /** Instead of the one worn here. */
   skin?: string | null;
-  /** Which ranking earned it: some skins draw each one differently. */
+  /** Which ranking earned it: some skins draw each one differently. Without one, the model of the skin. */
   ranking?: number;
   /** It also moves once it is there, after this many ms. */
   arrives?: number;

@@ -36,8 +36,6 @@ class Feats:
     # Albums that came out the same year.
     same_year: int = 0
     has_old: bool = False
-    # The last song of an album is the first of its ranking.
-    has_last_first: bool = False
     # No song of it without a win.
     has_all_winners: bool = False
     # The first song of a friend too, on the same album or playlist.
@@ -72,7 +70,6 @@ SKINS: dict[str, Skin] = {
     "coin": Skin("Answer “Can't choose” 10 times", lambda f: f.undecided >= 10),
     "foil": Skin("Create a link to compare a ranking", lambda f: f.has_invited),
     "owl": Skin("Play between 2 and 6 in the morning", lambda f: f.played_at_night),
-    "snake": Skin("Earn gold on an album whose last song comes first", lambda f: f.has_last_first),
     "cherries": Skin("Earn gold with someone else", lambda f: f.shared >= 1),
     "dahlia": Skin("Earn gold on an album where every song wins a duel", lambda f: f.has_all_winners),
     "wave": Skin("Answer “Much better” 100 times", lambda f: f.much_better >= 100),

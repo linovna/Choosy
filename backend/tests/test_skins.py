@@ -124,18 +124,14 @@ def gold_album(client, who, session_factory, ratings) -> int:
     return album
 
 
-def test_what_the_order_of_an_album_tells(client, auth, deezer, session_factory):
+def test_an_album_where_every_song_wins(client, auth, deezer, session_factory):
     album = gold_album(client, auth, session_factory, (900, 800, 700, 600))
-    told = feats(session_factory)
-    assert (told.has_last_first, told.has_all_winners) == (False, True)
+    assert feats(session_factory).has_all_winners
     with session_factory() as db:
-        last = db.scalars(
-            select(PlaylistTrack).where(PlaylistTrack.playlist_id == album).order_by(PlaylistTrack.position.desc())
-        ).first()
-        last.elo_rating, last.wins, last.losses = 1000, 0, 5
+        song = db.scalars(select(PlaylistTrack).where(PlaylistTrack.playlist_id == album)).first()
+        song.wins, song.losses = 0, 5
         db.commit()
-    told = feats(session_factory)
-    assert (told.has_last_first, told.has_all_winners) == (True, False)
+    assert not feats(session_factory).has_all_winners
 
 
 def test_the_same_favourite_as_a_friend(client, auth, deezer, session_factory):

@@ -50,7 +50,6 @@ export const SKINS = {
   ghost: { title: "Little ghost", motion: "float", draw: pixel.ghost, scene: pixel.ghostScene },
   bauhaus: { title: "Bauhaus", motion: "arrange", draw: smooth.bauhaus, scene: smooth.bauhausScene },
   coder: { title: "Pair programmer", motion: "compute", draw: pixel.coder, scene: pixel.coderScene },
-  snake: { title: "Snake", motion: "chase", draw: charms.snake, scene: charms.snakeScene },
   globe: { title: "Snow globe", motion: "snowfall", draw: charms.globe, scene: charms.globeScene },
   pick: { title: "Guitar pick", motion: "strum", draw: charms.pick, scene: charms.pickScene },
   disco: { title: "Disco ball", motion: "swing", draw: smooth.disco, lights: smooth.discoLights },

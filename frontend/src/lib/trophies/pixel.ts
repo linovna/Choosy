@@ -1,5 +1,5 @@
 /** The trophies drawn pixel by pixel, on the grid of the avatars and with the same dithering (`pixel-avatar.ts`). */
-import { MOTIF_NAMES, MOTIFS, randomFrom, SIDE } from "@/lib/pixel-avatar";
+import { type Motif, MOTIFS, randomFrom, SIDE } from "@/lib/pixel-avatar";
 import { hidden, INK, LILAC, part, PLUM, PURPLE, type Draw, type Ramp } from "@/lib/trophies/draw";
 import { turns, type Scene } from "@/lib/trophies/scene";
 
@@ -100,16 +100,52 @@ class Grid {
   }
 }
 
-/** Struck with the motif of an avatar, drawn from the ranking it rewards: no two are alike. */
-export const coin: Draw = (metal, _tier, seed) => {
+/** The outline of each coin, for a size. */
+const COINS: [Outline, Outline, Outline] = [
+  (size) => disc(12, 12, size),
+  // Eight sides.
+  (size) => (x, y) => {
+    const [u, v] = [Math.abs(x - 12), Math.abs(y - 12)];
+    return max(u, v, (u + v) * 0.72) <= size * 0.97;
+  },
+  // Eight points.
+  (size) => (x, y) => hypot(x - 12, y - 12) <= size * (0.92 + 0.09 * Math.cos(8 * Math.atan2(y - 12, x - 12))),
+];
+type Outline = (size: number) => Mask;
+interface Striking {
+  motif: Motif;
+  /** The numbers that draw it, from 0 to 1, as `MOTIFS` asks for them. */
+  numbers: number[];
+  /** How far each one may go from there for another ranking. */
+  vary: number[];
+  /** Folded in eight, it becomes a rose window. */
+  folded?: true;
+}
+/** The first of each is the one of the collection. */
+const STRIKINGS: [Striking[], Striking[], Striking[]] = [
+  [{ motif: "diamond", numbers: [0.325, 0.285, 0.538], vary: [0.5, 0.5, 0.7], folded: true }, { motif: "swirl", numbers: [0.53, 0.608, 0.59], vary: [1, 1, 0] }, { motif: "swirl", numbers: [0.53, 0.608, 0.59], vary: [1, 1, 0], folded: true }],
+  [{ motif: "flower", numbers: [0.333, 0.222, 0.082], vary: [1, 1, 0.35], folded: true }, { motif: "waves", numbers: [0.426, 0.511, 0.354], vary: [1, 1, 1] }, { motif: "waves", numbers: [0.426, 0.511, 0.354], vary: [1, 1, 1], folded: true }],
+  [{ motif: "swirl", numbers: [0.002, 0.663, 0.202], vary: [0, 0, 0] }],
+];
+
+/** Struck as the avatars are drawn: the ranking it rewards chooses one of the motifs of its metal, and its numbers. */
+export const coin: Draw = (metal, tier, seed) => {
   const random = randomFrom(seed);
-  const motif = MOTIFS[MOTIF_NAMES[floor(random() * MOTIF_NAMES.length)]!](random);
-  const at = (x: number, y: number) => motif((x - 12) / 9, (y - 12) / 9);
-  const inner = disc(12, 12, 9.2);
+  const strikings = STRIKINGS[tier];
+  const { motif, numbers, vary, folded } = strikings[seed === 0 ? 0 : floor(random() * strikings.length)]!;
+  const drawn = numbers.map((n, i) => (seed === 0 ? n : (n + (random() - 0.5) * vary[i]! + 1) % 1));
+  let next = 0;
+  const shade = MOTIFS[motif](() => drawn[next++]!);
+  const at = (x: number, y: number) => {
+    const [u, v] = [(x - 12) / 9, (y - 12) / 9];
+    return folded ? shade(max(Math.abs(u), Math.abs(v)), min(Math.abs(u), Math.abs(v))) : shade(u, v);
+  };
+  const outline = COINS[tier];
+  const inner = outline(9.2);
   const values: number[] = [];
   for (let j = 0.5; j < SIDE; j++) for (let i = 0.5; i < SIDE; i++) if (inner(i, j)) values.push(at(i, j));
   const [low, high] = [min(...values), max(...values)];
-  return new Grid(metal).fill(disc(12, 12, 11.4)).fill(inner, (x, y) => (((at(x, y) - low) / (high - low) - 0.5) * 1.35 + 0.5) * 4, false).svg();
+  return new Grid(metal).fill(outline(11.6)).fill(inner, (x, y) => (((at(x, y) - low) / (high - low) - 0.5) * 1.35 + 0.5) * 4, false).svg();
 };
 
 /** What turns with its head: the first column of each piece at rest, how many it takes, and where it is around the head. */
