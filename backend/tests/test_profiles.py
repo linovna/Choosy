@@ -262,6 +262,57 @@ def test_agreement_does_not_reveal_a_hidden_playlist(client, auth, people, deeze
     assert profile(client, auth, "max")["agreement"]["share"] == 1, "her own playlist can stay hidden"
 
 
+# --- strangers with the same taste ---
+
+
+def similar(client, auth) -> dict[str, float]:
+    res = client.get(f"{API}/friends/similar", headers=auth)
+    assert res.status_code == 200, res.text
+    return {p["username"]: p["agreement"] for p in res.json()}
+
+
+@pytest.fixture
+def same_taste(client, people, deezer, session_factory) -> dict[str, int]:
+    """Everyone ranks the same twelve songs in the same order, but Ann, who reverses it."""
+    people["ann"] = sign_up(client, "ann")
+    deezer.tracks = [deezer_track(i) for i in range(1, 13)]
+    ids = {name: import_playlist(client, who).json()["playlist"]["playlist_id"] for name, who in people.items()}
+    for name, playlist_id in ids.items():
+        play(client, people[name], playlist_id)
+        rate(session_factory, playlist_id, {i: 1000 + (i if name == "ann" else -i) for i in range(1, 13)})
+    return ids
+
+
+def test_strangers_with_the_same_taste(client, people, same_taste):
+    # Max is a friend, Zoe a friend of a friend, and Ann likes the opposite.
+    assert similar(client, people["lea"]) == {"tom": 1}
+    assert set(similar(client, people["tom"])) == {"lea", "max", "zoe"}
+    ask(client, people["lea"], "tom")
+    assert similar(client, people["lea"]) == {}, "asked already"
+
+
+def test_nothing_hidden_makes_a_suggestion(client, people, same_taste):
+    for visibility, expected in (("friends", {}), ("private", {}), ("public", {"tom": 1})):
+        show_to(client, people["tom"], visibility)
+        assert similar(client, people["lea"]) == expected, visibility
+    hide(client, people["tom"], same_taste["tom"])
+    assert similar(client, people["lea"]) == {}
+    hide(client, people["tom"], same_taste["tom"], False)
+    client.patch(f"{API}/users/me", json={"is_suggested": False}, headers=people["tom"])
+    assert similar(client, people["lea"]) == {}
+
+
+def test_a_few_songs_agree_by_luck(client, people, same_taste, session_factory):
+    """Over five songs, seven pairs out of ten in the same order say nothing."""
+    with session_factory() as db:
+        db.execute(update(PlaylistTrack).values(matches_played=0, wins=0, losses=0, draws=0))
+        db.commit()
+    rate(session_factory, same_taste["lea"], {1: 5, 2: 4, 3: 3, 4: 2, 5: 1})
+    rate(session_factory, same_taste["tom"], {1: 2, 2: 5, 3: 4, 4: 3, 5: 1})
+    assert profile(client, people["lea"], "tom")["agreement"]["share"] == pytest.approx(0.7)
+    assert similar(client, people["lea"]) == {}
+
+
 def test_count_pairs():
     up = {i: float(i) for i in range(5)}
     down = {i: -float(i) for i in range(5)}

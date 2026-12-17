@@ -59,6 +59,46 @@ describe("friends", () => {
   });
 });
 
+describe("on a large screen", () => {
+  const narrow = window.matchMedia;
+  beforeEach(() => {
+    window.matchMedia = (query) => ({ ...narrow(query), matches: query.includes("min-width"), addEventListener() {}, removeEventListener() {} });
+  });
+  afterEach(() => {
+    window.matchMedia = narrow;
+  });
+  const hidden = (user: Person): HiddenProfile => ({ hidden: true, user, relation: "none" });
+  const setup = (path: string, shown: Person) => {
+    fakeApi({
+      "GET /users/me": () => lea,
+      "GET /playlists": () => [],
+      "GET /friends": () => ({ friends: [], received: [], sent: [] }),
+      "GET /friends/similar": () => [{ ...zoe, agreement: 0.82 }],
+      "GET /friends/suggestions": () => [],
+      "GET /friends/search": () => [max, zoe],
+      "GET /profiles": () => hidden(shown),
+    });
+    renderApp(path);
+  };
+
+  test("a stranger with the same taste opens next to the list, and one comes back to the suggestions", async () => {
+    setup("/friends", zoe);
+    const card = within(await screen.findByRole("region", { name: "Same taste as you" }));
+    expect(card.getByText("82% agreement")).toBeInTheDocument();
+    await userEvent.click(card.getByRole("link", { name: "zoe" }));
+    expect(await screen.findByRole("region", { name: "Preview of zoe" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Find someone")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Suggestions" }));
+    expect(await screen.findByRole("region", { name: "Same taste as you" })).toBeInTheDocument();
+  });
+
+  test("a search shows the closest name at once", async () => {
+    setup("/friends?q=m", max);
+    expect(await screen.findByRole("link", { name: "max", current: true })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "See profile" })).toBeInTheDocument();
+  });
+});
+
 test("a friend of a friend is suggested, then asked", async () => {
   let suggestions = [{ ...zoe, nb_mutual_friends: 1 }];
   const calls = fakeApi({
@@ -75,7 +115,7 @@ test("a friend of a friend is suggested, then asked", async () => {
   expect(await screen.findByText("1 friend in common")).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Add zoe" }));
   expect(within(await screen.findByRole("region", { name: "Waiting for an answer" })).getByText("zoe")).toBeInTheDocument();
-  await waitFor(() => expect(screen.queryByRole("region", { name: "People you may know" })).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Friends of your friends" })).not.toBeInTheDocument());
   expect(calls.find((c) => c.key === "POST /friends")?.body).toEqual({ username: "zoe" });
 });
 

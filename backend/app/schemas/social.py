@@ -26,6 +26,10 @@ class SuggestedFriend(UserSummary):
     nb_mutual_friends: int
 
 
+class SimilarPerson(UserSummary):
+    agreement: float = Field(description="As on their profile: share of the pairs of tracks both put in the same order")
+
+
 class FriendRequest(BaseModel):
     username: str = Field(..., min_length=1, max_length=50)
 

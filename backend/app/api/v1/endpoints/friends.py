@@ -5,9 +5,17 @@ from app.core.dependencies import get_registered_user
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.schemas.playlists import Kind
-from app.schemas.social import FriendRanking, FriendRequest, FriendsResponse, SuggestedFriend, UserSummary
+from app.schemas.social import (
+    FriendRanking,
+    FriendRequest,
+    FriendsResponse,
+    SimilarPerson,
+    SuggestedFriend,
+    UserSummary,
+)
 from app.services.friend_service import FriendService
 from app.services.playlist_service import PlaylistService
+from app.services.taste_service import TasteService
 
 router = APIRouter()
 
@@ -25,6 +33,14 @@ def suggest_friends(
 ) -> list[SuggestedFriend]:
     """Friends of friends, most friends in common first."""
     return FriendService().suggestions(db, user_id=current_user.user_id)
+
+
+@router.get("/similar", response_model=list[SimilarPerson])
+def suggest_similar_people(
+    db: Session = Depends(get_db), current_user: AppUser = Depends(get_registered_user)
+) -> list[SimilarPerson]:
+    """Strangers with nearly the same taste, the closest first."""
+    return TasteService().similar(db, viewer=current_user)
 
 
 @router.get("/search", response_model=list[UserSummary])

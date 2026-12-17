@@ -5,7 +5,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.core.ranking import COMPARABLE_FROM, PLACEMENT_MATCH_THRESHOLD, PODIUM_FROM, record_of
+from app.core.ranking import PLACEMENT_MATCH_THRESHOLD, PODIUM_FROM, record_of
 from app.models.app_user import AppUser, has_username
 from app.models.comparison import Comparison
 from app.models.playlist import Playlist
@@ -26,6 +26,7 @@ from app.schemas.tracks import TrackPublic
 from app.services.agreement_service import compare
 from app.services.friend_service import FriendService, friends_of
 from app.services.playlist_service import open_to
+from app.services.taste_service import comparable_ratings
 
 # Of each kind, on the first page of a profile.
 PREVIEW = 5
@@ -178,19 +179,7 @@ class ProfileService:
         }
         if not mine:
             return None
-        ratings: dict[int, dict[int, float]] = defaultdict(dict)
-        rows = db.execute(
-            select(PlaylistTrack.playlist_id, PlaylistTrack.track_id, PlaylistTrack.elo_rating)
-            .where(
-                PlaylistTrack.playlist_id.in_([*mine.values(), *(theirs[source] for source in mine)]),
-                PlaylistTrack.hidden.is_(None),
-                PlaylistTrack.matches_played >= COMPARABLE_FROM,
-            )
-            .order_by(*RANKING_ORDER)
-        )
-        for playlist_id, track_id, rating in rows:
-            ratings[playlist_id][track_id] = rating
-
+        ratings = comparable_ratings(db, [*mine.values(), *(theirs[source] for source in mine)])
         agreement = compare((ratings[mine[source]], ratings[theirs[source]]) for source in mine)
         if not agreement:
             return None

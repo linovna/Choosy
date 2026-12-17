@@ -232,13 +232,18 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 ## Friends
 
 - A search of people by name, always at the top, as on [Search](#search). While typing, those with a close name take the place
-  of the lists. A name leads to the profile; only the button "Add" asks for friendship. The search is in the address, so
-  that Back from a profile finds it again.
+  of the lists. Only the button "Add" asks for friendship.
+- On a large screen, the lists are on the left, and a name shows the person on the right, without leaving the page: the start of
+  their profile, with a button to the whole of it. Nobody chosen: the closest name during a search, the suggestions
+  otherwise. On a smaller screen, a name leads to the profile, and the suggestions follow the lists.
+- The search and the person chosen are in the address, so that Back finds them again.
+- Suggestions are cards, with a large picture and the reason: "Same taste as you" with the agreement, then "Friends of your
+  friends" with the number of friends in common.
 - Without anyone yet, the eyes and what friends are for, in the middle of the page.
 - Asking a person who already asked makes you friends at once.
-- Requests to accept or decline, then people you may know with the number of friends in common, then friends, then requests without an answer, which can be cancelled.
+- Requests to accept or decline, then friends, then requests without an answer, which can be cancelled.
 - Removing a friend asks for confirmation; the playlists already shared stay shared.
-- Names lead to profiles. Guests do not have this page.
+- Guests do not have this page.
 
 ## Profile
 

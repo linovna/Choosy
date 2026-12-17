@@ -142,7 +142,7 @@ choice just made, ignore the pointer, and do not come with "reduce motion". `com
 - during the duels, over the covers: about one pair of tracks out of 40;
 - elsewhere, a few seconds after a page opens, about one page out of 15: over a cover of a list, or over the cover or the
   ranking button of a playlist. Only an edge that shows can hide them: no visit over bare background;
-- never twice within three minutes, and never behind a dialog or a menu.
+- never twice within three minutes, whatever the pages and even if the app is loaded again, and never behind a dialog or a menu.
 
 The eyes never stay in the air. They belong to a cover: never over the space between two, up with the edge of the one that
 grows under the pointer, and along with the covers under the finger. Once the duel is answered they jump and dive before

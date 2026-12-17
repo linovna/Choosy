@@ -43,6 +43,12 @@ export interface Suggestion extends Person {
   nb_mutual_friends: number;
 }
 
+/** A stranger who ranks like me. */
+export interface SimilarPerson extends Person {
+  /** As on their profile, 0 to 1. */
+  agreement: number;
+}
+
 export type Visibility = "private" | "friends" | "public";
 
 export interface ProfilePlaylist
@@ -376,6 +382,7 @@ export const api = {
   profilePlaylists: (username: string, kind: Playlist["kind"]) =>
     request<ProfilePlaylist[]>("GET", `/profiles/playlists?username=${encodeURIComponent(username)}&kind=${kind}`),
   suggestions: () => request<Suggestion[]>("GET", "/friends/suggestions"),
+  similarPeople: () => request<SimilarPerson[]>("GET", "/friends/similar"),
   /** Those whose name is close to the text. */
   searchPeople: (q: string) => request<Person[]>("GET", `/friends/search?q=${encodeURIComponent(q)}`),
   friends: () => request<Friends>("GET", "/friends"),
