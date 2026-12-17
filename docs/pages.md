@@ -18,7 +18,7 @@ What each page shows and does. The look is in [`design-system.md`](design-system
 | Collection | `/collection`, `/collection/records` |
 | Settings | `/settings`, from the account menu |
 | How it works | `/how-it-works`, signed in or not; the other tabs at `/how-it-works/maths` and `/how-it-works/tastes` |
-| Invitation | `/i/:token`, signed in or not |
+| Invitation | `/i/:token`, signed in or not; `/i/:token/everyone` for all who answered |
 
 Signed out, every other path leads to the landing page. On large screens, a side bar gives access to the
 search, [all one's music](#your-music), the albums, the playlists, the friends, the collection, the import and the account; on small ones, a top bar, which leaves as the page goes down and comes back as soon
@@ -104,10 +104,13 @@ landing page, unless bigger eyes are there (below). From top to bottom, each par
 - Next to the title, the records one has, best first: up to three discs of each, piled close together, then their number next to the three.
   Never out of how many: adding an album must not look like falling behind. They lead to the [collection](#collection), and a button next to them
   names the skins just earned until it is opened. The end of a dose names them too.
+- A button like that one when someone [answered a link](#invitation), until one looks. It does not give the score: the page it leads to does. A dot next to "Home", or next
+  to the logo on a phone, says it from the other pages.
 - "Up next": the ranking to go on with, large and in the colours of its cover, then up to four others, two on a phone. Each says
   how many duels are left before its next [record](ranking-rules.md#records). Those without a record go first, then those
   close to the next one and played lately; one whose dose was just done waits. With nothing started, it is an album to start.
 - "Ready to rank": what was imported and never played, what should please most first. "See all" leads to Your music.
+- "Album of the week": the same for everyone, from Monday to Sunday. One button ranks it; once it is half ranked, it leads to what everyone thinks.
 - An invitation to the [final](#final) while there is something to play for: a first final, one left halfway, or
   challengers. The end of a dose offers it too.
 - "You might like": albums one does not have, each with the reason, one per artist.
@@ -237,7 +240,8 @@ The rating of each track along the duels: the ratings the ranking showed at the 
   share menu of the phone, or a copied link on a computer, with a switch to offer one's friendship. Too early to compare, it says
   how many duels are missing. A guest is invited to create an account instead.
 - Once copied or sent, the button says it itself: its icon turns into a tick being drawn, and a wave leaves it. No message elsewhere.
-- Sending the link is the only thing this window asks. A quiet row under it, "Rank together", leads to a second view: the people who
+- Sending the link is the only thing this window asks. Quiet rows under it lead further: who answered, once someone did; "Make a [story](#stories)", for a guest too;
+  and "Rank together", a second view with the people who
   rank the playlist, with the duels each played. The owner adds friends there and takes people out; a member does not have this row.
 - On the ranking of someone else, "Share" sends one's own, and says so; without one, there is only "Rank it too".
 - Deleting or starting over a shared playlist says that everyone loses it.
@@ -360,11 +364,31 @@ Where a [link](social-rules.md#inviting-by-link) leads. It must make a stranger 
 
 - In a message, the link shows a picture: the cover, the eyes looking at it, "Do we hear the same thing?", and who asks.
 - The page: the same cover under the eyes, the sender, "I ranked Discovery. Would you agree?", and one button, "Start", which opens the first duel.
-  "I have an account" signs in on the spot. The sender is led to their own ranking.
+  "I have an account" signs in on the spot. Under the button, who will see the result. The sender is led to the page of the group, or to their own ranking while nobody answered.
+- Someone who ranked it already has one button, to see how much they agree. A guest says who they are first, when the result is ready.
 - Too early to compare, the same page says who still has to play.
 - The result: the [compatibility](#profile) on this music alone, in large, then the main action before the details. It is to become friends, or to keep one's ranking, both
   through an account for a guest; for someone who has nothing left to do, to ask another friend.
-- Then both top threes, what both love and what divides them; sending the result back, going on, or seeing one's ranking.
+- Then both top threes, what both love and what divides them; everyone who answered, a [story](#stories), going on, or seeing one's ranking.
+- The group, for those who are in it: who agrees with me most, as the title; one button to ask more friends; everyone from the closest to me, each one leading to our comparison;
+  then what is said of the [whole group](social-rules.md#inviting-by-link).
+
+## Stories
+
+An image for a story of Instagram, TikTok or Snapchat, in a small window: the image, and one button that opens the share menu of the phone, or saves the file on a computer.
+The link is copied along, to paste in a "Link" sticker, since an image cannot be pressed. The address of the site is written on it.
+
+| Image | Made from |
+|---|---|
+| My top 5, or "Which would you pick?" between my two favourites, without saying which is first | "Share", on a ranking |
+| A record | "Share", or the window of a record just earned |
+| The agreement of two people | the result of an invitation |
+| Who agrees with me | the group of an invitation |
+| My favourite songs | the end of the final, or one's own profile |
+| My taste, from mainstream to niche | the map of tastes |
+
+They share one look: the logo, the colours of the cover out of focus, few words and very large. What matters stays away from the top and the bottom, which
+these apps cover. The browser draws them (`frontend/src/lib/story.ts`).
 
 ## Friends
 

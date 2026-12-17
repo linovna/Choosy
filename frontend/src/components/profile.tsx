@@ -16,6 +16,7 @@ import { PersonRow } from "@/components/person-row";
 import { PlaylistCard } from "@/components/playlist-card";
 import { RecordShelf } from "@/components/ranking-badge";
 import { SkinCase } from "@/components/skin-case";
+import { StoryDialog } from "@/components/story-dialog";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
@@ -26,6 +27,7 @@ import { thumbnail } from "@/lib/cover-size";
 import { compact, exact, formatMonth, percent } from "@/lib/format";
 import { authorOf } from "@/lib/kinds";
 import { profileQuery, useFriendsMutation, useMe } from "@/lib/queries";
+import { favouritesStory } from "@/lib/story";
 
 /** Albums first, as everywhere (ADR-008). */
 export const KINDS = [
@@ -319,19 +321,29 @@ function TrackCover({ track, place }: { track: Track; place?: number }) {
 
 /** What an open profile shows first: the compatibility, then the best of everything. */
 export function ProfileSections({ profile }: { profile: Profile }) {
+  const [making, setMaking] = useState(false);
   return (
     <div className="@container flex flex-col gap-12">
+      {profile.relation === "self" && profile.favourites.length > 0 && (
+        <StoryDialog open={making} onOpenChange={setMaking} url={window.location.origin} stories={[favouritesStory({ tracks: profile.favourites })]} />
+      )}
       <CompatibilityPanel profile={profile} />
       {profile.relation === "self" && <FinalInvitation from={profilePath(profile.user.username)} explain />}
       {profile.favourites.length > 0 && (
         <Section
           title="Favourites"
           action={
-            profile.relation === "self" &&
-            profile.favourites_are_chosen && (
-              <Link to="/final" state={{ from: profilePath(profile.user.username) }} className={SECTION_LINK}>
-                Your final
-              </Link>
+            profile.relation === "self" && (
+              <div className="flex gap-5">
+                {profile.favourites_are_chosen && (
+                  <Link to="/final" state={{ from: profilePath(profile.user.username) }} className={SECTION_LINK}>
+                    Your final
+                  </Link>
+                )}
+                <button type="button" onClick={() => setMaking(true)} className={SECTION_LINK}>
+                  Make a story
+                </button>
+              </div>
             )
           }
         >

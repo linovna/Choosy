@@ -466,7 +466,7 @@ test("a visitor only looks at a playlist, and can rank it on their side", async 
 test("from the ranking of someone else, one goes back to one's own", async () => {
   const mine = playlist({ playlist_id: 2 });
   const calls = fakeApi({
-    "POST /playlists/2/invites": () => ({ token: "mine" }),
+    "POST /playlists/2/invites": () => ({ token: "mine", answers: [] }),
     "GET /users/me": () => lea,
     "GET /playlists": () => [playlist({ playlist_id: 3, deezer_id: 98 }), mine],
     "GET /friends": () => ({ friends: [], received: [], sent: [] }),
@@ -730,7 +730,7 @@ describe("shared playlist", () => {
         return members;
       },
       "DELETE /playlists/1/members/1": () => ({ ok: true }),
-      "POST /playlists/1/invites": () => ({ token: "mine" }),
+      "POST /playlists/1/invites": () => ({ token: "mine", answers: [] }),
     });
     return { calls, router: renderApp("/playlists/1") };
   }

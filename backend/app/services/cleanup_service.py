@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import ColumnElement, and_, delete, select, text
+from sqlalchemy import ColumnElement, and_, delete, or_, select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
@@ -14,6 +14,7 @@ from app.models.album import Album
 from app.models.app_user import AppUser
 from app.models.comparison import Comparison
 from app.models.final_comparison import FinalComparison
+from app.models.invite_answer import InviteAnswer
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
@@ -56,9 +57,10 @@ class CleanupService:
     A single statement would judge them on what it saw before it waited.
     """
 
-    def run(self, db: Session, *, guest_ttl: timedelta) -> None:
+    def run(self, db: Session, *, guest_ttl: timedelta, invited_ttl: timedelta) -> None:
         try:
-            self._delete_guests(db, created_before=datetime.now(UTC) - guest_ttl)
+            now = datetime.now(UTC)
+            self._delete_guests(db, created_before=now - guest_ttl, invited_before=now - invited_ttl)
             if RateLimitService().is_due(db, key="cleanup", seconds=CATALOG_INTERVAL_SECONDS):
                 self._delete_albums(db)
                 self._delete_tracks(db)
@@ -67,11 +69,18 @@ class CleanupService:
             logger.warning("The cleanup gave up; the next one will go on", exc_info=True)
 
     @staticmethod
-    def _delete_guests(db: Session, *, created_before: datetime) -> None:
+    def _delete_guests(db: Session, *, created_before: datetime, invited_before: datetime) -> None:
         # Locked: a guest who is becoming an account right now keeps everything.
         guest_ids = db.scalars(
             select(AppUser.user_id)
-            .where(AppUser.is_guest, AppUser.created_at < created_before)
+            .where(
+                AppUser.is_guest,
+                AppUser.created_at < created_before,
+                or_(
+                    AppUser.created_at < invited_before,
+                    ~select(InviteAnswer.token).where(InviteAnswer.user_id == AppUser.user_id).exists(),
+                ),
+            )
             .limit(GUESTS_AT_ONCE)
             .with_for_update(skip_locked=True)
         ).all()

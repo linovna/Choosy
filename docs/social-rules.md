@@ -56,7 +56,18 @@ how [compatible](#compatibility) they are on it. It is the way in for people who
   friend at once, without a request. A guest creates an account first.
 - A person always has the same link for a ranking and each of these two choices. It cannot be turned off; it ends with the ranking,
   the account, or when the person leaves a ranking made together.
-- The sender is not told who answered: the friend can send them the result.
+- Answering is agreeing to be compared, with the sender and with everyone who answers the same person about the same ranking. The page says
+  so before the first duel; someone who had ranked this music already agrees with a button. Until then, nobody is told anything.
+- Once someone has seen their result, the sender is told, and the others can see them too: their name, their picture, and how much
+  each agrees with the others, the latest thirty. With three people or more, also the closest two, the favourite of all, and what divides them most.
+- A guest has no name: they say how the sender calls them before seeing their result.
+- Those who answered can pass on the link, for more people to join. It is then the one without the friendship of the sender, who chose whom to offer it to.
+
+## Stories
+
+Anyone, a guest too, can make an [image](pages.md#stories) of what they see: the app publishes nothing itself.
+
+- The link that goes with it never offers a friendship: anyone may see a story. That of a guest leads to the site, unless they answered a link.
 
 ## Who sees a profile
 
@@ -134,5 +145,6 @@ The home page suggests albums from what others rank, and shows no more than the 
 ## Guests
 
 A guest has no friends, shares nothing, sees no profile and has none. They only compare with someone whose
-[link](#inviting-by-link) they opened. Once they create an account, they keep
+[link](#inviting-by-link) they opened, and with the others who answered it. They are deleted after a day, or after thirty if they came by a link: the
+sender would otherwise lose them at once. Once they create an account, they keep
 their rankings and become someone like the others.

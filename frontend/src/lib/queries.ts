@@ -49,8 +49,10 @@ export const inviteLinkQuery = (playlistId: number, befriends: boolean) =>
   queryOptions({ queryKey: ["playlists", playlistId, "invite", befriends], queryFn: () => api.createInvite(playlistId, befriends) });
 export const inviteQuery = (token: string) => queryOptions({ queryKey: ["invites", token], queryFn: () => api.invite(token) });
 /** Forgotten with its page: the duels played meanwhile change it. */
-export const inviteComparisonQuery = (token: string) =>
-  queryOptions({ queryKey: ["invites", token, "comparison"], queryFn: () => api.inviteComparison(token), gcTime: 0 });
+export const inviteComparisonQuery = (token: string, person?: number) =>
+  queryOptions({ queryKey: ["invites", token, "comparison", person ?? null], queryFn: () => api.inviteComparison(token, person), gcTime: 0 });
+export const inviteGroupQuery = (token: string) => queryOptions({ queryKey: ["invites", token, "group"], queryFn: () => api.inviteGroup(token), staleTime: 0 });
+export const inviteNewsQuery = queryOptions({ queryKey: ["invite-news"], queryFn: api.inviteNews });
 export const friendRankingsQuery = (kind: Playlist["kind"], deezerId: number) =>
   queryOptions({ queryKey: ["friend-rankings", kind, deezerId], queryFn: () => api.friendRankings(kind, deezerId) });
 export const peopleSearchQuery = (q: string) => queryOptions({ queryKey: ["people", q], queryFn: () => api.searchPeople(q) });
@@ -82,6 +84,13 @@ export function useIsSignedIn() {
 
 export function useMe() {
   return useQuery({ ...meQuery, enabled: useIsSignedIn() });
+}
+
+/** Who answered my links since I last looked. */
+export function useInviteNews() {
+  const { data: me } = useMe();
+  const { data } = useQuery({ ...inviteNewsQuery, enabled: me !== undefined && !me.is_guest });
+  return data ?? [];
 }
 
 /** Friend requests waiting for an answer. */

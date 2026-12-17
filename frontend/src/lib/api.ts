@@ -201,6 +201,12 @@ export interface Invite extends Pick<Playlist, "kind" | "title" | "artist" | "pi
 
 export interface InviteComparison {
   is_sender: boolean;
+  /** I agreed to be compared: before that, nobody is told anything. */
+  has_joined: boolean;
+  /** A guest says who they are before seeing the result. */
+  needs_name: boolean;
+  /** Whom I am compared with. */
+  person: Person;
   relation: Profile["relation"];
   /** My ranking of the same music, if there is one. */
   playlist_id: number | null;
@@ -209,6 +215,26 @@ export interface InviteComparison {
   compatibility: Compatibility | null;
   my_top: Pick<Track, "track_id" | "title" | "cover_url">[];
   their_top: Pick<Track, "track_id" | "title" | "cover_url">[];
+}
+
+type TopTrack = InviteComparison["my_top"][number];
+
+/** Everyone who answered, seen from me. */
+export interface InviteGroup {
+  /** The link to pass on, without the friendship of the sender. */
+  token: string;
+  /** The others, the closest to me first. */
+  people: (Person & { is_sender: boolean; compatibility: number })[];
+  /** From three people, like the next two. */
+  closest: { people: Person[]; compatibility: number } | null;
+  favourite: TopTrack | null;
+  divides: TopTrack | null;
+}
+
+/** Answers to one of my links that I have not seen yet. */
+export interface InviteNews extends Pick<Playlist, "kind" | "title" | "picture_med"> {
+  token: string;
+  people: Person[];
 }
 
 /** A profile I may not see. */
@@ -630,12 +656,17 @@ export const api = {
   removeMember: (id: number, userId: number) => request<{ ok: true }>("DELETE", `/playlists/${id}/members/${userId}`),
 
   /** The link to send: always the same one for a ranking and a choice. */
-  createInvite: (id: number, befriends: boolean) => request<{ token: string }>("POST", `/playlists/${id}/invites`, { befriends }),
+  createInvite: (id: number, befriends: boolean) => request<{ token: string; answers: Person[] }>("POST", `/playlists/${id}/invites`, { befriends }),
   invite: (token: string) => request<Invite>("GET", `/invites/${token}`),
   /** Signed out: a guest account comes with the music to rank. */
   startInviteAsGuest: (token: string) => request<{ playlist_id: number; access_token: string }>("POST", `/invites/${token}/guest`),
   startInvite: (token: string) => request<{ playlist_id: number }>("POST", `/invites/${token}/start`),
-  inviteComparison: (token: string) => request<InviteComparison>("GET", `/invites/${token}/comparison`),
+  /** With the sender, or with someone else who answered. */
+  inviteComparison: (token: string, person?: number) => request<InviteComparison>("GET", `/invites/${token}/comparison${person ? `?person=${person}` : ""}`),
+  inviteGroup: (token: string) => request<InviteGroup>("GET", `/invites/${token}/group`),
+  /** What a guest is called by the others. */
+  nameInInvite: (token: string, name: string) => request<null>("PUT", `/invites/${token}/name`, { name }),
+  inviteNews: () => request<InviteNews[]>("GET", "/invites"),
   /** Accepts the friendship offered with the link. */
   acceptInviteFriend: (token: string) => request<null>("POST", `/invites/${token}/friend`),
 

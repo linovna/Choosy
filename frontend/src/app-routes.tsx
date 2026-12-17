@@ -37,6 +37,7 @@ const EyesList = lazy(async () => ({ default: (await orReload(loadApp())).EyesLi
 const SettingsPage = lazy(async () => ({ default: (await orReload(loadApp())).SettingsPage }));
 
 // On its own: whoever opens a link from a message waits for this page only.
+const InviteGroupPage = lazy(async () => ({ default: (await orReload(import("@/pages/invite-group"))).InviteGroupPage }));
 const InvitePage = lazy(async () => ({ default: (await orReload(import("@/pages/invite"))).InvitePage }));
 
 function Shell() {
@@ -128,6 +129,15 @@ export const createRoutes = (): RouteObject[] => [
     ),
     // Where the page for messaging apps sends a person: that address never gives the page again (backend/app/api/link_preview.py).
     children: [{ path: "open" }],
+  },
+  {
+    path: "/i/:token/everyone",
+    errorElement: <Crash />,
+    element: (
+      <Suspense>
+        <InviteGroupPage />
+      </Suspense>
+    ),
   },
   {
     errorElement: <Crash />,

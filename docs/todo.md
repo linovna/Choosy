@@ -18,8 +18,6 @@ Ce qui existe est dans [`social-rules.md`](social-rules.md). La suite, à cadrer
 
 - **Le goût de chacun dans une playlist partagée.** Le calcul le trouve déjà
   (`rating_service.py`), mais ne garde que le classement commun.
-- **Savoir qui a répondu à un lien de partage** : aujourd'hui, l'ami doit renvoyer lui-même le résultat.
-- **Une image pour les stories** Instagram et Snapchat : le résultat de la comparaison, ou son top 3.
 
 ## Interactions à ajouter
 
@@ -101,6 +99,7 @@ L'application lit les extraits avec son propre lecteur, et garde titres, artiste
 | Visites et visiteurs par jour, pages, pays, appareils, sites d'origine | Vercel Web Analytics |
 | Personnes connectées au fil du temps | notre base, à compléter : elle ne garde que la dernière connexion (`last_login_at`) |
 | Nombre de duels | notre base : `Comparison` date chaque duel répondu |
+| Liens envoyés, réponses, comptes créés par un lien | déjà là : `python -m scripts.invite_figures` |
 
 Il sert aussi à **régler les mots de passe oubliés** : voir « Emails ».
 

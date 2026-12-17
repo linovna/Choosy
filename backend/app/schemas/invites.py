@@ -1,6 +1,6 @@
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from app.schemas.playlists import Kind
 from app.schemas.profiles import CompatibilityPublic, PodiumTrack
@@ -13,6 +13,21 @@ class InviteRequest(BaseModel):
 
 class InviteLink(BaseModel):
     token: str
+    answers: list[UserSummary] = Field(description="Who answered the current user about this ranking, latest first")
+
+
+class InviteName(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
+
+
+class InviteNews(BaseModel):
+    """Answers that the sender has not seen yet, to one ranking."""
+
+    token: str
+    kind: Kind
+    title: str
+    picture_med: str | None = None
+    people: list[UserSummary] = Field(description="Latest first")
 
 
 class InvitePublic(BaseModel):
@@ -35,9 +50,32 @@ class InviteStarted(BaseModel):
 
 class InviteComparison(BaseModel):
     is_sender: bool
+    has_joined: bool = Field(description="Agreed to be compared: before that, nothing is told to anyone")
+    needs_name: bool = Field(default=False, description="A guest says who they are before seeing the result")
+    person: UserSummary = Field(description="Whom the current user is compared with")
     relation: Relation
     playlist_id: int | None = Field(description="The current user's ranking of the same music, if there is one")
     waiting_for: Literal["me", "sender"] | None = Field(description="Who has to play more duels before comparing")
     compatibility: CompatibilityPublic | None = None
     my_top: list[PodiumTrack] = Field(default_factory=list)
     their_top: list[PodiumTrack] = Field(default_factory=list)
+
+
+class GroupPerson(UserSummary):
+    is_sender: bool
+    compatibility: float = Field(description="With the current user, 0 to 1")
+
+
+class GroupPair(BaseModel):
+    people: list[UserSummary]
+    compatibility: float
+
+
+class InviteGroup(BaseModel):
+    """Everyone who answered, seen from one of them."""
+
+    token: str = Field(description="The link to pass on, for more people to join: without the friendship of the sender")
+    people: list[GroupPerson] = Field(description="The others, the closest to the current user first")
+    closest: GroupPair | None = Field(default=None, description="From three people")
+    favourite: PodiumTrack | None = Field(default=None, description="What the group loves most, from three people")
+    divides: PodiumTrack | None = Field(default=None, description="What it agrees on the least, from three people")
