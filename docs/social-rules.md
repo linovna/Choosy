@@ -34,6 +34,21 @@ A playlist has one owner, who can add friends as members. There is still one ran
 - Starting over erases everyone's duels and keeps the members.
 - Someone can also have their own copy of the same music: the two rankings are separate.
 
+## Inviting by link
+
+The owner of a ranking can send a link to anyone, on any network. Whoever opens it ranks the same music on their own, then sees
+how [compatible](#compatibility) they are on it. It is the way in for people who do not know Choosy.
+
+- The sender has an account, and has played enough for there to be something to compare: half a [dose](ranking-rules.md#dose).
+- Whoever opens it, signed out, plays at once as a [guest](#guests). The music becomes their own ranking, not a shared one.
+- The comparison comes once both have played enough. It shows the compatibility on this music, both top
+  threes, and the songs that bring them together or divide them.
+- Sending the link is agreeing to this, even with a hidden ranking or a closed profile: the link opens only this, not the profile.
+- The sender chooses whether the link offers their friendship. If it does, anyone with an account who opens it can become their
+  friend at once, without a request. A guest creates an account first.
+- A ranking always has the same link for each of these two choices. It cannot be turned off; it ends with the ranking or the account.
+- The sender is not told who answered: the friend can send them the result.
+
 ## Who sees a profile
 
 One choice for the whole account:
@@ -53,6 +68,8 @@ One choice for the whole account:
 
 ## What a profile shows
 
+- Where to find the person on other networks (Instagram, TikTok, Snapchat), if they gave it: the app has no messages, and two people
+  with the same taste may want to talk. Whoever may see the profile sees them, nobody else.
 - It lists what the person owns: a shared playlist is on its owner's profile only.
 - The Deezer profile someone imports from is for them only: it shows nowhere, not even to friends.
 - The number of duels includes those of hidden playlists, without naming them.
@@ -85,5 +102,6 @@ An album or a playlist shows which of one's friends rank it too, and leads to th
 
 ## Guests
 
-A guest of the demo has no friends, shares nothing, sees no profile and has none. Once they create an account, they keep
+A guest has no friends, shares nothing, sees no profile and has none. They only compare with someone whose
+[link](#inviting-by-link) they opened. Once they create an account, they keep
 their rankings and become someone like the others.

@@ -33,6 +33,12 @@ export const deezerSearchQuery = (q: string) =>
 export const deezerProfileQuery = queryOptions({ queryKey: ["deezer-profile"], queryFn: api.deezerProfile, staleTime: 10 * 60_000, retry: false });
 export const albumQuery = (id: number) => queryOptions({ queryKey: ["albums", id], queryFn: () => api.album(id) });
 export const friendsQuery = queryOptions({ queryKey: ["friends"], queryFn: api.friends });
+export const inviteLinkQuery = (playlistId: number, befriends: boolean) =>
+  queryOptions({ queryKey: ["playlists", playlistId, "invite", befriends], queryFn: () => api.createInvite(playlistId, befriends) });
+export const inviteQuery = (token: string) => queryOptions({ queryKey: ["invites", token], queryFn: () => api.invite(token) });
+/** Forgotten with its page: the duels played meanwhile change it. */
+export const inviteComparisonQuery = (token: string) =>
+  queryOptions({ queryKey: ["invites", token, "comparison"], queryFn: () => api.inviteComparison(token), gcTime: 0 });
 export const friendRankingsQuery = (kind: Playlist["kind"], deezerId: number) =>
   queryOptions({ queryKey: ["friend-rankings", kind, deezerId], queryFn: () => api.friendRankings(kind, deezerId) });
 export const peopleSearchQuery = (q: string) => queryOptions({ queryKey: ["people", q], queryFn: () => api.searchPeople(q) });

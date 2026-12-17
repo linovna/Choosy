@@ -93,6 +93,23 @@ class FriendService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Friend request not found")
         self._accept(db, link)
 
+    def befriend(self, db: Session, *, user_id: int, other_id: int) -> None:
+        """Friends at once: both agreed in another way than a request. Harmless if they already are."""
+        link = self._link(db, user_id, other_id)
+        if not link:
+            low, high = sorted((user_id, other_id))
+            link = Friendship(user_low_id=low, user_high_id=high, requested_by_id=other_id)
+            db.add(link)
+        if link.accepted_at:
+            return
+        try:
+            self._accept(db, link)
+        except IntegrityError:
+            # Sent twice, or a request came at the same moment.
+            db.rollback()
+            if (link := self._link(db, user_id, other_id)) and not link.accepted_at:
+                self._accept(db, link)
+
     def remove(self, db: Session, *, user_id: int, other_id: int) -> None:
         """Ends a friendship, declines a request or takes one back."""
         link = self._link(db, user_id, other_id)

@@ -4,6 +4,7 @@ from app.models.app_user import AppUser
 from app.models.comparison import Comparison
 from app.models.final_comparison import FinalComparison
 from app.models.friendship import Friendship
+from app.models.invite import Invite
 from app.models.playlist import Playlist
 from app.models.playlist_cover import PlaylistCover
 from app.models.playlist_member import PlaylistMember
@@ -20,6 +21,7 @@ __all__ = [
     "Comparison",
     "FinalComparison",
     "Friendship",
+    "Invite",
     "Playlist",
     "PlaylistCover",
     "PlaylistMember",

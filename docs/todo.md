@@ -18,7 +18,8 @@ Ce qui existe est dans [`social-rules.md`](social-rules.md). La suite, à cadrer
 
 - **Le goût de chacun dans une playlist partagée.** Le calcul le trouve déjà
   (`rating_service.py`), mais ne garde que le classement commun.
-- **Invitation par lien**, pour quelqu'un qui n'a pas encore de compte.
+- **Savoir qui a répondu à un lien de partage** : aujourd'hui, l'ami doit renvoyer lui-même le résultat.
+- **Une image pour les stories** Instagram et Snapchat : le résultat de la comparaison, ou son top 3.
 
 ## Interactions à ajouter
 
@@ -30,6 +31,7 @@ Ce qui existe est dans [`social-rules.md`](social-rules.md). La suite, à cadrer
 
 Hébergée sur Vercel et Neon ([ADR-009](adr/009-vercel-and-neon.md)). Il reste à :
 
+- **vérifier l'aperçu des liens de partage** une fois en ligne : envoyer un lien sur WhatsApp, Instagram et Messages
 - **surveiller Deezer** : il compte son quota par adresse IP, et celles de Vercel sont partagées
 - **sauvegarder la base**
 - lancer les tests PostgreSQL dans la CI

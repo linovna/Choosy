@@ -16,8 +16,9 @@ What each page shows and does. The look is in [`design-system.md`](design-system
 | Profile | `/u/:username`, `/u/:username/playlists`, `/u/:username/albums` |
 | Collection | `/collection` |
 | Settings | `/settings`, from the account menu |
+| Invitation | `/i/:token`, signed in or not |
 
-Signed out, every path leads to the landing page. On large screens, a side bar gives access to the
+Signed out, every other path leads to the landing page. On large screens, a side bar gives access to the
 search, the albums, the playlists, the friends, the collection, the import and the account; on small ones, a top bar, which leaves as the page goes down and comes back as soon
 as it goes up. The account menu has the profile, the settings and signing out, and what the top bar has no room for: friends and
 collection. The number of friend requests waiting for an answer shows next to Friends, or on the account button of small screens.
@@ -182,8 +183,11 @@ The rating of each track along the duels: the ratings the ranking showed at the 
 
 - "Update from Deezer", in the menu, also on the home page, takes the latest tracks and keeps the ranking. It then lists the new tracks,
   those that are back with their rating, and those that left. The menu of a playlist says when it was last done.
-- The share button opens the list of people who rank the playlist, with the duels each
-  played. The owner adds friends there and takes people out. Once shared, the button shows their pictures.
+- "Share", with the icon everyone knows, opens a window. First the link to [send to a friend](social-rules.md#inviting-by-link): the
+  share menu of the phone, or a copied link on a computer, with a switch to offer one's friendship. Too early to compare, it says
+  how many duels are missing. A guest is invited to create an account instead.
+- Under it, "Rank together": the people who rank the playlist, with the duels each played. The owner adds friends there and
+  takes people out. Once shared, their pictures are next to the button, except on a phone. A member has the pictures only.
 - Deleting or starting over a shared playlist says that everyone loses it.
 - "Hidden" follows the figures when the owner keeps it off their profile; the members see the owner's name, which leads to their profile.
 - The ranking of someone else opens under a banner with their picture, its colours and "max's ranking"; the name leads to their
@@ -274,6 +278,7 @@ The heart of the app: fast, playable with one hand or on the keyboard.
   at up to three other albums or playlists of the visitor: one to finish, one never started (both of the same kind if
   possible), and any other. All are drawn at random at each pause, and so is their order; a place that nothing fits goes to
   any other. Those whose dose was just done are left out (forgotten when the page is reloaded). "Keep going" brings the next pair; undo still works.
+  "Share" sends the ranking just made. After an [invitation](#invitation), the comparison comes here instead, the first time.
 - Behind the pair, each side of the screen takes the colours of its cover, and both melt into each other in the
   middle. Dragging towards a cover lights its side and dims the other.
 - Once chosen, the winner's colours take the whole background for a moment, behind everything else: a round glow without
@@ -281,6 +286,18 @@ The heart of the app: fast, playable with one hand or on the keyboard.
   the next duel. It is an atmosphere: pleasant, never what one looks at. Nothing of this on a draw, nor with "reduce
   motion". The loser fades and loses its colours.
 - Two tracks with the same cover: the cover and the side of the screen of the track not being heard are darker.
+
+## Invitation
+
+Where a [link](social-rules.md#inviting-by-link) leads. It must make a stranger to the app want to play within seconds.
+
+- In a message, the link shows a picture: the cover, the eyes looking at it, "Do we hear the same thing?", and who asks.
+- The page: the same cover under the eyes, the sender, "I ranked Discovery. Would you agree?", and one button, "Start", which opens the first duel.
+  "I have an account" signs in on the spot. The sender is led to their own ranking.
+- Too early to compare, the same page says who still has to play.
+- The result: the [compatibility](#profile) on this music alone, in large, then the main action before the details. It is to become friends, or to keep one's ranking, both
+  through an account for a guest; for someone who has nothing left to do, to ask another friend.
+- Then both top threes, what both love and what divides them; sending the result back, going on, or seeing one's ranking.
 
 ## Friends
 
@@ -304,7 +321,7 @@ the start of their profile, with a button to the whole of it. On a smaller one, 
 Readable with two playlists as with two hundred: the first page gives an overview, the others give everything.
 
 - An arrow at the top left goes back to the page the visitor came from, as it was: a search, for instance.
-- Name, arrival, duels played, friends, records (those of the rankings the visitor may see), friends in common, and one button for the friendship: ask, take the request
+- Name, arrival, duels played, friends, records (those of the rankings the visitor may see), names on other networks, friends in common, and one button for the friendship: ask, take the request
   back, accept, or "Friends", whose menu removes the friend after a confirmation; the playlists already shared stay
   shared. On a phone, the picture and the name make one line, and the rest takes the whole width under them. Then the tabs:
   Overview, Compatibility (with enough in common), Albums and Playlists with their count.
@@ -347,10 +364,11 @@ The [skins](ranking-rules.md#skins) of the records: a reward to find, then to we
 
 From top to bottom:
 
-- A guest first sees a button to create an account and keep the rankings. They have neither of the next two.
+- A guest first sees a button to create an account and keep the rankings. They have none of the next three.
 - Account: picture ([below](#picture)), name, email. They are shown, not fields, and there is one button: "Edit account" opens a
   dialog for the name, the email and the password. The password looks like the other fields, and opens its own
   dialog. Another email asks for the current password, and so does another password, which signs out the other devices.
+- Where to find you: one's name on Instagram, TikTok and Snapchat, or the address of the page. They are links on the [profile](#profile).
 - Privacy: who can see my profile (public, friends, private); be suggested to other people.
 - Rankings: margin of each rating. Kept in the browser.
 - "Delete account", alone at the end. It asks for the password, and says what is lost, for the person and for those they share

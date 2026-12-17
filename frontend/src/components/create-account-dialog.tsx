@@ -15,10 +15,12 @@ import { meQuery } from "@/lib/queries";
 interface CreateAccountDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The account exists and is signed in, even if its name comes later. */
+  onCreated?: () => unknown;
 }
 
 /** Turns the guest signed in into a real account, with its playlists and rankings, in the company of the eyes. */
-export function CreateAccountDialog({ open, onOpenChange }: CreateAccountDialogProps) {
+export function CreateAccountDialog({ open, onOpenChange, onCreated }: CreateAccountDialogProps) {
   // Kept here: closing the window by accident must not erase what was typed.
   const [draft, setDraft] = useState<Credentials>({ email: "", password: "" });
   return (
@@ -27,7 +29,7 @@ export function CreateAccountDialog({ open, onOpenChange }: CreateAccountDialogP
         <DialogBackdrop />
         {/* High on a phone: the keyboard takes the bottom. Held by its top: the eyes must not move with the height of the content. */}
         <DialogPrimitive.Popup className="fixed inset-x-4 top-4 z-50 mx-auto flex max-h-[calc(100dvh-2rem)] max-w-sm flex-col duration-200 ease-out-soft outline-none data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-6 sm:top-[max(1rem,calc(50dvh-15.5rem))]">
-          <Conversation draft={draft} onDraftChange={setDraft} onClose={() => onOpenChange(false)} />
+          <Conversation draft={draft} onDraftChange={setDraft} onClose={() => onOpenChange(false)} onCreated={onCreated} />
         </DialogPrimitive.Popup>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
@@ -44,9 +46,10 @@ interface ConversationProps {
   draft: Credentials;
   onDraftChange: (draft: Credentials) => void;
   onClose: () => void;
+  onCreated?: () => unknown;
 }
 
-function Conversation({ draft, onDraftChange, onClose }: ConversationProps) {
+function Conversation({ draft, onDraftChange, onClose, onCreated }: ConversationProps) {
   const client = useQueryClient();
   const eyes = useRef<MascotHandle>(null);
   const [step, setStep] = useState<Step>("email");
@@ -77,6 +80,7 @@ function Conversation({ draft, onDraftChange, onClose }: ConversationProps) {
                 session.set(access_token);
                 // From here on it is a real account, even if the window is closed before the name.
                 void client.invalidateQueries({ queryKey: meQuery.queryKey });
+                void onCreated?.();
                 return access_token;
               }}
               onStep={(to, moved) => {

@@ -139,7 +139,7 @@ fix it in the same change. If that is a product choice, ask.
 - Deezer is only called from `services/deezer_service.py`, which protects a quota shared by all visitors.
   Tests fake it; never trigger the quota on purpose.
 - Access to a playlist goes through `accessible_to`, `visible_to`, `open_to`, `get_owned_playlist`, or
-  `counted_for_everyone` for common rankings and `ranked_by_friends` for those of friends, in
+  `opened_by_link` for an invitation, `counted_for_everyone` for common rankings and `ranked_by_friends` for those of friends, in
   `services/playlist_service.py`. Do not write another access rule elsewhere.
 - The schema changes only through an Alembic migration.
 - The frontend calls the API only from `frontend/src/lib/api.ts`, whose types mirror the schemas: change both.
@@ -147,6 +147,7 @@ fix it in the same change. If that is a product choice, ask.
   library, Kubernetes. Docker Compose runs the app in development, Vercel and Neon host it (`vercel.json`).
 - No server draws a page when it is visited. A page that is the same for everyone may be drawn once, during the build, as the
   landing page is (`frontend/prerender.ts`): it must then render without a browser (`window`, `localStorage`).
+  One exception: the preview of a share link, for messaging apps only ([ADR-011](docs/adr/011-link-previews.md)).
 
 ## Before you finish
 

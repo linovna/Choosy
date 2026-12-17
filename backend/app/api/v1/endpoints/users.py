@@ -6,7 +6,7 @@ from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.schemas.auth import TokenResponse
 from app.schemas.deezer_profile import DeezerProfileChoice, DeezerProfilePublic
-from app.schemas.users import AccountDeleteRequest, PasswordChangeRequest, UserPublic, UserUpdateRequest
+from app.schemas.users import AccountDeleteRequest, PasswordChangeRequest, Socials, UserPublic, UserUpdateRequest
 from app.services.auth_service import AuthService
 from app.services.deezer_profile_service import DeezerProfileService
 from app.services.deezer_service import DeezerService
@@ -41,6 +41,7 @@ def update_me(
         current_password=payload.current_password,
         is_suggested=payload.is_suggested,
         visibility=payload.visibility,
+        socials=payload.model_dump(include=set(Socials.model_fields)),
     )
 
 

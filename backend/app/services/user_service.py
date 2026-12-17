@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from fastapi import HTTPException, status
 from sqlalchemy import delete, select
@@ -37,6 +37,7 @@ class UserService:
         current_password: str | None,
         is_suggested: bool | None,
         visibility: str | None,
+        socials: Mapping[str, str | None],
     ) -> AppUser:
         if user.is_guest:
             # A guest has no password: it gets one by creating its account.
@@ -52,6 +53,9 @@ class UserService:
             user.is_suggested = is_suggested
         if visibility is not None:
             user.visibility = visibility
+        for network, name in socials.items():
+            if name is not None:
+                setattr(user, network, name or None)
 
         db.add(user)
         try:

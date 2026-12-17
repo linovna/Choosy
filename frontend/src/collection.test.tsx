@@ -6,7 +6,7 @@ import { SKINS, skinOf, trophyUrl, type SkinName } from "@/lib/trophies";
 import { MOTIONS } from "@/lib/trophies/motions";
 import { fakeApi, playlist, renderApp } from "@/test/render";
 
-const lea: User = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, is_guest: false, is_suggested: true, visibility: "public", deezer_profile_id: null };
+const lea: User = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, is_guest: false, is_suggested: true, visibility: "public", deezer_profile_id: null, instagram: null, tiktok: null, snapchat: null };
 const skin = (name: string, over: Partial<Skin> = {}): Skin => ({ name, how: `How to get ${name}`, is_earned: true, is_new: false, ...over });
 
 beforeEach(() => session.set("token"));
@@ -81,7 +81,7 @@ test("a trophy moves in its own way when the pointer comes over its card", async
 
 test("a profile shows the skins of its owner, who alone can change them", async () => {
   const profile = {
-    hidden: false, user: { ...lea, record_skin: "heart" }, relation: "none", member_since: "2026-01-01T00:00:00Z", nb_friends: 0, nb_comparisons: 10, nb_albums: 0,
+    hidden: false, user: { ...lea, record_skin: "heart" }, relation: "none", socials: { instagram: null, tiktok: null, snapchat: null }, member_since: "2026-01-01T00:00:00Z", nb_friends: 0, nb_comparisons: 10, nb_albums: 0,
     nb_playlists: 0, records: { gold: 1, platinum: 2, diamond: 0 }, skins: ["heart", "gem", "unknown"], mutual_friends: [], albums: [], playlists: [], favourites: [],
     favourites_are_chosen: false, compatibility: null,
   };

@@ -136,7 +136,7 @@ describe("a change shows what the server answered, and reloads only the list", (
 
   test("adding a friend", async () => {
     const { during } = await page();
-    await userEvent.click(screen.getByRole("button", { name: "Share with friends" }));
+    await userEvent.click(screen.getByRole("button", { name: "Share" }));
     const add = await screen.findByRole("button", { name: "Add max" });
     expect(await during(() => userEvent.click(add))).toEqual(["POST /playlists/1/members", "GET /playlists"]);
     expect(screen.getByRole("button", { name: "Shared: 2 people", hidden: true })).toBeInTheDocument();
@@ -232,7 +232,7 @@ describe("a change made while something else moves", () => {
       },
     });
     const { client } = renderWithClient("/playlists/1");
-    await userEvent.click(await screen.findByRole("button", { name: "Share with friends" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Share" }));
     const add = await screen.findByRole("button", { name: "Add max" });
     duels = 7;
     void client.invalidateQueries({ queryKey: ["playlists", 1], exact: true });

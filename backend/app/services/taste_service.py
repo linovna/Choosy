@@ -27,7 +27,9 @@ COMPARED = 60
 CLOSE = 0.6
 
 
-def comparable_ratings(db: Session, playlist_ids: Iterable[int]) -> dict[int, dict[int, TrackRating]]:
+def comparable_ratings(
+    db: Session, playlist_ids: Iterable[int], *, at_least: int = COMPARABLE_FROM
+) -> dict[int, dict[int, TrackRating]]:
     """Of each playlist, the ratings that mean something, in the order of its page."""
     ratings: dict[int, dict[int, TrackRating]] = defaultdict(dict)
     rows = db.execute(
@@ -35,7 +37,7 @@ def comparable_ratings(db: Session, playlist_ids: Iterable[int]) -> dict[int, di
         .where(
             PlaylistTrack.playlist_id.in_(playlist_ids),
             PlaylistTrack.hidden.is_(None),
-            PlaylistTrack.matches_played >= COMPARABLE_FROM,
+            PlaylistTrack.matches_played >= at_least,
         )
         .order_by(*RANKING_ORDER)
     )

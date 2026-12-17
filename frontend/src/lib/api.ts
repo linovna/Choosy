@@ -1,6 +1,13 @@
 /** Typed client for the REST API. Types mirror backend/app/schemas. */
 
-export interface User {
+/** Usernames on other networks. */
+export interface Socials {
+  instagram: string | null;
+  tiktok: string | null;
+  snapchat: string | null;
+}
+
+export interface User extends Socials {
   user_id: number;
   username: string;
   email: string;
@@ -126,6 +133,25 @@ export interface Comparison {
   }[];
 }
 
+/** What a link to compare shows before any duel. */
+export interface Invite extends Pick<Playlist, "kind" | "title" | "artist" | "picture_med" | "picture_big" | "nb_tracks"> {
+  sender: Person;
+  /** The sender offers their friendship along. */
+  befriends: boolean;
+}
+
+export interface InviteComparison {
+  is_sender: boolean;
+  relation: Profile["relation"];
+  /** My ranking of the same music, if there is one. */
+  playlist_id: number | null;
+  /** Who has to play more before we compare. */
+  waiting_for: "me" | "sender" | null;
+  compatibility: Compatibility | null;
+  my_top: Pick<Track, "track_id" | "title" | "cover_url">[];
+  their_top: Pick<Track, "track_id" | "title" | "cover_url">[];
+}
+
 /** A profile I may not see. */
 export interface HiddenProfile extends Pick<Profile, "user" | "relation"> {
   hidden: true;
@@ -148,6 +174,7 @@ export interface Profile {
   hidden: false;
   user: Person;
   relation: "self" | "friends" | "received" | "sent" | "none";
+  socials: Socials;
   member_since: string;
   nb_friends: number;
   nb_comparisons: number;
@@ -469,7 +496,7 @@ export const api = {
   convertGuest: (body: { email: string; password: string }) =>
     request<Token>("POST", "/auth/convert", body),
   me: () => request<User>("GET", "/users/me"),
-  updateMe: (body: { username?: string; email?: string; current_password?: string; is_suggested?: boolean; visibility?: Visibility }) => request<User>("PATCH", "/users/me", body),
+  updateMe: (body: { username?: string; email?: string; current_password?: string; is_suggested?: boolean; visibility?: Visibility } & { [network in keyof Socials]?: string }) => request<User>("PATCH", "/users/me", body),
   uploadPhoto: (image: Blob) => request<User>("PUT", "/users/me/photo", image),
   /** Replaces the photo, if there is one. */
   chooseAvatar: (design: string) => request<User>("PUT", "/users/me/avatar", { design }),
@@ -508,6 +535,16 @@ export const api = {
   members: (id: number) => request<Member[]>("GET", `/playlists/${id}/members`),
   addMember: (id: number, userId: number) => request<Member[]>("POST", `/playlists/${id}/members`, { user_id: userId }),
   removeMember: (id: number, userId: number) => request<{ ok: true }>("DELETE", `/playlists/${id}/members/${userId}`),
+
+  /** The link to send: always the same one for a ranking and a choice. */
+  createInvite: (id: number, befriends: boolean) => request<{ token: string }>("POST", `/playlists/${id}/invites`, { befriends }),
+  invite: (token: string) => request<Invite>("GET", `/invites/${token}`),
+  /** Signed out: a guest account comes with the music to rank. */
+  startInviteAsGuest: (token: string) => request<{ playlist_id: number; access_token: string }>("POST", `/invites/${token}/guest`),
+  startInvite: (token: string) => request<{ playlist_id: number }>("POST", `/invites/${token}/start`),
+  inviteComparison: (token: string) => request<InviteComparison>("GET", `/invites/${token}/comparison`),
+  /** Accepts the friendship offered with the link. */
+  acceptInviteFriend: (token: string) => request<null>("POST", `/invites/${token}/friend`),
 
   profile: (username: string) => request<Profile | HiddenProfile>("GET", `/profiles?username=${encodeURIComponent(username)}`),
   /** Null without enough in common. */

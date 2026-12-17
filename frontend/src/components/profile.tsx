@@ -18,11 +18,12 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { HiddenSign } from "@/components/visibility";
-import { api, type HiddenProfile, type Person, type Profile, type ProfilePlaylist, type Track } from "@/lib/api";
+import { api, type HiddenProfile, type Person, type Profile, type ProfilePlaylist, type Socials, type Track } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@/lib/cover-size";
 import { compact, exact, formatMonth } from "@/lib/format";
 import { authorOf } from "@/lib/kinds";
+import { NETWORKS } from "@/lib/networks";
 import { useFriendsMutation, useMe } from "@/lib/queries";
 import { WornSkin } from "@/lib/worn-skin";
 
@@ -55,12 +56,30 @@ export function ProfileHeader({ profile }: { profile: Profile | HiddenProfile })
             <Stat label="Friends" value={profile.nb_friends} />
           </dl>
         )}
+        {!profile.hidden && <SocialLinks socials={profile.socials} name={user.username} className="col-span-2 sm:mt-4" />}
         <div className="col-span-2 flex flex-wrap items-center gap-3 empty:hidden max-sm:*:first:flex-1 sm:mt-6">
           <FriendButton profile={profile} />
           {!profile.hidden && profile.mutual_friends.length > 0 && <MutualFriends people={profile.mutual_friends} />}
         </div>
       </div>
     </header>
+  );
+}
+
+/** Where to write to them: the app has no messages of its own. */
+function SocialLinks({ socials, name, className }: { socials: Socials; name: string; className?: string }) {
+  const known = NETWORKS.flatMap(({ key, ...network }) => (socials[key] ? [{ ...network, key, handle: socials[key] }] : []));
+  if (known.length === 0) return null;
+  return (
+    <ul aria-label={`${name} elsewhere`} className={cn("flex flex-wrap gap-x-5 gap-y-1 text-sm", className)}>
+      {known.map(({ key, label, url, handle }) => (
+        <li key={key}>
+          <a href={url(handle)} target="_blank" rel="noreferrer" className="group text-muted-foreground">
+            {label} <span className="font-semibold text-primary-text group-hover:underline">{handle}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -88,6 +107,7 @@ export function PreviewHeader({ profile }: { profile: Profile | HiddenProfile })
             <RecordShelf records={profile.records} className="mt-3" />
           </WornSkin>
         )}
+        {!profile.hidden && <SocialLinks socials={profile.socials} name={user.username} className="mt-3" />}
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <FriendButton profile={profile} />
           <Link to={profilePath(user.username)} className={buttonVariants({ variant: "secondary" })}>

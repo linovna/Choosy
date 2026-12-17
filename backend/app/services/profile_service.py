@@ -25,6 +25,7 @@ from app.schemas.profiles import (
 )
 from app.schemas.social import UserSummary
 from app.schemas.tracks import TrackPublic
+from app.schemas.users import Socials
 from app.services.compatibility_service import SharedTrack
 from app.services.final_service import FinalService
 from app.services.friend_service import FriendService, friends_of
@@ -62,6 +63,7 @@ class ProfileService:
         return ProfileResponse(
             user=UserSummary.model_validate(person),
             relation=relation,
+            socials=Socials.model_validate(person),
             member_since=person.created_at,
             nb_friends=nb_friends,
             nb_comparisons=nb_comparisons,
@@ -148,7 +150,7 @@ class ProfileService:
         return list(db.scalars(query.order_by(Playlist.nb_comparisons.desc(), Playlist.playlist_id.desc())))
 
     def _cards(self, db: Session, playlists: list[Playlist]) -> list[ProfilePlaylist]:
-        top = self._top_tracks(
+        top = self.top_tracks(
             db, [p for p in playlists if p.kind == "playlist" and p.placement_progress >= PODIUM_FROM]
         )
         return [ProfilePlaylist.model_validate(p).model_copy(update={"podium": top[p.playlist_id]}) for p in playlists]
@@ -176,7 +178,8 @@ class ProfileService:
             .subquery()
         )
 
-    def _top_tracks(self, db: Session, playlists: list[Playlist]) -> dict[int, list[PodiumTrack]]:
+    def top_tracks(self, db: Session, playlists: list[Playlist]) -> dict[int, list[PodiumTrack]]:
+        """The first tracks of each ranking, whether it is reliable or not."""
         top: dict[int, list[PodiumTrack]] = defaultdict(list)
         if not playlists:
             return top
@@ -193,8 +196,9 @@ class ProfileService:
 
     def _compatibility(self, db: Session, *, viewer: AppUser, playlists: list[Playlist]) -> CompatibilityPublic | None:
         common = TasteService().in_common(db, viewer=viewer, playlists=playlists)
-        if not common:
-            return None
+        return self.describe(db, common) if common else None
+
+    def describe(self, db: Session, common: InCommon) -> CompatibilityPublic:
         found = common.compatibility
         loved, opposed = found.loved[:EXAMPLES], found.opposed[:EXAMPLES]
         compared = self._compared(db, common, [*loved, *opposed])

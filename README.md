@@ -10,6 +10,7 @@ least favourite.
 - **Update** a playlist when it changes on Deezer, without losing its ranking.
 - **Rank together**: add friends and share an album or a playlist with them; everyone's duels move the same ranking.
 - **Play the final**: the songs that stand out most in all your rankings meet, and your five favourites go on your profile.
+- **Share** a ranking by link: your friend ranks the same music at once, without an account, then you see how compatible you are.
 - **Compare**: profiles show the albums and playlists people rank, and how compatible you are with them.
 - **Search** an album to see how everyone ranks its tracks.
 - **Try it without an account**: a guest gets well-known albums to rank, deleted after 24 hours unless they
@@ -97,6 +98,9 @@ than the first of each list, was designed and written by Claude Code, formula in
 
 The common ranking of an album (December 2026) was redesigned by Claude Code, formula and study included, after I asked for a score
 with solid mathematical grounds.
+
+The share link and the names on other networks (December 2026) are my ideas; Claude Code proposed how they work in detail and
+wrote them.
 
 The name Choosy, its mascot, the two eyes of the logo, and the description of the mascot's character (December 2026)
 come from proposals drawn and written by Claude Code, among which I chose. The app was called Music Rankings

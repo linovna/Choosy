@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from app.schemas.playlists import Kind
 from app.schemas.social import Relation, UserSummary
 from app.schemas.tracks import TrackPublic
+from app.schemas.users import Socials
 
 
 class PodiumTrack(BaseModel):
@@ -109,6 +110,7 @@ class ProfileResponse(BaseModel):
     hidden: Literal[False] = False
     user: UserSummary
     relation: Relation
+    socials: Socials
     member_since: datetime
     nb_friends: int
     nb_comparisons: int = Field(description="Duels played, hidden playlists and albums included")

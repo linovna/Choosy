@@ -7,6 +7,7 @@ import "@/app-pages";
 import "@/components/first-albums";
 import "@/pages/duel";
 import "@/pages/final";
+import "@/pages/invite";
 import { createRoutes } from "@/app-routes";
 import type { Contender, Playlist, Track } from "@/lib/api";
 import { createQueryClient } from "@/lib/queries";

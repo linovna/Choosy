@@ -74,6 +74,32 @@ class DemoDeezer(DeezerService):
                 request.result()
 
 
+def _guest_ttl() -> timedelta:
+    return timedelta(hours=get_settings().demo_account_ttl_hours)
+
+
+def clean_up(db: Session) -> None:
+    """There is no scheduler: each new guest is the occasion."""
+    CleanupService().run(db, guest_ttl=_guest_ttl())
+
+
+def new_guest(db: Session) -> tuple[AppUser, str]:
+    """A throwaway account and its token. The caller commits, with what the guest comes for."""
+    handle = secrets.token_hex(6)
+    user = AppUser(
+        username=f"guest-{handle}",
+        email=f"guest-{handle}@{GUEST_EMAIL_DOMAIN}",
+        # No password matches this: the session lives in the token only. Hashing one would be slow, on purpose.
+        password_hash=NO_PASSWORD,
+        is_active=True,
+        is_guest=True,
+    )
+    db.add(user)
+    db.flush()
+    # Before the commit, after which the account would be read again.
+    return user, token_of(user, expires_delta=_guest_ttl())
+
+
 class DemoService:
     """Throwaway guest accounts for the public demo: no sign-up, a few albums and playlists to rank."""
 
@@ -81,28 +107,15 @@ class DemoService:
         settings = get_settings()
         if not settings.demo_enabled:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="The demo is not enabled")
-        ttl = timedelta(hours=settings.demo_account_ttl_hours)
-        CleanupService().run(db, guest_ttl=ttl)
+        clean_up(db)
         # Before the account: without Deezer, nothing is left behind.
         lists = self._lists(db, deezer=deezer)
-
-        handle = secrets.token_hex(6)
-        user = AppUser(
-            username=f"guest-{handle}",
-            email=f"guest-{handle}@{GUEST_EMAIL_DOMAIN}",
-            # No password matches this: the session lives in the token only. Hashing one would be slow, on purpose.
-            password_hash=NO_PASSWORD,
-            is_active=True,
-            is_guest=True,
-        )
-        db.add(user)
-        db.flush()
+        user, token = new_guest(db)
         # In reverse: the lists start with the latest import.
         db.add_all(
             PlaylistService.without_tracks(source, user_id=user.user_id, deezer_id=deezer_id)
             for deezer_id, source in reversed(lists)
         )
-        token = token_of(user, expires_delta=ttl)  # before the commit, after which the account would be read again
         db.commit()
         return token
 

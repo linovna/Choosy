@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { ShareIcon } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
@@ -6,11 +7,12 @@ import { DuelIcon } from "@/components/brand";
 import { BigMascot, type MascotHandle } from "@/components/mascot";
 import { Cover } from "@/components/cover";
 import { NewSkins } from "@/components/new-skins";
-import { invitationTo, isWaiting } from "@/lib/final";
+import { ShareDialog } from "@/components/share-button";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { Playlist } from "@/lib/api";
+import { invitationTo, isWaiting } from "@/lib/final";
 import { authorOf } from "@/lib/kinds";
-import { finalQuery, playlistsQuery } from "@/lib/queries";
+import { finalQuery, playlistsQuery, useMe } from "@/lib/queries";
 import { drawSuggestions } from "@/lib/suggestions";
 
 /** The server starts a new session after this long: the playlist can be suggested again. */
@@ -44,7 +46,10 @@ export function DoseDone({ playlistId, onKeepGoing }: DoseDoneProps) {
     eyes.current?.play("suggest");
   }, [playlistId]);
 
-  const title = playlists?.find((p) => p.playlist_id === playlistId)?.title;
+  const { data: me } = useMe();
+  const [sharing, setSharing] = useState(false);
+  const playlist = playlists?.find((p) => p.playlist_id === playlistId);
+  const title = playlist?.title;
   // Drawn once for each pause: they must not change under the pointer when the playlists are read again.
   const [drawn, setDrawn] = useState<{ playlistId: number; suggestions: Playlist[] }>();
   if (playlists && drawn?.playlistId !== playlistId) {
@@ -93,7 +98,7 @@ export function DoseDone({ playlistId, onKeepGoing }: DoseDoneProps) {
           ))}
         </ul>
       )}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-center gap-3">
         {final && isWaiting(final) && (
           <Link to="/final" state={location.state} className={buttonVariants({ size: "lg" })}>
             <DuelIcon className="size-6" /> {invitationTo(final)}
@@ -107,7 +112,13 @@ export function DoseDone({ playlistId, onKeepGoing }: DoseDoneProps) {
         <Button variant="secondary" size="lg" onClick={onKeepGoing}>
           Keep going
         </Button>
+        {playlist?.role === "owner" && me?.is_guest === false && (
+          <Button variant="secondary" size="lg" onClick={() => setSharing(true)}>
+            <ShareIcon /> Share
+          </Button>
+        )}
       </div>
+      {playlist && <ShareDialog playlist={playlist} open={sharing} onOpenChange={setSharing} />}
     </motion.section>
   );
 }

@@ -159,6 +159,7 @@ describe("profile", () => {
     hidden: false,
     user: { ...max, username: "max/é 1" },
     relation: "none",
+    socials: { instagram: null, tiktok: null, snapchat: null },
     member_since: "2026-12-15T12:00:00Z",
     nb_friends: 2,
     nb_comparisons: 1234,
@@ -566,7 +567,7 @@ describe("shared playlist", () => {
 
   test("the owner adds a friend", async () => {
     setup();
-    await userEvent.click(await screen.findByRole("button", { name: "Share with friends" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Share" }));
     await userEvent.click(await screen.findByRole("button", { name: "Add max" }));
     expect(screen.getByRole("button", { name: "Remove Song 1", hidden: true })).toBeInTheDocument();
     const inside = screen.getByRole("list", { name: "In this playlist" });
@@ -594,7 +595,7 @@ describe("shared playlist", () => {
     expect(calls.some((c) => c.key === "DELETE /playlists/1/members/1")).toBe(true);
   });
 
-  test("guests do not share", async () => {
+  test("guests have no friends", async () => {
     fakeApi({
       "GET /users/me": () => ({ ...lea, is_guest: true }),
       "GET /playlists": () => [playlist()],
@@ -603,7 +604,6 @@ describe("shared playlist", () => {
     });
     renderApp("/playlists/1");
     expect(await screen.findByRole("button", { name: "Options for Road trip" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Share with friends" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Friends/ })).not.toBeInTheDocument();
   });
 });

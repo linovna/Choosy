@@ -18,6 +18,7 @@ import { Perch } from "@/components/visits";
 import type { Contender, Pair, Track, Verdict } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { blurredCover, blurredCoverUrl } from "@/lib/cover-blur";
+import { invitePath, pendingInvite } from "@/lib/invites";
 import { player, usePreviewStatus } from "@/lib/player";
 import { preferences, usePreference } from "@/lib/preferences";
 import { usePlaylist } from "@/lib/queries";
@@ -43,7 +44,10 @@ export function DuelPage() {
 }
 
 function PlaylistDuel({ playlistId }: { playlistId: number }) {
-  const source = useMemo(() => playlistDuels(playlistId), [playlistId]);
+  const goOn = (useLocation().state as { goOn?: boolean } | null)?.goOn;
+  const source = useMemo(() => playlistDuels(playlistId, goOn), [playlistId, goOn]);
+  // Someone sent a link to this music: what was promised comes at the first pause.
+  const invite = pendingInvite.of(playlistId);
   const { data: playlist } = usePlaylist(playlistId);
   const { record, progress } = playlist ? recordOf(playlist) : { record: undefined, progress: 0 };
 
@@ -55,7 +59,7 @@ function PlaylistDuel({ playlistId }: { playlistId: number }) {
       source={source}
       title={playlist?.title ?? "Choosy"}
       back={`/playlists/${playlistId}`}
-      pause={(keepGoing) => <DoseDone playlistId={playlistId} onKeepGoing={keepGoing} />}
+      pause={(keepGoing) => (invite ? <Navigate to={invitePath(invite)} replace /> : <DoseDone playlistId={playlistId} onKeepGoing={keepGoing} />)}
       header={
         playlist && (
           <>

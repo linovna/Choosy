@@ -68,12 +68,13 @@ function showProgress(client: QueryClient, playlistId: number, { nb_comparisons,
   void client.invalidateQueries({ queryKey: ["playlists"], predicate: (q) => !known || q.queryHash !== hashKey(queryKey) });
 }
 
-export function playlistDuels(playlistId: number): DuelSource {
+/** `goOn`: the visitor has just chosen to continue after a pause, elsewhere than here. */
+export function playlistDuels(playlistId: number, goOn = false): DuelSource {
   return {
     queryKey: ["matchup", playlistId],
     async next() {
       const { dose_done, ...pair } = await api.nextMatchup(playlistId);
-      return { ...pair, isPause: dose_done };
+      return { ...pair, isPause: dose_done && !goOn };
     },
     async answer(client, answer) {
       const result = await api.submitResult({ playlist_id: playlistId, ...answer });

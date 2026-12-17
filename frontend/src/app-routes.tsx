@@ -26,6 +26,9 @@ const ProfileList = lazy(async () => ({ default: (await orReload(loadApp())).Pro
 const CollectionPage = lazy(async () => ({ default: (await orReload(loadApp())).CollectionPage }));
 const SettingsPage = lazy(async () => ({ default: (await orReload(loadApp())).SettingsPage }));
 
+// On its own: whoever opens a link from a message waits for this page only.
+const InvitePage = lazy(async () => ({ default: (await orReload(import("@/pages/invite"))).InvitePage }));
+
 /** What every page of the shell shows is asked for at the same time as their code. */
 function Shell() {
   usePrefetchQuery(meQuery);
@@ -70,6 +73,18 @@ function Crash() {
 
 /** A function: the router keeps its own state in the route objects. */
 export const createRoutes = (): RouteObject[] => [
+  {
+    // Signed in or not.
+    path: "/i/:token",
+    errorElement: <Crash />,
+    element: (
+      <Suspense>
+        <InvitePage />
+      </Suspense>
+    ),
+    // Where the page for messaging apps sends a person: that address never gives the page again (backend/app/api/link_preview.py).
+    children: [{ path: "open" }],
+  },
   {
     errorElement: <Crash />,
     element: <SignedIn />,

@@ -120,13 +120,15 @@ class Compatibility:
 
 def compare(
     rankings: Iterable[tuple[Hashable, Mapping[int, TrackRating], Mapping[int, TrackRating]]],
+    *,
+    min_tracks: int = MIN_TRACKS,
 ) -> Compatibility | None:
     """From a name, my ratings and theirs, for each ranking in common, in the order of its page. None without enough in
     common."""
     shared = []
     for key, mine, theirs in rankings:
         common = mine.keys() & theirs.keys()
-        if len(common) < MIN_TRACKS:
+        if len(common) < min_tracks:
             continue
         my_opinions = opinions({t: r for t, r in mine.items() if t in common})
         their_opinions = opinions({t: r for t, r in theirs.items() if t in common})

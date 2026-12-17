@@ -19,6 +19,7 @@ erDiagram
     album |o--o{ track : contains
     playlist ||--o{ playlist_member : "is shared with"
     playlist ||--o| playlist_cover : "may have"
+    playlist ||--o{ invite : "is sent with"
     app_user ||--o| user_photo : "may have"
     app_user ||--o{ user_skin : earned
     playlist ||--o{ playlist_track : rates
@@ -40,6 +41,9 @@ erDiagram
         boolean is_suggested
         text visibility "private, friends or public"
         boolean is_guest
+        text instagram "nullable"
+        text tiktok "nullable"
+        text snapchat "nullable"
         timestamptz created_at
         timestamptz updated_at
     }
@@ -108,6 +112,12 @@ erDiagram
         timestamptz started_at
         int hits
     }
+    invite {
+        text token PK
+        int playlist_id FK "unique with befriends"
+        boolean befriends
+        timestamptz created_at
+    }
     playlist_member {
         int playlist_id PK, FK
         int user_id PK, FK
@@ -161,6 +171,7 @@ With the development stack running, all routes are on <http://localhost:8000/doc
   A member who tries what is reserved for the owner gets `403` ([social rules](../docs/social-rules.md)).
 - The `/playlists` and `/matchups` routes also serve albums. A `deezer_id` means nothing without its `kind`: an album and
   a playlist can have the same number.
+- `/i/{token}` is outside `/api`: it is the page that messaging apps read to draw a link ([ADR-011](../docs/adr/011-link-previews.md)).
 - `429`: too many sign-ins, email checks, new accounts, imports, searches on Deezer, covers, photos or passwords in a
   minute. Counted in `rate_limit`, by account or by hashed address.
 - `502`: Deezer does not answer. `503`: the Deezer quota is used up, try again after `Retry-After`.

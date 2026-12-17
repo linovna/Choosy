@@ -38,6 +38,8 @@ MAX_WAIT_SECONDS = 5.0
 MAX_AT_ONCE = 15
 SLOT_WAIT_SECONDS = 2.0
 
+# The apps that draw a link do not wait long for its picture.
+IMAGE_TIMEOUT_SECONDS = 3.0
 # What "Share" gives in the app of Deezer: an address that only leads to the real one.
 SHORT_LINK = re.compile(r"link\.deezer\.com/s/([A-Za-z0-9_-]{1,64})")
 MAX_REDIRECTS = 3
@@ -243,6 +245,18 @@ class DeezerService:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail=f"More than {MAX_PAGES * PAGE_SIZE} tracks is too many"
         )
+
+    @staticmethod
+    def get_image(url: str) -> bytes | None:
+        """A cover, if it comes quickly. From the image servers of Deezer, which do not count in the quota."""
+        if not (httpx.URL(url).host or "").endswith(".dzcdn.net"):
+            return None
+        try:
+            resp = _http.get(url, timeout=IMAGE_TIMEOUT_SECONDS)
+            resp.raise_for_status()
+        except httpx.HTTPError:
+            return None
+        return resp.content
 
     def get_track(self, track_id: int) -> dict[str, Any]:
         return self._get_json(f"{DEEZER_API_BASE}/track/{track_id}")

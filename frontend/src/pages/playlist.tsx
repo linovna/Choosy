@@ -4,6 +4,7 @@ import { type CSSProperties, memo, useCallback, useDeferredValue, useRef, useSta
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { AlbumChart } from "@/components/album-chart";
+import { useShell } from "@/components/app-shell";
 import { Avatar, profilePath } from "@/components/avatar";
 import { DuelIcon } from "@/components/brand";
 import { CommonRanking } from "@/components/common-ranking";
@@ -153,6 +154,7 @@ function HistoryView({ playlist: { playlist_id: playlistId, title }, tracks, cor
 }
 
 function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[] }) {
+  const { openSignUp } = useShell();
   const navigate = useNavigate();
   // The halo takes the colours of the track being heard, then those of the playlist again.
   const playingId = usePlayingTrackId();
@@ -204,12 +206,12 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
             {role !== "viewer" && nb_tracks >= 2 && (
               <div className="relative max-sm:flex-1 xl:ml-2">
                 <Perch className="h-6 sm:h-7" />
-                <Link to={`/playlists/${playlist.playlist_id}/duel`} className={cn(buttonVariants({ size: "lg" }), "max-sm:w-full")}>
+                <Link to={`/playlists/${playlist.playlist_id}/duel`} className={cn(buttonVariants({ size: "lg" }), "max-sm:w-full max-sm:px-4")}>
                   <DuelIcon className="size-7" /> {nb_comparisons === 0 ? "Start ranking" : "Keep ranking"}
                 </Link>
               </div>
             )}
-            <ShareButton key={`share-${playlist.playlist_id}`} playlist={playlist} />
+            <ShareButton key={`share-${playlist.playlist_id}`} playlist={playlist} onSignUp={openSignUp} />
             <PlaylistMenu key={`menu-${playlist.playlist_id}`} playlist={playlist} onGone={() => void navigate("/")} />
           </div>
           <FriendFaces key={playlist.playlist_id} kind={playlist.kind} deezerId={playlist.deezer_id} except={playlist.playlist_id} />

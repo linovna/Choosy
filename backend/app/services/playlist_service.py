@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.core.ranking import PODIUM_FROM, is_provisional
 from app.models.album import Album
 from app.models.app_user import AppUser
+from app.models.invite import Invite
 from app.models.playlist import Playlist
 from app.models.playlist_member import PlaylistMember
 from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
@@ -81,6 +82,17 @@ def visible_to(viewer: AppUser) -> ColumnElement[bool]:
     return or_(
         accessible_to(viewer.user_id),
         and_(Playlist.is_hidden.is_(False), Playlist.user.has(open_to(viewer))),
+    )
+
+
+def opened_by_link(token: str) -> ColumnElement[bool]:
+    """
+    The ranking whose owner sent this link: having it is enough to compare with the ranking, whatever the profile
+    shows. Nothing else opens: neither its page nor its duels.
+    """
+    return and_(
+        Playlist.playlist_id.in_(select(Invite.playlist_id).where(Invite.token == token)),
+        Playlist.user.has(AppUser.is_active),
     )
 
 
@@ -247,6 +259,8 @@ class PlaylistService:
             # Starting over erases the duels of everyone, but those who share the playlist stay in it.
             is_hidden = existing.is_hidden if existing else False
             member_ids = [m.user_id for m in existing.members] if existing else []
+            # Nor do the links already sent stop working.
+            links = self._links(db, existing.playlist_id) if existing else []
             if existing:
                 db.delete(existing)
                 db.flush()
@@ -267,6 +281,7 @@ class PlaylistService:
                 for position, track_id in enumerate(durations, start=1)
             )
             db.add_all(PlaylistMember(playlist_id=playlist.playlist_id, user_id=member_id) for member_id in member_ids)
+            db.add_all(Invite(playlist_id=playlist.playlist_id, **link) for link in links)
             db.commit()
         except IntegrityError as exc:
             db.rollback()
@@ -288,6 +303,58 @@ class PlaylistService:
         return ImportResult(
             status="imported", playlist=playlist, skipped=issues.skipped, without_preview=issues.without_preview
         )
+
+    @staticmethod
+    def _links(db: Session, playlist_id: int) -> list[dict[str, Any]]:
+        rows = db.execute(
+            select(Invite.token, Invite.befriends, Invite.created_at).where(Invite.playlist_id == playlist_id)
+        )
+        return [dict(row) for row in rows.mappings()]
+
+    def same_for(self, db: Session, *, source: Playlist, user_id: int) -> Playlist:
+        """Someone's own ranking of the same music, not started yet, or the one they have. Deezer is not asked."""
+        same = select(Playlist).where(
+            Playlist.user_id == user_id,
+            Playlist.album_id == source.album_id
+            if source.album_id is not None
+            else Playlist.deezer_playlist_id == source.deezer_playlist_id,
+        )
+        if existing := db.scalar(same):
+            return existing
+        columns = (
+            "album_id",
+            "deezer_playlist_id",
+            "own_title",
+            "creator",
+            "description",
+            "own_picture_med",
+            "own_picture_big",
+            "nb_tracks",
+            "duration_sec",
+            "synced_at",
+        )
+        playlist = Playlist(user_id=user_id, **{name: getattr(source, name) for name in columns})
+        tracks = db.execute(
+            select(PlaylistTrack.track_id, PlaylistTrack.position).where(
+                PlaylistTrack.playlist_id == source.playlist_id, PlaylistTrack.hidden.is_(None)
+            )
+        ).all()
+        db.add(playlist)
+        try:
+            db.flush()
+            db.add_all(
+                PlaylistTrack(playlist_id=playlist.playlist_id, track_id=track_id, position=position)
+                for track_id, position in tracks
+            )
+            db.commit()
+        except IntegrityError:
+            # Sent twice: the other request was faster.
+            db.rollback()
+            if existing := db.scalar(same):
+                return existing
+            raise
+        db.refresh(playlist)
+        return playlist
 
     @staticmethod
     def without_tracks(source: Album | dict[str, Any], *, user_id: int, deezer_id: int) -> Playlist:

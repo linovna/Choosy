@@ -150,7 +150,7 @@ function Highlight({ title, song, name }: { title: string; song: ComparedTrack; 
   );
 }
 
-function Songs({ title, songs, name, limit = songs.length }: { title: string; songs: ComparedTrack[]; name: string; limit?: number }) {
+export function Songs({ title, songs, name, limit = songs.length }: { title: string; songs: ComparedTrack[]; name: string; limit?: number }) {
   const [all, setAll] = useState(false);
   return (
     <section aria-label={title} className="min-w-0">
