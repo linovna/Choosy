@@ -38,7 +38,7 @@ interface TasteMapViewProps {
   full?: boolean;
   /** In a corner: the button that opens or closes the full screen. A small map has no room for the others. */
   corner: ReactNode;
-  /** What is written above the map, or over its top in full screen. `show`: what a friend in it opens. */
+  /** What is written over the top of the map. `show`: what a friend in it opens. */
   title?: (show: (friend: FriendOnMap) => void) => ReactNode;
 }
 
@@ -53,7 +53,7 @@ export function TasteMapView({ map, full = false, corner, title }: TasteMapViewP
   const { width, height } = useSize(box);
   const size = useMemo(() => ({ width, height, closest: closestOf(map.levels) }), [width, height, map.levels]);
   const places = useMemo(() => placesOf(map.crowd), [map.crowd]);
-  const framed = useMemo(() => frame(me ? [...places, me] : places, width || 1, height || 1, width < 640 ? 24 : full ? 80 : 52, full ? 60 : 0), [places, me, width, height, full]);
+  const framed = useMemo(() => frame(me ? [...places, me] : places, width || 1, height || 1, width < 640 ? 24 : full ? 80 : 40, width < 640 ? 100 : 60), [places, me, width, height, full]);
   const { squares, follow } = useSquares(map, framed, size);
   const { place, scale } = framed;
 
@@ -203,9 +203,15 @@ export function TasteMapView({ map, full = false, corner, title }: TasteMapViewP
   const ringOf = (someone: Someone) => (isFriend(someone) ? 32 : 2 * dotRadius(scale, closeness) + 10);
 
   return (
-    <div className="relative flex size-full flex-col gap-4">
+    <div className="relative flex size-full flex-col">
       {title && (
-        <div className={cn(full && "pointer-events-none absolute inset-x-0 top-0 z-10 bg-linear-to-b from-page from-40% to-transparent p-5 pr-20 pb-12 sm:px-6 sm:pr-24")}>
+        // What passes under it fades away: names and faces would be mixed with it.
+        <div
+          className={cn(
+            "pointer-events-none absolute inset-x-0 top-0 z-10 bg-linear-to-b from-page/85 via-page/75 via-55% to-transparent pb-10",
+            full ? "p-5 pr-20 sm:px-6 sm:pr-24" : "px-4 pt-3",
+          )}
+        >
           {title((friend) => {
             // Come closer, they may be out of sight.
             if (target.current.zoom > 1) find(friend);
@@ -290,7 +296,7 @@ export function TasteMapView({ map, full = false, corner, title }: TasteMapViewP
             aria-label={`Preview of ${chosen.name}`}
             className={cn(
               "fixed inset-x-2 bottom-2 z-30 max-h-[60dvh] animate-in overflow-y-auto rounded-3xl bg-popover shadow-2xl ring-1 ring-foreground/10 duration-200 fade-in slide-in-from-bottom-2 sm:absolute sm:inset-x-auto sm:right-4 sm:bottom-auto sm:w-88",
-              full ? "sm:top-32 sm:max-h-[calc(100%-9rem)]" : "sm:top-0 sm:max-h-full",
+              full ? "sm:top-32 sm:max-h-[calc(100%-9rem)]" : "sm:top-24 sm:max-h-[calc(100%-6rem)]",
             )}
           >
             <PocketProfile key={chosen.name} username={chosen.name} className="p-5" />

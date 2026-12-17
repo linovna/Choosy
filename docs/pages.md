@@ -222,7 +222,8 @@ The rating of each track along the duels: the ratings the ranking showed at the 
   a click keeps it in colour. A finger only reads.
 - The best rated track of the moment under the pointer, or the finger, is heard: going along the chart replays the successive favourites.
   It stops when the pointer leaves. Crossing the chart quickly starts nothing.
-- A curve starts just before the first duel of its track. At most 150 moments are drawn, however many duels there are.
+- A curve starts after the first duel of its track: before, all have the same rating, and that first jump would hide the rest. Its angles are
+  rounded, without ever going past a rating. At most 150 moments are drawn, however many duels there are.
 - Full screen, from a button next to the tabs, to study it: the list goes beside the chart, and every curve has its title when there is room for all.
 
 ### Around the ranking
@@ -372,7 +373,7 @@ and a press anywhere opens their profile. On a smaller one, it leads to the prof
     the profile. A card leads to the profile.
 - "Taste map": is my taste [niche or mainstream](ranking/vectors.md#niche-or-mainstream), and who is around me?
   - In words, with the part of the people whose taste is more common, and on a line from mainstream to niche, where the pictures of my friends are around mine.
-    A friend pressed on the line shows on the map.
+    It is written over the top of the map, which fades under it. Both ends of the line are stretched, where a small difference counts more. A friend pressed on the line shows on the map.
   - Then [everyone as a dot](social-rules.md#the-map-of-tastes). My picture stands out, my friends have theirs, and artists name the parts of the map.
     A name that would cover another, or a face, is left out: coming closer makes room for more.
   - Each crowd is a region with a colour of its own. From far away, nobody can be told apart: the map is a cloud with a sharp edge, under a fine dust, both
@@ -395,7 +396,7 @@ and a press anywhere opens their profile. On a smaller one, it leads to the prof
 Readable with two playlists as with two hundred: the first page gives an overview, the others give everything.
 
 - An arrow at the top left goes back to the page the visitor came from, as it was: a search, for instance.
-- Name, arrival, records (those of the rankings the visitor may see), duels played, friends, friends in common, names on other
+- Name, since when they are on Choosy, records (those of the rankings the visitor may see), duels played, friends, friends in common, names on other
   networks, and the button that remains to be friends: ask, take the request back, accept. A sign on the picture says who is a friend.
   Removing a friend is rare: it is behind three dots at the top right, after a confirmation; the playlists already shared stay shared.
 - On a wide screen, at the right and on every tab: the [compatibility](ranking/compatibility.md), what it feels like in a few words,

@@ -6,6 +6,7 @@ import { Avatar } from "@/components/avatar";
 import { DeleteAccountButton } from "@/components/delete-account";
 import { EditAccountButton } from "@/components/edit-account";
 import { HowLink } from "@/components/how-link";
+import { PageHead } from "@/components/page-head";
 import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
@@ -25,8 +26,8 @@ export function SettingsPage() {
   return (
     <div className="max-w-2xl">
       <title>Settings · Choosy</title>
-      <h1 className="py-6 text-3xl sm:text-4xl">Settings</h1>
-      <div className="flex flex-col gap-5">
+      <PageHead title="Settings" />
+      <div className="mt-2 flex flex-col gap-5">
         {me?.is_guest && (
           <Section title="Keep your rankings">
             <p className="text-sm text-muted-foreground">Without an account, they are deleted after 24 hours, or when you sign out.</p>

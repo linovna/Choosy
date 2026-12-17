@@ -32,10 +32,10 @@ class Stay(NamedTuple):
 
 @dataclass(frozen=True)
 class History:
-    """The ratings at a few moments, the first one before any duel."""
+    """The ratings at a few moments, the last one being now."""
 
     duels: list[int]  # played so far
-    dates: list[datetime]  # of the last of them; of the first duel, for the first moment
+    dates: list[datetime]  # of the last of them
     ratings: dict[int, list[int | None]]
 
 
@@ -103,11 +103,14 @@ class HistoryService:
                 first, *others = inside
                 stays.append(Stay(moment, first.before, (others or [first])[-1].after))
             ratings[track_id] = curve(stays, now=played[0].elo_rating, moments=len(duels))
-        return History(duels, dates, ratings)
+        # Before any duel, there is nothing to draw.
+        return History(duels[1:], dates[1:], {track_id: values[1:] for track_id, values in ratings.items()})
 
 
 def curve(stays: Iterable[Stay], *, now: float, moments: int) -> list[int | None]:
-    """The rating of a track at each moment, None until the one before its first duel.
+    """The rating of a track at each moment, None until the end of its first duel.
+
+    Every track starts with the same rating, and its first duel moves it far at once: that jump would hide the rest.
 
     Between its duels, a track also moves a little when the ratings are refitted. Only where it ends up is known: the
     way there is drawn as a straight line. The last moment is the rating of the ranking.
@@ -115,9 +118,7 @@ def curve(stays: Iterable[Stay], *, now: float, moments: int) -> list[int | None
     values: list[float | None] = [None] * moments
     last = None
     for moment, before, after in [*stays, Stay(moments, now, now)]:
-        if last is None:
-            values[moment - 1] = before
-        else:
+        if last is not None:
             start, idle = values[last], moment - 1 - last
             for i in range(1, idle + 1):
                 values[last + i] = start + (before - start) * i / idle

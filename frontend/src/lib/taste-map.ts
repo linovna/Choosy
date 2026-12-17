@@ -61,6 +61,16 @@ export function rarityVerdict(rarity: number): string {
   return "A mainstream taste";
 }
 
+/**
+ * From a rarity to its place on the line from mainstream to niche, 0 to 1. Most people are around the middle, and few at the
+ * ends, as on a bell curve: there, a small difference of rarity is a large one of taste. (An approximation of its quantiles.)
+ */
+export function alongLine(rarity: number): number {
+  const bell = (share: number) => share ** 0.135 - (1 - share) ** 0.135;
+  const END = 0.99;
+  return 0.5 + bell(Math.min(END, Math.max(1 - END, rarity))) / (2 * bell(END));
+}
+
 /** Where faces go on a line, 0 to 1, for each of them to be seen: in their order, and where they are when there is room. Sorted by `at`. */
 export function spread(faces: { at: number; room: number }[]): number[] {
   const spots = faces.map(({ at }) => at);

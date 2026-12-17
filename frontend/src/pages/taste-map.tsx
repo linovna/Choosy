@@ -11,7 +11,7 @@ import { FullScreen } from "@/components/ui/full-screen";
 import type { FriendOnMap, TasteMap, TastePlace } from "@/lib/api";
 import { exact, percent } from "@/lib/format";
 import { tasteMapQuery, useMe } from "@/lib/queries";
-import { rarityVerdict, spread } from "@/lib/taste-map";
+import { alongLine, rarityVerdict, spread } from "@/lib/taste-map";
 import { useFullScreen } from "@/lib/use-full-screen";
 import { useWideScreen } from "@/lib/wide-screen";
 
@@ -91,8 +91,10 @@ function Rarity({ me, map, onFriend }: RarityProps) {
           {comparedTo(me.rarity)} of {exact(map.nb_people)} people.
         </p>
       </div>
-      <div className="min-w-0 sm:max-w-2xl sm:flex-1">
-        <div className="relative isolate mx-4 mt-3 h-1.5 rounded-full bg-elevated">
+      {/* One word at each end of the line, level with it; under it on a phone, where the line needs the width. */}
+      <div className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-4 text-sm text-muted-foreground sm:w-full sm:max-w-xl sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+        <span className="max-sm:order-1" aria-hidden>Mainstream</span>
+        <div className="relative isolate mx-4 my-3 h-1.5 rounded-full bg-elevated max-sm:col-span-2">
           <span className="absolute inset-y-0 -inset-x-4 -z-10 rounded-full bg-elevated" aria-hidden />
           <ul aria-label="Your friends, from mainstream to niche">
             {friends.map(({ friend, left }) => (
@@ -115,22 +117,19 @@ function Rarity({ me, map, onFriend }: RarityProps) {
           </ul>
           <Me left={mine} />
         </div>
-        <div className="mt-5 flex justify-between text-sm text-muted-foreground" aria-hidden>
-          <span>Mainstream</span>
-          <span>Niche</span>
-        </div>
+        <span className="max-sm:order-1" aria-hidden>Niche</span>
       </div>
     </section>
   );
 }
 
-/** Where each one goes on the line. Friends are often alike: side by side, they would hide one another. */
+/** Where each one goes on the line. Those who are alike overlap, as in a crowd, but nobody is hidden. */
 function onLine(me: TastePlace, friends: FriendOnMap[]) {
-  const room = Math.min(0.05, 0.8 / (friends.length + 2));
+  const room = Math.min(0.025, 0.8 / (friends.length + 3));
   const all = [
-    ...friends.map((friend) => ({ friend, at: friend.rarity, room })),
+    ...friends.map((friend) => ({ friend, at: alongLine(friend.rarity), room })),
     // My picture is larger.
-    { friend: null, at: me.rarity, room: 1.6 * room },
+    { friend: null, at: alongLine(me.rarity), room: 3 * room },
   ].sort((a, b) => a.at - b.at);
   const placed = spread(all).map((at, i) => ({ friend: all[i]!.friend, left: `${100 * at}%` }));
   return {

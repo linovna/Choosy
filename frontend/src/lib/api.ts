@@ -316,10 +316,10 @@ export interface RankedTrack {
 
 /** The ratings at a few moments, evenly spaced in duels. Empty without any duel. */
 export interface RatingHistory {
-  /** Duels played at each moment, from 0. */
+  /** Duels played at each moment. */
   duels: number[];
   dates: string[];
-  /** By track id, the rating at each moment; null before its first duel. */
+  /** By track id, the rating at each moment; null until the end of its first duel. */
   ratings: Record<string, (number | null)[]>;
 }
 

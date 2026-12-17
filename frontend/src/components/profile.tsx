@@ -58,7 +58,7 @@ export function ProfileHeader({ profile }: { profile: Profile | HiddenProfile })
               {relation === "friends" && <span className="float-right h-7 w-8 sm:hidden" aria-hidden />}
               {user.username}
             </h1>
-            {profile.hidden ? <PrivateSign /> : <p className="mt-1 text-muted-foreground sm:mt-2">Since {formatMonth(profile.member_since)}</p>}
+            {profile.hidden ? <PrivateSign /> : <p className="mt-1 text-muted-foreground sm:mt-2">On Choosy since {formatMonth(profile.member_since)}</p>}
             {!profile.hidden && <RecordShelf records={profile.records} toCollection={relation === "self"} className="mt-2 sm:mt-3" />}
           </div>
           {!profile.hidden && (

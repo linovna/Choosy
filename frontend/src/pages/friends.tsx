@@ -3,6 +3,7 @@ import { ChevronDownIcon, UserPlusIcon } from "lucide-react";
 import { useState } from "react";
 import { Link, Navigate, Outlet, useLocation, useSearchParams } from "react-router";
 import { ErrorState } from "@/components/feedback";
+import { PageHead } from "@/components/page-head";
 import { NoOne, PEOPLE_AND_PREVIEW, PeopleLoading, PersonCard, PersonCards, PersonPreview } from "@/components/people";
 import { PendingRequests } from "@/components/pending-requests";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -27,8 +28,8 @@ export function FriendsPage() {
   return (
     <>
       <title>Friends · Choosy</title>
-      <h1 className="pt-6 pb-4 text-3xl sm:text-4xl">Friends</h1>
-      <Tabs label="Friends">
+      <PageHead title="Friends" />
+      <Tabs label="Friends" className={pathname === MAP ? "mb-3" : undefined}>
         <Tab to="/friends" active={pathname === "/friends"}>Your friends</Tab>
         <Tab to={ADD} active={pathname === ADD}>
           Add friends

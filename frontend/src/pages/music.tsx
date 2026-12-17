@@ -4,6 +4,7 @@ import { memo, useDeferredValue, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useShell } from "@/components/app-shell";
 import { EmptyState, ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
+import { PageHead } from "@/components/page-head";
 import { PlaylistCard } from "@/components/playlist-card";
 import { PlaylistMenu } from "@/components/playlist-menu";
 import { RankCover } from "@/components/rank-cover";
@@ -31,10 +32,9 @@ export function MusicPage() {
     <>
       <title>Your music · Choosy</title>
       {!playlists?.length && (
-        <div className="flex items-center justify-between gap-4 pt-4 pb-5 lg:pt-0">
-          <h1 className="text-3xl">Your music</h1>
+        <PageHead title="Your music">
           <ImportButton />
-        </div>
+        </PageHead>
       )}
       {error && !playlists ? (
         <ErrorState error={error} onRetry={() => void refetch()} />
@@ -94,8 +94,7 @@ function Music({ playlists }: { playlists: Playlist[] }) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3 pt-4 pb-4 lg:pt-0">
-        <h1 className="mr-auto text-3xl">Your music</h1>
+      <PageHead title="Your music">
         <SearchField
           label="Search your music"
           placeholder="Title or artist"
@@ -107,8 +106,8 @@ function Music({ playlists }: { playlists: Playlist[] }) {
           className="max-sm:order-last max-sm:w-full sm:w-60"
         />
         <ImportButton />
-      </div>
-      <div className="mb-5 flex items-center gap-4">
+      </PageHead>
+      <div className="mb-6 flex items-center gap-4">
         {hasBoth && (
           <Tabs label="Kind" className="mb-0 min-w-0">
             {[{ value: null, title: "All", items: playlists }, ...byKind(playlists).map((k) => ({ ...k, value: k.items[0]!.kind }))].map(({ value, title }) => (
