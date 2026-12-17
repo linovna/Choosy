@@ -270,4 +270,12 @@ def test_what_earns_the_eyes_is_counted(client, auth, playlist_id, deezer, sessi
         friend = sign_up(client, name)
         befriend(client, auth, friend)
         gold_album(client, friend, session_factory, (900, 600, 700, 800))
-    assert feats(session_factory).favourites_in_common == 2
+    told = feats(session_factory)
+    assert (told.favourites_in_common, told.friends_alike) == (2, 2)
+
+
+def test_constellation_takes_three_favourites_and_two_friends():
+    is_earned = EYES["eyes-night"].is_earned
+    assert is_earned(Feats(favourites_in_common=3, friends_alike=2))
+    assert not is_earned(Feats(favourites_in_common=5, friends_alike=1))
+    assert not is_earned(Feats(favourites_in_common=2, friends_alike=2))

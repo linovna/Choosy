@@ -27,6 +27,18 @@ describe("the mascot on a page", () => {
     unmount();
   });
 
+  it("a delight throws stars, drawn at their size, and leaves none behind", async () => {
+    const eyes = createRef<MascotHandle>();
+    const { container, unmount } = render(<MascotSymbol ref={eyes} />);
+    const stars = () => [...container.querySelectorAll("path[fill^='var(']")];
+    act(() => eyes.current!.play("delight"));
+    await act(() => vi.advanceTimersByTimeAsync(350));
+    expect(stars().some((star) => Number(star.getAttribute("opacity")) > 0.5 && /scale\([1-9]/.test(star.getAttribute("transform")!))).toBe(true);
+    await act(() => vi.advanceTimersByTimeAsync(6000));
+    expect(stars()).toHaveLength(0);
+    unmount();
+  });
+
   it("a click on the name makes the eyes react, most often with a jump", async () => {
     const { container, unmount } = render(<Logo />);
     const eye = container.querySelector("g[transform]:has(> g[clip-path])")!;
