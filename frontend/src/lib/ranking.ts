@@ -16,6 +16,9 @@ export const RECORDS: { name: RecordName; rounds: number }[] = [
   { name: "diamond", rounds: 20 },
 ];
 
+/** The numbers of the first three of a ranking. */
+export const TOP_THREE = "font-bold text-foreground";
+
 export const RECORD_NAMES = RECORDS.map((r) => r.name);
 
 /** The record a ranking has, the next one, and how far it is from it, 0 to 1. */

@@ -191,7 +191,7 @@ From top to bottom: what it is and what the others think of it, the actions, the
 ### Ranking
 
 - Tracks by rating, then in the order of Deezer when ratings are equal, with search, preview, record and rating. A track without any duel shows no rank.
-- The numbers of the first three look like the others: their place says enough. No podium either, here or anywhere else: it would repeat the first rows.
+- The numbers of the first three are bold and white, no more, once each track has played two duels on average. No podium, here or anywhere else: it would repeat the first rows.
 - The rows of an album are those of a playlist, with the cover on each, without the column of the album.
 - A bracket joins the tracks [tied for now](ranking-rules.md#tied-for-now), with one line under the list to say what it means.
 - A [favourite that stands out](ranking-rules.md#a-favourite-that-stands-out) is announced above the list, with its lead and how rare it is.
