@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from itertools import chain
-from typing import Any
+from typing import Any, Protocol
 
 from fastapi import HTTPException, status
 from sqlalchemy import ColumnElement, and_, delete, false, func, or_, select, union
@@ -536,7 +537,16 @@ class PlaylistService:
         return rows
 
 
-def precision_of(ranked: list[PlaylistTrack]) -> tuple[list[int | None], int | None]:
+class RankedRow(Protocol):
+    """A track in a ranking: that of a playlist, or of one of the people who rank it together."""
+
+    track_id: Any
+    elo_rating: Any
+    doubt: Any
+    matches_played: Any
+
+
+def precision_of(ranked: Sequence[RankedRow]) -> tuple[list[int | None], int | None]:
     """What the duels do not say yet, and what they already say: the groups of ties, then how rare the favourite is."""
     played = [pt for pt in ranked if pt.matches_played]
     groups = dict(

@@ -271,3 +271,37 @@ def test_a_playlist_goes_with_the_account_of_its_owner(client, auth, max_auth, s
     assert names(client, max_auth)["friends"] == []
     with session_factory() as db:
         assert db.scalars(select(Comparison)).all() == []
+
+
+def own_ranking(client, auth, playlist_id, member_auth) -> list[dict]:
+    url = f"{API}/playlists/{playlist_id}/members/{my_id(client, member_auth)}/tracks"
+    res = client.get(url, headers=auth)
+    assert res.status_code == 200, res.text
+    return res.json()
+
+
+def test_each_person_has_a_ranking_of_their_own(client, auth, max_auth, shared):
+    for _ in range(3):
+        answer(client, auth, shared, 101, 102)
+        answer(client, max_auth, shared, 102, 101)
+    answer(client, max_auth, shared, 103, 101, "S")
+    before = ranking(client, auth, shared)
+
+    for viewer in (auth, max_auth):
+        leas, maxs = (own_ranking(client, viewer, shared, who) for who in (auth, max_auth))
+        assert (leas[0]["track"]["track_id"], maxs[0]["track"]["track_id"]) == (101, 102)
+        assert (leas[0]["matches_played"], leas[0]["wins"], leas[0]["losses"]) == (3, 3, 0), "theirs only"
+        assert leas[0]["elo_rating"] > before[101]["elo_rating"]
+        assert len(leas) == len(maxs) == len(before)
+    assert ranking(client, auth, shared) == before, "looking changes nothing"
+
+
+def test_the_ranking_of_each_person_is_for_those_who_rank_it(client, auth, max_auth, shared):
+    play(client, max_auth, shared)
+    zoe = sign_up(client, "zoe")
+    url = f"{API}/playlists/{shared}/members"
+    assert client.get(f"{API}/playlists/{shared}", headers=zoe).status_code == 200, "the common one is public"
+    assert client.get(f"{url}/{my_id(client, max_auth)}/tracks", headers=zoe).status_code == 404
+    assert client.get(f"{url}/{my_id(client, zoe)}/tracks", headers=auth).status_code == 404, "does not rank it"
+    client.delete(f"{url}/{my_id(client, max_auth)}", headers=max_auth)
+    assert client.get(f"{url}/{my_id(client, max_auth)}/tracks", headers=auth).status_code == 404, "left"

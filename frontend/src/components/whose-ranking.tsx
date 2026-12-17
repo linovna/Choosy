@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import { Avatar, profilePath } from "@/components/avatar";
 import { buttonVariants } from "@/components/ui/button";
-import type { Playlist } from "@/lib/api";
+import type { Person, Playlist } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { playlistsQuery } from "@/lib/queries";
 
@@ -21,8 +21,8 @@ export function useMine({ kind, deezer_id, role }: Playlist) {
   return same.find((p) => p.role === "owner") ?? same[0];
 }
 
-/** Says whose ranking this is, in the colours of their picture, and leads back to mine: in white, which goes with them all. */
-export function WhoseRanking({ playlist: { owner }, mine }: { playlist: Playlist; mine: Playlist | undefined }) {
+/** A picture and a few words over the page, in the colours of the picture. */
+export function RankingBanner({ person, title, detail, children }: { person: Person; title: ReactNode; detail?: ReactNode; children?: ReactNode }) {
   const still = useReducedMotion();
   return (
     <motion.div
@@ -32,27 +32,45 @@ export function WhoseRanking({ playlist: { owner }, mine }: { playlist: Playlist
       className="relative isolate mb-7 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 overflow-hidden rounded-2xl bg-elevated p-3 sm:pr-4"
     >
       <div className="pointer-events-none absolute inset-0 -z-10 opacity-45 blur-2xl saturate-150" aria-hidden>
-        <Avatar person={owner} className="absolute top-1/2 left-0 size-full -translate-y-1/2 scale-125 rounded-none object-cover" />
+        <Avatar person={person} className="absolute top-1/2 left-0 size-full -translate-y-1/2 scale-125 rounded-none object-cover" />
       </div>
-      <p className="flex min-w-0 items-center gap-3 text-lg font-bold">
+      <div className="flex min-w-0 items-center gap-3">
         <motion.span
+          key={person.user_id}
           initial={still ? false : { scale: 2.4, rotate: -14 }}
           animate={{ scale: 1, rotate: 0 }}
           transition={{ ...SPRING, damping: 16, delay: 0.08 }}
           className="shrink-0 rounded-full ring-2 ring-foreground"
         >
-          <Avatar person={owner} className="size-11" />
+          <Avatar person={person} className="size-11" />
         </motion.span>
-        <span className="min-w-0 truncate">
+        <div className="min-w-0">
+          <p className="truncate text-lg font-bold">{title}</p>
+          {detail && <p className="text-sm text-foreground/80">{detail}</p>}
+        </div>
+      </div>
+      {children}
+    </motion.div>
+  );
+}
+
+/** Says whose ranking this is, and leads back to mine: in white, which goes with all the colours. */
+export function WhoseRanking({ playlist: { owner }, mine }: { playlist: Playlist; mine: Playlist | undefined }) {
+  return (
+    <RankingBanner
+      person={owner}
+      title={
+        <>
           <Link to={profilePath(owner.username)} className="hover:underline">{owner.username}</Link>’s ranking
-        </span>
-      </p>
+        </>
+      }
+    >
       {mine && (
         <Link to={`/playlists/${mine.playlist_id}`} state={BACK} className={cn(buttonVariants({ variant: "light" }), "max-sm:w-full")}>
           <ArrowLeftIcon /> Back to mine
         </Link>
       )}
-    </motion.div>
+    </RankingBanner>
   );
 }
 

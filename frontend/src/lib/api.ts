@@ -612,6 +612,8 @@ export const api = {
 
   history: (id: number) => request<RatingHistory>("GET", `/playlists/${id}/history`),
   members: (id: number) => request<Member[]>("GET", `/playlists/${id}/members`),
+  /** The ranking from the duels of one of them only. */
+  memberTracks: (id: number, userId: number) => request<RankedTrack[]>("GET", `/playlists/${id}/members/${userId}/tracks`),
   addMember: (id: number, userId: number) => request<Member[]>("POST", `/playlists/${id}/members`, { user_id: userId }),
   removeMember: (id: number, userId: number) => request<{ ok: true }>("DELETE", `/playlists/${id}/members/${userId}`),
 

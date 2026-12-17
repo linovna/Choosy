@@ -44,6 +44,9 @@ with its lead and how rare it is. It waits until every track is placed.
 shows the mean. Someone who plays ten times more does not weigh ten times more, and a newcomer moves the ranking little
 by little. Every rating moves at each answer.
 
+The ranking of one person of the group is computed when it is looked at, from all their duels in it and nothing else, as if they
+ranked alone. It is therefore not the rating that the mean takes, which stays near the common one.
+
 ### Over the years
 
 Tastes move. A year after the first duel of a period, the next answer opens another one (`PERIOD`): the ratings become

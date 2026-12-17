@@ -674,6 +674,7 @@ describe("shared playlist", () => {
       "GET /playlists/1": current,
       "GET /playlists/1/tracks": () => [{ track: track(1), elo_rating: 800, matches_played: 0, wins: 0, losses: 0, draws: 0 }],
       "GET /playlists/1/members": () => members,
+      [`GET /playlists/1/members/${max.user_id}/tracks`]: () => [{ track: track(2), elo_rating: 900, matches_played: 5, wins: 5, losses: 0, draws: 0 }],
       "POST /playlists/1/members": (body) => {
         members.push({ ...[max, zoe].find((p) => p.user_id === (body as { user_id: number }).user_id)!, is_owner: false, nb_comparisons: 0 });
         return members;
@@ -695,15 +696,26 @@ describe("shared playlist", () => {
     expect(screen.getByRole("button", { name: "Add zoe" })).toBeInTheDocument();
   });
 
-  test("a member sees who is in, and can only leave", async () => {
+  test("each person has a ranking of their own", async () => {
     const { calls, router } = setup({ owner: max, others: [person(1, "lea")] });
-    await userEvent.click(await screen.findByRole("button", { name: "Shared: 2 people" }));
-    const dialog = await screen.findByRole("dialog");
-    expect(await within(dialog).findByText("Owner, 5 duels")).toBeInTheDocument();
-    expect(within(dialog).queryByText("Your friends")).not.toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    const people = within(await screen.findByRole("navigation", { name: "Whose ranking" }));
+    expect(screen.getByText(/shared ranking/)).toHaveTextContent("max’s shared ranking");
+    expect(people.getByRole("link", { name: "Together" })).toHaveAttribute("aria-current", "true");
+    await userEvent.click(people.getByRole("link", { name: "max" }));
+    expect(await screen.findByText("Song 2")).toBeInTheDocument();
+    expect(screen.queryByText("Song 1")).not.toBeInTheDocument();
+    expect(screen.getByText(/own ranking/)).toHaveTextContent("max’s own ranking");
+    expect(screen.getByText("From their 5 duels here, without those of the others.")).toBeInTheDocument();
+    expect(router.state.location.search).toBe(`?by=${max.user_id}`);
+    expect(calls.some((c) => c.key === `GET /playlists/1/members/${max.user_id}/tracks`)).toBe(true);
+    await userEvent.click(people.getByRole("link", { name: "Together" }));
+    expect(await screen.findByText("Song 1")).toBeInTheDocument();
+  });
 
-    expect(screen.getByText("Song 1")).toBeInTheDocument();
+  test("a member can only leave", async () => {
+    const { calls, router } = setup({ owner: max, others: [person(1, "lea")] });
+    expect(await screen.findByText("Song 1")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Share" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Remove Song 1" })).not.toBeInTheDocument();
     await userEvent.click(await screen.findByRole("button", { name: "Options for Road trip" }));
     expect(screen.queryByRole("menuitem", { name: "Update from Deezer" })).not.toBeInTheDocument();

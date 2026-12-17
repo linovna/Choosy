@@ -24,11 +24,14 @@ A playlist has one owner, who can add friends as members. There is still one ran
 | | Owner | Member |
 |---|---|---|
 | See, play duels | yes | yes |
+| See what each person thinks | yes | yes |
 | Update from Deezer, remove a track | yes | no |
 | Rename, change the cover, hide, start over, delete | yes | no |
 | Add a friend, take someone out | yes | no |
 | Leave | no | yes |
 
+- Those who rank it see the [ranking of each](ranking-rules.md#several-people) of them, a closed profile included. A visitor sees only
+  the common one, and someone who left is no longer shown apart.
 - Only a friend can be added, without a second confirmation. Ending the friendship does not end the sharing.
 - The duels of someone who leaves stay, and so do those of a deleted account, without a name.
 - Deleting one's account deletes the playlists one owns, for everyone who ranks them, with all their duels.
@@ -63,8 +66,8 @@ One choice for the whole account:
 - A playlist can be **hidden**: it leaves the profile, and only the people who rank it can open it.
 - To the others, a closed profile is a name, a picture and a button to ask for friendship. Nothing else shows, not even by a
   direct link to a playlist.
-- A visitor sees the ranking and plays the previews, and can import the same music to rank it. The duels, their history and the list
-  of members are for those who rank it.
+- A visitor sees the ranking and plays the previews, and can import the same music to rank it. The duels, their history, the list
+  of members and the ranking of each are for those who rank it.
 - People who already rank a shared playlist stay in it, whatever its owner chooses.
 
 ## What a profile shows

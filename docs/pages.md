@@ -234,10 +234,13 @@ The rating of each track along the duels: the ratings the ranking showed at the 
   how many duels are missing. A guest is invited to create an account instead.
 - Once copied or sent, the button says it itself: its icon turns into a tick being drawn, and a wave leaves it. No message elsewhere.
 - Sending the link is the only thing this window asks. A quiet row under it, "Rank together", leads to a second view: the people who
-  rank the playlist, with the duels each played. The owner adds friends there and takes people out. Once shared, their pictures are
-  next to the button, except on a phone, and open this view. A member has only that.
+  rank the playlist, with the duels each played. The owner adds friends there and takes people out.
 - Deleting or starting over a shared playlist says that everyone loses it.
-- "Hidden" follows the figures when the owner keeps it off their profile; the members see the owner's name, which leads to their profile.
+- "Hidden" follows the figures when the owner keeps it off their profile.
+- A ranking made together opens under a banner: "David's shared ranking", or "Your shared ranking", and one line that says what it is.
+  On it, "Together" and each person, "You" included: choosing one shows [their own ranking](ranking-rules.md#several-people), in the
+  list and in "Track by track", and the banner takes their colours and says how many duels it rests on. The history and "Everyone" are
+  not of one person: they go back to "Together". The choice is in the address.
 - The ranking of someone else opens under a banner with their picture, its colours and "max's ranking"; the name leads to their
   profile. It unfolds while the list comes in from the right; the cover and the title stay, since the music is the same. "Back to
   mine" leads to one's own ranking, which comes in from the left. Without one, the main button is "Rank it too".

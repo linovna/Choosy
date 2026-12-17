@@ -1,9 +1,13 @@
-import type { Playlist, RecordName } from "@/lib/api";
+import type { Playlist, RankedTrack, RecordName } from "@/lib/api";
 
 /** Duels a track needs to find its level. */
 export const PLACEMENT_MATCHES = 5;
 /** Two duels per track on average: before that, the top 3 is mostly luck. */
 export const PODIUM_FROM = 0.4;
+
+/** How far the placement of these tracks is, 0 to 1, as the server counts it for a whole ranking. */
+export const placementOf = (tracks: RankedTrack[]) =>
+  tracks.reduce((sum, t) => sum + Math.min(t.matches_played, PLACEMENT_MATCHES), 0) / Math.max(1, tracks.length * PLACEMENT_MATCHES);
 
 /** Duels that every track must have played to earn each record, as on the server. */
 export const RECORDS: { name: RecordName; rounds: number }[] = [

@@ -172,7 +172,7 @@ export function HowItWorksPage() {
         <Section id="friends">
           <p>
             <Term>Ranking together.</Term> One person, one voice. Each has their own rating of each song, and the ranking shows the average. Playing
-            ten times more does not weigh ten times more.
+            ten times more does not weigh ten times more. You can also look at the ranking of each person, made from their duels only.
           </p>
           <p>
             <Term>Compatibility.</Term> The chance that you and someone else would pick the same of two songs. At 50%, your tastes have nothing to do

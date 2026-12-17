@@ -24,6 +24,9 @@ export const historyQuery = (id: number) =>
   queryOptions({ queryKey: ["playlists", id, "history"], queryFn: () => api.history(id) });
 export const membersQuery = (id: number) =>
   queryOptions({ queryKey: ["playlists", id, "members"], queryFn: () => api.members(id) });
+/** Under the tracks: what puts the ranking of all out of date does the same to that of each. */
+export const memberTracksQuery = (id: number, userId: number) =>
+  queryOptions({ queryKey: ["playlists", id, "tracks", userId], queryFn: () => api.memberTracks(id, userId) });
 export const albumSearchQuery = (q: string) =>
   queryOptions({ queryKey: ["albums", "search", q], queryFn: () => api.searchAlbums(q) });
 export const deezerSearchQuery = (q: string) =>
@@ -150,6 +153,7 @@ export const keep = {
   withoutTrack: (client: QueryClient, playlist: Playlist, trackId: number) =>
     Promise.all([
       patch<RankedTrack[]>(client, tracksQuery(playlist.playlist_id).queryKey, (rows) => rows.filter((r) => r.track.track_id !== trackId)),
+      client.invalidateQueries({ queryKey: tracksQuery(playlist.playlist_id).queryKey, predicate: ({ queryKey }) => queryKey.length > 3 }),
       client.invalidateQueries({ queryKey: historyQuery(playlist.playlist_id).queryKey }),
       keep.playlist(client, playlist),
     ]),

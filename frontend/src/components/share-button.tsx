@@ -14,42 +14,21 @@ import { Dialog, ErrorText } from "@/components/ui/dialog";
 import { SwitchField } from "@/components/ui/switch";
 import { api, type Playlist } from "@/lib/api";
 import { plural } from "@/lib/format";
-import { cn } from "@/lib/cn";
 import { hasShareMenu, inviteUrl } from "@/lib/invites";
 import { authorOf } from "@/lib/kinds";
 import { friendsQuery, inviteLinkQuery, keep, membersQuery, useMe, usePlaylistMutation } from "@/lib/queries";
 
-/** Sends the ranking to a friend. Once several people rank it, their pictures open the window on them. */
+/** Sends the ranking to a friend, or ranks it with them: for its owner only. */
 export function ShareButton({ playlist, onSignUp }: { playlist: Playlist; onSignUp: () => void }) {
   const [open, setOpen] = useState(false);
-  const [onPeople, setOnPeople] = useState(false);
-  const show = (people: boolean) => {
-    setOnPeople(people);
-    setOpen(true);
-  };
   const { data: me } = useMe();
-  const shared = playlist.nb_members > 0;
-  const { data: members } = useQuery({ ...membersQuery(playlist.playlist_id), enabled: shared && playlist.role !== "viewer" });
-  if (!me || playlist.role === "viewer") return null;
+  if (!me || playlist.role !== "owner") return null;
 
   return (
     <>
-      {playlist.role === "owner" && (
-        <Button variant="secondary" size="lg" onClick={() => show(false)} className="max-sm:px-4">
-          <ShareIcon /> Share
-        </Button>
-      )}
-      {shared && (
-        <button
-          type="button"
-          onClick={() => show(true)}
-          aria-label={`Shared: ${plural(playlist.nb_members + 1, "person", "people")}`}
-          // A phone has no room for both, and "Share" opens the same window.
-          className={cn("flex h-10 items-center rounded-full px-1.5 transition-colors hover:bg-foreground/10", playlist.role === "owner" && "max-sm:hidden")}
-        >
-          {members && <AvatarStack people={members} />}
-        </button>
-      )}
+      <Button variant="secondary" size="lg" onClick={() => setOpen(true)} className="max-sm:px-4">
+        <ShareIcon /> Share
+      </Button>
       {me.is_guest ? (
         <Dialog open={open} onOpenChange={setOpen} title="Share" description="Your friends rank the same music, then you see how much you agree. It takes an account, so that your ranking is still there when they answer.">
           <Button
@@ -63,7 +42,7 @@ export function ShareButton({ playlist, onSignUp }: { playlist: Playlist; onSign
           </Button>
         </Dialog>
       ) : (
-        <ShareDialog playlist={playlist} open={open} onOpenChange={setOpen} onPeople={onPeople} />
+        <ShareDialog playlist={playlist} open={open} onOpenChange={setOpen} />
       )}
     </>
   );
@@ -73,18 +52,16 @@ interface ShareDialogProps {
   playlist: Playlist;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Opens on the people who rank it together. */
-  onPeople?: boolean;
 }
 
 /** One thing to do, send the link. Ranking together is rarer and takes choosing people: it has a view of its own, the only one of a member. */
-export function ShareDialog({ playlist, open, onOpenChange, onPeople = false }: ShareDialogProps) {
+export function ShareDialog({ playlist, open, onOpenChange }: ShareDialogProps) {
   const isOwner = playlist.role === "owner";
-  const [people, setPeople] = useState(onPeople);
+  const [people, setPeople] = useState(false);
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
-    if (open) setPeople(onPeople);
+    if (open) setPeople(false);
   }
   if (!isOwner || people)
     return (
@@ -92,7 +69,7 @@ export function ShareDialog({ playlist, open, onOpenChange, onPeople = false }: 
         open={open}
         onOpenChange={onOpenChange}
         title="Rank together"
-        description={isOwner && "Invite your friends to rank it with you."}
+        description={`One ranking for all of you: its ratings are the average of everyone’s.${isOwner ? " Add friends to rank it with you." : ""}`}
         onBack={isOwner ? () => setPeople(false) : undefined}
       >
         <People playlist={playlist} isOwner={isOwner} />
