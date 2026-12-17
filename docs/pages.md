@@ -445,7 +445,7 @@ Skins (`/collection`), where it opens, with a dot on the tab while some are new:
 - Each skin has its own motion, like the record that turns: the heart beats, the disco ball swings. For some, each part plays its
   role: the turntable plays, the moon leaves the sun and comes back, the look has the moods of the mascot, the owl spreads its wings. It plays when the pointer comes
   over the card, here as on every cover, and when the skin is chosen. Not with "reduce motion".
-- The owl has a second one, a surprise: one time in four, it turns its head all the way round. Those side by side do the same.
+- The owl has a second one: one time in two, by chance, it turns its head all the way round. Those side by side do the same.
 - A diamond does more, whatever its skin, since it is hard to earn: it swells and glows, a light split as by a prism crosses it, sparks
   fly, and the facets of the cut stone and of the disco ball flash. On the wall, it also sparkles on its own.
 - "Yours": a touch wears another one, at once and everywhere. Under its name, the feat that earned it, to look back on. Those earned since the last visit are marked "New".
