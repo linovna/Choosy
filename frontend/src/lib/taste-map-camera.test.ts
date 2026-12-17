@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
-import { centred, CLOSEST, moved, nearer, WHOLE, within, zoomed } from "@/lib/taste-map-camera";
+import { centred, moved, nearer, WHOLE, within, zoomed } from "@/lib/taste-map-camera";
 
-const SIZE = { width: 800, height: 400 };
+const SIZE = { width: 800, height: 400, closest: 8 };
 const onMap = (screen: number, offset: number, zoom: number) => (screen - offset) / zoom;
 
 test("what is under the pointer stays under it while zooming, on the way too", () => {
@@ -14,7 +14,7 @@ test("what is under the pointer stays under it while zooming, on the way too", (
 test("the view never leaves the map, nor goes too close", () => {
   expect(moved(WHOLE, 50, -50, SIZE)).toEqual(WHOLE);
   expect(within({ zoom: 2, x: -5000, y: 90 }, SIZE)).toEqual({ zoom: 2, x: -800, y: 0 });
-  expect(zoomed(WHOLE, 1000, { x: 0, y: 0 }, SIZE).zoom).toBe(CLOSEST);
+  expect(zoomed(WHOLE, 1000, { x: 0, y: 0 }, SIZE).zoom).toBe(SIZE.closest);
   expect(zoomed(zoomed(WHOLE, 3, { x: 10, y: 10 }, SIZE), 0.01, { x: 700, y: 300 }, SIZE)).toEqual(WHOLE);
 });
 

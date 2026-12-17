@@ -66,17 +66,57 @@ def test_a_common_taste_has_more_company(families):
 
 
 def test_the_map_keeps_the_families_apart_and_stays_still(families):
-    _, space = families
-    spots = taste_map.draw(space.people)
+    data, space = families
+    pull = taste_map.pulls(space.people, data, data.tracks // SONGS)
+    spots = taste_map.draw(space.people, pull)
     assert np.abs(spots).max() == pytest.approx(1)
     gaps = np.linalg.norm(spots[:, None] - spots, axis=2)
     np.fill_diagonal(gaps, np.inf)
     nearest = gaps.argmin(1)
     assert ((nearest < PER_FAMILY) == (np.arange(len(spots)) < PER_FAMILY)).mean() > 0.97
-    again = taste_map.draw(space.people, spots)
-    assert np.linalg.norm(again - spots, axis=1).mean() < 0.15
+    again = taste_map.draw(space.people, pull, spots)
+    middles = [np.array([all[:PER_FAMILY].mean(0), all[PER_FAMILY:].mean(0)]) for all in (spots, again)]
+    assert np.linalg.norm(middles[0] - middles[1], axis=1).max() < 0.3
     settled = taste_map.settle(space.people[:5], space.people, spots)
     assert np.linalg.norm(settled - spots[:5], axis=1).max() < 0.5
+
+
+def test_what_two_people_share_is_weighed_as_in_the_compatibility(families):
+    data, space = families
+    shared = taste_map._Shared.group(data, data.tracks // SONGS, 2 * PER_FAMILY)
+    likeness, weight = shared.between(np.array([0]), np.arange(1, 2 * PER_FAMILY)[None])
+    albums = [
+        {
+            album: dict(zip(data.tracks[of].tolist(), data.love[of].tolist(), strict=True))
+            for album in np.unique(data.tracks[data.people == person] // SONGS).tolist()
+            if (of := (data.people == person) & (data.tracks // SONGS == album)).any()
+        }
+        for person in range(2 * PER_FAMILY)
+    ]
+    for other in (1, 2, PER_FAMILY + 3):
+        common = albums[0].keys() & albums[other].keys()
+        expected = sum(
+            love * albums[other][album][track] for album in common for track, love in albums[0][album].items()
+        )
+        assert likeness[0, other - 1] == pytest.approx(expected, abs=1e-3)
+        assert (weight[0, other - 1] > 0) == bool(common)
+
+
+def test_the_push_read_on_the_grid_is_the_one_of_everybody():
+    spots = np.random.default_rng(0).normal(0, 15, (400, 2))
+    gaps = spots[:, None] - spots
+    near = 1 / (1 + (gaps**2).sum(2))
+    np.fill_diagonal(near, 0)
+    exact = (gaps * (near**2)[:, :, None]).sum(1) / near.sum()
+    pushed = taste_map._Grid.around(spots).push(spots)
+    assert np.linalg.norm(pushed - exact) < 0.15 * np.linalg.norm(exact)
+
+
+def test_the_newcomer_goes_to_one_group_not_between_two():
+    among = taste_model.unit(np.array([[1, 0.1], [1, 0.12], [1, 0.08], [1, -0.1]], np.float32))
+    spots = np.array([[0.5, 0.5], [0.52, 0.5], [0.5, 0.52], [-0.8, -0.8]], np.float32)
+    place = taste_map.settle(taste_model.unit(np.array([[1, 0]], np.float32)), among, spots)[0]
+    assert np.linalg.norm(place - 0.5) < 0.1
 
 
 def test_the_columns_have_the_size_of_the_vectors():

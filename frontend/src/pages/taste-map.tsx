@@ -19,7 +19,7 @@ export function TasteMapPage() {
   const full = useFullScreen();
   if (error && !data) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (!data) return <Skeleton className="h-[60dvh] rounded-3xl" />;
-  if (data.dots.length === 0)
+  if (data.crowd.length === 0)
     return (
       <NoOne title="The map needs a crowd">
         It opens once {exact(data.people_needed)} people have ranked something. There are {exact(data.nb_people)} so far.

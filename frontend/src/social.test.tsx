@@ -162,11 +162,13 @@ test("the map says how rare my taste is, and leads to my friends", async () => {
     "GET /users/me": () => lea,
     "GET /playlists": () => [],
     "GET /friends": () => ({ friends: [max], received: [], sent: [] }),
+    "GET /taste/map/dots": () => ({ dots: [0, 0, 5000, 5000], names: ["zoe", null] }),
     "GET /taste/map": () => ({
       nb_people: 1500,
       people_needed: 200,
-      dots: [0, 0, 500, 500, -500, 250],
-      names: ["zoe", null, null],
+      version: 1,
+      crowd: [12880, 900, 14000, 600],
+      levels: 1,
       landmarks: [{ name: "Stromae", x: -0.5, y: 0.2 }],
       friends: [{ ...max, x: 0.4, y: 0.4 }],
       me: { x: 0, y: 0.1, rarity: 0.83, share: 0.04, is_sure: true },
@@ -184,7 +186,8 @@ test("a friend on the map opens a preview, and Escape closes it before the full 
     "GET /users/me": () => lea,
     "GET /playlists": () => [],
     "GET /friends": () => ({ friends: [max], received: [], sent: [] }),
-    "GET /taste/map": () => ({ nb_people: 1500, people_needed: 200, dots: [0, 0], names: [null], landmarks: [], friends: [{ ...max, x: 0.4, y: 0.4 }], me: null }),
+    "GET /taste/map/dots": () => ({ dots: [0, 0, 5000, 5000], names: ["zoe", null] }),
+    "GET /taste/map": () => ({ nb_people: 1500, people_needed: 200, version: 1, crowd: [12880, 1500], levels: 1, landmarks: [], friends: [{ ...max, x: 0.4, y: 0.4 }], me: null }),
     "GET /profiles": () => ({ hidden: true, user: max, relation: "friends" }),
   });
   renderApp("/friends/map");
@@ -205,7 +208,8 @@ test("without enough people, the map says what it waits for", async () => {
     "GET /users/me": () => lea,
     "GET /playlists": () => [],
     "GET /friends": () => ({ friends: [], received: [], sent: [] }),
-    "GET /taste/map": () => ({ nb_people: 12, people_needed: 200, dots: [], names: [], landmarks: [], friends: [], me: null }),
+    "GET /taste/map/dots": () => ({ dots: [0, 0, 5000, 5000], names: ["zoe", null] }),
+    "GET /taste/map": () => ({ nb_people: 12, people_needed: 200, version: 0, crowd: [], levels: 0, landmarks: [], friends: [], me: null }),
   });
   renderApp("/friends/map");
   expect(await screen.findByRole("heading", { name: "The map needs a crowd" })).toBeInTheDocument();

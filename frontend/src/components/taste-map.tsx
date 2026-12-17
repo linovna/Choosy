@@ -9,9 +9,11 @@ import type { TasteMap } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { exact } from "@/lib/format";
 import { useMe } from "@/lib/queries";
-import { frame, nearest, readable, shapeOf, spotsOf, type Spot } from "@/lib/taste-map";
-import { centred, CLOSEST, moved, WHOLE, zoomed, type Camera } from "@/lib/taste-map-camera";
-import { dotRadius, dotsShown, prepare, type Draw } from "@/lib/taste-map-draw";
+import { frame, nearest, readable, shapeOf, type Someone, type Spot } from "@/lib/taste-map";
+import { centred, moved, WHOLE, zoomed, type Camera } from "@/lib/taste-map-camera";
+import { dotRadius, prepare, type Draw } from "@/lib/taste-map-draw";
+import { closestOf, dotsShown, useSquares } from "@/lib/taste-squares";
+import { placesOf } from "@/lib/taste-terrain";
 import { useGlide, useHand, useSize, useWheel } from "@/lib/use-map-view";
 
 const STEP = 1.8;
@@ -19,17 +21,6 @@ const STEP = 1.8;
 const CLOSE = 2.2;
 /** In pixels, how far from a dot a press still counts: a finger is wider than a pointer. */
 const REACH = { mouse: 12, touch: 22 };
-
-/** `name` is null for someone who may not be named. */
-type Someone = Spot & { name: string | null };
-
-/** The same list for the page and for the full screen: what is drawn from it is kept with it. */
-const known = new WeakMap<TasteMap, Someone[]>();
-function peopleOf(map: TasteMap): Someone[] {
-  const people = known.get(map) ?? spotsOf(map.dots).map((spot, i) => ({ ...spot, name: map.names[i] ?? null }));
-  known.set(map, people);
-  return people;
-}
 
 interface TasteMapViewProps {
   map: TasteMap;
@@ -39,7 +30,7 @@ interface TasteMapViewProps {
   corner: ReactNode;
 }
 
-/** Everyone on a canvas, for there are thousands; what has a name is above, as text and links, and follows. */
+/** Everyone on a canvas, for there are thousands, who come as one gets closer; what has a name is above, as text and links, and follows. */
 export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
   const { data: user } = useMe();
   const { landmarks, friends, me } = map;
@@ -47,10 +38,11 @@ export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
   const area = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const size = useSize(box);
-  const { width, height } = size;
-  const people = peopleOf(map);
-  const framed = useMemo(() => frame(me ? [...people, me] : people, width || 1, height || 1, width < 640 ? 32 : full ? 100 : 56), [people, me, width, height, full]);
+  const { width, height } = useSize(box);
+  const size = useMemo(() => ({ width, height, closest: closestOf(map.levels) }), [width, height, map.levels]);
+  const places = useMemo(() => placesOf(map.crowd), [map.crowd]);
+  const framed = useMemo(() => frame(me ? [...places, me] : places, width || 1, height || 1, width < 640 ? 32 : full ? 100 : 56), [places, me, width, height, full]);
+  const { squares, follow } = useSquares(map, framed, size);
   const { place, scale } = framed;
 
   const [pointed, setPointed] = useState<Someone | null>(null);
@@ -67,6 +59,7 @@ export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
   }, [landmarks, friends, me, place, closeness, width, height]);
 
   const draw = useRef<Draw>(null);
+  const drawn = useRef(squares);
   const pinUp = useCallback(
     ({ zoom, x, y }: Camera) => {
       for (const pin of box.current?.querySelectorAll<HTMLElement>("[data-x]") ?? []) {
@@ -78,13 +71,14 @@ export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
   );
   const show = useCallback(
     (camera: Camera) => {
-      draw.current?.(camera);
+      draw.current?.(camera, drawn.current);
       pinUp(camera);
+      follow(camera);
       // One finger scrolls the page as long as there is nothing to move. In full screen, there is no page.
       if (box.current) box.current.style.touchAction = full || camera.zoom > 1 ? "none" : "pan-y";
       setCloseness(2 ** (Math.round(Math.log2(camera.zoom) * 3) / 3));
     },
-    [pinUp, full],
+    [pinUp, follow, full],
   );
   const { look, target, camera } = useGlide(show);
   // What has just appeared is put in its place before it is seen.
@@ -93,14 +87,18 @@ export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
   const before = useRef({ width: 0, height: 0 });
   useEffect(() => {
     if (!canvas.current || width === 0) return;
-    draw.current = prepare(canvas.current, people, framed, width, height);
+    draw.current = prepare(canvas.current, map.crowd, framed, width, height);
     // The window changes its size: the same place stays in the middle.
     const { zoom, x, y } = target.current;
     const was = before.current;
     const middle = was.width > 0 ? { left: (was.width / 2 - x) / (zoom * was.width), top: (was.height / 2 - y) / (zoom * was.height) } : { left: 0.5, top: 0.5 };
     before.current = { width, height };
-    look(centred(middle, zoom, { width, height }), true);
-  }, [people, framed, width, height, look, target]);
+    look(centred(middle, zoom, size), true);
+  }, [map.crowd, framed, width, height, size, look, target]);
+  useEffect(() => {
+    drawn.current = squares;
+    draw.current?.(camera.current, squares);
+  }, [squares, camera]);
 
   const zoom = (by: number, around = { x: width / 2, y: height / 2 }) => look(zoomed(target.current, by, around, size));
   const find = (spot: Spot) => look(centred(place(spot), Math.max(4, target.current.zoom), size));
@@ -116,10 +114,12 @@ export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
     if (width >= 640) look(moved(target.current, Math.min(0, width - 420 - at.x), 0, size));
     else look(moved(target.current, 0, Math.min(0, height * 0.35 - at.y), size));
   };
+  /** The people that can be told apart from here. */
+  const seen = () => squares.filter(({ level }) => dotsShown(camera.current.zoom, level) >= 0.5).flatMap((square) => square.people);
   const under = (event: { clientX: number; clientY: number }, reach: number) => {
     if (!box.current || dotsShown(camera.current.zoom) < 0.5) return null;
     const { left, top } = box.current.getBoundingClientRect();
-    return nearest(people, { x: event.clientX - left, y: event.clientY - top }, reach, place, camera.current, size);
+    return nearest(seen(), { x: event.clientX - left, y: event.clientY - top }, reach, place, camera.current, size);
   };
   useEffect(() => {
     if (!chosen) return;
@@ -164,7 +164,7 @@ export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
     else if (event.key === "-") zoom(1 / STEP);
     else if (event.key === "0") look(WHOLE);
     else if (event.key === "Enter") {
-      const someone = nearest(people.filter(({ name }) => name), { x: width / 2, y: height / 2 }, Infinity, place, camera.current, size);
+      const someone = nearest(squares.flatMap((square) => square.people).filter(({ name }) => name), { x: width / 2, y: height / 2 }, Infinity, place, camera.current, size);
       if (someone?.name) {
         if (target.current.zoom < CLOSE) find(someone);
         choose({ ...someone, name: someone.name });
@@ -183,7 +183,7 @@ export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
         role="group"
         tabIndex={0}
         aria-label="Map of tastes. Arrows move it, plus and minus zoom, Enter shows who is in the middle."
-        style={full ? undefined : { aspectRatio: shapeOf(people) }}
+        style={full ? undefined : { aspectRatio: shapeOf(places) }}
         className={cn(
           "relative w-full cursor-grab overflow-clip select-none active:cursor-grabbing",
           full ? "h-full touch-none" : "max-h-[max(24rem,70dvh)] touch-pan-y rounded-3xl",
@@ -243,7 +243,7 @@ export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
       <div className={cn("absolute right-4 z-10", full ? "top-5 sm:right-5" : "bottom-0 sm:top-4 sm:bottom-auto")}>{corner}</div>
       <div className={cn("absolute flex-col gap-2", full ? "bottom-5 left-4 flex sm:left-5" : "bottom-4 left-4 hidden sm:flex")}>
         {me && <Control label="Find me" onClick={() => find(me)}><LocateFixedIcon aria-hidden /></Control>}
-        <Control label="Zoom in" onClick={() => zoom(STEP)} disabled={closeness >= CLOSEST}><PlusIcon aria-hidden /></Control>
+        <Control label="Zoom in" onClick={() => zoom(STEP)} disabled={closeness >= size.closest}><PlusIcon aria-hidden /></Control>
         <Control label="Zoom out" onClick={() => zoom(1 / STEP)} disabled={closeness <= 1}><MinusIcon aria-hidden /></Control>
       </div>
       {chosen && (

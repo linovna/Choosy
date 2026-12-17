@@ -9,10 +9,10 @@ export type Vector = number[];
 const KNOWN = 1;
 const UNKNOWN_WEIGHT = 0.02;
 export const CLOSEST_PAIRS = 0.15;
-const NEIGHBOURS = 20;
+const NEIGHBOURS = 30;
 const STEPS = 350;
-const EARLY_STEPS = 100;
-const EARLY_PULL = 8;
+const EARLY_STEPS = 120;
+const EARLY_PULL = 12;
 
 export const dot = (a: Vector, b: Vector) => a.reduce((sum, value, i) => sum + value * b[i]!, 0);
 const unit = (a: Vector) => {

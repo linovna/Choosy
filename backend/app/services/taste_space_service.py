@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 import numpy as np
-from sqlalchemy import ColumnElement, Row, and_, case, delete, func, insert, or_, select, text
+from sqlalchemy import ColumnElement, Integer, Row, and_, case, delete, func, insert, or_, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -25,13 +25,13 @@ from app.models.playlist_track import PlaylistTrack
 from app.models.taste import DIMENSIONS, TastePerson, TasteSpace, TasteTrack
 from app.models.track import Track
 from app.schemas.social import UserSummary
-from app.schemas.taste import FriendOnMap, Landmark, TasteMapPublic, TastePlace
+from app.schemas.taste import FriendOnMap, Landmark, TasteDots, TasteMapPublic, TastePlace
 from app.services import taste_map, taste_model
 from app.services.compatibility_service import MIN_TRACKS
 from app.services.friend_service import friends_of
 from app.services.playlist_service import drawn_without_a_name, open_to
 from app.services.rate_limit_service import RateLimitService
-from app.services.taste_model import Floats, Opinions
+from app.services.taste_model import Floats, Ints, Opinions
 
 logger = logging.getLogger(__name__)
 
@@ -42,13 +42,19 @@ MIN_OPINIONS = 10
 # From here, where someone is on the map hardly moves any more: three albums.
 SURE_FROM = 36
 LEARNED_EVERY = timedelta(days=1)
-# A visitor waits for it, about five seconds at most. Beyond this many people, schedule `scripts/learn_tastes.py`.
+# A visitor waits for it, about fifteen seconds at most. Beyond this many people, schedule `scripts/learn_tastes.py`.
 LEARNED_DURING_A_VISIT = 2000
 # Whom a taste is measured against: enough for the part of them who share it to be right within a point or two.
 CROWD = 1000
-# Dots on the map, however many people there are.
-DOTS = 6000
-NEAREST_ON_MAP = 6
+# The map is sent like those of a country: from far away, how many people are in each cell of a grid; closer, the dots
+# of the squares one looks at, with more people at each level. This many on the first one, then four times as many.
+FIRST_DOTS = 4000
+LEVELS = 8
+# The cells of `frontend/src/lib/taste-terrain.ts`, from -GRID_EDGE to GRID_EDGE.
+GRID, GRID_EDGE = 160, 1.25
+# A taste that moves by less than this keeps the place where the map was drawn around it.
+SAME_TASTE = 0.95
+NEAREST_ON_MAP = 12
 # As wide as the part of the map that a name stands for.
 LANDMARK_REACH = 0.16
 LANDMARKS = 150
@@ -63,6 +69,8 @@ class _Table:
     opinions: Opinions
     people: list[int]
     tracks: list[int]
+    sources: Ints
+    """Of each opinion, the album or playlist it is about, numbered from 0: the same for all who rank it."""
 
 
 class TasteSpaceService:
@@ -92,17 +100,16 @@ class TasteSpaceService:
         people, ids = learned.people[order], [table.people[i] for i in order]
         crowd = people[:CROWD]
         close = taste_model.close_from(crowd)
-        places = self._draw(db, ids[:CROWD], crowd)
-        places = np.concatenate([places, taste_map.settle(people[CROWD:], crowd, places)])
-        numbers = np.empty(len(ids), np.int64)
-        numbers[order] = np.arange(len(ids))
+        pull = taste_map.pulls(learned.people, table.opinions, table.sources)
+        drawn = taste_map.draw(learned.people, pull, self._day_before(db, table.people, learned.people))
+        places = drawn[order]
         space = TasteSpace(
             nb_people=len(ids),
             overlap=learned.overlap.tobytes(),
             shape=learned.shape.tobytes(),
             close_from=close,
             company=np.quantile(taste_model.company(people, crowd, close), np.linspace(0, 1, 101)).tolist(),
-            landmarks=_landmarks(db, table, places[numbers]),
+            landmarks=_landmarks(db, table, drawn),
         )
         db.execute(delete(TasteSpace))
         db.add(space)
@@ -159,32 +166,59 @@ class TasteSpaceService:
         if not space:
             return TasteMapPublic(nb_people=_count_people(db), people_needed=MIN_PEOPLE)
         taste = self.find(db, space, viewer=viewer)
+        column, row = (
+            func.floor((axis + GRID_EDGE) * GRID / (2 * GRID_EDGE)).cast(Integer)
+            for axis in (TastePerson.x, TastePerson.y)
+        )
+        cell = (row * GRID + column).label("cell")
+        crowd = db.execute(select(cell, func.count()).group_by(cell).order_by(cell)).all()
+        friends = db.execute(
+            select(AppUser, TastePerson.x, TastePerson.y)
+            .join(TastePerson, TastePerson.user_id == AppUser.user_id)
+            # The dot of a friend with a closed profile stays without a name, like that of anyone.
+            .where(AppUser.user_id.in_(friends_of(viewer.user_id)), AppUser.is_active, open_to(viewer))
+            .order_by(AppUser.username)
+        ).all()
+        return TasteMapPublic(
+            nb_people=space.nb_people,
+            people_needed=MIN_PEOPLE,
+            version=space.space_id,
+            crowd=[value for of_cell in crowd for value in of_cell],
+            levels=_levels(space.nb_people),
+            landmarks=[Landmark(**landmark) for landmark in space.landmarks],
+            friends=[
+                FriendOnMap(**UserSummary.model_validate(friend).model_dump(), x=x, y=y) for friend, x, y in friends
+            ],
+            me=self._describe(db, space, viewer, taste) if taste is not None else None,
+        )
+
+    def dots(self, db: Session, *, viewer: AppUser, version: int, level: int, column: int, row: int) -> TasteDots:
+        """The people of one square, among 2^level on each side of the map, who were not on the levels before."""
+        # None when the map was drawn again since: these dots would not fit the one that the page shows.
+        nb_people = db.scalar(select(TasteSpace.nb_people).where(TasteSpace.space_id == version))
+        if nb_people is None or level >= _levels(nb_people):
+            return TasteDots()
+        side = 2 / 2**level
+        # Numbers were drawn by lot: the first ones are a fair sample of every square.
+        here = [TastePerson.number >= (FIRST_DOTS * 4 ** (level - 1) if level else 0)]
+        if level < _levels(nb_people) - 1:
+            here.append(TastePerson.number < FIRST_DOTS * 4**level)
+        for axis, index in ((TastePerson.x, column), (TastePerson.y, row)):
+            start = -1 + index * side
+            here.append(axis >= start)
+            # The last square has both of its edges.
+            here.append(axis <= 1 if index == 2**level - 1 else axis < start + side)
         # Those whose profile is open to us, unless they do not want to be shown to people they do not know.
         is_friend = AppUser.user_id.in_(friends_of(viewer.user_id))
         may_be_named = and_(open_to(viewer), or_(AppUser.is_suggested, is_friend))
         dots = db.execute(
             select(TastePerson.x, TastePerson.y, case((may_be_named, AppUser.username)).label("name"))
             .join(AppUser, AppUser.user_id == TastePerson.user_id)
-            .where(TastePerson.number < DOTS, TastePerson.user_id != viewer.user_id)
+            .where(TastePerson.user_id != viewer.user_id, *here)
             .order_by(TastePerson.x)  # says nothing of who is who
         ).all()
-        friends = db.execute(
-            select(AppUser, TastePerson.x, TastePerson.y)
-            .join(TastePerson, TastePerson.user_id == AppUser.user_id)
-            # The dot of a friend with a closed profile stays without a name, like that of anyone.
-            .where(is_friend, AppUser.is_active, open_to(viewer))
-            .order_by(AppUser.username)
-        ).all()
-        return TasteMapPublic(
-            nb_people=space.nb_people,
-            people_needed=MIN_PEOPLE,
-            dots=[round(1000 * value) for dot in dots for value in (dot.x, dot.y)],
-            names=[dot.name for dot in dots],
-            landmarks=[Landmark(**landmark) for landmark in space.landmarks],
-            friends=[
-                FriendOnMap(**UserSummary.model_validate(friend).model_dump(), x=x, y=y) for friend, x, y in friends
-            ],
-            me=self._describe(db, space, viewer, taste) if taste is not None else None,
+        return TasteDots(
+            dots=[round(10_000 * value) for dot in dots for value in (dot.x, dot.y)], names=[dot.name for dot in dots]
         )
 
     def _describe(self, db: Session, space: TasteSpace, viewer: AppUser, taste: Floats) -> TastePlace:
@@ -229,16 +263,22 @@ class TasteSpaceService:
             db.rollback()
 
     @staticmethod
-    def _draw(db: Session, ids: list[int], crowd: Floats) -> Floats:
-        rows = db.execute(select(TastePerson.user_id, TastePerson.x, TastePerson.y).where(TastePerson.user_id.in_(ids)))
-        before = {user_id: (x, y) for user_id, x, y in rows}
-        if len(before) < len(ids) / 2:
-            return taste_map.draw(crowd)
-        known = [i for i, user_id in enumerate(ids) if user_id in before]
-        spots = np.array([before[ids[i]] for i in known], np.float32)
-        start = taste_map.settle(crowd, crowd[known], spots)
-        start[known] = spots
-        return taste_map.draw(crowd, start)
+    def _day_before(db: Session, ids: list[int], people: Floats) -> Floats | None:
+        """Where everyone was on the map so far, and where the others would have been. None when too few were on it."""
+        before = {i: (x, y) for i, x, y in db.execute(select(TastePerson.user_id, TastePerson.x, TastePerson.y))}
+        known = [n for n, user_id in enumerate(ids) if user_id in before]
+        if len(known) < len(ids) / 2:
+            return None
+        places = np.empty((len(ids), 2), np.float32)
+        places[known] = [before[ids[n]] for n in known]
+        others = np.setdiff1d(np.arange(len(ids)), known)
+        places[others] = taste_map.settle(people[others], people[known], places[known])
+        return places
+
+
+def _levels(nb_people: int) -> int:
+    """How many it takes for everyone to be on one of them."""
+    return next((n for n in range(1, LEVELS) if FIRST_DOTS * 4 ** (n - 1) >= nb_people), LEVELS)
 
 
 def _rankings(*conditions: ColumnElement[bool]):
@@ -279,10 +319,14 @@ def _place(space: TasteSpace, rows: Sequence[Row]) -> Floats | None:
 
 
 def _read(db: Session, *conditions: ColumnElement[bool]) -> _Table:
-    rows = db.execute(_rankings(*conditions).order_by(Playlist.user_id, PlaylistTrack.playlist_id)).all()
+    rows = db.execute(
+        _rankings(*conditions)
+        .add_columns(Playlist.album_id, Playlist.deezer_playlist_id)
+        .order_by(Playlist.user_id, PlaylistTrack.playlist_id)
+    ).all()
     nobody = np.empty(0, np.int64)
     if not rows:
-        return _Table(Opinions(nobody, nobody, nobody, np.empty(0, np.float32)), [], [])
+        return _Table(Opinions(nobody, nobody, nobody, np.empty(0, np.float32)), [], [], nobody)
     kept, rankings, love = _loves(rows)
     people = np.array([rows[i].user_id for i in kept])
     # Those with too little would be placed by luck, and would mislead the others.
@@ -291,7 +335,18 @@ def _read(db: Session, *conditions: ColumnElement[bool]) -> _Table:
     ids, numbers = np.unique(people[enough], return_inverse=True)
     tracks, track_numbers = np.unique([rows[i].track_id for i in kept[enough]], return_inverse=True)
     rankings = np.unique(rankings[enough], return_inverse=True)[1]
-    return _Table(Opinions(numbers, track_numbers, rankings, love[enough]), ids.tolist(), tracks.tolist())
+    numbered: dict[tuple, int] = {}
+    sources = np.array(
+        [
+            # A ranking that comes from neither is compared with no other.
+            numbered.setdefault(
+                (r.album_id, r.deezer_playlist_id) if r.album_id or r.deezer_playlist_id else (r.playlist_id,),
+                len(numbered),
+            )
+            for r in (rows[i] for i in kept[enough])
+        ]
+    )
+    return _Table(Opinions(numbers, track_numbers, rankings, love[enough]), ids.tolist(), tracks.tolist(), sources)
 
 
 def _landmarks(db: Session, table: _Table, places: Floats) -> list[dict]:
@@ -320,7 +375,10 @@ def _landmarks(db: Session, table: _Table, places: Floats) -> list[dict]:
 
 
 def _spot(db: Session, taste: Floats, viewer: AppUser) -> tuple[float, float]:
-    """On the map, between the people they resemble most."""
+    """On the map: where it was drawn, or where most of the people they resemble are if it was not, or has changed."""
+    known = db.get(TastePerson, viewer.user_id)
+    if known and float(np.dot(known.taste, taste)) > SAME_TASTE:
+        return known.x, known.y
     distance = TastePerson.taste.max_inner_product(taste)
     rows = db.execute(
         select(TastePerson.taste, TastePerson.x, TastePerson.y)

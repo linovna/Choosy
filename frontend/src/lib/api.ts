@@ -71,18 +71,34 @@ export interface TastePlace {
   is_sure: boolean;
 }
 
-/** No dot below `people_needed` people. */
+/** Empty below `people_needed` people. Who each dot is comes apart: `TasteDots`. */
 export interface TasteMap {
   nb_people: number;
   people_needed: number;
-  /** x, y, x, y… in thousandths. */
-  dots: number[];
-  /** Of each dot, in the same order. Null for those who may not be named. */
-  names: (string | null)[];
+  /** Changes when the map is drawn again: the dots of another do not fit it. */
+  version: number;
+  /** Cell, people, cell, people… of the grid of `taste-terrain.ts`, without the empty ones. */
+  crowd: number[];
+  /** Of dots, each with more people than all those before. */
+  levels: number;
   /** Artists, where those who rank them are. */
   landmarks: { name: string; x: number; y: number }[];
   friends: (Person & { x: number; y: number })[];
   me: TastePlace | null;
+}
+
+/** One square of the map, among 2^level on each side, from the lowest x and y. */
+export interface TasteSquare {
+  level: number;
+  column: number;
+  row: number;
+}
+
+export interface TasteDots {
+  /** x, y, x, y… in ten-thousandths. */
+  dots: number[];
+  /** Of each dot, in the same order. Null for those who may not be named. */
+  names: (string | null)[];
 }
 
 export type Visibility = "private" | "friends" | "public";
@@ -608,6 +624,8 @@ export const api = {
     request<ProfilePlaylist[]>("GET", `/profiles/playlists?username=${encodeURIComponent(username)}&kind=${kind}`),
   suggestions: () => request<Suggestion[]>("GET", "/friends/suggestions"),
   tasteMap: () => request<TasteMap>("GET", "/taste/map"),
+  tasteDots: (version: number, { level, column, row }: TasteSquare) =>
+    request<TasteDots>("GET", `/taste/map/dots?version=${version}&level=${level}&column=${column}&row=${row}`),
   similarPeople: () => request<SimilarPerson[]>("GET", "/friends/similar"),
   /** Those whose name is close to the text. */
   searchPeople: (q: string) => request<Person[]>("GET", `/friends/search?q=${encodeURIComponent(q)}`),
