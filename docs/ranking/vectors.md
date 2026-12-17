@@ -56,7 +56,9 @@ Sixty closest people, on one computer (`simulations.vector_index`):
 | 100,000 | 8.5 ms | 0.8 ms | 98.8% | 4 s | 41 MB |
 | 1,000,000 | 46 ms, on several cores | 5.4 ms | 93.1% | 82 s | 414 MB |
 
-Under 100,000 people, the index is not needed yet. It misses a few neighbours, which does not matter here: the score judges afterwards.
+The index exists from the start and follows every change by itself. At each search, PostgreSQL compares what reading everyone and using the index would
+cost, and takes the cheaper: in a test, it changed over between 3,000 and 4,000 people. Nothing has to be switched on. Under 100,000 people, the gain is
+under 10 ms, which nobody feels. The index misses a few neighbours, which does not matter here: the score judges afterwards.
 
 ## Niche or mainstream
 
@@ -76,6 +78,7 @@ neither does the distance between two far groups. It compares everyone with ever
 map of the day before, or everyone would have to look for themselves again. At most 6,000 dots are sent.
 
 The artists written on it are those whose listeners are many and close together. At least ten people must rank one, for its name not to point at anybody.
+Up to 60 are sent, the most telling first: the page shows those that have room, and more when one comes closer.
 
 ## Settings
 

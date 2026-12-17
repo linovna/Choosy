@@ -111,14 +111,18 @@ def counted_for_everyone() -> ColumnElement[bool]:
 
 def shown_to_everyone() -> ColumnElement[bool]:
     """The rankings anyone with an account may see, each made by one person: what may be used without naming them."""
+    return and_(drawn_without_a_name(), Playlist.user.has(AppUser.visibility == "public"))
+
+
+def drawn_without_a_name() -> ColumnElement[bool]:
+    """
+    The rankings behind the map of tastes, where a person is a dot among all: those of closed profiles too, but not the
+    hidden ones. Whoever names one of these people checks `open_to` first.
+    """
     return and_(
         Playlist.is_hidden.is_(False),
         ~Playlist.members.any(),
-        Playlist.user_id.in_(
-            select(AppUser.user_id).where(
-                AppUser.is_guest.is_(False), AppUser.is_active, AppUser.visibility == "public"
-            )
-        ),
+        Playlist.user_id.in_(select(AppUser.user_id).where(AppUser.is_guest.is_(False), AppUser.is_active)),
     )
 
 

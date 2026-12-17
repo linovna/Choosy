@@ -74,7 +74,7 @@ export function readable<T extends Spot & { name: string }>(names: T[], faces: S
   return names.filter((name) => {
     const spot = { ...place(name), half: (Math.min(16, name.name.length) * letter) / 2 };
     const isFree = taken.every(
-      (other) => Math.abs(other.left - spot.left) * width > other.half + spot.half + 4 || Math.abs(other.top - spot.top) * height > 22,
+      (other) => Math.abs(other.left - spot.left) * width > other.half + spot.half + 16 || Math.abs(other.top - spot.top) * height > 36,
     );
     if (isFree) taken.push(spot);
     return isFree;

@@ -9,7 +9,6 @@ from sqlalchemy.orm.exc import ObjectDeletedError
 from app.core.security import verify_password
 from app.models.app_user import AppUser
 from app.models.playlist import Playlist
-from app.models.taste import TastePerson
 
 
 def delete_users(db: Session, user_ids: Sequence[int]) -> None:
@@ -54,9 +53,6 @@ class UserService:
             user.is_suggested = is_suggested
         if visibility is not None:
             user.visibility = visibility
-            if visibility != "public":
-                # Made for everyone from what everyone could see. It comes back with the visibility.
-                db.execute(delete(TastePerson).where(TastePerson.user_id == user.user_id))
         for network, name in socials.items():
             if name is not None:
                 setattr(user, network, name or None)

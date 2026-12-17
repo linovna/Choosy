@@ -91,10 +91,14 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Privacy({ user }: { user: User }) {
   const visibility = usePrivacy("visibility");
+  const chosen = visibility.isPending ? visibility.variables : user.visibility;
   const suggested = usePrivacy("is_suggested");
   return (
     <>
-      <VisibilityField value={visibility.isPending ? visibility.variables : user.visibility} onChange={(v) => visibility.mutate(v)} />
+      <div>
+        <VisibilityField value={chosen} onChange={(v) => visibility.mutate(v)} />
+        {chosen !== "public" && <p className="mt-3 text-sm text-muted-foreground">You still count on the taste map, as a dot without a name.</p>}
+      </div>
       <SwitchField
         label="Suggest me to other people"
         checked={suggested.isPending ? suggested.variables : user.is_suggested}

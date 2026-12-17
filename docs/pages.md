@@ -354,7 +354,9 @@ the start of their profile, where a press anywhere opens the whole of it. On a s
 - "Taste map": is my taste [niche or mainstream](ranking/vectors.md#niche-or-mainstream), and who is around me?
   - In words first, with the part of the people whose taste is more common, and on a line from mainstream to niche.
   - Then [everyone as a dot](social-rules.md#the-map-of-tastes), brighter where they are many. My picture stands out, my friends have theirs, which leads to their profile, and
-    artists name the parts of the map. A name that would cover another, or a face, is left out.
+    artists name the parts of the map. A name that would cover another, or a face, is left out: coming closer makes room for more.
+  - It moves like any map: drag, wheel, two fingers, double click, buttons, or the keyboard. "Find me" brings my picture to the middle. While all of it
+    shows, one finger, or the wheel going down, scrolls the page.
   - With too little ranked, the map shows without me. With fewer than 200 people, the eyes say how many it takes.
 - The search and the person chosen are in the address, so that Back finds them again.
 - Asking a person who already asked makes you friends at once.

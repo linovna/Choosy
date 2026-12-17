@@ -15,8 +15,8 @@ pytestmark = pytest.mark.skipif(not POSTGRES_URL, reason="needs PostgreSQL")
 ALBUMS, SONGS = 6, 8
 
 
-def rank(db, user_id: int, album: int, sign: int, rng, *, hidden: bool = False) -> int:
-    """Loves the even songs when `sign` is 1, the odd ones when it is -1."""
+def rank(db, user_id: int, album: int, sign: int, rng, *, lean: float = 0, hidden: bool = False) -> int:
+    """Loves the even songs when `sign` is 1, the odd ones when it is -1; the first half more, as they `lean`."""
     values = {"user_id": user_id, "album_id": album, "nb_tracks": SONGS, "duration_sec": 0, "is_hidden": hidden}
     playlist_id = db.scalar(insert(Playlist).values(values).returning(Playlist.playlist_id))
     db.execute(
@@ -26,7 +26,10 @@ def rank(db, user_id: int, album: int, sign: int, rng, *, hidden: bool = False) 
                 "playlist_id": playlist_id,
                 "track_id": 100 * album + song,
                 "position": song,
-                "elo_rating": 800 + sign * (200 if song % 2 == 0 else -200) + 60 * rng.normal(),
+                "elo_rating": 800
+                + sign * (200 if song % 2 == 0 else -200)
+                + lean * (150 if song <= SONGS / 2 else -150)
+                + 60 * rng.normal(),
                 "doubt": 60,
                 "matches_played": 6,
                 "draws": 6,
@@ -66,8 +69,9 @@ def crowd(client, session_factory):
         for n in range(MIN_PEOPLE + 20):
             values = {"username": f"p{n}", "email": f"p{n}@example.com", "password_hash": "!", "is_suggested": False}
             user_id = db.scalar(insert(AppUser).values(values).returning(AppUser.user_id))
+            lean = rng.normal()
             for album in rng.choice(ALBUMS, 3, replace=False):
-                rank(db, user_id, int(album) + 1, 1 if n % 2 else -1, rng)
+                rank(db, user_id, int(album) + 1, 1 if n % 2 else -1, rng, lean=lean)
         db.commit()
     return people, ids
 
@@ -104,18 +108,24 @@ def test_the_index_finds_a_close_taste_without_any_album_in_common(client, crowd
         assert found[ids["tom"]] > space.close_from
 
 
-def test_only_what_everyone_may_see_is_kept(client, crowd, session_factory):
+def suggested(client, auth) -> list[str]:
+    return [person["username"] for person in client.get(f"{API}/friends/similar", headers=auth).json()]
+
+
+@pytest.mark.parametrize("visibility", ["friends", "private"])
+def test_a_closed_profile_is_a_dot_without_a_name(client, crowd, session_factory, visibility):
     people, ids = crowd
-    taste_map(client, people["lea"])
-    assert placed(session_factory, ids["max"])
-    client.patch(f"{API}/users/me", json={"visibility": "friends"}, headers=people["max"])
-    assert not placed(session_factory, ids["max"]), "at once"
-    assert taste_map(client, people["max"])["me"], "still placed, for himself only"
-    assert not placed(session_factory, ids["max"])
-    assert taste_map(client, people["lea"])["friends"] == []
-    client.patch(f"{API}/users/me", json={"visibility": "public"}, headers=people["max"])
-    taste_map(client, people["max"])
-    assert placed(session_factory, ids["max"])
+    everyone = taste_map(client, people["lea"])
+    for name in ("max", "tom"):
+        client.patch(f"{API}/users/me", json={"visibility": visibility}, headers=people[name])
+    with session_factory() as db:
+        TasteSpaceService().learn(db)
+        assert {ids["max"], ids["tom"]} <= set(db.scalars(select(TastePerson.user_id)))
+    body = taste_map(client, people["lea"])
+    assert (body["nb_people"], len(body["dots"])) == (everyone["nb_people"], len(everyone["dots"])), "both still count"
+    # A friend is named only when their profile is open to us: Max in the first case, nobody in the second.
+    assert [f["username"] for f in body["friends"]] == (["max"] if visibility == "friends" else [])
+    assert "tom" not in suggested(client, people["lea"])
 
 
 def test_a_hidden_ranking_leaves_the_vector(client, crowd, session_factory):

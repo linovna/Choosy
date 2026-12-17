@@ -29,7 +29,7 @@ from app.schemas.taste import FriendOnMap, Landmark, TasteMapPublic, TastePlace
 from app.services import taste_map, taste_model
 from app.services.compatibility_service import MIN_TRACKS
 from app.services.friend_service import friends_of
-from app.services.playlist_service import shown_to_everyone
+from app.services.playlist_service import drawn_without_a_name, open_to
 from app.services.rate_limit_service import RateLimitService
 from app.services.taste_model import Floats, Opinions
 
@@ -51,7 +51,9 @@ DOTS = 6000
 NEAREST_ON_MAP = 6
 # As wide as the part of the map that a name stands for.
 LANDMARK_REACH = 0.16
-LANDMARKS = 14
+LANDMARKS = 60
+# Closer than that, two artists say the same thing. The page shows those that have room, more and more when zooming in.
+LANDMARK_GAP = 0.05
 
 
 @dataclass(frozen=True)
@@ -80,7 +82,7 @@ class TasteSpaceService:
 
     def learn(self, db: Session) -> TasteSpace | None:
         """Everything again, from all the rankings. Readers keep the former space until the new one is complete."""
-        table = _read(db, shown_to_everyone())
+        table = _read(db, drawn_without_a_name())
         if len(table.people) < MIN_PEOPLE:
             return None
         learned = taste_model.learn(table.opinions, len(table.people), len(table.tracks))
@@ -129,7 +131,7 @@ class TasteSpaceService:
         """
         rows = db.execute(
             _rankings(Playlist.user_id == viewer.user_id, ~Playlist.members.any())
-            .add_columns(TasteTrack.taste, case((shown_to_everyone(), 1), else_=0))
+            .add_columns(TasteTrack.taste, case((drawn_without_a_name(), 1), else_=0))
             # A track that nobody had ranked when the space was learned has no place in it yet.
             .join(TasteTrack, TasteTrack.track_id == PlaylistTrack.track_id)
         ).all()
@@ -165,7 +167,8 @@ class TasteSpaceService:
         friends = db.execute(
             select(AppUser, TastePerson.x, TastePerson.y)
             .join(TastePerson, TastePerson.user_id == AppUser.user_id)
-            .where(AppUser.user_id.in_(friends_of(viewer.user_id)), AppUser.is_active)
+            # The dot of a friend with a closed profile stays without a name, like that of anyone.
+            .where(AppUser.user_id.in_(friends_of(viewer.user_id)), AppUser.is_active, open_to(viewer))
             .order_by(AppUser.username)
         ).all()
         return TasteMapPublic(
@@ -306,7 +309,7 @@ def _landmarks(db: Session, table: _Table, places: Floats) -> list[dict]:
         marks.append((there * people**0.5, artist, centre))
     chosen: list[dict] = []
     for _, artist, (x, y) in sorted(marks, key=lambda mark: (-mark[0], mark[1])):
-        if all(np.hypot(x - c["x"], y - c["y"]) > LANDMARK_REACH for c in chosen):
+        if all(np.hypot(x - c["x"], y - c["y"]) > LANDMARK_GAP for c in chosen):
             chosen.append({"name": artist, "x": round(float(x), 3), "y": round(float(y), 3)})
     return chosen[:LANDMARKS]
 
@@ -327,9 +330,9 @@ def _spot(db: Session, taste: Floats, viewer: AppUser) -> tuple[float, float]:
 
 
 def _count_people(db: Session) -> int:
-    """Those who have ranked something that everyone may see."""
+    """Those who have ranked something, whatever their profile shows."""
     return db.scalar(
-        select(func.count(Playlist.user_id.distinct())).where(Playlist.nb_comparisons > 0, shown_to_everyone())
+        select(func.count(Playlist.user_id.distinct())).where(Playlist.nb_comparisons > 0, drawn_without_a_name())
     )
 
 

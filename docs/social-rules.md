@@ -89,9 +89,12 @@ compared, or it would be revealed. Whoever sees a profile can compare themselves
 
 Everyone as a dot, close to those whose taste is close ([how](ranking/vectors.md)).
 
-- It is made of the rankings anyone may see: not hidden, made alone, on a `public` profile. Someone who closes their profile or hides a ranking
-  leaves it at once; they come back, without what is hidden, at their next visit or the next day.
-- The dots have no name. Only friends who are on the map are named, to their friends.
+- It counts what each person ranks alone, whatever their profile shows: the more people, the more reliable it is. The settings say so to
+  those who close their profile.
+- A hidden ranking stays out. Someone who hides one leaves the map at once, and comes back without it at their next visit or the next day.
+- The dots have no name, and nothing on the page leads from a dot to a person. Only friends are named, to those who may
+  [see their profile](#who-sees-a-profile): a friend whose profile is `private` is a dot like any other.
+- It names nobody else by another way either: someone with a closed profile is never suggested for their taste.
 - My own place counts all I rank alone, hidden rankings included: nobody else sees it there.
 - An artist is named only when enough people rank them.
 - Guests do not see it and are not on it.

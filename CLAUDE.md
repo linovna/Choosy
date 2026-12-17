@@ -143,7 +143,7 @@ fix it in the same change. If that is a product choice, ask.
 - Deezer is only called from `services/deezer_service.py`, which protects a quota shared by all visitors.
   Tests fake it; never trigger the quota on purpose.
 - Access to a playlist goes through `accessible_to`, `visible_to`, `open_to`, `get_owned_playlist`, or
-  `opened_by_link` for an invitation, `shown_to_everyone` for what is used without a name, `counted_for_everyone` for common rankings and `ranked_by_friends` for those of friends, in
+  `opened_by_link` for an invitation, `shown_to_everyone` for what is used without a name, `drawn_without_a_name` for the map of tastes, `counted_for_everyone` for common rankings and `ranked_by_friends` for those of friends, in
   `services/playlist_service.py`. Do not write another access rule elsewhere.
 - The schema changes only through an Alembic migration.
 - The frontend calls the API only from `frontend/src/lib/api.ts`, whose types mirror the schemas: change both.
