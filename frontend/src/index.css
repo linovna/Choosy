@@ -13,11 +13,6 @@
   inherits: true;
   initial-value: 0px;
 }
-@property --turn {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
 @property --record-width {
   syntax: "<length>";
   inherits: true;
@@ -62,6 +57,8 @@
   --color-gold: #f2b93b;
   --color-platinum: #a7b1bf;
   --color-diamond: #4fc9f5;
+  /* Diamond over a large surface, where its colour would be too strong. */
+  --color-ice: #8fdcf8;
 
   --radius-cover: 0.75rem;
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
@@ -127,35 +124,15 @@
     );
 }
 
-/* Its frame turns the light when someone comes near. */
-@utility frame-prism {
-  background: conic-gradient(from var(--turn), #4fc9f5, white 8%, #8fd3f2 16%, #c78bff 30%, #ffd3f3 38%, #4fc9f5 50%, white 58%, #2488dc 68%, #a238ff 80%, #d6f6ee 90%, #4fc9f5);
-  box-shadow: 0 0 2.5rem -0.5rem rgb(79 201 245 / 0.55);
-  transition:
-    --turn 1.6s var(--ease-out-soft),
-    translate 300ms var(--ease-out-soft),
-    box-shadow 600ms;
-  &:hover {
-    --turn: 360deg;
-    box-shadow: 0 0 4rem -0.25rem rgb(199 139 255 / 0.75);
-  }
-}
 /* A ray of white edged with the colours of a prism, to move across. */
 @utility prism-light {
   background: linear-gradient(110deg, transparent 38%, rgb(79 201 245 / 0.7) 43%, white 48% 52%, rgb(255 184 236 / 0.8) 56%, rgb(199 139 255 / 0.6) 60%, transparent 65%) 130% 0 / 300% 100% no-repeat;
 }
 
-/* The frame of a record on the wall, lit from the top left. */
+/* The frame of a record on the wall: a plain band of satin metal. */
 @utility frame-* {
   --metal: --value(--color-*);
-  background: linear-gradient(
-    145deg,
-    color-mix(in oklab, var(--metal) 45%, white),
-    var(--metal) 22%,
-    color-mix(in oklab, var(--metal) 45%, black) 55%,
-    var(--metal) 85%,
-    color-mix(in oklab, var(--metal) 60%, white)
-  );
+  background: linear-gradient(165deg, color-mix(in oklab, var(--metal) 82%, white), var(--metal) 40%, color-mix(in oklab, var(--metal) 82%, black));
 }
 
 @layer base {

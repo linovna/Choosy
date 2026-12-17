@@ -371,7 +371,7 @@ Readable with two playlists as with two hundred: the first page gives an overvie
     there is nothing in it.
   - The five most ranked albums, then playlists, with "See all" when there are more. On a phone, rows scroll sideways.
 - Collection, in the order of the [Collection page](#collection): the skins this person found, with the feat behind each one, then their
-  records on the wall, all frames of the same size. On one's own profile, a link leads to change skin.
+  records on the wall. On one's own profile, a link leads to change skin.
 - Compatibility, song by song:
   - "Your song", the one both surely love, and the one that divides them most;
   - a map: each song in common, by how much each one loves it. Pointing at a dot shows the song, pressing it plays it;
@@ -406,10 +406,10 @@ Skins (`/collection`), where it opens, with a dot on the tab while some are new:
 
 Records (`/collection/records`):
 
-- A wall of frames, as in a studio: one for each ranking with a record, in its metal, over the colours of the cover, with the number of
-  duels it took. The rarest first, then the latest played, and the first one is larger. It opens the ranking.
-- The skins found share the wall, so that it gets richer with the collection: the first frame has the one worn, each other one keeps
-  its own, and a skin just found takes the place of a few. Everywhere else, all records have the skin worn.
+- A wall of frames, as in a studio: one for each ranking with a record, in a plain band of its metal, over the colours of the
+  cover, blurred, with the number of duels it took. The rarest first, then the latest played, all of the same size. It opens the ranking.
+- The skins found share the wall, so that it gets richer with the collection: the one worn comes back most often, from the first
+  frame on, each other frame keeps its own, and a skin just found takes the place of a few. Everywhere else, all records have the skin worn.
 - The first rows move as the page opens, one after the other. Under the pointer, a frame rises and the light crosses its glass.
 - Last, a single empty place: the ranking closest to its next record, and about how many duels are left. Never a list of what is missing.
 

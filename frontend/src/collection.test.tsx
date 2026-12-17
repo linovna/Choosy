@@ -87,7 +87,13 @@ test("the wall mixes the skins found, and a new one does not shuffle it", () => 
   const wall = wallSkins(rankings, "gem", found);
   expect(wall[0]).toBe("gem");
   expect(new Set(wall).size).toBe(found.length);
-  wall.forEach((name, i) => expect(wall.slice(Math.max(0, i - 5), i)).not.toContain(name));
+  // The one worn comes back more often than any other, never twice in a row, and the others are spread.
+  const count = (walls: SkinName[], name: SkinName) => walls.filter((other) => other === name).length;
+  for (const name of found.filter((other) => other !== "gem")) expect(count(wall, "gem")).toBeGreaterThan(count(wall, name));
+  wall.forEach((name, i) => expect(wall[i - 1]).not.toBe(name));
+  const two = wallSkins(rankings, "gem", ["classic", "gem"]);
+  expect(count(two, "gem")).toBeGreaterThan(count(two, "classic"));
+  expect(two).toContain("classic");
   const after = wallSkins(rankings, "gem", [...found, "disco"]);
   expect(after).toContain("disco");
   expect(after.filter((name, i) => name === wall[i]).length).toBeGreaterThan(8);
@@ -152,7 +158,6 @@ test("a profile shows the skins of its owner, who alone can change them", async 
   await userEvent.click(within(screen.getByRole("navigation", { name: "Profile" })).getByRole("link", { name: "Collection" }));
   const wall = within(await screen.findByRole("list", { name: "Records of lea" }));
   expect(wall.getAllByRole("link").map((link) => link.textContent)).toEqual(["SOS"]);
-  expect(wall.getByRole("listitem")).not.toHaveClass("col-span-2");
   expect(await screen.findByText("How to get heart")).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Change skin" })).not.toBeInTheDocument();
 });

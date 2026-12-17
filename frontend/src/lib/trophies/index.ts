@@ -95,20 +95,27 @@ export function trophyFacets(name: SkinName): string[] {
   return urls;
 }
 
-/** Between two trophies of the same skin on the wall, if enough were found. */
+/** Where the skin worn hangs in each run of eight records: more than any other, and spread over the wall. */
+const RUN = 8;
+const WORN_AT = [0, 3, 6];
+/** Between two trophies of another skin, if enough were found. */
 const APART = 5;
 /**
- * A skin for each record of the wall, among those found. The first one, the best, has the one worn. The others keep
- * theirs: a skin just found takes the place of a few, and does not shuffle the wall.
+ * A skin for each record of the wall, among those found. The one worn comes back most often, from the first record on.
+ * The others keep theirs: a skin just found takes the place of a few, and does not shuffle the wall.
  */
 export function wallSkins(rankings: number[], worn: SkinName, found: SkinName[]): SkinName[] {
   const order = Object.keys(SKINS);
-  const chosen: SkinName[] = [];
-  for (const ranking of rankings) {
-    const near = chosen.slice(-Math.min(APART, found.length - 1) || chosen.length);
+  const others = found.filter((name) => name !== worn);
+  const recent: SkinName[] = [];
+  return rankings.map((ranking, i) => {
+    // A single other skin would take all the other places: the two then swap theirs.
+    const isWorn = others.length === 1 ? !WORN_AT.includes((i + RUN - 1) % RUN) : WORN_AT.includes(i % RUN);
+    if (others.length === 0 || isWorn) return worn;
     const liking = (name: SkinName) => grain(ranking, order.indexOf(name) + 1);
-    const free = found.filter((name) => !near.includes(name));
-    chosen.push(chosen.length === 0 || free.length === 0 ? worn : free.reduce((best, name) => (liking(name) > liking(best) ? name : best)));
-  }
-  return chosen;
+    const near = others.length > 1 ? recent.slice(-Math.min(APART, others.length - 1)) : [];
+    const name = others.filter((other) => !near.includes(other)).reduce((best, other) => (liking(other) > liking(best) ? other : best));
+    recent.push(name);
+    return name;
+  });
 }

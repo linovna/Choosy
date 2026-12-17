@@ -23,7 +23,7 @@ export function RecordWall() {
     return (
       <div className={WALL_GRID} aria-label="Loading">
         {Array.from({ length: 5 }, (_, i) => (
-          <Skeleton key={i} className="aspect-4/5 rounded-xl" />
+          <Skeleton key={i} className="aspect-4/5 rounded-2xl" />
         ))}
       </div>
     );
@@ -43,7 +43,6 @@ export function RecordWall() {
   return (
     <RecordFrames
       label="Your records"
-      featured
       playlists={latest}
       worn={me?.record_skin}
       found={(skins ?? []).filter((skin) => skin.is_earned).map((skin) => skin.name)}
@@ -56,10 +55,10 @@ export function RecordWall() {
 /** An empty place on the wall: it invites, and says how close it is. */
 function NextRecord({ playlist, record }: { playlist: Playlist; record: RecordName }) {
   return (
-    <li className="group relative rounded-xl border-2 border-dashed border-border p-1 transition-colors focus-within:border-foreground/40 hover:border-foreground/40">
+    <li className="group relative rounded-2xl border-2 border-dashed border-border p-0.75 transition-colors focus-within:border-foreground/40 hover:border-foreground/40">
       <Mat>
         <RecordDisc record={record} ranking={playlist.playlist_id} className="m-auto aspect-square w-3/4 opacity-15 brightness-0 invert" />
-        <div className="flex items-center gap-2 p-2 sm:gap-2.5 sm:p-2.5">
+        <div className="flex items-center gap-2 p-2 sm:gap-2 sm:p-2">
           <Cover src={thumbnail(playlist.picture_big ?? playlist.picture_med)} className="size-8 shrink-0 rounded sm:size-10" />
           <div className="min-w-0">
             <Link

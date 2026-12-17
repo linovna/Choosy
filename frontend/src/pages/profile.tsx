@@ -150,7 +150,7 @@ export function ProfileCollection() {
           ) : (
             <div className={WALL_GRID} aria-label="Loading">
               {Array.from({ length: 5 }, (_, i) => (
-                <Skeleton key={i} className="aspect-4/5 rounded-xl" />
+                <Skeleton key={i} className="aspect-4/5 rounded-2xl" />
               ))}
             </div>
           )}
