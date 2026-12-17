@@ -1,4 +1,5 @@
-import { blur, GRID, type terrain } from "@/lib/taste-terrain";
+import type { Ink } from "@/lib/taste-map-pictures";
+import { GRID, type Terrain } from "@/lib/taste-terrain";
 
 /**
  * The crowd seen from far away, as two images: a cloud, deeper where people are many and duller where two regions mix, and a dust of the same
@@ -12,13 +13,12 @@ const GRAINS = 15;
 
 type Colour = [number, number, number];
 
-export function farView(ground: ReturnType<typeof terrain>, tokens: string[], lines: Path2D[], paint: CanvasPattern | string) {
-  const { height } = ground;
+export function farView({ height }: Terrain, inks: Ink[], parts: Float32Array[], lines: Path2D[], plain: Canvas) {
   const [soft, brush] = square(SOFT * GRID);
   const [cloud, wide] = square(EDGED * GRID);
   const [dust, fine] = square(SHARP * GRID);
   if (!brush || !wide || !fine) return { cloud, dust };
-  const { light, green, blue } = colours(ground, tokens, brush);
+  const { light, green, blue } = colours(inks.map(toLab), parts);
   // Always the same grains, for the map not to change at each visit.
   let seed = 7;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -57,21 +57,14 @@ export function farView(ground: ReturnType<typeof terrain>, tokens: string[], li
   }
   // A small step inside each line, as on the relief.
   wide.globalCompositeOperation = "source-atop";
-  wide.fillStyle = paint;
+  wide.fillStyle = paintOf(plain, wide);
   wide.globalAlpha = 0.07;
   for (const line of lines.slice(1)) wide.fill(line, "evenodd");
   return { cloud, dust };
 }
 
 /** The colour of each cell in OKLab, where a lighter violet does not turn pink: how light, how green or red, how blue or yellow. */
-function colours({ height, region, colours: of }: ReturnType<typeof terrain>, tokens: string[], pen: CanvasRenderingContext2D) {
-  const inks = tokens.map((token) => {
-    pen.fillStyle = token;
-    pen.fillRect(0, 0, 1, 1);
-    const [r, g, b] = pen.getImageData(0, 0, 1, 1).data;
-    return toLab([r!, g!, b!]);
-  });
-  const parts = inks.map((_, ink) => blur(height.map((high, i) => (of[region[i]!] === ink ? high + 0.02 : 0)), 5));
+function colours(inks: Colour[], parts: Float32Array[]) {
   const [light, green, blue] = [0, 1, 2].map(() => new Float32Array(GRID * GRID)) as [Float32Array, Float32Array, Float32Array];
   for (let cell = 0; cell < GRID * GRID; cell++) {
     const all = parts.reduce((sum, part) => sum + part[cell]!, 0);
@@ -131,8 +124,23 @@ function toRgb([light, a, b]: Colour): Colour {
 
 const toByte = (linear: number) => Math.round(255 * Math.min(1, Math.max(0, linear <= 0.0031308 ? 12.92 * linear : 1.055 * linear ** (1 / 2.4) - 0.055)));
 
-export function square(side: number) {
+export type Canvas = HTMLCanvasElement | OffscreenCanvas;
+type Pen = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+
+/** Beside the page, there is no document to take one from. */
+export function square(side: number): readonly [Canvas, Pen | null] {
+  if (typeof document === "undefined") {
+    const canvas = new OffscreenCanvas(side, side);
+    return [canvas, canvas.getContext("2d")];
+  }
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = side;
-  return [canvas, canvas.getContext("2d")] as const;
+  return [canvas, canvas.getContext("2d")];
+}
+
+/** The colour of each cell, to fill shapes whose unit is a cell. */
+export function paintOf(plain: CanvasImageSource, pen: Pen): CanvasPattern | string {
+  const paint = pen.createPattern(plain, "repeat");
+  paint?.setTransform(new DOMMatrix([1, 0, 0, 1, -0.5, -0.5]));
+  return paint ?? "transparent";
 }

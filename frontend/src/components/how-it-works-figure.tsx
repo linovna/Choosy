@@ -72,3 +72,10 @@ export function Result({ name, children }: { name: string; children: ReactNode }
     </div>
   );
 }
+
+/** While its figures are worked out, as tall as what comes. `className`: its height. */
+export const Pending = ({ title, className }: { title: string; className: string }) => (
+  <Figure title={title}>
+    <div className={className} role="status" aria-label="Working it out" />
+  </Figure>
+);

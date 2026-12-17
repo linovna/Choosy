@@ -1,6 +1,6 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { Maximize2Icon, Minimize2Icon } from "lucide-react";
-import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { Equalizer } from "@/components/media";
 import { Button } from "@/components/ui/button";
@@ -110,7 +110,6 @@ interface ChartProps {
 }
 
 function Chart({ history: { duels, dates, ratings }, rows, drawn, setDrawn, full = false }: ChartProps) {
-  const playingId = usePlayingTrackId();
   const [pointedId, setPointedId] = useState<number | null>(null);
   const [moment, setMoment] = useState<number | null>(null);
 
@@ -163,7 +162,7 @@ function Chart({ history: { duels, dates, ratings }, rows, drawn, setDrawn, full
       ? rows.map((row) => ({ row, end: place(ratings[row.track.track_id]?.at(-1) ?? 0), colour: curves.find((curve) => curve.row === row)?.colour }))
       : curves.map(({ row, colour }, i) => ({ row, end: ends[i]!, colour }));
   const titles = spread(named.map(({ end }) => end), gap);
-  const toggle = (id: number) => setDrawn((now) => toggleDrawn(now, id, COLOURS.length));
+  const toggle = useCallback((id: number) => setDrawn((now) => toggleDrawn(now, id, COLOURS.length)), [setDrawn]);
 
   const point = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -211,17 +210,7 @@ function Chart({ history: { duels, dates, ratings }, rows, drawn, setDrawn, full
             <Behind path={behind} total={total} />
             <svg viewBox={`0 0 ${total} 1`} preserveAspectRatio="none" className="absolute inset-0 size-full animate-unroll overflow-visible">
               {curves.map(({ row, ratings, colour }) => (
-                <path
-                  key={row.track.track_id}
-                  d={curvePath(ratings, duels, place)}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={row.track.track_id === pointedId ? 3.5 : 2}
-                  strokeLinejoin="round"
-                  strokeLinecap="round"
-                  vectorEffect="non-scaling-stroke"
-                  className={colour}
-                />
+                <CurveLine key={row.track.track_id} ratings={ratings} duels={duels} place={place} isPointed={row.track.track_id === pointedId} colour={colour} />
               ))}
             </svg>
 
@@ -264,73 +253,112 @@ function Chart({ history: { duels, dates, ratings }, rows, drawn, setDrawn, full
         </div>
       </div>
 
-      <ul
-        aria-label="Tracks to draw"
-        className={
-          full
-            ? "min-h-0 overflow-y-auto max-lg:h-2/5 max-lg:shrink-0 short:max-lg:hidden"
-            : "mt-8 gap-x-6 sm:columns-2 xl:columns-3"
-        }
-        onPointerLeave={() => setPointedId(null)}
-      >
-        {rows.map(({ track, elo_rating }, i) => {
-          const id = track.track_id;
-          const colour = drawn.get(id);
-          const playing = id === playingId;
-          return (
-            <li
-              key={id}
-              onPointerEnter={(event) => event.pointerType === "mouse" && setPointedId(id)}
-              className={cn(
-                "flex break-inside-avoid items-center rounded-xl text-sm text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground",
-                (colour !== undefined || playing) && "text-foreground",
-              )}
-            >
-              <button
-                type="button"
-                aria-label={`Draw ${track.title}`}
-                aria-pressed={colour !== undefined}
-                onClick={() => toggle(id)}
-                className="group/line grid h-11 w-10 shrink-0 place-items-center rounded-xl sm:h-9"
-              >
-                <span
-                  className={cn(
-                    "h-1 w-4 rounded-full transition-[height] group-hover/line:h-2",
-                    colour === undefined ? "bg-foreground/15 group-hover/line:bg-foreground/40" : ["bg-current", COLOURS[colour]],
-                  )}
-                />
-              </button>
-              <button
-                type="button"
-                aria-label={`${playing ? "Pause" : "Play"} ${track.title}`}
-                onClick={() => {
-                  player.toggle(id, track.preview_url);
-                  if (colour === undefined) toggle(id);
-                }}
-                className="flex h-11 min-w-0 flex-1 items-center gap-3 rounded-xl pr-3 text-left sm:h-9"
-              >
-                <span className="flex w-6 shrink-0 justify-end text-muted-foreground tabular-nums">
-                  {playing ? <Equalizer className="text-primary-text" /> : i + 1}
-                </span>
-                <span className={cn("min-w-0 flex-1 truncate", playing && "text-primary-text")} data-tip={track.title}>
-                  {track.title}
-                </span>
-                <span className="font-semibold tabular-nums">{Math.round(elo_rating)}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <Tracks rows={rows} drawn={drawn} toggle={toggle} point={setPointedId} full={full} />
     </section>
   );
 }
 
-/** Every curve in one path, drawn once: there may be hundreds, and the pointer moves over them. */
+interface TracksProps {
+  rows: RankedTrack[];
+  drawn: Drawn;
+  toggle: (id: number) => void;
+  point: (id: number | null) => void;
+  full: boolean;
+}
+
+/** Every track, to choose those in colour. Apart: there may be hundreds, and the chart is drawn again at each move of the pointer. */
+const Tracks = memo(function Tracks({ rows, drawn, toggle, point, full }: TracksProps) {
+  const playingId = usePlayingTrackId();
+  return (
+    <ul
+      aria-label="Tracks to draw"
+      className={
+        full
+          ? "min-h-0 overflow-y-auto max-lg:h-2/5 max-lg:shrink-0 short:max-lg:hidden"
+          : "mt-8 gap-x-6 sm:columns-2 xl:columns-3"
+      }
+      onPointerLeave={() => point(null)}
+    >
+      {rows.map(({ track, elo_rating }, i) => {
+        const id = track.track_id;
+        const colour = drawn.get(id);
+        const playing = id === playingId;
+        return (
+          <li
+            key={id}
+            onPointerEnter={(event) => event.pointerType === "mouse" && point(id)}
+            className={cn(
+              "flex break-inside-avoid items-center rounded-xl text-sm text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground",
+              (colour !== undefined || playing) && "text-foreground",
+            )}
+          >
+            <button
+              type="button"
+              aria-label={`Draw ${track.title}`}
+              aria-pressed={colour !== undefined}
+              onClick={() => toggle(id)}
+              className="group/line grid h-11 w-10 shrink-0 place-items-center rounded-xl sm:h-9"
+            >
+              <span
+                className={cn(
+                  "h-1 w-4 rounded-full transition-[height] group-hover/line:h-2",
+                  colour === undefined ? "bg-foreground/15 group-hover/line:bg-foreground/40" : ["bg-current", COLOURS[colour]],
+                )}
+              />
+            </button>
+            <button
+              type="button"
+              aria-label={`${playing ? "Pause" : "Play"} ${track.title}`}
+              onClick={() => {
+                player.toggle(id, track.preview_url);
+                if (colour === undefined) toggle(id);
+              }}
+              className="flex h-11 min-w-0 flex-1 items-center gap-3 rounded-xl pr-3 text-left sm:h-9"
+            >
+              <span className="flex w-6 shrink-0 justify-end text-muted-foreground tabular-nums">
+                {playing ? <Equalizer className="text-primary-text" /> : i + 1}
+              </span>
+              <span className={cn("min-w-0 flex-1 truncate", playing && "text-primary-text")} data-tip={track.title}>
+                {track.title}
+              </span>
+              <span className="font-semibold tabular-nums">{Math.round(elo_rating)}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+});
+
+/** Every curve in one path, drawn once, on a layer of its own: there may be hundreds, and the pointer moves over them. */
 const Behind = memo(function Behind({ path, total }: { path: string; total: number }) {
   return (
-    <svg viewBox={`0 0 ${total} 1`} preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
+    <svg viewBox={`0 0 ${total} 1`} preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible will-change-transform">
       <path d={path} fill="none" strokeWidth={1} strokeLinejoin="round" vectorEffect="non-scaling-stroke" className="stroke-foreground/12" />
     </svg>
+  );
+});
+
+interface CurveLineProps {
+  ratings: (number | null)[];
+  duels: number[];
+  place: (rating: number) => number;
+  isPointed: boolean;
+  colour: string;
+}
+
+const CurveLine = memo(function CurveLine({ ratings, duels, place, isPointed, colour }: CurveLineProps) {
+  return (
+    <path
+      d={curvePath(ratings, duels, place)}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={isPointed ? 3.5 : 2}
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      vectorEffect="non-scaling-stroke"
+      className={colour}
+    />
   );
 });
 

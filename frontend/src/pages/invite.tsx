@@ -68,7 +68,7 @@ function Page({ cover, children }: { cover?: string | null; children?: ReactNode
     <div className="relative isolate flex min-h-dvh flex-col overflow-hidden">
       <Tips />
       <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden>
-        <Halo src={thumbnail(cover ?? null)} opacity={0.35} className="scale-150 blur-[100px] saturate-150" />
+        <Halo src={thumbnail(cover ?? null)} opacity={0.35} className="scale-150 saturate-150" />
       </div>
       <header className="px-5 pt-5 sm:px-8 sm:pt-8">
         <Link to="/" className="inline-block">

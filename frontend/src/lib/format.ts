@@ -68,3 +68,6 @@ export const formatDay = (date: string) => day.format(new Date(date));
 
 /** To search without minding accents or capitals. */
 export const normalize = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
+
+/** In the order of a dictionary, with 2 before 10. Made once: `localeCompare` would make one for each pair. */
+export const compareNames = new Intl.Collator(undefined, { sensitivity: "base", numeric: true }).compare;

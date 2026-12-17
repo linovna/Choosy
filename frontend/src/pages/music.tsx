@@ -175,11 +175,7 @@ function Music({ playlists }: { playlists: Playlist[] }) {
           ) : (
             <>
               {i === 0 && <Header {...filters} onSort={sortBy} />}
-              <ul>
-                {items.map((p) => (
-                  <Row key={p.playlist_id} playlist={p} />
-                ))}
-              </ul>
+              <Rows items={items} />
             </>
           )}
         </section>
@@ -242,12 +238,26 @@ function Header({ sort, reversed, onSort }: Pick<Filters, "sort" | "reversed"> &
 
 const FIGURE = "text-right text-sm text-muted-foreground tabular-nums";
 
+const FIRST_ROWS = 20;
+
+/** The first screen at once, the others just after: see the tracks of a playlist. */
+function Rows({ items }: { items: Playlist[] }) {
+  const drawn = useDeferredValue(items.length, FIRST_ROWS);
+  return (
+    <ul style={drawn < items.length ? { minHeight: `${items.length * 3}rem` } : undefined}>
+      {items.slice(0, drawn).map((p) => (
+        <Row key={p.playlist_id} playlist={p} />
+      ))}
+    </ul>
+  );
+}
+
 /** There may be hundreds: a search does not draw them again. */
 const Row = memo(function Row({ playlist: p }: { playlist: Playlist }) {
   const client = useQueryClient();
   const canRank = p.nb_tracks >= 2;
   return (
-    <li className={cn(ROW, "group relative rounded-xl py-1 transition-colors hover:bg-foreground/5")}>
+    <li className={cn(ROW, "group relative rounded-xl py-1 transition-colors [contain-intrinsic-size:auto_3rem] [content-visibility:auto] hover:bg-foreground/5")}>
       <div className="flex min-w-0 items-center gap-3">
         <RankCover playlist={p} isSmall className="z-10" coverClassName="size-10 rounded-lg" />
         <div className="min-w-0">

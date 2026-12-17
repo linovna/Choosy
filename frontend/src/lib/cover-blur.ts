@@ -1,4 +1,6 @@
-/** A cover blurred like the `Halo` behind the pages, as an image that can be painted on a canvas. */
+import { thumbnail } from "@/lib/cover-size";
+
+/** A cover blurred for the `Halo` behind the pages, as an image that can be painted on a canvas too. */
 
 /** The cover is blurred at this size, then enlarged by halves: most of the blur comes from there. */
 const SMALL = 16;
@@ -71,7 +73,8 @@ export async function blurCover(url: string | null) {
     const image = new Image();
     // Without it, the browser does not let the page read the pixels of another site's image.
     image.crossOrigin = "anonymous";
-    image.src = url;
+    // Only its colours are kept: a small one is as good, and is read four times faster.
+    image.src = thumbnail(url)!;
     await image.decode();
     const blurred = blur(image);
     if (blurred) known.set(url, { canvas: blurred, url: blurred.toDataURL() });

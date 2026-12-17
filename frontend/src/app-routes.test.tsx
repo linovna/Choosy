@@ -36,7 +36,7 @@ test("the profile and the list are asked for without waiting for the code, only 
   session.set("token");
   renderApp("/");
   await wait(50);
-  expect(asked().sort()).toEqual(["GET /playlists", "GET /users/me"]);
+  expect(asked().sort()).toEqual(["GET /playlists", "GET /suggestions", "GET /users/me"]);
   expect(screen.queryByRole("heading", { name: "Up next" })).not.toBeInTheDocument();
 
   code.arrive();

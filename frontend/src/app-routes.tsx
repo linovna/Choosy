@@ -1,11 +1,11 @@
 import { CompassIcon } from "lucide-react";
 import { usePrefetchQuery } from "@tanstack/react-query";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link, Navigate, Outlet, useLocation, type RouteObject } from "react-router";
 import { EmptyState, ErrorState } from "@/components/feedback";
 import { HOW_PATH, HOW_PATHS } from "@/components/how-link";
 import { buttonVariants } from "@/components/ui/button";
-import { meQuery, playlistsQuery, useIsSignedIn, useMe } from "@/lib/queries";
+import { meQuery, playlistsQuery, toRankQuery, useIsSignedIn, useMe } from "@/lib/queries";
 import { loadApp, orReload } from "@/lib/load-app";
 import { WornSkin } from "@/lib/worn-skin";
 import { LandingPage } from "@/pages/landing";
@@ -46,7 +46,21 @@ function Shell() {
 function OwnShell() {
   usePrefetchQuery(meQuery);
   usePrefetchQuery(playlistsQuery);
-  return <AppShell />;
+  const { pathname } = useLocation();
+  // Not on a later visit: the code of the page is there, and asks by itself.
+  const [opensHome] = useState(pathname === "/");
+  return (
+    <>
+      {opensHome && <PrefetchHome />}
+      <AppShell />
+    </>
+  );
+}
+
+/** The home page waits for its slowest answer: it is asked for with the others. */
+function PrefetchHome() {
+  usePrefetchQuery(toRankQuery);
+  return null;
 }
 
 /** Signed out, "/" is the landing page and everything else leads to it, except what anyone may read. */

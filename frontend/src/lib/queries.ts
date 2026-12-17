@@ -7,6 +7,9 @@ export function createQueryClient() {
     defaultOptions: {
       queries: {
         staleTime: 30_000,
+        // Longer than a long run of duels, which no list outlives on screen: back from it, the lists are there at once.
+        // Not while the landing page is drawn in advance: the build would wait for that hour before it ends.
+        gcTime: typeof window === "undefined" ? Infinity : 60 * 60_000,
         // A refusal (4xx) will not change by asking again.
         retry: (count, error) => count < 2 && !(error instanceof ApiError && error.status >= 400 && error.status < 500),
       },

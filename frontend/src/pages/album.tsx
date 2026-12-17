@@ -50,7 +50,7 @@ function Header({ album }: { album: AlbumRanking }) {
   return (
     <header className="relative isolate pt-6 pb-8">
       <div className="pointer-events-none absolute inset-x-[-50vw] -top-8 -bottom-10 -z-10 overflow-hidden mask-b-from-20%" aria-hidden>
-        <Halo src={album.picture_med} opacity={0.25} className="scale-150 blur-[100px] saturate-150" />
+        <Halo src={album.picture_med} opacity={0.25} className="scale-150 saturate-150" />
       </div>
       <div className="flex flex-col items-center gap-6 text-center sm:flex-row sm:items-end sm:gap-8 sm:text-left">
         <Cover src={album.picture_big ?? album.picture_med} className="w-48 shadow-2xl sm:w-56" />

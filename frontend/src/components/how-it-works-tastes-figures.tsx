@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
-import { Figure, GREEN, ORANGE, PURPLE, Result, Results, rounded, Setting } from "@/components/how-it-works-figure";
+import { Suspense, use, useMemo, useState } from "react";
+import { Figure, GREEN, ORANGE, Pending, PURPLE, Result, Results, rounded, Setting } from "@/components/how-it-works-figure";
 import { Curves } from "@/components/plot";
 import { Button } from "@/components/ui/button";
+import { inBackground } from "@/lib/background";
 import { cn } from "@/lib/cn";
 import { TASTES } from "@/lib/rules";
-import { ALBUMS, closeFrom, crowd, dot, drawMap, kept, smallWorld, SONGS_PER_ALBUM, TURNS, walk, type Spot } from "@/lib/taste-maths";
+import { ALBUMS, kept, smallWorld, SONGS_PER_ALBUM, TURNS, walk, type Spot } from "@/lib/taste-maths";
 
 /** The figures of the tastes. Everyone in them is made up. */
 
@@ -310,19 +311,10 @@ export function NearnessFigure() {
   );
 }
 
-const EVERY = 10;
-let drawn: ReturnType<typeof drawCrowd> | undefined;
-function drawCrowd() {
-  const { families, people } = crowd();
-  const close = closeFrom(people);
-  const alike = people.map((a, i) => people.map((b, j) => i !== j && dot(a, b) > close));
-  const company = alike.map((row) => row.filter(Boolean).length / (people.length - 1));
-  /** From the most common taste to the rarest. */
-  const ranked = people.map((_, i) => i).toSorted((a, b) => company[b]! - company[a]!);
-  return { families, people, moments: drawMap(people, EVERY), alike, company, ranked };
-}
+let drawn: ReturnType<typeof ask> | undefined;
+const ask = () => inBackground("tastes");
 /** Two figures show the same crowd: it is drawn once. */
-const theCrowd = () => (drawn ??= drawCrowd());
+const theCrowd = () => (drawn ??= ask());
 
 const FAMILIES = ["fill-line-1", "fill-line-2", "fill-line-3", "fill-line-4", "fill-line-5"];
 /** As large as the drawing allows, with the same scale in both directions. */
@@ -333,23 +325,30 @@ function onMap(spots: Spot[]) {
   return ([x, y]: Spot) => ({ cx: 200 + (x - (left + right) / 2) * scale, cy: 125 - (y - (bottom + top) / 2) * scale });
 }
 
-export function MapFigure() {
+const MAP_TITLE = "Watch the map draw itself";
+export const MapFigure = () => (
+  <Suspense fallback={<Pending title={MAP_TITLE} className="aspect-[4/3.6]" />}>
+    <MapDrawn />
+  </Suspense>
+);
+
+function MapDrawn() {
   const [moment, setMoment] = useState(0);
-  const { families, people, moments } = useMemo(() => theCrowd(), []);
+  const { families, people, every, moments } = use(theCrowd());
   const spots = moments[moment]!;
   const place = onMap(spots);
   const share = useMemo(() => kept(people, spots), [people, spots]);
   return (
     <Figure
-      title="Watch the map draw itself"
+      title={MAP_TITLE}
       note="Made-up people from five families of tastes, one colour each, and a few loners in grey. The calculation does not know the families. The axes mean nothing, so they have no title."
     >
-      <svg viewBox="0 0 400 250" className="w-full" role="img" aria-label={`After ${moment * EVERY} steps, ${rounded(share)} of the closest neighbours are still neighbours on the map.`}>
+      <svg viewBox="0 0 400 250" className="w-full" role="img" aria-label={`After ${moment * every} steps, ${rounded(share)} of the closest neighbours are still neighbours on the map.`}>
         {spots.map((spot, i) => (
           <circle key={i} {...place(spot)} r={4} className={cn("stroke-card", FAMILIES[families[i]!] ?? "fill-foreground/40")} />
         ))}
       </svg>
-      <Setting text={`${moment * EVERY} steps`} label="Steps of the drawing" value={moment} onChange={setMoment} max={moments.length - 1} />
+      <Setting text={`${moment * every} steps`} label="Steps of the drawing" value={moment} onChange={setMoment} max={moments.length - 1} />
       <Results>
         <Result name="True neighbours kept, of the ten closest">{rounded(share)}</Result>
       </Results>
@@ -357,14 +356,21 @@ export function MapFigure() {
   );
 }
 
-export function NicheFigure() {
-  const { moments, alike, company, ranked } = useMemo(() => theCrowd(), []);
+const NICHE_TITLE = "Niche or mainstream?";
+export const NicheFigure = () => (
+  <Suspense fallback={<Pending title={NICHE_TITLE} className="aspect-[4/4.2]" />}>
+    <NicheDrawn />
+  </Suspense>
+);
+
+function NicheDrawn() {
+  const { moments, alike, company, ranked } = use(theCrowd());
   const [chosen, setChosen] = useState(ranked[Math.floor(ranked.length / 2)]!);
   const spots = moments.at(-1)!;
   const place = onMap(spots);
   const more = company.filter((share) => share > company[chosen]!).length / (company.length - 1);
   return (
-    <Figure title="Niche or mainstream?" note="Touch anyone on the map. In purple, the people who share their taste.">
+    <Figure title={NICHE_TITLE} note="Touch anyone on the map. In purple, the people who share their taste.">
       <div className="mb-3 flex flex-wrap gap-2">
         <Button variant="secondary" size="sm" onClick={() => setChosen(ranked[0]!)}>
           The most common

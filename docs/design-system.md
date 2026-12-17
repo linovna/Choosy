@@ -73,6 +73,19 @@ Names follow shadcn, so its recipes work unchanged.
 - With "reduce motion" set in the system, transitions and animations are cut, except the fade of the halo: only its
   colours change.
 
+## Smoothness
+
+A phone has 16 ms to draw each picture of a movement, on a processor several times slower than the one of a laptop. What has
+frozen the app before, and must not come back:
+
+- **No live blur**, neither `backdrop-blur` nor `blur-*`, on what moves, fades, or repeats in a list: the browser computes it again
+  each time. The `Halo` blurs a cover once, and the page is blurred once behind a window.
+- **A calculation that takes more than 10 ms on a laptop runs beside the page**, through `inBackground` (`lib/background.ts`).
+- **A list that may have hundreds of rows** draws its first screen, then the rest (`useDeferredValue`), in rows with
+  `content-visibility: auto`. That property cuts what goes past the edge of its element, rounded corners included.
+- **What follows a finger has a layer of its own** (`will-change`); nothing else does, for each takes memory.
+- Measure in a browser with the processor slowed six times: a pause under 50 ms is not felt, one of 100 ms is.
+
 ## Tooltips
 
 A white bubble with a small arrow, shown on hover or keyboard focus. Nothing is only said there: a touch screen never shows it.

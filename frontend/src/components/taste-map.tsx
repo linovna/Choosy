@@ -11,7 +11,9 @@ import { exact } from "@/lib/format";
 import { useMe } from "@/lib/queries";
 import { frame, nearest, readable, shapeOf, type Someone, type Spot } from "@/lib/taste-map";
 import { centred, moved, WHOLE, zoomed, type Camera } from "@/lib/taste-map-camera";
-import { dotRadius, prepare, type Draw } from "@/lib/taste-map-draw";
+import { inBackground } from "@/lib/background";
+import { dotRadius, inksOf, prepare, type Draw } from "@/lib/taste-map-draw";
+import type { Pictures } from "@/lib/taste-map-pictures";
 import { closestOf, dotsShown, useSquares } from "@/lib/taste-squares";
 import { placesOf } from "@/lib/taste-terrain";
 import { useGlide, useHand, useSize, useWheel } from "@/lib/use-map-view";
@@ -21,6 +23,14 @@ const STEP = 1.8;
 const CLOSE = 2.2;
 /** In pixels, how far from a dot a press still counts: a finger is wider than a pointer. */
 const REACH = { mouse: 12, touch: 22 };
+
+/** They do not depend on the size of the screen: they serve again in full screen, and when the window changes. */
+const ready = new WeakMap<number[], Promise<Pictures>>();
+function picturesOf(crowd: number[], canvas: Element) {
+  const all = ready.get(crowd) ?? inBackground("tasteMap", crowd, inksOf(canvas));
+  ready.set(crowd, all);
+  return all;
+}
 
 interface TasteMapViewProps {
   map: TasteMap;
@@ -86,17 +96,29 @@ export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
   // What has just appeared is put in its place before it is seen.
   useLayoutEffect(() => pinUp(camera.current));
 
+  const [pictures, setPictures] = useState<Pictures>();
+  useEffect(() => {
+    let isOld = false;
+    if (canvas.current && map.crowd.length > 0) {
+      // Where it cannot be painted, the names and the faces are still there.
+      picturesOf(map.crowd, canvas.current).then((all) => !isOld && setPictures(all), () => undefined);
+    }
+    return () => {
+      isOld = true;
+    };
+  }, [map.crowd]);
+
   const before = useRef({ width: 0, height: 0 });
   useEffect(() => {
     if (!canvas.current || width === 0) return;
-    draw.current = prepare(canvas.current, map.crowd, framed, width, height);
+    draw.current = pictures ? prepare(canvas.current, pictures, framed, width, height) : null;
     // The window changes its size: the same place stays in the middle.
     const { zoom, x, y } = target.current;
     const was = before.current;
     const middle = was.width > 0 ? { left: (was.width / 2 - x) / (zoom * was.width), top: (was.height / 2 - y) / (zoom * was.height) } : { left: 0.5, top: 0.5 };
     before.current = { width, height };
     look(centred(middle, zoom, size), true);
-  }, [map.crowd, framed, width, height, size, look, target]);
+  }, [pictures, framed, width, height, size, look, target]);
   useEffect(() => {
     drawn.current = squares;
     draw.current?.(camera.current, squares);
@@ -213,7 +235,7 @@ export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
           setPointed(event.buttons === 0 && !isOnFace ? under(event, REACH.mouse) : null);
         }}
       >
-        <canvas ref={canvas} className="absolute inset-0 size-full animate-in fade-in duration-1000" role="img" aria-label={`${exact(map.nb_people)} people, placed by taste`} />
+        <canvas ref={canvas} className={cn("absolute inset-0 size-full", pictures ? "animate-in fade-in duration-1000" : "opacity-0")} role="img" aria-label={`${exact(map.nb_people)} people, placed by taste`} />
         {named.map((landmark) => (
           <span key={landmark.name} {...pin(landmark)} className="pointer-events-none absolute top-0 left-0 will-change-transform">
             <span className="block w-max max-w-32 animate-in text-center font-display text-xs leading-tight font-bold text-foreground fade-in duration-500 [text-shadow:0_0_6px_var(--color-page),0_0_3px_var(--color-page),0_0_2px_var(--color-page)] sm:text-sm">

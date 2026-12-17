@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { UsersIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import { Link } from "react-router";
 import { RankCover } from "@/components/rank-cover";
 import { RankingBadge } from "@/components/ranking-badge";
@@ -30,7 +30,7 @@ interface PlaylistCardProps {
 }
 
 /** An album or a playlist: the cover starts a duel, the text under it opens the ranking. */
-export function PlaylistCard({ playlist, detail, canRank = true, overlay, action, className }: PlaylistCardProps) {
+export const PlaylistCard = memo(function PlaylistCard({ playlist, detail, canRank = true, overlay, action, className }: PlaylistCardProps) {
   const client = useQueryClient();
   return (
     <li className={cn("group relative min-w-0", className)}>
@@ -58,4 +58,4 @@ export function PlaylistCard({ playlist, detail, canRank = true, overlay, action
       </div>
     </li>
   );
-}
+});

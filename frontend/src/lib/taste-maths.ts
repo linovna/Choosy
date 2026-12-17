@@ -244,12 +244,19 @@ function flatten(people: Vector[]): Spot[] {
 
 /** Share of the ten closest people of each person who are still among their ten closest in the plane. */
 export function kept(people: Vector[], spots: Spot[], count = 10) {
-  const closest = (far: (j: number) => number, i: number) =>
-    people
-      .map((_, j) => j)
-      .filter((j) => j !== i)
-      .toSorted((a, b) => far(a) - far(b))
-      .slice(0, count);
+  // Not a sort: it runs at each move of a slider.
+  const closest = (far: (j: number) => number, i: number) => {
+    const best: { j: number; gap: number }[] = [];
+    for (let j = 0; j < people.length; j++) {
+      const gap = j === i ? Infinity : far(j);
+      if (best.length === count && gap >= best.at(-1)!.gap) continue;
+      let place = best.length;
+      while (place > 0 && best[place - 1]!.gap > gap) place--;
+      best.splice(place, 0, { j, gap });
+      if (best.length > count) best.pop();
+    }
+    return best.map(({ j }) => j);
+  };
   return mean(
     people.map((person, i) => {
       const real = new Set(closest((j) => -dot(person, people[j]!), i));

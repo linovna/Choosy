@@ -179,7 +179,7 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
     <header className="relative isolate pt-5 pb-6 lg:pt-0">
       {/* It goes under the header, over the tabs: it must let the clicks through. */}
       <div className="pointer-events-none absolute inset-x-[-50vw] -top-8 -bottom-10 -z-10 overflow-hidden mask-b-from-20%" aria-hidden>
-        <Halo src={thumbnail(playing?.track.cover_url ?? playlist.picture_med)} opacity={0.25} className="scale-150 blur-[100px] saturate-150" />
+        <Halo src={thumbnail(playing?.track.cover_url ?? playlist.picture_med)} opacity={0.25} className="scale-150 saturate-150" />
       </div>
       {role === "viewer" && <WhoseRanking key={playlist.playlist_id} playlist={playlist} mine={mine} />}
       <SharedRanking key={`shared-${playlist.playlist_id}`} playlist={playlist} />
@@ -270,6 +270,10 @@ const ROW = {
 const figures = (count: number) => `${count * 0.875}ch`;
 const record = (row: RankedTrack, format = compact) => [row.wins, row.draws, row.losses].map(format).join(" / ");
 
+const FIRST_ROWS = 20;
+/** The height of a row, in rem, until it is drawn: a guess is enough. */
+const ROW_REM = 3.75;
+
 interface TrackListProps {
   playlist: Playlist;
   tracks: RankedTrack[];
@@ -331,6 +335,9 @@ function TrackList({ playlist, tracks, search, hasPodium, canRemove }: TrackList
     "--record-width": figures(tracks.reduce((longest, row) => Math.max(longest, record(row).length), 0) - 3),
   } as CSSProperties;
 
+  // The first screen at once, the others just after, little by little: hundreds of rows together would freeze the page.
+  const drawn = useDeferredValue(rows.length, FIRST_ROWS);
+
   return (
     <section aria-label="Tracks" style={columns}>
       <div className={cn(ROW[playlist.kind], "border-b py-2 text-xs font-medium text-muted-foreground max-sm:hidden")} aria-hidden>
@@ -343,8 +350,9 @@ function TrackList({ playlist, tracks, search, hasPodium, canRemove }: TrackList
         <span className="text-right">Length</span>
         <span className="text-right">Rating</span>
       </div>
-      <ol className="pt-1">
-        {rows.map(({ row, ...place }) => (
+      {/* As tall as the whole list from the start: Back returns to where one was in it. */}
+      <ol className="pt-1" style={drawn < rows.length ? { minHeight: `${rows.length * ROW_REM}rem` } : undefined}>
+        {rows.slice(0, drawn).map(({ row, ...place }) => (
           <TrackRow
             key={row.track.track_id}
             kind={playlist.kind}
@@ -394,59 +402,62 @@ const TrackRow = memo(function TrackRow({ kind, row, rank, tiedAbove, tiedBelow,
   const status = usePreviewStatus(track.track_id);
   const playing = status === "playing";
   return (
-    <li className={cn(ROW[kind], "group relative rounded-xl py-1.5 transition-colors hover:bg-foreground/5", status !== "idle" && "bg-foreground/5")}>
-      <TieBracket tiedAbove={tiedAbove} tiedBelow={tiedBelow} />
-      <span
-        className={cn(
-          "flex items-center justify-center text-sm text-muted-foreground tabular-nums",
-          onPodium && rank && TOP_THREE[rank - 1],
-        )}
-      >
-        {playing ? <Equalizer className="text-primary-text" /> : (rank ?? <span role="img" aria-label="Not ranked yet" data-tip="Not ranked yet">–</span>)}
-      </span>
-      <div className="flex min-w-0 items-center gap-3">
-        <div className="relative shrink-0">
-          <Cover src={thumbnail(track.cover_url)} className="size-12 rounded-lg" />
-          <PreviewButton
-            trackId={track.track_id}
-            title={track.title}
-            className={cn(
-              "absolute inset-0 m-auto transition-opacity",
-              status === "idle" && "pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100",
-            )}
-          />
-        </div>
-        <div className="min-w-0">
-          <p className={cn("truncate font-medium", playing && "text-primary-text")} data-tip={track.title}>
-            {track.title}
-          </p>
-          <p className="truncate text-sm text-muted-foreground">{track.artist}</p>
-        </div>
-      </div>
-      {kind === "playlist" && (
-        <span className="truncate text-sm text-muted-foreground max-xl:hidden" data-tip={track.album}>
-          {track.album}
-        </span>
-      )}
-      <span
-        className="text-right text-sm text-muted-foreground tabular-nums max-xl:hidden"
-        data-tip={record(row) === record(row, exact) ? undefined : record(row, exact)}
-      >
-        {row.matches_played > 0 && record(row)}
-      </span>
-      <span className="text-right text-sm text-muted-foreground tabular-nums max-sm:hidden">{formatTrackDuration(track.duration_sec)}</span>
-      <Rating row={row} />
-      {onRemove && (
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={() => onRemove(row)}
-          aria-label={`Remove ${track.title}`}
-          className="pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100"
+    // Not drawn out of sight. On its own element: it cuts what it holds to its shape, and the rounded corners would cut the brackets of the ties.
+    <li className="[contain-intrinsic-size:auto_3.75rem] [content-visibility:auto]">
+      <div className={cn(ROW[kind], "group relative rounded-xl py-1.5 transition-colors hover:bg-foreground/5", status !== "idle" && "bg-foreground/5")}>
+        <TieBracket tiedAbove={tiedAbove} tiedBelow={tiedBelow} />
+        <span
+          className={cn(
+            "flex items-center justify-center text-sm text-muted-foreground tabular-nums",
+            onPodium && rank && TOP_THREE[rank - 1],
+          )}
         >
-          <XIcon />
-        </Button>
-      )}
+          {playing ? <Equalizer className="text-primary-text" /> : (rank ?? <span role="img" aria-label="Not ranked yet" data-tip="Not ranked yet">–</span>)}
+        </span>
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="relative shrink-0">
+            <Cover src={thumbnail(track.cover_url)} className="size-12 rounded-lg" />
+            <PreviewButton
+              trackId={track.track_id}
+              title={track.title}
+              className={cn(
+                "absolute inset-0 m-auto transition-opacity",
+                status === "idle" && "pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100",
+              )}
+            />
+          </div>
+          <div className="min-w-0">
+            <p className={cn("truncate font-medium", playing && "text-primary-text")} data-tip={track.title}>
+              {track.title}
+            </p>
+            <p className="truncate text-sm text-muted-foreground">{track.artist}</p>
+          </div>
+        </div>
+        {kind === "playlist" && (
+          <span className="truncate text-sm text-muted-foreground max-xl:hidden" data-tip={track.album}>
+            {track.album}
+          </span>
+        )}
+        <span
+          className="text-right text-sm text-muted-foreground tabular-nums max-xl:hidden"
+          data-tip={record(row) === record(row, exact) ? undefined : record(row, exact)}
+        >
+          {row.matches_played > 0 && record(row)}
+        </span>
+        <span className="text-right text-sm text-muted-foreground tabular-nums max-sm:hidden">{formatTrackDuration(track.duration_sec)}</span>
+        <Rating row={row} />
+        {onRemove && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => onRemove(row)}
+            aria-label={`Remove ${track.title}`}
+            className="pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100"
+          >
+            <XIcon />
+          </Button>
+        )}
+      </div>
     </li>
   );
 });

@@ -70,7 +70,8 @@ function FramedRecord({ playlist, record, skin, place }: { playlist: Playlist | 
           twinkles
           ranking={playlist.playlist_id}
           arrives={place < ARRIVING ? place * 70 : undefined}
-          className="relative m-auto aspect-square w-3/4 drop-shadow-[0_6px_10px_rgb(0_0_0/0.5)]"
+          shadow="drop-shadow-[0_6px_10px_rgb(0_0_0/0.5)]"
+          className="relative m-auto aspect-square w-3/4"
         />
         <div className="relative flex items-center gap-2 p-2 sm:gap-2 sm:p-2">
           <Cover src={cover} className="size-8 shrink-0 rounded sm:size-10" />
@@ -101,7 +102,7 @@ function FramedRecord({ playlist, record, skin, place }: { playlist: Playlist | 
   );
 }
 
-/** The picture in a frame, with a dark gap before the metal. */
+/** The picture in a frame, with a dark gap before the metal. Out of sight, nothing in it is drawn, nor sparkles. */
 export const Mat = ({ children }: { children: ReactNode }) => (
-  <div className="relative isolate flex aspect-4/5 grow flex-col overflow-hidden rounded-[0.6875rem] border-3 border-page bg-page">{children}</div>
+  <div className="relative isolate flex aspect-4/5 grow flex-col overflow-hidden rounded-[0.6875rem] [content-visibility:auto] border-3 border-page bg-page">{children}</div>
 );

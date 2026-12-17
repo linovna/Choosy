@@ -42,7 +42,7 @@ export function FirstAlbums({ onImport }: { onImport: () => void }) {
   return (
     <section aria-labelledby="first-albums" className="relative isolate pt-6 sm:pt-8">
       <div className="absolute inset-x-[-50vw] -top-8 -z-10 h-80 overflow-hidden mask-b-from-20%" aria-hidden>
-        <Halo src={last && coverUrl(last, 250)} opacity={0.3} className="scale-150 blur-[100px] saturate-150" />
+        <Halo src={last && coverUrl(last, 250)} opacity={0.3} className="scale-150 saturate-150" />
       </div>
 
       <div className="flex flex-col items-center text-center">
