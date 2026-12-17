@@ -190,7 +190,7 @@ export const rosetteScene: Scene = {
   inner: turns("48px 48px", 2),
 };
 
-/** A song around a record: one bar for each pitch, the lowest at the bottom, the same on both sides. */
+/** A song around a record, as the analyser of a player shows it: one bar for each pitch, the lowest at the bottom, the same on both sides. */
 const VOICES = [32, 40, 48] as const;
 /** How far the longest one goes. Each bar is drawn whole, and its dash shows as much of it as it is loud. */
 const LOUDEST = 20.5;
@@ -201,66 +201,81 @@ const atRest = (i: number, t: 0 | 1 | 2) => {
 };
 export const wave: Draw = (m, t) => {
   const n = VOICES[t];
+  const way = (i: number, far = LOUDEST) => { const a = (i / n) * TURN - Math.PI / 2; return line([polar(25, a), polar(25 + far, a)]); };
   return (
-    repeat(SHOCKS.length, (i) => hidden(`shock${i}`, ring(21, LILAC, 1.2))) +
     repeat(n, (i) => {
       const a = (i / n) * TURN - Math.PI / 2;
-      return stroke(line([polar(25, a), polar(25 + LOUDEST, a)]), t > 0 && i % (t === 1 ? 5 : 4) === 0 ? PURPLE : m[1 + Math.round(1.2 + 1.3 * Math.cos(a + 2.2))]!, 2.9, `id="bar${i}" stroke-linecap="round" stroke-dasharray="${bar(atRest(i, t))}"`);
+      return stroke(way(i), t > 0 && i % (t === 1 ? 5 : 4) === 0 ? PURPLE : m[1 + Math.round(1.2 + 1.3 * Math.cos(a + 2.2))]!, 2.9, `id="bar${i}" stroke-linecap="round" stroke-dasharray="${bar(atRest(i, t))}"`);
     }) +
+    // The highest each one went, which falls more slowly: only while it plays.
+    hidden("peaks", repeat(n, (i) => stroke(way(i, LOUDEST + 3), m[4], 1.8, `id="peak${i}" stroke-linecap="round" stroke-dasharray="0 99"`))) +
     part("core",
       circle(48, 48, 20, m[2]) + part("spin", path("M48 48L34 34A20 20 0 0 1 62 34ZM48 48L62 62A20 20 0 0 1 34 62Z", m[3])) +
       ring(16, m[1], 0.8) + ring(12.5, m[1], 0.8) +
       circle(48, 48, 8, PURPLE) + circle(48, 48, 2.5, INK))
   );
 };
-/** In ms: silence, then the song starts at once, on this beat, until it fades into what it was. */
-const [DROP, BEAT, FADES] = [620, 440, 3150];
-/** The beats that send a ring around. */
-const SHOCKS = [0, 2, 4];
-/** Where each note of the tune is, from the lowest pitch, 0, to the highest, 1: two for each beat. */
+/** In ms, the length of a beat. */
+const BEAT = 470;
+/** Where each note of the tune is, from the lowest pitch, 0, to the highest, 1: one for each half beat. */
 const TUNES = [
-  [0.4, 0.55, 0.48, 0.7, 0.62, 0.78, 0.55, 0.66, 0.48, 0.74, 0.6, 0.5],
-  [0.7, 0.5, 0.62, 0.42, 0.55, 0.36, 0.66, 0.5, 0.78, 0.58, 0.7, 0.5],
-  [0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.7, 0.8, 0.6, 0.5, 0.65, 0.4],
+  [0.42, 0.5, 0.46, 0.6, 0.55, 0.66, 0.5, 0.58],
+  [0.62, 0.5, 0.56, 0.44, 0.5, 0.38, 0.58, 0.48],
+  [0.36, 0.44, 0.52, 0.6, 0.68, 0.6, 0.52, 0.44],
 ] as const;
 const near = (distance: number, wide: number) => Math.exp(-((distance / wide) ** 2));
-/** What is left of a sound struck every `every` ms. */
-const struck = (since: number, every: number, lasts: number) => (since < 0 ? 0 : Math.exp(-(since % every) / lasts));
-/** How loud a pitch is, from 0 to 1: the drum at the bottom, the snare every other beat, the cymbal at the top, and the tune. */
+/** What is left of a sound struck every `every` ms, `from` that moment on. */
+const struck = (ms: number, every: number, lasts: number, from = 0) => (ms < from ? 0 : Math.exp(-((ms - from) % every) / lasts));
+/** Changes slowly, both along the pitches and in time, as the sound of a song does. */
+const texture = (pitch: number, ms: number, t: number) =>
+  times(4, (k) => Math.sin(pitch * (4 + k * 2.3) + (ms / 1000) * (1.1 + k * 0.9) + grain(k, t) * TURN)).reduce((sum, wave) => sum + wave, 0) / 4;
+/** How loud each pitch is, from 0 to 1: louder in the low ones, a drum, a snare every other beat, a cymbal on each half beat, and a tune. */
 const loudness = (ms: number, pitch: number, t: 0 | 1 | 2) => {
-  const since = ms - DROP;
-  if (since < 0) return 0;
-  const half = Math.floor(since / (BEAT / 2));
-  const at = TUNES[t][half % TUNES[t].length]!;
-  return Math.min(1,
-    struck(since, BEAT, 130) * near(pitch, 0.24) +
-    (Math.floor(since / BEAT) % 2 ? struck(since, BEAT, 90) * near(pitch - 0.5, 0.22) * 0.75 : 0) +
-    struck(since, BEAT / 2, 60) * near(pitch - 1, 0.16) * 0.7 +
-    struck(since, BEAT / 2, 260) * near(pitch - at, 0.085) * 0.95 +
-    0.08);
+  const half = Math.floor(ms / (BEAT / 2));
+  const note = TUNES[t][half % TUNES[t].length]!;
+  const snare = Math.floor(ms / BEAT) % 2 ? struck(ms, BEAT, 110) : 0;
+  return Math.max(0, Math.min(1,
+    (0.5 - 0.36 * pitch) * (0.5 + 0.5 * texture(pitch, ms, t)) ** 1.6 +
+    struck(ms, BEAT, 150) * near(pitch, 0.26) * 0.75 +
+    snare * near(pitch - 0.45, 0.26) * 0.45 +
+    struck(ms, BEAT / 2, 60) * near(pitch - 0.92, 0.14) * 0.4 +
+    struck(ms, BEAT / 2, 380) * near(pitch - note, 0.06) * 0.6));
 };
 const eased = (t: number) => { const part = Math.max(0, Math.min(1, t)); return part * part * (3 - 2 * part); };
-const HEARD = 75;
+/** How fast a bar and the highest point fall, in the part of their length each second, and how long that point stays. */
+const [FALL, PEAK_FALL, PEAK_STAYS] = [1.5, 0.9, 260];
+/** What the analyser shows of one pitch, every `step` ms: the bar jumps up at once and falls back slowly, as on a player. */
+function analysed(pitch: number, ms: number, step: number, t: 0 | 1 | 2) {
+  const [bars, peaks] = [[] as number[], [] as number[]];
+  let [level, peak, since] = [0, 0, 0];
+  for (let now = 0; now <= ms; now += step) {
+    level = Math.max(loudness(now, pitch, t), level - (FALL * step) / 1000);
+    if (level >= peak) [peak, since] = [level, now];
+    else if (now - since > PEAK_STAYS) peak = Math.max(level, peak - (PEAK_FALL * step) / 1000);
+    bars.push(level);
+    peaks.push(peak);
+  }
+  return { bars, peaks };
+}
+const HEARD = 90;
 export const waveScene = (tier: 0 | 1 | 2): Scene => {
   const { ms } = MOTIONS.listen;
   const n = VOICES[tier];
+  const step = ms / HEARD;
+  /** From what it is at rest to the analyser, and back at the end. */
+  const playing = (at: number) => eased((at * ms) / 320) * (1 - eased((at * ms - (ms - 480)) / 480));
+  const scene: Scene = {};
+  for (let i = 0; i < n; i++) {
+    const { bars, peaks } = analysed(Math.abs(1 - (2 * i) / n), ms, step, tier);
+    const length = (level: number) => 1.5 + (LOUDEST - 2) * level;
+    scene[`bar${i}`] = morph(HEARD, (at) => bar(atRest(i, tier) + (length(bars[Math.round(at * HEARD)]!) - atRest(i, tier)) * playing(at)), "stroke-dasharray");
+    scene[`peak${i}`] = morph(HEARD, (at) => `0 ${(length(peaks[Math.round(at * HEARD)]!) + 2.2).toFixed(1)} 0 99`, "stroke-dasharray");
+  }
   return {
-    ...Object.fromEntries(times(n, (i) => {
-      const pitch = Math.abs(1 - (2 * i) / n);
-      return [`bar${i}`, morph(HEARD, (at) => {
-        const now = at * ms;
-        // They fall silent from the top to the bottom, and come back the other way.
-        const still = 1 - eased((now - 160 * (1 - pitch)) / 260) + eased((now - FADES - 130 * pitch) / 280);
-        const trembling = now > DROP ? (grain(i, Math.round(at * HEARD)) - 0.5) * 1.6 : 0;
-        return bar(still * atRest(i, tier) + (1 - still) * (LOUDEST * loudness(now, pitch, tier) + trembling));
-      }, "stroke-dasharray")];
-    })),
-    core: follow(HEARD, (at) => `scale(${(1 - 0.08 * eased((at * ms - 200) / 300) * (at * ms < DROP ? 1 : 0) + (at * ms < FADES ? 0.14 * struck(at * ms - DROP, BEAT, 120) : 0)).toFixed(3)})`, "48px 48px"),
-    spin: turns("48px 48px", 3, DROP / ms),
-    ...Object.fromEntries(SHOCKS.map((beat, i) => {
-      const from = ((DROP + beat * BEAT) / ms) * 100;
-      return [`shock${i}`, { origin: "48px 48px", frames: `0%,${from.toFixed(1)}%{opacity:0;transform:none;animation-timing-function:ease-out}${(from + 1).toFixed(1)}%{opacity:.9;transform:none;animation-timing-function:ease-out}${(from + 20).toFixed(1)}%,100%{opacity:0;transform:scale(2.2)}` }];
-    })),
+    ...scene,
+    peaks: { frames: "0%{opacity:0}9%,86%{opacity:.9}97%,100%{opacity:0}" },
+    core: follow(HEARD, (at) => `scale(${(1 + 0.045 * struck(at * ms, BEAT, 120) * playing(at)).toFixed(3)})`, "48px 48px"),
+    spin: turns("48px 48px", 2),
   };
 };
 

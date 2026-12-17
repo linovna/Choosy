@@ -21,14 +21,8 @@ export const MOTIONS = {
   bop: { frames: sizes("1.1 0.88", "0.96 1.06", "1.1 0.88", "0.96 1.06", "1.1 0.88"), ms: 1100 },
   /** Each stroke of its bell sends it up, then it sinks slowly. */
   swim: { frames: [[0, 0, 0], [0.05, 0, 0], [0.2, -15, -4], [0.48, -7, -1], [0.64, -20, 4], [1, 0, 0]].map(([offset, y, d]) => ({ ...REST, offset, translate: `0 ${y}%`, rotate: `${d}deg` })), ms: 2800 },
-  /** It wanders from side to side, makes itself small, then jumps out. */
-  float: {
-    frames: [
-      [0, 0, 0, 0, 1, 1], [0.08, 0, 5, 0, 1.08, 0.9], [0.28, -15, -13, -9, 0.97, 1.04], [0.42, -3, -3, 0, 1.03, 0.97], [0.58, 15, -14, 9, 0.97, 1.04],
-      [0.7, 3, 4, 0, 0.82, 0.78], [0.75, 0, -7, 0, 1.36, 1.36], [0.79, 0, -5, -3, 1.28, 1.28], [0.83, 0, -5, 3, 1.3, 1.3], [0.88, 0, -5, 0, 1.28, 1.28], [1, 0, 0, 0, 1, 1],
-    ].map(([offset, x, y, d, wide, high]) => ({ offset, translate: `${x}% ${y}%`, rotate: `${d}deg`, scale: `${wide} ${high}` })),
-    ms: 3200,
-  },
+  /** Its scene, drawn pose by pose: cloth is not moved whole. */
+  float: { frames: [REST, REST], ms: 3200 },
   /** Its scene takes it away. */
   vanish: { frames: [REST, REST], ms: 4000 },
   fly: { frames: [REST, { ...REST, translate: "16% -22%", rotate: "10deg" }, { ...REST, translate: "-6% -28%", rotate: "-10deg" }, REST], ms: 1600 },

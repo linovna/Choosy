@@ -475,8 +475,8 @@ Skins (`/collection`), where it opens, with a dot on the tab while some are new:
   role: the turntable plays, the moon leaves the sun and comes back, the look has the moods of the mascot, the owl spreads its wings. It plays when the pointer comes
   over the card, here as on every cover, and when the skin is chosen. Not with "reduce motion".
 - A few have a behaviour of their own, to discover: no page tells them. They stay few, or they would not be special.
-  - The owl turns its head all the way round one time in three. The ghost vanishes one time in four, all but its eyes, and comes back on
-    one side. The programmer crashes one time in twenty, then starts again.
+  - The owl turns its head all the way round one time in three. The ghost, a sheet drawn pose by pose, vanishes one time in four, all but
+    its eyes, and comes back on one side. The programmer crashes one time in twenty, then starts again.
   - The cat, stroked more than three times in a row, falls asleep for a few seconds.
   - The arcana turn over and show another card of the pack, then come back: sun, moon and star still tell gold, platinum and diamond. One card,
     the fool, is very rare.
