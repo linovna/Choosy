@@ -267,6 +267,15 @@ describe("profile", () => {
     setup(profile({ user: lea, relation: "self", nb_playlists: 2, playlists: [card(1, { is_hidden: true }), card(2)] }));
     expect(await screen.findAllByTitle("Not on your profile")).toHaveLength(1);
   });
+
+  test.each([
+    ["self", 1],
+    ["friends", 0],
+  ] as const)("%s: one only ranks from one's own", async (relation, buttons) => {
+    setup(profile({ relation, nb_playlists: 1, playlists: [card(1, { title: "Road trip", nb_tracks: 10 })] }));
+    expect(await screen.findByRole("link", { name: "Road trip" })).toBeInTheDocument();
+    expect(screen.queryAllByRole("link", { name: "Rank Road trip" })).toHaveLength(buttons);
+  });
 });
 
 test("a visitor only looks at a playlist, and can rank it on their side", async () => {

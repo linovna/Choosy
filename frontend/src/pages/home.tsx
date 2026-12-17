@@ -1,19 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 import { lazy, Suspense } from "react";
-import { Link } from "react-router";
 import { useShell } from "@/components/app-shell";
-import { DuelIcon } from "@/components/brand";
 import { Count } from "@/components/count";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { FinalInvitation } from "@/components/final-invitation";
 import { PlaylistCard } from "@/components/playlist-card";
 import { PlaylistMenu } from "@/components/playlist-menu";
 import { RecordShelf } from "@/components/ranking-badge";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Button } from "@/components/ui/button";
 import type { Playlist } from "@/lib/api";
-import { cn } from "@/lib/cn";
 import { authorOf, byKind } from "@/lib/kinds";
 import { orReload } from "@/lib/load-app";
 import { playlistsQuery } from "@/lib/queries";
@@ -91,23 +87,7 @@ function HomeCard({ playlist }: { playlist: Playlist }) {
     <PlaylistCard
       playlist={playlist}
       detail={authorOf(playlist) ?? <Count n={playlist.nb_tracks} one="track" />}
-      overlay={
-        playlist.nb_tracks >= 2 && (
-          <Tooltip content={`Rank this ${playlist.kind}`} side="top">
-            <Link
-              to={`/playlists/${playlist.playlist_id}/duel`}
-              state={{ from: "/" }}
-              aria-label={`Rank ${playlist.title}`}
-              className={cn(
-                buttonVariants({ variant: "light", size: "icon" }),
-                "absolute right-3 bottom-3 z-10 size-12 shadow-lg transition duration-200 ease-out-soft hover:scale-105 pointer-fine:translate-y-2 pointer-fine:opacity-0 pointer-fine:group-focus-within:translate-y-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:translate-y-0 pointer-fine:group-hover:opacity-100",
-              )}
-            >
-              <DuelIcon className="size-8" />
-            </Link>
-          </Tooltip>
-        )
-      }
+      rank="large"
       action={<PlaylistMenu playlist={playlist} />}
     />
   );

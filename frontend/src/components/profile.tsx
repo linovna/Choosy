@@ -306,7 +306,7 @@ export function ProfileSections({ profile, preview = false }: { profile: Profile
             <Section key={path} title={title} replace={!preview} seeAll={profile[`nb_${path}`] > items.length ? `${profilePath(profile.user.username)}/${path}` : undefined}>
               <Row>
                 {items.map((playlist) => (
-                  <ProfileCard key={playlist.playlist_id} playlist={playlist} className={ROW_ITEM} />
+                  <ProfileCard key={playlist.playlist_id} playlist={playlist} isMine={profile.relation === "self"} className={ROW_ITEM} />
                 ))}
               </Row>
             </Section>
@@ -326,12 +326,13 @@ function Row({ children }: { children: ReactNode }) {
   );
 }
 
-/** Not drawn again at each letter of a search. */
-export const ProfileCard = memo(function ProfileCard({ playlist, className }: { playlist: ProfilePlaylist; className?: string }) {
+/** Not drawn again at each letter of a search. `isMine`: on one's own profile, from which one ranks. */
+export const ProfileCard = memo(function ProfileCard({ playlist, isMine, className }: { playlist: ProfilePlaylist; isMine: boolean; className?: string }) {
   const { podium } = playlist;
   return (
     <PlaylistCard
       playlist={playlist}
+      rank={isMine ? "small" : undefined}
       className={className}
       detail={
         <>

@@ -81,7 +81,7 @@ const SORTS: Record<Sort, { label: string; order: (a: ProfilePlaylist, b: Profil
 
 /** Every album or every playlist. The search and the order are in the address, so that Back finds them again. */
 export function ProfileList({ kind }: { kind: ProfilePlaylist["kind"] }) {
-  const { user } = useProfile();
+  const { user, relation } = useProfile();
   const { data, error, refetch } = useQuery(profilePlaylistsQuery(user.username, kind));
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState(params.get("q") ?? "");
@@ -124,7 +124,7 @@ export function ProfileList({ kind }: { kind: ProfilePlaylist["kind"] }) {
       {shown.length === 0 && <p className="py-12 text-center text-muted-foreground">{search ? `Nothing matches “${search}”.` : "Nothing here."}</p>}
       <ul className={LIST}>
         {shown.map((playlist) => (
-          <ProfileCard key={playlist.playlist_id} playlist={playlist} />
+          <ProfileCard key={playlist.playlist_id} playlist={playlist} isMine={relation === "self"} />
         ))}
       </ul>
     </>
