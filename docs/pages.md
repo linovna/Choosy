@@ -352,20 +352,22 @@ the start of their profile, where a press anywhere opens the whole of it. On a s
 Readable with two playlists as with two hundred: the first page gives an overview, the others give everything.
 
 - An arrow at the top left goes back to the page the visitor came from, as it was: a search, for instance.
-- Name, arrival, duels played, friends, records (those of the rankings the visitor may see), names on other networks, friends in common, and one button for the friendship: ask, take the request
-  back, accept, or "Friends", whose menu removes the friend after a confirmation; the playlists already shared stay
-  shared. On a phone, the picture and the name make one line, and the rest takes the whole width under them. Then the tabs:
-  Overview, Compatibility (with enough in common), Albums and Playlists with their count.
+- On the left: name, arrival, whether they are a friend, records (those of the rankings the visitor may see), duels played, friends,
+  names on other networks, friends in common, and the button that remains to be friends: ask, take the request back, accept. Removing a
+  friend is rare: it is behind three dots next to the name, after a confirmation; the playlists already shared stay shared.
+- On the right, on every tab: the [compatibility](ranking/compatibility.md), what it feels like in a few words, what it predicts, and
+  whether it is still an early guess. It leads to the whole comparison. Without it, the duels and friends take this place.
+- On a phone, the picture and the name make one line, and the rest takes the whole width under them.
+- Tabs: Overview, Compatibility (with enough in common), Albums and Playlists with their count.
 - Overview:
-  - Compatibility, with up to three tracks both love, up to three they disagree on, and the way to the whole comparison. Without
-    enough in common, what they ranked most, to rank it too.
+  - Up to three tracks both love, and up to three they disagree on. Without enough in common, what they ranked most, to rank it
+    too.
   - Favourites: five tracks, with their preview, numbered once they come from the [final](#final). On one's own profile, the
     invitation to the final is above them, or what opens it; once it is over, a link leads back to it.
   - Collection: the [skins](#collection) found, the one worn framed. On one's own profile, a link leads to change it. Not shown to the
     others while there is none.
   - The five most ranked albums, then playlists, with "See all" when there are more. On a phone, rows scroll sideways.
-- Compatibility, from the figure to the songs ([how it is measured](ranking/compatibility.md)):
-  - the score, what it feels like in a few words, what it predicts, and whether it is still an early guess;
+- Compatibility, song by song:
   - "Your song", the one both surely love, and the one that divides them most;
   - a map: each song in common, by how much each one loves it. Pointing at a dot shows the song, pressing it plays it;
   - what both love, what only one loves, what neither loves. Two dots on a line show by how much: a place would not;

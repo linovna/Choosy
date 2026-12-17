@@ -84,7 +84,7 @@ test("a friend is removed from their profile, not from the list", async () => {
   const row = within(await screen.findByRole("list", { name: "Your friends" }));
   expect(row.queryByRole("button")).not.toBeInTheDocument();
   await userEvent.click(row.getByRole("link", { name: "max" }));
-  await userEvent.click(await screen.findByRole("button", { name: "Friends" }));
+  await userEvent.click(await screen.findByRole("button", { name: "More" }));
   await userEvent.click(await screen.findByRole("menuitem", { name: "Remove friend" }));
   await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Remove" }));
   expect(await screen.findByRole("button", { name: "Add friend" })).toBeInTheDocument();
@@ -127,7 +127,7 @@ describe("on a large screen", () => {
   test("a press anywhere on the preview opens the profile", async () => {
     const { router } = setup("/friends");
     const preview = await screen.findByRole("region", { name: "Preview of max" });
-    expect(within(preview).queryByRole("button", { name: "Friends" })).not.toBeInTheDocument();
+    expect(within(preview).queryByRole("button", { name: "More" })).not.toBeInTheDocument();
     expect(within(preview).getByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max");
     await userEvent.click(within(preview).getByText("Private profile"));
     expect(router.state.location.pathname).toBe("/u/max");
@@ -248,7 +248,8 @@ describe("profile", () => {
     );
     const compatibility = within(await screen.findByRole("region", { name: "Compatibility" }));
     expect(compatibility.getByText("72%")).toBeInTheDocument();
-    expect(within(compatibility.getByRole("region", { name: "You disagree on" })).getByText("You #2, max/é 1 #19 of 20")).toBeInTheDocument();
+    expect(compatibility.getByText(/pick the same song about 7 times\. From 20 songs in common/)).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "You disagree on" })).getByText("You #2, max/é 1 #19 of 20")).toBeInTheDocument();
     const playlists = within(screen.getByRole("region", { name: "Playlists" }));
     expect(playlists.getByRole("link", { name: "Road trip" })).toHaveAttribute("href", "/playlists/1");
     expect(playlists.getByText("Song 3")).toBeInTheDocument();
@@ -280,9 +281,9 @@ describe("profile", () => {
       ],
     };
     setup(profile({ nb_albums: 1, albums: [card(8)], compatibility: { score: 0.728, is_sure: false, nb_tracks: 8, both_love: [], disagreements: [] } }), [], "", comparison);
-    await userEvent.click(await screen.findByRole("link", { name: "Compare everything" }));
-    expect(await screen.findByRole("heading", { name: "On the same wavelength" })).toBeInTheDocument();
-    expect(screen.getByText(/An early guess, from 8 songs on 2 rankings/)).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("link", { name: "On the same wavelength" }));
+    expect(await screen.findByRole("region", { name: "Map of your tastes" })).toBeInTheDocument();
+    expect(screen.getByText(/An early guess, from 8 songs in common/)).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Your song" })).getByText("Song 1")).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "The song that divides you" })).getByText("Song 2")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "max/é 1 loves, not you" })).not.toBeInTheDocument();

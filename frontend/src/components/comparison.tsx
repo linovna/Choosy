@@ -1,10 +1,11 @@
+import { ChevronRightIcon } from "lucide-react";
 import { useState, type PointerEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Avatar, profilePath } from "@/components/avatar";
 import { Cover } from "@/components/cover";
 import { PlayableCover, PreviewButton } from "@/components/media";
 import { buttonVariants } from "@/components/ui/button";
-import type { ComparedTrack, Comparison, Person, Profile } from "@/lib/api";
+import type { ComparedTrack, Comparison, Compatibility, Person, Profile } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { prediction, verdict } from "@/lib/compatibility";
 import { thumbnail } from "@/lib/cover-size";
@@ -18,35 +19,76 @@ const THEIRS = "bg-line-2";
 /** Standard deviations at the ends of the small scales. */
 const REACH = 2.5;
 
-/** On the first page of a profile: the score, a few songs, and the way to the rest. Or what it takes to have a score. */
-export function CompatibilityPanel({ profile, replace }: { profile: Profile; replace: boolean }) {
-  const { compatibility, user, relation } = profile;
-  if (relation === "self") return null;
+/** Beside a list of people: the score, a few songs, and the way to the rest. Or what it takes to have a score. */
+export function CompatibilityPanel({ profile }: { profile: Profile }) {
+  const { compatibility, user } = profile;
   if (!compatibility) return <NotYet profile={profile} />;
-  const { score, both_love, disagreements } = compatibility;
   return (
-    <section aria-label="Compatibility" className="flex flex-col gap-8 rounded-3xl bg-card p-6 sm:p-8 @4xl:flex-row @4xl:items-center @4xl:gap-12">
-      {/* On one line above the songs, until there is room beside them without cutting their titles. */}
-      <div className="flex flex-col items-center gap-5 text-center @lg:flex-row @lg:justify-between @lg:text-left @4xl:w-56 @4xl:shrink-0 @4xl:flex-col @4xl:items-start">
-        <div className="min-w-0 @lg:flex @lg:items-baseline @lg:gap-4 @4xl:block">
-          <p className="font-display text-7xl font-extrabold text-primary-text tabular-nums">{percent(score)}</p>
-          <p className="mt-1 min-w-0 wrap-break-word text-muted-foreground">compatible with {user.username}</p>
+    <section aria-label="Compatibility" className="flex flex-col gap-8 rounded-3xl bg-card p-6 sm:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-5">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-4">
+          <p className="font-display text-7xl font-extrabold text-primary-text tabular-nums">{percent(compatibility.score)}</p>
+          <p className="min-w-0 wrap-break-word text-muted-foreground">compatible with {user.username}</p>
         </div>
-        <Link to={`${profilePath(user.username)}/compatibility`} replace={replace} preventScrollReset={replace} className={buttonVariants({ variant: "secondary", className: "shrink-0" })}>
+        <Link to={`${profilePath(user.username)}/compatibility`} className={buttonVariants({ variant: "secondary" })}>
           Compare everything
         </Link>
       </div>
-      <div className={cn("grid min-w-0 flex-1 grid-cols-1 gap-8", both_love.length > 0 && disagreements.length > 0 && "@lg:grid-cols-2")}>
-        {both_love.length > 0 && <Songs title="You both love" songs={both_love} name={user.username} />}
-        {disagreements.length > 0 && <Songs title="You disagree on" songs={disagreements} name={user.username} />}
+      <Examples compatibility={compatibility} name={user.username} />
+    </section>
+  );
+}
+
+/** On the first page of a profile, whose header already has the score. */
+export function CompatibilitySongs({ profile }: { profile: Profile }) {
+  const { compatibility, user } = profile;
+  if (!compatibility) return <NotYet profile={profile} />;
+  if (compatibility.both_love.length + compatibility.disagreements.length === 0) return null;
+  return (
+    <div className="rounded-3xl bg-card p-6 sm:p-8">
+      <Examples compatibility={compatibility} name={user.username} />
+    </div>
+  );
+}
+
+function Examples({ compatibility: { both_love, disagreements }, name }: { compatibility: Compatibility; name: string }) {
+  return (
+    <div className={cn("grid grid-cols-1 gap-8 @4xl:gap-12", both_love.length > 0 && disagreements.length > 0 && "@lg:grid-cols-2")}>
+      {both_love.length > 0 && <Songs title="You both love" songs={both_love} name={name} />}
+      {disagreements.length > 0 && <Songs title="You disagree on" songs={disagreements} name={name} />}
+    </div>
+  );
+}
+
+/** At the top of a profile, on every tab: the two of us, the score, and what it means. It leads to the whole comparison. */
+export function CompatibilityCard({ compatibility, person }: { compatibility: Compatibility; person: Person }) {
+  const { data: me } = useMe();
+  const { score, is_sure, nb_tracks } = compatibility;
+  return (
+    <section aria-label="Compatibility" className="group relative rounded-3xl bg-card p-6 transition-colors hover:bg-elevated sm:p-8 xl:w-[28rem] xl:shrink-0">
+      <div className="flex items-center justify-between gap-4">
+        <p className="font-display text-7xl leading-none font-extrabold text-primary-text tabular-nums sm:text-8xl">{percent(score)}</p>
+        <div className="flex shrink-0 -space-x-4">
+          {me && <Avatar person={me} className="size-14 ring-4 ring-card transition-shadow group-hover:ring-elevated sm:size-16" />}
+          <Avatar person={person} className="size-14 ring-4 ring-card transition-shadow group-hover:ring-elevated sm:size-16" />
+        </div>
       </div>
+      <h2 className="mt-4 text-2xl">
+        <Link to={`${profilePath(person.username)}/compatibility`} replace preventScrollReset title="Compare everything" className="after:absolute after:inset-0 after:rounded-3xl">
+          {verdict(score)}
+          <ChevronRightIcon className="ml-1 inline size-5 text-muted-foreground transition group-hover:translate-x-1 group-hover:text-foreground" aria-hidden />
+        </Link>
+      </h2>
+      <p className="mt-1.5 text-sm text-balance text-muted-foreground">
+        {prediction(score)} {is_sure ? "From" : "An early guess, from"} {plural(nb_tracks, "song")} in common.
+      </p>
     </section>
   );
 }
 
 function NotYet({ profile }: { profile: Profile }) {
   const first = profile.albums[0] ?? profile.playlists[0];
-  if (!first) return null;
+  if (!first || profile.relation === "self") return null;
   return (
     <section aria-label="Compatibility" className="flex flex-col items-center gap-5 rounded-3xl bg-card p-6 text-center sm:flex-row sm:p-8 sm:text-left">
       <Cover src={first.picture_med} className="size-20 shrink-0 rounded-xl" />
@@ -63,7 +105,7 @@ function NotYet({ profile }: { profile: Profile }) {
   );
 }
 
-/** The whole comparison with someone, from the figure to each song. */
+/** The whole comparison with someone, under the score of the header. */
 export function ComparisonView({ comparison, person }: { comparison: Comparison; person: Person }) {
   const { tracks, rankings, both_love, only_i_love, only_they_love, neither_loves, disagreements } = comparison;
   const name = person.username;
@@ -80,10 +122,9 @@ export function ComparisonView({ comparison, person }: { comparison: Comparison;
   ].filter((list) => list.songs.length > 0);
   return (
     <div className="@container flex flex-col gap-14">
-      <Score comparison={comparison} person={person} />
       {(ours || divides) && (
-        // Alone, a song stays in the middle, under the score.
-        <div className={cn("grid grid-cols-1 gap-4", ours && divides ? "@2xl:grid-cols-2" : "mx-auto w-full max-w-xl")}>
+        // Alone, a song takes the whole width.
+        <div className={cn("grid grid-cols-1 gap-4", ours && divides && "@2xl:grid-cols-2")}>
           {ours && <Highlight title="Your song" song={ours} name={name} />}
           {divides && <Highlight title="The song that divides you" song={divides} name={name} />}
         </div>
@@ -113,26 +154,6 @@ function Heading({ title, children }: { title: string; children?: ReactNode }) {
       <h2 className="text-2xl">{title}</h2>
       {children && <div className="mt-2">{children}</div>}
     </div>
-  );
-}
-
-function Score({ comparison, person }: { comparison: Comparison; person: Person }) {
-  const { data: me } = useMe();
-  const { score, is_sure, tracks, rankings } = comparison;
-  return (
-    <section aria-label="Compatibility" className="flex flex-col items-center text-center">
-      <div className="flex -space-x-5">
-        {me && <Avatar person={me} className="size-20 ring-4 ring-page sm:size-24" />}
-        <Avatar person={person} className="size-20 ring-4 ring-page sm:size-24" />
-      </div>
-      <p className="mt-4 font-display text-8xl font-extrabold text-primary-text tabular-nums sm:text-9xl">{percent(score)}</p>
-      <h2 className="mt-1 text-3xl">{verdict(score)}</h2>
-      <p className="mt-3 text-balance text-muted-foreground">{prediction(score)}</p>
-      <p className="mt-1 text-sm text-balance text-muted-foreground">
-        {is_sure ? "From" : "An early guess, from"} {plural(tracks.length, "song")} on {plural(rankings.length, "ranking")} in common.
-        {!is_sure && " Rank more of the same music to be sure."}
-      </p>
-    </section>
   );
 }
 
