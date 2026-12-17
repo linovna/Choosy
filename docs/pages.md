@@ -285,7 +285,7 @@ the start of their profile, with a button to the whole of it. On a smaller one, 
   - A search of people by name. While typing, those with a close name take the place of what follows, and the closest one is
     shown. Only the button "Add" asks for friendship.
   - Cards with a large picture and the reason they are here: the requests, to accept or decline; "Friends of your friends" with
-    the number of friends in common; "Same taste as you" with the agreement; the requests without an answer, taken back on
+    the number of friends in common; "Same taste as you" with the compatibility; the requests without an answer, taken back on
     the profile. A card leads to the profile.
 - The search and the person chosen are in the address, so that Back finds them again.
 - Asking a person who already asked makes you friends at once.
@@ -298,13 +298,20 @@ Readable with two playlists as with two hundred: the first page gives an overvie
 - An arrow at the top left goes back to the page the visitor came from, as it was: a search, for instance.
 - Name, arrival, duels played, friends, records (those of the rankings the visitor may see), friends in common, and one button for the friendship: ask, take the request
   back, accept, or "Friends", whose menu removes the friend after a confirmation; the playlists already shared stay
-  shared. On a phone, the picture and the name make one line, and the rest takes the whole width under them. Then three tabs, the last
-  two with their count: Overview, Albums, Playlists.
+  shared. On a phone, the picture and the name make one line, and the rest takes the whole width under them. Then the tabs:
+  Overview, Compatibility (with enough in common), Albums and Playlists with their count.
 - Overview:
-  - Agreement, with up to three tracks both love and up to three they disagree on.
+  - Compatibility, with up to three tracks both love, up to three they disagree on, and the way to the whole comparison. Without
+    enough in common, what they ranked most, to rank it too.
   - Favourites: five tracks, with their preview, numbered once they come from the [final](#final). On one's own profile, the
     invitation to the final is above them, or what opens it; once it is over, a link leads back to it.
   - The five most ranked albums, then playlists, with "See all" when there are more. On a phone, rows scroll sideways.
+- Compatibility, from the figure to the songs ([how it is measured](ranking/compatibility.md)):
+  - the score, what it feels like in a few words, what it predicts, and whether it is still an early guess;
+  - "Your song", the one both surely love, and the one that divides them most;
+  - a map: each song in common, by how much each one loves it. Pointing at a dot shows the song, pressing it plays it;
+  - what both love, what only one loves, what neither loves. Two dots on a line show by how much: a place would not;
+  - album by album, the closest first, with the number one of each.
 - Albums and Playlists: everything, with a search (title, and artist for albums) and an order: most ranked, newest,
   title, artist for albums. Both are in the address, so that Back finds them again.
 - A playlist has the covers of its first three in a corner of its cover.

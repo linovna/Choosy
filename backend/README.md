@@ -166,7 +166,7 @@ python -m simulations.convergence --sizes 50 --spreads narrow
 Compares the matchmaking with other strategies on simulated playlists; `simulations.application` measures the real
 services, as the app plays them; `simulations.early` compares whole
 algorithms on the first duels, and `simulations.strong` for duels with strong choices. `simulations.regimes` adds
-the distance to the hidden ratings and the long run; `simulations.product` plays tastes that move, several people on
+the distance to the hidden ratings and the long run; `simulations.compatibility` compares two people; `simulations.product` plays tastes that move, several people on
 one playlist, a track far ahead, albums linked by a few duels and the cost of the calculation. `--help` lists the
 options. The results are in [`docs/ranking/`](../docs/ranking/README.md).
 

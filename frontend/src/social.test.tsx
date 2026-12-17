@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { session, type Friends, type HiddenProfile, type Member, type Person, type Profile, type ProfilePlaylist } from "@/lib/api";
+import { session, type Comparison, type Friends, type HiddenProfile, type Member, type Person, type Profile, type ProfilePlaylist } from "@/lib/api";
 import { fakeApi, playlist, renderApp, track } from "@/test/render";
 
 const person = (user_id: number, username: string): Person => ({ user_id, username, avatar_url: null, avatar_design: null });
@@ -132,7 +132,7 @@ test("a friend of a friend is suggested, then asked", async () => {
     "GET /playlists": () => [],
     "GET /friends": () => ({ friends: [max], received: [], sent: [] }),
     "GET /friends/suggestions": () => suggestions,
-    "GET /friends/similar": () => [{ ...person(4, "tom"), agreement: 0.8 }],
+    "GET /friends/similar": () => [{ ...person(4, "tom"), compatibility: 0.8 }],
     "POST /friends": () => {
       suggestions = [];
       return { friends: [max], received: [], sent: [zoe] };
@@ -170,10 +170,10 @@ describe("profile", () => {
     playlists: [],
     favourites: [],
     favourites_are_chosen: false,
-    agreement: null,
+    compatibility: null,
     ...over,
   });
-  function setup(start: Profile | HiddenProfile, list: ProfilePlaylist[] = [], path = "") {
+  function setup(start: Profile | HiddenProfile, list: ProfilePlaylist[] = [], path = "", comparison: Comparison | null = null) {
     let current = start;
     const calls = fakeApi({
       "GET /users/me": () => lea,
@@ -181,6 +181,7 @@ describe("profile", () => {
       "GET /friends": () => ({ friends: [], received: [], sent: [] }),
       "GET /profiles": () => current,
       "GET /profiles/playlists": () => list,
+      "GET /profiles/comparison": () => comparison,
       "POST /friends": () => {
         current = { ...current, relation: "sent" };
         return { friends: [], received: [], sent: [max] };
@@ -223,23 +224,66 @@ describe("profile", () => {
     expect(await screen.findByRole("button", { name: "Cancel request" })).toBeInTheDocument();
   });
 
-  test("shows the agreement and the playlists", async () => {
+  const song = (id: number, my_love: number, their_love: number) => ({ track: track(id), my_love, their_love, my_place: id, their_place: 19, nb_compared: 20 });
+
+  test("shows the compatibility and the playlists", async () => {
     setup(
       profile({
         relation: "friends",
-        agreement: { share: 0.728, nb_tracks: 20, both_love: [track(1)], disagreements: [{ track: track(2), my_rank: 1, their_rank: 19 }] },
+        compatibility: { score: 0.728, is_sure: true, nb_tracks: 20, both_love: [song(1, 2, 1)], disagreements: [song(2, 1, -1)] },
         nb_playlists: 1,
         playlists: [card(1, { title: "Road trip", placement_progress: 0.5, podium: [track(3)] })],
       }),
     );
-    const agreement = within(await screen.findByRole("region", { name: "Agreement" }));
-    expect(agreement.getByText("72%")).toBeInTheDocument();
-    expect(agreement.getByText("You #1, max/é 1 #19")).toBeInTheDocument();
+    const compatibility = within(await screen.findByRole("region", { name: "Compatibility" }));
+    expect(compatibility.getByText("72%")).toBeInTheDocument();
+    expect(within(compatibility.getByRole("region", { name: "You disagree on" })).getByText("You #2, max/é 1 #19 of 20")).toBeInTheDocument();
     const playlists = within(screen.getByRole("region", { name: "Playlists" }));
     expect(playlists.getByRole("link", { name: "Road trip" })).toHaveAttribute("href", "/playlists/1");
     expect(playlists.getByText("Song 3")).toBeInTheDocument();
     expect(playlists.getByRole("img", { name: "50% ranked" })).toBeInTheDocument();
     expect(playlists.queryByText("See all")).not.toBeInTheDocument();
+  });
+
+  test("without enough in common, says how to be compared", async () => {
+    setup(profile({ nb_albums: 1, albums: [card(8, { kind: "album", title: "Discovery", artist: "Daft Punk" })] }));
+    const panel = within(await screen.findByRole("region", { name: "Compatibility" }));
+    expect(panel.getByRole("link", { name: "See Discovery" })).toHaveAttribute("href", "/playlists/8");
+    expect(screen.queryByRole("link", { name: "Compatibility" })).not.toBeInTheDocument();
+  });
+
+  test("compares everything", async () => {
+    const tracks = [song(1, 2, 1.5), song(2, 1.5, -1), ...[3, 4, 5, 6, 7, 8].map((id) => song(id, -1, -1.2))];
+    const comparison: Comparison = {
+      score: 0.728,
+      is_sure: false,
+      tracks,
+      both_love: [1],
+      only_i_love: [2],
+      only_they_love: [],
+      neither_loves: [3, 4, 5, 6, 7, 8],
+      disagreements: [2],
+      rankings: [
+        { kind: "album", title: "Discovery", artist: "Daft Punk", picture_med: null, my_playlist_id: 7, their_playlist_id: 8, score: 0.8, nb_compared: 8, my_first: track(1), their_first: track(1) },
+        { kind: "album", title: "Brol", artist: "Angèle", picture_med: null, my_playlist_id: 9, their_playlist_id: 10, score: 0.5, nb_compared: 8, my_first: track(2), their_first: track(3) },
+      ],
+    };
+    setup(profile({ nb_albums: 1, albums: [card(8)], compatibility: { score: 0.728, is_sure: false, nb_tracks: 8, both_love: [], disagreements: [] } }), [], "", comparison);
+    await userEvent.click(await screen.findByRole("link", { name: "Compare everything" }));
+    expect(await screen.findByRole("heading", { name: "On the same wavelength" })).toBeInTheDocument();
+    expect(screen.getByText(/An early guess, from 8 songs on 2 rankings/)).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Your song" })).getByText("Song 1")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "The song that divides you" })).getByText("Song 2")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "max/é 1 loves, not you" })).not.toBeInTheDocument();
+
+    const neither = within(screen.getByRole("region", { name: "Neither of you loves" }));
+    expect(neither.getAllByRole("listitem")).toHaveLength(5);
+    await userEvent.click(neither.getByRole("button", { name: "Show all 6" }));
+    expect(neither.getAllByRole("listitem")).toHaveLength(6);
+
+    const albums = within(screen.getByRole("region", { name: "Album by album" }));
+    expect(albums.getByText("The same number one on 1 of 2.")).toBeInTheDocument();
+    expect(albums.getByRole("link", { name: "Discovery" })).toHaveAttribute("href", "/playlists/8");
   });
 
   test("a full one shows a few of each kind, and leads to the rest", async () => {

@@ -6,6 +6,6 @@ export { DeezerProfilePage } from "@/pages/deezer-profile";
 export { FriendList, FriendsPage } from "@/pages/friends";
 export { HomePage } from "@/pages/home";
 export { PlaylistPage } from "@/pages/playlist";
-export { ProfileList, ProfileOverview, ProfilePage } from "@/pages/profile";
+export { ProfileComparison, ProfileList, ProfileOverview, ProfilePage } from "@/pages/profile";
 export { SearchPage } from "@/pages/search";
 export { SettingsPage } from "@/pages/settings";

@@ -58,18 +58,18 @@ def test_previews_of_an_album_and_of_a_playlist_are_renewed_apart(client, auth, 
         assert deezer.calls == [request]
 
 
-def test_agreement_on_an_album(client, auth, people, album, session_factory):  # noqa: F811
-    ratings = {i: 1000 - i for i in range(1, 9)}
-    rate(session_factory, album["playlist_id"], ratings)
+def test_compatibility_on_an_album(client, auth, people, album, session_factory):  # noqa: F811
+    ratings = {i: 1000 - 100 * i for i in range(1, 9)}
+    rate(session_factory, album["playlist_id"], ratings, doubt=10)
     # The playlist that has the same number is something else.
     other = import_playlist(client, people["max"], ref=PLAYLIST).json()["playlist"]["playlist_id"]
-    rate(session_factory, other, ratings)
-    assert profile(client, people["max"], "lea")["agreement"] is None
+    rate(session_factory, other, ratings, doubt=10)
+    assert profile(client, people["max"], "lea")["compatibility"] is None
 
     same = import_playlist(client, people["max"], ref=ALBUM).json()["playlist"]["playlist_id"]
-    rate(session_factory, same, {i: i for i in range(1, 9)})
+    rate(session_factory, same, {i: 100 * i for i in range(1, 9)}, doubt=10)
     body = profile(client, people["max"], "lea")
-    assert body["agreement"]["share"] == 0
+    assert body["compatibility"]["score"] < 0.35
     assert [(p["kind"], p["artist"]) for p in body["albums"]] == [("album", "Daft Punk")]
 
 

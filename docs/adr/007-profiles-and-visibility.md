@@ -11,5 +11,4 @@ and playlists alike. Profiles are reached by username, since user ids would let 
 **Price.** Showing some playlists to everyone and others to friends only is not possible. The full lists of a profile
 are sent at once (48 kB for 140 albums): to page if people reach thousands.
 
-**Rejected.** A level on each playlist (hard to predict, see above). A correlation coefficient for the agreement: more
-usual, but "you agree on 72% of the pairs" can be explained in one sentence.
+**Rejected.** A level on each playlist (hard to predict, see above).

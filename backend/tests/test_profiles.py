@@ -1,6 +1,3 @@
-import random
-import time
-
 import pytest
 from conftest import deezer_track, sign_up
 from sqlalchemy import update
@@ -8,7 +5,6 @@ from test_api import API, guest, import_playlist, play
 from test_social import add, ask, my_id
 
 from app.models import AppUser, PlaylistTrack
-from app.services.agreement_service import count_pairs, ranks
 
 VISIBILITIES = ("private", "friends", "public")
 
@@ -218,48 +214,73 @@ def test_a_full_profile(client, auth, people, deezer):
     assert listed(client, people["tom"], "nobody").status_code == 404
 
 
-# --- agreement ---
+# --- compatibility ---
 
 
-def test_agreement(client, auth, people, deezer, session_factory):
+def comparison(client, auth, username) -> dict | None:
+    res = client.get(f"{API}/profiles/comparison", params={"username": username}, headers=auth)
+    assert res.status_code == 200, res.text
+    return res.json()
+
+
+def test_compatibility(client, auth, people, deezer, session_factory):
     deezer.tracks = [deezer_track(i) for i in range(1, 9)]
     lea = import_playlist(client, auth).json()["playlist"]["playlist_id"]
     max_ = import_playlist(client, people["max"]).json()["playlist"]["playlist_id"]
-    assert profile(client, people["max"], "lea")["agreement"] is None, "nothing ranked yet"
+    assert profile(client, people["max"], "lea")["compatibility"] is None, "nothing ranked yet"
+    assert comparison(client, people["max"], "lea") is None
 
-    rate(session_factory, lea, {i: 1000 - i for i in range(1, 9)}, matches=2)
+    rate(session_factory, lea, {i: 1000 - 100 * i for i in range(1, 9)}, matches=2, doubt=40)
     # The first stays first, and the second becomes last.
-    rate(session_factory, max_, {1: 1000, 2: 100, **{i: 1000 - i for i in range(3, 9)}}, matches=2)
-    for viewer, other in (("max", "lea"), ("lea", "max")):
-        agreement = profile(client, people[viewer], other)["agreement"]
-        assert agreement["share"] == pytest.approx(22 / 28)
-        assert agreement["nb_tracks"] == 8
-        assert [t["track_id"] for t in agreement["both_love"]] == [1]
-        assert [d["track"]["track_id"] for d in agreement["disagreements"]] == [2]
-    assert (agreement["disagreements"][0]["my_rank"], agreement["disagreements"][0]["their_rank"]) == (2, 8)
+    rate(session_factory, max_, {1: 900, 2: 100, **{i: 1000 - 100 * i for i in range(3, 9)}}, matches=2, doubt=40)
+    for viewer, other, places in (("max", "lea", (8, 2)), ("lea", "max", (2, 8))):
+        body = profile(client, people[viewer], other)["compatibility"]
+        assert 0.5 < body["score"] < 0.75
+        assert (body["is_sure"], body["nb_tracks"]) == (False, 8)
+        assert body["both_love"][0]["track"]["track_id"] == 1
+        second = body["disagreements"][0]
+        assert (second["track"]["track_id"], second["my_place"], second["their_place"]) == (2, *places)
+        assert second["nb_compared"] == 8
+
+        full = comparison(client, people[viewer], other)
+        assert (full["score"], full["is_sure"]) == (body["score"], False)
+        assert {t["track"]["track_id"] for t in full["tracks"]} == set(range(1, 9))
+        assert full["only_i_love" if viewer == "lea" else "only_they_love"] == [2]
+        assert full["disagreements"][0] == 2
+        assert full["both_love"][0] == 1
+        [ranking] = full["rankings"]
+        assert {ranking["my_playlist_id"], ranking["their_playlist_id"]} == {lea, max_}
+        assert (ranking["my_first"]["track_id"], ranking["their_first"]["track_id"]) == (1, 1)
 
 
-def test_the_places_of_a_disagreement_are_those_of_the_playlist_page(client, auth, people, deezer, session_factory):
+def test_the_places_are_those_of_the_playlist_page(client, auth, people, deezer, session_factory):
     """Between equal ratings, the page keeps the order of Deezer, whatever the ids."""
     deezer.tracks = [deezer_track(i) for i in range(8, 0, -1)]
     ids = {name: import_playlist(client, people[name]).json()["playlist"]["playlist_id"] for name in ("lea", "max")}
-    rate(session_factory, ids["lea"], dict.fromkeys(range(2, 9), 1000) | {1: 1001})
-    rate(session_factory, ids["max"], {i: 1000 + i for i in range(1, 8)} | {8: 1})
+    rate(session_factory, ids["lea"], dict.fromkeys(range(2, 9), 1000) | {1: 1100}, doubt=10)
+    rate(session_factory, ids["max"], {i: 1000 + 50 * i for i in range(1, 9)}, doubt=10)
     tracks = client.get(f"{API}/playlists/{ids['lea']}/tracks", headers=auth).json()
     page = {row["track"]["track_id"]: place for place, row in enumerate(tracks, start=1)}
-    disagreements = profile(client, auth, "max")["agreement"]["disagreements"]
-    assert disagreements
-    assert all(d["my_rank"] == page[d["track"]["track_id"]] for d in disagreements)
+    compared = comparison(client, auth, "max")["tracks"]
+    assert {t["track"]["track_id"]: t["my_place"] for t in compared} == page
 
 
-def test_agreement_does_not_reveal_a_hidden_playlist(client, auth, people, deezer, session_factory):
+def test_compatibility_does_not_reveal_a_hidden_playlist(client, auth, people, deezer, session_factory):
     deezer.tracks = [deezer_track(i) for i in range(1, 9)]
     ids = {name: import_playlist(client, people[name]).json()["playlist"]["playlist_id"] for name in ("lea", "max")}
     for playlist in ids.values():
-        rate(session_factory, playlist, {i: 1000 - i for i in range(1, 9)})
+        rate(session_factory, playlist, {i: 1000 - 100 * i for i in range(1, 9)}, doubt=10)
     hide(client, auth, ids["lea"])
-    assert profile(client, people["max"], "lea")["agreement"] is None
-    assert profile(client, auth, "max")["agreement"]["share"] == 1, "her own playlist can stay hidden"
+    assert profile(client, people["max"], "lea")["compatibility"] is None
+    assert comparison(client, people["max"], "lea") is None
+    assert profile(client, auth, "max")["compatibility"]["score"] > 0.6, "her own playlist can stay hidden"
+
+
+def test_who_can_compare(client, auth, people):
+    assert comparison(client, auth, "lea") is None, "with oneself"
+    show_to(client, people["tom"], "private")
+    res = client.get(f"{API}/profiles/comparison", params={"username": "tom"}, headers=auth)
+    assert res.status_code == 403
 
 
 # --- strangers with the same taste ---
@@ -268,7 +289,7 @@ def test_agreement_does_not_reveal_a_hidden_playlist(client, auth, people, deeze
 def similar(client, auth) -> dict[str, float]:
     res = client.get(f"{API}/friends/similar", headers=auth)
     assert res.status_code == 200, res.text
-    return {p["username"]: p["agreement"] for p in res.json()}
+    return {p["username"]: p["compatibility"] for p in res.json()}
 
 
 @pytest.fixture
@@ -279,22 +300,24 @@ def same_taste(client, people, deezer, session_factory) -> dict[str, int]:
     ids = {name: import_playlist(client, who).json()["playlist"]["playlist_id"] for name, who in people.items()}
     for name, playlist_id in ids.items():
         play(client, people[name], playlist_id)
-        rate(session_factory, playlist_id, {i: 1000 + (i if name == "ann" else -i) for i in range(1, 13)})
+        rate(
+            session_factory, playlist_id, {i: 1000 + 100 * (i if name == "ann" else -i) for i in range(1, 13)}, doubt=10
+        )
     return ids
 
 
 def test_strangers_with_the_same_taste(client, people, same_taste):
     # Max is a friend, Zoe a friend of a friend, and Ann likes the opposite.
-    assert similar(client, people["lea"]) == {"tom": 1}
+    assert similar(client, people["lea"]) == {"tom": pytest.approx(0.77, abs=0.03)}
     assert set(similar(client, people["tom"])) == {"lea", "max", "zoe"}
     ask(client, people["lea"], "tom")
     assert similar(client, people["lea"]) == {}, "asked already"
 
 
 def test_nothing_hidden_makes_a_suggestion(client, people, same_taste):
-    for visibility, expected in (("friends", {}), ("private", {}), ("public", {"tom": 1})):
+    for visibility, expected in (("friends", set()), ("private", set()), ("public", {"tom"})):
         show_to(client, people["tom"], visibility)
-        assert similar(client, people["lea"]) == expected, visibility
+        assert set(similar(client, people["lea"])) == expected, visibility
     hide(client, people["tom"], same_taste["tom"])
     assert similar(client, people["lea"]) == {}
     hide(client, people["tom"], same_taste["tom"], False)
@@ -303,38 +326,16 @@ def test_nothing_hidden_makes_a_suggestion(client, people, same_taste):
 
 
 def test_a_few_songs_agree_by_luck(client, people, same_taste, session_factory):
-    """Over five songs, seven pairs out of ten in the same order say nothing."""
+    """Over five songs, nearly the same order says little."""
     with session_factory() as db:
         db.execute(update(PlaylistTrack).values(matches_played=0, wins=0, losses=0, draws=0))
         db.commit()
-    rate(session_factory, same_taste["lea"], {1: 5, 2: 4, 3: 3, 4: 2, 5: 1})
-    rate(session_factory, same_taste["tom"], {1: 2, 2: 5, 3: 4, 4: 3, 5: 1})
-    assert profile(client, people["lea"], "tom")["agreement"]["share"] == pytest.approx(0.7)
+    rate(session_factory, same_taste["lea"], {1: 500, 2: 400, 3: 300, 4: 200, 5: 100}, doubt=10)
+    rate(session_factory, same_taste["tom"], {1: 200, 2: 500, 3: 400, 4: 300, 5: 100}, doubt=10)
+    body = profile(client, people["lea"], "tom")["compatibility"]
+    assert 0.5 < body["score"] < 0.6
+    assert not body["is_sure"]
     assert similar(client, people["lea"]) == {}
-
-
-def test_count_pairs():
-    up = {i: float(i) for i in range(5)}
-    down = {i: -float(i) for i in range(5)}
-    assert count_pairs(up, up) == (10, 0)
-    assert count_pairs(up, down) == (0, 10)
-    assert count_pairs({1: 1, 2: 1, 3: 2}, {1: 1, 2: 5, 3: 5}) == (1, 0), "ties do not count"
-    assert count_pairs({1: 1, 2: 2}, {3: 1, 4: 2}) == (0, 0)
-
-
-def test_ranks_keep_the_order_of_the_playlist_page():
-    assert ranks({4: 99, 2: 9, 3: 5, 1: 5}, {1, 2, 3}) == {2: 1, 3: 2, 1: 3}
-
-
-def test_count_pairs_matches_the_definition_and_is_fast():
-    rng = random.Random(1)
-    a, b = ({i: rng.randrange(20) for i in range(60)} for _ in range(2))
-    signs = [(a[i] - a[j]) * (b[i] - b[j]) for i in range(60) for j in range(i)]
-    assert count_pairs(a, b) == (sum(s > 0 for s in signs), sum(s < 0 for s in signs))
-    a, b = ({i: rng.random() for i in range(10_000)} for _ in range(2))
-    start = time.perf_counter()
-    count_pairs(a, b)
-    assert time.perf_counter() - start < 1
 
 
 # --- suggestions ---

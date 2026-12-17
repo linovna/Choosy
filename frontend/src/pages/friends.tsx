@@ -49,7 +49,7 @@ export function FriendList() {
   if (!shown)
     return (
       <NoOne title="Rank with your friends">
-        <p>See how much you agree on an album, the songs you both love, and those that divide you.</p>
+        <p>See how compatible you are, the songs you both love, and those that divide you.</p>
         <Link to={ADD} className={buttonVariants({ className: "mt-6" })}>
           <UserPlusIcon /> Add friends
         </Link>
