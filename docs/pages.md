@@ -17,7 +17,7 @@ What each page shows and does. The look is in [`design-system.md`](design-system
 | Profile | `/u/:username`, `/u/:username/playlists`, `/u/:username/albums` |
 | Collection | `/collection`, `/collection/records` |
 | Settings | `/settings`, from the account menu |
-| How it works | `/how-it-works`, signed in or not |
+| How it works | `/how-it-works`, signed in or not; the second tab at `/how-it-works/maths` |
 | Invitation | `/i/:token`, signed in or not |
 
 Signed out, every other path leads to the landing page. On large screens, a side bar gives access to the
@@ -446,12 +446,25 @@ Choosing a drawing deletes the photo. A guest has a drawing, and changes it once
 
 ## How it works
 
-For those who wonder where a figure comes from: answers, ratings, choice of the duels, doses, records, everyone, friends, final.
+For those who wonder where a figure comes from. Two tabs, for two readers: "In short" and "The maths".
+
+"In short": answers, ratings, choice of the duels, doses, records, everyone, friends, final.
 
 - Each section gives the short answer, in words anyone understands. The exact one is behind "The details", closed at first.
 - Two examples to play with: the gap between two ratings and what it predicts; the number of songs and the duels that each record takes.
 - It tells the [ranking rules](ranking-rules.md) and the [social rules](social-rules.md), and follows them. Its figures are checked
   against those of the server by a test (`frontend/src/lib/rules.ts`).
+
+"The maths", much longer: each model with its formulas, why it was chosen, what it gives in the simulations and what it cannot do.
+
+- Sections can be read one by one, from the contents: beside the text on large screens, above it on small ones.
+- The figures are curves to point at, some with a setting. One shows a simulated listener whose real tastes are known: one adds duels and
+  watches the ratings found get closer to them, with the calculation of the app or with the Elo of chess.
+- The figures calculate as the server does (`frontend/src/lib/rating-maths.ts`), which a test checks. The results of simulations come from
+  [the studies](ranking/README.md).
+
+Both:
+
 - Anyone can read it, without an account too, so that its address can be sent.
 - Somewhat hidden: a quiet link at the end of the settings, of a ranking and of the one of everyone once they have figures, the last two to their own section.
-  Nowhere else, above all not around the duels.
+  Nowhere else, above all not around the duels. They lead to "In short".

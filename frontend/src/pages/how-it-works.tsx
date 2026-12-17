@@ -1,6 +1,5 @@
 import { ChevronRightIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { BackButton } from "@/components/back-button";
 import { RecordDisc } from "@/components/ranking-badge";
 import { Slider } from "@/components/ui/slider";
 import type { RecordName } from "@/lib/api";
@@ -24,13 +23,11 @@ const SECTIONS = [
  */
 export function HowItWorksPage() {
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="max-w-2xl">
       <title>How it works · Choosy</title>
-      <header className="pt-4 pb-10">
-        <BackButton />
-        <h1 className="mt-2 text-4xl sm:text-5xl">How it works</h1>
-        <p className="mt-4 text-lg text-muted-foreground">Where the ratings, the duels and the records come from.</p>
-        <nav aria-label="On this page" className="mt-6 flex flex-wrap gap-2">
+      <header className="pb-10">
+        <p className="text-lg text-muted-foreground">Where the ratings, the duels and the records come from.</p>
+        <nav aria-label="On this page" className="mt-5 flex flex-wrap gap-2">
           {SECTIONS.map(([id, title]) => (
             <a key={id} href={`#${id}`} className="rounded-full bg-foreground/5 px-3.5 py-1.5 text-sm font-semibold transition-colors hover:bg-foreground/10">
               {title}

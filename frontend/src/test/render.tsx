@@ -11,6 +11,8 @@ import "@/pages/final";
 import "@/pages/invite";
 import "@/components/visitor-shell";
 import "@/pages/how-it-works";
+import "@/pages/how-it-works-layout";
+import "@/pages/how-it-works-maths";
 import { createRoutes } from "@/app-routes";
 import type { Contender, Playlist, Track } from "@/lib/api";
 import { createQueryClient } from "@/lib/queries";

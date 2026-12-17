@@ -102,7 +102,7 @@ with solid mathematical grounds.
 The share link and the names on other networks (December 2026) are my ideas; Claude Code proposed how they work in detail and
 wrote them.
 
-The page that explains the calculations to the users (December 2026) is my idea, written and drawn by Claude Code.
+The page that explains the calculations to the users, and its part with the formulas (December 2026), are my idea, written and drawn by Claude Code.
 
 The name Choosy, its mascot, the two eyes of the logo, and the description of the mascot's character (December 2026)
 come from proposals drawn and written by Claude Code, among which I chose. The app was called Music Rankings

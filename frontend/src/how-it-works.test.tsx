@@ -1,4 +1,5 @@
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { session } from "@/lib/api";
 import { fakeApi, renderApp } from "@/test/render";
 
@@ -22,4 +23,20 @@ test("every link of the summary has its section", async () => {
   const links = screen.getByRole("navigation", { name: "On this page" }).querySelectorAll("a");
   const ids = [...document.querySelectorAll("section[id]")].map((section) => `#${section.id}`);
   expect([...links].map((link) => link.getAttribute("href"))).toEqual(ids);
+});
+
+test("the maths have their own tab, with real formulas", async () => {
+  session.clear();
+  fakeApi({});
+  const error = vi.spyOn(console, "error");
+  const router = renderApp("/how-it-works");
+  await userEvent.click(await screen.findByRole("link", { name: "The maths" }));
+  expect(await screen.findByRole("heading", { name: "From Elo to a fit" })).toBeInTheDocument();
+  expect(router.state.location.pathname).toBe("/how-it-works/maths");
+  expect(document.querySelectorAll(".katex-display").length).toBeGreaterThan(20);
+  expect(document.querySelector(".katex-error")).toBeNull();
+  expect(error).not.toHaveBeenCalled();
+
+  await userEvent.click(screen.getByRole("button", { name: "Elo of chess" }));
+  expect(screen.getByRole("img", { name: /After 10 duels per song/ })).toBeInTheDocument();
 });
