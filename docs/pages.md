@@ -26,7 +26,7 @@ as it goes up. The account menu has the profile, the settings and signing out, a
 collection. A dot shows next to Friends while a friend request waits for an answer, or on the account button of small screens.
 
 In the side bar, the pages are written in white, larger than the music under them. One's music is recognised by its covers, which are large; the title is small and white, with the artist, or the
-creator of a playlist, under it. Its tooltip gives them whole.
+creator of a playlist, under it.
 
 Space is for the sound on every page: pressed, it pauses the preview being heard, or brings it back; held, it plays at three times the
 speed. It never presses a button, whatever has the focus, nor scrolls the page: Enter presses a button. Only a text field keeps it.

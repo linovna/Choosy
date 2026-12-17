@@ -71,11 +71,10 @@ export function DoseDone({ playlistId, onKeepGoing }: DoseDoneProps) {
             <li key={p.playlist_id} className="w-1/3 max-w-44 min-w-0">
               {/* Back still leads to where the visitor came from. */}
               <RankCover playlist={p} state={location.state} coverClassName="w-full" />
-              <div className="group/text relative pt-2.5">
+              <div className="relative pt-2.5">
                 <Link
                   to={`/playlists/${p.playlist_id}`}
-                  data-tip={p.title}
-                  className="block truncate text-sm font-semibold underline-offset-4 group-hover/text:underline after:absolute after:inset-0 after:rounded-lg sm:text-base"
+                  className="block truncate text-sm font-semibold after:absolute after:inset-0 after:rounded-lg sm:text-base"
                 >
                   {p.title}
                 </Link>

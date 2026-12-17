@@ -253,7 +253,6 @@ const Row = memo(function Row({ playlist: p }: { playlist: Playlist }) {
         <div className="min-w-0">
           <Link
             to={`/playlists/${p.playlist_id}`}
-            data-tip={p.title}
             {...onIntent(() => prefetchPlaylist(client, p))}
             className="block truncate leading-snug font-medium after:absolute after:inset-0 after:rounded-xl"
           >

@@ -64,7 +64,6 @@ function NextRecord({ playlist, record }: { playlist: Playlist; record: RecordNa
             <Link
               to={`/playlists/${playlist.playlist_id}/duel`}
               state={{ from: "/collection/records" }}
-              data-tip={`Rank ${playlist.title}`}
               className="block truncate text-sm font-semibold after:absolute after:-inset-96"
             >
               {playlist.title}

@@ -73,8 +73,8 @@ function PlaylistDuel({ playlistId }: { playlistId: number }) {
       header={
         playlist && (
           // To its ranking, which a cover does not open: the way there for someone who came by a cover.
-          <Link to={`/playlists/${playlistId}`} className="group/text block rounded-lg py-1.5">
-            <p className="truncate text-sm font-semibold underline-offset-4 group-hover/text:underline">
+          <Link to={`/playlists/${playlistId}`} className="block rounded-lg py-1.5">
+            <p className="truncate text-sm font-semibold">
               {record && <RecordDisc record={record} ranking={playlistId} className="mr-2 inline-block size-4 align-[-0.15em]" />}
               {playlist.title}
             </p>

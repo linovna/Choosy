@@ -11,10 +11,10 @@ import { onIntent } from "@/lib/intent";
 import { prefetchPlaylist } from "@/lib/queries";
 
 /** The text under a cover, all of it a link or a button: easy to hit with a finger, up to the edge of the cover. */
-export const CARD_TEXT = "group/text relative min-w-0 flex-1 pt-3";
+export const CARD_TEXT = "relative min-w-0 flex-1 pt-3";
 /** The title in it. */
 export const CARD_TITLE =
-  "block w-full truncate text-left font-semibold underline-offset-4 group-hover/text:underline after:absolute after:inset-0 after:rounded-lg";
+  "block w-full truncate text-left font-semibold after:absolute after:inset-0 after:rounded-lg";
 
 interface PlaylistCardProps {
   playlist: Playlist | ProfilePlaylist;
@@ -44,7 +44,6 @@ export function PlaylistCard({ playlist, detail, canRank = true, overlay, action
         <div className={CARD_TEXT}>
           <Link
             to={`/playlists/${playlist.playlist_id}`}
-            data-tip={playlist.title}
             {...onIntent(() => prefetchPlaylist(client, playlist))}
             className={CARD_TITLE}
           >

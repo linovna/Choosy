@@ -79,11 +79,12 @@ A white bubble with a small arrow, shown on hover or keyboard focus. Nothing is 
 
 - `components/ui/tooltip.tsx`, for an icon-only button whose icon does not say everything, in a few words. A toggle names its
   state in bold, then what it does. The button keeps its own accessible name. Not on a button that opens a menu or a dialog.
-  A record and the music of the side bar have two lines: what it is in bold, then a detail.
-- `data-tip="…"` on any element, for plain text: an exact figure, a sign, a title (`components/ui/tips.tsx`). A title only has
-  its bubble when it is cut. Never `title`, whose grey bubble belongs to the browser.
+  A record has two lines: what it is in bold, then a detail.
+- `data-tip="…"` on any element, for plain text: an exact figure, a sign, the title of a track (`components/ui/tips.tsx`), which only has
+  its bubble when it is cut. The title of an album or a playlist never has one: most are cut, so that bubbles would open everywhere, and
+  its page gives it whole. Never `title`, whose grey bubble belongs to the browser.
 
 ## Long texts
 
-One line with an ellipsis and the full text as a tooltip. On the duel page, titles are written on the covers
+One line with an ellipsis, and the full text as a tooltip where [it is worth one](#tooltips). On the duel page, titles are written on the covers
 and take up to three lines, smaller when they are long.

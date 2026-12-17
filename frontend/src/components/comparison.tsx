@@ -373,7 +373,7 @@ function Rankings({ rankings, name }: { rankings: Comparison["rankings"]; name: 
           <li key={r.their_playlist_id} className="relative flex items-center gap-4 rounded-2xl bg-card p-3 pr-5 transition-colors hover:bg-elevated sm:gap-5">
             <Cover src={thumbnail(r.picture_med)} className="size-16 shrink-0 rounded-xl sm:size-20" />
             <div className="min-w-0 flex-1">
-              <Link to={`/playlists/${r.their_playlist_id}`} data-tip={r.title} className="block truncate font-semibold after:absolute after:inset-0 after:rounded-2xl">
+              <Link to={`/playlists/${r.their_playlist_id}`} className="block truncate font-semibold after:absolute after:inset-0 after:rounded-2xl">
                 {r.title}
               </Link>
               {r.my_first.track_id === r.their_first.track_id ? (

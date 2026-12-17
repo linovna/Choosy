@@ -10,7 +10,6 @@ import { RankCover } from "@/components/rank-cover";
 import { PendingRequests } from "@/components/pending-requests";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
-import { Tooltip, TooltipGroup, TooltipLines } from "@/components/ui/tooltip";
 import type { User } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { authorOf, byKind } from "@/lib/kinds";
@@ -85,26 +84,22 @@ export function AppShell() {
           </div>
           {/* As far as the edge of the side bar, where its scrollbar stays clear of the titles. */}
           <ul className="scrollbar-slim -mr-4 -ml-1 min-h-0 flex-1 overflow-y-auto pr-2.5 pl-1">
-            <TooltipGroup>
-              {byKind(playlists ?? []).flatMap(({ items }) => items).map((p) => (
-                <li key={p.playlist_id} className="group/item relative">
-                  <RankCover playlist={p} isSmall isRepeated className="absolute top-1/2 left-3 z-10 -translate-y-1/2" coverClassName="size-12 rounded-lg" />
-                  <Tooltip side="right" content={<TooltipLines title={p.title} detail={authorOf(p)} />}>
-                    <NavLink to={`/playlists/${p.playlist_id}`} className={musicClass} {...onIntent(() => prefetchPlaylist(client, p))}>
-                      {/* Under the cover, which is a link of its own. */}
-                      <span className="size-12 shrink-0" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[0.8125rem] font-semibold">{p.title}</span>
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {p.nb_members > 0 && <UsersIcon className="mr-1.5 inline size-3.5 align-[-0.125em]" aria-label="Shared" />}
-                          {authorOf(p)}
-                        </span>
-                      </span>
-                    </NavLink>
-                  </Tooltip>
-                </li>
-              ))}
-            </TooltipGroup>
+            {byKind(playlists ?? []).flatMap(({ items }) => items).map((p) => (
+              <li key={p.playlist_id} className="group/item relative">
+                <RankCover playlist={p} isSmall isRepeated className="absolute top-1/2 left-3 z-10 -translate-y-1/2" coverClassName="size-12 rounded-lg" />
+                <NavLink to={`/playlists/${p.playlist_id}`} className={musicClass} {...onIntent(() => prefetchPlaylist(client, p))}>
+                  {/* Under the cover, which is a link of its own. */}
+                  <span className="size-12 shrink-0" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[0.8125rem] font-semibold">{p.title}</span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {p.nb_members > 0 && <UsersIcon className="mr-1.5 inline size-3.5 align-[-0.125em]" aria-label="Shared" />}
+                      {authorOf(p)}
+                    </span>
+                  </span>
+                </NavLink>
+              </li>
+            ))}
           </ul>
         </nav>
         {me && <UserMenu user={me} onSignUp={openSignUp} side="top" />}
