@@ -31,6 +31,15 @@ creator of a playlist, under it. Its tooltip gives them whole.
 Space is for the sound on every page: pressed, it pauses the preview being heard, or brings it back; held, it plays at three times the
 speed. It never presses a button, whatever has the focus, nor scrolls the page: Enter presses a button. Only a text field keeps it.
 
+On every page, **the cover of one's music starts a duel, and the text next to it opens its ranking**: on the cards, the lines, the side bar
+and the suggestions at the end of a dose.
+
+- With the mouse, the cover darkens and shows the two cards of the duels. A phone has no hover: there, all the text is the way to the
+  ranking, as large as a finger needs, and the title at the top of a duel leads there too, for who touched a cover by mistake.
+- An album one does not have: its cover imports it and opens its first duel, its text opens the [ranking of everyone](#album-by-everyone).
+  When nobody ranks it yet, there is nothing to open, and the text starts it too.
+- Someone else's music is only to look at: the cover opens the ranking, like the text.
+
 The logo is on every page, and its eyes are alive: see the mascot in [`design-system.md`](design-system.md). Now and then,
 tiny eyes also turn up by surprise over a cover or a button ([visits](brand/mascot.md#visits)).
 
@@ -96,12 +105,12 @@ landing page, unless bigger eyes are there (below). From top to bottom, each par
   Never out of how many: adding an album must not look like falling behind. They lead to the [collection](#collection), and a button next to them
   names the skins just earned until it is opened. The end of a dose names them too.
 - "Up next": the ranking to go on with, large and in the colours of its cover, then up to four others, two on a phone. Each says
-  how many duels are left before its next [record](ranking-rules.md#records), and starts them. Those without a record go first, then those
+  how many duels are left before its next [record](ranking-rules.md#records). Those without a record go first, then those
   close to the next one and played lately; one whose dose was just done waits. With nothing started, it is an album to start.
 - "Ready to rank": what was imported and never played, what should please most first. "See all" leads to Your music.
 - An invitation to the [final](#final) while there is something to play for: a first final, one left halfway, or
   challengers. The end of a dose offers it too.
-- "You might like": albums one does not have, each with the reason, one per artist. A touch imports it and opens its first duel.
+- "You might like": albums one does not have, each with the reason, one per artist.
 - "More from" an artist one ranks a lot, another each day among the first three: the albums one does not have.
 
 What should please ([what it may reveal](social-rules.md#suggested-albums)):
@@ -134,15 +143,16 @@ Everything one ranks, shared playlists included, with its figures: as much as po
 
 - Albums, then playlists, as in the side bar and on profiles. A line gives the cover, title, artist and year of an album or Deezer creator of
   a playlist, how far the ranking is, then the tracks, the duels and the last one. Narrow screens keep the first ones.
-- A line opens the playlist; its button, shown with the mouse, starts a duel. The menu edits (title, cover: an image to send, or the one of
+- The menu edits (title, cover: an image to send, or the one of
   Deezer), hides from the profile or deletes; a member can only leave. A small sign says what is shared or hidden.
 - Covers instead of lines, for who prefers them: the choice is remembered on this device.
-- Filters: the search, albums or playlists only, and not started, in progress or ranked (with a record). Each badge counts what it would show.
+- Filters: the search, tabs for albums or playlists only, and a menu for those not started, in progress or ranked (with a record). Each
+  choice counts what it would show. On a phone, one button opens this menu and the order together.
 - Sorted by the last duel at first. Progress goes on past the first record: gold comes after a ranking without one, and before
-  platinum. Choosing the same order again reverses it, in the menu as in the header of the list.
+  platinum. The header of the list sorts it, or a menu where there is none. Choosing the same order again reverses it.
 - Filters and order are in the address, so that Back finds them again.
 
-A corner of each cover says how far its ranking is, here, on the home page and on profiles: an empty ring before the first duel, a ring that
+The bottom right corner of each cover says how far its ranking is, here, on the home page and on profiles: an empty ring before the first duel, a ring that
 fills up, then its [record](ranking-rules.md#records), gold, platinum or diamond, in the [skin](#collection) one wears. A thin ring around
 the record fills up to the next one, a step each time every track has played once more. The figure shows with the mouse over the card.
 
@@ -253,8 +263,7 @@ Finds an album, to see how everyone ranks it or to be the first. On small screen
 - All the other albums follow by themselves once the typing stops, or at once with Enter. They come from Deezer, which the
   page does not mention: where an album comes from is not the visitor's concern. Never at each letter, since the quota is
   shared by everyone.
-- A ranked album says by how many people, or friends when it does not count for everyone yet, and opens its common ranking. Any other says "Not ranked yet": a touch imports it
-  and opens its first duel, or opens it when it is already in one's music.
+- A ranked album says by how many people, or friends when it does not count for everyone yet, and its text opens its common ranking. Any other says "Not ranked yet".
 - The search is in the address, so that Back finds it again.
 
 ## Album, by everyone
@@ -393,7 +402,6 @@ Readable with two playlists as with two hundred: the first page gives an overvie
 - Albums and Playlists: everything, with a search (title, and artist for albums) and an order: most ranked, newest,
   title, artist for albums. Both are in the address, so that Back finds them again.
 - A playlist has the covers of its first three in a corner of its cover.
-- On one's own profile, the cards have a round button, which starts a duel.
 - An empty section or tab is not shown. One's own profile also shows what is hidden, with a sign. The picture
   opens the dialog of the [account](#account).
 - A profile that is closed to the visitor: the name, "Private profile" and the friendship button. Guests have no profile

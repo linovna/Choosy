@@ -61,13 +61,14 @@ function PlaylistDuel({ playlistId }: { playlistId: number }) {
       pause={(keepGoing) => (invite ? <Navigate to={invitePath(invite)} replace /> : <DoseDone playlistId={playlistId} onKeepGoing={keepGoing} />)}
       header={
         playlist && (
-          <>
-            <p className="truncate text-sm font-semibold">
+          // To its ranking, which a cover does not open: the way there for someone who came by a cover.
+          <Link to={`/playlists/${playlistId}`} className="group/text block rounded-lg py-1.5">
+            <p className="truncate text-sm font-semibold underline-offset-4 group-hover/text:underline">
               {record && <RecordDisc record={record} ranking={playlistId} className="mr-2 inline-block size-4 align-[-0.15em]" />}
               {playlist.title}
             </p>
             <RankingProgress value={progress} className="mt-1.5" />
-          </>
+          </Link>
         )
       }
     />

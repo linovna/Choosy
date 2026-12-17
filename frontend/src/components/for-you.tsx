@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { NewAlbumCard } from "@/components/album-card";
+import { AlbumCard } from "@/components/album-card";
 import { Avatar } from "@/components/avatar";
 import { Shelf, SHELF_ITEM } from "@/components/shelf";
 import type { Playlist, Reason, Suggestions } from "@/lib/api";
@@ -18,14 +18,14 @@ export function ForYou({ playlists, found }: { playlists: Playlist[]; found: Sug
       {picks.length > 0 && (
         <Shelf title="You might like">
           {picks.map((album) => (
-            <NewAlbumCard key={album.album_id} album={album} detail={album.reason && <Why reason={album.reason} />} className={SHELF_ITEM} />
+            <AlbumCard key={album.album_id} album={album} detail={album.reason && <Why reason={album.reason} />} className={SHELF_ITEM} />
           ))}
         </Shelf>
       )}
       {more && others.length > 0 && (
         <Shelf title={`More from ${more.artist}`}>
           {others.map((album) => (
-            <NewAlbumCard key={album.album_id} album={album} className={SHELF_ITEM} />
+            <AlbumCard key={album.album_id} album={album} className={SHELF_ITEM} />
           ))}
         </Shelf>
       )}

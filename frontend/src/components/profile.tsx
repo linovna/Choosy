@@ -365,7 +365,7 @@ export const ProfileCard = memo(function ProfileCard({ playlist, isMine, classNa
   return (
     <PlaylistCard
       playlist={playlist}
-      rank={isMine ? "small" : undefined}
+      canRank={isMine}
       className={className}
       detail={
         <>
@@ -375,7 +375,7 @@ export const ProfileCard = memo(function ProfileCard({ playlist, isMine, classNa
       }
       overlay={
         podium.length > 0 && (
-          <ol className="absolute bottom-2 left-2 flex -space-x-2" aria-label="Top 3">
+          <ol className="pointer-events-none absolute bottom-2 left-2 flex -space-x-2" aria-label="Top 3">
             {podium.map((track, i) => (
               <li key={track.track_id} className="rounded-lg shadow-lg ring-2 ring-page" style={{ zIndex: podium.length - i }} data-tip={`${i + 1}. ${track.title}`}>
                 <Cover src={thumbnail(track.cover_url)} className="size-9 rounded-lg" />

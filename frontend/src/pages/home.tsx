@@ -93,7 +93,6 @@ function Shelves({ playlists, toRank }: { playlists: Playlist[]; toRank: Suggest
               key={p.playlist_id}
               playlist={p}
               detail={authorOf(p) ?? <Count n={p.nb_tracks} one="track" />}
-              rank="small"
               action={<PlaylistMenu playlist={p} />}
               className={SHELF_ITEM}
             />

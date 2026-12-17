@@ -1,8 +1,8 @@
 import { Link } from "react-router";
 import { DuelIcon } from "@/components/brand";
-import { Cover } from "@/components/cover";
 import { RankingProgress } from "@/components/feedback";
 import { Halo } from "@/components/halo";
+import { RankCover } from "@/components/rank-cover";
 import { RankingBadge } from "@/components/ranking-badge";
 import { buttonVariants } from "@/components/ui/button";
 import type { Playlist } from "@/lib/api";
@@ -36,16 +36,20 @@ function First({ playlist, className }: { playlist: Playlist; className?: string
       <div className="absolute inset-0 -z-10 overflow-hidden" aria-hidden>
         <Halo src={playlist.picture_med} opacity={0.5} className="saturate-150" />
       </div>
-      <Link to={`/playlists/${playlist.playlist_id}`} tabIndex={-1} aria-hidden className="shrink-0">
-        <Cover src={playlist.picture_big ?? playlist.picture_med} className="size-28 shadow-2xl transition hover:brightness-90 sm:size-44" />
-      </Link>
+      <RankCover playlist={playlist} isRepeated coverClassName="size-28 shadow-2xl sm:size-44" />
       <div className="min-w-0 flex-1">
-        <h2 className="truncate text-2xl leading-tight sm:text-3xl">
-          <Link to={`/playlists/${playlist.playlist_id}`} data-tip={playlist.title}>
-            {playlist.title}
-          </Link>
-        </h2>
-        <p className="truncate text-foreground/75">{authorOf(playlist)}</p>
+        <div className="group/text relative">
+          <h2 className="truncate text-2xl leading-tight sm:text-3xl">
+            <Link
+              to={`/playlists/${playlist.playlist_id}`}
+              data-tip={playlist.title}
+              className="decoration-2 underline-offset-4 group-hover/text:underline after:absolute after:inset-0 after:rounded-lg"
+            >
+              {playlist.title}
+            </Link>
+          </h2>
+          <p className="truncate text-foreground/75">{authorOf(playlist)}</p>
+        </div>
         {!isNew && <RankingProgress value={progress} towards={next?.name} className="mt-3 h-1.5 max-w-72 sm:mt-4" />}
         <p className={cn("mt-2 truncate text-sm text-foreground/75 first-letter:uppercase", isNew && "sm:mt-3")}>
           {!isNew && !record && <span className="max-sm:hidden">{percent(progress)} ranked, </span>}
@@ -64,17 +68,15 @@ function First({ playlist, className }: { playlist: Playlist; className?: string
   );
 }
 
-/** One line: it goes on with the duels at once, which is what one comes for. Two are enough on a phone. */
+/** One line: its cover goes on with the duels, the rest opens the ranking. Two are enough on a phone. */
 function Other({ playlist }: { playlist: Playlist }) {
   const { next } = recordOf(playlist);
   return (
     <li className="group relative flex items-center gap-3 rounded-2xl bg-card p-2.5 transition-colors hover:bg-muted max-sm:nth-[n+3]:hidden">
-      <Cover src={playlist.picture_med} className="size-16 rounded-xl" />
+      <RankCover playlist={playlist} isSmall className="z-10" coverClassName="size-16 rounded-xl" />
       <div className="min-w-0 flex-1">
         <Link
-          to={`/playlists/${playlist.playlist_id}/duel`}
-          state={{ from: "/" }}
-          aria-label={`Rank ${playlist.title}`}
+          to={`/playlists/${playlist.playlist_id}`}
           data-tip={playlist.title}
           className="block truncate font-semibold after:absolute after:inset-0 after:rounded-2xl"
         >

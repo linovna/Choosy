@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { DuelIcon } from "@/components/brand";
 import { BigMascot, type MascotHandle } from "@/components/mascot";
-import { Cover } from "@/components/cover";
+import { RankCover } from "@/components/rank-cover";
 import { NewSkins } from "@/components/new-skins";
 import { ShareDialog } from "@/components/share-button";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -69,26 +69,18 @@ export function DoseDone({ playlistId, onKeepGoing }: DoseDoneProps) {
         <ul className="flex w-full justify-center gap-3 sm:gap-6">
           {suggestions.map((p) => (
             <li key={p.playlist_id} className="w-1/3 max-w-44 min-w-0">
-              <Link
-                to={`/playlists/${p.playlist_id}/duel`}
-                // Back still leads to where the visitor came from.
-                state={location.state}
-                aria-label={`Rank ${p.title}`}
-                data-tip={p.title}
-                className="group block rounded-cover focus-visible:outline-offset-4"
-              >
-                <div className="relative">
-                  <Cover
-                    src={p.picture_big ?? p.picture_med}
-                    className="w-full transition duration-300 ease-out-soft group-hover:brightness-75"
-                  />
-                  <span className="absolute right-2 bottom-2 grid size-9 place-items-center rounded-full bg-foreground text-page shadow-lg sm:size-11">
-                    <DuelIcon className="size-6 sm:size-7" />
-                  </span>
-                </div>
-                <p className="mt-2.5 truncate text-sm font-semibold sm:text-base">{p.title}</p>
+              {/* Back still leads to where the visitor came from. */}
+              <RankCover playlist={p} state={location.state} coverClassName="w-full" />
+              <div className="group/text relative pt-2.5">
+                <Link
+                  to={`/playlists/${p.playlist_id}`}
+                  data-tip={p.title}
+                  className="block truncate text-sm font-semibold underline-offset-4 group-hover/text:underline after:absolute after:inset-0 after:rounded-lg sm:text-base"
+                >
+                  {p.title}
+                </Link>
                 <p className="truncate text-sm text-muted-foreground">{authorOf(p)}</p>
-              </Link>
+              </div>
             </li>
           ))}
         </ul>

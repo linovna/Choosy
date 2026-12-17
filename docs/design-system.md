@@ -67,7 +67,8 @@ Names follow shadcn, so its recipes work unchanged.
 - Hover lightens the surface, press scales the button down slightly, focus shows the `ring` outline.
 - A button whose action is running shows a spinner, ignores clicks and keeps the focus.
 - Every list has a loading skeleton, an empty state that says what to do, and an error with "Try again".
-- Actions shown on hover are always visible on touch screens.
+- Actions shown on hover are always visible on touch screens. One exception: the cover that starts a duel (`RankCover`), whose sign would
+  hide the picture.
 - With "reduce motion" set in the system, transitions and animations are cut, except the fade of the halo: only its
   colours change.
 

@@ -1,67 +1,54 @@
-import { LoaderCircleIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { DuelIcon } from "@/components/brand";
-import { Cover } from "@/components/cover";
+import { CARD_TEXT, CARD_TITLE } from "@/components/playlist-card";
+import { COVER_HIT, CoverFace, RankCover } from "@/components/rank-cover";
 import type { Album } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useMyAlbum } from "@/lib/use-my-album";
-
-/** The title of a card, whose link or button covers all of it. */
-export const ALBUM_HIT = "block w-full truncate text-left font-semibold after:absolute after:inset-0 after:rounded-cover";
 
 interface AlbumCardProps {
   album: Album;
   /** The line under the artist. */
   detail?: ReactNode;
-  overlay?: ReactNode;
+  /** The title opens the ranking of everyone, even when there is one's own. */
+  toEveryone?: boolean;
   className?: string;
-  /** The title, in `ALBUM_HIT`. */
-  children: ReactNode;
 }
 
-/** An album of Deezer, in one's music or not. */
-export function AlbumCard({ album, detail, overlay, className, children }: AlbumCardProps) {
-  return (
-    <li className={cn("group relative min-w-0", className)}>
-      <div className="relative mb-3">
-        <Cover src={album.picture_big ?? album.picture_med} className="w-full transition duration-300 ease-out-soft group-hover:brightness-75" />
-        {overlay}
-      </div>
-      {children}
-      <p className="truncate text-sm text-muted-foreground" data-tip={album.artist}>
-        {album.artist}
-      </p>
-      {detail && <div className="truncate text-sm text-muted-foreground">{detail}</div>}
-    </li>
-  );
-}
-
-/** Nobody's ranking to show: opens mine, or starts it. */
-export function NewAlbumCard({ album, detail, className }: Pick<AlbumCardProps, "album" | "detail" | "className">) {
+/**
+ * An album of Deezer, in one's music or not: the cover ranks it, the text under it opens its ranking, mine or the one of
+ * everyone. Nobody's ranking to show: the text starts mine too.
+ */
+export function AlbumCard({ album, detail, toEveryone = false, className }: AlbumCardProps) {
   const { mine, start, isStarting } = useMyAlbum(album.album_id);
+  const isRanked = album.nb_people + album.nb_friends > 0;
+  const page = mine && !toEveryone ? `/playlists/${mine.playlist_id}` : isRanked ? `/albums/${album.album_id}` : undefined;
+  const rank = () => !isStarting && start();
+  const label = `Rank ${album.title}`;
   return (
-    <AlbumCard
-      album={album}
-      detail={mine ? "In your music" : detail}
-      className={className}
-      overlay={
-        !mine && (
-          <span className="absolute right-2 bottom-2 grid size-10 place-items-center rounded-full bg-foreground text-page shadow-lg" aria-hidden>
-            {isStarting ? <LoaderCircleIcon className="size-5 animate-spin" /> : <DuelIcon className="size-7" />}
-          </span>
-        )
-      }
-    >
+    <li className={cn("relative min-w-0", className)}>
       {mine ? (
-        <Link to={`/playlists/${mine.playlist_id}`} data-tip={album.title} className={ALBUM_HIT}>
-          {album.title}
-        </Link>
+        <RankCover playlist={mine} coverClassName="w-full" />
       ) : (
-        <button type="button" onClick={() => !isStarting && start()} aria-busy={isStarting || undefined} aria-label={`Rank ${album.title}`} data-tip={album.title} className={ALBUM_HIT}>
-          {album.title}
+        <button type="button" onClick={rank} aria-busy={isStarting || undefined} {...(page ? { "aria-label": label } : { tabIndex: -1, "aria-hidden": true })} className={cn(COVER_HIT, "w-full")}>
+          <CoverFace src={album.picture_big ?? album.picture_med} isBusy={isStarting} className="w-full" />
         </button>
       )}
-    </AlbumCard>
+      <div className={CARD_TEXT}>
+        {page ? (
+          <Link to={page} data-tip={album.title} className={CARD_TITLE}>
+            {album.title}
+          </Link>
+        ) : (
+          <button type="button" onClick={rank} aria-busy={isStarting || undefined} aria-label={label} data-tip={album.title} className={CARD_TITLE}>
+            {album.title}
+          </button>
+        )}
+        <p className="truncate text-sm text-muted-foreground" data-tip={album.artist}>
+          {album.artist}
+        </p>
+        {detail && <div className="truncate text-sm text-muted-foreground">{detail}</div>}
+      </div>
+    </li>
   );
 }

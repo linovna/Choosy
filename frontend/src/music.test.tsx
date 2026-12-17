@@ -77,13 +77,17 @@ test("all the music, sorted, filtered and searched, with everything in the addre
   expect(titles("Albums")).toEqual(["SOS", "Blonde", "AM"]);
   expect(router.state.location.search).toBe("?sort=progress&reversed=");
 
-  await userEvent.click(screen.getByRole("button", { name: "In progress 2" }));
+  await userEvent.click(screen.getByRole("button", { name: "Any progress" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: /^In progress\s*2$/ }));
   expect(titles("Albums")).toEqual(["Blonde"]);
-  expect(screen.getByRole("button", { name: "Playlists 1" })).toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Albums 1" }));
+  const kinds = within(screen.getByRole("navigation", { name: "Kind" }));
+  expect(kinds.getByRole("link", { name: /^Playlists\s*1$/ })).toBeInTheDocument();
+  await userEvent.click(kinds.getByRole("link", { name: /^Albums\s*1$/ }));
+  expect(router.state.location.search).toBe("?kind=album&status=started&sort=progress&reversed=");
   expect(screen.queryByRole("region", { name: "Playlists" })).not.toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Albums 1" }));
+  await userEvent.click(kinds.getByRole("link", { name: /^All/ }));
   await userEvent.click(screen.getByRole("button", { name: /^In progress/ }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: /^Any progress/ }));
 
   await userEvent.type(screen.getByRole("searchbox"), "ocean");
   await waitFor(() => expect(titles("Albums")).toEqual(["Blonde"]));
@@ -98,4 +102,27 @@ test("a link opens a part of the music, and the covers are remembered", async ()
   expect(titles("Albums")).toEqual(["SOS"]);
   expect(screen.queryByRole("button", { name: "Progress" })).not.toBeInTheDocument();
   expect(preferences.get().musicView).toBe("covers");
+});
+
+test.each([
+  ["/", "list", "Up next"],
+  ["/music", "list", "Albums"],
+  ["/music", "covers", "Albums"],
+] as const)("on %s in %s, a cover starts a duel, its title opens the ranking, and the duel leads to it too", async (path, musicView, name) => {
+  preferences.set({ musicView });
+  const { router } = open(path, { "GET /playlists/1": () => blonde, "GET /playlists/1/tracks": () => [] });
+  const region = within(await screen.findByRole("region", { name }));
+  expect(region.getByRole("link", { name: "Blonde" })).toHaveAttribute("href", "/playlists/1");
+  await userEvent.click(region.getByRole("link", { name: "Rank Blonde" }));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/playlists/1/duel"));
+  expect(router.state.location.state).toEqual({ from: path });
+  expect(await screen.findByRole("link", { name: /^Blonde/ })).toHaveAttribute("href", "/playlists/1");
+});
+
+test("the title of a suggestion opens what everyone thinks of it, once someone ranks it", async () => {
+  const ranked = { ...suggested.albums[0]!, nb_people: 4 };
+  open("/", { "GET /suggestions": () => ({ to_start: [], albums: [ranked] }) });
+  const picks = within(await screen.findByRole("region", { name: "You might like" }));
+  expect(picks.getByRole("link", { name: "Ctrl" })).toHaveAttribute("href", "/albums/50");
+  expect(picks.getByRole("button", { name: "Rank Ctrl" })).toBeInTheDocument();
 });

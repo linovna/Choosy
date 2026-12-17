@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router";
-import { ALBUM_HIT, AlbumCard, NewAlbumCard } from "@/components/album-card";
+import { useSearchParams } from "react-router";
+import { AlbumCard } from "@/components/album-card";
 import { Count } from "@/components/count";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { SearchField } from "@/components/ui/search-field";
@@ -109,7 +109,10 @@ function Results({ title, albums }: { title: string; albums?: Album[] }) {
       <h2 className="mb-5 text-2xl">{title}</h2>
       {albums ? (
         <ul className={GRID}>
-          {albums.map((album) => (album.nb_people + album.nb_friends > 0 ? <RankedCard key={album.album_id} album={album} /> : <NewAlbumCard key={album.album_id} album={album} detail="Not ranked yet" />))}
+          {albums.map((album) => {
+            const isRanked = album.nb_people + album.nb_friends > 0;
+            return <AlbumCard key={album.album_id} album={album} toEveryone={isRanked} detail={isRanked ? <RankedBy album={album} /> : "Not ranked yet"} />;
+          })}
         </ul>
       ) : (
         <Loading />
@@ -118,22 +121,10 @@ function Results({ title, albums }: { title: string; albums?: Album[] }) {
   );
 }
 
-/** Opens what everyone thinks of it. */
-function RankedCard({ album }: { album: Album }) {
-  return (
-    <AlbumCard
-      album={album}
-      detail={
-        // A friend may rank it without counting for everyone.
-        <>Ranked by {album.nb_people > 0 ? <Count n={album.nb_people} one="person" many="people" /> : <Count n={album.nb_friends} one="friend" />}</>
-      }
-    >
-      <Link to={`/albums/${album.album_id}`} data-tip={album.title} className={ALBUM_HIT}>
-        {album.title}
-      </Link>
-    </AlbumCard>
-  );
-}
+/** A friend may rank it without counting for everyone. */
+const RankedBy = ({ album }: { album: Album }) => (
+  <>Ranked by {album.nb_people > 0 ? <Count n={album.nb_people} one="person" many="people" /> : <Count n={album.nb_friends} one="friend" />}</>
+);
 
 function Loading() {
   return (

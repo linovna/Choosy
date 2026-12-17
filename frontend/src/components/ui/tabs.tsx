@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, type To } from "react-router";
 import { cn } from "@/lib/cn";
 import { onIntent } from "@/lib/intent";
 
@@ -13,7 +13,7 @@ export function Tabs({ label, className, children }: { label: string; className?
 }
 
 interface TabProps {
-  to: string;
+  to: To;
   active: boolean;
   /** Loads what the tab shows, once the mouse rests on it. */
   load?: () => void;
