@@ -152,17 +152,18 @@ export function HowItWorksPage() {
 
         <Section id="everyone">
           <p>
-            The score of a song is how often someone taken at random prefers it to another song of the album. At 50%, as often as not.
+            The popularity of a song is how often someone taken at random prefers it to another song of the album: 7.5 is three times out of four. At
+            5, as often as not.
           </p>
-          <p>It follows the gaps, not only the places: a song far ahead scores more than one that is first by a hair.</p>
+          <p>It follows the gaps, not only the places: a song far ahead scores more than one that is first by a hair. And it compares the songs of one album, never two albums.</p>
           <Details maths="everyone">
             <p>
               A precise ranking weighs more than one barely started, up to a limit: nobody weighs like a crowd, however much they play. The more people
-              disagree, the closer to 50% the scores are.
+              disagree, the closer to 5 everything gets.
             </p>
             <p>
               A ranking counts once its songs have played {RULES.COMPARABLE_FROM} duels on average, and in it, the songs with at least{" "}
-              {RULES.COMPARABLE_FROM} duels. A song has no score until enough people have ranked it.
+              {RULES.COMPARABLE_FROM} duels. A song has no mark until enough people have ranked it.
             </p>
             <p>
               Only public profiles count. Hidden rankings, shared ones and those of guests are left out. The page says how many people, never who.

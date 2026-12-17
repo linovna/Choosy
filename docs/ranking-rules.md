@@ -59,7 +59,8 @@ longer weigh on the ratings.
 What everyone thinks of the tracks of an album, computed each time it is read (`backend/app/services/common_ranking.py`).
 
 - The score of a track is how often someone taken at random prefers it to another track of the album. 50% is as often as
-  not. It follows the gaps, not only the places: a track far ahead scores more than one that is first by a hair.
+  not. It follows the gaps, not only the places: a track far ahead scores more than one that is first by a hair. The app
+  shows it out of ten, as a popularity: 75% is 7.5. An average track of any album is at 5, so a low mark is not a bad track.
 - Each ranking is a measure of the common taste. A precise one weighs more than one barely started, with a ceiling: nobody
   weighs like a crowd, however many duels they played. The more people differ, the closer to 50% the scores are. Why, and
   what else was tried: [the study](ranking/everyone.md).

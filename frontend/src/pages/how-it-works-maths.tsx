@@ -455,7 +455,7 @@ export function HowItWorksMathsPage() {
           <P>
             The levels, the common ratings, <M t="\tau" /> and the spread of the album depend on each other, so they are updated in turn, 30 times.
           </P>
-          <H3>From ratings to a percentage</H3>
+          <H3>From ratings to popularity</H3>
           <P>
             The score is the chance that someone taken at random prefers this song to another of the album. People differ, and two people with the
             same common ratings in mind may still disagree, which brings every chance closer to 50%. Averaging a logistic curve over a normal law has
@@ -466,6 +466,7 @@ export function HowItWorksMathsPage() {
           />
           <P>
             Nothing replaces people. With five of them, simulated scores are still wrong by 8 to 10 points of percentage; with a hundred, by 2 to 3.
+            The app shows the score out of ten, as a popularity.
             And one thing this score cannot say: a song that everyone finds average and one that half of the people love and the other half hates both
             end near 50%.
           </P>

@@ -109,7 +109,7 @@ test("an album shows how everyone ranks it", async () => {
   renderApp("/albums/302127");
   expect(await screen.findByText("Daft Punk, 2001")).toBeInTheDocument();
   const rows = within(screen.getByRole("region", { name: "Tracks" })).getAllByRole("listitem");
-  expect(rows.map((row) => row.textContent)).toEqual(["1Song 1Artist 190%", "2Song 2Artist 252%", "3Song 3Artist 320%", "–Song 4Artist 4–"]);
+  expect(rows.map((row) => row.textContent)).toEqual(["1Song 1Artist 19.0 out of 10", "2Song 2Artist 25.2 out of 10", "3Song 3Artist 32.0 out of 10", "–Song 4Artist 4–"]);
   expect(screen.getByRole("button", { name: "Rank this album" })).toBeInTheDocument();
 });
 

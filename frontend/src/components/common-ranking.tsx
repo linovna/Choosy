@@ -1,6 +1,7 @@
 import { Cover } from "@/components/cover";
 import { HowLink, HowWord, MATHS_PATH } from "@/components/how-link";
 import { Equalizer, PreviewButton } from "@/components/media";
+import { PopularityDots } from "@/components/popularity";
 import { TieBracket, TieLegend, tiesOf } from "@/components/ties";
 import type { AlbumRanking } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -20,11 +21,6 @@ export function CommonRanking({ album }: { album: AlbumRanking }) {
         </p>
       )}
       <section aria-label="Tracks">
-        {rated.length > 0 && (
-          <p className="mb-3 text-sm text-muted-foreground">
-            How often people prefer each track to another one of the album. At 50%, as often as not.
-          </p>
-        )}
         {album.one_in !== null && rated[0] && (
           <p className="mb-5 max-w-2xl text-sm text-balance">
             <strong className="font-semibold">{rated[0].track.title}</strong> stands out for everyone.{" "}
@@ -33,7 +29,16 @@ export function CommonRanking({ album }: { album: AlbumRanking }) {
             </span>
           </p>
         )}
-        <ol>
+        {rated.length > 0 && (
+          <div className={cn(ROW, "border-b py-2 text-xs font-medium text-muted-foreground")} aria-hidden>
+            <span className="text-center">#</span>
+            <span className="col-span-2">Track</span>
+            <span className="text-right" data-tip="How often it is preferred to the other tracks of the album">
+              Popularity
+            </span>
+          </div>
+        )}
+        <ol className="pt-1">
           {album.tracks.map((row, i) => (
             <Row key={row.track.track_id} row={row} {...ties[i]!} rank={row.score === null ? null : i + 1} />
           ))}
@@ -49,6 +54,9 @@ export function CommonRanking({ album }: { album: AlbumRanking }) {
   );
 }
 
+/** The marks are as wide as each other, so that the dots line up. */
+const ROW = "grid grid-cols-[1.75rem_3rem_minmax(0,1fr)_auto] items-center gap-x-3 px-2 sm:grid-cols-[2rem_3rem_minmax(0,1fr)_auto] sm:gap-x-4 sm:px-3";
+
 interface RowProps {
   row: AlbumRanking["tracks"][number];
   rank: number | null;
@@ -62,7 +70,8 @@ function Row({ row: { track, score }, rank, tiedAbove, tiedBelow }: RowProps) {
   return (
     <li
       className={cn(
-        "group relative grid grid-cols-[1.75rem_3rem_minmax(0,1fr)_3rem] items-center gap-x-3 rounded-xl px-2 py-1.5 transition-colors hover:bg-foreground/5 sm:grid-cols-[2rem_3rem_minmax(0,1fr)_minmax(0,1fr)_3rem] sm:gap-x-4 sm:px-3",
+        ROW,
+        "group relative rounded-xl py-1.5 transition-colors hover:bg-foreground/5",
         status !== "idle" && "bg-foreground/5",
       )}
     >
@@ -87,10 +96,14 @@ function Row({ row: { track, score }, rank, tiedAbove, tiedBelow }: RowProps) {
         </p>
         <p className="truncate text-sm text-muted-foreground">{track.artist}</p>
       </div>
-      <div className={cn("h-1.5 overflow-hidden rounded-full max-sm:hidden", score !== null && "bg-foreground/10")} aria-hidden>
-        {score !== null && <div className="h-full rounded-full bg-foreground/60" style={{ width: `${score * 100}%` }} />}
+      {/* On a phone, the dots go under the mark: the title keeps its room. */}
+      <div className="flex flex-col-reverse items-end gap-1.5 sm:flex-row sm:items-center sm:gap-4">
+        {score !== null && <PopularityDots mark={score * 10} className="h-1.5 sm:h-2.5" />}
+        <span className="text-right leading-none font-semibold tabular-nums sm:w-9 sm:text-lg sm:leading-none">
+          {score === null ? "–" : (score * 10).toFixed(1)}
+          {score !== null && <span className="sr-only"> out of 10</span>}
+        </span>
       </div>
-      <span className="text-right font-semibold tabular-nums">{score === null ? "–" : `${Math.round(score * 100)}%`}</span>
     </li>
   );
 }
