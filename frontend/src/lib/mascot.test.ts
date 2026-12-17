@@ -6,8 +6,8 @@ function eyes(): EyeParts[] {
   const svg = document.createElementNS(SVG, "svg");
   document.body.append(svg);
   return [0, 100].map((cx) => {
-    const make = <K extends "g" | "rect" | "circle">(tag: K) => svg.appendChild(document.createElementNS(SVG, tag));
-    return { cx, cy: 0, group: make("g"), lid: make("rect"), pupil: make("circle"), glint: make("circle"), spark: make("circle") };
+    const make = <K extends "g" | "rect" | "circle" | "path">(tag: K) => svg.appendChild(document.createElementNS(SVG, tag));
+    return { cx, cy: 0, group: make("g"), lid: make("rect"), reflection: make("g"), shade: make("path"), deep: make("path"), pupil: make("circle"), glint: make("circle"), spark: make("circle") };
   });
 }
 
@@ -85,6 +85,18 @@ describe("the eyes of the mascot", () => {
     expect(target()).toEqual(rest);
     mascot.destroy();
     vi.useRealTimers();
+  });
+
+  it("does not look lower than told, for eyes half hidden behind an edge", () => {
+    const parts = eyes();
+    parts[0]!.group.ownerSVGElement!.getScreenCTM = () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) as DOMMatrix;
+    const mascot = new Mascot(parts, { radius: 40, lowest: 0.2 });
+    const target = () => (mascot as unknown as { eyes: { springs: { gy: { target: number } } }[] }).eyes.map((eye) => eye.springs.gy.target);
+    mascot.lookAt(0, 150);
+    expect(target()).toEqual([0.2, 0.2]);
+    mascot.lookAt(0, -150);
+    expect(target()[0]).toBeLessThan(-0.5);
+    mascot.destroy();
   });
 
   it("follows the pointer everywhere when told to, but in the two bottom corners", () => {

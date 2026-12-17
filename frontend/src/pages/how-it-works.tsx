@@ -77,9 +77,13 @@ export function HowItWorksPage() {
               duel: a song can move a little without having played.
             </p>
             <p>
+              <Term>A duel that comes back.</Term> If you always give the same answer to the same two songs, giving it again proves nothing new: it
+              counts for less. How much less is learned from your answers.
+            </p>
+            <p>
               <Term>The margin.</Term> 1240 ±90 means that the real rating is most likely between 1150 and 1330. This is not a
               guarantee: with ordinary tastes, it holds a little over nine times out of ten, and less often
-              with very clear-cut tastes or on a short album whose duels keep coming back. It shrinks as you play. You can show it from the settings.
+              with very clear-cut tastes. It shrinks as you play. You can show it from the settings.
             </p>
             <p>
               <Term>Tied for now.</Term> Two songs are tied when the gap between them is too small for their margins. With ±100 each, that is under
@@ -152,17 +156,19 @@ export function HowItWorksPage() {
 
         <Section id="everyone">
           <p>
-            The score of a song is how often someone taken at random prefers it to another song of the album. At 50%, as often as not.
+            The popularity of a song is how often someone taken at random prefers it to another song of the album, out of ten. 5 is as often as not.
+            A 10 is rare: nearly everyone has to prefer it to nearly every other song.
           </p>
-          <p>It follows the gaps, not only the places: a song far ahead scores more than one that is first by a hair.</p>
+          <p>It follows the gaps, not only the places: a song far ahead scores more than one that is first by a hair. And it compares the songs of one album, never two albums.</p>
+          <p>When one, two or three songs are far above all the others, they are everyone's favourites, at the top of the page. Many albums have none.</p>
           <Details maths="everyone">
             <p>
               A precise ranking weighs more than one barely started, up to a limit: nobody weighs like a crowd, however much they play. The more people
-              disagree, the closer to 50% the scores are.
+              disagree, the closer to 5 everything gets.
             </p>
             <p>
               A ranking counts once its songs have played {RULES.COMPARABLE_FROM} duels on average, and in it, the songs with at least{" "}
-              {RULES.COMPARABLE_FROM} duels. A song has no score until enough people have ranked it.
+              {RULES.COMPARABLE_FROM} duels. A song has no mark until enough people have ranked it.
             </p>
             <p>
               Only public profiles count. Hidden rankings, shared ones and those of guests are left out. The page says how many people, never who.

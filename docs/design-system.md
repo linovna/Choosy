@@ -32,7 +32,7 @@ is drawn and how it moves: [`brand/mascot.md`](brand/mascot.md). On a page:
 
 - `Logo` is the name with the eyes; `MascotSymbol` is the eyes alone, where the name has no room;
   `BigMascot` is the eyes large and in the middle of a page: always use it there, so that they behave the same.
-- `calm` next to content, `lively` where the mascot is the show, and there the eyes follow the pointer when it
+- `calm` next to content, `lively` where the mascot is the show. The eyes follow the pointer when it
   comes close. A click on the logo makes them react.
 - A page directs them through a ref: `play("delight")` plays a mood, `hold([x, y])` keeps them on something
   until `hold(null)`. A new mood goes in `lib/mascot.ts`, not in a page.
@@ -52,6 +52,7 @@ Names follow shadcn, so its recipes work unchanged.
 | `muted`, `elevated` | fields and placeholders, then switches and badges |
 | `foreground`, `muted-foreground` | main text, secondary text |
 | `primary` | purple **fills**: main button, progress, winner's ring |
+| `primary-shade`, `primary-deep` | the reflection at the bottom of the eyes; nothing else |
 | `primary-text` | purple **text**: lighter, readable on every surface |
 | `destructive`, `success` | deletion and errors; rating gains |
 | `line-1` to `line-6` | curves of a chart, in this order, always with the title next to the colour; the first two are me and the other person in a comparison; never anything else |

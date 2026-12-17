@@ -1,10 +1,5 @@
 import { closestMoment, closestTrack, curvePath, duelTicks, leaderAt, spread, toggleDrawn } from "@/lib/rating-history";
 
-test("a curve starts with the first duel of its track", () => {
-  expect(curvePath([null, 800, 900], [0, 5, 11], (rating) => rating / 1000)).toBe("M5 0.2000C7 0.2000 9 0.1000 11 0.1000");
-  expect(curvePath([null, null, 800], [0, 5, 11], (rating) => rating / 1000)).toBe("M11 0.2000");
-});
-
 test("a rounded curve goes through its ratings, and never past them", () => {
   const path = curvePath([500, 800, 800, 600, 400], [0, 3, 6, 9, 12], (rating) => rating / 1000);
   const heights = [...path.matchAll(/ (\d\.\d{4})/g)].map(([, y]) => Number(y));
@@ -17,14 +12,14 @@ test("a rounded curve goes through its ratings, and never past them", () => {
 test("what is under the pointer", () => {
   expect(closestMoment([0, 10, 20, 23], 14)).toBe(1);
   expect(closestMoment([0, 10, 20, 23], 99)).toBe(3);
-  const ratings = { 1: [null, 800], 2: [800, 900] };
+  const ratings = { 1: [700, 800], 2: [800, 900] };
   expect(closestTrack(ratings, 1, 860, 50)).toBe(2);
   expect(closestTrack(ratings, 1, 860, 30)).toBeNull();
   expect(closestTrack(ratings, 0, 800, 30)).toBe(2);
 });
 
 test("the leader of a moment, the best of today when several are level", () => {
-  const ratings = { 1: [800, 850], 2: [800, 900], 3: [null, 950] };
+  const ratings = { 1: [800, 850], 2: [800, 900], 3: [700, 950] };
   expect(leaderAt(ratings, [3, 2, 1], 0)).toBe(2);
   expect(leaderAt(ratings, [3, 2, 1], 1)).toBe(3);
   expect(leaderAt({}, [], 0)).toBeNull();

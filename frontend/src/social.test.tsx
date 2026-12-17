@@ -412,7 +412,7 @@ describe("profile", () => {
   });
 
   test("one's own picture opens alone, and the account unfolds without losing the drawing", async () => {
-    setup(profile({ user: lea, relation: "self" }));
+    const { calls } = setup(profile({ user: lea, relation: "self" }));
     await userEvent.click(await screen.findByRole("button", { name: "Edit picture" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Your picture" }));
     await userEvent.click(dialog.getByRole("radio", { name: "waves" }));
@@ -420,7 +420,16 @@ describe("profile", () => {
     await userEvent.click(dialog.getByRole("button", { name: "Account" }));
     expect(dialog.getByLabelText("Name")).toHaveValue("lea");
     expect(dialog.getByRole("radio", { name: "waves" })).toBeChecked();
-    expect(dialog.queryByRole("button", { name: "Account" })).not.toBeInTheDocument();
+    // Folded again, what was typed is kept, and not saved with the picture.
+    await userEvent.type(dialog.getByLabelText("Name"), "h");
+    await userEvent.click(dialog.getByRole("button", { name: "Account" }));
+    expect(dialog.queryByLabelText("Name")).not.toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("button", { name: "Account" }));
+    expect(dialog.getByLabelText("Name")).toHaveValue("leah");
+    await userEvent.click(dialog.getByRole("button", { name: "Account" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(calls.map((c) => c.key)).toContain("PUT /users/me/avatar"));
+    expect(calls.map((c) => c.key)).not.toContain("PATCH /users/me");
   });
 
   test.each([

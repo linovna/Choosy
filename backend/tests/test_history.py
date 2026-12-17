@@ -16,8 +16,10 @@ def history(client, who, playlist_id):
 
 def test_a_track_moves_at_its_duels_and_drifts_between_them():
     stays = [Stay(2, 800, 900), Stay(5, 920, 1000)]
-    assert curve(stays, now=1010, moments=8) == [None, None, None, None, None, 1000, 1005, 1010]
-    assert curve([Stay(1, 800, 900)], now=890, moments=2) == [None, 890]
+    assert curve(stays, now=1010, moments=8) == [800, 800, 840, 880, 920, 1000, 1005, 1010]
+    # Two duels at once: the first one no longer stands alone.
+    assert curve([Stay(1, 800, 900, several=True)], now=910, moments=3) == [800, 900, 910]
+    assert curve([Stay(1, 800, 900)], now=890, moments=2) == [800, 890]
 
 
 def test_the_curves_end_on_the_ranking(client, auth, playlist_id):
@@ -28,17 +30,18 @@ def test_the_curves_end_on_the_ranking(client, auth, playlist_id):
     skipped = answer(client, auth, playlist_id, 101, 104, "S")
 
     shown = history(client, auth, playlist_id)
-    assert shown["duels"] == [2, 3] and len(shown["dates"]) == 2
+    assert shown["duels"] == [0, 1, 2, 3] and len(shown["dates"]) == 4
     ranking = client.get(f"{API}/playlists/{playlist_id}/tracks", headers=auth).json()
     now = {str(r["track"]["track_id"]): round(r["elo_rating"]) for r in ranking if r["matches_played"]}
     assert {track_id: ratings[-1] for track_id, ratings in shown["ratings"].items()} == now
-    assert shown["ratings"]["102"][0] and shown["ratings"]["101"][0] is None  # its second duel is the third
+    assert {ratings[0] for ratings in shown["ratings"].values()} == {800}
+    assert shown["ratings"]["103"][1] == 800  # its first duel is the second
 
     assert undo(client, auth, skipped) == undo(client, auth, last) == 200
-    assert history(client, auth, playlist_id)["duels"] == [1, 2]
+    assert history(client, auth, playlist_id)["duels"] == [0, 1, 2]
     assert client.delete(f"{API}/playlists/{playlist_id}/tracks/102", headers=auth).status_code == 200
     shown = history(client, auth, playlist_id)
-    assert shown["duels"] == [1, 2] and shown["ratings"].keys() == {"101", "103"}
+    assert shown["duels"] == [0, 1, 2] and shown["ratings"].keys() == {"101", "103"}
 
 
 def test_a_long_history_keeps_few_moments(client, auth, playlist_id, monkeypatch):
@@ -46,8 +49,8 @@ def test_a_long_history_keeps_few_moments(client, auth, playlist_id, monkeypatch
     for i in range(7):
         answer(client, auth, playlist_id, 101, 102 + i % 3, "A")
     shown = history(client, auth, playlist_id)
-    assert shown["duels"] == [3, 6, 7]
-    assert {len(ratings) for ratings in shown["ratings"].values()} == {3}
+    assert shown["duels"] == [0, 3, 6, 7]
+    assert {len(ratings) for ratings in shown["ratings"].values()} == {4}
 
 
 def test_a_visitor_does_not_see_the_duels(client, auth, playlist_id):

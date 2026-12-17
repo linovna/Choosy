@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { session, type Skin, type User } from "@/lib/api";
-import { SKINS, skinOf, trophyFacets, trophyUrl, wallSkins, type SkinName } from "@/lib/trophies";
+import { nextAct, SKINS, skinOf, trophyFacets, trophyUrl, wallSkins, type SkinName } from "@/lib/trophies";
 import { MOTIONS } from "@/lib/trophies/motions";
 import { fakeApi, playlist, renderApp } from "@/test/render";
 
@@ -24,8 +24,19 @@ test.each(Object.keys(SKINS) as SkinName[])("%s draws three different records, t
 });
 
 test("one of a kind: each ranking has its own coin", () => {
-  expect(trophyUrl("coin", "gold", 1)).not.toBe(trophyUrl("coin", "gold", 2));
+  for (const record of ["gold", "platinum", "diamond"] as const) expect(trophyUrl("coin", record, 1)).not.toBe(trophyUrl("coin", record, 2));
   expect(trophyUrl("doughnut", "gold", 1)).toBe(trophyUrl("doughnut", "gold", 2));
+});
+
+test("one of a kind: a coin given once stays the same from one version to the next", () => {
+  const sum = (text: string) => [...text].reduce((total, letter) => (total * 31 + letter.charCodeAt(0)) % 1_000_003, 7);
+  expect((["gold", "platinum", "diamond"] as const).map((record) => sum([1, 42, 1234].map((ranking) => trophyUrl("coin", record, ranking)).join("")))).toMatchInlineSnapshot(`
+    [
+      453110,
+      507892,
+      566120,
+    ]
+  `);
 });
 
 test("a skin this version does not know falls back on the classic one", () => {
@@ -97,6 +108,14 @@ test("a skin with a scene plays it under the pointer, then comes back to rest", 
   expect(gold).toHaveAttribute("src", still);
   vi.useRealTimers();
   Reflect.deleteProperty(Element.prototype, "animate");
+});
+
+test("the owl spreads its wings or turns its head", () => {
+  const motions = Array.from({ length: 400 }, (_, i) => nextAct("owl", i * 5000).motion);
+  expect(new Set(motions)).toEqual(new Set(["spread", "swivel"]));
+  // Many in a row, each soon after the one before, do the same.
+  const together = Array.from({ length: 40 }, (_, i) => nextAct("owl", 400 * 5000 + i * 300).motion);
+  expect(new Set(together).size).toBe(1);
 });
 
 test("the wall mixes the skins found, and a new one does not shuffle it", () => {

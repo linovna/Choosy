@@ -60,8 +60,8 @@ function useEditAccount(user: User, start: Start) {
 }
 
 /**
- * From the profile, the picture alone at first, since it is what people come to play with. "Account" unfolds the rest beside it, or under it on a phone.
- * It does not fold back: what was typed there would be saved without being seen.
+ * From the profile, the picture alone at first, since it is what people come to play with. "Account" unfolds the rest beside it, or under it on a phone,
+ * and folds it again: what was typed there is kept, but only what shows is saved.
  */
 function EditAccountDialog({ user, start, ...dialog }: { user: User; start: Start; open: boolean; onOpenChange: (open: boolean) => void }) {
   const [whole, setWhole] = useState(start === "account");
@@ -70,7 +70,7 @@ function EditAccountDialog({ user, start, ...dialog }: { user: User; start: Star
   const [password, setPassword] = useState("");
   const picture = usePictureDraft(user);
   const newEmail = email.trim().toLowerCase() !== user.email;
-  const renamed = username.trim() !== user.username || newEmail;
+  const renamed = whole && (username.trim() !== user.username || newEmail);
   const saveAccount = useProfileMutation(() =>
     api.updateMe({ username: username.trim(), ...(newEmail && { email: email.trim(), current_password: password }) }),
   );
@@ -82,11 +82,9 @@ function EditAccountDialog({ user, start, ...dialog }: { user: User; start: Star
       if (picture.changed) await savePicture.mutateAsync();
     },
   });
-  // "Account" is gone: the keyboard goes on from what it showed. Not from a field, which would open the keyboard of a phone.
+  // On a phone, what unfolds is under the picture, out of sight.
   const showFields = useCallback((fields: HTMLDivElement | null) => {
-    if (!fields) return;
-    fields.focus({ preventScroll: true });
-    if (!window.matchMedia("(min-width: 48rem)").matches) fields.scrollIntoView({ behavior: "smooth" });
+    if (fields && !window.matchMedia("(min-width: 48rem)").matches) fields.scrollIntoView({ behavior: "smooth" });
   }, []);
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -103,20 +101,30 @@ function EditAccountDialog({ user, start, ...dialog }: { user: User; start: Star
       title={whole ? "Your account" : "Your picture"}
       wide={whole}
       action={
-        !whole && (
-          <Button variant="ghost" size="sm" onClick={() => setWhole(true)}>
-            Account <ChevronDownIcon className="md:-rotate-90" aria-hidden />
+        start === "picture" && (
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-expanded={whole}
+            onClick={() => {
+              save.reset();
+              setWhole(!whole);
+            }}
+          >
+            Account <ChevronDownIcon className={cn("transition-transform", whole ? "rotate-180 md:rotate-90" : "md:-rotate-90")} aria-hidden />
           </Button>
         )
       }
     >
       <form onSubmit={onSubmit} className={cn("grid gap-x-10 gap-y-6", whole && "md:grid-cols-[25rem_minmax(0,1fr)]")}>
-        <PictureEditor user={user} draft={picture} />
+        {/* Its width is held: it would swell while the window narrows. */}
+        <div className="min-w-0 md:w-100">
+          <PictureEditor user={user} draft={picture} />
+        </div>
         {whole && (
           <div
             ref={start === "picture" ? showFields : undefined}
-            tabIndex={-1}
-            className={cn("flex min-w-0 flex-col gap-5 outline-none", start === "picture" && "animate-in fill-mode-backwards delay-100 duration-300 fade-in")}
+            className={cn("flex min-w-0 flex-col gap-5", start === "picture" && "animate-in fill-mode-backwards delay-100 duration-300 fade-in")}
           >
             <Field label="Name" name="name" autoComplete="nickname" value={username} onChange={(e) => setUsername(e.target.value)} maxLength={50} required />
             <Field label="Email" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
@@ -141,7 +149,7 @@ function EditAccountDialog({ user, start, ...dialog }: { user: User; start: Star
         <div className="sticky -bottom-6 -mx-6 -mb-6 flex flex-col gap-3 bg-popover px-6 pt-3 pb-6 md:static md:col-span-full md:m-0 md:p-0">
           {save.error && <ErrorText>{save.error.message}</ErrorText>}
           <DialogFooter>
-            <Button type="submit" busy={save.isPending} disabled={!(renamed || picture.changed) || !username.trim() || picture.opening}>
+            <Button type="submit" busy={save.isPending} disabled={!(renamed || picture.changed) || (whole && !username.trim()) || picture.opening}>
               Save
             </Button>
           </DialogFooter>

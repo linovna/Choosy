@@ -78,7 +78,8 @@ One choice for the whole account:
 ## What a profile shows
 
 - Where to find the person on other networks (Instagram, TikTok, Snapchat), if they gave it: the app has no messages, and two people
-  with the same taste may want to talk. Whoever may see the profile sees them, nobody else.
+  with the same taste may want to talk. Whoever may see the profile sees them, nobody else. No phone number, so no
+  WhatsApp: it is too personal to be kept.
 - It lists what the person owns: a shared playlist is on its owner's profile only.
 - The Deezer profile someone imports from is for them only: it shows nowhere, not even to friends.
 - The number of duels includes those of hidden playlists, without naming them.

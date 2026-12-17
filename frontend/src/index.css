@@ -40,6 +40,9 @@
 
   --color-primary: #a238ff;
   --color-primary-hover: #b15aff;
+  /* The reflection at the bottom of the eyes, and its darkest part. Nothing else. */
+  --color-primary-shade: #8a24e6;
+  --color-primary-deep: #7415cc;
   --color-primary-foreground: #ffffff;
   --color-primary-text: #c78bff;
   --color-ring: #c78bff;
@@ -214,7 +217,17 @@
       display: none;
     }
   }
+  /* From a page to the duels and back, a link with `viewTransition`: one page melts into the other. */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 400ms;
+    animation-timing-function: var(--ease-out-soft);
+  }
   @media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: none;
+    }
     /* The halo still fades: nothing moves. */
     *:not([data-slot="spinner"], [data-slot="halo"]),
     *::before,

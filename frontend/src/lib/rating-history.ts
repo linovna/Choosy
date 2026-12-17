@@ -1,13 +1,11 @@
 import type { RatingHistory } from "@/lib/api";
 
-type Curve = (number | null)[];
-
 /**
  * An SVG path, one unit per duel across and 0 to 1 down. Its angles are rounded, through every rating and never past one:
  * between two duels, it stays between their ratings (monotone cubic).
  */
-export function curvePath(curve: Curve, duels: number[], place: (rating: number) => number): string {
-  const points = curve.flatMap((rating, i) => (rating === null ? [] : [{ x: duels[i]!, y: 1 - place(rating) }]));
+export function curvePath(curve: number[], duels: number[], place: (rating: number) => number): string {
+  const points = curve.map((rating, i) => ({ x: duels[i]!, y: 1 - place(rating) }));
   const slopes = points.slice(1).map((to, i) => (to.y - points[i]!.y) / (to.x - points[i]!.x));
   // Flat at a peak, a hollow, and both ends.
   const tilt = (i: number) => {

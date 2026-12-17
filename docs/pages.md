@@ -222,8 +222,9 @@ The rating of each track along the duels: the ratings the ranking showed at the 
   a click keeps it in colour. A finger only reads.
 - The best rated track of the moment under the pointer, or the finger, is heard: going along the chart replays the successive favourites.
   It stops when the pointer leaves. Crossing the chart quickly starts nothing.
-- A curve starts at the second duel of its track, and fades in: all tracks have the same rating at first, and the jump of their first duel
-  would hide the rest. Its angles are rounded, without ever going past a rating. At most 150 moments are drawn, however many duels there are.
+- The chart goes from the first duel to now. Every track starts at the same rating, keeps it until its first duel, then goes its way. The leap of the
+  first duel is left out, as the next ones correct it: the curve goes straight to where the track is when it plays again.
+  Its angles are rounded, without ever going past a rating. At most 150 moments are drawn, however many duels there are.
 - Full screen, from a button next to the tabs, to study it: the list goes beside the chart, and every curve has its title when there is room for all.
 
 ### Around the ranking
@@ -247,7 +248,7 @@ The rating of each track along the duels: the ratings the ranking showed at the 
 - The ranking of someone else opens under a banner with their picture, its colours and "max's ranking"; the name leads to their
   profile. It unfolds while the list comes in from the right; the cover and the title stay, since the music is the same. "Back to
   mine" leads to one's own ranking, which comes in from the left ("Mine" on a phone). Without one, the main button is "Rank it too".
-- The main button, "Rank", has the eyes looking over its top edge; they come up under the mouse.
+- The main button, "Rank", hides the eyes: when the mouse is close, they come up halfway over its top edge, follow it, and go down when it leaves. Not on small screens, where the logo is close.
 - The [friends who rank it too](social-rules.md#friends-who-rank-the-same-music), as overlapping faces, those with the most
   duels first. A face opens that friend's ranking: ratings, duels played, progress. Beyond five, three dots list them all.
 
@@ -276,8 +277,14 @@ Finds an album, to see how everyone ranks it or to be the first. On small screen
 
 The tracks of an album as [everyone ranks them](ranking-rules.md#common-ranking-of-an-album), with the number of people.
 
-- Each track with its place, its preview, a bar and its score in percent. A line says what the score means.
-- The bracket of the ties, and the favourite that stands out with how rare it is, as in [one's own ranking](#ranking).
+- Each track with its place, its preview and its popularity: [out of ten](ranking-rules.md#common-ranking-of-an-album), with one decimal, and five dots. The last dot grows with
+  what is left, and those that are empty are only points. No sentence explains it: a mark out of ten is understood at once.
+- The [favourites of everyone](ranking-rules.md#common-ranking-of-an-album), one to three tracks, leave the list for a banner above it, in the
+  colours of the cover, with their mark in large. A single one has its title on the left and its
+  mark, larger, on the right. Several have the same size, each with its mark under its title. A click on a favourite plays it; a small
+  sign says so under the mouse, and always on a touch screen. An album without any has no banner. Alone, a favourite
+  may also have how rare it is, as in [one's own ranking](#ranking).
+- The bracket of the ties.
 - While too few people rank it, the tracks are in the order of the album, without any score, and a line says how many
   people it takes.
 - The faces of the friends who rank it, as on a [playlist](#playlist).
@@ -285,7 +292,8 @@ The tracks of an album as [everyone ranks them](ranking-rules.md#common-ranking-
 
 ## Duel
 
-The heart of the app: fast, playable with one hand or on the keyboard.
+The heart of the app: fast, playable with one hand or on the keyboard. The page one comes from melts into it, and the first covers
+come in from both sides; the same way back.
 
 | Action | Mouse or touch | Keyboard |
 |---|---|---|
@@ -436,8 +444,9 @@ Skins (`/collection`), where it opens, with a dot on the tab while some are new:
 - At the top, the gold, the platinum and the diamond in the skin worn, large enough to see every detail: the one place for that. They
   stay beside the title, so that the collection shows at once. On a phone, they are under it.
 - Each skin has its own motion, like the record that turns: the heart beats, the disco ball swings. For some, each part plays its
-  role: the turntable plays, the moon leaves the sun and comes back, the look has the moods of the mascot. It plays when the pointer comes
+  role: the turntable plays, the moon leaves the sun and comes back, the look has the moods of the mascot, the owl spreads its wings. It plays when the pointer comes
   over the card, here as on every cover, and when the skin is chosen. Not with "reduce motion".
+- The owl has a second one: one time in three, by chance, it turns its head all the way round. Those set off together, side by side or as the pointer runs over several covers, do the same.
 - A diamond does more, whatever its skin, since it is hard to earn: it swells and glows, a light split as by a prism crosses it, sparks
   fly, and the facets of the cut stone and of the disco ball flash. On the wall, it also sparkles on its own.
 - "Yours": a touch wears another one, at once and everywhere. Under its name, the feat that earned it, to look back on. Those earned since the last visit are marked "New".
@@ -461,7 +470,9 @@ From top to bottom:
 
 - A guest first sees a button to create an account and keep the rankings. They have none of the next three.
 - Account: picture, name, email. They are shown, not fields, and there is one button, "Edit account" ([below](#account)).
-- Where to find you: one's name on Instagram, TikTok and Snapchat, or the address of the page. They are links on the [profile](#profile).
+- Where to find you: Instagram, TikTok and Snapchat. Each one given is a card: a press changes the name, the arrow opens the page to check
+  it, the cross removes it. The others are buttons to add them. One types a name or pastes the address of the page. On the
+  [profile](#profile), each is a label with its logo, which opens the page.
 - Privacy: who can see my profile (public, friends, private); be suggested to other people.
 - Rankings: margin of each rating. Kept in the browser.
 - "Delete account", alone at the end. It asks for the password, and says what is lost, for the person and for those they share
@@ -471,9 +482,10 @@ What is set where it is used is not repeated here: the volume and autoplay in th
 
 ### Account
 
-One dialog, from the settings or the picture of one's own profile. In the settings, it shows
-everything: the picture, and the name, the email and the password beside it, or under it on a phone. On the profile, playing with
-the picture is what people come for: it opens on the picture alone, and "Account", at the top right, unfolds the rest. One "Save" for all; when the name or the email is refused, the picture is not saved either.
+One dialog, from the settings or the picture of one's own profile. In the settings, it shows everything: the picture, and the
+name, the email and the password beside it, or under it on a phone. On the profile, playing with the picture is what people come
+for: it opens on the picture alone, and "Account", at the top right, unfolds the rest and folds it again. What is folded is not
+saved. One "Save" for all; when the name or the email is refused, the picture is not saved either.
 
 The password looks like the other fields, and opens its own dialog. Another email asks for the current password, and so does
 another password, which signs out the other devices.

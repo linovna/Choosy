@@ -11,6 +11,7 @@ from app.services.rating_service import (
     Ranking,
     Tally,
     TrackRating,
+    Voice,
     are_tied,
     refit,
     refit_pair,
@@ -94,12 +95,12 @@ def test_a_draw_brings_two_tracks_together():
 
 
 def test_the_doubt_shrinks_with_the_duels_and_tells_who_is_tied():
-    ranking = new(3)
+    ranking = new(12)
     refit(ranking, [Tally(0, 0, 1, 1)])
-    first, second, unknown = ranking.tracks.values()
+    first, second, unknown, *_ = ranking.tracks.values()
     assert are_tied(first, second)
     assert first.doubt < unknown.doubt
-    refit(ranking, [Tally(0, 0, 1, 2, 12), Tally(0, 0, 1, 1, 8)], sweeps=30)
+    refit(ranking, [Tally(0, *pair, 2) for other in range(2, 12) for pair in ((0, other), (other, 1))], sweeps=30)
     assert not are_tied(first, second)
 
 
@@ -134,6 +135,30 @@ def test_the_track_just_preferred_never_goes_down():
     assert found(ranking)[1] <= before[1]
     refit(ranking, [*tallies, Tally(0, 0, 1, 1, 3)])
     assert found(ranking)[0] < before[0]
+
+
+def test_whoever_repeats_their_answers_teaches_less_each_time():
+    """Four tracks, six pairs that each come back ten times: always the same answer, or the luck of each duel."""
+    repeat = {}
+    for mood in ("steady", "noisy"):
+        learned = []
+        for seed in range(20):
+            rng, ranking = random.Random(seed), new(4)
+            judge = Listener([900.0, 850.0, 800.0, 750.0], rng, mood=mood)
+            pairs = [(a, b) for a in range(4) for b in range(a)] * 10
+            # Whichever side a track is on, it is the same pair.
+            pairs = [pair if rng.random() < 0.5 else pair[::-1] for pair in pairs]
+            refit(ranking, [Tally(0, a, b, judge.answer(a, b, True)) for a, b in pairs], sweeps=30)
+            learned.append(ranking.voices[0].repeat)
+        repeat[mood] = statistics.fmean(learned)
+    assert repeat["steady"] > 0.7
+    assert repeat["noisy"] < 0.2
+
+
+def test_a_pair_that_met_once_counts_in_full():
+    assert Voice().worth(1) == 1
+    assert Voice(repeat=1).worth(4) == 1 / 4  # four copies of one answer
+    assert Voice(repeat=0).worth(4) == 1
 
 
 def test_ties_are_grouped_from_the_top():

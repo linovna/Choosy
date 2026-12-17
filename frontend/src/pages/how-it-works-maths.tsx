@@ -5,6 +5,7 @@ import {
   ClimbFigure,
   CompatibilityFigure,
   DriftFigure,
+  FavouritesFigure,
   GapFeltFigure,
   LearningFigure,
   NextDuelFigure,
@@ -13,6 +14,7 @@ import {
   TiesFigure,
 } from "@/components/how-it-works-diagrams";
 import { Formula, M } from "@/components/tex";
+import { AS_GOOD_AS_ALWAYS } from "@/lib/ranking";
 import { RULES } from "@/lib/rules";
 
 /** TeX with figures of the server in it. */
@@ -121,6 +123,21 @@ export function HowItWorksMathsPage() {
           <P>
             The {RULES.DRAW_WEIGHT} imaginary answers keep one early draw from looking like a habit, and <M t="m" /> never exceeds{" "}
             <M t="\tau/2" />.
+          </P>
+          <H3>The same two songs again</H3>
+          <P>
+            On a short album, pairs come back. If you hesitate, each answer is a new clue. If you always answer the same, the second one says nothing
+            that the first had not. So the <M t="k" /> duels of a pair weigh together
+          </P>
+          <Formula t={tex`\frac{k}{1 + (k - 1)\,\rho}`} />
+          <P>
+            duels: all of them when <M t="\rho = 0" />, only one when <M t="\rho = 1" />. Your <M t="\rho" /> is learned. With <M t="p" /> the chance of
+            the favourite, two answers to a pair agree by luck with a chance <M t="p^2 + (1-p)^2" />; agreeing more often than that is repeating
+            yourself. It starts at {RULES.REPEAT}, a guess worth {RULES.REPEAT_WEIGHT} repeats.
+          </P>
+          <P>
+            For simulated listeners who never change their answers, on 12 songs and after 20 duels per song, the margins then hold 94% of the real
+            ratings, instead of 73%. Those who do hesitate lose almost nothing.
           </P>
         </Section>
 
@@ -301,16 +318,16 @@ export function HowItWorksMathsPage() {
           <P>
             On simulated lists of 50 songs, 36 to 60% of the pairs are told apart after 10 duels per song, and 98 to 99.9% of those are in the right
             order. “This one is above that one” is much safer to say than “by so many points”, without ever being certain: on a
-            short album, up to about one in twenty can be wrong when you like the songs almost equally, or always answer the same pair the same way.
+            short album, after 5 duels per song, about one in twenty is wrong when you like the songs almost equally.
           </P>
           <P>
             Being tied is not transitive: A can be tied with B, and B with C, while A is clearly above C. Linking neighbours would tie the whole list
             together. So a group starts from its first song and takes those tied with <em>that one</em>, and the next group starts where it ends.
           </P>
           <Aside title="What the margin does not say">
-            It is not a guarantee. An answer repeated on the same pair counts as a new proof, even if you would always give it: on a short album,
-            the margins then end up too small. With clear-cut tastes, the spread is underestimated at first, and the margins with it: in
-            our simulations they hold 51% of the real ratings after 2 duels per song, 74% after 10, 82% after 20. With closer tastes, they hold 92 to 94% from the start. The order is reliable well before the size of the gaps.
+            It is not a guarantee. With clear-cut tastes, the spread is underestimated at first, and the margins with it: in our simulations they
+            hold 51% of the real ratings after 2 duels per song, 74% after 10, 82% after 20. With closer tastes, they hold 92 to 94% from the
+            start. The order is reliable well before the size of the gaps.
           </Aside>
         </Section>
 
@@ -455,7 +472,7 @@ export function HowItWorksMathsPage() {
           <P>
             The levels, the common ratings, <M t="\tau" /> and the spread of the album depend on each other, so they are updated in turn, 30 times.
           </P>
-          <H3>From ratings to a percentage</H3>
+          <H3>From ratings to popularity</H3>
           <P>
             The score is the chance that someone taken at random prefers this song to another of the album. People differ, and two people with the
             same common ratings in mind may still disagree, which brings every chance closer to 50%. Averaging a logistic curve over a normal law has
@@ -468,6 +485,27 @@ export function HowItWorksMathsPage() {
             Nothing replaces people. With five of them, simulated scores are still wrong by 8 to 10 points of percentage; with a hundred, by 2 to 3.
             And one thing this score cannot say: a song that everyone finds average and one that half of the people love and the other half hates both
             end near 50%.
+          </P>
+          <P>
+            The app shows it out of ten. Read as it is, almost nothing would ever reach 10: there is always someone to prefer another song. So being
+            preferred {AS_GOOD_AS_ALWAYS * 100}% of the time counts as always, {Math.round((1 - AS_GOOD_AS_ALWAYS) * 100)}% as never, and the marks are spread evenly in between:
+          </P>
+          <Formula t={tex`\text{popularity}_i = 5 + 5\,\frac{S_i - 0.5}{${AS_GOOD_AS_ALWAYS} - 0.5}, \quad \text{kept between 0 and 10}`} />
+          <H3>One favourite, or several</H3>
+          <P>
+            An album may have two or three songs far above the rest. The test of <a href="#standout">the favourite that stands out</a> would miss
+            them: each one widens the spread that the other is judged by.
+          </P>
+          <FavouritesFigure />
+          <P>
+            So the test is repeated, in the spirit of Rosner (1983): the first song against all the others, the second without the first, the third
+            without the first two. With <M t="p_k" /> the rarity of the lead of song <M t="k" /> over those below it:
+          </P>
+          <Formula t={tex`K = \arg\min_{k \le ${RULES.MOST_FAVOURITES}} p_k \quad \text{if} \quad p_K < ${RULES.FAVOURITES_BELOW}`} />
+          <P>
+            The first <M t="K" /> songs are everyone's favourites. A <M t="k" /> whose song is tied with the next one is not considered. On simulated albums of 11
+            to 18 songs with precise ratings, when one, two or three songs are 400 points ahead, the right number is found about nine times out of ten.
+            In return, about one ordinary album in five is given a favourite that it does not really have.
           </P>
         </Section>
 
@@ -586,6 +624,7 @@ const REFERENCES = [
   ["Cortez, Tossounian (2024)", "Convergence and stationary distribution of Elo rating systems", "arXiv:2410.09180"],
   ["Maystre, Grossglauser (2017)", "Just sort it! A simple and effective approach to active preference learning", "ICML"],
   ["Grubbs (1969)", "Procedures for detecting outlying observations in samples", "Technometrics 11"],
+  ["Rosner (1983)", "Percentage points for a generalized ESD many-outlier procedure", "Technometrics 25"],
   ["DerSimonian, Laird (1986)", "Meta-analysis in clinical trials", "Controlled Clinical Trials 7"],
   ["MacKay (1992)", "The evidence framework applied to classification networks", "Neural Computation 4"],
   ["Sheppard (1899)", "On the application of the theory of error to cases of normal distribution and normal correlation", "Philosophical Transactions of the Royal Society A 192"],

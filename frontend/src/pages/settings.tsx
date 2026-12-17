@@ -1,19 +1,17 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { toast } from "sonner";
 import { useShell } from "@/components/app-shell";
 import { Avatar } from "@/components/avatar";
 import { DeleteAccountButton } from "@/components/delete-account";
 import { EditAccountButton } from "@/components/edit-account";
 import { HowLink } from "@/components/how-link";
+import { NetworksField } from "@/components/networks";
 import { PageHead } from "@/components/page-head";
 import { Button } from "@/components/ui/button";
-import { ErrorText } from "@/components/ui/dialog";
-import { Field } from "@/components/ui/field";
 import { SwitchField } from "@/components/ui/switch";
 import { VisibilityField } from "@/components/visibility";
 import { api, type User } from "@/lib/api";
-import { NETWORKS } from "@/lib/networks";
 import { preferences, usePreference } from "@/lib/preferences";
 import { meQuery, useMe } from "@/lib/queries";
 import { signOut } from "@/lib/sign-out";
@@ -54,7 +52,8 @@ export function SettingsPage() {
               </div>
             </Section>
             <Section title="Where to find you">
-              <SocialsForm key={me.user_id} user={me} />
+              <p className="text-sm text-muted-foreground">Whoever can see your profile sees these too, and can write to you there.</p>
+              <NetworksField user={me} />
             </Section>
             <Section title="Privacy">
               <Privacy user={me} />
@@ -117,65 +116,4 @@ function usePrivacy<K extends "visibility" | "is_suggested">(field: K) {
     onSuccess: (saved) => client.setQueryData(meQuery.queryKey, (me) => me && { ...me, [field]: saved[field] }),
     onError: (error) => toast.error(error.message),
   });
-}
-
-function SocialsForm({ user }: { user: User }) {
-  const client = useQueryClient();
-  const saved = { instagram: user.instagram ?? "", tiktok: user.tiktok ?? "", snapchat: user.snapchat ?? "" };
-  const [names, setNames] = useState(saved);
-  const save = useMutation({
-    mutationFn: api.updateMe,
-    onSuccess: (me) => {
-      client.setQueryData(meQuery.queryKey, me);
-      void client.invalidateQueries({ queryKey: ["profile"] });
-      // As the server read them: an address becomes a name.
-      setNames({ instagram: me.instagram ?? "", tiktok: me.tiktok ?? "", snapchat: me.snapchat ?? "" });
-      toast.success("Profile saved");
-    },
-  });
-  const changed = NETWORKS.filter(({ key }) => names[key].trim() !== saved[key]);
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        save.mutate(Object.fromEntries(changed.map(({ key }) => [key, names[key]])));
-      }}
-      className="flex flex-col gap-4"
-    >
-      <p className="text-sm text-muted-foreground">Whoever can see your profile sees these too, and can write to you there.</p>
-      <div className="grid gap-4 sm:grid-cols-3">
-        {NETWORKS.map(({ key, label }) => (
-          <Field
-            key={key}
-            label={label}
-            name={key}
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            placeholder="username"
-            value={names[key]}
-            onChange={(e) => setNames({ ...names, [key]: e.target.value })}
-          />
-        ))}
-      </div>
-      {save.error && <ErrorText>{save.error.message}</ErrorText>}
-      {changed.length > 0 && (
-        <div className="flex justify-end gap-2">
-          <Button
-            variant="ghost"
-            disabled={save.isPending}
-            onClick={() => {
-              setNames(saved);
-              save.reset();
-            }}
-          >
-            Cancel
-          </Button>
-          <Button type="submit" busy={save.isPending}>
-            Save
-          </Button>
-        </div>
-      )}
-    </form>
-  );
 }

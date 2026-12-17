@@ -9,8 +9,8 @@ from test_api import API, guest, import_playlist, play
 from test_profiles import befriend, profile, rate
 
 from app.core.config import get_settings
-from app.core.skins import LONG, SKINS, UNBEATEN, UPSET, Feats, earned
-from app.models import Album, AppUser, Comparison, Playlist, PlaylistTrack, Track
+from app.core.skins import SKINS, UNBEATEN, UPSET, Feats, earned
+from app.models import Album, AppUser, Comparison, Playlist, PlaylistTrack
 from app.services.skin_service import SkinService
 
 TRACKS = (101, 102, 103, 104)
@@ -65,7 +65,11 @@ def test_albums_count_by_artist_and_by_decade(client, auth, deezer, session_fact
             db.execute(update(Album).where(Album.album_id == i).values(release_date=date(year, 1, 1)))
             db.commit()
     assert {"turntable", "ticket", "pick"} <= owned(client, auth)
-    assert not {"cat", "cassette"} & owned(client, auth)
+    assert not {"cat", "cassette", "summer"} & owned(client, auth)
+    with session_factory() as db:
+        db.execute(update(Album).where(Album.album_id == 2).values(release_date=date(1985, 8, 31)))
+        db.commit()
+    assert "summer" in owned(client, auth)
 
 
 def test_duels_count_on_the_clock_of_the_person(client, auth, playlist_id, session_factory):
@@ -78,7 +82,7 @@ def test_duels_count_on_the_clock_of_the_person(client, auth, playlist_id, sessi
         db.commit()
         user_id = db.scalar(select(Playlist.user_id))
         there, here = (SkinService._feats(db, user_id, ZoneInfo(name)) for name in ("Europe/London", "Europe/Paris"))
-    assert (there.duels, there.duels_in_a_day, there.duels_on_one) == (5, 3, 5)
+    assert (there.duels, there.duels_in_a_day) == (5, 3)
     assert (here.duels, here.duels_in_a_day, here.undecided) == (5, 5, 1)
 
     def awake(zone):
@@ -124,19 +128,14 @@ def gold_album(client, who, session_factory, ratings) -> int:
     return album
 
 
-def test_what_the_order_of_an_album_tells(client, auth, deezer, session_factory):
+def test_an_album_where_every_song_wins(client, auth, deezer, session_factory):
     album = gold_album(client, auth, session_factory, (900, 800, 700, 600))
-    told = feats(session_factory)
-    assert (told.has_last_first, told.has_all_winners, told.has_long_song) == (False, True, False)
+    assert feats(session_factory).has_all_winners
     with session_factory() as db:
-        last = db.scalars(
-            select(PlaylistTrack).where(PlaylistTrack.playlist_id == album).order_by(PlaylistTrack.position.desc())
-        ).first()
-        last.elo_rating, last.wins, last.losses = 1000, 0, 5
-        db.execute(update(Track).where(Track.track_id == last.track_id).values(duration_sec=LONG * 60 + 1))
+        song = db.scalars(select(PlaylistTrack).where(PlaylistTrack.playlist_id == album)).first()
+        song.wins, song.losses = 0, 5
         db.commit()
-    told = feats(session_factory)
-    assert (told.has_last_first, told.has_all_winners, told.has_long_song) == (True, False, True)
+    assert not feats(session_factory).has_all_winners
 
 
 def test_the_same_favourite_as_a_friend(client, auth, deezer, session_factory):

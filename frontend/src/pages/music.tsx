@@ -109,7 +109,7 @@ function Music({ playlists }: { playlists: Playlist[] }) {
         />
         <ImportButton />
       </PageHead>
-      <div className="mb-6 flex items-center gap-4">
+      <div className={cn("mb-4 flex items-center gap-4", view === "list" && "md:mb-1")}>
         {kinds.length > 1 && (
           <Tabs label="Kind" className="mb-0 min-w-0">
             {kinds.map(({ value, title }) => (

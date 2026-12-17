@@ -11,8 +11,6 @@ OLD = 1990
 UNBEATEN = 15
 # How far below the other a song has to be, in points, for its win to be an upset.
 UPSET = 300
-# Minutes from which a song is a long one.
-LONG = 8
 
 
 @dataclass(frozen=True)
@@ -20,9 +18,8 @@ class Feats:
     """What someone has done so far. A better record counts in the lower ones too."""
 
     duels: int = 0
-    # The most in one day, and on one album or playlist.
+    # The most in one day.
     duels_in_a_day: int = 0
-    duels_on_one: int = 0
     undecided: int = 0
     much_better: int = 0
     gold: int = 0
@@ -39,9 +36,8 @@ class Feats:
     # Albums that came out the same year.
     same_year: int = 0
     has_old: bool = False
-    has_long_song: bool = False
-    # The last song of an album is the first of its ranking.
-    has_last_first: bool = False
+    # An album that came out in the summer of the north.
+    has_summer: bool = False
     # No song of it without a win.
     has_all_winners: bool = False
     # The first song of a friend too, on the same album or playlist.
@@ -76,17 +72,15 @@ SKINS: dict[str, Skin] = {
     "coin": Skin("Answer “Can't choose” 10 times", lambda f: f.undecided >= 10),
     "foil": Skin("Create a link to compare a ranking", lambda f: f.has_invited),
     "owl": Skin("Play between 2 and 6 in the morning", lambda f: f.played_at_night),
-    "snake": Skin("Earn gold on an album whose last song comes first", lambda f: f.has_last_first),
     "cherries": Skin("Earn gold with someone else", lambda f: f.shared >= 1),
     "dahlia": Skin("Earn gold on an album where every song wins a duel", lambda f: f.has_all_winners),
-    "hamster": Skin("Play 100 duels on one album or playlist", lambda f: f.duels_on_one >= 100),
     "wave": Skin("Answer “Much better” 100 times", lambda f: f.much_better >= 100),
     "flame": Skin("Play 100 duels in a day", lambda f: f.duels_in_a_day >= 100),
     "ghost": Skin("Earn gold on 20 tracks or more", lambda f: f.most_tracks >= 20),
+    "summer": Skin("Earn gold on an album released in summer", lambda f: f.has_summer),
     "eclipse": Skin(f"Have a song beat one rated {UPSET} points higher", lambda f: f.has_upset),
     "turntable": Skin(f"Earn gold on an album from before {OLD}", lambda f: f.has_old),
     "crown": Skin(f"Have a song win {UNBEATEN} duels without losing one", lambda f: f.has_unbeaten),
-    "melting": Skin(f"Earn gold with a song longer than {LONG} minutes", lambda f: f.has_long_song),
     "glass": Skin("Earn a platinum record", lambda f: f.platinum >= 1),
     "cat": Skin("Earn gold with 5 artists", lambda f: f.artists >= 5),
     "tarot": Skin("Have the same favourite as a friend on a gold record", lambda f: f.has_shared_favourite),

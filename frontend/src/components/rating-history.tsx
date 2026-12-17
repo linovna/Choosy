@@ -1,6 +1,6 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { Maximize2Icon, Minimize2Icon } from "lucide-react";
-import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { Equalizer } from "@/components/media";
 import { Button } from "@/components/ui/button";
@@ -22,8 +22,6 @@ const TITLE_GAP = 0.055;
 /** The same in full screen, where the height depends on the window: in pixels, then what is around the chart. */
 const TITLE_HEIGHT = 19;
 const AROUND_FULL = 200;
-/** A curve comes in gently, over this share of the width: the track had played before, and its first duel is left out. */
-const FADE = 0.08;
 
 const onResize = (listener: () => void) => {
   window.addEventListener("resize", listener);
@@ -35,7 +33,7 @@ const CHART_HEIGHT = "h-72 sm:h-[clamp(14rem,100dvh-23rem,32rem)]";
 
 interface Curve {
   row: RankedTrack;
-  ratings: (number | null)[];
+  ratings: number[];
   colour: string;
 }
 
@@ -145,7 +143,7 @@ function Chart({ history: { duels, dates, ratings }, rows, drawn, setDrawn, full
 
   const total = duels.at(-1) ?? 0;
   const { place, at, ticks, behind } = useMemo(() => {
-    const scale = ratingScale(Object.values(ratings).flatMap((curve) => curve.filter((rating) => rating !== null)));
+    const scale = ratingScale(Object.values(ratings).flatMap((curve) => curve));
     return { ...scale, behind: Object.values(ratings).map((curve) => curvePath(curve, duels, scale.place)).join("") };
   }, [ratings, duels]);
 
@@ -342,7 +340,7 @@ const Behind = memo(function Behind({ path, total }: { path: string; total: numb
 });
 
 interface CurveLineProps {
-  ratings: (number | null)[];
+  ratings: number[];
   duels: number[];
   place: (rating: number) => number;
   isPointed: boolean;
@@ -350,24 +348,17 @@ interface CurveLineProps {
 }
 
 const CurveLine = memo(function CurveLine({ ratings, duels, place, isPointed, colour }: CurveLineProps) {
-  const fade = useId();
-  const start = duels[ratings.findIndex((rating) => rating !== null)] ?? 0;
   return (
-    <g className={colour}>
-      <linearGradient id={fade} gradientUnits="userSpaceOnUse" x1={start} x2={start + FADE * duels.at(-1)!} y1={0} y2={0}>
-        <stop stopColor="currentColor" stopOpacity={0} />
-        <stop offset={1} stopColor="currentColor" />
-      </linearGradient>
-      <path
-        d={curvePath(ratings, duels, place)}
-        fill="none"
-        stroke={`url(#${fade})`}
-        strokeWidth={isPointed ? 3.5 : 2}
-        strokeLinejoin="round"
-        strokeLinecap="round"
-        vectorEffect="non-scaling-stroke"
-      />
-    </g>
+    <path
+      d={curvePath(ratings, duels, place)}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={isPointed ? 3.5 : 2}
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      vectorEffect="non-scaling-stroke"
+      className={colour}
+    />
   );
 });
 

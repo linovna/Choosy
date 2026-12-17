@@ -11,6 +11,7 @@ import { Cover } from "@/components/cover";
 import { EditableAvatar } from "@/components/edit-account";
 import { FinalInvitation } from "@/components/final-invitation";
 import { PlayableCover } from "@/components/media";
+import { NetworkLinks } from "@/components/networks";
 import { PersonRow } from "@/components/person-row";
 import { PlaylistCard } from "@/components/playlist-card";
 import { RecordShelf } from "@/components/ranking-badge";
@@ -19,12 +20,11 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { HiddenSign } from "@/components/visibility";
-import { api, type HiddenProfile, type Person, type Profile, type ProfilePlaylist, type Socials, type Track } from "@/lib/api";
+import { api, type HiddenProfile, type Person, type Profile, type ProfilePlaylist, type Track } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@/lib/cover-size";
 import { compact, exact, formatMonth, percent } from "@/lib/format";
 import { authorOf } from "@/lib/kinds";
-import { NETWORKS } from "@/lib/networks";
 import { profileQuery, useFriendsMutation, useMe } from "@/lib/queries";
 
 /** Albums first, as everywhere (ADR-008). */
@@ -73,7 +73,7 @@ export function ProfileHeader({ profile }: { profile: Profile | HiddenProfile })
               {profile.mutual_friends.length > 0 && <MutualFriends people={profile.mutual_friends} />}
             </div>
           )}
-          {!profile.hidden && <SocialLinks socials={profile.socials} name={user.username} className="col-span-2 sm:mt-4" />}
+          {!profile.hidden && <NetworkLinks socials={profile.socials} name={user.username} className="col-span-2 sm:mt-4" />}
           <div className="col-span-2 flex empty:hidden max-sm:[&>[data-slot=button]]:flex-1 sm:mt-5">
             <FriendButton profile={profile} />
           </div>
@@ -95,23 +95,6 @@ function FriendSign() {
     >
       <UserCheckIcon className="size-1/2" aria-hidden />
     </span>
-  );
-}
-
-/** Where to write to them: the app has no messages of its own. */
-function SocialLinks({ socials, name, className }: { socials: Socials; name: string; className?: string }) {
-  const known = NETWORKS.flatMap(({ key, ...network }) => (socials[key] ? [{ ...network, key, handle: socials[key] }] : []));
-  if (known.length === 0) return null;
-  return (
-    <ul aria-label={`${name} elsewhere`} className={cn("flex flex-wrap gap-x-5 gap-y-1 text-sm", className)}>
-      {known.map(({ key, label, url, handle }) => (
-        <li key={key}>
-          <a href={url(handle)} target="_blank" rel="noreferrer" className="group text-muted-foreground">
-            {label} <span className="font-semibold text-primary-text group-hover:underline">{handle}</span>
-          </a>
-        </li>
-      ))}
-    </ul>
   );
 }
 

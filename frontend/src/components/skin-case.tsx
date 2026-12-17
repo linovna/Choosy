@@ -10,12 +10,12 @@ export function SkinCase({ profile }: { profile: Profile }) {
   const worn = skinOf(profile.user.record_skin);
   return (
     <ul className="flex flex-wrap gap-2 sm:gap-3">
-      {["classic", ...profile.skins].filter(isKnown).map((name, i) => {
+      {["classic", ...profile.skins].filter(isKnown).map((name) => {
         const { title } = skinNamed(name);
         return (
           <li key={name} data-tip={title} className={cn("group rounded-2xl bg-card p-3 transition-colors hover:bg-elevated", name === worn && "ring-2 ring-primary")}>
             <span className="sr-only">{title}</span>
-            <RecordDisc record={metal} skin={name} ranking={i + 1} className="size-12 sm:size-14" />
+            <RecordDisc record={metal} skin={name} className="size-12 sm:size-14" />
           </li>
         );
       })}
@@ -30,7 +30,7 @@ export function Trio({ skin, className }: { skin: SkinName; className?: string }
   return (
     <span className={cn("flex gap-1.5", className)}>
       {RECORD_NAMES.map((record, i) => (
-        <RecordDisc key={record} record={record} skin={skin} ranking={i + 2} delay={i * 80} className="size-10 sm:size-11" />
+        <RecordDisc key={record} record={record} skin={skin} delay={i * 80} className="size-10 sm:size-11" />
       ))}
     </span>
   );

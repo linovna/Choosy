@@ -8,14 +8,13 @@ from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.orm import Session
 
 from app.core.ranking import RECORDS
-from app.core.skins import CLASSIC, LONG, OLD, SKINS, UNBEATEN, UPSET, Feats, earned
+from app.core.skins import CLASSIC, OLD, SKINS, UNBEATEN, UPSET, Feats, earned
 from app.models.app_user import AppUser
 from app.models.comparison import Comparison
 from app.models.final_comparison import FinalComparison
 from app.models.invite import Invite
 from app.models.playlist import Playlist
 from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
-from app.models.track import Track
 from app.models.user_skin import UserSkin
 from app.schemas.skins import SkinPublic
 from app.services.friend_service import friends_of
@@ -91,16 +90,13 @@ class SkinService:
         # By quarter of an hour, since no time zone is finer: far fewer rows than duels.
         quarter = [extract(part, Comparison.created_at).cast(Integer) for part in ("year", "month", "day", "hour")]
         quarter.append(extract("minute", Comparison.created_at).cast(Integer) // 15)
-        by_day, by_ranking = Counter(), Counter()
+        by_day = Counter()
         played_at_night = False
-        for ranking, year, month, day, hour, part, duels in db.execute(
-            select(Comparison.playlist_id, *quarter, func.count())
-            .where(mine, Comparison.result != "S")
-            .group_by(Comparison.playlist_id, *quarter)
+        for year, month, day, hour, part, duels in db.execute(
+            select(*quarter, func.count()).where(mine, Comparison.result != "S").group_by(*quarter)
         ):
             at = datetime(year, month, day, hour, part * 15, tzinfo=UTC).astimezone(zone)
             by_day[at.date()] += duels
-            by_ranking[ranking] += duels
             played_at_night |= 2 <= at.hour < 6
 
         # As on the home page: their rankings, and those they share.
@@ -137,14 +133,13 @@ class SkinService:
         gold = [p for p in playlists if p.nb_rounds >= RECORDS["gold"]]
         songs = SkinService._songs(db, gold)
         albums = [p for p in gold if p.kind == "album"]
-        dated = [p.release_date.year for p in gold if p.release_date]
+        dated = [p.release_date for p in gold if p.release_date]
         artists = Counter(p.artist for p in gold if p.artist)
         user = db.get_one(AppUser, user_id)
         return Feats(
             **told._mapping,
             duels=by_day.total(),
             duels_in_a_day=max(by_day.values(), default=0),
-            duels_on_one=max(by_ranking.values(), default=0),
             gold=len(gold),
             platinum=sum(p.nb_rounds >= RECORDS["platinum"] for p in gold),
             diamond=sum(p.nb_rounds >= RECORDS["diamond"] for p in gold),
@@ -152,17 +147,12 @@ class SkinService:
             partners=max((p.nb_members for p in playlists), default=0),
             artists=len(artists),
             same_artist=max(artists.values(), default=0),
-            same_year=max(Counter(dated).values(), default=0),
-            decades=len({year // 10 for year in dated}),
+            same_year=max(Counter(day.year for day in dated).values(), default=0),
+            decades=len({day.year // 10 for day in dated}),
             most_tracks=max((p.nb_tracks for p in gold), default=0),
             hours=sum(p.duration_sec for p in gold) / 3600,
-            has_old=any(year < OLD for year in dated),
-            has_long_song=any(song.duration_sec > LONG * 60 for ranked in songs.values() for song in ranked),
-            has_last_first=any(
-                ranked[0].position == max(song.position for song in ranked)
-                for p in albums
-                if len(ranked := songs[p.playlist_id]) > 1
-            ),
+            has_old=any(day.year < OLD for day in dated),
+            has_summer=any(6 <= day.month <= 8 for day in dated),
             has_all_winners=any(all(song.wins for song in songs[p.playlist_id]) for p in albums),
             has_shared_favourite=SkinService._shares_a_favourite(db, user, gold, songs),
             has_own_avatar=user.avatar_design is not None,
@@ -178,11 +168,8 @@ class SkinService:
             select(
                 PlaylistTrack.playlist_id,
                 PlaylistTrack.track_id,
-                PlaylistTrack.position,
                 PlaylistTrack.wins,
-                Track.duration_sec,
             )
-            .join(Track, Track.track_id == PlaylistTrack.track_id)
             .where(PlaylistTrack.playlist_id.in_([p.playlist_id for p in rankings]), PlaylistTrack.hidden.is_(None))
             .order_by(PlaylistTrack.playlist_id, *RANKING_ORDER)
         )

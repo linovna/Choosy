@@ -25,8 +25,19 @@ export const MOTIONS = {
   fly: { frames: [REST, { ...REST, translate: "16% -22%", rotate: "10deg" }, { ...REST, translate: "-6% -28%", rotate: "-10deg" }, REST], ms: 1600 },
   hop: { frames: [REST, { ...REST, scale: "1.15 0.8", translate: "0 8%" }, { ...REST, scale: "0.92 1.1", translate: "0 -24%" }, { ...REST, scale: "1.12 0.86", translate: "0 6%" }, REST], ms: 750 },
   toss: { frames: [REST, { ...REST, translate: "0 -32%", rotate: "-16deg" }, { ...REST, translate: "0 -32%", rotate: "14deg" }, { ...REST, scale: "1.1 0.9" }, REST], ms: 850 },
-  /** The head on one side, then on the other. */
-  wonder: { frames: tilt(-16, -16, 14, 14), ms: 1800 },
+  /** The head turns, then the feathers settle. */
+  swivel: { frames: [[0, "1 1"], [0.7, "1 1"], [0.75, "1.07 0.93"], [0.81, "0.97 1.04"], [0.88, "1 1"], [1, "1 1"]].map(([offset, scale]) => ({ ...REST, offset: Number(offset), scale: String(scale) })), ms: 3000 },
+  /** It fills its chest, and stays where it is. */
+  spread: {
+    frames: [[0, 1, 1], [0.08, 1.04, 0.95], [0.32, 0.98, 1.05], [0.5, 1.02, 0.98], [0.66, 0.99, 1.03], [0.9, 1.04, 0.95], [1, 1, 1]].map(([offset, x, y]) => ({
+      ...REST,
+      offset,
+      scale: `${x} ${y}`,
+      // The feet do not move. Another `transformOrigin` would also move the image, made larger for the wings.
+      translate: `0 ${(1 - y!) * 42}%`,
+    })),
+    ms: 2200,
+  },
   shake: { frames: tilt(-14, 11, -8, 5), ms: 700 },
   rock: { frames: tilt(-28, 20, -10), ms: 1300 },
   /** From the thread that holds it. */
@@ -47,11 +58,8 @@ export const MOTIONS = {
   orbit: { frames: tilt(-8, 6), ms: 3000 },
   /** The card first, then what it shows. */
   reveal: { frames: [[0, 0], [0.4, 360], [1, 360]].map(([offset, d]) => ({ offset, transform: `perspective(300px) rotateY(${d}deg)` })), ms: 2000 },
-  race: { frames: [REST, REST], ms: 3200 },
   compute: { frames: [REST, REST], ms: 2800 },
-  chase: { frames: [REST, REST], ms: 2800 },
   follow: { frames: [REST, REST], ms: 2800 },
-  melt: { frames: [REST, REST], ms: 3200 },
   purr: { frames: [REST, REST], ms: 2200 },
   burn: { frames: [REST, REST], ms: 2600 },
   munch: { frames: [REST, REST], ms: 2000 },

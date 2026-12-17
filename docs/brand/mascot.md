@@ -38,14 +38,19 @@ Everything is a fraction of the radius `R` of one eye. `pose` in `frontend/src/l
 | Part | Size and place | Colour |
 |---|---|---|
 | Eye | Disc of radius `R`; the two eyes are `0.11 R` apart | `primary` |
+| Reflection | At the bottom, between the rim and a flatter curve, in two tones: from `0.75 R` below the centre, then from `0.91 R` | `primary-shade`, then `primary-deep` |
 | Pupil | Disc of radius `0.33 R`; travels up to `0.58 R` from the centre | `page`: a hole, like the centre of a record |
 | Glint | Disc of radius `0.1 R`, on the upper left of the pupil | white |
 | Second glint | Disc of radius `0.04 R`, on the lower right of the pupil, at 75 % | white |
+| White reflection | A comma along the rim, at the upper left, and its dot; `SHINE` in `lib/mascot.ts` holds the numbers | white |
 | Lids | The eye is cut from the top and from the bottom; shut, it is a line and the pupil is gone | none |
 
 - **At rest** the gaze is `[0.36, -0.12]`: up and to the right. Every fixed version shows this pose.
 - **In the name**, the eyes replace the two o's and stand on the baseline. The letters are the outlines of
   "ch" and "sy" in the title font, Bricolage Grotesque at weight 800.
+- **The light comes from above and does not move**: when the eye turns, the reflection at the bottom slides a little the other way
+  and the white one stays where it is, over the pupil too. They give the eye
+  its volume in flat tones, at every size, down to the browser tab.
 - **Colours never change with the surface**: purple eye, dark pupil, white glint, on dark and on light. Only
   the letters change: `foreground` on dark, near-black on light.
 - **In a browser tab** the icon is a square, where the eyes side by side would be tiny. So they overlap, the
@@ -57,10 +62,13 @@ Everything is a fraction of the radius `R` of one eye. `pose` in `frontend/src/l
   stand on the flat `page` colour (`apple-touch-icon.png`).
 - Keep the height of one eye free around the symbol and around the name.
 
+Two other white reflections were liked and are kept aside, not used anywhere: a [light crescent](aside/symbol-crescent.svg) facing the
+one at the bottom, and a [drop](aside/symbol-drop.svg).
+
 Not done:
 
 - no flat purple tile with a white pictogram, no gradient behind the eyes, and no white eyes;
-- nothing drawn on or around the eyes: mouth, eyebrows, lashes, outline, shadow, gradient;
+- nothing drawn on or around the eyes: mouth, eyebrows, lashes, outline, gradient, nor any shadow but the reflection at the bottom;
 - one eye alone, except in a wink;
 - the eyes turned, slanted or stretched out of a mood;
 - the eyes as a loading spinner or as a progress indicator.
@@ -143,19 +151,16 @@ They react to each answer but do not measure the progress: the dots do. With "re
 
 ### Visits
 
-Easter eggs: tiny eyes peep over the top edge of a cover, come up, do their number and sink back, in about four seconds.
-They come for no reason, never to mark a progress, and rarely enough to stay a pleasant surprise. They say nothing about the
-choice just made, ignore the pointer, and do not come with "reduce motion". `components/visits.tsx` directs them.
+Easter eggs: tiny eyes peep over the top edge of a cover, look around, wink or cross their eyes, and go down after four
+seconds. They come for no reason, never to mark a progress, and rarely enough to stay a pleasant surprise. They say nothing about
+the choice just made, and do not come with "reduce motion". `components/visits.tsx` directs them.
 
 - during the duels, over the covers: about one pair of tracks out of 40;
 - elsewhere, a few seconds after a page opens, about one page out of 15: over a cover of a list, or over the cover of a
   playlist. Only an edge that shows can hide them: no visit over bare background;
 - never twice within three minutes, whatever the pages and even if the app is loaded again, and never behind a dialog or a menu.
 
-The eyes never stay in the air. They belong to a cover: never over the space between two, up with the edge of the one that
-grows under the pointer, and along with the covers under the finger. Once the duel is answered they jump and dive before
-the covers go, then change hiding place: they come up once behind the other cover of the next pair, and wink. The answer
-after that sends them away.
-
-One pair comes each time, at a random place, and looks around, winks, crosses its eyes, gets a fright at being seen, or
-bounces on one side, dives, and goes on at the other. The odds are in `lib/surprises.ts`.
+They come up as those of the button "Rank" do (`PeepingEyes`): in one move, halfway, since they hide; they follow the pointer, and
+never look down, where the edge would hide their pupils. They belong to a cover: never over the space between two, up with the edge of
+the one that grows under the pointer, and along with the covers under the finger. Once the duel is answered, they go down for good.
+The odds are in `lib/surprises.ts`.

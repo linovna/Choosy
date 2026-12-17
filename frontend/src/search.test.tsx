@@ -16,6 +16,7 @@ const ranking = (over = {}) => ({
   ...album(),
   release_date: "2001-03-07",
   people_needed: 5,
+  nb_favourites: 0,
   one_in: null as number | null,
   tracks: [0.9, 0.52, 0.2, null].map((score, i) => ({ track: track(i + 1), score, tie_group: null })),
   ...over,
@@ -109,18 +110,30 @@ test("an album shows how everyone ranks it", async () => {
   renderApp("/albums/302127");
   expect(await screen.findByText("Daft Punk, 2001")).toBeInTheDocument();
   const rows = within(screen.getByRole("region", { name: "Tracks" })).getAllByRole("listitem");
-  expect(rows.map((row) => row.textContent)).toEqual(["1Song 1Artist 190%", "2Song 2Artist 252%", "3Song 3Artist 320%", "–Song 4Artist 4–"]);
+  expect(rows.map((row) => row.textContent)).toEqual(["1Song 1Artist 19.3 out of 10", "2Song 2Artist 25.2 out of 10", "3Song 3Artist 31.8 out of 10", "–Song 4Artist 4–"]);
   expect(screen.getByRole("button", { name: "Rank this album" })).toBeInTheDocument();
 });
 
 test("an album shows the ties and the favourite of everyone", async () => {
   const tracks = [0.9, 0.52, 0.5].map((score, i) => ({ track: track(i + 1), score, tie_group: i ? 1 : null }));
-  fakeApi({ ...base, "GET /albums/302127": () => ranking({ one_in: 40, tracks }) });
+  fakeApi({ ...base, "GET /albums/302127": () => ranking({ nb_favourites: 1, one_in: 40, tracks }) });
   renderApp("/albums/302127");
   expect(await screen.findByText("Only one album in 40 has such a clear favourite.")).toBeInTheDocument();
   const rows = within(screen.getByRole("region", { name: "Tracks" })).getAllByRole("listitem");
-  expect(rows.map((row) => within(row).queryByText("Tied for now") !== null)).toEqual([false, true, true]);
+  expect(rows.map((row) => within(row).queryByText("Tied for now") !== null)).toEqual([true, true]);
+  expect(rows[0]).toHaveTextContent(/2Song 2/);
+  expect(within(screen.getByRole("region", { name: "Everyone's favourite" })).getByText("Song 1")).toBeInTheDocument();
   expect(screen.getByText(/more rankings will tell them apart/)).toBeInTheDocument();
+});
+
+test("several favourites of everyone share the banner", async () => {
+  const tracks = [0.9, 0.88, 0.4].map((score, i) => ({ track: track(i + 1), score, tie_group: i < 2 ? 1 : null }));
+  fakeApi({ ...base, "GET /albums/302127": () => ranking({ nb_favourites: 2, tracks }) });
+  renderApp("/albums/302127");
+  const banner = await screen.findByRole("region", { name: "Everyone's favourites" });
+  expect(within(banner).getAllByRole("listitem").map((row) => row.textContent)).toEqual(["Song 19.3 out of 10", "Song 29.0 out of 10"]);
+  expect(within(banner).getByRole("button", { name: "Play Song 2" })).toBeInTheDocument();
+  expect(within(screen.getByRole("region", { name: "Tracks" })).getAllByRole("listitem")).toHaveLength(1);
 });
 
 test("too few people: the tracks, without any score", async () => {

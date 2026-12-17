@@ -1,6 +1,6 @@
 /** The trophies drawn pixel by pixel, on the grid of the avatars and with the same dithering (`pixel-avatar.ts`). */
-import { MOTIF_NAMES, MOTIFS, randomFrom, SIDE } from "@/lib/pixel-avatar";
-import { INK, LILAC, part, PLUM, PURPLE, type Draw, type Ramp } from "@/lib/trophies/draw";
+import { type Motif, MOTIFS, randomFrom, SIDE } from "@/lib/pixel-avatar";
+import { hidden, INK, LILAC, part, PLUM, PURPLE, type Draw, type Ramp } from "@/lib/trophies/draw";
 import { turns, type Scene } from "@/lib/trophies/scene";
 
 const { floor, hypot, max, min } = Math;
@@ -17,18 +17,34 @@ const light = (x: number, y: number) => 2.5 - ((x + y - 24) / 24) * 1.9;
 const disc = (cx: number, cy: number, r: number): Mask => (x, y) => hypot(x - cx, y - cy) <= r;
 const oval = (cx: number, cy: number, rx: number, ry: number): Mask => (x, y) => hypot((x - cx) / rx, (y - cy) / ry) <= 1;
 const any = (...masks: Mask[]): Mask => (x, y) => masks.some((mask) => mask(x, y));
-const shape = (points: [number, number][]): Mask => (x, y) =>
-  points.reduce((inside, [a, b], i) => {
-    const [c, d] = points.at(i - 1)!;
-    return b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a ? !inside : inside;
-  }, false);
+const shape = (points: [number, number][]): Mask => {
+  const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y)];
+  const [left, right, top, bottom] = [min(...xs), max(...xs), min(...ys), max(...ys)];
+  return (x, y) => {
+    if (x < left || x > right || y < top || y > bottom) return false;
+    let inside = false;
+    // By number, not by pair: it is asked for every pixel of every drawing.
+    for (let i = 0, last = xs.length - 1; i < xs.length; last = i++) {
+      const b = ys[i]!;
+      const d = ys[last]!;
+      if (b > y !== d > y && x < ((xs[last]! - xs[i]!) * (y - b)) / (d - b) + xs[i]!) inside = !inside;
+    }
+    return inside;
+  };
+};
 
 class Grid {
   readonly pixels = new Map<number, string>();
-  constructor(readonly metal: Ramp) {}
+  /** `margin`: how many pixels it may go past each side. */
+  constructor(readonly metal: Ramp, readonly margin = 0) {}
+
+  private holds(x: number, y: number) {
+    const { margin } = this;
+    return x >= -margin && y >= -margin && x < SIDE + margin && y < SIDE + margin;
+  }
 
   dot(x: number, y: number, colour: string) {
-    if (x >= 0 && y >= 0 && x < SIDE && y < SIDE) this.pixels.set(y * SIDE + x, colour);
+    if (this.holds(x, y)) this.pixels.set((y + this.margin) * (SIDE + 2 * this.margin) + x + this.margin, colour);
     return this;
   }
   rect(x: number, y: number, w: number, h: number, colour: string) {
@@ -37,9 +53,12 @@ class Grid {
   }
   /** With `edge`, the side of the light is bright and the other one dark. */
   fill(mask: Mask, shade: Shade = light, edge = true) {
-    const has = (i: number, j: number) => i >= 0 && j >= 0 && i < SIDE && j < SIDE && mask(i + 0.5, j + 0.5);
-    for (let j = 0; j < SIDE; j++)
-      for (let i = 0; i < SIDE; i++) {
+    const wide = SIDE + 2 * this.margin;
+    // Asked once for each pixel: the wings of the owl are forty drawings, made as it starts to move.
+    const inside = Array.from({ length: wide * wide }, (_, at) => mask((at % wide) - this.margin + 0.5, floor(at / wide) - this.margin + 0.5));
+    const has = (i: number, j: number) => this.holds(i, j) && inside[(j + this.margin) * wide + i + this.margin]!;
+    for (let j = -this.margin; j < SIDE + this.margin; j++)
+      for (let i = -this.margin; i < SIDE + this.margin; i++) {
         if (!has(i, j)) continue;
         const value = shade(i + 0.5, j + 0.5);
         if (typeof value === "string") {
@@ -47,7 +66,7 @@ class Grid {
           continue;
         }
         const clamped = max(0, min(4, value));
-        let tone = min(4, floor(clamped) + (clamped % 1 > BAYER[(j % 4) * 4 + (i % 4)]! ? 1 : 0));
+        let tone = min(4, floor(clamped) + (clamped % 1 > BAYER[(j & 3) * 4 + (i & 3)]! ? 1 : 0));
         if (edge && (!has(i + 1, j) || !has(i, j + 1))) tone = 0;
         else if (edge && (!has(i - 1, j) || !has(i, j - 1))) tone = tone > 2 ? 3 : 1;
         this.dot(i, j, this.metal[tone]!);
@@ -67,42 +86,206 @@ class Grid {
     return this.rect(cx - 4, cy + 1, 2, 1, PLUM).rect(cx + 2, cy + 1, 2, 1, PLUM);
   }
   svg() {
+    const wide = SIDE + 2 * this.margin;
     const paths = new Map<string, string>();
-    for (const [at, colour] of this.pixels) paths.set(colour, `${paths.get(colour) ?? ""}M${at % SIDE} ${floor(at / SIDE)}h1v1h-1z`);
+    for (const at of this.pixels.keys()) {
+      const colour = this.pixels.get(at)!;
+      const follows = (next: number) => next % wide > 0 && this.pixels.get(next) === colour && this.pixels.get(next - 1) === colour;
+      if (follows(at)) continue;
+      let n = 1;
+      while (follows(at + n)) n++;
+      paths.set(colour, `${paths.get(colour) ?? ""}M${(at % wide) - this.margin} ${floor(at / wide) - this.margin}h${n}v1h-${n}z`);
+    }
     return `<g transform="scale(${96 / SIDE})" shape-rendering="crispEdges">${[...paths].map(([colour, d]) => `<path fill="${colour}" d="${d}"/>`).join("")}</g>`;
   }
 }
 
-/** Struck with the motif of an avatar, drawn from the ranking it rewards: no two are alike. */
-export const coin: Draw = (metal, _tier, seed) => {
+/** The outline of each coin, for a size. */
+const COINS: [Outline, Outline, Outline] = [
+  (size) => disc(12, 12, size),
+  // Eight sides.
+  (size) => (x, y) => {
+    const [u, v] = [Math.abs(x - 12), Math.abs(y - 12)];
+    return max(u, v, (u + v) * 0.72) <= size * 0.97;
+  },
+  // Eight points.
+  (size) => (x, y) => hypot(x - 12, y - 12) <= size * (0.92 + 0.09 * Math.cos(8 * Math.atan2(y - 12, x - 12))),
+];
+type Outline = (size: number) => Mask;
+interface Striking {
+  motif: Motif;
+  /** The numbers that draw it, from 0 to 1, as `MOTIFS` asks for them. */
+  numbers: number[];
+  /** How far each one may go from there for another ranking. */
+  vary: number[];
+  /** Folded in eight, it becomes a rose window. */
+  folded?: true;
+}
+/**
+ * The first of each is the one of the collection. Nothing is stored: a ranking finds its coin again from its number, so
+ * changing these lists, even adding to them, changes coins that people already have.
+ */
+const STRIKINGS: [Striking[], Striking[], Striking[]] = [
+  [{ motif: "diamond", numbers: [0.325, 0.285, 0.538], vary: [0.5, 0.5, 0.7], folded: true }, { motif: "swirl", numbers: [0.53, 0.608, 0.59], vary: [1, 1, 0] }, { motif: "swirl", numbers: [0.53, 0.608, 0.59], vary: [1, 1, 0], folded: true }],
+  [{ motif: "flower", numbers: [0.333, 0.222, 0.082], vary: [1, 1, 0.35], folded: true }, { motif: "waves", numbers: [0.426, 0.511, 0.354], vary: [1, 1, 1] }, { motif: "waves", numbers: [0.426, 0.511, 0.354], vary: [1, 1, 1], folded: true }],
+  [
+    { motif: "swirl", numbers: [0.002, 0.663, 0.202], vary: [1, 1, 0] },
+    // The same with two arms, then folded.
+    { motif: "swirl", numbers: [0.002, 0.663, 0.8], vary: [1, 1, 0] },
+    { motif: "flower", numbers: [0.333, 0.222, 0.082], vary: [1, 1, 1], folded: true },
+    { motif: "swirl", numbers: [0.002, 0.663, 0.8], vary: [1, 1, 0], folded: true },
+  ],
+];
+
+/** Struck as the avatars are drawn: the ranking it rewards chooses one of the motifs of its metal, and its numbers. */
+export const coin: Draw = (metal, tier, seed) => {
   const random = randomFrom(seed);
-  const motif = MOTIFS[MOTIF_NAMES[floor(random() * MOTIF_NAMES.length)]!](random);
-  const at = (x: number, y: number) => motif((x - 12) / 9, (y - 12) / 9);
-  const inner = disc(12, 12, 9.2);
+  const strikings = STRIKINGS[tier];
+  const { motif, numbers, vary, folded } = strikings[seed === 0 ? 0 : floor(random() * strikings.length)]!;
+  const drawn = numbers.map((n, i) => (seed === 0 ? n : (n + (random() - 0.5) * vary[i]! + 1) % 1));
+  let next = 0;
+  const shade = MOTIFS[motif](() => drawn[next++]!);
+  const at = (x: number, y: number) => {
+    const [u, v] = [(x - 12) / 9, (y - 12) / 9];
+    return folded ? shade(max(Math.abs(u), Math.abs(v)), min(Math.abs(u), Math.abs(v))) : shade(u, v);
+  };
+  const outline = COINS[tier];
+  const inner = outline(9.2);
   const values: number[] = [];
   for (let j = 0.5; j < SIDE; j++) for (let i = 0.5; i < SIDE; i++) if (inner(i, j)) values.push(at(i, j));
   const [low, high] = [min(...values), max(...values)];
-  return new Grid(metal).fill(disc(12, 12, 11.4)).fill(inner, (x, y) => (((at(x, y) - low) / (high - low) - 0.5) * 1.35 + 0.5) * 4, false).svg();
+  return new Grid(metal).fill(outline(11.6)).fill(inner, (x, y) => (((at(x, y) - low) / (high - low) - 0.5) * 1.35 + 0.5) * 4, false).svg();
 };
 
+/** What turns with its head: the first column of each piece at rest, how many it takes, and where it is around the head. */
+const FACE = {
+  leftEye: [4, 8, -30], rightEye: [12, 8, 30], beak: [11, 2, 0],
+  // Behind.
+  leftNape: [5, 4, 140], nape: [10, 4, 180], rightNape: [15, 4, 220],
+} satisfies Record<string, [left: number, width: number, degrees: number]>;
+
+const EARS = any(shape([[3.5, 1], [10, 5], [4, 10]]), shape([[20.5, 1], [14, 5], [20, 10]]));
+const BODY = oval(12, 13, 8.8, 9.6);
+/** The owl without its face. */
+const bird = (metal: Ramp, body: Mask) =>
+  new Grid(metal).fill(any(body, EARS), (x, y) => light(x, y) + (y > 14 && (floor(x / 2) + floor(y / 2)) % 2 ? -1 : 0.3)).rect(8, 22, 2, 1, LILAC).rect(14, 22, 2, 1, LILAC);
+
 export const owl: Draw = (metal, tier) => {
-  const grid = new Grid(metal).fill(
-    any(oval(12, 13, 8.8, 9.6), shape([[3.5, 1], [10, 5], [4, 10]]), shape([[20.5, 1], [14, 5], [20, 10]])),
-    (x, y) => light(x, y) + (y > 14 && (floor(x / 2) + floor(y / 2)) % 2 ? -1 : 0.3),
-  );
-  const pupils = new Grid(metal);
   const eye = (cx: number, look: number) => {
-    grid.fill(disc(cx, 9, 4), () => PURPLE, false);
-    pupils.rect(cx - 1 + look, 8, 3, 3, INK).dot(cx - 1 + look, 8, "#ffffff");
+    const ball = disc(cx, 9, 4);
+    const lid = (until: number, seam: string) => new Grid(metal).fill((x, y) => ball(x, y) && y < until, (x, y) => (y > until - 1 ? seam : light(x, y) - 0.4), false).svg();
+    return (
+      new Grid(metal).fill(ball, () => PURPLE, false).svg() +
+      part("pupils", new Grid(metal).rect(cx - 1 + look, 8, 3, 3, INK).dot(cx - 1 + look, 8, "#ffffff").svg()) +
+      hidden("half", lid(9, metal[1])) + hidden("shut", lid(13, metal[0]))
+    );
   };
-  eye(8, tier === 2 ? 0 : 1);
-  if (tier === 1) grid.wink(16, 9);
-  else eye(16, 0);
-  grid.rect(11, 11, 2, 2, "#ffffff").rect(11, 13, 2, 1, LILAC).rect(8, 22, 2, 1, LILAC).rect(14, 22, 2, 1, LILAC);
-  if (tier === 2) grid.spark(21, 19).spark(12, 2);
-  return grid.svg() + part("pupils", pupils.svg());
+  const feather = ([left]: readonly number[]) => {
+    const marks = new Grid(metal);
+    for (const y of [6, 10]) marks.rect(left!, y, 1, 2, metal[1]).rect(left! + 3, y, 1, 2, metal[1]).rect(left! + 1, y + 2, 2, 1, metal[1]);
+    return marks.svg();
+  };
+  return (
+    part("perched", bird(metal, BODY).svg()) +
+    (tier === 2 ? new Grid(metal).spark(21, 19).spark(12, 2).svg() : "") +
+    hidden("leftNape", feather(FACE.leftNape)) + hidden("nape", feather(FACE.nape)) + hidden("rightNape", feather(FACE.rightNape)) +
+    part("leftEye", eye(8, tier === 2 ? 0 : 1)) +
+    part("rightEye", tier === 1 ? new Grid(metal).wink(16, 9).svg() : eye(16, 0)) +
+    part("beak", new Grid(metal).rect(11, 11, 2, 2, "#ffffff").rect(11, 13, 2, 1, LILAC).svg())
+  );
 };
-export const owlScene: Scene = { pupils: jumps([14, -1], [20, -2], [44, -1], [50, 0], [58, 1], [84, 0]) };
+
+/** All the way round, as only an owl can, with a rest while it looks behind: how far the head is, in degrees, at each part of the scene. */
+const HEAD = [[20, 0], [42, 180], [52, 180], [72, 360]] as const;
+const TURNING = 26;
+const around = ([left, width, degrees]: readonly [number, number, number]) => {
+  const [start, end] = [HEAD[0][0], HEAD.at(-1)![0]];
+  const frames = Array.from({ length: TURNING + 1 }, (_, i) => {
+    const at = start + ((end - start) * i) / TURNING;
+    const next = max(1, HEAD.findIndex(([stop]) => stop >= at));
+    const [[from, a], [to, b]] = [HEAD[next - 1]!, HEAD[next]!];
+    const t = (at - from) / (to - from);
+    const angle = ((a + (b - a) * t * t * (3 - 2 * t) + degrees) * Math.PI) / 180;
+    // As on a cylinder: a piece gets narrower as it goes to the side, by whole pixels.
+    const wide = min(width, Math.round((width * Math.cos(angle)) / Math.cos(Math.PI / 6)));
+    const x = max(4, min(20 - wide, Math.round(12 + 8 * Math.sin(angle) - wide / 2)));
+    return `${Math.round(at * 10) / 10}%{opacity:${wide > 0 ? 1 : 0};transform:translateX(${(x - left) * 4}px) scaleX(${max(0, wide) / width});animation-timing-function:step-end}`;
+  });
+  const isBehind = Math.abs(degrees) > 90;
+  const rest = `{opacity:${isBehind ? 0 : 1};transform:none;animation-timing-function:step-end}`;
+  return { origin: `${left * 4}px 0`, frames: `0%${rest}${frames.join("")}${end + 0.1}%,100%${rest}` };
+};
+/** Seen between these parts of the scene only. */
+const shown = (...spans: [from: number, to: number][]) => ({
+  frames: `0%{opacity:0;animation-timing-function:step-end}${spans.map(([from, to]) => `${from}%{opacity:1;animation-timing-function:step-end}${to}%{opacity:0;animation-timing-function:step-end}`).join("")}100%{opacity:0}`,
+});
+/** A slow blink, a glance, the whole turn, then two quick blinks, as if nothing had happened. */
+export const owlScene: Scene = {
+  ...Object.fromEntries(Object.entries(FACE).map(([piece, place]) => [piece, around(place)])),
+  half: shown([3, 5], [10, 12], [78, 79.5], [85, 86.5]),
+  shut: shown([5, 10], [79.5, 82], [86.5, 89]),
+  pupils: jumps([14, 1], [66, -1], [75, 0]),
+};
+
+/** How many pixels its open wings take on each side of the drawing, as a part of its size. */
+const SPREAD = 8;
+export const owlRoom = SPREAD / SIDE;
+/** How high each wing points, in degrees, and how far it is open, at each part of the scene. Between two, it slows down at both ends. */
+const SPREADING: [at: number, degrees: number, open: number][] = [[8, -78, 0.55], [30, 52, 1], [36, 52, 1], [50, -30, 1], [64, 44, 1], [68, 44, 1], [88, -78, 0.55]];
+const wingAt = (at: number): [number, number] => {
+  const next = SPREADING.findIndex(([stop]) => stop >= at);
+  if (next <= 0) return next === 0 ? [SPREADING[0]![1], SPREADING[0]![2]] : [SPREADING.at(-1)![1], SPREADING.at(-1)![2]];
+  const [[from, a, small], [to, b, large]] = [SPREADING[next - 1]!, SPREADING[next]!];
+  const t = (at - from) / (to - from);
+  const eased = t * t * (3 - 2 * t);
+  return [a + (b - a) * eased, small + (large - small) * eased];
+};
+const POSES = 40;
+const poseAt = (i: number) => 8 + (i * 83) / POSES;
+/** The tip follows the shoulder a little later, which makes the wing bend as in the air. */
+const wingOf = (at: number): [number, number][] => {
+  const joints = 8;
+  // Folded, they are the sides of its body.
+  const shoulder = 7.5 - ((1 - wingAt(at)[1]) / 0.45) * 3.6;
+  const [front, back]: [number, number][][] = [[[shoulder, 11]], [[8, 18]]];
+  let [x, y] = [shoulder, 11];
+  for (let i = 1; i <= joints; i++) {
+    const [degrees, open] = wingAt(at - i * 0.7);
+    const angle = ((degrees - i * 2.5) * Math.PI) / 180;
+    x -= (open * 14.5 * Math.cos(angle)) / joints;
+    y -= (open * 14.5 * Math.sin(angle)) / joints;
+    front!.push([x, y]);
+    // Long in the middle, and each feather ends on its own.
+    const long = [8.5, 9.2, 9.2, 8.8, 8, 7, 5.6, 2.6][i - 1]! * (0.6 + 0.4 * open);
+    back!.push([x - long * 0.75 * Math.sin(angle) - 0.1, y + long * Math.cos(angle) * 0.95 + 0.6 * Math.max(0, Math.sin(angle))]);
+    if (i < joints) back!.push([x - (long - 1.6) * 0.75 * Math.sin(angle) - 0.8, y + (long - 1.6) * Math.cos(angle)]);
+  }
+  return [...front!, ...back!.reverse()];
+};
+/** Behind the rest while it spreads its wings. They are the sides of its body: once open, what is left of it is thinner. */
+const spreadWings = (metal: Ramp) =>
+  Array.from({ length: POSES }, (_, i) => {
+    const points = wingOf(poseAt(i));
+    const left = shape(points);
+    const front = points.slice(0, 9);
+    const both: Mask = (x, y) => left(x, y) || left(SIDE - x, y);
+    // Bright along the arm, then each row of feathers darker.
+    const far = (x: number, y: number) => min(...front.map(([a, b]) => hypot(a - min(x, SIDE - x), b - y)));
+    return hidden(`pose${i}`, new Grid(metal, SPREAD).fill(both, (x, y) => (x < 12 ? 3.3 : 2.5) - floor(far(x, y) / 2.4) * 0.75).svg());
+  }).join("") + bird(metal, any((x, y) => y < 13 && BODY(x, y), oval(12, 14, 6.4, 8.6))).svg();
+const wingsOf = new Map<Ramp, string>();
+export function owlWings(metal: Ramp) {
+  let wings = wingsOf.get(metal);
+  if (!wings) wingsOf.set(metal, (wings = spreadWings(metal)));
+  return wings;
+}
+export const owlSpread: Scene = {
+  ...Object.fromEntries(Array.from({ length: POSES }, (_, i) => [`pose${i}`, shown([poseAt(i), poseAt(i + 1)])])),
+  perched: { frames: "0%{opacity:1;animation-timing-function:step-end}8%{opacity:0;animation-timing-function:step-end}91%,100%{opacity:1}" },
+  // Its eyes open with its wings.
+  half: shown([5, 8], [21, 24], [93, 94.5]),
+  shut: shown([8, 21], [94.5, 97]),
+};
 
 /** It takes a crown, then an aura. */
 export const ghost: Draw = (metal, tier) => {

@@ -2,7 +2,7 @@
 import {
   bent, blob, circle, defs, eye, grain, group, hidden, INK, LILAC, line, linear, NIGHT, note, part, path, PLUM, polar, polygon, PURPLE, radial, repeat, ring, shadow, sparkle, star, stroke as plain, times, TURN, type Draw, type Ramp,
 } from "@/lib/trophies/draw";
-import { blink, follow, glance, morph, move, rise, turns, type Scene } from "@/lib/trophies/scene";
+import { blink, follow, glance, morph, move, rise, type Scene } from "@/lib/trophies/scene";
 
 /** With round ends. */
 const stroke = (d: string, colour: string, width: number, more = "") => plain(d, colour, width, `stroke-linecap="round" stroke-linejoin="round" ${more}`);
@@ -13,80 +13,57 @@ const metalBody = (m: Ramp) => radial("b", [m[4], m[3], m[2], m[1]], [0.34, 0.24
 const cheeks = (x1: number, x2: number, y: number, rx: number, ry: number, colour = "#ff7fc8") => oval(x1, y, rx, ry, colour, 'opacity=".55"') + oval(x2, y, rx, ry, colour, 'opacity=".55"');
 
 /** A small record. `spin`: the name of the light on it, which turns. */
-const disc = (cx: number, cy: number, r: number, m: Ramp, spin: string) => {
+const disc = (cx: number, cy: number, r: number, m: Ramp, spin: string, label = 0.36) => {
   const beam = (way: 1 | -1) => `M${cx} ${cy}L${cx - way * r * 0.5} ${cy - way * r * 0.8}A${r * 0.94} ${r * 0.94} 0 0 1 ${cx - way * r * 0.05} ${cy - way * r * 0.94}Z`;
   return (
     circle(cx, cy, r, "url(#b)") +
     repeat(4, (i) => circle(cx, cy, r * (0.9 - i * 0.13), "none", `stroke="${m[0]}" stroke-width=".8" opacity=".4"`)) +
     part(spin, path(beam(1) + beam(-1), "#fff", 'opacity=".4"')) +
-    circle(cx, cy, r * 0.36, PURPLE) + circle(cx, cy, r * 0.1, INK)
+    circle(cx, cy, r * label, PURPLE) + circle(cx, cy, r * 0.1, INK)
   );
 };
 
-/** Always the same songs, and it runs. */
-export const hamster: Draw = (m, t) => {
-  const spokes = [12, 16, 20][t]!;
-  const leg = (x: number, y: number, name: string) => part(name, stroke(`M${x} ${y}L${x - 3} ${y + 7}H${x + 1}`, m[1], 4.2));
+/** The sun of a summer evening is a record, cut by the haze, behind palms. */
+const HAZE = { top: 50, step: 7, thin: 1.3, grows: 0.75 };
+const hazeAt = (i: number) => ({ y: HAZE.top + i * HAZE.step, h: HAZE.thin + i * HAZE.grows });
+const SLITS = 6;
+/** Its leaves hang from the top of a leaning trunk. `size`: that of the leaves. */
+const palm = (name: string, x: number, tall: number, lean: number, size: number) => {
+  const [foot, tx, ty] = [97, x + lean, 97 - tall];
+  const leaf = ([turn, long]: readonly [number, number]) => {
+    const [far, high] = [Math.cos(turn) * long * size, Math.sin(turn) * long * size];
+    const [mx, my] = [tx + far * 0.55, ty + high * 0.6 - 5 * size];
+    return path(`M${tx} ${ty}Q${mx} ${my - 2.4 * size} ${tx + far} ${ty + high * 0.7 + 6 * size}Q${mx} ${my + 3.6 * size} ${tx} ${ty}Z`, NIGHT);
+  };
+  return part(name,
+    path(`M${x - 2.2 * size} ${foot}Q${x + lean * 0.35 - 1.4} ${foot - tall / 2} ${tx - 1} ${ty}L${tx + 1} ${ty}Q${x + lean * 0.35 + 2.2} ${foot - tall / 2} ${x + 2.2 * size} ${foot}Z`, NIGHT) +
+    part(`${name}Leaves`, ([[-0.15, 19], [-0.75, 18], [-1.5, 12], [-2.35, 18], [-3, 19], [0.65, 12], [2.5, 12]] as const).map(leaf).join("")));
+};
+export const summer: Draw = (m, t) => {
+  const slit = (i: number) => rect(0, hazeAt(i).y, 96, hazeAt(i).h, 0, "#000");
   return (
-    defs(metalBody(m), linear("p", [LILAC, PURPLE, PLUM]), radial("k", ["#3a2460", NIGHT, INK], [0.5, 0.4], 0.7)) +
-    path("M30 92L44 54H52L66 92H58L48 64L38 92Z", "url(#p)") +
-    circle(48, 44, 42, "url(#b)") + circle(48, 44, 35, "url(#k)") + repeat(3, (i) => circle(48, 44, 36.8 + i * 1.9, "none", `stroke="${m[0]}" stroke-width=".6" opacity=".5"`)) +
-    part("wheel",
-      repeat(spokes, (i) => stroke(line([polar(34.5, (i / spokes) * TURN, 48, 44), polar(30, (i / spokes) * TURN, 48, 44)]), i % 4 ? m[3] : LILAC, 2.2)) +
-      stroke(line([polar(38.5, -2.5, 48, 44), polar(38.5, -2.3, 48, 44), polar(38.5, -2.1, 48, 44)]), "#fff", 3, 'opacity=".8"')) +
-    part("rider", part("bob",
-      leg(37, 67, "leg1") + leg(59, 67, "leg0") +
-      path("M27 60C25 44 34 35 47 35C62 35 70 44 70 56C70 67 60 72 48 72C36 72 28 69 27 60Z", "url(#b)", `stroke="${m[1]}" stroke-width="1"`) +
-      part("ears", circle(37, 36, 6, m[2]) + circle(37, 36, 3.2, "#ff9ed6") + circle(58, 36, 6, m[2]) + circle(58, 36, 3.2, "#ff9ed6")) +
-      part("eyes", eye(46, 50, 6.6) + eye(61, 50, 6.6, { wink: t === 1 })) +
-      oval(55, 57.5, 2.2, 1.6, PLUM) + stroke("M52 60Q55 63 58 60", PLUM, 1.6) + oval(41, 59, 3.5, 2, "#ff7fc8", 'opacity=".6"') +
-      leg(43, 69, "leg2") + leg(65, 67, "leg3"))) +
-    (t === 2 ? sparkle(86, 10, 8) + sparkle(9, 80, 6) : "")
+    defs(metalBody(m), linear("g", [[`${PURPLE}00`, 0.45], [PURPLE, 1]], [0, 1]), `<clipPath id="c"><circle cx="48" cy="48" r="45"/></clipPath>`,
+      `<mask id="k"><path d="M0 0H96V96H0Z" fill="#fff"/>${hidden("slitNew", rect(0, HAZE.top - HAZE.step, 96, HAZE.thin, 0, "#000"))}${repeat(SLITS, (i) => part(`slit${i}`, slit(i)))}</mask>`) +
+    group('mask="url(#k)"', disc(48, 48, 45, m, "beam", 0.26) + circle(48, 48, 45, "url(#g)", 'opacity=".75"')) +
+    group('clip-path="url(#c)"', palm("near", 68, 47, 7, 1.15) + (t > 0 ? palm("far", 26, 33, -5, 0.9) : "")) +
+    (t === 2 ? sparkle(28, 20, 9) + sparkle(88, 12, 6, LILAC) : "")
   );
 };
-const strides = (x: number, y: number, way: 1 | -1) => ({
-  origin: `${x}px ${y}px`,
-  frames: `0%,64%,100%{transform:none}${times(14, (i) => `${4 + i * 4}%{transform:rotate(${way * (i % 2 ? -34 : 34)}deg)}`).join("")}`,
-});
-export const hamsterScene: Scene = {
-  // It runs faster and faster, stops, and the wheel takes it all the way round.
-  wheel: { origin: "48px 44px", frames: "0%{transform:none;animation-timing-function:cubic-bezier(.5,0,.8,.7)}60%{transform:rotate(700deg);animation-timing-function:cubic-bezier(.2,.5,.4,1)}100%{transform:rotate(1080deg)}" },
-  rider: { origin: "48px 44px", frames: "0%,61%{transform:none;animation-timing-function:cubic-bezier(.4,0,.5,1)}90%{transform:rotate(372deg)}96%{transform:rotate(356deg)}100%{transform:rotate(360deg)}" },
-  bob: { frames: `0%,64%,100%{transform:none}${times(14, (i) => `${4 + i * 4}%{transform:translateY(${i % 2 ? 1 : -2.5}px)}`).join("")}` },
-  leg0: strides(59, 67, 1), leg1: strides(37, 67, -1), leg2: strides(43, 69, 1), leg3: strides(65, 67, -1),
-  ears: move("48px 42px", "translateY(1.5px)", "none", "translateY(1.5px)", "none", "translateY(1.5px)", "none"),
-  eyes: { origin: "48px 50px", frames: "0%,62%,92%,97%,100%{transform:none}66%,86%{transform:scale(1.14)}95%{transform:scaleY(.08)}" },
-};
-
-/** It bites its tail around a record: it ends where it starts. */
-const [TAIL, HEAD] = [-1.05, TURN - 1.05 - 0.56];
-export const snake: Draw = (m, t) => {
-  const at = (a: number) => polar(33, a);
-  const scales = [14, 18, 24][t]!;
-  const spine = times(80, (i) => ({ at: at(TAIL + ((HEAD - TAIL) * i) / 79), r: 2.2 + 6 * Math.min(1, (i + 1) / 34) }));
-  const placed = (a: number, content: string, more = 0) => group(`transform="translate(${at(a).map((c) => c.toFixed(1)).join(" ")}) rotate(${Math.round((a * 360) / TURN + more)})"`, content);
-  return (
-    defs(metalBody(m), linear("h", [m[4], m[2], m[1]])) +
-    disc(48, 48, 20.5, m, "record") +
-    part("body",
-      spine.map(({ at: [x, y], r }) => circle(x, y, r + 1.3, m[0])).join("") +
-      spine.map(({ at: [x, y], r }, i) => circle(x, y, r, i < 8 ? m[1] : m[2])).join("") +
-      spine.slice(6).map(({ at: [x, y], r }) => { const inner = polar(31 - r * 0.1, Math.atan2(y - 48, x - 48)); return circle(inner[0], inner[1], r * 0.45, m[3], 'opacity=".5"'); }).join("") +
-      repeat(scales, (i) => placed(TAIL + 0.95 + ((HEAD - TAIL - 1.28) * i) / (scales - 1), path("M-5.6 0L0 -3.2L5.6 0L0 3.2Z", i % 2 ? PURPLE : m[4]))) +
-      part("head", placed(HEAD + 0.06,
-        hidden("tongue", stroke("M18 0H25M25 0L29 -3M25 0L29 3", "#ff5fb0", 1.8)) +
-        path("M-10 -11C2 -15 17 -10 19 0C17 10 2 15 -10 11Z", "url(#h)", `stroke="${m[0]}" stroke-width="1.3"`) +
-        part("eyes", eye(2, -6.4, 5.4, { gaze: [0.3, 0.1] }) + eye(2, 6.4, 5.4, { gaze: [0.3, -0.1] })) + circle(14, -2.4, 0.9, m[0]) + circle(14, 2.4, 0.9, m[0]), 90))) +
-    (t === 2 ? sparkle(86, 12, 8) + sparkle(9, 84, 6, LILAC) : "")
-  );
-};
-export const snakeScene: Scene = {
-  // It runs after its tail, and nearly has it each time.
-  body: { origin: "48px 48px", frames: "0%{transform:none}8%{transform:rotate(-14deg)}40%{transform:rotate(330deg)}48%{transform:rotate(345deg)}86%{transform:rotate(728deg)}100%{transform:rotate(720deg)}" },
-  head: { origin: "48px 48px", frames: "0%,10%,52%,100%{transform:none}24%{transform:rotate(-7deg)}38%,44%{transform:rotate(9deg)}68%{transform:rotate(-7deg)}82%,88%{transform:rotate(10deg)}" },
-  record: turns("48px 48px", -2),
-  tongue: { frames: "0%,42%,52%,90%,100%{opacity:0}44%,47%,50%{opacity:1}45.5%,48.5%{opacity:.2}92%,95%,98%{opacity:1}93.5%,96.5%{opacity:.2}" },
-  eyes: { origin: "2px 0px", frames: "0%,44%,50%,100%{transform:none}47%{transform:scaleX(.1)}" },
+/** The haze goes down, each slit to the place of the next one, this many times. */
+const FALLS = 3;
+const falls = (from: string, to: string) =>
+  times(FALLS, (i) => `${((i / FALLS) * 100).toFixed(2)}%{${from};animation-timing-function:linear}${(((i + 1) / FALLS) * 100 - 0.01).toFixed(2)}%{${to};animation-timing-function:step-end}`).join("");
+export const summerScene: Scene = {
+  beam: { origin: "48px 48px", frames: "to{transform:rotate(360deg)}" },
+  slitNew: { origin: `48px ${HAZE.top - HAZE.step}px`, frames: `${falls("opacity:1;transform:scaleY(0)", `opacity:1;transform:translateY(${HAZE.step}px)`)}100%{opacity:0}` },
+  ...Object.fromEntries(times(SLITS, (i) => [`slit${i}`, {
+    origin: `48px ${hazeAt(i).y}px`,
+    frames: `${falls("transform:none", `transform:translateY(${HAZE.step}px) scaleY(${(hazeAt(i + 1).h / hazeAt(i).h).toFixed(3)})`)}100%{transform:none}`,
+  }])),
+  near: move("68px 97px", "rotate(2.5deg)", "rotate(-1.5deg)", "rotate(2deg)"),
+  nearLeaves: move("75px 50px", "rotate(7deg)", "rotate(-5deg)", "rotate(6deg)", "rotate(-3deg)"),
+  far: move("26px 97px", "rotate(-1deg)", "rotate(2.5deg)", "rotate(-1deg)"),
+  farLeaves: move("21px 64px", "rotate(-4deg)", "rotate(7deg)", "rotate(-5deg)", "rotate(4deg)"),
 };
 
 /** A record whose groove has no end. */

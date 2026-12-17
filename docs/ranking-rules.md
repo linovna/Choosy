@@ -20,11 +20,13 @@ Why these rules, what they give and what was rejected: the [ranking research](ra
 - Each track has a rating per playlist. All tracks start at 800, and 400 points ahead is ten wins for one loss, as in Elo.
 - The ratings are those that best explain **all the duels at once**: their order does not matter. Nothing depends on
   the last duel more than on the first one.
+- A pair that comes back counts a little less each time: someone who always gives the same answer to the same pair teaches nothing new by
+  giving it again. [How much less](ranking/doubt.md#a-pair-that-comes-back) is learned for each person and playlist, from 0 to a mere repeat.
 - How far apart the ratings spread is learned for each playlist.
 - An answer moves its two tracks at once: by a hundred points or two at first, then less and less. The other tracks follow once per round (one duel per track on average), so
   a track can move a little without having played. The track just preferred never goes down before that.
 - Each rating has a **margin**, which shrinks with the duels. With ordinary tastes the real rating is within it a little over nine times out of ten. It is
-  not a guarantee: [less often](ranking/doubt.md#is-the-margin-true) with marked tastes, or when the same pairs come back and get the same answer. Whoever wants it
+  not a guarantee: [less often](ranking/doubt.md#is-the-margin-true) with marked tastes. Whoever wants it
   shown turns it on in the settings.
 - The duels of a track taken out still count for the ratings of the others.
 
@@ -59,12 +61,19 @@ longer weigh on the ratings.
 What everyone thinks of the tracks of an album, computed each time it is read (`backend/app/services/common_ranking.py`).
 
 - The score of a track is how often someone taken at random prefers it to another track of the album. 50% is as often as
-  not. It follows the gaps, not only the places: a track far ahead scores more than one that is first by a hair.
+  not. It follows the gaps, not only the places: a track far ahead scores more than one that is first by a hair. The app
+  shows it out of ten, as a popularity. An average track of any album is at 5, so a low mark is not a bad track.
+- **10 and 0 can be reached**: there is always someone to prefer another track, so 97% counts as always (`AS_GOOD_AS_ALWAYS`) and 3% as
+  never. The marks between are spread evenly: 50% is 5, 75% is 7.7. Both ends must stay an exception, well under one album in a hundred.
 - Each ranking is a measure of the common taste. A precise one weighs more than one barely started, with a ceiling: nobody
   weighs like a crowd, however many duels they played. The more people differ, the closer to 50% the scores are. Why, and
   what else was tried: [the study](ranking/everyone.md).
-- Tracks that the rankings do not separate yet are [tied for now](#tied-for-now), and a favourite that
-  [stands out](#a-favourite-that-stands-out) is announced once every track has a score, as in anyone's ranking.
+- Tracks that the rankings do not separate yet are [tied for now](#tied-for-now), as in anyone's ranking.
+- **The favourites of everyone** are the first tracks that stand out together from all the others: one, two, three
+  (`MOST_FAVOURITES`), or none, once every track has a score. Each is compared with those below it only, since two favourites side
+  by side would hide each other. The group ends where the lead is the rarest, under `FAVOURITES_BELOW`, and never between two
+  tied tracks. It is less strict than [a favourite that stands out](#a-favourite-that-stands-out), whose rarity is only told when
+  the favourite is alone. They are at most `FAVOURITES_SHARE` of the album.
 - A ranking counts from the moment it has a podium (`PODIUM_FROM`), and in it the tracks with enough duels
   (`COMPARABLE_FROM`).
 - A track has no score below `MIN_PEOPLE_FOR_COMMON_SCORES` people, a setting of the [environment](../.env.example).
@@ -116,7 +125,7 @@ over, then platinum, then diamond. Each one takes twice as many duels as the one
 Records can change their look. Each skin draws the three of them its own way, and is earned by a feat (`backend/app/core/skins.py`).
 
 - Few feats only count duels or records. The others come from the music, the choices and the friends, if possible with a link to the
-  drawing: the snake bites its tail when the last song of an album comes first, the small one hides the large one for the eclipse.
+  drawing: the small one hides the large one for the eclipse, when a song beats a much stronger one.
 - Almost none depends on the day or the hour: one plays when one likes. The owl, between 2 and 6 in the morning, is the exception, on
   the clock of the person, which the browser tells.
 - A feat is told before it is done; what it gives shows only as an outline.

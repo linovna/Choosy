@@ -56,6 +56,8 @@ export interface Fit {
   spread: number;
   strongGap: number;
   drawGap: number;
+  /** How much an answer given again to the same pair is a mere repeat, from 0 to 1. */
+  repeat: number;
 }
 
 export const newFit = (tracks: number): Fit => ({
@@ -64,7 +66,13 @@ export const newFit = (tracks: number): Fit => ({
   spread: RULES.SPREAD,
   strongGap: RULES.STRONG_GAP,
   drawGap: 0,
+  repeat: RULES.REPEAT,
 });
+
+/** What each duel of a pair that met this many times counts for. */
+export const worth = (meetings: number, repeat: number) => 1 / (1 + (meetings - 1) * repeat);
+
+const pairOf = ({ first, second }: Duel) => `${Math.min(first, second)}-${Math.max(first, second)}`;
 
 const bounded = (step: number, most: number) => Math.max(-most, Math.min(most, step));
 
@@ -77,24 +85,28 @@ export function refit(from: Fit, duels: Duel[], sweeps: number = RULES.FULL_SWEE
   const fit = { ...from, ratings: [...from.ratings], doubts: [...from.doubts] };
   const draws = duels.filter((d) => d.answer === 0).length / (duels.length + RULES.DRAW_WEIGHT);
   fit.drawGap = Math.min((2 * Math.atanh(draws)) / BETA, fit.strongGap / 2);
+  const pairs = new Map<string, Duel[]>();
+  for (const duel of duels) pairs.set(pairOf(duel), [...(pairs.get(pairOf(duel)) ?? []), duel]);
   for (let sweep = 0; sweep < sweeps; sweep++) {
+    const weights = duels.map((duel) => worth(pairs.get(pairOf(duel))!.length, fit.repeat));
     fit.ratings.forEach((_, i) => {
       const held = hold(fit.ratings[i]!, fit.spread);
       let gradient = -held * fit.ratings[i]!;
       let curvature = held;
-      for (const { first, second, answer } of duels) {
+      for (const [k, { first, second, answer }] of duels.entries()) {
         if (first !== i && second !== i) continue;
         const other = first === i ? second : first;
         const seen = (first === i ? answer : -answer) as Answer;
         const { slope, bend } = slopeAndBend(fit.ratings[i]! - fit.ratings[other]!, seen, fit.strongGap, fit.drawGap);
-        gradient += slope;
-        curvature += bend;
+        gradient += weights[k]! * slope;
+        curvature += weights[k]! * bend;
       }
       fit.ratings[i]! += bounded(gradient / curvature, 1 / BETA);
       fit.doubts[i] = Math.sqrt(1 / curvature);
     });
     fit.spread = fitSpread(fit);
-    fit.strongGap = fitStrongGap(fit, duels);
+    fit.strongGap = fitStrongGap(fit, duels, weights);
+    fit.repeat = fitRepeat(fit, pairs);
   }
   return fit;
 }
@@ -104,12 +116,12 @@ function fitSpread({ ratings, doubts, spread }: Fit) {
   return Math.sqrt((RULES.SPREAD_WEIGHT * RULES.SPREAD ** 2 + total) / (RULES.SPREAD_WEIGHT + ratings.length));
 }
 
-function fitStrongGap({ ratings, strongGap, drawGap }: Fit, duels: Duel[]) {
+function fitStrongGap({ ratings, strongGap, drawGap }: Fit, duels: Duel[], weights: number[]) {
   const held = 1 / RULES.STRONG_GAP_DOUBT ** 2;
   const strong = strongGap * BETA;
   let score = -Math.log(strongGap / RULES.STRONG_GAP) * held;
   let weight = held;
-  for (const { first, second, answer } of duels) {
+  for (const [k, { first, second, answer }] of duels.entries()) {
     if (!answer) continue;
     const gap = (ratings[first]! - ratings[second]!) * BETA * Math.sign(answer);
     const far = sigmoid(gap - strong);
@@ -121,10 +133,28 @@ function fitStrongGap({ ratings, strongGap, drawGap }: Fit, duels: Duel[]) {
       slope = ((far * (1 - far)) / Math.max(sigmoid(gap - drawGap * BETA) - far, 1e-12)) * strong;
       bend = slope ** 2 + slope * ((1 - 2 * far) * strong - 1);
     }
-    score += slope;
-    weight += Math.max(bend, slope ** 2);
+    score += weights[k]! * slope;
+    weight += weights[k]! * Math.max(bend, slope ** 2);
   }
   return strongGap * Math.exp(bounded(score / weight, 0.3));
+}
+
+function fitRepeat({ ratings }: Fit, pairs: Map<string, Duel[]>) {
+  let seen = RULES.REPEAT * RULES.REPEAT_WEIGHT;
+  let most = RULES.REPEAT_WEIGHT;
+  for (const all of pairs.values()) {
+    const duels = all.filter((duel) => duel.answer);
+    if (duels.length < 2) continue;
+    const { first, second } = duels[0]!;
+    const won = duels.filter((duel) => duel.answer > 0 === (duel.first === first)).length;
+    const ways = (n: number) => (n * (n - 1)) / 2;
+    const agreed = (ways(won) + ways(duels.length - won)) / ways(duels.length);
+    const chance = sigmoid(BETA * (ratings[first]! - ratings[second]!));
+    const byLuck = chance ** 2 + (1 - chance) ** 2;
+    seen += (duels.length - 1) * (agreed - byLuck);
+    most += (duels.length - 1) * (1 - byLuck);
+  }
+  return Math.max(0, Math.min(1, seen / most));
 }
 
 /** Chance that a Student variable exceeds t. */

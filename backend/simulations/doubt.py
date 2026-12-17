@@ -19,7 +19,7 @@ from concurrent.futures import ProcessPoolExecutor
 from itertools import combinations, product
 
 from app.services.matchmaking_service import DuelSession, MatchmakingCandidate, MatchmakingService
-from app.services.rating_service import LOGIT, Ranking, Tally, TrackRating, are_tied, refit, refit_pair, sigmoid
+from app.services.rating_service import LOGIT, Ranking, Tally, TrackRating, Voice, are_tied, refit, refit_pair
 
 # Standard deviation of the hidden ratings.
 TASTES = {"close": 150, "ordinary": 300, "marked": 500}
@@ -34,39 +34,14 @@ LISTENERS = {
 CHECKS = (2, 5, 10, 20, 40)  # duels per track
 STRONG = 400
 
-# How much a repeated answer is expected to be a mere repetition, and how many repetitions this guess is worth.
-REPEAT, REPEAT_WEIGHT = 0.5, 5
 DRAWS = 400
 
-Counts = Counter[tuple[int, int, int]]
 
+class InFull(Voice):
+    """Reads every duel as a new proof, as the application first did."""
 
-def repetition(counts: Counts, ratings: list[float]) -> float:
-    """The share of the noise that comes back with a pair: 0 when its duels are independent, 1 when they are copies.
-
-    Found by comparing how often the answers to a same pair agree with how often the gap alone would make them agree.
-    """
-    wins: dict[tuple[int, int], list[int]] = defaultdict(lambda: [0, 0])
-    for (a, b, answer), count in counts.items():
-        if answer:
-            wins[a, b][answer < 0] += count
-    seen, most = REPEAT * REPEAT_WEIGHT, float(REPEAT_WEIGHT)
-    for (a, b), (won, lost) in wins.items():
-        n = won + lost
-        if n > 1:
-            p = sigmoid((ratings[a] - ratings[b]) * LOGIT)
-            by_chance = p * p + (1 - p) ** 2
-            agree = (math.comb(won, 2) + math.comb(lost, 2)) / math.comb(n, 2)
-            seen += (n - 1) * (agree - by_chance)
-            most += (n - 1) * (1 - by_chance)
-    return max(0.0, min(1.0, seen / most))
-
-
-def tallies(counts: Counts, share: float) -> list[Tally]:
-    met: Counter[tuple[int, int]] = Counter()
-    for (a, b, _), count in counts.items():
-        met[a, b] += count
-    return [Tally(0, a, b, s, c / (1 + (met[a, b] - 1) * share)) for (a, b, s), c in counts.items()]  # type: ignore[arg-type]
+    def worth(self, met: int) -> float:
+        return 1.0
 
 
 def places(tracks: list[TrackRating], level: float) -> list[tuple[int, int]]:
@@ -102,12 +77,13 @@ def run(job: tuple[int, str, str, str, int]) -> tuple[tuple, list[tuple[int, dic
     def noise() -> float:
         return rng.gauss(0, 1) * math.pi / math.sqrt(3) / LOGIT * width
 
-    ranking = Ranking({i: TrackRating() for i in range(n)})
-    counts: Counts = Counter()
+    voice = InFull() if reading == "every duel counts" else Voice()
+    ranking = Ranking({i: TrackRating() for i in range(n)}, {0: voice})
+    counts: Counter[tuple[int, int, int]] = Counter()
     played = Counter(dict.fromkeys(range(n), 0))
     met: dict[int, Counter[int]] = defaultdict(Counter)
     session: list[tuple[int, int]] = []
-    share, out = 0.0, []
+    out = []
     for duel in range(1, CHECKS[-1] * n // 2 + 1):
         if len(session) >= n:
             session = []
@@ -124,14 +100,14 @@ def run(job: tuple[int, str, str, str, int]) -> tuple[tuple, list[tuple[int, dic
         met[a][b] += 1
         met[b][a] += 1
         session.append((a, b))
+        tallies = [Tally(0, *key, count) for key, count in counts.items()]
+        refit_pair(ranking, (a, b), answer, [t for t in tallies if {t.first, t.second} & {a, b}])
         if duel % max(1, n // 2) == 0:
-            if reading == "repeats count less":
-                share = repetition(counts, [ranking.tracks[i].rating for i in range(n)])
-            refit(ranking, tallies(counts, share))
-        else:
-            refit_pair(ranking, (a, b), answer, [t for t in tallies(counts, share) if {t.first, t.second} & {a, b}])
+            refit(ranking, tallies)
         if 2 * duel % n == 0 and 2 * duel // n in CHECKS:
-            out.append((2 * duel // n, measure([ranking.tracks[i] for i in range(n)], truth) | {"share": share}))
+            out.append(
+                (2 * duel // n, measure([ranking.tracks[i] for i in range(n)], truth) | {"repeat": voice.repeat})
+            )
     return job[:4], out
 
 
@@ -184,7 +160,7 @@ def main() -> None:
                 found[*kind, duels].append(values)
     print(
         "tracks | tastes | listener | reading | duels | points ± error | "
-        "places 50/80/90% (width) | order said/real | told, right | share"
+        "places 50/80/90% (width) | order said/real | told, right | repeat"
     )
     for key, rows in found.items():
         m = {name: statistics.fmean(r[name] for r in rows) for name in rows[0]}
@@ -196,7 +172,7 @@ def main() -> None:
             ranges,
             f"{m['order said']:.0%}/{m['order']:.0%}",
             f"{m['told']:.0%} {m['told right'] / max(m['told'], 1e-9):.1%}",
-            f"{m['share']:.2f}",
+            f"{m['repeat']:.2f}",
             sep=" | ",
         )
 

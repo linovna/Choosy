@@ -319,8 +319,8 @@ export interface RatingHistory {
   /** Duels played at each moment. */
   duels: number[];
   dates: string[];
-  /** By track id, the rating at each moment; null until its second duel. */
-  ratings: Record<string, (number | null)[]>;
+  /** By track id, the rating at each moment, from before any duel to now. */
+  ratings: Record<string, number[]>;
 }
 
 /** An album as everyone ranks it. */
@@ -365,7 +365,9 @@ export interface AlbumRanking extends Album {
   release_date: string | null;
   /** How many people it takes to have common ratings. */
   people_needed: number;
-  /** One album in how many has a first track this far ahead; null when it is an ordinary lead. */
+  /** How many of the first tracks stand out together from all the others. */
+  nb_favourites: number;
+  /** One album in how many has a first track this far ahead; null when it is an ordinary lead, or with several favourites. */
   one_in: number | null;
   /** Best score first. A score is how often a track is preferred to another one, 0 to 1; null while too few people ranked it. */
   tracks: { track: Track; score: number | null; tie_group: number | null }[];

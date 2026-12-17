@@ -15,7 +15,13 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 
-from app.core.ranking import MIN_TRACKS_TO_STAND_OUT, STANDOUT_BELOW
+from app.core.ranking import (
+    FAVOURITES_BELOW,
+    FAVOURITES_SHARE,
+    MIN_TRACKS_TO_STAND_OUT,
+    MOST_FAVOURITES,
+    STANDOUT_BELOW,
+)
 
 START_RATING = 800.0
 LOGIT = math.log(10) / 400
@@ -30,6 +36,10 @@ STRONG_GAP = 400.0
 STRONG_GAP_DOUBT = 2.0
 # Imaginary answers without a draw: one draw is not yet a habit.
 DRAW_WEIGHT = 10
+# How much an answer given again to the same pair is a mere repeat, until those of a person tell, and how many repeats
+# this guess is worth.
+REPEAT = 0.5
+REPEAT_WEIGHT = 5
 # How far the taste of one person is from that of the group, held like the spread.
 PERSONAL_SPREAD = 150.0
 PERSONAL_WEIGHT = 5
@@ -42,6 +52,7 @@ PAIR_SWEEPS = 5
 LARGEST_STEP = 1 / LOGIT
 
 Answer = int  # for the first track: 2 much better, 1 better, 0 draw, -1 worse, -2 much worse
+SeenDuel = tuple[int, int, Answer, int, int]
 
 
 @dataclass(frozen=True)
@@ -57,10 +68,18 @@ class Tally:
 
 @dataclass
 class Voice:
-    """How one person answers: the gap from which a track is "much better", and the one under which none is."""
+    """How one person answers: the gap from which a track is "much better", and the one under which none is.
+
+    ``repeat``: from 0, each duel of a pair is a new proof, to 1, it only says again what the first one said.
+    """
 
     strong_gap: float = STRONG_GAP
     draw_gap: float = 0.0
+    repeat: float = REPEAT
+
+    def worth(self, met: int) -> float:
+        """What each duel of a pair that met that many times counts for."""
+        return 1 / (1 + (met - 1) * self.repeat)
 
 
 @dataclass
@@ -168,6 +187,21 @@ def standout_one_in(ratings: Sequence[float], doubt: float) -> int | None:
     return round(1 / max(chance, 0.001)) if chance < STANDOUT_BELOW else None
 
 
+def count_favourites(tracks: Sequence[TrackRating]) -> int:
+    """How many of the first tracks, best first, stand out together from all the others.
+
+    Two favourites hide each other: each one widens the spread that the other is judged by. So the second is judged
+    without the first, the third without the first two, as in the test of Rosner (1983). The group ends where the lead
+    over what follows is the rarest, and never between two tied tracks.
+    """
+    found, rarest = 0, FAVOURITES_BELOW
+    for place in range(min(MOST_FAVOURITES, int(len(tracks) * FAVOURITES_SHARE))):
+        chance = rarity([t.rating for t in tracks[place:]], tracks[place].doubt)
+        if chance < rarest and not are_tied(tracks[place], tracks[place + 1]):
+            found, rarest = place + 1, chance
+    return found
+
+
 def student_tail(t: float, freedom: int) -> float:
     """Chance that a Student variable exceeds t."""
     if t <= 0:
@@ -191,11 +225,16 @@ class _Fit:
     def __init__(self, ranking: Ranking, tallies: list[Tally]) -> None:
         self.ranking = ranking
         self.tallies = [t for t in tallies if t.first in ranking.tracks and t.second in ranking.tracks]
-        # (opponent, +1 or -1 to see the duel from this track, answer, count), by track then by person.
-        self.duels: dict[int, dict[int, list[tuple[int, int, Answer, int]]]] = defaultdict(lambda: defaultdict(list))
+        # How many times each person met each pair.
+        self.met: Counter[tuple[int, int, int]] = Counter()
         for t in self.tallies:
-            self.duels[t.first][t.voice].append((t.second, 1, t.answer, t.count))
-            self.duels[t.second][t.voice].append((t.first, -1, t.answer, t.count))
+            self.met[_pair_of(t)] += t.count
+        # (opponent, +1 or -1 to see the duel from this track, answer, count, meetings), by track then by person.
+        self.duels: dict[int, dict[int, list[SeenDuel]]] = defaultdict(lambda: defaultdict(list))
+        for t in self.tallies:
+            met = self.met[_pair_of(t)]
+            self.duels[t.first][t.voice].append((t.second, 1, t.answer, t.count, met))
+            self.duels[t.second][t.voice].append((t.first, -1, t.answer, t.count, met))
             ranking.voices.setdefault(t.voice, Voice())
         # What each person adds to the common rating of a track. Nobody does for someone who ranks alone.
         self.leanings: dict[int, dict[int, float]] = {t.voice: {} for t in self.tallies}
@@ -214,6 +253,7 @@ class _Fit:
             if self.shared:
                 self._fit_personal_spread()
             self._fit_strong_gaps()
+            self._fit_repeats()
         self.write(self.ranking.tracks)
 
     def write(self, track_ids: Iterable[int]) -> None:
@@ -259,13 +299,13 @@ class _Fit:
             return 0.0, (TAIL_DEGREES + 1) / (TAIL_DEGREES + away) / spread2
         return track.start - START_RATING, 1 / min(track.start_doubt**2 + DRIFT**2 * self.ranking.months, spread2)
 
-    def _slope(self, track_id: int, voice_id: int, duels: list[tuple[int, int, Answer, int]]) -> tuple[float, float]:
+    def _slope(self, track_id: int, voice_id: int, duels: list[SeenDuel]) -> tuple[float, float]:
         """Slope and curvature of the likelihood of these answers, along the rating this person gives the track."""
         leanings, common, voice = self.leanings[voice_id], self.common, self.ranking.voices[voice_id]
         strong, margin = voice.strong_gap * LOGIT, voice.draw_gap * LOGIT
         mine = common[track_id] + leanings.get(track_id, 0.0)
         gradient = curvature = 0.0
-        for other, side, answer, count in duels:
+        for other, side, answer, count, met in duels:
             seen, gap = side * answer, (mine - common[other] - leanings.get(other, 0.0)) * LOGIT
             # sigmoid(gap - low) and sigmoid(gap - high), low and high being the bounds of the gap felt.
             if seen == 0:
@@ -276,8 +316,9 @@ class _Fit:
                 a, b = sigmoid(gap + strong), sigmoid(gap + margin)
             else:
                 a, b = (sigmoid(gap - strong), 0.0) if seen == 2 else (1.0, sigmoid(gap + strong))
-            gradient += count * (1 - a - b)
-            curvature += count * (a * (1 - a) + b * (1 - b))
+            weight = count * voice.worth(met)
+            gradient += weight * (1 - a - b)
+            curvature += weight * (a * (1 - a) + b * (1 - b))
         return gradient * LOGIT, curvature * LOGIT**2
 
     def _mean_leaning(self, track_id: int) -> float:
@@ -330,12 +371,40 @@ class _Fit:
             else:
                 slope = far * (1 - far) / max(sigmoid(gap - voice.draw_gap * LOGIT) - far, 1e-12) * strong
                 bend = slope**2 + slope * ((1 - 2 * far) * strong - 1)
-            score[t.voice] += t.count * slope
+            count = t.count * voice.worth(self.met[_pair_of(t)])
+            score[t.voice] += count * slope
             # The real curvature: a smaller one makes the steps too long, and the gap then swings without ever settling.
-            weight[t.voice] += t.count * max(bend, slope**2)
+            weight[t.voice] += count * max(bend, slope**2)
         for voice_id in score:
             step = max(-0.3, min(0.3, score[voice_id] / weight[voice_id]))
             self.ranking.voices[voice_id].strong_gap *= math.exp(step)
+
+    def _fit_repeats(self) -> None:
+        """From how much more often each person answers a pair the same way than the gap alone would explain."""
+        wins: dict[tuple[int, int, int], list[int]] = defaultdict(lambda: [0, 0])
+        for t in self.tallies:
+            if t.answer and self.met[_pair_of(t)] > 1:
+                wins[_pair_of(t)][(t.answer > 0) == (t.first < t.second)] += t.count
+        seen = dict.fromkeys(self.leanings, REPEAT * REPEAT_WEIGHT)
+        most = dict.fromkeys(self.leanings, float(REPEAT_WEIGHT))
+        for (voice_id, low, high), (lost, won) in wins.items():
+            duels = won + lost
+            if duels < 2:
+                continue
+            leanings = self.leanings[voice_id]
+            gap = self.common[low] + leanings.get(low, 0.0) - self.common[high] - leanings.get(high, 0.0)
+            chance = sigmoid(gap * LOGIT)
+            by_luck = chance**2 + (1 - chance) ** 2
+            agreed = (math.comb(won, 2) + math.comb(lost, 2)) / math.comb(duels, 2)
+            seen[voice_id] += (duels - 1) * (agreed - by_luck)
+            most[voice_id] += (duels - 1) * (1 - by_luck)
+        for voice_id in seen:
+            self.ranking.voices[voice_id].repeat = max(0.0, min(1.0, seen[voice_id] / most[voice_id]))
+
+
+def _pair_of(tally: Tally) -> tuple[int, int, int]:
+    """The person and the pair, whichever side each track was on."""
+    return tally.voice, min(tally.first, tally.second), max(tally.first, tally.second)
 
 
 def _bounded(step: float) -> float:
