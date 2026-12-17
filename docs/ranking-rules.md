@@ -63,8 +63,8 @@ What everyone thinks of the tracks of an album, computed each time it is read (`
 - The score of a track is how often someone taken at random prefers it to another track of the album. 50% is as often as
   not. It follows the gaps, not only the places: a track far ahead scores more than one that is first by a hair. The app
   shows it out of ten, as a popularity. An average track of any album is at 5, so a low mark is not a bad track.
-- **10 and 0 can be reached**: there is always someone to prefer another track, so 97% counts as always (`AS_GOOD_AS_ALWAYS`) and 3% as
-  never. The marks between are spread evenly: 50% is 5, 75% is 7.7. Both ends must stay an exception, well under one album in a hundred.
+- **10 and 0 can be reached**: there is always someone to prefer another track, so 96% counts as always (`AS_GOOD_AS_ALWAYS`) and 4% as
+  never. The marks between are spread evenly: 50% is 5, 75% is 7.7. Both ends must stay an exception, at most about one album in a hundred.
 - Each ranking is a measure of the common taste. A precise one weighs more than one barely started, with a ceiling: nobody
   weighs like a crowd, however many duels they played. The more people differ, the closer to 50% the scores are. Why, and
   what else was tried: [the study](ranking/everyone.md).

@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import type { Person, Playlist } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { playlistsQuery } from "@/lib/queries";
+import { useSameSection } from "@/lib/use-section";
 
 const SPRING = { type: "spring", stiffness: 260, damping: 24 } as const;
 /** What the way back leaves for the page of my ranking: it comes in from the other side. */
@@ -56,6 +57,7 @@ export function RankingBanner({ person, title, detail, children }: { person: Per
 
 /** Says whose ranking this is, and leads back to mine: in white, which goes with all the colours. */
 export function WhoseRanking({ playlist: { owner }, mine }: { playlist: Playlist; mine: Playlist | undefined }) {
+  const to = useSameSection();
   return (
     <RankingBanner
       person={owner}
@@ -66,7 +68,7 @@ export function WhoseRanking({ playlist: { owner }, mine }: { playlist: Playlist
       }
     >
       {mine && (
-        <Link to={`/playlists/${mine.playlist_id}`} state={BACK} aria-label="Back to mine" className={cn(buttonVariants({ variant: "light" }), "max-sm:px-4")}>
+        <Link to={to(mine.playlist_id)} state={BACK} aria-label="Back to mine" className={cn(buttonVariants({ variant: "light" }), "max-sm:px-4")}>
           <ArrowLeftIcon /> <span className="max-sm:hidden">Back to mine</span><span className="sm:hidden">Mine</span>
         </Link>
       )}

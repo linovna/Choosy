@@ -486,6 +486,27 @@ test("from the ranking of someone else, one goes back to one's own", async () =>
   expect(screen.queryByRole("link", { name: "max" })).not.toBeInTheDocument();
 });
 
+test("from one ranking to another, the section stays", async () => {
+  const album = { kind: "album", deezer_id: 302127 } as const;
+  const theirs = playlist({ ...album, owner: max, role: "viewer" });
+  const mine = playlist({ ...album, playlist_id: 2 });
+  fakeApi({
+    "GET /users/me": () => lea,
+    "GET /playlists": () => [mine],
+    "GET /friends": () => ({ friends: [max], received: [], sent: [] }),
+    "GET /friends/rankings": () => [{ ...max, playlist_id: 1, nb_comparisons: 8, placement_progress: 1 }],
+    "GET /playlists/1": () => theirs,
+    "GET /playlists/1/tracks": () => [],
+    "GET /playlists/2": () => mine,
+    "GET /playlists/2/tracks": () => [],
+  });
+  const router = renderApp("/playlists/1/everyone");
+  await userEvent.click(await screen.findByRole("link", { name: "Back to mine" }));
+  expect(router.state.location.pathname).toBe("/playlists/2/everyone");
+  await userEvent.click(await screen.findByRole("link", { name: "max's ranking" }));
+  expect(router.state.location.pathname).toBe("/playlists/1/everyone");
+});
+
 test("one choice says who sees the profile", async () => {
   let me = lea;
   fakeApi({

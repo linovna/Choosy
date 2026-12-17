@@ -187,6 +187,8 @@ From top to bottom: what it is and what the others think of it, the actions, the
   - "Track by track", on an album, once each track has played two duels on average;
   - "[History](#history)", from the first duel. Not for a visitor, who does not see the duels;
   - "Everyone", on an album: [its common ranking](#album-by-everyone), without leaving one's own.
+- From one ranking to another of the same music, by a face or by "Back to mine", the view stays the same. If the other ranking does not have
+  it, its list is shown.
 
 ### Ranking
 
