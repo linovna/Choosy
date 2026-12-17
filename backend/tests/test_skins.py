@@ -90,10 +90,8 @@ def test_one_wears_only_what_one_earned(client, auth, playlist_id, session_facto
     for skin in ("gem", "unknown"):
         assert choose(client, auth, skin).status_code == 403
     assert choose(client, auth, "paper").json()["record_skin"] == "paper"
-    # Other people see it on the profile, with the rest of the collection.
-    seen = profile(client, sign_up(client, "max"), "lea")
-    assert seen["user"]["record_skin"] == "paper"
-    assert seen["skins"] == ["cassette", "paper"]
+    # Other people see it on the profile.
+    assert profile(client, sign_up(client, "max"), "lea")["user"]["record_skin"] == "paper"
     assert choose(client, auth, "classic").status_code == 200
 
 

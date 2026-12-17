@@ -1,11 +1,10 @@
-import { use, useEffect, useRef, type Ref } from "react";
+import { use } from "react";
 import { Link } from "react-router";
 import { cn } from "@/lib/cn";
 import type { Playlist, RecordName } from "@/lib/api";
 import { compact, percent, plural } from "@/lib/format";
 import { RECORD_NAMES, recordOf } from "@/lib/ranking";
 import { skinNamed, skinOf, trophyUrl } from "@/lib/trophies";
-import { play } from "@/lib/trophies/motions";
 import { WornSkin } from "@/lib/worn-skin";
 
 const DISCS: Record<RecordName, string> = {
@@ -21,32 +20,15 @@ interface RecordDiscProps {
   skin?: string | null;
   /** Which ranking earned it: some skins draw each one differently. */
   ranking?: number;
-  /** It also moves as soon as it is there. */
-  arrives?: boolean;
-  /** Before it moves, in ms: side by side, they follow each other. */
-  delay?: number;
   className?: string;
 }
 
-/** A record, in the skin of the person it belongs to. It moves when the pointer enters the `group` around it. */
-export function RecordDisc({ record, skin, ranking, arrives = false, delay = 0, className }: RecordDiscProps) {
+/** A record, in the skin of the person it belongs to. */
+export function RecordDisc({ record, skin, ranking, className }: RecordDiscProps) {
   const worn = use(WornSkin);
-  const name = skinOf(skin === undefined ? worn : skin);
-  const { motion } = skinNamed(name);
-  const disc = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const { current } = disc;
-    if (!current) return;
-    const move = () => play(current, motion, delay);
-    if (arrives) move();
-    const group = current.closest(".group");
-    group?.addEventListener("pointerenter", move);
-    return () => group?.removeEventListener("pointerenter", move);
-  }, [motion, arrives, delay]);
-
-  const url = trophyUrl(name, record, ranking);
-  if (url) return <img ref={disc as Ref<HTMLImageElement>} src={url} alt="" draggable={false} className={cn("block", className)} />;
-  return <span ref={disc} aria-hidden className={cn("block rounded-full", DISCS[record], className)} />;
+  const url = trophyUrl(skinOf(skin === undefined ? worn : skin), record, ranking);
+  if (url) return <img src={url} alt="" draggable={false} className={cn("block", className)} />;
+  return <span aria-hidden className={cn("block rounded-full", DISCS[record], className)} />;
 }
 
 interface RankingBadgeProps {
@@ -63,7 +45,7 @@ interface RankingBadgeProps {
  */
 export function RankingBadge({ playlist, skin, className }: RankingBadgeProps) {
   const worn = use(WornSkin);
-  const { draw } = skinNamed(skinOf(skin === undefined ? worn : skin));
+  const { spins, draw } = skinNamed(skinOf(skin === undefined ? worn : skin));
   const { record, next, progress } = recordOf(playlist);
   const label = record ? `${record} record` : progress > 0 ? `${percent(progress)} ranked` : "Not ranked yet";
   const [radius, width] = record ? [17.5, 2] : [14, 4];
@@ -90,7 +72,11 @@ export function RankingBadge({ playlist, skin, className }: RankingBadgeProps) {
           record={record}
           skin={skin}
           ranking={playlist.playlist_id}
-          className={draw ? "size-[86%]" : "size-4/5"}
+          className={cn(
+            "transition-transform ease-out-soft",
+            draw ? "size-[86%]" : "size-4/5",
+            spins ? "duration-1000 group-hover:rotate-360" : "duration-300 group-hover:scale-125 group-hover:-rotate-6",
+          )}
         />
       ) : (
         progress > 0 && (
@@ -124,7 +110,7 @@ export function RecordShelf({ records, toCollection = false, className }: Record
         const n = records[name];
         const label = plural(n, `${name} record`);
         return (
-          <li key={name} title={label} className="group flex items-center">
+          <li key={name} title={label} className="flex items-center">
             <span className="sr-only">{label}</span>
             <span aria-hidden className="flex -space-x-4">
               {Array.from({ length: Math.min(n, MOST_DISCS) }, (_, i) => (
@@ -132,7 +118,6 @@ export function RecordShelf({ records, toCollection = false, className }: Record
                   key={i}
                   record={name}
                   ranking={i + 1}
-                  delay={i * 80}
                   // Each one is cut out from the next, whatever its shape.
                   className={isDrawn ? "size-8 drop-shadow-[-2px_0_0_var(--color-page)]" : "size-7 ring-2 ring-page"}
                 />

@@ -74,6 +74,9 @@ export function AppShell() {
           <NavLink to="/collection" className={navClass}>
             <Disc3Icon className="size-5" aria-hidden /> Collection
           </NavLink>
+          <NavLink to="/settings" className={navClass}>
+            <SettingsIcon className="size-5" aria-hidden /> Settings
+          </NavLink>
           <div className="mt-6 mb-1 flex items-center justify-between pl-3">
             <p className="text-sm font-semibold text-muted-foreground">Your music</p>
             <Button variant="ghost" size="icon-sm" onClick={openImport} aria-label="Import music">
@@ -191,21 +194,18 @@ function UserMenu({ user, onSignUp, compact, side }: { user: User; onSignUp: () 
       </MenuTrigger>
       <MenuContent side={side}>
         {!user.is_guest && (
-          <MenuItem onClick={() => void navigate(profilePath(user.username))}>
-            <UserIcon /> Your profile
-          </MenuItem>
+          <>
+            <MenuItem onClick={() => void navigate(profilePath(user.username))}>
+              <UserIcon /> Your profile
+            </MenuItem>
+            <MenuItem onClick={() => void navigate("/friends")}>
+              <UsersIcon /> Friends
+            </MenuItem>
+          </>
         )}
-        {/* On large screens, they are in the side bar. */}
-        {compact && !user.is_guest && (
-          <MenuItem onClick={() => void navigate("/friends")}>
-            <UsersIcon /> Friends
-          </MenuItem>
-        )}
-        {compact && (
-          <MenuItem onClick={() => void navigate("/collection")}>
-            <Disc3Icon /> Collection
-          </MenuItem>
-        )}
+        <MenuItem onClick={() => void navigate("/collection")}>
+          <Disc3Icon /> Collection
+        </MenuItem>
         {user.is_guest && (
           <MenuItem onClick={onSignUp}>
             <UserPlusIcon /> Create an account

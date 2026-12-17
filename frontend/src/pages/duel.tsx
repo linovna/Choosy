@@ -276,7 +276,7 @@ const SHORTCUTS = [
   ["Same again", "Much better"],
   ["↓", "Can't choose"],
   ["↑", "Other preview"],
-  ["Space", "Pause, hold for ×2"],
+  ["Space", "Pause, hold for ×3"],
   ["Backspace", "Undo"],
 ];
 
@@ -680,7 +680,7 @@ function useShortcuts(
 }
 
 /**
- * Space pressed pauses the preview or brings it back; held, it plays at twice the speed until released,
+ * Space pressed pauses the preview or brings it back; held, it plays at three times the speed until released,
  * even if the duel changes meanwhile. Only the release tells them apart, so that is when a press acts.
  *
  * It never presses a button of the page, whatever has the focus: Enter does. Hence the capture, before any button hears it.

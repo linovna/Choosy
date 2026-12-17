@@ -130,6 +130,26 @@ describe("the eyes of the mascot", () => {
     vi.useRealTimers();
   });
 
+  it("behind a window, neither plays nor draws, then lives again", async () => {
+    vi.useFakeTimers();
+    const parts = eyes();
+    const svg = parts[0]!.group.ownerSVGElement!;
+    const mascot = new Mascot(parts, { radius: 40 });
+    mascot.show(true, 48);
+    mascot.live(LIVELY);
+    await vi.advanceTimersByTimeAsync(500);
+    svg.setAttribute("data-page-blur", "");
+    await vi.advanceTimersByTimeAsync(200);
+    const before = drawn(parts);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(drawn(parts)).toEqual(before);
+    svg.removeAttribute("data-page-blur");
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(drawn(parts)).not.toEqual(before);
+    mascot.destroy();
+    vi.useRealTimers();
+  });
+
   it("a logo at rest draws nothing", async () => {
     vi.useFakeTimers();
     vi.spyOn(Math, "random").mockReturnValue(0.9);

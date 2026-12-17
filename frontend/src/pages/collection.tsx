@@ -52,27 +52,27 @@ export function CollectionPage() {
   return (
     <>
       <title>Collection · Choosy</title>
-      <div className="flex items-center justify-between gap-4 py-6">
-        <div>
-          <h1 className="text-3xl sm:text-4xl">Collection</h1>
-          <p className="mt-2 text-muted-foreground">Pick what your records look like.</p>
-        </div>
-        <div className="group flex shrink-0 gap-1.5 sm:gap-3">
+      <h1 className="pt-6 text-3xl sm:text-4xl">Collection</h1>
+      <p className="mt-2 text-muted-foreground">Pick what your records look like, here and on your profile.</p>
+
+      <div className="mt-8 flex flex-col items-center gap-5 rounded-3xl bg-card px-4 py-8 sm:py-12">
+        <div className="flex items-center gap-4 sm:gap-10">
           {RECORD_NAMES.map((record, i) => (
-            <RecordDisc key={`${worn}.${record}`} record={record} skin={worn} ranking={i + 2} arrives delay={i * 80} className="size-12 sm:size-20" />
+            <RecordDisc key={`${worn}.${record}`} record={record} skin={worn} ranking={i + 2} className="size-24 animate-in duration-300 fade-in zoom-in-75 sm:size-36" />
           ))}
         </div>
+        <p className="font-display text-2xl font-extrabold">{skinNamed(worn).title}</p>
       </div>
 
       {!skins ? (
-        <div className={GRID} aria-label="Loading">
+        <div className={cn(GRID, "mt-10")} aria-label="Loading">
           {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} className="h-28 rounded-2xl" />
+            <Skeleton key={i} className="h-36 rounded-2xl" />
           ))}
         </div>
       ) : (
         <>
-          <h2 className="mb-4 text-2xl">Yours</h2>
+          <h2 className="mt-12 mb-5 text-2xl">Yours</h2>
           <div role="radiogroup" aria-label="Skin of your records" className={GRID}>
             {skins.filter((skin) => skin.is_earned).map(({ name, how }) => (
               <button
@@ -82,23 +82,23 @@ export function CollectionPage() {
                 aria-checked={name === worn}
                 title={how ?? undefined}
                 onClick={() => choose(name)}
-                className="group relative flex flex-col items-center gap-3 rounded-2xl bg-card px-2 py-4 transition-colors hover:bg-elevated aria-checked:ring-2 aria-checked:ring-primary"
+                className="group relative flex flex-col items-center gap-4 rounded-2xl bg-card px-3 py-6 transition-colors hover:bg-elevated aria-checked:ring-2 aria-checked:ring-primary"
               >
                 {name === worn && <CheckIcon className="absolute top-3 right-3 size-4 text-primary-text" aria-hidden />}
                 {fresh?.includes(name) && (
                   <span className="absolute -top-2 left-3 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">New</span>
                 )}
-                <Trio skin={name} />
-                <span className="text-sm font-semibold">{skinNamed(name).title}</span>
+                <Trio skin={name} className="transition-transform duration-300 ease-out-soft group-hover:scale-110" />
+                <span className="font-semibold">{skinNamed(name).title}</span>
               </button>
             ))}
           </div>
           {toFind.length > 0 && (
             <>
-              <h2 className="mt-10 mb-4 text-2xl">To find</h2>
+              <h2 className="mt-12 mb-5 text-2xl">To find</h2>
               <ul className={GRID}>
                 {toFind.map(({ name, how }) => (
-                  <li key={name} className="group flex flex-col items-center gap-3 rounded-2xl border border-border px-2 py-4 text-center">
+                  <li key={name} className="flex flex-col items-center gap-4 rounded-2xl border border-border px-3 py-6 text-center">
                     {/* Its outline only: the colours are the surprise. */}
                     <Trio skin={name} className="opacity-20 brightness-0 invert" />
                     <span className="text-sm text-muted-foreground">{how}</span>
@@ -113,13 +113,13 @@ export function CollectionPage() {
   );
 }
 
-const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5";
+const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4";
 
 function Trio({ skin, className }: { skin: SkinName; className?: string }) {
   return (
     <span className={cn("flex gap-1.5", className)}>
       {RECORD_NAMES.map((record, i) => (
-        <RecordDisc key={record} record={record} skin={skin} ranking={i + 2} delay={i * 80} className="size-10 sm:size-11" />
+        <RecordDisc key={record} record={record} skin={skin} ranking={i + 2} className="size-10 sm:size-12" />
       ))}
     </span>
   );
