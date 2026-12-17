@@ -1,17 +1,14 @@
 /** The trophies that are a thing or a creature. Their parts have a name, by which a scene moves them one by one. */
 import {
-  blob, circle, defs, eye, grain, group, INK, LILAC, line, linear, NIGHT, note, path, PLUM, polar, polygon, PURPLE, radial, repeat, ring, shadow, sparkle, star, stroke as plain, times, TURN, type Draw, type Ramp,
+  blob, circle, defs, eye, grain, group, hidden, INK, LILAC, line, linear, NIGHT, note, part, path, PLUM, polar, polygon, PURPLE, radial, repeat, ring, shadow, sparkle, star, stroke as plain, times, TURN, type Draw, type Ramp,
 } from "@/lib/trophies/draw";
-import { blink, move, rise, type Scene } from "@/lib/trophies/scene";
+import { blink, glance, move, rise, type Scene } from "@/lib/trophies/scene";
 
 /** With round ends. */
 const stroke = (d: string, colour: string, width: number, more = "") => plain(d, colour, width, `stroke-linecap="round" stroke-linejoin="round" ${more}`);
 const oval = (cx: number, cy: number, rx: number, ry: number, fill: string, more = "") => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}" ${more}/>`;
 const rect = (x: number, y: number, w: number, h: number, r: number, fill: string, more = "") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" ${more}/>`;
 const clip = (id: string, d: string) => `<clipPath id="${id}"><path d="${d}"/></clipPath>`;
-const part = (name: string, content: string) => group(`class="${name}"`, content);
-/** Only seen while the scene plays. */
-const hidden = (name: string, content: string) => group(`class="${name}" opacity="0"`, content);
 const mirrored = (side: string) => side + group('transform="matrix(-1 0 0 1 96 0)"', side);
 const metalBody = (m: Ramp) => radial("b", [m[4], m[3], m[2], m[1]], [0.34, 0.24], 0.85);
 const cheeks = (x1: number, x2: number, y: number, rx: number, ry: number, colour = "#ff7fc8") => oval(x1, y, rx, ry, colour, 'opacity=".55"') + oval(x2, y, rx, ry, colour, 'opacity=".55"');
@@ -69,6 +66,7 @@ export const flameScene: Scene = {
   core: move("48px 90px", "scale(1.06,.88) skewX(-7deg)", "scale(.92,1.14) skewX(6deg)", "scale(1.08,.9) skewX(5deg)", "scale(.9,1.16) skewX(-8deg)", "scale(1.06,.92) skewX(4deg)", "scale(.96,1.06)"),
   face: move("48px 70px", "translateY(-2px)", "translateY(2px)", "translateY(-3px)", "translateY(2px)", "translateY(-2px)", "translateY(1px)"),
   eyes: blink(67),
+  pupil: glance(2.5),
   left: move("15px 40px", "translateY(-7px) scale(.8,1.3)", "translateY(2px) scale(1.1,.8)", "translateY(-9px) scale(.7,1.3)", "none"),
   right: move("86px 36px", "translateY(3px) scale(1.1,.8)", "translateY(-8px) scale(.75,1.35)", "none", "translateY(-5px) scale(.8,1.2)"),
   ...Object.fromEntries(times(6, (i) => [`ember${i}`, rise(`${[-9, 6, -4, 9, 3, 10][i]}px`, `${-38 - (i % 3) * 6}px`, i * 0.1, i * 0.1 + 0.45)])),
@@ -271,5 +269,6 @@ export const foilScene: Scene = {
   rays: { origin: "48px 48px", frames: "to{transform:rotate(360deg)}" },
   gleam: { frames: "0%{opacity:.8;transform:none}45%{opacity:.8;transform:translateX(150px)}46%{opacity:.8;transform:none}92%{opacity:.8;transform:translateX(150px)}93%,100%{opacity:0}" },
   eyes: blink(47),
+  pupil: glance(3),
   corner: move("77px 78px", "scale(1.5) rotate(-6deg)", "none", "scale(1.35) rotate(-4deg)"),
 };

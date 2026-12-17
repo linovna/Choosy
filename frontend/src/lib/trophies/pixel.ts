@@ -1,6 +1,7 @@
 /** The trophies drawn pixel by pixel, on the grid of the avatars and with the same dithering (`pixel-avatar.ts`). */
 import { MOTIF_NAMES, MOTIFS, randomFrom, SIDE } from "@/lib/pixel-avatar";
-import { INK, LILAC, PLUM, PURPLE, type Draw, type Ramp } from "@/lib/trophies/draw";
+import { INK, LILAC, part, PLUM, PURPLE, type Draw, type Ramp } from "@/lib/trophies/draw";
+import { turns, type Scene } from "@/lib/trophies/scene";
 
 const { floor, hypot, max, min } = Math;
 type Mask = (x: number, y: number) => boolean;
@@ -8,6 +9,10 @@ type Mask = (x: number, y: number) => boolean;
 type Shade = (x: number, y: number) => number | string;
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((n) => (n + 0.5) / 16);
+/** By whole pixels, without anything between. */
+const jumps = (...stops: [number, number][]) => ({
+  frames: `0%{transform:none;animation-timing-function:step-end}${stops.map(([at, x]) => `${at}%{transform:translateX(${(x * 96) / SIDE}px);animation-timing-function:step-end}`).join("")}100%{transform:none}`,
+});
 const light = (x: number, y: number) => 2.5 - ((x + y - 24) / 24) * 1.9;
 const disc = (cx: number, cy: number, r: number): Mask => (x, y) => hypot(x - cx, y - cy) <= r;
 const oval = (cx: number, cy: number, rx: number, ry: number): Mask => (x, y) => hypot((x - cx) / rx, (y - cy) / ry) <= 1;
@@ -57,9 +62,6 @@ class Grid {
     }
     return this;
   }
-  eye(cx: number, cy: number, look: number) {
-    return this.fill(disc(cx, cy, 4), () => PURPLE, false).rect(cx - 1 + look, cy - 1, 3, 3, INK).dot(cx - 1 + look, cy - 1, "#ffffff");
-  }
   wink(cx: number, cy: number) {
     this.rect(cx - 2, cy - 2, 4, 1, PURPLE).rect(cx - 3, cy - 1, 6, 1, PURPLE).rect(cx - 4, cy, 3, 1, PURPLE).rect(cx + 1, cy, 3, 1, PURPLE);
     return this.rect(cx - 4, cy + 1, 2, 1, PLUM).rect(cx + 2, cy + 1, 2, 1, PLUM);
@@ -88,39 +90,54 @@ export const owl: Draw = (metal, tier) => {
     any(oval(12, 13, 8.8, 9.6), shape([[3.5, 1], [10, 5], [4, 10]]), shape([[20.5, 1], [14, 5], [20, 10]])),
     (x, y) => light(x, y) + (y > 14 && (floor(x / 2) + floor(y / 2)) % 2 ? -1 : 0.3),
   );
-  grid.eye(8, 9, tier === 2 ? 0 : 1);
+  const pupils = new Grid(metal);
+  const eye = (cx: number, look: number) => {
+    grid.fill(disc(cx, 9, 4), () => PURPLE, false);
+    pupils.rect(cx - 1 + look, 8, 3, 3, INK).dot(cx - 1 + look, 8, "#ffffff");
+  };
+  eye(8, tier === 2 ? 0 : 1);
   if (tier === 1) grid.wink(16, 9);
-  else grid.eye(16, 9, 0);
+  else eye(16, 0);
   grid.rect(11, 11, 2, 2, "#ffffff").rect(11, 13, 2, 1, LILAC).rect(8, 22, 2, 1, LILAC).rect(14, 22, 2, 1, LILAC);
   if (tier === 2) grid.spark(21, 19).spark(12, 2);
-  return grid.svg();
+  return grid.svg() + part("pupils", pupils.svg());
 };
+export const owlScene: Scene = { pupils: jumps([14, -1], [20, -2], [44, -1], [50, 0], [58, 1], [84, 0]) };
 
 /** It takes a crown, then an aura. */
 export const ghost: Draw = (metal, tier) => {
   const body: Mask = (x, y) => (y < 12 ? hypot(x - 12, y - 12) <= 8.6 : x > 3.4 && x < 20.6 && y < (floor((x - 3) / 3) % 2 ? 20 : 22));
   const grid = new Grid(metal).fill(body, (x, y) => light(x, y) + 0.5);
-  for (const cx of [8, 16]) grid.fill(disc(cx, 12, 3.1), () => "#ffffff", false).rect(cx, 11, 2, 2, INK).dot(cx, 11, LILAC);
+  const pupils = new Grid(metal);
+  for (const cx of [8, 16]) {
+    grid.fill(disc(cx, 12, 3.1), () => "#ffffff", false);
+    pupils.rect(cx, 11, 2, 2, INK).dot(cx, 11, LILAC);
+  }
   if (tier > 0) {
     grid.rect(8, 2, 8, 2, PURPLE);
     for (const x of [8, 11, 12, 15]) grid.dot(x, 1, PURPLE).dot(x, 0, LILAC);
   }
   if (tier === 2) grid.spark(2, 6).spark(21, 7);
-  return grid.svg();
+  return grid.svg() + part("pupils", pupils.svg());
 };
+export const ghostScene: Scene = { pupils: jumps([12, -1], [18, -2], [46, -1], [52, 0], [66, -2], [80, 0]) };
 
 /** Two reels, two eyes. */
 export const cassette: Draw = (metal, tier) => {
   const grid = new Grid(metal).fill((x, y) => x > 0 && x < 24 && y > 4 && y < 20 && min(x, 24 - x) + min(y - 4, 20 - y) >= 2);
   grid.rect(3, 6, 18, 2, PURPLE).rect(3, 8, 18, 7, INK);
-  for (const cx of [7, 17]) {
+  let reels = "";
+  for (const [i, cx] of [7, 17].entries()) {
     if (tier === 1 && cx === 17) grid.rect(cx - 2, 11, 5, 1, LILAC);
-    else grid.fill(disc(cx, 11.5, 3.1), () => (tier === 2 ? metal[3] : LILAC), false).rect(cx, 10, 2, 2, INK).dot(cx, 10, "#ffffff");
+    else grid.fill(disc(cx, 11.5, 3.1), () => (tier === 2 ? metal[3] : LILAC), false);
+    if (tier !== 1 || i === 0) reels += part(`reel${i}`, new Grid(metal).rect(cx, 10, 2, 2, INK).dot(cx, 10, "#ffffff").svg());
   }
   grid.fill(shape([[6, 20], [8, 16], [16, 16], [18, 20]]), () => metal[1], false).rect(9, 17, 1, 1, INK).rect(14, 17, 1, 1, INK);
   if (tier === 2) grid.spark(21, 4);
-  return grid.svg();
+  return grid.svg() + reels;
 };
+/** The tape goes from one reel to the other. */
+export const cassetteScene: Scene = { reel0: turns("28px 46px", 3), reel1: turns("68px 46px", 3) };
 
 export const crown: Draw = (metal, tier) => {
   // Its left half, from the third row down.

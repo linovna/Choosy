@@ -66,7 +66,8 @@ Not done:
 - the eyes as a loading spinner or as a progress indicator.
 
 One exception: the [skins](../ranking-rules.md#skins) of the records, small collectables where the eyes may be in metal, or belong to
-an owl, a cat or a cup. They are drawings of the mascot, not the mascot: they do not move, and appear nowhere else.
+an owl, a cat or a cup. They are drawings of the mascot, not the mascot: they only move under the pointer, with a [mood](#moods) of their own, and appear
+nowhere else.
 
 ## Motion
 

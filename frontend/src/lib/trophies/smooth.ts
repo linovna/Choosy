@@ -1,7 +1,8 @@
 /** The trophies drawn with curves. Each one has its own technique: glass, neon, ink, liquid metal. */
 import {
-  blob, circle, defs, type Draw, eye, grain, group, INK, LILAC, line, linear, NIGHT, path, PLUM, polar, polygon, PURPLE, radial, repeat, ring, shadow, sparkle, star, stroke, times, TURN,
+  blob, circle, defs, type Draw, eye, grain, group, hidden, INK, LILAC, line, linear, NIGHT, note, part, path, PLUM, polar, polygon, PURPLE, radial, repeat, ring, shadow, sparkle, star, stroke, times, TURN,
 } from "@/lib/trophies/draw";
+import { move, rise, turns, type Scene } from "@/lib/trophies/scene";
 
 /** A stone seen from above. The higher the record, the more sides it has. */
 const gemFacets = (n: number) => {
@@ -44,11 +45,15 @@ export const glass: Draw = (m, t) => {
     defs(radial("l", [["#fff", 0], ["#ffffff00", 1]], [0.36, 0.3], 0.6)) +
     circle(48, 48, 45, m[1], `stroke="${m[0]}" stroke-width="2"`) +
     circle(48, 48, 41, NIGHT) +
-    repeat(n, (i) => turned(i + 0.5, petal(22, 40.5, [13, 11, 7.5][t]!), panes[(i % 2) + (t === 1 ? 1 : 0)]!)) +
-    repeat(n, (i) => turned(i, petal(9, 32, [13, 10, 7][t]!), i % 2 ? m[4] : m[2])) +
+    part("outer", repeat(n, (i) => turned(i + 0.5, petal(22, 40.5, [13, 11, 7.5][t]!), panes[(i % 2) + (t === 1 ? 1 : 0)]!))) +
+    part("inner", repeat(n, (i) => turned(i, petal(9, 32, [13, 10, 7][t]!), i % 2 ? m[4] : m[2]))) +
     circle(48, 48, 9, PURPLE, lead) + circle(48, 48, 4, m[4]) +
     circle(48, 48, 41, "url(#l)", 'opacity=".38"')
   );
+};
+export const glassScene: Scene = {
+  outer: turns("48px 48px", 1),
+  inner: turns("48px 48px", -1),
 };
 
 /** Tubes lit in the dark: one more around the note for each record. */
@@ -71,8 +76,7 @@ export const origami: Draw = (m, t) => {
   const face = (points: [number, number][], colour: string) => polygon(points, colour, `stroke="${colour}" stroke-width=".6" stroke-linejoin="round"`);
   const back = t === 0 ? m[1] : PURPLE;
   return (
-    face([[44, 54], [16, 8], [58, 46]], back) +
-    face([[44, 54], [16, 8], [34, 52]], t === 0 ? m[0] : PLUM) +
+    part("far", face([[44, 54], [16, 8], [58, 46]], back) + face([[44, 54], [16, 8], [34, 52]], t === 0 ? m[0] : PLUM)) +
     face([[36, 60], [3, 46], [44, 70]], m[1]) +
     face([[36, 60], [3, 46], [40, 54]], m[2]) +
     face([[56, 66], [80, 32], [62, 54]], m[2]) +
@@ -80,10 +84,13 @@ export const origami: Draw = (m, t) => {
     face([[80, 32], [94, 42], [77, 41]], t === 2 ? PURPLE : m[3]) +
     face([[34, 54], [66, 54], [50, 86]], m[2]) +
     face([[34, 54], [50, 86], [47, 54]], m[3]) +
-    face([[38, 56], [70, 2], [52, 62]], m[4]) +
-    face([[52, 62], [70, 2], [66, 54]], m[3]) +
+    part("near", face([[38, 56], [70, 2], [52, 62]], m[4]) + face([[52, 62], [70, 2], [66, 54]], m[3])) +
     (t === 2 ? sparkle(84, 14, 9) + sparkle(14, 74, 6, LILAC) : t === 1 ? sparkle(84, 16, 6) : "")
   );
+};
+export const origamiScene: Scene = {
+  near: move("52px 58px", "scaleY(.2) skewX(-8deg)", "scaleY(1.06)", "scaleY(.2) skewX(-8deg)", "scaleY(1.06)", "scaleY(.2) skewX(-8deg)", "scaleY(1.06)", "scaleY(.5)"),
+  far: move("46px 52px", "scaleY(.2) skewX(-8deg)", "scaleY(1.06)", "scaleY(.2) skewX(-8deg)", "scaleY(1.06)", "scaleY(.2) skewX(-8deg)", "scaleY(1.06)", "scaleY(.5)"),
 };
 
 /** A holographic sticker, one corner already lifted. */
@@ -107,14 +114,24 @@ export const holo: Draw = (m, t) => {
 };
 
 /** The stub of a concert, kept in a drawer. */
-export const ticket: Draw = (m, t) => (
-    defs(linear("p", [m[3], m[2], m[1]]), linear("q", [m[4], m[2]]), shadow("s", 1.5, 1.5, 0.5)) +
-    group('transform="rotate(-18 48 48)" filter="url(#s)"',
-      path("M7 24H62a4 4 0 0 0 8 0H89V43a5 5 0 0 0 0 10V72H70a4 4 0 0 0-8 0H7V53a5 5 0 0 0 0-10Z", "url(#p)") +
-      stroke("M66 30V66", m[0], 1.6, 'stroke-dasharray="2.5 3"') +
-      path("M14 30H58V66H14Z", PLUM) + circle(36, 48, 14, "url(#q)") + repeat(3, (i) => `<circle cx="36" cy="48" r="${7 + i * 2.4}" fill="none" stroke="${m[1]}" stroke-width=".7"/>`) + circle(36, 48, 4.5, PURPLE) + circle(36, 48, 1.5, INK) +
-      repeat(t + 1, (i) => star(78, 48 + (i - t / 2) * 11.5, 5, m[0])))
-);
+export const ticket: Draw = (m, t) => {
+  const paper = path("M7 24H62a4 4 0 0 0 8 0H89V43a5 5 0 0 0 0 10V72H70a4 4 0 0 0-8 0H7V53a5 5 0 0 0 0-10Z", "url(#p)");
+  return (
+    defs(linear("p", [m[3], m[2], m[1]]), linear("q", [m[4], m[2]]), shadow("s", 1.5, 1.5, 0.5), '<clipPath id="l"><path d="M0 0H66.1V96H0Z"/></clipPath><clipPath id="r"><path d="M66 0H96V96H66Z"/></clipPath>') +
+    part("whole", group('transform="rotate(-18 48 48)" filter="url(#s)"',
+      part("stub", group('clip-path="url(#r)"', paper) + repeat(t + 1, (i) => star(78, 48 + (i - t / 2) * 11.5, 5, m[0]))) +
+      part("rest", group('clip-path="url(#l)"', paper) + path("M14 30H58V66H14Z", PLUM) +
+        part("record", circle(36, 48, 14, "url(#q)") + repeat(3, (i) => `<circle cx="36" cy="48" r="${7 + i * 2.4}" fill="none" stroke="${m[1]}" stroke-width=".7"/>`) + circle(36, 48, 4.5, PURPLE) + circle(36, 48, 1.5, INK))) +
+      stroke("M66 30V66", m[0], 1.6, 'stroke-dasharray="2.5 3"')))
+  );
+};
+export const ticketScene: Scene = {
+  // Torn at the door, then whole again. Smaller meanwhile, to have room.
+  whole: { origin: "40px 50px", frames: "0%,12%,88%,100%{transform:none}32%,66%{transform:scale(.8)}" },
+  stub: { origin: "68px 72px", frames: "0%,16%,100%{transform:none}12%{transform:rotate(-3deg)}34%,64%{transform:translate(7px,3px) rotate(20deg)}84%{transform:translate(-1px,0)}" },
+  rest: { origin: "40px 48px", frames: "0%,16%,100%{transform:none}34%,64%{transform:translate(-3px,0) rotate(-4deg)}84%{transform:translate(1px,0)}" },
+  record: turns("36px 48px", 2),
+};
 
 /** The rosette of a banknote: one line that never stops. */
 export const rosette: Draw = (m, t) => {
@@ -124,11 +141,16 @@ export const rosette: Draw = (m, t) => {
   return (
     defs(radial("g", [NIGHT, INK], [0.5, 0.5], 0.5)) +
     circle(48, 48, 46, "url(#g)") +
-    stroke(turn(37, 7.5, k, 2), m[2], 1.1) + stroke(turn(37, 7.5, k, 2, 1.1), m[3], 0.8) +
-    stroke(turn(25.5, 8, k - 3, 2, 0.4), PURPLE, 1) + stroke(turn(25.5, 8, k - 3, 2, 1.6), LILAC, 0.7) +
-    stroke(turn(12.5, 6.5, 6, 2), m[3], 1) + stroke(turn(12.5, 6.5, 6, 2, 1.5), m[4], 0.7) +
+    part("outer", stroke(turn(37, 7.5, k, 2), m[2], 1.1) + stroke(turn(37, 7.5, k, 2, 1.1), m[3], 0.8)) +
+    part("middle", stroke(turn(25.5, 8, k - 3, 2, 0.4), PURPLE, 1) + stroke(turn(25.5, 8, k - 3, 2, 1.6), LILAC, 0.7)) +
+    part("inner", stroke(turn(12.5, 6.5, 6, 2), m[3], 1) + stroke(turn(12.5, 6.5, 6, 2, 1.5), m[4], 0.7)) +
     circle(48, 48, 4.5, m[4])
   );
+};
+export const rosetteScene: Scene = {
+  outer: turns("48px 48px", 1),
+  middle: turns("48px 48px", -1),
+  inner: turns("48px 48px", 2),
 };
 
 /** A song around a record. */
@@ -138,75 +160,146 @@ export const wave: Draw = (m, t) => {
     repeat(n, (i) => {
       const a = (i / n) * TURN - Math.PI / 2;
       const high = 5 + 15 * Math.abs(Math.sin(a * 2.5 + t) * Math.cos(a * 1.5 + 0.6) * 0.75 + (grain(i, t) - 0.5) * 0.7);
-      return stroke(line([polar(25, a), polar(25 + high, a)]), t > 0 && i % (t === 1 ? 5 : 4) === 0 ? PURPLE : m[1 + Math.round(1.2 + 1.3 * Math.cos(a + 2.2))]!, 2.9, 'stroke-linecap="round"');
+      return part(`bar${i % 4}`, stroke(line([polar(25, a), polar(25 + high, a)]), t > 0 && i % (t === 1 ? 5 : 4) === 0 ? PURPLE : m[1 + Math.round(1.2 + 1.3 * Math.cos(a + 2.2))]!, 2.9, 'stroke-linecap="round"'));
     }) +
-    circle(48, 48, 20, m[2]) + path("M48 48L34 34A20 20 0 0 1 62 34ZM48 48L62 62A20 20 0 0 1 34 62Z", m[3]) +
+    circle(48, 48, 20, m[2]) + part("spin", path("M48 48L34 34A20 20 0 0 1 62 34ZM48 48L62 62A20 20 0 0 1 34 62Z", m[3])) +
     ring(16, m[1], 0.8) + ring(12.5, m[1], 0.8) +
     circle(48, 48, 8, PURPLE) + circle(48, 48, 2.5, INK)
   );
+};
+export const waveScene: Scene = {
+  // Four voices, out of step with each other.
+  bar0: move("48px 48px", "scale(1.1)", "scale(.84)", "scale(1.08)", "scale(.88)", "scale(1.1)", "scale(.9)"),
+  bar1: move("48px 48px", "scale(.82)", "scale(1.1)", "scale(.86)", "scale(1.1)", "scale(.84)", "scale(1.06)"),
+  bar2: move("48px 48px", "scale(1.04)", "scale(1.1)", "scale(.82)", "scale(1)", "scale(.82)", "scale(1.1)"),
+  bar3: move("48px 48px", "scale(.9)", "scale(.82)", "scale(1.1)", "scale(.82)", "scale(1.08)", "scale(.86)"),
+  spin: turns("48px 48px", 2),
 };
 
 /** A world whose rings are grooves. */
 export const saturn: Draw = (m, t) => {
   const half = (sweep: 0 | 1) =>
     repeat(5, (i) => stroke(`M${5 + i * 3.6} 48A${43 - i * 3.6} ${12 - i} 0 0 ${sweep} ${91 - i * 3.6} 48`, [PLUM, PURPLE, LILAC, PURPLE, PLUM][i]!, i === 1 || i === 3 ? 3 : 1.7));
+  const rider = circle(48, 48, 5, m[3], `stroke="${INK}" stroke-width="1"`) + circle(46.5, 46.5, 1.8, "#fff");
   return (
     defs(radial("b", [m[4], m[3], m[2], m[1], m[0]], [0.32, 0.28], 0.8), '<clipPath id="c"><circle cx="48" cy="48" r="25"/></clipPath>') +
     group('transform="rotate(-20 48 48)"',
-      half(1) + circle(48, 48, 25, "url(#b)") +
+      half(1) + hidden("behind", rider) + circle(48, 48, 25, "url(#b)") +
       group('clip-path="url(#c)"', repeat(4, (i) => `<ellipse cx="48" cy="${32 + i * 10}" rx="30" ry="${[3, 2, 4, 3][i]}" fill="${i % 2 ? m[4] : m[0]}" opacity=".22"/>`)) +
-      half(0)) +
+      half(0) + hidden("before", rider)) +
     (t > 0 ? circle(80, 18, 5, m[2]) + circle(78.5, 16.5, 2, m[4]) : "") + (t === 2 ? circle(15, 76, 3.5, LILAC) + sparkle(17, 18, 9) : "")
   );
+};
+const orbit = (isBefore: boolean) => {
+  const steps = 48;
+  const frames = times(steps + 1, (i) => {
+    const a = (i / steps) * 2 * TURN;
+    const [x, y] = polar(1, a, 0, 0);
+    const isSeen = i > 0 && i < steps && y >= 0 === isBefore;
+    return `${Math.round((i / steps) * 1000) / 10}%{opacity:${isSeen ? 1 : 0};transform:translate(${Math.round(x * 360) / 10}px,${Math.round(y * 100) / 10}px);animation-timing-function:linear}`;
+  });
+  return { frames: frames.join("") };
+};
+export const saturnScene: Scene = {
+  // A moon that rides on the rings, twice around: in front of the world, then behind it.
+  before: orbit(true),
+  behind: orbit(false),
 };
 
 /** The moon passes in front of the sun: a crescent, a ring, then the crown of light. */
 export const eclipse: Draw = (m, t) => {
   const rays = [0, 24, 36][t]!;
   return (
-    defs(radial("h", [[m[2], 0.55], [`${m[1]}66`, 0.72], [`${m[1]}00`, 1]], [0.5, 0.5], 0.5), linear("l", [m[4], m[2], m[1]]), radial("n", [NIGHT, INK], [0.6, 0.65], 0.7)) +
+    defs(radial("h", [[m[2], 0.55], [`${m[1]}66`, 0.72], [`${m[1]}00`, 1]], [0.5, 0.5], 0.5), linear("l", [m[4], m[2], m[1]]), radial("n", [NIGHT, INK], [0.6, 0.65], 0.7), '<clipPath id="c"><circle cx="48" cy="48" r="46"/></clipPath>') +
     circle(48, 48, 48, "url(#h)", `opacity="${[0.45, 0.8, 0.9][t]}"`) +
-    repeat(rays, (i) => {
+    part("crown", repeat(rays, (i) => {
       const a = (i / rays) * TURN;
       const far = (t === 2 ? 37 : 33) + 10 * grain(i, 7);
       return polygon([polar(27, a - 0.07), polar(far, a), polar(27, a + 0.07)], i % 3 ? m[3] : t === 2 ? LILAC : m[4], 'opacity=".9"');
-    }) +
+    })) +
     circle(48, 48, 29, "url(#l)") +
-    (t === 0 ? circle(57, 42, 25.5, "url(#n)") + circle(79, 24, 1.4, m[4]) + circle(70, 78, 1.1, LILAC) + circle(86, 60, 1, m[3]) : circle(48, 48, 26, "url(#n)")) +
-    (t === 2 ? circle(67, 29, 5, "#fff") + sparkle(67, 29, 19) : "")
+    // Never seen outside the light of the sun: the sky has no edge.
+    group('clip-path="url(#c)"', part("moon", t === 0 ? circle(57, 42, 25.5, "url(#n)") : circle(48, 48, 26, "url(#n)"))) +
+    (t === 0 ? circle(79, 24, 1.4, m[4]) + circle(70, 78, 1.1, LILAC) + circle(86, 60, 1, m[3]) : "") +
+    (t === 2 ? part("flash", circle(67, 29, 5, "#fff") + sparkle(67, 29, 19)) : "")
   );
+};
+export const eclipseScene: Scene = {
+  // It leaves on one side, the day comes back, then it returns from the other and covers the sun again.
+  moon: { frames: "0%,4%,90%,100%{transform:none}40%{transform:translate(-80px,26px);animation-timing-function:step-end}41%{transform:translate(80px,-26px)}" },
+  crown: { origin: "48px 48px", frames: "0%,100%{opacity:1;transform:none}22%,66%{opacity:.15;transform:scale(.8)}90%{opacity:1;transform:scale(1.14) rotate(8deg)}" },
+  flash: { origin: "67px 29px", frames: "0%,100%{opacity:1;transform:none}10%,84%{opacity:0;transform:scale(0)}91%{opacity:1;transform:scale(1.5) rotate(30deg)}" },
 };
 
 /** Someone lives in the trophy. */
 export const cup: Draw = (m, t) => {
   const y = [31, 25, 20][t]!;
   return (
-    defs(linear("b", [m[1], m[3], m[4], m[2], m[1]], [1, 0]), linear("h", [m[3], m[1]]), linear("p", [LILAC, PURPLE, PLUM], [1, 0])) +
+    defs(linear("b", [m[1], m[3], m[4], m[2], m[1]], [1, 0]), linear("h", [m[3], m[1]]), linear("p", [LILAC, PURPLE, PLUM], [1, 0]), '<clipPath id="c"><path d="M0-30H96V36H75Q48 46 21 36H0Z"/></clipPath>') +
     stroke("M24 40H11Q10 61 34 62M72 40H85Q86 61 62 62", "url(#h)", 5, 'stroke-linecap="round"') +
     `<ellipse cx="48" cy="36" rx="27" ry="5" fill="${m[0]}"/>` +
-    eye(35, y, 12.5, { gaze: t === 0 ? [0.2, 0.15] : [0.36, -0.12] }) + eye(61, y, 12.5, { gaze: t === 0 ? [0.2, 0.15] : [0.36, -0.12], wink: t === 1 }) +
+    group('clip-path="url(#c)"', part(`tenant${t}`, eye(35, y, 12.5, { gaze: t === 0 ? [0.2, 0.15] : [0.36, -0.12] }) + eye(61, y, 12.5, { gaze: t === 0 ? [0.2, 0.15] : [0.36, -0.12], wink: t === 1 }))) +
     path("M21 36Q48 46 75 36Q75 66 53 69V77H43V69Q21 66 21 36Z", "url(#b)") + stroke("M21 36Q48 46 75 36", m[4], 1.6) +
     path("M36 76H60L63 82H33Z", m[2]) + path("M29 82H67V92H29Z", "url(#p)") +
     (t === 2 ? sparkle(84, 18, 9) + sparkle(12, 24, 6, LILAC) : "")
   );
 };
+/** Down into the cup, a look over the edge, then out at once. */
+const hides = (deep: number) => ({
+  frames: `0%,8%,100%{transform:none}4%{transform:translateY(-3px)}20%,30%{transform:translateY(${deep}px)}40%,70%{transform:translateY(${deep - 21}px)}78%{transform:translateY(${deep - 16}px)}88%{transform:translateY(-7px)}`,
+});
+export const cupScene: Scene = {
+  tenant0: hides(27),
+  tenant1: hides(33),
+  tenant2: hides(38),
+  pupil: { frames: "0%,28%,86%,100%{transform:none}40%,50%{transform:translate(-8px,1px)}58%,68%{transform:translate(1px,1px)}" },
+};
 
 /** The eyes of Choosy, in metal. */
 export const look: Draw = (m, t) => {
-  const one = (cx: number, wink: boolean) =>
-    wink
-      ? eye(cx, 50, 21, { fill: m[2], wink: true })
-      : circle(cx, 48, 22, "url(#b)") +
-        repeat(3, (i) => `<circle cx="${cx}" cy="48" r="${12 + i * 3.2}" fill="none" stroke="${m[0]}" stroke-width=".8" opacity=".35"/>`) +
-        circle(cx + 7, 45, 9, INK) + (t === 2 ? sparkle(cx + 6, 44, 7) : circle(cx + 4, 42, 3, "#fff"));
-  return defs(radial("b", [m[4], m[3], m[2], m[1]], [0.3, 0.26], 0.85)) + one(24.5, false) + one(71.5, t === 1) + (t === 2 ? sparkle(48, 14, 10, LILAC) + sparkle(14, 82, 7, LILAC) + sparkle(84, 80, 5) : "");
+  const open = (cx: number) =>
+    circle(cx, 48, 22, "url(#b)") +
+    repeat(3, (i) => `<circle cx="${cx}" cy="48" r="${12 + i * 3.2}" fill="none" stroke="${m[0]}" stroke-width=".8" opacity=".35"/>`) +
+    part(`gaze${t}`, circle(cx + 7, 45, 9, INK) + (t === 2 ? sparkle(cx + 6, 44, 7) : circle(cx + 4, 42, 3, "#fff")));
+  const right = t === 1 ? part("shut", eye(71.5, 50, 21, { fill: m[2], wink: true })) + hidden("opened", open(71.5)) : open(71.5);
+  return (
+    defs(radial("b", [m[4], m[3], m[2], m[1]], [0.3, 0.26], 0.85)) +
+    part(`left${t}`, open(24.5)) + part(`right${t}`, right) +
+    (t === 2 ? part("stars", sparkle(48, 14, 10, LILAC) + sparkle(14, 82, 7, LILAC) + sparkle(84, 80, 5)) : "")
+  );
+};
+/** Each record has its own mood, after those of the mascot (`MOODS` in `lib/mascot.ts`). From a pupil at rest to these points. */
+const gazes = (...stops: [number, number, number][]) => ({
+  frames: `0%,100%{transform:none}${stops.map(([at, x, y]) => `${at}%{transform:translate(${x}px,${y}px)}`).join("")}`,
+});
+const [LEFT, RIGHT, UP, DOWN] = [[-17, 3], [4, 3], [-7, -8], [-7, 14]] as const;
+const lids = (x: number, ...shut: number[]) => ({
+  origin: `${x}px 48px`,
+  frames: `0%,100%{transform:none}${shut.map((at) => `${at - 4}%,${at + 5}%{transform:none}${at}%{transform:scale(1.06,.06)}`).join("")}`,
+});
+export const lookScene: Scene = {
+  // `around`: on each side, up and down, with two blinks.
+  gaze0: gazes([10, ...LEFT], [24, ...LEFT], [32, ...RIGHT], [46, ...RIGHT], [54, ...UP], [66, ...UP], [74, ...DOWN], [86, ...DOWN]),
+  left0: lids(24.5, 28, 70),
+  right0: lids(71.5, 28, 70),
+  // `wink`: the shut eye opens, both look, and it winks again with a small hop.
+  shut: { frames: "0%,12%{opacity:1}13%,80%{opacity:0}81%,100%{opacity:1}" },
+  opened: { origin: "71.5px 48px", frames: "0%,12%{opacity:0;transform:scaleY(.06)}13%{opacity:1;transform:scaleY(.06)}20%,74%{opacity:1;transform:none}80%{opacity:1;transform:scaleY(.06)}81%,100%{opacity:0}" },
+  gaze1: gazes([22, 0, 0], [32, ...LEFT], [46, ...LEFT], [54, ...RIGHT], [66, ...RIGHT], [74, 0, 0]),
+  left1: { origin: "24.5px 70px", frames: "0%,74%,100%{transform:none}81%{transform:scale(1.08,.86)}89%{transform:translateY(-7px) scale(.96,1.06)}" },
+  right1: { origin: "71.5px 70px", frames: "0%,74%,100%{transform:none}81%{transform:scale(1.08,.86)}89%{transform:translateY(-7px) scale(.96,1.06)}" },
+  // `roll`, then `delight`: all the way round, two hops, and the stars.
+  gaze2: gazes([8, ...LEFT], [16, ...UP], [24, ...RIGHT], [32, ...DOWN], [40, ...LEFT], [48, ...UP], [56, 0, 0]),
+  left2: move("24.5px 70px", "none", "none", "none", "none", "none", "scale(1.1,.82)", "translateY(-14px) scale(.95,1.05)", "scale(1.1,.84)", "translateY(-9px)"),
+  right2: move("71.5px 70px", "none", "none", "none", "none", "none", "scale(1.1,.82)", "translateY(-14px) scale(.95,1.05)", "scale(1.1,.84)", "translateY(-9px)"),
+  stars: { origin: "48px 48px", frames: "0%,100%{opacity:1;transform:none}10%,56%{opacity:0;transform:scale(.4)}74%{opacity:1;transform:scale(1.08) rotate(6deg)}" },
 };
 
 /** Circles, quarters and squares, as in Dessau. */
 export const bauhaus: Draw = (m, t) => {
   const cream = "#fff4e2";
   const tile = (x: number, y: number, turn: number, ground: string, shape: string) =>
-    group(`transform="translate(${x} ${y}) rotate(${turn * 90} 20 20)"`, path("M0 0H40V40H0Z", ground) + shape);
+    group(`transform="translate(${x} ${y}) rotate(${turn * 90} 20 20)" clip-path="url(#t)"`, path("M0 0H40V40H0Z", ground) + part(`tile${x > 8 ? 1 : 0}${y > 8 ? 1 : 0}`, shape));
   const quarter = (c: string, d: string) => path("M0 0H40A40 40 0 0 1 0 40Z", c) + path("M0 0H22A22 22 0 0 1 0 22Z", d);
   const discs = (c: string, d: string) => circle(20, 20, 16, c) + circle(20, 20, 6, d);
   const halves = (c: string) => path("M0 0H40A20 20 0 0 1 0 0ZM0 20H40A20 20 0 0 1 0 20Z", c);
@@ -216,7 +309,18 @@ export const bauhaus: Draw = (m, t) => {
     [tile(8, 8, 0, m[2], discs(PURPLE, cream)), tile(48, 8, 1, NIGHT, quarter(m[3], m[1])), tile(8, 48, 3, cream, quarter(PURPLE, NIGHT)), tile(48, 48, 0, m[1], bars(m[4], PURPLE))],
     [tile(8, 8, 2, PURPLE, quarter(m[3], NIGHT)), tile(48, 8, 3, NIGHT, quarter(m[2], cream)), tile(8, 48, 1, m[1], quarter(cream, PURPLE)), tile(48, 48, 0, m[3], quarter(PLUM, m[2]))],
   ][t]!;
-  return defs('<clipPath id="c"><rect x="8" y="8" width="80" height="80" rx="9"/></clipPath>') + group('clip-path="url(#c)"', tiles.join(""));
+  return defs('<clipPath id="c"><rect x="8" y="8" width="80" height="80" rx="9"/></clipPath><clipPath id="t"><path d="M0 0H40V40H0Z"/></clipPath>') + group('clip-path="url(#c)"', tiles.join(""));
+};
+const quarters = (after: number) => ({
+  origin: "20px 20px",
+  frames: `0%,${after * 5}%{transform:none}${times(4, (i) => `${10 + after * 5 + i * 20}%,${(i < 3 ? 20 : 25) + after * 5 + i * 20 - (i < 3 ? 0 : after * 5)}%{transform:rotate(${(i + 1) * 90}deg)}`).join("")}`,
+});
+export const bauhausScene: Scene = {
+  // Each square turns when its time comes, by quarters.
+  tile00: quarters(0),
+  tile10: quarters(1),
+  tile11: quarters(2),
+  tile01: quarters(3),
 };
 
 /** It starts with gold, and goes on until the morning. */
@@ -248,24 +352,44 @@ export const turntable: Draw = (m, t) => (
   defs(linear("b", [LILAC, PURPLE, PLUM]), linear("a", [m[4], m[1]]), linear("d", [m[4], m[2], m[3], m[1]])) +
   '<rect x="4" y="10" width="88" height="76" rx="12" fill="url(#b)"/><rect x="4" y="80" width="88" height="6" rx="3" fill="#0003"/>' +
   circle(40, 48, 32, INK) + circle(40, 48, 29.5, "url(#d)") +
-  path("M40 48L30 20.3A29.5 29.5 0 0 1 50 20.3ZM40 48L50 75.7A29.5 29.5 0 0 1 30 75.7Z", m[4], 'opacity=".6"') +
+  part("spin", path("M40 48L30 20.3A29.5 29.5 0 0 1 50 20.3ZM40 48L50 75.7A29.5 29.5 0 0 1 30 75.7Z", m[4], 'opacity=".6"')) +
   repeat(5, (i) => `<circle cx="40" cy="48" r="${26 - i * 3}" fill="none" stroke="${m[0]}" stroke-width=".8" opacity=".45"/>`) +
-  circle(40, 48, 10, PURPLE) + circle(40, 48, 2.5, INK) +
-  circle(81, 23, 7, INK) + stroke("M81 23V50L62 63", "url(#a)", 3.6, 'stroke-linecap="round" stroke-linejoin="round"') + path("M66 56L70 62L60 69L56 63Z", m[4]) + circle(81, 23, 3.5, m[3]) +
+  circle(40, 48, 10, PURPLE) + part("label", path("M40 40.5A7.5 7.5 0 0 1 47.5 48", "none", `stroke="${LILAC}" stroke-width="2" stroke-linecap="round"`)) + circle(40, 48, 2.5, INK) +
+  hidden("tune0", group('transform="translate(14 22) scale(.36)"', note("#fff"))) + hidden("tune1", group('transform="translate(34 26) scale(.3)"', note(m[4]))) +
+  circle(81, 23, 7, INK) + part("arm", stroke("M81 23V50L62 63", "url(#a)", 3.6, 'stroke-linecap="round" stroke-linejoin="round"') + path("M66 56L70 62L60 69L56 63Z", m[4])) + circle(81, 23, 3.5, m[3]) +
   repeat(t + 1, (i) => circle(82 - i * 8, 76, 2.6, m[3]))
 );
+export const turntableScene: Scene = {
+  // The needle leaves, comes back down on the record, which turns.
+  arm: { origin: "81px 23px", frames: "0%,100%{transform:none}10%,16%{transform:rotate(-24deg)}26%{transform:rotate(2deg)}30%{transform:none}50%{transform:rotate(1.5deg)}70%{transform:rotate(-.5deg)}" },
+  spin: turns("40px 48px", 4, 0.24),
+  label: turns("40px 48px", 4, 0.24),
+  tune0: rise("-6px", "-16px", 0.34, 0.74),
+  tune1: rise("8px", "-18px", 0.52, 0.94),
+};
 
 /** Petal after petal. */
 export const dahlia: Draw = (m, t) => {
   const n = [10, 12, 16][t]!;
   const petal = (r: number, wide: number) => `M48 48C${48 - wide} ${48 - r * 0.45} ${48 - wide} ${48 - r * 0.85} 48 ${48 - r}C${48 + wide} ${48 - r * 0.85} ${48 + wide} ${48 - r * 0.45} 48 48Z`;
   const row = (id: string, r: number, wide: number, shift: number) =>
-    repeat(n, (i) => path(petal(r, wide), `url(#${id})`, `stroke="${m[0]}" stroke-width=".7" stroke-opacity=".5" transform="rotate(${((i + shift) * 360) / n} 48 48)"`));
+    part(`row${id}`, repeat(n, (i) => path(petal(r, wide), `url(#${id})`, `stroke="${m[0]}" stroke-width=".7" stroke-opacity=".5" transform="rotate(${((i + shift) * 360) / n} 48 48)"`)));
   const w = 130 / n;
   return (
     defs(linear("x", [m[2], m[1], m[0]], [0, 1]), linear("y", [m[3], m[2], m[1]], [0, 1]), linear("z", [m[4], m[3], m[1]], [0, 1]), linear("v", [LILAC, PURPLE, PLUM], [0, 1])) +
     row("x", 46, w, 0) + row("y", 38, w * 0.9, 0.5) + row("z", 29, w * 0.8, 0) + row("v", 19, w * 0.65, 0.5) + circle(48, 48, 4.5, m[4])
   );
+};
+const opens = (at: number, turned: number) => ({
+  origin: "48px 48px",
+  frames: `0%,100%{transform:none}22%,${at * 100 - 4}%{transform:scale(.22) rotate(${turned}deg)}${at * 100 + 18}%{transform:scale(1.07) rotate(${-turned / 10}deg)}`,
+});
+export const dahliaScene: Scene = {
+  // It closes, then opens row after row, from the heart.
+  rowv: opens(0.3, 60),
+  rowz: opens(0.42, -60),
+  rowy: opens(0.54, 60),
+  rowx: opens(0.66, -60),
 };
 
 /** A star of liquid metal, from the year 2000. */
@@ -287,9 +411,9 @@ export const chrome: Draw = (m, t) => {
 export const tarot: Draw = (m, t) => {
   const thin = `fill="none" stroke="${m[2]}"`;
   const emblem = [
-    repeat(16, (i) => polygon([polar(14, (i / 16) * TURN - 0.13, 48, 46), polar(i % 2 ? 20 : 25, (i / 16) * TURN, 48, 46), polar(14, (i / 16) * TURN + 0.13, 48, 46)], i % 2 ? LILAC : m[2])) + circle(48, 46, 12.5, "url(#b)"),
-    path("M56 24A23 23 0 1 0 69 57A19 19 0 0 1 56 24Z", "url(#b)") + star(64, 41, 5.5, LILAC, 4, 0.35) + circle(60, 28, 1.3, m[4]),
-    star(48, 46, 25, "url(#b)", 8, 0.42) + star(48, 46, 13, PURPLE, 8, 0.42) + circle(48, 46, 3, "#fff") + sparkle(29, 26, 5, LILAC) + sparkle(67, 26, 5, LILAC),
+    part("sun", repeat(16, (i) => polygon([polar(14, (i / 16) * TURN - 0.13, 48, 46), polar(i % 2 ? 20 : 25, (i / 16) * TURN, 48, 46), polar(14, (i / 16) * TURN + 0.13, 48, 46)], i % 2 ? LILAC : m[2]))) + circle(48, 46, 12.5, "url(#b)"),
+    part("moon", path("M56 24A23 23 0 1 0 69 57A19 19 0 0 1 56 24Z", "url(#b)")) + part("twinkle", star(64, 41, 5.5, LILAC, 4, 0.35)) + circle(60, 28, 1.3, m[4]),
+    part("star", star(48, 46, 25, "url(#b)", 8, 0.42)) + part("heart", star(48, 46, 13, PURPLE, 8, 0.42)) + circle(48, 46, 3, "#fff") + sparkle(29, 26, 5, LILAC) + sparkle(67, 26, 5, LILAC),
   ][t]!;
   return (
     defs(linear("b", [m[4], m[2], m[1]]), linear("n", [PLUM, NIGHT, INK], [0.2, 1]), shadow("s", 1.5, 1.5, 0.5)) +
@@ -297,4 +421,12 @@ export const tarot: Draw = (m, t) => {
     emblem +
     `<path d="M27 79Q34 73 41 79T55 79T69 79" ${thin} stroke-width="1.8"/>` + repeat(t + 1, (i) => circle(48 + (i - t / 2) * 6, 15, 1.6, m[3]))
   );
+};
+export const tarotScene: Scene = {
+  // Once the card is turned, what it shows wakes up.
+  sun: { origin: "48px 46px", frames: "0%,35%{transform:none}60%{transform:rotate(60deg) scale(1.12)}100%{transform:rotate(135deg)}" },
+  moon: { origin: "48px 46px", frames: "0%,35%,100%{transform:none}52%{transform:rotate(-24deg)}74%{transform:rotate(16deg)}" },
+  twinkle: { origin: "64px 41px", frames: "0%,35%,100%{transform:none}55%{transform:scale(1.7) rotate(45deg)}70%{transform:scale(.6) rotate(45deg)}85%{transform:scale(1.5) rotate(90deg)}" },
+  star: { origin: "48px 46px", frames: "0%,35%{transform:none}65%{transform:rotate(100deg) scale(.86)}100%{transform:rotate(180deg)}" },
+  heart: { origin: "48px 46px", frames: "0%,35%{transform:none}65%{transform:rotate(-100deg) scale(1.3)}100%{transform:rotate(-180deg)}" },
 };

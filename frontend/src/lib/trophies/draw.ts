@@ -57,7 +57,7 @@ export const grain = (a: number, b = 0) => Math.abs(Math.sin(a * 12.9898 + b * 7
 export function eye(cx: number, cy: number, r: number, { fill = PURPLE, gaze = [0.36, -0.12] as Point, wink = false } = {}) {
   if (wink) return `<path d="M${cx - r * 0.8} ${cy + r * 0.2}Q${cx} ${cy - r * 0.75} ${cx + r * 0.8} ${cy + r * 0.2}" fill="none" stroke="${fill}" stroke-width="${round(r * 0.36)}" stroke-linecap="round"/>`;
   const [x, y] = [cx + gaze[0] * r, cy + gaze[1] * r];
-  return circle(cx, cy, r, fill) + circle(x, y, r * 0.4, INK) + circle(x - r * 0.12, y - r * 0.13, r * 0.14, "#fff");
+  return circle(cx, cy, r, fill) + part("pupil", circle(x, y, r * 0.4, INK) + circle(x - r * 0.12, y - r * 0.13, r * 0.14, "#fff"));
 }
 export const note = (fill: string, more = "") =>
   `<g fill="${fill}" ${more}><path d="M39 31L65 25V60H59.5V37L44.5 40.5V65H39Z"/><ellipse cx="37" cy="65" rx="8" ry="6" transform="rotate(-18 37 65)"/><ellipse cx="57.5" cy="60" rx="8" ry="6" transform="rotate(-18 57.5 60)"/></g>`;
@@ -66,5 +66,9 @@ export const defs = (...content: string[]) => `<defs>${content.join("")}</defs>`
 export const path = (d: string, fill: string, more = "") => `<path d="${d}" fill="${fill}" ${more}/>`;
 export const stroke = (d: string, colour: string, width: number, more = "") => path(d, "none", `stroke="${colour}" stroke-width="${width}" ${more}`);
 export const group = (more: string, content: string) => `<g ${more}>${content}</g>`;
+/** A piece of a drawing that its scene moves, by this name. */
+export const part = (name: string, content: string) => group(`class="${name}"`, content);
+/** Only seen while the scene plays. */
+export const hidden = (name: string, content: string) => group(`class="${name}" opacity="0"`, content);
 export const shadow = (id: string, dy = 2, blur = 2, opacity = 0.45) =>
   `<filter id="${id}" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="${dy}" stdDeviation="${blur}" flood-color="#000" flood-opacity="${opacity}"/></filter>`;
