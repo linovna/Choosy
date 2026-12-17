@@ -141,8 +141,8 @@ answers bring one to three points of order: no record rewards them.
 | Groups | Personal rating around a common one | Mean of separate Elo ratings, pull to the start per person, capped weights, one fit for all. Lino had first retained capped weights, then chose one voice per person. |
 | Album of everyone | Meta-analysis of the rankings | Mean place: ignores the gaps. Mean of the ratings or of the chances: squash them. All the duels at once: a second per visit, and too sure when people differ. |
 | Standout | Lead and rarity, computed when displayed | "Two standard deviations above the mean": only measures the size of the playlist. |
-| Saying the doubt | Range of places, share of the order that is right; not built yet | Margin in points: cannot be small, and fails with the scale. |
-| Pairs that come back | Count for less, as much as the person repeats their answers; not built yet | In full: too sure on a short album. |
+| Saying the doubt | Margin in points, shown to those who ask, without promising 95%. Lino chose to keep it. | Range of places, share of the order that is right: more reliable in the simulations. |
+| Pairs that come back | Count for less, as much as the person repeats their answers; not built, to be decided | In full: too sure on a short album. |
 | Biases | Make them measurable | Correcting them by calculation before knowing their size. |
 | General ranking | Only between albums that duels link | Comparing unlinked albums: the level is not measured at all. |
 

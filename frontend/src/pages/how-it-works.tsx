@@ -78,7 +78,8 @@ export function HowItWorksPage() {
             </p>
             <p>
               <Term>The margin.</Term> 1240 ±90 means that the real rating is most likely between 1150 and 1330. This is not a
-              guarantee: with ordinary tastes, it holds a little over nine times out of ten. It shrinks as you play. You can show it from the settings.
+              guarantee: with ordinary tastes, it holds a little over nine times out of ten, and less often
+              with very clear-cut tastes or on a short album whose duels keep coming back. It shrinks as you play. You can show it from the settings.
             </p>
             <p>
               <Term>Tied for now.</Term> Two songs are tied when the gap between them is too small for their margins. With ±100 each, that is under

@@ -300,7 +300,8 @@ export function HowItWorksMathsPage() {
           <TiesFigure />
           <P>
             On simulated lists of 50 songs, 36 to 60% of the pairs are told apart after 10 duels per song, and 98 to 99.9% of those are in the right
-            order. “This one is above that one” can be said safely.
+            order. “This one is above that one” is much safer to say than “by so many points”, without ever being certain: on a
+            short album, up to about one in twenty can be wrong when you like the songs almost equally, or always answer the same pair the same way.
           </P>
           <P>
             Being tied is not transitive: A can be tied with B, and B with C, while A is clearly above C. Linking neighbours would tie the whole list
