@@ -121,11 +121,20 @@ interface Striking {
   /** Folded in eight, it becomes a rose window. */
   folded?: true;
 }
-/** The first of each is the one of the collection. */
+/**
+ * The first of each is the one of the collection. Nothing is stored: a ranking finds its coin again from its number, so
+ * changing these lists, even adding to them, changes coins that people already have.
+ */
 const STRIKINGS: [Striking[], Striking[], Striking[]] = [
   [{ motif: "diamond", numbers: [0.325, 0.285, 0.538], vary: [0.5, 0.5, 0.7], folded: true }, { motif: "swirl", numbers: [0.53, 0.608, 0.59], vary: [1, 1, 0] }, { motif: "swirl", numbers: [0.53, 0.608, 0.59], vary: [1, 1, 0], folded: true }],
   [{ motif: "flower", numbers: [0.333, 0.222, 0.082], vary: [1, 1, 0.35], folded: true }, { motif: "waves", numbers: [0.426, 0.511, 0.354], vary: [1, 1, 1] }, { motif: "waves", numbers: [0.426, 0.511, 0.354], vary: [1, 1, 1], folded: true }],
-  [{ motif: "swirl", numbers: [0.002, 0.663, 0.202], vary: [0, 0, 0] }],
+  [
+    { motif: "swirl", numbers: [0.002, 0.663, 0.202], vary: [1, 1, 0] },
+    // The same with two arms, then folded.
+    { motif: "swirl", numbers: [0.002, 0.663, 0.8], vary: [1, 1, 0] },
+    { motif: "flower", numbers: [0.333, 0.222, 0.082], vary: [1, 1, 1], folded: true },
+    { motif: "swirl", numbers: [0.002, 0.663, 0.8], vary: [1, 1, 0], folded: true },
+  ],
 ];
 
 /** Struck as the avatars are drawn: the ranking it rewards chooses one of the motifs of its metal, and its numbers. */

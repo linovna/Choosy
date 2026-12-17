@@ -24,8 +24,19 @@ test.each(Object.keys(SKINS) as SkinName[])("%s draws three different records, t
 });
 
 test("one of a kind: each ranking has its own coin", () => {
-  for (const record of ["gold", "platinum"] as const) expect(trophyUrl("coin", record, 1)).not.toBe(trophyUrl("coin", record, 2));
+  for (const record of ["gold", "platinum", "diamond"] as const) expect(trophyUrl("coin", record, 1)).not.toBe(trophyUrl("coin", record, 2));
   expect(trophyUrl("doughnut", "gold", 1)).toBe(trophyUrl("doughnut", "gold", 2));
+});
+
+test("one of a kind: a coin given once stays the same from one version to the next", () => {
+  const sum = (text: string) => [...text].reduce((total, letter) => (total * 31 + letter.charCodeAt(0)) % 1_000_003, 7);
+  expect((["gold", "platinum", "diamond"] as const).map((record) => sum([1, 42, 1234].map((ranking) => trophyUrl("coin", record, ranking)).join("")))).toMatchInlineSnapshot(`
+    [
+      453110,
+      507892,
+      566120,
+    ]
+  `);
 });
 
 test("a skin this version does not know falls back on the classic one", () => {
