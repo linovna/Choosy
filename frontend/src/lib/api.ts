@@ -614,8 +614,8 @@ export const api = {
   friends: () => request<Friends>("GET", "/friends"),
   friendRankings: (kind: Playlist["kind"], deezerId: number) =>
     request<FriendRanking[]>("GET", `/friends/rankings?kind=${kind}&deezer_id=${deezerId}`),
-  /** The whole collection; those just earned are given by this request. */
-  skins: () => request<Skin[]>("GET", "/skins"),
+  /** The whole collection; those just earned are given by this request. Some are earned at night: it tells what time it is here. */
+  skins: () => request<Skin[]>("GET", `/skins?zone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`),
   markSkinsSeen: () => request<null>("POST", "/skins/seen"),
   /** In test mode only: every skin, or only those earned again. */
   unlockSkins: (all: boolean) => request<null>(all ? "POST" : "DELETE", "/skins/all"),

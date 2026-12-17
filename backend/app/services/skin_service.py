@@ -1,17 +1,20 @@
 from collections import Counter
 from collections.abc import Iterable
+from datetime import UTC, datetime, tzinfo
 
 from fastapi import HTTPException, status
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import Integer, delete, exists, extract, func, select, update
 from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.orm import Session
 
 from app.core.ranking import RECORDS
-from app.core.skins import CLASSIC, OLD, SKINS, Feats, earned
+from app.core.skins import CLASSIC, OLD, SKINS, UNBEATEN, Feats, earned, habits
 from app.models.app_user import AppUser
 from app.models.comparison import Comparison
 from app.models.final_comparison import FinalComparison
+from app.models.invite import Invite
 from app.models.playlist import Playlist
+from app.models.playlist_track import PlaylistTrack
 from app.models.user_skin import UserSkin
 from app.schemas.skins import SkinPublic
 from app.services.friend_service import friends_of
@@ -19,10 +22,10 @@ from app.services.playlist_service import accessible_to
 
 
 class SkinService:
-    def collection(self, db: Session, *, user: AppUser) -> list[SkinPublic]:
-        """Every skin, after giving those just earned: no other moment has to think of it."""
+    def collection(self, db: Session, *, user: AppUser, zone: tzinfo = UTC) -> list[SkinPublic]:
+        """Every skin, after giving those just earned: no other moment has to think of it. `zone`: where they live."""
         seen = self._owned(db, user.user_id)
-        if missing := [name for name in earned(self._feats(db, user.user_id)) if name not in seen]:
+        if missing := [name for name in earned(self._feats(db, user.user_id, zone)) if name not in seen]:
             self._give(db, user.user_id, missing)
             seen |= dict.fromkeys(missing, False)
         return [
@@ -82,45 +85,61 @@ class SkinService:
         return {name: is_seen for name, is_seen in rows}
 
     @staticmethod
-    def _feats(db: Session, user_id: int) -> Feats:
+    def _feats(db: Session, user_id: int, zone: tzinfo = UTC) -> Feats:
         answered = (Comparison.user_id == user_id, Comparison.result != "S")
-
-        def most(by):
-            """Duels of the group that has the most."""
-            counts = select(func.count().label("n")).where(*answered).group_by(by).subquery()
-            return select(func.coalesce(func.max(counts.c.n), 0)).scalar_subquery()
-
-        duels, in_a_day, on_one, days, friends, finals = db.execute(
-            select(
-                select(func.count()).where(*answered).scalar_subquery(),
-                most(func.date(Comparison.created_at)),
-                most(Comparison.playlist_id),
-                select(func.count(func.date(Comparison.created_at).distinct())).where(*answered).scalar_subquery(),
-                select(func.count()).select_from(friends_of(user_id).subquery()).scalar_subquery(),
-                select(func.count())
-                .where(FinalComparison.user_id == user_id, FinalComparison.is_last)
-                .scalar_subquery(),
+        # By quarter of an hour, since no time zone is finer: far fewer rows than duels.
+        quarter = [extract(part, Comparison.created_at).cast(Integer) for part in ("year", "month", "day", "hour")]
+        quarter.append(extract("minute", Comparison.created_at).cast(Integer) // 15)
+        played = [
+            (ranking, datetime(year, month, day, hour, part * 15, tzinfo=UTC).astimezone(zone), duels)
+            for ranking, year, month, day, hour, part, duels in db.execute(
+                select(Comparison.playlist_id, *quarter, func.count())
+                .where(*answered)
+                .group_by(Comparison.playlist_id, *quarter)
             )
-        ).one()
+        ]
+        on_one: Counter = Counter()
+        for ranking, _, duels in played:
+            on_one[ranking] += duels
+
         # As on the home page: their rankings, and those they share.
         playlists = db.scalars(select(Playlist).where(accessible_to(user_id))).all()
+        mine = Playlist.user_id == user_id
+        undecided, friends, has_final, has_unbeaten, has_own_cover, has_own_avatar, has_invited = db.execute(
+            select(
+                select(func.count()).where(Comparison.user_id == user_id, Comparison.result == "D").scalar_subquery(),
+                select(func.count()).select_from(friends_of(user_id).subquery()).scalar_subquery(),
+                exists().where(FinalComparison.user_id == user_id, FinalComparison.is_last),
+                exists().where(
+                    PlaylistTrack.playlist_id.in_([p.playlist_id for p in playlists]),
+                    PlaylistTrack.wins >= UNBEATEN,
+                    PlaylistTrack.losses == 0,
+                ),
+                exists().where(mine, Playlist.cover_url.is_not(None)),
+                exists().where(AppUser.user_id == user_id, AppUser.avatar_design.is_not(None)),
+                exists().where(mine, Invite.playlist_id == Playlist.playlist_id),
+            )
+        ).one()
         gold = [p for p in playlists if p.nb_rounds >= RECORDS["gold"]]
         artists = Counter(p.artist for p in gold if p.artist)
         return Feats(
-            duels=duels,
-            duels_in_a_day=in_a_day,
-            duels_on_one=on_one,
-            days=days,
+            habits=habits(played),
+            duels_on_one=max(on_one.values(), default=0),
+            undecided=undecided,
             gold=len(gold),
             platinum=sum(p.nb_rounds >= RECORDS["platinum"] for p in gold),
             diamond=sum(p.nb_rounds >= RECORDS["diamond"] for p in gold),
-            playlists=sum(p.kind == "playlist" for p in gold),
             shared=sum(p.nb_members > 0 for p in gold),
             artists=len(artists),
             same_artist=max(artists.values(), default=0),
             decades=len({p.release_date.year // 10 for p in gold if p.release_date}),
             most_tracks=max((p.nb_tracks for p in gold), default=0),
+            hours=sum(p.duration_sec for p in gold) / 3600,
             has_old=any(p.release_date.year < OLD for p in gold if p.release_date),
             friends=friends,
-            has_final=finals > 0,
+            has_final=has_final,
+            has_unbeaten=has_unbeaten,
+            has_own_cover=has_own_cover,
+            has_own_avatar=has_own_avatar,
+            has_invited=has_invited,
         )

@@ -1,14 +1,16 @@
-from datetime import date, timedelta
+from dataclasses import fields
+from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 from conftest import deezer_track, sign_up
 from sqlalchemy import select, update
-from test_api import API, guest, import_playlist
+from test_api import API, guest, import_playlist, play
 from test_profiles import befriend, profile, rate
 
 from app.core.config import get_settings
-from app.core.skins import SKINS, Feats, earned
-from app.models import Album, Comparison, Playlist
+from app.core.skins import SKINS, UNBEATEN, Feats, Habits, earned, habits
+from app.models import Album, AppUser, Comparison, Playlist
 from app.services.skin_service import SkinService
 
 TRACKS = (101, 102, 103, 104)
@@ -38,19 +40,21 @@ def test_everyone_starts_with_the_classic_one(client, auth):
 
 
 def test_every_skin_can_be_earned():
-    most = Feats(*[10_000] * 13, has_old=True, friends=10_000, has_final=True)
-    assert earned(most) == list(SKINS)
+    def most(kind, **more):
+        return kind(**{f.name: f.type is bool or 10_000 for f in fields(kind) if f.name not in more}, **more)
+
+    assert earned(most(Feats, habits=most(Habits, seasons=4))) == list(SKINS)
 
 
 def test_a_record_earns_skins_for_good(client, auth, playlist_id, session_factory):
     play_all(session_factory, playlist_id, 4)
     assert owned(client, auth) == {"classic"}
     play_all(session_factory, playlist_id, 5)
-    assert owned(client, auth) == {"classic", "doughnut", "cassette"}
+    assert owned(client, auth) == {"classic", "doughnut"}
     play_all(session_factory, playlist_id, 20)
-    assert owned(client, auth) == {"classic", "doughnut", "cassette", "glass", "gem"}
+    assert owned(client, auth) == {"classic", "doughnut", "glass", "gem", "crown"}
     assert client.delete(f"{API}/playlists/{playlist_id}", headers=auth).status_code == 200
-    assert owned(client, auth) == {"classic", "doughnut", "cassette", "glass", "gem"}
+    assert owned(client, auth) == {"classic", "doughnut", "glass", "gem", "crown"}
 
 
 def test_albums_count_by_artist_and_by_decade(client, auth, deezer, session_factory):
@@ -62,28 +66,75 @@ def test_albums_count_by_artist_and_by_decade(client, auth, deezer, session_fact
         with session_factory() as db:
             db.execute(update(Album).where(Album.album_id == i).values(release_date=date(year, 1, 1)))
             db.commit()
-    assert {"coin", "ticket", "pick", "globe"} <= owned(client, auth)
-    assert not {"cat", "cassette", "turntable"} & owned(client, auth)
+    assert {"turntable", "ticket", "pick"} <= owned(client, auth)
+    assert not {"cat", "cassette"} & owned(client, auth)
 
 
-def test_many_duels_in_a_day_or_on_one_ranking_count(client, auth, playlist_id, session_factory):
-    for _ in range(5):
-        pair = client.get(f"{API}/matchups/next", params={"playlist_id": playlist_id}, headers=auth).json()
-        a, b = (pair[side]["track"]["track_id"] for side in ("track_a", "track_b"))
-        answer = {"playlist_id": playlist_id, "track_a_id": a, "track_b_id": b, "result": "A"}
-        assert client.post(f"{API}/matchups/result", json=answer, headers=auth).status_code == 200
+def at(*when, ranking=1, duels=1):
+    return ranking, datetime(*when), duels
+
+
+@pytest.mark.parametrize(
+    ("played", "name", "value"),
+    [
+        ([at(2026, 5, 4, 1)], "at_night", False),
+        ([at(2026, 5, 4, 2)], "at_night", True),
+        ([at(2026, 5, 4, 6)], "at_night", False),
+        ([at(2026, 5, 9, 20)], "on_saturday_night", False),
+        ([at(2026, 5, 9, 21)], "on_saturday_night", True),
+        ([at(2026, 5, 10, 1)], "on_saturday_night", True),
+        ([at(2026, 5, 10, 21)], "on_saturday_night", False),
+        ([at(2026, 5, 4, 0), at(2026, 5, 5, 12)], "at_noon_and_midnight", False),
+        ([at(2026, 5, 4, 0), at(2026, 5, 4, 12, ranking=2)], "at_noon_and_midnight", True),
+        ([at(2026, 2, 13, 9)], "on_friday_13", True),
+        ([at(2026, 5, 13, 9)], "on_friday_13", False),
+        ([at(2026, 12, 24, 9)], "at_christmas", False),
+        ([at(2026, 12, 31, 9)], "at_christmas", True),
+        ([at(2026, 2, 27), at(2026, 2, 28), at(2026, 3, 1), at(2026, 3, 3)], "days_in_a_row", 3),
+        ([at(2025, 12, 1), at(2026, 2, 1), at(2026, 3, 1), at(2026, 6, 1)], "seasons", 3),
+        ([at(2026, 1, 1), at(2026, 1, 20, ranking=2), at(2026, 1, 31)], "away", 30),
+        ([at(2026, 1, 1, duels=3), at(2026, 1, 1, 9, ranking=2, duels=4), at(2026, 1, 2)], "in_a_day", 7),
+    ],
+)
+def test_when_someone_plays(played, name, value):
+    assert getattr(habits(played), name) == value
+
+
+def test_duels_count_on_the_clock_of_the_person(client, auth, playlist_id, session_factory):
+    for result in "AAAAD":
+        play(client, auth, playlist_id, result)
     with session_factory() as db:
-        user_id = db.scalar(select(Playlist.user_id).where(Playlist.playlist_id == playlist_id))
-        duels = db.scalars(select(Comparison).where(Comparison.user_id == user_id)).all()
-        assert len(duels) == 5
-        feats = SkinService._feats(db, user_id)
-        assert (feats.duels_in_a_day, feats.duels_on_one, feats.days) == (5, 5, 1)
-        # Half of them on another day.
-        for duel in duels[::2]:
-            duel.created_at -= timedelta(days=3)
-        db.flush()
-        feats = SkinService._feats(db, user_id)
-        assert (feats.duels_in_a_day, feats.duels_on_one, feats.days) == (3, 5, 2)
+        for i, duel in enumerate(db.scalars(select(Comparison))):
+            # On a Friday, at 23:50 and 0:10 in London, hence the same night in Paris.
+            duel.created_at = datetime(2026, 1, 9, 23, 50, tzinfo=UTC) + timedelta(minutes=20 * (i % 2))
+        db.commit()
+        user_id = db.scalar(select(Playlist.user_id))
+        there, here = (SkinService._feats(db, user_id, ZoneInfo(name)) for name in ("Europe/London", "Europe/Paris"))
+    assert (there.habits.duels, there.habits.days, there.habits.in_a_day) == (5, 2, 3)
+    assert (here.habits.duels, here.habits.days, here.habits.in_a_day) == (5, 1, 5)
+    assert (here.duels_on_one, here.undecided) == (5, 1)
+
+    def awake(zone):
+        return "owl" in {
+            s["name"] for s in client.get(f"{API}/skins?zone={zone}", headers=auth).json() if s["is_earned"]
+        }
+
+    assert not awake("Europe/Paris")
+    assert not awake("Nowhere/Unknown")
+    assert awake("Asia/Kolkata")
+
+
+def test_what_one_makes_earns_skins(client, auth, playlist_id, session_factory):
+    play_all(session_factory, playlist_id, UNBEATEN - 1)
+    assert not {"crown", "cassette", "bauhaus", "foil"} & owned(client, auth)
+    play_all(session_factory, playlist_id, UNBEATEN)
+    with session_factory() as db:
+        db.execute(update(Playlist).values(cover_url="https://example.com/cover.jpg"))
+        db.execute(update(AppUser).values(avatar_design="spiral"))
+        db.commit()
+    link = client.post(f"{API}/playlists/{playlist_id}/invites", json={"befriends": False}, headers=auth)
+    assert link.status_code in (200, 201), link.text
+    assert {"crown", "cassette", "bauhaus", "foil"} <= owned(client, auth)
 
 
 def test_friends_and_shared_rankings_count_for_both(client, auth, playlist_id, session_factory):
@@ -101,7 +152,7 @@ def test_friends_and_shared_rankings_count_for_both(client, auth, playlist_id, s
 def test_a_skin_is_new_until_the_collection_is_opened(client, auth, playlist_id, session_factory):
     play_all(session_factory, playlist_id, 5)
     for _ in range(2):
-        assert {name for name, skin in skins(client, auth).items() if skin["is_new"]} == {"doughnut", "cassette"}
+        assert {name for name, skin in skins(client, auth).items() if skin["is_new"]} == {"doughnut"}
     assert client.post(f"{API}/skins/seen", headers=auth).status_code == 204
     assert not any(skin["is_new"] for skin in skins(client, auth).values())
 
@@ -115,7 +166,7 @@ def test_one_wears_only_what_one_earned(client, auth, playlist_id, session_facto
     # Other people see it on the profile, with the rest of the collection.
     seen = profile(client, sign_up(client, "max"), "lea")
     assert seen["user"]["record_skin"] == "doughnut"
-    assert seen["skins"] == ["cassette", "doughnut"]
+    assert seen["skins"] == ["doughnut"]
     assert choose(client, auth, "classic").status_code == 200
 
 

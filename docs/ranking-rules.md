@@ -109,9 +109,11 @@ over, then platinum, then diamond. Each one takes twice as many duels as the one
 
 ### Skins
 
-Records can change their look. Each skin draws the three of them its own way, and is earned by a feat: so many duels or records,
-an artist or four decades explored, a hundred duels in a day, a friend, a final (`backend/app/core/skins.py`).
+Records can change their look. Each skin draws the three of them its own way, and is earned by a feat (`backend/app/core/skins.py`).
 
+- Few feats only count duels or records. The others are ways of living with the app, if possible with a link to the drawing: the owl
+  plays between 2 and 6 in the morning, the crown goes to a song that nobody beats, the arcana to a Friday the 13th.
+- Hours and days are those of the clock of the person, which the browser tells.
 - A feat is told before it is done; what it gives shows only as an outline.
 - A skin is earned for good, even if the record or the ranking behind it goes. A better record counts for the lower ones.
 - Shared rankings count for each person who ranks them.

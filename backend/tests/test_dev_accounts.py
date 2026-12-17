@@ -97,8 +97,8 @@ def test_alice_has_every_record_and_bob_a_collection_to_open(client, deezer, tes
     assert records == {"diamond": 1, "platinum": 2, "gold": 5}
     assert client.get(f"{API}/final", headers=headers).json()["is_decided"]
     earned, new = skins("Alice")
-    assert earned >= {"gem", "glass", "turntable", "cherries"}
-    assert new == {"tarot"}, "the final was played after the last visit"
+    assert earned >= {"gem", "glass", "doughnut", "cherries"}
+    assert new == {"cup"}, "the final was played after the last visit"
     earned, new = skins("Bob")
     assert new == earned - {"classic"}
     final = client.get(f"{API}/final", headers=headers_of(client, "Bob")).json()

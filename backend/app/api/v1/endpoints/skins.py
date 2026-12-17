@@ -1,4 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from datetime import UTC, tzinfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -12,10 +15,22 @@ from app.services.skin_service import SkinService
 router = APIRouter()
 
 
+def _zone(name: str) -> tzinfo:
+    """UTC for a name unknown here: a browser may know newer ones."""
+    try:
+        return ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError, OSError):
+        return UTC
+
+
 @router.get("/skins", response_model=list[SkinPublic])
-def list_skins(db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)) -> list[SkinPublic]:
+def list_skins(
+    zone: str = Query(default="UTC", max_length=64, description="Time zone of the browser, such as Europe/Paris"),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+) -> list[SkinPublic]:
     """The whole collection. Those just earned are given here."""
-    return SkinService().collection(db, user=current_user)
+    return SkinService().collection(db, user=current_user, zone=_zone(zone))
 
 
 @router.post("/skins/seen", status_code=status.HTTP_204_NO_CONTENT)

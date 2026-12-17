@@ -11,3 +11,5 @@ httpx>=0.27
 pillow>=11
 numpy>=2
 pgvector>=0.4
+# The time zones, for a server whose system has none.
+tzdata
