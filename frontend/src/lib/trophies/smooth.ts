@@ -1,25 +1,7 @@
-/** The trophies drawn with curves. Each one has its own technique: paper, glass, thread, neon. */
+/** The trophies drawn with curves. Each one has its own technique: glass, neon, ink, liquid metal. */
 import {
-  blob, CENTRE, circle, eye, grain, INK, LILAC, line, linear, NIGHT, note, PLUM, polar, polygon, PURPLE, radial, repeat, ring, sparkle, star, times, TURN, type Draw,
+  blob, circle, defs, type Draw, eye, grain, group, INK, LILAC, line, linear, NIGHT, path, PLUM, polar, polygon, PURPLE, radial, repeat, ring, shadow, sparkle, star, stroke, times, TURN,
 } from "@/lib/trophies/draw";
-
-const defs = (...content: string[]) => `<defs>${content.join("")}</defs>`;
-const path = (d: string, fill: string, more = "") => `<path d="${d}" fill="${fill}" ${more}/>`;
-const stroke = (d: string, colour: string, width: number, more = "") => path(d, "none", `stroke="${colour}" stroke-width="${width}" ${more}`);
-const group = (more: string, content: string) => `<g ${more}>${content}</g>`;
-const shadow = (id: string, dy = 2, blur = 2, opacity = 0.45) =>
-  `<filter id="${id}" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="${dy}" stdDeviation="${blur}" flood-color="#000" flood-opacity="${opacity}"/></filter>`;
-
-/** Sheets of paper cut one above the other, down to the purple at the bottom. */
-export const paper: Draw = (m, t) => {
-  const lobes = [5, 6, 8][t]!;
-  const sheets = [m[4], m[3], m[2], m[1], m[0]];
-  return (
-    defs(shadow("s", 1.5, 1.6, 0.5)) +
-    sheets.map((colour, i) => path(blob((a) => (44 - i * 7.2) * (1 + 0.075 * Math.cos(lobes * a + i * 0.75))), colour, 'filter="url(#s)"')).join("") +
-    circle(CENTRE, CENTRE, 8.5, PURPLE, 'filter="url(#s)"') + circle(CENTRE, CENTRE, 3, INK)
-  );
-};
 
 /** A stone seen from above. The higher the record, the more sides it has. */
 const gemFacets = (n: number) => {
@@ -101,20 +83,6 @@ export const origami: Draw = (m, t) => {
     face([[38, 56], [70, 2], [52, 62]], m[4]) +
     face([[52, 62], [70, 2], [66, 54]], m[3]) +
     (t === 2 ? sparkle(84, 14, 9) + sparkle(14, 74, 6, LILAC) : t === 1 ? sparkle(84, 16, 6) : "")
-  );
-};
-
-/** Wax pressed with a stamp. */
-export const seal: Draw = (m, t) => {
-  const edge = (r: number) => blob((a) => r + 1.9 * Math.sin(5 * a + 1) + 1.3 * Math.sin(8 * a + 4) + 0.9 * Math.sin(13 * a), 110);
-  const stamp = [note, (c: string) => star(48, 48, 22, c), (c: string) => polygon([[34, 33], [62, 33], [72, 45], [48, 70], [24, 45]], c)][t]!;
-  return (
-    defs(radial("w", [m[3], m[2], m[1]], [0.32, 0.26], 0.85), linear("d", [m[0], m[2]]), shadow("s", 1.5, 1.5, 0.5)) +
-    path(edge(42), "url(#w)", 'filter="url(#s)"') +
-    stroke(edge(39.5), m[4], 1.4, 'opacity=".55" stroke-dasharray="70 400" stroke-dashoffset="-150" stroke-linecap="round"') +
-    circle(48, 48, 31, m[1], 'opacity=".75"') + circle(48, 49, 30, "url(#w)") +
-    ring(27, m[1], 1, 'stroke-dasharray=".1 3.3" stroke-linecap="round"') +
-    group('transform="translate(0 1.5)"', stamp(m[4])) + group('transform="translate(0 -1)"', stamp(m[0])) + stamp(m[1])
   );
 };
 
@@ -232,38 +200,6 @@ export const look: Draw = (m, t) => {
         repeat(3, (i) => `<circle cx="${cx}" cy="48" r="${12 + i * 3.2}" fill="none" stroke="${m[0]}" stroke-width=".8" opacity=".35"/>`) +
         circle(cx + 7, 45, 9, INK) + (t === 2 ? sparkle(cx + 6, 44, 7) : circle(cx + 4, 42, 3, "#fff"));
   return defs(radial("b", [m[4], m[3], m[2], m[1]], [0.3, 0.26], 0.85)) + one(24.5, false) + one(71.5, t === 1) + (t === 2 ? sparkle(48, 14, 10, LILAC) + sparkle(14, 82, 7, LILAC) + sparkle(84, 80, 5) : "");
-};
-
-/** A record with ears: it purrs at thirty-three turns a minute. */
-export const cat: Draw = (m, t) => (
-  defs(radial("b", [m[3], m[2], m[1]], [0.34, 0.28], 0.8), linear("e", [m[3], m[1]])) +
-  path("M13 45L15 8Q16 4 20 7L46 24ZM83 45L81 8Q80 4 76 7L50 24Z", "url(#e)", `stroke="url(#e)" stroke-width="3" stroke-linejoin="round"`) +
-  path("M19 34L20 14L36 25ZM77 34L76 14L60 25Z", PURPLE) +
-  circle(48, 54, 38, "url(#b)") +
-  repeat(4, (i) => `<circle cx="48" cy="54" r="${36 - i * 3}" fill="none" stroke="${m[0]}" stroke-width=".9" opacity=".3"/>`) +
-  eye(33, 50, 12.5, { gaze: [0.2, 0] }) + eye(63, 50, 12.5, { gaze: [-0.2, 0], wink: t === 1 }) +
-  path("M44 64H52L48 68.5Z", m[0], `stroke="${m[0]}" stroke-width="2" stroke-linejoin="round"`) +
-  stroke("M48 69Q48 75 41 74M48 69Q48 75 55 74", m[0], 2, 'stroke-linecap="round"') +
-  stroke("M8 62L22 65M8 73L22 71M88 62L74 65M88 73L74 71", m[4], 1.5, 'stroke-linecap="round"') +
-  (t === 2 ? star(48, 27, 8, "#fff", 4, 0.35) : "")
-);
-
-/** Sewn on a jacket. */
-export const patch: Draw = (m, t) => {
-  const motif = [
-    "M48 72C28 58 24 47 29 38C34 30 45 32 48 41C51 32 62 30 67 38C72 47 68 58 48 72Z",
-    "M54 21L30 52H45L41 76L67 42H51Z",
-    "M48 20L55.5 39L76 40L60 53L65.5 73L48 62L30.5 73L36 53L20 40L40.5 39Z",
-  ][t]!;
-  const threads = (y0: number, step: number, colour: string, width: number, skew: number) =>
-    repeat(Math.ceil(96 / step), (i) => stroke(`M0 ${y0 + i * step}L96 ${y0 + i * step - skew}`, colour, width, `stroke-dasharray="${5 + 3 * grain(i)} .9" stroke-dashoffset="${(grain(i, 2) * 9).toFixed(1)}"`));
-  return (
-    defs(`<clipPath id="c"><circle cx="48" cy="48" r="39"/></clipPath><clipPath id="m"><path d="${motif}"/></clipPath>`, shadow("s", 1, 1, 0.6)) +
-    circle(48, 48, 44, m[0]) + circle(48, 48, 40, NIGHT) +
-    group('clip-path="url(#c)"', threads(0, 2.2, PLUM, 1.7, 0)) +
-    group('filter="url(#s)"', path(motif, m[1]) + group('clip-path="url(#m)"', threads(0, 2, m[2], 1.6, -24) + threads(1, 6, m[3], 1.3, -24))) +
-    repeat(84, (i) => { const a = (i / 84) * TURN; return stroke(line([polar(38.5, a), polar(45.5, a + 0.05)]), m[i % 3 ? 2 : 3]!, 2.5, 'stroke-linecap="round"'); })
-  );
 };
 
 /** Circles, quarters and squares, as in Dessau. */

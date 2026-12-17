@@ -61,3 +61,10 @@ export function eye(cx: number, cy: number, r: number, { fill = PURPLE, gaze = [
 }
 export const note = (fill: string, more = "") =>
   `<g fill="${fill}" ${more}><path d="M39 31L65 25V60H59.5V37L44.5 40.5V65H39Z"/><ellipse cx="37" cy="65" rx="8" ry="6" transform="rotate(-18 37 65)"/><ellipse cx="57.5" cy="60" rx="8" ry="6" transform="rotate(-18 57.5 60)"/></g>`;
+
+export const defs = (...content: string[]) => `<defs>${content.join("")}</defs>`;
+export const path = (d: string, fill: string, more = "") => `<path d="${d}" fill="${fill}" ${more}/>`;
+export const stroke = (d: string, colour: string, width: number, more = "") => path(d, "none", `stroke="${colour}" stroke-width="${width}" ${more}`);
+export const group = (more: string, content: string) => `<g ${more}>${content}</g>`;
+export const shadow = (id: string, dy = 2, blur = 2, opacity = 0.45) =>
+  `<filter id="${id}" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="${dy}" stdDeviation="${blur}" flood-color="#000" flood-opacity="${opacity}"/></filter>`;

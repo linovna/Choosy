@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { session, type Skin, type User } from "@/lib/api";
@@ -25,16 +25,16 @@ test.each(Object.keys(SKINS) as SkinName[])("%s draws three different records, t
 
 test("one of a kind: each ranking has its own coin", () => {
   expect(trophyUrl("coin", "gold", 1)).not.toBe(trophyUrl("coin", "gold", 2));
-  expect(trophyUrl("paper", "gold", 1)).toBe(trophyUrl("paper", "gold", 2));
+  expect(trophyUrl("doughnut", "gold", 1)).toBe(trophyUrl("doughnut", "gold", 2));
 });
 
 test("a skin this version does not know falls back on the classic one", () => {
-  expect([skinOf("paper"), skinOf("from the future"), skinOf("toString"), skinOf(null)]).toEqual(["paper", "classic", "classic", "classic"]);
+  expect([skinOf("doughnut"), skinOf("from the future"), skinOf("toString"), skinOf(null)]).toEqual(["doughnut", "classic", "classic", "classic"]);
 });
 
 test("a new skin is announced at home, worn in the collection, and shown on the covers", async () => {
   let me = lea;
-  let skins = [skin("classic", { how: null }), skin("paper", { is_new: true }), skin("gem", { is_earned: false }), skin("unknown")];
+  let skins = [skin("classic", { how: null }), skin("doughnut", { is_new: true }), skin("gem", { is_earned: false }), skin("unknown")];
   const calls = fakeApi({
     "GET /users/me": () => me,
     "GET /playlists": () => [playlist({ placement_progress: 1, nb_rounds: 5 })],
@@ -46,24 +46,24 @@ test("a new skin is announced at home, worn in the collection, and shown on the 
     "PUT /users/me/skin": (body) => (me = { ...me, record_skin: (body as { skin: string }).skin }),
   });
   const { navigate } = renderApp("/");
-  await userEvent.click(await screen.findByRole("link", { name: "New skin: Cut paper" }));
+  await userEvent.click(await screen.findByRole("link", { name: "New skin: Doughnut" }));
 
-  const paper = await screen.findByRole("radio", { name: /Cut paper/ });
-  expect(within(paper).getByText("New")).toBeInTheDocument();
+  const doughnut = await screen.findByRole("radio", { name: /Doughnut/ });
+  expect(within(doughnut).getByText("New")).toBeInTheDocument();
   expect(screen.getByRole("radio", { name: /^Classic/ })).toBeChecked();
   expect(screen.getByText("How to get gem")).toBeInTheDocument();
   expect(screen.getAllByRole("radio")).toHaveLength(2);
   // What each one was earned for stays there.
-  expect(within(paper).getByText("How to get paper")).toBeInTheDocument();
+  expect(within(doughnut).getByText("How to get doughnut")).toBeInTheDocument();
   await waitFor(() => expect(calls.map((c) => c.key)).toContain("POST /skins/seen"));
 
-  await userEvent.click(paper);
-  expect(paper).toBeChecked();
-  await waitFor(() => expect(calls.find((c) => c.key === "PUT /users/me/skin")?.body).toEqual({ skin: "paper" }));
+  await userEvent.click(doughnut);
+  expect(doughnut).toBeChecked();
+  await waitFor(() => expect(calls.find((c) => c.key === "PUT /users/me/skin")?.body).toEqual({ skin: "doughnut" }));
 
   await navigate("/music");
   const badge = await screen.findByRole("img", { name: "gold record" });
-  expect(badge.querySelector("img")).toHaveAttribute("src", trophyUrl("paper", "gold"));
+  expect(badge.querySelector("img")).toHaveAttribute("src", trophyUrl("doughnut", "gold"));
   expect(screen.queryByRole("link", { name: /New skin/ })).not.toBeInTheDocument();
 });
 
@@ -81,9 +81,27 @@ test("a trophy moves in its own way when the pointer comes over its card", async
   Reflect.deleteProperty(HTMLElement.prototype, "animate");
 });
 
+test("a skin with a scene plays it under the pointer, then comes back to rest", async () => {
+  Element.prototype.animate = vi.fn<Element["animate"]>(() => ({}) as Animation);
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
+  fakeApi({ "GET /users/me": () => lea, "GET /playlists": () => [], "GET /skins": () => [skin("classic"), skin("cat")] });
+  renderApp("/collection");
+  const card = await screen.findByRole("radio", { name: /^Purring record/ });
+  const gold = card.querySelector("img")!;
+  const still = trophyUrl("cat", "gold");
+  vi.useFakeTimers();
+  fireEvent(card.closest(".group")!, new Event("pointerenter"));
+  act(() => void vi.advanceTimersByTime(300));
+  expect(decodeURIComponent(gold.src)).toContain("@keyframes tail");
+  act(() => void vi.advanceTimersByTime(MOTIONS.purr.ms + 400));
+  expect(gold).toHaveAttribute("src", still);
+  vi.useRealTimers();
+  Reflect.deleteProperty(Element.prototype, "animate");
+});
+
 test("the wall mixes the skins found, and a new one does not shuffle it", () => {
   const rankings = Array.from({ length: 40 }, (_, i) => i * 7 + 3);
-  const found: SkinName[] = ["classic", "paper", "gem", "neon", "cat", "heart", "coin", "owl"];
+  const found: SkinName[] = ["classic", "doughnut", "gem", "neon", "cat", "heart", "coin", "owl"];
   const wall = wallSkins(rankings, "gem", found);
   expect(wall[0]).toBe("gem");
   expect(new Set(wall).size).toBe(found.length);
@@ -98,7 +116,7 @@ test("the wall mixes the skins found, and a new one does not shuffle it", () => 
   expect(after).toContain("disco");
   expect(after.filter((name, i) => name === wall[i]).length).toBeGreaterThan(8);
   expect(wallSkins([1, 2, 3], "classic", ["classic"])).toEqual(["classic", "classic", "classic"]);
-  expect(wallSkins([1, 2], "paper", [])).toEqual(["paper", "paper"]);
+  expect(wallSkins([1, 2], "doughnut", [])).toEqual(["doughnut", "doughnut"]);
 });
 
 test("the facets that flash are drawings too", () => {
@@ -108,8 +126,8 @@ test("the facets that flash are drawings too", () => {
 
 test("the records hang on the wall, the rarest first, with the closest one to earn", async () => {
   fakeApi({
-    "GET /users/me": () => ({ ...lea, record_skin: "paper" }),
-    "GET /skins": () => [skin("classic"), skin("paper", { is_new: true })],
+    "GET /users/me": () => ({ ...lea, record_skin: "doughnut" }),
+    "GET /skins": () => [skin("classic"), skin("doughnut", { is_new: true })],
     "GET /playlists": () => [
       playlist({ playlist_id: 1, title: "Blonde", placement_progress: 1, nb_rounds: 5, nb_comparisons: 40 }),
       playlist({ playlist_id: 2, title: "SOS", placement_progress: 1, nb_rounds: 20, nb_comparisons: 1 }),
@@ -122,7 +140,7 @@ test("the records hang on the wall, the rarest first, with the closest one to ea
   expect(wall.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/playlists/2", "/playlists/1", "/playlists/3/duel"]);
   const [first, , last] = wall.getAllByRole("listitem");
   expect(first).toHaveTextContent("SOSdiamond · 1 duel");
-  expect(first!.querySelector(`img[src="${trophyUrl("paper", "diamond", 2)}"]`)).toBeInTheDocument();
+  expect(first!.querySelector(`img[src="${trophyUrl("doughnut", "diamond", 2)}"]`)).toBeInTheDocument();
   expect(last).toHaveTextContent("AM1 duel to gold");
   // The new skin is told on its tab, and stays new until it is opened.
   expect(await screen.findByRole("link", { name: /^Skins\s*New$/ })).toHaveAttribute("href", "/collection");
@@ -166,11 +184,11 @@ test("a skin that could not be worn is taken off", async () => {
   fakeApi({
     "GET /users/me": () => lea,
     "GET /playlists": () => [],
-    "GET /skins": () => [skin("classic"), skin("paper")],
+    "GET /skins": () => [skin("classic"), skin("doughnut")],
     "PUT /users/me/skin": () => Response.json({ detail: "You haven't earned this skin yet" }, { status: 403 }),
   });
   renderApp("/collection");
-  await userEvent.click(await screen.findByRole("radio", { name: /^Cut paper/ }));
+  await userEvent.click(await screen.findByRole("radio", { name: /^Doughnut/ }));
   expect(await screen.findByText("You haven't earned this skin yet")).toBeInTheDocument();
   expect(screen.getByRole("radio", { name: /^Classic/ })).toBeChecked();
 });

@@ -110,7 +110,7 @@ over, then platinum, then diamond. Each one takes twice as many duels as the one
 ### Skins
 
 Records can change their look. Each skin draws the three of them its own way, and is earned by a feat: so many duels or records,
-an artist or four decades explored, a friend, a final (`backend/app/core/skins.py`).
+an artist or four decades explored, a hundred duels in a day, a friend, a final (`backend/app/core/skins.py`).
 
 - A feat is told before it is done; what it gives shows only as an outline.
 - A skin is earned for good, even if the record or the ranking behind it goes. A better record counts for the lower ones.

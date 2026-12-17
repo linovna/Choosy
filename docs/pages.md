@@ -407,7 +407,8 @@ Skins (`/collection`), where it opens, with a dot on the tab while some are new:
 
 - At the top, the gold, the platinum and the diamond in the skin worn, large enough to see every detail: the one place for that. They
   stay beside the title, so that the collection shows at once. On a phone, they are under it.
-- Each skin has its own motion, like the record that turns: the heart beats, the disco ball swings. It plays when the pointer comes
+- Each skin has its own motion, like the record that turns: the heart beats, the disco ball swings. For some, each part plays its
+  role: the kitten kneads its record, the flame dances, the doughnut is bitten, then whole again. It plays when the pointer comes
   over the card, here as on every cover, and when the skin is chosen. Not with "reduce motion".
 - A diamond does more, whatever its skin, since it is hard to earn: it swells and glows, a light split as by a prism crosses it, sparks
   fly, and the facets of the cut stone and of the disco ball flash. On the wall, it also sparkles on its own.

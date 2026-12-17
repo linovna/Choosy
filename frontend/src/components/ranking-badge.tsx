@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import type { Playlist, RecordName } from "@/lib/api";
 import { compact, percent, plural } from "@/lib/format";
 import { RECORD_NAMES, recordOf } from "@/lib/ranking";
-import { skinNamed, skinOf, trophyFacets, trophyUrl } from "@/lib/trophies";
+import { skinNamed, skinOf, trophyFacets, trophyScene, trophyUrl } from "@/lib/trophies";
 import { play } from "@/lib/trophies/motions";
 import { WornSkin } from "@/lib/worn-skin";
 
@@ -35,24 +35,39 @@ interface RecordDiscProps {
 export function RecordDisc({ record, skin, ranking, arrives, delay = 0, twinkles = false, className }: RecordDiscProps) {
   const worn = use(WornSkin);
   const name = skinOf(skin === undefined ? worn : skin);
-  const { motion } = skinNamed(name);
+  const { motion, scene } = skinNamed(name);
+  const hasScene = scene !== undefined;
+  const url = trophyUrl(name, record, ranking);
   const disc = useRef<HTMLElement>(null);
   const diamond = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const { current } = disc;
     if (!current) return;
+    const image = current instanceof HTMLImageElement ? current : current.querySelector("img");
+    let timers: number[] = [];
     const moveAfter = (wait: number) => {
       const ms = play(current, motion, wait);
-      if (ms && diamond.current) shine(diamond.current, ms, wait);
+      if (!ms) return;
+      if (diamond.current) shine(diamond.current, ms, wait);
+      if (!image || !url || !hasScene) return;
+      // The same drawing with its parts in motion, for as long as it lasts.
+      timers.forEach((timer) => window.clearTimeout(timer));
+      timers = [
+        window.setTimeout(() => (image.src = trophyScene(name, record, ranking)!), wait),
+        window.setTimeout(() => (image.src = url), wait + ms + 100),
+      ];
     };
     const move = () => moveAfter(delay);
     if (arrives !== undefined) moveAfter(arrives);
     const group = current.closest(".group");
     group?.addEventListener("pointerenter", move);
-    return () => group?.removeEventListener("pointerenter", move);
-  }, [motion, arrives, delay]);
+    return () => {
+      group?.removeEventListener("pointerenter", move);
+      timers.forEach((timer) => window.clearTimeout(timer));
+      if (image && url) image.src = url;
+    };
+  }, [name, record, ranking, url, motion, hasScene, arrives, delay]);
 
-  const url = trophyUrl(name, record, ranking);
   if (record === "diamond")
     return (
       <span ref={diamond} aria-hidden className={cn("relative block", !url && "rounded-full", className)}>

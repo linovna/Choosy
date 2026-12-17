@@ -7,7 +7,7 @@ from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.orm import Session
 
 from app.core.ranking import RECORDS
-from app.core.skins import CLASSIC, SKINS, Feats, earned
+from app.core.skins import CLASSIC, OLD, SKINS, Feats, earned
 from app.models.app_user import AppUser
 from app.models.comparison import Comparison
 from app.models.final_comparison import FinalComparison
@@ -83,9 +83,18 @@ class SkinService:
 
     @staticmethod
     def _feats(db: Session, user_id: int) -> Feats:
-        duels, friends, finals = db.execute(
+        answered = (Comparison.user_id == user_id, Comparison.result != "S")
+
+        def most(by):
+            """Duels of the group that has the most."""
+            counts = select(func.count().label("n")).where(*answered).group_by(by).subquery()
+            return select(func.coalesce(func.max(counts.c.n), 0)).scalar_subquery()
+
+        duels, in_a_day, on_one, friends, finals = db.execute(
             select(
-                select(func.count()).where(Comparison.user_id == user_id, Comparison.result != "S").scalar_subquery(),
+                select(func.count()).where(*answered).scalar_subquery(),
+                most(func.date(Comparison.created_at)),
+                most(Comparison.playlist_id),
                 select(func.count()).select_from(friends_of(user_id).subquery()).scalar_subquery(),
                 select(func.count())
                 .where(FinalComparison.user_id == user_id, FinalComparison.is_last)
@@ -98,6 +107,8 @@ class SkinService:
         artists = Counter(p.artist for p in gold if p.artist)
         return Feats(
             duels=duels,
+            duels_in_a_day=in_a_day,
+            duels_on_one=on_one,
             gold=len(gold),
             platinum=sum(p.nb_rounds >= RECORDS["platinum"] for p in gold),
             diamond=sum(p.nb_rounds >= RECORDS["diamond"] for p in gold),
@@ -107,6 +118,7 @@ class SkinService:
             same_artist=max(artists.values(), default=0),
             decades=len({p.release_date.year // 10 for p in gold if p.release_date}),
             most_tracks=max((p.nb_tracks for p in gold), default=0),
+            has_old=any(p.release_date.year < OLD for p in gold if p.release_date),
             friends=friends,
             has_final=finals > 0,
         )

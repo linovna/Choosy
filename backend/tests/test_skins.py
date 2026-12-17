@@ -1,14 +1,15 @@
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 from conftest import deezer_track, sign_up
-from sqlalchemy import update
+from sqlalchemy import select, update
 from test_api import API, guest, import_playlist
 from test_profiles import befriend, profile, rate
 
 from app.core.config import get_settings
 from app.core.skins import SKINS, Feats, earned
-from app.models import Album
+from app.models import Album, Comparison, Playlist
+from app.services.skin_service import SkinService
 
 TRACKS = (101, 102, 103, 104)
 
@@ -37,7 +38,7 @@ def test_everyone_starts_with_the_classic_one(client, auth):
 
 
 def test_every_skin_can_be_earned():
-    most = Feats(*[10_000] * 11, has_final=True)
+    most = Feats(*[10_000] * 12, has_old=True, friends=10_000, has_final=True)
     assert earned(most) == list(SKINS)
 
 
@@ -45,11 +46,11 @@ def test_a_record_earns_skins_for_good(client, auth, playlist_id, session_factor
     play_all(session_factory, playlist_id, 4)
     assert owned(client, auth) == {"classic"}
     play_all(session_factory, playlist_id, 5)
-    assert owned(client, auth) == {"classic", "paper", "cassette"}
+    assert owned(client, auth) == {"classic", "doughnut", "cassette"}
     play_all(session_factory, playlist_id, 20)
-    assert owned(client, auth) == {"classic", "paper", "cassette", "glass", "gem"}
+    assert owned(client, auth) == {"classic", "doughnut", "cassette", "glass", "gem"}
     assert client.delete(f"{API}/playlists/{playlist_id}", headers=auth).status_code == 200
-    assert owned(client, auth) == {"classic", "paper", "cassette", "glass", "gem"}
+    assert owned(client, auth) == {"classic", "doughnut", "cassette", "glass", "gem"}
 
 
 def test_albums_count_by_artist_and_by_decade(client, auth, deezer, session_factory):
@@ -61,8 +62,23 @@ def test_albums_count_by_artist_and_by_decade(client, auth, deezer, session_fact
         with session_factory() as db:
             db.execute(update(Album).where(Album.album_id == i).values(release_date=date(year, 1, 1)))
             db.commit()
-    assert {"coin", "ticket", "patch"} <= owned(client, auth)
+    assert {"coin", "ticket", "pick", "globe"} <= owned(client, auth)
     assert not {"cat", "cassette", "turntable"} & owned(client, auth)
+
+
+def test_many_duels_in_a_day_or_on_one_ranking_count(client, auth, playlist_id, session_factory):
+    play_all(session_factory, playlist_id, 2)
+    with session_factory() as db:
+        user_id = db.scalar(select(Playlist.user_id).where(Playlist.playlist_id == playlist_id))
+        duels = db.scalars(select(Comparison).where(Comparison.user_id == user_id)).all()
+        feats = SkinService._feats(db, user_id)
+        assert (feats.duels_in_a_day, feats.duels_on_one) == (len(duels), len(duels))
+        # Half of them on another day.
+        for duel in duels[::2]:
+            duel.created_at -= timedelta(days=3)
+        db.flush()
+        feats = SkinService._feats(db, user_id)
+        assert (feats.duels_in_a_day, feats.duels_on_one) == (len(duels) - len(duels) // 2, len(duels))
 
 
 def test_friends_and_shared_rankings_count_for_both(client, auth, playlist_id, session_factory):
@@ -74,13 +90,13 @@ def test_friends_and_shared_rankings_count_for_both(client, auth, playlist_id, s
     assert res.status_code == 200, res.text
     play_all(session_factory, playlist_id, 5)
     for who in (auth, max_):
-        assert "butterfly" in owned(client, who)
+        assert "cherries" in owned(client, who)
 
 
 def test_a_skin_is_new_until_the_collection_is_opened(client, auth, playlist_id, session_factory):
     play_all(session_factory, playlist_id, 5)
     for _ in range(2):
-        assert {name for name, skin in skins(client, auth).items() if skin["is_new"]} == {"paper", "cassette"}
+        assert {name for name, skin in skins(client, auth).items() if skin["is_new"]} == {"doughnut", "cassette"}
     assert client.post(f"{API}/skins/seen", headers=auth).status_code == 204
     assert not any(skin["is_new"] for skin in skins(client, auth).values())
 
@@ -90,11 +106,11 @@ def test_one_wears_only_what_one_earned(client, auth, playlist_id, session_facto
     skins(client, auth)
     for skin in ("gem", "unknown"):
         assert choose(client, auth, skin).status_code == 403
-    assert choose(client, auth, "paper").json()["record_skin"] == "paper"
+    assert choose(client, auth, "doughnut").json()["record_skin"] == "doughnut"
     # Other people see it on the profile, with the rest of the collection.
     seen = profile(client, sign_up(client, "max"), "lea")
-    assert seen["user"]["record_skin"] == "paper"
-    assert seen["skins"] == ["cassette", "paper"]
+    assert seen["user"]["record_skin"] == "doughnut"
+    assert seen["skins"] == ["cassette", "doughnut"]
     assert choose(client, auth, "classic").status_code == 200
 
 

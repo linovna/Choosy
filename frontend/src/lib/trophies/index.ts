@@ -3,9 +3,11 @@
  * the server (`backend/app/core/skins.py`), which knows them by the names used here.
  */
 import type { RecordName } from "@/lib/api";
+import * as charms from "@/lib/trophies/charms";
 import { grain, RAMPS, type Draw } from "@/lib/trophies/draw";
-import type { MotionName } from "@/lib/trophies/motions";
+import { MOTIONS, type MotionName } from "@/lib/trophies/motions";
 import * as pixel from "@/lib/trophies/pixel";
+import { sceneStyle, type Scene } from "@/lib/trophies/scene";
 import * as smooth from "@/lib/trophies/smooth";
 
 interface Skin {
@@ -14,6 +16,8 @@ interface Skin {
   draw?: Draw;
   /** What it does when someone comes near. */
   motion: MotionName;
+  /** What its parts do meanwhile. */
+  scene?: Scene;
   /** The parts of the diamond one that flash when it moves, each as a white shape. */
   lights?: () => string[];
   /** Each ranking has its own. */
@@ -22,26 +26,30 @@ interface Skin {
 
 export const SKINS = {
   classic: { title: "Classic", motion: "turn" },
-  paper: { title: "Cut paper", motion: "turn", draw: smooth.paper },
+  doughnut: { title: "Doughnut", motion: "munch", draw: charms.doughnut, scene: charms.doughnutScene },
   neon: { title: "Neon", motion: "flicker", draw: smooth.neon },
   coin: { title: "One of a kind", motion: "flip", draw: pixel.coin, unique: true },
   cassette: { title: "Mixtape", motion: "bop", draw: pixel.cassette },
   ticket: { title: "Front row", motion: "shake", draw: smooth.ticket },
   heart: { title: "Extra life", motion: "beat", draw: pixel.heart },
-  butterfly: { title: "Butterfly", motion: "flutter", draw: pixel.butterfly },
-  cat: { title: "Purring record", motion: "wonder", draw: smooth.cat },
+  cherries: { title: "Cherries", motion: "clack", draw: charms.cherries, scene: charms.cherriesScene },
+  jellyfish: { title: "Jellyfish", motion: "swim", draw: charms.jellyfish, scene: charms.jellyfishScene },
+  flame: { title: "On fire", motion: "burn", draw: charms.flame, scene: charms.flameScene },
+  cat: { title: "Purring record", motion: "purr", draw: charms.cat, scene: charms.catScene },
   turntable: { title: "Turntable", motion: "bop", draw: smooth.turntable },
   dahlia: { title: "Dahlia", motion: "bloom", draw: smooth.dahlia },
   glass: { title: "Rose window", motion: "turn", draw: smooth.glass },
   ghost: { title: "Little ghost", motion: "float", draw: pixel.ghost },
   bauhaus: { title: "Bauhaus", motion: "quarters", draw: smooth.bauhaus },
-  patch: { title: "Jacket patch", motion: "stamp", draw: smooth.patch },
+  headphones: { title: "On repeat", motion: "groove", draw: charms.headphones, scene: charms.headphonesScene },
+  globe: { title: "Snow globe", motion: "snowfall", draw: charms.globe, scene: charms.globeScene },
+  pick: { title: "Guitar pick", motion: "strum", draw: charms.pick, scene: charms.pickScene },
   disco: { title: "Disco ball", motion: "swing", draw: smooth.disco, lights: smooth.discoLights },
   gem: { title: "Cut stone", motion: "shine", draw: smooth.gem, lights: smooth.gemLights },
   origami: { title: "Paper crane", motion: "fly", draw: smooth.origami },
   owl: { title: "Night owl", motion: "wonder", draw: pixel.owl },
   wave: { title: "Sound wave", motion: "beat", draw: smooth.wave },
-  seal: { title: "Wax seal", motion: "stamp", draw: smooth.seal },
+  foil: { title: "Foil sticker", motion: "gleam", draw: charms.foil, scene: charms.foilScene },
   tarot: { title: "The arcana", motion: "flip", draw: smooth.tarot },
   crown: { title: "Crown", motion: "toss", draw: pixel.crown },
   cup: { title: "Someone's home", motion: "hop", draw: smooth.cup },
@@ -77,6 +85,17 @@ export function trophyUrl(name: SkinName, record: RecordName, ranking = 0): stri
     drawn.set(key, (url = address(draw(RAMPS[record], TIERS[record], seed))));
   }
   return url;
+}
+
+let played = 0;
+/**
+ * The same trophy playing its scene once, from the moment the image is loaded. A new address each time: an image already seen
+ * would be at the end of its scene.
+ */
+export function trophyScene(name: SkinName, record: RecordName, ranking = 0): string | undefined {
+  const { draw, scene, motion, unique } = skinNamed(name);
+  if (!draw || !scene) return undefined;
+  return address(`${sceneStyle(scene, MOTIONS[motion].ms)}${draw(RAMPS[record], TIERS[record], unique ? ranking : 0)}<!--${played++}-->`);
 }
 
 /** Few of them at a time, as when one turns a stone in the light. */

@@ -146,7 +146,7 @@ TEST_ACCOUNTS = {
                 DevList(ABBEY_ROAD, 2, shared_with=("Alice", "Bob")),
             ),
             like_alice=0.8,
-            skin="paper",
+            skin="doughnut",
         ),
         DevAccount(
             "Emma",

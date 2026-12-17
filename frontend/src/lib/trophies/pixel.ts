@@ -2,7 +2,7 @@
 import { MOTIF_NAMES, MOTIFS, randomFrom, SIDE } from "@/lib/pixel-avatar";
 import { INK, LILAC, PLUM, PURPLE, type Draw, type Ramp } from "@/lib/trophies/draw";
 
-const { abs, floor, hypot, max, min, sin } = Math;
+const { floor, hypot, max, min } = Math;
 type Mask = (x: number, y: number) => boolean;
 /** From 0, the darkest of the metal, to 4; or a colour. */
 type Shade = (x: number, y: number) => number | string;
@@ -136,20 +136,6 @@ export const crown: Draw = (metal, tier) => {
 };
 
 /** Two wings, one motif. */
-export const butterfly: Draw = (metal, tier) => {
-  const from = (x: number) => abs(x - 12);
-  const wing: Mask = (x, y) => oval(6.4, 7.6, 5.2, 5.9)(from(x), y) || oval(5.2, 16.8, 4.3, 4.7)(from(x), y) || (from(x) < 5 && y > 7 && y < 18);
-  const grid = new Grid(metal).fill(wing, (x, y) => 2.3 + 1.5 * sin([0.8, 1, 1.25][tier]! * hypot(from(x) - 1, y - 12) + tier));
-  for (const x of [5, 17]) {
-    grid.rect(x, 6, 2, 2, tier > 0 ? PURPLE : metal[0]).dot(x, 6, tier > 0 ? LILAC : metal[1]);
-    if (tier === 2) grid.rect(x === 5 ? 6 : 16, 17, 2, 2, PURPLE);
-  }
-  grid.rect(11, 6, 2, 14, PLUM).rect(11, 6, 2, 2, PURPLE);
-  for (const [x, y] of [[10, 4], [13, 4], [9, 3], [14, 3], [10, 5], [13, 5]] as const) grid.dot(x, y, LILAC);
-  if (tier === 2) grid.spark(21, 20);
-  return grid.svg();
-};
-
 export const heart: Draw = (metal, tier) => {
   const grid = new Grid(metal).fill(
     any(disc(6.8, 8.2, 5.6), disc(17.2, 8.2, 5.6), shape([[1.6, 10.4], [22.4, 10.4], [12, 22.4]]), shape([[7, 6], [17, 6], [17, 12], [7, 12]])),
