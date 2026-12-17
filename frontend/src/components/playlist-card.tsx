@@ -32,7 +32,7 @@ export function PlaylistCard({ playlist, detail, overlay, action, className }: P
           src={playlist.picture_big ?? playlist.picture_med}
           className="w-full transition duration-300 ease-out-soft group-hover:brightness-75"
         />
-        {playlist.nb_tracks >= 2 && <RankingBadge value={playlist.placement_progress} className="top-2 right-2" />}
+        {playlist.nb_tracks >= 2 && <RankingBadge playlist={playlist} className="top-2 right-2" />}
         {overlay}
       </div>
       <div className="mt-3 flex items-start justify-between gap-1">

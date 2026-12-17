@@ -58,6 +58,7 @@ class AfterAnswer:
 
     nb_comparisons: int | None = None
     placement_progress: float | None = None
+    nb_rounds: int | None = None
     next_duel: NextDuel | None = None
 
 
@@ -162,13 +163,15 @@ class MatchupService:
         never waits for Deezer, since the result is not on screen yet: a duel without its previews is left out.
         """
         try:
-            nb_comparisons, placement_progress = db.execute(
-                select(Playlist.nb_comparisons, Playlist.placement_progress).where(Playlist.playlist_id == playlist_id)
+            figures = db.execute(
+                select(Playlist.nb_comparisons, Playlist.placement_progress, Playlist.nb_rounds).where(
+                    Playlist.playlist_id == playlist_id
+                )
             ).one()
             candidates = self._candidates(db, playlist_id=playlist_id)
             duel = self._choose_duel(db, user_id=user_id, playlist_id=playlist_id, candidates=candidates)
             playable = not (is_stale(duel.track_a.track) or is_stale(duel.track_b.track))
-            return AfterAnswer(nb_comparisons, placement_progress, duel if playable else None)
+            return AfterAnswer(*figures, duel if playable else None)
         except Exception:
             logger.exception("No duel after an answer in playlist %s", playlist_id)
             return AfterAnswer()

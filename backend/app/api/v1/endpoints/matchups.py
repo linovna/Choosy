@@ -81,6 +81,7 @@ def submit_matchup_result(
         rating_b_after=comparison.rating_b_after,
         nb_comparisons=after.nb_comparisons,
         placement_progress=after.placement_progress,
+        nb_rounds=after.nb_rounds,
         next=after.next_duel and _next_matchup(playlist_id, after.next_duel),
     )
 

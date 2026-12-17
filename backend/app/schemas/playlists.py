@@ -45,6 +45,7 @@ class PlaylistPublic(BaseModel):
     synced_at: datetime = Field(description="Last time the tracks were taken from Deezer")
     nb_comparisons: int = 0
     placement_progress: float = Field(default=0, description="Share of the placement matches played, 0 to 1")
+    nb_rounds: int = Field(default=0, description="Duels played by the track that played least; they give the record")
 
     model_config = {"from_attributes": True}
 

@@ -11,6 +11,16 @@ def is_provisional(matches_played: int) -> bool:
     return matches_played < PLACEMENT_MATCH_THRESHOLD
 
 
+# The record a ranking earns once every track has played this many duels, best first. What each one is worth:
+# docs/ranking/README.md.
+RECORDS = {"diamond": 20, "platinum": 10, "gold": PLACEMENT_MATCH_THRESHOLD}
+
+
+def record_of(nb_rounds: int) -> str | None:
+    """The best record reached when every track has played at least ``nb_rounds`` duels."""
+    return next((record for record, rounds in RECORDS.items() if nb_rounds >= rounds), None)
+
+
 # Two comparisons per track on average: before that, the first places are mostly luck.
 PODIUM_FROM = 0.4
 

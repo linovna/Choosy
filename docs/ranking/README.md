@@ -100,6 +100,22 @@ later on, since random pairs measure the far gaps too:
 | 10 (250 answers) | 84.0% | 100 | 92.9% | 155 |
 | 20 (500 answers) | 88.3% | 74 | 95.3% | 98 |
 
+### What each record is worth
+
+The [records](../ranking-rules.md#records) of the application, on an album of 12 tracks (`simulations.application`'s code, 120
+playlists). The duels are counted per track on average; the rule asks them of every track, so a real record comes a little later and is
+worth a little more.
+
+| Record | Duels per track | Answers | Close tastes: pairs in order | Distance | Marked tastes: pairs in order | Distance |
+| --- | --- | --- | --- | --- | --- | --- |
+| Gold | 5 | 30 | 80% | 122 | 91% | 247 |
+| Platinum | 10 | 60 | 85% | 96 | 94% | 158 |
+| Diamond | 20 | 120 | 89% | 67 | 96% | 101 |
+| None beyond | 40 | 240 | 92% | 49 | 97% | 67 |
+
+From gold to diamond, the order gains little and the distance to the real ratings is about halved. Beyond, twice as many
+answers bring one to three points of order: no record rewards them.
+
 ## Register of decisions
 
 "Retained" means recommended by the studies, then built, except the piles, the far duels and the general ranking.

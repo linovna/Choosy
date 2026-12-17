@@ -50,6 +50,7 @@ export const playlist = (over: Partial<Playlist> = {}): Playlist => ({
   synced_at: new Date().toISOString(),
   nb_comparisons: 0,
   placement_progress: 0,
+  nb_rounds: 0,
   ...over,
 });
 

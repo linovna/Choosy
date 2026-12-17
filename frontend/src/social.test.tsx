@@ -95,6 +95,7 @@ describe("profile", () => {
     nb_comparisons: 1234,
     nb_albums: 0,
     nb_playlists: 0,
+    records: { gold: 0, platinum: 0, diamond: 0 },
     mutual_friends: [zoe],
     albums: [],
     playlists: [],

@@ -60,6 +60,7 @@ export interface ProfilePlaylist
     | "nb_members"
     | "nb_comparisons"
     | "placement_progress"
+    | "nb_rounds"
   > {
   created_at: string;
   /** Empty until it is reliable, and for an album. */
@@ -80,6 +81,9 @@ export interface HiddenProfile extends Pick<Profile, "user" | "relation"> {
   hidden: true;
 }
 
+/** What a ranking earns as it gets more precise: see lib/ranking.ts. */
+export type RecordName = "gold" | "platinum" | "diamond";
+
 export interface Profile {
   hidden: false;
   user: Person;
@@ -89,6 +93,8 @@ export interface Profile {
   nb_comparisons: number;
   nb_albums: number;
   nb_playlists: number;
+  /** How many of their rankings have each record. */
+  records: Record<RecordName, number>;
   mutual_friends: Person[];
   /** The most ranked ones; the others are in profilePlaylists. */
   albums: ProfilePlaylist[];
@@ -128,6 +134,8 @@ export interface Playlist {
   nb_comparisons: number;
   /** Share of the placement duels played, 0 to 1: the ranking is meaningful at 1. */
   placement_progress: number;
+  /** Duels played by the track that played least: they give the record. */
+  nb_rounds: number;
 }
 
 export interface Track {
@@ -215,6 +223,7 @@ export interface MatchupResult {
   /** Figures of the playlist after this duel. Like `next`, null when they have to be asked for. */
   nb_comparisons: number | null;
   placement_progress: number | null;
+  nb_rounds: number | null;
   /** Null when the server could not find it at once, for instance because its previews have to be renewed. */
   next: Matchup | null;
 }

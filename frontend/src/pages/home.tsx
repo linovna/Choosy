@@ -8,6 +8,7 @@ import { Count } from "@/components/count";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { PlaylistCard } from "@/components/playlist-card";
 import { PlaylistMenu } from "@/components/playlist-menu";
+import { RecordShelf } from "@/components/ranking-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { Playlist } from "@/lib/api";
@@ -15,6 +16,7 @@ import { cn } from "@/lib/cn";
 import { authorOf, byKind } from "@/lib/kinds";
 import { orReload } from "@/lib/load-app";
 import { playlistsQuery } from "@/lib/queries";
+import { countRecords } from "@/lib/ranking";
 
 // With its long list of albums, only for those who have none. Imported from here, it shares the code already loaded.
 const FirstAlbums = lazy(async () => ({ default: (await orReload(import("@/components/first-albums"))).FirstAlbums }));
@@ -31,7 +33,10 @@ export function HomePage() {
       <title>Your music · Choosy</title>
       {playlists?.length !== 0 && (
         <div className="flex items-center justify-between gap-4 py-6">
-          <h1 className="text-3xl sm:text-4xl">Your music</h1>
+          <div>
+            <h1 className="text-3xl sm:text-4xl">Your music</h1>
+            {playlists && <RecordShelf records={countRecords(playlists)} className="mt-3" />}
+          </div>
           {playlists && (
             <Button onClick={openImport}>
               <PlusIcon /> Import

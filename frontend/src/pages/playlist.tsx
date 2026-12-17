@@ -15,6 +15,7 @@ import { Equalizer, PreviewButton } from "@/components/media";
 import { PlaylistMenu } from "@/components/playlist-menu";
 import { RatingHistoryChart } from "@/components/rating-history";
 import { ShareButton } from "@/components/share-button";
+import { RecordDisc } from "@/components/ranking-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { SearchField } from "@/components/ui/search-field";
@@ -30,7 +31,7 @@ import { authorOf } from "@/lib/kinds";
 import { usePlayingTrackId, usePreviewStatus } from "@/lib/player";
 import { usePreference } from "@/lib/preferences";
 import { historyQuery, keep, tracksQuery, usePlaylist, usePlaylistMutation } from "@/lib/queries";
-import { PLACEMENT_MATCHES, PODIUM_FROM } from "@/lib/ranking";
+import { PLACEMENT_MATCHES, PODIUM_FROM, recordOf } from "@/lib/ranking";
 import { useStartRanking } from "@/lib/use-my-album";
 
 export function PlaylistPage() {
@@ -125,7 +126,8 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
   // The halo takes the colours of the track being heard, then those of the playlist again.
   const playingId = usePlayingTrackId();
   const playing = playingId === null ? undefined : tracks.find(({ track }) => track.track_id === playingId);
-  const { nb_tracks, nb_comparisons, placement_progress, role } = playlist;
+  const { nb_tracks, nb_comparisons, role } = playlist;
+  const { record, next, progress } = recordOf(playlist);
   return (
     <header className="relative isolate pt-6 pb-8">
       {/* It goes under the header, over the tabs: it must let the clicks through. */}
@@ -157,10 +159,20 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
             )}
             {role === "owner" && playlist.is_hidden && <HiddenSign className="ml-2" />}
           </p>
-          {nb_comparisons > 0 && placement_progress < 1 && (
-            <div className="mt-3 flex items-center justify-center gap-3 text-sm text-muted-foreground sm:justify-start">
-              <RankingProgress value={placement_progress} className="w-40" />
-              <span>{percent(placement_progress)} ranked</span>
+          {nb_comparisons > 0 && (
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-sm text-muted-foreground sm:justify-start">
+              {record && (
+                <span className="flex items-center gap-2 font-semibold text-foreground">
+                  <RecordDisc record={record} className="size-5" />
+                  <span className="inline-block first-letter:uppercase">{record} record</span>
+                </span>
+              )}
+              {next && (
+                <>
+                  <RankingProgress value={progress} className="w-40 max-sm:w-28" />
+                  <span className="inline-block first-letter:uppercase">{record ? `${next.name} at ${next.rounds} duels per track` : `${percent(progress)} ranked`}</span>
+                </>
+              )}
             </div>
           )}
           {/* What the others think of it. */}

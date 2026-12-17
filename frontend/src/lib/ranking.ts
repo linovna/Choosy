@@ -1,4 +1,30 @@
+import type { Playlist, RecordName } from "@/lib/api";
+
 /** Duels a track needs to find its level. */
 export const PLACEMENT_MATCHES = 5;
 /** Two duels per track on average: before that, the top 3 is mostly luck. */
 export const PODIUM_FROM = 0.4;
+
+/** Duels that every track must have played to earn each record, as on the server. */
+const RECORDS: { name: RecordName; rounds: number }[] = [
+  { name: "gold", rounds: PLACEMENT_MATCHES },
+  { name: "platinum", rounds: 10 },
+  { name: "diamond", rounds: 20 },
+];
+export const RECORD_NAMES = RECORDS.map((r) => r.name);
+
+/** The record a ranking has, the next one, and how far it is from it, 0 to 1. */
+export function recordOf({ placement_progress, nb_rounds }: Pick<Playlist, "placement_progress" | "nb_rounds">) {
+  const reached = RECORDS.filter((r) => nb_rounds >= r.rounds).length;
+  const record = RECORDS[reached - 1];
+  const next = RECORDS[reached];
+  // Up to the first one, each duel counts. Then one step per round: a duel more for every track.
+  const progress = !record ? placement_progress : next ? (nb_rounds - record.rounds) / (next.rounds - record.rounds) : 1;
+  return { record: record?.name, next, progress };
+}
+
+export function countRecords(playlists: Playlist[]): Record<RecordName, number> {
+  const counts = { gold: 0, platinum: 0, diamond: 0 };
+  for (const { record } of playlists.map(recordOf)) if (record) counts[record]++;
+  return counts;
+}

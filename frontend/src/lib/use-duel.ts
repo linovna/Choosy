@@ -37,11 +37,11 @@ export interface Outcome {
  * The figures of the playlist are known: it is not asked for again. Everything else the duel changed is out of date,
  * and loads again if it is on screen, for someone who left before the answer was saved.
  */
-function showProgress(client: QueryClient, playlistId: number, { nb_comparisons, placement_progress }: MatchupResult) {
+function showProgress(client: QueryClient, playlistId: number, { nb_comparisons, placement_progress, nb_rounds }: MatchupResult) {
   const { queryKey } = playlistQuery(playlistId);
   // One already on its way would bring the old figures back: it is started again instead.
-  const known = nb_comparisons != null && placement_progress != null && !client.isFetching({ queryKey, exact: true });
-  if (known) client.setQueryData(queryKey, (shown) => shown && { ...shown, nb_comparisons, placement_progress });
+  const known = nb_comparisons != null && placement_progress != null && nb_rounds != null && !client.isFetching({ queryKey, exact: true });
+  if (known) client.setQueryData(queryKey, (shown) => shown && { ...shown, nb_comparisons, placement_progress, nb_rounds });
   void client.invalidateQueries({ queryKey: ["profile"] });
   void client.invalidateQueries({ queryKey: ["playlists"], predicate: (q) => !known || q.queryHash !== hashKey(queryKey) });
 }

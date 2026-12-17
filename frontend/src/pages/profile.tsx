@@ -11,6 +11,7 @@ import { Cover } from "@/components/cover";
 import { PlayableCover, TrackRow } from "@/components/media";
 import { PersonRow } from "@/components/person-row";
 import { PlaylistCard } from "@/components/playlist-card";
+import { RecordShelf } from "@/components/ranking-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { SearchField } from "@/components/ui/search-field";
@@ -203,6 +204,7 @@ function Header({ profile }: { profile: Profile | HiddenProfile }) {
               <Stat label="Duels" value={profile.nb_comparisons} />
               <Stat label="Friends" value={profile.nb_friends} />
             </dl>
+            <RecordShelf records={profile.records} className="mt-4 sm:mt-5" />
           </>
         )}
         <div className="mt-4 flex flex-wrap items-center gap-3 sm:mt-6">

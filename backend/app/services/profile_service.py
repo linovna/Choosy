@@ -1,11 +1,11 @@
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterable
 
 from fastapi import HTTPException, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.core.ranking import COMPARABLE_FROM, PLACEMENT_MATCH_THRESHOLD, PODIUM_FROM
+from app.core.ranking import COMPARABLE_FROM, PLACEMENT_MATCH_THRESHOLD, PODIUM_FROM, record_of
 from app.models.app_user import AppUser, has_username
 from app.models.comparison import Comparison
 from app.models.playlist import Playlist
@@ -19,6 +19,7 @@ from app.schemas.profiles import (
     PodiumTrack,
     ProfilePlaylist,
     ProfileResponse,
+    Records,
 )
 from app.schemas.social import UserSummary
 from app.schemas.tracks import TrackPublic
@@ -60,6 +61,7 @@ class ProfileService:
             nb_comparisons=nb_comparisons,
             nb_albums=len(by_kind["album"]),
             nb_playlists=len(by_kind["playlist"]),
+            records=Records(**Counter(record for p in playlists if (record := record_of(p.nb_rounds)))),
             mutual_friends=[] if is_me else friends.mutual_friends(db, viewer.user_id, person.user_id),
             albums=self._cards(db, by_kind["album"][:PREVIEW]),
             playlists=self._cards(db, by_kind["playlist"][:PREVIEW]),

@@ -45,3 +45,10 @@ Playlist.placement_progress = column_property(
     .correlate_except(PlaylistTrack)
     .scalar_subquery()
 )
+# Rounds completed: the duels that even the track which played least has behind it. It gives the records.
+Playlist.nb_rounds = column_property(
+    select(func.coalesce(func.min(PlaylistTrack.matches_played), 0))
+    .where(PlaylistTrack.playlist_id == Playlist.playlist_id, PlaylistTrack.hidden.is_(None))
+    .correlate_except(PlaylistTrack)
+    .scalar_subquery()
+)

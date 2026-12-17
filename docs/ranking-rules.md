@@ -74,6 +74,16 @@ the point: in between, the other tracks may have been brought up to date. A duel
 A track is **provisional** during its first duels, then **stable**. This only serves the choice of the duels and the
 progress shown. In a shared playlist, everyone's duels count together for the placement.
 
+## Records
+
+A ranking earns a record once **every** track has played enough duels (`RECORDS`), whoever played them: gold when the placement is
+over, then platinum, then diamond. Each one takes twice as many duels as the one before.
+
+- The gold one says that the order is mostly right, but the ratings are still far from the real ones. The next ones say how much
+  closer they came: [what each is worth](ranking/README.md#what-each-record-is-worth). Even a diamond does not mean a perfect ranking.
+- The track that played least decides. A track added to a playlist takes the record back, until it has caught up.
+- A record stays when a [new year](#over-the-years) opens: the duels were played.
+
 ## Matchmaking
 
 Each duel should teach as much as possible, to reach a stable order in few duels:

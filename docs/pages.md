@@ -81,8 +81,10 @@ The logo, top left, is lively here as on the landing page, unless bigger eyes ar
   duel, the menu edits (title, cover: an image to send, or the one of Deezer), hides from the profile or deletes. Shared playlists are among the others, with a small sign; a member
   can only leave them.
 - A corner of each cover says how far its ranking is, here and on profiles: an empty ring before the first duel, a ring that
-  fills up, then a gold record once every track is placed. Finished rankings are a collection, and the empty rings are the
-  places left in it. The figure shows with the mouse over the card.
+  fills up, then its [record](ranking-rules.md#records), gold, platinum or diamond. A thin ring around the record fills up to the next
+  one, a step each time every track has played once more. The figure shows with the mouse over the card.
+- Under the title, the records one has, best first: up to three discs of each, then one disc and their number. Never out of how
+  many: adding an album must not look like falling behind.
 - With nothing to rank yet, as just after signing up, the page is an invitation instead: "Which albums do you know by
   heart?", under the eyes of the mascot, and a wall of the most popular albums, timeless and recent (`frontend/src/lib/first-albums.ts`).
   - Badges above the wall show one category only: timeless (before 2010) or a style. "More" brings those fewer
@@ -104,7 +106,8 @@ has no "Edit": its title and cover are the same for everyone.
 
 From top to bottom: what it is and what the others think of it, the actions, the views, then the view chosen.
 
-- Cover, title, who made it on Deezer, number of tracks, length, duels played, progress until every track is placed.
+- Cover, title, who made it on Deezer, number of tracks, length, duels played, the [record](ranking-rules.md#records) once there is one,
+  and the progress to the next.
 - The halo behind the header takes the colours of the track being heard, then those of the playlist again.
 - Actions: the duel, which is the main one, then sharing. Everything rarer is in the menu.
 - Views, as tabs, with the search of the ranking and the volume on the same line:
@@ -206,6 +209,7 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 - What each answer means is in the [ranking rules](ranking-rules.md#answers). A swipe that goes far enough for "much better"
   says so on the cover before the finger is lifted. A skipped duel shows no rating: the next pair comes at once.
 - Ratings are hidden until the answer, so that they cannot influence it.
+- The bar at the top leads to the next record; the one already earned is next to the title.
 - The next pair loads while the result is shown, and appears with its covers ready.
 - A duel is answered once, even with repeated keys. If saving fails, the pair stays, with a message.
 - Undo brings the last pair back, to choose again, then the one before, up to the first duel of this visit. The button
@@ -240,7 +244,7 @@ The heart of the app: fast, playable with one hand or on the keyboard.
 
 Readable with two playlists as with two hundred: the first page gives an overview, the others give everything.
 
-- Name, arrival, duels played, friends, friends in common, and one button for the friendship: ask, take the request
+- Name, arrival, duels played, friends, records (those of the rankings the visitor may see), friends in common, and one button for the friendship: ask, take the request
   back, accept, or go to the friends page. Then three tabs, the last
   two with their count: Overview, Albums, Playlists.
 - Overview:

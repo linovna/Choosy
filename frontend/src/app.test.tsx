@@ -137,7 +137,7 @@ describe("duel", () => {
       return answer;
     };
     const pair = () => ({ playlist_id: 1, track_a: contender(duels * 10 + 11), track_b: contender(duels * 10 + 12), dose_done: false });
-    const figures = () => ({ nb_comparisons: 7 + duels, placement_progress: 0.5 + duels / 10 });
+    const figures = () => ({ nb_comparisons: 7 + duels, placement_progress: 0.5 + duels / 10, nb_rounds: 1 });
     const calls = fakeApi({
       ...base,
       "GET /playlists": () => [playlist(figures())],

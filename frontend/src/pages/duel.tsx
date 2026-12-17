@@ -9,6 +9,7 @@ import { Halo } from "@/components/halo";
 import { Cover } from "@/components/cover";
 import { PreviewButton } from "@/components/media";
 import { Takeover, type Point } from "@/components/takeover";
+import { RecordDisc } from "@/components/ranking-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Volume } from "@/components/ui/volume";
@@ -19,6 +20,7 @@ import { blurredCover, blurredCoverUrl } from "@/lib/cover-blur";
 import { player, usePreviewStatus } from "@/lib/player";
 import { preferences, usePreference } from "@/lib/preferences";
 import { usePlaylist } from "@/lib/queries";
+import { recordOf } from "@/lib/ranking";
 import { DUEL_CHANCE, maybeSurprise } from "@/lib/surprises";
 import { useDuel, type Outcome } from "@/lib/use-duel";
 
@@ -87,6 +89,8 @@ function Duel({ playlistId }: { playlistId: number }) {
     });
   }, [matchup]);
 
+  const { record, progress } = playlist ? recordOf(playlist) : { record: undefined, progress: 0 };
+
   // Someone else's playlist, only to look at.
   if (playlist?.role === "viewer") return <Navigate to={`/playlists/${playlistId}`} replace />;
 
@@ -112,12 +116,15 @@ function Duel({ playlistId }: { playlistId: number }) {
           {playlist && (
             <>
               <div className="flex items-baseline justify-between gap-3 text-sm">
-                <p className="truncate font-semibold">{playlist.title}</p>
+                <p className="truncate font-semibold">
+                  {record && <RecordDisc record={record} className="mr-2 inline-block size-4 align-[-0.15em]" />}
+                  {playlist.title}
+                </p>
                 <p className="shrink-0 text-muted-foreground tabular-nums">
                   <Count n={playlist.nb_comparisons} one="duel" />
                 </p>
               </div>
-              <RankingProgress value={playlist.placement_progress} className="mt-1.5" />
+              <RankingProgress value={progress} className="mt-1.5" />
             </>
           )}
         </div>

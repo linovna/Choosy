@@ -43,6 +43,7 @@ class SubmitMatchupResultResponse(BaseModel):
     # What follows may be null, even though the answer is saved: the client then asks for it.
     nb_comparisons: int | None = Field(..., description="Duels of the playlist, this one included")
     placement_progress: float | None
+    nb_rounds: int | None
     next: NextMatchupResponse | None = Field(
         ..., description="The next duel. Null when `GET /matchups/next` has to find it, or to wait for fresh previews"
     )
