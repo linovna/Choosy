@@ -1,4 +1,4 @@
-import { CheckIcon, ChevronDownIcon, LockIcon, PencilIcon, UserMinusIcon, UserPlusIcon, UsersIcon, XIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, LockIcon, UserMinusIcon, UserPlusIcon, UsersIcon, XIcon } from "lucide-react";
 import { memo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -53,7 +53,7 @@ export function ProfileHeader({ profile }: { profile: Profile | HiddenProfile })
             <RecordShelf records={profile.records} className="mt-4 sm:mt-5" />
           </>
         )}
-        <div className="mt-4 flex flex-wrap items-center gap-3 sm:mt-6">
+        <div className="mt-4 flex flex-wrap items-center gap-3 empty:hidden sm:mt-6">
           <FriendButton profile={profile} />
           {!profile.hidden && profile.mutual_friends.length > 0 && <MutualFriends people={profile.mutual_friends} />}
         </div>
@@ -119,11 +119,7 @@ function FriendButton({ profile: { user, relation } }: { profile: Profile | Hidd
   const cancel = useFriendsMutation(api.removeFriend);
   switch (relation) {
     case "self":
-      return (
-        <Link to="/settings" className={buttonVariants({ variant: "secondary" })}>
-          <PencilIcon /> Edit
-        </Link>
-      );
+      return null;
     case "none":
       return (
         <Button busy={add.isPending} onClick={() => add.mutate(user.username, { onError })}>

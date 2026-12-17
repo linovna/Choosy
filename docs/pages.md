@@ -283,7 +283,8 @@ Readable with two playlists as with two hundred: the first page gives an overvie
 - Albums and Playlists: everything, with a search (title, and artist for albums) and an order: most ranked, newest,
   title, artist for albums. Both are in the address, so that Back finds them again.
 - A playlist has the covers of its first three in a corner of its cover.
-- An empty section or tab is not shown. One's own profile also shows what is hidden, with a sign.
+- An empty section or tab is not shown. One's own profile also shows what is hidden, with a sign. Only the picture is edited
+  there, by a click on it: the rest is in the settings.
 - A profile that is closed to the visitor: the name, "Private profile" and the friendship button. Guests have no profile
   and see none.
 
