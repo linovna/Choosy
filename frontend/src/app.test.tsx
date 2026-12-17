@@ -615,9 +615,9 @@ describe("playlist", () => {
       ...base,
       "GET /playlists": () => [playlist({ nb_comparisons: 1_234_567 })],
       "GET /playlists/1": () => playlist({ nb_comparisons: 1_234_567 }),
-      "GET /playlists/1/tracks": () => [],
+      "GET /matchups/next": () => ({ playlist_id: 1, track_a: contender(1), track_b: contender(2), dose_done: false }),
     });
-    renderApp("/playlists/1");
+    renderApp("/playlists/1/duel");
     expect(await screen.findByText("1.2M duels")).toHaveAttribute("title", "1,234,567 duels");
   });
 
@@ -688,7 +688,13 @@ describe("playlist", () => {
 
   test("the volume is kept from one page to the next, and unmuting goes back to it", async () => {
     preferences.set({ volume: 0.3 });
-    setup();
+    fakeApi({
+      ...base,
+      "GET /playlists": () => [playlist()],
+      "GET /playlists/1": () => playlist(),
+      "GET /matchups/next": () => ({ playlist_id: 1, track_a: contender(1), track_b: contender(2), dose_done: false }),
+    });
+    renderApp("/playlists/1/duel");
     await userEvent.click(await screen.findByRole("button", { name: "Mute" }));
     cleanup();
     renderApp("/playlists/1/duel");

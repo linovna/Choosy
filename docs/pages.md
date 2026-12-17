@@ -106,14 +106,16 @@ has no "Edit": its title and cover are the same for everyone.
 
 From top to bottom: what it is and what the others think of it, the actions, the views, then the view chosen.
 
-- Cover, title, who made it on Deezer, number of tracks, length, duels played, the [record](ranking-rules.md#records) once there is one,
-  and the progress to the next.
+- Cover, title, who made it on Deezer, number of tracks, length. The title is level with the top of the cover. On the corner of
+  the cover, how far the ranking is, then its [record](ranking-rules.md#records), as on the home page.
+- The header stays low: on a laptop, a chart shows whole under it without scrolling.
 - The halo behind the header takes the colours of the track being heard, then those of the playlist again.
-- Actions: the duel, which is the main one, then sharing. Everything rarer is in the menu.
-- Views, as tabs, with the search of the ranking and the volume on the same line:
+- Actions, level with the title: the duel, which is the main one and the only filled button, then sharing. Everything rarer is in the menu.
+- Views, as tabs, with the search of the ranking on the same line:
   - "Ranking", always;
   - "Track by track", on an album, once each track has played two duels on average;
-  - "[History](#history)", from the first duel. Not for a visitor, who does not see the duels.
+  - "[History](#history)", from the first duel. Not for a visitor, who does not see the duels;
+  - "Everyone", on an album: [its common ranking](#album-by-everyone), without leaving one's own.
 
 ### Ranking
 
@@ -158,7 +160,6 @@ The rating of each track along the duels: the ratings the ranking showed at the 
   played. The owner adds friends there and takes people out. Once shared, the button shows their pictures.
 - Deleting or starting over a shared playlist says that everyone loses it.
 - "Hidden" follows the figures when the owner keeps it off their profile; the others see the owner's name, which leads to their profile.
-- Under an album, "See everyone's ranking" leads to [its common ranking](#album-by-everyone).
 - The [friends who rank it too](social-rules.md#friends-who-rank-the-same-music), as overlapping faces, those with the most
   duels first. A face opens that friend's ranking: ratings, duels played, progress. Beyond five, three dots list them all.
 
@@ -280,7 +281,7 @@ From top to bottom:
 - Privacy: who can see my profile (public, friends, private); be suggested to other people.
 - Rankings: margin of each rating. Kept in the browser.
 
-What is set where it is used is not repeated here: the volume next to the previews, autoplay in the duel.
+What is set where it is used is not repeated here: the volume and autoplay in the duel.
 
 ### Picture
 

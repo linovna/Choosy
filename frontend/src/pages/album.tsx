@@ -7,12 +7,10 @@ import { EmptyState, ErrorState, Skeleton } from "@/components/feedback";
 import { FriendFaces } from "@/components/friend-faces";
 import { Halo } from "@/components/halo";
 import { Cover } from "@/components/cover";
-import { Equalizer, PreviewButton } from "@/components/media";
+import { CommonRanking } from "@/components/common-ranking";
 import { Podium } from "@/components/podium";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ApiError, type AlbumRanking } from "@/lib/api";
-import { cn } from "@/lib/cn";
-import { usePreview } from "@/lib/player";
 import { albumQuery } from "@/lib/queries";
 import { useMyAlbum } from "@/lib/use-my-album";
 
@@ -44,22 +42,8 @@ export function AlbumPage() {
     <>
       <title>{`${album.title}, by everyone · Choosy`}</title>
       <Header album={album} />
-      {rated.length === 0 && (
-        <p className="mb-8 text-muted-foreground">
-          The common ranking appears once {album.people_needed === 1 ? "someone has" : `${album.people_needed} people have`} ranked this album.
-        </p>
-      )}
       {rated.length >= 3 && <Podium kind="album" tracks={rated.slice(0, 3)} />}
-      <section aria-label="Tracks">
-        {rated.length > 0 && (
-          <p className="mb-3 text-sm text-muted-foreground">80% means preferred to 80% of the other tracks, on average.</p>
-        )}
-        <ol>
-          {album.tracks.map((row, i) => (
-            <Row key={row.track.track_id} row={row} rank={row.score === null ? null : i + 1} />
-          ))}
-        </ol>
-      </section>
+      <CommonRanking album={album} />
     </>
   );
 }
@@ -102,31 +86,6 @@ function Header({ album }: { album: AlbumRanking }) {
         </div>
       </div>
     </header>
-  );
-}
-
-function Row({ row: { track, score }, rank }: { row: AlbumRanking["tracks"][number]; rank: number | null }) {
-  const { status } = usePreview(track.track_id);
-  const playing = status === "playing";
-  return (
-    <li
-      className={cn(
-        "grid grid-cols-[1.75rem_2.25rem_minmax(0,1fr)_3rem] items-center gap-x-3 rounded-xl px-2 py-2 transition-colors hover:bg-foreground/5 sm:grid-cols-[2rem_2.25rem_minmax(0,1fr)_minmax(0,1fr)_3rem] sm:gap-x-4 sm:px-3",
-        status !== "idle" && "bg-foreground/5",
-      )}
-    >
-      <span className="flex justify-end text-sm text-muted-foreground tabular-nums">
-        {playing ? <Equalizer className="text-primary-text" /> : (rank ?? "–")}
-      </span>
-      <PreviewButton trackId={track.track_id} title={track.title} />
-      <p className={cn("truncate font-medium", playing && "text-primary-text")} title={track.title}>
-        {track.title}
-      </p>
-      <div className={cn("h-1.5 overflow-hidden rounded-full max-sm:hidden", score !== null && "bg-foreground/10")} aria-hidden>
-        {score !== null && <div className="h-full rounded-full bg-foreground/60" style={{ width: `${score * 100}%` }} />}
-      </div>
-      <span className="text-right font-semibold tabular-nums">{score === null ? "–" : `${Math.round(score * 100)}%`}</span>
-    </li>
   );
 }
 

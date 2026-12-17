@@ -214,7 +214,7 @@ describe("a change made while something else moves", () => {
   test("adding a friend does not make an old number of duels look fresh", async () => {
     let duels = 6;
     const members = [{ user_id: 1, username: "lea", avatar_url: null, avatar_design: null, is_owner: true, nb_comparisons: 6 }];
-    const current = () => playlist({ nb_comparisons: duels, nb_members: members.length - 1 });
+    const current = () => playlist({ nb_comparisons: duels, placement_progress: duels / 10, nb_members: members.length - 1 });
     fakeApi({
       ...base,
       "GET /friends": () => ({ ...noFriend(), friends: [max] }),
@@ -237,7 +237,7 @@ describe("a change made while something else moves", () => {
     duels = 7;
     void client.invalidateQueries({ queryKey: ["playlists", 1], exact: true });
     await userEvent.click(add);
-    expect(await screen.findByText("7 duels", { exact: false }, { timeout: 2000 })).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: "70% ranked", hidden: true }, { timeout: 2000 })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Shared: 2 people", hidden: true })).toBeInTheDocument();
   });
 

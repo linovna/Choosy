@@ -8,6 +8,9 @@ import { ratingScale } from "@/lib/rating-scale";
 /** Narrowest column, in pixels, that still has room for a slanted title. Same value in the `@min-[15px]` below. */
 const TITLE_COLUMN = 15;
 
+/** On large screens, the chart shows without scrolling, down to the titles. */
+const HEIGHT = "h-44 sm:h-[clamp(11rem,100dvh-31rem,28rem)]";
+
 /** The ratings in the order of the album: where it peaks, where it dips. */
 export function AlbumChart({ tracks }: { tracks: RankedTrack[] }) {
   const [pointedId, setPointedId] = useState<number | null>(null);
@@ -43,7 +46,7 @@ export function AlbumChart({ tracks }: { tracks: RankedTrack[] }) {
       <div className="mt-2 pl-10 sm:pl-16">
         <div className="relative">
           {/* The room above and below is for the figures of the highest and the lowest. */}
-          <div className="absolute inset-x-0 top-8 h-44 sm:h-60" aria-hidden>
+          <div className={cn("absolute inset-x-0 top-8", HEIGHT)} aria-hidden>
             {ticks.map((tick) => (
               <div key={tick} className="absolute inset-x-0 border-t border-foreground/8" style={{ bottom: `${place(tick) * 100}%` }}>
                 <span className="absolute right-full mr-2 -translate-y-1/2 text-xs text-muted-foreground tabular-nums">{tick}</span>
@@ -105,7 +108,7 @@ const Point = memo(function Point({ row, number, count, height, active, figure, 
         onBlur={() => onPoint(null)}
         className="block w-full rounded-lg"
       >
-        <span className="relative mt-8 mb-9 block h-44 sm:h-60">
+        <span className={cn("relative mt-8 mb-9 block", HEIGHT)}>
           <span className={cn("absolute inset-x-0 -top-8 -bottom-7 rounded-lg transition-colors", active && "bg-foreground/5")} />
           {ranked && (
             <span className="absolute left-1/2" style={{ bottom: `${height * 100}%` }}>

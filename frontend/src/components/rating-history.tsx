@@ -16,7 +16,8 @@ const REACH = 16;
 /** Between two titles at the end of the curves, as a share of the height of the chart. */
 const TITLE_GAP = 0.055;
 
-const CHART_HEIGHT = "h-72 sm:h-96";
+/** On large screens, all of it shows without scrolling, down to the title of the axis. */
+const CHART_HEIGHT = "h-72 sm:h-[clamp(14rem,100dvh-23rem,32rem)]";
 
 interface Curve {
   row: RankedTrack;
