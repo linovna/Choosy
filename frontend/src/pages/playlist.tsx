@@ -24,6 +24,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { SearchField } from "@/components/ui/search-field";
 import { Tab, Tabs } from "@/components/ui/tabs";
+import { Tooltip, TooltipLines } from "@/components/ui/tooltip";
 import { HiddenSign } from "@/components/visibility";
 import { Perch } from "@/components/visits";
 import { ComesIn, useMine, WhoseRanking } from "@/components/whose-ranking";
@@ -162,6 +163,7 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
   const playing = playingId === null ? undefined : tracks.find(({ track }) => track.track_id === playingId);
   const { nb_tracks, role } = playlist;
   const mine = useMine(playlist);
+  const badge = useRef<HTMLDivElement>(null);
   const { record, next, progress } = recordOf(playlist);
   const reached = record ? `${record} record` : `${percent(progress)} ranked`;
   return (
@@ -173,14 +175,21 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
       {role === "viewer" && <WhoseRanking key={playlist.playlist_id} playlist={playlist} mine={mine} />}
       {/* The title is level with the top of the cover, what is under it with the bottom. */}
       <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-5 sm:grid-rows-[1fr_auto] sm:gap-x-7 sm:gap-y-3 xl:grid-cols-[auto_minmax(0,1fr)_auto]">
-        <div
-          className="group relative self-start sm:row-span-2"
-          title={next && record ? `${reached}, ${next.name} at ${next.rounds} duels per track` : reached}
+        <Tooltip
+          anchor={badge}
+          content={
+            <TooltipLines
+              title={<span className="inline-block first-letter:uppercase">{reached}</span>}
+              detail={next && <span className="inline-block first-letter:uppercase">{`${next.name} at ${next.rounds} duels per track`}</span>}
+            />
+          }
         >
-          <Perch />
-          <Cover src={playlist.picture_big ?? playlist.picture_med} className="w-28 shadow-2xl sm:w-36" />
-          <RankingBadge playlist={playlist} skin={role === "viewer" ? playlist.owner.record_skin : undefined} className="-right-2.5 -bottom-2.5" />
-        </div>
+          <div className="group relative self-start sm:row-span-2">
+            <Perch />
+            <Cover src={playlist.picture_big ?? playlist.picture_med} className="w-28 shadow-2xl sm:w-36" />
+            <RankingBadge ref={badge} playlist={playlist} skin={role === "viewer" ? playlist.owner.record_skin : undefined} className="-right-2.5 -bottom-2.5" />
+          </div>
+        </Tooltip>
         <div className="min-w-0 xl:row-span-2">
           <h1 className="-mt-1 line-clamp-3 text-2xl leading-[1.1] wrap-break-word sm:line-clamp-2 sm:text-4xl xl:text-[2.75rem]" title={playlist.title}>
             {playlist.title}

@@ -73,8 +73,9 @@ Names follow shadcn, so its recipes work unchanged.
 
 ## Tooltips
 
-An icon-only button whose icon does not say everything gets a tooltip (`components/ui/tooltip.tsx`): a few
-words, shown on hover or keyboard focus. A toggle names its state in bold, then what it does. The button
+A white bubble with a small arrow (`components/ui/tooltip.tsx`), shown on hover or keyboard focus. An icon-only button whose
+icon does not say everything gets one, in a few words. So do a record and the music of the side bar, in two lines: what it
+is in bold, then a detail. A toggle names its state in bold, then what it does. The button
 keeps its own accessible name. Not on a button that opens a menu or a dialog, and nothing that is only said
 there: a touch screen never shows it.
 

@@ -72,6 +72,7 @@ interface RankingBadgeProps {
   /** Instead of the one worn here. */
   skin?: string | null;
   className?: string;
+  ref?: Ref<HTMLDivElement>;
 }
 
 /**
@@ -79,7 +80,7 @@ interface RankingBadgeProps {
  * with a thin ring around it that fills up to the next record. The figure shows when the mouse is over the card, which
  * must be a `group`.
  */
-export function RankingBadge({ playlist, skin, className }: RankingBadgeProps) {
+export function RankingBadge({ playlist, skin, className, ref }: RankingBadgeProps) {
   const worn = use(WornSkin);
   const { draw } = skinNamed(skinOf(skin === undefined ? worn : skin));
   const { record, next, progress } = recordOf(playlist);
@@ -87,6 +88,7 @@ export function RankingBadge({ playlist, skin, className }: RankingBadgeProps) {
   const [radius, width] = record ? [17.5, 2] : [14, 4];
   return (
     <div
+      ref={ref}
       role="img"
       aria-label={label}
       className={cn("pointer-events-none absolute grid size-8 place-items-center rounded-full bg-page shadow-lg sm:size-9", className)}

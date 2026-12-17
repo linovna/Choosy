@@ -10,6 +10,7 @@ import { Cover } from "@/components/cover";
 import { PendingRequests } from "@/components/pending-requests";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
+import { Tooltip, TooltipGroup, TooltipLines } from "@/components/ui/tooltip";
 import type { User } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { authorOf, byKind } from "@/lib/kinds";
@@ -83,21 +84,25 @@ export function AppShell() {
             </Button>
           </div>
           {/* As far as the edge of the side bar, where its scrollbar stays clear of the titles. */}
-          <ul className="scrollbar-slim -mr-4 -ml-1 min-h-0 flex-1 overflow-y-auto pr-2 pl-1">
-            {byKind(playlists ?? []).flatMap(({ items }) => items).map((p) => (
-              <li key={p.playlist_id}>
-                <NavLink to={`/playlists/${p.playlist_id}`} title={p.title} className={musicClass} {...onIntent(() => prefetchPlaylist(client, p))}>
-                  <Cover src={p.picture_med} className="size-12 rounded-lg" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[0.8125rem] font-semibold">{p.title}</span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {p.nb_members > 0 && <UsersIcon className="mr-1.5 inline size-3.5 align-[-0.125em]" aria-label="Shared" />}
-                      {authorOf(p)}
-                    </span>
-                  </span>
-                </NavLink>
-              </li>
-            ))}
+          <ul className="scrollbar-slim -mr-4 -ml-1 min-h-0 flex-1 overflow-y-auto pr-2.5 pl-1">
+            <TooltipGroup>
+              {byKind(playlists ?? []).flatMap(({ items }) => items).map((p) => (
+                <li key={p.playlist_id}>
+                  <Tooltip side="right" content={<TooltipLines title={p.title} detail={authorOf(p)} />}>
+                    <NavLink to={`/playlists/${p.playlist_id}`} className={musicClass} {...onIntent(() => prefetchPlaylist(client, p))}>
+                      <Cover src={p.picture_med} className="size-12 rounded-lg" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[0.8125rem] font-semibold">{p.title}</span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                          {p.nb_members > 0 && <UsersIcon className="mr-1.5 inline size-3.5 align-[-0.125em]" aria-label="Shared" />}
+                          {authorOf(p)}
+                        </span>
+                      </span>
+                    </NavLink>
+                  </Tooltip>
+                </li>
+              ))}
+            </TooltipGroup>
           </ul>
         </nav>
         {me && <UserMenu user={me} onSignUp={openSignUp} side="top" />}
@@ -171,8 +176,8 @@ function useScrollAway(enabled: boolean) {
 
 function navClass({ isActive }: { isActive: boolean }) {
   return cn(
-    "flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition-colors",
-    isActive ? "bg-foreground/10 text-foreground" : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
+    "flex items-center gap-3 rounded-xl px-3 py-2 text-[0.9375rem] font-bold transition-colors [&>svg]:transition-colors",
+    isActive ? "bg-foreground/10" : "hover:bg-foreground/5 [&:not(:hover)>svg]:text-muted-foreground",
   );
 }
 

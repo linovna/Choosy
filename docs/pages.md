@@ -25,8 +25,8 @@ search, [all one's music](#your-music), the albums, the playlists, the friends, 
 as it goes up. The account menu has the profile, the settings and signing out, and what the top bar has no room for: friends and
 collection. The number of friend requests waiting for an answer shows next to Friends, or on the account button of small screens.
 
-In the side bar, one's music is recognised by its covers, which are large; the title is small and white, with the artist, or the
-creator of a playlist, under it.
+In the side bar, the pages are written in white, larger than the music under them. One's music is recognised by its covers, which are large; the title is small and white, with the artist, or the
+creator of a playlist, under it. Its tooltip gives them whole.
 
 Space is for the sound on every page: pressed, it pauses the preview being heard, or brings it back; held, it plays at three times the
 speed. It never presses a button, whatever has the focus, nor scrolls the page: Enter presses a button. Only a text field keeps it.
