@@ -100,7 +100,7 @@ def test_alice_has_every_record_and_bob_a_collection_to_open(client, deezer, tes
     assert earned >= {"gem", "glass", "doughnut", "cherries"}
     assert new == {"cup"}, "the final was played after the last visit"
     earned, new = skins("Bob")
-    assert new == earned - {"classic"}
+    assert new == earned - {"classic", "eyes"}
     final = client.get(f"{API}/final", headers=headers_of(client, "Bob")).json()
     assert (final["rankings_needed"], final["is_decided"]) == (0, False), "ready to play"
 

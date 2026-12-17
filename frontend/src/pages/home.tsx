@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
-import { lazy, Suspense } from "react";
-import { Link } from "react-router";
+import { lazy, Suspense, useState } from "react";
+import { Link, useLocation } from "react-router";
 import { useShell } from "@/components/app-shell";
 import { Count } from "@/components/count";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { FinalInvitation } from "@/components/final-invitation";
+import { NewAnswers } from "@/components/new-answers";
 import { NewSkins } from "@/components/new-skins";
 import { NextUp } from "@/components/next-up";
 import { PlaylistCard } from "@/components/playlist-card";
@@ -26,6 +27,8 @@ const FirstAlbums = lazy(async () => ({ default: (await orReload(import("@/compo
 // The same list, for another use: nothing above waits for it.
 const ForYou = lazy(async () => ({ default: (await orReload(import("@/components/for-you"))).ForYou }));
 
+const WeeklyAlbum = lazy(async () => ({ default: (await orReload(import("@/components/weekly-album"))).WeeklyAlbum }));
+
 /** More are a click away, in "Your music". */
 const MAX_UNTOUCHED = 12;
 
@@ -34,17 +37,22 @@ export function HomePage() {
   const { openImport } = useShell();
   const { data: playlists, error, refetch } = useQuery(playlistsQuery);
   const { data: toRank, isPending } = useQuery(toRankQuery);
+  // The first albums stay until the duel opens: the list, no longer empty, can come before it. Back here is another visit.
+  const { key: visit } = useLocation();
+  const [left, setLeft] = useState<string>();
+  const picking = playlists?.length === 0 || left === visit;
 
   return (
     <>
       <title>Choosy</title>
-      {playlists?.length !== 0 && (
+      {!picking && (
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pt-4 pb-5 lg:pt-0">
           <h1 className="text-3xl">Up next</h1>
           {playlists && (
             <>
               {/* On a phone, under the title and the button. */}
               <div className="flex flex-wrap items-center gap-x-5 gap-y-3 empty:hidden max-sm:order-last max-sm:w-full sm:ml-auto">
+                <NewAnswers />
                 <NewSkins />
                 <RecordShelf records={countRecords(playlists)} toCollection />
               </div>
@@ -58,12 +66,12 @@ export function HomePage() {
 
       {error && !playlists ? (
         <ErrorState error={error} onRetry={() => void refetch()} />
-      ) : !playlists || (playlists.length > 0 && isPending) ? (
-        <HomeSkeleton />
-      ) : playlists.length === 0 ? (
+      ) : picking ? (
         <Suspense fallback={<HomeSkeleton />}>
-          <FirstAlbums onImport={openImport} />
+          <FirstAlbums onImport={openImport} onLeave={() => setLeft(visit)} />
         </Suspense>
+      ) : !playlists || isPending ? (
+        <HomeSkeleton />
       ) : (
         // Without the suggestions of the server, the page does with what it knows.
         <Shelves playlists={playlists} toRank={toRank ?? { to_start: [], albums: [] }} />
@@ -99,6 +107,9 @@ function Shelves({ playlists, toRank }: { playlists: Playlist[]; toRank: Suggest
           ))}
         </Shelf>
       )}
+      <Suspense>
+        <WeeklyAlbum />
+      </Suspense>
       <FinalInvitation from="/" className="mb-9" />
       <Suspense>
         <ForYou playlists={playlists} found={toRank.albums} />

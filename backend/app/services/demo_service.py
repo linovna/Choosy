@@ -74,16 +74,20 @@ class DemoDeezer(DeezerService):
                 request.result()
 
 
+# Of a guest who came by a link: the sender and the others still see them meanwhile.
+INVITED_GUEST_TTL = timedelta(days=30)
+
+
 def _guest_ttl() -> timedelta:
     return timedelta(hours=get_settings().demo_account_ttl_hours)
 
 
 def clean_up(db: Session) -> None:
     """There is no scheduler: each new guest is the occasion."""
-    CleanupService().run(db, guest_ttl=_guest_ttl())
+    CleanupService().run(db, guest_ttl=_guest_ttl(), invited_ttl=INVITED_GUEST_TTL)
 
 
-def new_guest(db: Session) -> tuple[AppUser, str]:
+def new_guest(db: Session, *, ttl: timedelta | None = None) -> tuple[AppUser, str]:
     """A throwaway account and its token. The caller commits, with what the guest comes for."""
     handle = secrets.token_hex(6)
     user = AppUser(
@@ -97,7 +101,7 @@ def new_guest(db: Session) -> tuple[AppUser, str]:
     db.add(user)
     db.flush()
     # Before the commit, after which the account would be read again.
-    return user, token_of(user, expires_delta=_guest_ttl())
+    return user, token_of(user, expires_delta=ttl or _guest_ttl())
 
 
 class DemoService:

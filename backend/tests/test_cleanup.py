@@ -25,7 +25,7 @@ def every_time(monkeypatch):
 
 def clean(session_factory) -> None:
     with session_factory() as db:
-        CleanupService().run(db, guest_ttl=DAY)
+        CleanupService().run(db, guest_ttl=DAY, invited_ttl=30 * DAY)
 
 
 def ids(session_factory, column) -> set[int]:
@@ -239,3 +239,18 @@ def test_cleaning_without_a_pause_never_disturbs_anyone(client, deezer, session_
     cleaner.join()
     assert problems == []
     assert sum(removed) > 0, "the cleanup did meet them"
+
+
+def test_a_guest_who_answered_a_link_stays_a_month(client, auth, deezer, session_factory):
+    """The sender would otherwise lose them the next day."""
+    deezer.tracks = [deezer_track(i) for i in (101, 102)]
+    album = import_playlist(client, auth, ref=ALBUM).json()["playlist"]["playlist_id"]
+    play(client, auth, album)
+    token = client.post(f"{API}/playlists/{album}/invites", json={"befriends": True}, headers=auth).json()["token"]
+    assert client.post(f"{API}/invites/{token}/guest").status_code == 201
+    for days, left in ((2, 2), (31, 1)):
+        with session_factory() as db:
+            db.execute(update(AppUser).values(created_at=datetime.now(UTC) - days * DAY))
+            db.commit()
+        clean(session_factory)
+        assert len(ids(session_factory, AppUser.user_id)) == left

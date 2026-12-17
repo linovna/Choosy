@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from itertools import chain
 from typing import Any, Protocol
@@ -15,6 +15,7 @@ from app.core.ranking import PODIUM_FROM, is_provisional
 from app.models.album import Album
 from app.models.app_user import AppUser
 from app.models.invite import Invite
+from app.models.invite_answer import InviteAnswer
 from app.models.playlist import Playlist
 from app.models.playlist_member import PlaylistMember
 from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
@@ -104,6 +105,15 @@ def opened_by_link(token: str) -> ColumnElement[bool]:
         .correlate(Playlist)
         .exists()
     )
+
+
+def compared_by_link(source: Playlist, user_ids: Collection[int]) -> ColumnElement[bool]:
+    """
+    The rankings that people have of the music of a link. Only for those who answered it, or who look at their own:
+    answering is agreeing to compare with the sender and the others, whatever the profiles show.
+    """
+    column = Playlist.album_id if source.album_id is not None else Playlist.deezer_playlist_id
+    return and_(Playlist.user_id.in_(user_ids), column == source.deezer_id)
 
 
 def counted_for_everyone() -> ColumnElement[bool]:
@@ -282,8 +292,8 @@ class PlaylistService:
             # Starting over erases the duels of everyone, but those who share the playlist stay in it.
             is_hidden = existing.is_hidden if existing else False
             member_ids = [m.user_id for m in existing.members] if existing else []
-            # Nor do the links already sent stop working.
-            links = self._links(db, existing.playlist_id) if existing else []
+            # Nor do the links already sent stop working, or forget who answered.
+            links, answers = self._links(db, existing.playlist_id) if existing else ([], [])
             if existing:
                 db.delete(existing)
                 db.flush()
@@ -305,6 +315,8 @@ class PlaylistService:
             )
             db.add_all(PlaylistMember(playlist_id=playlist.playlist_id, user_id=member_id) for member_id in member_ids)
             db.add_all(Invite(playlist_id=playlist.playlist_id, **link) for link in links)
+            db.flush()
+            db.add_all(InviteAnswer(**answer) for answer in answers)
             db.commit()
         except IntegrityError as exc:
             db.rollback()
@@ -328,13 +340,19 @@ class PlaylistService:
         )
 
     @staticmethod
-    def _links(db: Session, playlist_id: int) -> list[dict[str, Any]]:
-        rows = db.execute(
+    def _links(db: Session, playlist_id: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        """Those of a playlist, and their answers."""
+        links = db.execute(
             select(Invite.token, Invite.user_id, Invite.befriends, Invite.created_at).where(
                 Invite.playlist_id == playlist_id
             )
         )
-        return [dict(row) for row in rows.mappings()]
+        answers = db.execute(
+            select(*InviteAnswer.__table__.columns)
+            .join(Invite, Invite.token == InviteAnswer.token)
+            .where(Invite.playlist_id == playlist_id)
+        )
+        return [dict(row) for row in links.mappings()], [dict(row) for row in answers.mappings()]
 
     def same_for(self, db: Session, *, source: Playlist, user_id: int) -> Playlist:
         """Someone's own ranking of the same music, not started yet, or the one they have. Deezer is not asked."""

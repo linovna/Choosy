@@ -1,6 +1,8 @@
 import { toast } from "sonner";
 
 export const invitePath = (token: string) => `/i/${encodeURIComponent(token)}`;
+/** Everyone who answered it. */
+export const groupPath = (token: string) => `${invitePath(token)}/everyone`;
 export const inviteUrl = (token: string) => window.location.origin + invitePath(token);
 
 const KEY = "choosy_pending_invites";

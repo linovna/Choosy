@@ -6,8 +6,8 @@ laid out: [`README.md`](README.md).
 ## Working with Lino
 
 - Lino owns the product and decides what it does. Answer in French; code, documents and commits are in English.
-- The repository is public. Merging into `main`, deploying, publishing, or pushing anything else than `dev` needs Lino's
-  explicit agreement, each time. A finished feature goes to `dev`, here and on GitHub, without asking: see "Branches".
+- The repository is public. Merging into `main`, deploying or publishing needs Lino's explicit agreement, each time. Your branch is
+  pushed to GitHub as you work, and a finished feature goes to `dev`, here and on GitHub, without asking: see "Branches".
 - Never commit `.env`, and never send personal data to an outside service.
 - The README says what was done by AI and what was done by Lino: keep that statement exact.
 
@@ -17,7 +17,7 @@ The closer to production, the rarer the commits:
 
 | Branch | What a commit is | When | Where |
 |---|---|---|---|
-| yours | a small step | as often as useful | this computer only |
+| yours | a small step | as often as useful | here, and on GitHub several times along the way |
 | `dev` | one finished feature | when it is finished and checked | here and on GitHub |
 | `main`, the public site | one merge of what `dev` has gathered | now and then, when Lino agrees | here and on GitHub |
 
@@ -26,7 +26,12 @@ The closer to production, the rarer the commits:
 - Start each task on its own branch, from `dev`. If the session opened on another base, run `git merge dev` first.
   Never start from, or merge, the unfinished branch of another session: it would enter `dev` twice.
 - Nobody works on `dev` or `main` directly.
-- Before stopping, commit everything, even unfinished work.
+- Push it to GitHub from the first commit that holds together, then after each step, without waiting for the feature to be finished:
+  `git push -u origin HEAD`. The work is then safe, and can be followed from anywhere. Never force a push.
+- Everyone can read it there, unfinished or not: look at what you commit as if it were already in `dev`.
+- A pushed branch is neither tested by GitHub nor put online by Vercel, whose previews would apply its migrations to the database of `dev`.
+  To try one on a real phone, with Lino's agreement, name it `preview/…`.
+- Before stopping, commit and push everything, even unfinished work.
 
 ### A finished feature goes to `dev`
 
@@ -51,11 +56,12 @@ git push origin dev
 
 ### Then clean up
 
-- Always delete the branch once it is in `dev`, here and on GitHub if it was pushed there: a branch that exists is work that
+- Always delete the branch once it is in `dev`, here and on GitHub: a branch that exists is work that
   is not finished. Lino's agreement to delete is given by this rule, only for a branch whose work is all in `dev`.
 
   ```bash
   git diff --quiet dev && git switch --detach dev && git branch -D <branch>    # refuses if something is missing in dev
+  git push origin --delete <branch>    # only once the line above has passed
   ```
 
   To go on, create a new branch from `dev`.
@@ -144,7 +150,7 @@ fix it in the same change. If that is a product choice, ask.
   Tests fake it; never trigger the quota on purpose. One exception: the browser asks for a preview that the server does not
   have, from `frontend/src/lib/deezer-preview.ts` ([ADR-003](docs/adr/003-matchmaking-and-previews.md)).
 - Access to a playlist goes through `accessible_to`, `visible_to`, `open_to`, `get_owned_playlist`, or
-  `opened_by_link` for an invitation, `shown_to_everyone` for what is used without a name, `drawn_without_a_name` for the map of tastes, `counted_for_everyone` for common rankings and `ranked_by_friends` for those of friends, in
+  `opened_by_link` for an invitation, `compared_by_link` for those who answered it, `shown_to_everyone` for what is used without a name, `drawn_without_a_name` for the map of tastes, `counted_for_everyone` for common rankings and `ranked_by_friends` for those of friends, in
   `services/playlist_service.py`. Do not write another access rule elsewhere.
 - The schema changes only through an Alembic migration.
 - The frontend calls the API only from `frontend/src/lib/api.ts`, whose types mirror the schemas: change both.

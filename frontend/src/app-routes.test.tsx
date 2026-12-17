@@ -18,7 +18,7 @@ afterEach(() => vi.unstubAllGlobals());
 test("the profile and the list are asked for without waiting for the code, only once, and only signed in", async () => {
   const calls = fakeApi({
     "GET /auth/demo": () => ({ enabled: true }),
-    "GET /users/me": () => ({ user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, is_guest: false }),
+    "GET /users/me": () => ({ user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false }),
     "GET /playlists": () => [playlist()],
     "GET /friends": () => ({ friends: [], received: [], sent: [] }),
     "GET /suggestions": () => ({ to_start: [], albums: [] }),
@@ -42,5 +42,5 @@ test("the profile and the list are asked for without waiting for the code, only 
   code.arrive();
   expect(await screen.findByRole("heading", { name: "Up next" })).toBeInTheDocument();
   await wait(100);
-  expect(asked().sort()).toEqual(["GET /final", "GET /friends", "GET /playlists", "GET /skins", "GET /suggestions", "GET /suggestions/artist", "GET /users/me"]);
+  expect(asked().sort()).toEqual(["GET /final", "GET /friends", "GET /invites", "GET /playlists", "GET /skins", "GET /suggestions", "GET /suggestions/artist", "GET /users/me"]);
 });

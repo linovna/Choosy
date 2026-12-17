@@ -17,6 +17,7 @@ import { PlaylistMenu } from "@/components/playlist-menu";
 import { RatingHistoryChart } from "@/components/rating-history";
 import { ShareButton } from "@/components/share-button";
 import { SharedRanking, useTogether } from "@/components/shared-ranking";
+import { RankCover } from "@/components/rank-cover";
 import { RANK_BUTTON, RankEyes } from "@/components/rank-button";
 import { RankingBadge } from "@/components/ranking-badge";
 import { TieBracket, TieLegend, tiesOf } from "@/components/ties";
@@ -196,7 +197,11 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
         >
           <div className="group relative self-start sm:row-span-2">
             <Perch />
-            <Cover src={playlist.picture_big ?? playlist.picture_med} className="w-28 shadow-2xl sm:w-36" />
+            {role === "viewer" ? (
+              <Cover src={playlist.picture_big ?? playlist.picture_med} className="w-28 shadow-2xl sm:w-36" />
+            ) : (
+              <RankCover playlist={playlist} isRepeated coverClassName="w-28 shadow-2xl sm:w-36" />
+            )}
             <RankingBadge ref={badge} playlist={playlist} skin={role === "viewer" ? playlist.owner.record_skin : undefined} className="-right-2.5 -bottom-2.5" />
           </div>
         </Tooltip>

@@ -44,23 +44,26 @@ async function importAll(picks: Pick[], onProgress: (done: number) => void) {
   return { first, missing };
 }
 
-/** Imports what was picked, then opens the first duel, on the first one. */
-export function useImportPicks() {
+/** Imports what was picked, then opens the first duel, on the first one. `onLeave`: that page is on its way. */
+export function useImportPicks(onLeave?: () => void) {
   const client = useQueryClient();
   const navigate = useNavigate();
   const [done, setDone] = useState(0);
   const start = useMutation({
     mutationFn: (picks: Pick[]) => importAll(picks, setDone),
     // Here and not next to `mutate`: the list of playlists is no longer empty, which can take this page away first.
-    onSuccess: ({ first, missing }) => {
+    onSuccess: async ({ first, missing }) => {
       if (missing.length > 0) toast.error(`Not imported: ${missing.map((p) => p.title).join(", ")}. Try again later.`);
       // The duel page starts with it. The list, where the others are, is loaded again.
       client.setQueryData(playlistQuery(first.playlist_id).queryKey, first);
-      void navigate(`/playlists/${first.playlist_id}/duel`, { state: { from: "/" }, viewTransition: true });
+      onLeave?.();
+      const opened = navigate(`/playlists/${first.playlist_id}/duel`, { state: { from: "/" }, viewTransition: true });
       void client.invalidateQueries({ queryKey: playlistsQuery.queryKey, exact: true });
       // Out of date, but only asked for again by the next page that shows them.
       void client.invalidateQueries({ queryKey: finalQuery.queryKey, refetchType: "none" });
       void client.invalidateQueries({ queryKey: ["profile"], refetchType: "none" });
+      // The button stays busy until then: a second click would import everything again.
+      await opened;
     },
   });
   return { ...start, done };

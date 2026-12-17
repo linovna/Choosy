@@ -14,7 +14,7 @@ least favourite.
 - **Compare**: profiles show the albums and playlists people rank, and how compatible you are with them.
 - **Taste map**: everyone as a dot, close to those who love the same things, to see whether your taste is niche or mainstream.
 - **Search** an album to see how everyone ranks its tracks.
-- **Try it without an account**: a guest gets well-known albums to rank, deleted after 24 hours unless they
+- **Try it without an account**: a guest gets well-known albums to rank, deleted after 24 hours (a month if a friend sent them a link) unless they
   create an account, which keeps their ranking.
 
 ## How the ranking works

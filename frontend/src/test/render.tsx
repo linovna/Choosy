@@ -9,6 +9,7 @@ import "@/components/for-you";
 import "@/pages/duel";
 import "@/pages/final";
 import "@/pages/invite";
+import "@/pages/invite-group";
 import "@/components/visitor-shell";
 import "@/pages/how-it-works";
 import "@/pages/how-it-works-layout";

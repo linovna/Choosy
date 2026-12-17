@@ -40,8 +40,17 @@ def open_as_guest(client, token) -> tuple[dict[str, str], int]:
     return {"Authorization": f"Bearer {res.json()['access_token']}"}, res.json()["playlist_id"]
 
 
-def comparison(client, auth, token) -> dict:
-    res = client.get(f"{API}/invites/{token}/comparison", headers=auth)
+def call_me(client, auth, token, name) -> None:
+    assert client.put(f"{API}/invites/{token}/name", json={"name": name}, headers=auth).status_code == 204
+
+
+def join(client, auth, token) -> None:
+    assert client.post(f"{API}/invites/{token}/start", headers=auth).status_code == 200
+
+
+def comparison(client, auth, token, person=None) -> dict:
+    url = f"{API}/invites/{token}/comparison" + (f"?person={person}" if person else "")
+    res = client.get(url, headers=auth)
     assert res.status_code == 200, res.text
     return res.json()
 
@@ -85,6 +94,9 @@ def test_a_guest_ranks_at_once_without_deezer_then_compares(client, deezer, toke
     assert comparison(client, guest, token)["waiting_for"] == "me"
     play(client, guest, album)
     rate(session_factory, album, {i: 1000 + 100 * i for i in TRACKS})
+    waiting = comparison(client, guest, token)
+    assert waiting["needs_name"] and waiting["compatibility"] is None, "who they are comes before the result"
+    call_me(client, guest, token, " Zoe ")
     result = comparison(client, guest, token)
     assert result["waiting_for"] is None and result["compatibility"]["score"] < 0.3
     assert result["my_top"][0]["track_id"] == 108 and result["their_top"][0]["track_id"] == 101
@@ -97,6 +109,7 @@ def test_a_long_playlist_compares_after_one_pause(client, auth, deezer, session_
     guest, theirs = open_as_guest(client, send(client, auth, mine).json()["token"])
     for _ in range(20):
         play(client, guest, theirs)
+    call_me(client, guest, send(client, auth, mine).json()["token"], "Zoe")
     assert comparison(client, guest, send(client, auth, mine).json()["token"])["compatibility"] is not None
 
 
@@ -162,6 +175,9 @@ def test_each_person_of_a_shared_ranking_sends_their_own(client, auth, ranked, t
         assert client.get(f"{API}/invites/{token}").json()["sender"]["username"] == name
     guest, album = open_as_guest(client, links["max"])
     rate(session_factory, album, {i: 1000 - 100 * i for i in TRACKS})
+    join(client, guest, links["lea"])
+    for token in links.values():
+        call_me(client, guest, token, "Zoe")
     scores = {name: comparison(client, guest, token) for name, token in links.items()}
     assert scores["lea"]["compatibility"]["score"] > 0.5 > scores["max"]["compatibility"]["score"]
     assert {t["track_id"] for t in scores["lea"]["their_top"]} <= {101, 102, 103, 104}
@@ -169,7 +185,9 @@ def test_each_person_of_a_shared_ranking_sends_their_own(client, auth, ranked, t
 
 
 def test_the_people_of_a_shared_ranking_compare_with_each_other(client, auth, ranked, together):
-    result = comparison(client, auth, send(client, together, ranked).json()["token"])
+    token = send(client, together, ranked).json()["token"]
+    join(client, auth, token)
+    result = comparison(client, auth, token)
     assert result["is_sender"] is False and result["relation"] == "friends"
     assert result["compatibility"]["score"] < 0.5
 
@@ -194,6 +212,96 @@ def test_the_friendship_is_the_one_of_the_sender(client, auth, ranked, together)
     token = send(client, together, ranked).json()["token"]
     assert client.post(f"{API}/invites/{token}/friend", headers=zoe).status_code == 204
     assert names(client, zoe)["friends"] == ["max"]
+
+
+# --- who answered ---
+
+
+@pytest.fixture
+def group(client, auth, token, session_factory) -> dict[str, dict[str, str]]:
+    """Max thinks like Lea, Zoe the opposite. Both answered."""
+    people = {"lea": auth}
+    for name, order in (("max", -1), ("zoe", 1)):
+        people[name] = sign_up(client, name)
+        join(client, people[name], token)
+        album = client.post(f"{API}/invites/{token}/start", headers=people[name]).json()["playlist_id"]
+        rate(session_factory, album, {i: 1000 + order * 100 * i for i in TRACKS})
+        assert comparison(client, people[name], token)["compatibility"]
+    return people
+
+
+def group_of(client, auth, token) -> dict:
+    res = client.get(f"{API}/invites/{token}/group", headers=auth)
+    assert res.status_code == 200, res.text
+    return res.json()
+
+
+def news(client, auth) -> list[tuple[str, list[str]]]:
+    return [
+        (n["title"], [p["username"] for p in n["people"]]) for n in client.get(f"{API}/invites", headers=auth).json()
+    ]
+
+
+def test_nothing_is_told_before_someone_agrees(client, auth, ranked, token, session_factory):
+    """They may have ranked this music long ago: opening the link must not show it to anyone."""
+    max_auth = sign_up(client, "max")
+    album = import_playlist(client, max_auth, ref=ALBUM).json()["playlist"]["playlist_id"]
+    rate(session_factory, album, {i: 1000 - 100 * i for i in TRACKS})
+    before = comparison(client, max_auth, token)
+    assert before["has_joined"] is False and before["waiting_for"] is None and before["compatibility"] is None
+    assert client.get(f"{API}/invites/{token}/group", headers=max_auth).status_code == 404
+    assert group_of(client, auth, token)["people"] == [] and news(client, auth) == []
+    join(client, max_auth, token)
+    assert news(client, auth) == [], "not before they saw the result themselves"
+    assert comparison(client, max_auth, token)["compatibility"]
+    assert news(client, auth) == [("Discovery", ["max"])]
+
+
+def test_the_sender_hears_of_the_answers_until_they_look(client, auth, ranked, token, group):
+    assert news(client, auth) == [("Discovery", ["zoe", "max"])]
+    assert [p["username"] for p in send(client, auth, ranked).json()["answers"]] == ["zoe", "max"]
+    seen = group_of(client, auth, token)
+    assert [p["username"] for p in seen["people"]] == ["max", "zoe"], "the closest first"
+    assert seen["people"][0]["compatibility"] > 0.5 > seen["people"][1]["compatibility"]
+    assert news(client, auth) == [] and news(client, group["max"]) == []
+
+
+def test_everyone_who_answered_compares_with_each_other(client, auth, token, group):
+    seen = group_of(client, group["zoe"], token)
+    assert {p["username"]: p["is_sender"] for p in seen["people"]} == {"lea": True, "max": False}
+    assert {p["username"] for p in seen["closest"]["people"]} == {"lea", "max"}
+    assert seen["favourite"] and seen["divides"] and seen["favourite"] != seen["divides"]
+    joined = client.get(f"{API}/invites/{seen['token']}").json()
+    assert joined["sender"]["username"] == "lea" and joined["befriends"] is False
+    max_id, zoe_id = (my_id(client, group[name]) for name in ("max", "zoe"))
+    result = comparison(client, group["zoe"], token, person=max_id)
+    assert result["person"]["username"] == "max" and result["compatibility"]["score"] < 0.5
+    assert comparison(client, auth, token, person=zoe_id)["compatibility"]["score"] < 0.5
+    stranger = sign_up(client, "eve")
+    for who, path in ((stranger, "group"), (stranger, f"comparison?person={max_id}"), (auth, "comparison?person=999")):
+        assert client.get(f"{API}/invites/{token}/{path}", headers=who).status_code == 404
+
+
+def test_both_links_of_a_ranking_make_one_group(client, auth, ranked, token, group):
+    other = send(client, auth, ranked, befriends=False).json()["token"]
+    assert len(group_of(client, auth, other)["people"]) == 2
+
+
+def test_the_answers_survive_starting_over(client, auth, ranked, token, group, session_factory):
+    again = import_playlist(client, auth, overwrite=True, ref=ALBUM).json()["playlist"]["playlist_id"]
+    assert group_of(client, auth, token)["people"] == [], "nothing to compare yet"
+    rate(session_factory, again, {i: 1000 - 100 * i for i in TRACKS})
+    assert len(group_of(client, auth, token)["people"]) == 2
+
+
+def test_a_guest_has_the_name_they_gave_until_they_have_an_account(client, auth, token, session_factory):
+    guest, album = open_as_guest(client, token)
+    rate(session_factory, album, {i: 1000 - 100 * i for i in TRACKS})
+    assert comparison(client, guest, token)["needs_name"] and news(client, auth) == []
+    assert client.put(f"{API}/invites/{token}/name", json={"name": "  "}, headers=guest).status_code == 422
+    call_me(client, guest, token, "Zoe")
+    comparison(client, guest, token)
+    assert news(client, auth) == [("Discovery", ["Zoe"])]
 
 
 # --- what messages show ---

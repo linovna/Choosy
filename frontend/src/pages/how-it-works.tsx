@@ -196,7 +196,7 @@ export function HowItWorksPage() {
             </p>
             <p>It starts from 50% and moves away as evidence comes in. With one album in common, it is only an early guess.</p>
             <p>
-              Hidden rankings of the other person do not count: the score would give them away. Only a link they send to compare one can show it.
+              Hidden rankings of the other person do not count: the score would give them away. Only a link to compare, which they send or answer, can show it.
             </p>
           </Details>
         </Section>

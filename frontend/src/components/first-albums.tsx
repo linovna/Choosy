@@ -11,7 +11,7 @@ const FIRST_EXTRA = CATEGORIES.find((c) => c.extra);
 const COVER_SIZE = DENSE ? 500 : 250;
 
 /** The home page of someone who has nothing to rank yet: pick the albums you know, and the first duel starts. */
-export function FirstAlbums({ onImport }: { onImport: () => void }) {
+export function FirstAlbums({ onImport, onLeave }: { onImport: () => void; onLeave: () => void }) {
   const [picks, setPicks] = useState<FirstAlbum[]>([]);
   const [category, setCategory] = useState(CATEGORIES[0]!);
   const [allCategories, setAllCategories] = useState(false);
@@ -21,7 +21,7 @@ export function FirstAlbums({ onImport }: { onImport: () => void }) {
 
   useEffect(() => eyes.current?.play("plead"), []);
 
-  const start = useImportPicks();
+  const start = useImportPicks(onLeave);
   const { reset } = start;
   const toggle = useCallback(
     (album: FirstAlbum, picked: boolean) => {

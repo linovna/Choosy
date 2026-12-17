@@ -10,7 +10,7 @@ import { fakeApi, playlist, renderApp, renderWithClient, track } from "@/test/re
 // Called once by each row of the track list.
 vi.mock("@/lib/format", { spy: true });
 
-const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
+const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
 const max = { user_id: 2, username: "max", avatar_url: null, avatar_design: null, record_skin: null };
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const row = (id: number) => ({ track: track(id), elo_rating: 900 - id, matches_played: 6, wins: 3, losses: 2, draws: 1 });
@@ -51,13 +51,21 @@ function setup(path: string, { tracks = 3, over = {} as Partial<Playlist> } = {}
     "POST /playlists/1/sync": () => ({ playlist: current, added: [], returned: [], gone: [] }),
     "POST /playlists/import": () => ({ status: "imported", playlist: current, skipped: [], without_preview: [] }),
   });
-  const router = renderApp(path);
+  const { router, client } = renderWithClient(path);
+  /** Until that long brings no new request, and none is on its way: on a busy computer, a page takes longer to settle. */
+  const quiet = async (ms: number) => {
+    let before;
+    do {
+      before = calls.length;
+      await act(() => wait(ms));
+    } while (calls.length > before || client.isFetching() > 0 || client.isMutating() > 0);
+  };
   /** The requests made by an action, once everything is quiet. */
   const during = async (action: () => Promise<unknown>) => {
-    await act(() => wait(50));
+    await quiet(50);
     calls.length = 0;
     await action();
-    await act(() => wait(300));
+    await quiet(300);
     return calls.map((c) => c.key);
   };
   return { router, during };
@@ -168,7 +176,8 @@ test("deleting from the list says so", async () => {
 
 test("a search or a dialog does not draw the rows of a long list again", async () => {
   const { during } = setup("/playlists/1", { tracks: 200 });
-  await screen.findByText("Song 200");
+  // Counted, not looked for: each failed search through so many rows delays those still to be drawn.
+  await waitFor(() => expect(document.querySelectorAll("[aria-label=Tracks] li").length).toBe(200));
   const search = screen.getByRole("searchbox");
   const remove = screen.getByRole("button", { name: "Remove Song 2" });
   vi.mocked(formatTrackDuration).mockClear();

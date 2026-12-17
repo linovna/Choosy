@@ -1,4 +1,9 @@
 import "@testing-library/jest-dom/vitest";
+import { configure } from "@testing-library/react";
+
+// `findBy` and `waitFor` end as soon as they can: this is only when to give up. A long page takes 0.8 s to draw here, and several
+// times that while other sessions use the computer: the second given by default was not enough.
+configure({ asyncUtilTimeout: 10_000 });
 
 // The tests of the duel spent more than half of their time waiting for this pause. It leaves time
 // to choose the same song again, even when all the files run at once.

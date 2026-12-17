@@ -15,9 +15,9 @@ afterEach(() => vi.unstubAllGlobals());
 function setup(refused: number[] = []) {
   const mine: ReturnType<typeof playlist>[] = [];
   const calls = fakeApi({
-    "GET /users/me": () => ({ user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, is_guest: false }),
-    // Slower than the opening of the duel, once there is something.
-    "GET /playlists": () => new Promise((resolve) => setTimeout(() => resolve(mine), mine.length > 0 ? 100 : 0)),
+    "GET /users/me": () => ({ user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false }),
+    // At once, so before the duel opens: the home page must not show its shelves meanwhile.
+    "GET /playlists": () => mine,
     "POST /playlists/import": (body) => {
       const id = Number((body as { link: string }).link.split("/").at(-1));
       if (refused.includes(id)) return Response.json({ detail: "Deezer is busy" }, { status: 503 });
@@ -51,7 +51,9 @@ test("the duel starts with what the import answered, and only the list is asked 
   calls.length = 0;
   await userEvent.click(start());
   await waitFor(() => expect(router.state.location.pathname).toMatch(/duel$/));
-  expect(await screen.findByText("Road trip")).toBeInTheDocument();
+  // The pair first: until it is there, the title can be the one of the side bar, about to leave.
+  await screen.findByText("Song 1");
+  expect(screen.getByText("Road trip")).toBeInTheDocument();
   await new Promise((resolve) => setTimeout(resolve, 250));
   expect(calls.map((c) => c.key).sort()).toEqual(["GET /matchups/next", "GET /playlists", "POST /playlists/import"]);
 });

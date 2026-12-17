@@ -1,4 +1,5 @@
 from datetime import UTC, tzinfo
+from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -6,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.dependencies import get_current_user
+from app.core.skins import EYES, SKINS
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.schemas.skins import SkinChoice, SkinPublic
@@ -34,8 +36,12 @@ def list_skins(
 
 
 @router.post("/skins/seen", status_code=status.HTTP_204_NO_CONTENT)
-def mark_skins_seen(db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)) -> None:
-    SkinService().mark_seen(db, user=current_user)
+def mark_skins_seen(
+    kind: Literal["records", "eyes"] = Query(description="Whose skins were shown"),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+) -> None:
+    SkinService().mark_seen(db, user=current_user, names=EYES if kind == "eyes" else SKINS)
 
 
 def in_test_mode() -> None:
@@ -59,5 +65,6 @@ def lock_skins(db: Session = Depends(get_db), current_user: AppUser = Depends(ge
 def choose_skin(
     payload: SkinChoice, db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)
 ) -> AppUser:
-    """What the records of this person look like, for them and on their profile."""
+    """What the records of this person look like, for them and on their profile, or the eyes of the app, for them:
+    the name tells which."""
     return SkinService().choose(db, user=current_user, skin=payload.skin)

@@ -28,7 +28,7 @@ export function SettingsPage() {
       <div className="mt-2 flex flex-col gap-5">
         {me?.is_guest && (
           <Section title="Keep your rankings">
-            <p className="text-sm text-muted-foreground">Without an account, they are deleted after 24 hours, or when you sign out.</p>
+            <p className="text-sm text-muted-foreground">Without an account, they are deleted after a day, or a month if you came by a link from a friend. Signing out loses them too.</p>
             <div className="flex flex-wrap gap-2">
               <Button onClick={openSignUp}>Create an account</Button>
               <Button variant="ghost" onClick={signOut}>

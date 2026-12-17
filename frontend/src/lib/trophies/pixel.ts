@@ -13,6 +13,9 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((n) => 
 const jumps = (...stops: [number, number][]) => ({
   frames: `0%{transform:none;animation-timing-function:step-end}${stops.map(([at, x]) => `${at}%{transform:translateX(${(x * 96) / SIDE}px);animation-timing-function:step-end}`).join("")}100%{transform:none}`,
 });
+const steps = (...stops: [at: number, x: number, y: number][]) => ({
+  frames: `0%{transform:none;animation-timing-function:step-end}${stops.map(([at, x, y]) => `${at}%{transform:translate(${x * 4}px,${y * 4}px);animation-timing-function:step-end}`).join("")}100%{transform:none}`,
+});
 const light = (x: number, y: number) => 2.5 - ((x + y - 24) / 24) * 1.9;
 const disc = (cx: number, cy: number, r: number): Mask => (x, y) => hypot(x - cx, y - cy) <= r;
 const oval = (cx: number, cy: number, rx: number, ry: number): Mask => (x, y) => hypot((x - cx) / rx, (y - cy) / ry) <= 1;
@@ -287,23 +290,80 @@ export const owlSpread: Scene = {
   shut: shown([8, 21], [94.5, 97]),
 };
 
+/** The sheet of the ghost. `step`: how far its folds have gone, in pixels. `arms`: raised, to scare. */
+const sheet = (metal: Ramp, step = 0, arms = false) =>
+  new Grid(metal).fill(
+    (x, y) =>
+      (y < 12 ? hypot(x - 12, y - 12) <= 8.6 : x > 3.4 && x < 20.6 && y < (floor((x - 3 + step) / 3) % 2 ? 20 : 22)) ||
+      (arms && (hypot(x - 2.6, y - 11) <= 2.5 || hypot(x - 21.4, y - 11) <= 2.5)),
+    (x, y) => light(x, y) + 0.5,
+  );
 /** It takes a crown, then an aura. */
 export const ghost: Draw = (metal, tier) => {
-  const body: Mask = (x, y) => (y < 12 ? hypot(x - 12, y - 12) <= 8.6 : x > 3.4 && x < 20.6 && y < (floor((x - 3) / 3) % 2 ? 20 : 22));
-  const grid = new Grid(metal).fill(body, (x, y) => light(x, y) + 0.5);
+  const eyes = new Grid(metal);
   const pupils = new Grid(metal);
   for (const cx of [8, 16]) {
-    grid.fill(disc(cx, 12, 3.1), () => "#ffffff", false);
+    eyes.fill(disc(cx, 12, 3.1), () => "#ffffff", false);
     pupils.rect(cx, 11, 2, 2, INK).dot(cx, 11, LILAC);
   }
+  const crown = new Grid(metal);
   if (tier > 0) {
-    grid.rect(8, 2, 8, 2, PURPLE);
-    for (const x of [8, 11, 12, 15]) grid.dot(x, 1, PURPLE).dot(x, 0, LILAC);
+    crown.rect(8, 2, 8, 2, PURPLE);
+    for (const x of [8, 11, 12, 15]) crown.dot(x, 1, PURPLE).dot(x, 0, LILAC);
   }
-  if (tier === 2) grid.spark(2, 6).spark(21, 7);
-  return grid.svg() + part("pupils", pupils.svg());
+  if (tier === 2) crown.spark(2, 6).spark(21, 7);
+  return part("all", part("body", sheet(metal).svg()) + part("face", eyes.svg() + part("pupils", pupils.svg()) + crown.svg()));
 };
-export const ghostScene: Scene = { pupils: jumps([12, -1], [18, -2], [46, -1], [52, 0], [66, -2], [80, 0]) };
+const FOLDS = 6;
+/** Its sheet in the wind, and all its arms up. Under the face, which does not change. */
+export const ghostSheets = (metal: Ramp) =>
+  part("all", Array.from({ length: FOLDS - 1 }, (_, i) => hidden(`fold${i + 1}`, sheet(metal, i + 1).svg())).join("") + hidden("boo", sheet(metal, 0, true).svg()));
+export const ghostMouth = (metal: Ramp) => part("all", hidden("mouth", new Grid(metal).fill(oval(12, 17, 2.1, 2.6), () => INK, false).rect(11, 18, 2, 1, PURPLE).svg()));
+/** The opposite of `shown`. */
+const away = (...spans: [from: number, to: number][]) => ({
+  frames: `0%{opacity:1;animation-timing-function:step-end}${spans.map(([from, to]) => `${from}%{opacity:0;animation-timing-function:step-end}${to}%{opacity:1;animation-timing-function:step-end}`).join("")}100%{opacity:1}`,
+});
+/** The folds run along its sheet between these moments, one step every `every` % of the scene. */
+const fluttering = (every: number, ...spans: [from: number, to: number][]) => {
+  const seen: [number, number][][] = Array.from({ length: FOLDS }, () => []);
+  for (const [from, to] of spans) for (let i = 0; from + i * every < to; i++) seen[(i + 1) % FOLDS]!.push([from + i * every, min(to, from + (i + 1) * every)]);
+  return seen;
+};
+const foldsOf = (seen: [number, number][][]): Scene => Object.fromEntries(seen.slice(1).map((spans, i) => [`fold${i + 1}`, shown(...spans)]));
+const floating = fluttering(2.2, [4, 72], [90, 98]);
+export const ghostScene: Scene = {
+  ...foldsOf(floating),
+  body: away(...floating.slice(1).flat().toSorted(([a], [b]) => a - b), [72, 90]),
+  boo: shown([72, 90]),
+  mouth: shown([73, 89]),
+  // It looks where it goes, then at you.
+  pupils: jumps([8, -2], [34, -1], [42, 0], [70, -1], [92, 0]),
+};
+/** What is left of it, as a part of its pixels, while it goes or comes. */
+const FADING = [0.75, 0.5, 0.25];
+export const ghostFading = (metal: Ramp) =>
+  ghostSheets(metal) +
+  part("all", FADING.map((left, i) => {
+    const grid = sheet(metal);
+    for (const at of grid.pixels.keys()) if (BAYER[(floor(at / SIDE) & 3) * 4 + (at % SIDE & 3)]! > left) grid.pixels.delete(at);
+    return hidden(`fading${i}`, grid.svg());
+  }).join(""));
+export const ghostVanishRoom = 10 / SIDE;
+/** It fades, all but its eyes, then is somewhere else: on that side. */
+export const ghostVanish = (side: 1 | -1): Scene => {
+  const [out, back] = [8, 47];
+  const home = fluttering(2, [70, 94]);
+  return {
+    ...foldsOf(home),
+    body: away([out, back + 6], [54, 68], ...home.slice(1).flat().toSorted(([a], [b]) => a - b)),
+    ...Object.fromEntries(FADING.map((_, i) => [`fading${i}`, shown([out + i * 2, out + (i + 1) * 2], [back + (2 - i) * 2, back + (3 - i) * 2])])),
+    face: away([26, 42]),
+    boo: shown([54, 68]),
+    mouth: shown([54, 67]),
+    pupils: jumps([4, -2], [12, 0], [17, -2], [22, 0], [42, side > 0 ? -2 : 0], [53, -1], [70, side > 0 ? -2 : 0], [94, 0]),
+    all: steps([30, 9 * side, -5], [54, 9 * side, -7], [57, 9 * side, -6], [60, 9 * side, -7], [63, 9 * side, -6], ...Array.from({ length: 9 }, (_, i): [number, number, number] => [70 + i * 2.6, (8 - i) * side, [-6, -5, -4, -3, -3, -2, -2, -1, 0][i]!])),
+  };
+};
 
 /** Two reels, two eyes. */
 export const cassette: Draw = (metal, tier) => {
@@ -369,9 +429,6 @@ export const coder: Draw = (metal, tier) => {
     (tier === 2 ? layer((g) => g.spark(2, 3).spark(21, 21)) : "")
   );
 };
-const steps = (...stops: [at: number, x: number, y: number][]) => ({
-  frames: `0%{transform:none;animation-timing-function:step-end}${stops.map(([at, x, y]) => `${at}%{transform:translate(${x * 4}px,${y * 4}px);animation-timing-function:step-end}`).join("")}100%{transform:none}`,
-});
 export const coderScene: Scene = {
   // It thinks, then has it: arms up, and a little dance.
   thought: { origin: "82px 12px", frames: `0%,4%{opacity:0;animation-timing-function:step-end}${Array.from({ length: 9 }, (_, i) => `${6 + i * 4}%{opacity:1;transform:rotate(${i * 30}deg) scale(${[0.6, 0.8, 1, 1.1, 1, 0.8][i % 6]});animation-timing-function:step-end}`).join("")}42%,100%{opacity:0}` },
@@ -381,4 +438,25 @@ export const coderScene: Scene = {
   right: steps([44, 0, -2], [50, 0, -4], [56, 0, -2], [62, 0, -4], [68, 0, -2], [74, 0, -4], [80, 0, -2], [86, 0, 0]),
   leg0: steps([44, 0, -1], [50, 0, 0], [56, 0, -1], [62, 0, 0], [68, 0, -1], [74, 0, 0], [80, 0, -1], [86, 0, 0]),
   leg1: steps([50, 0, -1], [56, 0, 0], [62, 0, -1], [68, 0, 0], [74, 0, -1], [80, 0, 0], [86, 0, 0]),
+};
+/** What its screen shows when it crashes, then starts again. */
+export const coderScreens = (metal: Ramp) => {
+  const [left, top, wide, high] = [5, 8, 14, 9];
+  const screen = (colour: string) => new Grid(metal).rect(left, top, wide, high, colour);
+  const blue = screen("#1b3cff").rect(8, 10, 2, 1, "#ffffff").rect(8, 13, 2, 1, "#ffffff");
+  for (const [x, y] of [[14, 9], [13, 10], [12, 11], [12, 12], [13, 13], [14, 14]] as const) blue.dot(x, y, "#ffffff");
+  const bar = Array.from({ length: 5 }, (_, i) => hidden(`bar${i}`, new Grid(metal).rect(7 + i * 2, 12, 2, 1, i % 2 ? PURPLE : LILAC).svg())).join("");
+  return part("body", hidden("blue", blue.svg()) + hidden("boot", screen(INK).rect(6, 11, 12, 3, PLUM).rect(7, 12, 10, 1, INK).svg() + bar) + hidden("cursor", new Grid(metal).rect(7, 10, 2, 1, LILAC).svg()));
+};
+export const coderCrash: Scene = {
+  // It was dancing so well. It freezes, loses its legs, then starts again from nothing.
+  body: steps([4, 0, -1], [7, 0, 0], [10, 0, -1], [12, 1, -1], [13.5, -1, -1], [15, 1, 0], [16.5, 0, 0], [24, 0, 1], [26, 0, 3], [78, 0, 2], [80, 0, 1], [82, 0, 0], [87, 0, -2], [91, 0, 0]),
+  left: steps([4, 0, -4], [7, 0, -2], [10, 0, -4], [24, 0, 1], [26, 0, 4], [80, 0, 2], [82, 0, 0], [87, 0, -4], [92, 0, 0]),
+  right: steps([4, 0, -2], [7, 0, -4], [10, 0, -2], [24, 0, 1], [26, 0, 4], [80, 0, 2], [82, 0, 0], [87, 0, -4], [92, 0, 0]),
+  leg0: steps([24, 0, -1], [26, 0, -2], [80, 0, -1], [82, 0, 0], [87, 0, -1], [91, 0, 0]),
+  leg1: steps([24, 0, -1], [26, 0, -2], [80, 0, -1], [82, 0, 0], [87, 0, -1], [91, 0, 0]),
+  blue: shown([13, 14], [15.5, 48]),
+  boot: shown([48, 78]),
+  cursor: shown([50, 52], [54, 56]),
+  ...Object.fromEntries(Array.from({ length: 5 }, (_, i) => [`bar${i}`, shown([[58, 60, 62, 70, 73][i]!, 78])])),
 };
