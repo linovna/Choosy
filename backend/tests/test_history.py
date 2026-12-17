@@ -16,7 +16,7 @@ def history(client, who, playlist_id):
 
 def test_a_track_moves_at_its_duels_and_drifts_between_them():
     stays = [Stay(2, 800, 900), Stay(5, 920, 1000)]
-    assert curve(stays, now=1010, moments=8) == [None, None, 900, 910, 920, 1000, 1005, 1010]
+    assert curve(stays, now=1010, moments=8) == [None, None, None, None, None, 1000, 1005, 1010]
     assert curve([Stay(1, 800, 900)], now=890, moments=2) == [None, 890]
 
 
@@ -28,11 +28,11 @@ def test_the_curves_end_on_the_ranking(client, auth, playlist_id):
     skipped = answer(client, auth, playlist_id, 101, 104, "S")
 
     shown = history(client, auth, playlist_id)
-    assert shown["duels"] == [1, 2, 3] and len(shown["dates"]) == 3
+    assert shown["duels"] == [2, 3] and len(shown["dates"]) == 2
     ranking = client.get(f"{API}/playlists/{playlist_id}/tracks", headers=auth).json()
     now = {str(r["track"]["track_id"]): round(r["elo_rating"]) for r in ranking if r["matches_played"]}
     assert {track_id: ratings[-1] for track_id, ratings in shown["ratings"].items()} == now
-    assert shown["ratings"]["101"][0] > 800 and shown["ratings"]["103"][0] is None
+    assert shown["ratings"]["102"][0] and shown["ratings"]["101"][0] is None  # its second duel is the third
 
     assert undo(client, auth, skipped) == undo(client, auth, last) == 200
     assert history(client, auth, playlist_id)["duels"] == [1, 2]

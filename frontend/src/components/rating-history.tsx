@@ -1,6 +1,6 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { Maximize2Icon, Minimize2Icon } from "lucide-react";
-import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { Equalizer } from "@/components/media";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,8 @@ const TITLE_GAP = 0.055;
 /** The same in full screen, where the height depends on the window: in pixels, then what is around the chart. */
 const TITLE_HEIGHT = 19;
 const AROUND_FULL = 200;
+/** A curve comes in gently, over this share of the width: the track had played before, and its first duel is left out. */
+const FADE = 0.08;
 
 const onResize = (listener: () => void) => {
   window.addEventListener("resize", listener);
@@ -348,17 +350,24 @@ interface CurveLineProps {
 }
 
 const CurveLine = memo(function CurveLine({ ratings, duels, place, isPointed, colour }: CurveLineProps) {
+  const fade = useId();
+  const start = duels[ratings.findIndex((rating) => rating !== null)] ?? 0;
   return (
-    <path
-      d={curvePath(ratings, duels, place)}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={isPointed ? 3.5 : 2}
-      strokeLinejoin="round"
-      strokeLinecap="round"
-      vectorEffect="non-scaling-stroke"
-      className={colour}
-    />
+    <g className={colour}>
+      <linearGradient id={fade} gradientUnits="userSpaceOnUse" x1={start} x2={start + FADE * duels.at(-1)!} y1={0} y2={0}>
+        <stop stopColor="currentColor" stopOpacity={0} />
+        <stop offset={1} stopColor="currentColor" />
+      </linearGradient>
+      <path
+        d={curvePath(ratings, duels, place)}
+        fill="none"
+        stroke={`url(#${fade})`}
+        strokeWidth={isPointed ? 3.5 : 2}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
+      />
+    </g>
   );
 });
 

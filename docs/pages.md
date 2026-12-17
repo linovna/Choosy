@@ -222,8 +222,8 @@ The rating of each track along the duels: the ratings the ranking showed at the 
   a click keeps it in colour. A finger only reads.
 - The best rated track of the moment under the pointer, or the finger, is heard: going along the chart replays the successive favourites.
   It stops when the pointer leaves. Crossing the chart quickly starts nothing.
-- A curve starts after the first duel of its track: before, all have the same rating, and that first jump would hide the rest. Its angles are
-  rounded, without ever going past a rating. At most 150 moments are drawn, however many duels there are.
+- A curve starts at the second duel of its track, and fades in: all tracks have the same rating at first, and the jump of their first duel
+  would hide the rest. Its angles are rounded, without ever going past a rating. At most 150 moments are drawn, however many duels there are.
 - Full screen, from a button next to the tabs, to study it: the list goes beside the chart, and every curve has its title when there is room for all.
 
 ### Around the ranking

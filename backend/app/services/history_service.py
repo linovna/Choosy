@@ -28,6 +28,7 @@ class Stay(NamedTuple):
     moment: int
     before: float
     after: float
+    several: bool = False  # more than one duel
 
 
 @dataclass(frozen=True)
@@ -101,23 +102,26 @@ class HistoryService:
             stays = []
             for moment, inside in groupby(played, attrgetter("moment")):
                 first, *others = inside
-                stays.append(Stay(moment, first.before, (others or [first])[-1].after))
+                stays.append(Stay(moment, first.before, (others or [first])[-1].after, several=bool(others)))
             ratings[track_id] = curve(stays, now=played[0].elo_rating, moments=len(duels))
-        # Before any duel, there is nothing to draw.
-        return History(duels[1:], dates[1:], {track_id: values[1:] for track_id, values in ratings.items()})
+        # Until a track has started, there is nothing to draw.
+        first = min((next(i for i, v in enumerate(c) if v is not None) for c in ratings.values()), default=0)
+        return History(duels[first:], dates[first:], {track_id: c[first:] for track_id, c in ratings.items()})
 
 
 def curve(stays: Iterable[Stay], *, now: float, moments: int) -> list[int | None]:
-    """The rating of a track at each moment, None until the end of its first duel.
+    """The rating of a track at each moment, None until its second duel.
 
     Every track starts with the same rating, and its first duel moves it far at once: that jump would hide the rest.
+    A track with a single duel starts there.
 
     Between its duels, a track also moves a little when the ratings are refitted. Only where it ends up is known: the
     way there is drawn as a straight line. The last moment is the rating of the ranking.
     """
     values: list[float | None] = [None] * moments
+    stays = list(stays)
     last = None
-    for moment, before, after in [*stays, Stay(moments, now, now)]:
+    for moment, before, after, _ in [*stays, Stay(moments, now, now)]:
         if last is not None:
             start, idle = values[last], moment - 1 - last
             for i in range(1, idle + 1):
@@ -126,4 +130,5 @@ def curve(stays: Iterable[Stay], *, now: float, moments: int) -> list[int | None
             values[moment] = after
             last = moment
     values[-1] = now
-    return [None if value is None else round(value) for value in values]
+    start = stays[0 if stays[0].several or len(stays) == 1 else 1].moment
+    return [None if value is None or moment < start else round(value) for moment, value in enumerate(values)]

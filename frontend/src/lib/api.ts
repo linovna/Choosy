@@ -319,7 +319,7 @@ export interface RatingHistory {
   /** Duels played at each moment. */
   duels: number[];
   dates: string[];
-  /** By track id, the rating at each moment; null until the end of its first duel. */
+  /** By track id, the rating at each moment; null until its second duel. */
   ratings: Record<string, (number | null)[]>;
 }
 
