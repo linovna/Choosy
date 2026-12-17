@@ -4,9 +4,9 @@ from types import SimpleNamespace
 import pytest
 from conftest import deezer_track, sign_up
 from PIL import Image
-from test_api import API, import_playlist, play
+from test_api import API, answer, import_playlist, play
 from test_profiles import hide, profile, rate, show_to
-from test_social import ask, names
+from test_social import add, ask, my_id, names
 
 from app.api.link_preview import _site
 from app.models import Invite, Playlist
@@ -56,7 +56,7 @@ def test_a_link_needs_something_to_compare(client, auth, playlist_id):
     assert res.status_code == 409 and "2 more duels" in res.json()["detail"]
 
 
-def test_only_the_owner_sends_a_link(client, auth, ranked, token):
+def test_a_stranger_or_a_guest_sends_no_link(client, auth, ranked, token):
     assert send(client, sign_up(client, "max"), ranked).status_code == 404
     guest, album = open_as_guest(client, token)
     assert send(client, guest, album).status_code == 403
@@ -136,6 +136,64 @@ def test_a_link_survives_starting_over_but_not_the_ranking(client, auth, token, 
     assert client.get(f"{API}/invites/{token}").status_code == 404
     with session_factory() as db:
         assert db.query(Invite).count() == 0 and db.query(Playlist).count() == 1
+
+
+def befriend(client, auth, other_auth, name) -> None:
+    ask(client, auth, name)
+    ask(client, other_auth, "lea")
+
+
+@pytest.fixture
+def together(client, auth, ranked) -> dict[str, str]:
+    """Max ranks Lea's album with her, the other way round: four duels each."""
+    max_auth = sign_up(client, "max")
+    befriend(client, auth, max_auth, "max")
+    add(client, auth, ranked, my_id(client, max_auth))
+    for a, b in ((101, 108), (102, 107), (103, 106), (104, 105)):
+        answer(client, auth, ranked, a, b)
+        answer(client, max_auth, ranked, b, a)
+    return max_auth
+
+
+def test_each_person_of_a_shared_ranking_sends_their_own(client, auth, ranked, together, session_factory):
+    links = {name: send(client, who, ranked).json()["token"] for name, who in (("lea", auth), ("max", together))}
+    assert links["lea"] != links["max"]
+    for name, token in links.items():
+        assert client.get(f"{API}/invites/{token}").json()["sender"]["username"] == name
+    guest, album = open_as_guest(client, links["max"])
+    rate(session_factory, album, {i: 1000 - 100 * i for i in TRACKS})
+    scores = {name: comparison(client, guest, token) for name, token in links.items()}
+    assert scores["lea"]["compatibility"]["score"] > 0.5 > scores["max"]["compatibility"]["score"]
+    assert {t["track_id"] for t in scores["lea"]["their_top"]} <= {101, 102, 103, 104}
+    assert {t["track_id"] for t in scores["max"]["their_top"]} <= {105, 106, 107, 108}
+
+
+def test_the_people_of_a_shared_ranking_compare_with_each_other(client, auth, ranked, together):
+    result = comparison(client, auth, send(client, together, ranked).json()["token"])
+    assert result["is_sender"] is False and result["relation"] == "friends"
+    assert result["compatibility"]["score"] < 0.5
+
+
+def test_the_duels_of_the_others_are_not_enough_to_send_a_link(client, auth, ranked, together):
+    zoe = sign_up(client, "zoe")
+    befriend(client, auth, zoe, "zoe")
+    add(client, auth, ranked, my_id(client, zoe))
+    res = send(client, zoe, ranked)
+    assert res.status_code == 409 and "4 more duels" in res.json()["detail"]
+
+
+def test_the_link_of_a_member_ends_when_they_leave(client, auth, ranked, together):
+    leas, maxs = (send(client, who, ranked).json()["token"] for who in (auth, together))
+    client.delete(f"{API}/playlists/{ranked}/members/{my_id(client, together)}", headers=together)
+    assert client.get(f"{API}/invites/{maxs}").status_code == 404
+    assert client.get(f"{API}/invites/{leas}").status_code == 200
+
+
+def test_the_friendship_is_the_one_of_the_sender(client, auth, ranked, together):
+    zoe = sign_up(client, "zoe")
+    token = send(client, together, ranked).json()["token"]
+    assert client.post(f"{API}/invites/{token}/friend", headers=zoe).status_code == 204
+    assert names(client, zoe)["friends"] == ["max"]
 
 
 # --- what messages show ---

@@ -89,12 +89,20 @@ def visible_to(viewer: AppUser) -> ColumnElement[bool]:
 
 def opened_by_link(token: str) -> ColumnElement[bool]:
     """
-    The ranking whose owner sent this link: having it is enough to compare with the ranking, whatever the profile
-    shows. Nothing else opens: neither its page nor its duels.
+    The playlist of this link, as long as its sender ranks it: having the link is enough to compare with the sender,
+    whatever the profiles show. Nothing else opens: neither its page nor its duels.
     """
-    return and_(
-        Playlist.playlist_id.in_(select(Invite.playlist_id).where(Invite.token == token)),
-        Playlist.user.has(AppUser.is_active),
+    is_member = select(PlaylistMember.user_id).where(PlaylistMember.playlist_id == Playlist.playlist_id)
+    return (
+        select(Invite.token)
+        .where(
+            Invite.token == token,
+            Invite.playlist_id == Playlist.playlist_id,
+            Invite.user.has(AppUser.is_active),
+            or_(Invite.user_id == Playlist.user_id, Invite.user_id.in_(is_member.correlate(Playlist))),
+        )
+        .correlate(Playlist)
+        .exists()
     )
 
 
@@ -322,7 +330,9 @@ class PlaylistService:
     @staticmethod
     def _links(db: Session, playlist_id: int) -> list[dict[str, Any]]:
         rows = db.execute(
-            select(Invite.token, Invite.befriends, Invite.created_at).where(Invite.playlist_id == playlist_id)
+            select(Invite.token, Invite.user_id, Invite.befriends, Invite.created_at).where(
+                Invite.playlist_id == playlist_id
+            )
         )
         return [dict(row) for row in rows.mappings()]
 

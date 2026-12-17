@@ -234,7 +234,8 @@ The rating of each track along the duels: the ratings the ranking showed at the 
   how many duels are missing. A guest is invited to create an account instead.
 - Once copied or sent, the button says it itself: its icon turns into a tick being drawn, and a wave leaves it. No message elsewhere.
 - Sending the link is the only thing this window asks. A quiet row under it, "Rank together", leads to a second view: the people who
-  rank the playlist, with the duels each played. The owner adds friends there and takes people out.
+  rank the playlist, with the duels each played. The owner adds friends there and takes people out; a member does not have this row.
+- On the ranking of someone else, "Share" sends one's own, and says so; without one, there is only "Rank it too".
 - Deleting or starting over a shared playlist says that everyone loses it.
 - "Hidden" follows the figures when the owner keeps it off their profile.
 - A ranking made together opens under a banner: "David's shared ranking", or "Your shared ranking", and one line that says what it is.

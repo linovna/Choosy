@@ -223,7 +223,12 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
                 </Link>
               </div>
             )}
-            <ShareButton key={`share-${playlist.playlist_id}`} playlist={playlist} onSignUp={openSignUp} />
+            {/* The ranking of someone else is not mine to send: there, the button sends mine, once there is one. */}
+            {role !== "viewer" ? (
+              <ShareButton key={`share-${playlist.playlist_id}`} playlist={playlist} onSignUp={openSignUp} />
+            ) : (
+              mine && <ShareButton key={`share-${mine.playlist_id}`} playlist={mine} title="Share your ranking" onSignUp={openSignUp} />
+            )}
             <PlaylistMenu key={`menu-${playlist.playlist_id}`} playlist={playlist} onGone={() => void navigate("/")} />
           </div>
           <FriendFaces key={playlist.playlist_id} kind={playlist.kind} deezerId={playlist.deezer_id} except={playlist.playlist_id} />

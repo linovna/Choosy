@@ -131,7 +131,7 @@ class SkinService:
                 )
                 .label("has_upset"),
                 exists().where(owned, Playlist.cover_url.is_not(None)).label("has_own_cover"),
-                exists().where(owned, Invite.playlist_id == Playlist.playlist_id).label("has_invited"),
+                exists().where(Invite.user_id == user_id).label("has_invited"),
             )
         ).one()
         gold = [p for p in playlists if p.nb_rounds >= RECORDS["gold"]]

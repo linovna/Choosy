@@ -97,7 +97,7 @@ export function DoseDone({ playlistId, onKeepGoing }: DoseDoneProps) {
         <Button variant="secondary" size="lg" onClick={onKeepGoing}>
           Keep going
         </Button>
-        {playlist?.role === "owner" && me?.is_guest === false && (
+        {playlist && me?.is_guest === false && (
           <OpenShare onClick={() => setSharing(true)} />
         )}
       </div>

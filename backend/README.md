@@ -15,6 +15,7 @@ erDiagram
     app_user ||--o{ playlist_member : "joins as"
     app_user |o--o{ comparison : plays
     app_user ||--o{ friendship : "is in"
+    app_user ||--o{ invite : sends
     album |o--o{ playlist : "is ranked in"
     album |o--o{ track : contains
     playlist ||--o{ playlist_member : "is shared with"
@@ -141,7 +142,8 @@ erDiagram
     }
     invite {
         text token PK
-        int playlist_id FK "unique with befriends"
+        int playlist_id FK "unique with user_id and befriends"
+        int user_id FK "the sender"
         boolean befriends
         timestamptz created_at
     }

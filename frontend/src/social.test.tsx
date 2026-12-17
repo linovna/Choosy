@@ -444,7 +444,8 @@ test("a visitor only looks at a playlist, and can rank it on their side", async 
 
 test("from the ranking of someone else, one goes back to one's own", async () => {
   const mine = playlist({ playlist_id: 2 });
-  fakeApi({
+  const calls = fakeApi({
+    "POST /playlists/2/invites": () => ({ token: "mine" }),
     "GET /users/me": () => lea,
     "GET /playlists": () => [playlist({ playlist_id: 3, deezer_id: 98 }), mine],
     "GET /friends": () => ({ friends: [], received: [], sent: [] }),
@@ -454,6 +455,10 @@ test("from the ranking of someone else, one goes back to one's own", async () =>
     "GET /playlists/2/tracks": () => [],
   });
   const router = renderApp("/playlists/1");
+  await userEvent.click(await screen.findByRole("button", { name: "Share" }));
+  expect(await screen.findByRole("dialog", { name: "Share your ranking" })).toBeInTheDocument();
+  await waitFor(() => expect(calls.some((c) => c.key === "POST /playlists/2/invites")).toBe(true));
+  await userEvent.keyboard("{Escape}");
   await userEvent.click(await screen.findByRole("link", { name: "Back to mine" }));
   expect(router.state.location.pathname).toBe("/playlists/2");
   await waitFor(() => expect(screen.queryByRole("link", { name: "Back to mine" })).not.toBeInTheDocument());
@@ -687,6 +692,7 @@ describe("shared playlist", () => {
         return members;
       },
       "DELETE /playlists/1/members/1": () => ({ ok: true }),
+      "POST /playlists/1/invites": () => ({ token: "mine" }),
     });
     return { calls, router: renderApp("/playlists/1") };
   }
@@ -719,10 +725,17 @@ describe("shared playlist", () => {
     expect(await screen.findByText("Song 1")).toBeInTheDocument();
   });
 
+  test("a member sends their own ranking, but does not choose who ranks it", async () => {
+    setup({ owner: max, others: [person(1, "lea")] });
+    await userEvent.click(await screen.findByRole("button", { name: "Share" }));
+    expect(await screen.findByText(/from your own duels only/)).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Copy the link" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Rank together/ })).not.toBeInTheDocument();
+  });
+
   test("a member can only leave", async () => {
     const { calls, router } = setup({ owner: max, others: [person(1, "lea")] });
     expect(await screen.findByText("Song 1")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Share" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Remove Song 1" })).not.toBeInTheDocument();
     await userEvent.click(await screen.findByRole("button", { name: "Options for Road trip" }));
     expect(screen.queryByRole("menuitem", { name: "Update from Deezer" })).not.toBeInTheDocument();
