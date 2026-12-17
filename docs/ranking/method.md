@@ -153,6 +153,7 @@ The modules are in `backend/simulations/`. Run from `backend/`;
 | `simulations.strong` | Strong choices: readings, rationing, habits |
 | `simulations.regimes` | Every reading and choice on the three regimes: order, distance, scale, doubt, swaps |
 | `simulations.application` | The real services of the application, its dose and surprises included |
+| `simulations.doubt` | What can be said for sure: margins, ranges of places, share of the order, repeated pairs |
 | `simulations.everyone` | The common ranking of an album, from many rankings made alone |
 | `simulations.product` | Moving tastes, groups, standouts, albums, biases, computing time |
 

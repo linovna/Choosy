@@ -19,6 +19,7 @@ tables of these pages mean the Elo it had before, kept in `backend/simulations/f
 | [`final.md`](final.md) | Which tracks of all one's rankings meet in the final, and for how many duels? |
 | [`compatibility.md`](compatibility.md) | How close are the tastes of two people, and which songs say it best? |
 | [`vectors.md`](vectors.md) | Among very many people, who has the closest taste, and is mine rare? |
+| [`doubt.md`](doubt.md) | How sure is a ranking, and how to say it? |
 | [`everyone.md`](everyone.md) | How to read the rankings of many people as the taste of everyone? |
 | [`building.md`](building.md) | What does it cost to run, and what is stored? |
 
@@ -122,7 +123,7 @@ answers bring one to three points of order: no record rewards them.
 
 ## Register of decisions
 
-"Retained" means recommended by the studies, then built, except the piles, the far duels and the general ranking.
+"Retained" means recommended by the studies, then built, except the piles, the far duels, the general ranking and what its line says is not.
 
 | Question | Retained | Not retained, and why |
 | --- | --- | --- |
@@ -140,6 +141,8 @@ answers bring one to three points of order: no record rewards them.
 | Groups | Personal rating around a common one | Mean of separate Elo ratings, pull to the start per person, capped weights, one fit for all. Lino had first retained capped weights, then chose one voice per person. |
 | Album of everyone | Meta-analysis of the rankings | Mean place: ignores the gaps. Mean of the ratings or of the chances: squash them. All the duels at once: a second per visit, and too sure when people differ. |
 | Standout | Lead and rarity, computed when displayed | "Two standard deviations above the mean": only measures the size of the playlist. |
+| Saying the doubt | Range of places, share of the order that is right; not built yet | Margin in points: cannot be small, and fails with the scale. |
+| Pairs that come back | Count for less, as much as the person repeats their answers; not built yet | In full: too sure on a short album. |
 | Biases | Make them measurable | Correcting them by calculation before knowing their size. |
 | General ranking | Only between albums that duels link | Comparing unlinked albums: the level is not measured at all. |
 

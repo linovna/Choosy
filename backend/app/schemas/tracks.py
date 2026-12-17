@@ -17,7 +17,9 @@ class PlaylistTrackPublic(BaseModel):
     track: TrackPublic
     position: int = Field(description="Place in the album or the playlist on Deezer; a removed track leaves a hole")
     elo_rating: float
-    doubt: float = Field(description="Standard deviation of the rating: it is within twice that, 95 times out of 100")
+    doubt: float = Field(
+        description="Estimated standard deviation of the rating. What it is worth: docs/ranking/doubt.md"
+    )
     tie_group: int | None = Field(description="The same for tracks that the duels do not separate yet. Null: alone")
     one_in: int | None = Field(description="For a first track far ahead: how many playlists for one such favourite")
     matches_played: int
