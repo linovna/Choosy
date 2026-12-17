@@ -1,6 +1,7 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { session } from "@/lib/api";
+import { player } from "@/lib/player";
 import { fakeApi, playlist, renderApp, track } from "@/test/render";
 
 const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, is_guest: false, is_suggested: true, visibility: "public" };
@@ -29,12 +30,26 @@ test("draws the five best tracks, and those that are chosen", async () => {
   await userEvent.click(await screen.findByRole("link", { name: "History" }));
   const list = within(await screen.findByRole("list", { name: "Tracks to draw" }));
   // Not the one without any duel.
-  expect(list.getAllByRole("button")).toHaveLength(6);
+  expect(list.getAllByRole("listitem")).toHaveLength(6);
   expect(list.getAllByRole("button", { pressed: true })).toHaveLength(5);
-  await userEvent.click(list.getByRole("button", { name: /Song 6/ }));
-  expect(list.getByRole("button", { name: /Song 6/, pressed: true })).toBeInTheDocument();
-  await userEvent.click(list.getByRole("button", { name: /Song 1/ }));
-  expect(list.getByRole("button", { name: /Song 1/, pressed: false })).toBeInTheDocument();
+  await userEvent.click(list.getByRole("button", { name: "Draw Song 6" }));
+  expect(list.getByRole("button", { name: "Draw Song 6", pressed: true })).toBeInTheDocument();
+  await userEvent.click(list.getByRole("button", { name: "Draw Song 1" }));
+  expect(list.getByRole("button", { name: "Draw Song 1", pressed: false })).toBeInTheDocument();
+});
+
+test("a track of the list is played and drawn, in full screen too", async () => {
+  const play = vi.spyOn(player, "toggle").mockImplementation(() => {});
+  open("/playlists/1/history", { nb_comparisons: 1 });
+  await userEvent.click(await screen.findByRole("button", { name: "Full screen" }));
+  const full = within(await screen.findByRole("dialog", { name: "Road trip" }));
+  await userEvent.click(full.getByRole("button", { name: "Play Song 6" }));
+  expect(play).toHaveBeenCalledWith(6, "https://p.test/6.mp3");
+  await userEvent.click(full.getByRole("button", { name: "Exit full screen" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  // What was drawn there stays drawn.
+  expect(screen.getByRole("button", { name: "Draw Song 6", pressed: true })).toBeInTheDocument();
+  play.mockRestore();
 });
 
 test.each([{ nb_comparisons: 0 }, { nb_comparisons: 9, role: "viewer" as const }])("is not there with %o", async (over) => {

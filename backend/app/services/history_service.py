@@ -18,8 +18,8 @@ from app.models.comparison import Comparison
 from app.models.playlist_track import PlaylistTrack
 from app.services.playlist_service import PlaylistService
 
-# A curve with more points would look the same on a screen.
-MOST_MOMENTS = 60
+# Enough for the whole width of a screen.
+MOST_MOMENTS = 150
 
 
 class Stay(NamedTuple):

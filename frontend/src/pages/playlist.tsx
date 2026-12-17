@@ -101,7 +101,7 @@ function Views({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[]
       ) : shown === "chart" ? (
         <AlbumChart tracks={tracks} />
       ) : shown === "history" ? (
-        <HistoryView playlistId={id} tracks={tracks} />
+        <HistoryView playlist={playlist} tracks={tracks} />
       ) : shown === "everyone" ? (
         <EveryoneView albumId={deezerId} />
       ) : (
@@ -133,11 +133,11 @@ function EveryoneView({ albumId }: { albumId: number }) {
   return <TracksSkeleton />;
 }
 
-function HistoryView({ playlistId, tracks }: { playlistId: number; tracks: RankedTrack[] }) {
+function HistoryView({ playlist: { playlist_id: playlistId, title }, tracks }: { playlist: Playlist; tracks: RankedTrack[] }) {
   const { data, error, refetch } = useQuery(historyQuery(playlistId));
   // Every track that played may have been removed since.
   if (data && Object.keys(data.ratings).length === 0) return <p className="py-12 text-center text-muted-foreground">None of these tracks has played yet.</p>;
-  if (data) return <RatingHistoryChart history={data} tracks={tracks} />;
+  if (data) return <RatingHistoryChart title={title} history={data} tracks={tracks} />;
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
   return (
     <div aria-label="Loading">

@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronsUpDownIcon, HouseIcon, LogOutIcon, PlusIcon, SearchIcon, SettingsIcon, UserIcon, UserPlusIcon, UsersIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useOutletContext } from "react-router";
 import { Avatar, profilePath } from "@/components/avatar";
 import { Logo } from "@/components/brand";
@@ -95,7 +95,7 @@ export function AppShell() {
         {me && <UserMenu user={me} onSignUp={openSignUp} side="top" />}
       </aside>
 
-      <header className="sticky top-0 z-30 flex items-center justify-between bg-page/95 px-4 py-3 lg:hidden">
+      <header ref={useScrollAway(playlists?.length !== 0)} className="sticky top-0 z-30 flex items-center justify-between bg-page/95 px-4 py-3 lg:hidden">
         <Link to="/">
           <Logo life={lively ? "lively" : "calm"} follow={lively} />
         </Link>
@@ -120,6 +120,42 @@ export function AppShell() {
       <ScrollRestoration />
     </div>
   );
+}
+
+/**
+ * On small screens, the top bar leaves with the page as it goes down, and comes back as soon as it goes up. It moves as
+ * much as the finger does, without an animation of its own. Not over the first albums, whose own bar sticks under it.
+ */
+function useScrollAway(enabled: boolean) {
+  const bar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let hidden = 0;
+    let last = window.scrollY;
+    const move = (by: number) => {
+      const { current } = bar;
+      if (!current) return;
+      hidden = Math.min(Math.max(hidden + by, 0), current.offsetHeight, Math.max(window.scrollY, 0));
+      current.style.translate = `0 ${-hidden}px`;
+    };
+    const scrolled = () => {
+      // Past the top or the bottom, an iPhone bounces: not a move of the visitor.
+      const now = Math.min(Math.max(window.scrollY, 0), document.documentElement.scrollHeight - window.innerHeight);
+      move(now - last);
+      last = now;
+    };
+    const { current } = bar;
+    if (current) current.style.translate = "";
+    // Reached with the keyboard, it must be seen.
+    const show = () => move(-Infinity);
+    window.addEventListener("scroll", scrolled, { passive: true });
+    current?.addEventListener("focusin", show);
+    return () => {
+      window.removeEventListener("scroll", scrolled);
+      current?.removeEventListener("focusin", show);
+    };
+  }, [enabled]);
+  return bar;
 }
 
 function navClass({ isActive }: { isActive: boolean }) {

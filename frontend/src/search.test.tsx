@@ -109,7 +109,6 @@ test("an album shows how everyone ranks it", async () => {
   expect(await screen.findByText("Daft Punk, 2001")).toBeInTheDocument();
   const rows = within(screen.getByRole("region", { name: "Tracks" })).getAllByRole("listitem");
   expect(rows.map((row) => row.textContent)).toEqual(["1Song 1Artist 190%", "2Song 2Artist 252%", "3Song 3Artist 320%", "–Song 4Artist 4–"]);
-  expect(screen.getByRole("region", { name: "Top 3" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Rank this album" })).toBeInTheDocument();
 });
 
@@ -122,7 +121,6 @@ test("too few people: the tracks, without any score", async () => {
   renderApp("/albums/302127");
   expect(await screen.findByText("Ranked by 1 person")).toBeInTheDocument();
   expect(screen.getByText(/appears once 5 people/)).toBeInTheDocument();
-  expect(screen.queryByRole("region", { name: "Top 3" })).not.toBeInTheDocument();
   expect(await screen.findByRole("link", { name: "Your ranking" })).toHaveAttribute("href", "/playlists/2");
 });
 

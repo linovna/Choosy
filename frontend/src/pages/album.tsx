@@ -8,7 +8,6 @@ import { FriendFaces } from "@/components/friend-faces";
 import { Halo } from "@/components/halo";
 import { Cover } from "@/components/cover";
 import { CommonRanking } from "@/components/common-ranking";
-import { Podium } from "@/components/podium";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ApiError, type AlbumRanking } from "@/lib/api";
 import { albumQuery } from "@/lib/queries";
@@ -37,12 +36,10 @@ export function AlbumPage() {
   if (error && !album) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (!album) return <AlbumSkeleton />;
 
-  const rated = album.tracks.filter((row) => row.score !== null);
   return (
     <>
       <title>{`${album.title}, by everyone · Choosy`}</title>
       <Header album={album} />
-      {rated.length >= 3 && <Podium kind="album" tracks={rated.slice(0, 3)} />}
       <CommonRanking album={album} />
     </>
   );

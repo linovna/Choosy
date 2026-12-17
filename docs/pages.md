@@ -16,8 +16,8 @@ What each page shows and does. The look is in [`design-system.md`](design-system
 | Settings | `/settings` |
 
 Signed out, every path leads to the landing page. On large screens, a side bar gives access to the
-search, the albums, the playlists, the friends, the import and the account; on small ones, a top bar. The number of friend requests
-waiting for an answer shows next to Friends, or on the account button of small screens.
+search, the albums, the playlists, the friends, the import and the account; on small ones, a top bar, which leaves as the page goes down and comes back as soon
+as it goes up. The number of friend requests waiting for an answer shows next to Friends, or on the account button of small screens.
 
 The logo is on every page, and its eyes are alive: see the mascot in [`design-system.md`](design-system.md). Now and then,
 tiny eyes also turn up by surprise over a cover or a button ([visits](brand/mascot.md#visits)).
@@ -120,7 +120,7 @@ From top to bottom: what it is and what the others think of it, the actions, the
 ### Ranking
 
 - Tracks by rating, then in the order of Deezer when ratings are equal, with search, preview, record and rating. A track without any duel shows no rank.
-- The first three have a large rank, once each track has played two duels on average. There is no podium above: it would repeat the first rows.
+- The first three have a large rank, once each track has played two duels on average. No podium with steps, here or anywhere else: it would repeat the first rows.
 - The rows of an album are those of a playlist, with the cover on each, without the column of the album.
 - A bracket joins the tracks [tied for now](ranking-rules.md#tied-for-now), with one line under the list to say what it means.
 - A [favourite that stands out](ranking-rules.md#a-favourite-that-stands-out) is announced above the list, with its lead and how rare it is.
@@ -144,13 +144,15 @@ The rating of each track along the duels: the ratings the ranking showed at the 
 
 - The five best tracks are drawn in colour, all the others in grey behind them. Along the bottom, the number of duels, not
   the date: a month without playing would be a long flat line.
-- The list under the chart has every track, best first: a touch draws it in colour, or takes it off. Six at most, so that the colours stay
+- The list under the chart has every track, best first: a touch plays it and draws it in colour. Its line, on the left, draws it
+  without a sound or takes it off. Six at most, so that the colours stay
   apart: the next one takes the place of the oldest.
 - Pointing at the chart gives the date and the ratings at that moment. With a mouse, the closest curve lights up with its title, and
   a click keeps it in colour. A finger only reads.
 - The best rated track of the moment under the pointer, or the finger, is heard: going along the chart replays the successive favourites.
   It stops when the pointer leaves. Crossing the chart quickly starts nothing.
-- A curve starts just before the first duel of its track. At most 60 moments are drawn, however many duels there are.
+- A curve starts just before the first duel of its track. At most 150 moments are drawn, however many duels there are.
+- Full screen, to study it: the list goes beside the chart, and every curve has its title when there is room for all.
 
 ### Around the ranking
 
@@ -179,7 +181,7 @@ Finds an album, to see how everyone ranks it or to be the first. On small screen
 
 The tracks of an album as [everyone ranks them](ranking-rules.md#common-ranking-of-an-album), with the number of people.
 
-- Podium, then each track with its place, its preview, a bar and its score in percent. A line says what the score means.
+- Each track with its place, its preview, a bar and its score in percent. A line says what the score means.
 - While too few people rank it, the tracks are in the order of the album, without any score, and a line says how many
   people it takes.
 - The faces of the friends who rank it, as on a [playlist](#playlist).
@@ -265,7 +267,7 @@ Readable with two playlists as with two hundred: the first page gives an overvie
   - The five most ranked albums, then playlists, with "See all" when there are more. On a phone, rows scroll sideways.
 - Albums and Playlists: everything, with a search (title, and artist for albums) and an order: most ranked, newest,
   title, artist for albums. Both are in the address, so that Back finds them again.
-- A playlist has its podium in a corner of its cover.
+- A playlist has the covers of its first three in a corner of its cover.
 - An empty section or tab is not shown. One's own profile also shows what is hidden, with a sign.
 - A profile that is closed to the visitor: the name, "Private profile" and the friendship button. Guests have no profile
   and see none.
