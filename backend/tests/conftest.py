@@ -25,13 +25,6 @@ from app.services.deezer_service import DeezerService
 POSTGRES_URL = os.getenv("TEST_DATABASE_URL")
 
 
-def pytest_xdist_auto_num_workers(config) -> int:
-    """Four processes for the whole suite, as several sessions work on the same computer. None for chosen tests,
-    over before the processes start, nor on PostgreSQL, where the tests share one database."""
-    chosen = config.option.file_or_dir or config.option.keyword
-    return 0 if POSTGRES_URL or chosen else min(4, os.cpu_count() or 1)
-
-
 _gensalt = bcrypt.gensalt
 
 
@@ -142,21 +135,10 @@ def engine():
     engine.dispose()
 
 
-@pytest.fixture(scope="session")
-def empty_tables(engine) -> bytes | None:
+@pytest.fixture
+def session_factory(engine):
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
-    return None if POSTGRES_URL else engine.raw_connection().driver_connection.serialize()
-
-
-@pytest.fixture
-def session_factory(engine, empty_tables):
-    """Tables as new for each test, the ids starting at 1 again. SQLite restores a copy, faster than creating them."""
-    if empty_tables is None:
-        Base.metadata.drop_all(bind=engine)
-        Base.metadata.create_all(bind=engine)
-    else:
-        engine.raw_connection().driver_connection.deserialize(empty_tables)
     return sessionmaker(bind=engine, autoflush=False)
 
 

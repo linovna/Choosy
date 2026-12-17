@@ -119,7 +119,7 @@ From top to bottom: what it is and what the others think of it, the actions, the
 
 - Tracks by rating, then in the order of Deezer when ratings are equal, with search, preview, record and rating. A track without any duel shows no rank.
 - The first three have a large rank, once each track has played two duels on average. There is no podium above: it would repeat the first rows.
-- The rows of an album leave out what the header already says: the cover, the album, and the artist unless it is another one.
+- The rows of an album are those of a playlist, with the cover on each, without the column of the album.
 - A bracket joins the tracks [tied for now](ranking-rules.md#tied-for-now), with one line under the list to say what it means.
 - A [favourite that stands out](ranking-rules.md#a-favourite-that-stands-out) is announced above the list, with its lead and how rare it is.
 - The margin of each rating, under it, for those who turned it on in the settings.
@@ -146,6 +146,8 @@ The rating of each track along the duels: the ratings the ranking showed at the 
   apart: the next one takes the place of the oldest.
 - Pointing at the chart gives the date and the ratings at that moment. With a mouse, the closest curve lights up with its title, and
   a click keeps it in colour. A finger only reads.
+- The best rated track of the moment under the pointer, or the finger, is heard: going along the chart replays the successive favourites.
+  It stops when the pointer leaves. Crossing the chart quickly starts nothing.
 - A curve starts just before the first duel of its track. At most 60 moments are drawn, however many duels there are.
 
 ### Around the ranking

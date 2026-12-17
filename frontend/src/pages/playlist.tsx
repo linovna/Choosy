@@ -321,7 +321,6 @@ function TrackList({ playlist, tracks, search, hasPodium }: TrackListProps) {
           <TrackRow
             key={row.track.track_id}
             kind={playlist.kind}
-            albumArtist={playlist.artist}
             row={row}
             {...place}
             onPodium={hasPodium && place.rank !== null && place.rank <= 3}
@@ -353,7 +352,6 @@ function TrackList({ playlist, tracks, search, hasPodium }: TrackListProps) {
 
 interface TrackRowProps {
   kind: Playlist["kind"];
-  albumArtist: string | null;
   row: RankedTrack;
   rank: number | null;
   /** In the same group of ties as the track above, or below. */
@@ -364,7 +362,7 @@ interface TrackRowProps {
 }
 
 /** There may be hundreds: a search or a dialog does not draw them again. */
-const TrackRow = memo(function TrackRow({ kind, albumArtist, row, rank, tiedAbove, tiedBelow, onPodium, onRemove }: TrackRowProps) {
+const TrackRow = memo(function TrackRow({ kind, row, rank, tiedAbove, tiedBelow, onPodium, onRemove }: TrackRowProps) {
   const { track } = row;
   const status = usePreviewStatus(track.track_id);
   const playing = status === "playing";
@@ -393,27 +391,22 @@ const TrackRow = memo(function TrackRow({ kind, albumArtist, row, rank, tiedAbov
         {playing ? <Equalizer className="text-primary-text" /> : (rank ?? <span title="Not ranked yet">–</span>)}
       </span>
       <div className="flex min-w-0 items-center gap-3">
-        {kind === "album" ? (
-          // They all share the cover of the header.
-          <PreviewButton trackId={track.track_id} title={track.title} className="my-1 shrink-0" />
-        ) : (
-          <div className="relative shrink-0">
-            <Cover src={thumbnail(track.cover_url)} className="size-12 rounded-lg" />
-            <PreviewButton
-              trackId={track.track_id}
-              title={track.title}
-              className={cn(
-                "absolute inset-0 m-auto transition-opacity",
-                status === "idle" && "pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100",
-              )}
-            />
-          </div>
-        )}
+        <div className="relative shrink-0">
+          <Cover src={thumbnail(track.cover_url)} className="size-12 rounded-lg" />
+          <PreviewButton
+            trackId={track.track_id}
+            title={track.title}
+            className={cn(
+              "absolute inset-0 m-auto transition-opacity",
+              status === "idle" && "pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100",
+            )}
+          />
+        </div>
         <div className="min-w-0">
           <p className={cn("truncate font-medium", playing && "text-primary-text")} title={track.title}>
             {track.title}
           </p>
-          {track.artist !== albumArtist && <p className="truncate text-sm text-muted-foreground">{track.artist}</p>}
+          <p className="truncate text-sm text-muted-foreground">{track.artist}</p>
         </div>
       </div>
       {kind === "playlist" && (

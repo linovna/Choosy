@@ -1,4 +1,4 @@
-import { closestMoment, closestTrack, curvePath, duelTicks, spread, toggleDrawn } from "@/lib/rating-history";
+import { closestMoment, closestTrack, curvePath, duelTicks, leaderAt, spread, toggleDrawn } from "@/lib/rating-history";
 
 test("a curve starts with the first duel of its track", () => {
   expect(curvePath([null, 800, 900], [0, 5, 10], (rating) => rating / 1000)).toBe("M5 0.2000L10 0.1000");
@@ -11,6 +11,13 @@ test("what is under the pointer", () => {
   expect(closestTrack(ratings, 1, 860, 50)).toBe(2);
   expect(closestTrack(ratings, 1, 860, 30)).toBeNull();
   expect(closestTrack(ratings, 0, 800, 30)).toBe(2);
+});
+
+test("the leader of a moment, the best of today when several are level", () => {
+  const ratings = { 1: [800, 850], 2: [800, 900], 3: [null, 950] };
+  expect(leaderAt(ratings, [3, 2, 1], 0)).toBe(2);
+  expect(leaderAt(ratings, [3, 2, 1], 1)).toBe(3);
+  expect(leaderAt({}, [], 0)).toBeNull();
 });
 
 test("titles that would overlap move apart, and stay in the chart", () => {

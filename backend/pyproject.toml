@@ -13,5 +13,4 @@ testpaths = ["tests"]
 pythonpath = ["."]
 markers = ["simulation: slow, checks the ranking studies of simulations/"]
 # Run them too, as the CI does: pytest -m ""
-# How many processes: tests/conftest.py.
-addopts = "-n auto -m 'not simulation'"
+addopts = "-m 'not simulation'"

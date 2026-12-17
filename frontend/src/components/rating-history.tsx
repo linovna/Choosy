@@ -1,12 +1,16 @@
 import { memo, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { Equalizer } from "@/components/media";
 import type { RankedTrack, RatingHistory } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { exact, formatDay } from "@/lib/format";
-import { closestMoment, closestTrack, curvePath, duelTicks, spread, toggleDrawn, type Drawn } from "@/lib/rating-history";
+import { player } from "@/lib/player";
+import { closestMoment, closestTrack, curvePath, duelTicks, leaderAt, spread, toggleDrawn, type Drawn } from "@/lib/rating-history";
 import { ratingScale } from "@/lib/rating-scale";
 
 const COLOURS = ["text-line-1", "text-line-2", "text-line-3", "text-line-4", "text-line-5", "text-line-6"];
 const DRAWN_AT_FIRST = 5;
+/** How long a track has to lead under the pointer before it is heard: crossing the chart must not start them all. */
+const REST_MS = 120;
 /** How near a curve the mouse has to be, in pixels. */
 const REACH = 16;
 /** Between two titles at the end of the curves, as a share of the height of the chart. */
@@ -39,6 +43,23 @@ export function RatingHistoryChart({ history, tracks }: { history: RatingHistory
     return () => document.removeEventListener("pointerdown", away);
   }, [reading]);
 
+  // The best rated track of the moment is the one heard.
+  const leaderId = moment === null ? null : leaderAt(ratings, rows.map(({ track }) => track.track_id), moment);
+  const leaderUrl = rows.find(({ track }) => track.track_id === leaderId)?.track.preview_url;
+  useEffect(() => {
+    if (leaderId === null) return;
+    const play = () => void player.play(leaderId, leaderUrl);
+    const timer = setTimeout(() => player.getPlayingTrackId() !== leaderId && play(), REST_MS);
+    const stopListening = player.onEnded(play);
+    return () => {
+      clearTimeout(timer);
+      stopListening();
+    };
+  }, [leaderId, leaderUrl]);
+  useEffect(() => {
+    if (reading) return () => player.stop();
+  }, [reading]);
+
   const total = duels.at(-1) ?? 0;
   const { place, at, ticks, behind } = useMemo(() => {
     const scale = ratingScale(Object.values(ratings).flatMap((curve) => curve.filter((rating) => rating !== null)));
@@ -48,7 +69,7 @@ export function RatingHistoryChart({ history, tracks }: { history: RatingHistory
   const curves: Curve[] = rows.flatMap((row) => {
     const id = row.track.track_id;
     const colour = drawn.get(id);
-    if (colour === undefined && id !== pointedId) return [];
+    if (colour === undefined && id !== pointedId && id !== leaderId) return [];
     return [{ row, ratings: ratings[id] ?? [], colour: colour === undefined ? "text-foreground" : COLOURS[colour]! }];
   });
   const ends = curves.map((curve) => place(curve.ratings.at(-1) ?? 0));
@@ -82,7 +103,11 @@ export function RatingHistoryChart({ history, tracks }: { history: RatingHistory
           onPointerLeave={(event) => event.pointerType === "mouse" && leave()}
           onPointerCancel={leave}
           // A finger only reads: it would choose a curve at each touch.
-          onClick={() => pointedId !== null && toggle(pointedId)}
+          onClick={() => {
+            if (pointedId !== null) toggle(pointedId);
+            // A browser keeps quiet until the first click on the page.
+            if (leaderId !== null && player.getState().status === "paused") void player.play(leaderId, leaderUrl);
+          }}
           aria-hidden
         >
           {ticks.map((tick) => (
@@ -127,6 +152,7 @@ export function RatingHistoryChart({ history, tracks }: { history: RatingHistory
               curves={curves}
               moment={moment}
               pointedId={pointedId}
+              leaderId={leaderId}
               place={place}
             />
           )}
@@ -196,11 +222,13 @@ interface ReadoutProps {
   curves: Curve[];
   moment: number;
   pointedId: number | null;
+  /** The one being heard. */
+  leaderId: number | null;
   place: (rating: number) => number;
 }
 
 /** The curves in colour at one moment, best first. */
-function Readout({ x, title, curves, moment, pointedId, place }: ReadoutProps) {
+function Readout({ x, title, curves, moment, pointedId, leaderId, place }: ReadoutProps) {
   const values = curves
     .flatMap(({ row, ratings, colour }) => {
       const rating = ratings[moment];
@@ -223,7 +251,9 @@ function Readout({ x, title, curves, moment, pointedId, place }: ReadoutProps) {
         <p className="text-xs text-muted-foreground tabular-nums">{title}</p>
         {values.map(({ track, rating, colour }) => (
           <p key={track.track_id} className="mt-1.5 flex items-center gap-2">
-            <span className={cn("h-1 w-3 shrink-0 rounded-full bg-current", colour)} />
+            <span className={cn("grid w-4 shrink-0 place-items-center", colour)}>
+              {track.track_id === leaderId ? <Equalizer className="h-3" /> : <span className="h-1 w-3 rounded-full bg-current" />}
+            </span>
             <span className="font-semibold tabular-nums">{rating}</span>
             <span className={cn("truncate text-muted-foreground", track.track_id === pointedId && "text-foreground")}>{track.title}</span>
           </p>

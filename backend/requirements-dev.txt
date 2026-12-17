@@ -42,8 +42,6 @@ email-validator==2.4.0
     # via
     #   -c requirements.txt
     #   -r requirements.in
-execnet==2.1.2
-    # via pytest-xdist
 fastapi==0.168.1
     # via
     #   -c requirements.txt
@@ -92,9 +90,7 @@ pillow==13.0.0
     #   -c requirements.txt
     #   -r requirements.in
 pluggy==1.7.0
-    # via
-    #   pytest
-    #   pytest-xdist
+    # via pytest
 psycopg==3.3.10
     # via
     #   -c requirements.txt
@@ -119,10 +115,6 @@ pyjwt==2.15.1
     #   -c requirements.txt
     #   -r requirements.in
 pytest==9.2.0
-    # via
-    #   -r requirements-dev.in
-    #   pytest-xdist
-pytest-xdist==3.9.0
     # via -r requirements-dev.in
 python-dotenv==1.2.4
     # via

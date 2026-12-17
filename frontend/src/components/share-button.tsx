@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { PlusIcon, UserPlusIcon, XIcon } from "lucide-react";
+import { PlusIcon, Share2Icon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -34,7 +34,7 @@ export function ShareButton({ playlist }: { playlist: Playlist }) {
         </button>
       ) : (
         <Button variant="ghost" size="icon" onClick={() => setOpen(true)} aria-label="Share with friends" title="Share with friends">
-          <UserPlusIcon />
+          <Share2Icon />
         </Button>
       )}
       <Dialog open={open} onOpenChange={setOpen} title="Rank together">
