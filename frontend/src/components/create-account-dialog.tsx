@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { SignUpSteps, STEPS, type Credentials, type Step } from "@/components/account-form";
 import { MascotSymbol, type MascotHandle } from "@/components/mascot";
 import { Button } from "@/components/ui/button";
+import { DialogBackdrop } from "@/components/ui/dialog";
 import { api, session } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import type { Gaze, Mood } from "@/lib/mascot";
@@ -23,7 +24,7 @@ export function CreateAccountDialog({ open, onOpenChange }: CreateAccountDialogP
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/80 duration-200 data-closed:animate-out data-closed:fade-out-0 data-open:animate-in data-open:fade-in-0" />
+        <DialogBackdrop />
         {/* High on a phone: the keyboard takes the bottom. Held by its top: the eyes must not move with the height of the content. */}
         <DialogPrimitive.Popup className="fixed inset-x-4 top-4 z-50 mx-auto flex max-h-[calc(100dvh-2rem)] max-w-sm flex-col duration-200 ease-out-soft outline-none data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-6 sm:top-[max(1rem,calc(50dvh-15.5rem))]">
           <Conversation draft={draft} onDraftChange={setDraft} onClose={() => onOpenChange(false)} />
@@ -33,8 +34,8 @@ export function CreateAccountDialog({ open, onOpenChange }: CreateAccountDialogP
   );
 }
 
-const WORDS: Record<Step, { title: string; text: string; leave: string }> = {
-  email: { title: "Stay with us?", text: "With an account, your rankings stay too.", leave: "Not now" },
+const WORDS: Record<Step, { title: string; text: string; leave?: string }> = {
+  email: { title: "Stay with us?", text: "With an account, your rankings stay too." },
   password: { title: "Now, a password", text: "Go ahead, nobody's looking.", leave: "Back" },
   name: { title: "And you are?", text: "Your friends will find you by this name.", leave: "Later" },
 };
@@ -89,15 +90,16 @@ function Conversation({ draft, onDraftChange, onClose }: ConversationProps) {
                 setName(user.username);
                 onDone();
               }}
-              onLeave={onClose}
               buttons={({ label, busy, back }) => (
                 <div className="mt-5 flex flex-col gap-2">
                   <Button type="submit" size="lg" busy={busy}>
                     {step === "name" ? "That's me" : label}
                   </Button>
-                  <Button variant="ghost" onClick={back ?? onClose} disabled={busy}>
-                    {WORDS[step].leave}
-                  </Button>
+                  {WORDS[step].leave && (
+                    <Button variant="ghost" onClick={back ?? onClose} disabled={busy}>
+                      {WORDS[step].leave}
+                    </Button>
+                  )}
                 </div>
               )}
             />

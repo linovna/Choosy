@@ -67,9 +67,9 @@ by the browser bars; it only scrolls when zoomed in a lot.
 "Create an account", in the account menu and first in the settings, opens a window over the page. Saying yes must feel
 like joining someone: the eyes stand on its top edge and keep company ([how](brand/mascot.md#creating-an-account)).
 
-- One question at a time, each with a title that speaks to the person: email, password, name. The main button and the
-  quiet one under it take the whole width. Dots show the progress.
-- Leaving is always possible and said plainly: "Not now", then "Later" once the account exists, before the name.
+- One question at a time, each with a title that speaks to the person: email, password, name. The buttons take the whole width: the
+  main one, and from the second question a quiet one under it. Dots show the progress.
+- Before the account exists, only the cross leaves: no button suggests giving up. Once it exists, "Later" skips the name.
 - What was typed is kept when the window closes.
 - The end greets the person by their name; they stay on the page where they were.
 

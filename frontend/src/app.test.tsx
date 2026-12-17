@@ -902,7 +902,10 @@ describe("session", () => {
     });
     renderApp("/settings");
     await userEvent.click(await screen.findByRole("button", { name: "Create an account" }));
-    await userEvent.type(await screen.findByLabelText("Your email"), "lea@example.com{Enter}");
+    const email = await screen.findByLabelText("Your email");
+    // Only the cross leaves before the account exists.
+    expect(within(screen.getByRole("dialog")).getAllByRole("button").map((button) => button.textContent || button.ariaLabel)).toEqual(["Continue", "Close"]);
+    await userEvent.type(email, "lea@example.com{Enter}");
     await userEvent.type(await screen.findByLabelText("Your password"), "password123{Enter}");
     await screen.findByLabelText("Your name");
     await userEvent.click(screen.getByRole("button", { name: "Later" }));
