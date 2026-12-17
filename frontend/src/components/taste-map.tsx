@@ -173,7 +173,8 @@ export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
     else return;
     event.preventDefault();
   };
-  const ring = 2 * dotRadius(scale, closeness) + 10;
+  // Around the picture of a friend, even enlarged under the pointer; around a dot for the others.
+  const ringOf = ({ name }: Someone) => (friends.some((friend) => friend.username === name) ? 32 : 2 * dotRadius(scale, closeness) + 10);
 
   return (
     <div ref={area} className={cn("relative", full && "size-full")}>
@@ -228,7 +229,7 @@ export function TasteMapView({ map, full = false, corner }: TasteMapViewProps) {
           (someone, i) =>
             someone && (
               <div key={i} {...pin(someone)} className="pointer-events-none absolute top-0 left-0 z-20">
-                <span className="block rounded-full ring-2 ring-foreground" style={{ width: ring, height: ring }} />
+                <span className="block rounded-full ring-2 ring-foreground" style={{ width: ringOf(someone), height: ringOf(someone) }} />
                 {someone === pointed && (
                   <span className="absolute bottom-full left-1/2 mb-2 -translate-x-1/2 rounded-lg bg-foreground px-2.5 py-1 text-[0.8125rem] font-medium whitespace-nowrap text-page">
                     {someone.name ?? "Private profile"}
