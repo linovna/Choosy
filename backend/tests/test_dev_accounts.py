@@ -30,7 +30,7 @@ def test_without_the_test_mode_nobody_enters(client, deezer, session_factory):
 
 def test_the_test_accounts_are_ready_to_use(client, deezer, test_mode):
     assert client.get(f"{API}/auth/demo").json()["test_accounts"] == ["Alice", "Bob"]
-    for name, friend in (("Alice", "Bob"), ("Bob", "Alice")):
+    for name, other in (("Alice", "Bob"), ("Bob", "Alice")):
         headers = headers_of(client, name)
         me = client.get(f"{API}/users/me", headers=headers).json()
         assert (me["username"], me["is_guest"]) == (name, False)
@@ -38,12 +38,30 @@ def test_the_test_accounts_are_ready_to_use(client, deezer, test_mode):
         assert {p["kind"] for p in lists} == {"album", "playlist"}
         assert any(p["nb_comparisons"] for p in lists)
         friends = client.get(f"{API}/friends", headers=headers).json()["friends"]
-        assert [f["username"] for f in friends] == [friend]
+        assert [f["username"] for f in friends] == [other, "Chloe", "David", "Emma"]
         # Their duels are of the days before: the dose of today is whole.
         ranked = next(p for p in lists if p["nb_comparisons"])
         duel = client.get(f"{API}/matchups/next?playlist_id={ranked['playlist_id']}", headers=headers)
         assert duel.json()["dose_done"] is False
-    assert sign_in(client, "Nobody").status_code == 404
+    for name in ("Nobody", "Chloe"):
+        assert sign_in(client, name).status_code == 404, "no button, no way in"
+
+
+def test_the_test_accounts_have_people_to_meet(client, deezer, test_mode):
+    headers = headers_of(client, "Alice")
+
+    def get(path):
+        return client.get(f"{API}{path}", headers=headers).json()
+
+    assert [p["username"] for p in get("/friends/suggestions")] == ["Felix"]
+    for text, found in (("feli", ["Felix"]), ("grac", []), ("grace", ["Grace"])):
+        assert [p["username"] for p in get(f"/friends/search?q={text}")] == found
+    assert get("/albums/6575789")["nb_people"] == 5, "enough for the common scores"
+    shared = [p for p in get("/playlists") if p["nb_members"]]
+    assert len(shared) == 1
+    members = get(f"/playlists/{shared[0]['playlist_id']}/members")
+    assert [m["username"] for m in members] == ["David", "Alice", "Bob"]
+    assert all(m["nb_comparisons"] for m in members)
 
 
 def test_a_test_account_is_created_once_and_again_when_deleted(client, deezer, test_mode, session_factory):
@@ -61,7 +79,8 @@ def test_a_test_account_is_created_once_and_again_when_deleted(client, deezer, t
     assert res.status_code < 300, res.text
     headers = headers_of(client, "Alice")
     assert ids()["Bob"] == before["Bob"]
-    assert len(client.get(f"{API}/friends", headers=headers).json()["friends"]) == 1
+    assert len(client.get(f"{API}/friends", headers=headers).json()["friends"]) == 4
+    assert any(p["nb_members"] for p in client.get(f"{API}/playlists", headers=headers).json()), "shared again"
 
 
 def test_a_test_account_that_changed_its_address_leaves_room_for_another(client, deezer, test_mode):
