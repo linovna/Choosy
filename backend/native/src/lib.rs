@@ -1,8 +1,7 @@
 //! The slowest part of the map of tastes: moving everyone, step after step, until the map settles.
 //!
-//! The same calculation as `_moved` in `app/services/taste_map.py`, which explains it and takes over where this module is
-//! not installed. What is gained here: each link is read
-//! once, without large tables in between, and a few cores share the work.
+//! `app/services/taste_map.py` explains the method, chooses the settings and calls `moved`. This loop is here because it
+//! reads millions of links at each step: once each, without large tables in between, and a few cores share the work.
 
 mod grid;
 
@@ -40,6 +39,7 @@ struct Motion {
     gain: Spot,
 }
 
+/// At each step, everyone goes a little towards the people close to them, and away from all the others.
 pub fn settle_down(mut spots: Vec<Spot>, pull: &Pull, settings: &Settings) -> Vec<Spot> {
     let count = spots.len() as f64;
     let rate = (count / settings.early_pull).max(10.0);
@@ -98,7 +98,7 @@ impl Pull<'_> {
     }
 }
 
-/// As `np.sign`: 0 has no sign, while `f64::signum` gives it one.
+/// 0 has no sign, while `f64::signum` gives it one.
 fn sign(value: f64) -> i8 {
     i8::from(value > 0.0) - i8::from(value < 0.0)
 }

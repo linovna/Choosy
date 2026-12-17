@@ -81,19 +81,6 @@ def test_the_map_keeps_the_families_apart_and_stays_still(families):
     assert np.linalg.norm(settled - spots[:5], axis=1).max() < 0.5
 
 
-@pytest.mark.skipif(not taste_map.choosy_native, reason="needs the Rust module")
-def test_rust_moves_everyone_as_numpy_does(families, monkeypatch):
-    data, space = families
-    pull = taste_map.pulls(space.people, data, data.tracks // SONGS)
-    start = space.people[:, :2].astype(np.float64)
-    # Longer, and the last digits, which differ, would send a few people another way.
-    monkeypatch.setattr(taste_map, "STEPS", 15)
-    monkeypatch.setattr(taste_map, "EARLY_STEPS", 10)
-    moved = taste_map._moved(start, pull)
-    assert np.abs(moved - start).max() > 1
-    assert taste_map._moved_by_rust(start, pull) == pytest.approx(moved, abs=1e-2)
-
-
 def test_what_two_people_share_is_weighed_as_in_the_compatibility(families):
     data, space = families
     shared = taste_map._Shared.group(data, data.tracks // SONGS, 2 * PER_FAMILY)
@@ -115,14 +102,38 @@ def test_what_two_people_share_is_weighed_as_in_the_compatibility(families):
         assert (weight[0, other - 1] > 0) == bool(common)
 
 
-def test_the_push_read_on_the_grid_is_the_one_of_everybody():
-    spots = np.random.default_rng(0).normal(0, 15, (400, 2))
+def test_one_step_is_the_one_of_the_formula(monkeypatch):
+    """Of t-SNE, with everyone compared with everyone: what Rust finds with a grid and the links alone."""
+    monkeypatch.setattr(taste_map, "STEPS", 1)
+    monkeypatch.setattr(taste_map, "EARLY_STEPS", 0)
+    rng = np.random.default_rng(0)
+    spots = rng.normal(0, 15, (400, 2))
+    spots -= spots.mean(0)
+    one, other = np.nonzero(np.triu(rng.random((400, 400)) < 0.05, 1))
+    one, other = np.concatenate([one, other]), np.concatenate([other, one])
+    order = np.argsort(one, kind="stable")
+    share = np.full(len(one), 1 / len(one), np.float32)
     gaps = spots[:, None] - spots
     near = 1 / (1 + (gaps**2).sum(2))
     np.fill_diagonal(near, 0)
-    exact = (gaps * (near**2)[:, :, None]).sum(1) / near.sum()
-    pushed = taste_map._Grid.around(spots).push(spots)
-    assert np.linalg.norm(pushed - exact) < 0.15 * np.linalg.norm(exact)
+    linked = np.zeros((400, 400))
+    linked[one, other] = share
+    # The length of a step, for 400 people who did not move yet.
+    length = 4 * 1.2 * 400 / taste_map.EARLY_PULL
+    push = length * (gaps * (near**2)[:, :, None]).sum(1) / near.sum()
+    attraction = -length * (gaps * (near * linked)[:, :, None]).sum(1)
+
+    alone = taste_map._moved(spots, taste_map.Pull(one[:0], other[:0], share[:0])) - spots
+    together = taste_map._moved(spots, taste_map.Pull(one[order], other[order], share)) - spots
+    # The grid rounds the places a little. The links are exact.
+    assert np.linalg.norm(alone - push) < 0.15 * np.linalg.norm(push)
+    assert together - alone == pytest.approx(attraction, abs=1e-6)
+
+
+def test_links_that_do_not_fit_the_people_are_refused():
+    pull = taste_map.Pull(np.array([0, 1]), np.array([1, 2]), np.full(2, 0.5, np.float32))
+    with pytest.raises(ValueError, match="do not fit"):
+        taste_map._moved(np.zeros((2, 2)), pull)
 
 
 def test_the_newcomer_goes_to_one_group_not_between_two():

@@ -28,7 +28,7 @@ pair is chosen to teach as much as possible. The rules are in
 
 | Part | Technologies |
 |---|---|
-| Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic, NumPy, PostgreSQL with pgvector |
+| Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic, NumPy, Rust for one calculation, PostgreSQL with pgvector |
 | Frontend | TypeScript, React, Vite, Tailwind CSS, Base UI, TanStack Query, Motion |
 | Data | public Deezer API: albums, playlists, covers, previews |
 | Delivery | Vercel, Neon, Docker Compose, GitHub Actions |
@@ -62,9 +62,11 @@ docker compose -f docker-compose.prod.yml up -d --build
 In a Python virtual environment:
 
 ```bash
-cd backend  && pip install -r requirements-dev.txt && ruff check . && ruff format --check . && pytest
+cd backend  && pip install -r requirements-dev.txt ./native && ruff check . && ruff format --check . && pytest
 cd frontend && npm ci && npm run lint && npm test && npm run build
 ```
+
+`./native` needs [Rust](https://rustup.rs); without it, [take the module from Docker](backend/native/README.md#install-it).
 
 The [CI](.github/workflows/ci.yml) runs them on every pull request, and the migrations on PostgreSQL.
 

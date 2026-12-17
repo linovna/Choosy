@@ -1,8 +1,8 @@
 """A flat map of the tastes: who is close is close on it. Pure functions, without the database.
 
-This is t-SNE (van der Maaten and Hinton, 2008), written out: everyone attracts the people closest to them, and pushes
-everybody else away a little, until it settles. Only neighbours mean something: neither the axes nor the distance
-between two far groups do.
+This is t-SNE (van der Maaten and Hinton, 2008), written out, its steps in Rust: everyone attracts the people closest
+to them, and pushes everybody else away a little, until it settles. Only neighbours mean something: neither the axes
+nor the distance between two far groups do.
 
 Everyone is drawn, however many they are. Comparing everyone with everyone at each step would not go beyond a few
 thousand, so only close people attract each other, and the push of all the others is read on a grid, where it is a
@@ -13,15 +13,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import choosy_native  # compiled from native/, see its README
 import numpy as np
 from numpy.typing import NDArray
 
 from app.services.taste_model import Floats, Ints, Opinions
-
-try:
-    import choosy_native
-except ImportError:  # it has to be compiled: see native/README.md
-    choosy_native = None
 
 # How many neighbours count for each person, about. Beyond three times as many, they no longer weigh anything.
 NEIGHBOURS = 30
@@ -93,35 +89,15 @@ def draw(vectors: Floats, pull: Pull, start: Floats | None = None) -> Floats:
         start = centred @ (axes * np.sign(axes[np.abs(axes).argmax(0), [0, 1]]))
     # All close together: from there, anyone can still go anywhere.
     spots = (start / max(float(start.std()), 1e-9)).astype(np.float64)
-    spots = _moved_by_rust(spots, pull) if choosy_native else _moved(spots, pull)
+    spots = _moved(spots, pull)
     return (spots / np.abs(spots).max()).astype(np.float32)
 
 
-def _moved_by_rust(spots: NDArray[np.float64], pull: Pull) -> NDArray[np.float64]:
+def _moved(spots: NDArray[np.float64], pull: Pull) -> NDArray[np.float64]:
+    """The steps themselves, in Rust: `native/src/lib.rs`."""
     starts = np.searchsorted(pull.one, np.arange(len(spots) + 1))
     settings = {"steps": STEPS, "early_steps": EARLY_STEPS, "early_pull": EARLY_PULL, "cell": CELL}
     return choosy_native.moved(spots, starts, pull.other, pull.share, **settings)
-
-
-def _moved(spots: NDArray[np.float64], pull: Pull) -> NDArray[np.float64]:
-    """The same as `native/src/lib.rs`, several times slower: for where it is not installed, and to check it."""
-    count = len(spots)
-    speed, gain, grid = np.zeros_like(spots), np.ones_like(spots), None
-    rate = max(count / EARLY_PULL, 10.0)
-    for step in range(STEPS):
-        early = step < EARLY_STEPS
-        if grid is None or not grid.fits(spots):
-            grid = _Grid.around(spots)
-        gaps = spots[pull.one] - spots[pull.other]
-        near = pull.share / (1 + (gaps**2).sum(1))
-        together = np.stack([np.bincount(pull.one, near * gap, count) for gap in gaps.T], 1)
-        slope = 4 * ((EARLY_PULL if early else 1) * together - grid.push(spots))
-        gain = np.where(np.sign(slope) == np.sign(speed), np.maximum(gain * 0.8, 0.01), gain + 0.2)
-        # A single step never throws anyone across the map.
-        speed = np.clip((0.5 if early else 0.8) * speed - rate * gain * slope, -5, 5)
-        spots = spots + speed
-        spots -= spots.mean(0)
-    return spots
 
 
 def settle(vectors: Floats, among: Floats, spots: Floats, *, nearest: int = 12) -> Floats:
@@ -239,45 +215,3 @@ class _Shared:
 def _ranges(starts: Ints, counts: Ints) -> Ints:
     """Every index from each start, `counts` times, in a row."""
     return np.repeat(starts - (np.cumsum(counts) - counts), counts) + np.arange(int(counts.sum()))
-
-
-@dataclass(frozen=True)
-class _Grid:
-    """The push of everyone at once: each person is shared among the four corners around them, the push of all the
-    corners is one convolution, and each person reads it back from their four corners."""
-
-    side: int
-    cell: float
-    waves: NDArray[np.complex64]
-    """Of the closeness, then of the push along each axis."""
-
-    @classmethod
-    def around(cls, spots: NDArray[np.float64]) -> _Grid:
-        # Some room to grow, and finer cells for a small map.
-        width = 2.6 * float(np.abs(spots).max()) + 4
-        # Sizes that a Fourier transform likes.
-        side = next(side for k in range(6, 20) for side in (2**k, 3 * 2 ** (k - 1)) if side >= width / CELL)
-        cell = width / side if width / side < CELL else CELL
-        steps = np.fft.fftfreq(2 * side, 1 / (2 * side)) * cell
-        down, across = np.meshgrid(steps, steps, indexing="ij")
-        near = 1 / (1 + down**2 + across**2)
-        return cls(side, cell, np.fft.rfft2(np.stack([near, down * near**2, across * near**2]).astype(np.float32)))
-
-    def fits(self, spots: NDArray[np.float64]) -> bool:
-        size, half = float(np.abs(spots).max()), self.side * self.cell / 2
-        return 0.3 * half < size < half - 2 * self.cell or (self.cell == CELL and size < half - 2 * self.cell)
-
-    def push(self, spots: NDArray[np.float64]) -> NDArray[np.float64]:
-        """On each person, as a share of the closeness of all."""
-        at = spots / self.cell + self.side / 2
-        corner = np.floor(at).astype(np.int64)
-        part = at - corner
-        cells = [(corner[:, 0] + i) * self.side + corner[:, 1] + j for i in (0, 1) for j in (0, 1)]
-        weights = [np.abs(1 - i - part[:, 0]) * np.abs(1 - j - part[:, 1]) for i in (0, 1) for j in (0, 1)]
-        crowd = np.bincount(np.concatenate(cells), np.concatenate(weights), self.side**2)
-        wave = np.fft.rfft2(crowd.reshape(self.side, self.side).astype(np.float32), (2 * self.side, 2 * self.side))
-        fields = np.fft.irfft2(wave * self.waves, (2 * self.side, 2 * self.side))[:, : self.side, : self.side]
-        near, down, across = (
-            sum(field.ravel()[c] * w for c, w in zip(cells, weights, strict=True)) for field in fields
-        )
-        return np.stack([down, across], 1) / max(float(near.sum()) - len(spots), 1e-9)

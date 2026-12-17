@@ -7,17 +7,24 @@ taste_map.draw (Python)  →  choosy_native.moved  →  settle_down (src/lib.rs)
   who attracts whom          checks, converts         who close people attract     how everyone pushes
 ```
 
-## Compile it
+## Install it
 
-With Docker, nothing to install: `docker compose build backend` in the main folder. To run the tests outside of Docker, from `backend/`:
+The app needs it. Docker and Vercel compile it by themselves. Outside of them, to run the tests, from `backend/`:
 
-```bash
-docker run --rm -v "$PWD/native:/io" ghcr.io/pyo3/maturin build --release -o dist
-pip install --force-reinstall --no-deps native/dist/*.whl
-pytest tests/test_taste_model.py
-```
+- with Rust ([rustup](https://rustup.rs)): `pip install ./native`;
+- without Rust, when it did not change: take the one of the running container;
 
-With Rust installed ([rustup](https://rustup.rs)), `pip install ./native` does both. The CI also runs `cargo fmt --check` and `cargo clippy`, the linter.
+  ```bash
+  docker cp choosy-backend:/wheels/. native/dist && pip install --force-reinstall --no-deps native/dist/*.whl
+  ```
+- without Rust, after a change: compile it in a container.
+
+  ```bash
+  docker run --rm -v "$PWD/native:/io" ghcr.io/pyo3/maturin build --release --locked -o dist
+  pip install --force-reinstall --no-deps native/dist/*.whl && pytest tests/test_taste_model.py
+  ```
+
+The CI also runs `cargo fmt --check` and `cargo clippy`, the linter.
 
 ## Reading it without knowing Rust
 
@@ -31,4 +38,5 @@ With Rust installed ([rustup](https://rustup.rs)), `pip install ./native` does b
 
 ## Change it
 
-`_moved` in `taste_map.py` does the same calculation with NumPy. Change both: a test compares them. The settings stay in Python, which sends them.
+The settings stay in Python, which sends them. A test compares one step with the formula, everyone against everyone: it must hold whatever you change to go faster.
+In the main folder, `docker compose up -d --build backend` puts the change in the app.

@@ -1,4 +1,5 @@
-//! The push of everyone on everyone, read on a grid: `_Grid` in `taste_map.py`.
+//! The push of everyone on everyone, at once: each person is shared among the four cells around them, the push of all the
+//! cells is one convolution, and each person reads it back from their four cells.
 
 use crate::Spot;
 use rayon::prelude::*;

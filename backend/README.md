@@ -240,5 +240,5 @@ Read the generated file before committing it.
 
 ## The part in Rust
 
-[`native/`](native/README.md) holds the slowest calculation of the map of tastes. Docker compiles it with the image. Elsewhere it is optional: without it, NumPy does
-the same, more slowly.
+[`native/`](native/README.md) holds the slowest calculation of the map of tastes. Docker compiles it with the image and Vercel during the build.
+The app does not start without it.
