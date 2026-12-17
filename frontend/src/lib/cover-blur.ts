@@ -51,13 +51,43 @@ function blur(image: HTMLImageElement) {
 
 /** 64 kB each: those of the last pairs, for an undo too. Those not seen for the longest go first. */
 const KEPT = 100;
-const known = new Map<string, { canvas: HTMLCanvasElement; url: string }>();
+type Blurred = { canvas: HTMLCanvasElement; url: string; fading?: Partial<Record<Side, string>> };
+const known = new Map<string, Blurred>();
+
+/** The side of the screen a cover colours. */
+export type Side = "left" | "right";
 
 /** A cover already blurred by `blurCover`; a square. */
 export const blurredCover = (url: string | null | undefined) => (url ? known.get(url)?.canvas : undefined);
 
 /** The same, as the address of an image. */
 export const blurredCoverUrl = (url: string | null | undefined) => (url ? known.get(url)?.url : undefined);
+
+/**
+ * The same for one side of the screen: it fades towards the other one. Drawn in the image once, as a mask of the page would be
+ * computed again, over the whole screen, for each picture of an animation.
+ */
+export function fadingCoverUrl(url: string | null | undefined, side: Side) {
+  const cover = url ? known.get(url) : undefined;
+  if (!cover) return;
+  cover.fading ??= {};
+  return (cover.fading[side] ??= fade(cover.canvas, side));
+}
+
+function fade(cover: HTMLCanvasElement, side: Side) {
+  const canvas = square(LARGE);
+  const ctx = canvas.getContext("2d")!;
+  // Only the middle, as the `Halo` frames a cover.
+  ctx.drawImage(cover, LARGE * 0.1, LARGE * 0.1, LARGE * 0.8, LARGE * 0.8, 0, 0, LARGE, LARGE);
+  const [from, to] = side === "left" ? [0, LARGE] : [LARGE, 0];
+  const mask = ctx.createLinearGradient(from, 0, to, 0);
+  mask.addColorStop(0.33, "black");
+  mask.addColorStop(1, "transparent");
+  ctx.globalCompositeOperation = "destination-in";
+  ctx.fillStyle = mask;
+  ctx.fillRect(0, 0, LARGE, LARGE);
+  return canvas.toDataURL();
+}
 
 /** Loads a cover and keeps it blurred. Never fails. */
 export async function blurCover(url: string | null) {

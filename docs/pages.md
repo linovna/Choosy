@@ -180,8 +180,8 @@ has no "Edit": its title and cover are the same for everyone.
 
 From top to bottom: what it is and what the others think of it, the actions, the views, then the view chosen.
 
-- Cover, title, who made it on Deezer, number of tracks, length. The title is level with the top of the cover. On the corner of
-  the cover, how far the ranking is, then its [record](ranking-rules.md#records), as on the home page.
+- Cover, title, who made it on Deezer, number of tracks, length. The title is level with the top of the cover, which
+  starts a duel as everywhere, unless the ranking is someone else's. On its corner, how far the ranking is, then its [record](ranking-rules.md#records), as on the home page.
 - The header stays low: on a laptop, a chart shows whole under it without scrolling.
 - The halo behind the header takes the colours of the track being heard, then those of the playlist again.
 - Actions, level with the title: the duel, which is the main one and the only filled button, then sharing. Everything rarer is in the menu.
@@ -227,8 +227,8 @@ The rating of each track along the duels: the ratings the ranking showed at the 
   a click keeps it in colour. A finger only reads.
 - The best rated track of the moment under the pointer, or the finger, is heard: going along the chart replays the successive favourites.
   It stops when the pointer leaves. Crossing the chart quickly starts nothing.
-- The chart goes from the first duel to now. Every track starts at the same rating, keeps it until its first duel, then goes its way. The leap of the
-  first duel is left out, as the next ones correct it: the curve goes straight to where the track is when it plays again.
+- The chart goes from the first duel to now. Every track starts at the same rating, keeps it until its first duel, then goes its way. The ratings
+  are those the ranking showed, even when a first "much better" throws a track far and the next duels bring it back.
   Its angles are rounded, without ever going past a rating. At most 150 moments are drawn, however many duels there are.
 - Full screen, from a button next to the tabs, to study it: the list goes beside the chart, and every curve has its title when there is room for all.
 
