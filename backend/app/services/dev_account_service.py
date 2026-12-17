@@ -58,7 +58,8 @@ class DevAccount:
     visibility: str = "public"
     # Whether they played their final to its end.
     final: bool = False
-    # What their records wear, among the skins they earned. None: they never opened their collection, all is new there.
+    # What their records wear, among the skins they earn whatever the albums are: one they lack stops the creation.
+    # None: they never opened their collection, all is new there.
     skin: str | None = CLASSIC
 
     @property
@@ -153,7 +154,7 @@ TEST_ACCOUNTS = {
             (DevList(BROL, 3), DevList(FUTURE_NOSTALGIA, GOLD), DevList(THRILLER, GOLD), DevList(AM, GOLD)),
             like_alice=0.45,
             visibility="friends",
-            skin="coin",
+            skin="jellyfish",
         ),
         # Friends of Alice only.
         DevAccount("Hugo", (DevList(RANDOM_ACCESS_MEMORIES, GOLD), DevList(AM, GOLD), DevList(HOMEWORK, GOLD))),
