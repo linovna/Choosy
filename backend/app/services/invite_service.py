@@ -226,13 +226,17 @@ class InviteService:
             db.commit()
         source = (theirs.kind, theirs.deezer_id)
         described = ProfileService().describe(db, InCommon(compatibility, {source: mine}, {source: theirs}))
+        result.my_top, result.their_top = my_side.top(db), their_side.top(db)
+        # The sender, and everyone who answered: themselves too.
+        result.nb_people = 1 + len(self._answers(db, invite))
         if user.is_guest:
-            # The score is free; the rest is what an account gives.
+            # Enough to care, the songs at both ends; the others and the rest of the songs are what an account gives.
             result.is_brief = True
-            result.compatibility = described.model_copy(update={"both_love": [], "disagreements": []})
+            result.compatibility = described.model_copy(
+                update={"both_love": [], "disagreements": described.disagreements[:1]}
+            )
             return result
         result.compatibility = described
-        result.my_top, result.their_top = my_side.top(db), their_side.top(db)
         return result
 
     def group(self, db: Session, *, user: AppUser, token: str) -> InviteGroup:

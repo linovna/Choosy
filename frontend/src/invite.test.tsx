@@ -17,6 +17,7 @@ const comparison = (over: Partial<InviteComparison> = {}): InviteComparison => (
   playlist_id: 7,
   waiting_for: null,
   is_brief: false,
+  nb_people: 2,
   compatibility: { score: 0.78, is_sure: false, nb_tracks: 8, both_love: [], disagreements: [{ track: track(5), my_love: 1.5, their_love: -1.5, my_place: 1, their_place: 8, nb_compared: 8 }] },
   my_top: [track(5)],
   their_top: [track(6)],
@@ -27,7 +28,7 @@ const mine = playlist({ playlist_id: 7, kind: "album", title: "Discovery", artis
 beforeEach(() => localStorage.clear());
 afterEach(() => vi.unstubAllGlobals());
 
-test("a new visitor plays at once, sees the score at the first pause, and the rest with an account", async () => {
+test("a new visitor plays at once, sees the agreement at the first pause, and the others with an account", async () => {
   // As on the server: nothing to compare before the first duels.
   let played = false;
   fakeApi({
@@ -35,7 +36,7 @@ test("a new visitor plays at once, sees the score at the first pause, and the re
     "POST /invites/abc/guest": () => ({ playlist_id: 7, access_token: "guest-token" }),
     "GET /invites/abc/comparison": () =>
       played
-        ? comparison({ is_brief: true, my_top: [], their_top: [], compatibility: { score: 0.78, is_sure: false, nb_tracks: 8, both_love: [], disagreements: [] } })
+        ? comparison({ is_brief: true })
         : comparison({ waiting_for: "me", compatibility: null }),
     "GET /users/me": () => guest,
     "GET /playlists": () => [mine],
@@ -53,8 +54,10 @@ test("a new visitor plays at once, sees the score at the first pause, and the re
   expect(session.get()).toBe("guest-token");
   await waitFor(() => expect(pendingInvite.of(7)).toBeUndefined());
   expect(screen.getByRole("button", { name: "See everything" })).toBeInTheDocument();
-  expect(screen.getByText("Your top 3 and lea's")).toBeInTheDocument();
-  expect(screen.queryByText("You #1, lea #8 of 8")).not.toBeInTheDocument();
+  // Both tops and where they disagree; the rest behind a lock.
+  expect(screen.getByRole("region", { name: "lea's top 3" })).toBeInTheDocument();
+  expect(screen.getByText("You #1, lea #8 of 8")).toBeInTheDocument();
+  expect(screen.getByText("Every song, side by side")).toBeInTheDocument();
 });
 
 test("too early to compare: the duels go on past the pause", async () => {

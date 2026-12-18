@@ -374,7 +374,8 @@ Where a [link](social-rules.md#inviting-by-link) leads. It must make a stranger 
 - Too early to compare, the same page says who still has to play.
 - The result: the [compatibility](#profile) on this music alone, in large, then the main action before the details. It is to become friends, or, for someone
   who has nothing left to do, to ask another friend.
-- A guest has the score only. Their button, "See everything", creates an account; under it, the details out of focus behind a lock say what it opens.
+- A guest has the score, both top threes and the song they disagree on most. Their button, "See everything", creates an account; under the
+  songs, a card out of focus behind a lock says what it opens: how many ranked it and how much each agrees, or every song side by side.
   The friendship of the link follows once the account exists. They can still make a story.
 - Then both top threes, what both love and what divides them; everyone who answered, a [story](#stories), going on, or seeing one's ranking.
 - The group, for those who are in it: who agrees with me most, as the title; one button to ask more friends; everyone from the closest to me, each one leading to our comparison;

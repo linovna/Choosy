@@ -217,8 +217,10 @@ export interface InviteComparison {
   /** Who has to play more before we compare. */
   waiting_for: "me" | "sender" | null;
   compatibility: Compatibility | null;
-  /** A guest has the score only: the rest comes with an account. */
+  /** A guest has both tops and one disagreement: the rest needs an account. */
   is_brief: boolean;
+  /** Who ranked it by the links of the sender, them included; thirty at most. */
+  nb_people: number;
   my_top: Pick<Track, "track_id" | "title" | "cover_url">[];
   their_top: Pick<Track, "track_id" | "title" | "cover_url">[];
 }
