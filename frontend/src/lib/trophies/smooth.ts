@@ -378,33 +378,41 @@ export const cupScene: Scene = {
   pupil: { frames: "0%,28%,86%,100%{transform:none}40%,50%{transform:translate(-8px,1px)}58%,68%{transform:translate(1px,1px)}" },
 };
 
-/** The eyes of Choosy, in metal. */
-const LOOK: Pair = { left: 24.5, right: 71.5, y: 48, r: 22, pupil: [7, -3] };
+/** The eyes of the logo, polished in metal: its reflections and its white comma, and fine grooves as on a record. As in
+ * `docs/brand/mascot.md`, everything is a part of the radius. */
+const LOOK: Pair = { left: 24.5, right: 71.5, y: 48, r: 22, pupil: [7.9, -2.6] };
 export const look: Draw = (m, t) => {
+  const r = LOOK.r;
+  const reflections = (cx: number) =>
+    group(`transform="translate(${cx} ${LOOK.y}) rotate(-7.52) scale(${r})" opacity=".75"`, path("M-1 0A1 1 0 0 0 1 0A1 .739 0 0 1-1 0Z", m[1]) + path("M-1 0A1 1 0 0 0 1 0A1 .901 0 0 1-1 0Z", m[0]));
+  const comma = (cx: number) =>
+    group(`transform="translate(${cx} ${LOOK.y}) scale(${r})"`, '<path d="M-.81-.2175A.8375.8375 0 0 1-.3-.7825" fill="none" stroke="#fff" stroke-width=".085" stroke-linecap="round"/>' + circle(-0.115, -0.83, 0.0425, "#fff"));
   const open = (side: "left" | "right") => {
     const cx = LOOK[side];
-    return living(
-      side,
-      circle(cx, 48, 22, "url(#b)") + repeat(3, (i) => `<circle cx="${cx}" cy="48" r="${12 + i * 3.2}" fill="none" stroke="${m[0]}" stroke-width=".8" opacity=".35"/>`),
-      circle(cx + 7, 45, 9, INK) + (t === 2 ? sparkle(cx + 6, 44, 7) : circle(cx + 4, 42, 3, "#fff")),
+    const [x, y] = [cx + LOOK.pupil[0], LOOK.y + LOOK.pupil[1]];
+    return (
+      living(
+        side,
+        circle(cx, LOOK.y, r, "url(#b)") + repeat(5, (i) => circle(cx, LOOK.y, 9.5 + i * 2.4, "none", `stroke="${m[0]}" stroke-width=".35" opacity=".28"`)) + reflections(cx) + comma(cx),
+        circle(x, y, 0.33 * r, INK) + (t === 2 ? sparkle(x - 0.08 * r, y - 0.09 * r, 0.2 * r) : circle(x - 0.1 * r, y - 0.1 * r, 0.1 * r, "#fff")) + circle(x + 0.12 * r, y + 0.12 * r, 0.04 * r, "#fff", 'opacity=".75"'),
+      )
     );
   };
   return (
-    defs(radial("b", [m[4], m[3], m[2], m[1]], [0.3, 0.26], 0.85), lids(LOOK)) +
+    defs(radial("b", [m[4], m[3], m[2], m[2], m[1]], [0.34, 0.28], 0.9), lids(LOOK)) +
     open("left") +
-    (t === 1 ? part("shut", eye(71.5, 50, 21, { fill: m[2], wink: true })) + hidden("opened", open("right")) : open("right")) +
+    open("right") +
     (t === 2 ? part("stars", sparkle(48, 14, 10, LILAC) + sparkle(14, 82, 7, LILAC) + sparkle(84, 80, 5)) : "")
   );
 };
 /** After the moods of the mascot: `around`, `wink`, then `roll` and `delight`. */
 const LOOKS: [Mood, Mood, Mood] = [
   { gaze: [[80, LEFT], [780, RIGHT], [1450, UP], [2000, DOWN], [2500, "home"]], lids: blinks(740, 1960) },
-  { gaze: [[420, LEFT], [1080, RIGHT], [1700, "home"]], lids: blinks(1040), hops: [2200], right: { lids: [[0, 1], [160, 0], ...blinks(1040), [2060, 1]] } },
+  { gaze: [[420, LEFT], [1080, RIGHT], [1700, "home"]], lids: blinks(500), hops: [2200], right: { lids: [...blinks(500), [1500, 1], [1950, 0]] } },
   { gaze: [[80, LEFT], ...roll(350, 1000), [1450, "home"]], pupil: [[1500, 1.3], [2500, 1]], hops: [1750, 2180] },
 ];
 export const lookScene = (tier: 0 | 1 | 2): Scene => ({
   ...mooded(LOOK, LOOKS[tier], MOTIONS.stare.ms),
-  ...unwinks(2060, MOTIONS.stare.ms),
   stars: { origin: "48px 48px", frames: "0%,100%{opacity:1;transform:none}6%,56%{opacity:0;transform:scale(.4)}68%{opacity:1;transform:scale(1.1) rotate(7deg)}80%{opacity:1;transform:scale(.98)}" },
 });
 
