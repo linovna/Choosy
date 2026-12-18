@@ -311,6 +311,7 @@ come in from both sides; the same way back.
 | Pause the preview, bring it back | pause button | Space |
 | Play at three times the speed, to reach the good part | none | hold Space |
 | Undo the last choice | button at the top | Backspace |
+| Leave, back to where one came from | back button | Escape, unless it closes an open window or menu first |
 
 - Z Q S D do what the arrows do. Keys are read by their place on the keyboard, so they are W A S D on a
   QWERTY layout.

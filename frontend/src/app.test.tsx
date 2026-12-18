@@ -291,6 +291,19 @@ describe("duel", () => {
     await waitFor(() => expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "60"));
   });
 
+  test("Escape leaves the duels for the ranking, unless it closes something first", async () => {
+    setupWhole();
+    const router = renderApp("/playlists/1/duel");
+    await pairOf(11);
+    await userEvent.click(screen.getByRole("button", { name: "Keyboard shortcuts" }));
+    await screen.findByText("Leave");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByText("Leave")).not.toBeInTheDocument());
+    expect(router.state.location.pathname).toBe("/playlists/1/duel");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/playlists/1"));
+  });
+
   const undoButton = () => screen.queryByRole("button", { name: "Undo your last choice" });
   const pairOf = (song: number) => screen.findByRole("button", { name: `Prefer Song ${song} by Artist ${song}` }, { timeout: 3000 });
   /** Answers the pair on screen, then waits for the one that starts with this song. */
