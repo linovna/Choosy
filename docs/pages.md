@@ -480,7 +480,7 @@ Skins (`/collection`), where it opens, with a dot on the tab while some are new:
 - At the top, the gold, the platinum and the diamond in the skin worn, large enough to see every detail: the one place for that. They
   stay beside the title, so that the collection shows at once. On a phone, they are under it.
 - Each skin has its own motion, like the record that turns: the heart beats, the disco ball swings. For some, each part plays its
-  role: the turntable plays, the moon leaves the sun and comes back, the look has nearly all the moods of the mascot, and its eyes, being records, also spin and are scratched, which happens more often than any one mood, the owl spreads its wings. It plays when the pointer comes
+  role: the turntable plays, the moon leaves the sun and comes back, the look has ten moods of the mascot, more than any other skin, and its eyes, being records, also spin and are scratched, which happens more often than any one mood, the owl spreads its wings. It plays when the pointer comes
   over the card, here as on every cover, and when the skin is chosen. Not with "reduce motion".
 - A few have a behaviour of their own, to discover: no page tells them. They stay few, or they would not be special.
   - The owl turns its head all the way round one time in three. The ghost, a sheet drawn pose by pose, vanishes one time in four, all but
