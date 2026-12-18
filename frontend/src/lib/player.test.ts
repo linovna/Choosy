@@ -126,7 +126,7 @@ test("the speed stays for the next preview, even after a stop, until it is turne
   player.stop();
   await player.play(2, "https://p.test/2.mp3");
   // A browser goes back to the default rate with each source; jsdom does not.
-  expect(audio).toMatchObject({ playbackRate: 3, defaultPlaybackRate: 3 });
+  expect(audio).toMatchObject({ playbackRate: 2, defaultPlaybackRate: 2 });
   expect(player.getState()).toMatchObject({ trackId: 2, fast: true });
   player.setFast(false);
   expect(audio).toMatchObject({ playbackRate: 1, defaultPlaybackRate: 1 });

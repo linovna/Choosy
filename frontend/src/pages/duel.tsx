@@ -318,7 +318,7 @@ const SHORTCUTS = [
   ["Shift + ← →", "Much better"],
   ["↓", "Can't choose"],
   ["↑", "Other preview"],
-  ["Space", "Pause, hold for ×3"],
+  ["Space", "Pause, hold for ×2"],
   ["Backspace", "Undo"],
   ["Escape", "Leave"],
 ];

@@ -28,7 +28,7 @@ collection. A dot shows next to Friends while a friend request waits for an answ
 In the side bar, the pages are written in white, larger than the music under them. One's music is recognised by its covers, which are large; the title is small and white, with the artist, or the
 creator of a playlist, under it.
 
-Space is for the sound on every page: pressed, it pauses the preview being heard, or brings it back; held, it plays at three times the
+Space is for the sound on every page: pressed, it pauses the preview being heard, or brings it back; held, it plays at twice the
 speed. It never presses a button, whatever has the focus, nor scrolls the page: Enter presses a button. Only a text field keeps it.
 
 On every page, **the cover of one's music starts a duel, and the text next to it opens its ranking**: on the cards, the lines, the side bar
@@ -309,7 +309,7 @@ come in from both sides; the same way back.
 | Skip: one of them is unknown | quiet button under "Can't choose" | none |
 | Play the other preview | play buttons | ↑ or Z |
 | Pause the preview, bring it back | pause button | Space |
-| Play at three times the speed, to reach the good part | none | hold Space |
+| Play at twice the speed, to reach the good part | none | hold Space |
 | Undo the last choice | button at the top | Backspace |
 | Leave, back to where one came from | back button | Escape, unless it closes an open window or menu first |
 
@@ -317,8 +317,8 @@ come in from both sides; the same way back.
   QWERTY layout.
 - Shortcuts work wherever the focus is, except on the volume slider. Space works as [everywhere](#ui-specifications), and starts a preview
   when none was heard.
-- Space held plays at three times the speed, at the same pitch, until it is released, even when the preview or the duel
-  changes meanwhile. A paused preview starts again. The play button shows ×3.
+- Space held plays at twice the speed, at the same pitch, until it is released, even when the preview or the duel
+  changes meanwhile. A paused preview starts again. The play button shows ×2.
 - The covers are what one looks at: they take all the height there is, and the buttons under them stay small and quiet.
 - The titles are written large on the covers, with the artist under each of them; once for both when the cover and the artist
   are the same, as in an album.
