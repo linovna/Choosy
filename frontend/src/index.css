@@ -184,6 +184,8 @@
   html {
     color-scheme: dark;
     scrollbar-color: var(--color-elevated) transparent;
+    /* The room of the scrollbar is kept even when the page does not scroll: the page does not move sideways when it starts to. */
+    scrollbar-gutter: stable;
   }
   body {
     @apply bg-page font-sans text-foreground antialiased;
