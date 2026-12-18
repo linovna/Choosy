@@ -72,8 +72,7 @@ What everyone thinks of the tracks of an album, computed each time it is read (`
 - **The favourites of everyone** are the first tracks that stand out together from all the others: one, two, three
   (`MOST_FAVOURITES`), or none, once every track has a score. Each is compared with those below it only, since two favourites side
   by side would hide each other. The group ends where the lead is the rarest, under `FAVOURITES_BELOW`, and never between two
-  tied tracks. It is less strict than [a favourite that stands out](#a-favourite-that-stands-out), whose rarity is only told when
-  the favourite is alone. They are at most `FAVOURITES_SHARE` of the album.
+  tied tracks. It is less strict than [a favourite that stands out](#a-favourite-that-stands-out). They are at most `FAVOURITES_SHARE` of the album.
 - A ranking counts from the moment it has a podium (`PODIUM_FROM`), and in it the tracks with enough duels
   (`COMPARABLE_FROM`).
 - A track has no score below `MIN_PEOPLE_FOR_COMMON_SCORES` people, a setting of the [environment](../.env.example).

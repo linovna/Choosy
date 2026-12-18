@@ -288,8 +288,8 @@ The tracks of an album as [everyone ranks them](ranking-rules.md#common-ranking-
 - The [favourites of everyone](ranking-rules.md#common-ranking-of-an-album), one to three tracks, leave the list for a banner above it, in the
   colours of the cover, with their mark in large. A single one has its title on the left and its
   mark, larger, on the right. Several have the same size, each with its mark under its title. A click on a favourite plays it; a small
-  sign says so under the mouse, and always on a touch screen. An album without any has no banner. Alone, a favourite
-  may also have how rare it is, as in [one's own ranking](#ranking).
+  sign says so under the mouse, and always on a touch screen. An album without any has no banner. No figure says how rare it is: it would come
+  from a model, not from the albums of the app.
 - The bracket of the ties.
 - While too few people rank it, the tracks are in the order of the album, without any score, and a line says how many
   people it takes.
