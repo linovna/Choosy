@@ -1,5 +1,4 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { PaletteIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Cover } from "@/components/cover";
@@ -71,6 +70,19 @@ interface FramedRecordProps {
 function FramedRecord({ playlist, record, skin, place, onDress }: FramedRecordProps) {
   const client = useQueryClient();
   const cover = thumbnail(playlist.picture_big ?? playlist.picture_med);
+  const centred = "relative m-auto aspect-square w-3/4";
+  const disc = (className: string) => (
+    <RecordDisc
+      record={record}
+      skin={skin}
+      twinkles
+      ranking={playlist.playlist_id}
+      cover={playlist.picture_med}
+      arrives={place < ARRIVING ? place * 70 : undefined}
+      shadow="drop-shadow-[0_6px_10px_rgb(0_0_0/0.5)]"
+      className={className}
+    />
+  );
   return (
     <li
       className={cn(
@@ -82,16 +94,19 @@ function FramedRecord({ playlist, record, skin, place, onDress }: FramedRecordPr
         {cover && <img src={cover} alt="" loading="lazy" className="absolute inset-0 size-full scale-170 object-cover blur-[36px] brightness-55 saturate-200" />}
         {/* Darker under the title, without an edge. */}
         <span aria-hidden className="absolute inset-0 bg-linear-to-b from-page/10 from-45% to-page/70" />
-        <RecordDisc
-          record={record}
-          skin={skin}
-          twinkles
-          ranking={playlist.playlist_id}
-          cover={playlist.picture_med}
-          arrives={place < ARRIVING ? place * 70 : undefined}
-          shadow="drop-shadow-[0_6px_10px_rgb(0_0_0/0.5)]"
-          className="relative m-auto aspect-square w-3/4"
-        />
+        {onDress ? (
+          // The record itself opens the choice of its skin, above the link of the whole frame; around it, the frame opens the ranking.
+          <button
+            type="button"
+            onClick={onDress}
+            aria-label={`Skin of the record of ${playlist.title}`}
+            className={cn(centred, "z-10 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground")}
+          >
+            {disc("size-full")}
+          </button>
+        ) : (
+          disc(centred)
+        )}
         <div className="relative flex items-center gap-2 p-2 sm:gap-2 sm:p-2">
           <Cover src={cover} className="size-8 shrink-0 rounded sm:size-10" />
           <div className="min-w-0">
@@ -111,18 +126,6 @@ function FramedRecord({ playlist, record, skin, place, onDress }: FramedRecordPr
             </p>
           </div>
         </div>
-        {onDress && (
-          // Above the link of the whole frame.
-          <button
-            type="button"
-            onClick={onDress}
-            aria-label={`Skin of the record of ${playlist.title}`}
-            data-tip="Change its skin"
-            className="absolute top-2 right-2 z-10 grid size-9 place-items-center rounded-full bg-page/60 text-foreground opacity-0 backdrop-blur transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
-          >
-            <PaletteIcon className="size-4" aria-hidden />
-          </button>
-        )}
         {/* The light on the glass. */}
         <span
           aria-hidden
