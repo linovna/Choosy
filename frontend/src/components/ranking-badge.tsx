@@ -1,4 +1,4 @@
-import { use, useEffect, useRef, type Ref } from "react";
+import { use, useEffect, useLayoutEffect, useRef, type Ref } from "react";
 import { Link } from "react-router";
 import { Glint, shine, Sparks } from "@/components/brilliance";
 import { cn } from "@/lib/cn";
@@ -42,6 +42,12 @@ export function RecordDisc({ record, skin, ranking, cover, arrives, delay = 0, t
   const name = skinOf(skin === undefined ? worn : skin);
   const tint = useCoverTint(skinNamed(name).tinted ? cover : undefined);
   const url = trophyUrl(name, record, ranking, tint);
+  // What the cleanup puts back: the drawing at rest of now, which may be of another skin than when the motion began.
+  const atRest = useRef(url);
+  // Before the cleanup below, which runs after the page has changed.
+  useLayoutEffect(() => {
+    atRest.current = url;
+  }, [url]);
   const disc = useRef<HTMLElement>(null);
   const diamond = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -87,8 +93,8 @@ export function RecordDisc({ record, skin, ranking, cover, arrives, delay = 0, t
       // One that waits would keep the next from starting.
       stop(current);
       shown++;
-      if (image && url) {
-        image.src = url;
+      if (image && atRest.current) {
+        image.src = atRest.current;
         image.style.transform = "";
       }
     };
@@ -109,8 +115,8 @@ export function RecordDisc({ record, skin, ranking, cover, arrives, delay = 0, t
 }
 
 interface RankingBadgeProps {
-  playlist: Pick<Playlist, "placement_progress" | "nb_rounds"> & Partial<Pick<Playlist, "playlist_id" | "picture_med">>;
-  /** Instead of the one worn here. */
+  playlist: Pick<Playlist, "placement_progress" | "nb_rounds"> & Partial<Pick<Playlist, "playlist_id" | "picture_med" | "record_skin">>;
+  /** Instead of the one worn here. The one chosen for this ranking comes first. */
   skin?: string | null;
   className?: string;
   ref?: Ref<HTMLDivElement>;
@@ -121,8 +127,9 @@ interface RankingBadgeProps {
  * with a thin ring around it that fills up to the next record. The figure shows when the mouse is over the card, which
  * must be a `group`.
  */
-export function RankingBadge({ playlist, skin, className, ref }: RankingBadgeProps) {
+export function RankingBadge({ playlist, skin: given, className, ref }: RankingBadgeProps) {
   const worn = use(WornSkin);
+  const skin = playlist.record_skin ?? given;
   const { draw } = skinNamed(skinOf(skin === undefined ? worn : skin));
   const { record, next, progress } = recordOf(playlist);
   const label = record ? `${record} record` : progress > 0 ? `${percent(progress)} ranked` : "Not ranked yet";

@@ -103,7 +103,7 @@ export const SKINS = {
   rosette: { title: "Banknote", motion: "weave", draw: smooth.rosette, scene: smooth.rosetteScene },
   endless: { title: "Endless groove", motion: "follow", draw: charms.endless, scene: charms.endlessScene },
   eclipse: { title: "Eclipse", motion: "pass", draw: smooth.eclipse, scene: smooth.eclipseScene },
-  look: { title: "The look", motion: "stare", draw: smooth.look, scene: smooth.lookScene },
+  look: { title: "The look", motion: "stare", draw: smooth.look, scene: smooth.lookScene, acts: smooth.lookActs },
 } satisfies Record<string, Skin>;
 export type SkinName = keyof typeof SKINS;
 

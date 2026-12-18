@@ -18,6 +18,7 @@ import { Field } from "@/components/ui/field";
 import { ShareDialog } from "@/components/share-button";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { api, ApiError, MAX_NAME_LENGTH, session, type Compatibility, type Invite, type InviteComparison } from "@/lib/api";
+import { cn } from "@/lib/cn";
 import { prediction, verdict } from "@/lib/compatibility";
 import { percent, plural } from "@/lib/format";
 import { groupPath, inviteUrl, pendingInvite } from "@/lib/invites";
@@ -207,7 +208,7 @@ interface ResultProps {
   playlistId: number;
 }
 
-function Result({ token, invite: { befriends, title, picture_med, picture_big }, comparison: { person, is_sender, relation, is_brief, my_top, their_top }, compatibility, playlistId }: ResultProps) {
+function Result({ token, invite: { befriends, title, picture_med, picture_big }, comparison: { person, is_sender, relation, is_brief, nb_people, my_top, their_top }, compatibility, playlistId }: ResultProps) {
   const name = person.username;
   // Not the sender: the link says nothing of a friendship with them.
   const isOther = useSearchParams()[0].has("with");
@@ -266,16 +267,13 @@ function Result({ token, invite: { befriends, title, picture_med, picture_big },
         )}
       </div>
 
-      {is_brief ? (
-        <Locked name={name} onOpen={() => setSigningUp(true)} />
-      ) : (
-        <div className="mt-8 grid w-full gap-8 rounded-3xl bg-card p-6 text-left sm:grid-cols-2 sm:p-8">
-          <Top title="Your top 3" tracks={my_top} />
-          <Top title={`${name}'s top 3`} tracks={their_top} />
-          {compatibility.both_love.length > 0 && <Songs title="You both love" songs={compatibility.both_love} name={name} />}
-          {compatibility.disagreements.length > 0 && <Songs title="You disagree on" songs={compatibility.disagreements} name={name} />}
-        </div>
-      )}
+      <div className="mt-8 grid w-full gap-8 rounded-3xl bg-card p-6 text-left sm:grid-cols-2 sm:p-8">
+        <Top title="Your top 3" tracks={my_top} />
+        <Top title={`${name}'s top 3`} tracks={their_top} />
+        {compatibility.both_love.length > 0 && <Songs title="You both love" songs={compatibility.both_love} name={name} />}
+        {compatibility.disagreements.length > 0 && <Songs title="You disagree on" songs={compatibility.disagreements} name={name} />}
+      </div>
+      {is_brief && <Locked people={nb_people} onOpen={() => setSigningUp(true)} />}
 
       <div className="mt-4 w-full rounded-3xl bg-card px-6 py-3 sm:px-8">
         {others.length > 1 && (
@@ -322,35 +320,27 @@ function Result({ token, invite: { befriends, title, picture_med, picture_big },
 }
 
 /** What an account shows, out of focus behind a lock: enough to see that there is more. */
-function Locked({ name, onOpen }: { name: string; onOpen: () => void }) {
-  const lines = (widths: string[]) => (
-    <ol className="space-y-3">
-      {widths.map((width, i) => (
-        <li key={width} className="flex items-center gap-3">
-          <span className="w-5 font-display text-2xl font-extrabold text-primary-text">{i + 1}</span>
-          <span className="h-3 rounded-full bg-foreground/25" style={{ width }} />
-        </li>
-      ))}
-    </ol>
-  );
+function Locked({ people, onOpen }: { people: number; onOpen: () => void }) {
+  const others = people > 2;
   return (
-    <button type="button" onClick={onOpen} className="group relative mt-8 w-full overflow-hidden rounded-3xl bg-card text-left">
-      <div aria-hidden className="grid gap-8 p-6 blur-[6px] select-none sm:grid-cols-2 sm:p-8">
-        <section>
-          <h3 className="mb-4 text-base font-semibold">Your top 3</h3>
-          {lines(["70%", "52%", "61%"])}
-        </section>
-        <section>
-          <h3 className="mb-4 text-base font-semibold">{name}'s top 3</h3>
-          {lines(["58%", "74%", "45%"])}
-        </section>
-      </div>
+    <button type="button" onClick={onOpen} className="group relative mt-4 w-full overflow-hidden rounded-3xl bg-card text-left">
+      <ul aria-hidden className="space-y-4 p-6 blur-[6px] select-none sm:p-8">
+        {["62%", "48%", "55%"].map((width, i) => (
+          <li key={width} className="flex items-center gap-3">
+            <span className={cn("size-9 rounded-full", ["bg-primary/60", "bg-gold/60", "bg-diamond/60"][i])} />
+            <span className="h-3 rounded-full bg-foreground/25" style={{ width }} />
+            <span className="ml-auto font-display text-xl font-extrabold">{["81%", "64%", "37%"][i]}</span>
+          </li>
+        ))}
+      </ul>
       <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-card/40 px-6 text-center transition-colors group-hover:bg-card/25">
         <span className="grid size-11 place-items-center rounded-full bg-elevated">
           <LockIcon className="size-5" />
         </span>
-        <span className="font-semibold">Your top 3 and {name}'s</span>
-        <span className="text-sm text-balance text-muted-foreground">The songs you both love, where you disagree, and everyone who ranked it</span>
+        <span className="font-semibold">{others ? `${people} people ranked it` : "Every song, side by side"}</span>
+        <span className="text-sm text-balance text-muted-foreground">
+          {others ? "How much each one agrees with you, and the songs you all love" : "The songs you both love, and every place you disagree"}
+        </span>
       </span>
     </button>
   );

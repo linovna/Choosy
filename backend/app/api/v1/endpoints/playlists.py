@@ -27,6 +27,7 @@ from app.services.demo_service import DemoDeezer
 from app.services.history_service import HistoryService
 from app.services.playlist_service import PlaylistService, precision_of
 from app.services.sharing_service import PersonalTrack, SharingService
+from app.services.skin_service import SkinService
 
 router = APIRouter()
 
@@ -72,6 +73,8 @@ def update_playlist(
     user_id = current_user.user_id
     if "cover_url" in payload.model_fields_set:
         CoverService().choose(db, user_id=user_id, playlist_id=playlist_id, url=payload.cover_url)
+    if "record_skin" in payload.model_fields_set:
+        SkinService().choose_for(db, user=current_user, playlist_id=playlist_id, skin=payload.record_skin)
     return PlaylistService().update_playlist(
         db, user_id=user_id, playlist_id=playlist_id, title=payload.title, is_hidden=payload.is_hidden
     )

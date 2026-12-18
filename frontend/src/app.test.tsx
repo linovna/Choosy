@@ -291,6 +291,19 @@ describe("duel", () => {
     await waitFor(() => expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "60"));
   });
 
+  test("Escape leaves the duels for the ranking, unless it closes something first", async () => {
+    setupWhole();
+    const router = renderApp("/playlists/1/duel");
+    await pairOf(11);
+    await userEvent.click(screen.getByRole("button", { name: "Keyboard shortcuts" }));
+    await screen.findByText("Leave");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByText("Leave")).not.toBeInTheDocument());
+    expect(router.state.location.pathname).toBe("/playlists/1/duel");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/playlists/1"));
+  });
+
   const undoButton = () => screen.queryByRole("button", { name: "Undo your last choice" });
   const pairOf = (song: number) => screen.findByRole("button", { name: `Prefer Song ${song} by Artist ${song}` }, { timeout: 3000 });
   /** Answers the pair on screen, then waits for the one that starts with this song. */
@@ -521,20 +534,20 @@ describe("autoplay", () => {
     expect(autoplay).toBeChecked();
   });
 
-  test("Space held plays at three times the speed until released, without pausing", async () => {
+  test("Space held plays at twice the speed until released, without pausing", async () => {
     preferences.set({ autoplay: true });
     const { play, audio } = await audioElement();
     await waitFor(() => expect(play).toHaveBeenCalledOnce());
 
     await userEvent.keyboard("{ >}");
-    expect(await screen.findByText("×3")).toBeInTheDocument();
-    expect(audio().playbackRate).toBe(3);
+    expect(await screen.findByText("×2")).toBeInTheDocument();
+    expect(audio().playbackRate).toBe(2);
     // The same key, repeated by the keyboard, must not scroll the page.
     expect(fireEvent.keyDown(document.body, { code: "Space", repeat: true })).toBe(false);
 
     fireEvent.keyUp(document.body, { code: "Space" });
     expect(audio().playbackRate).toBe(1);
-    expect(screen.queryByText("×3")).not.toBeInTheDocument();
+    expect(screen.queryByText("×2")).not.toBeInTheDocument();
     expect(player.getState().status).toBe("loading");
     expect(play).toHaveBeenCalledOnce();
   });
@@ -558,11 +571,11 @@ describe("autoplay", () => {
     await waitFor(() => expect(play).toHaveBeenCalledOnce());
 
     fireEvent.keyDown(document.body, { code: "Space" });
-    await screen.findByText("×3");
+    await screen.findByText("×2");
     fireEvent.keyDown(document.body, { code: "ArrowLeft" });
     await waitFor(() => expect([21, 22]).toContain(player.getState().trackId), { timeout: 3000 });
     const audio = play.mock.contexts.at(-1) as HTMLAudioElement;
-    expect(audio.playbackRate).toBe(3);
+    expect(audio.playbackRate).toBe(2);
 
     fireEvent.keyUp(document.body, { code: "Space" });
     expect(audio.playbackRate).toBe(1);
@@ -573,7 +586,7 @@ describe("autoplay", () => {
     const { play, audio } = await audioElement();
     fireEvent.keyDown(document.body, { code: "Space" });
     await waitFor(() => expect(play).toHaveBeenCalledOnce());
-    expect(audio().playbackRate).toBe(3);
+    expect(audio().playbackRate).toBe(2);
     fireEvent.blur(window);
     expect(audio().playbackRate).toBe(1);
     fireEvent.keyUp(document.body, { code: "Space" });

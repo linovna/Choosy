@@ -130,6 +130,8 @@ Records can change their look, and so can the eyes of the app. Each skin of the 
 - A feat is told before it is done; what it gives shows only as an outline.
 - A skin is earned for good, even if the record or the ranking behind it goes. A better record counts for the lower ones.
 - Shared rankings count for each person who ranks them.
+- The skin worn dresses all one's records. One record can wear another skin found, for everyone who sees it, until the choice is taken
+  back; on a shared ranking, the person who made it chooses.
 - The first skins come within the first album, so that everybody has a choice early. The last ones take months.
 - The [eyes](brand/mascot.md#skins) have skins too, in the same file: few, and dear. They take hundreds of duels at least, and each asks for
   something different, so that no one way of playing gives them all.

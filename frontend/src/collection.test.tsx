@@ -269,3 +269,32 @@ test("in test mode only, a button unlocks every skin, then goes back", async () 
   expect(await screen.findByRole("radio", { name: /^Classic/ })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /Test/ })).not.toBeInTheDocument();
 });
+
+test("one record wears its own skin, chosen on the wall", async () => {
+  let blonde = playlist({ playlist_id: 1, title: "Blonde", placement_progress: 1, nb_rounds: 5, nb_comparisons: 40 });
+  const calls = fakeApi({
+    "GET /users/me": () => ({ ...lea, record_skin: "doughnut" }),
+    "GET /skins": () => [skin("classic"), skin("doughnut"), skin("gem"), skin("eyes-vinyl")],
+    "GET /playlists": () => [blonde],
+    "PATCH /playlists/1": (body) => (blonde = { ...blonde, ...(body as object) }),
+  });
+  renderApp("/collection/records");
+  const wall = within(await screen.findByRole("list", { name: "Your records" }));
+  const open = async () => {
+    await userEvent.click(wall.getByRole("button", { name: "Skin of the record of Blonde" }));
+    return within(await screen.findByRole("radiogroup", { name: "Skin of this record" }));
+  };
+  let choice = await open();
+  expect(choice.getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Like the others", "Classic", "Doughnut", "Cut stone"]);
+  expect(choice.getByRole("radio", { name: "Like the others" })).toBeChecked();
+  await userEvent.click(choice.getByRole("radio", { name: "Cut stone" }));
+  await waitFor(() => expect(calls.find((c) => c.key === "PATCH /playlists/1")?.body).toEqual({ record_skin: "gem" }));
+  // At once, under the dialog: the record that was at rest does not come back.
+  const frame = wall.getAllByRole("listitem", { hidden: true })[0]!;
+  await waitFor(() => expect(frame.querySelector(`img[src="${trophyUrl("gem", "gold", 1)}"]`)).toBeInTheDocument());
+  // Kept: it is still chosen when the dialog opens again.
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  choice = await open();
+  expect(choice.getByRole("radio", { name: "Cut stone" })).toBeChecked();
+});

@@ -135,6 +135,7 @@ export interface ProfilePlaylist
     | "picture_med"
     | "picture_big"
     | "is_hidden"
+    | "record_skin"
     | "nb_tracks"
     | "nb_members"
     | "nb_comparisons"
@@ -216,8 +217,10 @@ export interface InviteComparison {
   /** Who has to play more before we compare. */
   waiting_for: "me" | "sender" | null;
   compatibility: Compatibility | null;
-  /** A guest has the score only: the rest comes with an account. */
+  /** A guest has both tops and one disagreement: the rest needs an account. */
   is_brief: boolean;
+  /** Who ranked it by the links of the sender, them included; thirty at most. */
+  nb_people: number;
   my_top: Pick<Track, "track_id" | "title" | "cover_url">[];
   their_top: Pick<Track, "track_id" | "title" | "cover_url">[];
 }
@@ -310,6 +313,8 @@ export interface Playlist {
   role: "owner" | "member" | "viewer";
   /** Left out of its owner's profile. */
   is_hidden: boolean;
+  /** Of its record, chosen by its owner, for everyone; null: the one its owner wears. */
+  record_skin: string | null;
   /** People who rank it with the owner; 0 for a personal playlist. */
   nb_members: number;
   /** Last time the tracks were taken from Deezer. */
@@ -634,7 +639,7 @@ export const api = {
   playlistTracks: (id: number) => request<RankedTrack[]>("GET", `/playlists/${id}/tracks`),
   importPlaylist: (link: string, overwrite: boolean) =>
     request<ImportReport>("POST", "/playlists/import", { link, overwrite }),
-  updatePlaylist: (id: number, body: { title?: string; cover_url?: string | null; is_hidden?: boolean }) =>
+  updatePlaylist: (id: number, body: { title?: string; cover_url?: string | null; is_hidden?: boolean; record_skin?: string | null }) =>
     request<Playlist>("PATCH", `/playlists/${id}`, body),
   uploadCover: (id: number, image: Blob) => request<Playlist>("PUT", `/playlists/${id}/cover`, image),
   deletePlaylist: (id: number) => request<{ ok: true }>("DELETE", `/playlists/${id}`),

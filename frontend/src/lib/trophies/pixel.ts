@@ -469,6 +469,9 @@ export const heart: Draw = (metal, tier) => {
   return grid.svg();
 };
 
+/** Its idea: a spark cut by hand, its ten rays uneven in length, width and spacing, each a little bent, their ends cut askew. */
+const THOUGHT = `<path d="M83.0 11.3L81.1 11.1L81.4 3.5L82.9 4.2ZM83.3 12.0L81.7 10.7L85.4 6.9L87.1 7.6ZM83.0 12.6L82.5 11.0L89.4 8.7L89.3 10.2ZM82.5 13.2L83.1 11.3L88.2 13.5L87.0 15.0ZM81.8 13.2L83.2 12.0L87.6 16.5L86.9 18.0ZM81.2 12.9L82.9 12.7L83.1 20.2L81.7 19.7ZM80.6 12.1L82.6 13.2L80.4 17.5L78.5 17.3ZM80.9 11.5L81.7 13.2L75.2 15.6L75.2 13.9ZM81.5 10.8L81.0 12.8L75.6 11.6L75.3 9.9ZM82.1 10.8L80.8 12.0L76.6 6.1L78.2 5.7ZM80.4 10.9L82.3 10.2L83.8 11.3L83.6 13.2L81.7 14L80.3 12.9Z"/>`;
+
 /** The one that helps to write the app, as it looks in a terminal. It puts headphones on for the rarer records. */
 export const coder: Draw = (metal, tier) => {
   const layer = (draw: (grid: Grid) => Grid) => draw(new Grid(metal)).svg();
@@ -487,7 +490,7 @@ export const coder: Draw = (metal, tier) => {
       return g;
     }) + part("eyes", layer((g) => (tier === 1 ? g.rect(8, top + 3, 2, 4, INK).rect(13, top + 5, 1, 1, INK).rect(14, top + 4, 2, 1, INK).rect(16, top + 5, 1, 1, INK) : g.rect(8, top + 3, 2, 4, INK).rect(14, top + 3, 2, 4, INK))))) +
     // It thinks.
-    `<g class="thought" opacity="0"><path d="M82 4V20M75 8L89 16M75 16L89 8" stroke="${LILAC}" stroke-width="3" stroke-linecap="round"/></g>` +
+    `<g class="thought" opacity="0" fill="${LILAC}" stroke="${LILAC}" stroke-width="0.35" stroke-linejoin="round">${THOUGHT}</g>` +
     (tier === 2 ? layer((g) => g.spark(2, 3).spark(21, 21)) : "")
   );
 };

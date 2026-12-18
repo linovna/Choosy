@@ -28,7 +28,7 @@ collection. A dot shows next to Friends while a friend request waits for an answ
 In the side bar, the pages are written in white, larger than the music under them. One's music is recognised by its covers, which are large; the title is small and white, with the artist, or the
 creator of a playlist, under it.
 
-Space is for the sound on every page: pressed, it pauses the preview being heard, or brings it back; held, it plays at three times the
+Space is for the sound on every page: pressed, it pauses the preview being heard, or brings it back; held, it plays at twice the
 speed. It never presses a button, whatever has the focus, nor scrolls the page: Enter presses a button. Only a text field keeps it.
 
 On every page, **the cover of one's music starts a duel, and the text next to it opens its ranking**: on the cards, the lines, the side bar
@@ -309,15 +309,16 @@ come in from both sides; the same way back.
 | Skip: one of them is unknown | quiet button under "Can't choose" | none |
 | Play the other preview | play buttons | ↑ or Z |
 | Pause the preview, bring it back | pause button | Space |
-| Play at three times the speed, to reach the good part | none | hold Space |
+| Play at twice the speed, to reach the good part | none | hold Space |
 | Undo the last choice | button at the top | Backspace |
+| Leave, back to where one came from | back button | Escape, unless it closes an open window or menu first |
 
 - Z Q S D do what the arrows do. Keys are read by their place on the keyboard, so they are W A S D on a
   QWERTY layout.
 - Shortcuts work wherever the focus is, except on the volume slider. Space works as [everywhere](#ui-specifications), and starts a preview
   when none was heard.
-- Space held plays at three times the speed, at the same pitch, until it is released, even when the preview or the duel
-  changes meanwhile. A paused preview starts again. The play button shows ×3.
+- Space held plays at twice the speed, at the same pitch, until it is released, even when the preview or the duel
+  changes meanwhile. A paused preview starts again. The play button shows ×2.
 - The covers are what one looks at: they take all the height there is, and the buttons under them stay small and quiet.
 - The titles are written large on the covers, with the artist under each of them; once for both when the cover and the artist
   are the same, as in an album.
@@ -335,8 +336,10 @@ come in from both sides; the same way back.
 - A record just earned takes the whole window, once the result has been seen: the cover turns over, and its other side is the record in
   the skin worn, large, with its motion. The rarer, the more pieces of metal fly. The next pair, or the end of the dose, waits behind it
   in silence. With "reduce motion", it only appears.
+- Its buttons: "Keep going", the ranking, and "Challenge a friend", which sends the link to compare with a square picture of the record sliding
+  out of its cover, on a phone; a computer copies the link. A record is no news for strangers, but a good moment to ask a friend. Not for a guest.
 - Eyes just earned, rarer than any record, take the whole window in the same way, after the record that brought them or on Home: they come in
-  shut, open on the person, and sparks fly. "Wear them" is the main button, then a story, then "Not now". Once on each device.
+  shut, open on the person, and sparks fly. "Wear them" is the main button, then "Not now": nothing to share, they mean nothing outside the app. Once on each device.
 - The next pair loads while the result is shown, and appears with its covers ready.
 - Choosing comes first, how much comes after: the chosen cover asks "Much better?" as long as the result is shown, about a
   second, and the same choice again says yes. The result then stays as long once more. The new answer takes the place of the
@@ -371,7 +374,8 @@ Where a [link](social-rules.md#inviting-by-link) leads. It must make a stranger 
 - Too early to compare, the same page says who still has to play.
 - The result: the [compatibility](#profile) on this music alone, in large, then the main action before the details. It is to become friends, or, for someone
   who has nothing left to do, to ask another friend.
-- A guest has the score only. Their button, "See everything", creates an account; under it, the details out of focus behind a lock say what it opens.
+- A guest has the score, both top threes and the song they disagree on most. Their button, "See everything", creates an account; under the
+  songs, a card out of focus behind a lock says what it opens: how many ranked it and how much each agrees, or every song side by side.
   The friendship of the link follows once the account exists. They can still make a story.
 - Then both top threes, what both love and what divides them; everyone who answered, a [story](#stories), going on, or seeing one's ranking.
 - The group, for those who are in it: who agrees with me most, as the title; one button to ask more friends; everyone from the closest to me, each one leading to our comparison;
@@ -379,18 +383,17 @@ Where a [link](social-rules.md#inviting-by-link) leads. It must make a stranger 
 
 ## Stories
 
+Something people would show of themselves: what they love, or something others can compare with. Not a reward of the app, which means nothing to strangers.
 An image for a story of Instagram, TikTok or Snapchat, in a small window: the image, and one button that opens the share menu of the phone, or saves the file on a computer.
 The link is copied along, to paste in a "Link" sticker, since an image cannot be pressed. The address of the site is written on it.
 
 | Image | Made from |
 |---|---|
-| My top 5, or "Which would you pick?" between my two favourites, without saying which is first | "Share", on a ranking |
-| A record | "Share", or the window of a record just earned |
+| My top 5, with the record of the ranking on its cover, or "Which would you pick?" between my two favourites, without saying which is first | "Share", on a ranking |
 | The agreement of two people | the result of an invitation |
 | Who agrees with me | the group of an invitation |
 | My favourite songs | the end of the final, or one's own profile |
 | My taste, from mainstream to niche | the map of tastes |
-| New eyes | the window of eyes just earned |
 
 They share one look: the logo, the colours of the cover out of focus and kept deep, a fine grain, few words and very large, cards like those of the app. A question
 and the address close each one. What matters stays away from the top and the bottom, which
@@ -477,7 +480,7 @@ Skins (`/collection`), where it opens, with a dot on the tab while some are new:
 - At the top, the gold, the platinum and the diamond in the skin worn, large enough to see every detail: the one place for that. They
   stay beside the title, so that the collection shows at once. On a phone, they are under it.
 - Each skin has its own motion, like the record that turns: the heart beats, the disco ball swings. For some, each part plays its
-  role: the turntable plays, the moon leaves the sun and comes back, the look has the moods of the mascot, the owl spreads its wings. It plays when the pointer comes
+  role: the turntable plays, the moon leaves the sun and comes back, the look has nearly all the moods of the mascot, and its eyes, being records, also spin and are scratched, which happens more often than any one mood, the owl spreads its wings. It plays when the pointer comes
   over the card, here as on every cover, and when the skin is chosen. Not with "reduce motion".
 - A few have a behaviour of their own, to discover: no page tells them. They stay few, or they would not be special.
   - The owl turns its head all the way round one time in three. The ghost, a sheet drawn pose by pose, vanishes one time in four, all but
@@ -491,9 +494,10 @@ Skins (`/collection`), where it opens, with a dot on the tab while some are new:
   Those set off together, side by side or as the pointer runs over several covers, do the same, except the cards.
 - A diamond does more, whatever its skin, since it is hard to earn: it swells and glows, a light split as by a prism crosses it, sparks
   fly, and the facets of the cut stone and of the disco ball flash. On the wall, it also sparkles on its own.
-- "Yours": a touch wears another one, at once and everywhere. Under its name, the feat that earned it, to look back on. Those earned since the last visit are marked "New".
+- "Yours": a touch wears another one, at once, on every record that has no skin of its own. Under its name, the feat that earned it, to look back on. Those earned since the last visit are marked "New".
 - Both go from the easiest skin to the hardest. "To find": the outline of each other skin, and what earns it. No count and no progress: nothing here is late.
-- A ranking shows the skin of the person it belongs to: theirs on their profile and on their rankings, one's own elsewhere.
+- A ranking shows the skin of the person it belongs to: the one chosen for it, or else the one they wear; theirs on their profile and
+  on their rankings, one's own elsewhere.
 - Guests collect too, and keep everything with their account.
 - In test mode, a small button unlocks every skin, to see and wear them all; it then goes back to those really earned.
 
@@ -509,6 +513,8 @@ Records (`/collection/records`):
   cover, blurred, with the number of duels it took. The rarest first, then the latest played, all of the same size. It opens the ranking.
 - The skins found share the wall, so that it gets richer with the collection: the one worn comes back most often, from the first
   frame on, each other frame keeps its own, and a skin just found takes the place of a few. Everywhere else, all records have the skin worn.
+- Each record can have [its own skin](ranking-rules.md#skins), on the wall and everywhere else: touching the record on its frame (around it,
+  the frame opens the ranking), the record on the cover of the ranking, or "Skin of the record" in its menu. The first choice, "Like the others", follows the skin worn.
 - The first rows move as the page opens, one after the other. Under the pointer, a frame rises and the light crosses its glass.
 - Last, a single empty place: the ranking closest to its next record, and about how many duels are left. Never a list of what is missing.
 

@@ -55,6 +55,7 @@ export const playlist = (over: Partial<Playlist> = {}): Playlist => ({
   owner: { user_id: 1, code: "leacode", username: "lea", avatar_url: null, avatar_design: null, record_skin: null },
   role: "owner",
   is_hidden: false,
+  record_skin: null,
   nb_members: 0,
   synced_at: new Date().toISOString(),
   nb_comparisons: 0,

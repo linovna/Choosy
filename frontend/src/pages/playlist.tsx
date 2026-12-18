@@ -16,6 +16,7 @@ import { Equalizer, PreviewButton } from "@/components/media";
 import { PlaylistMenu } from "@/components/playlist-menu";
 import { RatingHistoryChart } from "@/components/rating-history";
 import { ShareButton } from "@/components/share-button";
+import { RecordSkinDialog } from "@/components/record-skin-dialog";
 import { SharedRanking, useTogether } from "@/components/shared-ranking";
 import { RankCover } from "@/components/rank-cover";
 import { RANK_BUTTON, RankEyes } from "@/components/rank-button";
@@ -174,7 +175,10 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
   const { nb_tracks, role } = playlist;
   const mine = useMine(playlist);
   const badge = useRef<HTMLDivElement>(null);
+  const [dressing, setDressing] = useState(false);
   const { record, next, progress } = recordOf(playlist);
+  // Its owner changes the look of its record by touching it.
+  const canDress = role === "owner" && record !== undefined;
   const reached = record ? `${record} record` : `${percent(progress)} ranked`;
   return (
     <header className="relative isolate pt-5 pb-6 lg:pt-0">
@@ -203,6 +207,14 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
               <RankCover playlist={playlist} isRepeated coverClassName="w-28 shadow-2xl sm:w-36" />
             )}
             <RankingBadge ref={badge} playlist={playlist} skin={role === "viewer" ? playlist.owner.record_skin : undefined} className="-right-2.5 -bottom-2.5" />
+            {canDress && (
+              <button
+                type="button"
+                onClick={() => setDressing(true)}
+                aria-label="Skin of the record"
+                className="absolute -right-2.5 -bottom-2.5 size-10 cursor-pointer rounded-full transition-transform hover:scale-110 sm:size-11"
+              />
+            )}
           </div>
         </Tooltip>
         <div className="min-w-0 xl:row-span-2">
@@ -238,6 +250,7 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
           <FriendFaces key={playlist.playlist_id} kind={playlist.kind} deezerId={playlist.deezer_id} except={playlist.playlist_id} />
         </div>
       </div>
+      {canDress && <RecordSkinDialog playlist={playlist} open={dressing} onOpenChange={setDressing} />}
     </header>
   );
 }

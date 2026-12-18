@@ -1,0 +1,57 @@
+import { useQuery } from "@tanstack/react-query";
+import { CheckIcon } from "lucide-react";
+import { toast } from "sonner";
+import { RecordDisc } from "@/components/ranking-badge";
+import { Dialog } from "@/components/ui/dialog";
+import { api, type Playlist } from "@/lib/api";
+import { areEyes } from "@/lib/eyes/names";
+import { keep, skinsQuery, useMe, usePlaylistMutation } from "@/lib/queries";
+import { recordOf } from "@/lib/ranking";
+import { isKnown, skinNamed, skinOf } from "@/lib/trophies";
+
+/**
+ * The skin of one record, for everyone who sees it, among those its owner found. Without a choice, it wears the skin chosen in
+ * the collection, like all the others. A choice is tried on at once: the dialog stays open.
+ */
+export function RecordSkinDialog({ playlist, open, onOpenChange }: { playlist: Playlist; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { data: skins } = useQuery({ ...skinsQuery, enabled: open });
+  const { data: me } = useMe();
+  const dress = usePlaylistMutation((record_skin: string | null) => api.updatePlaylist(playlist.playlist_id, { record_skin }), keep.playlist);
+  const record = recordOf(playlist).record ?? "gold";
+  const chosen = dress.isPending ? dress.variables : playlist.record_skin;
+  const found = ["classic", ...(skins ?? []).filter((s) => s.is_earned && !areEyes(s.name)).map((s) => s.name)].filter(isKnown);
+  const options = [
+    { value: null, title: "Like the others", skin: skinOf(me?.record_skin) },
+    ...[...new Set(found)].map((name) => ({ value: name, title: skinNamed(name).title, skin: name })),
+  ];
+  const choose = (value: string | null) => {
+    if (value === chosen) return;
+    dress.mutate(value, { onError: (error) => toast.error(error.message) });
+  };
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      wide
+      title={`The record of ${playlist.title}`}
+      description="Its skin, wherever it shows, for everyone. The others keep the one you wear."
+    >
+      <div role="radiogroup" aria-label="Skin of this record" className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5">
+        {options.map(({ value, title, skin }) => (
+          <button
+            key={value ?? "worn"}
+            type="button"
+            role="radio"
+            aria-checked={value === chosen}
+            onClick={() => choose(value)}
+            className="group relative flex flex-col items-center gap-2 rounded-2xl bg-card px-2 py-3 text-center transition-colors hover:bg-elevated aria-checked:ring-2 aria-checked:ring-primary"
+          >
+            {value === chosen && <CheckIcon className="absolute top-2 right-2 size-4 text-primary-text" aria-hidden />}
+            <RecordDisc record={record} skin={skin} ranking={playlist.playlist_id} cover={playlist.picture_med} className="size-14" />
+            <span className="text-xs font-semibold text-balance">{title}</span>
+          </button>
+        ))}
+      </div>
+    </Dialog>
+  );
+}
