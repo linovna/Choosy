@@ -4,7 +4,7 @@ import { inviteUrl } from "@/lib/invites";
 import { authorOf } from "@/lib/kinds";
 import { inviteLinkQuery, useMe } from "@/lib/queries";
 import { recordOf } from "@/lib/ranking";
-import { duelStory, recordStory, topStory, type Story } from "@/lib/story";
+import { duelStory, topStory, type Story } from "@/lib/story";
 import { albumOfTheWeek } from "@/lib/weekly-album";
 
 const TOP = 5;
@@ -19,9 +19,15 @@ export function storiesOf(playlist: Playlist, rows: RankedTrack[], skin: string 
   if (!first || !second) return [];
   const { record } = recordOf(playlist);
   return [
-    topStory({ title, by: isAlbum ? authorOf(playlist) : null, cover, tracks: tracks.slice(0, TOP), ofTheWeek: isAlbum && playlist.deezer_id === albumOfTheWeek().id }),
+    topStory({
+      title,
+      by: isAlbum ? authorOf(playlist) : null,
+      cover,
+      tracks: tracks.slice(0, TOP),
+      ofTheWeek: isAlbum && playlist.deezer_id === albumOfTheWeek().id,
+      earned: record && { record, skin, ranking: playlist.playlist_id },
+    }),
     duelStory({ title, isAlbum, cover, pair: [first, second] }),
-    ...(record ? [recordStory({ record, skin, ranking: playlist.playlist_id, title, cover })] : []),
   ];
 }
 

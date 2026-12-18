@@ -1,15 +1,12 @@
 import { Dialog } from "@base-ui/react/dialog";
-import { ImageIcon } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { MascotSymbol, type MascotHandle } from "@/components/mascot";
 import { Burst } from "@/components/record-won";
-import { StoryDialog } from "@/components/story-dialog";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { EYES, type EyesName } from "@/lib/eyes/names";
 import { useProfileMutation } from "@/lib/queries";
-import { eyesStory } from "@/lib/story";
 import { LILAC, PURPLE } from "@/lib/trophies/draw";
 
 /** In ms: the eyes come in shut, then open on what they won. The rest follows them. */
@@ -27,9 +24,7 @@ interface EyesWonProps {
 export function EyesWon({ eyes, how, onClose }: EyesWonProps) {
   const reduced = useReducedMotion();
   const look = useRef<MascotHandle>(null);
-  const place = useRef<HTMLDivElement>(null);
   const wearButton = useRef<HTMLButtonElement>(null);
-  const [drawing, setDrawing] = useState<string>();
   const { mutate: wear, isPending } = useProfileMutation(api.chooseSkin);
   const title = EYES[eyes];
 
@@ -42,18 +37,6 @@ export function EyesWon({ eyes, how, onClose }: EyesWonProps) {
     }, OPEN_AT);
     return () => clearTimeout(opening);
   }, [reduced]);
-
-  // The eyes as they are on screen, at rest, for the image of a story.
-  const makeStory = () => {
-    const svg = place.current?.querySelector("svg");
-    if (!svg) return;
-    const copy = svg.cloneNode(true) as SVGSVGElement;
-    copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-    copy.setAttribute("width", "720");
-    copy.setAttribute("height", "384");
-    copy.removeAttribute("class");
-    setDrawing(new XMLSerializer().serializeToString(copy));
-  };
 
   const appears = (delay: number) => ({
     initial: { opacity: 0, y: reduced ? 0 : 20 },
@@ -88,7 +71,6 @@ export function EyesWon({ eyes, how, onClose }: EyesWonProps) {
             </motion.div>
             {!reduced && <Burst colours={[PURPLE, LILAC, "#ffffff", "#ead6ff"]} pieces={64} delay={OPEN_AT} />}
             <motion.div
-              ref={place}
               initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.3, y: 40 }}
               animate={reduced ? { opacity: 1 } : { opacity: 1, scale: [0.3, 1, 1, 1.12, 1], y: [40, 0, 0, -12, 0] }}
               transition={
@@ -114,17 +96,11 @@ export function EyesWon({ eyes, how, onClose }: EyesWonProps) {
               </motion.div>
             )}
           </div>
-          {drawing && (
-            <StoryDialog open onOpenChange={(open) => !open && setDrawing(undefined)} url={window.location.origin} stories={[eyesStory({ title, how: how ?? "", drawing })]} />
-          )}
           <motion.div {...appears(TEXT_AT + 0.4)} className="relative flex flex-wrap items-center justify-center gap-3">
             <Button ref={wearButton} size="lg" busy={isPending} onClick={() => wear(eyes, { onSuccess: onClose })}>
               Wear them
             </Button>
-            <Button variant="secondary" size="lg" onClick={makeStory}>
-              <ImageIcon /> Make a story
-            </Button>
-            <Button variant="ghost" size="lg" onClick={onClose}>
+            <Button variant="secondary" size="lg" onClick={onClose}>
               Not now
             </Button>
           </motion.div>

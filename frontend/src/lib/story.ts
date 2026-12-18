@@ -7,7 +7,6 @@ import { verdict } from "@/lib/compatibility";
 import { percent } from "@/lib/format";
 import { SHINE, restPose } from "@/lib/mascot";
 import { designOf, PALETTES, pathsOf, SIDE } from "@/lib/pixel-avatar";
-import { RECORDS } from "@/lib/ranking";
 import { rarityVerdict, alongLine } from "@/lib/taste-map";
 import { skinOf, trophyUrl } from "@/lib/trophies";
 import { dice } from "@/lib/eyes/draw";
@@ -65,9 +64,16 @@ export function compatibilityStory(data: { me: Someone; person: Someone; score: 
   });
 }
 
+/** What a ranking has earned: on its cover, it says the ranking can be trusted. */
+interface Earned {
+  record: RecordName;
+  skin: string | null;
+  ranking: number;
+}
+
 /** The first tracks of a ranking. */
-export function topStory(data: { title: string; by: string | null; cover: string | null; tracks: Song[]; ofTheWeek: boolean }): Story {
-  const { title, by, cover, tracks, ofTheWeek } = data;
+export function topStory(data: { title: string; by: string | null; cover: string | null; tracks: Song[]; ofTheWeek: boolean; earned?: Earned }): Story {
+  const { title, by, cover, tracks, ofTheWeek, earned } = data;
   return story("top", "Your top", `My top ${tracks.length} of ${title}: ${tracks.map((t) => t.title).join(", ")}`, data, async (sheet) => {
     await sheet.background(cover);
     const many = tracks.length > 3;
@@ -75,6 +81,7 @@ export function topStory(data: { title: string; by: string | null; cover: string
     const y = ofTheWeek ? TOP + 90 : TOP + 40;
     if (ofTheWeek) sheet.badge("Album of the week", TOP + 26);
     await sheet.cover(cover, MIDDLE - size / 2, y, size);
+    if (earned) await sheet.record(earned.record, earned.skin, earned.ranking, MIDDLE + size / 2 - 10, y + size - 40, 140);
     sheet.text(`My top ${tracks.length}`, { y: y + size + 140, size: 120 });
     sheet.text(by ? `${title} · ${by}` : title, { y: sheet.last + 70, size: 44, font: PLAIN, colour: GREY, lines: 2 });
     sheet.songs(tracks, sheet.last + 60, BOTTOM);
@@ -99,28 +106,6 @@ export function duelStory(data: { title: string; isAlbum: boolean; cover: string
     }
     sheet.disc(MIDDLE, top + height + 30, 62, "or");
   });
-}
-
-/** A record just earned. */
-export function recordStory(data: { record: RecordName; skin: string | null; ranking: number; title: string; cover: string | null }): Story {
-  const { record, skin, ranking, title, cover } = data;
-  const { rounds } = RECORDS.find((r) => r.name === record)!;
-  const [, , metal, light] = RAMPS[record];
-  return story(
-    "record",
-    "Your record",
-    `${record} record on ${title}`,
-    data,
-    async (sheet) => {
-      await sheet.background(cover);
-      sheet.rays(MIDDLE, 720, 980, metal);
-      await sheet.record(record, skin, ranking, MIDDLE, 720, 640);
-      sheet.text(`${record[0]!.toUpperCase()}${record.slice(1)} record`, { y: 1230, size: 136, colour: light, glow: true });
-      sheet.text(title, { y: 1340, size: 72, lines: 2 });
-      sheet.text(`Every track has played ${rounds} duels`, { y: sheet.last + 76, size: 44, font: PLAIN, colour: GREY });
-    },
-    "What about you?",
-  );
 }
 
 /** The songs at the top of one's profile. */
@@ -205,24 +190,24 @@ export function groupStory(data: { title: string; cover: string | null; people: 
   });
 }
 
-/** A skin of the eyes just earned: `drawing` is their SVG, at rest. */
-export function eyesStory(data: { title: string; how: string; drawing: string }): Story {
-  const { title, how, drawing } = data;
-  return story(
-    "eyes",
-    "Your eyes",
-    `New eyes on Choosy: ${title}. ${how}`,
-    { title, how },
-    async (sheet) => {
-      await sheet.background(null);
-      sheet.rays(MIDDLE, 800, 1000, PURPLE);
-      await sheet.svg(drawing, MIDDLE, 800, 860);
-      sheet.badge("New eyes", 1190);
-      sheet.text(title, { y: 1370, size: 150, colour: WHITE, glow: true });
-      sheet.text(how, { y: sheet.last + 90, size: 46, font: PLAIN, colour: GREY, lines: 2 });
-    },
-    "What about you?",
-  );
+/** The picture sent with a challenge after a record: the record slides out of its cover, as from a sleeve. Square, for messages. */
+export async function drawChallenge(data: Earned & { title: string; cover: string | null }): Promise<Blob> {
+  const { record, skin, ranking, title, cover } = data;
+  const canvas = document.createElement("canvas");
+  [canvas.width, canvas.height] = [WIDTH, WIDTH];
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("No canvas");
+  await Promise.all([DISPLAY, PLAIN].map((font) => document.fonts.load(font.replace("{}", "48px"))));
+  const sheet = new Sheet(ctx);
+  await sheet.background(cover);
+  sheet.rays(MIDDLE + 120, 450, 620, RAMPS[record][2]);
+  await sheet.record(record, skin, ranking, MIDDLE + 120, 450, 500);
+  await sheet.cover(cover, MIDDLE - 400, 200, 500);
+  sheet.text(`${record[0]!.toUpperCase()}${record.slice(1)} on ${title}`, { y: 860, size: 84, colour: RAMPS[record][3], glow: true, width: ROOM });
+  sheet.text("Would you agree with my ranking?", { y: sheet.last + 80, size: 46, font: PLAIN, colour: GREY });
+  sheet.grain();
+  sheet.logo(MIDDLE, 110, 54);
+  return new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("No image"))), "image/png"));
 }
 
 export interface DrawnStory {
@@ -497,13 +482,7 @@ class Sheet {
     this.text(String(rank), { x, y: y + 18 * scale, size: 52 * scale, colour: WHITE });
   }
 
-  /** An SVG drawn in the app, in the middle of `x`, `y`. */
-  async svg(markup: string, x: number, y: number, width: number) {
-    const image = await picture(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`);
-    if (!image) return;
-    const height = (width * image.height) / image.width;
-    this.shadowed(() => this.ctx.drawImage(image, x - width / 2, y - height / 2, width, height));
-  }
+
 
   disc(x: number, y: number, radius: number, word: string) {
     const { ctx } = this;

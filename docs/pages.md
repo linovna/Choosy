@@ -335,8 +335,10 @@ come in from both sides; the same way back.
 - A record just earned takes the whole window, once the result has been seen: the cover turns over, and its other side is the record in
   the skin worn, large, with its motion. The rarer, the more pieces of metal fly. The next pair, or the end of the dose, waits behind it
   in silence. With "reduce motion", it only appears.
+- Its buttons: "Keep going", the ranking, and "Challenge a friend", which sends the link to compare with a square picture of the record sliding
+  out of its cover, on a phone; a computer copies the link. A record is no news for strangers, but a good moment to ask a friend. Not for a guest.
 - Eyes just earned, rarer than any record, take the whole window in the same way, after the record that brought them or on Home: they come in
-  shut, open on the person, and sparks fly. "Wear them" is the main button, then a story, then "Not now". Once on each device.
+  shut, open on the person, and sparks fly. "Wear them" is the main button, then "Not now": nothing to share, they mean nothing outside the app. Once on each device.
 - The next pair loads while the result is shown, and appears with its covers ready.
 - Choosing comes first, how much comes after: the chosen cover asks "Much better?" as long as the result is shown, about a
   second, and the same choice again says yes. The result then stays as long once more. The new answer takes the place of the
@@ -379,18 +381,17 @@ Where a [link](social-rules.md#inviting-by-link) leads. It must make a stranger 
 
 ## Stories
 
+Something people would show of themselves: what they love, or something others can compare with. Not a reward of the app, which means nothing to strangers.
 An image for a story of Instagram, TikTok or Snapchat, in a small window: the image, and one button that opens the share menu of the phone, or saves the file on a computer.
 The link is copied along, to paste in a "Link" sticker, since an image cannot be pressed. The address of the site is written on it.
 
 | Image | Made from |
 |---|---|
-| My top 5, or "Which would you pick?" between my two favourites, without saying which is first | "Share", on a ranking |
-| A record | "Share", or the window of a record just earned |
+| My top 5, with the record of the ranking on its cover, or "Which would you pick?" between my two favourites, without saying which is first | "Share", on a ranking |
 | The agreement of two people | the result of an invitation |
 | Who agrees with me | the group of an invitation |
 | My favourite songs | the end of the final, or one's own profile |
 | My taste, from mainstream to niche | the map of tastes |
-| New eyes | the window of eyes just earned |
 
 They share one look: the logo, the colours of the cover out of focus and kept deep, a fine grain, few words and very large, cards like those of the app. A question
 and the address close each one. What matters stays away from the top and the bottom, which
