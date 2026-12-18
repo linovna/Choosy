@@ -315,7 +315,6 @@ function SoundButton() {
 
 const SHORTCUTS = [
   ["← →", "Choose"],
-  ["Same again", "Much better"],
   ["Shift + ← →", "Much better"],
   ["↓", "Can't choose"],
   ["↑", "Other preview"],
