@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { CheckIcon, ChevronRightIcon, EllipsisIcon, LockIcon, UserCheckIcon, UserMinusIcon, UserPlusIcon, XIcon } from "lucide-react";
-import { memo, useState, type MouseEvent, type ReactNode } from "react";
+import { memo, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Avatar } from "@/components/avatar";
@@ -36,8 +36,20 @@ export const KINDS = [
   { path: "playlists", kind: "playlist", title: "Playlists" },
 ] as const;
 
-/** Beyond, a name is written smaller: it keeps to two lines, and its words stay whole. */
+/** Beyond, a name is written smaller: it keeps to two lines. */
 const LONG_NAME = 14;
+
+/** The menu of a friend is beside the name: on its first line on a phone, after its last word elsewhere. */
+function fitting(name: string, hasMenu: boolean) {
+  const em = longestWord(name).toFixed(2);
+  return { "--fit": `calc((100cqi - ${hasMenu ? 3 : 0}rem) / ${em})`, "--fit-phone": `calc((100cqi - ${hasMenu ? 2 : 0}rem) / ${em})` } as CSSProperties;
+}
+
+/** In em, about the width of the longest word of a name in the type of the titles, as measured: wide letters, capitals, the others. */
+function longestWord(name: string) {
+  const width = (word: string) => [...word].reduce((sum, c) => sum + (/[MWmw@]/.test(c) ? 0.95 : c !== c.toLowerCase() ? 0.64 : 0.53), 0);
+  return Math.max(...name.split(" ").map(width));
+}
 
 /** In the `@container/profile` of the page: the compatibility is beside the person where there is room, and lower down elsewhere. */
 export function ProfileHeader({ profile }: { profile: Profile | HiddenProfile }) {
@@ -64,8 +76,17 @@ export function ProfileHeader({ profile }: { profile: Profile | HiddenProfile })
         )}
         {/* Without anything to compare, the figures take the right of the screen. */}
         <div className={cn("contents sm:block sm:min-w-0 sm:flex-1", !compared && "xl:grid xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center xl:gap-x-12")}>
-          <div className="min-w-0">
-            <h1 className={cn("leading-[1.05] sm:inline wrap-break-word", user.username.length > LONG_NAME ? "text-2xl sm:text-4xl" : "text-3xl sm:text-5xl")}>
+          <div className="@container/name min-w-0">
+            {/* A word too long for the line is written smaller rather than cut, down to a size that is still a title. A phone may still cut it. */}
+            <h1
+              className={cn(
+                "leading-[1.05] wrap-break-word sm:inline",
+                user.username.length > LONG_NAME
+                  ? "text-[length:clamp(var(--text-base),var(--fit-phone),var(--text-2xl))] sm:text-[length:clamp(var(--text-2xl),var(--fit),var(--text-4xl))]"
+                  : "text-[length:clamp(var(--text-base),var(--fit-phone),var(--text-3xl))] sm:text-[length:clamp(var(--text-2xl),var(--fit),var(--text-5xl))]",
+              )}
+              style={fitting(user.username, relation === "friends")}
+            >
               {/* On a phone, the menu is level with the first line. */}
               {relation === "friends" && <span className="float-right h-7 w-8 sm:hidden" aria-hidden />}
               {user.username}
