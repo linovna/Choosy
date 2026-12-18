@@ -486,8 +486,9 @@ Skins (`/collection`), where it opens, with a dot on the tab while some are new:
   - The owl turns its head all the way round one time in three. The ghost, a sheet drawn pose by pose, vanishes one time in four, all but
     its eyes, and comes back on one side. It scares one time in three as it floats, two times in three as it comes back. The programmer crashes one time in twenty, then starts again.
   - The cat, stroked more than three times in a row, falls asleep for a few seconds.
-  - The arcana turn over and show another card of the pack, then come back: sun, moon and star still tell gold, platinum and diamond. One card,
-    the fool, is very rare.
+  - The arcana, engraved on a night-coloured card, turn over and show another card of the pack, then come back: sun, moon and star still tell
+    gold, platinum and diamond. Saturn, Jupiter and the lovers come often; the quasar and the neutron star, marked with a star, rarely; the
+    fool almost never.
   - The snow of the globe has the strongest colour of the cover, on every ranking; white for a cover in black and white, and in the collection.
   - Each ranking has its own coin in "One of a kind", from its number: always the same.
 
