@@ -100,7 +100,7 @@ function FramedRecord({ playlist, record, skin, place, onDress }: FramedRecordPr
             type="button"
             onClick={onDress}
             aria-label={`Skin of the record of ${playlist.title}`}
-            className={cn(centred, "z-10 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground")}
+            className={cn(centred, "z-10 cursor-pointer rounded-full outline-none")}
           >
             {disc("size-full")}
           </button>
