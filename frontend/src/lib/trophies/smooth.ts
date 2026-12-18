@@ -391,47 +391,49 @@ export const look: Draw = (m, t) => {
     defs(radial("b", [m[4], m[3], m[2], m[2], m[1]], [0.34, 0.28], 0.9), lids(LOOK)) +
     open("left") +
     open("right") +
-    (t === 2 ? part("stars", sparkle(48, 14, 10, LILAC) + sparkle(14, 82, 7, LILAC) + sparkle(84, 80, 5)) : "")
+    (t === 2 ? STARS_AT.map(([x, y, r, colour], i) => part(`star${i}`, sparkle(x, y, r, colour))).join("") : "")
   );
 };
 /** A place as the mascot gives it, where 1 is the edge of what its pupil can reach, for the eyes of a trophy. */
 const reach = (x: number, y: number) => [x * 0.55, y * 0.55] as const;
-/** Stars around the diamond one, on a delight. */
-const STARS = { origin: "48px 48px", frames: "0%,100%{opacity:1;transform:none}6%,56%{opacity:0;transform:scale(.4)}68%{opacity:1;transform:scale(1.1) rotate(7deg)}80%{opacity:1;transform:scale(.98)}" };
-/** The moods of the mascot, as `lib/mascot.ts` plays them, each with how long it lasts: all but those that only make sense in a page. */
-const MASCOT_MOODS: [Mood, "stare" | "dream", stars?: true][] = [
-  // glance
-  [{ gaze: [[100, reach(-0.6, 0.5)], [750, reach(0.7, -0.4)], [1500, "home"]] }, "stare"],
-  // around
+/** The stars around the diamond one: where, how large, what colour. */
+const STARS_AT = [[48, 14, 10, LILAC], [14, 82, 7, LILAC], [84, 80, 5, "#fff"]] as const;
+/** Never still while it moves: each star in turn shrinks as it turns and comes back, a quarter turn further, so the same.
+ * On a delight, they burst at each hop. */
+const twinkling = (ms: number, bursts: number[] = []): Scene =>
+  Object.fromEntries(STARS_AT.map(([x, y], i) => {
+    const at = (t: number) => Math.round((t / ms) * 1000) / 10;
+    const frames = bursts.length
+      ? bursts.map((t) => `${at(t)}%{transform:none}${at(t + 160)}%{transform:scale(1.6) rotate(45deg)}${at(t + 420)}%{transform:rotate(90deg)}`).join("") + "0%,100%{transform:none}"
+      : (() => { const from = 12 + i * 26; return `0%,${from}%{transform:none}${from + 9}%{transform:scale(0) rotate(45deg)}${from + 19}%{transform:scale(1.15) rotate(80deg)}${from + 26}%,100%{transform:rotate(90deg)}`; })();
+    return [`star${i}`, { origin: `${x}px ${y}px`, frames }];
+  }));
+/** The moods of the mascot that suit it best, one of each kind, as `lib/mascot.ts` plays them: copied, so changed there, they do not change here. */
+const MASCOT_MOODS: [Mood, "stare" | "dream", bursts?: number[]][] = [
+  // around: left, right, up, down
   [{ gaze: [[0, reach(-0.95, 0.05)], [650, reach(0.95, 0.05)], [1400, reach(0.15, -0.95)], [2000, reach(0, 0.9)], [2450, "home"]], lids: blinks(650, 2450) }, "stare"],
-  // hesitate
-  [{ gaze: [[0, reach(-0.8, 0.6)], [750, reach(0.8, 0.6)], [1550, reach(-0.8, 0.6)], [2150, "home"]] }, "stare"],
-  // startle
+  // startle: a jump, small pupils, two nervous looks, two blinks
   [{ gaze: [[0, reach(0, -0.05)], [430, reach(-0.85, 0)], [660, reach(0.85, 0)], [920, "home"]], pupil: [[0, 0.5], [1120, 1]], hops: [60], lids: blinks(1370, 1680) }, "stare"],
-  // roll
+  // roll: eyes to the sky, all the way round
   [{ gaze: [[80, LEFT], ...roll(300, 850), [1250, "home"]], lids: blinks(1500) }, "stare"],
   // judge: half shut, a slow look from side to side, then one eye raised
   [{ gaze: [[0, reach(-0.9, 0.08)], ...times(6, (i): [number, readonly [number, number]] => [900 + i * 220, reach(-0.9 + (1.8 * i) / 5, 0.08)]), [2550, "home"]], lids: [[0, 0.55], [2550, 0]], right: { lids: [[0, 0.55], [1900, 0]], hops: [1900] } }, "stare"],
-  // delight
-  [{ gaze: [[0, "home"]], pupil: [[0, 1.5], [1030, 1]], lids: [[0, 0.3], [1030, 0]], hops: [0, 330] }, "stare", true],
+  // delight: big pupils, smiling lids, two hops
+  [{ gaze: [[0, "home"]], pupil: [[0, 1.5], [1030, 1]], lids: [[0, 0.3], [1030, 0]], hops: [0, 330] }, "stare", [0, 330]],
   // wink: the right eye closes, the left one smiles
-  [{ gaze: [[0, "home"]], lids: [[0, 0.3], [430, 0]], hops: [0], right: { lids: [[0, 1], [430, 0]], hops: [] } }, "stare", true],
+  [{ gaze: [[0, "home"]], lids: [[0, 0.3], [430, 0]], hops: [0], right: { lids: [[0, 1], [430, 0]], hops: [] } }, "stare", [100]],
   // cross: each eye looks at the other
   [{ gaze: [[0, reach(0.9, 0.05)], [1100, "home"]], lids: blinks(850), right: { gaze: [[0, reach(-0.9, 0.05)], [1100, "home"]] } }, "stare"],
-  // plead
+  // plead: a shy look down, then huge pupils raised, a slow blink and a hop
   [{ gaze: [[0, reach(0.1, 0.6)], [420, reach(0.14, -0.22)], [2800, "home"]], pupil: [[420, 1.85], [2800, 1]], lids: [[0, 0.2], [420, 0], [1440, 1], [1610, 0]], hops: [1950], right: { gaze: [[0, reach(0.1, 0.6)], [420, reach(-0.14, -0.22)], [2800, "home"]] } }, "dream"],
-  // eager
-  [{ gaze: [[0, reach(0, -0.05)], [810, reach(0, 0.85)], [1360, reach(0, -0.05)], [1830, "home"]], pupil: [[0, 1.35], [1830, 1]], hops: [350, 580, 1380] }, "stare"],
-  // peek: one of two shut eyes opens a little, looks, and shuts again
-  [{ gaze: [[0, reach(0, 0.6)], [850, reach(0, -0.05)], [1580, "home"]], lids: [[0, 1], [1230, 0]], right: { lids: [[0, 1], [200, 0.45], [1230, 1], [1580, 0]] } }, "stare"],
-  // doze, ended with a start
+  // doze: the lids fall in steps, then a start
   [{ gaze: [[0, reach(0.1, 0.5)], [3300, reach(0, -0.05)], [4300, "home"]], lids: [[0, 0.45], [420, 0.33], [840, 0.75], [1260, 0.6], [1680, 0.95], [2100, 1], [3300, 0], ...blinks(4500)], pupil: [[3300, 0.5], [4400, 1]], hops: [3300] }, "dream"],
   // beat: six bounces in time, looking from one side to the other
   [{ gaze: [...times(6, (i): [number, readonly [number, number]] => [i * 380, reach(i % 2 ? 0.35 : -0.35, 0.25)]), [2280, "home"]], hops: times(6, (i) => i * 380) }, "stare"],
 ];
-const byMood = ([mood, motion, stars]: (typeof MASCOT_MOODS)[number]) => ({
+const byMood = ([mood, motion, bursts]: (typeof MASCOT_MOODS)[number]) => ({
   motion,
-  scene: (tier: 0 | 1 | 2): Scene => ({ ...mooded(LOOK, mood, MOTIONS[motion].ms), ...(stars && tier === 2 && { stars: STARS }) }),
+  scene: (tier: 0 | 1 | 2): Scene => ({ ...mooded(LOOK, mood, MOTIONS[motion].ms), ...(tier === 2 && twinkling(MOTIONS[motion].ms, bursts)) }),
 });
 /** As records do: the two eyes turn, and the light runs along their grooves. `turned`: how the label of each turns, from the left one. */
 const asRecords = (motion: "spin" | "scratch", turned: (way: 1 | -1) => string) => ({
@@ -447,7 +449,7 @@ const asRecords = (motion: "spin" | "scratch", turned: (way: 1 | -1) => string) 
       ];
     })),
     ...mooded(LOOK, { gaze: [[0, "home"]], lids: blinks(MOTIONS[motion].ms - 420) }, MOTIONS[motion].ms),
-    ...(tier === 2 && { stars: STARS }),
+    ...(tier === 2 && twinkling(MOTIONS[motion].ms)),
   }),
 });
 /** They start like records on a turntable, turn twice, and slow down to stop where they were. */
@@ -463,8 +465,8 @@ export const lookActs = (chance: number) => {
   if (chance < 0.4) return SCRATCHES;
   return byMood(MASCOT_MOODS[Math.min(MASCOT_MOODS.length - 1, Math.floor(((chance - 0.4) / 0.6) * MASCOT_MOODS.length))]!);
 };
-/** At rest, when it first comes: a delight. */
-export const lookScene = byMood(MASCOT_MOODS[6]!).scene;
+/** When it first comes: a delight. */
+export const lookScene = byMood(MASCOT_MOODS[4]!).scene;
 
 /** Circles, quarters and squares, as in Dessau. */
 export const bauhaus: Draw = (m, t) => {
