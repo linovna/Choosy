@@ -3,6 +3,7 @@
  * the server (`backend/app/core/skins.py`), which knows them by the names used here.
  */
 import type { RecordName } from "@/lib/api";
+import * as arcana from "@/lib/trophies/arcana";
 import * as charms from "@/lib/trophies/charms";
 import { grain, RAMPS, type Draw, type Ramp } from "@/lib/trophies/draw";
 import { MOTIONS, type MotionName } from "@/lib/trophies/motions";
@@ -58,12 +59,14 @@ const CAT_PURRS: Act = { motion: "purr", scene: charms.catScene };
 const CAT_SLEEPS: Act = { motion: "doze", scene: charms.catNap, calm: true };
 /** Strokes in a row before it has had enough. */
 const PATIENCE = 3;
-const CARDS = smooth.tarotPack.map((card): Act => ({ motion: "reveal", ...card }));
-const THE_FOOL: Act = { motion: "reveal", ...smooth.tarotFool };
+const CARDS = arcana.tarotPack.map((card): Act => ({ motion: "reveal", ...card }));
+const RARE_CARDS = arcana.tarotRare.map((card): Act => ({ motion: "reveal", ...card }));
+const THE_FOOL: Act = { motion: "reveal", ...arcana.tarotFool };
 let card = 0;
-/** The fool is very rare. The others never come twice in a row, nor twice among three side by side. */
+/** The fool is very rare, the quasar and the neutron star rare. The others never come twice in a row, nor twice among three side by side. */
 const drawCard = (chance: number) => {
   if (chance < 1 / 40) return THE_FOOL;
+  if (chance < 1 / 40 + 1 / 10) return RARE_CARDS[chance < 1 / 40 + 1 / 20 ? 0 : 1]!;
   card = (card + (chance < 0.5 ? 1 : 2)) % CARDS.length;
   return CARDS[card]!;
 };
@@ -95,7 +98,7 @@ export const SKINS = {
   owl: { title: "Night owl", ...OWL_SPREADS, draw: pixel.owl, acts: (chance) => (chance < 1 / 3 ? OWL_TURNS : OWL_SPREADS) },
   wave: { title: "Sound wave", motion: "listen", draw: smooth.wave, scene: smooth.waveScene },
   foil: { title: "Foil sticker", motion: "gleam", draw: charms.foil, scene: charms.foilScene },
-  tarot: { title: "The arcana", motion: "reveal", draw: smooth.tarot, acts: drawCard, apart: true },
+  tarot: { title: "The arcana", motion: "reveal", draw: arcana.tarot, acts: drawCard, apart: true },
   crown: { title: "Crown", motion: "toss", draw: pixel.crown },
   cup: { title: "Someone's home", motion: "hide", draw: smooth.cup, scene: smooth.cupScene },
   holo: { title: "Holographic", motion: "rainbow", draw: smooth.holo, scene: smooth.holoScene },

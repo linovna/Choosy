@@ -1,6 +1,6 @@
 /** The trophies drawn with curves. Each one has its own technique: glass, neon, ink, liquid metal. */
 import {
-  blob, circle, defs, type Draw, eye, grain, group, hidden, INK, LILAC, line, linear, NIGHT, note, part, path, PLUM, polar, polygon, PURPLE, radial, type Ramp, repeat, ring, shadow, sparkle, star, stroke, times, TURN,
+  blob, circle, defs, type Draw, eye, grain, group, hidden, INK, LILAC, line, linear, NIGHT, note, part, path, PLUM, polar, polygon, PURPLE, radial, repeat, ring, shadow, sparkle, star, stroke, times, TURN,
 } from "@/lib/trophies/draw";
 import { blinks, LEFT, lids, living, type Mood, mooded, type Pair, RIGHT, roll, unwinks, UP } from "@/lib/trophies/eyes";
 import { MOTIONS } from "@/lib/trophies/motions";
@@ -568,84 +568,3 @@ export const dahliaScene: Scene = {
   rowx: opens(0.66, -40),
 };
 
-/** The middle of a card, where its picture is. */
-const [CARD_X, CARD_Y] = [48, 46];
-/** The same for each card: its paper, its frame, and under the picture. */
-const card = (m: Ramp, picture: string, dots: number, ground = "url(#n)", more = "") => {
-  const thin = `fill="none" stroke="${m[2]}"`;
-  return (
-    `<rect x="17" y="3" width="62" height="90" rx="7" fill="url(#b)" ${more}/><rect x="20" y="6" width="56" height="84" rx="4.5" fill="${ground}"/><rect x="23" y="9" width="50" height="78" rx="2.5" ${thin} stroke-width="1"/>` +
-    picture +
-    `<path d="M27 79Q34 73 41 79T55 79T69 79" ${thin} stroke-width="1.8"/>` + repeat(dots, (i) => circle(48 + (i - (dots - 1) / 2) * 6, 15, 1.6, m[3]))
-  );
-};
-/** Three cards: the sun, the moon and the star. */
-export const tarot: Draw = (m, t) =>
-  defs(linear("b", [m[4], m[2], m[1]]), linear("n", [PLUM, NIGHT, INK], [0.2, 1]), shadow("s", 1.5, 1.5, 0.5)) +
-  card(m, [
-    repeat(16, (i) => polygon([polar(14, (i / 16) * TURN - 0.13, 48, 46), polar(i % 2 ? 20 : 25, (i / 16) * TURN, 48, 46), polar(14, (i / 16) * TURN + 0.13, 48, 46)], i % 2 ? LILAC : m[2])) + circle(48, 46, 12.5, "url(#b)"),
-    path("M56 24A23 23 0 1 0 69 57A19 19 0 0 1 56 24Z", "url(#b)") + star(64, 41, 5.5, LILAC, 4, 0.35) + circle(60, 28, 1.3, m[4]),
-    star(48, 46, 25, "url(#b)", 8, 0.42) + star(48, 46, 13, PURPLE, 8, 0.42) + circle(48, 46, 3, "#fff") + sparkle(29, 26, 5, LILAC) + sparkle(67, 26, 5, LILAC),
-  ][t]!, t + 1, undefined, 'filter="url(#s)"');
-
-const HEART = "M0 8C-9 1-9-6-4-7C-1.5-7.4 0-5 0-5S1.5-7.4 4-7C9-6 9 1 0 8Z";
-/** The other cards of the pack, each with what moves in it while it is seen. */
-const PACK: { picture: (m: Ramp) => string; scene: Scene; ground?: string }[] = [
-  {
-    // The wheel of fortune is a record.
-    picture: (m) =>
-      part("wheel", circle(48, 46, 21, INK, `stroke="${m[2]}" stroke-width="3"`) + repeat(3, (i) => `<circle cx="48" cy="46" r="${11.5 + i * 3}" fill="none" stroke="${m[1]}" stroke-width=".8"/>`) +
-        repeat(8, (i) => stroke(line([polar(8, (i / 8) * TURN, CARD_X, CARD_Y), polar(21, (i / 8) * TURN, CARD_X, CARD_Y)]), m[2], 1.4) + circle(...polar(21, (i / 8) * TURN, CARD_X, CARD_Y), 3, i ? m[3] : PURPLE)) + circle(48, 46, 8, "url(#b)") + circle(48, 46, 2, INK)),
-    scene: { wheel: { origin: "48px 46px", frames: "0%,12%{transform:none}84%,100%{transform:rotate(765deg)}" } },
-  },
-  {
-    // The lovers only have eyes for each other.
-    picture: () => part("one", eye(36.5, 52, 11, { gaze: [0.45, -0.1] })) + part("two", eye(59.5, 52, 11, { fill: LILAC, gaze: [-0.45, -0.1] })) + group('transform="translate(48 29)"', part("beats", path(HEART, "#ff7fc8"))),
-    scene: { one: move("36px 63px", "none", "rotate(-6deg)", "translate(1.5px,0) rotate(7deg)", "translate(1.5px,0) rotate(7deg)"), two: move("60px 63px", "none", "rotate(6deg)", "translate(-1.5px,0) rotate(-7deg)", "translate(-1.5px,0) rotate(-7deg)"), beats: move("0px 0px", "none", "scale(1.35)", "none", "scale(1.35)", "none", "scale(1.35)", "none", "scale(1.35)") },
-  },
-  {
-    // The tower loses its crown to the lightning.
-    picture: (m) =>
-      path("M38 40H58L61 73H35Z", "url(#b)") + path("M44 47h3v7h-3ZM51 56h3v7h-3Z", INK) + part("top", path("M35 40V30h5v4h5v-4h6v4h5v-4h5V40Z", m[3], `stroke="${INK}" stroke-width=".8"`)) +
-      hidden("bolt", path("M66 12L50 30H57L46 46L68 27H60L70 12Z", LILAC, 'stroke="#fff" stroke-width="1"')),
-    scene: { bolt: { frames: "0%,26%,31%,35%{opacity:0}27%,30%,32%,34%{opacity:1}100%{opacity:0}" }, top: { origin: "48px 40px", frames: "0%,31%{transform:none}46%{transform:translate(-9px,-9px) rotate(-38deg)}64%,100%{transform:translate(-17px,34px) rotate(-150deg)}" } },
-  },
-  {
-    // Justice weighs two records.
-    picture: (m) => {
-      const pan = (x: number) => stroke(`M${x} 32L${x - 8} 50M${x} 32L${x + 8} 50`, m[2], 1) + circle(x, 47, 6, INK, `stroke="${m[3]}" stroke-width="1.4"`) + circle(x, 47, 2, PURPLE) + path(`M${x - 9.5} 50H${x + 9.5}Q${x} 59 ${x - 9.5} 50Z`, "url(#b)");
-      return stroke("M48 24V68M39 69H57", m[2], 3, 'stroke-linecap="round"') + part("beam", stroke("M33 32H63", m[3], 2.6, 'stroke-linecap="round"') + part("pan0", pan(34)) + part("pan1", pan(62))) + circle(48, 27, 4.5, "url(#b)");
-    },
-    scene: { beam: move("48px 32px", "none", "rotate(15deg)", "rotate(-13deg)", "rotate(9deg)", "rotate(-5deg)", "rotate(2deg)"), pan0: move("34px 32px", "none", "rotate(-15deg)", "rotate(13deg)", "rotate(-9deg)", "rotate(5deg)", "rotate(-2deg)"), pan1: move("62px 32px", "none", "rotate(-15deg)", "rotate(13deg)", "rotate(-9deg)", "rotate(5deg)", "rotate(-2deg)") },
-  },
-  {
-    // The hermit only left his lamp.
-    picture: (m) =>
-      part("glow", circle(48, 48, 24, LILAC, 'opacity=".22"') + circle(48, 48, 17, LILAC, 'opacity=".25"')) +
-      part("lamp", stroke("M42 31A6 6 0 0 1 54 31", m[2], 2) + path("M38 37L48 29L58 37Z", "url(#b)") + path("M39 38H57L55 61H41Z", INK, `stroke="${m[2]}" stroke-width="2"`) + path("M37 61H59V66H37Z", "url(#b)") + part("light", star(48, 49.5, 8.5, "#fff", 6, 0.4))),
-    scene: { glow: move("48px 48px", "scale(.7)", "scale(1.15)", "scale(.85)", "scale(1.2)", "scale(.9)", "scale(1.1)"), lamp: move("48px 25px", "none", "rotate(9deg)", "rotate(-8deg)", "rotate(6deg)", "rotate(-3deg)"), light: { origin: "48px 49.5px", frames: "to{transform:rotate(240deg)}" } },
-  },
-];
-/** The fool, who almost never shows: the eyes of the app under his hat, on every colour. */
-const FOOL: (typeof PACK)[number] = {
-  ground: "#ff9ad5",
-  picture: () =>
-    group('clip-path="url(#k)"', part("rays", repeat(24, (i) => polygon([[48, 50], polar(70, (i / 24) * TURN, 48, 50), polar(70, ((i + 1) / 24) * TURN + 0.01, 48, 50)], `hsl(${i * 30} 95% ${i % 2 ? 72 : 80}%)`)))) +
-    part("hat", path("M30 43C24 30 27 22 22 17C33 15 39 24 41 31C43 22 45 17 48 12C51 17 53 22 55 31C57 24 63 15 74 17C69 22 72 30 66 43Q48 36 30 43Z", PURPLE, `stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"`) + path("M41 31C43 22 45 17 48 12C51 17 53 22 55 31L53 39.4Q48 39 43 39.4Z", "#ffe07a") + [[22, 17], [48, 12], [74, 17]].map(([x, y]) => circle(x!, y!, 3.2, "#fffbe0", `stroke="${INK}" stroke-width="1"`)).join("")) +
-    eye(37, 54, 11.5, { fill: INK }) + eye(37, 54, 10.5) + part("winks", stroke("M50.5 56Q59 46 67.5 56", INK, 5, 'stroke-linecap="round"')) + sparkle(29, 72, 5) + sparkle(68, 71, 6),
-  scene: { rays: { origin: "48px 50px", frames: "to{transform:rotate(180deg)}" }, hat: move("48px 42px", "none", "rotate(-8deg)", "rotate(8deg)", "rotate(-8deg)", "rotate(8deg)", "rotate(-4deg)"), winks: move("59px 53px", "none", "scaleY(1.5)", "none", "scaleY(1.5)", "none") },
-};
-/** When the card is seen from the side, as `reveal` turns it: what it shows changes there. */
-const EDGES = [4, 11, 86, 93] as const;
-const seen = (...spans: (readonly [number, number])[]) => ({
-  frames: `0%{opacity:0;animation-timing-function:step-end}${spans.map(([from, to]) => `${from}%{opacity:1;animation-timing-function:step-end}${to}%{opacity:0;animation-timing-function:step-end}`).join("")}100%{opacity:0}`,
-});
-const drawnCard = ({ picture, scene, ground }: (typeof PACK)[number]) => ({
-  front: (m: Ramp) =>
-    defs('<clipPath id="k"><rect x="23.5" y="9.5" width="49" height="77" rx="2"/></clipPath>') +
-    hidden("drawn", card(m, picture(m), 0, ground)) +
-    hidden("back", card(m, "", 0, PLUM) + group('clip-path="url(#k)"', path("M23 9H73V87H23Z", NIGHT) + repeat(7, (i) => `<circle cx="48" cy="48" r="${8 + i * 7}" fill="none" stroke="${m[2]}" stroke-width="1.1" opacity=".6"/>`)) + circle(48, 48, 8, "url(#b)") + circle(48, 48, 2.5, INK)),
-  scene: { ...scene, drawn: seen([EDGES[1], EDGES[3]]), back: seen([EDGES[0], EDGES[1]], [EDGES[2], EDGES[3]]) } as Scene,
-});
-export const tarotPack = PACK.map(drawnCard);
-export const tarotFool = drawnCard(FOOL);
