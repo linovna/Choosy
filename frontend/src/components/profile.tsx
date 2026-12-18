@@ -47,7 +47,7 @@ export function ProfileHeader({ profile }: { profile: Profile | HiddenProfile })
   return (
     <header
       className={cn(
-        "relative flex items-center gap-8 pt-4 pb-8 sm:pt-12 sm:pb-10 lg:pt-8 @6xl/profile:gap-12",
+        "relative flex items-center gap-8 pt-4 pb-8 sm:pt-12 sm:pb-6 lg:pt-8 @6xl/profile:gap-12",
         // The card is higher than the picture: that alone leaves room for the arrow of the page.
         compared && "lg:@4xl/profile:pt-0",
       )}

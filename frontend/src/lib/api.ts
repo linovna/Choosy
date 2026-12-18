@@ -216,6 +216,8 @@ export interface InviteComparison {
   /** Who has to play more before we compare. */
   waiting_for: "me" | "sender" | null;
   compatibility: Compatibility | null;
+  /** A guest has the score only: the rest comes with an account. */
+  is_brief: boolean;
   my_top: Pick<Track, "track_id" | "title" | "cover_url">[];
   their_top: Pick<Track, "track_id" | "title" | "cover_url">[];
 }
@@ -401,8 +403,6 @@ export interface AlbumRanking extends Album {
   people_needed: number;
   /** How many of the first tracks stand out together from all the others. */
   nb_favourites: number;
-  /** One album in how many has a first track this far ahead; null when it is an ordinary lead, or with several favourites. */
-  one_in: number | null;
   /** Best score first. A score is how often a track is preferred to another one, 0 to 1; null while too few people ranked it. */
   tracks: { track: Track; score: number | null; tie_group: number | null }[];
 }

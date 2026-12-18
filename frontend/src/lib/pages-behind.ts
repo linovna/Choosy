@@ -1,40 +1,17 @@
 /**
- * What each page of this tab was, by its place in the history: the back arrow can then say where it leads. The title comes from the
- * `<title>` of the page; a page with a picture gives it, and a detail, with `usePageLabel`. Kept for the tab, as the history is.
+ * What each page of this tab was, by its place in the history: the back arrow can then say where it leads. The title is that of the
+ * `<title>` of the page. Kept for the tab, as the history is.
  */
-import { useEffect } from "react";
-
-export interface PageLabel {
-  title: string;
-  detail?: string | null;
-  picture?: string | null;
-  /** Which page is at this place: after a reload, another one may be. */
-  path?: string;
-}
 
 const KEY = "choosy_pages_behind";
 /** The router numbers the pages of the tab from the first one it opened. */
 const place = (): number | undefined => (window.history.state as { idx?: number } | null)?.idx;
 
-function read(): Record<number, PageLabel> {
+function read(): Record<number, string> {
   try {
-    return JSON.parse(sessionStorage.getItem(KEY) ?? "{}") as Record<number, PageLabel>;
+    return JSON.parse(sessionStorage.getItem(KEY) ?? "{}") as Record<number, string>;
   } catch {
     return {};
-  }
-}
-
-function keep(change: (label: PageLabel | undefined) => PageLabel | undefined) {
-  const at = place();
-  if (at === undefined) return;
-  const pages = read();
-  const label = change(pages[at]);
-  if (!label) return;
-  pages[at] = label;
-  try {
-    sessionStorage.setItem(KEY, JSON.stringify(pages));
-  } catch {
-    // Without storage, the arrow stays bare.
   }
 }
 
@@ -47,24 +24,21 @@ export function titleOf(documentTitle: string) {
 
 /** Once, when the app starts: each new title is that of the page now open. */
 export function rememberPages() {
-  const save = () =>
-    keep((label) => {
-      const title = titleOf(document.title);
-      const path = window.location.pathname;
-      // A page that gave its picture keeps it; another page, at the same place after a reload, does not.
-      return label?.path === path ? { ...label, title } : { title, path };
-    });
+  const save = () => {
+    const at = place();
+    if (at === undefined) return;
+    try {
+      sessionStorage.setItem(KEY, JSON.stringify({ ...read(), [at]: titleOf(document.title) }));
+    } catch {
+      // Without storage, the arrow stays bare.
+    }
+  };
   save();
   new MutationObserver(save).observe(document.head, { subtree: true, childList: true, characterData: true });
 }
 
-/** For a page that has a picture, the cover of an album for instance. */
-export function usePageLabel({ picture, detail }: Omit<PageLabel, "title">) {
-  useEffect(() => keep(() => ({ title: titleOf(document.title), picture, detail, path: window.location.pathname })), [picture, detail]);
-}
-
-/** The page that the browser would go back to, if the app knows it. */
-export function pageBefore(): PageLabel | undefined {
+/** The title of the page that the browser would go back to, if the app knows it. */
+export function pageBefore(): string | undefined {
   const at = place();
   return at ? read()[at - 1] : undefined;
 }

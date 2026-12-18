@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ImageIcon, ShareIcon, UserPlusIcon, UsersIcon } from "lucide-react";
+import { ImageIcon, LockIcon, ShareIcon, UserPlusIcon, UsersIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
@@ -148,8 +148,6 @@ function Invitation({ token, invite, comparison }: { token: string; invite: Invi
               {!start.isPending && <DuelIcon className="size-7" />} {pending || waits ? "Keep ranking" : "Start"}
             </Button>
           )}
-          {/* Before they agree to it. */}
-          {!comparison?.has_joined && <p className="mt-1 text-center text-sm text-balance text-muted-foreground">{sender.username} and the others who answer will see how much you agree.</p>}
           {!signedIn && (
             <Button variant="ghost" onClick={() => setSigningIn(true)} disabled={start.isPending}>
               I have an account
@@ -209,11 +207,11 @@ interface ResultProps {
   playlistId: number;
 }
 
-function Result({ token, invite: { befriends, title, picture_med, picture_big }, comparison: { person, is_sender, relation, my_top, their_top }, compatibility, playlistId }: ResultProps) {
+function Result({ token, invite: { befriends, title, picture_med, picture_big }, comparison: { person, is_sender, relation, is_brief, my_top, their_top }, compatibility, playlistId }: ResultProps) {
   const name = person.username;
   // Not the sender: the link says nothing of a friendship with them.
   const isOther = useSearchParams()[0].has("with");
-  const { data: group } = useQuery(inviteGroupQuery(token));
+  const { data: group } = useQuery({ ...inviteGroupQuery(token), enabled: !is_brief });
   const others = group?.people ?? [];
   const [making, setMaking] = useState(false);
   const client = useQueryClient();
@@ -251,9 +249,9 @@ function Result({ token, invite: { befriends, title, picture_med, picture_big },
         {me?.is_guest ? (
           <>
             <Button size="lg" className="max-sm:w-full" onClick={() => setSigningUp(true)}>
-              {canBefriend ? <><UserPlusIcon /> <span className="max-w-[60vw] truncate">Be friends with {name}</span></> : "Keep my ranking"}
+              See everything
             </Button>
-            <p className="text-sm text-balance text-muted-foreground">Create an account, or your ranking is deleted after a month.</p>
+            <p className="text-sm text-balance text-muted-foreground">With a free account, which keeps your ranking.</p>
           </>
         ) : canBefriend ? (
           <Button size="lg" className="max-sm:w-full" busy={befriend.isPending} onClick={() => befriend.mutate()}>
@@ -268,12 +266,16 @@ function Result({ token, invite: { befriends, title, picture_med, picture_big },
         )}
       </div>
 
-      <div className="mt-8 grid w-full gap-8 rounded-3xl bg-card p-6 text-left sm:grid-cols-2 sm:p-8">
-        <Top title="Your top 3" tracks={my_top} />
-        <Top title={`${name}'s top 3`} tracks={their_top} />
-        {compatibility.both_love.length > 0 && <Songs title="You both love" songs={compatibility.both_love} name={name} />}
-        {compatibility.disagreements.length > 0 && <Songs title="You disagree on" songs={compatibility.disagreements} name={name} />}
-      </div>
+      {is_brief ? (
+        <Locked name={name} onOpen={() => setSigningUp(true)} />
+      ) : (
+        <div className="mt-8 grid w-full gap-8 rounded-3xl bg-card p-6 text-left sm:grid-cols-2 sm:p-8">
+          <Top title="Your top 3" tracks={my_top} />
+          <Top title={`${name}'s top 3`} tracks={their_top} />
+          {compatibility.both_love.length > 0 && <Songs title="You both love" songs={compatibility.both_love} name={name} />}
+          {compatibility.disagreements.length > 0 && <Songs title="You disagree on" songs={compatibility.disagreements} name={name} />}
+        </div>
+      )}
 
       <div className="mt-4 w-full rounded-3xl bg-card px-6 py-3 sm:px-8">
         {others.length > 1 && (
@@ -306,9 +308,51 @@ function Result({ token, invite: { befriends, title, picture_med, picture_big },
       )}
 
       {/* Stays after the account exists: its last question is the name. */}
-      <CreateAccountDialog open={signingUp} onOpenChange={setSigningUp} onCreated={() => canBefriend && befriend.mutate()} />
+      <CreateAccountDialog
+        open={signingUp}
+        onOpenChange={setSigningUp}
+        onCreated={() => {
+          void client.invalidateQueries({ queryKey: ["invites", token] });
+          if (canBefriend) befriend.mutate();
+        }}
+      />
       {playlist && me?.is_guest === false && <ShareDialog playlist={playlist} open={sharing} onOpenChange={setSharing} />}
     </div>
+  );
+}
+
+/** What an account shows, out of focus behind a lock: enough to see that there is more. */
+function Locked({ name, onOpen }: { name: string; onOpen: () => void }) {
+  const lines = (widths: string[]) => (
+    <ol className="space-y-3">
+      {widths.map((width, i) => (
+        <li key={width} className="flex items-center gap-3">
+          <span className="w-5 font-display text-2xl font-extrabold text-primary-text">{i + 1}</span>
+          <span className="h-3 rounded-full bg-foreground/25" style={{ width }} />
+        </li>
+      ))}
+    </ol>
+  );
+  return (
+    <button type="button" onClick={onOpen} className="group relative mt-8 w-full overflow-hidden rounded-3xl bg-card text-left">
+      <div aria-hidden className="grid gap-8 p-6 blur-[6px] select-none sm:grid-cols-2 sm:p-8">
+        <section>
+          <h3 className="mb-4 text-base font-semibold">Your top 3</h3>
+          {lines(["70%", "52%", "61%"])}
+        </section>
+        <section>
+          <h3 className="mb-4 text-base font-semibold">{name}'s top 3</h3>
+          {lines(["58%", "74%", "45%"])}
+        </section>
+      </div>
+      <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-card/40 px-6 text-center transition-colors group-hover:bg-card/25">
+        <span className="grid size-11 place-items-center rounded-full bg-elevated">
+          <LockIcon className="size-5" />
+        </span>
+        <span className="font-semibold">Your top 3 and {name}'s</span>
+        <span className="text-sm text-balance text-muted-foreground">The songs you both love, where you disagree, and everyone who ranked it</span>
+      </span>
+    </button>
   );
 }
 

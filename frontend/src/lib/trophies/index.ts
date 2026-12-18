@@ -51,7 +51,8 @@ const ghostActs = (chance: number) => {
   const [side, scares] = [chance < 1 / 8 ? 0 : 1, (chance * 8) % 1 < 2 / 3];
   return GHOST_VANISHES[side * 2 + (scares ? 0 : 1)]!;
 };
-const CODER_THINKS: Act = { motion: "compute", scene: pixel.coderScene };
+/** Calm: the diamond would grow as it shines, and a robot of pixels does not swell. */
+const CODER_THINKS: Act = { motion: "compute", scene: pixel.coderScene, calm: true };
 const CODER_CRASHES: Act = { motion: "crash", scene: pixel.coderCrash, front: pixel.coderScreens, calm: true };
 const CAT_PURRS: Act = { motion: "purr", scene: charms.catScene };
 const CAT_SLEEPS: Act = { motion: "doze", scene: charms.catNap, calm: true };

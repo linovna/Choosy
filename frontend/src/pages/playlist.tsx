@@ -39,7 +39,6 @@ import { usePreference } from "@/lib/preferences";
 import { albumQuery, historyQuery, keep, memberTracksQuery, tracksQuery, usePlaylist, usePlaylistMutation } from "@/lib/queries";
 import { PLACEMENT_MATCHES, placementOf, PODIUM_FROM, rarityOf, recordOf, TOP_THREE } from "@/lib/ranking";
 import { useStartRanking } from "@/lib/use-my-album";
-import { usePageLabel } from "@/lib/pages-behind";
 
 export function PlaylistPage() {
   const id = Number(useParams().playlistId);
@@ -173,7 +172,6 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
   const playingId = usePlayingTrackId();
   const playing = playingId === null ? undefined : tracks.find(({ track }) => track.track_id === playingId);
   const { nb_tracks, role } = playlist;
-  usePageLabel({ picture: playlist.picture_med, detail: authorOf(playlist) });
   const mine = useMine(playlist);
   const badge = useRef<HTMLDivElement>(null);
   const { record, next, progress } = recordOf(playlist);

@@ -37,14 +37,22 @@ export function RankingBanner({ person, title, detail, children }: { person: Per
         <Avatar person={person} className="absolute top-1/2 left-0 size-full -translate-y-1/2 scale-125 rounded-none object-cover" />
       </div>
       <div className="flex min-w-0 items-center gap-3">
+        {/* From one person to another, the face changes without a jolt. */}
         <motion.span
           key={person.user_id}
-          initial={still ? false : { scale: 2.4, rotate: -14 }}
-          animate={{ scale: 1, rotate: 0 }}
-          transition={{ ...SPRING, damping: 16, delay: 0.08 }}
-          className="shrink-0 rounded-full ring-2 ring-foreground"
+          initial={still ? false : { scale: 0.85, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ duration: 0.25, ease: "easeOut" }}
+          className="shrink-0"
         >
-          <Avatar person={person} className="size-11" />
+          <Link
+            to={profilePath(person)}
+            aria-label={`Profile of ${person.username}`}
+            data-tip="See profile"
+            className="block rounded-full ring-2 ring-foreground transition-transform hover:scale-105"
+          >
+            <Avatar person={person} className="size-11" />
+          </Link>
         </motion.span>
         <div className="min-w-0">
           <p className="line-clamp-2 leading-tight font-bold wrap-break-word sm:text-lg">{title}</p>

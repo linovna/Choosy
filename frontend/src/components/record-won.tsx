@@ -81,7 +81,7 @@ export function RecordWon({ playlist, record, onClose }: RecordWonProps) {
                 >
                   <Cover src={cover} className="size-full shadow-2xl" />
                 </motion.div>
-                <Burst record={record} pieces={pieces} />
+                <Burst colours={[...RAMPS[record].slice(1), PURPLE]} pieces={pieces} delay={THERE_AT} />
               </>
             )}
             <motion.div
@@ -127,10 +127,9 @@ export function RecordWon({ playlist, record, onClose }: RecordWonProps) {
   );
 }
 
-/** Small records and slivers of metal, thrown from behind the record, which then fall. */
-function Burst({ record, pieces }: { record: RecordName; pieces: number }) {
+/** Small records and slivers of metal, thrown from behind what was just earned, which then fall. `delay` in ms. */
+export function Burst({ colours, pieces, delay }: { colours: string[]; pieces: number; delay: number }) {
   const box = useRef<HTMLDivElement>(null);
-  const colours = [...RAMPS[record].slice(1), PURPLE];
   useEffect(() => {
     const reach = Math.max(260, (box.current?.offsetWidth ?? 0) * 1.5);
     const flights = [...(box.current?.children ?? [])].map((piece, i) => {
@@ -144,11 +143,11 @@ function Burst({ record, pieces }: { record: RecordName; pieces: number }) {
           { transform: `translate(${x}px, ${y}px) rotate(${turn}deg) scale(1)`, opacity: 1, offset: 0.4, easing: "cubic-bezier(0.5, 0, 0.9, 0.6)" },
           { transform: `translate(${x * 1.12}px, ${y + reach * 0.75}px) rotate(${turn * 2.4}deg) scale(0.7)`, opacity: 0 },
         ],
-        { duration: 1900 + 1100 * grain(i, 4), delay: THERE_AT, fill: "both" },
+        { duration: 1900 + 1100 * grain(i, 4), delay, fill: "both" },
       );
     });
     return () => flights.forEach((flight) => flight?.cancel());
-  }, [pieces]);
+  }, [pieces, delay]);
   return (
     <div ref={box} aria-hidden className="pointer-events-none absolute inset-0 -z-10 grid place-items-center">
       {Array.from({ length: pieces }, (_, i) => {

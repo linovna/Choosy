@@ -17,7 +17,6 @@ const ranking = (over = {}) => ({
   release_date: "2001-03-07",
   people_needed: 5,
   nb_favourites: 0,
-  one_in: null as number | null,
   tracks: [0.9, 0.52, 0.2, null].map((score, i) => ({ track: track(i + 1), score, tie_group: null })),
   ...over,
 });
@@ -116,9 +115,9 @@ test("an album shows how everyone ranks it", async () => {
 
 test("an album shows the ties and the favourite of everyone", async () => {
   const tracks = [0.9, 0.52, 0.5].map((score, i) => ({ track: track(i + 1), score, tie_group: i ? 1 : null }));
-  fakeApi({ ...base, "GET /albums/302127": () => ranking({ nb_favourites: 1, one_in: 40, tracks }) });
+  fakeApi({ ...base, "GET /albums/302127": () => ranking({ nb_favourites: 1, tracks }) });
   renderApp("/albums/302127");
-  expect(await screen.findByText("Only one album in 40 has such a clear favourite.")).toBeInTheDocument();
+  expect(await screen.findByRole("region", { name: "Everyone's favourite" })).toBeInTheDocument();
   const rows = within(screen.getByRole("region", { name: "Tracks" })).getAllByRole("listitem");
   expect(rows.map((row) => within(row).queryByText("Tied for now") !== null)).toEqual([true, true]);
   expect(rows[0]).toHaveTextContent(/2Song 2/);

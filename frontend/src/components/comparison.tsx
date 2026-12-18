@@ -324,9 +324,14 @@ function Corner({ className, children }: { className: string; children: ReactNod
 
 /** The closest tastes first. */
 function Rankings({ rankings, name }: { rankings: Comparison["rankings"]; name: string }) {
+  const albums = rankings.some((r) => r.kind === "album");
   return (
     <section aria-label="Album by album">
-      <Heading title={rankings.some((r) => r.kind === "album") ? "Album by album" : "Playlist by playlist"} />
+      <Heading title={albums ? "Album by album" : "Playlist by playlist"}>
+        <p className="text-sm text-balance text-muted-foreground">
+          How close your two rankings of each {albums ? "album" : "playlist"} are, and the song each of you put first.
+        </p>
+      </Heading>
       <ul className={cn("grid grid-cols-1 gap-3", rankings.length > 1 && "@3xl:grid-cols-2")}>
         {rankings.map((r) => (
           <li key={r.their_playlist_id} className="relative flex items-center gap-4 rounded-2xl bg-card p-3 pr-5 transition-colors hover:bg-elevated sm:gap-5">
@@ -336,12 +341,12 @@ function Rankings({ rankings, name }: { rankings: Comparison["rankings"]; name: 
                 {r.title}
               </Link>
               {r.my_first.track_id === r.their_first.track_id ? (
-                <p className="truncate text-sm text-muted-foreground">Same number one: {r.my_first.title}</p>
+                <p className="truncate text-sm text-muted-foreground">#1 for both of you: {r.my_first.title}</p>
               ) : (
                 <>
-                  <Favourite colour={MINE}>You: {r.my_first.title}</Favourite>
+                  <Favourite colour={MINE}>Your #1: {r.my_first.title}</Favourite>
                   <Favourite colour={THEIRS}>
-                    {name}: {r.their_first.title}
+                    {name}’s #1: {r.their_first.title}
                   </Favourite>
                 </>
               )}

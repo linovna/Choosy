@@ -58,6 +58,7 @@ class InviteComparison(BaseModel):
     playlist_id: int | None = Field(description="The current user's ranking of the same music, if there is one")
     waiting_for: Literal["me", "sender"] | None = Field(description="Who has to play more duels before comparing")
     compatibility: CompatibilityPublic | None = None
+    is_brief: bool = Field(default=False, description="A guest has the score only: the rest comes with an account")
     my_top: list[PodiumTrack] = Field(default_factory=list)
     their_top: list[PodiumTrack] = Field(default_factory=list)
 

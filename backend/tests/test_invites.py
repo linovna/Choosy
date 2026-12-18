@@ -99,7 +99,9 @@ def test_a_guest_ranks_at_once_without_deezer_then_compares(client, deezer, toke
     call_me(client, guest, token, " Zoe ")
     result = comparison(client, guest, token)
     assert result["waiting_for"] is None and result["compatibility"]["score"] < 0.3
-    assert result["my_top"][0]["track_id"] == 108 and result["their_top"][0]["track_id"] == 101
+    # The score only: the songs and the others come with an account.
+    assert result["is_brief"] and result["my_top"] == [] and result["compatibility"]["disagreements"] == []
+    assert client.get(f"{API}/invites/{token}/group", headers=guest).status_code == 403
 
 
 def test_a_long_playlist_compares_after_one_pause(client, auth, deezer, session_factory):

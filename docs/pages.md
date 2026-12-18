@@ -251,8 +251,8 @@ The rating of each track along the duels: the ratings the ranking showed at the 
   smaller screen, one button with a few faces opens the list, so that the banner stays on one row. Choosing one shows [their own ranking](ranking-rules.md#several-people), in the
   list and in "Track by track", and the banner takes their colours and says how many duels it rests on. The history and "Everyone" are
   not of one person: they go back to "Together". The choice is in the address.
-- The ranking of someone else opens under a banner with their picture, its colours and "max's ranking"; the name leads to their
-  profile. It unfolds while the list comes in from the right; the cover and the title stay, since the music is the same. "Back to
+- The ranking of someone else opens under a banner with their picture, its colours and "max's ranking"; the name and the picture lead to their
+  profile, here as on a shared ranking. It unfolds while the list comes in from the right; the cover and the title stay, since the music is the same. "Back to
   mine" leads to one's own ranking, which comes in from the left ("Mine" on a phone). Without one, the main button is "Rank it too".
 - The main button, "Rank", hides the eyes: when the mouse is close, they come up halfway over its top edge, follow it, and go down when it leaves. Not on small screens, where the logo is close.
 - The [friends who rank it too](social-rules.md#friends-who-rank-the-same-music), as overlapping faces, those with the most
@@ -288,8 +288,8 @@ The tracks of an album as [everyone ranks them](ranking-rules.md#common-ranking-
 - The [favourites of everyone](ranking-rules.md#common-ranking-of-an-album), one to three tracks, leave the list for a banner above it, in the
   colours of the cover, with their mark in large. A single one has its title on the left and its
   mark, larger, on the right. Several have the same size, each with its mark under its title. A click on a favourite plays it; a small
-  sign says so under the mouse, and always on a touch screen. An album without any has no banner. Alone, a favourite
-  may also have how rare it is, as in [one's own ranking](#ranking).
+  sign says so under the mouse, and always on a touch screen. An album without any has no banner. No figure says how rare it is: it would come
+  from a model, not from the albums of the app.
 - The bracket of the ties.
 - While too few people rank it, the tracks are in the order of the album, without any score, and a line says how many
   people it takes.
@@ -335,6 +335,8 @@ come in from both sides; the same way back.
 - A record just earned takes the whole window, once the result has been seen: the cover turns over, and its other side is the record in
   the skin worn, large, with its motion. The rarer, the more pieces of metal fly. The next pair, or the end of the dose, waits behind it
   in silence. With "reduce motion", it only appears.
+- Eyes just earned, rarer than any record, take the whole window in the same way, after the record that brought them or on Home: they come in
+  shut, open on the person, and sparks fly. "Wear them" is the main button, then a story, then "Not now". Once on each device.
 - The next pair loads while the result is shown, and appears with its covers ready.
 - Choosing comes first, how much comes after: the chosen cover asks "Much better?" as long as the result is shown, about a
   second, and the same choice again says yes. The result then stays as long once more. The new answer takes the place of the
@@ -364,11 +366,13 @@ Where a [link](social-rules.md#inviting-by-link) leads. It must make a stranger 
 
 - In a message, the link shows a picture: the cover, the eyes looking at it, "Do we hear the same thing?", and who asks.
 - The page: the same cover under the eyes, the sender, "I ranked Discovery. Would you agree?", and one button, "Start", which opens the first duel.
-  "I have an account" signs in on the spot. Under the button, who will see the result. The sender is led to the page of the group, or to their own ranking while nobody answered.
+  "I have an account" signs in on the spot. The sender is led to the page of the group, or to their own ranking while nobody answered.
 - Someone who ranked it already has one button, to see how much they agree. A guest says who they are first, when the result is ready.
 - Too early to compare, the same page says who still has to play.
-- The result: the [compatibility](#profile) on this music alone, in large, then the main action before the details. It is to become friends, or to keep one's ranking, both
-  through an account for a guest; for someone who has nothing left to do, to ask another friend.
+- The result: the [compatibility](#profile) on this music alone, in large, then the main action before the details. It is to become friends, or, for someone
+  who has nothing left to do, to ask another friend.
+- A guest has the score only. Their button, "See everything", creates an account; under it, the details out of focus behind a lock say what it opens.
+  The friendship of the link follows once the account exists. They can still make a story.
 - Then both top threes, what both love and what divides them; everyone who answered, a [story](#stories), going on, or seeing one's ranking.
 - The group, for those who are in it: who agrees with me most, as the title; one button to ask more friends; everyone from the closest to me, each one leading to our comparison;
   then what is said of the [whole group](social-rules.md#inviting-by-link).
@@ -386,8 +390,10 @@ The link is copied along, to paste in a "Link" sticker, since an image cannot be
 | Who agrees with me | the group of an invitation |
 | My favourite songs | the end of the final, or one's own profile |
 | My taste, from mainstream to niche | the map of tastes |
+| New eyes | the window of eyes just earned |
 
-They share one look: the logo, the colours of the cover out of focus, few words and very large. What matters stays away from the top and the bottom, which
+They share one look: the logo, the colours of the cover out of focus and kept deep, a fine grain, few words and very large, cards like those of the app. A question
+and the address close each one. What matters stays away from the top and the bottom, which
 these apps cover. The browser draws them (`frontend/src/lib/story.ts`).
 
 ## Friends
@@ -430,7 +436,7 @@ and a press anywhere opens their profile. On a smaller one, it leads to the prof
 Readable with two playlists as with two hundred: the first page gives an overview, the others give everything.
 
 - An arrow in the top left corner goes back to the page the visitor came from, as it was: a search, for instance. It says which
-  page, with its cover when it has one. It has no line of its own, except on a phone: the person starts at the top.
+  page, in words: a cover there would compete with the picture of the person. It has no line of its own, except on a phone: the person starts at the top.
 - Name, since when they are on Choosy, records (those of the rankings the visitor may see), duels played, friends, friends in common, names on other
   networks, and the button that remains to be friends: ask, take the request back, accept. A sign on the picture says who is a friend.
   Removing a friend is rare: it is behind three dots next to the name, after a confirmation; the playlists already shared stay shared.
@@ -452,7 +458,7 @@ Readable with two playlists as with two hundred: the first page gives an overvie
 - Compatibility, song by song:
   - what both love and what they disagree on, side by side in one card. Two dots on a line show by how much: a place would not;
   - a map: each song in common, by how much each one loves it. Pointing at a dot shows the song beside it, pressing it plays it;
-  - album by album, the closest first, with the number one of each.
+  - album by album, the closest first, with a line that says what it shows: how close the two rankings are, and the number one of each.
 - Albums and Playlists: everything, with a search (title, and artist for albums) and an order: most ranked, newest,
   title, artist for albums. Both are in the address, so that Back finds them again.
 - A playlist has the covers of its first three in a corner of its cover.
