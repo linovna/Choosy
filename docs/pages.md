@@ -511,7 +511,7 @@ Records (`/collection/records`):
 - The skins found share the wall, so that it gets richer with the collection: the one worn comes back most often, from the first
   frame on, each other frame keeps its own, and a skin just found takes the place of a few. Everywhere else, all records have the skin worn.
 - Each record can have [its own skin](ranking-rules.md#skins), on the wall and everywhere else: a button on the frame, under the pointer and always
-  on a touch screen, or "Skin of the record" in the menu of the ranking. The first choice, "Like the others", follows the skin worn.
+  on a touch screen, the record on the cover of the ranking, or "Skin of the record" in its menu. The first choice, "Like the others", follows the skin worn.
 - The first rows move as the page opens, one after the other. Under the pointer, a frame rises and the light crosses its glass.
 - Last, a single empty place: the ranking closest to its next record, and about how many duels are left. Never a list of what is missing.
 

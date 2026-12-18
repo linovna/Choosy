@@ -289,6 +289,9 @@ test("one record wears its own skin, chosen on the wall", async () => {
   expect(choice.getByRole("radio", { name: "Like the others" })).toBeChecked();
   await userEvent.click(choice.getByRole("radio", { name: "Cut stone" }));
   await waitFor(() => expect(calls.find((c) => c.key === "PATCH /playlists/1")?.body).toEqual({ record_skin: "gem" }));
+  // At once, under the dialog: the record that was at rest does not come back.
+  const frame = wall.getAllByRole("listitem", { hidden: true })[0]!;
+  await waitFor(() => expect(frame.querySelector(`img[src="${trophyUrl("gem", "gold", 1)}"]`)).toBeInTheDocument());
   // Kept: it is still chosen when the dialog opens again.
   await userEvent.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());

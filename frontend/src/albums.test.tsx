@@ -121,3 +121,24 @@ describe("the chart of an album", () => {
     expect(screen.queryByRole("link", { name: "Track by track" })).not.toBeInTheDocument();
   });
 });
+
+test("its owner changes the look of a record by touching it on the cover", async () => {
+  const gold = playlist({ placement_progress: 1, nb_rounds: 5 });
+  fakeApi({
+    ...base,
+    "GET /playlists": () => [gold],
+    "GET /playlists/1": () => gold,
+    "GET /playlists/1/tracks": () => [],
+    "GET /skins": () => [{ name: "classic", how: null, is_earned: true, is_new: false }],
+  });
+  renderApp("/playlists/1");
+  await userEvent.click(await screen.findByRole("button", { name: "Skin of the record" }));
+  expect(await screen.findByRole("radiogroup", { name: "Skin of this record" })).toBeInTheDocument();
+});
+
+test("a ranking without a record has nothing to dress", async () => {
+  fakeApi({ ...base, "GET /playlists": () => [playlist()], "GET /playlists/1": () => playlist(), "GET /playlists/1/tracks": () => [] });
+  renderApp("/playlists/1");
+  expect(await screen.findByRole("heading", { name: "Road trip" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Skin of the record" })).not.toBeInTheDocument();
+});

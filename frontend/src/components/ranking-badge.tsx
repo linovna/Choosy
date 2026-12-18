@@ -1,4 +1,4 @@
-import { use, useEffect, useRef, type Ref } from "react";
+import { use, useEffect, useLayoutEffect, useRef, type Ref } from "react";
 import { Link } from "react-router";
 import { Glint, shine, Sparks } from "@/components/brilliance";
 import { cn } from "@/lib/cn";
@@ -42,6 +42,12 @@ export function RecordDisc({ record, skin, ranking, cover, arrives, delay = 0, t
   const name = skinOf(skin === undefined ? worn : skin);
   const tint = useCoverTint(skinNamed(name).tinted ? cover : undefined);
   const url = trophyUrl(name, record, ranking, tint);
+  // What the cleanup puts back: the drawing at rest of now, which may be of another skin than when the motion began.
+  const atRest = useRef(url);
+  // Before the cleanup below, which runs after the page has changed.
+  useLayoutEffect(() => {
+    atRest.current = url;
+  }, [url]);
   const disc = useRef<HTMLElement>(null);
   const diamond = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -87,8 +93,8 @@ export function RecordDisc({ record, skin, ranking, cover, arrives, delay = 0, t
       // One that waits would keep the next from starting.
       stop(current);
       shown++;
-      if (image && url) {
-        image.src = url;
+      if (image && atRest.current) {
+        image.src = atRest.current;
         image.style.transform = "";
       }
     };
