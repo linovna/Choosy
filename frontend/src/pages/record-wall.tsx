@@ -1,9 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { Disc3Icon } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router";
 import { Cover } from "@/components/cover";
 import { EmptyState, ErrorState, Skeleton } from "@/components/feedback";
 import { RecordDisc } from "@/components/ranking-badge";
+import { RecordSkinDialog } from "@/components/record-skin-dialog";
 import { Mat, METALS, RecordFrames, WALL_GRID } from "@/components/record-frames";
 import { buttonVariants } from "@/components/ui/button";
 import type { Playlist, RecordName } from "@/lib/api";
@@ -18,6 +20,9 @@ export function RecordWall() {
   const { data: playlists, error, refetch } = useQuery(playlistsQuery);
   const { data: skins, isError: skinsFailed } = useQuery(skinsQuery);
   const { data: me } = useMe();
+  const [dressing, setDressing] = useState<number | null>(null);
+  // Read from the list, which the choice updates.
+  const dressed = playlists?.find((p) => p.playlist_id === dressing);
   if (error && !playlists) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (!playlists || (!skins && !skinsFailed))
     return (
@@ -46,8 +51,10 @@ export function RecordWall() {
       playlists={latest}
       worn={me?.record_skin}
       found={(skins ?? []).filter((skin) => skin.is_earned).map((skin) => skin.name)}
+      onDress={(playlist) => setDressing(playlist.playlist_id)}
     >
       {next && <NextRecord playlist={next} record={recordOf(next).next!.name} />}
+      {dressed && <RecordSkinDialog playlist={dressed} open={dressing !== null} onOpenChange={(open) => !open && setDressing(null)} />}
     </RecordFrames>
   );
 }

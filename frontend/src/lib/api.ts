@@ -135,6 +135,7 @@ export interface ProfilePlaylist
     | "picture_med"
     | "picture_big"
     | "is_hidden"
+    | "record_skin"
     | "nb_tracks"
     | "nb_members"
     | "nb_comparisons"
@@ -310,6 +311,8 @@ export interface Playlist {
   role: "owner" | "member" | "viewer";
   /** Left out of its owner's profile. */
   is_hidden: boolean;
+  /** Of its record, chosen by its owner, for everyone; null: the one its owner wears. */
+  record_skin: string | null;
   /** People who rank it with the owner; 0 for a personal playlist. */
   nb_members: number;
   /** Last time the tracks were taken from Deezer. */
@@ -634,7 +637,7 @@ export const api = {
   playlistTracks: (id: number) => request<RankedTrack[]>("GET", `/playlists/${id}/tracks`),
   importPlaylist: (link: string, overwrite: boolean) =>
     request<ImportReport>("POST", "/playlists/import", { link, overwrite }),
-  updatePlaylist: (id: number, body: { title?: string; cover_url?: string | null; is_hidden?: boolean }) =>
+  updatePlaylist: (id: number, body: { title?: string; cover_url?: string | null; is_hidden?: boolean; record_skin?: string | null }) =>
     request<Playlist>("PATCH", `/playlists/${id}`, body),
   uploadCover: (id: number, image: Blob) => request<Playlist>("PUT", `/playlists/${id}/cover`, image),
   deletePlaylist: (id: number) => request<{ ok: true }>("DELETE", `/playlists/${id}`),

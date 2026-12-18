@@ -109,8 +109,8 @@ export function RecordDisc({ record, skin, ranking, cover, arrives, delay = 0, t
 }
 
 interface RankingBadgeProps {
-  playlist: Pick<Playlist, "placement_progress" | "nb_rounds"> & Partial<Pick<Playlist, "playlist_id" | "picture_med">>;
-  /** Instead of the one worn here. */
+  playlist: Pick<Playlist, "placement_progress" | "nb_rounds"> & Partial<Pick<Playlist, "playlist_id" | "picture_med" | "record_skin">>;
+  /** Instead of the one worn here. The one chosen for this ranking comes first. */
   skin?: string | null;
   className?: string;
   ref?: Ref<HTMLDivElement>;
@@ -121,8 +121,9 @@ interface RankingBadgeProps {
  * with a thin ring around it that fills up to the next record. The figure shows when the mouse is over the card, which
  * must be a `group`.
  */
-export function RankingBadge({ playlist, skin, className, ref }: RankingBadgeProps) {
+export function RankingBadge({ playlist, skin: given, className, ref }: RankingBadgeProps) {
   const worn = use(WornSkin);
+  const skin = playlist.record_skin ?? given;
   const { draw } = skinNamed(skinOf(skin === undefined ? worn : skin));
   const { record, next, progress } = recordOf(playlist);
   const label = record ? `${record} record` : progress > 0 ? `${percent(progress)} ranked` : "Not ranked yet";

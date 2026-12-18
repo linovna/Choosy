@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { PaletteIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Cover } from "@/components/cover";
@@ -24,6 +25,8 @@ interface RecordFramesProps {
   worn: string | null | undefined;
   found: string[];
   label: string;
+  /** On one's own wall: to choose the skin of a record. */
+  onDress?: (playlist: Playlist) => void;
   /** After the last frame. */
   children?: ReactNode;
 }
@@ -32,7 +35,7 @@ interface RecordFramesProps {
  * The rankings that earned a record, framed like the records on the walls of a studio. The rarest first, then in the order
  * given. The skins found share the wall: the more there are, the richer it looks.
  */
-export function RecordFrames({ playlists, worn, found, label, children }: RecordFramesProps) {
+export function RecordFrames({ playlists, worn, found, label, onDress, children }: RecordFramesProps) {
   const rarity = (playlist: Playlist | ProfilePlaylist) => RECORD_NAMES.indexOf(recordOf(playlist).record!);
   const framed = playlists.filter((p) => recordOf(p).record).sort((a, b) => rarity(b) - rarity(a));
   const dressed = wallSkins(
@@ -43,14 +46,29 @@ export function RecordFrames({ playlists, worn, found, label, children }: Record
   return (
     <ul aria-label={label} className={WALL_GRID}>
       {framed.map((playlist, i) => (
-        <FramedRecord key={playlist.playlist_id} playlist={playlist} record={recordOf(playlist).record!} skin={dressed[i]!} place={i} />
+        <FramedRecord
+          key={playlist.playlist_id}
+          playlist={playlist}
+          record={recordOf(playlist).record!}
+          skin={playlist.record_skin && isKnown(playlist.record_skin) ? playlist.record_skin : dressed[i]!}
+          place={i}
+          onDress={onDress && "role" in playlist && playlist.role === "owner" ? () => onDress(playlist) : undefined}
+        />
       ))}
       {children}
     </ul>
   );
 }
 
-function FramedRecord({ playlist, record, skin, place }: { playlist: Playlist | ProfilePlaylist; record: RecordName; skin: SkinName; place: number }) {
+interface FramedRecordProps {
+  playlist: Playlist | ProfilePlaylist;
+  record: RecordName;
+  skin: SkinName;
+  place: number;
+  onDress?: () => void;
+}
+
+function FramedRecord({ playlist, record, skin, place, onDress }: FramedRecordProps) {
   const client = useQueryClient();
   const cover = thumbnail(playlist.picture_big ?? playlist.picture_med);
   return (
@@ -93,6 +111,18 @@ function FramedRecord({ playlist, record, skin, place }: { playlist: Playlist | 
             </p>
           </div>
         </div>
+        {onDress && (
+          // Above the link of the whole frame.
+          <button
+            type="button"
+            onClick={onDress}
+            aria-label={`Skin of the record of ${playlist.title}`}
+            data-tip="Change its skin"
+            className="absolute top-2 right-2 z-10 grid size-9 place-items-center rounded-full bg-page/60 text-foreground opacity-0 backdrop-blur transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+          >
+            <PaletteIcon className="size-4" aria-hidden />
+          </button>
+        )}
         {/* The light on the glass. */}
         <span
           aria-hidden

@@ -94,7 +94,7 @@ function PlaylistDuel({ playlistId }: { playlistId: number }) {
           // To its ranking, which a cover does not open: the way there for someone who came by a cover.
           <Link to={`/playlists/${playlistId}`} className="block rounded-lg py-1.5">
             <p className="truncate text-sm font-semibold">
-              {record && <RecordDisc record={record} ranking={playlistId} cover={playlist.picture_med} className="mr-2 inline-block size-4 align-[-0.15em]" />}
+              {record && <RecordDisc record={record} skin={playlist.record_skin ?? undefined} ranking={playlistId} cover={playlist.picture_med} className="mr-2 inline-block size-4 align-[-0.15em]" />}
               {playlist.title}
             </p>
             <RankingProgress value={progress} className="mt-1.5" />

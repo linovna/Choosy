@@ -208,7 +208,7 @@ function RankingStory({ playlist }: { playlist: Playlist }) {
   const url = useStoryLink(playlist);
   if (error) return <ErrorText>{error.message}</ErrorText>;
   if (!tracks || !url) return <Skeleton className="mx-auto aspect-9/16 h-[min(52dvh,30rem)] rounded-2xl" />;
-  const stories = storiesOf(playlist, tracks, me?.record_skin ?? null);
+  const stories = storiesOf(playlist, tracks, playlist.record_skin ?? me?.record_skin ?? null);
   if (stories.length === 0) return <p className="text-muted-foreground">Play a few duels first, so that there is something to show.</p>;
   return <StoryView stories={stories} url={url} />;
 }

@@ -491,9 +491,10 @@ Skins (`/collection`), where it opens, with a dot on the tab while some are new:
   Those set off together, side by side or as the pointer runs over several covers, do the same, except the cards.
 - A diamond does more, whatever its skin, since it is hard to earn: it swells and glows, a light split as by a prism crosses it, sparks
   fly, and the facets of the cut stone and of the disco ball flash. On the wall, it also sparkles on its own.
-- "Yours": a touch wears another one, at once and everywhere. Under its name, the feat that earned it, to look back on. Those earned since the last visit are marked "New".
+- "Yours": a touch wears another one, at once, on every record that has no skin of its own. Under its name, the feat that earned it, to look back on. Those earned since the last visit are marked "New".
 - Both go from the easiest skin to the hardest. "To find": the outline of each other skin, and what earns it. No count and no progress: nothing here is late.
-- A ranking shows the skin of the person it belongs to: theirs on their profile and on their rankings, one's own elsewhere.
+- A ranking shows the skin of the person it belongs to: the one chosen for it, or else the one they wear; theirs on their profile and
+  on their rankings, one's own elsewhere.
 - Guests collect too, and keep everything with their account.
 - In test mode, a small button unlocks every skin, to see and wear them all; it then goes back to those really earned.
 
@@ -509,6 +510,8 @@ Records (`/collection/records`):
   cover, blurred, with the number of duels it took. The rarest first, then the latest played, all of the same size. It opens the ranking.
 - The skins found share the wall, so that it gets richer with the collection: the one worn comes back most often, from the first
   frame on, each other frame keeps its own, and a skin just found takes the place of a few. Everywhere else, all records have the skin worn.
+- Each record can have [its own skin](ranking-rules.md#skins), on the wall and everywhere else: a button on the frame, under the pointer and always
+  on a touch screen, or "Skin of the record" in the menu of the ranking. The first choice, "Like the others", follows the skin worn.
 - The first rows move as the page opens, one after the other. Under the pointer, a frame rises and the light crosses its glass.
 - Last, a single empty place: the ranking closest to its next record, and about how many duels are left. Never a list of what is missing.
 
