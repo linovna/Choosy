@@ -7,7 +7,7 @@ import { Tab, Tabs } from "@/components/ui/tabs";
 import { areEyes } from "@/lib/eyes/names";
 import { skinsQuery, useMe } from "@/lib/queries";
 import { RECORD_NAMES } from "@/lib/ranking";
-import { isKnown, skinOf } from "@/lib/trophies";
+import { isKnown, skinNamed, skinOf } from "@/lib/trophies";
 
 const EYES = "/collection/eyes";
 const RECORDS = "/collection/records";
@@ -59,7 +59,7 @@ function Worn() {
   const { data: me } = useMe();
   const worn = skinOf(me?.record_skin);
   return (
-    <div className="group flex shrink-0 justify-center gap-3 sm:gap-5 sm:pt-4 lg:pt-0">
+    <button type="button" aria-label={`Play ${skinNamed(worn).title}`} className="group flex shrink-0 justify-center gap-3 self-start sm:gap-5 sm:pt-4 lg:pt-0">
       {RECORD_NAMES.map((record, i) => (
         <RecordDisc
           key={`${worn}.${record}`}
@@ -67,10 +67,11 @@ function Worn() {
           skin={worn}
           arrives={i * 80}
           delay={i * 80}
+          clickable
           twinkles
           className="size-[28vw] max-w-32 max-h-32 sm:size-24 lg:size-32"
         />
       ))}
-    </div>
+    </button>
   );
 }

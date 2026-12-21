@@ -9,7 +9,7 @@ name are those two tracks, two records seen from above. They are also two eyes: 
 before choosing.
 
 - **A presence, not a decoration.** The eyes sit at the top left of the interface and watch what the person
-  does. The app has no other character, no illustration and no slogan: the eyes are the brand.
+  does. The app has no slogan: the eyes are the brand.
 - **Alive, like the eyes of the Sphere in Las Vegas.** A face reduced to two eyes holds attention because it
   never stops looking around. Choosy is never a frozen picture where it could move.
 - **Never in the way.** Next to content the eyes are small and quiet. They are the show only where there is
