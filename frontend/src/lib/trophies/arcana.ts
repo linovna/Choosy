@@ -105,16 +105,21 @@ const PLANET: Arcanum = {
 // VII · Le quasar
 const QUASAR: Arcanum = {
   mark: numbered("VII"),
-  picture: (m) =>
-    group(`transform="rotate(-12 ${CX} ${CY})"`,
-      polygon([[CX, CY], [CX - 3.2, CY - 29], [CX + 3.2, CY - 29]], LILAC, 'opacity=".8"') + polygon([[CX, CY], [CX - 3.2, CY + 29], [CX + 3.2, CY + 29]], LILAC, 'opacity=".8"') + stroke(`M${CX} ${CY - 28}V${CY + 28}`, "#fff", 0.7) +
-      times(3, (i) => part(`up${i}`, circle(CX, CY - 6, 1.3, "#fff")) + part(`down${i}`, circle(CX, CY + 6, 1.3, "#fff"))).join("") +
-      `<ellipse cx="${CX}" cy="${CY}" rx="25" ry="6.5" fill="url(#b)" ${ink}/>` +
-      times(4, (i) => part(`flow${i}`, `<ellipse cx="${CX}" cy="${CY}" rx="${8 + i * 4.2}" ry="${2.1 + i * 1.1}" fill="none" stroke="${SHADE}" stroke-width=".45" stroke-dasharray="${3 + i} 2.2"/>`)).join("") +
-      part("heart", circle(CX, CY, 4.6, "#fff", `stroke="${m[3]}" stroke-width="1.3"`))),
+  picture: (m) => {
+    // A jet: narrow at the heart, wider and fainter as it goes, gone before the frame.
+    const jet = (way: 1 | -1) => polygon([[CX - 0.8, CY], [CX - 3.6, CY + way * 24], [CX + 3.6, CY + way * 24], [CX + 0.8, CY]], "url(#jet)") + stroke(`M${CX} ${CY}V${CY + way * 22}`, "url(#jet)", 0.9);
+    return defs(`<linearGradient id="jet" gradientUnits="userSpaceOnUse" x1="0" y1="${CY}" x2="0" y2="${CY - 24}" spreadMethod="reflect"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="${LILAC}" stop-opacity=".9"/><stop offset="1" stop-color="${LILAC}" stop-opacity="0"/></linearGradient>`) +
+      circle(CX, CY, 14, LILAC, 'opacity=".16"') +
+      group('clip-path="url(#in)"', group(`transform="rotate(-12 ${CX} ${CY})"`,
+        jet(-1) + jet(1) + times(3, (i) => part(`up${i}`, circle(CX, CY - 6, 1.2, "#fff")) + part(`down${i}`, circle(CX, CY + 6, 1.2, "#fff"))).join("") +
+        `<ellipse cx="${CX}" cy="${CY}" rx="22" ry="5.8" fill="url(#b)" ${ink}/>` +
+        times(4, (i) => part(`flow${i}`, `<ellipse cx="${CX}" cy="${CY}" rx="${7 + i * 3.8}" ry="${1.9 + i * 1}" fill="none" stroke="${SHADE}" stroke-width=".45" stroke-dasharray="${3 + i} 2.2"/>`)).join("") +
+        part("heart", circle(CX, CY, 4.2, "#fff", `stroke="${m[3]}" stroke-width="1.2"`)))) +
+      sparkle(31, 28, 2.2, "#fff") + sparkle(65, 66, 2, LILAC);
+  },
   scene: {
     ...Object.fromEntries(times(4, (i) => [`flow${i}`, { frames: `0%{stroke-dashoffset:0}100%{stroke-dashoffset:${-(4 - i) * 10}}` }])),
-    ...Object.fromEntries(times(3, (i) => [[`up${i}`, -1], [`down${i}`, 1]].map(([name, way]) => [name, { frames: `0%,${i * 22}%{transform:none;opacity:0}${i * 22 + 4}%{opacity:1}${i * 22 + 40}%,100%{transform:translateY(${(way as number) * 21}px);opacity:0}` }])).flat()),
+    ...Object.fromEntries(times(3, (i) => [[`up${i}`, -1], [`down${i}`, 1]].map(([name, way]) => [name, { frames: `0%,${i * 22}%{transform:none;opacity:0}${i * 22 + 4}%{opacity:1}${i * 22 + 40}%,100%{transform:translateY(${(way as number) * 16}px);opacity:0}` }])).flat()),
     heart: move(`${CX}px ${CY}px`, "scale(1.35)", "none", "scale(1.3)", "none"),
   },
 };
@@ -160,9 +165,9 @@ const PULSAR: Arcanum = {
       return line(times(25, (k) => { const t = from + ((Math.PI - 2 * from) * k) / 24; const r = L * Math.sin(t) ** 2; return [CX + side * r * Math.sin(t), CY - r * Math.cos(t)]; }));
     };
     const field = [10, 15, 22, 31].map((L, i) => stroke(loop(L, 1) + loop(L, -1), i % 2 ? LILAC : m[3], 0.55, `opacity="${(0.9 - i * 0.15).toFixed(2)}"`)).join("");
-    const beam = (way: 1 | -1) => polygon([[CX - 1, CY], [CX - 4.5, CY + way * 36], [CX + 4.5, CY + way * 36], [CX + 1, CY]], LILAC, 'opacity=".55"') + stroke(`M${CX} ${CY}V${CY + way * 36}`, "#fff", 1.1, 'opacity=".9"');
-    const wisps = stroke(`M29 31q6 4 4 10M66 29q-5 5-2 11M30 62q7-1 9 5M65 63q-6-2-9 4M34 24q4 1 6-2M62 70q-3-3-7-2`, m[3], 0.45, 'stroke-linecap="round" opacity=".45"');
-    return wisps + stroke(`M${CX} 22V72`, m[2], 0.45, 'stroke-dasharray="1.2 1.6" opacity=".7"') +
+    // A beam: bright at the pole, fading out before the frame.
+    const beam = (way: 1 | -1) => polygon([[CX - 1, CY], [CX - 4.5, CY + way * 27], [CX + 4.5, CY + way * 27], [CX + 1, CY]], "url(#beam)", 'opacity=".7"') + stroke(`M${CX} ${CY}V${CY + way * 26}`, "url(#beam)", 1.1);
+    return defs(`<linearGradient id="beam" gradientUnits="userSpaceOnUse" x1="0" y1="${CY}" x2="0" y2="${CY - 27}" spreadMethod="reflect"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="${LILAC}"/><stop offset="1" stop-color="${LILAC}" stop-opacity="0"/></linearGradient>`) + stroke(`M${CX} 22V72`, m[2], 0.45, 'stroke-dasharray="1.2 1.6" opacity=".7"') +
       group('clip-path="url(#in)"', part("spin", group(`transform="rotate(24 ${CX} ${CY})"`, field + beam(-1) + beam(1)))) +
       part("flash", circle(CX, CY, 13, "#fff", 'opacity=".12"') + circle(CX, CY, 9, LILAC, 'opacity=".3"')) +
       circle(CX, CY, 5.2, "url(#b)", ink) + hatched("pulsarShade", `<circle cx="${CX + 2}" cy="${CY + 2}" r="4.6"/>`, SHADE, -35, 1, 0.3, 0.55) + circle(CX - 1.7, CY - 1.7, 1.5, "#fff") +
