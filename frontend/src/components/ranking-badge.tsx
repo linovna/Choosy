@@ -29,6 +29,8 @@ interface RecordDiscProps {
   arrives?: number;
   /** Before it moves, in ms: side by side, they follow each other. */
   delay?: number;
+  /** A click on the `group` around it moves it too. */
+  clickable?: boolean;
   /** A diamond sparkles now and then, even when nobody comes near: for the few places made to look at it. */
   twinkles?: boolean;
   className?: string;
@@ -37,7 +39,7 @@ interface RecordDiscProps {
 }
 
 /** A record, in the skin of the person it belongs to. It moves when the pointer enters the `group` around it. */
-export function RecordDisc({ record, skin, ranking, cover, arrives, delay = 0, twinkles = false, className, shadow }: RecordDiscProps) {
+export function RecordDisc({ record, skin, ranking, cover, arrives, delay = 0, clickable = false, twinkles = false, className, shadow }: RecordDiscProps) {
   const worn = use(WornSkin);
   const name = skinOf(skin === undefined ? worn : skin);
   const tint = useCoverTint(skinNamed(name).tinted ? cover : undefined);
@@ -71,7 +73,7 @@ export function RecordDisc({ record, skin, ranking, cover, arrives, delay = 0, t
     };
     const moveAfter = (wait: number) => {
       if (isMoving(current)) return;
-      const act = nextAct(name);
+      const act = nextAct(name, { record, ranking });
       const ms = play(current, act.motion, wait);
       if (!ms) return;
       if (diamond.current && !act.calm) shine(diamond.current, ms, wait);
@@ -87,8 +89,10 @@ export function RecordDisc({ record, skin, ranking, cover, arrives, delay = 0, t
     if (arrives !== undefined) moveAfter(arrives);
     const group = current.closest(".group");
     group?.addEventListener("pointerenter", move);
+    if (clickable) group?.addEventListener("click", move);
     return () => {
       group?.removeEventListener("pointerenter", move);
+      group?.removeEventListener("click", move);
       timers.forEach((timer) => window.clearTimeout(timer));
       // One that waits would keep the next from starting.
       stop(current);
@@ -98,7 +102,7 @@ export function RecordDisc({ record, skin, ranking, cover, arrives, delay = 0, t
         image.style.transform = "";
       }
     };
-  }, [name, record, ranking, tint, url, arrives, delay]);
+  }, [name, record, ranking, tint, url, arrives, delay, clickable]);
 
   if (record === "diamond")
     return (

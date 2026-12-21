@@ -62,11 +62,11 @@ export const MOTIONS = {
   tear: { frames: [REST, REST], ms: 1700 },
   hide: { frames: [REST, REST], ms: 2300 },
   orbit: { frames: tilt(-8, 6), ms: 3000 },
-  /** The card turns and shows another, then turns back. It is seen from the side at 4, 11, 86 and 93%: what it shows changes there. */
+  /** The card turns and shows another, then turns back. It is seen from the side at 5, 15, 82 and 92%: what it shows changes there. */
   reveal: {
-    frames: ([[0, 0, "ease-in"], [0.04, 90, "linear"], [0.11, 270, "ease-out"], [0.16, 360], [0.81, 360, "ease-in"], [0.86, 450, "linear"], [0.93, 630, "ease-out"], [1, 720]] as [number, number, string?][])
+    frames: ([[0, 0, "ease-in"], [0.05, 90, "linear"], [0.15, 270, "ease-out"], [0.2, 360], [0.77, 360, "ease-in"], [0.82, 450, "linear"], [0.92, 630, "ease-out"], [0.98, 720], [1, 720]] as [number, number, string?][])
       .map(([offset, d, easing = "linear"]) => ({ offset, easing, transform: `perspective(300px) rotateY(${d}deg)` })),
-    ms: 4000,
+    ms: 4600,
   },
   listen: { frames: [REST, REST], ms: 3600 },
   compute: { frames: [REST, REST], ms: 2800 },

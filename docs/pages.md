@@ -481,14 +481,15 @@ Skins (`/collection`), where it opens, with a dot on the tab while some are new:
   stay beside the title, so that the collection shows at once. On a phone, they are under it.
 - Each skin has its own motion, like the record that turns: the heart beats, the disco ball swings. For some, each part plays its
   role: the turntable plays, the moon leaves the sun and comes back, the look has ten moods of the mascot, more than any other skin, and its eyes, being records, also spin and are scratched, which happens more often than any one mood, the owl spreads its wings. It plays when the pointer comes
-  over the card, here as on every cover, and when the skin is chosen. Not with "reduce motion".
+  over the card, here as on every cover, and when the skin is chosen. A click on the large records at the top plays it again. Not with "reduce motion".
 - A few have a behaviour of their own, to discover: no page tells them. They stay few, or they would not be special.
   - The owl turns its head all the way round one time in three. The ghost, a sheet drawn pose by pose, vanishes one time in four, all but
     its eyes, and comes back on one side. It scares one time in three as it floats, two times in three as it comes back. The programmer crashes one time in twenty, then starts again.
   - The cat, stroked more than three times in a row, falls asleep for a few seconds.
-  - The arcana, engraved on a night-coloured card, turn over and show another card of the pack, then come back: sun, moon and star still tell
-    gold, platinum and diamond. Each card has its own number, from the moon (I) to the fool (IX). Saturn, Jupiter and the lovers come
-    often; the neutron star and the quasar rarely; the fool almost never.
+  - The arcana, engraved on a night-coloured card, are nine, from the moon (I) to the fool (IX). Each ranking has its own card, from its
+    number: still the same once the skin was taken off and put back. The collection shows the moon, the sun and the neutron star. They turn
+    over, one of four backs showing, and show another card of the pack, then come back. All are as likely, on a ranking as when they turn,
+    but the lovers, one time in twenty, and the fool, one time in forty.
   - The snow of the globe has the strongest colour of the cover, on every ranking; white for a cover in black and white, and in the collection.
   - Each ranking has its own coin in "One of a kind", from its number: always the same.
 

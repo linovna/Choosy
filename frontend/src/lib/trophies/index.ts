@@ -29,8 +29,8 @@ interface Skin extends Act {
   title: string;
   /** Without one, it is the record of `RecordDisc`, drawn by the style sheet. */
   draw?: Draw;
-  /** What it does this time, instead of always the same. `chance`: from 0 to 1. `inARow`: how many times it has just moved, this one included. */
-  acts?: (chance: number, inARow: number) => Act;
+  /** What it does this time, instead of always the same. `chance`: from 0 to 1. `inARow`: how many times it has just moved, this one included. Then which one it is, for a skin that gives each its own. */
+  acts?: (chance: number, inARow: number, ranking: number, tier: 0 | 1 | 2) => Act;
   /** Those that start together each do their own. */
   apart?: true;
   /** The parts of the diamond one that flash when it moves, each as a white shape. */
@@ -59,18 +59,6 @@ const CAT_PURRS: Act = { motion: "purr", scene: charms.catScene };
 const CAT_SLEEPS: Act = { motion: "doze", scene: charms.catNap, calm: true };
 /** Strokes in a row before it has had enough. */
 const PATIENCE = 3;
-const CARDS = arcana.tarotPack.map((card): Act => ({ motion: "reveal", ...card }));
-const RARE_CARDS = arcana.tarotRare.map((card): Act => ({ motion: "reveal", ...card }));
-const THE_FOOL: Act = { motion: "reveal", ...arcana.tarotFool };
-let card = 0;
-/** The fool is very rare, the quasar and the neutron star rare. The others never come twice in a row, nor twice among three side by side. */
-const drawCard = (chance: number) => {
-  if (chance < 1 / 40) return THE_FOOL;
-  if (chance < 1 / 40 + 1 / 10) return RARE_CARDS[chance < 1 / 40 + 1 / 20 ? 0 : 1]!;
-  card = (card + (chance < 0.5 ? 1 : 2)) % CARDS.length;
-  return CARDS[card]!;
-};
-
 export const SKINS = {
   classic: { title: "Classic", motion: "turn" },
   doughnut: { title: "Doughnut", motion: "munch", draw: charms.doughnut, scene: charms.doughnutScene },
@@ -98,7 +86,7 @@ export const SKINS = {
   owl: { title: "Night owl", ...OWL_SPREADS, draw: pixel.owl, acts: (chance) => (chance < 1 / 3 ? OWL_TURNS : OWL_SPREADS) },
   wave: { title: "Sound wave", motion: "listen", draw: smooth.wave, scene: smooth.waveScene },
   foil: { title: "Foil sticker", motion: "gleam", draw: charms.foil, scene: charms.foilScene },
-  tarot: { title: "The arcana", motion: "reveal", draw: arcana.tarot, acts: drawCard, apart: true },
+  tarot: { title: "The arcana", motion: "reveal", draw: arcana.tarot, acts: (chance, _, ranking, tier) => ({ motion: "reveal", ...arcana.drawFrom(chance, ranking, tier) }), unique: true, apart: true },
   crown: { title: "Crown", motion: "toss", draw: pixel.crown },
   cup: { title: "Someone's home", motion: "hide", draw: smooth.cup, scene: smooth.cupScene },
   holo: { title: "Holographic", motion: "rainbow", draw: smooth.holo, scene: smooth.holoScene },
@@ -143,14 +131,14 @@ const TOGETHER = 400;
 const SOON = 5000;
 const lastActs = new Map<SkinName, { at: number; act: Act; inARow: number }>();
 /** What a trophy does this time, to ask only when it is about to. */
-export function nextAct(name: SkinName, now = performance.now()): Act {
+export function nextAct(name: SkinName, { record = "gold", ranking = 0, now = performance.now() }: { record?: RecordName; ranking?: number; now?: number } = {}): Act {
   const skin: Skin = skinNamed(name);
   if (!skin.acts) return skin;
-  if (skin.apart) return skin.acts(Math.random(), 1);
+  if (skin.apart) return skin.acts(Math.random(), 1, ranking, TIERS[record]);
   const last = lastActs.get(name);
   const together = last !== undefined && now - last.at < TOGETHER;
   const inARow = last === undefined || now - last.at > SOON ? 1 : last.inARow + (together ? 0 : 1);
-  const act = together ? last.act : skin.acts(Math.random(), inARow);
+  const act = together ? last.act : skin.acts(Math.random(), inARow, ranking, TIERS[record]);
   lastActs.set(name, { at: now, act, inARow });
   return act;
 }
