@@ -487,8 +487,8 @@ Skins (`/collection`), where it opens, with a dot on the tab while some are new:
     its eyes, and comes back on one side. It scares one time in three as it floats, two times in three as it comes back. The programmer crashes one time in twenty, then starts again.
   - The cat, stroked more than three times in a row, falls asleep for a few seconds.
   - The arcana, engraved on a night-coloured card, turn over and show another card of the pack, then come back: sun, moon and star still tell
-    gold, platinum and diamond. Saturn, Jupiter and the lovers come often; the quasar and the neutron star, marked with a star, rarely; the
-    fool almost never.
+    gold, platinum and diamond. Each card has its own number, from the moon (I) to the fool (IX). Saturn, Jupiter and the lovers come
+    often; the neutron star and the quasar rarely; the fool almost never.
   - The snow of the globe has the strongest colour of the cover, on every ranking; white for a cover in black and white, and in the collection.
   - Each ranking has its own coin in "One of a kind", from its number: always the same.
 
