@@ -488,7 +488,7 @@ Skins (`/collection`), where it opens, with a dot on the tab while some are new:
   - The cat, stroked more than three times in a row, falls asleep for a few seconds.
   - The arcana, engraved on a night-coloured card, are nine, from the moon (I) to the fool (IX). Each ranking has its own card, from its
     number: still the same once the skin was taken off and put back. The collection shows the moon, Saturn and the quasar. They turn
-    over, one of four backs showing, and show another card of the pack, then come back. All are as likely, on a ranking as when they turn,
+    over, waves on their back, and show another card of the pack, then come back. All are as likely, on a ranking as when they turn,
     but the lovers, one time in twenty, and the fool, one time in forty.
   - The snow of the globe has the strongest colour of the cover, on every ranking; white for a cover in black and white, and in the collection.
   - Each ranking has its own coin in "One of a kind", from its number: always the same.
