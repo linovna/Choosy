@@ -236,7 +236,16 @@ const FIELD = [[[11, 0], [11, 2], [17, 1], [17, 3], [25, 0], [25, 2]], [[17, 0],
     const [round, start] = [(quarter! / 4) * TURN, Math.asin(Math.sqrt(4.5 / size!))];
     return times(13, (k): Space => { const a = start + ((Math.PI - 2 * start) * k) / 12; const r = size! * Math.sin(a) ** 2; return [r * Math.sin(a) * Math.cos(round), r * Math.cos(a), r * Math.sin(a) * Math.sin(round)]; });
   }));
-const fieldAt = (kind: number, t: number) => FIELD[kind]!.map((loop) => `M${loop.map((point) => seenFrom(inSpace(point, t)).map((n) => n.toFixed(1)).join(" ")).join("L")}`).join("");
+/** Curves, not segments: every other point is where a curve ends, the one between is what it goes through halfway. */
+const fieldAt = (kind: number, t: number) =>
+  FIELD[kind]!.map((loop) => {
+    const seen = loop.map((point) => seenFrom(inSpace(point, t)));
+    const written = (point: readonly number[]) => point.map((n) => n.toFixed(1)).join(" ");
+    return `M${written(seen[0]!)}` + times((seen.length - 1) / 2, (k) => {
+      const [from, through, to] = [seen[2 * k]!, seen[2 * k + 1]!, seen[2 * k + 2]!];
+      return `Q${written([0, 1].map((axis) => 2 * through[axis]! - (from[axis]! + to[axis]!) / 2))} ${written(to)}`;
+    }).join("");
+  }).join("");
 const poleAt = (way: 1 | -1, r: number, t: number) => inSpace([0, way * r, 0], t);
 /** How a beam drawn along the x axis, `BEAM` long, is turned, shortened and widened to be the one we see. It starts on the surface, at its
  * pole: as it goes behind the star, or comes out, its foot is right on the edge, so that nothing jumps. */
