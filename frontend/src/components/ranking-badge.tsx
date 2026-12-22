@@ -155,14 +155,14 @@ export function RankingBadge({ playlist, skin: given, className, ref }: RankingB
         </svg>
       )}
       {record ? (
-        <span className="absolute" style={fitted(skinOf(skin === undefined ? worn : skin), record, (next ? INSIDE : WITHOUT_RING) / 40, next !== undefined)}>
+        <span className="absolute inset-0" style={fitted(skinOf(skin === undefined ? worn : skin), record, (next ? INSIDE : WITHOUT_RING) / 40, next !== undefined)}>
           <RecordDisc record={record} skin={skin} ranking={playlist.playlist_id} cover={playlist.picture_med} className="size-full" />
         </span>
       ) : (
         <>
           <span
             aria-hidden
-            className={cn("record-vinyl absolute rounded-full transition-opacity", progress > 0 && "group-hover:opacity-0")}
+            className={cn("record-vinyl absolute inset-0 rounded-full transition-opacity", progress > 0 && "group-hover:opacity-0")}
             style={fitted("classic", "gold", VINYL / 40)}
           />
           {progress > 0 && (

@@ -77,10 +77,13 @@ const OVER_RING: Partial<Record<SkinName, number>> = {
 const WHOLE: Circle = [0.5, 0.5, 0.5];
 const TIERS = { gold: 0, platinum: 1, diamond: 2 } as const;
 
-/** Where to put the image of a skin, in % of a square, for its drawing to fill the circle of this radius (0.5: up to the sides). */
+/**
+ * How to move the image of a skin, as large as its square, for its drawing to fill the circle of this radius (0.5: up to the
+ * sides). A transform, not a size and a place: the browser rounds those to whole pixels, which put it off the centre of its ring.
+ */
 export function fitted(name: SkinName, record: RecordName, radius: number, inRing = false) {
   const [x, y, r] = name === "classic" ? WHOLE : FITS[name][TIERS[record]];
   const size = (radius / r) * (inRing ? (OVER_RING[name] ?? 1) : 1);
-  const percent = (part: number) => `${(part * 100).toFixed(2)}%`;
-  return { width: percent(size), height: percent(size), left: percent(0.5 - x * size), top: percent(0.5 - y * size) };
+  const toCentre = (part: number) => `${((0.5 - part) * size * 100).toFixed(2)}%`;
+  return { transform: `translate(${toCentre(x)}, ${toCentre(y)}) scale(${size.toFixed(4)})` };
 }
