@@ -1,7 +1,7 @@
 import { matchRoutes, type RouteObject } from "react-router";
 
 /**
- * The address of a page without what is personal in it: "/u/lea/albums" becomes "/u/:username/albums".
+ * The address of a page without what is personal in it: "/u/lea-7k2pr4xt/albums" becomes "/u/:profile/albums".
  * Visits are counted by these addresses: no username leaves the app, and the visits of a page add up.
  */
 export function pagePattern(routes: RouteObject[], url: string): string {

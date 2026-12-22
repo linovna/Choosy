@@ -3,6 +3,7 @@
  * the server (`backend/app/core/skins.py`), which knows them by the names used here.
  */
 import type { RecordName } from "@/lib/api";
+import * as arcana from "@/lib/trophies/arcana";
 import * as charms from "@/lib/trophies/charms";
 import { grain, RAMPS, type Draw, type Ramp } from "@/lib/trophies/draw";
 import { MOTIONS, type MotionName } from "@/lib/trophies/motions";
@@ -18,7 +19,7 @@ interface Act {
   /** What is only there meanwhile, behind the rest. */
   behind?: (metal: Ramp) => string;
   /** The same, in front of the rest. */
-  front?: (metal: Ramp) => string;
+  front?: (metal: Ramp, tier: 0 | 1 | 2) => string;
   /** How far it then goes past each side, as a part of its size. */
   room?: number;
   /** A diamond does not shine meanwhile. */
@@ -28,8 +29,8 @@ interface Skin extends Act {
   title: string;
   /** Without one, it is the record of `RecordDisc`, drawn by the style sheet. */
   draw?: Draw;
-  /** What it does this time, instead of always the same. `chance`: from 0 to 1. `inARow`: how many times it has just moved, this one included. */
-  acts?: (chance: number, inARow: number) => Act;
+  /** What it does this time, instead of always the same. `chance`: from 0 to 1. `inARow`: how many times it has just moved, this one included. Then which one it is, for a skin that gives each its own. */
+  acts?: (chance: number, inARow: number, ranking: number, tier: 0 | 1 | 2) => Act;
   /** Those that start together each do their own. */
   apart?: true;
   /** The parts of the diamond one that flash when it moves, each as a white shape. */
@@ -42,24 +43,22 @@ interface Skin extends Act {
 
 const OWL_TURNS: Act = { motion: "swivel", scene: pixel.owlScene };
 const OWL_SPREADS: Act = { motion: "spread", scene: pixel.owlSpread, behind: pixel.owlWings, room: pixel.owlRoom };
-const GHOST_FLOATS: Act = { motion: "float", scene: pixel.ghostScene, behind: pixel.ghostSheets, front: pixel.ghostMouth };
-const [GHOST_LEFT, GHOST_RIGHT] = ([-1, 1] as const).map((side): Act => ({ motion: "vanish", scene: pixel.ghostVanish(side), behind: pixel.ghostFading, front: pixel.ghostMouth, room: pixel.ghostVanishRoom, calm: true })) as [Act, Act];
-const CODER_THINKS: Act = { motion: "compute", scene: pixel.coderScene };
+const [GHOST_FLOATS, GHOST_SCARES] = [false, true].map((scares): Act => ({ motion: "float", scene: pixel.ghostScene, front: pixel.ghostFlipBook(scares), room: pixel.ghostRoom })) as [Act, Act];
+/** To the left or to the right, then it scares or not. */
+const GHOST_VANISHES = ([-1, 1] as const).flatMap((side) => [true, false].map((scares): Act => ({ motion: "vanish", scene: pixel.ghostVanish(side, scares), behind: pixel.ghostFading, front: pixel.ghostMouth, room: pixel.ghostVanishRoom, calm: true })));
+/** It vanishes one time in four. Floating, it scares one time in three; coming back, two times in three. */
+const ghostActs = (chance: number) => {
+  if (chance >= 1 / 4) return chance < 1 / 2 ? GHOST_SCARES : GHOST_FLOATS;
+  const [side, scares] = [chance < 1 / 8 ? 0 : 1, (chance * 8) % 1 < 2 / 3];
+  return GHOST_VANISHES[side * 2 + (scares ? 0 : 1)]!;
+};
+/** Calm: the diamond would grow as it shines, and a robot of pixels does not swell. */
+const CODER_THINKS: Act = { motion: "compute", scene: pixel.coderScene, calm: true };
 const CODER_CRASHES: Act = { motion: "crash", scene: pixel.coderCrash, front: pixel.coderScreens, calm: true };
 const CAT_PURRS: Act = { motion: "purr", scene: charms.catScene };
 const CAT_SLEEPS: Act = { motion: "doze", scene: charms.catNap, calm: true };
 /** Strokes in a row before it has had enough. */
 const PATIENCE = 3;
-const CARDS = smooth.tarotPack.map((card): Act => ({ motion: "reveal", ...card }));
-const THE_FOOL: Act = { motion: "reveal", ...smooth.tarotFool };
-let card = 0;
-/** The fool is very rare. The others never come twice in a row, nor twice among three side by side. */
-const drawCard = (chance: number) => {
-  if (chance < 1 / 40) return THE_FOOL;
-  card = (card + (chance < 0.5 ? 1 : 2)) % CARDS.length;
-  return CARDS[card]!;
-};
-
 export const SKINS = {
   classic: { title: "Classic", motion: "turn" },
   doughnut: { title: "Doughnut", motion: "munch", draw: charms.doughnut, scene: charms.doughnutScene },
@@ -75,7 +74,7 @@ export const SKINS = {
   turntable: { title: "Turntable", motion: "play", draw: smooth.turntable, scene: smooth.turntableScene },
   dahlia: { title: "Dahlia", motion: "blossom", draw: smooth.dahlia, scene: smooth.dahliaScene },
   glass: { title: "Rose window", motion: "weave", draw: smooth.glass, scene: smooth.glassScene },
-  ghost: { title: "Little ghost", ...GHOST_FLOATS, draw: pixel.ghost, acts: (chance) => (chance < 1 / 8 ? GHOST_LEFT : chance < 1 / 4 ? GHOST_RIGHT : GHOST_FLOATS) },
+  ghost: { title: "Little ghost", ...GHOST_FLOATS, draw: pixel.ghost, acts: ghostActs },
   bauhaus: { title: "Bauhaus", motion: "arrange", draw: smooth.bauhaus, scene: smooth.bauhausScene },
   coder: { title: "Pair programmer", ...CODER_THINKS, draw: pixel.coder, acts: (chance) => (chance < 1 / 20 ? CODER_CRASHES : CODER_THINKS) },
   summer: { title: "Summer hit", motion: "play", draw: charms.summer, scene: charms.summerScene },
@@ -87,7 +86,7 @@ export const SKINS = {
   owl: { title: "Night owl", ...OWL_SPREADS, draw: pixel.owl, acts: (chance) => (chance < 1 / 3 ? OWL_TURNS : OWL_SPREADS) },
   wave: { title: "Sound wave", motion: "listen", draw: smooth.wave, scene: smooth.waveScene },
   foil: { title: "Foil sticker", motion: "gleam", draw: charms.foil, scene: charms.foilScene },
-  tarot: { title: "The arcana", motion: "reveal", draw: smooth.tarot, acts: drawCard, apart: true },
+  tarot: { title: "The arcana", motion: "reveal", draw: arcana.tarot, acts: (chance, _, ranking, tier) => ({ motion: "reveal", ...arcana.drawFrom(chance, ranking, tier) }), unique: true, apart: true },
   crown: { title: "Crown", motion: "toss", draw: pixel.crown },
   cup: { title: "Someone's home", motion: "hide", draw: smooth.cup, scene: smooth.cupScene },
   holo: { title: "Holographic", motion: "rainbow", draw: smooth.holo, scene: smooth.holoScene },
@@ -95,7 +94,7 @@ export const SKINS = {
   rosette: { title: "Banknote", motion: "weave", draw: smooth.rosette, scene: smooth.rosetteScene },
   endless: { title: "Endless groove", motion: "follow", draw: charms.endless, scene: charms.endlessScene },
   eclipse: { title: "Eclipse", motion: "pass", draw: smooth.eclipse, scene: smooth.eclipseScene },
-  look: { title: "The look", motion: "stare", draw: smooth.look, scene: smooth.lookScene },
+  look: { title: "The look", motion: "stare", draw: smooth.look, scene: smooth.lookScene, acts: smooth.lookActs },
 } satisfies Record<string, Skin>;
 export type SkinName = keyof typeof SKINS;
 
@@ -132,14 +131,14 @@ const TOGETHER = 400;
 const SOON = 5000;
 const lastActs = new Map<SkinName, { at: number; act: Act; inARow: number }>();
 /** What a trophy does this time, to ask only when it is about to. */
-export function nextAct(name: SkinName, now = performance.now()): Act {
+export function nextAct(name: SkinName, { record = "gold", ranking = 0, now = performance.now() }: { record?: RecordName; ranking?: number; now?: number } = {}): Act {
   const skin: Skin = skinNamed(name);
   if (!skin.acts) return skin;
-  if (skin.apart) return skin.acts(Math.random(), 1);
+  if (skin.apart) return skin.acts(Math.random(), 1, ranking, TIERS[record]);
   const last = lastActs.get(name);
   const together = last !== undefined && now - last.at < TOGETHER;
   const inARow = last === undefined || now - last.at > SOON ? 1 : last.inARow + (together ? 0 : 1);
-  const act = together ? last.act : skin.acts(Math.random(), inARow);
+  const act = together ? last.act : skin.acts(Math.random(), inARow, ranking, TIERS[record]);
   lastActs.set(name, { at: now, act, inARow });
   return act;
 }
@@ -153,7 +152,7 @@ export function trophyScene(name: SkinName, record: RecordName, ranking = 0, { s
   const { draw, unique } = skinNamed(name);
   if (!draw || !scene) return undefined;
   const tier = TIERS[record];
-  return address(`${behind?.(RAMPS[record]) ?? ""}${draw(RAMPS[record], tier, unique ? ranking : 0, tint)}${front?.(RAMPS[record]) ?? ""}${played(typeof scene === "function" ? scene(tier) : scene, MOTIONS[motion].ms)}<!--${times++}-->`, room);
+  return address(`${behind?.(RAMPS[record]) ?? ""}${draw(RAMPS[record], tier, unique ? ranking : 0, tint)}${front?.(RAMPS[record], tier) ?? ""}${played(typeof scene === "function" ? scene(tier) : scene, MOTIONS[motion].ms)}<!--${times++}-->`, room);
 }
 
 /** Few of them at a time, as when one turns a stone in the light. */

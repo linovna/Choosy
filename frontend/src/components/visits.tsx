@@ -7,7 +7,7 @@ import { between } from "@/lib/motion";
 import { addPerch } from "@/lib/surprises";
 
 type Visitor = {
-  /** Where the eyes come up, in % of the width of what hides them. */
+  /** Where the eyes come up, in % of the room they have over what hides them. */
   at: number;
   mood: Mood;
 };
@@ -72,7 +72,8 @@ function Eyes({ at, mood, leaving, onGone }: Visitor & Required<Leaving> & { onG
     <div
       // In a duel, the cover under the pointer grows by 2%: the eyes go up with its edge.
       className={cn(
-        "absolute inset-0 transition-[margin] duration-300 ease-out-soft",
+        // Half of their width is kept free on each side: near an edge, they would be cut.
+        "absolute inset-x-7 inset-y-0 transition-[margin] duration-300 ease-out-soft sm:inset-x-10",
         at < 50 ? "pointer-fine:group-has-[[data-cover=A]:hover]/covers:mb-[0.5%]" : "pointer-fine:group-has-[[data-cover=B]:hover]/covers:mb-[0.5%]",
       )}
     >

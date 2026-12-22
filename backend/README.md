@@ -37,7 +37,8 @@ erDiagram
 
     app_user {
         int user_id PK
-        text username UK "whatever the case"
+        text code UK "ends the address of the profile"
+        text username
         text email UK
         text password_hash
         text avatar_url "nullable"

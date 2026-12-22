@@ -66,12 +66,12 @@ export const finalQuery = queryOptions({ queryKey: ["final"], queryFn: api.final
 /** What this server offers without an account. Test accounts mean that it is in test mode. */
 export const demoQuery = queryOptions({ queryKey: ["demo"], queryFn: api.demoStatus, staleTime: Infinity });
 export const skinsQuery = queryOptions({ queryKey: ["skins"], queryFn: api.skins, staleTime: 0 });
-export const profileQuery = (username: string) =>
-  queryOptions({ queryKey: ["profile", username], queryFn: () => api.profile(username) });
-export const comparisonQuery = (username: string) =>
-  queryOptions({ queryKey: ["profile", username, "comparison"], queryFn: () => api.comparison(username) });
-export const profilePlaylistsQuery = (username: string, kind: Playlist["kind"]) =>
-  queryOptions({ queryKey: ["profile", username, kind], queryFn: () => api.profilePlaylists(username, kind) });
+export const profileQuery = (code: string) =>
+  queryOptions({ queryKey: ["profile", code], queryFn: () => api.profile(code) });
+export const comparisonQuery = (code: string) =>
+  queryOptions({ queryKey: ["profile", code, "comparison"], queryFn: () => api.comparison(code) });
+export const profilePlaylistsQuery = (code: string, kind: Playlist["kind"]) =>
+  queryOptions({ queryKey: ["profile", code, kind], queryFn: () => api.profilePlaylists(code, kind) });
 
 export function useIsSignedIn() {
   return useSyncExternalStore(

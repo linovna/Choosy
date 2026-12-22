@@ -8,8 +8,8 @@ describe("pagePattern", () => {
     ["/playlists/42/duel", "/playlists/:playlistId/duel"],
     ["/albums?q=lea", "/albums"],
     ["/albums/302127", "/albums/:albumId"],
-    ["/u/lea", "/u/:username"],
-    ["/u/lea/albums", "/u/:username/albums"],
+    ["/u/lea-7k2pr4xt", "/u/:profile"],
+    ["/u/lea-7k2pr4xt/albums", "/u/:profile/albums"],
     ["/settings?email=lea@example.com#lea", "/settings"],
     ["/unknown/lea", "/*"],
   ])("%s is counted as %s", (address, pattern) => {

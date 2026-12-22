@@ -290,13 +290,13 @@ function Progress({ playlist }: { playlist: Playlist }) {
   const { record, next, progress } = recordOf(playlist);
   return (
     <>
-      <RankingBadge playlist={playlist} className="relative bg-transparent shadow-none md:hidden" />
+      <RankingBadge playlist={playlist} className="relative size-8 sm:size-9 md:hidden" />
       <div className="flex items-center gap-3 max-md:hidden" data-tip={next && `Next: ${next.name}`}>
         <RankingProgress value={progress} towards={next?.name ?? "diamond"} className="flex-1" />
         <span className="flex w-22 shrink-0 items-center gap-1.5 text-sm text-muted-foreground tabular-nums">
           {record ? (
             <>
-              <RecordDisc record={record} ranking={playlist.playlist_id} cover={playlist.picture_med} className="size-5 shrink-0" />
+              <RecordDisc record={record} skin={playlist.record_skin ?? undefined} ranking={playlist.playlist_id} cover={playlist.picture_med} className="size-5 shrink-0" />
               <span className="first-letter:uppercase">{record}</span>
             </>
           ) : (

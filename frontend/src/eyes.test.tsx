@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { Logo } from "@/components/brand";
@@ -9,9 +9,9 @@ import { EYE_SKINS } from "@/lib/eyes";
 import { EYES, eyesOf } from "@/lib/eyes/names";
 import { MOODS, type Look } from "@/lib/mascot";
 import { WornEyes } from "@/lib/worn-skin";
-import { fakeApi, renderApp } from "@/test/render";
+import { fakeApi, playlist, renderApp } from "@/test/render";
 
-const lea: User = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_suggested: true, visibility: "public", deezer_profile_id: null, instagram: null, tiktok: null, snapchat: null };
+const lea: User = { user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_suggested: true, visibility: "public", deezer_profile_id: null, instagram: null, tiktok: null, snapchat: null };
 const skin = (name: string, over: Partial<Skin> = {}): Skin => ({ name, how: `How to get ${name}`, is_earned: true, is_new: false, ...over });
 
 test.each(Object.entries(EYE_SKINS))("%s draws every mood with real numbers", (_, { body, animate }) => {
@@ -88,5 +88,28 @@ test("a skin of the eyes is announced, then worn from its own tab", async () => 
   await act(() => userEvent.click(lava));
   expect(lava).toBeChecked();
   await waitFor(() => expect(calls.find((c) => c.key === "PUT /users/me/skin")?.body).toEqual({ skin: "eyes-lava" }));
+  vi.unstubAllGlobals();
+});
+
+test("eyes just earned take the whole window once, and are worn from there", async () => {
+  localStorage.clear();
+  let me = lea;
+  session.set("token");
+  const calls = fakeApi({
+    "GET /users/me": () => me,
+    "GET /playlists": () => [playlist({ playlist_id: 1, title: "Road trip" })],
+    "GET /skins": () => [skin("eyes", { how: null }), skin("eyes-lava", { is_new: true, how: "Earn gold on 10 albums of the 1970s" })],
+    "PUT /users/me/skin": (body) => (me = { ...me, eyes_skin: (body as { skin: string }).skin }),
+  });
+  renderApp("/");
+  expect(await screen.findByRole("heading", { name: "Lava lamp" }, { timeout: 4000 })).toBeInTheDocument();
+  expect(screen.getByText("Earn gold on 10 albums of the 1970s")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Wear them" }));
+  await waitFor(() => expect(calls.find((c) => c.key === "PUT /users/me/skin")?.body).toEqual({ skin: "eyes-lava" }));
+  await waitFor(() => expect(screen.queryByRole("heading", { name: "Lava lamp" })).not.toBeInTheDocument());
+  cleanup();
+  renderApp("/");
+  await screen.findAllByRole("link", { name: /Road trip/ });
+  expect(screen.queryByRole("heading", { name: "Lava lamp" })).not.toBeInTheDocument();
   vi.unstubAllGlobals();
 });

@@ -1,5 +1,5 @@
 import pytest
-from conftest import sign_up
+from conftest import code_of, sign_up
 from test_api import API, guest
 
 URL = f"{API}/users/me/deezer-profile"
@@ -68,7 +68,7 @@ def test_a_private_profile_is_explained_and_not_kept(client, auth, library):
 
 def test_nobody_else_sees_it(client, auth, library):
     client.put(URL, json={"deezer_id": 2529}, headers=auth)
-    seen = client.get(f"{API}/profiles", params={"username": "lea"}, headers=sign_up(client, "max"))
+    seen = client.get(f"{API}/profiles", params={"code": code_of("lea")}, headers=sign_up(client, "max"))
     assert seen.status_code == 200
     assert "2529" not in seen.text
     assert "dadbond" not in seen.text

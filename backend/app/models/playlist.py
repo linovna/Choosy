@@ -60,6 +60,8 @@ class Playlist(Base):
     cover_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Left out of the profile: only the people who rank it can open it.
     is_hidden: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
+    # The skin of its record, chosen by the owner among those they earned; without one, the skin they wear.
+    record_skin: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.current_timestamp()
     )

@@ -31,3 +31,14 @@ test("the shelf shows the best first, as a pile then with their number, and noth
   rerender(<RecordShelf records={{ gold: 0, platinum: 0, diamond: 0 }} />);
   expect(container).toBeEmptyDOMElement();
 });
+
+test("a black record before gold, then the record; the ring goes with the last one", () => {
+  const { container, rerender } = render(<RankingBadge playlist={{ placement_progress: 0, nb_rounds: 0 }} />);
+  expect(container.querySelector(".record-vinyl")).toBeInTheDocument();
+  rerender(<RankingBadge playlist={{ placement_progress: 1, nb_rounds: 5 }} />);
+  expect(container.querySelector(".record-vinyl")).not.toBeInTheDocument();
+  expect(container.querySelector(".record-gold")).toBeInTheDocument();
+  expect(container.querySelector("circle")).toBeInTheDocument();
+  rerender(<RankingBadge playlist={{ placement_progress: 1, nb_rounds: 20 }} />);
+  expect(container.querySelector("circle")).not.toBeInTheDocument();
+});

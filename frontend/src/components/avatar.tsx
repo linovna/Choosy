@@ -5,9 +5,6 @@ import { designOf, PALETTES, pathsOf, SIDE, writeDesign, type Design } from "@/l
 
 const SHOWN = 4;
 
-/** A username can hold any character. */
-export const profilePath = (username: string) => `/u/${encodeURIComponent(username)}`;
-
 /** The drawing, at any size: sharp pixels, and no request. */
 export const PixelAvatar = memo(function PixelAvatar({ design, className }: { design: Design; className?: string }) {
   return (

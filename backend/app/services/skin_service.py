@@ -18,7 +18,7 @@ from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
 from app.models.user_skin import UserSkin
 from app.schemas.skins import SkinPublic
 from app.services.friend_service import friends_of
-from app.services.playlist_service import accessible_to, ranked_by_friends
+from app.services.playlist_service import PlaylistService, accessible_to, ranked_by_friends
 
 
 class SkinService:
@@ -58,6 +58,11 @@ class SkinService:
             user.record_skin = None
         if user.eyes_skin not in kept:
             user.eyes_skin = None
+        db.execute(
+            update(Playlist)
+            .where(Playlist.user_id == user.user_id, Playlist.record_skin.not_in([CLASSIC, *kept]))
+            .values(record_skin=None)
+        )
         db.commit()
 
     def choose(self, db: Session, *, user: AppUser, skin: str) -> AppUser:
@@ -70,6 +75,17 @@ class SkinService:
         db.commit()
         db.refresh(user)
         return user
+
+    def choose_for(self, db: Session, *, user: AppUser, playlist_id: int, skin: str | None) -> None:
+        """The skin of one record, which its owner chooses for everyone who sees it. None: the one they wear."""
+        playlist = PlaylistService().get_owned_playlist(db, user_id=user.user_id, playlist_id=playlist_id)
+        if skin is not None and skin != CLASSIC:
+            if skin not in SKINS:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Not a skin of records")
+            if skin not in self._owned(db, user.user_id):
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You haven't earned this skin yet")
+        playlist.record_skin = skin
+        db.commit()
 
     @staticmethod
     def _give(db: Session, user_id: int, names: Iterable[str]) -> None:
@@ -172,8 +188,9 @@ class SkinService:
             has_old=any(day.year < OLD for day in dated),
             has_summer=any(6 <= day.month <= 8 for day in dated),
             has_all_winners=any(all(song.wins for song in songs[p.playlist_id]) for p in albums),
-            has_shared_favourite=in_common > 0,
-            favourites_in_common=in_common,
+            has_shared_favourite=bool(in_common),
+            favourites_in_common=len(in_common),
+            friends_alike=len({friend for friend, *_ in in_common}),
             has_own_avatar=user.avatar_design is not None,
             has_deezer=user.deezer_profile_id is not None,
             played_at_night=played_at_night,
@@ -197,8 +214,10 @@ class SkinService:
         return songs
 
     @staticmethod
-    def _favourites_in_common(db: Session, user: AppUser, gold: list[Playlist], songs: dict[int, list[Row]]) -> int:
-        """How many times a friend has the same first song on something both finished, as far as this person may see."""
+    def _favourites_in_common(
+        db: Session, user: AppUser, gold: list[Playlist], songs: dict[int, list[Row]]
+    ) -> set[tuple[int, str, int]]:
+        """The friends with the same first song, and on what both finished, as far as this person may see."""
         favourites = {(p.kind, p.deezer_id): songs[p.playlist_id][0].track_id for p in gold if songs[p.playlist_id]}
         same = or_(
             Playlist.album_id.in_([p.album_id for p in gold if p.album_id]),
@@ -208,10 +227,8 @@ class SkinService:
             select(Playlist).where(ranked_by_friends(user), same, Playlist.nb_rounds >= RECORDS["gold"])
         ).all()
         first = SkinService._songs(db, theirs)
-        return len(
-            {
-                (p.user_id, p.kind, p.deezer_id)
-                for p in theirs
-                if first[p.playlist_id] and first[p.playlist_id][0].track_id == favourites.get((p.kind, p.deezer_id))
-            }
-        )
+        return {
+            (p.user_id, p.kind, p.deezer_id)
+            for p in theirs
+            if first[p.playlist_id] and first[p.playlist_id][0].track_id == favourites.get((p.kind, p.deezer_id))
+        }

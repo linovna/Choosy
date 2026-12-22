@@ -10,7 +10,8 @@ class UserSummary(BaseModel):
     """What other people see of an account: never its email address."""
 
     user_id: int
-    username: str
+    code: str = Field(description="What the address of their profile ends with")
+    username: str = Field(description="Others may have the same")
     avatar_url: str | None = Field(default=None, description="Their photo")
     avatar_design: str | None = Field(default=None, description="What draws their avatar when there is no photo")
     record_skin: str | None = Field(default=None, description="What their records look like")
@@ -45,7 +46,7 @@ class FriendTaste(BaseModel):
 
 
 class FriendRequest(BaseModel):
-    username: str = Field(..., min_length=1, max_length=50)
+    code: str
 
 
 class AddMemberRequest(BaseModel):

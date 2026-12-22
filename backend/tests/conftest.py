@@ -1,5 +1,6 @@
 import os
 import time
+from contextlib import contextmanager
 
 os.environ["DATABASE_URL"] = "sqlite+pysqlite:///:memory:"
 os.environ["JWT_SECRET_KEY"] = "test-secret-key-that-is-long-enough-for-hs256"
@@ -11,13 +12,14 @@ import bcrypt
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, event, text
+from sqlalchemy import create_engine, event, select, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
+from app.models import AppUser
 from app.services import demo_service, preview_service
 from app.services.deezer_service import DeezerService
 
@@ -198,6 +200,12 @@ def sign_up(client: TestClient, name: str) -> dict[str, str]:
     # Sign-up gives a random name: the tests need a known one.
     assert client.patch("/api/v1/users/me", json={"username": name}, headers=headers).status_code == 200
     return headers
+
+
+def code_of(name: str) -> str:
+    """What the address of this person's profile ends with. One person a name, in most tests."""
+    with contextmanager(app.dependency_overrides[get_db])() as db:
+        return db.scalar(select(AppUser.code).where(AppUser.username == name)) or "nobody"
 
 
 @pytest.fixture

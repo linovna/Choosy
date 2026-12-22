@@ -1,5 +1,5 @@
 import pytest
-from conftest import sign_up
+from conftest import code_of, sign_up
 from sqlalchemy import select
 from test_accounts import delete_account
 from test_api import API, answer, import_playlist, play, ranking, refitted, undo
@@ -9,7 +9,7 @@ from app.models import Comparison
 
 
 def ask(client, auth, username):
-    return client.post(f"{API}/friends", json={"username": username}, headers=auth)
+    return client.post(f"{API}/friends", json={"code": code_of(username)}, headers=auth)
 
 
 def my_id(client, auth) -> int:
@@ -104,7 +104,7 @@ def test_discreet_people_only_answer_to_their_exact_name(client, auth, max_auth,
 
 
 def test_a_request_is_accepted(client, auth, max_auth):
-    assert ask(client, auth, " max ").status_code == 200
+    assert ask(client, auth, "max").status_code == 200
     assert names(client, auth) == {"friends": [], "received": [], "sent": ["max"]}
     assert names(client, max_auth) == {"friends": [], "received": ["lea"], "sent": []}
 
@@ -146,7 +146,7 @@ def test_emails_stay_private(client, auth, max_auth, shared):
         "/playlists",
         f"/playlists/{shared}",
         f"/playlists/{shared}/members",
-        "/profiles?username=lea",
+        f"/profiles?code={code_of('lea')}",
     ):
         assert "@" not in client.get(f"{API}{path}", headers=max_auth).text, path
 

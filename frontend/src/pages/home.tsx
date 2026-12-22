@@ -21,9 +21,12 @@ import { orReload } from "@/lib/load-app";
 import { nextUp } from "@/lib/next-up";
 import { playlistsQuery, toRankQuery } from "@/lib/queries";
 import { countRecords } from "@/lib/ranking";
+import { useEyesWon } from "@/lib/eyes-won";
 
 // With its long list of albums, only for those who have none. Imported from here, it shares the code already loaded.
 const FirstAlbums = lazy(async () => ({ default: (await orReload(import("@/components/first-albums"))).FirstAlbums }));
+// With the animation library, which only the duel loads otherwise: for the rare eyes just earned.
+const EyesWon = lazy(async () => ({ default: (await orReload(import("@/components/eyes-won"))).EyesWon }));
 // The same list, for another use: nothing above waits for it.
 const ForYou = lazy(async () => ({ default: (await orReload(import("@/components/for-you"))).ForYou }));
 
@@ -42,9 +45,17 @@ export function HomePage() {
   const [left, setLeft] = useState<string>();
   const picking = playlists?.length === 0 || left === visit;
 
+  // Where the skins just earned are named.
+  const eyesWon = useEyesWon(!picking && !!playlists);
+
   return (
     <>
       <title>Choosy</title>
+      {eyesWon.eyes && (
+        <Suspense>
+          <EyesWon eyes={eyesWon.eyes} how={eyesWon.how} onClose={eyesWon.done} />
+        </Suspense>
+      )}
       {!picking && (
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pt-4 pb-5 lg:pt-0">
           <h1 className="text-3xl">Up next</h1>

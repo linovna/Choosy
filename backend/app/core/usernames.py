@@ -39,7 +39,5 @@ SECOND_WORDS = (
 )
 
 
-def draw_username(*, numbered: bool = False) -> str:
-    """Two words, and a number when the words alone are often taken."""
-    name = f"{secrets.choice(FIRST_WORDS)} {secrets.choice(SECOND_WORDS)}"
-    return f"{name} {secrets.randbelow(9998) + 2}" if numbered else name
+def draw_username() -> str:
+    return f"{secrets.choice(FIRST_WORDS)} {secrets.choice(SECOND_WORDS)}"

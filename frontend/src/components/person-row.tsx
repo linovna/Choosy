@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { Avatar, profilePath } from "@/components/avatar";
+import { Avatar } from "@/components/avatar";
 import type { Person } from "@/lib/api";
+import { profilePath } from "@/lib/profile-path";
 
 interface PersonRowProps {
   person: Person;
@@ -15,7 +16,7 @@ interface PersonRowProps {
 }
 
 /** Someone in a list. The whole row is the link, and its highlight goes 0.75rem past the list on each side: a list that scrolls leaves it that room. */
-export function PersonRow({ person, detail, to = profilePath(person.username), onOpen, children }: PersonRowProps) {
+export function PersonRow({ person, detail, to = profilePath(person), onOpen, children }: PersonRowProps) {
   return (
     <li className="relative -mx-3 flex items-center gap-3 rounded-2xl px-3 py-2 transition-colors hover:bg-foreground/10">
       <Link

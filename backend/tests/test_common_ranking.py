@@ -112,14 +112,14 @@ def test_the_common_ranking_of_an_album(client, fans, session_factory):
     found = [t["score"] for t in body["tracks"]]
     assert found == sorted(found, reverse=True) and found[2] == pytest.approx(0.5)
     # A few points apart: nobody could tell them apart, and the page says so.
-    assert len({t["tie_group"] for t in body["tracks"]}) == 1 and body["one_in"] is None and body["nb_favourites"] == 0
+    assert len({t["tie_group"] for t in body["tracks"]}) == 1 and body["nb_favourites"] == 0
 
 
 def test_the_favourite_of_everyone_stands_out(client, fans, session_factory):
     for _, playlist_id in fans:
         rate(session_factory, playlist_id, {1: 1500, 2: 830, 3: 810, 4: 790, 5: 770})
     body = album(client, fans[0][0]).json()
-    assert body["one_in"] >= 20 and body["nb_favourites"] == 1
+    assert body["nb_favourites"] == 1
     assert body["tracks"][0]["tie_group"] is None and body["tracks"][0]["score"] > 0.9
 
 

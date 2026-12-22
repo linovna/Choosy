@@ -1,5 +1,5 @@
 import pytest
-from conftest import deezer_track, sign_up
+from conftest import code_of, deezer_track, sign_up
 from sqlalchemy import update
 from test_api import API, guest, import_playlist, play
 from test_social import add, ask, my_id
@@ -16,7 +16,7 @@ def befriend(client, a, b) -> None:
 
 
 def profile(client, auth, username) -> dict:
-    res = client.get(f"{API}/profiles", params={"username": username}, headers=auth)
+    res = client.get(f"{API}/profiles", params={"code": code_of(username)}, headers=auth)
     assert res.status_code == 200, res.text
     return res.json()
 
@@ -32,7 +32,7 @@ def hide(client, auth, playlist_id, is_hidden=True) -> None:  # noqa: F811
 
 
 def listed(client, auth, username, kind="playlist"):
-    return client.get(f"{API}/profiles/playlists", params={"username": username, "kind": kind}, headers=auth)
+    return client.get(f"{API}/profiles/playlists", params={"code": code_of(username), "kind": kind}, headers=auth)
 
 
 def rate(session_factory, playlist_id, ratings, matches=5, doubt=60) -> None:  # noqa: F811
@@ -93,6 +93,7 @@ def test_who_can_look(client, auth, people, playlist_id, visibility, readers, is
         else:
             user = {
                 "user_id": my_id(client, auth),
+                "code": code_of("lea"),
                 "username": "lea",
                 "avatar_url": None,
                 "avatar_design": None,
@@ -137,6 +138,7 @@ def test_profile(client, auth, people, playlist_id, session_factory):  # noqa: F
     body = profile(client, people["zoe"], "lea")
     assert body["user"] == {
         "user_id": my_id(client, auth),
+        "code": code_of("lea"),
         "username": "lea",
         "avatar_url": None,
         "avatar_design": None,
@@ -172,7 +174,7 @@ def test_relations(client, auth, people):
 def test_profiles_and_guests(client, auth, deezer):
     headers = guest(client)
     name = client.get(f"{API}/users/me", headers=headers).json()["username"]
-    get = lambda who, username: client.get(f"{API}/profiles", params={"username": username}, headers=who)  # noqa: E731
+    get = lambda who, username: client.get(f"{API}/profiles", params={"code": code_of(username)}, headers=who)  # noqa: E731
     assert get(headers, "lea").status_code == 403
     [sample] = client.get(f"{API}/playlists", headers=headers).json()
     url = f"{API}/playlists/{sample['playlist_id']}"
@@ -182,10 +184,10 @@ def test_profiles_and_guests(client, auth, deezer):
     assert get(auth, "nobody").status_code == 404
 
 
-@pytest.mark.parametrize("name", ["a/b c", "me", "é?&#%"])
-def test_any_username_has_a_profile(client, auth, name):
-    client.patch(f"{API}/users/me", json={"username": name}, headers=auth)
-    assert profile(client, auth, name)["user"]["username"] == name
+def test_a_profile_keeps_its_address_when_its_owner_changes_name(client, auth, people):
+    code = code_of("tom")
+    client.patch(f"{API}/users/me", json={"username": "Thomas"}, headers=people["tom"])
+    assert client.get(f"{API}/profiles", params={"code": code}, headers=auth).json()["user"]["username"] == "Thomas"
 
 
 def test_accepting_a_request_opens_a_profile_for_friends(client, auth, people):
@@ -225,7 +227,7 @@ def test_a_full_profile(client, auth, people, deezer):
 
 
 def comparison(client, auth, username) -> dict | None:
-    res = client.get(f"{API}/profiles/comparison", params={"username": username}, headers=auth)
+    res = client.get(f"{API}/profiles/comparison", params={"code": code_of(username)}, headers=auth)
     assert res.status_code == 200, res.text
     return res.json()
 
@@ -286,7 +288,7 @@ def test_compatibility_does_not_reveal_a_hidden_playlist(client, auth, people, d
 def test_who_can_compare(client, auth, people):
     assert comparison(client, auth, "lea") is None, "with oneself"
     show_to(client, people["tom"], "private")
-    res = client.get(f"{API}/profiles/comparison", params={"username": "tom"}, headers=auth)
+    res = client.get(f"{API}/profiles/comparison", params={"code": code_of("tom")}, headers=auth)
     assert res.status_code == 403
 
 

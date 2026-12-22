@@ -86,7 +86,7 @@ function Other({ playlist }: { playlist: Playlist }) {
           {plural(duelsLeft(playlist), "duel")} to {next?.name}
         </p>
       </div>
-      <RankingBadge playlist={playlist} className="relative mr-0.5 shrink-0 bg-transparent shadow-none" />
+      <RankingBadge playlist={playlist} className="relative mr-0.5 size-8 shrink-0 sm:size-9" />
     </li>
   );
 }

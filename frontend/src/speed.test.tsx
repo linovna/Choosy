@@ -10,8 +10,8 @@ import { fakeApi, playlist, renderApp, renderWithClient, track } from "@/test/re
 // Called once by each row of the track list.
 vi.mock("@/lib/format", { spy: true });
 
-const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
-const max = { user_id: 2, username: "max", avatar_url: null, avatar_design: null, record_skin: null };
+const lea = { user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
+const max = { user_id: 2, code: "maxcode", username: "max", avatar_url: null, avatar_design: null, record_skin: null };
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const row = (id: number) => ({ track: track(id), elo_rating: 900 - id, matches_played: 6, wins: 3, losses: 2, draws: 1 });
 
@@ -26,7 +26,7 @@ function setup(path: string, { tracks = 3, over = {} as Partial<Playlist> } = {}
   let rows = Array.from({ length: tracks }, (_, i) => row(i + 1));
   let gone = false;
   const missing = () => Response.json({ detail: "Playlist not found" }, { status: 404 });
-  const members = [{ user_id: 1, username: "lea", avatar_url: null, avatar_design: null, record_skin: null, is_owner: true, nb_comparisons: 6 }];
+  const members = [{ user_id: 1, code: "leacode", username: "lea", avatar_url: null, avatar_design: null, record_skin: null, is_owner: true, nb_comparisons: 6 }];
   const calls = fakeApi({
     "GET /users/me": () => lea,
     "GET /friends": () => ({ friends: [max], received: [], sent: [] }),
@@ -223,7 +223,7 @@ describe("a change made while something else moves", () => {
 
   test("adding a friend does not make an old number of duels look fresh", async () => {
     let duels = 6;
-    const members = [{ user_id: 1, username: "lea", avatar_url: null, avatar_design: null, record_skin: null, is_owner: true, nb_comparisons: 6 }];
+    const members = [{ user_id: 1, code: "leacode", username: "lea", avatar_url: null, avatar_design: null, record_skin: null, is_owner: true, nb_comparisons: 6 }];
     const current = () => playlist({ nb_comparisons: duels, placement_progress: duels / 10, nb_members: members.length - 1 });
     fakeApi({
       ...base,

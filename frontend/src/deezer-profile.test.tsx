@@ -21,7 +21,7 @@ const PROFILE = {
 /** Someone who already ranks the first album. `known`: their profile is already remembered. */
 function setup(path: string, { known = true, refused = [] as string[] } = {}) {
   const calls = fakeApi({
-    "GET /users/me": () => ({ user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, deezer_profile_id: known ? 2529 : null }),
+    "GET /users/me": () => ({ user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, deezer_profile_id: known ? 2529 : null }),
     "GET /playlists": () => [playlist({ playlist_id: 1, kind: "album", deezer_id: 1, title: "Album 1" })],
     "GET /users/me/deezer-profile": () => PROFILE,
     "PUT /users/me/deezer-profile": () => PROFILE,
