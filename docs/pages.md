@@ -155,9 +155,10 @@ Everything one ranks, shared playlists included, with its figures: as much as po
   platinum. The header of the list sorts it, or a menu where there is none. Choosing the same order again reverses it.
 - Filters and order are in the address, so that Back finds them again.
 
-The bottom right corner of each cover says how far its ranking is, here, on the home page and on profiles: an empty ring before the first duel, a ring that
-fills up, then its [record](ranking-rules.md#records), gold, platinum or diamond, in the [skin](#collection) one wears. A thin ring around
-the record fills up to the next one, a step each time every track has played once more. The figure shows with the mouse over the card.
+The bottom right corner of each cover, cut out to make room for it, says how far its ranking is, here, on the home page and on profiles: a
+black record in a ring that fills up, then its [record](ranking-rules.md#records), gold, platinum or diamond, in the [skin](#collection) one
+wears. The ring then fills up again to the next one, a step each time every track has played once more; around a diamond, there is none
+left. The figure shows with the mouse over the card.
 
 ## Import from a Deezer profile
 

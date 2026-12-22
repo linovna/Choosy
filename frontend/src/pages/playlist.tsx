@@ -20,7 +20,7 @@ import { RecordSkinDialog } from "@/components/record-skin-dialog";
 import { SharedRanking, useTogether } from "@/components/shared-ranking";
 import { RankCover } from "@/components/rank-cover";
 import { RANK_BUTTON, RankEyes } from "@/components/rank-button";
-import { RankingBadge } from "@/components/ranking-badge";
+import { COVER_NOTCH, NOTCH_BADGE, RankingBadge } from "@/components/ranking-badge";
 import { TieBracket, TieLegend, tiesOf } from "@/components/ties";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
@@ -202,17 +202,17 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
           <div className="group relative self-start sm:row-span-2">
             <Perch />
             {role === "viewer" ? (
-              <Cover src={playlist.picture_big ?? playlist.picture_med} className="w-28 shadow-2xl sm:w-36" />
+              <Cover src={playlist.picture_big ?? playlist.picture_med} className={cn("w-28 sm:w-36", COVER_NOTCH)} />
             ) : (
-              <RankCover playlist={playlist} isRepeated coverClassName="w-28 shadow-2xl sm:w-36" />
+              <RankCover playlist={playlist} isRepeated coverClassName={cn("w-28 sm:w-36", COVER_NOTCH)} />
             )}
-            <RankingBadge ref={badge} playlist={playlist} skin={role === "viewer" ? playlist.owner.record_skin : undefined} className="-right-2.5 -bottom-2.5" />
+            <RankingBadge ref={badge} playlist={playlist} skin={role === "viewer" ? playlist.owner.record_skin : undefined} className={NOTCH_BADGE} />
             {canDress && (
               <button
                 type="button"
                 onClick={() => setDressing(true)}
                 aria-label="Skin of the record"
-                className="absolute -right-2.5 -bottom-2.5 size-10 cursor-pointer rounded-full transition-transform hover:scale-110 sm:size-11"
+                className={cn(NOTCH_BADGE, "cursor-pointer rounded-full")}
               />
             )}
           </div>

@@ -7,6 +7,7 @@ import { useCoverTint } from "@/lib/cover-tint";
 import { compact, percent, plural } from "@/lib/format";
 import { RECORD_NAMES, recordOf } from "@/lib/ranking";
 import { nextAct, skinNamed, skinOf, trophyFacets, trophyScene, trophyUrl } from "@/lib/trophies";
+import { fitted } from "@/lib/trophies/fits";
 import { isMoving, play, stop } from "@/lib/trophies/motions";
 import { WornSkin } from "@/lib/worn-skin";
 
@@ -15,7 +16,6 @@ const DISCS: Record<RecordName, string> = {
   platinum: "record-platinum",
   diamond: "record-iridescent",
 };
-const STROKES: Record<RecordName, string> = { gold: "stroke-gold", platinum: "stroke-platinum", diamond: "stroke-diamond" };
 
 interface RecordDiscProps {
   record: RecordName;
@@ -126,55 +126,56 @@ interface RankingBadgeProps {
   ref?: Ref<HTMLDivElement>;
 }
 
+/** Out of the 20 of the drawing below: the skin keeps the same distance from the ring, whatever its shape. */
+const RING = 18.4;
+const INSIDE = 16.1;
+/** With no ring left to fill, a diamond takes its place. */
+const WITHOUT_RING = 18.6;
+
 /**
- * How far a ranking is, in a corner of its cover: an empty ring to fill, then a gold record once every track is placed,
- * with a thin ring around it that fills up to the next record. The figure shows when the mouse is over the card, which
- * must be a `group`.
+ * How far a ranking is: a ring that fills up around a black record, which becomes a gold one once every track is placed. The
+ * ring then starts again, up to the next record. The figure shows when the mouse is over the card, which must be a `group`.
+ * On a cover, it goes in the corner cut out by `COVER_NOTCH`.
  */
 export function RankingBadge({ playlist, skin: given, className, ref }: RankingBadgeProps) {
   const worn = use(WornSkin);
   const skin = playlist.record_skin ?? given;
-  const { draw } = skinNamed(skinOf(skin === undefined ? worn : skin));
   const { record, next, progress } = recordOf(playlist);
   const label = record ? `${record} record` : progress > 0 ? `${percent(progress)} ranked` : "Not ranked yet";
-  const [radius, width] = record ? [17.5, 2] : [14, 4];
+  const radius = (next ? INSIDE : WITHOUT_RING) / 40;
   return (
-    <div
-      ref={ref}
-      role="img"
-      aria-label={label}
-      className={cn("pointer-events-none absolute grid size-10 place-items-center rounded-full bg-page shadow-lg sm:size-11", className)}
-    >
-      <svg viewBox="-20 -20 40 40" className="absolute inset-0 size-full -rotate-90" fill="none" strokeWidth={width}>
-        {!record && <circle r={radius} className="stroke-foreground/25" />}
-        {next && progress > 0 && (
-          <circle
-            r={radius}
-            pathLength={1}
-            strokeLinecap="round"
-            strokeDasharray={`${progress} 1`}
-            className={record ? STROKES[next.name] : "stroke-primary"}
-          />
-        )}
-      </svg>
+    <div ref={ref} role="img" aria-label={label} className={cn("pointer-events-none grid place-items-center", className)}>
+      {next && (
+        <svg viewBox="-20 -20 40 40" className="absolute inset-0 size-full -rotate-90" fill="none" strokeWidth={2.2}>
+          <circle r={RING} className="stroke-primary/40" />
+          {progress > 0 && <circle r={RING} pathLength={1} strokeLinecap="round" strokeDasharray={`${progress} 1`} className="stroke-primary" />}
+        </svg>
+      )}
       {record ? (
-        <RecordDisc
-          record={record}
-          skin={skin}
-          ranking={playlist.playlist_id}
-          cover={playlist.picture_med}
-          className={draw ? "size-[88%]" : "size-4/5"}
-        />
+        <span className="absolute" style={fitted(skinOf(skin === undefined ? worn : skin), record, radius)}>
+          <RecordDisc record={record} skin={skin} ranking={playlist.playlist_id} cover={playlist.picture_med} className="size-full" />
+        </span>
       ) : (
-        progress > 0 && (
-          <span aria-hidden className="text-[0.625rem] font-semibold tabular-nums opacity-0 transition-opacity group-hover:opacity-100">
-            {Math.floor(progress * 100)}
-          </span>
-        )
+        <>
+          <span
+            aria-hidden
+            className={cn("record-vinyl absolute rounded-full transition-opacity", progress > 0 && "group-hover:opacity-0")}
+            style={fitted("classic", "gold", radius)}
+          />
+          {progress > 0 && (
+            <span aria-hidden className="relative text-[0.6875rem] font-semibold tabular-nums opacity-0 transition-opacity group-hover:opacity-100">
+              {Math.floor(progress * 100)}
+            </span>
+          )}
+        </>
       )}
     </div>
   );
 }
+
+/** The place of the badge on a cover, and the cover cut out around it. The two go together. */
+export const NOTCH_BADGE = "absolute right-0 bottom-0 size-10 sm:size-12";
+export const COVER_NOTCH = "cover-notch-10 sm:cover-notch-12";
 
 /** As many discs as records, up to a small pile; beyond, their number goes with it. */
 const MOST_DISCS = 3;
