@@ -59,6 +59,11 @@ Rien à faire avant que la base approche la limite de l'offre de Neon. Estimatio
 qui ont chacune joué 1 000 duels et classé 800 titres, soit 0,4 Mo par personne. Un duel prend environ 190 octets, index compris,
 et les duels font près de la moitié du total.
 
+- **vérifier que les genres ne forment pas des îlots**, avant de construire un classement général : deux albums ne se comparent que si des
+  duels les relient, dans une playlist qui les mélange ou dans une finale. À mesurer : la part des albums reliés entre eux, et celle des
+  personnes qui ont une playlist de plusieurs genres. En simulation, avec 1 000 personnes et sans finale, 10 % d'entre elles donnent 83 % des paires de
+  genres différents dans le bon ordre, 20 % en donnent 87 %, et aucune 68 %. Si les liens manquent : des duels entre deux sources, écartés du mix pour
+  l'instant parce qu'ils n'y feraient avancer aucun classement
 - **planifier l'apprentissage des goûts** (`scripts/learn_tastes.py`) avant 2 000 personnes : au-delà, la [carte des
   goûts](ranking/vectors.md#cost-and-limits) ne se renouvelle plus toute seule. Vercel Schedules est à étudier
 - **comptes inactifs** : décider s'il faut les supprimer, après combien de temps et avec quel avertissement. Rien ne le fait
