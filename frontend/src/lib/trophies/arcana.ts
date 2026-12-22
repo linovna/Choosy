@@ -3,7 +3,7 @@
  * the same; each time the pointer comes, it turns over and another card of the pack shows for a moment.
  */
 import { circle, defs, eye, grain, group, hidden, INK, LILAC, line, linear, part, path, polar, polygon, PURPLE, radial, type Draw, type Ramp, repeat, shadow, sparkle, star, stroke, times, TURN } from "@/lib/trophies/draw";
-import { move, type Scene } from "@/lib/trophies/scene";
+import { morph, move, type Scene } from "@/lib/trophies/scene";
 
 /** The middle of a card, where its picture is. */
 const [CX, CY] = [48, 46];
@@ -95,16 +95,33 @@ const MOON: Arcanum = {
   },
   scene: { face: move(`${CX}px ${CY}px`, "translateX(2.5px) rotate(4deg)", "translateX(-2.5px) rotate(-4deg)", "translateX(1px) rotate(2deg)"), twinkles: { frames: "0%,100%{opacity:1}30%,70%{opacity:.25}50%{opacity:1}" } },
 };
-/** The star as before, engraved: eight points of metal around eight of purple, a white heart. */
+/** The star: eight points of metal around eight of purple, a white heart. It draws the light in, holds it, then bursts. */
 // V · L’étoile
+const BURST = 40;
 const STAR: Arcanum = {
   mark: numbered("V"),
-  picture: () =>
-    part("glow", circle(CX, CY, 17, LILAC, 'opacity=".22"')) +
-    star(CX, CY, 25, "url(#b)", 8, 0.42).replace("/>", ` ${ink}/>`) + part("starHeart", star(CX, CY, 13, PURPLE, 8, 0.42).replace("/>", ` ${ink}/>`) + circle(CX, CY, 3, "#fff")) +
-    part("twinkles", sparkle(29, 26, 5, LILAC) + sparkle(67, 26, 5, LILAC) + sparkle(66, 66, 3, "#fff") + sparkle(30, 66, 2.6, "#fff")),
-  // Only its heart beats, and the light around it.
-  scene: { starHeart: move(`${CX}px ${CY}px`, "scale(1.16)", "none", "scale(1.16)"), glow: move(`${CX}px ${CY}px`, "scale(1.4)", "none", "scale(1.4)"), twinkles: { frames: "0%,100%{opacity:1}25%,75%{opacity:.2}50%{opacity:1}" } },
+  picture: () => {
+    const between = (i: number) => ((i + 0.5) / 8) * TURN;
+    return part("glow", circle(CX, CY, 17, LILAC, 'opacity=".22"')) +
+      group('clip-path="url(#in)"', [0, 1].map((i) => hidden(`wave${i}`, circle(CX, CY, 20, "none", `stroke="${i ? LILAC : "#fff"}" stroke-width="${i ? 1.6 : 0.9}"`))).join("") +
+        times(8, (i) => hidden(`mote${i % 2}`, sparkle(...polar(31, between(i), CX, CY), i % 2 ? 2 : 2.8, i % 2 ? LILAC : "#fff"))).join("") +
+        times(8, (i) => hidden(`spark${i % 2}`, sparkle(...polar(12, between(i), CX, CY), i % 2 ? 2.6 : 3.6, i % 2 ? "#fff" : LILAC))).join("")) +
+      part("star", star(CX, CY, 25, "url(#b)", 8, 0.42).replace("/>", ` ${ink}/>`) + part("starHeart", star(CX, CY, 13, PURPLE, 8, 0.42).replace("/>", ` ${ink}/>`) + circle(CX, CY, 3, "#fff"))) +
+      hidden("flare", star(CX, CY, 27, "#fff", 4, 0.07) + circle(CX, CY, 6, "#fff", 'opacity=".7"')) +
+      part("twinkles", sparkle(29, 26, 5, LILAC) + sparkle(67, 26, 5, LILAC) + sparkle(66, 66, 3, "#fff") + sparkle(30, 66, 2.6, "#fff"));
+  },
+  scene: {
+    // Light falls into it, in two flights, as it gathers itself.
+    ...Object.fromEntries([0, 1].map((i) => [`mote${i}`, { origin: `${CX}px ${CY}px`, frames: `0%,${17 + i * 5}%{opacity:0;transform:scale(1.05);animation-timing-function:ease-in}${22 + i * 5}%{opacity:1;animation-timing-function:ease-in}${33 + i * 5}%,100%{opacity:0;transform:scale(.12)}` }])),
+    star: { origin: `${CX}px ${CY}px`, frames: `0%,17%{transform:none}36%{transform:scale(.8)}${BURST - 1}%{transform:scale(.78);animation-timing-function:ease-out}${BURST + 4}%{transform:scale(1.14)}${BURST + 11}%{transform:scale(.96)}${BURST + 18}%{transform:scale(1.03)}${BURST + 25}%,100%{transform:none}` },
+    starHeart: { origin: `${CX}px ${CY}px`, frames: `0%,17%{transform:none}${BURST - 1}%{transform:scale(.7);animation-timing-function:ease-out}${BURST + 5}%{transform:scale(1.3)}${BURST + 16}%{transform:scale(.94)}${BURST + 25}%,100%{transform:none}` },
+    glow: { origin: `${CX}px ${CY}px`, frames: `0%,17%{transform:none;opacity:1}${BURST - 1}%{transform:scale(.6);opacity:.5;animation-timing-function:ease-out}${BURST + 5}%{transform:scale(1.7);opacity:2}${BURST + 26}%,100%{transform:none;opacity:1}` },
+    // Then it all comes out at once: a flash in a cross, two waves, sparks between the points.
+    flare: { origin: `${CX}px ${CY}px`, frames: `0%,${BURST - 1}%{opacity:0;transform:scale(.1);animation-timing-function:ease-out}${BURST + 3}%{opacity:1;transform:scale(1.15)}${BURST + 14}%,100%{opacity:0;transform:scale(.75)}` },
+    ...Object.fromEntries([0, 1].map((i) => [`wave${i}`, { origin: `${CX}px ${CY}px`, frames: `0%,${BURST + i * 4}%{opacity:0;transform:scale(.3);animation-timing-function:ease-out}${BURST + 1 + i * 4}%{opacity:1;transform:scale(.4);animation-timing-function:ease-out}${BURST + 22 + i * 4}%,100%{opacity:0;transform:scale(1.9)}` }])),
+    ...Object.fromEntries([0, 1].map((i) => [`spark${i}`, { origin: `${CX}px ${CY}px`, frames: `0%,${BURST}%{opacity:0;transform:none;animation-timing-function:ease-out}${BURST + 2}%{opacity:1}${BURST + 15 + i * 5}%{opacity:1;transform:scale(${2.1 - i * 0.35})}${BURST + 34 + i * 4}%,100%{opacity:0;transform:scale(${2.3 - i * 0.35})}` }])),
+    twinkles: { frames: `0%,17%{opacity:1}34%,${BURST}%{opacity:.1}${BURST + 6}%{opacity:1}62%{opacity:.35}70%,100%{opacity:1}` },
+  },
 };
 // II · Saturne
 const PLANET: Arcanum = {
@@ -182,54 +199,137 @@ const JUPITER: Arcanum = {
     ...Object.fromEntries([-4, 3.5, -3.5, 4].map((d, i) => { const a = (-14 * Math.PI) / 180; return [`moon${i}`, move(`${CX}px ${CY}px`, `translate(${(d * Math.cos(a)).toFixed(1)}px,${(d * Math.sin(a)).toFixed(1)}px)`, "none")]; })),
   },
 };
-/** A neutron star: tiny, dense and blinding, held in the loops of its magnetic field, its two beams leaving from its magnetic poles.
- * Those are tilted from the axis it spins on, so the beams sweep round it as a lighthouse's, and it flashes each time one of them
- * faces us. The turn is drawn by squeezing the field from side to side. */
+/**
+ * A neutron star: tiny, dense, held in the cage of its magnetic field. Its two beams leave from its magnetic poles, which are not on the
+ * axis it spins on, so that they sweep the sky as a lighthouse does. All of it is really turned, in space, then drawn as seen from a
+ * little above: once a turn a beam passes in front of us, and it flashes.
+ */
 // VI · L’étoile à neutrons
+type Space = readonly [x: number, y: number, z: number];
+const SPINS = 2;
+/** How many moments of a scene are computed; what is between two is a straight line. */
+const MOMENTS = 56;
+/** From the frame of its magnetic poles, `y` going up, to the one of the card, at this part of the scene. `z` comes to us. */
+const inSpace = ([x, y, z]: Space, t: number): Space => {
+  const [tilt, spin, above] = [-0.55, t * SPINS * TURN, 0.45];
+  const [x1, y1] = [x * Math.cos(tilt) + y * Math.sin(tilt), y * Math.cos(tilt) - x * Math.sin(tilt)];
+  const [x2, z2] = [x1 * Math.cos(spin) + z * Math.sin(spin), z * Math.cos(spin) - x1 * Math.sin(spin)];
+  return [x2, y1 * Math.cos(above) - z2 * Math.sin(above), z2 * Math.cos(above) + y1 * Math.sin(above)];
+};
+/** What is nearer is larger. */
+const seenFrom = ([x, y, z]: Space): [number, number] => { const near = 90 / (90 - z); return [CX + x * near, CY - y * near]; };
+/** The lines of a dipole, r = L sin²θ: how large each is, and where around the magnetic axis, in quarters of a turn. */
+const FIELD = [[[11, 0], [11, 2], [17, 1], [17, 3], [25, 0], [25, 2]], [[17, 0], [17, 2], [25, 1], [25, 3]]].map((lines) =>
+  lines.map(([size, quarter]) => {
+    const [round, start] = [(quarter! / 4) * TURN, Math.asin(Math.sqrt(4.5 / size!))];
+    return times(13, (k): Space => { const a = start + ((Math.PI - 2 * start) * k) / 12; const r = size! * Math.sin(a) ** 2; return [r * Math.sin(a) * Math.cos(round), r * Math.cos(a), r * Math.sin(a) * Math.sin(round)]; });
+  }));
+const fieldAt = (kind: number, t: number) => FIELD[kind]!.map((loop) => `M${loop.map((point) => seenFrom(inSpace(point, t)).map((n) => n.toFixed(1)).join(" ")).join("L")}`).join("");
+const poleAt = (way: 1 | -1, r: number, t: number) => inSpace([0, way * r, 0], t);
+/** How a beam drawn along the x axis, `BEAM` long, is turned, shortened and widened to be the one we see. */
+const BEAM = 32;
+const beamAt = (way: 1 | -1, t: number) => {
+  const end = poleAt(way, BEAM, t);
+  const [x, y] = seenFrom(end);
+  // Its angle never goes all the way round: it swings from side to side.
+  const angle = Math.atan2(x - CX, (CY - y) * way) * way - (way * TURN) / 4;
+  return `transform:rotate(${((angle * 360) / TURN).toFixed(1)}deg) scale(${(Math.hypot(x - CX, y - CY) / BEAM).toFixed(3)},${(90 / (90 - end[2])).toFixed(2)})`;
+};
+/** From 0, across or away from us, to 1, straight to us. */
+const facing = (way: 1 | -1, t: number) => Math.max(0, poleAt(way, 1, t)[2]);
+/** Stars that light up as a beam passes over them. */
+const SWEPT = [[31, 30, 3], [65, 30, 2.6], [31, 64, 2.4], [66, 61, 3]] as const;
+const sweptAt = (x: number, y: number, t: number) =>
+  Math.max(...([1, -1] as const).map((way) => { const [px, py] = seenFrom(poleAt(way, 30, t)); const [a, b] = [Math.atan2(py - CY, px - CX), Math.atan2(y - CY, x - CX)]; return Math.exp(-(((((a - b) % TURN) + TURN * 1.5) % TURN - TURN / 2) ** 2) / 0.05) * Math.min(1, Math.hypot(px - CX, py - CY) / 20); }));
+const inMoments = (at: (t: number) => string) => ({ origin: `${CX}px ${CY}px`, frames: times(MOMENTS + 1, (i) => `${((i / MOMENTS) * 100).toFixed(2)}%{${at(i / MOMENTS)};animation-timing-function:linear}`).join("") });
 const PULSAR: Arcanum = {
   mark: numbered("VI"),
   picture: (m) => {
-    // The lines of a dipole: r = L sin²θ around the magnetic axis, from the surface of the star outwards.
-    const loop = (L: number, side: 1 | -1) => {
-      const from = Math.asin(Math.sqrt(5.2 / L));
-      return line(times(25, (k) => { const t = from + ((Math.PI - 2 * from) * k) / 24; const r = L * Math.sin(t) ** 2; return [CX + side * r * Math.sin(t), CY - r * Math.cos(t)]; }));
+    // Each beam is there twice, behind the star and in front of it: only the one that is true shows.
+    const beam = (side: "far" | "near", way: 1 | -1) => {
+      const [name, shows] = [`${side}${way > 0 ? "North" : "South"}`, poleAt(way, 1, 0)[2] > 0 === (side === "near")];
+      return `<g class="${name}" opacity="${shows ? 1 : 0}"><g class="beam${way > 0 ? "North" : "South"}" style="transform-origin:${CX}px ${CY}px;${beamAt(way, 0)}">` +
+        path(`M${CX} ${CY - 1.2}L${CX + BEAM} ${CY - 5.4}V${CY + 5.4}L${CX} ${CY + 1.2}Z`, "url(#beam)", 'opacity=".75"') + path(`M${CX} ${CY - 0.6}L${CX + BEAM} ${CY - 1.2}V${CY + 1.2}L${CX} ${CY + 0.6}Z`, "url(#beam)") + "</g></g>";
     };
-    const field = [10, 15, 22, 31].map((L, i) => stroke(loop(L, 1) + loop(L, -1), i % 2 ? LILAC : m[3], 0.55, `opacity="${(0.9 - i * 0.15).toFixed(2)}"`)).join("");
-    // A beam: bright at the pole, fading out before the frame.
-    const beam = (way: 1 | -1) => polygon([[CX - 1, CY], [CX - 4.5, CY + way * 27], [CX + 4.5, CY + way * 27], [CX + 1, CY]], "url(#beam)", 'opacity=".7"') + stroke(`M${CX} ${CY}V${CY + way * 26}`, "url(#beam)", 1.1);
-    return defs(`<linearGradient id="beam" gradientUnits="userSpaceOnUse" x1="0" y1="${CY}" x2="0" y2="${CY - 27}" spreadMethod="reflect"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="${LILAC}"/><stop offset="1" stop-color="${LILAC}" stop-opacity="0"/></linearGradient>`) + stroke(`M${CX} 22V72`, m[2], 0.45, 'stroke-dasharray="1.2 1.6" opacity=".7"') +
-      group('clip-path="url(#in)"', part("spin", group(`transform="rotate(24 ${CX} ${CY})"`, field + beam(-1) + beam(1)))) +
-      part("flash", circle(CX, CY, 13, "#fff", 'opacity=".12"') + circle(CX, CY, 9, LILAC, 'opacity=".3"')) +
-      circle(CX, CY, 5.2, "url(#b)", ink) + hatched("pulsarShade", `<circle cx="${CX + 2}" cy="${CY + 2}" r="4.6"/>`, SHADE, -35, 1, 0.3, 0.55) + circle(CX - 1.7, CY - 1.7, 1.5, "#fff") +
-      sparkle(31, 27, 2.4, "#fff") + sparkle(66, 52, 2, LILAC) + sparkle(33, 68, 1.8, "#fff");
+    const caps = ([1, -1] as const).map((way) => { const [x, y, z] = poleAt(way, 4.2, 0); return group(`class="cap${way > 0 ? "North" : "South"}" opacity="${z > 0 ? 1 : 0}"`, circle(CX + x, CY - y, 1.5, "#fff")); }).join("");
+    return defs(`<linearGradient id="beam" gradientUnits="userSpaceOnUse" x1="${CX}" y1="0" x2="${CX + BEAM}" y2="0"><stop offset=".1" stop-color="#fff"/><stop offset=".5" stop-color="${LILAC}" stop-opacity=".9"/><stop offset=".95" stop-color="${LILAC}" stop-opacity="0"/></linearGradient>`, radial("aura", ["#fff", LILAC, LILAC], [0.5, 0.5], 0.5)) +
+      SWEPT.map(([x, y, r], i) => part(`swept${i}`, sparkle(x, y, r, i % 2 ? LILAC : "#fff"))).join("") +
+      group('clip-path="url(#in)"',
+        beam("far", 1) + beam("far", -1) +
+        `<path id="fieldOut" d="${fieldAt(1, 0)}" fill="none" stroke="${LILAC}" stroke-width=".5" stroke-linejoin="round" opacity=".6"/><path id="fieldIn" d="${fieldAt(0, 0)}" fill="none" stroke="${m[3]}" stroke-width=".55" stroke-linejoin="round" opacity=".9"/>` +
+        part("aura", circle(CX, CY, 10, "url(#aura)", 'opacity=".35"')) +
+        circle(CX, CY, 5.4, "url(#b)", ink) + hatched("pulsarShade", `<circle cx="${CX + 2}" cy="${CY + 2}" r="4.6"/>`, SHADE, -35, 1, 0.3, 0.55) + caps +
+        beam("near", 1) + beam("near", -1) + hidden("flash", circle(CX, CY, 9, "#fff")));
   },
   scene: {
-    // Two turns: seen from the side the field is as wide as it is, seen along a beam it is squeezed to a line.
-    spin: { origin: `${CX}px ${CY}px`, frames: times(17, (k) => `${((k / 16) * 100).toFixed(2)}%{transform:scaleX(${Math.cos((k / 16) * 2 * TURN).toFixed(3)})}`).join("") },
-    flash: { origin: `${CX}px ${CY}px`, frames: [12.5, 37.5, 62.5, 87.5].map((p) => `${p - 5}%,${p + 5}%{transform:none;opacity:1}${p}%{transform:scale(1.9);opacity:1}`).join("") + "0%,100%{transform:none}" },
+    fieldIn: morph(MOMENTS, (t) => fieldAt(0, t)),
+    fieldOut: morph(MOMENTS, (t) => fieldAt(1, t)),
+    ...Object.fromEntries(([1, -1] as const).flatMap((way) => {
+      const pole = way > 0 ? "North" : "South";
+      const inFront = (t: number) => (poleAt(way, 1, t)[2] > 0 ? 1 : 0);
+      return [
+        [`beam${pole}`, inMoments((t) => beamAt(way, t))],
+        [`far${pole}`, inMoments((t) => `opacity:${1 - inFront(t)}`)],
+        [`near${pole}`, inMoments((t) => `opacity:${inFront(t)}`)],
+        [`cap${pole}`, inMoments((t) => { const [[x, y], [x0, y0]] = [poleAt(way, 4.2, t), poleAt(way, 4.2, 0)]; return `opacity:${inFront(t)};transform:translate(${(x - x0).toFixed(1)}px,${(y0 - y).toFixed(1)}px)`; })],
+      ];
+    })),
+    aura: inMoments((t) => `transform:scale(${(1 + 0.9 * facing(1, t) ** 6).toFixed(2)})`),
+    flash: inMoments((t) => { const f = facing(1, t) ** 14; return `opacity:${(0.85 * f).toFixed(2)};transform:scale(${(0.6 + 1.1 * f).toFixed(2)})`; }),
+    ...Object.fromEntries(SWEPT.map(([x, y], i) => [`swept${i}`, { ...inMoments((t) => { const lit = sweptAt(x, y, t) - sweptAt(x, y, 0); return `opacity:${Math.min(1, 1 + lit).toFixed(2)};transform:scale(${(1 + 0.9 * Math.max(0, lit)).toFixed(2)})`; }), origin: `${x}px ${y}px` }])),
   },
 };
-/** The lovers: two eyes of the app that lean together and close their lids as they kiss; small hearts rise from the kiss. */
+/** The lovers: two eyes of the app under a heart. Shy, they look away, then glance back, jump into each other's arms and kiss, eyes shut
+ * for joy; when they open again, they have hearts for pupils. */
 // VIII · Les amoureux
+const HEART = "M0 8C-9 1-9-6-4-7C-1.5-7.4 0-5 0-5S1.5-7.4 4-7C9-6 9 1 0 8Z";
+const PINK = "#ff7fc8";
+const KISS = 47;
 const LOVERS: Arcanum = {
   mark: numbered("VIII"),
   picture: (m) => {
-    const HEART = "M0 8C-9 1-9-6-4-7C-1.5-7.4 0-5 0-5S1.5-7.4 4-7C9-6 9 1 0 8Z";
-    const lover = (name: string, x: number, fill: string, gaze: number) =>
-      part(name, `<ellipse cx="${x}" cy="64.5" rx="7" ry="1.3" fill="${SHADE}" opacity=".35"/>` + liddedEye(name, x, 53, 9.4, fill, [gaze, -0.1]) + circle(x, 53, 9.6, "none", ink));
-    return circle(CX, 31, 10, LILAC, 'opacity=".18"') + repeat(12, (i) => circle(...polar(11.5, (i / 12) * TURN, CX, 31), 0.65, m[3])) +
-      group(`transform="translate(${CX} 31.5)"`, part("beats", path(HEART, "#ff7fc8", ink) + stroke("M-5.2-4.3Q-6.5-1.5-3.5 1.6", "#fff", 0.9, 'stroke-linecap="round" opacity=".8"'))) +
-      lover("one", 36, PURPLE, 0.45) + lover("two", 60, LILAC, -0.45) +
-      times(3, (i) => hidden(`kiss${i}`, group(`transform="translate(${CX + (i - 1) * 5} 44) scale(.32)"`, path(HEART, i === 1 ? "#ff7fc8" : LILAC)))).join("");
+    const [y, r] = [53, 9.4];
+    const lover = (name: string, x: number, fill: string, towards: 1 | -1) => {
+      // Joy shuts an eye from below: a cheek comes up and a lid comes down, and they meet on a curve that smiles.
+      const seam = `M${x - r - 1} ${y + 3}Q${x} ${y - 7} ${x + r + 1} ${y + 3}`;
+      return part(`${name}Shadow`, `<ellipse cx="${x}" cy="64.5" rx="7" ry="1.3" fill="${SHADE}" opacity=".35"/>`) +
+        part(name, `<clipPath id="${name}Ball"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath>` + circle(x, y, r, fill) +
+          group(`clip-path="url(#${name}Ball)"`,
+            part(`${name}Gaze`, circle(x + towards * 4.2, y - 0.9, 3.8, INK) + circle(x + towards * 4.2 - 1.1, y - 2.1, 1.3, "#fff")) +
+            hidden(`${name}Love`, group(`transform="translate(${x + towards * 1.6} ${y - 0.2}) scale(.72)"`, path(HEART, PINK, `stroke="${INK}" stroke-width="1.1" stroke-linejoin="round"`) + stroke("M-5.2-4.3Q-6.5-1.5-3.5 1.6", "#fff", 1.2, 'stroke-linecap="round"'))) +
+            part(`${name}Lid`, group('transform="translate(0 -22)"', path(`${seam}V${y - 30}H${x - r - 1}Z`, fill))) +
+            part(`${name}Cheek`, group('transform="translate(0 22)"', path(`${seam}V${y + 30}H${x - r - 1}Z`, fill) + stroke(`M${x - 5.4} ${y + 0.6}Q${x} ${y - 5.4} ${x + 5.4} ${y + 0.6}`, INK, 1.6, 'stroke-linecap="round"')))) +
+          circle(x, y, 9.6, "none", ink));
+    };
+    return circle(CX, 31, 10, LILAC, 'opacity=".18"') + part("beads", repeat(12, (i) => circle(...polar(11.5, (i / 12) * TURN, CX, 31), 0.65, m[3]))) +
+      times(6, (i) => hidden(`petal${i}`, group(`transform="translate(${CX} 47) scale(${i % 2 ? 0.26 : 0.36})"`, path(HEART, i % 2 ? LILAC : PINK)))).join("") +
+      group(`transform="translate(${CX} 31.5)"`, part("beats", path(HEART, PINK, ink) + stroke("M-5.2-4.3Q-6.5-1.5-3.5 1.6", "#fff", 0.9, 'stroke-linecap="round" opacity=".8"'))) +
+      lover("one", 36, PURPLE, 1) + lover("two", 60, LILAC, -1);
   },
   scene: {
-    one: move("36px 62px", "none", "translate(2.8px,0)", "translate(2.8px,0)", "none"),
-    two: move("60px 62px", "none", "translate(-2.8px,0)", "translate(-2.8px,0)", "none"),
-    // The lids come down as they lean, and open as they part.
-    oneLid: shutting(37, 65),
-    twoLid: shutting(37, 65),
-    beats: move("0px 0px", "none", "scale(1.3)", "scale(1)", "scale(1.3)", "none"),
-    ...Object.fromEntries(times(3, (i) => [`kiss${i}`, { frames: `0%,${36 + i * 6}%{transform:none;opacity:0}${40 + i * 6}%{opacity:1}${70 + i * 6}%,100%{transform:translate(${(i - 1) * 4}px,-14px);opacity:0}` }])),
+    ...Object.fromEntries(([["one", 36, 1], ["two", 60, -1]] as const).flatMap(([name, x, way]) => {
+      // The second one is a little later in all it does, until the kiss.
+      const late = way < 0 ? 2 : 0;
+      return [
+        // It crouches, jumps, is squashed against the other, stays there, then falls back softly.
+        [name, { origin: `${x}px 62px`, frames: `0%,${34 + late}%{transform:none}${39 + late / 2}%{transform:translateX(${way * -1.4}px) scale(1.1,.86);animation-timing-function:ease-out}${KISS - 3}%{transform:translate(${way * 1.4}px,-6px) scale(.94,1.08);animation-timing-function:ease-in}${KISS}%{transform:translate(${way * 3.4}px,0) scale(.88,1.06)}${KISS + 4}%{transform:translate(${way * 3.1}px,0) scale(.97,1.01)}${KISS + 8}%{transform:translate(${way * 3.4}px,0) scale(.91,1.04)}${KISS + 15}%{transform:translate(${way * 3}px,0) scale(.96,1.01)}${KISS + 22}%{transform:translateX(${way * 0.8}px) scale(1.03,.97)}${KISS + 27}%,100%{transform:none}` }],
+        [`${name}Shadow`, { origin: `${x}px 64px`, frames: `0%,38%{transform:none}${KISS - 3}%{transform:translateX(${way * 1.4}px) scale(.6)}${KISS}%,${KISS + 15}%{transform:translateX(${way * 3}px)}${KISS + 27}%,100%{transform:none}` }],
+        // Away and up, a glance, away again, then they dare.
+        [`${name}Gaze`, { frames: `0%,${15 + late}%{transform:none}${18 + late}%,${23 + late}%{transform:translate(${way * -8.2}px,-3px)}${25 + late}%,${27 + late}%{transform:translate(${way * -1}px,1px)}${29 + late}%,${32 + late}%{transform:translate(${way * -7.6}px,2.6px)}${35 + late}%,${KISS + 2}%{transform:none;opacity:1}${KISS + 3}%,92%{transform:none;opacity:0}93%,100%{opacity:1}` }],
+        [`${name}Lid`, { frames: `0%,${KISS - 5}%{transform:none}${KISS}%,${KISS + 15}%{transform:translateY(22px)}${KISS + 21}%,100%{transform:none}` }],
+        [`${name}Cheek`, { frames: `0%,${KISS - 5}%{transform:none}${KISS}%,${KISS + 15}%{transform:translateY(-22px)}${KISS + 21}%,100%{transform:none}` }],
+        [`${name}Love`, { origin: `${x + way * 1.6}px 53px`, frames: `0%,${KISS + 2}%{opacity:0;transform:none}${KISS + 3}%,${KISS + 15}%{opacity:1;transform:scale(.8)}${KISS + 21}%{transform:scale(1.18)}${KISS + 25}%{transform:scale(.94)}${KISS + 29}%{transform:scale(1.12)}${KISS + 33}%,86%{opacity:1;transform:none}92%{opacity:1;transform:scale(.5)}93%,100%{opacity:0}` }],
+      ];
+    })),
+    // The heart holds its breath, then leaps at the kiss.
+    beats: { origin: "0px 2px", frames: `0%,${KISS - 9}%{transform:none}${KISS - 1}%{transform:scale(.8);animation-timing-function:ease-out}${KISS + 4}%{transform:scale(1.4)}${KISS + 10}%{transform:scale(1.02)}${KISS + 15}%{transform:scale(1.24)}${KISS + 22}%{transform:none}${KISS + 27}%{transform:scale(1.12)}${KISS + 32}%,100%{transform:none}` },
+    beads: { origin: `${CX}px 31px`, frames: `0%,${KISS - 1}%{transform:none;opacity:1;animation-timing-function:ease-out}${KISS + 6}%{transform:scale(1.35);opacity:.5}${KISS + 20}%,100%{transform:none;opacity:1}` },
+    // Small hearts leave the kiss on both sides, up then away.
+    ...Object.fromEntries(times(6, (i) => {
+      const side = i % 2 ? 1 : -1;
+      const [far, at] = [side * (7 + Math.floor(i / 2) * 6), KISS + Math.floor(i / 2) * 3];
+      return [`petal${i}`, { origin: `${CX}px 47px`, frames: `0%,${at}%{opacity:0;transform:none;animation-timing-function:ease-out}${at + 2}%{opacity:1;animation-timing-function:ease-out}${at + 12}%{opacity:1;transform:translate(${far}px,${-7 - i}px) rotate(${side * 18}deg)}${at + 24}%,100%{opacity:0;transform:translate(${far * 1.25}px,${-13 - i}px) rotate(${side * 30}deg)}` }];
+    })),
   },
 };
 /** The fool: the eyes of the app under a jester's cap of three points with their bells, a ruff at the neck; one eye winks. */
@@ -265,8 +365,8 @@ const [LOVERS_AT, FOOL_AT] = [7, 8];
 const COMMON = 7;
 /** The rare card that this chance, from 0 to 1, draws, if any. */
 const rareCard = (chance: number) => (chance < 1 / 40 ? FOOL_AT : chance < 1 / 40 + 1 / 20 ? LOVERS_AT : undefined);
-/** Without a ranking, the model of the skin: the moon, the sun and the neutron star. */
-const MODELS = [0, 3, 5] as const;
+/** Without a ranking, the model of the skin: the moon, Saturn and the quasar. */
+const MODELS = [0, 1, 6] as const;
 /** The card of a ranking comes from its number alone: it is still the same once the skin was taken off and put back. */
 const cardAt = (ranking: number, tier: 0 | 1 | 2) => (ranking ? (rareCard(grain(ranking, 5)) ?? Math.floor(grain(ranking, 11) * COMMON)) : MODELS[tier]);
 export const tarot: Draw = (m, t, ranking) => { const { picture, mark } = PACK[cardAt(ranking, t)]!; return card(m, picture(m), mark(m)); };

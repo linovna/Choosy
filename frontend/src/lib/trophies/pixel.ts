@@ -265,7 +265,23 @@ const wingOf = (at: number): [number, number][] => {
   }
   return [...front!, ...back!.reverse()];
 };
-/** Behind the rest while it spreads its wings. They are the sides of its body: once open, what is left of it is thinner. */
+/** Its head alone, round under each eye: cut straight, it would look laid on the body. */
+const HEAD_ALONE = any((x, y) => y < 9 && BODY(x, y), disc(8, 9, 4.4), disc(16, 9, 4.4));
+/** Its body, from the whole of it, wings folded (0), to what is left once they are open (1). */
+const chest = (open: number) => oval(12, 13 + open, 8.8 - 2.4 * open, 9.6 - open);
+const THINNER = 6;
+/** When each of these bodies shows: it gets thinner as the wings leave it, and whole again as they fold. */
+const CHESTS = Array.from({ length: THINNER }, (_, i) => {
+  const spans: [number, number][] = [];
+  for (let pose = 0; pose < POSES; pose++) {
+    const open = (wingAt(poseAt(pose))[1] - 0.55) / 0.45;
+    if (Math.round(open * (THINNER - 1)) !== i) continue;
+    if (spans.at(-1)?.[1] === poseAt(pose)) spans.at(-1)![1] = poseAt(pose + 1);
+    else spans.push([poseAt(pose), poseAt(pose + 1)]);
+  }
+  return spans;
+});
+/** Behind the rest while it spreads its wings. They are the sides of its body: the more they open, the thinner what is left of it. */
 const spreadWings = (metal: Ramp) =>
   Array.from({ length: POSES }, (_, i) => {
     const points = wingOf(poseAt(i));
@@ -275,7 +291,7 @@ const spreadWings = (metal: Ramp) =>
     // Bright along the arm, then each row of feathers darker.
     const far = (x: number, y: number) => min(...front.map(([a, b]) => hypot(a - min(x, SIDE - x), b - y)));
     return hidden(`pose${i}`, new Grid(metal, SPREAD).fill(both, (x, y) => (x < 12 ? 3.3 : 2.5) - floor(far(x, y) / 2.4) * 0.75).svg());
-  }).join("") + bird(metal, any((x, y) => y < 13 && BODY(x, y), oval(12, 14, 6.4, 8.6))).svg();
+  }).join("") + CHESTS.map((_, i) => hidden(`chest${i}`, bird(metal, any(HEAD_ALONE, chest(i / (CHESTS.length - 1)))).svg())).join("");
 const wingsOf = new Map<Ramp, string>();
 export function owlWings(metal: Ramp) {
   let wings = wingsOf.get(metal);
@@ -284,6 +300,7 @@ export function owlWings(metal: Ramp) {
 }
 export const owlSpread: Scene = {
   ...Object.fromEntries(Array.from({ length: POSES }, (_, i) => [`pose${i}`, shown([poseAt(i), poseAt(i + 1)])])),
+  ...Object.fromEntries(CHESTS.map((spans, i) => [`chest${i}`, shown(...spans)])),
   perched: { frames: "0%{opacity:1;animation-timing-function:step-end}8%{opacity:0;animation-timing-function:step-end}91%,100%{opacity:1}" },
   // Its eyes open with its wings.
   half: shown([5, 8], [21, 24], [93, 94.5]),
