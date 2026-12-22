@@ -38,7 +38,8 @@ const FITS: Record<Exclude<SkinName, "classic">, [Circle, Circle, Circle]> = {
   crown: [[0.5, 0.45, 0.537], [0.5, 0.45, 0.537], [0.5, 0.434, 0.548]],
   cup: [[0.5, 0.559, 0.444], [0.5, 0.551, 0.451], [0.531, 0.494, 0.515]],
   holo: [[0.5, 0.503, 0.443], [0.528, 0.475, 0.489], [0.494, 0.471, 0.528]],
-  saturn: [[0.5, 0.5, 0.459], [0.474, 0.409, 0.475], [0.503, 0.489, 0.502]],
+  // Without its moons: the world stays in the middle, whatever goes round it.
+  saturn: [[0.5, 0.5, 0.459], [0.5, 0.5, 0.459], [0.5, 0.5, 0.459]],
   rosette: [[0.5, 0.501, 0.483], [0.5, 0.501, 0.483], [0.5, 0.501, 0.483]],
   endless: [[0.5, 0.5, 0.484], [0.5, 0.5, 0.484], [0.499, 0.504, 0.486]],
   eclipse: [[0.564, 0.493, 0.372], [0.5, 0.497, 0.437], [0.497, 0.5, 0.473]],
@@ -66,7 +67,8 @@ const OVER_RING: Partial<Record<SkinName, number>> = {
   tarot: 1.2,
   crown: 1.16,
   cup: 1.05,
-  saturn: 1.06,
+  // The tips of its rings, purple too, touch the ring without going over it.
+  saturn: 1.105,
   endless: 1.18,
   // Its glow goes further than its drawing.
   eclipse: 0.9,
