@@ -44,13 +44,41 @@ const FITS: Record<Exclude<SkinName, "classic">, [Circle, Circle, Circle]> = {
   eclipse: [[0.564, 0.493, 0.372], [0.5, 0.497, 0.437], [0.497, 0.5, 0.473]],
   look: [[0.5, 0.503, 0.475], [0.5, 0.503, 0.475], [0.498, 0.567, 0.497]],
 };
+
+/**
+ * How much larger a skin is drawn inside a ring, chosen by eye. A disc stays off the ring: along it, it would make it look
+ * thinner. The others may go over it by a corner or a tip, which hides little of it, rather than look small; less so where
+ * they are round, or purple like the ring.
+ */
+const OVER_RING: Partial<Record<SkinName, number>> = {
+  cassette: 1.2,
+  ticket: 1.18,
+  heart: 1.14,
+  jellyfish: 1.04,
+  flame: 1.03,
+  turntable: 1.16,
+  ghost: 1.07,
+  bauhaus: 1.14,
+  coder: 1.08,
+  pick: 1.1,
+  origami: 1.2,
+  owl: 1.14,
+  tarot: 1.2,
+  crown: 1.16,
+  cup: 1.05,
+  saturn: 1.06,
+  endless: 1.18,
+  // Its glow goes further than its drawing.
+  eclipse: 0.9,
+  look: 1.16,
+};
 const WHOLE: Circle = [0.5, 0.5, 0.5];
 const TIERS = { gold: 0, platinum: 1, diamond: 2 } as const;
 
 /** Where to put the image of a skin, in % of a square, for its drawing to fill the circle of this radius (0.5: up to the sides). */
-export function fitted(name: SkinName, record: RecordName, radius: number) {
+export function fitted(name: SkinName, record: RecordName, radius: number, inRing = false) {
   const [x, y, r] = name === "classic" ? WHOLE : FITS[name][TIERS[record]];
-  const size = radius / r;
+  const size = (radius / r) * (inRing ? (OVER_RING[name] ?? 1) : 1);
   const percent = (part: number) => `${(part * 100).toFixed(2)}%`;
   return { width: percent(size), height: percent(size), left: percent(0.5 - x * size), top: percent(0.5 - y * size) };
 }

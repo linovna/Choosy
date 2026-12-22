@@ -126,9 +126,13 @@ interface RankingBadgeProps {
   ref?: Ref<HTMLDivElement>;
 }
 
-/** Out of the 20 of the drawing below: the skin keeps the same distance from the ring, whatever its shape. */
-const RING = 18.4;
-const INSIDE = 16.1;
+/** Radii, out of the 20 of the drawing below. */
+const RING = 18.2;
+const RING_WIDTH = 3;
+/** The black record leaves the ring some air: it is the ring that one looks at. */
+const VINYL = 13.4;
+/** Up to where a round skin goes; the others may go further, each its own way. */
+const INSIDE = 15.1;
 /** With no ring left to fill, a diamond takes its place. */
 const WITHOUT_RING = 18.6;
 
@@ -142,17 +146,16 @@ export function RankingBadge({ playlist, skin: given, className, ref }: RankingB
   const skin = playlist.record_skin ?? given;
   const { record, next, progress } = recordOf(playlist);
   const label = record ? `${record} record` : progress > 0 ? `${percent(progress)} ranked` : "Not ranked yet";
-  const radius = (next ? INSIDE : WITHOUT_RING) / 40;
   return (
     <div ref={ref} role="img" aria-label={label} className={cn("pointer-events-none grid place-items-center", className)}>
       {next && (
-        <svg viewBox="-20 -20 40 40" className="absolute inset-0 size-full -rotate-90" fill="none" strokeWidth={2.2}>
+        <svg viewBox="-20 -20 40 40" className="absolute inset-0 size-full -rotate-90" fill="none" strokeWidth={RING_WIDTH}>
           <circle r={RING} className="stroke-primary/40" />
           {progress > 0 && <circle r={RING} pathLength={1} strokeLinecap="round" strokeDasharray={`${progress} 1`} className="stroke-primary" />}
         </svg>
       )}
       {record ? (
-        <span className="absolute" style={fitted(skinOf(skin === undefined ? worn : skin), record, radius)}>
+        <span className="absolute" style={fitted(skinOf(skin === undefined ? worn : skin), record, (next ? INSIDE : WITHOUT_RING) / 40, next !== undefined)}>
           <RecordDisc record={record} skin={skin} ranking={playlist.playlist_id} cover={playlist.picture_med} className="size-full" />
         </span>
       ) : (
@@ -160,7 +163,7 @@ export function RankingBadge({ playlist, skin: given, className, ref }: RankingB
           <span
             aria-hidden
             className={cn("record-vinyl absolute rounded-full transition-opacity", progress > 0 && "group-hover:opacity-0")}
-            style={fitted("classic", "gold", radius)}
+            style={fitted("classic", "gold", VINYL / 40)}
           />
           {progress > 0 && (
             <span aria-hidden className="relative text-[0.6875rem] font-semibold tabular-nums opacity-0 transition-opacity group-hover:opacity-100">
