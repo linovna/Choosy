@@ -225,8 +225,18 @@ class InviteService:
             answer.answered_at = datetime.now(UTC)
             db.commit()
         source = (theirs.kind, theirs.deezer_id)
-        result.compatibility = ProfileService().describe(db, InCommon(compatibility, {source: mine}, {source: theirs}))
+        described = ProfileService().describe(db, InCommon(compatibility, {source: mine}, {source: theirs}))
         result.my_top, result.their_top = my_side.top(db), their_side.top(db)
+        # The sender, and everyone who answered: themselves too.
+        result.nb_people = 1 + len(self._answers(db, invite))
+        if user.is_guest:
+            # Enough to care, the songs at both ends; the others and the rest of the songs are what an account gives.
+            result.is_brief = True
+            result.compatibility = described.model_copy(
+                update={"both_love": [], "disagreements": described.disagreements[:1]}
+            )
+            return result
+        result.compatibility = described
         return result
 
     def group(self, db: Session, *, user: AppUser, token: str) -> InviteGroup:
@@ -236,6 +246,8 @@ class InviteService:
         people = {invite.user_id: UserSummary.model_validate(invite.user), **{a.user_id: _named(a) for a in answers}}
         if user.user_id not in people:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="You have not answered this link")
+        if user.is_guest:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Create an account to see everyone")
         if user.user_id == invite.user_id:
             self._see(db, answers)
         # The friendship of the sender was for those they sent it to, not for whoever it is passed on to.

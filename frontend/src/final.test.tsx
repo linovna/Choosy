@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { session, type Final, type FinalMatchup, type FinalResult, type Profile } from "@/lib/api";
 import { contender, fakeApi, playlist, renderApp, track } from "@/test/render";
 
-const lea = { user_id: 1, username: "lea", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, email: "lea@example.com", is_guest: false, is_suggested: true, visibility: "public" };
+const lea = { user_id: 1, code: "leacode", username: "lea", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, email: "lea@example.com", is_guest: false, is_suggested: true, visibility: "public" };
 
 const final = (over: Partial<Final> = {}): Final => ({
   rankings_needed: 0,
@@ -58,7 +58,7 @@ test("the final goes from its opening to the five favourites, and can be taken b
 
   expect(await screen.findByRole("heading", { name: "Your five favourites" }, { timeout: 4000 })).toBeInTheDocument();
   await waitFor(() => expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(5));
-  expect(screen.getByRole("link", { name: "See your profile" })).toHaveAttribute("href", "/u/lea");
+  expect(screen.getByRole("link", { name: "See your profile" })).toHaveAttribute("href", "/u/lea-leacode");
 
   await userEvent.click(screen.getByRole("button", { name: "Undo your last choice" }));
   expect(await screen.findByRole("button", { name: "Prefer Song 1 by Artist 1" })).toBeInTheDocument();
@@ -123,13 +123,13 @@ test("a profile numbers the favourites that were chosen, and only its owner is i
   };
   let shown = profile;
   const calls = fakeApi({ ...base, "GET /profiles": () => shown, "GET /final": () => final({ rankings_needed: 1 }) });
-  renderApp("/u/lea");
+  renderApp("/u/lea-leacode");
   expect(await screen.findByText(/Rank one more album/)).toBeInTheDocument();
   expect(within(screen.getByRole("region", { name: "Favourites" })).getByText("2")).toBeInTheDocument();
 
   calls.length = 0;
-  shown = { ...profile, user: { ...lea, user_id: 2, username: "max" }, relation: "none", favourites_are_chosen: false };
-  renderApp("/u/max");
+  shown = { ...profile, user: { ...lea, user_id: 2, code: "maxcode", username: "max" }, relation: "none", favourites_are_chosen: false };
+  renderApp("/u/max-maxcode");
   await screen.findByRole("heading", { name: "max" });
   expect(calls.some((c) => c.key === "GET /final")).toBe(false);
 });

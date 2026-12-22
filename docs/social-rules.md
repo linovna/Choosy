@@ -6,6 +6,8 @@ Who may do and see what. "Playlist" also means album.
 
 - People are found by a name close to what is typed, accents, capitals and one mistake aside. They show their name and picture;
   nobody ever sees someone else's email address.
+- Several people may have the same name: their pictures and their profiles tell them apart. The address of a profile stays the same when its owner
+  changes name ([ADR-014](adr/014-free-names.md)).
 - Looking someone up asks nothing of them: their profile opens to whoever may see it, friend or not.
 - A friendship starts with a request that the other person accepts. Asking someone who already asked accepts.
 - Two kinds of people are suggested, a few of each:
@@ -56,11 +58,12 @@ how [compatible](#compatibility) they are on it. It is the way in for people who
   friend at once, without a request. A guest creates an account first.
 - A person always has the same link for a ranking and each of these two choices. It cannot be turned off; it ends with the ranking,
   the account, or when the person leaves a ranking made together.
-- Answering is agreeing to be compared, with the sender and with everyone who answers the same person about the same ranking. The page says
-  so before the first duel; someone who had ranked this music already agrees with a button. Until then, nobody is told anything.
+- Answering is agreeing to be compared, with the sender and with everyone who answers the same person about the same ranking. It is a social
+  network, and sharing is what it is for: nothing warns of it. Someone who had ranked this music already agrees with a button. Until then, nobody is told anything.
 - Once someone has seen their result, the sender is told, and the others can see them too: their name, their picture, and how much
   each agrees with the others, the latest thirty. With three people or more, also the closest two, the favourite of all, and what divides them most.
-- A guest has no name: they say how the sender calls them before seeing their result.
+- A guest has no name: they say how the sender calls them before seeing their result. They see the score, both top threes, the song they
+  disagree on most, and how many answered; the other songs, and who the others are, come with an account. The sender sees them like anyone.
 - Those who answered can pass on the link, for more people to join. It is then the one without the friendship of the sender, who chose whom to offer it to.
 
 ## Stories

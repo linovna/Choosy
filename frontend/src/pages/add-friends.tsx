@@ -54,7 +54,7 @@ function useFriendButtons() {
   const busy = ask.isPending || accept.isPending || decline.isPending;
   return {
     askButton: (p: Person) => (
-      <Button variant="secondary" size="sm" disabled={busy} onClick={() => ask.mutate(p.username, { onError })} aria-label={`Add ${p.username}`}>
+      <Button variant="secondary" size="sm" disabled={busy} onClick={() => ask.mutate(p.code, { onError })} aria-label={`Add ${p.username}`}>
         <UserPlusIcon /> Add
       </Button>
     ),
@@ -71,7 +71,7 @@ function useFriendButtons() {
   };
 }
 
-function FoundPeople({ q, chosen, choose }: { q: string; chosen: string | null; choose: (username: string) => void }) {
+function FoundPeople({ q, chosen, choose }: { q: string; chosen: string | null; choose: (code: string) => void }) {
   const { data, error, refetch } = useQuery({ ...peopleSearchQuery(q), placeholderData: keepPreviousData });
   const { data: lists } = useQuery(friendsQuery);
   const { askButton, acceptButton } = useFriendButtons();
@@ -79,7 +79,7 @@ function FoundPeople({ q, chosen, choose }: { q: string; chosen: string | null; 
   if (error && !data) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (!data) return <PeopleLoading />;
   // The closest name, until another is chosen.
-  const shown = data.find((p) => p.username === chosen) ?? data[0];
+  const shown = data.find((p) => p.code === chosen) ?? data[0];
   if (!shown) return <p className="text-muted-foreground">Nobody has a name close to “{q}”.</p>;
   return (
     <div className={PEOPLE_AND_PREVIEW}>
@@ -91,7 +91,7 @@ function FoundPeople({ q, chosen, choose }: { q: string; chosen: string | null; 
               key={p.user_id}
               person={p}
               detail={relation === "friends" ? "Friend" : relation === "sent" ? "Request sent" : relation === "received" && "Wants to be friends"}
-              onPreview={() => choose(p.username)}
+              onPreview={() => choose(p.code)}
               current={wide && p === shown}
             >
               {relation === "none" ? askButton(p) : relation === "received" && acceptButton(p)}
@@ -99,7 +99,7 @@ function FoundPeople({ q, chosen, choose }: { q: string; chosen: string | null; 
           );
         })}
       </PersonCards>
-      {wide && <PersonPreview key={shown.user_id} username={shown.username} />}
+      {wide && <PersonPreview key={shown.user_id} person={shown} />}
     </div>
   );
 }
@@ -196,6 +196,6 @@ function useAddress() {
       setTyped("");
     }
   }, [q]);
-  const choose = (username: string) => setParams({ q, u: username }, { replace: true, preventScrollReset: true });
+  const choose = (code: string) => setParams({ q, u: code }, { replace: true, preventScrollReset: true });
   return { q, typed, type, searchNow: () => search(typed), chosen, choose };
 }

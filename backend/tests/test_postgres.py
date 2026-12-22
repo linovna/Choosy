@@ -51,15 +51,6 @@ def test_answers_given_together_all_count(client, auth, playlist_id, session_fac
         assert db.scalar(select(func.count()).select_from(Comparison)) == 8
 
 
-def test_a_username_taken_at_the_same_moment(client):
-    people = [sign_up(client, f"user{i}") for i in range(8)]
-
-    def run(i):
-        return client.patch(f"{API}/users/me", json={"username": "LEA" if i % 2 else "lea"}, headers=people[i])
-
-    assert together(run) == {200: 1, 409: 7}
-
-
 def test_an_email_taken_at_the_same_moment(client):
     account = {"email": "lea@example.com", "password": "password123"}
     assert together(lambda _: client.post(f"{API}/auth/register", json=account)) == {201: 1, 409: 7}

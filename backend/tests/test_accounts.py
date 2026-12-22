@@ -24,22 +24,22 @@ def delete_account(client, auth, password=PASSWORD):
     return client.request("DELETE", f"{API}/users/me", json={"current_password": password}, headers=auth)
 
 
-@pytest.mark.parametrize("name", ["", "   ", "a​b", "a\x00b", "a‮b", "x" * 51])
+@pytest.mark.parametrize("name", ["", "   ", "a​b", "a\x00b", "a‮b", "x" * 21])
 def test_usernames_nobody_could_read_are_refused(client, auth, name):
     assert client.patch(f"{API}/users/me", json={"username": name}, headers=auth).status_code == 422
 
 
-@pytest.mark.parametrize("name", ["Lea", " lea ", "ｌｅａ"])
-def test_two_usernames_cannot_look_the_same(client, auth, name):
+def test_two_people_can_have_the_same_name(client, auth):
     other = sign_up(client, "max")
-    assert client.patch(f"{API}/users/me", json={"username": name}, headers=other).status_code == 409
-
-
-def test_a_username_is_found_whatever_its_case(client, auth):
-    other = sign_up(client, "max")
-    assert client.patch(f"{API}/users/me", json={"username": "LEA"}, headers=auth).json()["username"] == "LEA"
-    assert client.get(f"{API}/profiles?username=lea", headers=other).json()["user"]["username"] == "LEA"
-    assert client.post(f"{API}/friends", json={"username": "Lea"}, headers=other).status_code < 300
+    assert client.patch(f"{API}/users/me", json={"username": " ｌｅａ "}, headers=other).json()["username"] == "lea"
+    me, namesake = (client.get(f"{API}/users/me", headers=who).json() for who in (auth, other))
+    assert me["code"] != namesake["code"]
+    tom = sign_up(client, "tom")
+    found = client.get(f"{API}/friends/search?q=lea", headers=tom).json()
+    assert {p["code"] for p in found} == {me["code"], namesake["code"]}
+    asked = client.post(f"{API}/friends", json={"code": namesake["code"]}, headers=tom).json()["sent"]
+    assert [p["user_id"] for p in asked] == [namesake["user_id"]]
+    assert client.get(f"{API}/profiles?code={me['code']}", headers=tom).json()["relation"] == "none"
 
 
 def test_an_error_never_repeats_what_was_sent(client):

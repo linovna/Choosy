@@ -24,6 +24,8 @@ interface RecordFramesProps {
   worn: string | null | undefined;
   found: string[];
   label: string;
+  /** On one's own wall: to choose the skin of a record. */
+  onDress?: (playlist: Playlist) => void;
   /** After the last frame. */
   children?: ReactNode;
 }
@@ -32,7 +34,7 @@ interface RecordFramesProps {
  * The rankings that earned a record, framed like the records on the walls of a studio. The rarest first, then in the order
  * given. The skins found share the wall: the more there are, the richer it looks.
  */
-export function RecordFrames({ playlists, worn, found, label, children }: RecordFramesProps) {
+export function RecordFrames({ playlists, worn, found, label, onDress, children }: RecordFramesProps) {
   const rarity = (playlist: Playlist | ProfilePlaylist) => RECORD_NAMES.indexOf(recordOf(playlist).record!);
   const framed = playlists.filter((p) => recordOf(p).record).sort((a, b) => rarity(b) - rarity(a));
   const dressed = wallSkins(
@@ -43,16 +45,44 @@ export function RecordFrames({ playlists, worn, found, label, children }: Record
   return (
     <ul aria-label={label} className={WALL_GRID}>
       {framed.map((playlist, i) => (
-        <FramedRecord key={playlist.playlist_id} playlist={playlist} record={recordOf(playlist).record!} skin={dressed[i]!} place={i} />
+        <FramedRecord
+          key={playlist.playlist_id}
+          playlist={playlist}
+          record={recordOf(playlist).record!}
+          skin={playlist.record_skin && isKnown(playlist.record_skin) ? playlist.record_skin : dressed[i]!}
+          place={i}
+          onDress={onDress && "role" in playlist && playlist.role === "owner" ? () => onDress(playlist) : undefined}
+        />
       ))}
       {children}
     </ul>
   );
 }
 
-function FramedRecord({ playlist, record, skin, place }: { playlist: Playlist | ProfilePlaylist; record: RecordName; skin: SkinName; place: number }) {
+interface FramedRecordProps {
+  playlist: Playlist | ProfilePlaylist;
+  record: RecordName;
+  skin: SkinName;
+  place: number;
+  onDress?: () => void;
+}
+
+function FramedRecord({ playlist, record, skin, place, onDress }: FramedRecordProps) {
   const client = useQueryClient();
   const cover = thumbnail(playlist.picture_big ?? playlist.picture_med);
+  const centred = "relative m-auto aspect-square w-3/4";
+  const disc = (className: string) => (
+    <RecordDisc
+      record={record}
+      skin={skin}
+      twinkles
+      ranking={playlist.playlist_id}
+      cover={playlist.picture_med}
+      arrives={place < ARRIVING ? place * 70 : undefined}
+      shadow="drop-shadow-[0_6px_10px_rgb(0_0_0/0.5)]"
+      className={className}
+    />
+  );
   return (
     <li
       className={cn(
@@ -64,16 +94,19 @@ function FramedRecord({ playlist, record, skin, place }: { playlist: Playlist | 
         {cover && <img src={cover} alt="" loading="lazy" className="absolute inset-0 size-full scale-170 object-cover blur-[36px] brightness-55 saturate-200" />}
         {/* Darker under the title, without an edge. */}
         <span aria-hidden className="absolute inset-0 bg-linear-to-b from-page/10 from-45% to-page/70" />
-        <RecordDisc
-          record={record}
-          skin={skin}
-          twinkles
-          ranking={playlist.playlist_id}
-          cover={playlist.picture_med}
-          arrives={place < ARRIVING ? place * 70 : undefined}
-          shadow="drop-shadow-[0_6px_10px_rgb(0_0_0/0.5)]"
-          className="relative m-auto aspect-square w-3/4"
-        />
+        {onDress ? (
+          // The record itself opens the choice of its skin, above the link of the whole frame; around it, the frame opens the ranking.
+          <button
+            type="button"
+            onClick={onDress}
+            aria-label={`Skin of the record of ${playlist.title}`}
+            className={cn(centred, "z-10 cursor-pointer rounded-full outline-none")}
+          >
+            {disc("size-full")}
+          </button>
+        ) : (
+          disc(centred)
+        )}
         <div className="relative flex items-center gap-2 p-2 sm:gap-2 sm:p-2">
           <Cover src={cover} className="size-8 shrink-0 rounded sm:size-10" />
           <div className="min-w-0">

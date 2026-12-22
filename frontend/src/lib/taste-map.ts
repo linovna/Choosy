@@ -1,3 +1,5 @@
+import type { TasteDots } from "@/lib/api";
+
 /** Where everyone goes on the map of tastes, and how crowded each place is. Positions come from the server, between -1 and 1. */
 
 export interface Spot {
@@ -31,11 +33,11 @@ export function frame(spots: Spot[], width: number, height: number, margin: numb
 const min = (values: number[]) => values.reduce((a, b) => Math.min(a, b), Infinity);
 const max = (values: number[]) => values.reduce((a, b) => Math.max(a, b), -Infinity);
 
-/** `name` is null for someone who may not be named. */
-export type Someone = Spot & { name: string | null };
+/** `person` is null for someone who may not be named. */
+export type Someone = Spot & { person: TasteDots["people"][number] };
 
-export function peopleOf({ dots, names }: { dots: number[]; names: (string | null)[] }): Someone[] {
-  return names.map((name, i) => ({ x: dots[2 * i]! / 10_000, y: dots[2 * i + 1]! / 10_000, name }));
+export function peopleOf({ dots, people }: TasteDots): Someone[] {
+  return people.map((person, i) => ({ x: dots[2 * i]! / 10_000, y: dots[2 * i + 1]! / 10_000, person }));
 }
 
 /** The names that can be read: the first ones win, and none is written over a face. Sizes in pixels. */

@@ -81,7 +81,7 @@ def request_friend(
 ) -> FriendsResponse:
     """Sends a request, or accepts the one this person already sent."""
     user_id = current_user.user_id
-    FriendService().request(db, user_id=user_id, username=payload.username.strip())
+    FriendService().request(db, user_id=user_id, code=payload.code)
     return FriendService().list_friends(db, user_id=user_id)
 
 

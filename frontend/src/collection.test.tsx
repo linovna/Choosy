@@ -1,12 +1,12 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
-import { session, type Skin, type User } from "@/lib/api";
+import { type RecordName, session, type Skin, type User } from "@/lib/api";
 import { nextAct, SKINS, skinOf, trophyFacets, trophyScene, trophyUrl, wallSkins, type SkinName } from "@/lib/trophies";
 import { MOTIONS } from "@/lib/trophies/motions";
 import { fakeApi, playlist, renderApp } from "@/test/render";
 
-const lea: User = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_suggested: true, visibility: "public", deezer_profile_id: null, instagram: null, tiktok: null, snapchat: null };
+const lea: User = { user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_suggested: true, visibility: "public", deezer_profile_id: null, instagram: null, tiktok: null, snapchat: null };
 const skin = (name: string, over: Partial<Skin> = {}): Skin => ({ name, how: `How to get ${name}`, is_earned: true, is_new: false, ...over });
 
 beforeEach(() => session.set("token"));
@@ -111,29 +111,54 @@ test("a skin with a scene plays it under the pointer, then comes back to rest", 
 });
 
 test("the owl spreads its wings or turns its head", () => {
-  const motions = Array.from({ length: 400 }, (_, i) => nextAct("owl", i * 5000).motion);
+  const motions = Array.from({ length: 400 }, (_, i) => nextAct("owl", { now: i * 5000 }).motion);
   expect(new Set(motions)).toEqual(new Set(["spread", "swivel"]));
   // Many in a row, each soon after the one before, do the same.
-  const together = Array.from({ length: 40 }, (_, i) => nextAct("owl", 400 * 5000 + i * 300).motion);
+  const together = Array.from({ length: 40 }, (_, i) => nextAct("owl", { now: 400 * 5000 + i * 300 }).motion);
   expect(new Set(together).size).toBe(1);
 });
 
 test("the cat falls asleep when it is stroked too much, and wakes up", () => {
-  const motions = Array.from({ length: 4 }, (_, i) => nextAct("cat", 1e6 + i * 3000).motion);
+  const motions = Array.from({ length: 4 }, (_, i) => nextAct("cat", { now: 1e6 + i * 3000 }).motion);
   expect(motions).toEqual(["purr", "purr", "purr", "doze"]);
-  expect(nextAct("cat", 1e6 + 9000 + MOTIONS.doze.ms).motion).toBe("purr");
+  expect(nextAct("cat", { now: 1e6 + 9000 + MOTIONS.doze.ms }).motion).toBe("purr");
 });
 
-test("the arcana: three cards side by side are never the same, and the fool is rare", () => {
+test("the arcana: three cards side by side are never the same, nor the one at rest, and two are rare", () => {
   const random = vi.spyOn(Math, "random");
-  const drawn = (chance: number) => {
+  const drawn = (chance: number, record: RecordName = "gold", ranking = 0) => {
     random.mockReturnValueOnce(chance);
-    return nextAct("tarot");
+    return nextAct("tarot", { record, ranking }).scene;
   };
-  for (let i = 0; i < 60; i++) expect(new Set([drawn(0.3), drawn(i % 2 ? 0.3 : 0.8), drawn(0.8)]).size).toBe(3);
-  const fool = drawn(0.01);
-  expect(Array.from({ length: 50 }, (_, i) => drawn(0.03 + i * 0.019))).not.toContain(fool);
+  for (let i = 0; i < 60; i++) expect(new Set([drawn(0.3), drawn(i % 2 ? 0.3 : 0.8, "platinum"), drawn(0.8, "diamond")]).size).toBe(3);
+  const [fool, lovers] = [drawn(0.01), drawn(0.05)];
+  const common = Array.from({ length: 700 }, (_, i) => drawn(0.08 + (i % 90) / 100));
+  expect(common).not.toContain(fool);
+  expect(common).not.toContain(lovers);
+  // All seven common ones, but the one at rest.
+  expect(new Set(common).size).toBe(6);
   random.mockRestore();
+});
+
+test("the arcana: each ranking has its own card, and all of the pack are given", () => {
+  const cards = Array.from({ length: 1000 }, (_, i) => trophyUrl("tarot", "gold", i + 1));
+  const shares = [...new Set(cards)].map((card) => cards.filter((other) => other === card).length).sort((a, b) => a - b);
+  expect(shares).toHaveLength(9);
+  expect(shares[1]).toBeLessThan(80);
+  expect(shares[2]).toBeGreaterThan(100);
+  expect(shares[8]).toBeLessThan(170);
+});
+
+test("a click on the large records plays their motion again", async () => {
+  const animate = vi.fn<Element["animate"]>(() => ({}) as Animation);
+  Element.prototype.animate = animate;
+  fakeApi({ "GET /users/me": () => lea, "GET /playlists": () => [], "GET /skins": () => [skin("classic")] });
+  renderApp("/collection");
+  const large = await screen.findByRole("button", { name: /^Play / });
+  animate.mockClear();
+  fireEvent.click(large);
+  expect(animate.mock.calls.filter(([, options]) => (options as KeyframeAnimationOptions).id === "trophy")).toHaveLength(3);
+  Reflect.deleteProperty(Element.prototype, "animate");
 });
 
 test("the snow of the globe has the colour of the cover, and no other skin takes it", () => {
@@ -143,7 +168,7 @@ test("the snow of the globe has the colour of the cover, and no other skin takes
 
 test("every scene is a drawing the browser can read", () => {
   for (const name of Object.keys(SKINS) as SkinName[]) {
-    const acts = new Set(Array.from({ length: 300 }, (_, i) => nextAct(name, 1e7 + i * 3000)));
+    const acts = new Set(Array.from({ length: 300 }, (_, i) => nextAct(name, { now: 1e7 + i * 3000 })));
     for (const act of acts) {
       if (!act.scene) continue;
       const svg = new DOMParser().parseFromString(decodeURIComponent(trophyScene(name, "diamond", 3, act)!.split(",").slice(1).join(",")), "image/svg+xml");
@@ -218,7 +243,7 @@ test("a profile shows the skins of its owner, who alone can change them", async 
     // Albums, then playlists.
     "GET /profiles/playlists": () => lists.shift() ?? [],
   });
-  renderApp("/u/lea");
+  renderApp("/u/lea-leacode");
   expect(await screen.findByRole("heading", { name: "Collection" })).toBeInTheDocument();
   expect(["Classic", "Extra life", "Cut stone"].map((title) => screen.getByText(title).closest("li")?.querySelector("img")?.getAttribute("src"))).toEqual([
     undefined,
@@ -268,4 +293,33 @@ test("in test mode only, a button unlocks every skin, then goes back", async () 
   renderApp("/collection");
   expect(await screen.findByRole("radio", { name: /^Classic/ })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /Test/ })).not.toBeInTheDocument();
+});
+
+test("one record wears its own skin, chosen on the wall", async () => {
+  let blonde = playlist({ playlist_id: 1, title: "Blonde", placement_progress: 1, nb_rounds: 5, nb_comparisons: 40 });
+  const calls = fakeApi({
+    "GET /users/me": () => ({ ...lea, record_skin: "doughnut" }),
+    "GET /skins": () => [skin("classic"), skin("doughnut"), skin("gem"), skin("eyes-vinyl")],
+    "GET /playlists": () => [blonde],
+    "PATCH /playlists/1": (body) => (blonde = { ...blonde, ...(body as object) }),
+  });
+  renderApp("/collection/records");
+  const wall = within(await screen.findByRole("list", { name: "Your records" }));
+  const open = async () => {
+    await userEvent.click(wall.getByRole("button", { name: "Skin of the record of Blonde" }));
+    return within(await screen.findByRole("radiogroup", { name: "Skin of this record" }));
+  };
+  let choice = await open();
+  expect(choice.getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Like the others", "Classic", "Doughnut", "Cut stone"]);
+  expect(choice.getByRole("radio", { name: "Like the others" })).toBeChecked();
+  await userEvent.click(choice.getByRole("radio", { name: "Cut stone" }));
+  await waitFor(() => expect(calls.find((c) => c.key === "PATCH /playlists/1")?.body).toEqual({ record_skin: "gem" }));
+  // At once, under the dialog: the record that was at rest does not come back.
+  const frame = wall.getAllByRole("listitem", { hidden: true })[0]!;
+  await waitFor(() => expect(frame.querySelector(`img[src="${trophyUrl("gem", "gold", 1)}"]`)).toBeInTheDocument());
+  // Kept: it is still chosen when the dialog opens again.
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  choice = await open();
+  expect(choice.getByRole("radio", { name: "Cut stone" })).toBeChecked();
 });

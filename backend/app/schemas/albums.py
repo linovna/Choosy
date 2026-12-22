@@ -28,7 +28,4 @@ class AlbumRanking(AlbumPublic):
     release_date: date | None = None
     people_needed: int = Field(description="How many people it takes to have common ratings")
     nb_favourites: int = Field(description="How many of the first tracks stand out together from all the others")
-    one_in: int | None = Field(
-        description="One album in how many has a first track this far ahead; null if ordinary, or if there are several"
-    )
     tracks: list[AlbumTrackPublic] = Field(description="Best score first, then in the order of the album")

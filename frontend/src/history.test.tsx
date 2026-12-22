@@ -4,7 +4,7 @@ import { session } from "@/lib/api";
 import { player } from "@/lib/player";
 import { fakeApi, playlist, renderApp, track } from "@/test/render";
 
-const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
+const lea = { user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
 const row = (id: number, elo_rating: number, matches_played = 3) => ({ track: track(id), position: id, elo_rating, matches_played, wins: 0, losses: 0, draws: 0, doubt: 50, tie_group: null, one_in: null });
 const day = "2026-12-17T10:00:00Z";
 

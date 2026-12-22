@@ -21,14 +21,8 @@ export const MOTIONS = {
   bop: { frames: sizes("1.1 0.88", "0.96 1.06", "1.1 0.88", "0.96 1.06", "1.1 0.88"), ms: 1100 },
   /** Each stroke of its bell sends it up, then it sinks slowly. */
   swim: { frames: [[0, 0, 0], [0.05, 0, 0], [0.2, -15, -4], [0.48, -7, -1], [0.64, -20, 4], [1, 0, 0]].map(([offset, y, d]) => ({ ...REST, offset, translate: `0 ${y}%`, rotate: `${d}deg` })), ms: 2800 },
-  /** It wanders from side to side, makes itself small, then jumps out. */
-  float: {
-    frames: [
-      [0, 0, 0, 0, 1, 1], [0.08, 0, 5, 0, 1.08, 0.9], [0.28, -15, -13, -9, 0.97, 1.04], [0.42, -3, -3, 0, 1.03, 0.97], [0.58, 15, -14, 9, 0.97, 1.04],
-      [0.7, 3, 4, 0, 0.82, 0.78], [0.75, 0, -7, 0, 1.36, 1.36], [0.79, 0, -5, -3, 1.28, 1.28], [0.83, 0, -5, 3, 1.3, 1.3], [0.88, 0, -5, 0, 1.28, 1.28], [1, 0, 0, 0, 1, 1],
-    ].map(([offset, x, y, d, wide, high]) => ({ offset, translate: `${x}% ${y}%`, rotate: `${d}deg`, scale: `${wide} ${high}` })),
-    ms: 3200,
-  },
+  /** Its scene, drawn pose by pose: cloth is not moved whole. */
+  float: { frames: [REST, REST], ms: 3200 },
   /** Its scene takes it away. */
   vanish: { frames: [REST, REST], ms: 4000 },
   fly: { frames: [REST, { ...REST, translate: "16% -22%", rotate: "10deg" }, { ...REST, translate: "-6% -28%", rotate: "-10deg" }, REST], ms: 1600 },
@@ -59,17 +53,20 @@ export const MOTIONS = {
   play: { frames: [REST, REST], ms: 2600 },
   pass: { frames: [REST, REST], ms: 2800 },
   stare: { frames: [REST, REST], ms: 3000 },
+  dream: { frames: [REST, REST], ms: 5200 },
+  spin: { frames: [REST, REST], ms: 3200 },
+  scratch: { frames: [REST, REST], ms: 2600 },
   weave: { frames: [REST, REST], ms: 2200 },
   arrange: { frames: [REST, REST], ms: 2000 },
   blossom: { frames: [REST, REST], ms: 1800 },
   tear: { frames: [REST, REST], ms: 1700 },
   hide: { frames: [REST, REST], ms: 2300 },
   orbit: { frames: tilt(-8, 6), ms: 3000 },
-  /** The card turns and shows another, then turns back. It is seen from the side at 4, 11, 86 and 93%: what it shows changes there. */
+  /** The card turns and shows another, then turns back. It is seen from the side at 5, 15, 82 and 92%: what it shows changes there. */
   reveal: {
-    frames: ([[0, 0, "ease-in"], [0.04, 90, "linear"], [0.11, 270, "ease-out"], [0.16, 360], [0.81, 360, "ease-in"], [0.86, 450, "linear"], [0.93, 630, "ease-out"], [1, 720]] as [number, number, string?][])
+    frames: ([[0, 0, "ease-in"], [0.05, 90, "linear"], [0.15, 270, "ease-out"], [0.2, 360], [0.77, 360, "ease-in"], [0.82, 450, "linear"], [0.92, 630, "ease-out"], [0.98, 720], [1, 720]] as [number, number, string?][])
       .map(([offset, d, easing = "linear"]) => ({ offset, easing, transform: `perspective(300px) rotateY(${d}deg)` })),
-    ms: 4000,
+    ms: 4600,
   },
   listen: { frames: [REST, REST], ms: 3600 },
   compute: { frames: [REST, REST], ms: 2800 },

@@ -3,7 +3,7 @@ import { UsersIcon } from "lucide-react";
 import { memo, type ReactNode } from "react";
 import { Link } from "react-router";
 import { RankCover } from "@/components/rank-cover";
-import { RankingBadge } from "@/components/ranking-badge";
+import { COVER_NOTCH, NOTCH_BADGE, RankingBadge } from "@/components/ranking-badge";
 import { Perch } from "@/components/visits";
 import type { Playlist, ProfilePlaylist } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -32,12 +32,13 @@ interface PlaylistCardProps {
 /** An album or a playlist: the cover starts a duel, the text under it opens the ranking. */
 export const PlaylistCard = memo(function PlaylistCard({ playlist, detail, canRank = true, overlay, action, className }: PlaylistCardProps) {
   const client = useQueryClient();
+  const hasBadge = playlist.nb_tracks >= 2;
   return (
     <li className={cn("group relative min-w-0", className)}>
       <div className="relative">
         <Perch />
-        <RankCover playlist={playlist} canRank={canRank} coverClassName="w-full" />
-        {playlist.nb_tracks >= 2 && <RankingBadge playlist={playlist} className="right-2 bottom-2" />}
+        <RankCover playlist={playlist} canRank={canRank} coverClassName={cn("w-full", hasBadge && COVER_NOTCH)} />
+        {hasBadge && <RankingBadge playlist={playlist} className={NOTCH_BADGE} />}
         {overlay}
       </div>
       <div className="flex items-start justify-between gap-1">

@@ -2,13 +2,24 @@ import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
-import { prerenderLanding } from "./prerender";
+import { prerenderLanding } from "./prerender.ts";
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), prerenderLanding()],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   // Only Vercel counts the visits: elsewhere the script does not exist.
   define: { "import.meta.env.VITE_ON_VERCEL": JSON.stringify(process.env.VERCEL === "1") },
+  build: {
+    rolldownOptions: {
+      output: {
+        // React and its router change less often than the app: a visitor who comes back keeps them in the cache.
+        // Together with the app, the first file passed the 500 kB that Vite warns about.
+        codeSplitting: {
+          groups: [{ name: "react", test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/ }],
+        },
+      },
+    },
+  },
   server: {
     // Same origin in development and production: the browser only ever sees /api.
     proxy: { "/api": { target: process.env.API_PROXY_TARGET ?? "http://127.0.0.1:8000", changeOrigin: true } },

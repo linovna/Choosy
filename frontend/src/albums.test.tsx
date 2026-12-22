@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { session } from "@/lib/api";
 import { fakeApi, playlist, renderApp, track } from "@/test/render";
 
-const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
+const lea = { user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
 const album = (over = {}) => playlist({ playlist_id: 2, kind: "album", deezer_id: 302127, title: "Discovery", artist: "Daft Punk", release_date: "2001-03-07", ...over });
 const base = {
   "GET /users/me": () => lea,
@@ -46,7 +46,7 @@ test("the ranking of everyone opens next to one's own", async () => {
     "GET /playlists/2": () => album(),
     "GET /albums/302127": () => ({
       album_id: 302127, title: "Discovery", artist: "Daft Punk", picture_med: null, picture_big: null, release_date: null,
-      nb_people: 12, nb_friends: 0, people_needed: 5, nb_favourites: 0, one_in: null, tracks: [{ track: track(1), score: 0.9, tie_group: null }],
+      nb_people: 12, nb_friends: 0, people_needed: 5, nb_favourites: 0, tracks: [{ track: track(1), score: 0.9, tie_group: null }],
     }),
   });
   renderApp("/playlists/2");
@@ -60,7 +60,7 @@ test("a visitor ranks the same album, not the playlist with that number", async 
   const calls = fakeApi({
     ...base,
     "GET /playlists": () => [],
-    "GET /playlists/2": () => album({ owner: { user_id: 2, username: "max", avatar_url: null, avatar_design: null, record_skin: null }, role: "viewer" }),
+    "GET /playlists/2": () => album({ owner: { user_id: 2, code: "maxcode", username: "max", avatar_url: null, avatar_design: null, record_skin: null }, role: "viewer" }),
     "POST /playlists/import": () => ({ status: "imported", playlist: album({ playlist_id: 3 }), skipped: [], without_preview: [] }),
   });
   const router = renderApp("/playlists/2");
@@ -120,4 +120,25 @@ describe("the chart of an album", () => {
     await screen.findByRole("region", { name: "Tracks" });
     expect(screen.queryByRole("link", { name: "Track by track" })).not.toBeInTheDocument();
   });
+});
+
+test("its owner changes the look of a record by touching it on the cover", async () => {
+  const gold = playlist({ placement_progress: 1, nb_rounds: 5 });
+  fakeApi({
+    ...base,
+    "GET /playlists": () => [gold],
+    "GET /playlists/1": () => gold,
+    "GET /playlists/1/tracks": () => [],
+    "GET /skins": () => [{ name: "classic", how: null, is_earned: true, is_new: false }],
+  });
+  renderApp("/playlists/1");
+  await userEvent.click(await screen.findByRole("button", { name: "Skin of the record" }));
+  expect(await screen.findByRole("radiogroup", { name: "Skin of this record" })).toBeInTheDocument();
+});
+
+test("a ranking without a record has nothing to dress", async () => {
+  fakeApi({ ...base, "GET /playlists": () => [playlist()], "GET /playlists/1": () => playlist(), "GET /playlists/1/tracks": () => [] });
+  renderApp("/playlists/1");
+  expect(await screen.findByRole("heading", { name: "Road trip" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Skin of the record" })).not.toBeInTheDocument();
 });

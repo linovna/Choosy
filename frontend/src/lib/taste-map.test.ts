@@ -14,7 +14,8 @@ test("a name is not written over a face, nor over a name more useful than it", (
 });
 
 test("positions come as ten-thousandths, with the names that may be told", () => {
-  expect(peopleOf({ dots: [5000, -2500, 0, 10_000], names: ["lea", null] })).toEqual([{ x: 0.5, y: -0.25, name: "lea" }, { x: 0, y: 1, name: null }]);
+  const lea = { code: "leacode", username: "lea" };
+  expect(peopleOf({ dots: [5000, -2500, 0, 10_000], people: [lea, null] })).toEqual([{ x: 0.5, y: -0.25, person: lea }, { x: 0, y: 1, person: null }]);
 });
 
 test("a press finds the closest dot, zoomed or not, and nobody too far", () => {

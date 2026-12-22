@@ -8,10 +8,13 @@ export interface Socials {
 }
 
 /** Characters in the name of a person, as in backend/app/schemas/text.py. */
-export const MAX_NAME_LENGTH = 30;
+export const MAX_NAME_LENGTH = 20;
 
 export interface User extends Socials {
   user_id: number;
+  /** What the address of their profile ends with: lib/profile-path.ts. */
+  code: string;
+  /** Others may have the same. */
   username: string;
   email: string;
   /** Their photo. */
@@ -32,7 +35,7 @@ export interface User extends Socials {
 }
 
 /** What other people see of an account. */
-export type Person = Pick<User, "user_id" | "username" | "avatar_url" | "avatar_design" | "record_skin">;
+export type Person = Pick<User, "user_id" | "code" | "username" | "avatar_url" | "avatar_design" | "record_skin">;
 
 export interface Friends {
   friends: Person[];
@@ -116,7 +119,7 @@ export interface TasteDots {
   /** x, y, x, y… in ten-thousandths. */
   dots: number[];
   /** Of each dot, in the same order. Null for those who may not be named. */
-  names: (string | null)[];
+  people: (Pick<Person, "code" | "username"> | null)[];
 }
 
 export type Visibility = "private" | "friends" | "public";
@@ -132,6 +135,7 @@ export interface ProfilePlaylist
     | "picture_med"
     | "picture_big"
     | "is_hidden"
+    | "record_skin"
     | "nb_tracks"
     | "nb_members"
     | "nb_comparisons"
@@ -213,6 +217,10 @@ export interface InviteComparison {
   /** Who has to play more before we compare. */
   waiting_for: "me" | "sender" | null;
   compatibility: Compatibility | null;
+  /** A guest has both tops and one disagreement: the rest needs an account. */
+  is_brief: boolean;
+  /** Who ranked it by the links of the sender, them included; thirty at most. */
+  nb_people: number;
   my_top: Pick<Track, "track_id" | "title" | "cover_url">[];
   their_top: Pick<Track, "track_id" | "title" | "cover_url">[];
 }
@@ -305,6 +313,8 @@ export interface Playlist {
   role: "owner" | "member" | "viewer";
   /** Left out of its owner's profile. */
   is_hidden: boolean;
+  /** Of its record, chosen by its owner, for everyone; null: the one its owner wears. */
+  record_skin: string | null;
   /** People who rank it with the owner; 0 for a personal playlist. */
   nb_members: number;
   /** Last time the tracks were taken from Deezer. */
@@ -398,8 +408,6 @@ export interface AlbumRanking extends Album {
   people_needed: number;
   /** How many of the first tracks stand out together from all the others. */
   nb_favourites: number;
-  /** One album in how many has a first track this far ahead; null when it is an ordinary lead, or with several favourites. */
-  one_in: number | null;
   /** Best score first. A score is how often a track is preferred to another one, 0 to 1; null while too few people ranked it. */
   tracks: { track: Track; score: number | null; tie_group: number | null }[];
 }
@@ -631,7 +639,7 @@ export const api = {
   playlistTracks: (id: number) => request<RankedTrack[]>("GET", `/playlists/${id}/tracks`),
   importPlaylist: (link: string, overwrite: boolean) =>
     request<ImportReport>("POST", "/playlists/import", { link, overwrite }),
-  updatePlaylist: (id: number, body: { title?: string; cover_url?: string | null; is_hidden?: boolean }) =>
+  updatePlaylist: (id: number, body: { title?: string; cover_url?: string | null; is_hidden?: boolean; record_skin?: string | null }) =>
     request<Playlist>("PATCH", `/playlists/${id}`, body),
   uploadCover: (id: number, image: Blob) => request<Playlist>("PUT", `/playlists/${id}/cover`, image),
   deletePlaylist: (id: number) => request<{ ok: true }>("DELETE", `/playlists/${id}`),
@@ -670,11 +678,11 @@ export const api = {
   /** Accepts the friendship offered with the link. */
   acceptInviteFriend: (token: string) => request<null>("POST", `/invites/${token}/friend`),
 
-  profile: (username: string) => request<Profile | HiddenProfile>("GET", `/profiles?username=${encodeURIComponent(username)}`),
+  profile: (code: string) => request<Profile | HiddenProfile>("GET", `/profiles?code=${encodeURIComponent(code)}`),
   /** Null without enough in common. */
-  comparison: (username: string) => request<Comparison | null>("GET", `/profiles/comparison?username=${encodeURIComponent(username)}`),
-  profilePlaylists: (username: string, kind: Playlist["kind"]) =>
-    request<ProfilePlaylist[]>("GET", `/profiles/playlists?username=${encodeURIComponent(username)}&kind=${kind}`),
+  comparison: (code: string) => request<Comparison | null>("GET", `/profiles/comparison?code=${encodeURIComponent(code)}`),
+  profilePlaylists: (code: string, kind: Playlist["kind"]) =>
+    request<ProfilePlaylist[]>("GET", `/profiles/playlists?code=${encodeURIComponent(code)}&kind=${kind}`),
   suggestions: () => request<Suggestion[]>("GET", "/friends/suggestions"),
   tasteMap: () => request<TasteMap>("GET", "/taste/map"),
   tasteDots: (version: number, { level, column, row }: TasteSquare) =>
@@ -693,7 +701,7 @@ export const api = {
   unlockSkins: (all: boolean) => request<null>(all ? "POST" : "DELETE", "/skins/all"),
   chooseSkin: (skin: string) => request<User>("PUT", "/users/me/skin", { skin }),
   /** Sends a request, or accepts the one this person already sent. */
-  addFriend: (username: string) => request<Friends>("POST", "/friends", { username }),
+  addFriend: (code: string) => request<Friends>("POST", "/friends", { code }),
   acceptFriend: (userId: number) => request<Friends>("POST", `/friends/${userId}/accept`),
   /** Ends a friendship, declines a request or takes one back. */
   removeFriend: (userId: number) => request<Friends>("DELETE", `/friends/${userId}`),

@@ -1,7 +1,7 @@
 import io
 
 import pytest
-from conftest import sign_up
+from conftest import code_of, sign_up
 from PIL import Image
 from sqlalchemy import func, select
 from test_api import API, guest
@@ -29,7 +29,7 @@ def test_a_photo_is_kept_small_and_shown_to_others(client, auth):
     with Image.open(io.BytesIO(photo.content)) as image:
         assert image.size == (320, 320)
     assert len(photo.content) < 60_000, "noise is the worst case: a real photo is far lighter"
-    seen = client.get(f"{API}/profiles?username=lea", headers=sign_up(client, "max")).json()["user"]
+    seen = client.get(f"{API}/profiles?code={code_of('lea')}", headers=sign_up(client, "max")).json()["user"]
     assert seen["avatar_url"] == url
 
 

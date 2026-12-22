@@ -4,6 +4,7 @@ import { createBrowserRouter } from "react-router";
 import { App } from "@/app";
 import { createRoutes } from "@/app-routes";
 import "@/index.css";
+import { rememberPages } from "@/lib/pages-behind";
 
 declare global {
   interface Window {
@@ -29,3 +30,4 @@ const app = (
 // The landing page is already there for a new visitor: `prerender.ts`.
 if (root.firstChild) hydrateRoot(root, app);
 else createRoot(root).render(app);
+rememberPages();

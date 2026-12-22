@@ -271,11 +271,9 @@ def populate(db, nb_people: int, seed: int = 0) -> None:
 
     names = [f"{a} {b}" for a in FIRST_WORDS for b in SECOND_WORDS]
     random.Random(seed).shuffle(names)
-    taken = {name.lower() for name in db.scalars(select(AppUser.username))}
-    free = (name for name in (*names, *(f"{n} {i}" for i in range(2, 100) for n in names)) if name.lower() not in taken)
     ids = db.scalars(
         insert(AppUser).returning(AppUser.user_id),
-        [{"username": next(free), "email": EMAIL.format(n), "password_hash": "!"} for n in range(nb_people)],
+        [{"username": names[n % len(names)], "email": EMAIL.format(n), "password_hash": "!"} for n in range(nb_people)],
     ).all()
     style_names, crowds = list(CROWDS), np.array(list(CROWDS.values()))
     rankings, opinions = [], []
