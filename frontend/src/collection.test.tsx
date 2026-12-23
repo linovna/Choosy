@@ -168,7 +168,9 @@ test("the snow of the globe has the colour of the cover, and no other skin takes
 
 test("every scene is a drawing the browser can read", () => {
   for (const name of Object.keys(SKINS) as SkinName[]) {
-    const acts = new Set(Array.from({ length: 300 }, (_, i) => nextAct(name, { now: 1e7 + i * 3000 })));
+    // Most have a few acts that come back. Those that start apart make a new one each time, long to draw: a sample is enough.
+    const draws = "apart" in SKINS[name] ? 40 : 300;
+    const acts = new Set(Array.from({ length: draws }, (_, i) => nextAct(name, { now: 1e7 + i * 3000 })));
     for (const act of acts) {
       if (!act.scene) continue;
       const svg = new DOMParser().parseFromString(decodeURIComponent(trophyScene(name, "diamond", 3, act)!.split(",").slice(1).join(",")), "image/svg+xml");

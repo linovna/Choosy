@@ -38,7 +38,8 @@ const FITS: Record<Exclude<SkinName, "classic">, [Circle, Circle, Circle]> = {
   crown: [[0.5, 0.45, 0.537], [0.5, 0.45, 0.537], [0.5, 0.434, 0.548]],
   cup: [[0.5, 0.559, 0.444], [0.5, 0.551, 0.451], [0.531, 0.494, 0.515]],
   holo: [[0.5, 0.503, 0.443], [0.528, 0.475, 0.489], [0.494, 0.471, 0.528]],
-  saturn: [[0.5, 0.5, 0.459], [0.474, 0.409, 0.475], [0.503, 0.489, 0.502]],
+  // Without its moons: the world stays in the middle, whatever goes round it.
+  saturn: [[0.5, 0.5, 0.459], [0.5, 0.5, 0.459], [0.5, 0.5, 0.459]],
   rosette: [[0.5, 0.501, 0.483], [0.5, 0.501, 0.483], [0.5, 0.501, 0.483]],
   endless: [[0.5, 0.5, 0.484], [0.5, 0.5, 0.484], [0.499, 0.504, 0.486]],
   eclipse: [[0.564, 0.493, 0.372], [0.5, 0.497, 0.437], [0.497, 0.5, 0.473]],
@@ -66,7 +67,8 @@ const OVER_RING: Partial<Record<SkinName, number>> = {
   tarot: 1.2,
   crown: 1.16,
   cup: 1.05,
-  saturn: 1.06,
+  // The tips of its rings, purple too, touch the ring without going over it.
+  saturn: 1.105,
   endless: 1.18,
   // Its glow goes further than its drawing.
   eclipse: 0.9,
@@ -75,10 +77,13 @@ const OVER_RING: Partial<Record<SkinName, number>> = {
 const WHOLE: Circle = [0.5, 0.5, 0.5];
 const TIERS = { gold: 0, platinum: 1, diamond: 2 } as const;
 
-/** Where to put the image of a skin, in % of a square, for its drawing to fill the circle of this radius (0.5: up to the sides). */
+/**
+ * How to move the image of a skin, as large as its square, for its drawing to fill the circle of this radius (0.5: up to the
+ * sides). A transform, not a size and a place: the browser rounds those to whole pixels, which put it off the centre of its ring.
+ */
 export function fitted(name: SkinName, record: RecordName, radius: number, inRing = false) {
   const [x, y, r] = name === "classic" ? WHOLE : FITS[name][TIERS[record]];
   const size = (radius / r) * (inRing ? (OVER_RING[name] ?? 1) : 1);
-  const percent = (part: number) => `${(part * 100).toFixed(2)}%`;
-  return { width: percent(size), height: percent(size), left: percent(0.5 - x * size), top: percent(0.5 - y * size) };
+  const toCentre = (part: number) => `${((0.5 - part) * size * 100).toFixed(2)}%`;
+  return { transform: `translate(${toCentre(x)}, ${toCentre(y)}) scale(${size.toFixed(4)})` };
 }
