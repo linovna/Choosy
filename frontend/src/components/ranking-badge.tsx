@@ -131,8 +131,8 @@ const RING = 18.2;
 const RING_WIDTH = 3;
 /** The black record leaves the ring some air: it is the ring that one looks at. */
 const VINYL = 13.4;
-/** Up to where a round skin goes; the others may go further, each its own way. */
-const INSIDE = 15.1;
+/** Up to where a round skin goes: a thin dark line stays before the ring. The others may go further, each its own way. */
+const INSIDE = 15.9;
 /** With no ring left to fill, a diamond takes its place. */
 const WITHOUT_RING = 18.6;
 

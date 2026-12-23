@@ -52,27 +52,24 @@ const FITS: Record<Exclude<SkinName, "classic">, [Circle, Circle, Circle]> = {
  * they are round, or purple like the ring.
  */
 const OVER_RING: Partial<Record<SkinName, number>> = {
-  cassette: 1.2,
-  ticket: 1.18,
-  heart: 1.14,
-  jellyfish: 1.04,
-  flame: 1.03,
-  turntable: 1.16,
-  ghost: 1.07,
-  bauhaus: 1.14,
-  coder: 1.08,
-  pick: 1.1,
-  origami: 1.2,
-  owl: 1.14,
-  tarot: 1.2,
-  crown: 1.16,
-  cup: 1.05,
+  cassette: 1.14,
+  ticket: 1.12,
+  heart: 1.08,
+  turntable: 1.1,
+  ghost: 1.02,
+  bauhaus: 1.08,
+  coder: 1.03,
+  pick: 1.04,
+  origami: 1.14,
+  owl: 1.08,
+  tarot: 1.14,
+  crown: 1.1,
   // The tips of its rings, purple too, touch the ring without going over it.
-  saturn: 1.105,
-  endless: 1.18,
+  saturn: 1.049,
+  endless: 1.12,
   // Its glow goes further than its drawing.
-  eclipse: 0.9,
-  look: 1.16,
+  eclipse: 0.85,
+  look: 1.1,
 };
 const WHOLE: Circle = [0.5, 0.5, 0.5];
 const TIERS = { gold: 0, platinum: 1, diamond: 2 } as const;
