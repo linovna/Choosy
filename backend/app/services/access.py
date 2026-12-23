@@ -8,7 +8,7 @@ from app.models.app_user import AppUser
 from app.models.invite import Invite
 from app.models.playlist import Playlist
 from app.models.playlist_member import PlaylistMember
-from app.services.friend_service import friends_of
+from app.services.friend_service import blocked_with, friends_of
 
 
 def accessible_to(user_id: int) -> ColumnElement[bool]:
@@ -28,6 +28,7 @@ def open_to(viewer: AppUser) -> ColumnElement[bool]:
         return false()
     return and_(
         AppUser.is_guest.is_(False),
+        AppUser.user_id.not_in(blocked_with(viewer.user_id)),
         or_(
             AppUser.user_id == viewer.user_id,
             AppUser.visibility == "public",

@@ -20,6 +20,7 @@ from app.models.app_user import AppUser
 from app.models.comparison import Comparison
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
+from app.services import figures_service
 from app.services.auth_service import token_of
 from app.services.demo_service import DemoDeezer
 from app.services.final_service import FinalService
@@ -274,6 +275,7 @@ class DevAccountService:
                 )
                 playlist = result.playlist
                 playlist.is_hidden = source.hidden
+                figures_service.recount(db, Playlist.playlist_id == playlist.playlist_id)
                 db.commit()
                 for member in members:
                     SharingService().add_member(

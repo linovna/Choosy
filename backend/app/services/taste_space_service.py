@@ -82,7 +82,10 @@ class TasteSpaceService:
             db.expunge(space)
         if space and datetime.now(UTC) - _utc(space.learned_at) < LEARNED_EVERY:
             return space
-        if not _has_vectors(db) or not MIN_PEOPLE <= _count_people(db) <= LEARNED_DURING_A_VISIT:
+        if not _has_vectors(db):
+            return space
+        # Everyone is counted only as long as there is no map.
+        if not MIN_PEOPLE <= (space.nb_people if space else _count_people(db)) <= LEARNED_DURING_A_VISIT:
             return space
         if not RateLimitService().is_due(db, key="tastes", seconds=int(LEARNED_EVERY.total_seconds())):
             return space

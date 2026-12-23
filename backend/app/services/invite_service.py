@@ -33,7 +33,7 @@ from app.schemas.social import UserSummary
 from app.services.access import compared_by_link, opened_by_link
 from app.services.compatibility_service import MIN_TRACKS, Compatibility, Opinion, compare, opinions
 from app.services.demo_service import INVITED_GUEST_TTL, clean_up, new_guest
-from app.services.friend_service import FriendService
+from app.services.friend_service import FriendService, blocked_with
 from app.services.playlist_service import PlaylistService
 from app.services.profile_service import PODIUM, ProfileService
 from app.services.rating_service import TrackRating
@@ -127,10 +127,14 @@ class InviteService:
                 detail=f"Play {duels} first, so that there is something to compare",
             )
         invite = self._link(db, user_id=user.user_id, playlist_id=playlist_id, befriends=befriends)
-        return InviteLink(token=invite.token, answers=[_named(a) for a in self._answers(db, invite)])
+        return InviteLink(token=invite.token, answers=[_named(a) for a in self._answers(db, invite, viewer=user)])
 
-    def read(self, db: Session, *, token: str) -> Invite:
-        invite = db.scalar(select(Invite).join(Invite.playlist).where(Invite.token == token, opened_by_link(token)))
+    def read(self, db: Session, *, token: str, reader: AppUser | None = None) -> Invite:
+        """``reader``: who opens it, when they are signed in."""
+        query = select(Invite).join(Invite.playlist).where(Invite.token == token, opened_by_link(token))
+        if reader:
+            query = query.where(Invite.user_id.not_in(blocked_with(reader.user_id)))
+        invite = db.scalar(query)
         if not invite:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="This link doesn't lead anywhere any more"
@@ -153,7 +157,7 @@ class InviteService:
 
     def start(self, db: Session, *, user: AppUser, token: str) -> InviteStarted:
         """From now on, the sender and those who answer can compare with them."""
-        invite = self.read(db, token=token)
+        invite = self.read(db, token=token, reader=user)
         sender_id = invite.user_id
         playlist_id = PlaylistService().same_for(db, source=invite.playlist, user_id=user.user_id).playlist_id
         if user.user_id != sender_id and not db.get(InviteAnswer, (token, user.user_id)):
@@ -184,13 +188,13 @@ class InviteService:
         With the sender, or with someone else who answered. Seeing the result is answering: no other moment has to think
         of telling the sender.
         """
-        invite = self.read(db, token=token)
+        invite = self.read(db, token=token, reader=user)
         is_sender = invite.user_id == user.user_id
         mine = invite.playlist if is_sender else self._ranking_of(db, invite, user.user_id)
         answer = db.get(InviteAnswer, (token, user.user_id))
         people = {invite.user_id: UserSummary.model_validate(invite.user)}
         if with_id is not None and (is_sender or (answer and answer.answered_at)):
-            people |= {a.user_id: _named(a) for a in self._answers(db, invite)}
+            people |= {a.user_id: _named(a) for a in self._answers(db, invite, viewer=user)}
         other_id = invite.user_id if with_id is None else with_id
         if other_id not in people or (with_id is not None and other_id == user.user_id):
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="They have not answered this link")
@@ -229,7 +233,7 @@ class InviteService:
         described = ProfileService().describe(db, InCommon(compatibility, {source: mine}, {source: theirs}))
         result.my_top, result.their_top = my_side.top(db), their_side.top(db)
         # The sender, and everyone who answered: themselves too.
-        result.nb_people = 1 + len(self._answers(db, invite))
+        result.nb_people = 1 + len(self._answers(db, invite, viewer=user))
         if user.is_guest:
             # Enough to care, the songs at both ends; the others and the rest of the songs are what an account gives.
             result.is_brief = True
@@ -242,8 +246,8 @@ class InviteService:
 
     def group(self, db: Session, *, user: AppUser, token: str) -> InviteGroup:
         """Everyone around the links of this sender for this ranking. For those who are part of it."""
-        invite = self.read(db, token=token)
-        answers = self._answers(db, invite)
+        invite = self.read(db, token=token, reader=user)
+        answers = self._answers(db, invite, viewer=user)
         people = {invite.user_id: UserSummary.model_validate(invite.user), **{a.user_id: _named(a) for a in answers}}
         if user.user_id not in people:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="You have not answered this link")
@@ -314,7 +318,7 @@ class InviteService:
 
     def befriend(self, db: Session, *, user: AppUser, token: str) -> None:
         """Accepts the friendship that came with the link."""
-        invite = self.read(db, token=token)
+        invite = self.read(db, token=token, reader=user)
         if not invite.befriends:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This link doesn't offer a friendship")
         if invite.user_id == user.user_id:
@@ -338,7 +342,7 @@ class InviteService:
         return invite
 
     @staticmethod
-    def _answers(db: Session, invite: Invite) -> list[InviteAnswer]:
+    def _answers(db: Session, invite: Invite, *, viewer: AppUser) -> list[InviteAnswer]:
         """To both links of this sender for this ranking, one for each person, the latest first."""
         answers = db.scalars(
             select(InviteAnswer)
@@ -348,6 +352,7 @@ class InviteService:
                 Invite.user_id == invite.user_id,
                 InviteAnswer.answered_at.is_not(None),
                 InviteAnswer.user.has(AppUser.is_active),
+                InviteAnswer.user_id.not_in(blocked_with(viewer.user_id)),
             )
             .order_by(InviteAnswer.answered_at.desc(), InviteAnswer.user_id)
             .limit(MAX_PEOPLE)
