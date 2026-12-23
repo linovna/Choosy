@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.core.ranking import (
     DUELS_BEFORE_PAUSE,
-    MIX_FORGOTTEN_AFTER,
+    MIX_FORGOTTEN_DAYS,
     MIX_NEW_CHANCE,
     MIX_SAME_ARTIST,
     MIX_VARIETY,
@@ -92,7 +92,7 @@ def belongs(source: Source, kind: MixKind) -> bool:
     if kind == "records":
         return not source.is_new and source.duels_left is not None
     if kind == "forgotten":
-        return (source.idle_days or 0) >= MIX_FORGOTTEN_AFTER.days
+        return (source.idle_days or 0) >= MIX_FORGOTTEN_DAYS
     return source.is_new if kind == "new" else True
 
 
