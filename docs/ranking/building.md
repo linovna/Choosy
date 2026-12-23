@@ -24,9 +24,31 @@ Milliseconds in pure Python, one core, no database (`simulations.product cost`):
 
 The count per pair was timed on win-or-loss duels. With four answers it needs one count per pair *and kind of answer*.
 
-The shipped code, with four answers, draws and the threshold of each person, does a full refit in 21 ms for 50 tracks and
-1,000 duels, 147 ms for 200 tracks and 4,000 duels, and 258 ms for 200 tracks, 4 people and 8,000 duels. An answer
-alone takes about a millisecond.
+### The shipped code, in Rust
+
+It also reads draws, repeats and the threshold of each person. Milliseconds, ten passes from the previous ratings, 20 duels per
+track in all, before and after [its move to Rust](../../backend/native/README.md) on 2026-12-23, on the same computer:
+
+| Refit of every track | Alone, Python | Alone, Rust | 5 people, Python | 5 people, Rust |
+| --- | --- | --- | --- | --- |
+| 12 tracks | 2.4 | 0.05 | 4.7 | 0.09 |
+| 200 tracks | 70 | 1.8 | 77 | 2.1 |
+| 1,000 tracks | 360 | 12 | 413 | 14 |
+
+The two tracks of one answer go from 0.1–0.4 ms to 0.01–0.2 ms, and the [ranking of everyone](everyone.md) on an album of 14 tracks from
+13 to 1 ms for 100 people, and from 123 to 18 ms for 1,000. What is left is mostly Python handing its lists over.
+
+What a person waits for is the whole request that saves an answer, here with a PostgreSQL on the same computer:
+
+| One answer | Python | Rust | Of which refit, before |
+| --- | --- | --- | --- |
+| Album of 12 tracks, alone or with 5 people | 15–25 | the same | 0–6 |
+| 200 tracks, alone, at the end of a round | 124 | about 55 | 71 |
+| 200 tracks, 5 people, every answer | 118 | about 50 | 78 |
+| 1,000 tracks, 5 people, every answer | 553 | about 190 | 416 |
+
+So albums gain nothing one can feel. Long shared playlists do, at each answer, and the others wait less for the lock. The rest is the
+database, 14 to 18 statements, and the objects that SQLAlchemy builds for every track.
 
 ## One answer, one call
 

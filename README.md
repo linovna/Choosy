@@ -28,7 +28,7 @@ pair is chosen to teach as much as possible. The rules are in
 
 | Part | Technologies |
 |---|---|
-| Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic, NumPy, Rust for one calculation, PostgreSQL with pgvector |
+| Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic, NumPy, Rust for the slowest calculations, PostgreSQL with pgvector |
 | Frontend | TypeScript, React, Vite, Tailwind CSS, Base UI, TanStack Query, Motion |
 | Data | public Deezer API: albums, playlists, covers, previews |
 | Delivery | Vercel, Neon, Docker Compose, GitHub Actions |
@@ -120,7 +120,7 @@ The page that explains the calculations to the users, and its parts with the for
 The vectors of tastes and the map of everyone (December 2026) are my idea, as a way to learn how such systems scale; so is
 sending the map in parts, as the maps of the world do. Claude Code
 chose the method, measured it on simulated people and wrote it. The study is in [`docs/ranking/vectors.md`](docs/ranking/vectors.md).
-Rewriting the slowest part of it in Rust, to learn that language, is my wish; Claude Code wrote it.
+Rewriting the slowest part of it in Rust, to learn that language, is my wish; Claude Code wrote it. The calculation of the ratings followed: Claude Code measured what was worth moving, and wrote it too.
 
 The name Choosy, its mascot, the two eyes of the logo, and the description of the mascot's character (December 2026)
 come from proposals drawn and written by Claude Code, among which I chose. The app was called Music Rankings

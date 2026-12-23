@@ -13,12 +13,12 @@ from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
+import choosy_native  # compiled from native/, see its README
+
 from app.services.rating_service import (
     LOGIT,
-    PERSONAL_SPREAD,
-    PERSONAL_WEIGHT,
+    SETTINGS,
     SPREAD,
-    SPREAD_WEIGHT,
     START_RATING,
     TAIL_DEGREES,
     TrackRating,
@@ -69,46 +69,24 @@ def common_ranking(people: Iterable[Mapping[int, Opinion]], *, at_least: int) ->
         if len(found) > 1:
             rankings.append(found)
 
-    common = dict.fromkeys(counts, 0.0)
-    doubt2 = dict.fromkeys(counts, SPREAD**2)
-    spread2, personal2 = SPREAD**2, PERSONAL_SPREAD**2
-    for _ in range(SWEEPS):
-        weights = dict.fromkeys(counts, 0.0)
-        sums = dict.fromkeys(counts, 0.0)
-        apart = 0.0
-        for found in rankings:
-            # Only gaps have a meaning: the level of a ranking is free, above all when it lacks some tracks.
-            total = level = 0.0
-            for track_id, (value, said) in found.items():
-                weight = 1 / (1 / said + personal2)
-                total += weight
-                level += weight * (value - common[track_id])
-            level /= total
-            for track_id, (value, said) in found.items():
-                weight = 1 / (1 / said + personal2)
-                weights[track_id] += weight
-                sums[track_id] += weight * (value - level)
-                # What this person thinks apart, as far as their duels can tell it from an error.
-                leaning = personal2 * weight * (value - level - common[track_id])
-                apart += leaning**2 + personal2 * (1 - personal2 * weight)
-        spread_total = 0.0
-        for track_id in common:
-            tail = (TAIL_DEGREES + 1) / (TAIL_DEGREES + common[track_id] ** 2 / spread2)
-            hold = tail / spread2
-            common[track_id] = sums[track_id] / (weights[track_id] + hold)
-            doubt2[track_id] = 1 / (weights[track_id] + hold)
-            spread_total += tail * (common[track_id] ** 2 + doubt2[track_id])
-        personal2 = (PERSONAL_WEIGHT * PERSONAL_SPREAD**2 + apart) / (PERSONAL_WEIGHT + sum(map(len, rankings)))
-        spread2 = (SPREAD_WEIGHT * SPREAD**2 + spread_total) / (SPREAD_WEIGHT + len(common))
+    places = {track_id: place for place, track_id in enumerate(counts)}
+    # Where each ranking stands, then each track, then how much people differ, in turn: `native/src/common_ranking.rs`.
+    found, personal2 = choosy_native.agreed(
+        [[(places[track_id], *measured) for track_id, measured in ranking.items()] for ranking in rankings],
+        len(places),
+        sweeps=SWEEPS,
+        settings=SETTINGS,
+    )
 
     # Two people with the same common ratings still differ: the more they do, the closer to 50% the scores are.
     flat = LOGIT / math.sqrt(1 + math.pi / 8 * 2 * personal2 * LOGIT**2)
-    shown = {t: r for t, r in common.items() if counts[t] >= at_least}
+    shown = {t: (rating, doubt2) for t, (rating, doubt2) in zip(places, found, strict=True) if counts[t] >= at_least}
     return {
         track_id: CommonTrack(
-            TrackRating(START_RATING + rating, math.sqrt(doubt2[track_id])),
-            sum(sigmoid((rating - other) * flat) for t, other in shown.items() if t != track_id) / (len(shown) - 1),
+            TrackRating(START_RATING + rating, math.sqrt(doubt2)),
+            sum(sigmoid((rating - other) * flat) for t, (other, _) in shown.items() if t != track_id)
+            / (len(shown) - 1),
         )
-        for track_id, rating in shown.items()
+        for track_id, (rating, doubt2) in shown.items()
         if len(shown) > 1
     }
