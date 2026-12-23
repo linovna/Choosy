@@ -122,7 +122,7 @@ interface RankingBadgeProps {
   playlist: Pick<Playlist, "placement_progress" | "nb_rounds"> & Partial<Pick<Playlist, "playlist_id" | "picture_med" | "record_skin">>;
   /** Instead of the one worn here. The one chosen for this ranking comes first. */
   skin?: string | null;
-  /** On the page of the ranking: before gold, the figure is always there instead of the black record, in a thicker ring. */
+  /** On the page of the ranking: its ring is thicker. */
   isMain?: boolean;
   className?: string;
   ref?: Ref<HTMLDivElement>;
@@ -132,17 +132,15 @@ interface RankingBadgeProps {
 const RING_EDGE = 19.7;
 const RING_WIDTH = 3;
 const MAIN_RING_WIDTH = 3.6;
-/** The black record leaves the ring some air: it is the ring that one looks at. */
-const VINYL = 13.4;
 /** A round skin leaves a thin dark line before the ring. The others may go further, each its own way. */
 const LINE = 0.8;
 /** With no ring left to fill, a diamond takes its place. */
 const WITHOUT_RING = 18.6;
 
 /**
- * How far a ranking is: a ring that fills up around a black record, which becomes a gold one once every track is placed. The
- * ring then starts again, up to the next record. The figure shows when the mouse is over the card, which must be a `group`.
- * On a cover, it goes in the corner cut out by `COVER_NOTCH`.
+ * How far a ranking is: an empty ring that fills up, then a gold record in it once every track is placed. The ring then starts
+ * again, up to the next record. The figure shows when the mouse is over the card, which must be a `group`. On a cover, it goes
+ * in the corner cut out by `COVER_NOTCH`.
  */
 export function RankingBadge({ playlist, skin: given, isMain = false, className, ref }: RankingBadgeProps) {
   const worn = use(WornSkin);
@@ -152,7 +150,7 @@ export function RankingBadge({ playlist, skin: given, isMain = false, className,
   const width = isMain ? MAIN_RING_WIDTH : RING_WIDTH;
   const ring = RING_EDGE - width / 2;
   return (
-    <div ref={ref} role="img" aria-label={label} className={cn("pointer-events-none grid place-items-center", className)}>
+    <div ref={ref} role="img" aria-label={label} className={cn("@container pointer-events-none grid place-items-center", className)}>
       {next && (
         <svg viewBox="-20 -20 40 40" className="absolute inset-0 size-full -rotate-90" fill="none" strokeWidth={width}>
           <circle r={ring} className="stroke-primary/40" />
@@ -164,23 +162,12 @@ export function RankingBadge({ playlist, skin: given, isMain = false, className,
           <RecordDisc record={record} skin={skin} ranking={playlist.playlist_id} cover={playlist.picture_med} className="size-full" />
         </span>
       ) : (
-        <>
-          {!isMain && (
-            <span
-              aria-hidden
-              className={cn("record-vinyl absolute inset-0 rounded-full transition-opacity", progress > 0 && "group-hover:opacity-0")}
-              style={fitted("classic", "gold", VINYL / 40)}
-            />
-          )}
-          {(isMain || progress > 0) && (
-            // Drawn, for its size to follow the one of the badge.
-            <svg viewBox="-20 -20 40 40" aria-hidden className={cn("absolute inset-0 size-full", !isMain && "opacity-0 transition-opacity group-hover:opacity-100")}>
-              <text y={5.2} textAnchor="middle" className="fill-foreground text-[15px] font-semibold tabular-nums">
-                {Math.floor(progress * 100)}
-              </text>
-            </svg>
-          )}
-        </>
+        progress > 0 && (
+          // Its size follows the one of the badge.
+          <span aria-hidden className="relative text-[37.5cqw] leading-none font-semibold tabular-nums opacity-0 transition-opacity group-hover:opacity-100">
+            {Math.floor(progress * 100)}
+          </span>
+        )
       )}
     </div>
   );

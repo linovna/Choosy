@@ -141,16 +141,6 @@
     );
 }
 
-/* Not gold yet: the same record in black vinyl, its label in the purple of the ring that fills up around it. */
-@utility record-vinyl {
-  --metal: #2c2833;
-  --light: #716a7d;
-  background:
-    radial-gradient(circle, var(--color-page) 0 8%, var(--color-primary) 9% 27%, #17141c 28% 30%, transparent 31%),
-    repeating-radial-gradient(circle, transparent 0 1.5px, rgb(0 0 0 / 0.4) 2px 2.5px),
-    conic-gradient(from 20deg, var(--metal), var(--light) 12%, var(--metal) 25% 50%, var(--light) 62%, var(--metal) 75%);
-}
-
 /* A cover cut out in its bottom right corner, around a round badge of this size: a hole a little larger, whose two ends are
    rounded like the corners. The corner is drawn for a badge of 48 in a square of 72; the rest goes 8 over it, to leave no seam. */
 @utility cover-notch-* {

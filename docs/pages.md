@@ -155,10 +155,10 @@ Everything one ranks, shared playlists included, with its figures: as much as po
   platinum. The header of the list sorts it, or a menu where there is none. Choosing the same order again reverses it.
 - Filters and order are in the address, so that Back finds them again.
 
-The bottom right corner of each cover, cut out to make room for it, says how far its ranking is, here, on the home page and on profiles: a
-black record in a ring that fills up, then its [record](ranking-rules.md#records), gold, platinum or diamond, in the [skin](#collection) one
-wears. The ring then fills up again to the next one, a step each time every track has played once more; around a diamond, there is none
-left. The figure shows with the mouse over the card.
+The bottom right corner of each cover, cut out to make room for it, says how far its ranking is, here, on the home page and on profiles: an
+empty ring that fills up, then its [record](ranking-rules.md#records), gold, platinum or diamond, in the [skin](#collection) one wears.
+The ring then fills up again to the next one, a step each time every track has played once more; around a diamond, there is none left.
+The figure shows with the mouse over the card.
 
 ## Import from a Deezer profile
 
@@ -183,7 +183,7 @@ From top to bottom: what it is and what the others think of it, the actions, the
 
 - Cover, title, who made it on Deezer, number of tracks, length. The title is level with the top of the cover, which
   starts a duel as everywhere, unless the ranking is someone else's. On its corner, how far the ranking is, then its [record](ranking-rules.md#records), as on
-  the home page, but in a slightly thicker ring, and before gold with the figure always there instead of the black record.
+  the home page, but in a slightly thicker ring.
 - The header stays low: on a laptop, a chart shows whole under it without scrolling.
 - The halo behind the header takes the colours of the track being heard, then those of the playlist again.
 - Actions, level with the title: the duel, which is the main one and the only filled button, then sharing. Everything rarer is in the menu.
