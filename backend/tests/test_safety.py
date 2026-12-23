@@ -113,6 +113,6 @@ def test_requests_are_limited(client, auth, max_):
     assert "an hour" in res.json()["detail"]
 
 
-def test_one_does_not_block_oneself_and_guests_block_nobody(client, auth, max_):
+def test_one_does_not_block_oneself_and_guests_block_nobody(client, auth, max_, deezer):
     assert block(client, auth, "lea") == 400
     assert block(client, guest(client), "lea") == 403

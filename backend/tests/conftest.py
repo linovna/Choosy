@@ -199,6 +199,7 @@ def assert_figures_are_right(db) -> None:
 def refresh_figures(db) -> None:
     """For a test that writes duels in the database by itself."""
     figures_service.tracks_changed(db, Playlist.playlist_id > 0)
+    figures_service.recount_albums(db, db.scalars(select(Album.album_id)).all())
 
 
 @pytest.fixture

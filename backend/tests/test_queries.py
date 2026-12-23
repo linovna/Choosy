@@ -3,7 +3,7 @@
 import re
 
 import pytest
-from conftest import code_of, deezer_track, sign_up
+from conftest import POSTGRES_URL, code_of, deezer_track, sign_up
 from sqlalchemy import event, func, select
 from test_api import API, answer, import_playlist, undo
 from test_profiles import befriend, rate
@@ -91,6 +91,7 @@ def test_an_update_takes_as_many_statements_whatever_changed(client, auth, deeze
     assert counts[0] == counts[1]
 
 
+@pytest.mark.skipif(POSTGRES_URL is not None, reason="reads the plans of SQLite")
 def test_no_page_reads_the_rankings_of_everyone(client, auth, deezer, playlist_id, session_factory):
     """However few people the tests have: the plan of each statement tells whether a table is read from end to end.
 
