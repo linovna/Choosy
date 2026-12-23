@@ -28,7 +28,7 @@ import { usePlaylist } from "@/lib/queries";
 import { RECORD_NAMES, recordOf } from "@/lib/ranking";
 import { useSpaceToggle } from "@/lib/space";
 import { DUEL_CHANCE, maybeSurprise } from "@/lib/surprises";
-import { playlistDuels, useDuel, type DuelSource, type Outcome } from "@/lib/use-duel";
+import { playlistDuels, useDuel, type Duel, type DuelSource, type Outcome } from "@/lib/use-duel";
 
 /** How far the finger goes to choose, in pixels; a quick flick can be shorter. */
 const SWIPE_DISTANCE = 60;
@@ -111,8 +111,10 @@ interface DuelScreenProps {
   title: string;
   /** Where the arrow leads, for someone who did not come from another page. */
   back: string;
-  /** What is being ranked, and how far it is. */
-  header: ReactNode;
+  /** What is being ranked, and how far it is. A function is told whether an answer is on its way. */
+  header: ReactNode | ((isAnswering: boolean) => ReactNode);
+  /** One line under the question, about this pair. */
+  caption?: (duel: Duel) => ReactNode;
   /** Over everything once the result has been seen. The next pair waits in silence behind it. */
   interlude?: ReactNode;
   /** Instead of the next pair, when it waits. */
@@ -120,7 +122,7 @@ interface DuelScreenProps {
 }
 
 /** Two covers over the whole window, whatever they are chosen for. */
-export function DuelScreen({ source, title, back, header, interlude, pause }: DuelScreenProps) {
+export function DuelScreen({ source, title, back, header, caption, interlude, pause }: DuelScreenProps) {
   const { matchup, paused, keepGoing, outcome, decide: answer, insist, undo, canUndo, undoing, error, retry } = useDuel(source);
   /** The pair one hears and answers: none behind an interlude. */
   const heard = interlude ? undefined : matchup;
@@ -195,7 +197,7 @@ export function DuelScreen({ source, title, back, header, interlude, pause }: Du
           <ArrowLeftIcon />
         </Link>
         <div className="min-w-0 flex-1 sm:max-w-56">
-          {header}
+          {typeof header === "function" ? header(outcome !== null || undoing) : header}
         </div>
         <div className="ml-auto flex items-center gap-1">
           {/* First, so that the others do not move when it appears. */}
@@ -210,7 +212,12 @@ export function DuelScreen({ source, title, back, header, interlude, pause }: Du
         className="flex flex-1 touch-pan-y flex-col items-center justify-center gap-6 px-3 pb-6 select-none sm:px-6 [@media(max-height:42rem)]:gap-4 [@media(max-height:42rem)]:pb-3"
         onPointerDown={(event) => dragControls.start(event)}
       >
-        {!paused && <h1 className="text-center text-3xl sm:text-5xl">Which do you prefer?</h1>}
+        {!paused && (
+          <div className="max-w-full text-center">
+            <h1 className="text-3xl sm:text-5xl">Which do you prefer?</h1>
+            {caption && <p className="mt-1 h-6 truncate text-muted-foreground sm:mt-2">{matchup && caption(matchup)}</p>}
+          </div>
+        )}
         {paused ? (
           pause(keepGoing)
         ) : error && !matchup ? (

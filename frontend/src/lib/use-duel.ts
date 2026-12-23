@@ -19,8 +19,8 @@ function preloadImage(url: string | null) {
   return image.decode?.().catch(() => undefined) ?? Promise.resolve();
 }
 
-/** A pair to choose between. `isPause`: it waits behind something else, until one asks to go on. */
-export type Duel = Pair & { isPause: boolean };
+/** A pair to choose between. `isPause`: it waits behind something else, until one asks to go on. `playlist_id`: of the final, it has none. */
+export type Duel = Pair & { isPause: boolean; playlist_id?: number };
 
 interface Answer {
   track_a_id: number;
@@ -32,12 +32,12 @@ interface Answer {
   replaces?: number;
 }
 
-/** Where the duels come from and where the answers go: a playlist, or the final. Must stay the same from one render to the next. */
+/** Where the duels come from and where the answers go: a playlist, a mix, or the final. Must stay the same from one render to the next. */
 export interface DuelSource {
   queryKey: QueryKey;
   next: () => Promise<Duel>;
   /** The next duel may come along, or not. Also puts out of date what the answer changed. */
-  answer: (client: QueryClient, answer: Answer) => Promise<{ change: Change; next: Duel | null }>;
+  answer: (client: QueryClient, answer: Answer, duel: Duel) => Promise<{ change: Change; next: Duel | null }>;
   undo: (client: QueryClient, comparisonId: number) => Promise<unknown>;
 }
 
@@ -59,7 +59,11 @@ export interface Outcome {
  * The figures of the playlist are known: it is not asked for again. Everything else the duel changed is out of date,
  * and loads again if it is on screen, for someone who left before the answer was saved.
  */
-function showProgress(client: QueryClient, playlistId: number, { nb_comparisons, placement_progress, nb_rounds }: MatchupResult) {
+export function showProgress(
+  client: QueryClient,
+  playlistId: number,
+  { nb_comparisons, placement_progress, nb_rounds }: Pick<MatchupResult, "nb_comparisons" | "placement_progress" | "nb_rounds">,
+) {
   const { queryKey } = playlistQuery(playlistId);
   // One already on its way would bring the old figures back: it is started again instead.
   const known = nb_comparisons != null && placement_progress != null && nb_rounds != null && !client.isFetching({ queryKey, exact: true });
@@ -67,6 +71,11 @@ function showProgress(client: QueryClient, playlistId: number, { nb_comparisons,
   void client.invalidateQueries({ queryKey: ["profile"] });
   void client.invalidateQueries({ queryKey: finalQuery.queryKey });
   void client.invalidateQueries({ queryKey: ["playlists"], predicate: (q) => !known || q.queryHash !== hashKey(queryKey) });
+}
+
+export async function undoInPlaylist(client: QueryClient, comparisonId: number) {
+  await api.undoResult(comparisonId);
+  for (const queryKey of [["profile"], finalQuery.queryKey, ["playlists"]]) void client.invalidateQueries({ queryKey });
 }
 
 /** `goOn`: the visitor has just chosen to continue after a pause, elsewhere than here. */
@@ -82,10 +91,7 @@ export function playlistDuels(playlistId: number, goOn = false): DuelSource {
       showProgress(client, playlistId, result);
       return { change: result, next: result.next && { ...result.next, isPause: result.next.dose_done } };
     },
-    async undo(client, comparisonId) {
-      await api.undoResult(comparisonId);
-      for (const queryKey of [["profile"], finalQuery.queryKey, ["playlists"]]) void client.invalidateQueries({ queryKey });
-    },
+    undo: undoInPlaylist,
   };
 }
 
@@ -146,13 +152,14 @@ export function useDuel(source: DuelSource) {
           };
         });
       const send = async (result: Verdict, replaces?: number) => {
-        const { change, next } = await source.answer(client, {
+        const answer = {
           track_a_id: matchup.track_a.track.track_id,
           track_b_id: matchup.track_b.track.track_id,
           result,
           first_heard: firstHeard.current,
           replaces,
-        });
+        };
+        const { change, next } = await source.answer(client, answer, matchup);
         setOutcome((shown) => shown && { ...shown, result: change });
         setAnswered((duels) => [
           ...duels.filter((duel) => duel.comparisonId !== replaces),
