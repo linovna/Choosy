@@ -1,9 +1,12 @@
-//! The slowest part of the map of tastes: moving everyone, step after step, until the map settles.
+//! What reads the opinions of everyone many times over: `common` for the ranking of an album, `neighbours` for who is close
+//! to whom on the map of tastes, and here, moving everyone on it, step after step, until the map settles.
 //!
 //! `app/services/taste_map.py` explains the method, chooses the settings and calls `moved`. This loop is here because it
 //! reads millions of links at each step: once each, without large tables in between, and a few cores share the work.
 
+mod common;
 mod grid;
+mod neighbours;
 
 use grid::Grid;
 use numpy::ndarray::Array2;
@@ -103,6 +106,23 @@ fn sign(value: f64) -> i8 {
     i8::from(value > 0.0) - i8::from(value < 0.0)
 }
 
+/// Whether each person has a range of their own, one after the other, up to the end.
+fn ranges_fit(starts: &[i64], nb_people: usize, end: usize) -> bool {
+    starts.len() == nb_people + 1
+        && starts[0] == 0
+        && starts.windows(2).all(|two| two[0] <= two[1])
+        && starts[nb_people] as usize == end
+}
+
+/// The cores that share the work.
+fn team() -> PyResult<rayon::ThreadPool> {
+    let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get().min(MOST_CORES));
+    rayon::ThreadPoolBuilder::new()
+        .num_threads(cores)
+        .build()
+        .map_err(|error| PyRuntimeError::new_err(error.to_string()))
+}
+
 /// What Python calls. It checks what comes from there, so that a mistake is an exception and not a crash.
 #[pyfunction]
 #[pyo3(signature = (spots, starts, others, shares, *, steps, early_steps, early_pull, cell))]
@@ -125,21 +145,14 @@ fn moved<'py>(
     let places: Vec<Spot> = table.rows().into_iter().map(|row| [row[0], row[1]]).collect();
     let count = places.len();
     let pull = Pull { starts: starts.as_slice()?, others: others.as_slice()?, shares: shares.as_slice()? };
-    let in_order = pull.starts.len() == count + 1
-        && pull.starts[0] == 0
-        && pull.starts.windows(2).all(|two| two[0] <= two[1])
-        && pull.starts[count] as usize == pull.others.len()
+    let in_order = ranges_fit(pull.starts, count, pull.others.len())
         && pull.others.len() == pull.shares.len()
         && pull.others.iter().all(|&other| (0..count as i64).contains(&other));
     if count == 0 || !in_order {
         return Err(PyValueError::new_err("the links do not fit the people"));
     }
     let settings = Settings { steps, early_steps, early_pull, cell };
-    let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get().min(MOST_CORES));
-    let team = rayon::ThreadPoolBuilder::new()
-        .num_threads(cores)
-        .build()
-        .map_err(|error| PyRuntimeError::new_err(error.to_string()))?;
+    let team = team()?;
     // Python can do something else meanwhile.
     let settled = py.detach(|| team.install(|| settle_down(places, &pull, &settings)));
     let flat: Vec<f64> = settled.into_iter().flatten().collect();
@@ -148,5 +161,8 @@ fn moved<'py>(
 
 #[pymodule]
 fn choosy_native(module: &Bound<'_, PyModule>) -> PyResult<()> {
-    module.add_function(wrap_pyfunction!(moved, module)?)
+    module.add_function(wrap_pyfunction!(moved, module)?)?;
+    module.add_function(wrap_pyfunction!(neighbours::expected_link, module)?)?;
+    module.add_function(wrap_pyfunction!(neighbours::neighbours, module)?)?;
+    module.add_function(wrap_pyfunction!(common::common_ratings, module)?)
 }

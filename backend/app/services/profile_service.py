@@ -26,10 +26,10 @@ from app.schemas.profiles import (
 from app.schemas.social import UserSummary
 from app.schemas.tracks import TrackPublic
 from app.schemas.users import Socials
+from app.services.access import open_to
 from app.services.compatibility_service import SharedTrack
 from app.services.final_service import FinalService
 from app.services.friend_service import FriendService, friends_of
-from app.services.playlist_service import open_to
 from app.services.skin_service import SkinService
 from app.services.taste_service import InCommon, TasteService
 

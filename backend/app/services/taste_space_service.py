@@ -27,9 +27,9 @@ from app.models.track import Track
 from app.schemas.social import UserSummary
 from app.schemas.taste import DotPerson, FriendOnMap, Landmark, TasteDots, TasteMapPublic, TastePlace
 from app.services import taste_map, taste_model
+from app.services.access import drawn_without_a_name, open_to
 from app.services.compatibility_service import MIN_TRACKS
 from app.services.friend_service import friends_of
-from app.services.playlist_service import drawn_without_a_name, open_to
 from app.services.rate_limit_service import RateLimitService
 from app.services.taste_model import Floats, Ints, Opinions
 

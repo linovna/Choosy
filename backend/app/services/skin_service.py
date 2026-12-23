@@ -17,8 +17,9 @@ from app.models.playlist import Playlist
 from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
 from app.models.user_skin import UserSkin
 from app.schemas.skins import SkinPublic
+from app.services.access import accessible_to, ranked_by_friends
 from app.services.friend_service import friends_of
-from app.services.playlist_service import PlaylistService, accessible_to, ranked_by_friends
+from app.services.playlist_service import PlaylistService
 
 
 class SkinService:

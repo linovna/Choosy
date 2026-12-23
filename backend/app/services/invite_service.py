@@ -30,10 +30,11 @@ from app.schemas.invites import (
 )
 from app.schemas.profiles import PodiumTrack
 from app.schemas.social import UserSummary
+from app.services.access import compared_by_link, opened_by_link
 from app.services.compatibility_service import MIN_TRACKS, Compatibility, Opinion, compare, opinions
 from app.services.demo_service import INVITED_GUEST_TTL, clean_up, new_guest
 from app.services.friend_service import FriendService
-from app.services.playlist_service import PlaylistService, compared_by_link, opened_by_link
+from app.services.playlist_service import PlaylistService
 from app.services.profile_service import PODIUM, ProfileService
 from app.services.rating_service import TrackRating
 from app.services.sharing_service import SharingService

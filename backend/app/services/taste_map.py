@@ -1,8 +1,8 @@
 """A flat map of the tastes: who is close is close on it. Pure functions, without the database.
 
-This is t-SNE (van der Maaten and Hinton, 2008), written out, its steps in Rust: everyone attracts the people closest
-to them, and pushes everybody else away a little, until it settles. Only neighbours mean something: neither the axes
-nor the distance between two far groups do.
+This is t-SNE (van der Maaten and Hinton, 2008), written out: everyone attracts the people closest to them, and pushes
+everybody else away a little, until it settles. Only neighbours mean something: neither the axes nor the distance
+between two far groups do. What reads everyone over and over is in Rust, in `native/`.
 
 Everyone is drawn, however many they are. Comparing everyone with everyone at each step would not go beyond a few
 thousand, so only close people attract each other, and the push of all the others is read on a grid, where it is a
@@ -30,10 +30,10 @@ STEPS = 400
 EARLY_STEPS, EARLY_PULL = 120, 12.0
 # Side of a cell of the grid. The push changes over a distance of about one.
 CELL = 0.5
-# People handled at once, to spare the memory.
+# People handled at once, to spare the memory: 100 MB for 100,000 people.
 _BLOCK = 250
-# How many people the line of `_expected` is drawn from.
-_SAMPLE = 1000
+# How many people the line from the vectors to the opinions is drawn from, and how many pairs it takes.
+_SAMPLE, _LEAST_PAIRS = 1000, 100
 
 
 @dataclass(frozen=True)
@@ -55,20 +55,24 @@ def pulls(vectors: Floats, opinions: Opinions, sources: Ints) -> Pull:
     all who rank it.
     """
     count = len(vectors)
-    shared = _Shared.group(opinions, sources, count)
-    expected = _expected(vectors, shared)
-    nb_candidates = min(CANDIDATES, count - 1)
-    kept = min(3 * NEIGHBOURS, nb_candidates)
+    loves, spreads = _lines(opinions, sources, count)
+    sample = vectors[:_SAMPLE]
+    base, slope = choosy_native.expected_link(sample @ sample.T, loves, spreads, _LEAST_PAIRS) or (0.0, 0.5)
+    candidates = min(CANDIDATES, count - 1)
+    kept = min(3 * NEIGHBOURS, candidates)
+    settings = {
+        "base": base,
+        "slope": slope,
+        "candidates": candidates,
+        "kept": kept,
+        "neighbours": NEIGHBOURS,
+        "vector_tracks": VECTOR_TRACKS,
+    }
     others, shares = np.empty((count, kept), np.int64), np.empty((count, kept), np.float32)
     for start in range(0, count, _BLOCK):
-        people = np.arange(start, min(start + _BLOCK, count))
-        close = vectors[people] @ vectors.T
-        close[np.arange(len(people)), people] = -np.inf
-        near = np.argpartition(-close, nb_candidates - 1, axis=1)[:, :nb_candidates]
-        link = _link(np.take_along_axis(close, near, 1), *shared.between(people, near), expected)
-        best = np.argpartition(-link, kept - 1, axis=1)[:, :kept]
-        others[people] = np.take_along_axis(near, best, 1)
-        shares[people] = _shares(1 - np.take_along_axis(link, best, 1))
+        block = slice(start, start + _BLOCK)
+        close = vectors[block] @ vectors.T
+        others[block], shares[block] = choosy_native.neighbours(close, start, loves, spreads, **settings)
     one, other, share = np.repeat(np.arange(count), kept), others.ravel(), shares.ravel() / (2 * count)
     seen = share > 1e-4 / (2 * count)
     one, other, share = one[seen], other[seen], share[seen]
@@ -119,99 +123,24 @@ def settle(vectors: Floats, among: Floats, spots: Floats, *, nearest: int = 12) 
     return places
 
 
-def _link(close: Floats, likeness: Floats, weight: Floats, expected: tuple[float, float]) -> Floats:
-    """`compatibility_service.compare`, which starts from what the vectors expect instead of from no link at all."""
-    base, slope = expected
-    return (likeness + VECTOR_TRACKS * np.clip(base + slope * close, -0.95, 0.95)) / (weight + VECTOR_TRACKS)
+# What each person has, one after the other: where theirs starts, then in which columns, and how much.
+_Lines = tuple[Ints, Ints, Floats]
 
 
-def _expected(vectors: Floats, shared: _Shared) -> tuple[float, float]:
-    """The line from how close two vectors are to the link between the opinions, among people who share some music."""
-    people = np.arange(min(len(vectors), _SAMPLE))
-    close = vectors[people] @ vectors[people].T
-    likeness, weight = shared.between(people, np.tile(people, (len(people), 1)))
-    useful = (weight > 0) & ~np.eye(len(people), dtype=bool)
-    if useful.sum() < 100:
-        return 0.0, 0.5
-    x, y, w = close[useful], likeness[useful] / weight[useful], weight[useful]
-    mean_x, mean_y = np.average(x, weights=w), np.average(y, weights=w)
-    slope = np.average((x - mean_x) * (y - mean_y), weights=w) / max(np.average((x - mean_x) ** 2, weights=w), 1e-9)
-    # Never against the vectors, nor so steep that they would all say the same.
-    slope = float(np.clip(slope, 0.2, 1.0))
-    return float(mean_y - slope * mean_x), slope
+def _lines(opinions: Opinions, sources: Ints, nb_people: int) -> tuple[_Lines, _Lines]:
+    """What it takes to compare what two people think of the music both ranked: their loves, and the spread of each
+    of their rankings. A track is compared inside an album or a playlist: it has a column in each."""
+    _, columns = np.unique(sources * (int(opinions.tracks.max()) + 1) + opinions.tracks, return_inverse=True)
+    _, first, number = np.unique(opinions.rankings, return_index=True, return_inverse=True)
+    freedom = np.maximum(np.bincount(number) - 1, 1)
+    spread = np.bincount(number, opinions.love**2) / np.sqrt(freedom)
+    return (
+        _grouped(opinions.people, columns, opinions.love, nb_people),
+        _grouped(opinions.people[first], sources[first], spread, nb_people),
+    )
 
 
-def _shares(far: Floats) -> Floats:
-    """Of the attraction of each person, the part of each neighbour."""
-    wanted = np.log(min(NEIGHBOURS, max(2, far.shape[1] / 3)))
-    far = (far - far.min(1, keepdims=True)).astype(np.float64)
-    # How far each person looks, found by halving: those in a crowd look close by, the isolated ones far away.
-    low, high = np.full((len(far), 1), 1e-4), np.full((len(far), 1), 1e6)
-    for _ in range(40):
-        reach = np.sqrt(low * high)
-        share = np.exp(-far * reach)
-        share /= share.sum(1, keepdims=True)
-        entropy = -(share * np.log(np.maximum(share, 1e-300))).sum(1, keepdims=True)
-        low, high = np.where(entropy > wanted, reach, low), np.where(entropy > wanted, high, reach)
-    return share.astype(np.float32)
-
-
-@dataclass(frozen=True)
-class _Lines:
-    """What each person has, one after the other: in which column, and how much."""
-
-    starts: Ints
-    counts: Ints
-    columns: Ints
-    values: Floats
-    width: int
-
-    @classmethod
-    def group(cls, people: Ints, columns: Ints, values: Floats, nb_people: int) -> _Lines:
-        order = np.argsort(people, kind="stable")
-        counts = np.bincount(people, minlength=nb_people)
-        return cls(np.cumsum(counts) - counts, counts, columns[order], values[order], int(columns.max()) + 1)
-
-    def products(self, people: Ints, others: Ints) -> Floats:
-        """Of each person with each of their `others`: the sum, over the columns both have, of the two values."""
-        table = np.zeros((len(people), self.width), np.float32)
-        counts = self.counts[people]
-        table[np.repeat(np.arange(len(people)), counts), self.columns[_ranges(self.starts[people], counts)]] = (
-            self.values[_ranges(self.starts[people], counts)]
-        )
-        pairs = others.ravel()
-        counts = self.counts[pairs]
-        at = _ranges(self.starts[pairs], counts)
-        line = np.repeat(np.repeat(np.arange(len(people)), others.shape[1]), counts)
-        found = table[line, self.columns[at]] * self.values[at]
-        sums = np.bincount(np.repeat(np.arange(len(pairs)), counts), found, len(pairs))
-        return sums.reshape(others.shape).astype(np.float32)
-
-
-@dataclass(frozen=True)
-class _Shared:
-    """To compare what two people think of the music both ranked, for many pairs at once."""
-
-    loves: _Lines
-    spreads: _Lines
-
-    @classmethod
-    def group(cls, opinions: Opinions, sources: Ints, nb_people: int) -> _Shared:
-        """A track is compared inside an album or a playlist: it has a column in each."""
-        _, columns = np.unique(sources * (int(opinions.tracks.max()) + 1) + opinions.tracks, return_inverse=True)
-        _, first, number = np.unique(opinions.rankings, return_index=True, return_inverse=True)
-        freedom = np.maximum(np.bincount(number) - 1, 1)
-        spread = np.bincount(number, opinions.love**2) / np.sqrt(freedom)
-        return cls(
-            _Lines.group(opinions.people, columns, opinions.love, nb_people),
-            _Lines.group(opinions.people[first], sources[first], spread.astype(np.float32), nb_people),
-        )
-
-    def between(self, people: Ints, others: Ints) -> tuple[Floats, Floats]:
-        """The likeness and the weight of `compatibility_service.SharedRanking`, over all they share."""
-        return self.loves.products(people, others), self.spreads.products(people, others)
-
-
-def _ranges(starts: Ints, counts: Ints) -> Ints:
-    """Every index from each start, `counts` times, in a row."""
-    return np.repeat(starts - (np.cumsum(counts) - counts), counts) + np.arange(int(counts.sum()))
+def _grouped(people: Ints, columns: Ints, values: Floats, nb_people: int) -> _Lines:
+    order = np.argsort(people, kind="stable")
+    starts = np.concatenate([[0], np.cumsum(np.bincount(people, minlength=nb_people))])
+    return starts.astype(np.int64), columns[order].astype(np.int64), values[order].astype(np.float32)

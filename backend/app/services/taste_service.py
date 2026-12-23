@@ -14,9 +14,9 @@ from app.models.playlist import Playlist
 from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
 from app.models.taste import TastePerson
 from app.schemas.social import FriendTaste, SimilarPerson, UserSummary
+from app.services.access import open_to, ranked_by_friends
 from app.services.compatibility_service import Compatibility, compare
 from app.services.friend_service import friends_of_friends, linked_to
-from app.services.playlist_service import open_to, ranked_by_friends
 from app.services.rating_service import TrackRating
 from app.services.taste_space_service import TasteSpaceService
 
