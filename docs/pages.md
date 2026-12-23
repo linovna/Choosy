@@ -182,7 +182,8 @@ has no "Edit": its title and cover are the same for everyone.
 From top to bottom: what it is and what the others think of it, the actions, the views, then the view chosen.
 
 - Cover, title, who made it on Deezer, number of tracks, length. The title is level with the top of the cover, which
-  starts a duel as everywhere, unless the ranking is someone else's. On its corner, how far the ranking is, then its [record](ranking-rules.md#records), as on the home page.
+  starts a duel as everywhere, unless the ranking is someone else's. On its corner, how far the ranking is, then its [record](ranking-rules.md#records), as on
+  the home page, but in a slightly thicker ring, and before gold with the figure always there instead of the black record.
 - The header stays low: on a laptop, a chart shows whole under it without scrolling.
 - The halo behind the header takes the colours of the track being heard, then those of the playlist again.
 - Actions, level with the title: the duel, which is the main one and the only filled button, then sharing. Everything rarer is in the menu.

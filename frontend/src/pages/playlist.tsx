@@ -206,7 +206,7 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
             ) : (
               <RankCover playlist={playlist} isRepeated coverClassName={cn("w-28 sm:w-36", COVER_NOTCH)} />
             )}
-            <RankingBadge ref={badge} playlist={playlist} skin={role === "viewer" ? playlist.owner.record_skin : undefined} className={NOTCH_BADGE} />
+            <RankingBadge ref={badge} isMain playlist={playlist} skin={role === "viewer" ? playlist.owner.record_skin : undefined} className={NOTCH_BADGE} />
             {canDress && (
               <button
                 type="button"

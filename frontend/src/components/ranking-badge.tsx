@@ -122,17 +122,20 @@ interface RankingBadgeProps {
   playlist: Pick<Playlist, "placement_progress" | "nb_rounds"> & Partial<Pick<Playlist, "playlist_id" | "picture_med" | "record_skin">>;
   /** Instead of the one worn here. The one chosen for this ranking comes first. */
   skin?: string | null;
+  /** On the page of the ranking: before gold, the figure is always there instead of the black record, in a thicker ring. */
+  isMain?: boolean;
   className?: string;
   ref?: Ref<HTMLDivElement>;
 }
 
 /** Radii, out of the 20 of the drawing below. */
-const RING = 18.2;
+const RING_EDGE = 19.7;
 const RING_WIDTH = 3;
+const MAIN_RING_WIDTH = 3.6;
 /** The black record leaves the ring some air: it is the ring that one looks at. */
 const VINYL = 13.4;
-/** Up to where a round skin goes: a thin dark line stays before the ring. The others may go further, each its own way. */
-const INSIDE = 15.9;
+/** A round skin leaves a thin dark line before the ring. The others may go further, each its own way. */
+const LINE = 0.8;
 /** With no ring left to fill, a diamond takes its place. */
 const WITHOUT_RING = 18.6;
 
@@ -141,34 +144,41 @@ const WITHOUT_RING = 18.6;
  * ring then starts again, up to the next record. The figure shows when the mouse is over the card, which must be a `group`.
  * On a cover, it goes in the corner cut out by `COVER_NOTCH`.
  */
-export function RankingBadge({ playlist, skin: given, className, ref }: RankingBadgeProps) {
+export function RankingBadge({ playlist, skin: given, isMain = false, className, ref }: RankingBadgeProps) {
   const worn = use(WornSkin);
   const skin = playlist.record_skin ?? given;
   const { record, next, progress } = recordOf(playlist);
   const label = record ? `${record} record` : progress > 0 ? `${percent(progress)} ranked` : "Not ranked yet";
+  const width = isMain ? MAIN_RING_WIDTH : RING_WIDTH;
+  const ring = RING_EDGE - width / 2;
   return (
     <div ref={ref} role="img" aria-label={label} className={cn("pointer-events-none grid place-items-center", className)}>
       {next && (
-        <svg viewBox="-20 -20 40 40" className="absolute inset-0 size-full -rotate-90" fill="none" strokeWidth={RING_WIDTH}>
-          <circle r={RING} className="stroke-primary/40" />
-          {progress > 0 && <circle r={RING} pathLength={1} strokeLinecap="round" strokeDasharray={`${progress} 1`} className="stroke-primary" />}
+        <svg viewBox="-20 -20 40 40" className="absolute inset-0 size-full -rotate-90" fill="none" strokeWidth={width}>
+          <circle r={ring} className="stroke-primary/40" />
+          {progress > 0 && <circle r={ring} pathLength={1} strokeLinecap="round" strokeDasharray={`${progress} 1`} className="stroke-primary" />}
         </svg>
       )}
       {record ? (
-        <span className="absolute inset-0" style={fitted(skinOf(skin === undefined ? worn : skin), record, (next ? INSIDE : WITHOUT_RING) / 40, next !== undefined)}>
+        <span className="absolute inset-0" style={fitted(skinOf(skin === undefined ? worn : skin), record, (next ? RING_EDGE - width - LINE : WITHOUT_RING) / 40, next !== undefined)}>
           <RecordDisc record={record} skin={skin} ranking={playlist.playlist_id} cover={playlist.picture_med} className="size-full" />
         </span>
       ) : (
         <>
-          <span
-            aria-hidden
-            className={cn("record-vinyl absolute inset-0 rounded-full transition-opacity", progress > 0 && "group-hover:opacity-0")}
-            style={fitted("classic", "gold", VINYL / 40)}
-          />
-          {progress > 0 && (
-            <span aria-hidden className="relative text-[0.6875rem] font-semibold tabular-nums opacity-0 transition-opacity group-hover:opacity-100">
-              {Math.floor(progress * 100)}
-            </span>
+          {!isMain && (
+            <span
+              aria-hidden
+              className={cn("record-vinyl absolute inset-0 rounded-full transition-opacity", progress > 0 && "group-hover:opacity-0")}
+              style={fitted("classic", "gold", VINYL / 40)}
+            />
+          )}
+          {(isMain || progress > 0) && (
+            // Drawn, for its size to follow the one of the badge.
+            <svg viewBox="-20 -20 40 40" aria-hidden className={cn("absolute inset-0 size-full", !isMain && "opacity-0 transition-opacity group-hover:opacity-100")}>
+              <text y={5.2} textAnchor="middle" className="fill-foreground text-[15px] font-semibold tabular-nums">
+                {Math.floor(progress * 100)}
+              </text>
+            </svg>
           )}
         </>
       )}
