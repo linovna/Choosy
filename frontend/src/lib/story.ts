@@ -373,7 +373,8 @@ class Sheet {
     const { ctx } = this;
     const image = await picture(src);
     (shadow ? this.shadowed.bind(this) : (draw: () => void) => draw())(() => {
-      ctx.fillStyle = "#29272e";
+      // Without a picture, the eyes stand on the same light ground as in the icons, never on a dark square.
+      ctx.fillStyle = image ? "#29272e" : WHITE;
       this.rounded(x, y, size, size, size * 0.07);
       ctx.fill();
     });

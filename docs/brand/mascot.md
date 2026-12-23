@@ -58,8 +58,11 @@ Everything is a fraction of the radius `R` of one eye. `pose` in `frontend/src/l
   pupil alone reads as a black hole: there only, the glint grows to `0.25 R` and fills most of it
   (`favicon.svg`).
 - **As an app icon**, the same overlapping eyes with the usual small glint, without ground
-  (`choosy-icon.svg`). Only where a platform refuses transparency, the home screen of an iPhone, do they
-  stand on the flat `page` colour (`apple-touch-icon.png`).
+  (`choosy-icon.svg`). Where a platform wants a full square and fills what is transparent itself, they stand on flat `foreground`,
+  near-white (`choosy-app-icon.svg`): the home screen of a phone, the favourites and the start page of Safari.
+- **Never on a dark square**: next to other icons, it looks like a picture that failed to load.
+- **As the picture of a link** to the site, the name on the same near-white ground (`choosy-share.svg`), inside the square that some
+  messaging apps cut from the middle.
 - Keep the height of one eye free around the symbol and around the name.
 
 Two other white reflections were liked and are kept aside, not used anywhere: a [light crescent](aside/symbol-crescent.svg) facing the

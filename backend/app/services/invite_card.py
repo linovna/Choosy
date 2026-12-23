@@ -15,11 +15,16 @@ CARD_SIZE = (1200, 630)
 COVER = 462
 MARGIN = 84
 RADIUS = 36
+# The radius of an eye, and the width of both.
+EYE = 60
+EYES = round(EYE * 4.11)
 FONT = Path(__file__).parent.parent / "assets" / "bricolage-grotesque-800.ttf"
 
 # As in frontend/src/index.css.
 PAGE = (15, 13, 19)
 FOREGROUND = (253, 252, 254)
+# As in docs/brand/choosy-logo-on-light.svg.
+INK = (23, 20, 29)
 PURPLE = (162, 56, 255)
 SHADE = (138, 36, 230)
 DEEP = (116, 21, 204)
@@ -39,12 +44,17 @@ class InviteCard:
         cover = self._cover(db, picture)
         card = self._ground(cover)
         top = (CARD_SIZE[1] - COVER) // 2
+        draw = ImageDraw.Draw(card)
+        question, font = "Do we hear\nthe same\nthing?", _font(88)
         if cover:
             card.paste(cover, (MARGIN, top), self._rounded())
-        text_left = MARGIN + COVER + 68 if cover else MARGIN
-        draw = ImageDraw.Draw(card)
-        draw.multiline_text((text_left, top + 160), "Do we hear\nthe same\nthing?", FOREGROUND, _font(88), spacing=2)
-        self._eyes(card, left=text_left, top=top, radius=60)
+            left = MARGIN + COVER + 68
+            draw.multiline_text((left, top + 160), question, FOREGROUND, font, spacing=2)
+        else:
+            middle = CARD_SIZE[0] // 2
+            left = middle - EYES // 2
+            draw.multiline_text((middle, top + 160), question, INK, font, anchor="ma", spacing=2, align="center")
+        self._eyes(card, left=left, top=top, radius=EYE)
         result = io.BytesIO()
         card.save(result, "JPEG", quality=86, optimize=True)
         return result.getvalue()
@@ -68,10 +78,10 @@ class InviteCard:
 
     @staticmethod
     def _ground(cover: Image.Image | None) -> Image.Image:
-        """The colours of the cover melting into the page, like the halo of the app."""
-        page = Image.new("RGB", CARD_SIZE, PAGE)
+        """The colours of the cover melting into the page, like the halo of the app. Without a cover, as the icons."""
         if not cover:
-            return page
+            return Image.new("RGB", CARD_SIZE, FOREGROUND)
+        page = Image.new("RGB", CARD_SIZE, PAGE)
         # Blurred small, then enlarged: quick, and as soft.
         halo = cover.resize((60, 32)).filter(ImageFilter.GaussianBlur(7)).resize(CARD_SIZE, Image.Resampling.BICUBIC)
         return Image.blend(page, ImageEnhance.Color(halo).enhance(1.5), 0.42)

@@ -35,6 +35,7 @@ def preview_invite(request: Request, token: str = Path(..., max_length=64), db: 
         invite = InviteService().show(db, token=token)
     except HTTPException:
         title, description, code = "Choosy", "Rank the songs you love, two at a time.", 404
+        tags["og:image"] = f"{site}/share.png"
     else:
         title = f"{invite.sender.username} ranked {invite.title}. Would you agree?"
         description = "Pick your favourites two songs at a time, then see how alike your tastes are. No account needed."
@@ -53,9 +54,12 @@ def preview_invite(request: Request, token: str = Path(..., max_length=64), db: 
     page = (
         f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{escape(title)}</title>'
         f'<meta name="description" content="{escape(description)}"><meta name="robots" content="noindex">'
-        f'<meta name="twitter:card" content="summary_large_image">{metas}</head>'
+        f'<meta name="twitter:card" content="summary_large_image">{metas}'
+        # Some apps show the icon of the site next to its name.
+        '<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png">'
+        '<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2"></head>'
         # For a person taken for a robot: this address is always the app.
         f'<body><a href="/i/{escape(token)}/open">{escape(title)}</a></body></html>'
     )
-    headers = {"Content-Security-Policy": "default-src 'none'", "Cache-Control": "no-store"}
+    headers = {"Content-Security-Policy": "default-src 'none'; img-src 'self'", "Cache-Control": "no-store"}
     return HTMLResponse(page, status_code=code, headers=headers)

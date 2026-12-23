@@ -1,11 +1,19 @@
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 import { prerenderLanding } from "./prerender.ts";
 
+// The address of the site, as in backend/app/api/link_preview.py. Without Vercel, it is not known when building.
+const domain = process.env.VERCEL_ENV === "preview" ? process.env.VERCEL_BRANCH_URL : process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const shareImage: Plugin = {
+  name: "share-image",
+  transformIndexHtml: (html) => (domain ? html.replace('content="/share.png"', `content="https://${domain}/share.png"`) : html),
+};
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), prerenderLanding()],
+  plugins: [react(), tailwindcss(), shareImage, prerenderLanding()],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   // Only Vercel counts the visits: elsewhere the script does not exist.
   define: { "import.meta.env.VITE_ON_VERCEL": JSON.stringify(process.env.VERCEL === "1") },

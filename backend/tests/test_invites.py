@@ -316,7 +316,9 @@ def test_the_page_of_a_link_for_messages(client, auth, token):
     page = client.get(f"/i/{token}")
     assert page.status_code == 200 and "L&quot;&lt;b&gt; ranked Discovery" in page.text and "<b>" not in page.text
     assert f'content="http://testserver/api/v1/invites/{token}/card.jpg"' in page.text
-    assert client.get("/i/nothing").status_code == 404
+    assert "/apple-touch-icon.png" in page.text
+    gone = client.get("/i/nothing")
+    assert gone.status_code == 404 and 'content="http://testserver/share.png"' in gone.text
 
 
 def test_the_picture_of_a_link_is_on_the_site_that_made_it(monkeypatch):

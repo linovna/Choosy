@@ -40,7 +40,10 @@ is drawn and how it moves: [`brand/mascot.md`](brand/mascot.md). On a page:
 - Where nothing can move, the resting pose as files: `docs/brand/` holds the symbol and the name in SVG
   (white letters for dark surfaces, `-on-light` for the others); `frontend/public/` holds the icon of the
   browser tab (`favicon.svg`) and the PNG icons of the app, two overlapping eyes without ground, drawn
-  from `docs/brand/choosy-icon.svg`; only the iPhone icon has a ground, flat (`choosy-app-icon.svg`).
+  from `docs/brand/choosy-icon.svg`; only the icons for Apple and for the home screen of
+  Android have a ground, flat and near-white (`choosy-app-icon.svg`). `share.png`, from `choosy-share.svg`, is the picture of a link to
+  the site. `favicon.ico` is for what asks for that address without reading the page. When an icon changes, raise the `?v=` of its address:
+  Safari keeps the old one for long.
 
 ## Tokens
 
