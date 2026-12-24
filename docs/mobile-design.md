@@ -156,8 +156,11 @@ Left to test on a real phone: the distances of the swipe, and whether the moveme
 Above them, how far the next record is: a sentence and a short bar, both centred, with nothing at the end of the bar that would pull it to one side. After an answer, the three places around the winner take
 their place, and it climbs there. No record under the duel: Lino tried it with and without.
 
-**The wall of Search.** Covers edge to edge, some twice as large. Those already in my music have the same corner cut out as on the site (`RankingBadge`, `cover-notch`): a ring for the progress and, in it, the
-last record in its skin. The others stay whole, so the wall also tells what is new.
+**The wall of Search.** Covers edge to edge, some twice as large. Those I have begun to rank have the same corner cut out as on the site (`RankingBadge`, `cover-notch`): a ring for the progress and, in it, the
+last record in its skin. The others stay whole, even once in my music.
+
+**The covers of Music.** The record that came out of its sleeve is dropped there. Five looks are being compared in the drawing, with the dashed buttons of that page: the notch of the site, the three first songs of each,
+shelves by progress, lines, and titles on the covers. Lino decides; the others then leave the drawing.
 
 **The eyes.** On a phone they come only when they have something to say, and leave: at the pause, on the link of a friend, on a page with nothing yet. Never on an answer, which comes too often. The [mascot](brand/mascot.md#intention) is
 a presence that must never be in the way; the site has room for that at all times, a phone has not, and eyes that are always there are no longer seen. The icon of the app already says whose it is.
