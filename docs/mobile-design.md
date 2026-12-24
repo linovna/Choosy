@@ -28,6 +28,8 @@ the reason why one was kept. A screen that looks like its web page, only narrowe
 
 - Nothing to touch is smaller than 44 × 44 points, and two of them never touch each other.
 - What is used all the time is at the bottom, under the thumb. What is rare or destructive is far from it, and can be undone or asks first.
+- **The action buttons at the top of a screen are in glass, in the style of Apple**: back, close, search, add, settings, more. One button is a round, two that go together share one longer piece. The app takes the glass of the system, not a copy
+  of it. A title, a field or a filter up there is not a button of this kind.
 - Gestures of the system keep their meaning: from the left edge to go back, down to close a sheet, held for a menu. A swipe of Choosy never takes their place.
 - A gesture is never the only way, for VoiceOver and for whoever does not find it.
 - There is no hover and no shortcut: what the web says that way is visible, or not said.
@@ -159,8 +161,8 @@ their place, and it climbs there: Lino loves this short animation, it stays. No 
 **The wall of Search.** Covers edge to edge, some twice as large, and never cut. Those I have begun to rank have a ring over their bottom right corner for the progress and, in it, the last record in its skin, on a dark
 round that keeps them clear on any picture. The site cuts the corner out instead (`cover-notch`): on a wall this tight, whole covers look better. The others have nothing on them, even once in my music.
 
-**The top of Music.** Albums and playlists are in one list, what one played last first: one mostly opens this page to go on with something. So there is no choice between the two up there, only the title, *Music*, and one piece of glass with the search
-and the button that adds music, as Apple draws the buttons of the top of a screen. They stay when one goes down the list. A playlist says that it is one under its name.
+**The top of Music.** Albums and playlists are in one list, what one played last first: one mostly opens this page to go on with something. So there is no choice between the two up there, only the title, *Music*, and the glass with the search
+and the button that adds music. They stay when one goes down the list. A playlist says that it is one under its name.
 
 Under the title, one line goes up with the list: the order, what is shown, and the covers. The first two are a word with an icon, which opens its list; the word turns white when it is not the usual one.
 What is shown is albums or playlists only, and one step: not started, started, gold, platinum, diamond. A step follows the colour of the bars, so that each album is in one place only: *started* stops at the first record.
