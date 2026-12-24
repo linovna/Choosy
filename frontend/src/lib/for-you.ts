@@ -1,6 +1,6 @@
-import type { Album, Playlist, Reason, Suggestions } from "@/lib/api";
+import type { Album, Playlist, Reason, Suggestions } from "@choosy/shared/api";
 import type { FirstAlbum, Style } from "@/lib/first-albums";
-import { normalize } from "@/lib/format";
+import { normalize } from "@choosy/shared/format";
 import { coverUrl } from "@/lib/sample-duels";
 
 /** An album that is not in one's music, and why it is shown. */

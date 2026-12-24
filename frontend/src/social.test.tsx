@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { session, type Comparison, type Friends, type HiddenProfile, type Member, type Person, type Profile, type ProfilePlaylist } from "@/lib/api";
+import { session, type Comparison, type Friends, type HiddenProfile, type Member, type Person, type Profile, type ProfilePlaylist } from "@choosy/shared/api";
 import { profilePath } from "@/lib/profile-path";
 import { fakeApi, playlist, renderApp, track } from "@/test/render";
 

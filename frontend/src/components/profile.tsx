@@ -21,13 +21,13 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { HiddenSign } from "@/components/visibility";
-import { api, type HiddenProfile, type Person, type Profile, type ProfilePlaylist, type Track } from "@/lib/api";
+import { api, type HiddenProfile, type Person, type Profile, type ProfilePlaylist, type Track } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@/lib/cover-size";
-import { compact, exact, formatMonth, percent } from "@/lib/format";
+import { compact, exact, formatMonth, percent } from "@choosy/shared/format";
 import { authorOf } from "@/lib/kinds";
 import { profilePath } from "@/lib/profile-path";
-import { profileQuery, useFriendsMutation, useMe } from "@/lib/queries";
+import { profileQuery, useFriendsMutation, useMe } from "@choosy/shared/queries";
 import { favouritesStory } from "@/lib/story";
 
 /** Albums first, as everywhere (ADR-008). */

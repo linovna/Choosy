@@ -3,9 +3,10 @@ import { Analytics, type BeforeSendEvent } from "@vercel/analytics/react";
 import { useCallback, useEffect, useState } from "react";
 import { RouterProvider, type createBrowserRouter } from "react-router";
 import { Toaster } from "sonner";
-import { session } from "@/lib/api";
+import { session } from "@choosy/shared/api";
+import "@/lib/device";
 import { pagePattern } from "@/lib/page-pattern";
-import { createQueryClient } from "@/lib/queries";
+import { createQueryClient } from "@choosy/shared/queries";
 
 interface AppProps {
   router: ReturnType<typeof createBrowserRouter>;
@@ -14,7 +15,8 @@ interface AppProps {
 }
 
 export function App({ router, onReady }: AppProps) {
-  const [client] = useState(createQueryClient);
+  // While the landing page is drawn in advance, nothing is thrown away: the build would wait for that moment before it ends.
+  const [client] = useState(() => createQueryClient(typeof window === "undefined" ? Infinity : undefined));
 
   // Nothing of an account stays in memory for the next one.
   useEffect(

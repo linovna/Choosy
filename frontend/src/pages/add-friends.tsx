@@ -7,9 +7,9 @@ import { ErrorState } from "@/components/feedback";
 import { NoOne, PEOPLE_AND_PREVIEW, PeopleLoading, PersonCard, PersonCards, PersonPreview } from "@/components/people";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
-import { api, type Person, type SimilarPerson, type Suggestion } from "@/lib/api";
-import { percent, plural } from "@/lib/format";
-import { friendsQuery, peopleSearchQuery, relationIn, similarPeopleQuery, suggestionsQuery, useFriendsMutation } from "@/lib/queries";
+import { api, type Person, type SimilarPerson, type Suggestion } from "@choosy/shared/api";
+import { percent, plural } from "@choosy/shared/format";
+import { friendsQuery, peopleSearchQuery, relationIn, similarPeopleQuery, suggestionsQuery, useFriendsMutation } from "@choosy/shared/queries";
 import { useWideScreen } from "@/lib/wide-screen";
 
 const TYPING_PAUSE = 250;

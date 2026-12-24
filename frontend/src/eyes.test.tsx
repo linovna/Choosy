@@ -4,7 +4,7 @@ import { expect, test, vi } from "vitest";
 import { Logo } from "@/components/brand";
 import { BigMascot } from "@/components/mascot";
 import { PeepingEyes } from "@/components/peeping-eyes";
-import { session, type Skin, type User } from "@/lib/api";
+import { session, type Skin, type User } from "@choosy/shared/api";
 import { EYE_SKINS } from "@/lib/eyes";
 import { EYES, eyesOf } from "@/lib/eyes/names";
 import { MOODS, type Look } from "@/lib/mascot";

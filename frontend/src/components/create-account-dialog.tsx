@@ -6,11 +6,11 @@ import { SignUpSteps, STEPS, type Credentials, type Step } from "@/components/ac
 import { BigMascot, type MascotHandle } from "@/components/mascot";
 import { Button } from "@/components/ui/button";
 import { DialogBackdrop } from "@/components/ui/dialog";
-import { api, session } from "@/lib/api";
+import { api, session } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import type { Gaze, Mood } from "@/lib/mascot";
 import { BACK_OUT, between, reducedMotion } from "@/lib/motion";
-import { meQuery } from "@/lib/queries";
+import { meQuery } from "@choosy/shared/queries";
 
 interface CreateAccountDialogProps {
   open: boolean;

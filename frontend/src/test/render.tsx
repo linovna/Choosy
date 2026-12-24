@@ -16,8 +16,8 @@ import "@/pages/how-it-works-layout";
 import "@/pages/how-it-works-maths";
 import "@/pages/how-it-works-tastes";
 import { createRoutes } from "@/app-routes";
-import type { Contender, Playlist, Track } from "@/lib/api";
-import { createQueryClient } from "@/lib/queries";
+import type { Contender, Playlist, Track } from "@choosy/shared/api";
+import { createQueryClient } from "@choosy/shared/queries";
 
 export function track(id: number, over: Partial<Track> = {}): Track {
   return {

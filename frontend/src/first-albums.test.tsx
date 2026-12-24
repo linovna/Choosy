@@ -1,6 +1,6 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { session } from "@/lib/api";
+import { session } from "@choosy/shared/api";
 import { CATEGORIES, FIRST_ALBUMS, MAX_PICKS } from "@/lib/first-albums";
 import { coverUrl } from "@/lib/sample-duels";
 import { contender, fakeApi, playlist, renderApp } from "@/test/render";

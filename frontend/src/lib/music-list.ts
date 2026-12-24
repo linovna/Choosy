@@ -1,7 +1,7 @@
-import type { Playlist } from "@/lib/api";
-import { compareNames, normalize } from "@/lib/format";
+import type { Playlist } from "@choosy/shared/api";
+import { compareNames, normalize } from "@choosy/shared/format";
 import { authorOf } from "@/lib/kinds";
-import { RECORD_NAMES, recordOf } from "@/lib/ranking";
+import { RECORD_NAMES, recordOf } from "@choosy/shared/ranking";
 
 /** How far the rankings are, to keep only some of them. */
 export const STATUSES = {

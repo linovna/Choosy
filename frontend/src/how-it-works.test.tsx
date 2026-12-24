@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { session } from "@/lib/api";
+import { session } from "@choosy/shared/api";
 import { fakeApi, renderApp } from "@/test/render";
 
 afterEach(() => vi.unstubAllGlobals());

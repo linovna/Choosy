@@ -8,11 +8,11 @@ import { RankCover } from "@/components/rank-cover";
 import { NewSkins } from "@/components/new-skins";
 import { OpenShare, ShareDialog } from "@/components/share-button";
 import { Button, buttonVariants } from "@/components/ui/button";
-import type { Playlist } from "@/lib/api";
-import { doses } from "@/lib/doses";
+import type { Playlist } from "@choosy/shared/api";
+import { doses } from "@choosy/shared/doses";
 import { invitationTo, isWaiting } from "@/lib/final";
 import { authorOf } from "@/lib/kinds";
-import { finalQuery, playlistsQuery, useMe } from "@/lib/queries";
+import { finalQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 import { drawSuggestions } from "@/lib/suggestions";
 
 function suggestionsFor(playlistId: number, playlists: Playlist[]) {

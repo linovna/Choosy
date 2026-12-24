@@ -1,15 +1,17 @@
 import { QueryClient, queryOptions, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
-import { api, ApiError, session, type Comparison, type Friends, type HiddenProfile, type Member, type Playlist, type Profile, type ProfilePlaylist, type RankedTrack, type User } from "@/lib/api";
+import { api, ApiError, session, type Comparison, type Friends, type HiddenProfile, type Member, type Playlist, type Profile, type ProfilePlaylist, type RankedTrack, type User } from "./api";
 
-export function createQueryClient() {
+/**
+ * `gcTime`: how long what no page shows is kept. By default, longer than a long run of duels, which no list outlives on
+ * screen: back from it, the lists are there at once.
+ */
+export function createQueryClient(gcTime = 60 * 60_000) {
   return new QueryClient({
     defaultOptions: {
       queries: {
         staleTime: 30_000,
-        // Longer than a long run of duels, which no list outlives on screen: back from it, the lists are there at once.
-        // Not while the landing page is drawn in advance: the build would wait for that hour before it ends.
-        gcTime: typeof window === "undefined" ? Infinity : 60 * 60_000,
+        gcTime,
         // A refusal (4xx) will not change by asking again.
         retry: (count, error) => count < 2 && !(error instanceof ApiError && error.status >= 400 && error.status < 500),
       },
@@ -77,7 +79,7 @@ export function useIsSignedIn() {
   return useSyncExternalStore(
     session.subscribe,
     () => session.get() !== null,
-    // While the landing page is drawn in advance: prerender.ts.
+    // While the landing page of the site is drawn in advance: frontend/prerender.ts.
     () => false,
   );
 }

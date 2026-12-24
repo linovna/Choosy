@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
-import { type RecordName, session, type Skin, type User } from "@/lib/api";
+import { type RecordName, session, type Skin, type User } from "@choosy/shared/api";
 import { nextAct, SKINS, skinOf, trophyFacets, trophyScene, trophyUrl, wallSkins, type SkinName } from "@/lib/trophies";
 import { MOTIONS } from "@/lib/trophies/motions";
 import { fakeApi, playlist, renderApp } from "@/test/render";

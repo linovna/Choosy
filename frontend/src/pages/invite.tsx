@@ -17,13 +17,13 @@ import { StoryDialog } from "@/components/story-dialog";
 import { Field } from "@/components/ui/field";
 import { ShareDialog } from "@/components/share-button";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { api, ApiError, MAX_NAME_LENGTH, session, type Compatibility, type Invite, type InviteComparison } from "@/lib/api";
+import { api, ApiError, MAX_NAME_LENGTH, session, type Compatibility, type Invite, type InviteComparison } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { prediction, verdict } from "@/lib/compatibility";
-import { percent, plural } from "@/lib/format";
+import { percent, plural } from "@choosy/shared/format";
 import { groupPath, inviteUrl, pendingInvite } from "@/lib/invites";
 import { loadApp, preloadDuel } from "@/lib/load-app";
-import { inviteComparisonQuery, inviteGroupQuery, inviteQuery, useIsSignedIn, useMe, usePlaylist } from "@/lib/queries";
+import { inviteComparisonQuery, inviteGroupQuery, inviteQuery, useIsSignedIn, useMe, usePlaylist } from "@choosy/shared/queries";
 import { compatibilityStory } from "@/lib/story";
 
 /** Where a link sent by someone leads: their invitation, then how much we agree. */

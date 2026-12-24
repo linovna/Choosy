@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { api, type Final, type FinalMatchup } from "@/lib/api";
-import { finalQuery } from "@/lib/queries";
-import type { Duel, DuelSource } from "@/lib/use-duel";
+import { api, type Final, type FinalMatchup } from "@choosy/shared/api";
+import { finalQuery } from "@choosy/shared/queries";
+import type { Duel, DuelSource } from "@choosy/shared/use-duel";
 
 /** How many favourites a profile shows. */
 export const FAVOURITES = 5;

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
-import { freshPreview } from "@/lib/deezer-preview";
+import { freshPreview } from "@choosy/shared/previews";
+import { previewFromDeezer } from "@/lib/deezer-preview";
 import { preferences } from "@/lib/preferences";
 
 export interface PlayerState {
@@ -31,7 +32,7 @@ export class PreviewPlayer {
 
   private freshUrl: (trackId: number) => Promise<string>;
 
-  constructor(audio = new Audio(), freshUrl = freshPreview) {
+  constructor(audio = new Audio(), freshUrl = (trackId: number) => freshPreview(trackId, previewFromDeezer)) {
     this.audio = audio;
     this.freshUrl = freshUrl;
     audio.volume = chosenVolume();

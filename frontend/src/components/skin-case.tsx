@@ -1,10 +1,10 @@
 import { useEffect, useRef } from "react";
 import { MascotSymbol, type MascotHandle } from "@/components/mascot";
 import { RecordDisc } from "@/components/ranking-badge";
-import type { Profile } from "@/lib/api";
+import type { Profile } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { EYES, type EyesName } from "@/lib/eyes/names";
-import { RECORD_NAMES } from "@/lib/ranking";
+import { RECORD_NAMES } from "@choosy/shared/ranking";
 import { isKnown, skinNamed, skinOf, type SkinName } from "@/lib/trophies";
 
 /** The skins someone has found, each in the best metal they own. The one they wear is framed. */

@@ -14,8 +14,8 @@ import {
   TiesFigure,
 } from "@/components/how-it-works-diagrams";
 import { Formula, M } from "@/components/tex";
-import { AS_GOOD_AS_ALWAYS } from "@/lib/ranking";
-import { RULES } from "@/lib/rules";
+import { AS_GOOD_AS_ALWAYS } from "@choosy/shared/ranking";
+import { RULES } from "@choosy/shared/rules";
 
 /** TeX with figures of the server in it. */
 const tex = String.raw;

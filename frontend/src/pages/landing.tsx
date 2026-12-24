@@ -6,9 +6,9 @@ import { Logo } from "@/components/brand";
 import { Cover } from "@/components/cover";
 import { SampleDuel } from "@/components/sample-duel";
 import { Button } from "@/components/ui/button";
-import { api, session } from "@/lib/api";
+import { api, session } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { demoQuery } from "@/lib/queries";
+import { demoQuery } from "@choosy/shared/queries";
 import { loadApp } from "@/lib/load-app";
 import { coverUrl, SONGS, useSampleDuels, type Duels } from "@/lib/sample-duels";
 

@@ -5,10 +5,10 @@ import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/dialog";
 import { FIELD_BOX } from "@/components/ui/field";
-import { api, type Socials, type User } from "@/lib/api";
+import { api, type Socials, type User } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { NETWORKS, type Network } from "@/lib/networks";
-import { meQuery } from "@/lib/queries";
+import { meQuery } from "@choosy/shared/queries";
 
 function NetworkLogo({ network, className }: { network: Network; className?: string }) {
   return (

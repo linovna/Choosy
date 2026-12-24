@@ -70,7 +70,7 @@ In a Python virtual environment:
 
 ```bash
 cd backend  && pip install -r requirements-dev.txt ./native && ruff check . && ruff format --check . && pytest
-cd frontend && npm ci && npm run lint && npm test && npm run build
+npm ci && npm run lint && npm test && npm run build    # frontend and shared, from the root
 ```
 
 `./native` needs [Rust](https://rustup.rs); without it, [take the module from Docker](backend/native/README.md#install-it).
@@ -82,7 +82,8 @@ The [CI](.github/workflows/ci.yml) runs them on every pull request, and the migr
 | Path | Content |
 |---|---|
 | `backend/` | FastAPI app: `api/` (routes), `services/` (ratings, matchmaking, Deezer), `models/`, `schemas/`, and the migrations |
-| `frontend/` | React app: `pages/`, `components/`, `lib/` (API client, audio player, duel logic) |
+| `frontend/` | React app: `pages/`, `components/`, `lib/` (audio player, drawings, what only a browser has) |
+| `shared/` | logic without a browser, for the site and the mobile app to come: API client, queries, duels, rules |
 | `docs/` | specification: product, ranking and social rules, pages, design system, decision records |
 | `CLAUDE.md` | rules for the AI coding agents, and where each piece of information lives |
 

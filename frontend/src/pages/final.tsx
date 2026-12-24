@@ -13,13 +13,13 @@ import { BigMascot, type MascotHandle } from "@/components/mascot";
 import { PlayableCover } from "@/components/media";
 import { StoryDialog } from "@/components/story-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
-import type { Final, Track } from "@/lib/api";
+import type { Final, Track } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@/lib/cover-size";
 import { challengersOf, FAVOURITES, finalDuels, isWaiting } from "@/lib/final";
 import { player } from "@/lib/player";
 import { profilePath } from "@/lib/profile-path";
-import { finalQuery, useMe } from "@/lib/queries";
+import { finalQuery, useMe } from "@choosy/shared/queries";
 import { favouritesStory } from "@/lib/story";
 import { DuelScreen } from "@/pages/duel";
 

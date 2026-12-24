@@ -1,5 +1,5 @@
-import type { Playlist, Suggestions } from "@/lib/api";
-import { duelsLeft, recordOf } from "@/lib/ranking";
+import type { Playlist, Suggestions } from "@choosy/shared/api";
+import { duelsLeft, recordOf } from "@choosy/shared/ranking";
 
 const DAY_MS = 86_400_000;
 /** The first one, then those next to it. */

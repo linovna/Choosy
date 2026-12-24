@@ -2,7 +2,7 @@
  * The skins of the records: each one draws gold, platinum and diamond its own way. How each is earned is the business of
  * the server (`backend/app/core/skins.py`), which knows them by the names used here.
  */
-import type { RecordName } from "@/lib/api";
+import type { RecordName } from "@choosy/shared/api";
 import * as arcana from "@/lib/trophies/arcana";
 import * as charms from "@/lib/trophies/charms";
 import { grain, RAMPS, type Draw, type Ramp } from "@/lib/trophies/draw";

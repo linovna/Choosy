@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { session, type Final, type FinalMatchup, type FinalResult, type Profile } from "@/lib/api";
+import { session, type Final, type FinalMatchup, type FinalResult, type Profile } from "@choosy/shared/api";
 import { contender, fakeApi, playlist, renderApp, track } from "@/test/render";
 
 const lea = { user_id: 1, code: "leacode", username: "lea", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, email: "lea@example.com", is_guest: false, is_suggested: true, visibility: "public" };

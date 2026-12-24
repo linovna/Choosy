@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Avatar } from "@/components/avatar";
-import type { Person } from "@/lib/api";
+import type { Person } from "@choosy/shared/api";
 import { profilePath } from "@/lib/profile-path";
 
 interface PersonRowProps {

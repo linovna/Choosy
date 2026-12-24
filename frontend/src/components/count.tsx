@@ -1,4 +1,4 @@
-import { exact, plural } from "@/lib/format";
+import { exact, plural } from "@choosy/shared/format";
 
 /** A counter that stays short, "1.2K duels", and gives the exact figure on hover. */
 export function Count({ n, one, many }: { n: number; one: string; many?: string }) {

@@ -1,4 +1,4 @@
-import { compact, exact, formatDaysAgo, formatPlaylistDuration, formatTrackDuration, plural } from "@/lib/format";
+import { compact, exact, formatDaysAgo, formatPlaylistDuration, formatTrackDuration, plural } from "./format";
 
 test("track durations", () => {
   expect(formatTrackDuration(215)).toBe("3:35");

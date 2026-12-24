@@ -2,7 +2,7 @@ import { ChevronRightIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { AvatarStack } from "@/components/avatar";
-import type { Person } from "@/lib/api";
+import type { Person } from "@choosy/shared/api";
 
 interface QuietRowProps {
   icon: ReactNode;

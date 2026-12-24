@@ -3,11 +3,11 @@ import { Link } from "react-router";
 import { DuelIcon } from "@/components/brand";
 import { Cover } from "@/components/cover";
 import { buttonVariants } from "@/components/ui/button";
-import type { Final } from "@/lib/api";
+import type { Final } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@/lib/cover-size";
 import { challengersOf, FAVOURITES, invitationTo, isWaiting } from "@/lib/final";
-import { finalQuery } from "@/lib/queries";
+import { finalQuery } from "@choosy/shared/queries";
 
 interface FinalInvitationProps {
   /** The page it is on, where the final leads back. */

@@ -4,7 +4,7 @@ import { Avatar } from "@/components/avatar";
 import { Skeleton } from "@/components/feedback";
 import { BigMascot } from "@/components/mascot";
 import { PocketProfile } from "@/components/profile";
-import type { Person } from "@/lib/api";
+import type { Person } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { profilePath } from "@/lib/profile-path";
 import { isWide } from "@/lib/wide-screen";

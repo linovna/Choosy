@@ -30,15 +30,16 @@ import { Tooltip, TooltipLines } from "@/components/ui/tooltip";
 import { HiddenSign } from "@/components/visibility";
 import { Perch } from "@/components/visits";
 import { ComesIn, useMine, WhoseRanking } from "@/components/whose-ranking";
-import { api, ApiError, type Playlist, type RankedTrack } from "@/lib/api";
+import { api, ApiError, type Playlist, type RankedTrack } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@/lib/cover-size";
-import { compact, exact, formatPlaylistDuration, formatTrackDuration, normalize, percent } from "@/lib/format";
+import { TOP_THREE } from "@/lib/top-three";
+import { compact, exact, formatPlaylistDuration, formatTrackDuration, normalize, percent } from "@choosy/shared/format";
 import { authorOf } from "@/lib/kinds";
 import { usePlayingTrackId, usePreviewStatus } from "@/lib/player";
 import { usePreference } from "@/lib/preferences";
-import { albumQuery, historyQuery, keep, memberTracksQuery, tracksQuery, usePlaylist, usePlaylistMutation } from "@/lib/queries";
-import { PLACEMENT_MATCHES, placementOf, PODIUM_FROM, rarityOf, recordOf, TOP_THREE } from "@/lib/ranking";
+import { albumQuery, historyQuery, keep, memberTracksQuery, tracksQuery, usePlaylist, usePlaylistMutation } from "@choosy/shared/queries";
+import { PLACEMENT_MATCHES, placementOf, PODIUM_FROM, rarityOf, recordOf } from "@choosy/shared/ranking";
 import { useStartRanking } from "@/lib/use-my-album";
 
 export function PlaylistPage() {

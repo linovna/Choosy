@@ -2,9 +2,9 @@
  * Images for the stories of Instagram, TikTok or Snapchat, drawn by the browser: the server has nothing to do. The apps cover
  * the top and the bottom of a story with their own buttons: what matters stays between TOP and BOTTOM.
  */
-import type { ComparedTrack, Person, RecordName, Track } from "@/lib/api";
+import type { ComparedTrack, Person, RecordName, Track } from "@choosy/shared/api";
 import { verdict } from "@/lib/compatibility";
-import { percent } from "@/lib/format";
+import { percent } from "@choosy/shared/format";
 import { SHINE, restPose } from "@/lib/mascot";
 import { designOf, PALETTES, pathsOf, SIDE } from "@/lib/pixel-avatar";
 import { rarityVerdict, alongLine } from "@/lib/taste-map";

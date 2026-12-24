@@ -11,9 +11,9 @@ import { PageHead } from "@/components/page-head";
 import { Button } from "@/components/ui/button";
 import { SwitchField } from "@/components/ui/switch";
 import { VisibilityField } from "@/components/visibility";
-import { api, type User } from "@/lib/api";
+import { api, type User } from "@choosy/shared/api";
 import { preferences, usePreference } from "@/lib/preferences";
-import { meQuery, useMe } from "@/lib/queries";
+import { meQuery, useMe } from "@choosy/shared/queries";
 import { signOut } from "@/lib/sign-out";
 
 export function SettingsPage() {

@@ -1,9 +1,9 @@
 import { Link } from "react-router";
 import { Avatar } from "@/components/avatar";
 import { cn } from "@/lib/cn";
-import { plural } from "@/lib/format";
+import { plural } from "@choosy/shared/format";
 import { groupPath } from "@/lib/invites";
-import { useInviteNews } from "@/lib/queries";
+import { useInviteNews } from "@choosy/shared/queries";
 
 /** Friends answered a link of mine: leads to how much we agree, until I look. The score is for that page to tell. */
 export function NewAnswers() {

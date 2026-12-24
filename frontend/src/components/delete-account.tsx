@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
-import { api } from "@/lib/api";
+import { api } from "@choosy/shared/api";
 import { signOut } from "@/lib/sign-out";
 
 export function DeleteAccountButton() {

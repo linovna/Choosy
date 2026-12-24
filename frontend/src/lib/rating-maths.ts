@@ -1,4 +1,4 @@
-import { RULES } from "@/lib/rules";
+import { RULES } from "@choosy/shared/rules";
 
 /**
  * The calculations of the server for someone who ranks alone, for the figures of "The maths": `rating_service.py`, which

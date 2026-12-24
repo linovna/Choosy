@@ -1,8 +1,8 @@
 import { memo, useState } from "react";
-import type { RankedTrack } from "@/lib/api";
+import type { RankedTrack } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { player, usePlayingTrackId } from "@/lib/player";
-import { PLACEMENT_MATCHES } from "@/lib/ranking";
+import { PLACEMENT_MATCHES } from "@choosy/shared/ranking";
 import { ratingScale } from "@/lib/rating-scale";
 
 /** Narrowest column, in pixels, that still has room for a slanted title. Same value in the `@min-[15px]` below. */

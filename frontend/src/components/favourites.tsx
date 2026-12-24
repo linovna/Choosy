@@ -2,11 +2,11 @@ import { PauseIcon, PlayIcon, TriangleAlertIcon } from "lucide-react";
 import { Halo } from "@/components/halo";
 import { Equalizer } from "@/components/media";
 import { PopularityDots } from "@/components/popularity";
-import type { AlbumRanking, Track } from "@/lib/api";
+import type { AlbumRanking, Track } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@/lib/cover-size";
 import { player, usePreview } from "@/lib/player";
-import { formatMark, popularityOf } from "@/lib/ranking";
+import { formatMark, popularityOf } from "@choosy/shared/ranking";
 
 /**
  * The one, two or three tracks of an album that everyone puts far above the others, in its colours. They share one banner

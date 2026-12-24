@@ -1,4 +1,4 @@
-import { PLACEMENT_MATCHES, PODIUM_FROM, RECORDS } from "@/lib/ranking";
+import { PLACEMENT_MATCHES, PODIUM_FROM, RECORDS } from "./ranking";
 
 /** The figures that "How it works" tells. Those of the server, which `rules.test.ts` reads to check them. */
 export const RULES = {

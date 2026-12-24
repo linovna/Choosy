@@ -7,10 +7,10 @@ import { Cover } from "@/components/cover";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
-import { api, type ImportIssue, type ImportReport } from "@/lib/api";
-import { exact, plural } from "@/lib/format";
+import { api, type ImportIssue, type ImportReport } from "@choosy/shared/api";
+import { exact, plural } from "@choosy/shared/format";
 import { deezerLink } from "@/lib/kinds";
-import { deezerProfileQuery, keep, meQuery, usePlaylistMutation, useMe } from "@/lib/queries";
+import { deezerProfileQuery, keep, meQuery, usePlaylistMutation, useMe } from "@choosy/shared/queries";
 
 interface ImportDialogProps {
   open: boolean;

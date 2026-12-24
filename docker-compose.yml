@@ -43,7 +43,8 @@ services:
 
   frontend:
     build:
-      context: ./frontend
+      context: .
+      dockerfile: frontend/Dockerfile
       target: dev
     container_name: choosy-frontend
     restart: unless-stopped
@@ -52,8 +53,9 @@ services:
     ports:
       - "127.0.0.1:5173:5173"
     volumes:
-      - ./frontend:/app
-      - /app/node_modules
+      - ./frontend:/app/frontend
+      - ./shared:/app/shared
+      - /app/frontend/node_modules
     depends_on:
       - backend
 

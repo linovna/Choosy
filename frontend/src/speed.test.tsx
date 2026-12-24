@@ -1,14 +1,14 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { session, type Playlist } from "@/lib/api";
-import { formatTrackDuration } from "@/lib/format";
+import { session, type Playlist } from "@choosy/shared/api";
+import { formatTrackDuration } from "@choosy/shared/format";
 import { preferences } from "@/lib/preferences";
 import { fakeApi, playlist, renderApp, renderWithClient, track } from "@/test/render";
 
 /** What an action costs: requests to the server, and rows drawn again. */
 
 // Called once by each row of the track list.
-vi.mock("@/lib/format", { spy: true });
+vi.mock("@choosy/shared/format", { spy: true });
 
 const lea = { user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
 const max = { user_id: 2, code: "maxcode", username: "max", avatar_url: null, avatar_design: null, record_skin: null };

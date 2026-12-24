@@ -15,15 +15,15 @@ import { SearchField } from "@/components/ui/search-field";
 import { Tab, Tabs } from "@/components/ui/tabs";
 import { Tooltip } from "@/components/ui/tooltip";
 import { HiddenSign } from "@/components/visibility";
-import type { Playlist } from "@/lib/api";
+import type { Playlist } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { compact, exact, formatDaysAgo, percent } from "@/lib/format";
+import { compact, exact, formatDaysAgo, percent } from "@choosy/shared/format";
 import { onIntent } from "@/lib/intent";
 import { authorOf, byKind } from "@/lib/kinds";
 import { found, readFilters, sorted, SORTS, STATUSES, writeFilters, type Filters, type Sort, type Status } from "@/lib/music-list";
 import { preferences, usePreference } from "@/lib/preferences";
-import { playlistsQuery, prefetchPlaylist } from "@/lib/queries";
-import { recordOf } from "@/lib/ranking";
+import { playlistsQuery, prefetchPlaylist } from "@choosy/shared/queries";
+import { recordOf } from "@choosy/shared/ranking";
 
 /** Everything one ranks, with its figures: to look over, to sort, and to find something in. */
 export function MusicPage() {

@@ -3,8 +3,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Toaster } from "sonner";
 import { DeleteAccountButton } from "@/components/delete-account";
-import { session } from "@/lib/api";
-import { createQueryClient } from "@/lib/queries";
+import { session } from "@choosy/shared/api";
+import { createQueryClient } from "@choosy/shared/queries";
 import { fakeApi } from "@/test/render";
 
 const REQUEST = "DELETE /users/me";

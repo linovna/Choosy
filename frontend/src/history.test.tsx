@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { session } from "@/lib/api";
+import { session } from "@choosy/shared/api";
 import { player } from "@/lib/player";
 import { fakeApi, playlist, renderApp, track } from "@/test/render";
 

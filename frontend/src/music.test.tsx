@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
-import { session, type Suggestions } from "@/lib/api";
+import { session, type Suggestions } from "@choosy/shared/api";
 import { preferences } from "@/lib/preferences";
 import { fakeApi, playlist, renderApp } from "@/test/render";
 

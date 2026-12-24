@@ -4,7 +4,7 @@ import { MascotSymbol } from "@/components/mascot";
 import { RecordDisc } from "@/components/ranking-badge";
 import { cn } from "@/lib/cn";
 import { areEyes, EYES } from "@/lib/eyes/names";
-import { skinsQuery } from "@/lib/queries";
+import { skinsQuery } from "@choosy/shared/queries";
 import { isKnown, skinNamed } from "@/lib/trophies";
 
 /** Tells that skins were earned, until the collection is opened. */

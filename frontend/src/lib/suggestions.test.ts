@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import type { Playlist } from "@/lib/api";
+import type { Playlist } from "@choosy/shared/api";
 import { drawSuggestions } from "@/lib/suggestions";
 
 const list = (playlist_id: number, kind: Playlist["kind"], placement_progress: number) =>

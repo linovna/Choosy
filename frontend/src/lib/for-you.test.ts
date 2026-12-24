@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import type { Playlist, Reason } from "@/lib/api";
+import type { Playlist, Reason } from "@choosy/shared/api";
 import { FIRST_ALBUMS } from "@/lib/first-albums";
 import { forYou, MAX_FOR_YOU } from "@/lib/for-you";
 

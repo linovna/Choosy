@@ -1,4 +1,4 @@
-import type { RatingHistory } from "@/lib/api";
+import type { RatingHistory } from "@choosy/shared/api";
 
 /**
  * An SVG path, one unit per duel across and 0 to 1 down. Its angles are rounded, through every rating and never past one:

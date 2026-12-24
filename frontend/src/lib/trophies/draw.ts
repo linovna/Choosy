@@ -1,5 +1,5 @@
 /** What the drawings of the trophies share: their colours, and a few shapes. They are written as SVG, 96 units wide. */
-import type { RecordName } from "@/lib/api";
+import type { RecordName } from "@choosy/shared/api";
 
 /** Of each metal, from the darkest to the brightest. */
 export const RAMPS: Record<RecordName, Ramp> = {

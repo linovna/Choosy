@@ -1,4 +1,4 @@
-import type { Playlist, RankedTrack, RecordName } from "@/lib/api";
+import type { Playlist, RankedTrack, RecordName } from "./api";
 
 /** Duels a track needs to find its level. */
 export const PLACEMENT_MATCHES = 5;
@@ -15,9 +15,6 @@ export const RECORDS: { name: RecordName; rounds: number }[] = [
   { name: "platinum", rounds: 10 },
   { name: "diamond", rounds: 20 },
 ];
-
-/** The numbers of the first three of a ranking. */
-export const TOP_THREE = "font-bold text-foreground";
 
 export const RECORD_NAMES = RECORDS.map((r) => r.name);
 

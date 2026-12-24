@@ -9,10 +9,10 @@ import { PersonRow } from "@/components/person-row";
 import { SendButton } from "@/components/send-button";
 import { StoryDialog } from "@/components/story-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { ApiError, type Invite, type InviteGroup } from "@/lib/api";
-import { percent, plural } from "@/lib/format";
+import { ApiError, type Invite, type InviteGroup } from "@choosy/shared/api";
+import { percent, plural } from "@choosy/shared/format";
 import { hasShareMenu, invitePath, inviteUrl } from "@/lib/invites";
-import { inviteComparisonQuery, inviteGroupQuery, inviteNewsQuery, inviteQuery, useIsSignedIn, useMe } from "@/lib/queries";
+import { inviteComparisonQuery, inviteGroupQuery, inviteNewsQuery, inviteQuery, useIsSignedIn, useMe } from "@choosy/shared/queries";
 import { groupStory } from "@/lib/story";
 
 /** Everyone who answered a link: who agrees with me, and what divides us. */

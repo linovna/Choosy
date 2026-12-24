@@ -8,9 +8,9 @@ import { PictureEditor, usePictureDraft } from "@/components/picture-editor";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
-import { api, MAX_NAME_LENGTH, type User } from "@/lib/api";
+import { api, MAX_NAME_LENGTH, type User } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { useProfileMutation } from "@/lib/queries";
+import { useProfileMutation } from "@choosy/shared/queries";
 
 /** In the settings: everything that can be changed shows at once. */
 export function EditAccountButton({ user }: { user: User }) {

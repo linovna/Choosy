@@ -2,10 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { AlbumCard } from "@/components/album-card";
 import { Avatar } from "@/components/avatar";
 import { Shelf, SHELF_ITEM } from "@/components/shelf";
-import type { Playlist, Reason, Suggestions } from "@/lib/api";
+import type { Playlist, Reason, Suggestions } from "@choosy/shared/api";
 import { FIRST_ALBUMS } from "@/lib/first-albums";
 import { forYou } from "@/lib/for-you";
-import { moreFromArtistQuery } from "@/lib/queries";
+import { moreFromArtistQuery } from "@choosy/shared/queries";
 
 /** New albums: those that should please, then more of an artist one ranks a lot. Loaded apart, for its list of albums. */
 export function ForYou({ playlists, found }: { playlists: Playlist[]; found: Suggestions["albums"] }) {

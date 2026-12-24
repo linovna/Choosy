@@ -1,5 +1,5 @@
 import type { SkinName } from "@/lib/trophies";
-import type { RecordName } from "@/lib/api";
+import type { RecordName } from "@choosy/shared/api";
 
 /** Centre, then radius, in parts of the image. */
 type Circle = [x: number, y: number, radius: number];

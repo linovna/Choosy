@@ -1,6 +1,6 @@
 import { PauseIcon, PlayIcon, TriangleAlertIcon } from "lucide-react";
 import { Cover } from "@/components/cover";
-import type { Track } from "@/lib/api";
+import type { Track } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@/lib/cover-size";
 import { player, usePreview } from "@/lib/player";

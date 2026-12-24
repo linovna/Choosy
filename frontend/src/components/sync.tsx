@@ -3,8 +3,8 @@ import { toast } from "sonner";
 import { TrackRow } from "@/components/media";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter } from "@/components/ui/dialog";
-import { api, type SyncedTrack, type SyncReport } from "@/lib/api";
-import { keep, usePlaylistMutation } from "@/lib/queries";
+import { api, type SyncedTrack, type SyncReport } from "@choosy/shared/api";
+import { keep, usePlaylistMutation } from "@choosy/shared/queries";
 
 /** Takes the latest tracks from Deezer, then shows what changed in `report`. The ranking is kept. */
 export function useSync(playlistId: number) {

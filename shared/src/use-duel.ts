@@ -1,23 +1,13 @@
 import { hashKey, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
-import { api, ApiError, type Change, type MatchupResult, type Pair, type Verdict } from "@/lib/api";
-import { blurCover } from "@/lib/cover-blur";
-import { withPreviews } from "@/lib/deezer-preview";
-import { player } from "@/lib/player";
-import { finalQuery, playlistQuery } from "@/lib/queries";
-import { LATE_CLICK_MS, RESULT_MS } from "@/lib/result-pause";
+import { api, ApiError, type Change, type MatchupResult, type Pair, type Verdict } from "./api";
+import { withPreviews, type FindPreview } from "./previews";
+import { finalQuery, playlistQuery } from "./queries";
+import { LATE_CLICK_MS, RESULT_MS } from "./result-pause";
 
 const COVER_TIMEOUT_MS = 1500;
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
-function preloadImage(url: string | null) {
-  if (!url) return Promise.resolve();
-  const image = new Image();
-  image.src = url;
-  return image.decode?.().catch(() => undefined) ?? Promise.resolve();
-}
 
 /** A pair to choose between. `isPause`: it waits behind something else, until one asks to go on. */
 export type Duel = Pair & { isPause: boolean };
@@ -41,11 +31,27 @@ export interface DuelSource {
   undo: (client: QueryClient, comparisonId: number) => Promise<unknown>;
 }
 
-/** The next pair, once its covers are ready to be drawn and blurred, and its previews known. Asked for, unless it came with an answer. */
-async function loadDuel(source: DuelSource, received?: Duel | null): Promise<Duel> {
+/** What the duels ask to the device. Must stay the same from one render to the next. */
+export interface DuelTools {
+  player: {
+    stop: () => void;
+    /** The track being heard right now, if any. */
+    getPlayingTrackId: () => number | null;
+    /** Told of each change of the above. Returns what ends it. */
+    subscribe: (listener: () => void) => () => void;
+  };
+  /** Makes a cover ready to be drawn at once. */
+  prepareCover: (url: string | null) => Promise<unknown>;
+  findPreview: FindPreview;
+  /** Shows why something was not done. */
+  showError: (message: string) => void;
+}
+
+/** The next pair, once its covers are ready to be drawn, and its previews known. Asked for, unless it came with an answer. */
+async function loadDuel(source: DuelSource, tools: DuelTools, received?: Duel | null): Promise<Duel> {
   const duel = received ?? (await source.next());
-  const covers = [duel.track_a, duel.track_b].flatMap(({ track: { cover_url: url } }) => [preloadImage(url), blurCover(url)]);
-  const [audible] = await Promise.all([withPreviews(duel), Promise.race([Promise.all(covers), wait(COVER_TIMEOUT_MS)])]);
+  const covers = [duel.track_a, duel.track_b].map(({ track }) => tools.prepareCover(track.cover_url));
+  const [audible] = await Promise.all([withPreviews(duel, tools.findPreview), Promise.race([Promise.all(covers), wait(COVER_TIMEOUT_MS)])]);
   return audible;
 }
 
@@ -89,7 +95,8 @@ export function playlistDuels(playlistId: number, goOn = false): DuelSource {
   };
 }
 
-export function useDuel(source: DuelSource) {
+export function useDuel(source: DuelSource, tools: DuelTools) {
+  const { player, showError } = tools;
   const client = useQueryClient();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   /** The duels answered since the page opened, oldest first: undo goes back through them. */
@@ -105,7 +112,7 @@ export function useDuel(source: DuelSource) {
   const { queryKey } = source;
   const query = useQuery({
     queryKey,
-    queryFn: () => loadDuel(source),
+    queryFn: () => loadDuel(source, tools),
     // A duel stays until it is answered, and a new visit gets a new one.
     staleTime: Infinity,
     gcTime: 0,
@@ -123,7 +130,7 @@ export function useDuel(source: DuelSource) {
     return player.subscribe(() => {
       firstHeard.current ??= sides[player.getPlayingTrackId() ?? -1];
     });
-  }, [matchup]);
+  }, [matchup, player]);
 
   /** Goes on anyway. */
   const keepGoing = () => client.setQueryData<Duel>(queryKey, (waiting) => waiting && { ...waiting, isPause: false });
@@ -162,7 +169,7 @@ export function useDuel(source: DuelSource) {
       };
       /** The next pair, once the result has been seen. */
       const follow = async (received: Duel | null) => {
-        const [next] = await Promise.all([loadDuel(source, received), verdict === "S" ? null : wait(RESULT_MS)]);
+        const [next] = await Promise.all([loadDuel(source, tools, received), verdict === "S" ? null : wait(RESULT_MS)]);
         return next;
       };
 
@@ -176,11 +183,11 @@ export function useDuel(source: DuelSource) {
           if (next === true) {
             const replaced = await send(strong!, id).catch((error: unknown) => {
               // The first answer stays.
-              toast.error(error instanceof Error ? error.message : "\"Much better\" was not saved");
+              showError(error instanceof Error ? error.message : "\"Much better\" was not saved");
               return null;
             });
             // A pair already on its way is as good as one that would have to be asked for.
-            [next] = await Promise.all([replaced?.next ? loadDuel(source, replaced.next) : following, replaced && wait(RESULT_MS)]);
+            [next] = await Promise.all([replaced?.next ? loadDuel(source, tools, replaced.next) : following, replaced && wait(RESULT_MS)]);
           }
           if (strong) readyAt.current = performance.now() + LATE_CLICK_MS;
           client.setQueryData(source.queryKey, next);
@@ -189,14 +196,14 @@ export function useDuel(source: DuelSource) {
           void client.resetQueries({ queryKey: source.queryKey });
         }
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Your choice was not saved");
+        showError(error instanceof Error ? error.message : "Your choice was not saved");
       } finally {
         busy.current = false;
         insist.current = null;
         setOutcome(null);
       }
     },
-    [client, matchup, source],
+    [client, matchup, source, tools, player, showError],
   );
 
   /** Erases the last answer and brings its pair back, to choose again. */
@@ -211,14 +218,14 @@ export function useDuel(source: DuelSource) {
       client.setQueryData(source.queryKey, last.matchup);
       setAnswered((duels) => duels.slice(0, -1));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Your choice was not undone");
+      showError(error instanceof Error ? error.message : "Your choice was not undone");
       // Refused for good, unlike a lost connection or a server problem; the duels before it would be too.
       if (error instanceof ApiError && error.status >= 400 && error.status < 500) setAnswered([]);
     } finally {
       busy.current = false;
       setUndoing(false);
     }
-  }, [answered, client, source]);
+  }, [answered, client, source, player, showError]);
 
   return {
     matchup,

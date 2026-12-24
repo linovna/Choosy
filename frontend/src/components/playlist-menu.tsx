@@ -8,10 +8,10 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog, Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
-import { api, type Playlist } from "@/lib/api";
-import { exact, formatDaysAgo, plural } from "@/lib/format";
-import { keep, useMe, usePlaylistMutation } from "@/lib/queries";
-import { recordOf } from "@/lib/ranking";
+import { api, type Playlist } from "@choosy/shared/api";
+import { exact, formatDaysAgo, plural } from "@choosy/shared/format";
+import { keep, useMe, usePlaylistMutation } from "@choosy/shared/queries";
+import { recordOf } from "@choosy/shared/ranking";
 
 interface PlaylistMenuProps {
   playlist: Playlist;

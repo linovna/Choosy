@@ -5,10 +5,10 @@ import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import { Avatar } from "@/components/avatar";
 import { buttonVariants } from "@/components/ui/button";
-import type { Person, Playlist } from "@/lib/api";
+import type { Person, Playlist } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { profilePath } from "@/lib/profile-path";
-import { playlistsQuery } from "@/lib/queries";
+import { playlistsQuery } from "@choosy/shared/queries";
 import { useSameSection } from "@/lib/use-section";
 
 const SPRING = { type: "spring", stiffness: 260, damping: 24 } as const;

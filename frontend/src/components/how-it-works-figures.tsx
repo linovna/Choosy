@@ -4,7 +4,7 @@ import { Curves, PlotFrame } from "@/components/plot";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { ANSWERS, chanceOf, hold, information, quality, rarity, SIMULATED, simulate } from "@/lib/rating-maths";
-import { RULES } from "@/lib/rules";
+import { RULES } from "@choosy/shared/rules";
 
 const BANDS = [
   ["Much better", "bg-line-1", "fill-line-1"],

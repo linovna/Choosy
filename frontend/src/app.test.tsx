@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { session, type RankedTrack } from "@/lib/api";
+import { session, type RankedTrack } from "@choosy/shared/api";
 import { player } from "@/lib/player";
 import { preferences } from "@/lib/preferences";
 import { SONGS } from "@/lib/sample-duels";

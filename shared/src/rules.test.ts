@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import { RECORDS } from "@/lib/ranking";
-import { chanceToWin, doseOf, duelsForRecords, RULES, TASTES } from "@/lib/rules";
+import { RECORDS } from "./ranking";
+import { chanceToWin, doseOf, duelsForRecords, RULES, TASTES } from "./rules";
 
 const read = (...files: string[]) => files.map((file) => readFileSync(`${process.cwd()}/../backend/app/${file}.py`, "utf8")).join("\n");
 const backend = read("core/ranking", "services/rating_service", "services/compatibility_service");

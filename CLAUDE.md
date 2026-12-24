@@ -119,7 +119,7 @@ Every fact is written in one place. Read the source for your task, not all of th
 | How to use colours, type, states | [`docs/design-system.md`](docs/design-system.md); values in `frontend/src/index.css` |
 | Tables and columns | `backend/app/models/`; overview in [`backend/README.md`](backend/README.md) |
 | Routes, requests, responses | `backend/app/api/v1/endpoints/`, `backend/app/schemas/`; conventions in [`backend/README.md`](backend/README.md) |
-| Libraries and versions | `backend/requirements.txt`, `frontend/package.json` |
+| Libraries and versions | `backend/requirements.txt`, `frontend/package.json`, `shared/package.json` |
 | Commands to run and check the app | [`README.md`](README.md) |
 | What is planned | [`docs/todo.md`](docs/todo.md) |
 | The mobile app: its steps, and the rules it follows | [`docs/mobile-plan.md`](docs/mobile-plan.md) |
@@ -154,7 +154,10 @@ fix it in the same change. If that is a product choice, ask.
   `opened_by_link` for an invitation, `compared_by_link` for those who answered it, `shown_to_everyone` for what is used without a name, `drawn_without_a_name` for the map of tastes, `counted_for_everyone` for common rankings and `ranked_by_friends` for those of friends, in
   `services/playlist_service.py`. Do not write another access rule elsewhere.
 - The schema changes only through an Alembic migration.
-- The frontend calls the API only from `frontend/src/lib/api.ts`, whose types mirror the schemas: change both.
+- The frontend calls the API only from `shared/src/api.ts`, whose types mirror the schemas: change both.
+- `shared/` holds the logic that every app needs, and runs without a browser: its types and its linter refuse the rest. What depends on
+  the device is given to it by each app: `connect` in `shared/src/device.ts`, `DuelTools` in `shared/src/use-duel.ts`. A file goes there when the
+  [mobile app](docs/mobile-plan.md) needs it, not before.
 - Prefer the simple, usual solution. Not wanted: microservices, GraphQL, server-side rendering, a global state
   library, Kubernetes. Docker Compose runs the app in development, Vercel and Neon host it (`vercel.json`).
 - No server draws a page when it is visited. A page that is the same for everyone may be drawn once, during the build, as the
@@ -165,7 +168,8 @@ fix it in the same change. If that is a product choice, ask.
 
 Checks are what takes the most time in a session, so run each one once:
 
-- While you work, run only the tests of what you change: `pytest tests/test_x.py`, `npx vitest run src/x.test.tsx`.
+- While you work, run only the tests of what you change: `pytest tests/test_x.py`, `npx vitest run src/x.test.tsx`
+  from `frontend/` or `shared/`.
 - Once the work is finished, run the checks of the README for the sides you changed. Run them again only if you, or a
   merge of `dev`, changed the code since.
 - Wait for a page or a server with a condition (`waitFor`, `curl --retry`), not a fixed `sleep`.

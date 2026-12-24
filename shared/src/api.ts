@@ -1,4 +1,6 @@
-/** Typed client for the REST API. Types mirror backend/app/schemas. */
+/** Typed client for the REST API, for every app. Types mirror backend/app/schemas. */
+
+import { device } from "./device";
 
 /** Usernames on other networks. */
 export interface Socials {
@@ -12,14 +14,14 @@ export const MAX_NAME_LENGTH = 20;
 
 export interface User extends Socials {
   user_id: number;
-  /** What the address of their profile ends with: lib/profile-path.ts. */
+  /** What the address of their profile ends with: frontend/src/lib/profile-path.ts. */
   code: string;
   /** Others may have the same. */
   username: string;
   email: string;
   /** Their photo. */
   avatar_url: string | null;
-  /** What draws their avatar when there is no photo: lib/pixel-avatar.ts. */
+  /** What draws their avatar when there is no photo: frontend/src/lib/pixel-avatar.ts. */
   avatar_design: string | null;
   /** What their records look like: lib/trophies. Null: the classic one. */
   record_skin: string | null;
@@ -260,7 +262,7 @@ export interface Skin {
   is_new: boolean;
 }
 
-/** What a ranking earns as it gets more precise: see lib/ranking.ts. */
+/** What a ranking earns as it gets more precise: see ranking.ts. */
 export type RecordName = "gold" | "platinum" | "diamond";
 
 export interface Profile {
@@ -540,25 +542,24 @@ export class ApiError extends Error {
 
 // --- session token ---
 
-export const TOKEN_KEY = "choosy_access_token";
 const listeners = new Set<() => void>();
 
 export const session = {
-  get: () => localStorage.getItem(TOKEN_KEY),
+  get: () => device().token.read(),
   set(token: string) {
-    localStorage.setItem(TOKEN_KEY, token);
+    device().token.write(token);
     listeners.forEach((l) => l());
   },
   clear() {
-    localStorage.removeItem(TOKEN_KEY);
+    device().token.erase();
     listeners.forEach((l) => l());
   },
   subscribe(listener: () => void) {
     listeners.add(listener);
-    window.addEventListener("storage", listener); // signed out in another tab
+    const stop = device().token.watch?.(listener);
     return () => {
       listeners.delete(listener);
-      window.removeEventListener("storage", listener);
+      stop?.();
     };
   },
 };
@@ -584,7 +585,7 @@ async function request<T>(method: string, path: string, body?: unknown, token = 
 
   let response: Response;
   try {
-    response = await fetch(`/api/v1${path}`, {
+    response = await fetch(`${device().site}/api/v1${path}`, {
       method,
       headers,
       body: body === undefined || file ? body : JSON.stringify(body),

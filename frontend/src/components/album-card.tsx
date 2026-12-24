@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { CARD_TEXT, CARD_TITLE } from "@/components/playlist-card";
 import { COVER_HIT, CoverFace, RankCover } from "@/components/rank-cover";
-import type { Album } from "@/lib/api";
+import type { Album } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { useMyAlbum } from "@/lib/use-my-album";
 

@@ -35,7 +35,8 @@ services:
 
   web:
     build:
-      context: ./frontend
+      context: .
+      dockerfile: frontend/Dockerfile
       target: prod
     restart: unless-stopped
     ports:

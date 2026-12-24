@@ -12,7 +12,7 @@ import {
   TrustFigure,
 } from "@/components/how-it-works-tastes-figures";
 import { Formula, M } from "@/components/tex";
-import { TASTES } from "@/lib/rules";
+import { TASTES } from "@choosy/shared/rules";
 
 const tex = String.raw;
 

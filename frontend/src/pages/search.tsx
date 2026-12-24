@@ -6,8 +6,8 @@ import { Count } from "@/components/count";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { PageHead } from "@/components/page-head";
 import { SearchField } from "@/components/ui/search-field";
-import type { Album } from "@/lib/api";
-import { albumSearchQuery, deezerSearchQuery } from "@/lib/queries";
+import type { Album } from "@choosy/shared/api";
+import { albumSearchQuery, deezerSearchQuery } from "@choosy/shared/queries";
 
 const GRID = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 md:grid-cols-4 xl:grid-cols-6";
 const TYPING_PAUSE = 250;

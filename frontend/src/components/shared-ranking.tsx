@@ -6,12 +6,12 @@ import { Avatar } from "@/components/avatar";
 import { Count } from "@/components/count";
 import { Dialog } from "@/components/ui/dialog";
 import { RankingBanner } from "@/components/whose-ranking";
-import type { Member, Person, Playlist } from "@/lib/api";
+import type { Member, Person, Playlist } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { plural } from "@/lib/format";
+import { plural } from "@choosy/shared/format";
 import { onIntent } from "@/lib/intent";
 import { profilePath } from "@/lib/profile-path";
-import { membersQuery, memberTracksQuery, useMe } from "@/lib/queries";
+import { membersQuery, memberTracksQuery, useMe } from "@choosy/shared/queries";
 import { useWideScreen } from "@/lib/wide-screen";
 
 const isShared = ({ role, nb_members }: Playlist) => role !== "viewer" && nb_members > 0;

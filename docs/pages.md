@@ -565,7 +565,7 @@ For those who wonder where a figure comes from. Three tabs: "In short" for every
 - Each section gives the short answer, in words anyone understands. The exact one is behind "The details", closed at first.
 - Two examples to play with: the gap between two ratings and what it predicts; the number of songs and the duels that each record takes.
 - It tells the [ranking rules](ranking-rules.md) and the [social rules](social-rules.md), and follows them. Its figures are checked
-  against those of the server by a test (`frontend/src/lib/rules.ts`).
+  against those of the server by a test (`shared/src/rules.ts`).
 
 "The maths", much longer: each model with its formulas, why it was chosen, what it gives in the simulations and what it cannot do.
 

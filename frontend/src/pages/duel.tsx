@@ -11,6 +11,7 @@ import { Takeover, type Point } from "@/components/takeover";
 import { RecordDisc } from "@/components/ranking-badge";
 import { EyesWon } from "@/components/eyes-won";
 import { RecordWon } from "@/components/record-won";
+import { duelTools } from "@/lib/duel-tools";
 import { useEyesWon } from "@/lib/eyes-won";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Popover } from "@/components/ui/popover";
@@ -18,17 +19,17 @@ import { SwitchField } from "@/components/ui/switch";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Volume } from "@/components/ui/volume";
 import { Perch } from "@/components/visits";
-import type { Contender, Pair, RecordName, Track, Verdict } from "@/lib/api";
+import type { Contender, Pair, RecordName, Track, Verdict } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { blurredCover } from "@/lib/cover-blur";
 import { invitePath, pendingInvite } from "@/lib/invites";
 import { player, usePreviewStatus } from "@/lib/player";
 import { preferences, usePreference } from "@/lib/preferences";
-import { usePlaylist } from "@/lib/queries";
-import { RECORD_NAMES, recordOf } from "@/lib/ranking";
+import { usePlaylist } from "@choosy/shared/queries";
+import { RECORD_NAMES, recordOf } from "@choosy/shared/ranking";
 import { useSpaceToggle } from "@/lib/space";
 import { DUEL_CHANCE, maybeSurprise } from "@/lib/surprises";
-import { playlistDuels, useDuel, type DuelSource, type Outcome } from "@/lib/use-duel";
+import { playlistDuels, useDuel, type DuelSource, type Outcome } from "@choosy/shared/use-duel";
 
 /** How far the finger goes to choose, in pixels; a quick flick can be shorter. */
 const SWIPE_DISTANCE = 60;
@@ -121,7 +122,7 @@ interface DuelScreenProps {
 
 /** Two covers over the whole window, whatever they are chosen for. */
 export function DuelScreen({ source, title, back, header, interlude, pause }: DuelScreenProps) {
-  const { matchup, paused, keepGoing, outcome, decide: answer, insist, undo, canUndo, undoing, error, retry } = useDuel(source);
+  const { matchup, paused, keepGoing, outcome, decide: answer, insist, undo, canUndo, undoing, error, retry } = useDuel(source, duelTools);
   /** The pair one hears and answers: none behind an interlude. */
   const heard = interlude ? undefined : matchup;
   const dragControls = useDragControls();

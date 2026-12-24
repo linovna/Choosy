@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { inBackground } from "@/lib/background";
 import { cn } from "@/lib/cn";
 import { BETA, mean, randomFrom, sigmoid, SIMULATED, simulate } from "@/lib/rating-maths";
-import { RULES } from "@/lib/rules";
+import { RULES } from "@choosy/shared/rules";
 import { normalFrom } from "@/lib/taste-maths";
 
 /** The figures of the maths that show an idea at work, one per section. The other ones are in `how-it-works-figures`. */

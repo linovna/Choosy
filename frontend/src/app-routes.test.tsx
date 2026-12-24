@@ -1,5 +1,5 @@
 import { act, cleanup, screen } from "@testing-library/react";
-import { session } from "@/lib/api";
+import { session } from "@choosy/shared/api";
 import { fakeApi, playlist, renderApp } from "@/test/render";
 
 /** The code of the signed-in pages arrives when the test says so. */

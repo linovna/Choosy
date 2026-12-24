@@ -6,14 +6,14 @@ import { Cover } from "@/components/cover";
 import { HOW_PATH, HowWord } from "@/components/how-link";
 import { PlayableCover, PreviewButton } from "@/components/media";
 import { buttonVariants } from "@/components/ui/button";
-import type { ComparedTrack, Comparison, Compatibility, Person, Profile } from "@/lib/api";
+import type { ComparedTrack, Comparison, Compatibility, Person, Profile } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { prediction, verdict } from "@/lib/compatibility";
 import { thumbnail } from "@/lib/cover-size";
-import { percent, plural } from "@/lib/format";
+import { percent, plural } from "@choosy/shared/format";
 import { player } from "@/lib/player";
 import { profilePath } from "@/lib/profile-path";
-import { useMe } from "@/lib/queries";
+import { useMe } from "@choosy/shared/queries";
 
 /** The colour of each person, everywhere in a comparison. */
 const MINE = "bg-line-1";

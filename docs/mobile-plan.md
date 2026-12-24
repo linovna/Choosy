@@ -23,15 +23,15 @@ the same commit. `dev` is merged into the branch at the start of each step.
 
 Nothing changes for the visitors of the site.
 
-- [ ] `shared/`, `frontend/` and later `mobile/` are npm workspaces, with one lock file and one version of React.
-- [ ] What the duels need moves there: the API client and its types, the queries, `use-duel.ts`, and the functions about rankings, rules, doses and formats. The
+- [x] `shared/`, `frontend/` and later `mobile/` are npm workspaces, with one lock file and one version of React.
+- [x] What the duels need moves there: the API client and its types, the queries, `use-duel.ts`, and the functions about rankings, rules, doses and formats. The
       rest moves when the phone needs it, not before: other branches change those files too.
-- [ ] What depends on the device is given to the shared code by each app: the address of the API, where the session is kept, the audio player, the
+- [x] What depends on the device is given to the shared code by each app: the address of the API, where the session is kept, the audio player, the
       messages on screen, the loading of the covers.
-- [ ] A check refuses anything of a browser in `shared/`.
+- [x] A check refuses anything of a browser in `shared/`.
 - [ ] Docker, the CI and Vercel build the site from the new layout. Vercel does not promise it for a folder outside of the one of a service: a branch
       `preview/…` tells, with Lino's agreement. If it cannot, `shared/` goes inside `frontend/`, and the rest of the plan holds.
-- [ ] `CLAUDE.md` and `README.md` describe the new layout.
+- [x] `CLAUDE.md` and `README.md` describe the new layout.
 
 **Done when** the checks of the README pass, the site behaves as before in a browser, and Vercel has built it.
 
@@ -42,6 +42,7 @@ This step touches files that other branches change. Once finished, propose to Li
 It answers one question before the rest is built: does what is special to Choosy run well enough on a phone?
 
 - [ ] `mobile/`, an Expo app in TypeScript, opens in the iPhone simulator.
+- [ ] The shared code runs on the engine of the app. To check first: `format.ts` counts on `Intl`, of which it may lack a part, such as `RelativeTimeFormat`.
 - [ ] One duel after the other on a real album, as a guest: tap or swipe, "much better", draw, skip, undo.
 - [ ] The previews play one at a time, and one that the server lacks is asked to Deezer by the phone.
 - [ ] Vibrations, the colours of the covers in the background, and the next pair ready before the result ends.

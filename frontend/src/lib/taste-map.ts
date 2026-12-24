@@ -1,4 +1,4 @@
-import type { TasteDots } from "@/lib/api";
+import type { TasteDots } from "@choosy/shared/api";
 
 /** Where everyone goes on the map of tastes, and how crowded each place is. Positions come from the server, between -1 and 1. */
 

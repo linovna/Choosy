@@ -8,12 +8,12 @@ import { RecordDisc } from "@/components/ranking-badge";
 import { RecordSkinDialog } from "@/components/record-skin-dialog";
 import { Mat, METALS, RecordFrames, WALL_GRID } from "@/components/record-frames";
 import { buttonVariants } from "@/components/ui/button";
-import type { Playlist, RecordName } from "@/lib/api";
+import type { Playlist, RecordName } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@/lib/cover-size";
-import { plural } from "@/lib/format";
-import { playlistsQuery, skinsQuery, useMe } from "@/lib/queries";
-import { duelsLeft, recordOf } from "@/lib/ranking";
+import { plural } from "@choosy/shared/format";
+import { playlistsQuery, skinsQuery, useMe } from "@choosy/shared/queries";
+import { duelsLeft, recordOf } from "@choosy/shared/ranking";
 
 /** One's own records on the wall, and the next one to hang. */
 export function RecordWall() {

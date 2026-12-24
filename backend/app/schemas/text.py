@@ -6,7 +6,7 @@ from typing import Annotated
 
 from pydantic import AfterValidator, EmailStr
 
-# Short enough to fit wherever a name is written. Also in frontend/src/lib/api.ts.
+# Short enough to fit wherever a name is written. Also in shared/src/api.ts.
 MAX_NAME_LENGTH = 20
 
 

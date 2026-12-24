@@ -1,5 +1,6 @@
 import { contender } from "@/test/render";
-import { freshPreview, previewFromDeezer, withPreviews } from "@/lib/deezer-preview";
+import { freshPreview, withPreviews } from "@choosy/shared/previews";
+import { previewFromDeezer } from "@/lib/deezer-preview";
 
 const URL_OF_A_SOUND = "https://cdnt-preview.dzcdn.net/api/1/1/a.mp3?hdnea=exp=1";
 const frames = () => [...document.querySelectorAll("iframe")];
@@ -40,7 +41,7 @@ test("another window is not listened to, and nobody waits for ever", async () =>
 
 test("in a duel, Deezer is asked for the missing preview only", async () => {
   const [a, b] = [contender(1), contender(2)];
-  const pair = withPreviews({ track_a: a, track_b: { ...b, track: { ...b.track, preview_url: null } } });
+  const pair = withPreviews({ track_a: a, track_b: { ...b, track: { ...b.track, preview_url: null } } }, previewFromDeezer);
   expect(frames()).toHaveLength(1);
   say(URL_OF_A_SOUND);
   const { track_a, track_b } = await pair;
@@ -53,7 +54,7 @@ test.each([
   [500, 0],
 ])("when the server answers %i, the browser asks %i time", async (status, asked) => {
   vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ detail: "No preview" }), { status }));
-  const preview = freshPreview(7).catch(() => "none");
+  const preview = freshPreview(7, previewFromDeezer).catch(() => "none");
   await new Promise((resolve) => setTimeout(resolve, 20));
   expect(frames()).toHaveLength(asked);
   if (asked) say(URL_OF_A_SOUND);

@@ -1,5 +1,3 @@
-import { api, ApiError, type Pair } from "@/lib/api";
-
 /** Nobody waits long for a preview: a duel works without sound. */
 const TIMEOUT_MS = 2500;
 
@@ -38,25 +36,4 @@ function isPreview(data: unknown): data is string {
   if (typeof data !== "string" || !URL.canParse(data)) return false;
   const { protocol, hostname } = new URL(data);
   return protocol === "https:" && hostname.endsWith(".dzcdn.net");
-}
-
-/** A link that plays now, from the server if it can. */
-export async function freshPreview(trackId: number): Promise<string> {
-  try {
-    return (await api.trackPreview(trackId)).preview_url;
-  } catch (error) {
-    const url = error instanceof ApiError && error.status === 404 ? await previewFromDeezer(trackId) : null;
-    if (url) return url;
-    throw error;
-  }
-}
-
-/** The pair, with the previews that the server does not have. */
-export async function withPreviews<T extends Pair>(pair: T): Promise<T> {
-  const [track_a, track_b] = await Promise.all(
-    [pair.track_a, pair.track_b].map(async (side) =>
-      side.track.preview_url ? side : { ...side, track: { ...side.track, preview_url: await previewFromDeezer(side.track.track_id) } },
-    ),
-  );
-  return { ...pair, track_a, track_b };
 }

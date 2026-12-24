@@ -1,0 +1,17 @@
+/** What browsers and phones both have, and the shared code may use. Only what it needs: a new line here is a choice. */
+
+declare class Blob {
+  readonly type: string;
+}
+
+interface Response {
+  readonly ok: boolean;
+  readonly status: number;
+  json(): Promise<unknown>;
+}
+
+declare function fetch(url: string, init: { method: string; headers: Record<string, string>; body?: string | Blob }): Promise<Response>;
+
+declare function setTimeout(callback: () => void, ms: number): unknown;
+
+declare const performance: { now(): number };

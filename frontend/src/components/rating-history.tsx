@@ -4,9 +4,9 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExterna
 import { createPortal } from "react-dom";
 import { Equalizer } from "@/components/media";
 import { Button } from "@/components/ui/button";
-import type { RankedTrack, RatingHistory } from "@/lib/api";
+import type { RankedTrack, RatingHistory } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { exact, formatDay } from "@/lib/format";
+import { exact, formatDay } from "@choosy/shared/format";
 import { player, usePlayingTrackId } from "@/lib/player";
 import { closestMoment, closestTrack, curvePath, duelTicks, leaderAt, spread, toggleDrawn, type Drawn } from "@/lib/rating-history";
 import { ratingScale } from "@/lib/rating-scale";

@@ -10,10 +10,10 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { SearchField } from "@/components/ui/search-field";
 import { Tab, Tabs } from "@/components/ui/tabs";
-import type { FriendTaste, Person } from "@/lib/api";
+import type { FriendTaste, Person } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { normalize, percent } from "@/lib/format";
-import { friendsQuery, friendTastesQuery, useMe } from "@/lib/queries";
+import { normalize, percent } from "@choosy/shared/format";
+import { friendsQuery, friendTastesQuery, useMe } from "@choosy/shared/queries";
 import { useWideScreen } from "@/lib/wide-screen";
 
 const ADD = "/friends/add";

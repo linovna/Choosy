@@ -5,11 +5,11 @@ import { Halo } from "@/components/halo";
 import { RankCover } from "@/components/rank-cover";
 import { RankingBadge } from "@/components/ranking-badge";
 import { buttonVariants } from "@/components/ui/button";
-import type { Playlist } from "@/lib/api";
+import type { Playlist } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { percent, plural } from "@/lib/format";
+import { percent, plural } from "@choosy/shared/format";
 import { authorOf } from "@/lib/kinds";
-import { duelsLeft, recordOf } from "@/lib/ranking";
+import { duelsLeft, recordOf } from "@choosy/shared/ranking";
 
 /** The best thing to do now, in the colours of its cover, then a few others to go on with. */
 export function NextUp({ first, others }: { first: Playlist; others: Playlist[] }) {

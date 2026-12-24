@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
-import { api, type Playlist } from "@/lib/api";
+import { api, type Playlist } from "@choosy/shared/api";
 import { deezerLink } from "@/lib/kinds";
-import { keep, playlistsQuery, usePlaylistMutation } from "@/lib/queries";
+import { keep, playlistsQuery, usePlaylistMutation } from "@choosy/shared/queries";
 
 /** Starts my own ranking of something already known, then `open` shows it. */
 export function useStartRanking({ kind, deezer_id }: Pick<Playlist, "kind" | "deezer_id">, open: (playlist: Playlist) => void) {

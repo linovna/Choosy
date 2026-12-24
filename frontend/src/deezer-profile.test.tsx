@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { session, type DeezerList } from "@/lib/api";
+import { session, type DeezerList } from "@choosy/shared/api";
 import { MAX_PICKS } from "@/pages/deezer-profile";
 import { contender, fakeApi, playlist, renderApp } from "@/test/render";
 

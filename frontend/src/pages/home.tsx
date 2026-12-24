@@ -14,13 +14,13 @@ import { PlaylistMenu } from "@/components/playlist-menu";
 import { RecordShelf } from "@/components/ranking-badge";
 import { Shelf, SHELF_ITEM } from "@/components/shelf";
 import { Button } from "@/components/ui/button";
-import type { Playlist, Suggestions } from "@/lib/api";
-import { doses } from "@/lib/doses";
+import type { Playlist, Suggestions } from "@choosy/shared/api";
+import { doses } from "@choosy/shared/doses";
 import { authorOf } from "@/lib/kinds";
 import { orReload } from "@/lib/load-app";
 import { nextUp } from "@/lib/next-up";
-import { playlistsQuery, toRankQuery } from "@/lib/queries";
-import { countRecords } from "@/lib/ranking";
+import { playlistsQuery, toRankQuery } from "@choosy/shared/queries";
+import { countRecords } from "@choosy/shared/ranking";
 import { useEyesWon } from "@/lib/eyes-won";
 
 // With its long list of albums, only for those who have none. Imported from here, it shares the code already loaded.

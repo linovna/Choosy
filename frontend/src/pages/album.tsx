@@ -9,8 +9,8 @@ import { Halo } from "@/components/halo";
 import { Cover } from "@/components/cover";
 import { CommonRanking } from "@/components/common-ranking";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { ApiError, type AlbumRanking } from "@/lib/api";
-import { albumQuery } from "@/lib/queries";
+import { ApiError, type AlbumRanking } from "@choosy/shared/api";
+import { albumQuery } from "@choosy/shared/queries";
 import { useMyAlbum } from "@/lib/use-my-album";
 
 /** How everyone ranks the tracks of an album. */

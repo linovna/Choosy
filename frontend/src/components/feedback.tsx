@@ -1,7 +1,7 @@
 import { CloudOffIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import type { RecordName } from "@/lib/api";
+import type { RecordName } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 
 export function Skeleton({ className }: { className?: string }) {

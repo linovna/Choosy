@@ -1,5 +1,5 @@
 import { EyeOffIcon, GlobeIcon, LockIcon, UsersIcon } from "lucide-react";
-import type { Visibility } from "@/lib/api";
+import type { Visibility } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 
 const CHOICES = {

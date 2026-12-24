@@ -5,7 +5,7 @@ import { Avatar, PixelAvatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
-import { api, type User } from "@/lib/api";
+import { api, type User } from "@choosy/shared/api";
 import { cutPhoto, dragged, drawFrame, inside, MAX_ZOOM, openPhoto, WHOLE, type Frame } from "@/lib/photo";
 import { designOf, MOTIF_NAMES, PALETTE_NAMES, PALETTES, randomDesign, writeDesign, type Design } from "@/lib/pixel-avatar";
 

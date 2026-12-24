@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
 import { Field, FIELD_BOX } from "@/components/ui/field";
-import { api, session } from "@/lib/api";
+import { api, session } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 
 /** Looks like the fields around it, and opens a dialog. */

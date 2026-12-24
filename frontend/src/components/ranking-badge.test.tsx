@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { RankingBadge, RecordShelf } from "@/components/ranking-badge";
-import { recordOf } from "@/lib/ranking";
+import { recordOf } from "@choosy/shared/ranking";
 
 test.each([
   [0, 0, "Not ranked yet"],

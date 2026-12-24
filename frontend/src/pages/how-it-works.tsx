@@ -3,9 +3,9 @@ import { useState, type ReactNode } from "react";
 import { HowWord, MATHS_PATH } from "@/components/how-link";
 import { RecordDisc } from "@/components/ranking-badge";
 import { Slider } from "@/components/ui/slider";
-import type { RecordName } from "@/lib/api";
-import { percent } from "@/lib/format";
-import { chanceToWin, doseOf, duelsForRecords, RULES } from "@/lib/rules";
+import type { RecordName } from "@choosy/shared/api";
+import { percent } from "@choosy/shared/format";
+import { chanceToWin, doseOf, duelsForRecords, RULES } from "@choosy/shared/rules";
 
 const SECTIONS = [
   ["answers", "Your answers"],

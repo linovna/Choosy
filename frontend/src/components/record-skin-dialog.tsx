@@ -3,10 +3,10 @@ import { CheckIcon } from "lucide-react";
 import { toast } from "sonner";
 import { RecordDisc } from "@/components/ranking-badge";
 import { Dialog } from "@/components/ui/dialog";
-import { api, type Playlist } from "@/lib/api";
+import { api, type Playlist } from "@choosy/shared/api";
 import { areEyes } from "@/lib/eyes/names";
-import { keep, skinsQuery, useMe, usePlaylistMutation } from "@/lib/queries";
-import { recordOf } from "@/lib/ranking";
+import { keep, skinsQuery, useMe, usePlaylistMutation } from "@choosy/shared/queries";
+import { recordOf } from "@choosy/shared/ranking";
 import { isKnown, skinNamed, skinOf } from "@/lib/trophies";
 
 /**

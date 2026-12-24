@@ -1,6 +1,6 @@
 import { cn } from "@/lib/cn";
-import { plural } from "@/lib/format";
-import { usePendingRequests } from "@/lib/queries";
+import { plural } from "@choosy/shared/format";
+import { usePendingRequests } from "@choosy/shared/queries";
 
 /** Friend requests wait for an answer. A dot, as they are in sight one press further. */
 export function PendingRequests({ className }: { className?: string }) {

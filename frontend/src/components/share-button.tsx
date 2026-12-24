@@ -13,11 +13,11 @@ import { StoryView } from "@/components/story-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, ErrorText } from "@/components/ui/dialog";
 import { SwitchField } from "@/components/ui/switch";
-import { api, type Playlist } from "@/lib/api";
-import { plural } from "@/lib/format";
+import { api, type Playlist } from "@choosy/shared/api";
+import { plural } from "@choosy/shared/format";
 import { groupPath, hasShareMenu, inviteUrl } from "@/lib/invites";
 import { authorOf } from "@/lib/kinds";
-import { friendsQuery, inviteLinkQuery, keep, membersQuery, tracksQuery, useMe, usePlaylistMutation } from "@/lib/queries";
+import { friendsQuery, inviteLinkQuery, keep, membersQuery, tracksQuery, useMe, usePlaylistMutation } from "@choosy/shared/queries";
 import { storiesOf, useStoryLink } from "@/lib/ranking-stories";
 
 interface ShareButtonProps {

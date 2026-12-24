@@ -3,13 +3,13 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Cover } from "@/components/cover";
 import { RecordDisc } from "@/components/ranking-badge";
-import type { Playlist, ProfilePlaylist, RecordName } from "@/lib/api";
+import type { Playlist, ProfilePlaylist, RecordName } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@/lib/cover-size";
-import { plural } from "@/lib/format";
+import { plural } from "@choosy/shared/format";
 import { onIntent } from "@/lib/intent";
-import { prefetchPlaylist } from "@/lib/queries";
-import { RECORD_NAMES, recordOf } from "@/lib/ranking";
+import { prefetchPlaylist } from "@choosy/shared/queries";
+import { RECORD_NAMES, recordOf } from "@choosy/shared/ranking";
 import { isKnown, skinOf, wallSkins, type SkinName } from "@/lib/trophies";
 
 const FRAMES: Record<RecordName, string> = { gold: "frame-gold", platinum: "frame-platinum", diamond: "frame-ice" };

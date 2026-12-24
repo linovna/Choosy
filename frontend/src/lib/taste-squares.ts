@@ -1,6 +1,6 @@
 import { useQueries } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
-import { api, type TasteMap, type TasteSquare } from "@/lib/api";
+import { api, type TasteMap, type TasteSquare } from "@choosy/shared/api";
 import { peopleOf, type Frame, type Someone } from "@/lib/taste-map";
 import type { Camera, Size } from "@/lib/taste-map-camera";
 

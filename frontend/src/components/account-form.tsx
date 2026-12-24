@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Field } from "@/components/ui/field";
-import { api, ApiError, MAX_NAME_LENGTH, session, type User } from "@/lib/api";
+import { api, ApiError, MAX_NAME_LENGTH, session, type User } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 
 export type Credentials = { email: string; password: string };
