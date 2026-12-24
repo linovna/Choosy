@@ -178,7 +178,7 @@ the duels keeps its own corners, since it is held and thrown.
 
 **The lines of Music.** As compact as in Deezer, which Lino gave as an example: a small cover, the title, the artist or the number of songs, the bar of progress, and three dots for what else can be done. The page is the same
 whatever the filter, which only takes lines away: an earlier version opened on a shelf of large covers and changed its shape with each filter, and the filters were hard to understand. The button of the order turns
-the lines into covers, three to a row, with the bar on them. Lino chose it among seven looks.
+the lines into covers, three to a row and close to each other, with the bar on them and the name on one line, so that all the rows are as high. Lino chose it among seven looks.
 
 **No record behind a cover.** Nowhere in the app: a cover is shown alone. A record is only seen for itself, in its ring or on the screen that gives it.
 
