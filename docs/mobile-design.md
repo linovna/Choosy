@@ -145,7 +145,7 @@ the next duel plays by itself once a song was heard.
 
 What makes one want another one, without points nor a streak to keep:
 
-- **The next record comes closer** with each duel, in the metal to come.
+- **The next record comes closer** with each duel. Everywhere, a bar or a ring is in the colour of what one has, not of what comes next: purple until gold, then gold until platinum. Only the word names the metal to come.
 - **Each answer says what it changed**, once the ranking means something: "Up to 1st".
 - **What is at stake is said before**: "First place at stake". Never which of the two is ahead, which would weigh on the choice.
 
@@ -165,8 +165,9 @@ started. They are words without a background, the one that is on with a bar unde
 row. All of it holds in the width of a phone, since a side swipe goes to the next page.
 
 **The covers of Music.** The record that came out of its sleeve is dropped there. Seven looks are being compared in the drawing, with the dashed switch above the tabs: the mix below, the notch of the site, the same with a bar on the
-cover, the three first songs of each, shelves by progress, lines, and titles on the covers. Lino decides; the others then leave the drawing. Said so far: a line puts its progress too far from its cover; a first
-cover twice as large leaves room for three albums only, but covers all of one size would have no soul; the bar is more sober than the notch.
+cover, the three first songs of each, shelves by progress, lines, and titles on the covers. Lino decides; the others then leave the drawing. Said so far: the bar is more sober than the notch, and
+covers all of one size would have no soul. So the lines have their bar under the title; the titles go by three, a large cover for what is closest to a record and two small ones, on one side then the other; the covers
+with a bar have the last record, in its skin, by their title; the cards of the three first songs have a bar at their foot.
 
 The mix is what Lino asked for after trying the others. "All" opens on a shelf of large covers, what is in progress, or what is almost there when ordered by the closest record, or what to start when nothing is begun;
 then everything in lines, those in progress too, with the bar under the title so that all is read in one place. The other filters show covers three to a row, with the bar on them.

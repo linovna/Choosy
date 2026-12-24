@@ -69,6 +69,9 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 .sleeve .disc { position: absolute; top: 3%; left: 0; width: 75.2%; transform: translateX(calc(var(--out) * 33%)); transition: transform .8s var(--soft); }
 .gold { --metal: #f2b93b; --label: #8a5f0b; --shine: .55; } .platinum { --metal: #a7b1bf; --label: #59626f; --shine: .55; } .diamond { --metal: #4fc9f5; --label: #17617d; --shine: .6; }
 
+/* As a bar or a ring, platinum is lighter: it would be lost on what is left to fill. */
+:is(.thin, .goal, .ring > i, .goal b).platinum { --metal: #e3eaf4; }
+
 /* The duel: one picture cut in two by a seam that leans. Everything follows one number, where the seam is: a swipe pushes it, a choice throws it to a side. The card is square, as a cover is. */
 @property --seam { syntax: "<number>"; inherits: true; initial-value: 50; }
 @property --slip { syntax: "<length>"; inherits: true; initial-value: 0px; }
@@ -128,7 +131,7 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 /* What is left to finish, in a row at the top: the ring is how far the next record is, a touch opens its duel. */
 .rings { gap: 14px; padding: calc(var(--notch) + 8px) 16px 14px; } .rings + .first { padding-top: 0; }
 .ring { flex: none; width: 74px; text-align: center; font-size: 13px; transition: scale .3s var(--soft); } .ring:active { scale: .94; }
-.ring > i { display: block; width: 74px; height: 74px; margin-bottom: 6px; padding: 4px; border-radius: 50%; background: conic-gradient(var(--metal) calc(var(--done) * 100%), rgb(255 255 255 / .17) 0); } .ring .art { width: 100%; border-radius: 50%; border: 3px solid var(--page); }
+.ring > i { display: block; width: 74px; height: 74px; margin-bottom: 6px; padding: 4px; border-radius: 50%; background: conic-gradient(var(--metal, var(--purple)) calc(var(--done) * 100%), rgb(255 255 255 / .17) 0); } .ring .art { width: 100%; border-radius: 50%; border: 3px solid var(--page); }
 .ring > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pressing { gap: 6px; padding: 0 20px; }
 .pressing button { flex: none; width: 168px; }
@@ -170,20 +173,19 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 .look1.tight { grid-template-columns: repeat(3, 1fr); gap: 16px 10px; font-size: 14px; } .tight .pic { margin-bottom: 7px; } .tight .art { border-radius: 11px; } .tight .barred::after { border-radius: 0 0 11px 11px; } .look1.tight .pic .thin { inset: auto 9px 9px; }
 /* 1. As on the site. */
 .look1 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 12px; padding: 0 20px; } .look1 button { min-width: 0; align-self: start; --badge: 48px; } .look1 .pic { position: relative; display: block; margin-bottom: 10px; } .look1 .art { width: 100%; border-radius: 14px; }
-.look1 button > b, .look2 b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.25; }
+.look1 b, .look2 b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.25; }
 /* The same with the bar of the titles. */
+.with { display: flex; justify-content: space-between; gap: 8px; } .with b { min-width: 0; line-height: 1.25; } .with img, .with .disc { flex: none; width: 28px; height: 28px; margin-top: -4px; }
 .look1 .barred::after { content: ""; position: absolute; inset: 60% 0 0; border-radius: 0 0 14px 14px; background: linear-gradient(transparent, rgb(10 8 14 / .75)); } .look1 .pic .thin { position: absolute; z-index: 1; inset: auto 12px 12px; }
 /* 2. What I think of it. */
-.look2 { display: grid; gap: 10px; padding: 0 12px; } .look2 button { position: relative; isolation: isolate; overflow: hidden; border-radius: 22px; background: var(--card); padding: 12px; display: grid; grid-template-columns: 124px 1fr; gap: 16px; align-items: center; } .look2 button > span:last-child { min-width: 0; } .look2 .art { width: 124px; border-radius: 12px; }
+.look2 { display: grid; gap: 10px; padding: 0 12px; } .look2 button { position: relative; isolation: isolate; overflow: hidden; border-radius: 22px; background: var(--card); padding: 12px; display: grid; grid-template-columns: 124px 1fr; gap: 16px; align-items: center; } .look2 button > span:nth-of-type(1) { min-width: 0; } .look2 .thin { grid-column: 1 / -1; margin-top: -4px; } .look2 .art { width: 124px; border-radius: 12px; }
 .look2 .top { display: grid; gap: 4px; margin-top: 9px; font-size: 15px; } .look2 .top span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .look2 .top i { display: inline-block; width: 18px; font-style: normal; font-weight: 700; color: var(--quiet); }
 .look2 .haze { filter: blur(30px) brightness(.42) saturate(1.5); }
 /* 3. Sorted by where each one is. */
 .look3 h2 { font-size: 22px; } .look3 section { padding-bottom: 30px; } .look3 .across { gap: 12px; padding: 0 20px; scroll-padding: 20px; scroll-snap-type: x proximity; } .look3 .across button { flex: none; width: 124px; scroll-snap-align: start; } .look3 .big-ones button { width: 218px; } .look3 .art { width: 100%; border-radius: 14px; margin-bottom: 10px; } .look3 .thin { margin: 0 0 9px; }
-/* 4. One line each. */
-.look4 { padding: 0 20px 0 16px; } .look4 button { width: 100%; display: grid; grid-template-columns: 64px 1fr 40px; gap: 14px; align-items: center; padding: 7px 0; --badge: 40px; } .look4 button > span:nth-child(2) { min-width: 0; } .look4 .art { width: 64px; border-radius: 10px; } .look4 .badge { position: relative; }
-/* 5. The title on the cover. */
-.look5 { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; } .look5 button { position: relative; min-width: 0; } .look5 button:first-child { grid-column: span 2; } .look5 .art { width: 100%; }
-.look5 .on-it { position: absolute; inset: auto 0 0; display: grid; gap: 7px; padding: 56px 14px 14px; background: linear-gradient(transparent, rgb(10 8 14 / .55) 45%, rgb(10 8 14 / .88)); } .look5 .big { font-size: 20px; line-height: 1.05; } .look5 button:first-child .big { font-size: 34px; } .look5 .small { color: rgb(255 255 255 / .82); font-size: 14px; }
+/* 5. The title on the cover: a large one and two small ones beside it, then the other way round. */
+.look5 { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-flow: dense; gap: 3px; } .look5 button { position: relative; min-width: 0; } .look5 .large { grid-area: span 2 / span 2; } .look5 .large.right { grid-column: 2 / span 2; } .look5 .art { width: 100%; height: 100%; }
+.look5 .on-it { position: absolute; inset: auto 0 0; display: grid; gap: 7px; padding: 40px 10px 10px; background: linear-gradient(transparent, rgb(10 8 14 / .6) 45%, rgb(10 8 14 / .9)); } .look5 .big { font-size: 15px; line-height: 1.08; letter-spacing: -.015em; } .look5 .large .on-it { padding: 70px 16px 16px; } .look5 .large .big { font-size: 29px; } .look5 .small { color: rgb(255 255 255 / .82); font-size: 14px; }
 /* The top of Music: albums or playlists in one button of two states, my own search, then the filters. */
 .head .tools { display: flex; align-items: center; } .two { position: relative; display: flex; width: 88px; height: 44px; padding: 3px; border-radius: 99px; background: var(--card); } .two i { position: absolute; inset: 3px auto 3px 3px; width: 41px; border-radius: 99px; background: #45414d; } .two.lists i { translate: 41px 0; } .two svg { position: relative; flex: 1; width: 23px; height: 38px; padding: 7.500px 0; opacity: .6; } .two:not(.lists) svg:nth-of-type(1), .two.lists svg:nth-of-type(2) { opacity: 1; }
 /* Words only: the one round shape up there is the button of two states. The one that is on has a bar under it, the same as the bars of progress. */
@@ -376,7 +378,7 @@ const line = (i, say, n = "") => `<button class="row" data-open="${i}">${n}${art
 const skins = { 2: ["disco-gold", "translate(0, 1.84%) scale(.837)"], 3: ["dahlia-gold", "scale(.825)"], 4: ["flame-platinum", "translate(1.49%, 0) scale(.828)"], 5: ["saturn-diamond", "scale(1.013)"], 20: ["cassette-gold", "scale(.784)"], 22: ["holo-platinum", "translate(-2.28%, 2.03%) scale(.813)"], 23: ["heart-gold", "translate(0, 6.48%) scale(.876)"], 24: ["gem-platinum", "scale(.849)"], 25: ["cherries-gold", "translate(-1.4%, -2.14%) scale(.821)"], 26: ["origami-diamond", "translate(-1.85%, 3.71%) scale(.882)"] };
 const badge = (i) => { const m = music[i], done = m.next ? far(m) : 0; return `<span class="badge ${m.record ?? ""}">${m.next || !m.record ? `<svg viewBox="-20 -20 40 40"><circle r="18.2" opacity=".4"/>${done ? `<circle r="18.2" pathLength="1" stroke-linecap="round" stroke-dasharray="${done} 1"/>` : ""}</svg>` : ""}${!m.record ? "" : skins[i] ? `<img src="skins/${skins[i][0]}.svg" alt="" style="transform:${skins[i][1]}">` : '<i class="disc"></i>'}</span>`; };
 const far = (m) => (m.next ? Math.max(0.05, 1 - m.left / 34) : m.record ? 1 : 0);
-const rings = () => { const list = owned.filter((i) => music[i].next).sort((a, b) => music[a].left - music[b].left).slice(0, 10); return list.length ? `<div class="across rings">${list.map((i) => `<button class="ring" data-duel="${i}" aria-label="${music[i].title}, ${state(music[i])}"><i class="${music[i].next}" style="--done:${far(music[i])}">${art(music[i])}</i><span>${music[i].title}</span></button>`).join("")}</div>` : ""; };
+const rings = () => { const list = owned.filter((i) => music[i].next).sort((a, b) => music[a].left - music[b].left).slice(0, 10); return list.length ? `<div class="across rings">${list.map((i) => `<button class="ring" data-duel="${i}" aria-label="${music[i].title}, ${state(music[i])}"><i class="${music[i].record ?? ""}" style="--done:${far(music[i])}">${art(music[i])}</i><span>${music[i].title}</span></button>`).join("")}</div>` : ""; };
 const wall = (list, large) => `<div class="wall-of">${list.map((i, n) => { const m = music[i], mine = m.played > 0; return `<button class="${large[n] ?? ""} ${mine ? "notched" : ""}" data-open="${i}" aria-label="${m.title}, ${m.artist}${mine ? `, ${state(m)}` : ""}">${art(m, 500)}${mine ? badge(i) : ""}</button>`; }).join("")}</div>`;
 
 /* The pages. */
@@ -392,24 +394,30 @@ let lists = false;
 const lookNames = ["Mix", "Notch", "Bars", "Top 3", "Shelves", "Lines", "Titles"];
 let look = lookNames.find((n) => n.toLowerCase() === new URLSearchParams(location.search).get("music")) ?? "Mix";
 const looks = (list) => {
-  const thin = (m) => (m.next ? `<span class="thin ${m.next}" style="--done:${far(m)}"></span>` : "");
+  /** In the colour of what one has, not of what comes next: purple until gold. */
+  const bar = (m) => (m.played ? `<span class="thin ${m.record ?? ""}" style="--done:${far(m)}"></span>` : "");
   const words = (i) => `<b>${music[i].title}</b><span class="small quiet">${state(music[i])}</span>`;
   const name = (i) => `data-open="${i}" aria-label="${music[i].title}, ${state(music[i])}"`;
   const title = (i) => `<b>${music[i].title}</b>`;
-  const bar = (m) => (m.next ? thin(m) : m.record ? `<span class="thin ${m.record}" style="--done:1"></span>` : "");
+  const lines = (list) => `<div class="mine slim">${list.map((i) => `<button ${name(i)}>${art(music[i])}<span><b>${music[i].title}</b><span class="small quiet">${music[i].artist}</span>${bar(music[i])}</span></button>`).join("")}</div>`;
   if (look === "Mix" && !only) {
     // The first shelf is what one is most likely to go on with; ordered by the closest record, it says so.
     const going = ["In progress", list.filter((i) => parts.started[1](music[i]))], near = ["Almost there", list.filter((i) => music[i].next).sort((a, b) => music[a].left - music[b].left).slice(0, 8)], fresh = ["To start", list.filter((i) => !music[i].played)];
     const [title, some] = (by === "next" ? [near, going, fresh] : [going, near, fresh]).find(([, some]) => some.length) ?? ["", []];
     return `<div class="mix"><div class="mine look3">${some.length ? `<section><h2>${title}</h2><div class="across big-ones">${some.map((i) => `<button ${name(i)}>${art(music[i], 500)}${bar(music[i])}${words(i)}</button>`).join("")}</div></section>` : ""}</div>
-      <h2>${lists ? "All playlists" : "All albums"}</h2><div class="mine slim">${list.map((i) => `<button ${name(i)}>${art(music[i])}<span><b>${music[i].title}</b><span class="small quiet">${music[i].artist}</span>${bar(music[i])}</span></button>`).join("")}</div></div>`;
+      <h2>${lists ? "All playlists" : "All albums"}</h2>${lines(list)}</div>`;
   }
-  if (look === "Bars" || look === "Mix") return `<div class="mine look1 ${look === "Mix" ? "tight" : ""}">${list.map((i) => { const m = music[i]; return `<button ${name(i)}><span class="pic ${m.played ? "barred" : ""}">${art(m, 500)}${bar(m)}</span>${title(i)}</button>`; }).join("")}</div>`;
+  const mark = (i) => (!music[i].record ? "" : skins[i] ? `<img src="skins/${skins[i][0]}.svg" alt="" style="transform:${skins[i][1]}">` : `<i class="disc ${music[i].record}"></i>`);
+  if (look === "Bars" || look === "Mix") return `<div class="mine look1 ${look === "Mix" ? "tight" : ""}">${list.map((i) => { const m = music[i]; return `<button ${name(i)}><span class="pic ${m.played ? "barred" : ""}">${art(m, 500)}${bar(m)}</span>${look === "Mix" ? title(i) : `<span class="with">${title(i)}${mark(i)}</span>`}</button>`; }).join("")}</div>`;
   if (look === "Notch") return `<div class="mine look1">${list.map((i) => `<button ${name(i)} class="${music[i].played ? "notched" : ""}"><span class="pic">${art(music[i], 500)}${music[i].played ? badge(i) : ""}</span>${title(i)}</button>`).join("")}</div>`;
-  if (look === "Top 3") return `<div class="mine look2">${list.map((i) => { const m = music[i]; return `<button ${name(i)}><img class="haze" src="${cover(hue(m), 250)}" alt="">${art(m, 500)}<span>${title(i)}${m.played ? `<span class="top">${m.songs.slice(0, 3).map((x, n) => `<span><i>${n + 1}</i>${x}</span>`).join("")}</span>` : `<span class="small quiet">Not started</span>`}</span></button>`; }).join("")}</div>`;
-  if (look === "Shelves") return `<div class="mine look3">${[["In progress", (m) => m.next && !m.record, "big-ones"], ["Records", (m) => m.record, ""], ["Not started", (m) => !m.next && !m.record, ""]].map(([title, is, size]) => { const some = list.filter((i) => is(music[i])); return some.length ? `<section><h2>${title}</h2><div class="across ${size}">${some.map((i) => `<button ${name(i)}>${art(music[i], 500)}${thin(music[i])}${size ? words(i) : `<b>${music[i].title}</b>${music[i].record ? `<span class="small quiet" style="text-transform:capitalize">${music[i].record}</span>` : ""}`}</button>`).join("")}</div></section>` : ""; }).join("")}</div>`;
-  if (look === "Lines") return `<div class="mine look4">${list.map((i) => `<button ${name(i)}>${art(music[i])}<span>${words(i)}</span>${music[i].played ? badge(i) : ""}</button>`).join("")}</div>`;
-  return `<div class="mine look5">${list.map((i, n) => `<button ${name(i)}>${art(music[i], n ? 500 : 1000)}<span class="on-it"><span class="big">${music[i].title}</span><span class="small">${state(music[i])}</span>${thin(music[i])}</span></button>`).join("")}</div>`;
+  if (look === "Top 3") return `<div class="mine look2">${list.map((i) => { const m = music[i]; return `<button ${name(i)}><img class="haze" src="${cover(hue(m), 250)}" alt="">${art(m, 500)}<span>${title(i)}${m.played ? `<span class="top">${m.songs.slice(0, 3).map((x, n) => `<span><i>${n + 1}</i>${x}</span>`).join("")}</span>` : `<span class="small quiet">Not started</span>`}</span>${bar(m)}</button>`; }).join("")}</div>`;
+  if (look === "Shelves") return `<div class="mine look3">${[["In progress", (m) => m.next && !m.record, "big-ones"], ["Records", (m) => m.record, ""], ["Not started", (m) => !m.next && !m.record, ""]].map(([title, is, size]) => { const some = list.filter((i) => is(music[i])); return some.length ? `<section><h2>${title}</h2><div class="across ${size}">${some.map((i) => `<button ${name(i)}>${art(music[i], 500)}${bar(music[i])}${size ? words(i) : `<b>${music[i].title}</b>${music[i].record ? `<span class="small quiet" style="text-transform:capitalize">${music[i].record}</span>` : ""}`}</button>`).join("")}</div></section>` : ""; }).join("")}</div>`;
+  if (look === "Lines") return lines(list);
+  // Three by three: a large cover and two small ones beside it, then the other way round. The large ones are the closest to a record, unless an order was asked for.
+  const blocks = Math.floor(list.length / 3), first = by === "title" || by === "artist" ? null : new Set([...list].sort((a, b) => (music[a].left ?? 999) - (music[b].left ?? 999)).slice(0, blocks));
+  const large = first && list.filter((i) => first.has(i)), small = first && list.filter((i) => !first.has(i));
+  const tiles = first ? Array.from({ length: blocks }, (_, n) => [large[n], small[2 * n], small[2 * n + 1]]).flat().concat(small.slice(2 * blocks)) : list;
+  return `<div class="mine look5">${tiles.map((i, n) => { const big = n % 3 === 0 && n < blocks * 3; return `<button ${name(i)} class="${big ? `large ${n % 6 ? "right" : ""}` : ""}">${art(music[i], big ? 1000 : 500)}<span class="on-it"><span class="big">${music[i].title}</span>${big ? `<span class="small">${state(music[i])}</span>` : ""}${bar(music[i])}</span></button>`; }).join("")}</div>`;
 };
 /** What the page of Music shows: one kind, a part of it, an order. `seeking`: what is typed in its search, or null when it is closed. */
 let only = "", by = "last", seeking = null;
@@ -588,8 +596,8 @@ function openDuel(i, element, { side, how, then } = {}) {
   const deck = $(".deck", duel);
   const tell = () => {
     $(".t", duel).textContent = then ? (m.artist ? m.title : "Which one?") : m.title;
-    $(".goal", duel).className = `goal ${m.next ?? m.record ?? ""}`;
-    $(".g", duel).innerHTML = then ? `${Math.max(0, 5 - count)} more` : state(m).replace(/(gold|platinum|diamond)$/i, "<b>$1</b>");
+    $(".goal", duel).className = `goal ${m.record ?? ""}`;
+    $(".g", duel).innerHTML = then ? `${Math.max(0, 5 - count)} more` : state(m).replace(/(gold|platinum|diamond)$/i, `<b class="${m.next ?? m.record}">$1</b>`);
     $(".goal i", duel).style.setProperty("--done", m.next ? Math.max(0.03, 1 - m.left / 34) : then ? count / 5 : m.record ? 1 : 0.03);
     if (!busy) duel.classList.remove("climbing");
     const pair = pairAt(m, now()), best = m.songs.indexOf(pair[0]) + m.songs.indexOf(pair[1]);
