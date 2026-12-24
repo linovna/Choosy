@@ -77,32 +77,38 @@ app starts from it.
 **It opens on a home page**, not on a duel: Lino's decision, on 2026-12-24. The two minutes above still hold, so that page has one duty before all others: a duel is one touch
 away, under the thumb, on music that needs no choosing. 
 
-**Five pages side by side**, as Instagram has them, which Lino chose as the model on 2026-12-24: the home page scrolls down, a swipe to the side goes to the next page. To try in
-[`mobile/app.html`](mobile/app.html).
+**Five pages side by side**: the home page scrolls down, a swipe to the side goes to the next page. Lino likes both in Instagram, which is an inspiration and not a pattern: the first drawing
+copied it piece by piece, and an independent critique showed what that cost. To try in [`mobile/app.html`](mobile/app.html), with four cases: every day, alone without news, the first
+opening, the link of a friend.
 
 | Page | What it is | What it gathers from the site |
 |---|---|---|
-| **Home** | what is new, and a duel ready to answer | Home, the final, the album of the week, who answered my link |
-| **Music** | my rankings, covers edge to edge | Your music, Playlist, Album by everyone, History, Track by track |
-| **Search** | covers to touch, and one field for everything | Search, Import, Import from a Deezer profile |
+| **Home** | a duel ready to answer, then only what has something to say | Home, the final, the album of the week, who answered my link |
+| **Music** | my records and how far each one is | Your music |
+| **Search** | one field, one link to paste, what others rank | Search, Import, Import from a Deezer profile |
 | **People** | those who hear like me | Friends, Add friends, Compatibility, Invitations, the map |
 | **Me** | what I would show of myself | Profile, Collection, Settings |
 
-What is taken from Instagram, and what it becomes here:
+**A cover opens its ranking, and "Rank" opens the duel.** The ranking is what Choosy makes, so it is one touch away from everywhere. Before being ranked, an album shows its tracks, and
+"Everyone" for who wants it: the first button is always to rank, so that the opinion of others does not come before one's own.
 
-| There | Here |
-|---|---|
-| the ring of a story | the ring of a ranking, which fills up to its next record: a touch goes on with it |
-| a post | one thing at a time, as wide as the screen: a duel to answer on the spot, the ranking of a friend, the album of the week |
-| "You're all caught up" | the page ends there: it never becomes a feed without end, which would show a lot when the app asks for [as little as possible](product-vision.md#ranking) |
-| two touches to like | two touches keep an album for later, and the eyes come in place of the heart |
-| the comments | a sheet over half of the page: what everyone thinks, the comparison with a friend. A finger throws it away |
-| holding a picture | holding a cover shows it large, with what can be done |
-| the title that leaves on the way down | the same, and the icon of the page, touched again, goes back to its top |
+What a borrowing is worth is not that Instagram has it, but what one would do if Instagram did not exist:
 
-- **A swipe to the side always changes page.** So nothing else may use it on these pages, but the row of the rings and that of the choices, whose end never changes page. The duel, which needs
-  its own gestures, is over the pages. The map of tastes as well, for the same reason.
-- **Every gesture has its button**: the icons for the swipe, "Keep" for the two touches, the three dots for the long press.
+| There | Here | Why |
+|---|---|---|
+| a swipe between pages | kept | one hand reaches everything |
+| a home page that scrolls | kept, with an end | it asks for [as little as possible](product-vision.md#ranking), and must be good without a friend and without news |
+| the same square for each post | dropped: each thing has its own shape | a duel, a record, an answer and an album do not ask for the same thing |
+| the ring of a story | dropped, for a record that comes out of its sleeve, black, then in its metal | a story expires, a ranking goes on |
+| two touches to like, and to keep | dropped | nothing here is liked; the second touch means "much better" |
+| the comments, in a sheet | dropped, for a ranking whose tracks move from my order to that of a friend | the difference is what one looks at |
+| send, under every post | only on what is mine | the [social rules](social-rules.md#inviting-by-link) |
+| a wall of covers to explore | dropped, for lines with a title | a cover alone does not say who ranks it |
+| holding a picture | kept, with the same menu behind the three dots of the ranking | a gesture is never the only way |
+
+- **On the five pages, a swipe to the side changes page.** One level down, on a ranking, a swipe to the right goes back, as everywhere in iOS. Rows that scroll sideways never change page at their end.
+- **A result is a moment.** What someone answered says "Do you hear the same thing?", never the figure: the score comes on its own screen. A record and the end of a [dose](ranking-rules.md#dose) take the
+  whole screen too, and both lead to the ranking.
 - **One search instead of four.** Typed text finds albums and people; a pasted link is recognised, whatever it leads to. When a Deezer link was just copied, a
   button offers to paste it, without typing anything.
 - **Two levels at most** under each place. Beyond, it is a sheet over what one was looking at, so that one never wonders how to come back.
@@ -112,13 +118,22 @@ The duel has no place at the bottom: it takes the whole screen, over any of the 
 
 ## What changes the most
 
-**Home.** From top to bottom: the rings of what is started, a duel on the music closest to its next record, what friends did, the album of the week, the end. A duel answered there makes the ring
-above it grow, and the next one is there at once. Three earlier directions, [a poster, a shelf and a page of the day](mobile/home.html), were set aside for this one, which keeps the end of the third.
+**Home.** The duel fills the first screen, on the music closest to its next record; "Other music" changes it. The first answer counts, and the rest goes on over the whole screen, so that there is one place to
+answer. Then the next records, an answer to reveal, a favourite that stands out, the album of the week, and the final as the end. A part with nothing to say is not there. Earlier directions, [a poster, a
+shelf and a page of the day](mobile/home.html), were set aside.
 
-**The duel.** Two tracks of an album have the same cover: on the site, the same picture shows twice, and takes most of the page. On a phone it is there once, behind, and
-the two titles are what one sees, very large, each in its half. Two covers only when they differ. The thumb does everything without moving: listen, choose, insist. The rest, draw, skip
-and undo, is small and at the bottom. The directions to compare: a half for each song; a thumb that slides from anywhere towards one of them; one song at a time, that turns over.
-They come from the branch `mobile-ui-test` and the [to-do](todo.md#interactions-à-ajouter).
+**The duel.** Two tracks of an album have the same cover: on the site, the same picture shows twice. On a phone its colours are behind, once, and the two titles are what one sees, very large.
+
+| Gesture | What it does |
+|---|---|
+| touch a song | chooses it |
+| touch it again, while the result shows | much better |
+| hold a song | plays it; sliding to the other half plays the other one; letting go never votes |
+| move the finger | nothing: neither a scroll nor a swipe may vote |
+| pull the top down, or its arrow | leaves |
+
+Undo, "Can't choose" and "Don't know one" are under the thumb. Holding to hear is the idea of the [to-do](todo.md#interactions-à-ajouter), for songs one above the other. Left to test on a real phone: whether people
+find it, whether the thumb reaches the upper song, and two different covers, for a playlist.
 
 **The sound.** On a phone it is never sure. The app does not cut the music that someone is already listening to before they ask to hear a preview, says nothing in silent mode unless a preview is touched,
 and stops when headphones are unplugged or a call comes. A duel must be as good without any sound: the title, then the cover, are enough to remember a song one loves.
@@ -145,7 +160,7 @@ The formulas of the maths and their figures, sorting one's music by columns, com
 
 | Question | Why it matters | Proposed |
 |---|---|---|
-| May my friends see what I rank, as it happens? | the home page needs news, and the site has none so far: it is a new [social rule](social-rules.md) and work on the server | yes, for what my profile already shows them, never each duel |
+| May my friends see what I rank, as it happens? | a new [social rule](social-rules.md) and work on the server | not now: the home page no longer needs it |
 | Signing in with Apple | an email and a password are the longest typing of the app | yes, next to the email: it changes the accounts on the server |
 | Which notifications? | useful, or uninstalled | only what a person did: an answer to my link, a friend request |
 | Dark only, as on the site? | the covers bring the colour, and it is the character of Choosy | yes |

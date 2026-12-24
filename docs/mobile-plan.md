@@ -54,7 +54,7 @@ proposal, and what is left to decide.
 
 **Done when** the paths and the main screens can be played with on a phone, Lino has agreed to them, and each choice has its reason written down.
 
-Each drawing goes through the same criticism before it is shown: what can still be removed, is it the web page made narrower, does the thumb reach it, what does it show in the first instant.
+Each drawing goes through the same criticism before it is shown, and a whole one is also judged by someone who did not draw it, path by path: what can still be removed, is it the web page made narrower, does the thumb reach it, what does it show in the first instant.
 
 ## Step 3: a prototype of the duel
 
