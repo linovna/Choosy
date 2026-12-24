@@ -75,37 +75,45 @@ app starts from it.
 ## The shape of the app
 
 **It opens on a home page**, not on a duel: Lino's decision, on 2026-12-24. The two minutes above still hold, so that page has one duty before all others: a duel is one touch
-away, under the thumb, on music that needs no choosing. It is not the home page of the site made narrower: that one lists eight kinds of things, this one has a single subject.
+away, under the thumb, on music that needs no choosing. 
 
-Three places at the bottom, and the search next to them, where iOS puts it:
+**Five pages side by side**, as Instagram has them, which Lino chose as the model on 2026-12-24: the home page scrolls down, a swipe to the side goes to the next page. To try in
+[`mobile/app.html`](mobile/app.html).
 
-| Place | What it is | What it gathers from the site |
+| Page | What it is | What it gathers from the site |
 |---|---|---|
-| **Home** | what to rank now | Home, the final, the album of the week, who answered my link |
-| **Music** | my rankings, as a shelf | Your music, Playlist, Album by everyone, History, Track by track |
-| **People** | those who hear like me | Friends, Profile, Compatibility, Invitations, the map |
-| Search | one field for everything | Search, Import, Import from a Deezer profile, Add friends |
+| **Home** | what is new, and a duel ready to answer | Home, the final, the album of the week, who answered my link |
+| **Music** | my rankings, covers edge to edge | Your music, Playlist, Album by everyone, History, Track by track |
+| **Search** | covers to touch, and one field for everything | Search, Import, Import from a Deezer profile |
+| **People** | those who hear like me | Friends, Add friends, Compatibility, Invitations, the map |
+| **Me** | what I would show of myself | Profile, Collection, Settings |
 
-My picture, at the top, opens what is mine: profile, records and skins, settings.
+What is taken from Instagram, and what it becomes here:
 
+| There | Here |
+|---|---|
+| the ring of a story | the ring of a ranking, which fills up to its next record: a touch goes on with it |
+| a post | one thing at a time, as wide as the screen: a duel to answer on the spot, the ranking of a friend, the album of the week |
+| "You're all caught up" | the page ends there: it never becomes a feed without end, which would show a lot when the app asks for [as little as possible](product-vision.md#ranking) |
+| two touches to like | two touches keep an album for later, and the eyes come in place of the heart |
+| the comments | a sheet over half of the page: what everyone thinks, the comparison with a friend. A finger throws it away |
+| holding a picture | holding a cover shows it large, with what can be done |
+| the title that leaves on the way down | the same, and the icon of the page, touched again, goes back to its top |
+
+- **A swipe to the side always changes page.** So nothing else may use it on these pages, but the row of the rings and that of the choices, whose end never changes page. The duel, which needs
+  its own gestures, is over the pages. The map of tastes as well, for the same reason.
+- **Every gesture has its button**: the icons for the swipe, "Keep" for the two touches, the three dots for the long press.
 - **One search instead of four.** Typed text finds albums and people; a pasted link is recognised, whatever it leads to. When a Deezer link was just copied, a
   button offers to paste it, without typing anything.
 - **Two levels at most** under each place. Beyond, it is a sheet over what one was looking at, so that one never wonders how to come back.
 - **Whose ranking it is replaces the tabs of a ranking**: mine, a friend's, ours, everyone's. That is what people compare. The charts are one level deeper.
 
-The duel has no place at the bottom: it takes the whole screen, over any of the three, and gives back the page it came from.
-
-Rejected: a feed to scroll, which shows a lot and has nothing ranked, when the app exists to ask for [as little as possible](product-vision.md#ranking).
+The duel has no place at the bottom: it takes the whole screen, over any of the five, and gives back the page it came from.
 
 ## What changes the most
 
-**Home.** Three directions, to try in [`mobile/home.html`](mobile/home.html):
-
-| | The idea | What it risks |
-|---|---|---|
-| **One at a time** | a single cover fills the screen like a poster, with the reason why it is there; the next ones wait beside it | one never sees what one has |
-| **The shelf** | all one's records stand on a shelf under the thumb, by their spine; sliding along it takes them out one by one, pulling one up starts it | a gesture to discover, so a button does the same; beyond fourteen records, the others only slide in at the ends |
-| **Today** | a short page that changes each day and ends: a question already asked, the friend who answered, the album of the week | closest to the page of the site; on a day without news, nearly empty |
+**Home.** From top to bottom: the rings of what is started, a duel on the music closest to its next record, what friends did, the album of the week, the end. A duel answered there makes the ring
+above it grow, and the next one is there at once. Three earlier directions, [a poster, a shelf and a page of the day](mobile/home.html), were set aside for this one, which keeps the end of the third.
 
 **The duel.** Two tracks of an album have the same cover: on the site, the same picture shows twice, and takes most of the page. On a phone it is there once, behind, and
 the two titles are what one sees, very large, each in its half. Two covers only when they differ. The thumb does everything without moving: listen, choose, insist. The rest, draw, skip
@@ -137,7 +145,7 @@ The formulas of the maths and their figures, sorting one's music by columns, com
 
 | Question | Why it matters | Proposed |
 |---|---|---|
-| Which home page? | it gives its character to the app | the shelf: everything one has, under one thumb |
+| May my friends see what I rank, as it happens? | the home page needs news, and the site has none so far: it is a new [social rule](social-rules.md) and work on the server | yes, for what my profile already shows them, never each duel |
 | Signing in with Apple | an email and a password are the longest typing of the app | yes, next to the email: it changes the accounts on the server |
 | Which notifications? | useful, or uninstalled | only what a person did: an answer to my link, a friend request |
 | Dark only, as on the site? | the covers bring the colour, and it is the character of Choosy | yes |
