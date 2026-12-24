@@ -159,17 +159,19 @@ their place, and it climbs there: Lino loves this short animation, it stays. No 
 **The wall of Search.** Covers edge to edge, some twice as large, and never cut. Those I have begun to rank have a ring over their bottom right corner for the progress and, in it, the last record in its skin, on a dark
 round that keeps them clear on any picture. The site cuts the corner out instead (`cover-notch`): on a wall this tight, whole covers look better. The others have nothing on them, even once in my music.
 
-**The top of Music.** The title stays when one goes down the list, with what is next to it; what is under it goes up with the list. The search and the button that adds music are in one piece of glass, as Apple draws the buttons of the top of a screen;
-Lino agreed to them. Two ways to place the choices are being compared with what was there ([the three of them](mobile/compare.html), or the dashed switch in the drawing):
+**The top of Music.** Settled: under the title, one line with the order, what is shown, and the covers. The first two are a word with an icon, which opens its list; the word turns white when it is not the usual one.
+What is shown follows the colour of the bars, so that each album is in one place only: not started, before gold, gold, platinum, diamond. The title stays when one goes down the list, with what is next to it; the line goes up with the list.
 
-- *Line*: as before, on one line instead of two: the order, what is shown, and the covers. The first two are a word with an icon, which opens its list; the word turns white when it is not the usual one.
-- *Groups*: no filter at all. The list is sorted by record: before gold first, then gold, platinum, diamond, and what is not started last. The name of a group stays under the title while one goes through it, and a touch folds the group.
-  The order, inside each group, and the covers are on the line of the first one.
+What is above that line is being compared ([the four of them](mobile/compare.html), or the dashed switch in the drawing). As it was, *Line* says the same thing twice, the title and the button of two states, next to a second round shape:
 
-In both, what is shown follows the colour of the bars, so that each album is in one place only: not started, before gold, gold, platinum, diamond.
+- *Titles*: the two words, albums and playlists, are the title and the choice. The one that is off is grey.
+- *Switch*: the button of two states takes the width of the screen, with its icons and the two words. It says where one is, so there is no title.
+- *Together*: no choice up there. Albums and playlists are in one list, what one played last first, and the list of what is shown can keep only one of the two.
+
+In the first two, the button that adds music leaves the top: the tab Search already finds an album and pastes a link. The list ends with a line that leads there.
 
 Dropped: albums and playlists as the title with two menus under it, too much in little room; everything behind a touch on the title, which someone new would not find; one panel with the filter and the order side by side;
-and a bar of choices above the tabs, a second menu on top of the first.
+a bar of choices above the tabs, a second menu on top of the first; and the list in groups by record.
 
 The search is in my own music only, albums and playlists together: titles first, then artists, then songs with the place I gave them, and a way to the search of everything when nothing is found. The other button finds an album or a playlist,
 or pastes a link from Deezer.

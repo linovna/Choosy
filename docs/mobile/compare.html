@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The top of Music, three ways</title>
+<title>The top of Music, four ways</title>
 <style>
   * { box-sizing: border-box; margin: 0; }
   body { background: #050407; color: #fdfcfe; font: 600 17px/1.35 -apple-system, "SF Pro Text", system-ui, sans-serif; display: flex; justify-content: safe center; align-items: center; gap: 38px; padding: 20px; }
@@ -12,13 +12,14 @@
 </style>
 </head>
 <body>
-<!-- Three working drawings, not pictures: every button can be tried on each. -->
-<figure><figcaption>Before</figcaption><iframe src="app.html?music=before" title="Before"></iframe></figure>
-<figure><figcaption>Line: the order and the filter side by side</figcaption><iframe src="app.html?music=line" title="On one line"></iframe></figure>
-<figure><figcaption>Groups: sorted by record, nothing to filter</figcaption><iframe src="app.html?music=groups" title="In groups"></iframe></figure>
+<!-- Four working drawings, not pictures: every button can be tried on each. -->
+<figure><figcaption>Line, as it is</figcaption><iframe src="app.html?music=line" title="Line"></iframe></figure>
+<figure><figcaption>Titles: the two words are the choice</figcaption><iframe src="app.html?music=titles" title="Titles"></iframe></figure>
+<figure><figcaption>Switch: the words in the button</figcaption><iframe src="app.html?music=switch" title="Switch"></iframe></figure>
+<figure><figcaption>Together: one list for all my music</figcaption><iframe src="app.html?music=together" title="Together"></iframe></figure>
 <script>
-  // The three of them side by side, whatever the window.
-  const fit = () => (document.body.style.zoom = Math.max(0.5, Math.min(1, innerWidth / 1330, innerHeight / 960)));
+  // The four of them side by side, whatever the window.
+  const fit = () => (document.body.style.zoom = Math.max(0.4, Math.min(1, innerWidth / 1760, innerHeight / 960)));
   addEventListener("resize", fit); fit();
 </script>
 </body>
