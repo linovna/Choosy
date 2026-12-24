@@ -819,7 +819,6 @@ function play(which) {
 document.querySelector(".cases").innerHTML = cases.map(([k, n]) => `<button data-case="${k}">${n}</button>`).join("");
 document.querySelectorAll("[data-case]").forEach((b) => (b.onclick = () => play(b.dataset.case)));
 play(location.hash.slice(1)); follow();
-// Asked for by the address, as the comparison does: straight to Music, without the switch.
 addEventListener("hashchange", () => play(location.hash.slice(1)));
 const fit = () => (phone.style.zoom = Math.min(1, innerHeight / 890));
 addEventListener("resize", fit); fit();
