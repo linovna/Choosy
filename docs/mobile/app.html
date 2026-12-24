@@ -155,8 +155,6 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 .wall-of button { --badge: 34px; --off: 6px; } .wall-of .large { --badge: 48px; --off: 9px; }
 .badge { position: absolute; right: var(--off); bottom: var(--off); width: var(--badge); height: var(--badge); border-radius: 50%; background: rgb(15 13 19 / .8); box-shadow: 0 0 0 3px rgb(15 13 19 / .8), 0 3px 12px rgb(0 0 0 / .4); } .badge > * { position: absolute; inset: 0; width: 100%; height: 100%; } .badge svg { fill: none; stroke-width: 3; rotate: -90deg; stroke: var(--metal, var(--purple)); }
 .badge .disc { scale: .795; }
-/* The top of Music, four ways to compare: the dashed switch is only there for the drawing. */
-.tryout { position: absolute; z-index: 9; left: 50%; translate: -50% 0; bottom: 94px; display: flex; align-items: center; width: 210px; height: 46px; border-radius: 99px; border: 1.5px dashed rgb(255 255 255 / .5); background: rgb(24 21 28 / .94); font-size: 15px; font-weight: 600; } .tryout span { flex: 1; text-align: center; } .tryout button { width: 48px; height: 100%; display: grid; place-items: center; } .tryout button:last-child svg { rotate: 180deg; } .tryout.away { display: none; }
 .mine b, .mine .small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .mine button:active { filter: brightness(.75); }
 .mine .thin { display: block; height: 4px; border-radius: 9px; background: linear-gradient(var(--metal, var(--purple)) 0 0) 0 / calc(var(--done) * 100%) 100% no-repeat rgb(255 255 255 / .22); }
 /* The corners of a cover are nearly square: a real one has none, a large round makes it an icon.
@@ -168,19 +166,10 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 .grid b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.25; } .grid .barred::after { content: ""; position: absolute; inset: 60% 0 0; background: linear-gradient(transparent, rgb(10 8 14 / .75)); } .grid .pic .thin { position: absolute; z-index: 1; inset: auto 9px 9px; }
 /* The title of Music never leaves: only what is under it goes up with the list, and fades as it passes. */
 .stays.down .head { translate: 0 0; } .stays.down .head > * { opacity: 1; } .stays .head::after { content: ""; position: absolute; inset: 100% 0 auto; height: 12px; background: linear-gradient(var(--page), transparent); opacity: 0; transition: opacity .2s; pointer-events: none; } .stays.down .head::after { opacity: 1; }
-/* The order, then what is shown, each a word that opens its list. White once it is not the usual one. */
+/* Under the title of Music: the order, then what is shown, each a word that opens its list. White once it is not the usual one. */
 .menu button > span { display: flex; align-items: center; gap: 11px; } .menu button:disabled { opacity: .38; }
 .glass { display: flex; height: 44px; margin-right: 4px; padding: 0 3px; border-radius: 99px; background: rgb(48 45 55 / .66); box-shadow: inset 0 .5px 0 rgb(255 255 255 / .28), inset 0 0 0 .5px rgb(255 255 255 / .1), 0 6px 18px rgb(0 0 0 / .3); } .glass .icon { width: 45px; height: 44px; } .glass svg { width: 23px; height: 23px; }
 .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--metal, var(--purple)); } .dot.platinum { --metal: #e3eaf4; } .head .menu.new { left: auto; right: 12px; top: calc(var(--notch) + 52px); width: 262px; transform-origin: 90% 0; }
-/* Line: the title, albums or playlists in one button of two states, then my own search and what adds music. */
-.head .tools { display: flex; align-items: center; } .tools .glass { margin-left: 9px; } .two { position: relative; display: flex; width: 88px; height: 44px; padding: 3px; border-radius: 99px; background: var(--card); } .two i { position: absolute; inset: 3px auto 3px 3px; width: 41px; border-radius: 99px; background: #45414d; } .two svg { position: relative; flex: 1; width: 23px; height: 38px; padding: 7.500px 0; opacity: .6; } .two:not(.lists) svg:nth-of-type(1), .two.lists svg:nth-of-type(2) { opacity: 1; }
-.two.lists i { translate: 100% 0; }
-/* Titles: the two words are the title, and the choice. */
-.either { display: flex; gap: 14px; margin-left: -4px; } .either button { height: 48px; padding: 0 4px; font: inherit; letter-spacing: inherit; color: var(--text); opacity: .42; transition: opacity .25s; } .either button[aria-pressed=true] { opacity: 1; } .head .either { font-size: 28px; } .glass.lone { padding: 0; } .glass.lone .icon { width: 44px; }
-/* Switch: the same two words in the button of two states, as wide as the screen allows. It says where one is: no title. */
-.head:has(.wide) { gap: 10px; padding-left: 16px; } .two.wide { flex: 1; width: auto; } .two.wide i { width: calc(50% - 3px); } .two.wide span { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 15.5px; font-weight: 650; opacity: .6; transition: opacity .25s; } .two.wide span svg { flex: none; width: 21px; height: 38px; opacity: 1; } .two.wide:not(.lists) span:nth-of-type(1), .two.wide.lists span:nth-of-type(2) { opacity: 1; }
-/* Without a button up there to add music, the list ends with it. */
-.row.adds { gap: 13px; min-height: 0; padding: 6px 20px; color: var(--quiet); font-weight: 600; } .row.adds > .plus { flex: none; width: 50px; height: 50px; display: grid; place-items: center; border-radius: 4px; background: var(--card); } .row.adds svg { width: 23px; } .grid + .row.adds { margin-top: 14px; }
 .menu button.apart { border-top: 7px solid rgb(0 0 0 / .22); height: 55px; }
 .menu { position: absolute; left: 14px; top: 42px; width: 236px; border-radius: 18px; overflow: hidden; background: #38353f; box-shadow: 0 16px 44px rgb(0 0 0 / .55); transform-origin: 10% 0; opacity: 0; scale: .9; visibility: hidden; transition: .2s var(--soft); } .menu.on { opacity: 1; scale: 1; visibility: visible; } .menu button { display: flex; justify-content: space-between; align-items: center; width: 100%; height: 48px; padding: 0 16px; } .menu button + button { border-top: .5px solid rgb(255 255 255 / .14); } .menu svg { width: 20px; }
 .seek { gap: 4px; padding-left: 16px; } .page.down .seek { translate: 0 0; } .page.down .seek > * { opacity: 1; } .seek label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 12px; border-radius: 14px; background: var(--raised); } .seek label svg { flex: none; width: 21px; } .seek input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: inherit; font: inherit; user-select: text; -webkit-user-select: text; } .seek input::placeholder { color: var(--quiet); } .seek input::-webkit-search-cancel-button { display: none; } .seek > button { height: 48px; padding: 0 10px; font-weight: 600; }
@@ -366,7 +355,7 @@ const entry = (i, say, more = "") => `<div class="entry"><button class="row" dat
 /** Mine says how long it is, the one of someone else whose it is too. */
 const about = (m) => (m.list ? `${m.artist === "By Alex" ? "" : `${m.artist}, `}${plural(m.songs.length, "song")}` : m.artist);
 /** Among albums, a playlist says that it is one. */
-const among = (m) => (m.list && look === "Together" ? `Playlist${m.artist === "By Alex" ? "" : ` ${m.artist[0].toLowerCase()}${m.artist.slice(1)}`}, ${plural(m.songs.length, "song")}` : about(m));
+const among = (m) => (m.list ? `Playlist${m.artist === "By Alex" ? "" : ` ${m.artist[0].toLowerCase()}${m.artist.slice(1)}`}, ${plural(m.songs.length, "song")}` : about(m));
 const line = (i, say, n = "") => `<button class="row" data-open="${i}">${n}${art(music[i])}<span><b>${music[i].title}</b><br><span class="small quiet">${say}</span></span></button>`;
 
 /** Skins of the site, drawn by `frontend/src/lib/trophies`, with what puts each in the middle of its ring. */
@@ -384,10 +373,7 @@ const home = () => `<div class="home-top"></div>${rings()}<section class="first"
   ${music[5].record ? `<section class="part"><h2>Your clearest favourite</h2><button class="tile" data-open="5" aria-label="Something, far ahead on Abbey Road: see the ranking"><img class="haze" src="${cover(music[5].id, 250)}" alt=""><span class="of-it">${art(music[5])}</span><span class="beside">${music[5].songs.slice(0, 3).map((x, n) => `<span class="lead ${n ? "" : "one"}" style="--far:${[100, 46, 40][n]}%">${x}</span>`).join("")}</span></button></section>` : ""}
   <section class="part"><h2>Album of the week</h2><button class="weekly" data-open="${WEEK}"><img src="${cover(music[WEEK].id, 1000)}" alt=""><span><span class="big">${music[WEEK].title}</span><span class="go" data-duel="${WEEK}">Rank it</span></span></button></section>
   ${music[5].record ? `<footer class="end"><span class="big">One last thing:<br>your five favourites</span><button class="go calm" data-soon="The final, to draw">Play the final</button></footer>` : ""}`;
-let lists = false, inCovers = false;
-/** The top of Music, four ways, also from the address: ?music=titles. */
-const lookNames = ["Line", "Titles", "Switch", "Together"], asked = lookNames.find((n) => n.toLowerCase() === new URLSearchParams(location.search).get("music"));
-let look = asked ?? "Titles";
+let inCovers = false;
 const looks = (list) => {
   /** In the colour of what one has, not of what comes next: purple until gold. */
   const bar = (m) => (m.played ? `<span class="thin ${m.record ?? ""}" style="--done:${far(m)}"></span>` : "");
@@ -400,13 +386,13 @@ const looks = (list) => {
 /** What the page of Music shows: one kind, a part of it, an order. `seeking`: what is typed in its search, or null when it is closed. */
 let only = "", by = "last", seeking = null;
 /** Each album is in one of these only, the one of the colour of its bar. */
-const steps = { fresh: ["Not started", (m) => !m.played], purple: ["Before gold", (m) => m.played && !m.record], gold: ["Gold", (m) => m.record === "gold"], platinum: ["Platinum", (m) => m.record === "platinum"], diamond: ["Diamond", (m) => m.record === "diamond"] };
+const steps = { fresh: ["Not started", (m) => !m.played], purple: ["Started", (m) => m.played && !m.record], gold: ["Gold", (m) => m.record === "gold"], platinum: ["Platinum", (m) => m.record === "platinum"], diamond: ["Diamond", (m) => m.record === "diamond"] };
 /** The order on its button: shorter there than in the list. */
 const chosen = () => (by === "next" ? "Closest" : orders[by][0]);
 const orders = { last: ["Last duel"], next: ["Closest to a record", (a, b) => (a.left ?? 999) - (b.left ?? 999) || (b.played > 0) - (a.played > 0)], title: ["Title", (a, b) => a.title.localeCompare(b.title)], artist: ["Artist", (a, b) => a.artist.localeCompare(b.artist)] };
-/** Together: both in one list, unless one asks for one of them. */
+/** Albums and playlists are in one list, unless one asks for one of them. */
 let type = "";
-const ofKind = () => owned.filter((i) => (look === "Together" ? !type || !!music[i].list === (type === "playlists") : !!music[i].list === lists));
+const ofKind = () => owned.filter((i) => !type || !!music[i].list === (type === "playlists"));
 const shown = () => { const list = ofKind().filter((i) => !only || steps[only][1](music[i])), way = orders[by][1]; return way ? list.sort((a, b) => way(music[a], music[b])) : list; };
 const plain = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").replace(/’/g, "'").toLowerCase();
 const safe = (text) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -423,32 +409,19 @@ const found = () => (seeking?.trim() ? sought() : looks(shown()));
 const view = () => `<button data-view aria-label="${inCovers ? "Show as a list" : "Show the covers"}">${icon(inCovers ? "rows" : "covers")}</button>`;
 const orderMenu = () => `<div class="menu orders">${Object.entries(orders).map(([key, [label]]) => `<button data-by="${key}">${label}${by === key ? icon("check") : ""}</button>`).join("")}</div>`;
 const dot = (key) => (key && key !== "fresh" ? `<i class="dot ${key}"></i>` : "");
-const both = () => `<button class="two ${lists ? "lists" : ""}" data-flip aria-label="${lists ? "Show my albums" : "Show my playlists"}"><i></i>${icon("record")}${icon("list")}</button>`;
 const add = () => `<div class="menu new"><button data-everywhere>Find an album or a playlist</button><button data-soon="Pastes what was just copied in Deezer">Paste a link from Deezer</button></div>`;
 const act = () => `<span class="glass"><button class="icon" data-seek aria-label="Search my music">${icon("Search")}</button><button class="icon" data-menu="new" aria-label="Add music">${icon("plus")}</button></span>`;
-const lone = () => `<span class="glass lone"><button class="icon" data-seek aria-label="Search my music">${icon("Search")}</button></span>`;
-const tops = {
-  Line: () => `<h1>${lists ? "Playlists" : "Albums"}</h1><span class="tools">${both()}${act()}</span>${add()}`,
-  Titles: () => `<h1 class="either"><button data-kind="" aria-pressed="${!lists}">Albums</button><button data-kind="lists" aria-pressed="${lists}">Playlists</button></h1>${lone()}`,
-  Switch: () => `<button class="two wide ${lists ? "lists" : ""}" data-flip aria-label="${lists ? "Playlists. Show my albums" : "Albums. Show my playlists"}"><i></i><span>${icon("record")}Albums</span><span>${icon("list")}Playlists</span></button>${lone()}`,
-  Together: () => `<h1>Music</h1>${act()}${add()}`,
-};
-const stepsList = () => {
-  const both = look === "Together", none = !only && !(both && type);
-  return `<button data-only=""><span>${both ? "Everything" : "All"}</span>${none ? icon("check") : ""}</button>`
-    + (both ? ["albums", "playlists"].map((key) => `<button data-type="${key}"><span>${Name(key)}</span>${type === key ? icon("check") : ""}</button>`).join("") : "")
-    + Object.entries(steps).map(([key, [label, is]], n) => `<button class="${both && !n ? "apart" : ""}" data-only="${key}" ${ofKind().some((i) => is(music[i])) ? "" : "disabled"}><span>${dot(key)}${label}</span>${only === key ? icon("check") : ""}</button>`).join("");
-};
+const stepsList = () => `<button data-only=""><span>Everything</span>${only || type ? "" : icon("check")}</button>`
+  + ["albums", "playlists"].map((key) => `<button data-type="${key}"><span>${Name(key)}</span>${type === key ? icon("check") : ""}</button>`).join("")
+  + Object.entries(steps).map(([key, [label, is]], n) => `<button class="${n ? "" : "apart"}" data-only="${key}" ${ofKind().some((i) => is(music[i])) ? "" : "disabled"}><span>${dot(key)}${label}</span>${only === key ? icon("check") : ""}</button>`).join("");
 /** The order and what is shown side by side, each with its list. */
 const choices = () => {
-  const kind = look === "Together" ? type : "", all = look === "Together" ? "Everything" : `All ${lists ? "playlists" : "albums"}`;
-  const say = !only ? (kind ? Name(kind) : all) : kind ? `${Name(kind)}, ${steps[only][0].toLowerCase()}` : steps[only][0];
-  return `<div class="sort"><button data-menu="orders" class="${by === "last" ? "" : "set"}" aria-label="Order: ${orders[by][0]}">${icon("order")}${chosen()}</button><button data-menu="steps" class="${say === all ? "" : "set"}" aria-label="Shown: ${say}">${dot(only) || icon("sort")}${say}</button>${view()}${orderMenu()}<div class="menu steps">${stepsList()}</div></div>`;
+  const say = Name([type, only && steps[only][0].toLowerCase()].filter(Boolean).join(", ") || "everything");
+  return `<div class="sort"><button data-menu="orders" class="${by === "last" ? "" : "set"}" aria-label="Order: ${orders[by][0]}">${icon("order")}${chosen()}</button><button data-menu="steps" class="${only || type ? "set" : ""}" aria-label="Shown: ${say}">${dot(only) || icon("sort")}${say}</button>${view()}${orderMenu()}<div class="menu steps">${stepsList()}</div></div>`;
 };
-const last = () => (seeking === null && (look === "Titles" || look === "Switch") ? `<button class="row adds" data-everywhere><span class="plus">${icon("plus")}</span>${lists ? "Add a playlist" : "Add an album"}</button>` : "");
 const mine = () => (seeking !== null
   ? `<header class="head seek"><label>${icon("Search")}<input type="search" enterkeyhint="search" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Search my music" placeholder="Title, artist or song" value="${safe(seeking)}"></label><button data-cancel>Cancel</button></header>`
-  : `<header class="head">${tops[look]()}</header>${choices()}`) + `<div class="found">${found()}${last()}</div>`;
+  : `<header class="head"><h1>Music</h1>${act()}${add()}</header>${choices()}`) + `<div class="found">${found()}</div>`;
 const search = () => `<header class="head"><h1>Search</h1></header>
   <button class="field" data-soon="The keyboard opens here, with the last searches above it">${icon("Search")}<span class="quiet">Album, playlist, person</span></button>
   <button class="field" data-soon="Pastes what was just copied in Deezer">${icon("send")}Paste a link from Deezer</button>
@@ -466,12 +439,12 @@ const myself = () => `<header class="head"><span></span>${press("gear", "Setting
 const names = ["Home", "Music", "Search", "People", "Me"], views = [home, mine, search, friends, myself];
 phone.innerHTML = `<main class="pages">${names.map((n) => `<section class="page" aria-label="${n}"></section>`).join("")}</main>
   <nav class="tabs"><i class="here"></i>${names.map((n) => `<button>${n === "Me" ? me(25) : icon(n)}${n}</button>`).join("")}</nav>
-  <section class="over"></section><div class="foot"></div><div class="shade"></div><div class="peek" role="dialog"></div><section class="duel" role="dialog"></section><section class="stage" role="dialog"></section><div class="tryout away"><button data-step="-1" aria-label="Previous look">${icon("back")}</button><span></span><button data-step="1" aria-label="Next look">${icon("back")}</button></div><div class="toast" role="status"></div>`;
+  <section class="over"></section><div class="foot"></div><div class="shade"></div><div class="peek" role="dialog"></div><section class="duel" role="dialog"></section><section class="stage" role="dialog"></section><div class="toast" role="status"></div>`;
 const pages = $(".pages"), all = $$(".page"), tabs = $$(".tabs button"), over = $(".over"), foot = $(".foot"), shade = $(".shade"), peek = $(".peek"), duel = $(".duel"), stage = $(".stage");
 function draw() {
   all[1].classList.add("stays");
   all.forEach((page, i) => { const y = page.scrollTop; page.innerHTML = views[i](); page.scrollTop = y; });
-  drawFirst(); trying();
+  drawFirst();
 }
 let toasting;
 const soon = (words) => { $(".toast").textContent = words; $(".toast").classList.add("on"); clearTimeout(toasting); toasting = setTimeout(() => $(".toast").classList.remove("on"), 1900); };
@@ -479,9 +452,7 @@ const buzz = (ms) => navigator.vibrate?.(ms);
 
 /* From page to page: the light under the icons follows the finger. */
 const width = () => pages.clientWidth, current = () => Math.round(pages.scrollLeft / width());
-const follow = () => { const at = pages.scrollLeft / width(); $(".here").style.transform = `translateX(${at * 100}%)`; tabs.forEach((t, i) => t.setAttribute("aria-current", i === Math.round(at) ? "page" : "false")); trying(); };
-/** Only for the drawing: from one look of Music to the next. */
-function trying() { $(".tryout")?.classList.toggle("away", current() !== 1 || seeking !== null); if ($(".tryout")) $(".tryout span").textContent = look; document.querySelectorAll("[data-look]").forEach((b) => b.classList.toggle("on", b.dataset.look === look)); }
+const follow = () => { const at = pages.scrollLeft / width(); $(".here").style.transform = `translateX(${at * 100}%)`; tabs.forEach((t, i) => t.setAttribute("aria-current", i === Math.round(at) ? "page" : "false")); };
 pages.addEventListener("scroll", follow, { passive: true });
 tabs.forEach((tab, i) => (tab.onclick = () => { if (i === current()) all[i].scrollTo({ top: 0, behavior: "smooth" }); else pages.scrollTo({ left: i * width(), behavior: Math.abs(i - current()) === 1 ? "smooth" : "instant" }); }));
 let scrolled = -1000;
@@ -798,18 +769,10 @@ phone.addEventListener("click", (e) => {
   if (tap("type")) { type = type === tap("type").type ? "" : tap("type").type; if (only && !shown().length) only = ""; draw(); return void (all[1].scrollTop = 0); }
   if (tap("more")) { buzz(6); return hold(+tap("more").more); }
   if (tap("view")) { inCovers = !inCovers; return draw(); }
-  if (tap("flip") || (tap("kind") && !!tap("kind").kind !== lists)) {
-    lists = !lists;
-    if (only && !ofKind().some((i) => steps[only][1](music[i]))) only = "";
-    draw(); all[1].scrollTop = 0;
-    all[1].querySelectorAll(".either button, .two.wide span").forEach((b, n) => { const on = !!n === lists, [from, to] = on ? [.5, 1] : [1, .5]; b.animate([{ opacity: from }, { opacity: to }], { duration: 250 }); });
-    return void $(".two i")?.animate([{ translate: lists ? "0 0" : "100% 0" }, { translate: lists ? "100% 0" : "0 0" }], { duration: 280, easing: "cubic-bezier(.22, 1, .36, 1)" });
-  }
   // The field takes the focus in the touch itself: an iPhone opens its keyboard only then.
   if (tap("seek")) { seeking = ""; draw(); all[1].scrollTop = 0; return $(".seek input").focus(); }
   if (tap("cancel")) { seeking = null; draw(); return void (all[1].scrollTop = 0); }
   if (tap("everywhere")) { const words = seeking?.trim(); tabs[2].click(); return words ? soon("The same words, searched on Deezer") : undefined; }
-  if (tap("step")) { const n = lookNames.length; look = lookNames[(lookNames.indexOf(look) + +tap("step").step + n) % n]; only = type = ""; return draw(); }
   const target = e.target.closest("[data-duel], [data-soon], [data-reveal], [data-with], [data-open]");
   if (!target) return;
   const { duel: d, soon: s, reveal: r, with: w, open: o } = target.dataset;
@@ -842,7 +805,7 @@ function invitation() {
 }
 const cases = [["", "Every day"], ["alone", "Alone, no news"], ["new", "First opening"], ["link", "Link of a friend"]];
 function play(which) {
-  scene = which; seeking = null; only = type = ""; by = "last"; lists = inCovers = false; revealed = false; up = 0; learnt = false;
+  scene = which; seeking = null; only = type = ""; by = "last"; inCovers = false; revealed = false; up = 0; learnt = false;
   music.splice(0, music.length, ...structuredClone(atFirst));
   owned = [0, 19, 16, 2, 1, 22, 17, 3, 25, 40, 28, 4, 20, 6, 39, 27, 5, 24, 18, 29, 23, 7, 44, 21, 26, 8, 41, 31, 9, 30, 42, 10, 32, 11, 43];
   if (which === "new" || which === "link") music.forEach((m) => { m.record = m.next = m.left = undefined; m.played = 0; });
@@ -853,12 +816,10 @@ function play(which) {
   if (which === "new") firstOpening();
   if (which === "link") invitation();
 }
-document.querySelector(".cases").innerHTML = cases.map(([k, n]) => `<button data-case="${k}">${n}</button>`).join("") + `<b style="padding:14px 18px 0">Top of Music</b>` + lookNames.map((n) => `<button data-look="${n}">${n}</button>`).join("");
-document.querySelectorAll("[data-look]").forEach((b) => (b.onclick = () => { look = b.dataset.look; only = type = ""; draw(); if (current() !== 1) tabs[1].click(); }));
+document.querySelector(".cases").innerHTML = cases.map(([k, n]) => `<button data-case="${k}">${n}</button>`).join("");
 document.querySelectorAll("[data-case]").forEach((b) => (b.onclick = () => play(b.dataset.case)));
 play(location.hash.slice(1)); follow();
 // Asked for by the address, as the comparison does: straight to Music, without the switch.
-if (asked) { $(".tryout").remove(); pages.scrollTo(width(), 0); }
 addEventListener("hashchange", () => play(location.hash.slice(1)));
 const fit = () => (phone.style.zoom = Math.min(1, innerHeight / 890));
 addEventListener("resize", fit); fit();
