@@ -122,18 +122,29 @@ The duel has no place at the bottom: it takes the whole screen, over any of the 
 answer. Then the next records, an answer to reveal, a favourite that stands out, the album of the week, and the final as the end. A part with nothing to say is not there. Earlier directions, [a poster, a
 shelf and a page of the day](mobile/home.html), were set aside.
 
-**The duel.** Two tracks of an album have the same cover: on the site, the same picture shows twice. On a phone its colours are behind, once, and the two titles are what one sees, very large.
+**The duel.** A card, almost as large as the screen: one picture cut in two by a seam that leans, a song on each side, its title in the corner. On an album both sides are the same cover, so the cut shows a
+part of it that changes each time, and the choice makes the picture whole again. On a playlist, two covers meet there. The next card already waits behind.
 
 | Gesture | What it does |
 |---|---|
-| touch a song | chooses it |
-| touch it again, while the result shows | much better |
-| hold a song | plays it; sliding to the other half plays the other one; letting go never votes |
-| move the finger | nothing: neither a scroll nor a swipe may vote |
-| pull the top down, or its arrow | leaves |
+| swipe towards a song | the seam follows the finger, the other song goes dark; let go past "This one", or with a quick flick, it is chosen |
+| swipe further | much better |
+| touch a song | chooses it; touched again while the result shows, much better |
+| hold a song | plays it; a small shift to the other side plays the other one, as the [to-do](todo.md#interactions-à-ajouter) asks; letting go there never votes |
+| move up or down | nothing |
+| pull the top strip down, or its arrow | leaves |
 
-Undo, "Can't choose" and "Don't know one" are under the thumb. Holding to hear is the idea of the [to-do](todo.md#interactions-à-ajouter), for songs one above the other. Left to test on a real phone: whether people
-find it, whether the thumb reaches the upper song, and two different covers, for a playlist.
+What makes one want another one, without points nor a streak to keep:
+
+- **The record being pressed is under the card.** Each duel turns it and engraves a little more of its edge, in the metal to come.
+- **Each answer says what it changed**, once the ranking means something: "Up to 1st".
+- **What is at stake is said before**: "First place at stake". Never which of the two is ahead, which would weigh on the choice.
+
+"Swipe towards the one you prefer" shows until the first swipe. Undo, "Can't choose" and "Don't know one" stay under the thumb. On Home, the same card is only touched: there, a swipe to the side changes page.
+Left to test on a real phone: the distances of the swipe, whether people find the held finger, and whether the movement stays smooth.
+
+**The eyes.** On a phone they come only when they have something to say, and leave: on "much better", at the pause, on the link of a friend, on a page with nothing yet. The [mascot](brand/mascot.md#intention) is
+a presence that must never be in the way; the site has room for that at all times, a phone has not, and eyes that are always there are no longer seen. The icon of the app already says whose it is.
 
 **The sound.** On a phone it is never sure. The app does not cut the music that someone is already listening to before they ask to hear a preview, says nothing in silent mode unless a preview is touched,
 and stops when headphones are unplugged or a call comes. A duel must be as good without any sound: the title, then the cover, are enough to remember a song one loves.
