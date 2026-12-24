@@ -152,9 +152,6 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 .end { display: grid; justify-items: center; gap: 16px; padding: 44px 20px 20px; text-align: center; }
 .end > img { width: 72px; }
 
-.kind { display: flex; margin: 2px 20px 20px; padding: 3px; border-radius: 99px; background: var(--card); }
-.kind button { flex: 1; height: 44px; text-align: center; border-radius: 99px; font-weight: 600; color: var(--quiet); }
-.kind .on { background: var(--raised); color: var(--text); }
 .stock { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 8px; padding: 0 8px 0 20px; }
 .wall-of { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-flow: dense; gap: 2px; } .wall-of button { position: relative; } .wall-of .art { width: 100%; height: 100%; } .wall-of button:active { filter: brightness(.7); }
 .wall-of .large { grid-area: span 2 / span 2; } .wall-of .large.right { grid-column: 2 / span 2; }
@@ -163,15 +160,18 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 .notched .art { --unit: calc(var(--badge) / 48); --corner: calc(var(--unit) * 72); --rest: calc(100% - var(--unit) * 64); --cut: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72"><path d="M0 0H72V15.75A8 8 0 0 1 60.4 22.9A28 28 0 0 0 22.9 60.4A8 8 0 0 1 15.75 72H0Z"/></svg>') 100% 100% / var(--corner) var(--corner) no-repeat, linear-gradient(#000 0 0) 0 0 / 100% var(--rest) no-repeat, linear-gradient(#000 0 0) 0 0 / var(--rest) 100% no-repeat; -webkit-mask: var(--cut); mask: var(--cut); }
 .badge { position: absolute; right: 0; bottom: 0; width: var(--badge); height: var(--badge); } .badge > * { position: absolute; inset: 0; width: 100%; height: 100%; } .badge svg { fill: none; stroke-width: 3; rotate: -90deg; stroke: var(--purple); }
 .badge .disc { scale: .795; }
-/* Five looks of Music, to choose from: the row of figures is only there for the drawing. */
-.tryout { display: flex; gap: 6px; padding: 0 20px 18px; } .tryout button { flex: 1; height: 44px; border-radius: 12px; border: 1.5px dashed rgb(255 255 255 / .28); font-size: 13px; font-weight: 600; text-align: center; color: var(--quiet); } .tryout .on { border: 0; background: var(--text); color: var(--page); }
+/* Six looks of Music, to choose from: the dashed switch is only there for the drawing. */
+.tryout { position: absolute; z-index: 9; left: 50%; translate: -50% 0; bottom: 94px; display: flex; align-items: center; width: 210px; height: 46px; border-radius: 99px; border: 1.5px dashed rgb(255 255 255 / .5); background: rgb(24 21 28 / .94); font-size: 15px; font-weight: 600; } .tryout span { flex: 1; text-align: center; } .tryout button { width: 48px; height: 100%; display: grid; place-items: center; } .tryout button:last-child svg { rotate: 180deg; } .tryout.away { display: none; }
 .mine b, .mine .small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .mine button:active { filter: brightness(.75); }
 .mine .thin { display: block; height: 4px; border-radius: 9px; background: linear-gradient(var(--metal, var(--purple)) 0 0) 0 / calc(var(--done) * 100%) 100% no-repeat rgb(255 255 255 / .22); }
 /* 1. As on the site. */
-.look1 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 12px; padding: 0 20px; } .look1 button { min-width: 0; --badge: 48px; } .look1 .pic { position: relative; display: block; margin-bottom: 10px; } .look1 .art { width: 100%; border-radius: 14px; }
+.look1 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 12px; padding: 0 20px; } .look1 button { min-width: 0; align-self: start; --badge: 48px; } .look1 .pic { position: relative; display: block; margin-bottom: 10px; } .look1 .art { width: 100%; border-radius: 14px; }
+.look1 button > b, .look2 b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.25; }
+/* The same with the bar of the titles. */
+.look1 .barred::after { content: ""; position: absolute; inset: 60% 0 0; border-radius: 0 0 14px 14px; background: linear-gradient(transparent, rgb(10 8 14 / .75)); } .look1 .pic .thin { position: absolute; z-index: 1; inset: auto 12px 12px; }
 /* 2. What I think of it. */
 .look2 { display: grid; gap: 10px; padding: 0 12px; } .look2 button { position: relative; isolation: isolate; overflow: hidden; border-radius: 22px; background: var(--card); padding: 12px; display: grid; grid-template-columns: 124px 1fr; gap: 16px; align-items: center; } .look2 button > span:last-child { min-width: 0; } .look2 .art { width: 124px; border-radius: 12px; }
-.look2 .top { display: grid; gap: 3px; margin-top: 10px; font-size: 15px; } .look2 .top span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .look2 .top i { display: inline-block; width: 18px; font-style: normal; font-weight: 700; color: var(--quiet); }
+.look2 .top { display: grid; gap: 4px; margin-top: 9px; font-size: 15px; } .look2 .top span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .look2 .top i { display: inline-block; width: 18px; font-style: normal; font-weight: 700; color: var(--quiet); }
 .look2 .haze { filter: blur(30px) brightness(.42) saturate(1.5); }
 /* 3. Sorted by where each one is. */
 .look3 h2 { font-size: 22px; } .look3 section { padding-bottom: 30px; } .look3 .across { gap: 12px; padding: 0 20px; scroll-padding: 20px; scroll-snap-type: x proximity; } .look3 .across button { flex: none; width: 124px; scroll-snap-align: start; } .look3 .big-ones button { width: 218px; } .look3 .art { width: 100%; border-radius: 14px; margin-bottom: 10px; } .look3 .thin { margin: 0 0 9px; }
@@ -180,6 +180,14 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 /* 5. The title on the cover. */
 .look5 { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; } .look5 button { position: relative; min-width: 0; } .look5 button:first-child { grid-column: span 2; } .look5 .art { width: 100%; }
 .look5 .on-it { position: absolute; inset: auto 0 0; display: grid; gap: 7px; padding: 56px 14px 14px; background: linear-gradient(transparent, rgb(10 8 14 / .55) 45%, rgb(10 8 14 / .88)); } .look5 .big { font-size: 20px; line-height: 1.05; } .look5 button:first-child .big { font-size: 34px; } .look5 .small { color: rgb(255 255 255 / .82); font-size: 14px; }
+/* The top of Music: albums or playlists in one button of two states, my own search, then the filters. */
+.head .tools { display: flex; align-items: center; } .two { position: relative; display: flex; width: 88px; height: 44px; padding: 3px; border-radius: 99px; background: var(--card); } .two i { position: absolute; inset: 3px auto 3px 3px; width: 41px; border-radius: 99px; background: #45414d; } .two.lists i { translate: 41px 0; } .two svg { position: relative; flex: 1; width: 23px; height: 38px; padding: 7.500px 0; opacity: .6; } .two:not(.lists) svg:nth-of-type(1), .two.lists svg:nth-of-type(2) { opacity: 1; }
+.filters { position: relative; z-index: 4; display: flex; gap: 6px; padding: 2px 16px 18px; } .filters > button { flex: 1 0 auto; height: 44px; padding: 0 7px; border-radius: 99px; background: var(--card); font-size: 13.500px; letter-spacing: -.01em; font-weight: 600; white-space: nowrap; text-align: center; } .filters > button span { margin-left: 4px; color: var(--quiet); font-variant-numeric: tabular-nums; font-weight: 500; } .filters > button.on { background: var(--text); color: var(--page); } .filters > button.on span { color: rgb(15 13 19 / .62); } .filters > button:disabled { opacity: .4; }
+.filters > button.by { flex: none; width: 44px; padding: 0; display: grid; place-items: center; } .filters .by svg { width: 21px; }
+@container (max-width: 372px) { .filters > button span { display: none; } }
+.menu { position: absolute; right: 16px; top: 52px; width: 236px; border-radius: 18px; overflow: hidden; background: #38353f; box-shadow: 0 16px 44px rgb(0 0 0 / .55); transform-origin: 90% 0; opacity: 0; scale: .9; visibility: hidden; transition: .2s var(--soft); } .menu.on { opacity: 1; scale: 1; visibility: visible; } .menu button { display: flex; justify-content: space-between; align-items: center; width: 100%; height: 48px; padding: 0 16px; } .menu button + button { border-top: .5px solid rgb(255 255 255 / .14); } .menu svg { width: 20px; }
+.seek { gap: 4px; padding-left: 16px; } .page.down .seek { translate: 0 0; } .page.down .seek > * { opacity: 1; } .seek label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 12px; border-radius: 14px; background: var(--raised); } .seek label svg { flex: none; width: 21px; } .seek input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: inherit; font: inherit; user-select: text; -webkit-user-select: text; } .seek input::placeholder { color: var(--quiet); } .seek input::-webkit-search-cancel-button { display: none; } .seek > button { height: 48px; padding: 0 10px; font-weight: 600; }
+.found .row br { display: none; } .found .row b, .found .row .small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .found .none { display: grid; justify-items: center; gap: 20px; padding: 70px 30px; text-align: center; overflow-wrap: anywhere; }
 .stock button, .pressing button { transition: scale .3s var(--soft); } .stock button:active, .pressing button:active { scale: .96; }
 .field { display: flex; align-items: center; gap: 10px; margin: 2px 20px 10px; width: calc(100% - 40px); height: 54px; padding: 0 18px; border-radius: 18px; background: var(--raised); }
 .row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 8px 20px; min-height: 76px; }
@@ -276,6 +284,34 @@ const music = [
   Object.assign(album("Late drives", "By Alex", "de5b9b704cd4ec36f8bf49beb3e17ba2", "Let It Happen | Teardrop | Digital Love | Supercut | Reckoner | Dreams | Sexy Boy | R U Mine? | Feel Good Inc. | Something | Rehab | Come as You Are", { next: "gold", left: 11, played: 25 }), { list: true }),
   Object.assign(album("Sunday, slowly", "By Alex", "a175af9b7d329bc678cb4d26fc13d6de", "Nude | Here Comes the Sun | Liability | La femme d'argent | Songbird | Love Is a Losing Game | Something About Us | BIRDS OF A FEATHER | Human Nature | Because", { record: "gold", next: "platinum", left: 17, played: 58 }), { list: true }),
   Object.assign(album("Loud", "By Malik", "f0282817b697279e56df13909962a54a", "Lithium | R U Mine? | Breed | Von dutch | Bodysnatchers | Beat It | DARE | Aerodynamic", {}), { list: true }),
+  /* More of mine, for a page of Music as long as a real one. */
+  album("Random Access Memories", "Daft Punk", "311bba0fc112d15f72c8b5a65f0456c1", "Instant Crush | Touch | Giorgio by Moroder | Get Lucky | Lose Yourself to Dance | Fragments of Time | Within | Contact | Doin' It Right | Beyond | Motherboard | The Game of Love | Give Life Back to Music", { next: "gold", left: 17, played: 22 }),
+  album("OK Computer", "Radiohead", "05a186e0a859a36f9cd51cdae2158fe1", "Let Down | Paranoid Android | No Surprises | Karma Police | Exit Music (For a Film) | Lucky | Airbag | Climbing Up the Walls | Subterranean Homesick Alien | The Tourist | Electioneering | Fitter Happier", { record: "gold", next: "platinum", left: 12, played: 60 }),
+  album("Blonde", "Frank Ocean", "aa7e6de00b0810f5051aa60b489f58d8", "Nights | Ivy | White Ferrari | Self Control | Pink + White | Solo | Nikes | Godspeed | Seigfried | Skyline To | Pretty Sweet | Close to You", { next: "gold", left: 26, played: 14 }),
+  album("The Dark Side of the Moon", "Pink Floyd", "e635a8510c1a74bc089b3566ebbb9cb8", "Time | The Great Gig in the Sky | Us and Them | Brain Damage | Money | Breathe (In the Air) | Eclipse | Any Colour You Like | On the Run | Speak to Me", { record: "platinum", next: "diamond", left: 28, played: 97 }),
+  album("Civilisation", "Orelsan", "974e863966461c44768f0732752695c9", "La Quête | L'odeur de l'essence | Jour meilleur | Shonen | Seul avec du monde autour | Manifeste | Du propre | Rêve mieux | Ensemble | Athéna | Dernier verre", { record: "gold", next: "platinum", left: 23, played: 51 }),
+  album("Lemonade", "Beyoncé", "bb119e6869e38e386abf276eef6fe1c2", "Formation | Sorry | Hold Up | Freedom | All Night | Don't Hurt Yourself | Love Drought | 6 Inch | Daddy Lessons | Sandcastles | Pray You Catch Me", { record: "platinum", next: "diamond", left: 19, played: 108 }),
+  album("Purple Rain", "Prince", "526d2d27a16da94b6f46fa4e786a34c9", "Purple Rain | When Doves Cry | Let's Go Crazy | The Beautiful Ones | I Would Die 4 U | Take Me with U | Baby I'm a Star | Darling Nikki | Computer Blue", { record: "gold", next: "platinum", left: 9, played: 49 }),
+  album("Racine carrée", "Stromae", "914db9146f330d0a2969d157872da5eb", "Formidable | Papaoutai | Tous les mêmes | Ta fête | Carmen | Quand c'est ? | Ave Cesaria | Bâtard | Merci | Moules frites | Humain à l'eau | Sommeil", { record: "diamond", played: 187 }),
+  album("IGOR", "Tyler, The Creator", "041ab5ceb6fb6ebf9512966835be9e1b", "EARFQUAKE | ARE WE STILL FRIENDS? | NEW MAGIC WAND | I THINK | A BOY IS A GUN* | GONE, GONE / THANK YOU | PUPPET | RUNNING OUT OF TIME | WHAT'S GOOD | IGOR'S THEME", { next: "gold", left: 19, played: 16 }),
+  album("Future Nostalgia", "Dua Lipa", "f8364f090ba04f1b19b381ec0390f3e4", "Future Nostalgia | Don't Start Now | Cool | Physical | Levitating | Pretty Please | Hallucinate | Love Again | Break My Heart | Good in Bed | Boys Will Be Boys"),
+  album("Punisher", "Phoebe Bridgers", "9eb3062eebc26c7a131ad6984f53137c", "DVD Menu | Garden Song | Kyoto | Punisher | Halloween | Chinese Satellite | Moon Song | Savior Complex | ICU | Graceland Too | I Know the End"),
+  album("Blue", "Joni Mitchell", "4b88942c26d25020a0fd49a7ad304532", "All I Want | My Old Man | Little Green | Carey | Blue | California | This Flight Tonight | River | A Case of You | The Last Time I Saw Richard"),
+  album("Is This It", "The Strokes", "700f0375d5ac8570f16a2c7eb128303f", "Someday | Last Nite | Hard to Explain | Is This It | The Modern Age | Barely Legal | Take It or Leave It | Soma | Alone, Together | Trying Your Luck | New York City Cops", { record: "gold", next: "platinum", left: 30, played: 44 }),
+  album("Unknown Pleasures", "Joy Division", "013c601da70bf83a0fea61bd9c526449", "Disorder | Day of the Lords | Candidate | Insight | New Dawn Fades | She's Lost Control | Shadowplay | Wilderness | Interzone | I Remember Nothing"),
+  /* Not mine: only on the wall of the search. */
+  album("Norman Fucking Rockwell!", "Lana Del Rey", "c0f4f022fa51f13e877aae2e758e241d", "Norman Fucking Rockwell | Mariners Apartment Complex | Venice Bitch | Fuck It I Love You | Doin' Time | Love Song | Cinnamon Girl | How to Disappear | The Next Best American Record | Bartender", { by: 31 }),
+  album("Dummy", "Portishead", "5942b88996f33c82790023d5d99395d3", "Mysterons | Sour Times | Strangers | It Could Be Sweet | Wandering Star | It's a Fire | Numb | Roads | Pedestal | Biscuit | Glory Box", { by: 19 }),
+  album("Channel Orange", "Frank Ocean", "519400e29d268f449cf00af879e71af6", "Thinkin Bout You | Sierra Leone | Sweet Life | Super Rich Kids | Pilot Jones | Crack Rock | Pyramids | Lost | Monks | Bad Religion | Pink Matter | Forrest Gump", { by: 47 }),
+  album("good kid, m.A.A.d city", "Kendrick Lamar", "b5be27644d505bad7bdb516fe4165475", "Backseat Freestyle | The Art of Peer Pressure | Money Trees | Poetic Justice | good kid | m.A.A.d city | Swimming Pools (Drank) | Real | Compton", { by: 64 }),
+  album("Hounds of Love", "Kate Bush", "c1f05172a345a81595307fb2fef118dd", "Running Up That Hill | Hounds of Love | The Big Sky | Mother Stands for Comfort | Cloudbusting | And Dream of Sheep | Under Ice | Waking the Witch | Jig of Life | Hello Earth | The Morning Fog", { by: 12 }),
+  album("The Miseducation of Lauryn Hill", "Lauryn Hill", "79ea9d5f45c41d82e511c59f0bd8fc5a", "Lost Ones | Ex-Factor | To Zion | Doo Wop (That Thing) | Superstar | Final Hour | Forgive Them Father | Nothing Even Matters | Everything Is Everything", { by: 36 }),
+  Object.assign(album("Road trip", "By Alex", "", "Someday | Get Lucky | Money | Let's Go Crazy | Go Your Own Way | Last Nite | R U Mine? | Hold Up", { record: "platinum", next: "diamond", left: 25, played: 88 }), { list: true }),
+  Object.assign(album("Kitchen radio", "By Alex", "", "Don't Start Now | Tous les mêmes | Formation | Digital Love | Levitating | When Doves Cry | Lose Yourself to Dance | Dreams", { next: "gold", left: 20, played: 15 }), { list: true }),
+  Object.assign(album("Headphones on", "By Inès", "", "Paranoid Android | Nights | Time | Teardrop | Eventually | Moon Song | Nude | Insight", {}), { list: true }),
+  Object.assign(album("3 a.m.", "By Alex", "", "White Ferrari | A Case of You | No Surprises | Liability | The Great Gig in the Sky | Because | Kyoto | Songbird", { record: "diamond", played: 143 }), { list: true }),
+  Object.assign(album("Party, later", "By Sofia", "", "360 | EARFQUAKE | Papaoutai | One More Time | Physical | Beat It | Apple | Sorry", {}), { list: true }),
+  Object.assign(album("En français", "By Alex", "", "La Quête | Tout oublier | Formidable | La femme d'argent | L'odeur de l'essence | Balance ton quoi | Papaoutai | Jour meilleur | Ta Reine", { record: "gold", next: "platinum", left: 14, played: 47 }), { list: true }),
 ];
 /** What I have: a newcomer only has what they picked. */
 let owned = [];
@@ -292,6 +328,7 @@ const icons = {
   Home: '<path d="M4 11.5 12 4l8 7.500V20h-5.500v-5h-5v5H4z"/>', Music: '<path d="M5 4v16M10 4v16M14.500 4.600l4.700 15"/>', Search: '<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/>',
   People: '<circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 20c.4-4 2.900-6 6.500-6s6.100 2 6.500 6M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.600 3.500 5.500"/>',
   send: '<path d="M12 15V4M8 7.500 12 3.500l4 4M6 11.500H5V20h14v-8.500h-1"/>', down: '<path d="m6 9 6 6 6-6"/>', back: '<path d="m15 5-7 7 7 7"/>', gear: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  record: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="2.500"/>', list: '<path d="M4 6.500h15M4 11.500h15M4 16.500h6"/><circle cx="15.500" cy="18" r="2.300"/><path d="M17.800 18v-6.500"/>', check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>', order: '<path d="M8 5v14M4.500 15.500 8 19l3.500-3.500M16 19V5M12.500 8.500 16 5l3.500 3.500"/>',
   sort: '<path d="M4 7h16M7 12h10M10 17h4"/>', undo: '<path d="M8 5 4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-3"/>', equal: '<path d="M6 9.500h12M6 14.500h12"/>', skip: '<path d="m6 6 7 6-7 6zM17.500 6v12"/>', add: '<circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 20c.4-4 2.900-6 6.500-6s6.100 2 6.500 6M19 6v6M16 9h6"/>', more: '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/>',
 };
 const icon = (name) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg>`;
@@ -320,6 +357,8 @@ const people = [
 const facing = (p, wide, style) => face(p.look[0], wide, p.look[1], p.look[2], style), sofia = people[0], me = (wide, style) => face(7, wide, "#7df0ff", "#1d49d8", style);
 
 /** Which album a song is on, for the playlists. */
+/** A playlist takes the colour of its first song. */
+const hue = (m) => (m.list ? albumOf(m.songs[0]).id : m.id);
 const albumOf = (song) => music.find((m) => !m.list && m.songs.includes(song));
 /** A playlist shows the four first covers of its songs. */
 const art = (m, size = 250) => (m.list ? `<span class="art quad">${[...new Set((m.all ?? m.songs).map((x) => albumOf(x).id))].slice(0, 4).map((id) => `<img src="${cover(id, 250)}" alt="">`).join("")}</span>` : `<img class="art" src="${cover(m.id, size)}" alt="">`);
@@ -328,10 +367,10 @@ const record = (i, say = state(music[i])) => `<button data-open="${i}">${sleeve(
 const line = (i, say, n = "") => `<button class="row" data-open="${i}">${n}${art(music[i])}<span><b>${music[i].title}</b><br><span class="small quiet">${say}</span></span></button>`;
 
 /** Skins of the site, drawn by `frontend/src/lib/trophies`, with what puts each in the middle of its ring. */
-const skins = { 2: ["disco-gold", "translate(0, 1.84%) scale(.837)"], 3: ["dahlia-gold", "scale(.825)"], 4: ["flame-platinum", "translate(1.49%, 0) scale(.828)"], 5: ["saturn-diamond", "scale(1.013)"] };
+const skins = { 2: ["disco-gold", "translate(0, 1.84%) scale(.837)"], 3: ["dahlia-gold", "scale(.825)"], 4: ["flame-platinum", "translate(1.49%, 0) scale(.828)"], 5: ["saturn-diamond", "scale(1.013)"], 20: ["cassette-gold", "scale(.784)"], 22: ["holo-platinum", "translate(-2.28%, 2.03%) scale(.813)"], 23: ["heart-gold", "translate(0, 6.48%) scale(.876)"], 24: ["gem-platinum", "scale(.849)"], 25: ["cherries-gold", "translate(-1.4%, -2.14%) scale(.821)"], 26: ["origami-diamond", "translate(-1.85%, 3.71%) scale(.882)"] };
 const badge = (i) => { const m = music[i], done = m.next ? far(m) : 0; return `<span class="badge ${m.record ?? ""}">${m.next || !m.record ? `<svg viewBox="-20 -20 40 40"><circle r="18.2" opacity=".4"/>${done ? `<circle r="18.2" pathLength="1" stroke-linecap="round" stroke-dasharray="${done} 1"/>` : ""}</svg>` : ""}${!m.record ? "" : skins[i] ? `<img src="skins/${skins[i][0]}.svg" alt="" style="transform:${skins[i][1]}">` : '<i class="disc"></i>'}</span>`; };
 const far = (m) => (m.next ? Math.max(0.05, 1 - m.left / 34) : m.record ? 1 : 0);
-const rings = () => { const list = owned.filter((i) => music[i].next).sort((a, b) => music[a].left - music[b].left); return list.length ? `<div class="across rings">${list.map((i) => `<button class="ring" data-duel="${i}" aria-label="${music[i].title}, ${state(music[i])}"><i class="${music[i].next}" style="--done:${far(music[i])}">${art(music[i])}</i><span>${music[i].title}</span></button>`).join("")}</div>` : ""; };
+const rings = () => { const list = owned.filter((i) => music[i].next).sort((a, b) => music[a].left - music[b].left).slice(0, 10); return list.length ? `<div class="across rings">${list.map((i) => `<button class="ring" data-duel="${i}" aria-label="${music[i].title}, ${state(music[i])}"><i class="${music[i].next}" style="--done:${far(music[i])}">${art(music[i])}</i><span>${music[i].title}</span></button>`).join("")}</div>` : ""; };
 const wall = (list, large) => `<div class="wall-of">${list.map((i, n) => { const m = music[i], mine = m.played > 0; return `<button class="${large[n] ?? ""} ${mine ? "notched" : ""}" data-open="${i}" aria-label="${m.title}, ${m.artist}${mine ? `, ${state(m)}` : ""}">${art(m, 500)}${mine ? badge(i) : ""}</button>`; }).join("")}</div>`;
 
 /* The pages. */
@@ -343,27 +382,48 @@ const home = () => `<div class="home-top"></div>${rings()}<section class="first"
   <section class="part"><h2>Album of the week</h2><button class="weekly" data-open="${WEEK}"><img src="${cover(music[WEEK].id, 1000)}" alt=""><span><span class="big">${music[WEEK].title}</span><span class="go" data-duel="${WEEK}">Rank it</span></span></button></section>
   ${music[5].record ? `<footer class="end"><span class="big">One last thing:<br>your five favourites</span><button class="go calm" data-soon="The final, to draw">Play the final</button></footer>` : ""}`;
 let lists = false;
-/** The look being tried, also from the address: ?music=3. */
-let look = +(new URLSearchParams(location.search).get("music") ?? 1);
-const lookNames = ["Notch", "Top 3", "Shelves", "Lines", "Titles"];
+/** The look being tried, also from the address: ?music=bars. */
+const lookNames = ["Notch", "Bars", "Top 3", "Shelves", "Lines", "Titles"];
+let look = lookNames.find((n) => n.toLowerCase() === new URLSearchParams(location.search).get("music")) ?? "Notch";
 const looks = (list) => {
   const thin = (m) => (m.next ? `<span class="thin ${m.next}" style="--done:${far(m)}"></span>` : "");
   const words = (i) => `<b>${music[i].title}</b><span class="small quiet">${state(music[i])}</span>`;
   const name = (i) => `data-open="${i}" aria-label="${music[i].title}, ${state(music[i])}"`;
-  if (look === 1) return `<div class="mine look1">${list.map((i) => `<button ${name(i)} class="${music[i].played ? "notched" : ""}"><span class="pic">${art(music[i], 500)}${music[i].played ? badge(i) : ""}</span>${words(i)}</button>`).join("")}</div>`;
-  if (look === 2) return `<div class="mine look2">${list.map((i) => { const m = music[i]; return `<button ${name(i)}><img class="haze" src="${cover(m.id, 250)}" alt="">${art(m, 500)}<span>${words(i)}${m.played ? `<span class="top">${m.songs.slice(0, 3).map((x, n) => `<span><i>${n + 1}</i>${x}</span>`).join("")}</span>` : ""}</span></button>`; }).join("")}</div>`;
-  if (look === 3) return `<div class="mine look3">${[["Being ranked", (m) => m.next && !m.record, "big-ones"], ["Records", (m) => m.record, ""], ["Not started", (m) => !m.next && !m.record, ""]].map(([title, is, size]) => { const some = list.filter((i) => is(music[i])); return some.length ? `<section><h2>${title}</h2><div class="across ${size}">${some.map((i) => `<button ${name(i)}>${art(music[i], 500)}${thin(music[i])}${size ? words(i) : `<b>${music[i].title}</b>${music[i].record ? `<span class="small quiet" style="text-transform:capitalize">${music[i].record}</span>` : ""}`}</button>`).join("")}</div></section>` : ""; }).join("")}</div>`;
-  if (look === 4) return `<div class="mine look4">${list.map((i) => `<button ${name(i)}>${art(music[i])}<span>${words(i)}</span>${music[i].played ? badge(i) : ""}</button>`).join("")}</div>`;
+  const title = (i) => `<b>${music[i].title}</b>`;
+  if (look === "Bars") return `<div class="mine look1">${list.map((i) => { const m = music[i]; return `<button ${name(i)}><span class="pic ${m.played ? "barred" : ""}">${art(m, 500)}${m.next ? thin(m) : m.record ? `<span class="thin ${m.record}" style="--done:1"></span>` : ""}</span>${title(i)}</button>`; }).join("")}</div>`;
+  if (look === "Notch") return `<div class="mine look1">${list.map((i) => `<button ${name(i)} class="${music[i].played ? "notched" : ""}"><span class="pic">${art(music[i], 500)}${music[i].played ? badge(i) : ""}</span>${title(i)}</button>`).join("")}</div>`;
+  if (look === "Top 3") return `<div class="mine look2">${list.map((i) => { const m = music[i]; return `<button ${name(i)}><img class="haze" src="${cover(hue(m), 250)}" alt="">${art(m, 500)}<span>${title(i)}${m.played ? `<span class="top">${m.songs.slice(0, 3).map((x, n) => `<span><i>${n + 1}</i>${x}</span>`).join("")}</span>` : `<span class="small quiet">Not started</span>`}</span></button>`; }).join("")}</div>`;
+  if (look === "Shelves") return `<div class="mine look3">${[["In progress", (m) => m.next && !m.record, "big-ones"], ["Records", (m) => m.record, ""], ["Not started", (m) => !m.next && !m.record, ""]].map(([title, is, size]) => { const some = list.filter((i) => is(music[i])); return some.length ? `<section><h2>${title}</h2><div class="across ${size}">${some.map((i) => `<button ${name(i)}>${art(music[i], 500)}${thin(music[i])}${size ? words(i) : `<b>${music[i].title}</b>${music[i].record ? `<span class="small quiet" style="text-transform:capitalize">${music[i].record}</span>` : ""}`}</button>`).join("")}</div></section>` : ""; }).join("")}</div>`;
+  if (look === "Lines") return `<div class="mine look4">${list.map((i) => `<button ${name(i)}>${art(music[i])}<span>${words(i)}</span>${music[i].played ? badge(i) : ""}</button>`).join("")}</div>`;
   return `<div class="mine look5">${list.map((i, n) => `<button ${name(i)}>${art(music[i], n ? 500 : 1000)}<span class="on-it"><span class="big">${music[i].title}</span><span class="small">${state(music[i])}</span>${thin(music[i])}</span></button>`).join("")}</div>`;
 };
-const mine = () => `<header class="head"><h1>Music</h1>${press("sort", "Order and filter")}</header>
-  <div class="kind"><button class="${lists ? "" : "on"}" data-kind="">Albums</button><button class="${lists ? "on" : ""}" data-kind="1">Playlists</button></div>
-  <div class="tryout">${lookNames.map((n, k) => `<button data-look="${k + 1}" class="${look === k + 1 ? "on" : ""}">${n}</button>`).join("")}</div>
-  ${looks(owned.filter((i) => !!music[i].list === lists))}`;
+/** What the page of Music shows: one kind, a part of it, an order. `seeking`: what is typed in its search, or null when it is closed. */
+let only = "", by = "last", seeking = null;
+const parts = { started: ["In progress", (m) => m.played && !m.record], records: ["Records", (m) => m.record], fresh: ["Not started", (m) => !m.played] };
+const orders = { last: ["Last duel"], next: ["Closest to a record", (a, b) => (a.left ?? 999) - (b.left ?? 999) || (b.played > 0) - (a.played > 0)], title: ["Title", (a, b) => a.title.localeCompare(b.title)], artist: ["Artist", (a, b) => a.artist.localeCompare(b.artist)] };
+const ofKind = () => owned.filter((i) => !!music[i].list === lists);
+const shown = () => { const list = ofKind().filter((i) => !only || parts[only][1](music[i])), way = orders[by][1]; return way ? list.sort((a, b) => way(music[a], music[b])) : list; };
+const plain = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").replace(/’/g, "'").toLowerCase();
+const safe = (text) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+/** In all my music, albums and playlists: titles first, then artists, then songs, with the place I gave them. */
+const sought = () => {
+  const q = plain(seeking.trim()), hits = owned.map((i) => {
+    const m = music[i], title = plain(m.title), song = m.songs.findIndex((x) => plain(x).includes(q));
+    if (title.startsWith(q)) return [i, 0, m.artist]; if (title.includes(q)) return [i, 1, m.artist]; if (plain(m.artist).includes(q)) return [i, 2, m.artist];
+    return song < 0 ? null : [i, 3, m.played > 12 ? `${m.songs[song]}, ${nth(song + 1)}` : `With ${m.songs[song]}`];
+  }).filter(Boolean).sort((a, b) => a[1] - b[1]);
+  return hits.length ? hits.map(([i, , say]) => line(i, say)).join("") : `<div class="none"><span class="big" style="font-size:26px">No “${safe(seeking.trim())}” in your music</span><button class="go calm" data-everywhere>Search everywhere</button></div>`;
+};
+const found = () => (seeking?.trim() ? sought() : looks(shown()));
+const mine = () => (seeking !== null
+  ? `<header class="head seek"><label>${icon("Search")}<input type="search" enterkeyhint="search" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Search my music" placeholder="Title, artist or song" value="${safe(seeking)}"></label><button data-cancel>Cancel</button></header>`
+  : `<header class="head"><h1>${lists ? "Playlists" : "Albums"}</h1><span class="tools"><button class="two ${lists ? "lists" : ""}" data-flip aria-label="${lists ? "Show my albums" : "Show my playlists"}"><i></i>${icon("record")}${icon("list")}</button><button class="icon" data-seek aria-label="Search my music">${icon("Search")}</button></span></header>
+  <div class="filters">${Object.entries(parts).map(([key, [label, is]]) => { const n = ofKind().filter((i) => is(music[i])).length; return `<button data-only="${key}" class="${only === key ? "on" : ""}" aria-pressed="${only === key}" ${n ? "" : "disabled"}>${label}<span>${n}</span></button>`; }).join("")}<button class="by ${by === "last" ? "" : "on"}" data-orders aria-label="Order: ${orders[by][0]}">${icon("order")}</button>
+    <div class="menu">${Object.entries(orders).map(([key, [label]]) => `<button data-by="${key}">${label}${by === key ? icon("check") : ""}</button>`).join("")}</div></div>`) + `<div class="found">${found()}</div>`;
 const search = () => `<header class="head"><h1>Search</h1></header>
   <button class="field" data-soon="The keyboard opens here, with the last searches above it">${icon("Search")}<span class="quiet">Album, playlist, person</span></button>
   <button class="field" data-soon="Pastes what was just copied in Deezer">${icon("send")}Paste a link from Deezer</button>
-  <div style="height:12px"></div>${wall([12, 13, 2, 7, 5, 14, 4, 8, 3, 15, 0, 9, 10, 1, 11], { 0: "large", 7: "large right" })}`;
+  <div style="height:12px"></div>${wall([12, 13, 2, 7, 5, 14, 4, 8, 3, 15, 0, 9, 10, 1, 11, 34, 22, 36, 35, 26, 37, 33, 25, 38, 29, 20, 24], { 0: "large", 7: "large right", 17: "large" })}`;
 const friends = () => alone()
   ? `<header class="head"><h1>People</h1></header><div class="end" style="padding-top:110px"><img src="${EYES}" alt=""><span class="big" style="font-size:34px">Who hears it<br>like you?</span>${music[5].record ? `<span class="quiet">Send Abbey Road, your best ranking</span>` : ""}<button class="go" data-soon="The share menu of the iPhone">Challenge a friend</button></div>`
   : `<header class="head"><h1>People</h1>${press("add", "Add a friend")}</header>
@@ -377,11 +437,11 @@ const myself = () => `<header class="head"><span></span>${press("gear", "Setting
 const names = ["Home", "Music", "Search", "People", "Me"], views = [home, mine, search, friends, myself];
 phone.innerHTML = `<main class="pages">${names.map((n) => `<section class="page" aria-label="${n}"></section>`).join("")}</main>
   <nav class="tabs"><i class="here"></i>${names.map((n) => `<button>${n === "Me" ? me(25) : icon(n)}${n}</button>`).join("")}</nav>
-  <section class="over"></section><div class="foot"></div><div class="shade"></div><div class="peek" role="dialog"></div><section class="duel" role="dialog"></section><section class="stage" role="dialog"></section><div class="toast" role="status"></div>`;
+  <section class="over"></section><div class="foot"></div><div class="shade"></div><div class="peek" role="dialog"></div><section class="duel" role="dialog"></section><section class="stage" role="dialog"></section><div class="tryout away"><button data-step="-1" aria-label="Previous look">${icon("back")}</button><span></span><button data-step="1" aria-label="Next look">${icon("back")}</button></div><div class="toast" role="status"></div>`;
 const pages = $(".pages"), all = $$(".page"), tabs = $$(".tabs button"), over = $(".over"), foot = $(".foot"), shade = $(".shade"), peek = $(".peek"), duel = $(".duel"), stage = $(".stage");
 function draw() {
   all.forEach((page, i) => { const y = page.scrollTop; page.innerHTML = views[i](); page.scrollTop = y; });
-  drawFirst();
+  drawFirst(); trying();
 }
 let toasting;
 const soon = (words) => { $(".toast").textContent = words; $(".toast").classList.add("on"); clearTimeout(toasting); toasting = setTimeout(() => $(".toast").classList.remove("on"), 1900); };
@@ -389,7 +449,9 @@ const buzz = (ms) => navigator.vibrate?.(ms);
 
 /* From page to page: the light under the icons follows the finger. */
 const width = () => pages.clientWidth, current = () => Math.round(pages.scrollLeft / width());
-const follow = () => { const at = pages.scrollLeft / width(); $(".here").style.transform = `translateX(${at * 100}%)`; tabs.forEach((t, i) => t.setAttribute("aria-current", i === Math.round(at) ? "page" : "false")); };
+const follow = () => { const at = pages.scrollLeft / width(); $(".here").style.transform = `translateX(${at * 100}%)`; tabs.forEach((t, i) => t.setAttribute("aria-current", i === Math.round(at) ? "page" : "false")); trying(); };
+/** Only for the drawing: from one look of Music to the next. */
+function trying() { $(".tryout").classList.toggle("away", current() !== 1 || seeking !== null); $(".tryout span").textContent = look; document.querySelectorAll("[data-look]").forEach((b) => b.classList.toggle("on", b.dataset.look === look)); }
 pages.addEventListener("scroll", follow, { passive: true });
 tabs.forEach((tab, i) => (tab.onclick = () => { if (i === current()) all[i].scrollTo({ top: 0, behavior: "smooth" }); else pages.scrollTo({ left: i * width(), behavior: Math.abs(i - current()) === 1 ? "smooth" : "instant" }); }));
 let scrolled = -1000;
@@ -504,7 +566,7 @@ function openDuel(i, element, { side, how, then } = {}) {
   const a = (element ?? phone).getBoundingClientRect(), b = phone.getBoundingClientRect(), k = b.width / phone.offsetWidth;
   for (const [name, value] of Object.entries({ "--t": a.top - b.top, "--l": a.left - b.left, "--r": b.right - a.right, "--b": b.bottom - a.bottom })) duel.style.setProperty(name, `${Math.max(0, value / k)}px`);
   const now = () => m.turn ?? 0;
-  duel.innerHTML = `<img class="haze" src="${cover(m.id, 250)}" alt="">
+  duel.innerHTML = `<img class="haze" src="${cover(hue(m), 250)}" alt="">
     <div class="deck">${card(m, now() + 1, "next")}${card(m, now(), "now enter")}</div>
     <div class="goal"><span class="g"></span><i></i></div><div class="climb"></div>
     <div class="strip">${press("down", "Back")}<span class="to"><span class="t"></span><br><span class="small quiet stake"></span></span><span class="icon"></span></div>
@@ -611,7 +673,7 @@ const offStage = () => stage.classList.remove("on");
 function wonRecord(i, metal) {
   const m = music[i];
   buzz([20, 60, 30]);
-  onStage(`<img class="haze" src="${cover(m.id, 250)}" alt=""><div class="middle"><span class="flip ${metal}"><span>${art(m, 500)}<i class="disc"></i></span></span><span class="big">${Name(metal)}</span><span>Your first is <b>${m.songs[0]}</b></span></div>
+  onStage(`<img class="haze" src="${cover(hue(m), 250)}" alt=""><div class="middle"><span class="flip ${metal}"><span>${art(m, 500)}<i class="disc"></i></span></span><span class="big">${Name(metal)}</span><span>Your first is <b>${m.songs[0]}</b></span></div>
     <button class="go see">See my ranking</button><button class="go calm" data-soon="The share menu of the iPhone, with the record">Challenge a friend</button><button class="plain keep">Keep going</button>`);
   $(".see", stage).onclick = () => { offStage(); leaveDuel(); openRanking(i); };
   $(".keep", stage).onclick = offStage;
@@ -641,7 +703,7 @@ function openRanking(i, whose, still) {
   over.dataset.i = i; over.dataset.whose = whose;
   const orders = { You: own && m.songs, Sofia: i === DISCOVERY && revealed && sofias, Everyone: m.by !== 0 && !m.list && everyone(m), None: m.songs };
   const persons = Object.keys(orders).filter((p) => p !== "None" && orders[p]);
-  over.innerHTML = `<div class="hazed"><img class="haze" src="${cover(m.id, 250)}" alt=""></div><div class="bar">${press("back", "Back", "goback")}${press("more", "More")}</div>
+  over.innerHTML = `<div class="hazed"><img class="haze" src="${cover(hue(m), 250)}" alt=""></div><div class="bar">${press("back", "Back", "goback")}${press("more", "More")}</div>
     <div class="album">${sleeve(m)}<span><h1 style="font-size:${size(m.title, 32) * 0.94}px">${m.title}</h1><span>${m.artist}${m.list ? `, ${m.songs.length} songs` : ""}</span><br><span class="quiet">${own ? state(m) : m.by ? `Ranked by ${m.by}` : m.by === 0 ? "Nobody ranked it yet" : "Not started"}</span></span></div>
     ${persons.length > 1 || (!own && persons.length) ? `<div class="across whose">${persons.map((p) => `<button data-p="${p}">${p === "You" ? me(30) : p === "Sofia" ? facing(sofia, 30) : icon("People")}${p}</button>`).join("")}</div>` : ""}<div class="tracks"></div>`;
   foot.innerHTML = `<button class="go">${own ? "Keep ranking" : "Rank it"}</button>${own ? `<button class="send" aria-label="Send my ranking">${icon("send")}</button>` : ""}`;
@@ -692,10 +754,22 @@ let held = false;
 }
 phone.addEventListener("click", (e) => {
   if (held) return void (held = false);
-  const kind = e.target.closest("[data-kind]");
-  if (kind) { lists = !!kind.dataset.kind; return draw(); }
-  const other = e.target.closest("[data-look]");
-  if (other) { look = +other.dataset.look; return draw(); }
+  const tap = (name) => e.target.closest(`[data-${name}]`)?.dataset, menu = $(".menu");
+  if (menu?.classList.contains("on") && !tap("by")) return void menu.classList.remove("on");
+  if (tap("orders")) return void menu.classList.add("on");
+  if (tap("by")) { by = tap("by").by; return draw(); }
+  if (tap("only")) { const key = tap("only").only; only = only === key ? "" : key; return draw(); }
+  if (tap("flip")) {
+    lists = !lists;
+    if (only && !ofKind().some((i) => parts[only][1](music[i]))) only = "";
+    draw(); all[1].scrollTop = 0;
+    return void $(".two i").animate([{ translate: lists ? "0 0" : "41px 0" }, { translate: lists ? "41px 0" : "0 0" }], { duration: 280, easing: "cubic-bezier(.22, 1, .36, 1)" });
+  }
+  // The field takes the focus in the touch itself: an iPhone opens its keyboard only then.
+  if (tap("seek")) { seeking = ""; draw(); all[1].scrollTop = 0; return $(".seek input").focus(); }
+  if (tap("cancel")) { seeking = null; draw(); return void (all[1].scrollTop = 0); }
+  if (tap("everywhere")) { tabs[2].click(); return soon("The same words, searched on Deezer"); }
+  if (tap("step")) { const n = lookNames.length; look = lookNames[(lookNames.indexOf(look) + +tap("step").step + n) % n]; return draw(); }
   const target = e.target.closest("[data-duel], [data-soon], [data-reveal], [data-with], [data-open]");
   if (!target) return;
   const { duel: d, soon: s, reveal: r, with: w, open: o } = target.dataset;
@@ -705,6 +779,9 @@ phone.addEventListener("click", (e) => {
   else if (w) openRanking(+w, "Sofia");
   else openRanking(+o);
 });
+
+phone.addEventListener("input", (e) => { if (!e.target.closest(".seek")) return; seeking = e.target.value; $(".found").innerHTML = found(); all[1].scrollTop = 0; });
+phone.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.closest(".seek")) e.target.blur(); });
 
 /* The first opening: a question before any word, then what one knows by heart. */
 const known = Object.assign(album("Two you know", "", "f8364f090ba04f1b19b381ec0390f3e4", "Billie Jean | One More Time | Smells Like Teen Spirit | Dreams | Rehab | Something | Do I Wanna Know? | Feel Good Inc."), { list: true });
@@ -725,9 +802,9 @@ function invitation() {
 }
 const cases = [["", "Every day"], ["alone", "Alone, no news"], ["new", "First opening"], ["link", "Link of a friend"]];
 function play(which) {
-  scene = which; revealed = false; up = 0; learnt = false;
+  scene = which; seeking = null; only = ""; by = "last"; lists = false; revealed = false; up = 0; learnt = false;
   music.splice(0, music.length, ...structuredClone(atFirst));
-  owned = [...music.keys()].slice(0, 12).concat(16, 17, 18);
+  owned = [0, 19, 2, 1, 22, 3, 25, 28, 4, 20, 6, 27, 5, 24, 29, 23, 7, 21, 26, 8, 31, 9, 30, 10, 32, 11, 16, 17, 40, 39, 18, 44, 41, 42, 43];
   if (which === "new" || which === "link") music.forEach((m) => { m.record = m.next = m.left = undefined; m.played = 0; });
   if (which === "link") owned = [DISCOVERY], up = DISCOVERY;
   offStage(); duel.classList.remove("on"); over.classList.remove("on"); close();
@@ -736,7 +813,8 @@ function play(which) {
   if (which === "new") firstOpening();
   if (which === "link") invitation();
 }
-document.querySelector(".cases").innerHTML = cases.map(([k, n]) => `<button data-case="${k}">${n}</button>`).join("");
+document.querySelector(".cases").innerHTML = cases.map(([k, n]) => `<button data-case="${k}">${n}</button>`).join("") + `<b style="padding:14px 18px 0">Looks of Music</b>` + lookNames.map((n) => `<button data-look="${n}">${n}</button>`).join("");
+document.querySelectorAll("[data-look]").forEach((b) => (b.onclick = () => { look = b.dataset.look; draw(); if (current() !== 1) tabs[1].click(); }));
 document.querySelectorAll("[data-case]").forEach((b) => (b.onclick = () => play(b.dataset.case)));
 play(location.hash.slice(1)); follow();
 addEventListener("hashchange", () => play(location.hash.slice(1)));

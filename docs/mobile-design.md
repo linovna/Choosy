@@ -159,8 +159,13 @@ their place, and it climbs there. No record under the duel: Lino tried it with a
 **The wall of Search.** Covers edge to edge, some twice as large. Those I have begun to rank have the same corner cut out as on the site (`RankingBadge`, `cover-notch`): a ring for the progress and, in it, the
 last record in its skin. The others stay whole, even once in my music.
 
-**The covers of Music.** The record that came out of its sleeve is dropped there. Five looks are being compared in the drawing, with the dashed buttons of that page: the notch of the site, the three first songs of each,
-shelves by progress, lines, and titles on the covers. Lino decides; the others then leave the drawing.
+**The top of Music.** The title says what is shown, albums or playlists, and one button of two states goes from one to the other. Next to it, a search in my own music only, albums and playlists together: titles first,
+then artists, then songs with the place I gave them, and a way to the search of everything when nothing is found. Under them, the filters of the site with their counts, in progress, records, not started: a touch
+puts one on, another takes it off. The order is the last button of that row. All of it holds in the width of a phone, since a side swipe goes to the next page.
+
+**The covers of Music.** The record that came out of its sleeve is dropped there. Six looks are being compared in the drawing, with the dashed switch above the tabs: the notch of the site, the same with a bar on the
+cover, the three first songs of each, shelves by progress, lines, and titles on the covers. Lino decides; the others then leave the drawing. Said so far: a line puts its progress too far from its cover; a first
+cover twice as large leaves room for three albums only, but covers all of one size would have no soul; the bar is more sober than the notch.
 
 **The eyes.** On a phone they come only when they have something to say, and leave: at the pause, on the link of a friend, on a page with nothing yet. Never on an answer, which comes too often. The [mascot](brand/mascot.md#intention) is
 a presence that must never be in the way; the site has room for that at all times, a phone has not, and eyes that are always there are no longer seen. The icon of the app already says whose it is.
