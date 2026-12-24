@@ -104,7 +104,7 @@ What a borrowing is worth is not that Instagram has it, but what one would do if
 | the comments, in a sheet | dropped, for a ranking whose tracks move from my order to that of a friend | the difference is what one looks at |
 | send, under every post | only on what is mine | the [social rules](social-rules.md#inviting-by-link) |
 | a wall of covers to explore | kept in Search only, without a word; held, a cover says its name | Music keeps its titles and progress: there, one looks for something precise |
-| holding a picture | kept, with the same menu behind the three dots of the ranking | a gesture is never the only way |
+| holding a picture | kept, with the same menu behind three dots, on the ranking and at the end of each line of Music | a gesture is never the only way |
 
 - **On the five pages, a swipe to the side changes page.** One level down, on a ranking, a swipe to the right goes back, as everywhere in iOS. Rows that scroll sideways never change page at their end.
 - **A result is a moment.** What someone answered says "Do you hear the same thing?", never the figure: the score comes on its own screen. A record and the end of a [dose](ranking-rules.md#dose) take the
@@ -154,23 +154,21 @@ What makes one want another one, without points nor a streak to keep:
 Left to test on a real phone: the distances of the swipe, and whether the movement stays smooth.
 
 Above them, how far the next record is: a sentence and a short bar, both centred, with nothing at the end of the bar that would pull it to one side. After an answer, the three places around the winner take
-their place, and it climbs there. No record under the duel: Lino tried it with and without.
+their place, and it climbs there: Lino loves this short animation, it stays. No record under the duel: Lino tried it with and without.
 
 **The wall of Search.** Covers edge to edge, some twice as large, and never cut. Those I have begun to rank have a ring over their bottom right corner for the progress and, in it, the last record in its skin, on a dark
 round that keeps them clear on any picture. The site cuts the corner out instead (`cover-notch`): on a wall this tight, whole covers look better. The others have nothing on them, even once in my music.
 
 **The top of Music.** The title says what is shown, albums or playlists, and one button of two states goes from one to the other. Next to it, a search in my own music only, albums and playlists together: titles first,
 then artists, then songs with the place I gave them, and a way to the search of everything when nothing is found. Under them, the filters of the site, without counts: all, in progress, records, not
-started. They are words without a background, the one that is on with a bar under it like the bars of progress, so that the button of two states stays the only round shape up there. The order is at the end of that
-row. All of it holds in the width of a phone, since a side swipe goes to the next page.
+started. They are words without a background, the one that is on with a bar under it like the bars of progress, so that the button of two states stays the only round shape up there. The order is written in
+words under them and, at the other end of that line, a button shows the same list in covers. All of it holds in the width of a phone, since a side swipe goes to the next page.
 
-**The covers of Music.** The record that came out of its sleeve is dropped there. Seven looks are being compared in the drawing, with the dashed switch above the tabs: the mix below, a ring over the cover, the same with a bar on the
-cover, the three first songs of each, shelves by progress, lines, and titles on the covers. Lino decides; the others then leave the drawing. Said so far: the bar is more sober than the ring, and
-covers all of one size would have no soul. So the lines have their bar under the title; the titles go by three, a large cover for what is closest to a record and two small ones, on one side then the other; the covers
-with a bar have the last record, in its skin, by their title; the cards of the three first songs have a bar at their foot.
+**The lines of Music.** As compact as in Deezer, which Lino gave as an example: a small cover, the title, the artist or the number of songs, the bar of progress, and three dots for what else can be done. The page is the same
+whatever the filter, which only takes lines away: an earlier version opened on a shelf of large covers and changed its shape with each filter, and the filters were hard to understand. The button of the order turns
+the lines into covers, three to a row, with the bar on them. Five other looks can still be compared in the drawing, with the dashed switch above the tabs; they leave once Lino has decided.
 
-The mix is what Lino asked for after trying the others. "All" opens on a shelf of large covers, what is in progress, or what is almost there when ordered by the closest record, or what to start when nothing is begun;
-then everything in lines, those in progress too, with the bar under the title so that all is read in one place. The other filters show covers three to a row, with the bar on them.
+**No record behind a cover.** Nowhere in the app: a cover is shown alone. A record is only seen for itself, in its ring or on the screen that gives it.
 
 **The eyes.** On a phone they come only when they have something to say, and leave: at the pause, on the link of a friend, on a page with nothing yet. Never on an answer, which comes too often. The [mascot](brand/mascot.md#intention) is
 a presence that must never be in the way; the site has room for that at all times, a phone has not, and eyes that are always there are no longer seen. The icon of the app already says whose it is.

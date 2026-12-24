@@ -60,13 +60,9 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 .across { display: flex; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
 .haze { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; filter: blur(34px) brightness(.5) saturate(1.6); scale: 1.35; }
 
-/* A record comes out of its sleeve as its ranking goes on: black while it is being pressed, in its metal once earned. */
-.sleeve { position: relative; display: block; width: 100%; }
 .art { display: block; aspect-ratio: 1; object-fit: cover; overflow: hidden; }
 .quad { display: grid; grid-template-columns: 1fr 1fr; } .quad img { width: 100%; }
-.sleeve .art { position: relative; width: 80%; border-radius: 8px; box-shadow: 3px 0 12px rgb(0 0 0 / .45); }
 .disc { display: block; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, var(--page) 0 4%, var(--label, #7b7486) 5% 17%, transparent 18%), conic-gradient(from 25deg, rgb(255 255 255 / var(--shine, .2)), transparent 12% 44%, rgb(255 255 255 / var(--shine, .2)) 55%, transparent 68%), repeating-radial-gradient(circle, transparent 0 2px, rgb(0 0 0 / .13) 2px 3px), var(--metal, #413c49); }
-.sleeve .disc { position: absolute; top: 3%; left: 0; width: 75.2%; transform: translateX(calc(var(--out) * 33%)); transition: transform .8s var(--soft); }
 .gold { --metal: #f2b93b; --label: #8a5f0b; --shine: .55; } .platinum { --metal: #a7b1bf; --label: #59626f; --shine: .55; } .diamond { --metal: #4fc9f5; --label: #17617d; --shine: .6; }
 
 /* As a bar or a ring, platinum is lighter: it would be lost on what is left to fill. */
@@ -133,15 +129,13 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 .ring { flex: none; width: 74px; text-align: center; font-size: 13px; transition: scale .3s var(--soft); } .ring:active { scale: .94; }
 .ring > i { display: block; width: 74px; height: 74px; margin-bottom: 6px; padding: 4px; border-radius: 50%; background: conic-gradient(var(--metal, var(--purple)) calc(var(--done) * 100%), rgb(255 255 255 / .17) 0); } .ring .art { width: 100%; border-radius: 50%; border: 3px solid var(--page); }
 .ring > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pressing { gap: 6px; padding: 0 20px; }
-.pressing button { flex: none; width: 168px; }
-.pressing button, .stock button, .wall button, .others button { align-self: start; }
-.under { display: block; padding: 10px 20% 0 0; line-height: 1.25; }
+.wall button, .others button { align-self: start; }
+.under { display: block; padding-top: 10px; line-height: 1.25; }
 .under b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* A cover, and beside it what there is to say: the whole block opens it. */
-.tile { position: relative; display: flex; align-items: center; gap: 4px; width: calc(100% - 32px); margin: 0 16px; padding: 18px 16px 18px 18px; border-radius: 26px; overflow: hidden; isolation: isolate; transition: scale .3s var(--soft); }
+.tile { position: relative; display: flex; align-items: center; gap: 20px; width: calc(100% - 32px); margin: 0 16px; padding: 18px 16px 18px 18px; border-radius: 26px; overflow: hidden; isolation: isolate; transition: scale .3s var(--soft); }
 .tile:active, .weekly:active { scale: .98; }
-.tile .sleeve { flex: none; width: 142px; }
+.tile .of-it { position: relative; flex: none; width: 114px; } .tile .art { width: 100%; border-radius: 8px; }
 .tile .beside { flex: 1; min-width: 0; display: grid; gap: 8px; }
 .tile .pair { position: absolute; left: -6px; bottom: -8px; display: flex; } .pair .face + .face { margin-left: -12px; } .pair .face { box-shadow: 0 0 0 3px rgb(15 13 19 / .6); }
 .pill { justify-self: start; margin-top: 6px; padding: 11px 18px; border-radius: 99px; background: var(--text); color: var(--page); font-weight: 650; }
@@ -155,21 +149,21 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 .end { display: grid; justify-items: center; gap: 16px; padding: 44px 20px 20px; text-align: center; }
 .end > img { width: 72px; }
 
-.stock { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 8px; padding: 0 8px 0 20px; }
 .wall-of { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-flow: dense; gap: 2px; } .wall-of button { position: relative; } .wall-of .art { width: 100%; height: 100%; } .wall-of button:active { filter: brightness(.7); }
 .wall-of .large { grid-area: span 2 / span 2; } .wall-of .large.right { grid-column: 2 / span 2; }
 /* What I have begun to rank says so over its cover, which stays whole: a ring that fills up to the next record and, in it, the last one in its skin. The dark round under them keeps them clear on any picture. */
 .wall-of button { --badge: 34px; --off: 6px; } .wall-of .large { --badge: 48px; --off: 9px; }
 .badge { position: absolute; right: var(--off); bottom: var(--off); width: var(--badge); height: var(--badge); border-radius: 50%; background: rgb(15 13 19 / .8); box-shadow: 0 0 0 3px rgb(15 13 19 / .8), 0 3px 12px rgb(0 0 0 / .4); } .badge > * { position: absolute; inset: 0; width: 100%; height: 100%; } .badge svg { fill: none; stroke-width: 3; rotate: -90deg; stroke: var(--metal, var(--purple)); }
 .badge .disc { scale: .795; }
-/* Seven looks of Music, to choose from: the dashed switch is only there for the drawing. */
+/* Six looks of Music, to choose from: the dashed switch is only there for the drawing. */
 .tryout { position: absolute; z-index: 9; left: 50%; translate: -50% 0; bottom: 94px; display: flex; align-items: center; width: 210px; height: 46px; border-radius: 99px; border: 1.5px dashed rgb(255 255 255 / .5); background: rgb(24 21 28 / .94); font-size: 15px; font-weight: 600; } .tryout span { flex: 1; text-align: center; } .tryout button { width: 48px; height: 100%; display: grid; place-items: center; } .tryout button:last-child svg { rotate: 180deg; } .tryout.away { display: none; }
 .mine b, .mine .small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .mine button:active { filter: brightness(.75); }
 .mine .thin { display: block; height: 4px; border-radius: 9px; background: linear-gradient(var(--metal, var(--purple)) 0 0) 0 / calc(var(--done) * 100%) 100% no-repeat rgb(255 255 255 / .22); }
-/* 0. A shelf of what comes next, then everything in lines; each filter shows its covers, three to a row. */
-.mix .look3 section { padding-bottom: 26px; } .mix > h2 { font-size: 22px; padding-bottom: 8px; }
-.slim button { width: 100%; display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: center; padding: 7px 20px; } .slim .art { width: 64px; border-radius: 10px; } .slim button > span:last-child { min-width: 0; line-height: 1.3; } .slim .thin { width: 168px; margin-top: 7px; }
-.look1.tight { grid-template-columns: repeat(3, 1fr); gap: 16px 10px; font-size: 14px; } .tight .pic { margin-bottom: 7px; } .tight .art { border-radius: 11px; } .tight .barred::after { border-radius: 0 0 11px 11px; } .look1.tight .pic .thin { inset: auto 9px 9px; }
+/* 0. Compact: small lines, all alike, whatever the filter; or, with the button of the order, the same in covers three to a row. */
+.slim { padding-top: 2px; } .entry { display: flex; align-items: center; } .entry .row { flex: 1; min-width: 0; min-height: 0; gap: 13px; padding: 6px 0 6px 20px; } .entry .row:active { background: none; } .entry .row > .art { width: 50px; height: 50px; border-radius: 6px; }
+.entry b { font-size: 16px; line-height: 1.2; } .entry .small { font-size: 13.5px; line-height: 1.25; } .entry .thin { width: 128px; height: 3px; margin-top: 5px; } .dots { flex: none; width: 56px; height: 50px; display: grid; place-items: center; color: var(--quiet); } .dots svg { width: 22px; }
+.sort { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; height: 40px; margin: -6px 0 6px; padding: 0 6px 0 18px; } .sort > button { display: flex; align-items: center; gap: 7px; height: 44px; color: var(--quiet); font-size: 14px; font-weight: 600; } .sort > button svg { width: 19px; } .sort > button:last-of-type:not(:first-child) { width: 44px; justify-content: center; } .sort > button:last-of-type:not(:first-child) svg { width: 22px; }
+.look1.tight { grid-template-columns: repeat(3, 1fr); gap: 14px 10px; font-size: 13.5px; } .tight .pic { margin-bottom: 7px; } .tight .art { border-radius: 11px; } .tight .barred::after { border-radius: 0 0 11px 11px; } .look1.tight .pic .thin { inset: auto 9px 9px; }
 /* 1. As on the site. */
 .look1 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 12px; padding: 0 20px; } .look1 button { min-width: 0; align-self: start; --badge: 42px; --off: 10px; } .look1 .pic { position: relative; display: block; margin-bottom: 10px; } .look1 .art { width: 100%; border-radius: 14px; }
 .look1 b, .look2 b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.25; }
@@ -188,14 +182,13 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 /* The top of Music: albums or playlists in one button of two states, my own search, then the filters. */
 .head .tools { display: flex; align-items: center; } .two { position: relative; display: flex; width: 88px; height: 44px; padding: 3px; border-radius: 99px; background: var(--card); } .two i { position: absolute; inset: 3px auto 3px 3px; width: 41px; border-radius: 99px; background: #45414d; } .two.lists i { translate: 41px 0; } .two svg { position: relative; flex: 1; width: 23px; height: 38px; padding: 7.500px 0; opacity: .6; } .two:not(.lists) svg:nth-of-type(1), .two.lists svg:nth-of-type(2) { opacity: 1; }
 /* Words only: the one round shape up there is the button of two states. The one that is on has a bar under it, the same as the bars of progress. */
-.filters { position: relative; z-index: 4; display: flex; align-items: center; padding: 0 10px 14px 12px; }
+.filters { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 2px; }
 .filters > button { position: relative; flex: none; height: 44px; padding: 0 8px; font-size: 15px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; color: var(--quiet); transition: color .2s; }
 .filters > button.on { color: var(--text); } .filters > [data-only].on::after { content: ""; position: absolute; inset: auto 8px 4px; height: 3px; border-radius: 9px; background: var(--text); transform-origin: 0 0; } .filters > button:disabled { opacity: .4; }
-.filters > button.by { width: 44px; margin-left: auto; padding: 0; display: grid; place-items: center; } .filters .by svg { width: 22px; }
-.menu { position: absolute; right: 16px; top: 52px; width: 236px; border-radius: 18px; overflow: hidden; background: #38353f; box-shadow: 0 16px 44px rgb(0 0 0 / .55); transform-origin: 90% 0; opacity: 0; scale: .9; visibility: hidden; transition: .2s var(--soft); } .menu.on { opacity: 1; scale: 1; visibility: visible; } .menu button { display: flex; justify-content: space-between; align-items: center; width: 100%; height: 48px; padding: 0 16px; } .menu button + button { border-top: .5px solid rgb(255 255 255 / .14); } .menu svg { width: 20px; }
+.menu { position: absolute; left: 14px; top: 42px; width: 236px; border-radius: 18px; overflow: hidden; background: #38353f; box-shadow: 0 16px 44px rgb(0 0 0 / .55); transform-origin: 10% 0; opacity: 0; scale: .9; visibility: hidden; transition: .2s var(--soft); } .menu.on { opacity: 1; scale: 1; visibility: visible; } .menu button { display: flex; justify-content: space-between; align-items: center; width: 100%; height: 48px; padding: 0 16px; } .menu button + button { border-top: .5px solid rgb(255 255 255 / .14); } .menu svg { width: 20px; }
 .seek { gap: 4px; padding-left: 16px; } .page.down .seek { translate: 0 0; } .page.down .seek > * { opacity: 1; } .seek label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 12px; border-radius: 14px; background: var(--raised); } .seek label svg { flex: none; width: 21px; } .seek input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: inherit; font: inherit; user-select: text; -webkit-user-select: text; } .seek input::placeholder { color: var(--quiet); } .seek input::-webkit-search-cancel-button { display: none; } .seek > button { height: 48px; padding: 0 10px; font-weight: 600; }
-.found .row br { display: none; } .found .row b, .found .row .small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .found .none { display: grid; justify-items: center; gap: 20px; padding: 70px 30px; text-align: center; overflow-wrap: anywhere; }
-.stock button, .pressing button { transition: scale .3s var(--soft); } .stock button:active, .pressing button:active { scale: .96; }
+.entry b, .entry .small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .found .none { display: grid; justify-items: center; gap: 20px; padding: 70px 30px; text-align: center; overflow-wrap: anywhere; }
+
 .field { display: flex; align-items: center; gap: 10px; margin: 2px 20px 10px; width: calc(100% - 40px); height: 54px; padding: 0 18px; border-radius: 18px; background: var(--raised); }
 .row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 8px 20px; min-height: 76px; }
 .row:active { background: var(--card); }
@@ -205,7 +198,7 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 .map { position: relative; display: block; width: 100%; height: 210px; margin-bottom: 16px; overflow: hidden; background: linear-gradient(transparent 55%, var(--page)), radial-gradient(circle at 24% 52%, #6b2fd6, transparent 42%), radial-gradient(circle at 58% 20%, #d8431d, transparent 40%), radial-gradient(circle at 88% 62%, #1d86d8, transparent 40%), var(--card); }
 .map .face { position: absolute; box-shadow: 0 0 0 3px #fff; } .map .big { position: absolute; left: 20px; right: 90px; bottom: 14px; font-size: 25px; }
 .who { display: flex; align-items: center; gap: 16px; padding: 4px 20px 30px; } .who h2 { padding: 0 0 6px; font-size: 32px; }
-.wall { gap: 4px; padding: 0 20px 34px; scroll-snap-type: x proximity; } .wall button { flex: none; width: 262px; scroll-snap-align: center; } .wall .under b { font-size: 19px; }
+.wall { gap: 14px; padding: 0 20px 34px; scroll-snap-type: x proximity; } .wall .art, .others .art { width: 100%; border-radius: 8px; } .wall button { flex: none; width: 210px; scroll-snap-align: center; } .wall .under b { font-size: 19px; }
 
 /* Over the pages: a ranking comes from the side, and goes back with a swipe. */
 .over { position: absolute; z-index: 15; inset: 0; background: var(--page); translate: 101% 0; visibility: hidden; transition: translate .42s var(--soft), visibility 0s .42s; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; touch-action: pan-y; padding-bottom: 130px; box-shadow: -20px 0 60px rgb(0 0 0 / .5); }
@@ -213,7 +206,7 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 .over .hazed { position: absolute; inset: 0 0 auto; height: 480px; overflow: hidden; z-index: -1; -webkit-mask: linear-gradient(#000 40%, transparent); mask: linear-gradient(#000 40%, transparent); }
 .over { isolation: isolate; }
 .bar { display: flex; justify-content: space-between; padding: var(--notch) 8px 0; }
-.album { display: flex; align-items: center; gap: 16px; padding: 6px 20px 22px; } .album .sleeve { width: 128px; flex: none; } .album h1 { font-size: 30px; padding-bottom: 8px; }
+.album { display: flex; align-items: center; gap: 16px; padding: 6px 20px 22px; } .album .art { width: 108px; flex: none; border-radius: 8px; } .album h1 { font-size: 30px; padding-bottom: 8px; }
 .whose { gap: 8px; padding: 0 20px 18px; } .whose button { flex: none; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 16px 0 9px; border-radius: 99px; background: rgb(255 255 255 / .1); font-weight: 600; } .whose .on { background: var(--text); color: var(--page); }
 .tracks { position: relative; }
 .track { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 54px; padding: 5px 20px; will-change: transform; }
@@ -254,7 +247,7 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 .stage .middle { flex: 1; min-height: 0; display: grid; align-content: center; justify-items: center; gap: 22px; text-align: center; } .stage .big { font-size: 46px; }
 .flip { width: min(290px, 38cqh); aspect-ratio: 1; perspective: 900px; } .flip > span { position: relative; display: block; height: 100%; transform-style: preserve-3d; animation: flip 1.5s .35s var(--soft) both; } .flip .art, .flip .disc { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 16px; } .flip .disc { border-radius: 50%; transform: rotateY(180deg); }
 @keyframes flip { to { transform: rotateY(180deg); } }
-.others { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: 100%; text-align: left; } .others .under { font-size: 15px; }
+.others { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; width: 100%; text-align: left; } .others .under { font-size: 15px; }
 .meet { display: flex; } .meet .face:first-child { animation: left 1.1s var(--soft) both; } .meet .face:last-child { animation: right 1.1s var(--soft) both; margin-left: -18px; } @keyframes left { from { translate: -130px 0; } } @keyframes right { from { translate: 130px 0; } }
 .stage .score { font-size: 108px; font-variant-numeric: tabular-nums; } .stage .after { opacity: 0; transition: opacity .5s; } .stage .after.on { opacity: 1; } .after .big { font-size: 27px; margin: 4px 0 14px; display: block; }
 .choice { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; margin: 0 -24px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; align-content: start; } .choice button { aspect-ratio: 1; position: relative; } .choice img { width: 100%; height: 100%; object-fit: cover; transition: .2s; } .choice .on img { filter: brightness(.5); scale: .92; border-radius: 14px; } .choice .on::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 34px; font-weight: 700; }
@@ -335,6 +328,7 @@ const icons = {
   Home: '<path d="M4 11.5 12 4l8 7.500V20h-5.500v-5h-5v5H4z"/>', Music: '<path d="M5 4v16M10 4v16M14.500 4.600l4.700 15"/>', Search: '<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/>',
   People: '<circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 20c.4-4 2.900-6 6.500-6s6.100 2 6.500 6M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.600 3.500 5.500"/>',
   send: '<path d="M12 15V4M8 7.500 12 3.500l4 4M6 11.500H5V20h14v-8.500h-1"/>', down: '<path d="m6 9 6 6 6-6"/>', back: '<path d="m15 5-7 7 7 7"/>', gear: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  covers: '<path d="M4.500 4.500h6v6h-6zM13.500 4.500h6v6h-6zM4.500 13.500h6v6h-6zM13.500 13.500h6v6h-6z"/>', rows: '<path d="M4 6.500h3M4 12h3M4 17.500h3M10.500 6.500H20M10.500 12H20M10.500 17.500H20"/>',
   record: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="2.500"/>', list: '<path d="M4 6.500h15M4 11.500h15M4 16.500h6"/><circle cx="15.500" cy="18" r="2.300"/><path d="M17.800 18v-6.500"/>', check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>', order: '<path d="M8 5v14M4.500 15.500 8 19l3.500-3.500M16 19V5M12.500 8.500 16 5l3.500 3.500"/>',
   sort: '<path d="M4 7h16M7 12h10M10 17h4"/>', undo: '<path d="M8 5 4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-3"/>', equal: '<path d="M6 9.500h12M6 14.500h12"/>', skip: '<path d="m6 6 7 6-7 6zM17.500 6v12"/>', add: '<circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 20c.4-4 2.900-6 6.500-6s6.100 2 6.500 6M19 6v6M16 9h6"/>', more: '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/>',
 };
@@ -369,8 +363,11 @@ const hue = (m) => (m.list ? albumOf(m.songs[0]).id : m.id);
 const albumOf = (song) => music.find((m) => !m.list && m.songs.includes(song));
 /** A playlist shows the four first covers of its songs. */
 const art = (m, size = 250) => (m.list ? `<span class="art quad">${[...new Set((m.all ?? m.songs).map((x) => albumOf(x).id))].slice(0, 4).map((id) => `<img src="${cover(id, 250)}" alt="">`).join("")}</span>` : `<img class="art" src="${cover(m.id, size)}" alt="">`);
-const sleeve = (m) => { const done = m.record ? 1 : m.next ? Math.max(0.12, 1 - m.left / 34) : m.played ? 0.25 : 0; return `<span class="sleeve ${m.record ?? ""}" style="--out:${done}">${done ? '<i class="disc"></i>' : ""}${art(m)}</span>`; };
-const record = (i, say = state(music[i])) => `<button data-open="${i}">${sleeve(music[i])}<span class="under"><b>${music[i].title}</b><span class="small quiet">${say}</span></span></button>`;
+const record = (i, say = state(music[i])) => `<button data-open="${i}">${art(music[i], 500)}<span class="under"><b>${music[i].title}</b><span class="small quiet">${say}</span></span></button>`;
+/** An album or a playlist in a list: a touch opens it, the three dots say what else can be done. */
+const entry = (i, say, more = "") => `<div class="entry"><button class="row" data-open="${i}">${art(music[i])}<span><b>${music[i].title}</b><span class="small quiet">${say}</span>${more}</span></button><button class="dots" data-more="${i}" aria-label="More on ${music[i].title}">${icon("more")}</button></div>`;
+/** Mine says how long it is, the one of someone else whose it is too. */
+const about = (m) => (m.list ? `${m.artist === "By Alex" ? "" : `${m.artist}, `}${plural(m.songs.length, "song")}` : m.artist);
 const line = (i, say, n = "") => `<button class="row" data-open="${i}">${n}${art(music[i])}<span><b>${music[i].title}</b><br><span class="small quiet">${say}</span></span></button>`;
 
 /** Skins of the site, drawn by `frontend/src/lib/trophies`, with what puts each in the middle of its ring. */
@@ -384,34 +381,27 @@ const wall = (list, large) => `<div class="wall-of">${list.map((i, n) => { const
 let scene = "", revealed = false, up = 0;
 const alone = () => scene === "alone";
 const home = () => `<div class="home-top"></div>${rings()}<section class="first"></section>
-  ${alone() || revealed ? "" : `<section class="part"><h2>Sofia answered you</h2><button class="tile" data-reveal><img class="haze" src="${cover(music[DISCOVERY].id, 250)}" alt=""><span class="sleeve">${art(music[DISCOVERY])}<span class="pair">${facing(sofia, 52)}${me(52)}</span></span><span class="beside"><span>Do you hear the same thing?</span><span class="pill">Reveal</span></span></button></section>`}
-  ${music[5].record ? `<section class="part"><h2>Your clearest favourite</h2><button class="tile" data-open="5" aria-label="Something, far ahead on Abbey Road: see the ranking"><img class="haze" src="${cover(music[5].id, 250)}" alt="">${sleeve(music[5])}<span class="beside">${music[5].songs.slice(0, 3).map((x, n) => `<span class="lead ${n ? "" : "one"}" style="--far:${[100, 46, 40][n]}%">${x}</span>`).join("")}</span></button></section>` : ""}
+  ${alone() || revealed ? "" : `<section class="part"><h2>Sofia answered you</h2><button class="tile" data-reveal><img class="haze" src="${cover(music[DISCOVERY].id, 250)}" alt=""><span class="of-it">${art(music[DISCOVERY])}<span class="pair">${facing(sofia, 52)}${me(52)}</span></span><span class="beside"><span>Do you hear the same thing?</span><span class="pill">Reveal</span></span></button></section>`}
+  ${music[5].record ? `<section class="part"><h2>Your clearest favourite</h2><button class="tile" data-open="5" aria-label="Something, far ahead on Abbey Road: see the ranking"><img class="haze" src="${cover(music[5].id, 250)}" alt=""><span class="of-it">${art(music[5])}</span><span class="beside">${music[5].songs.slice(0, 3).map((x, n) => `<span class="lead ${n ? "" : "one"}" style="--far:${[100, 46, 40][n]}%">${x}</span>`).join("")}</span></button></section>` : ""}
   <section class="part"><h2>Album of the week</h2><button class="weekly" data-open="${WEEK}"><img src="${cover(music[WEEK].id, 1000)}" alt=""><span><span class="big">${music[WEEK].title}</span><span class="go" data-duel="${WEEK}">Rank it</span></span></button></section>
   ${music[5].record ? `<footer class="end"><span class="big">One last thing:<br>your five favourites</span><button class="go calm" data-soon="The final, to draw">Play the final</button></footer>` : ""}`;
-let lists = false;
+let lists = false, inCovers = false;
 /** The look being tried, also from the address: ?music=bars. */
-const lookNames = ["Mix", "Ring", "Bars", "Top 3", "Shelves", "Lines", "Titles"];
-let look = lookNames.find((n) => n.toLowerCase() === new URLSearchParams(location.search).get("music")) ?? "Mix";
+const lookNames = ["Compact", "Ring", "Bars", "Top 3", "Shelves", "Titles"];
+let look = lookNames.find((n) => n.toLowerCase() === new URLSearchParams(location.search).get("music")) ?? "Compact";
 const looks = (list) => {
   /** In the colour of what one has, not of what comes next: purple until gold. */
   const bar = (m) => (m.played ? `<span class="thin ${m.record ?? ""}" style="--done:${far(m)}"></span>` : "");
   const words = (i) => `<b>${music[i].title}</b><span class="small quiet">${state(music[i])}</span>`;
   const name = (i) => `data-open="${i}" aria-label="${music[i].title}, ${state(music[i])}"`;
   const title = (i) => `<b>${music[i].title}</b>`;
-  const lines = (list) => `<div class="mine slim">${list.map((i) => `<button ${name(i)}>${art(music[i])}<span><b>${music[i].title}</b><span class="small quiet">${music[i].artist}</span>${bar(music[i])}</span></button>`).join("")}</div>`;
-  if (look === "Mix" && !only) {
-    // The first shelf is what one is most likely to go on with; ordered by the closest record, it says so.
-    const going = ["In progress", list.filter((i) => parts.started[1](music[i]))], near = ["Almost there", list.filter((i) => music[i].next).sort((a, b) => music[a].left - music[b].left).slice(0, 8)], fresh = ["To start", list.filter((i) => !music[i].played)];
-    const [title, some] = (by === "next" ? [near, going, fresh] : [going, near, fresh]).find(([, some]) => some.length) ?? ["", []];
-    return `<div class="mix"><div class="mine look3">${some.length ? `<section><h2>${title}</h2><div class="across big-ones">${some.map((i) => `<button ${name(i)}>${art(music[i], 500)}${bar(music[i])}${words(i)}</button>`).join("")}</div></section>` : ""}</div>
-      <h2>${lists ? "All playlists" : "All albums"}</h2>${lines(list)}</div>`;
-  }
+  // The same list whatever the filter: a filter only takes lines away.
+  if (look === "Compact" && !inCovers) return `<div class="mine slim">${list.map((i) => entry(i, about(music[i]), bar(music[i]))).join("")}</div>`;
   const mark = (i) => (!music[i].record ? "" : skins[i] ? `<img src="skins/${skins[i][0]}.svg" alt="" style="transform:${skins[i][1]}">` : `<i class="disc ${music[i].record}"></i>`);
-  if (look === "Bars" || look === "Mix") return `<div class="mine look1 ${look === "Mix" ? "tight" : ""}">${list.map((i) => { const m = music[i]; return `<button ${name(i)}><span class="pic ${m.played ? "barred" : ""}">${art(m, 500)}${bar(m)}</span>${look === "Mix" ? title(i) : `<span class="with">${title(i)}${mark(i)}</span>`}</button>`; }).join("")}</div>`;
+  if (look === "Bars" || look === "Compact") return `<div class="mine look1 ${look === "Compact" ? "tight" : ""}">${list.map((i) => { const m = music[i]; return `<button ${name(i)}><span class="pic ${m.played ? "barred" : ""}">${art(m, 500)}${bar(m)}</span>${look === "Compact" ? title(i) : `<span class="with">${title(i)}${mark(i)}</span>`}</button>`; }).join("")}</div>`;
   if (look === "Ring") return `<div class="mine look1">${list.map((i) => `<button ${name(i)}><span class="pic">${art(music[i], 500)}${music[i].played ? badge(i) : ""}</span>${title(i)}</button>`).join("")}</div>`;
   if (look === "Top 3") return `<div class="mine look2">${list.map((i) => { const m = music[i]; return `<button ${name(i)}><img class="haze" src="${cover(hue(m), 250)}" alt="">${art(m, 500)}<span>${title(i)}${m.played ? `<span class="top">${m.songs.slice(0, 3).map((x, n) => `<span><i>${n + 1}</i>${x}</span>`).join("")}</span>` : `<span class="small quiet">Not started</span>`}</span>${bar(m)}</button>`; }).join("")}</div>`;
   if (look === "Shelves") return `<div class="mine look3">${[["In progress", (m) => m.next && !m.record, "big-ones"], ["Records", (m) => m.record, ""], ["Not started", (m) => !m.next && !m.record, ""]].map(([title, is, size]) => { const some = list.filter((i) => is(music[i])); return some.length ? `<section><h2>${title}</h2><div class="across ${size}">${some.map((i) => `<button ${name(i)}>${art(music[i], 500)}${bar(music[i])}${size ? words(i) : `<b>${music[i].title}</b>${music[i].record ? `<span class="small quiet" style="text-transform:capitalize">${music[i].record}</span>` : ""}`}</button>`).join("")}</div></section>` : ""; }).join("")}</div>`;
-  if (look === "Lines") return lines(list);
   // Three by three: a large cover and two small ones beside it, then the other way round. The large ones are the closest to a record, unless an order was asked for.
   const blocks = Math.floor(list.length / 3), first = by === "title" || by === "artist" ? null : new Set([...list].sort((a, b) => (music[a].left ?? 999) - (music[b].left ?? 999)).slice(0, blocks));
   const large = first && list.filter((i) => first.has(i)), small = first && list.filter((i) => !first.has(i));
@@ -433,13 +423,14 @@ const sought = () => {
     if (title.startsWith(q)) return [i, 0, m.artist]; if (title.includes(q)) return [i, 1, m.artist]; if (plain(m.artist).includes(q)) return [i, 2, m.artist];
     return song < 0 ? null : [i, 3, m.played > 12 ? `${m.songs[song]}, ${nth(song + 1)}` : `With ${m.songs[song]}`];
   }).filter(Boolean).sort((a, b) => a[1] - b[1]);
-  return hits.length ? hits.map(([i, , say]) => line(i, say)).join("") : `<div class="none"><span class="big" style="font-size:26px">No “${safe(seeking.trim())}” in your music</span><button class="go calm" data-everywhere>Search everywhere</button></div>`;
+  return hits.length ? hits.map(([i, rank, say]) => entry(i, rank < 3 ? about(music[i]) : say)).join("") : `<div class="none"><span class="big" style="font-size:26px">No “${safe(seeking.trim())}” in your music</span><button class="go calm" data-everywhere>Search everywhere</button></div>`;
 };
 const found = () => (seeking?.trim() ? sought() : looks(shown()));
 const mine = () => (seeking !== null
   ? `<header class="head seek"><label>${icon("Search")}<input type="search" enterkeyhint="search" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Search my music" placeholder="Title, artist or song" value="${safe(seeking)}"></label><button data-cancel>Cancel</button></header>`
   : `<header class="head"><h1>${lists ? "Playlists" : "Albums"}</h1><span class="tools"><button class="two ${lists ? "lists" : ""}" data-flip aria-label="${lists ? "Show my albums" : "Show my playlists"}"><i></i>${icon("record")}${icon("list")}</button><button class="icon" data-seek aria-label="Search my music">${icon("Search")}</button></span></header>
-  <div class="filters"><button data-only="" class="${only ? "" : "on"}" aria-pressed="${!only}">All</button>${Object.entries(parts).map(([key, [label, is]]) => { return `<button data-only="${key}" class="${only === key ? "on" : ""}" aria-pressed="${only === key}" ${ofKind().some((i) => is(music[i])) ? "" : "disabled"}>${label}</button>`; }).join("")}<button class="by ${by === "last" ? "" : "on"}" data-orders aria-label="Order: ${orders[by][0]}">${icon("order")}</button>
+  <div class="filters"><button data-only="" class="${only ? "" : "on"}" aria-pressed="${!only}">All</button>${Object.entries(parts).map(([key, [label, is]]) => { return `<button data-only="${key}" class="${only === key ? "on" : ""}" aria-pressed="${only === key}" ${ofKind().some((i) => is(music[i])) ? "" : "disabled"}>${label}</button>`; }).join("")}</div>
+  <div class="sort"><button data-orders aria-label="Order: ${orders[by][0]}">${icon("order")}${orders[by][0]}</button>${look === "Compact" ? `<button data-view aria-label="${inCovers ? "Show as a list" : "Show the covers"}">${icon(inCovers ? "rows" : "covers")}</button>` : ""}
     <div class="menu">${Object.entries(orders).map(([key, [label]]) => `<button data-by="${key}">${label}${by === key ? icon("check") : ""}</button>`).join("")}</div></div>`) + `<div class="found">${found()}</div>`;
 const search = () => `<header class="head"><h1>Search</h1></header>
   <button class="field" data-soon="The keyboard opens here, with the last searches above it">${icon("Search")}<span class="quiet">Album, playlist, person</span></button>
@@ -701,7 +692,7 @@ function wonRecord(i, metal) {
 }
 function endOfDose(i) {
   const others = [1, 3, 6, 7, 0, 2, 5].filter((j) => j !== i && (owned.includes(j) || owned.length < 4)).slice(0, 3);
-  onStage(`<div class="middle"><img src="${EYES}" alt="" style="width:120px"><span class="big">Let ${music[i].title} rest</span><span class="quiet">${music[i].played > 12 ? `Your first is ${music[i].songs[0]}` : `${plural(music[i].played, "duel")} so far`}</span><div class="others" style="padding-top:20px">${others.map((j) => `<button data-next="${j}">${sleeve(music[j])}<span class="under"><b>${music[j].title}</b></span></button>`).join("")}</div></div>
+  onStage(`<div class="middle"><img src="${EYES}" alt="" style="width:120px"><span class="big">Let ${music[i].title} rest</span><span class="quiet">${music[i].played > 12 ? `Your first is ${music[i].songs[0]}` : `${plural(music[i].played, "duel")} so far`}</span><div class="others" style="padding-top:20px">${others.map((j) => `<button data-next="${j}">${art(music[j])}<span class="under"><b>${music[j].title}</b></span></button>`).join("")}</div></div>
     <button class="go see">See my ranking</button><button class="plain keep">Keep going</button>`);
   $$("[data-next]", stage).forEach((b) => (b.onclick = () => { offStage(); openDuel(+b.dataset.next); }));
   $(".see", stage).onclick = () => { offStage(); leaveDuel(); openRanking(i); };
@@ -725,7 +716,7 @@ function openRanking(i, whose, still) {
   const orders = { You: own && m.songs, Sofia: i === DISCOVERY && revealed && sofias, Everyone: m.by !== 0 && !m.list && everyone(m), None: m.songs };
   const persons = Object.keys(orders).filter((p) => p !== "None" && orders[p]);
   over.innerHTML = `<div class="hazed"><img class="haze" src="${cover(hue(m), 250)}" alt=""></div><div class="bar">${press("back", "Back", "goback")}${press("more", "More")}</div>
-    <div class="album">${sleeve(m)}<span><h1 style="font-size:${size(m.title, 32) * 0.94}px">${m.title}</h1><span>${m.artist}${m.list ? `, ${m.songs.length} songs` : ""}</span><br><span class="quiet">${own ? state(m) : m.by ? `Ranked by ${m.by}` : m.by === 0 ? "Nobody ranked it yet" : "Not started"}</span></span></div>
+    <div class="album">${art(m)}<span><h1 style="font-size:${size(m.title, 32) * 0.94}px">${m.title}</h1><span>${m.artist}${m.list ? `, ${m.songs.length} songs` : ""}</span><br><span class="quiet">${own ? state(m) : m.by ? `Ranked by ${m.by}` : m.by === 0 ? "Nobody ranked it yet" : "Not started"}</span></span></div>
     ${persons.length > 1 || (!own && persons.length) ? `<div class="across whose">${persons.map((p) => `<button data-p="${p}">${p === "You" ? me(30) : p === "Sofia" ? facing(sofia, 30) : icon("People")}${p}</button>`).join("")}</div>` : ""}<div class="tracks"></div>`;
   foot.innerHTML = `<button class="go">${own ? "Keep ranking" : "Rank it"}</button>${own ? `<button class="send" aria-label="Send my ranking">${icon("send")}</button>` : ""}`;
   const list = $(".tracks", over);
@@ -781,10 +772,12 @@ phone.addEventListener("click", (e) => {
   if (tap("by")) { by = tap("by").by; return draw(); }
   if (tap("only")) {
     const key = tap("only").only, was = $(".filters .on[data-only]"), [left, wide] = [was.offsetLeft, was.offsetWidth - 16];
-    only = only === key ? "" : key; draw();
+    if (only === key) return; only = key; draw(); all[1].scrollTop = 0;
     const is = $(".filters .on[data-only]");
     return void is.animate([{ transform: `translateX(${left - is.offsetLeft}px) scaleX(${wide / (is.offsetWidth - 16)})` }, { transform: "none" }], { duration: 300, easing: "cubic-bezier(.22, 1, .36, 1)", pseudoElement: "::after" });
   }
+  if (tap("more")) { buzz(6); return hold(+tap("more").more); }
+  if (tap("view")) { inCovers = !inCovers; return draw(); }
   if (tap("flip")) {
     lists = !lists;
     if (only && !ofKind().some((i) => parts[only][1](music[i]))) only = "";
@@ -828,7 +821,7 @@ function invitation() {
 }
 const cases = [["", "Every day"], ["alone", "Alone, no news"], ["new", "First opening"], ["link", "Link of a friend"]];
 function play(which) {
-  scene = which; seeking = null; only = ""; by = "last"; lists = false; revealed = false; up = 0; learnt = false;
+  scene = which; seeking = null; only = ""; by = "last"; lists = inCovers = false; revealed = false; up = 0; learnt = false;
   music.splice(0, music.length, ...structuredClone(atFirst));
   owned = [0, 19, 2, 1, 22, 3, 25, 28, 4, 20, 6, 27, 5, 24, 29, 23, 7, 21, 26, 8, 31, 9, 30, 10, 32, 11, 16, 17, 40, 39, 18, 44, 41, 42, 43];
   if (which === "new" || which === "link") music.forEach((m) => { m.record = m.next = m.left = undefined; m.played = 0; });
