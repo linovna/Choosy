@@ -193,6 +193,14 @@ and stops when headphones are unplugged or a call comes. A duel must be as good 
 **A ranking.** Rows of one size, whatever the place: the order says enough, and the numbers of the first three are only bolder. A playlist shows the cover and the artist of each song; an album, whose songs share one cover, only their
 titles. No other column: the rating and the duels of a track are in its detail. The history needs width: it is what the phone shows when it is turned on its side. In Music, a playlist is known by its first four covers.
 
+**People.** One comes for one's friends, so the page is their list, the closest taste first, each with a song that both love, or that divides, and the figure under the words *Same taste*. No tabs, no order to choose: a friend is found by name in the search.
+
+- What waits for an answer is above it, and only then: a request, with "Decline" and "Accept" in sight. Someone who answered my link is the first of the list, with "Reveal" in place of the figure.
+- The map of tastes is a card with its name, and what it says of me in a sentence. It opens the whole map.
+- At the end of the list, people one could get along with: those with friends in common first, then those with the same taste. "Add" is on each one; touched again, it takes the request back.
+- The button at the top adds someone: a field for a name and, before the first letter, a link to send, then the same people. A name that finds nobody offers the link again, since they can play without an account.
+- Without a friend yet: the eyes, "Challenge a friend", then the people one could get along with.
+
 **A person.** Their picture and their name first, large, at the top left, in line: where anyone looks for them, whatever the case, a closed profile included. The name goes up into the bar once it is out of sight.
 
 Then "do we hear the same thing?", in one card that reads as a sentence: *74% of the time, you two prefer the same song*. Under it, one song that both love and one that divides, each under its title in words, with the place each of us gives
