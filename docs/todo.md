@@ -19,6 +19,14 @@ Ce qui existe est dans [`social-rules.md`](social-rules.md). La suite, à cadrer
 - **Le goût de chacun dans une playlist partagée.** Le calcul le trouve déjà
   (`rating_service.py`), mais ne garde que le classement commun.
 
+## Donner envie de revenir
+
+Deux idées de Lino, à cadrer :
+
+- **Le récap de l'année** : ce que chacun a classé et préféré dans l'année, à la façon du Wrapped de Spotify.
+- **S'inspirer de Duolingo** pour faire revenir et rendre l'application addictive : étudier ce qui marche chez eux (série de
+  jours, objectif du jour, rappels) et choisir ce qui convient à Choosy.
+
 ## Interactions à ajouter
 
 - **Duel sur téléphone, choisir ce que l'on écoute** : poser le doigt et le décaler à peine vers la droite lance l'extrait de
