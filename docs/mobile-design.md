@@ -99,11 +99,11 @@ What a borrowing is worth is not that Instagram has it, but what one would do if
 | a swipe between pages | kept | one hand reaches everything |
 | a home page that scrolls | kept, with an end | it asks for [as little as possible](product-vision.md#ranking), and must be good without a friend and without news |
 | the same square for each post | dropped: each thing has its own shape | a duel, a record, an answer and an album do not ask for the same thing |
-| the ring of a story | [being compared](#what-changes-the-most): it would show how far the next record is | a story expires, a ranking goes on: a ring here only makes sense for what is left to finish |
+| the ring of a story | kept at the top of Home, around what is left to finish: it shows how far the next record is | a story expires, a ranking goes on; a touch opens its duel |
 | two touches to like, and to keep | dropped | nothing here is liked; the second touch means "much better" |
 | the comments, in a sheet | dropped, for a ranking whose tracks move from my order to that of a friend | the difference is what one looks at |
 | send, under every post | only on what is mine | the [social rules](social-rules.md#inviting-by-link) |
-| a wall of covers to explore | [being compared](#what-changes-the-most) with lines that have a title | covers are beautiful together, but alone they do not say who ranks them |
+| a wall of covers to explore | kept in Search only, without a word; held, a cover says its name | Music keeps its titles and progress: there, one looks for something precise |
 | holding a picture | kept, with the same menu behind the three dots of the ranking | a gesture is never the only way |
 
 - **On the five pages, a swipe to the side changes page.** One level down, on a ranking, a swipe to the right goes back, as everywhere in iOS. Rows that scroll sideways never change page at their end.
@@ -118,8 +118,8 @@ The duel has no place at the bottom: it takes the whole screen, over any of the 
 
 ## What changes the most
 
-**Home.** The duel fills the first screen, on the music closest to its next record; "Other music" changes it. The first answer counts, and the rest goes on over the whole screen, so that there is one place to
-answer. Then the next records, an answer to reveal, a favourite that stands out, the album of the week, and the final as the end. A part with nothing to say is not there. Earlier directions, [a poster, a
+**Home.** The duel fills the first screen, on the music closest to its next record; the rings above it open the others. The first answer counts, and the rest goes on over the whole screen, so that there is one place to
+answer. Then an answer to reveal, a favourite that stands out, the album of the week, and the final as the end. A part with nothing to say is not there. Earlier directions, [a poster, a
 shelf and a page of the day](mobile/home.html), were set aside.
 
 Each part has a heading, all in one size, then something to look at that is already what it opens: the cover, its record, and beside them what there is to say. A favourite that stands out is seen in three bars, its own far ahead,
@@ -149,17 +149,15 @@ What makes one want another one, without points nor a streak to keep:
 - **Each answer says what it changed**, once the ranking means something: "Up to 1st".
 - **What is at stake is said before**: "First place at stake". Never which of the two is ahead, which would weigh on the choice.
 
-**The bottom of the duel.** Three round buttons, each with its sign and one word: "Undo", only when there is something to undo, "Equal" in the middle as between the two songs, and "Skip".
+**The bottom of the duel.** Three round buttons, each with its sign and one word: "Undo", always in its place and pale when there is nothing to undo, "Equal" in the middle as between the two songs, and "Skip".
 
 Left to test on a real phone: the distances of the swipe, and whether the movement stays smooth.
 
-**Three ideas to compare**, with and without, in [`mobile/compare.html`](mobile/compare.html). Lino decides; what is dropped then leaves the drawing.
+Above them, how far the next record is: a sentence and a short bar, both centred, with nothing at the end of the bar that would pull it to one side. After an answer, the three places around the winner take
+their place, and it climbs there. No record under the duel: Lino tried it with and without.
 
-| Idea | Without | With |
-|---|---|---|
-| the record under the duel | a line shows how far the next record is; after an answer, the three places around the winner take its place, and it climbs there | each duel turns the record and engraves its edge |
-| rings at the top of Home | "Next records", a row of sleeves, and "Other music" under the duel | what is left to finish, closest first; a touch opens its duel; the row of sleeves and "Other music" go |
-| a wall of covers, in Music and Search | sleeves with their title and progress; lines with who ranked what | covers edge to edge without a word; in Music a small ring, then a record, says how far each is; held, a cover says its name |
+**The wall of Search.** Covers edge to edge, some twice as large. Those already in my music have the same corner cut out as on the site (`RankingBadge`, `cover-notch`): a ring for the progress and, in it, the
+last record in its skin. The others stay whole, so the wall also tells what is new.
 
 **The eyes.** On a phone they come only when they have something to say, and leave: at the pause, on the link of a friend, on a page with nothing yet. Never on an answer, which comes too often. The [mascot](brand/mascot.md#intention) is
 a presence that must never be in the way; the site has room for that at all times, a phone has not, and eyes that are always there are no longer seen. The icon of the app already says whose it is.
