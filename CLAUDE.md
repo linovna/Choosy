@@ -122,6 +122,7 @@ Every fact is written in one place. Read the source for your task, not all of th
 | Libraries and versions | `backend/requirements.txt`, `frontend/package.json` |
 | Commands to run and check the app | [`README.md`](README.md) |
 | What is planned | [`docs/todo.md`](docs/todo.md) |
+| The mobile app: its steps, and the rules it follows | [`docs/mobile-plan.md`](docs/mobile-plan.md) |
 | What was done | `git log` |
 | Why a past choice was made, before questioning it | [`docs/adr/`](docs/adr), not needed otherwise |
 

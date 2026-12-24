@@ -12,6 +12,10 @@ Devenir la référence que l'on consulte pour savoir quelle musique est populair
 titres entre eux. Aujourd'hui, la [vision](product-vision.md) s'arrête au goût de chacun et de ses amis : la mettre à jour
 quand ce cap sera cadré.
 
+## Application mobile
+
+Sur iPhone d'abord, puis sur Android : le [plan](mobile-plan.md), étape par étape.
+
 ## Dimension sociale
 
 Ce qui existe est dans [`social-rules.md`](social-rules.md). La suite, à cadrer :
