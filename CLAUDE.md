@@ -123,6 +123,7 @@ Every fact is written in one place. Read the source for your task, not all of th
 | Commands to run and check the app | [`README.md`](README.md) |
 | What is planned | [`docs/todo.md`](docs/todo.md) |
 | The mobile app: its steps, and the rules it follows | [`docs/mobile-plan.md`](docs/mobile-plan.md) |
+| How a screen of the mobile app is thought, and how fast it must be | [`docs/mobile-design.md`](docs/mobile-design.md) |
 | What was done | `git log` |
 | Why a past choice was made, before questioning it | [`docs/adr/`](docs/adr), not needed otherwise |
 

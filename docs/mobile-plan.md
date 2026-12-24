@@ -9,9 +9,11 @@ the same commit. `dev` is merged into the branch at the start of each step.
 ## Rules that hold for every step
 
 - **The web loses nothing.** No feature is removed or simplified there for the sake of the phone.
-- **The logic is shared, the screens are not.** What needs neither a page nor a phone goes to `shared/`. Each app draws its own screens, made
-  for its size and its gestures.
-- **Only what has proved itself on the web comes to the phone.** Its rules are already in [`pages.md`](pages.md) and in the shared code; only its screen is new.
+- **The logic is shared, the screens are not.** What needs neither a page nor a phone goes to `shared/`. The screens of the phone, their gestures and
+  what they show are thought again: [`mobile-design.md`](mobile-design.md) has the principles and the targets of speed.
+- **Only what has proved itself on the web comes to the phone.** Its rules come as they are. What it shows and how it is used are decided again, and a part
+  of it may stay on the web.
+- **No screen is built before Lino has agreed to its drawing.**
 - **The interfaces of the system come first**: navigation, tabs, menus, sheets, sharing, vibrations, text sizes, "reduce motion". Drawn by hand:
   only what makes Choosy itself, the duel, the records, the eyes and the map.
 - **Nothing closes the door to Android.** What only exists on iPhone has its own file, with a place for the other one.
@@ -41,22 +43,26 @@ This step touches files that other branches change. Once finished, propose to Li
 
 It answers one question before the rest is built: does what is special to Choosy run well enough on a phone?
 
+- [ ] The duel is drawn first, in a few ways that differ in their gestures, starting from the trials of the branch `mobile-ui-test`. Lino keeps one or two.
 - [ ] `mobile/`, an Expo app in TypeScript, opens in the iPhone simulator.
 - [ ] The shared code runs on the engine of the app. To check first: `format.ts` counts on `Intl`, of which it may lack a part, such as `RelativeTimeFormat`.
 - [ ] One duel after the other on a real album, as a guest: tap or swipe, "much better", draw, skip, undo.
 - [ ] The previews play one at a time, and one that the server lacks is asked to Deezer by the phone.
-- [ ] Vibrations, the colours of the covers in the background, and the next pair ready before the result ends.
+- [ ] Vibrations, and the colours of the covers in the background.
+- [ ] A choice never waits for the network. Today, `use-duel.ts` waits for the answer of the server before the next pair, which depends on it. Having one pair ahead
+      means that it was chosen without the last answer: measure in `backend/simulations/` what the ranking loses, then let Lino decide. The web can profit from it too.
 - [ ] Two trials, without the pages around them: a record that turns over, and the map of tastes with 1,500 people.
 - [ ] Installed on the iPhone of Lino, against the site of `dev`.
 
-**Done when** Lino has played with it on a real phone, and the swipe, the record and the map have been measured there in a release version: 60 images a second,
-without a visible jump. What falls short is listed, with a way to solve it.
+**Done when** Lino has played with it on a real phone, and the swipe, the record and the map have been measured there in a release version: the
+[targets](mobile-design.md#it-answers-at-once) are reached. What falls short is listed, with a way to solve it.
 
 Lino then decides to go on or not, and writes to Deezer about the [previews](todo.md#conditions-dutilisation-de-deezer). The player stays apart from the rest of the
 app, so that another source of sound can take its place.
 
 ## Step 3: from the first opening to a ranking
 
+- [ ] The drawings of these screens, together, with the way one goes from one to the other: tabs, sheets, what is one touch away.
 - [ ] Try without an account, sign up, sign in, turn a guest into an account, sign out, delete the account.
 - [ ] A session lasts as long as the app is used, instead of 24 hours. It is kept in the protected storage of the phone.
 - [ ] Home, search, import of an album or a playlist, first albums.
@@ -70,13 +76,14 @@ app, so that another source of sound can take its place.
 
 ## Step 4: the others
 
+- [ ] The drawings, as before. The profile and the map of tastes are those that change the most.
 - [ ] Friends, suggestions, profiles, compatibility, shared rankings.
 - [ ] Invitations: a link opens the app when it is there, the site otherwise. An image goes to the stories.
 - [ ] The final, the collection and the skins, the map of tastes, the common ranking of an album, the history.
 - [ ] Blocking and reporting, as on the web. They come from another branch, and are not written here.
 - [ ] Widgets and notifications, if Lino wants them: what they say has to be decided first.
 
-**Done when** each page of [`pages.md`](pages.md) has its screen, or a line there that says why the phone does not have it.
+**Done when** each feature of [`pages.md`](pages.md) has its place on the phone, or a line in [`mobile-design.md`](mobile-design.md) that says why it stays on the web.
 
 ## Step 5: ready for the App Store
 
@@ -99,5 +106,6 @@ The same app. Its own look where the system differs, tests on a modest phone, an
 | When | What |
 |---|---|
 | Step 1 | Agree to one `preview/…` branch on Vercel |
+| Steps 2, 3 and 4 | Choose among the drawings, before the screens are built |
 | Step 2 | Create an Expo account and connect it to the Apple developer account; try the prototype; write to Deezer |
 | Step 5 | Invite the testers, and agree to each version sent to Apple |
