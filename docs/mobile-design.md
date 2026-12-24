@@ -193,8 +193,17 @@ and stops when headphones are unplugged or a call comes. A duel must be as good 
 **A ranking.** Rows of one size, whatever the place: the order says enough, and the numbers of the first three are only bolder. A playlist shows the cover and the artist of each song; an album, whose songs share one cover, only their
 titles. No other column: the rating and the duels of a track are in its detail. The history needs width: it is what the phone shows when it is turned on its side. In Music, a playlist is known by its first four covers.
 
-**A person.** The site gives figures, then lists. The phone answers "do we hear the same thing?": the face, the agreement, the song both love and the one that divides, ready to play. Their five favourites
-come next, one at a time, heard as they pass. Everything else is one level deeper.
+**A person.** The site gives figures, then lists. The phone answers "do we hear the same thing?" with a picture: what we both love in the middle, what each loves alone under their own face, and a light behind each of the two, which overlap
+as much as the tastes do. The closer we are, the more songs there are in the middle. A touch plays a song and says where each of us puts it. It takes the place of the two lists and of the map of songs of the site.
+
+Then their favourites, and all their music in covers, with the record they have on each. Those I ranked too come first and say how much we agree on them; a cover opens the ranking of this person, next to mine. That is the whole page: nothing is behind
+a "See all".
+
+- Two buttons at the top: write to them, on the networks they gave, and the three dots, to remove a friend, block or report.
+- Not a friend yet: the same page, with "Add friend" under the picture. Touched again, it takes the request back.
+- Nothing in common: their face, then one thing to rank too. A closed profile: the face, the name and "Add friend".
+
+To choose, both in the drawing: **us first**, as above, which is proposed since [comparing](product-vision.md#the-social-side) is the heart of the social side; or **them first**, their five favourites as large as the screen, one after the other, then the rest.
 
 **The map of tastes.** The whole screen, opened on me and those around me rather than on everyone. Fingers move it, a person touched comes in a sheet at the bottom while the map stays
 alive behind. The words about niche and mainstream come first, on their own, as something to share.
