@@ -163,12 +163,13 @@ round that keeps them clear on any picture. The site cuts the corner out instead
 Lino agreed to them. Two ways to place the choices are being compared with what was there ([the three of them](mobile/compare.html), or the dashed switch in the drawing):
 
 - *Line*: as before, on one line instead of two: the order, what is shown, and the covers. The first two are a word with an icon, which opens its list; the word turns white when it is not the usual one.
-- *Thumb*: only the title and the glass up there. A small bar above the tabs, where the thumb is, has the button of two states that Lino likes, then one button for what is shown and one for the order, each with its own short list above it.
-  It leaves when one goes down the list, and comes back when one goes up. When something is hidden or in another order, one line above the list says so, and a touch on it shows everything again.
+- *Groups*: no filter at all. The list is sorted by record: before gold first, then gold, platinum, diamond, and what is not started last. The name of a group stays under the title while one goes through it, and a touch folds the group.
+  The order, inside each group, and the covers are on the line of the first one.
 
 In both, what is shown follows the colour of the bars, so that each album is in one place only: not started, before gold, gold, platinum, diamond.
 
-Dropped: albums and playlists as the title with two menus under it, too much in little room; everything behind a touch on the title, which someone new would not find; and one panel with the filter and the order side by side.
+Dropped: albums and playlists as the title with two menus under it, too much in little room; everything behind a touch on the title, which someone new would not find; one panel with the filter and the order side by side;
+and a bar of choices above the tabs, a second menu on top of the first.
 
 The search is in my own music only, albums and playlists together: titles first, then artists, then songs with the place I gave them, and a way to the search of everything when nothing is found. The other button finds an album or a playlist,
 or pastes a link from Deezer.

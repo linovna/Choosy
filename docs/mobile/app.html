@@ -167,17 +167,14 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 .grid b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.25; } .grid .barred::after { content: ""; position: absolute; inset: 60% 0 0; background: linear-gradient(transparent, rgb(10 8 14 / .75)); } .grid .pic .thin { position: absolute; z-index: 1; inset: auto 9px 9px; }
 /* The title of Music never leaves: only what is under it goes up with the list, and fades as it passes. */
 .stays.down .head { translate: 0 0; } .stays.down .head > * { opacity: 1; } .stays .head::after { content: ""; position: absolute; inset: 100% 0 auto; height: 12px; background: linear-gradient(var(--page), transparent); opacity: 0; transition: opacity .2s; pointer-events: none; } .stays.down .head::after { opacity: 1; }
-/* Thumb: up there, its title and what can be done, in glass as Apple draws it. What is shown is chosen under the thumb. */
-.calm .head { height: calc(64px + var(--notch)); } .calm .head h1 { font-size: 32px; } .calm .slim { padding-top: 6px; } .calm .grid { padding-top: 10px; }
 /* Line: the order, then what is shown, each a word that opens its list. White once it is not the usual one. */
 .sort.one { justify-content: flex-start; gap: 22px; height: 44px; margin: 0 0 6px; padding: 0 6px 0 18px; } .sort.one > button { white-space: nowrap; transition: color .2s; } .sort.one > button.set { color: var(--text); } .sort.one > [data-view] { margin-left: auto; }
-/* Only when something is hidden or in another order: what, and a touch to see everything again. */
-.now-on { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 20px; color: var(--quiet); font-size: 15px; font-weight: 600; } .now-on svg { width: 16px; stroke-width: 2.4; }
-.float { position: absolute; z-index: 11; left: 50%; translate: -50% 0; bottom: 94px; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 99px; background: rgb(48 45 55 / .72); backdrop-filter: blur(28px) saturate(1.8); -webkit-backdrop-filter: blur(28px) saturate(1.8); box-shadow: inset 0 .5px 0 rgb(255 255 255 / .28), inset 0 0 0 .5px rgb(255 255 255 / .1), 0 10px 30px rgb(0 0 0 / .4); transition: opacity .25s, translate .3s var(--soft), visibility 0s; }
-.float.away { opacity: 0; visibility: hidden; translate: -50% 20px; transition: opacity .2s, translate .3s var(--soft), visibility 0s .2s; } .float .two { background: none; } .float .two i { background: rgb(255 255 255 / .17); } .float .icon { position: relative; width: 48px; height: 44px; } .float .icon .dot { position: absolute; top: 8px; right: 9px; }
-.float ~ .tryout.higher { bottom: 156px; }
-/* One list for each button, above it. */
-.menu.up { left: 50%; top: auto; bottom: calc(100% + 10px); translate: -50% 0; width: 224px; transform-origin: 50% 100%; } .menu button > span { display: flex; align-items: center; gap: 11px; } .menu button > span svg { width: 20px; } .menu button:disabled { opacity: .38; } .menu button.apart { border-top: 7px solid rgb(0 0 0 / .22); height: 55px; }
+.menu button > span { display: flex; align-items: center; gap: 11px; } .menu button:disabled { opacity: .38; }
+/* Groups: the list itself is sorted by record, so there is nothing to filter. The name of a group stays while one goes through it, and a touch folds it. */
+.pile { padding-bottom: 10px; } .pile-top { position: sticky; z-index: 4; top: calc(56px + var(--notch)); display: flex; align-items: center; height: 46px; padding: 0 6px 0 20px; background: var(--page); } .pile-top:has(.menu.on) { z-index: 6; } .pile-top > button { display: flex; align-items: center; height: 44px; white-space: nowrap; }
+.pile-name { gap: 9px; font-size: 18px; font-weight: 700; } .pile-name svg { width: 17px; stroke-width: 2.4; opacity: .5; transition: rotate .3s var(--soft); } .pile.folded .pile-name svg { rotate: -90deg; } .pile-name .dot { width: 11px; height: 11px; }
+.pile-top [data-menu] { gap: 6px; margin-left: auto; color: var(--quiet); font-size: 14px; font-weight: 600; } .pile-top [data-menu] svg { width: 18px; } .pile-top [data-view] { width: 44px; margin-left: 4px; justify-content: center; color: var(--quiet); } .pile-top [data-view] svg { width: 22px; } .pile-top .menu { left: auto; right: 12px; transform-origin: 80% 0; } .piled .head::after { display: none; }
+.pile .slim, .pile .grid { padding-top: 0; animation: unfold .3s var(--soft); } @keyframes unfold { from { opacity: 0; translate: 0 -8px; } }
 .glass { display: flex; height: 44px; margin-right: 4px; padding: 0 3px; border-radius: 99px; background: rgb(48 45 55 / .66); box-shadow: inset 0 .5px 0 rgb(255 255 255 / .28), inset 0 0 0 .5px rgb(255 255 255 / .1), 0 6px 18px rgb(0 0 0 / .3); } .glass .icon { width: 45px; height: 44px; } .glass svg { width: 23px; height: 23px; }
 .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--metal, var(--purple)); } .dot.platinum { --metal: #e3eaf4; } .newer .menu.new { left: auto; right: 12px; top: calc(var(--notch) + 52px); width: 262px; transform-origin: 90% 0; }
 /* The corners of a cover: a real one has none, a large round makes it an icon. */
@@ -331,7 +328,7 @@ const icons = {
   Home: '<path d="M4 11.5 12 4l8 7.500V20h-5.500v-5h-5v5H4z"/>', Music: '<path d="M5 4v16M10 4v16M14.500 4.600l4.700 15"/>', Search: '<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/>',
   People: '<circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 20c.4-4 2.900-6 6.500-6s6.100 2 6.500 6M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.600 3.500 5.500"/>',
   send: '<path d="M12 15V4M8 7.500 12 3.500l4 4M6 11.500H5V20h14v-8.500h-1"/>', down: '<path d="m6 9 6 6 6-6"/>', back: '<path d="m15 5-7 7 7 7"/>', gear: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
-  cross: '<path d="m6.500 6.500 11 11M17.500 6.500l-11 11"/>', sliders: '<path d="M4 8h9M18 8h2M4 16h2M11 16h9"/><circle cx="15.500" cy="8" r="2.500"/><circle cx="8.500" cy="16" r="2.500"/>', plus: '<path d="M12 5v14M5 12h14"/>', covers: '<path d="M4.500 4.500h6v6h-6zM13.500 4.500h6v6h-6zM4.500 13.500h6v6h-6zM13.500 13.500h6v6h-6z"/>', rows: '<path d="M4 6.500h3M4 12h3M4 17.500h3M10.500 6.500H20M10.500 12H20M10.500 17.500H20"/>',
+ plus: '<path d="M12 5v14M5 12h14"/>', covers: '<path d="M4.500 4.500h6v6h-6zM13.500 4.500h6v6h-6zM4.500 13.500h6v6h-6zM13.500 13.500h6v6h-6z"/>', rows: '<path d="M4 6.500h3M4 12h3M4 17.500h3M10.500 6.500H20M10.500 12H20M10.500 17.500H20"/>',
   record: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="2.500"/>', list: '<path d="M4 6.500h15M4 11.500h15M4 16.500h6"/><circle cx="15.500" cy="18" r="2.300"/><path d="M17.800 18v-6.500"/>', check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>', order: '<path d="M8 5v14M4.500 15.500 8 19l3.500-3.500M16 19V5M12.500 8.500 16 5l3.500 3.500"/>',
   sort: '<path d="M4 7h16M7 12h10M10 17h4"/>', undo: '<path d="M8 5 4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-3"/>', equal: '<path d="M6 9.500h12M6 14.500h12"/>', skip: '<path d="m6 6 7 6-7 6zM17.500 6v12"/>', add: '<circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 20c.4-4 2.900-6 6.500-6s6.100 2 6.500 6M19 6v6M16 9h6"/>', more: '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/>',
 };
@@ -390,8 +387,8 @@ const home = () => `<div class="home-top"></div>${rings()}<section class="first"
   ${music[5].record ? `<footer class="end"><span class="big">One last thing:<br>your five favourites</span><button class="go calm" data-soon="The final, to draw">Play the final</button></footer>` : ""}`;
 let lists = false, inCovers = false;
 /** The top of Music, as it was or in two new ways, also from the address: ?music=before. */
-const lookNames = ["Before", "Line", "Thumb"], asked = lookNames.find((n) => n.toLowerCase() === new URLSearchParams(location.search).get("music"));
-let look = asked ?? "Line";
+const lookNames = ["Before", "Line", "Groups"], asked = lookNames.find((n) => n.toLowerCase() === new URLSearchParams(location.search).get("music"));
+let look = asked ?? "Groups";
 const looks = (list) => {
   /** In the colour of what one has, not of what comes next: purple until gold. */
   const bar = (m) => (m.played ? `<span class="thin ${m.record ?? ""}" style="--done:${far(m)}"></span>` : "");
@@ -421,7 +418,7 @@ const sought = () => {
   }).filter(Boolean).sort((a, b) => a[1] - b[1]);
   return hits.length ? hits.map(([i, rank, say]) => entry(i, rank < 3 ? about(music[i]) : say)).join("") : `<div class="none"><span class="big" style="font-size:26px">No “${safe(seeking.trim())}” in your music</span><button class="go calm" data-everywhere>Search everywhere</button></div>`;
 };
-const found = () => (seeking?.trim() ? sought() : looks(shown()));
+const found = () => (seeking?.trim() ? sought() : look === "Groups" && seeking === null ? grouped() : looks(shown()));
 const view = () => `<button data-view aria-label="${inCovers ? "Show as a list" : "Show the covers"}">${icon(inCovers ? "rows" : "covers")}</button>`;
 const orderMenu = () => `<div class="menu orders">${Object.entries(orders).map(([key, [label]]) => `<button data-by="${key}">${label}${by === key ? icon("check") : ""}</button>`).join("")}</div>`;
 const before = () => `<header class="head"><h1>${lists ? "Playlists" : "Albums"}</h1><span class="tools"><button class="two ${lists ? "lists" : ""}" data-flip aria-label="${lists ? "Show my albums" : "Show my playlists"}"><i></i>${icon("record")}${icon("list")}</button><button class="icon" data-seek aria-label="Search my music">${icon("Search")}</button></span></header>
@@ -429,22 +426,19 @@ const before = () => `<header class="head"><h1>${lists ? "Playlists" : "Albums"}
   <div class="sort"><button data-menu="orders" aria-label="Order: ${orders[by][0]}">${icon("order")}${orders[by][0]}</button>${view()}${orderMenu()}</div>`;
 const dot = (key) => (key && key !== "fresh" ? `<i class="dot ${key}"></i>` : "");
 const both = () => `<button class="two ${lists ? "lists" : ""}" data-flip aria-label="${lists ? "Show my albums" : "Show my playlists"}"><i></i>${icon("record")}${icon("list")}</button>`;
-/** New: nothing up there but the title and what can be done. */
 const add = () => `<div class="menu new"><button data-everywhere>Find an album or a playlist</button><button data-soon="Pastes what was just copied in Deezer">Paste a link from Deezer</button></div>`;
 const act = () => `<span class="glass"><button class="icon" data-seek aria-label="Search my music">${icon("Search")}</button><button class="icon" data-menu="new" aria-label="Add music">${icon("plus")}</button></span>`;
-const calm = () => `<header class="head"><h1>${lists ? "Playlists" : "Albums"}</h1>${act()}${add()}</header>
-  ${only || by !== "last" ? `<button class="now-on" data-reset aria-label="Show everything again">${dot(only)}${Name([only && kept(only)[0], { next: "closest first", title: "by title", artist: "by artist" }[by]].filter(Boolean).join(", "))}${icon("cross")}</button>` : ""}`;
+const topBar = () => `<header class="head"><h1>${lists ? "Playlists" : "Albums"}</h1><span class="tools">${both()}${act()}</span>${add()}</header>`;
 const stepsList = () => [["", ["All", () => true]], ...Object.entries(steps)].map(([key, [label, is]]) => `<button data-only="${key}" ${ofKind().some((i) => is(music[i])) ? "" : "disabled"}><span>${dot(key)}${label}</span>${only === key ? icon("check") : ""}</button>`).join("");
 /** As before, on one line: the order and what is shown side by side, each with its list. */
-const oneLine = () => { const all = `All ${lists ? "playlists" : "albums"}`; return `<header class="head"><h1>${lists ? "Playlists" : "Albums"}</h1><span class="tools">${both()}${act()}</span>${add()}</header>
+const oneLine = () => { const all = `All ${lists ? "playlists" : "albums"}`; return `${topBar()}
   <div class="sort one"><button data-menu="orders" class="${by === "last" ? "" : "set"}" aria-label="Order: ${orders[by][0]}">${icon("order")}${orders[by][0]}</button><button data-menu="steps" class="${only ? "set" : ""}" aria-label="Shown: ${only ? kept(only)[0] : all}">${dot(only) || icon("sort")}${only ? kept(only)[0] : all}</button>${view()}${orderMenu()}<div class="menu steps">${stepsList()}</div></div>`; };
-/** Under the thumb: albums or playlists, then a button for what is shown and one for the order, each with its own list. */
-const thumb = () => `${both()}<button class="icon" data-menu="steps" aria-label="Shown: ${only ? kept(only)[0] : "All"}">${icon("sort")}${only ? dot(only) || '<i class="dot" style="background:var(--text)"></i>' : ""}</button><button class="icon" data-menu="ways" aria-label="Order: ${orders[by][0]}">${icon("order")}</button>
-  <div class="menu up steps">${stepsList()}</div>
-  <div class="menu up ways">${Object.entries(orders).map(([key, [label]]) => `<button data-by="${key}">${label}${by === key ? icon("check") : ""}</button>`).join("")}<button class="apart" data-view><span>${inCovers ? `${icon("rows")}Show as a list` : `${icon("covers")}Show the covers`}</span></button></div>`;
+/** The groups that are folded, and what is in each: what one is at work on first, what one never began last. */
+const folded = new Set(), piles = ["purple", "gold", "platinum", "diamond", "fresh"];
+const grouped = () => piles.map((key) => [key, shown().filter((i) => steps[key][1](music[i]))]).filter(([, some]) => some.length).map(([key, some], n) => `<section class="pile ${folded.has(key) ? "folded" : ""}"><div class="pile-top"><button class="pile-name" data-fold="${key}" aria-expanded="${!folded.has(key)}">${dot(key)}${steps[key][0]}${icon("down")}</button>${n ? "" : `<button data-menu="orders" aria-label="Order: ${orders[by][0]}">${icon("order")}${by === "next" ? "Closest" : orders[by][0]}</button>${view()}${orderMenu()}`}</div>${folded.has(key) ? "" : looks(some)}</section>`).join("");
 const mine = () => (seeking !== null
   ? `<header class="head seek"><label>${icon("Search")}<input type="search" enterkeyhint="search" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Search my music" placeholder="Title, artist or song" value="${safe(seeking)}"></label><button data-cancel>Cancel</button></header>`
-  : look === "Before" ? before() : look === "Line" ? oneLine() : calm()) + `<div class="found">${found()}</div>`;
+  : look === "Before" ? before() : look === "Line" ? oneLine() : topBar()) + `<div class="found">${found()}</div>`;
 const search = () => `<header class="head"><h1>Search</h1></header>
   <button class="field" data-soon="The keyboard opens here, with the last searches above it">${icon("Search")}<span class="quiet">Album, playlist, person</span></button>
   <button class="field" data-soon="Pastes what was just copied in Deezer">${icon("send")}Paste a link from Deezer</button>
@@ -462,11 +456,11 @@ const myself = () => `<header class="head"><span></span>${press("gear", "Setting
 const names = ["Home", "Music", "Search", "People", "Me"], views = [home, mine, search, friends, myself];
 phone.innerHTML = `<main class="pages">${names.map((n) => `<section class="page" aria-label="${n}"></section>`).join("")}</main>
   <nav class="tabs"><i class="here"></i>${names.map((n) => `<button>${n === "Me" ? me(25) : icon(n)}${n}</button>`).join("")}</nav>
-  <section class="over"></section><div class="foot"></div><div class="shade"></div><div class="peek" role="dialog"></div><section class="duel" role="dialog"></section><section class="stage" role="dialog"></section><div class="float away"></div><div class="tryout away"><button data-step="-1" aria-label="Previous look">${icon("back")}</button><span></span><button data-step="1" aria-label="Next look">${icon("back")}</button></div><div class="toast" role="status"></div>`;
+  <section class="over"></section><div class="foot"></div><div class="shade"></div><div class="peek" role="dialog"></div><section class="duel" role="dialog"></section><section class="stage" role="dialog"></section><div class="tryout away"><button data-step="-1" aria-label="Previous look">${icon("back")}</button><span></span><button data-step="1" aria-label="Next look">${icon("back")}</button></div><div class="toast" role="status"></div>`;
 const pages = $(".pages"), all = $$(".page"), tabs = $$(".tabs button"), over = $(".over"), foot = $(".foot"), shade = $(".shade"), peek = $(".peek"), duel = $(".duel"), stage = $(".stage");
 function draw() {
   all[1].classList.toggle("newer", look !== "Before");
-  all[1].classList.add("stays"); all[1].classList.toggle("calm", look === "Thumb"); $(".float").innerHTML = thumb();
+  all[1].classList.add("stays"); all[1].classList.toggle("piled", look === "Groups");
   all.forEach((page, i) => { const y = page.scrollTop; page.innerHTML = views[i](); page.scrollTop = y; });
   drawFirst(); trying();
 }
@@ -478,15 +472,13 @@ const buzz = (ms) => navigator.vibrate?.(ms);
 const width = () => pages.clientWidth, current = () => Math.round(pages.scrollLeft / width());
 const follow = () => { const at = pages.scrollLeft / width(); $(".here").style.transform = `translateX(${at * 100}%)`; tabs.forEach((t, i) => t.setAttribute("aria-current", i === Math.round(at) ? "page" : "false")); trying(); };
 /** Only for the drawing: from one look of Music to the next. */
-/** Under the thumb, and out of the way while one reads down the list. */
-function floating() { if (all[1].classList.contains("down")) $(".float .menu.on")?.classList.remove("on"); $(".float").classList.toggle("away", look !== "Thumb" || current() !== 1 || seeking !== null || all[1].classList.contains("down")); $(".tryout")?.classList.toggle("higher", look === "Thumb"); }
-function trying() { floating(); $(".tryout")?.classList.toggle("away", current() !== 1 || seeking !== null); if ($(".tryout")) $(".tryout span").textContent = look; document.querySelectorAll("[data-look]").forEach((b) => b.classList.toggle("on", b.dataset.look === look)); }
+function trying() { $(".tryout")?.classList.toggle("away", current() !== 1 || seeking !== null); if ($(".tryout")) $(".tryout span").textContent = look; document.querySelectorAll("[data-look]").forEach((b) => b.classList.toggle("on", b.dataset.look === look)); }
 pages.addEventListener("scroll", follow, { passive: true });
 tabs.forEach((tab, i) => (tab.onclick = () => { if (i === current()) all[i].scrollTo({ top: 0, behavior: "smooth" }); else pages.scrollTo({ left: i * width(), behavior: Math.abs(i - current()) === 1 ? "smooth" : "instant" }); }));
 let scrolled = -1000;
 all.forEach((page) => {
   let last = 0;
-  page.addEventListener("scroll", () => { const y = page.scrollTop; scrolled = performance.now(); if (Math.abs(y - last) < 6) return; page.classList.toggle("down", y > last && y > 40); last = y; floating(); }, { passive: true });
+  page.addEventListener("scroll", () => { const y = page.scrollTop; scrolled = performance.now(); if (Math.abs(y - last) < 6) return; page.classList.toggle("down", y > last && y > 40); last = y; }, { passive: true });
 });
 
 /* A mouse drags as a finger does. */
@@ -800,14 +792,19 @@ phone.addEventListener("click", (e) => {
     const is = $(".filters .on[data-only]");
     return void is.animate([{ transform: `translateX(${left - is.offsetLeft}px) scaleX(${wide / (is.offsetWidth - 16)})` }, { transform: "none" }], { duration: 300, easing: "cubic-bezier(.22, 1, .36, 1)", pseudoElement: "::after" });
   }
-  if (tap("reset")) { only = ""; by = "last"; draw(); return void (all[1].scrollTop = 0); }
+  if (tap("fold")) {
+    const key = tap("fold").fold, top = e.target.closest(".pile").offsetTop - $(".stays .head").offsetHeight;
+    folded.has(key) ? folded.delete(key) : folded.add(key); draw();
+    // Folded from its middle, a group leaves its name where the finger is.
+    return void (all[1].scrollTop = Math.min(all[1].scrollTop, top));
+  }
   if (tap("more")) { buzz(6); return hold(+tap("more").more); }
   if (tap("view")) { inCovers = !inCovers; return draw(); }
   if (tap("flip")) {
     lists = !lists;
     if (only && !ofKind().some((i) => kept(only)[1](music[i]))) only = "";
     draw(); all[1].scrollTop = 0;
-    return void $(look === "Thumb" ? ".float .two i" : ".page .two i")?.animate([{ translate: lists ? "0 0" : "41px 0" }, { translate: lists ? "41px 0" : "0 0" }], { duration: 280, easing: "cubic-bezier(.22, 1, .36, 1)" });
+    return void $(".two i")?.animate([{ translate: lists ? "0 0" : "41px 0" }, { translate: lists ? "41px 0" : "0 0" }], { duration: 280, easing: "cubic-bezier(.22, 1, .36, 1)" });
   }
   // The field takes the focus in the touch itself: an iPhone opens its keyboard only then.
   if (tap("seek")) { seeking = ""; draw(); all[1].scrollTop = 0; return $(".seek input").focus(); }
@@ -846,7 +843,7 @@ function invitation() {
 }
 const cases = [["", "Every day"], ["alone", "Alone, no news"], ["new", "First opening"], ["link", "Link of a friend"]];
 function play(which) {
-  scene = which; seeking = null; only = ""; by = "last"; lists = inCovers = false; revealed = false; up = 0; learnt = false;
+  scene = which; seeking = null; only = ""; by = "last"; lists = inCovers = false; folded.clear(); revealed = false; up = 0; learnt = false;
   music.splice(0, music.length, ...structuredClone(atFirst));
   owned = [0, 19, 2, 1, 22, 3, 25, 28, 4, 20, 6, 27, 5, 24, 29, 23, 7, 21, 26, 8, 31, 9, 30, 10, 32, 11, 16, 17, 40, 39, 18, 44, 41, 42, 43];
   if (which === "new" || which === "link") music.forEach((m) => { m.record = m.next = m.left = undefined; m.played = 0; });
