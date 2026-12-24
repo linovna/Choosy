@@ -122,17 +122,27 @@ The duel has no place at the bottom: it takes the whole screen, over any of the 
 answer. Then the next records, an answer to reveal, a favourite that stands out, the album of the week, and the final as the end. A part with nothing to say is not there. Earlier directions, [a poster, a
 shelf and a page of the day](mobile/home.html), were set aside.
 
+Each part has a heading, all in one size, then something to look at that is already what it opens: the cover, its record, and beside them what there is to say. A favourite that stands out is seen in three bars, its own far ahead,
+before a word is read. A sentence alone never opens anything.
+
 **The duel.** A card, almost as large as the screen: one picture cut in two by a seam that leans, a song on each side, its title in the corner. On an album both sides are the same cover, so the cut shows a
 part of it that changes each time, and the choice makes the picture whole again. On a playlist, two covers meet there. The next card already waits behind.
 
+Lino's rule: a touch does not choose, it plays; letting go chooses. So one can listen, change one's mind, or leave without an answer, in a single movement.
+
 | Gesture | What it does |
 |---|---|
-| swipe towards a song | the seam follows the finger, the other song goes dark; let go past "This one", or with a quick flick, it is chosen |
-| swipe further | much better |
-| touch a song | chooses it; touched again while the result shows, much better |
-| hold a song | plays it; a small shift to the other side plays the other one, as the [to-do](todo.md#interactions-à-ajouter) asks; letting go there never votes |
-| move up or down | nothing |
+| put a finger on a cover | plays it: the cover grows and beats, the other goes dark |
+| move over the other cover | plays that one instead |
+| let go over a cover | chooses it: what plays is what is chosen |
+| let go anywhere else | chooses nothing, and the bottom of the screen says so while the finger is down |
+| a quick flick | chooses the side it is thrown to, wherever it started |
+| touch the chosen cover, while the result shows | much better |
 | pull the top strip down, or its arrow | leaves |
+
+A long swipe no longer means "much better": the finger now crosses the screen only to listen. There is no autoplay button either, since the finger asks for the sound. With VoiceOver, a cover offers "Play" and "Choose" apart.
+
+"Much better" is felt in the cover itself: it is struck, rings of light leave the finger like the grooves of a record, the title jumps, and the record below makes a whole turn.
 
 What makes one want another one, without points nor a streak to keep:
 
@@ -140,17 +150,20 @@ What makes one want another one, without points nor a streak to keep:
 - **Each answer says what it changed**, once the ranking means something: "Up to 1st".
 - **What is at stake is said before**: "First place at stake". Never which of the two is ahead, which would weigh on the choice.
 
-"Swipe towards the one you prefer" shows until the first swipe. Undo, "Can't choose" and "Don't know one" stay under the thumb. On Home, the same card is only touched: there, a swipe to the side changes page.
-Left to test on a real phone: the distances of the swipe, whether people find the held finger, and whether the movement stays smooth.
+**The bottom of the duel.** Three round buttons follow the curve of the record, each with its sign and one word: "Undo", "Equal" in the middle as between the two songs, and "Skip". Undo is only there when there is something to
+undo. A finger on a cover puts them all away: the only other thing to do is then to let go there, and choose neither.
 
-**The eyes.** On a phone they come only when they have something to say, and leave: on "much better", at the pause, on the link of a friend, on a page with nothing yet. The [mascot](brand/mascot.md#intention) is
+On Home, the same card answers in the same way, but a finger that moves at once scrolls or changes page. Left to test on a real phone: whether a quick touch chooses too easily, whether the finger hides the title it plays,
+and whether the movement stays smooth.
+
+**The eyes.** On a phone they come only when they have something to say, and leave: at the pause, on the link of a friend, on a page with nothing yet. Never on an answer, which comes too often. The [mascot](brand/mascot.md#intention) is
 a presence that must never be in the way; the site has room for that at all times, a phone has not, and eyes that are always there are no longer seen. The icon of the app already says whose it is.
 
 **The sound.** On a phone it is never sure. The app does not cut the music that someone is already listening to before they ask to hear a preview, says nothing in silent mode unless a preview is touched,
 and stops when headphones are unplugged or a call comes. A duel must be as good without any sound: the title, then the cover, are enough to remember a song one loves.
 
-**A ranking.** The first five, large, as something one is proud of and would show; the others follow, tighter. No columns: the rating and the duels of a track are in its detail, since
-the place says enough. The history needs width: it is what the phone shows when it is turned on its side.
+**A ranking.** Rows of one size, whatever the place: the order says enough, and the numbers of the first three are only bolder. A playlist shows the cover and the artist of each song; an album, whose songs share one cover, only their
+titles. No other column: the rating and the duels of a track are in its detail. The history needs width: it is what the phone shows when it is turned on its side. In Music, a playlist is known by its first four covers.
 
 **A person.** The site gives figures, then lists. The phone answers "do we hear the same thing?": the face, the agreement, the song both love and the one that divides, ready to play. Their five favourites
 come next, one at a time, heard as they pass. Everything else is one level deeper.
