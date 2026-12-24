@@ -156,16 +156,16 @@ Left to test on a real phone: the distances of the swipe, and whether the moveme
 Above them, how far the next record is: a sentence and a short bar, both centred, with nothing at the end of the bar that would pull it to one side. After an answer, the three places around the winner take
 their place, and it climbs there. No record under the duel: Lino tried it with and without.
 
-**The wall of Search.** Covers edge to edge, some twice as large. Those I have begun to rank have the same corner cut out as on the site (`RankingBadge`, `cover-notch`): a ring for the progress and, in it, the
-last record in its skin. The others stay whole, even once in my music.
+**The wall of Search.** Covers edge to edge, some twice as large, and never cut. Those I have begun to rank have a ring over their bottom right corner for the progress and, in it, the last record in its skin, on a dark
+round that keeps them clear on any picture. The site cuts the corner out instead (`cover-notch`): on a wall this tight, whole covers look better. The others have nothing on them, even once in my music.
 
 **The top of Music.** The title says what is shown, albums or playlists, and one button of two states goes from one to the other. Next to it, a search in my own music only, albums and playlists together: titles first,
 then artists, then songs with the place I gave them, and a way to the search of everything when nothing is found. Under them, the filters of the site, without counts: all, in progress, records, not
 started. They are words without a background, the one that is on with a bar under it like the bars of progress, so that the button of two states stays the only round shape up there. The order is at the end of that
 row. All of it holds in the width of a phone, since a side swipe goes to the next page.
 
-**The covers of Music.** The record that came out of its sleeve is dropped there. Seven looks are being compared in the drawing, with the dashed switch above the tabs: the mix below, the notch of the site, the same with a bar on the
-cover, the three first songs of each, shelves by progress, lines, and titles on the covers. Lino decides; the others then leave the drawing. Said so far: the bar is more sober than the notch, and
+**The covers of Music.** The record that came out of its sleeve is dropped there. Seven looks are being compared in the drawing, with the dashed switch above the tabs: the mix below, a ring over the cover, the same with a bar on the
+cover, the three first songs of each, shelves by progress, lines, and titles on the covers. Lino decides; the others then leave the drawing. Said so far: the bar is more sober than the ring, and
 covers all of one size would have no soul. So the lines have their bar under the title; the titles go by three, a large cover for what is closest to a record and two small ones, on one side then the other; the covers
 with a bar have the last record, in its skin, by their title; the cards of the three first songs have a bar at their foot.
 
