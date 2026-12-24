@@ -99,11 +99,11 @@ What a borrowing is worth is not that Instagram has it, but what one would do if
 | a swipe between pages | kept | one hand reaches everything |
 | a home page that scrolls | kept, with an end | it asks for [as little as possible](product-vision.md#ranking), and must be good without a friend and without news |
 | the same square for each post | dropped: each thing has its own shape | a duel, a record, an answer and an album do not ask for the same thing |
-| the ring of a story | dropped, for a record that comes out of its sleeve, black, then in its metal | a story expires, a ranking goes on |
+| the ring of a story | [being compared](#what-changes-the-most): it would show how far the next record is | a story expires, a ranking goes on: a ring here only makes sense for what is left to finish |
 | two touches to like, and to keep | dropped | nothing here is liked; the second touch means "much better" |
 | the comments, in a sheet | dropped, for a ranking whose tracks move from my order to that of a friend | the difference is what one looks at |
 | send, under every post | only on what is mine | the [social rules](social-rules.md#inviting-by-link) |
-| a wall of covers to explore | dropped, for lines with a title | a cover alone does not say who ranks it |
+| a wall of covers to explore | [being compared](#what-changes-the-most) with lines that have a title | covers are beautiful together, but alone they do not say who ranks them |
 | holding a picture | kept, with the same menu behind the three dots of the ranking | a gesture is never the only way |
 
 - **On the five pages, a swipe to the side changes page.** One level down, on a ranking, a swipe to the right goes back, as everywhere in iOS. Rows that scroll sideways never change page at their end.
@@ -125,36 +125,41 @@ shelf and a page of the day](mobile/home.html), were set aside.
 Each part has a heading, all in one size, then something to look at that is already what it opens: the cover, its record, and beside them what there is to say. A favourite that stands out is seen in three bars, its own far ahead,
 before a word is read. A sentence alone never opens anything.
 
-**The duel.** A card, almost as large as the screen: one picture cut in two by a seam that leans, a song on each side, its title in the corner. On an album both sides are the same cover, so the cut shows a
-part of it that changes each time, and the choice makes the picture whole again. On a playlist, two covers meet there. The next card already waits behind.
+**The duel.** A square card, as a cover is, so that no picture loses its proportions: cut in two by a seam that leans one way, then the other, a song on each side, its title in the corner. On an album both sides are the
+same cover, and the choice makes it whole again. On a playlist, two covers meet there. The next card already waits behind.
 
-Lino's rule: a touch does not choose, it plays; letting go chooses. So one can listen, change one's mind, or leave without an answer, in a single movement.
+Lino's rule: a touch plays, a swipe chooses.
 
 | Gesture | What it does |
 |---|---|
-| put a finger on a cover | plays it: the cover grows and beats, the other goes dark |
-| move over the other cover | plays that one instead |
-| let go over a cover | chooses it: what plays is what is chosen |
-| let go anywhere else | chooses nothing, and the bottom of the screen says so while the finger is down |
-| a quick flick | chooses the side it is thrown to, wherever it started |
-| touch the chosen cover, while the result shows | much better |
+| touch a cover | plays it, or stops it; never chooses |
+| swipe towards a song | the seam follows the finger, the other song goes dark; let go past "This one", or with a quick flick, it is chosen |
+| swipe further, or touch the chosen cover while the result shows | much better |
+| move up or down | nothing in the duel; scrolls Home |
 | pull the top strip down, or its arrow | leaves |
 
-A long swipe no longer means "much better": the finger now crosses the screen only to listen. There is no autoplay button either, since the finger asks for the sound. With VoiceOver, a cover offers "Play" and "Choose" apart.
+On Home, the card is swiped in the same way, and the rest goes on over the whole screen; a swipe anywhere else on the page still goes to the next one. With VoiceOver, a cover offers "Play" and "Choose" apart. Left to decide: whether
+the next duel plays by itself once a song was heard.
 
-"Much better" is felt in the cover itself: it is struck, rings of light leave the finger like the grooves of a record, the title jumps, and the record below makes a whole turn.
+"Much better" is felt in the cover itself: it is struck, rings of light leave the finger like the grooves of a record, and the title jumps.
 
 What makes one want another one, without points nor a streak to keep:
 
-- **The record being pressed is under the card.** Each duel turns it and engraves a little more of its edge, in the metal to come.
+- **The next record comes closer** with each duel, in the metal to come.
 - **Each answer says what it changed**, once the ranking means something: "Up to 1st".
 - **What is at stake is said before**: "First place at stake". Never which of the two is ahead, which would weigh on the choice.
 
-**The bottom of the duel.** Three round buttons follow the curve of the record, each with its sign and one word: "Undo", "Equal" in the middle as between the two songs, and "Skip". Undo is only there when there is something to
-undo. A finger on a cover puts them all away: the only other thing to do is then to let go there, and choose neither.
+**The bottom of the duel.** Three round buttons, each with its sign and one word: "Undo", only when there is something to undo, "Equal" in the middle as between the two songs, and "Skip".
 
-On Home, the same card answers in the same way, but a finger that moves at once scrolls or changes page. Left to test on a real phone: whether a quick touch chooses too easily, whether the finger hides the title it plays,
-and whether the movement stays smooth.
+Left to test on a real phone: the distances of the swipe, and whether the movement stays smooth.
+
+**Three ideas to compare**, with and without, in [`mobile/compare.html`](mobile/compare.html). Lino decides; what is dropped then leaves the drawing.
+
+| Idea | Without | With |
+|---|---|---|
+| the record under the duel | a line shows how far the next record is; after an answer, the three places around the winner take its place, and it climbs there | each duel turns the record and engraves its edge |
+| rings at the top of Home | "Next records", a row of sleeves, and "Other music" under the duel | what is left to finish, closest first; a touch opens its duel; the row of sleeves and "Other music" go |
+| a wall of covers, in Music and Search | sleeves with their title and progress; lines with who ranked what | covers edge to edge without a word; in Music a small ring, then a record, says how far each is; held, a cover says its name |
 
 **The eyes.** On a phone they come only when they have something to say, and leave: at the pause, on the link of a friend, on a page with nothing yet. Never on an answer, which comes too often. The [mascot](brand/mascot.md#intention) is
 a presence that must never be in the way; the site has room for that at all times, a phone has not, and eyes that are always there are no longer seen. The icon of the app already says whose it is.

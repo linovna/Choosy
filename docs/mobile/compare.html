@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<!-- Each idea with and without, side by side, both to play with: docs/mobile-design.md. The two phones are app.html with other options. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050407">
+<title>Choosy on the phone: with or without</title>
+<style>
+@font-face { font-family: Bricolage; src: url(bricolage.woff2); font-weight: 200 800; }
+* { box-sizing: border-box; margin: 0; }
+body { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: #050407; color: #fdfcfe; font: 16px/1.35 -apple-system, system-ui, sans-serif; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; } button:focus-visible { outline: 3px solid #c78bff; outline-offset: 2px; }
+nav { display: flex; justify-content: center; gap: 8px; padding: 14px; }
+nav button { height: 44px; padding: 0 18px; border-radius: 99px; background: #1b191f; color: rgb(253 252 254 / .7); white-space: nowrap; } nav .on { background: #fdfcfe; color: #0f0d13; font-weight: 650; }
+main { flex: 1; min-height: 0; display: flex; justify-content: center; gap: 56px; padding: 0 20px 18px; }
+section { display: flex; flex-direction: column; align-items: center; gap: 10px; min-height: 0; }
+header { display: flex; align-items: center; justify-content: space-between; align-self: stretch; gap: 12px; }
+h2 { font: 750 24px/1 Bricolage, system-ui; letter-spacing: -.02em; }
+header button { height: 40px; padding: 0 16px; border-radius: 99px; background: #29272e; } .kept header button { background: #a238ff; font-weight: 650; }
+.phone { position: relative; margin-top: 6px; }
+iframe { position: absolute; top: 0; left: 0; width: 393px; height: 852px; border: 0; border-radius: 52px; outline: 2px solid #35323b; outline-offset: 6px; transform-origin: 0 0; background: #0f0d13; }
+.which { display: none; }
+@media (max-width: 760px) {
+  nav { padding: max(env(safe-area-inset-top), 6px) 8px 6px; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; gap: 4px; } nav button { padding: 0 13px; font-size: 14px; }
+  main { padding: 0; gap: 0; } section { display: none; width: 100%; } section.seen { display: flex; } header { display: none; }
+  .phone { flex: 1; width: 100% !important; height: auto !important; margin: 0; } iframe { width: 100%; height: 100%; border-radius: 0; outline: 0; transform: none !important; }
+  .which { display: flex; } .which button { flex: 1; height: 46px; background: #1b191f; } .which .on { background: #a238ff; font-weight: 650; }
+}
+</style>
+</head>
+<body>
+<nav aria-label="Idea to compare"></nav>
+<div class="which"><button>Without</button><button>With</button></div>
+<main></main>
+<script>
+const ideas = [["record", "Record under the duel", "duel"], ["stories", "Rings on Home", "home"], ["wall", "Wall: Music", "music"], ["wall", "Wall: Search", "search"]];
+/** What was kept so far: the other comparisons are drawn with it. */
+const kept = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+const today = { record: "1", stories: "0", wall: "0" };
+let at = 0, seen = 0;
+const nav = document.querySelector("nav"), main = document.querySelector("main"), which = [...document.querySelectorAll(".which button")];
+nav.innerHTML = [...ideas.map(([, name]) => name), "What I kept"].map((name) => `<button>${name}</button>`).join("");
+const phone = (options, place) => `<div class="phone"><iframe title="The app" src="app.html?${new URLSearchParams({ ...options, at: place })}"></iframe></div>`;
+/** Both phones whole, as large as the window allows. */
+function fit() {
+  const boxes = [...document.querySelectorAll(".phone")], k = Math.min(1, (main.clientHeight - 80) / 852, (innerWidth - 40 - 56 * (boxes.length - 1)) / boxes.length / 393);
+  boxes.forEach((box) => { box.style.width = `${393 * k}px`; box.style.height = `${852 * k}px`; box.firstChild.style.transform = `scale(${k})`; });
+}
+function marks() {
+  const [key] = ideas[at] ?? [];
+  main.querySelectorAll("section").forEach((s, i) => { s.classList.toggle("seen", !key || i === seen); if (!key) return; const on = kept[key] === String(i); s.classList.toggle("kept", on); s.querySelector("header button").textContent = on ? "Kept" : "Keep this one"; });
+  which.forEach((b, i) => b.classList.toggle("on", i === seen));
+  which[0].parentNode.style.visibility = key ? "" : "hidden";
+}
+function draw() {
+  [...nav.children].forEach((b, i) => b.classList.toggle("on", i === at));
+  const idea = ideas[at];
+  main.innerHTML = idea ? ["0", "1"].map((v) => `<section><header><h2>${v === "1" ? "With" : "Without"}</h2><button></button></header>${phone({ ...today, ...kept, [idea[0]]: v }, idea[2])}</section>`).join("") : `<section>${phone({ ...today, ...kept }, "home")}</section>`;
+  if (idea) main.querySelectorAll("header button").forEach((b, i) => (b.onclick = () => { if (kept[idea[0]] === String(i)) delete kept[idea[0]]; else kept[idea[0]] = String(i); history.replaceState(null, "", `#${new URLSearchParams(kept)}`); marks(); }));
+  marks(); fit();
+}
+[...nav.children].forEach((b, i) => (b.onclick = () => { at = i; draw(); }));
+which.forEach((b, i) => (b.onclick = () => { seen = i; marks(); fit(); }));
+addEventListener("resize", fit);
+draw();
+</script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <!-- The mobile app, to try with a finger: docs/mobile-design.md. A drawing with made-up data and no sound: nothing here is used by an app.
+     docs/mobile/compare.html shows its options side by side: ?record=0, ?stories=1, ?wall=1.
      #new shows the first opening, #link the link of a friend, #alone a week without news. -->
 <head>
 <meta charset="utf-8">
@@ -29,6 +30,7 @@ b { font-weight: 650; }
 .cases { display: grid; gap: 8px; }
 .cases button { height: 44px; padding: 0 18px; border-radius: 99px; background: var(--card); font-size: 15px; }
 .cases button.on { background: var(--raised); font-weight: 650; }
+.cases .switch::before { content: "Without: "; color: var(--quiet); } .cases .switch.on::before { content: "With: "; }
 @media (max-width: 700px) {
   body { position: fixed; inset: 0; overflow: hidden; display: block; }
   .cases { display: none; }
@@ -69,35 +71,41 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 .sleeve .disc { position: absolute; top: 3%; left: 0; width: 75.2%; transform: translateX(calc(var(--out) * 33%)); transition: transform .8s var(--soft); }
 .gold { --metal: #f2b93b; --label: #8a5f0b; --shine: .55; } .platinum { --metal: #a7b1bf; --label: #59626f; --shine: .55; } .diamond { --metal: #4fc9f5; --label: #17617d; --shine: .6; }
 
-/* The duel: one picture cut in two by a seam that leans. Everything follows one number, where the seam is: a finger pushes it, a choice throws it to a side. */
+/* The duel: one picture cut in two by a seam that leans. Everything follows one number, where the seam is: a swipe pushes it, a choice throws it to a side. The card is square, as a cover is. */
 @property --seam { syntax: "<number>"; inherits: true; initial-value: 50; }
 @property --slip { syntax: "<length>"; inherits: true; initial-value: 0px; }
-.card { --seam: 50; --slip: 0px; --lean: 16%; position: absolute; inset: 0; border-radius: 30px; overflow: hidden; isolation: isolate; background: var(--page); box-shadow: 0 18px 50px rgb(0 0 0 / .5); transform-origin: 50% 110%; transition: transform .5s cubic-bezier(.3, 1.5, .5, 1), --seam .5s var(--soft), --slip .5s var(--soft), filter .4s; }
-.card.held { transition: --seam .38s cubic-bezier(.3, 1.4, .5, 1), --slip .5s var(--soft); }
-.card.held .side:not(.heard) { filter: brightness(var(--dim, 1)) saturate(var(--dim, 1)); } .card.lit { --dim: .42; }
+.card { container-type: inline-size; --seam: 50; --slip: 0px; --lean: 16%; position: absolute; inset: 0; border-radius: 30px; overflow: hidden; isolation: isolate; background: var(--page); box-shadow: 0 18px 50px rgb(0 0 0 / .5); transform-origin: 50% 110%; transition: transform .5s cubic-bezier(.3, 1.5, .5, 1), --seam .5s var(--soft), --slip .5s var(--soft), filter .4s; }
+.card.held, .card.held .side { transition: none; }
+.card.lit .side:not(.heard) { filter: brightness(.55); }
 .side.heard img { animation: beat .52s ease-in-out infinite alternate; }
 @keyframes beat { to { scale: 1.035; } }
 .card.now { --slip: 12px; }
-.card.next { transform: scale(.93) translateY(-20px); filter: brightness(.45); }
+.card.next { transform: scale(.93) translateY(-26px); filter: brightness(.45); }
 .side { position: absolute; inset: 0; width: 100%; display: block; overflow: hidden; transition: filter .3s; }
 .side:first-child { clip-path: polygon(-1% -1%, calc(var(--seam) * 1% + var(--lean) - 2px) -1%, calc(var(--seam) * 1% - var(--lean) - 2px) 101%, -1% 101%); }
 .side:last-of-type { clip-path: polygon(calc(var(--seam) * 1% + var(--lean) + 2px) -1%, 101% -1%, 101% 101%, calc(var(--seam) * 1% - var(--lean) + 2px) 101%); }
-.side img { position: absolute; inset: -14px 0; width: 100%; height: calc(100% + 28px); object-fit: cover; transform: translateY(calc(var(--slip) * var(--way))) scale(var(--zoom)); transform-origin: var(--at); }
+.side img { position: absolute; inset: -14px 0; width: 100%; height: calc(100% + 28px); object-fit: cover; transform: translateY(calc(var(--slip) * var(--way))) translateZ(0); }
 .side:first-child { --way: -1; } .side:last-of-type { --way: 1; }
 .side::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 100% 62% at 0 0, rgb(10 8 14 / .84), rgb(10 8 14 / .5) 45%, transparent); }
 .side:last-of-type::after { background: radial-gradient(ellipse 100% 62% at 100% 100%, rgb(10 8 14 / .84), rgb(10 8 14 / .5) 45%, transparent); }
 .words { position: absolute; z-index: 1; display: grid; gap: 8px; width: 55%; top: 26px; left: 22px; transform-origin: 0 0; transition: scale .4s var(--soft), opacity .3s; }
-.next .words { opacity: 0; }
 .side:last-of-type .words { top: auto; left: auto; right: 22px; bottom: 26px; text-align: right; transform-origin: 100% 100%; }
 .words .big { text-wrap: wrap; text-shadow: 0 2px 18px rgb(0 0 0 / .45); } .words .small { text-shadow: 0 1px 8px rgb(0 0 0 / .6); }
 .words .note { font-weight: 650; min-height: 24px; opacity: 0; transition: opacity .2s; }
 .side:last-of-type .note { order: -1; }
+/* One card out of two leans the other way: the titles change corner with it. */
+.flip-seam { --lean: -16%; }
+.flip-seam .side:first-child::after { background: radial-gradient(ellipse 100% 62% at 0 100%, rgb(10 8 14 / .84), rgb(10 8 14 / .5) 45%, transparent); }
+.flip-seam .side:last-of-type::after { background: radial-gradient(ellipse 100% 62% at 100% 0, rgb(10 8 14 / .84), rgb(10 8 14 / .5) 45%, transparent); }
+.flip-seam .side:first-child .words { top: auto; bottom: 26px; transform-origin: 0 100%; } .flip-seam .side:first-child .note { order: -1; }
+.flip-seam .side:last-of-type .words { bottom: auto; top: 26px; transform-origin: 100% 0; } .flip-seam .side:last-of-type .note { order: 1; }
+.next .words { opacity: 0; }
 .side.heard .note, .side.won .note { opacity: 1; }
 .side.won .words { scale: 1.12; } .card.now.won { --slip: 0px; }
 .say { position: absolute; z-index: 3; left: 50%; top: 50%; translate: -50% -50%; display: grid; justify-items: center; gap: 8px; padding: 12px 20px; border-radius: 99px; background: rgb(15 13 19 / .78); font-weight: 650; white-space: nowrap; opacity: 0; scale: .8; transition: opacity .18s, scale .35s cubic-bezier(.3, 1.7, .5, 1); pointer-events: none; }
 .say.on { opacity: 1; scale: 1; }
 /* Always in the corner that the chosen title leaves free. */
-.card[data-side="0"] .say { top: 74%; } .card[data-side="1"] .say { top: 26%; }
+.card[data-side="0"] .say { top: 74%; } .card[data-side="1"] .say { top: 26%; } .flip-seam[data-side="0"] .say { top: 26%; } .flip-seam[data-side="1"] .say { top: 74%; }
 .say.strong { background: var(--text); color: var(--page); }
 /* Much better: the cover rings like a record that is struck, from where the finger is. */
 .wave { position: absolute; z-index: 2; left: var(--x); top: var(--y); width: 1500px; height: 1500px; margin: -750px; border-radius: 50%; pointer-events: none; mix-blend-mode: overlay; background: repeating-radial-gradient(circle, transparent 0 13px, #fff 14px 19px, transparent 20px 26px); -webkit-mask: radial-gradient(circle, transparent 34%, #000 58%, #000 66%, transparent 70%); mask: radial-gradient(circle, transparent 34%, #000 58%, #000 66%, transparent 70%); animation: wave 1s cubic-bezier(.15, .6, .4, 1) both; }
@@ -107,18 +115,23 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 @keyframes struck { 0% { transform: scale(1); } 18% { transform: scale(.955); } 50% { transform: scale(1.02); } }
 @keyframes struck-in { 0% { scale: 1; filter: none; } 22% { scale: 1.16; filter: brightness(1.5) saturate(1.5); } }
 @keyframes cards { from { transform: translateY(60px) scale(.9); } }
-@keyframes try { 0%, 100% { --seam: 50; } 30% { --seam: 64; } 70% { --seam: 36; } }
+@keyframes try { 0%, 100% { --seam: 50; transform: none; } 30% { --seam: 62; transform: translateX(-20px) rotate(-2.5deg); } 70% { --seam: 38; transform: translateX(20px) rotate(2.5deg); } }
 .bars { display: inline-flex; gap: 3px; height: 15px; align-items: flex-end; margin-right: 8px; }
 .bars i { width: 3px; height: 100%; background: currentColor; border-radius: 2px; transform-origin: bottom; animation: bar .7s ease-in-out infinite alternate; }
 .bars i:nth-child(2) { animation-delay: -.4s; } .bars i:nth-child(3) { animation-delay: -.2s; }
 @keyframes bar { from { transform: scaleY(.25); } }
 /* Home: what it asks first, then only what has something to say, each in its own shape. */
 .first { padding: calc(var(--notch) + 6px) 8px 0; }
-.first .deck { position: relative; height: calc(100cqh - var(--notch) - 250px); min-height: 330px; }
+.first .deck { position: relative; aspect-ratio: 1; touch-action: pan-y; }
 .first .of { display: flex; align-items: center; justify-content: space-between; padding: 12px 2px 0 14px; }
 .first .of button { height: 48px; padding: 0 12px; font-weight: 650; }
 .home-top { position: sticky; z-index: 5; top: 0; height: 0; } .home-top::before { content: ""; display: block; height: var(--notch); background: var(--page); }
 .part { padding: 34px 0 0; }
+/* What is left to finish, in a row at the top: the ring is how far the next record is, a touch opens its duel. */
+.rings { gap: 14px; padding: calc(var(--notch) + 8px) 16px 14px; } .rings + .first { padding-top: 0; }
+.ring { flex: none; width: 74px; text-align: center; font-size: 13px; transition: scale .3s var(--soft); } .ring:active { scale: .94; }
+.ring > i { display: block; width: 74px; height: 74px; margin-bottom: 6px; padding: 4px; border-radius: 50%; background: conic-gradient(var(--metal) calc(var(--done) * 100%), rgb(255 255 255 / .17) 0); } .ring .art { width: 100%; border-radius: 50%; border: 3px solid var(--page); }
+.ring > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pressing { gap: 6px; padding: 0 20px; }
 .pressing button { flex: none; width: 168px; }
 .pressing button, .stock button, .wall button, .others button { align-self: start; }
@@ -145,6 +158,11 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 .kind button { flex: 1; height: 44px; text-align: center; border-radius: 99px; font-weight: 600; color: var(--quiet); }
 .kind .on { background: var(--raised); color: var(--text); }
 .stock { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 8px; padding: 0 8px 0 20px; }
+.wall-of { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-flow: dense; gap: 2px; } .wall-of button { position: relative; } .wall-of .art { width: 100%; height: 100%; } .wall-of button:active { filter: brightness(.7); }
+.wall-of .large { grid-area: span 2 / span 2; } .wall-of .large.right { grid-column: 2 / span 2; }
+.wall-of.lists { grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 10px; } .wall-of.lists .art { border-radius: 14px; }
+/* How far it is, without a word: a ring that fills up, then its record. */
+.mark { position: absolute; right: 6px; bottom: 6px; width: 24px; height: 24px; border-radius: 50%; background: conic-gradient(var(--metal) calc(var(--done) * 100%), rgb(255 255 255 / .3) 0); display: grid; place-items: center; box-shadow: 0 1px 6px rgb(0 0 0 / .5); } .mark::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--page); } .mark.whole::before { width: 6px; height: 6px; }
 .stock button, .pressing button { transition: scale .3s var(--soft); } .stock button:active, .pressing button:active { scale: .96; }
 .field { display: flex; align-items: center; gap: 10px; margin: 2px 20px 10px; width: calc(100% - 40px); height: 54px; padding: 0 18px; border-radius: 18px; background: var(--raised); }
 .row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 8px 20px; min-height: 76px; }
@@ -181,22 +199,30 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 
 .duel { position: absolute; z-index: 30; inset: 0; visibility: hidden; overflow: hidden; background: var(--page); clip-path: inset(var(--t) var(--r) var(--b) var(--l) round 14px); transition: clip-path .42s var(--soft), translate .3s var(--soft), visibility 0s .42s; }
 .duel.on { visibility: visible; clip-path: inset(0 round 0); transition-delay: 0s; }
-.duel .deck { position: absolute; inset: calc(var(--notch) + 66px) 10px 160px; touch-action: none; cursor: grab; }
+.duel { --s: min(100cqw - 20px, 100cqh - var(--notch) - 286px); --rest: 190px; --top: calc(var(--notch) + 60px + max(0px, (100cqh - var(--notch) - 60px - var(--rest) - var(--s)) / 2)); }
+.duel .deck { position: absolute; top: var(--top); left: calc(50% - var(--s) / 2); width: var(--s); height: var(--s); touch-action: none; cursor: grab; }
 .duel.on .card.enter { animation: cards .6s var(--soft); } .duel.on .card.hint { animation: try 1.5s .7s ease-in-out; }
 /* The record being pressed: each duel engraves a little more of it, and turns it. */
-.press { position: absolute; left: 50%; bottom: -526px; width: 660px; height: 660px; margin-left: -330px; border-radius: 50%; background: conic-gradient(from calc(var(--turn) * 1deg), rgb(255 255 255 / .16), transparent 9% 41%, rgb(255 255 255 / .16) 50%, transparent 59% 91%, rgb(255 255 255 / .16)), repeating-radial-gradient(circle, #221f28 0 3px, #15131a 3px 6px); transition: --turn .9s var(--soft); }
+.press { position: absolute; left: 50%; bottom: -470px; width: 660px; height: 660px; margin-left: -330px; border-radius: 50%; background: conic-gradient(from calc(var(--turn) * 1deg), rgb(255 255 255 / .16), transparent 9% 41%, rgb(255 255 255 / .16) 50%, transparent 59% 91%, rgb(255 255 255 / .16)), repeating-radial-gradient(circle, #221f28 0 3px, #15131a 3px 6px); transition: --turn .9s var(--soft); }
 @property --turn { syntax: "<number>"; inherits: true; initial-value: 0; }
 .press svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; } .press circle { stroke-width: 6; stroke: rgb(255 255 255 / .14); } .press .done { stroke: var(--metal, #a238ff); stroke-linecap: round; transition: stroke-dasharray .7s var(--soft); filter: drop-shadow(0 0 7px var(--metal, #a238ff)); }
 .duel .strip { position: absolute; z-index: 2; inset: 0 0 auto; height: calc(var(--notch) + 56px); padding: var(--notch) 8px 0; display: flex; align-items: center; justify-content: space-between; touch-action: none; }
 .duel .strip .to { text-align: center; font-weight: 600; flex: 1; }
-/* What else can be answered, on the curve of the record. A finger on a cover puts it away: there is then only one other thing to do. */
-.low { position: absolute; z-index: 2; inset: auto 0 0; height: 124px; }
-.low button { position: absolute; bottom: 22px; left: calc(50% + var(--at) * 1px); width: 88px; margin-left: -44px; display: grid; justify-items: center; gap: 5px; font-size: 13px; font-weight: 600; transition: opacity .2s, translate .35s var(--soft), scale .35s cubic-bezier(.3, 1.7, .5, 1); }
-.low button.draw { bottom: 34px; }
+/* What else can be answered, on the curve of the record. */
+.low { position: absolute; z-index: 2; inset: auto 0 0; height: 150px; }
+.low button { position: absolute; bottom: 44px; left: calc(50% + var(--at) * 1px); width: 88px; margin-left: -44px; display: grid; justify-items: center; gap: 5px; font-size: 13px; font-weight: 600; transition: opacity .2s, scale .35s cubic-bezier(.3, 1.7, .5, 1); }
+.low button.draw { bottom: 58px; }
 .low button span { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: #38343f; box-shadow: inset 0 .5px 0 rgb(255 255 255 / .3); } .low button:active span { background: #55505e; }
 .low .undo:disabled { opacity: 0; scale: .5; }
-.low .away { position: absolute; inset: 40px 20px auto; text-align: center; font-weight: 600; opacity: 0; scale: .92; color: var(--quiet); transition: opacity .2s, scale .3s var(--soft), color .2s; pointer-events: none; }
-.duel.asking .low button { opacity: 0; translate: 0 30px; pointer-events: none; } .duel.asking .away { opacity: 1; scale: 1; } .duel.asking.off .away { color: var(--text); scale: 1.12; }
+/* Without the record: how far the next one is, in a line, and in its place, for the time of an answer, what it changed in the ranking. */
+.goal, .climb { display: none; }
+.no-record .press { display: none; }
+.no-record .duel { --rest: 240px; --s: min(100cqw - 20px, 100cqh - var(--notch) - 316px); }
+.no-record .low button { bottom: 30px; } .no-record .low button span { width: 58px; height: 58px; }
+.no-record .goal, .no-record .climb { position: absolute; top: calc(var(--top) + var(--s) + 18px); left: calc(50% - var(--s) / 2); width: var(--s); height: 118px; display: grid; align-content: center; transition: opacity .25s, translate .35s var(--soft); }
+.goal { gap: 10px; text-align: center; } .goal .run { display: flex; align-items: center; } .goal .track-line { flex: 1; height: 8px; border-radius: 9px; background: linear-gradient(var(--metal, var(--purple)) 0 0) 0 / calc(var(--done) * 100%) 100% no-repeat rgb(255 255 255 / .16); transition: background-size .7s var(--soft); } .goal .disc { flex: none; width: 38px; margin-left: -4px; }
+.climb { opacity: 0; translate: 0 14px; overflow: hidden; pointer-events: none; } .climbing .climb { opacity: 1; translate: 0 0; } .climbing .goal { opacity: 0; translate: 0 -14px; }
+.climb span { display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 16px; border-radius: 12px; color: var(--quiet); white-space: nowrap; } .climb b { width: 24px; font-variant-numeric: tabular-nums; } .climb .up { position: relative; z-index: 1; background: var(--text); color: var(--page); font-weight: 650; }
 .icon.on { color: #c78bff; }
 
 /* What takes the whole screen: a record, the end of a dose, an answer, the first opening. */
@@ -292,13 +318,19 @@ const sleeve = (m) => { const done = m.record ? 1 : m.next ? Math.max(0.12, 1 - 
 const record = (i, say = state(music[i])) => `<button data-open="${i}">${sleeve(music[i])}<span class="under"><b>${music[i].title}</b><span class="small quiet">${say}</span></span></button>`;
 const line = (i, say, n = "") => `<button class="row" data-open="${i}">${n}${art(music[i])}<span><b>${music[i].title}</b><br><span class="small quiet">${say}</span></span></button>`;
 
+/* What is being compared: docs/mobile/compare.html shows each idea with and without. */
+const asked = new URLSearchParams(location.search);
+const options = { record: asked.get("record") !== "0", stories: asked.get("stories") === "1", wall: asked.get("wall") === "1" };
+const far = (m) => (m.next ? Math.max(0.05, 1 - m.left / 34) : m.record ? 1 : 0);
+const rings = () => { const list = owned.filter((i) => music[i].next).sort((a, b) => music[a].left - music[b].left); return list.length ? `<div class="across rings">${list.map((i) => `<button class="ring" data-duel="${i}" aria-label="${music[i].title}, ${state(music[i])}"><i class="${music[i].next}" style="--done:${far(music[i])}">${art(music[i])}</i><span>${music[i].title}</span></button>`).join("")}</div>` : ""; };
+const wall = (list, large = {}, marked) => `<div class="wall-of ${marked && lists ? "lists" : ""}">${list.map((i, n) => { const m = music[i]; return `<button class="${large[n] ?? ""}" data-open="${i}" aria-label="${m.title}, ${m.artist}">${art(m, 500)}${marked && (m.record || m.next) ? `<i class="mark ${m.record ? `whole ${m.record}` : m.next}" style="--done:${m.record ? 1 : far(m)}"></i>` : ""}</button>`; }).join("")}</div>`;
+
 /* The pages. */
 let scene = "", revealed = false, up = 0;
 const started = () => owned.filter((i) => music[i].next && i !== up);
 const alone = () => scene === "alone";
-const home = () => `<div class="home-top"></div>
-  <section class="first"></section>
-  ${started().length ? `<section class="part"><h2>Next records</h2><div class="across pressing">${started().map((i) => record(i)).join("")}</div></section>` : ""}
+const home = () => `<div class="home-top"></div>${options.stories ? rings() : ""}<section class="first"></section>
+  ${started().length && !options.stories ? `<section class="part"><h2>Next records</h2><div class="across pressing">${started().map((i) => record(i)).join("")}</div></section>` : ""}
   ${alone() || revealed ? "" : `<section class="part"><h2>Sofia answered you</h2><button class="tile" data-reveal><img class="haze" src="${cover(music[DISCOVERY].id, 250)}" alt=""><span class="sleeve">${art(music[DISCOVERY])}<span class="pair">${facing(sofia, 52)}${me(52)}</span></span><span class="beside"><span>Do you hear the same thing?</span><span class="pill">Reveal</span></span></button></section>`}
   ${music[5].record ? `<section class="part"><h2>Your clearest favourite</h2><button class="tile" data-open="5" aria-label="Something, far ahead on Abbey Road: see the ranking"><img class="haze" src="${cover(music[5].id, 250)}" alt="">${sleeve(music[5])}<span class="beside">${music[5].songs.slice(0, 3).map((x, n) => `<span class="lead ${n ? "" : "one"}" style="--far:${[100, 46, 40][n]}%">${x}</span>`).join("")}</span></button></section>` : ""}
   <section class="part"><h2>Album of the week</h2><button class="weekly" data-open="${WEEK}"><img src="${cover(music[WEEK].id, 1000)}" alt=""><span><span class="big">${music[WEEK].title}</span><span class="go" data-duel="${WEEK}">Rank it</span></span></button></section>
@@ -306,12 +338,12 @@ const home = () => `<div class="home-top"></div>
 let lists = false;
 const mine = () => `<header class="head"><h1>Music</h1>${press("sort", "Order and filter")}</header>
   <div class="kind"><button class="${lists ? "" : "on"}" data-kind="">Albums</button><button class="${lists ? "on" : ""}" data-kind="1">Playlists</button></div>
-  <div class="stock">${owned.filter((i) => !!music[i].list === lists).map((i) => record(i)).join("")}</div>`;
+  ${options.wall ? wall(owned.filter((i) => !!music[i].list === lists), lists ? {} : { 0: "large" }, true) : `<div class="stock">${owned.filter((i) => !!music[i].list === lists).map((i) => record(i)).join("")}</div>`}`;
 const search = () => `<header class="head"><h1>Search</h1></header>
   <button class="field" data-soon="The keyboard opens here, with the last searches above it">${icon("Search")}<span class="quiet">Album, playlist, person</span></button>
   <button class="field" data-soon="Pastes what was just copied in Deezer">${icon("send")}Paste a link from Deezer</button>
-  <h2 style="padding-top:22px">Ranked a lot</h2>${[12, 13, 14, 7, 9, 10].map((i) => line(i, `${music[i].artist}<br>${owned.includes(i) ? "In your music" : `Ranked by ${music[i].by}`}`)).join("")}
-  <h2 style="padding-top:22px">Nobody ranked it yet</h2>${line(15, "Air")}`;
+  ${options.wall ? `<div style="height:12px"></div>${wall([12, 13, 14, 7, 9, 10, 15, 8, 11, 0, 2, 3, 6, 4, 1], { 0: "large", 7: "large right" })}` : `<h2 style="padding-top:22px">Ranked a lot</h2>${[12, 13, 14, 7, 9, 10].map((i) => line(i, `${music[i].artist}<br>${owned.includes(i) ? "In your music" : `Ranked by ${music[i].by}`}`)).join("")}
+  <h2 style="padding-top:22px">Nobody ranked it yet</h2>${line(15, "Air")}`}`;
 const friends = () => alone()
   ? `<header class="head"><h1>People</h1></header><div class="end" style="padding-top:110px"><img src="${EYES}" alt=""><span class="big" style="font-size:34px">Who hears it<br>like you?</span>${music[5].record ? `<span class="quiet">Send Abbey Road, your best ranking</span>` : ""}<button class="go" data-soon="The share menu of the iPhone">Challenge a friend</button></div>`
   : `<header class="head"><h1>People</h1>${press("add", "Add a friend")}</header>
@@ -373,85 +405,73 @@ let moved = false;
 }
 
 /* A card: two songs, one seam. The next one waits behind, so that an answer never waits. */
-const SLIP = 8;
-/** Of an album, a part of its cover that changes each time: the same picture is never seen twice in a row. */
-const FRAMES = [["50% 40%", 1], ["22% 30%", 1.35], ["78% 62%", 1.45], ["50% 18%", 1.6], ["30% 80%", 1.4], ["70% 30%", 1.25]];
+const SLIP = 8, CHOOSE = 80, STRONG = 160;
 const known_ = (m) => (m.all ??= [...m.songs]);
 const pairAt = (m, t) => { const all = known_(m), n = all.length, x = (t * 2) % n, y = (x + 1 + (t % 3)) % n; return (t % 2 ? [y, x] : [x, y]).map((i) => all[i]); };
-const letters = (title) => Math.round(Math.min(46, 330 / Math.max(...title.split(/[ /]/).map((w) => w.length)), title.length > 24 ? 34 : 46));
+const letters = (title) => Math.round(Math.min(46, 330 / Math.max(...title.split(/[ /]/).map((w) => w.length)), title.length > 24 ? 30 : 44));
 function card(m, t, extra) {
-  const [at, zoom] = m.list ? FRAMES[0] : FRAMES[t % FRAMES.length];
-  return `<article class="card ${extra}" style="--at:${at};--zoom:${zoom}">${pairAt(m, t).map((song) => `<button class="side" aria-label="${song.replace(/"/g, "&quot;")}" style="background:url(${cover(m.list ? albumOf(song).id : m.id, 250)}) center / cover"><img src="${cover(m.list ? albumOf(song).id : m.id, 1000)}" alt=""><span class="words"><span class="big" style="font-size:${letters(song)}px">${song}</span>${m.list ? `<span class="small">${albumOf(song).artist}</span>` : ""}<span class="note"></span></span></button>`).join("")}<span class="say"></span></article>`;
+  return `<article class="card ${t % 2 ? "flip-seam" : ""} ${extra}">${pairAt(m, t).map((song) => `<button class="side" aria-label="${song.replace(/"/g, "&quot;")}" style="background:url(${cover(m.list ? albumOf(song).id : m.id, 250)}) center / cover"><img src="${cover(m.list ? albumOf(song).id : m.id, 1000)}" alt=""><span class="words"><span class="big" style="font-size:${(letters(song) / 3.55).toFixed(1)}cqw">${song}</span>${m.list ? `<span class="small">${albumOf(song).artist}</span>` : ""}<span class="note"></span></span></button>`).join("")}<span class="say"></span></article>`;
 }
 const says = (card, words = "", strong = false) => { const say = $(".say", card); if (words) say.textContent = words; say.classList.toggle("on", !!words); say.classList.toggle("strong", strong); };
-/** A finger on a cover plays it; over the other one, that one plays. What plays is what letting go chooses, and outside of the covers nothing does. A flick goes where it is thrown.
-    `wait` is for a page that scrolls: a finger that moves at once is not listening. */
-function gestures(deck, { choose, again, wait = 0, asking }) {
-  let from, timer, settle, lit, last, at;
+/** A touch plays a song, or stops it, and never chooses. A swipe chooses the side it goes to: far, or fast; further, it is much better. Up and down belong to the page. */
+function gestures(deck, { choose, again }) {
+  let from, way, last;
   const top = () => $(".card.now", deck);
-  const light = (side) => {
-    const c = top();
-    if (side !== lit) { lit = side; if (side !== undefined) buzz(6); }
-    c.classList.add("held"); c.classList.remove("hint", "enter"); c.classList.toggle("lit", side !== undefined);
-    c.style.setProperty("--seam", side === undefined ? 50 : side ? 36 : 64);
-    $$(".side", c).forEach((x, i) => { if (x.classList.toggle("heard", i === side) && !$(".note .bars", x)) $(".note", x).innerHTML = bars; });
-    asking?.(true, side);
+  const lean = (c, x) => {
+    const share = Math.max(-1, Math.min(1, x / 190));
+    c.style.transform = x ? `translateX(${x * 0.3}px) rotate(${x * 0.03}deg)` : "";
+    c.style.setProperty("--seam", x ? 50 - share * 34 : "");
+    $$(".side", c).forEach((s, i) => { const lost = Math.max(0, i ? -share : share); s.style.filter = x ? `brightness(${1 - lost * 0.75}) saturate(${1 - lost * 0.8})` : ""; });
   };
-  /** The cover under the finger. A little further is needed to change than to stay, so that the seam never trembles. */
-  const under = (e) => {
-    const box = deck.getBoundingClientRect(), x = (e.clientX - box.left) / box.width, y = (e.clientY - box.top) / box.height;
-    at = [x, y];
-    if (x < -0.05 || x > 1.05 || y < 0 || y > 1) return;
-    const past = x - (0.66 - 0.32 * y);
-    return Math.abs(past) < 0.04 && lit !== undefined ? lit : past > 0 ? 1 : 0;
+  const hear = (side) => {
+    const c = top(), on = !$$(".side", c)[side].classList.contains("heard");
+    buzz(6);
+    c.classList.remove("hint", "enter"); c.classList.toggle("lit", on);
+    $$(".side", c).forEach((s, i) => { s.classList.toggle("heard", on && i === side); $(".note", s).innerHTML = on && i === side ? bars : ""; });
   };
-  const rest = () => {
-    clearTimeout(timer); clearTimeout(settle);
-    const c = top();
-    if (from && c && !c.classList.contains("won")) { c.classList.remove("held", "lit"); c.style.transform = ""; c.style.setProperty("--seam", ""); $$(".side", c).forEach((x) => { x.classList.remove("heard"); $(".note", x).textContent = ""; }); }
-    from = lit = undefined;
-    asking?.(false);
-  };
+  const rest = () => { const c = top(); if (from && c && !c.classList.contains("won")) { c.classList.remove("held"); lean(c, 0); says(c); } from = way = undefined; };
+  const where = (e) => { const box = deck.getBoundingClientRect(), part = (n) => Math.max(0, Math.min(1, n)); return [part((e.clientX - box.left) / box.width), part((e.clientY - box.top) / box.height)]; };
   deck.addEventListener("pointerdown", (e) => {
     const c = top();
     if (!c || from || e.button) return;
-    under(e);
-    if (c.classList.contains("won")) return again?.(at);
-    from = { x: e.clientX, y: e.clientY, k: phone.getBoundingClientRect().width / phone.offsetWidth, late: performance.now() - scrolled < 300 };
+    if (c.classList.contains("won")) return again?.(where(e));
+    from = { x: e.clientX, y: e.clientY, k: phone.getBoundingClientRect().width / phone.offsetWidth, side: $$(".side", c).indexOf(e.target.closest(".side")), step: 0 };
     last = { x: e.clientX, t: e.timeStamp, v: 0 };
-    const start = () => { try { deck.setPointerCapture(e.pointerId); } catch {} light(under(e)); };
-    if (wait) timer = setTimeout(start, from.late ? 400 : wait); else start();
   });
   deck.addEventListener("pointermove", (e) => {
     if (!from) return;
-    const x = (e.clientX - from.x) / from.k, y = (e.clientY - from.y) / from.k;
-    if (wait && !from.on) { if (lit === undefined) { if (Math.hypot(x, y) > SLIP) rest(); return; } from.on = true; }
+    const x = (e.clientX - from.x) / from.k, y = (e.clientY - from.y) / from.k, c = top();
+    if (!way && Math.hypot(x, y) > SLIP) {
+      way = Math.abs(x) > Math.abs(y) ? "x" : "y";
+      if (way === "x") { try { deck.setPointerCapture(e.pointerId); } catch {} c.classList.remove("hint", "enter"); c.classList.add("held"); }
+    }
+    if (way !== "x") return;
     e.stopPropagation();
     if (e.timeStamp > last.t) last = { x: e.clientX, t: e.timeStamp, v: ((e.clientX - last.x) / from.k / (e.timeStamp - last.t)) * 0.6 + last.v * 0.4 };
-    const here = under(e);
-    clearTimeout(settle);
-    if (here !== undefined && Math.abs(x) > 26 && Math.abs(last.v) > 0.6) { light(last.v > 0 ? 1 : 0); settle = setTimeout(() => from && light(here), 120); } else light(here);
-    top().style.transform = `translate(${x * 0.09}px, ${y * 0.05}px) rotate(${x * 0.014}deg)`;
+    lean(c, x);
+    c.dataset.side = x > 0 ? 1 : 0;
+    const step = Math.abs(x) > STRONG ? 2 : Math.abs(x) > CHOOSE ? 1 : 0;
+    if (step !== from.step) { from.step = step; if (step) buzz(step === 2 ? 22 : 10); says(c, ["", "This one", "Much better"][step], step === 2); }
   });
   deck.addEventListener("pointerup", (e) => {
     if (!from) return;
-    // On Home, a finger that comes and goes before the sound does has still let go over a cover.
-    const side = wait && lit === undefined && !from.on ? (from.late ? undefined : under(e)) : lit;
+    const x = (e.clientX - from.x) / from.k, { side } = from, swipe = way === "x";
+    const flick = Math.abs(x) > 30 && Math.abs(last.v) > 0.5 && Math.sign(last.v) === Math.sign(x) && e.timeStamp - last.t < 90;
+    if (swipe && (Math.abs(x) > CHOOSE || flick)) { from = way = undefined; return choose(x > 0 ? 1 : 0, { strong: Math.abs(x) > STRONG, at: where(e) }); }
+    const still = !way;
     rest();
-    if (side !== undefined) choose(side, at);
+    if (still && side >= 0) hear(side);
   });
   deck.addEventListener("pointercancel", rest);
-  // Once it plays, the page under it no longer scrolls.
-  deck.addEventListener("touchmove", (e) => { if (lit !== undefined && e.cancelable) e.preventDefault(); }, { passive: false });
   // With the keyboard, or a screen reader.
-  deck.addEventListener("click", (e) => { const side = $$(".side", top()).indexOf(e.target.closest(".side")); if (e.detail === 0 && side >= 0) choose(side); });
+  deck.addEventListener("click", (e) => { const side = $$(".side", top()).indexOf(e.target.closest(".side")); if (e.detail === 0 && side >= 0) hear(side); });
 }
 function drawFirst() {
   const box = $(".first"), m = music[up];
-  box.innerHTML = `<div class="deck">${card(m, m.turn ?? 0, "now")}</div><div class="of"><span><b>${m.title}</b><br><span class="small quiet">${state(m)}</span></span><button>Other music</button></div>`;
-  // The first answer opens the duels over the whole screen. A finger that moves at once scrolls, or goes to another page.
-  gestures($(".deck", box), { wait: 150, choose: (side) => openDuel(up, $(".deck", box), { side }) });
-  $(".of button", box).onclick = () => { const list = owned.filter((i) => music[i].next || i === 6 || owned.length < 6); up = list[(list.indexOf(up) + 1) % list.length]; draw(); };
+  box.innerHTML = `<div class="deck">${card(m, m.turn ?? 0, "now")}</div><div class="of"><span><b>${m.title}</b><br><span class="small quiet">${state(m)}</span></span>${options.stories ? "" : "<button>Other music</button>"}</div>`;
+  // The first answer opens the duels over the whole screen. On the card a swipe chooses; anywhere else it goes to another page.
+  gestures($(".deck", box), { choose: (side, how) => openDuel(up, $(".deck", box), { side, how }) });
+  if ($(".of button", box)) $(".of button", box).onclick = () => { const list = owned.filter((i) => music[i].next || i === 6 || owned.length < 6); up = list[(list.indexOf(up) + 1) % list.length]; draw(); };
 }
 
 /* The duel, full screen. */
@@ -459,7 +479,7 @@ const close = () => { [shade, peek].forEach((x) => x.classList.remove("on")); };
 /** Whether a cover was ever chosen: how to is written until then. */
 let learnt = false;
 const leaveDuel = () => { duel.classList.remove("on"); duel.style.translate = ""; draw(); if (over.classList.contains("on")) openRanking(+over.dataset.i, over.dataset.whose, true); };
-function openDuel(i, element, { side, then } = {}) {
+function openDuel(i, element, { side, how, then } = {}) {
   const m = music[i], undo = [];
   let count = 0, timer, busy = false, asking = null, spun = 0;
   const a = (element ?? phone).getBoundingClientRect(), b = phone.getBoundingClientRect(), k = b.width / phone.offsetWidth;
@@ -467,14 +487,20 @@ function openDuel(i, element, { side, then } = {}) {
   const now = () => m.turn ?? 0, arc = 330 - 6, whole = 2 * Math.PI * arc, seen = (70 / 360) * whole;
   duel.innerHTML = `<img class="haze" src="${cover(m.id, 250)}" alt=""><div class="press ${m.next ?? ""}"><svg viewBox="0 0 660 660"><circle cx="330" cy="330" r="${arc}" transform="rotate(-125 330 330)" stroke-dasharray="${seen} ${whole}"/><circle class="done" cx="330" cy="330" r="${arc}" transform="rotate(-125 330 330)"/></svg></div>
     <div class="deck">${card(m, now() + 1, "next")}${card(m, now(), "now enter")}</div>
+    <div class="goal"><div class="run"><i class="track-line"></i><i class="disc"></i></div><span class="g"></span></div><div class="climb"></div>
     <div class="strip">${press("down", "Back")}<span class="to"><span class="t"></span><br><span class="small quiet stake"></span></span><span class="icon"></span></div>
-    <div class="low"><button class="undo" style="--at:-116"><span>${icon("undo")}</span>Undo</button><button class="draw" style="--at:0"><span>${icon("equal")}</span>Equal</button><button class="skip" style="--at:116"><span>${icon("skip")}</span>Skip</button><span class="away">Let go here to choose neither</span></div>`;
+    <div class="low"><button class="undo" style="--at:-116"><span>${icon("undo")}</span>Undo</button><button class="draw" style="--at:0"><span>${icon("equal")}</span>Equal</button><button class="skip" style="--at:116"><span>${icon("skip")}</span>Skip</button></div>`;
   const deck = $(".deck", duel);
   const tell = () => {
-    $(".t", duel).textContent = then ? (m.artist ? m.title : "Which one?") : state(m);
+    $(".t", duel).textContent = then ? (m.artist ? m.title : "Which one?") : options.record ? state(m) : m.title;
+    $(".goal", duel).className = `goal ${m.next ?? m.record ?? ""}`;
+    $(".g", duel).textContent = then ? `${Math.max(0, 5 - count)} more` : state(m);
+    $(".goal .disc", duel).hidden = !!then;
+    $(".track-line", duel).style.setProperty("--done", m.next ? Math.max(0.03, 1 - m.left / 34) : then ? count / 5 : m.record ? 1 : 0.03);
+    if (!busy) duel.classList.remove("climbing");
     const pair = pairAt(m, now()), best = m.songs.indexOf(pair[0]) + m.songs.indexOf(pair[1]);
     // What is at stake, never which of the two is ahead.
-    if (!busy) $(".stake", duel).textContent = !learnt ? "Hold to listen, let go to choose" : m.played > 12 && best === 1 ? "First place at stake" : m.played > 12 && best <= 5 ? "Two of your favourites" : then ? "" : m.title;
+    if (!busy) $(".stake", duel).textContent = !learnt ? "Tap to listen, swipe to choose" : m.played > 12 && best === 1 ? "First place at stake" : m.played > 12 && best <= 5 ? "Two of your favourites" : then || !options.record ? "" : m.title;
     $(".undo", duel).disabled = !undo.length;
     $(".done", duel).setAttribute("stroke-dasharray", `${seen * (m.next ? Math.max(0.03, 1 - m.left / 34) : then ? count / 5 : m.record ? 1 : 0.03)} ${whole}`);
     $(".press", duel).style.setProperty("--turn", now() * 47 + (busy ? 24 : 0) + spun * 360);
@@ -512,9 +538,17 @@ function openDuel(i, element, { side, then } = {}) {
     c.classList.add("loved"); $(".say", c).insertAdjacentHTML("beforebegin", '<i class="wave"></i><i class="wave"></i>');
     says(c, "Much better", true); tell();
   };
+  /** The winner among its neighbours, coming from where it was. Only after the answer: it would weigh on the choice before. */
+  const climb = (song, was) => {
+    const at = m.songs.indexOf(song), first = Math.max(0, Math.min(m.songs.length - 3, at - 1)), rows = m.songs.slice(first, first + 3), box = $(".climb", duel);
+    box.innerHTML = rows.map((x, n) => `<span class="${x === song ? "up" : ""}"><b>${first + n + 1}</b>${x}</span>`).join("");
+    duel.classList.add("climbing");
+    const by = Math.min(3, was - at) * 38;
+    if (by) [...box.children].forEach((row, n) => { const mine = rows[n] === song, y = mine ? by : first + n > at ? -38 : 0; if (y) row.animate([{ transform: `translateY(${y}px)` }, { transform: "none" }], { duration: 620, delay: 120, fill: "backwards", easing: "cubic-bezier(.3,1.3,.5,1)" }); });
+  };
   /** So close to a record, the pause waits for it. */
   const near = () => { m.wasNear = m.next && m.left <= DOSE + 2 && m.left > 1; };
-  const answer = (side) => {
+  const answer = (side, { strong, at: spot } = {}) => {
     if (busy) return;
     busy = true; asking = side; keep(); buzz(10); learnt = true;
     const c = $(".card.now", deck), pair = pairAt(m, now()), [w, l] = [pair[side], pair[1 - side]];
@@ -532,15 +566,14 @@ function openDuel(i, element, { side, then } = {}) {
     sides[side].classList.add("won");
     const place = m.songs.indexOf(w) + 1, up = at + 1 - place;
     $(".note", sides[side]).textContent = m.played > 12 && !then ? (up > 0 ? `Up to ${nth(place)}` : `Stays ${nth(place)}`) : "";
-    says(c, "Much better?");
-    tell();
-    timer = setTimeout(go, 1050, side);
+    if (options.record) $$(".note", c).forEach((n, k) => k !== side && (n.textContent = "")); else $$(".note", c).forEach((n) => (n.textContent = ""));
+    sides.forEach((x) => { x.style.filter = ""; x.classList.remove("heard"); });
+    if (strong) strongly(c, spot); else { says(c, "Much better?"); tell(); }
+    if (m.played > 12 && !then) climb(w, at);
+    timer = setTimeout(go, strong ? 1200 : 1100, side);
   };
-  gestures(deck, {
-    choose: answer,
-    again: (at) => { if (busy && asking !== null) { const side = asking; strongly($(".card.now", deck), at); clearTimeout(timer); timer = setTimeout(go, 1000, side); } },
-    asking: (on, side) => { duel.classList.toggle("asking", on); duel.classList.toggle("off", on && side === undefined); },
-  });
+  gestures(deck, { choose: answer, again: (at) => { if (busy && asking !== null) { const side = asking; strongly($(".card.now", deck), at); clearTimeout(timer); timer = setTimeout(go, 1000, side); } } });
+  document.onkeydown = (e) => { const side = ["ArrowLeft", "ArrowRight"].indexOf(e.key); if (side >= 0 && duel.classList.contains("on") && !stage.classList.contains("on")) answer(side); };
   $(".draw", duel).onclick = () => { if (busy) return; keep(); near(); m.played++; count++; if (m.next) m.left--; go(); };
   $(".skip", duel).onclick = () => { if (busy) return; keep(); following(); show(); };
   $(".undo", duel).onclick = () => { clearTimeout(timer); const { turn, ...was } = undo.pop(); Object.assign(m, was, { turn }); count = Math.max(0, count - 1); again(); };
@@ -555,7 +588,7 @@ function openDuel(i, element, { side, then } = {}) {
   tell(); close();
   duel.offsetWidth;
   duel.classList.add("on");
-  if (side !== undefined) { $(".card.now", deck).classList.remove("enter"); setTimeout(() => answer(side), 160); }
+  if (side !== undefined) { $(".card.now", deck).classList.remove("enter"); setTimeout(() => answer(side, how), 160); }
   else if (!learnt) $(".card.now", deck).classList.replace("enter", "hint");
 }
 
@@ -629,7 +662,7 @@ function openRanking(i, whose, still) {
 /* Held, a cover shows what can be done with it. The three dots of its ranking open the same menu. */
 function hold(i) {
   const m = music[i], own = m.played > 0;
-  peek.innerHTML = `${art(m, 500)}<div><button data-rank><b>${own ? "Keep ranking" : "Rank it"}</b></button><button data-see>See the ranking</button>${own ? '<button data-soon="The share menu of the iPhone, with your link">Send my ranking</button>' : ""}</div>`;
+  peek.innerHTML = `${art(m, 500)}<span style="text-align:center"><b>${m.title}</b><br><span class="quiet">${m.artist}, ${state(m)[0].toLowerCase()}${state(m).slice(1)}</span></span><div><button data-rank><b>${own ? "Keep ranking" : "Rank it"}</b></button><button data-see>See the ranking</button>${own ? '<button data-soon="The share menu of the iPhone, with your link">Send my ranking</button>' : ""}</div>`;
   $("[data-rank]", peek).onclick = () => openDuel(i, $(".art", peek));
   $("[data-see]", peek).onclick = () => { close(); openRanking(i); };
   shade.classList.add("on"); peek.classList.add("on");
@@ -639,7 +672,7 @@ peek.onclick = (e) => { if (e.target === peek) close(); };
 let held = false;
 {
   let timer, spot;
-  pages.addEventListener("pointerdown", (e) => { held = false; const target = e.target.closest("[data-open]"); if (!target) return; spot = [e.clientX, e.clientY]; timer = setTimeout(() => { held = true; buzz(12); hold(+target.dataset.open); }, 420); });
+  pages.addEventListener("pointerdown", (e) => { held = false; const target = e.target.closest("[data-open], .ring"); if (!target) return; spot = [e.clientX, e.clientY]; timer = setTimeout(() => { held = true; buzz(12); hold(+(target.dataset.open ?? target.dataset.duel)); }, 420); });
   phone.addEventListener("pointermove", (e) => { if (spot && Math.hypot(e.clientX - spot[0], e.clientY - spot[1]) > 8) clearTimeout(timer); });
   ["pointerup", "pointercancel"].forEach((t) => addEventListener(t, () => clearTimeout(timer)));
   phone.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -651,7 +684,7 @@ phone.addEventListener("click", (e) => {
   const target = e.target.closest("[data-duel], [data-soon], [data-reveal], [data-with], [data-open]");
   if (!target) return;
   const { duel: d, soon: s, reveal: r, with: w, open: o } = target.dataset;
-  if (d) openDuel(+d, target.closest(".weekly"));
+  if (d) openDuel(+d, target.closest(".weekly") ?? $(".art", target));
   else if (s) soon(s);
   else if (r !== undefined) reveal();
   else if (w) openRanking(+w, "Sofia");
@@ -684,13 +717,19 @@ function play(which) {
   if (which === "link") owned = [DISCOVERY], up = DISCOVERY;
   offStage(); duel.classList.remove("on"); over.classList.remove("on"); close();
   draw(); pages.scrollTo(0, 0); all.forEach((p) => (p.scrollTop = 0));
-  document.querySelectorAll(".cases button").forEach((b, i) => b.classList.toggle("on", cases[i][0] === which));
+  document.querySelectorAll("[data-case]").forEach((b, i) => b.classList.toggle("on", cases[i][0] === which));
   if (which === "new") firstOpening();
   if (which === "link") invitation();
 }
-document.querySelector(".cases").innerHTML = cases.map(([k, n]) => `<button data-case="${k}">${n}</button>`).join("");
-document.querySelectorAll(".cases button").forEach((b) => (b.onclick = () => play(b.dataset.case)));
+document.querySelector(".cases").innerHTML = cases.map(([k, n]) => `<button data-case="${k}">${n}</button>`).join("") + "<br>" + [["record", "record under the duel"], ["stories", "rings on Home"], ["wall", "wall of covers"]].map(([k, n]) => `<button class="switch" data-option="${k}">${n}</button>`).join("");
+document.querySelectorAll("[data-case]").forEach((b) => (b.onclick = () => play(b.dataset.case)));
+const dress = () => { phone.classList.toggle("no-record", !options.record); document.querySelectorAll("[data-option]").forEach((b) => { b.classList.toggle("on", options[b.dataset.option]); b.setAttribute("aria-pressed", options[b.dataset.option]); }); };
+document.querySelectorAll("[data-option]").forEach((b) => (b.onclick = () => { options[b.dataset.option] = !options[b.dataset.option]; dress(); leaveDuel(); }));
+dress();
 play(location.hash.slice(1)); follow();
+// Where a comparison opens.
+if (asked.get("at") === "duel") openDuel(0);
+if (["music", "search"].includes(asked.get("at"))) requestAnimationFrame(() => pages.scrollTo(width() * (asked.get("at") === "music" ? 1 : 2), 0));
 addEventListener("hashchange", () => play(location.hash.slice(1)));
 const fit = () => (phone.style.zoom = Math.min(1, innerHeight / 890));
 addEventListener("resize", fit); fit();
