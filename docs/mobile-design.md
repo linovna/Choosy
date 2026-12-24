@@ -159,15 +159,20 @@ their place, and it climbs there: Lino loves this short animation, it stays. No 
 **The wall of Search.** Covers edge to edge, some twice as large, and never cut. Those I have begun to rank have a ring over their bottom right corner for the progress and, in it, the last record in its skin, on a dark
 round that keeps them clear on any picture. The site cuts the corner out instead (`cover-notch`): on a wall this tight, whole covers look better. The others have nothing on them, even once in my music.
 
-**The top of Music.** Two lines, being compared with the three they replace ([before and after](mobile/compare.html), or the dashed switch in the drawing). The title is the choice: "Albums" and "Playlists" side by side, the one that is shown
-in white. Then one word for what is shown and one for the order, each with its menu. A filter is rarely used, and a whole row of them was too much.
+**The top of Music.** Nothing but the title, the search and the button that adds music, these two in one piece of glass as Apple draws the buttons of the top of a screen; Lino agreed to them. Before, three lines of choices were up there;
+two lines, with albums and playlists as the title and a menu for the filter and for the order, were still too much for Lino. Two ways to move the choices elsewhere are being compared with what was there ([the three of them](mobile/compare.html), or the dashed switch in
+the drawing):
+
+- *Title*: a touch on the title opens a panel with all the choices, albums or playlists first. The calmest page, but one more touch to go to the playlists, and nothing says what the title hides but a small arrow.
+- *Thumb*: a small bar of glass above the tabs, where the thumb is: the button of two states that Lino likes, and one that opens the same panel. It leaves when one goes down the list, and comes back when one goes up.
+
+The panel stays open while one chooses, and the list changes behind it. When something is hidden or in another order, one line above the list says so, and a touch on it shows everything again; otherwise there is no such line.
 What is shown follows the colour of the bars, so that each album is in one place only: not started, before gold, gold, platinum, diamond. "In progress" and "Records" were not clear: an album in gold on its way to platinum is both.
 
-At the right, the search and the button that adds music, in one piece of glass as Apple draws the buttons of the top of a screen; Lino agreed to them. The search is in my own music only, albums and playlists together: titles first,
-then artists, then songs with the place I gave them, and a way to the search of everything when nothing is found. The other button finds an album or a playlist, or pastes a link from Deezer. All of it holds in the width of a phone,
-since a side swipe goes to the next page.
+The search is in my own music only, albums and playlists together: titles first, then artists, then songs with the place I gave them, and a way to the search of everything when nothing is found. The other button finds an album or a playlist,
+or pastes a link from Deezer.
 
-The button of two states that did the work of the title was liked too: it is kept aside with its icons, an [album](brand/aside/kind-album.svg) and a [playlist](brand/aside/kind-playlist.svg), here and in the design system.
+The icons of an [album](brand/aside/kind-album.svg) and of a [playlist](brand/aside/kind-playlist.svg) are kept aside, here and in the design system with the button of two states, in case it is not chosen.
 
 **The corners of a cover.** Nearly square, as a real one is: 4 px in a line, 6 px among the covers of Music. A large round cuts the picture and makes it look like the icon of an app. What is touched stays round: the two are told apart at once. The card of
 the duels keeps its own corners, since it is held and thrown.
