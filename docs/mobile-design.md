@@ -159,14 +159,22 @@ their place, and it climbs there: Lino loves this short animation, it stays. No 
 **The wall of Search.** Covers edge to edge, some twice as large, and never cut. Those I have begun to rank have a ring over their bottom right corner for the progress and, in it, the last record in its skin, on a dark
 round that keeps them clear on any picture. The site cuts the corner out instead (`cover-notch`): on a wall this tight, whole covers look better. The others have nothing on them, even once in my music.
 
-**The top of Music.** The title says what is shown, albums or playlists, and one button of two states goes from one to the other. Next to it, a search in my own music only, albums and playlists together: titles first,
-then artists, then songs with the place I gave them, and a way to the search of everything when nothing is found. Under them, the filters of the site, without counts: all, in progress, records, not
-started. They are words without a background, the one that is on with a bar under it like the bars of progress, so that the button of two states stays the only round shape up there. The order is written in
-words under them and, at the other end of that line, a button shows the same list in covers. All of it holds in the width of a phone, since a side swipe goes to the next page.
+**The top of Music.** Two lines, being compared with the three they replace ([before and after](mobile/compare.html), or the dashed switch in the drawing). The title is the choice: "Albums" and "Playlists" side by side, the one that is shown
+in white. Then one word for what is shown and one for the order, each with its menu. A filter is rarely used, and a whole row of them was too much.
+What is shown follows the colour of the bars, so that each album is in one place only: not started, before gold, gold, platinum, diamond. "In progress" and "Records" were not clear: an album in gold on its way to platinum is both.
+
+At the right, the search and the button that adds music, in one piece of glass as Apple draws the buttons of the top of a screen; Lino agreed to them. The search is in my own music only, albums and playlists together: titles first,
+then artists, then songs with the place I gave them, and a way to the search of everything when nothing is found. The other button finds an album or a playlist, or pastes a link from Deezer. All of it holds in the width of a phone,
+since a side swipe goes to the next page.
+
+The button of two states that did the work of the title was liked too: it is kept aside with its icons, an [album](brand/aside/kind-album.svg) and a [playlist](brand/aside/kind-playlist.svg), here and in the design system.
+
+**The corners of a cover.** Nearly square, as a real one is: 4 px in a line, 6 px among the covers of Music. A large round cuts the picture and makes it look like the icon of an app. What is touched stays round: the two are told apart at once. The card of
+the duels keeps its own corners, since it is held and thrown.
 
 **The lines of Music.** As compact as in Deezer, which Lino gave as an example: a small cover, the title, the artist or the number of songs, the bar of progress, and three dots for what else can be done. The page is the same
 whatever the filter, which only takes lines away: an earlier version opened on a shelf of large covers and changed its shape with each filter, and the filters were hard to understand. The button of the order turns
-the lines into covers, three to a row, with the bar on them. Five other looks can still be compared in the drawing, with the dashed switch above the tabs; they leave once Lino has decided.
+the lines into covers, three to a row, with the bar on them. Lino chose it among seven looks.
 
 **No record behind a cover.** Nowhere in the app: a cover is shown alone. A record is only seen for itself, in its ring or on the screen that gives it.
 
