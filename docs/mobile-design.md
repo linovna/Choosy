@@ -74,14 +74,14 @@ app starts from it.
 
 ## The shape of the app
 
-**It opens on a duel.** Not on a list of what could be ranked: the question is there, on the ranking that deserves it most, or on the mix once it exists. One touch
-changes the music, none is needed to play. The home page of the site becomes the choice of what to play next, a sheet over the duel.
+**It opens on a home page**, not on a duel: Lino's decision, on 2026-12-24. The two minutes above still hold, so that page has one duty before all others: a duel is one touch
+away, under the thumb, on music that needs no choosing. It is not the home page of the site made narrower: that one lists eight kinds of things, this one has a single subject.
 
 Three places at the bottom, and the search next to them, where iOS puts it:
 
 | Place | What it is | What it gathers from the site |
 |---|---|---|
-| **Play** | the duel | Home, Duel, Final, the album of the week, the end of a dose |
+| **Home** | what to rank now | Home, the final, the album of the week, who answered my link |
 | **Music** | my rankings, as a shelf | Your music, Playlist, Album by everyone, History, Track by track |
 | **People** | those who hear like me | Friends, Profile, Compatibility, Invitations, the map |
 | Search | one field for everything | Search, Import, Import from a Deezer profile, Add friends |
@@ -93,10 +93,19 @@ My picture, at the top, opens what is mine: profile, records and skins, settings
 - **Two levels at most** under each place. Beyond, it is a sheet over what one was looking at, so that one never wonders how to come back.
 - **Whose ranking it is replaces the tabs of a ranking**: mine, a friend's, ours, everyone's. That is what people compare. The charts are one level deeper.
 
-Rejected so far: the site's home as the first place, since it asks for a choice before giving anything; and a feed to scroll, which shows a lot and has nothing ranked, when
-the app exists to ask for [as little as possible](product-vision.md#ranking).
+The duel has no place at the bottom: it takes the whole screen, over any of the three, and gives back the page it came from.
+
+Rejected: a feed to scroll, which shows a lot and has nothing ranked, when the app exists to ask for [as little as possible](product-vision.md#ranking).
 
 ## What changes the most
+
+**Home.** Three directions, to try in [`mobile/home.html`](mobile/home.html):
+
+| | The idea | What it risks |
+|---|---|---|
+| **One at a time** | a single cover fills the screen like a poster, with the reason why it is there; the next ones wait beside it | one never sees what one has |
+| **The shelf** | all one's records stand on a shelf under the thumb, by their spine; sliding along it takes them out one by one, pulling one up starts it | a gesture to discover, so a button does the same; beyond fourteen records, the others only slide in at the ends |
+| **Today** | a short page that changes each day and ends: a question already asked, the friend who answered, the album of the week | closest to the page of the site; on a day without news, nearly empty |
 
 **The duel.** Two tracks of an album have the same cover: on the site, the same picture shows twice, and takes most of the page. On a phone it is there once, behind, and
 the two titles are what one sees, very large, each in its half. Two covers only when they differ. The thumb does everything without moving: listen, choose, insist. The rest, draw, skip
@@ -117,7 +126,7 @@ alive behind. The words about niche and mainstream come first, on their own, as 
 
 **Records and skins.** One at a time, as large as the screen, to turn with the finger; the metal catches the light as the phone tilts. The whole collection is behind it.
 
-**The first minute.** The app opens on a duel between two songs that everyone knows: no welcome, no explanation, no account. After a few, it asks which albums one knows by heart, to touch, not to type. The
+**The first minute.** Before there is anything to put on a home page, the app shows a duel between two songs that everyone knows: no welcome, no explanation, no account. After a few, it asks which albums one knows by heart, to touch, not to type. The
 account is only offered when there is something to keep.
 
 ## What stays on the site
@@ -128,7 +137,7 @@ The formulas of the maths and their figures, sorting one's music by columns, com
 
 | Question | Why it matters | Proposed |
 |---|---|---|
-| Does the app open on a duel? | everything else follows from it | yes, without sound until the first touch |
+| Which home page? | it gives its character to the app | the shelf: everything one has, under one thumb |
 | Signing in with Apple | an email and a password are the longest typing of the app | yes, next to the email: it changes the accounts on the server |
 | Which notifications? | useful, or uninstalled | only what a person did: an answer to my link, a friend request |
 | Dark only, as on the site? | the covers bring the colour, and it is the character of Choosy | yes |
