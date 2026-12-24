@@ -160,8 +160,9 @@ their place, and it climbs there. No record under the duel: Lino tried it with a
 last record in its skin. The others stay whole, even once in my music.
 
 **The top of Music.** The title says what is shown, albums or playlists, and one button of two states goes from one to the other. Next to it, a search in my own music only, albums and playlists together: titles first,
-then artists, then songs with the place I gave them, and a way to the search of everything when nothing is found. Under them, the filters of the site with their counts, in progress, records, not started: a touch
-puts one on, another takes it off. The order is the last button of that row. All of it holds in the width of a phone, since a side swipe goes to the next page.
+then artists, then songs with the place I gave them, and a way to the search of everything when nothing is found. Under them, the filters of the site with their counts: all, in progress, records, not
+started. They are words without a background, the one that is on with a bar under it like the bars of progress, so that the button of two states stays the only round shape up there. The order is at the end of that
+row. All of it holds in the width of a phone, since a side swipe goes to the next page: on the narrowest ones, the counts leave.
 
 **The covers of Music.** The record that came out of its sleeve is dropped there. Six looks are being compared in the drawing, with the dashed switch above the tabs: the notch of the site, the same with a bar on the
 cover, the three first songs of each, shelves by progress, lines, and titles on the covers. Lino decides; the others then leave the drawing. Said so far: a line puts its progress too far from its cover; a first

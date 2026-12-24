@@ -182,9 +182,12 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 .look5 .on-it { position: absolute; inset: auto 0 0; display: grid; gap: 7px; padding: 56px 14px 14px; background: linear-gradient(transparent, rgb(10 8 14 / .55) 45%, rgb(10 8 14 / .88)); } .look5 .big { font-size: 20px; line-height: 1.05; } .look5 button:first-child .big { font-size: 34px; } .look5 .small { color: rgb(255 255 255 / .82); font-size: 14px; }
 /* The top of Music: albums or playlists in one button of two states, my own search, then the filters. */
 .head .tools { display: flex; align-items: center; } .two { position: relative; display: flex; width: 88px; height: 44px; padding: 3px; border-radius: 99px; background: var(--card); } .two i { position: absolute; inset: 3px auto 3px 3px; width: 41px; border-radius: 99px; background: #45414d; } .two.lists i { translate: 41px 0; } .two svg { position: relative; flex: 1; width: 23px; height: 38px; padding: 7.500px 0; opacity: .6; } .two:not(.lists) svg:nth-of-type(1), .two.lists svg:nth-of-type(2) { opacity: 1; }
-.filters { position: relative; z-index: 4; display: flex; gap: 6px; padding: 2px 16px 18px; } .filters > button { flex: 1 0 auto; height: 44px; padding: 0 7px; border-radius: 99px; background: var(--card); font-size: 13.500px; letter-spacing: -.01em; font-weight: 600; white-space: nowrap; text-align: center; } .filters > button span { margin-left: 4px; color: var(--quiet); font-variant-numeric: tabular-nums; font-weight: 500; } .filters > button.on { background: var(--text); color: var(--page); } .filters > button.on span { color: rgb(15 13 19 / .62); } .filters > button:disabled { opacity: .4; }
-.filters > button.by { flex: none; width: 44px; padding: 0; display: grid; place-items: center; } .filters .by svg { width: 21px; }
-@container (max-width: 372px) { .filters > button span { display: none; } }
+/* Words only: the one round shape up there is the button of two states. The one that is on has a bar under it, the same as the bars of progress. */
+.filters { position: relative; z-index: 4; display: flex; align-items: center; padding: 0 10px 14px 14px; }
+.filters > button { position: relative; flex: none; height: 44px; padding: 0 6px; font-size: 14.500px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; color: var(--quiet); transition: color .2s; } .filters > button sup { margin-left: 1px; font-size: 10.500px; font-weight: 500; line-height: 0; vertical-align: 5px; font-variant-numeric: tabular-nums; }
+.filters > button.on { color: var(--text); } .filters > [data-only].on::after { content: ""; position: absolute; inset: auto 6px 4px; height: 3px; border-radius: 9px; background: var(--text); transform-origin: 0 0; } .filters > button:disabled { opacity: .4; }
+.filters > button.by { width: 44px; margin-left: auto; padding: 0; display: grid; place-items: center; } .filters .by svg { width: 22px; }
+@container (max-width: 372px) { .filters > button sup { display: none; } }
 .menu { position: absolute; right: 16px; top: 52px; width: 236px; border-radius: 18px; overflow: hidden; background: #38353f; box-shadow: 0 16px 44px rgb(0 0 0 / .55); transform-origin: 90% 0; opacity: 0; scale: .9; visibility: hidden; transition: .2s var(--soft); } .menu.on { opacity: 1; scale: 1; visibility: visible; } .menu button { display: flex; justify-content: space-between; align-items: center; width: 100%; height: 48px; padding: 0 16px; } .menu button + button { border-top: .5px solid rgb(255 255 255 / .14); } .menu svg { width: 20px; }
 .seek { gap: 4px; padding-left: 16px; } .page.down .seek { translate: 0 0; } .page.down .seek > * { opacity: 1; } .seek label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 12px; border-radius: 14px; background: var(--raised); } .seek label svg { flex: none; width: 21px; } .seek input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: inherit; font: inherit; user-select: text; -webkit-user-select: text; } .seek input::placeholder { color: var(--quiet); } .seek input::-webkit-search-cancel-button { display: none; } .seek > button { height: 48px; padding: 0 10px; font-weight: 600; }
 .found .row br { display: none; } .found .row b, .found .row .small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .found .none { display: grid; justify-items: center; gap: 20px; padding: 70px 30px; text-align: center; overflow-wrap: anywhere; }
@@ -418,7 +421,7 @@ const found = () => (seeking?.trim() ? sought() : looks(shown()));
 const mine = () => (seeking !== null
   ? `<header class="head seek"><label>${icon("Search")}<input type="search" enterkeyhint="search" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Search my music" placeholder="Title, artist or song" value="${safe(seeking)}"></label><button data-cancel>Cancel</button></header>`
   : `<header class="head"><h1>${lists ? "Playlists" : "Albums"}</h1><span class="tools"><button class="two ${lists ? "lists" : ""}" data-flip aria-label="${lists ? "Show my albums" : "Show my playlists"}"><i></i>${icon("record")}${icon("list")}</button><button class="icon" data-seek aria-label="Search my music">${icon("Search")}</button></span></header>
-  <div class="filters">${Object.entries(parts).map(([key, [label, is]]) => { const n = ofKind().filter((i) => is(music[i])).length; return `<button data-only="${key}" class="${only === key ? "on" : ""}" aria-pressed="${only === key}" ${n ? "" : "disabled"}>${label}<span>${n}</span></button>`; }).join("")}<button class="by ${by === "last" ? "" : "on"}" data-orders aria-label="Order: ${orders[by][0]}">${icon("order")}</button>
+  <div class="filters"><button data-only="" class="${only ? "" : "on"}" aria-pressed="${!only}">All</button>${Object.entries(parts).map(([key, [label, is]]) => { const n = ofKind().filter((i) => is(music[i])).length; return `<button data-only="${key}" class="${only === key ? "on" : ""}" aria-pressed="${only === key}" ${n ? "" : "disabled"}>${label}<sup>${n}</sup></button>`; }).join("")}<button class="by ${by === "last" ? "" : "on"}" data-orders aria-label="Order: ${orders[by][0]}">${icon("order")}</button>
     <div class="menu">${Object.entries(orders).map(([key, [label]]) => `<button data-by="${key}">${label}${by === key ? icon("check") : ""}</button>`).join("")}</div></div>`) + `<div class="found">${found()}</div>`;
 const search = () => `<header class="head"><h1>Search</h1></header>
   <button class="field" data-soon="The keyboard opens here, with the last searches above it">${icon("Search")}<span class="quiet">Album, playlist, person</span></button>
@@ -758,7 +761,12 @@ phone.addEventListener("click", (e) => {
   if (menu?.classList.contains("on") && !tap("by")) return void menu.classList.remove("on");
   if (tap("orders")) return void menu.classList.add("on");
   if (tap("by")) { by = tap("by").by; return draw(); }
-  if (tap("only")) { const key = tap("only").only; only = only === key ? "" : key; return draw(); }
+  if (tap("only")) {
+    const key = tap("only").only, was = $(".filters .on[data-only]"), [left, wide] = [was.offsetLeft, was.offsetWidth - 12];
+    only = only === key ? "" : key; draw();
+    const is = $(".filters .on[data-only]");
+    return void is.animate([{ transform: `translateX(${left - is.offsetLeft}px) scaleX(${wide / (is.offsetWidth - 12)})` }, { transform: "none" }], { duration: 300, easing: "cubic-bezier(.22, 1, .36, 1)", pseudoElement: "::after" });
+  }
   if (tap("flip")) {
     lists = !lists;
     if (only && !ofKind().some((i) => parts[only][1](music[i]))) only = "";
