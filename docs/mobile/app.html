@@ -404,6 +404,8 @@ const parts = { started: ["In progress", (m) => m.played && !m.record], records:
 /** New: each album is in one of these only, the one of the colour of its bar. */
 const steps = { fresh: parts.fresh, purple: ["Before gold", parts.started[1]], gold: ["Gold", (m) => m.record === "gold"], platinum: ["Platinum", (m) => m.record === "platinum"], diamond: ["Diamond", (m) => m.record === "diamond"] };
 const kept = (key) => ({ ...parts, ...steps })[key];
+/** The order on its button: shorter there than in the list. */
+const chosen = () => (by === "next" ? "Closest" : orders[by][0]);
 const orders = { last: ["Last duel"], next: ["Closest to a record", (a, b) => (a.left ?? 999) - (b.left ?? 999) || (b.played > 0) - (a.played > 0)], title: ["Title", (a, b) => a.title.localeCompare(b.title)], artist: ["Artist", (a, b) => a.artist.localeCompare(b.artist)] };
 const ofKind = () => owned.filter((i) => !!music[i].list === lists);
 const shown = () => { const list = ofKind().filter((i) => !only || kept(only)[1](music[i])), way = orders[by][1]; return way ? list.sort((a, b) => way(music[a], music[b])) : list; };
@@ -423,7 +425,7 @@ const view = () => `<button data-view aria-label="${inCovers ? "Show as a list" 
 const orderMenu = () => `<div class="menu orders">${Object.entries(orders).map(([key, [label]]) => `<button data-by="${key}">${label}${by === key ? icon("check") : ""}</button>`).join("")}</div>`;
 const before = () => `<header class="head"><h1>${lists ? "Playlists" : "Albums"}</h1><span class="tools"><button class="two ${lists ? "lists" : ""}" data-flip aria-label="${lists ? "Show my albums" : "Show my playlists"}"><i></i>${icon("record")}${icon("list")}</button><button class="icon" data-seek aria-label="Search my music">${icon("Search")}</button></span></header>
   <div class="filters"><button data-only="" class="${only ? "" : "on"}" aria-pressed="${!only}">All</button>${Object.entries(parts).map(([key, [label, is]]) => `<button data-only="${key}" class="${only === key ? "on" : ""}" aria-pressed="${only === key}" ${ofKind().some((i) => is(music[i])) ? "" : "disabled"}>${label}</button>`).join("")}</div>
-  <div class="sort"><button data-menu="orders" aria-label="Order: ${orders[by][0]}">${icon("order")}${orders[by][0]}</button>${view()}${orderMenu()}</div>`;
+  <div class="sort"><button data-menu="orders" aria-label="Order: ${orders[by][0]}">${icon("order")}${chosen()}</button>${view()}${orderMenu()}</div>`;
 const dot = (key) => (key && key !== "fresh" ? `<i class="dot ${key}"></i>` : "");
 const both = () => `<button class="two ${lists ? "lists" : ""}" data-flip aria-label="${lists ? "Show my albums" : "Show my playlists"}"><i></i>${icon("record")}${icon("list")}</button>`;
 const add = () => `<div class="menu new"><button data-everywhere>Find an album or a playlist</button><button data-soon="Pastes what was just copied in Deezer">Paste a link from Deezer</button></div>`;
@@ -432,10 +434,10 @@ const topBar = () => `<header class="head"><h1>${lists ? "Playlists" : "Albums"}
 const stepsList = () => [["", ["All", () => true]], ...Object.entries(steps)].map(([key, [label, is]]) => `<button data-only="${key}" ${ofKind().some((i) => is(music[i])) ? "" : "disabled"}><span>${dot(key)}${label}</span>${only === key ? icon("check") : ""}</button>`).join("");
 /** As before, on one line: the order and what is shown side by side, each with its list. */
 const oneLine = () => { const all = `All ${lists ? "playlists" : "albums"}`; return `${topBar()}
-  <div class="sort one"><button data-menu="orders" class="${by === "last" ? "" : "set"}" aria-label="Order: ${orders[by][0]}">${icon("order")}${orders[by][0]}</button><button data-menu="steps" class="${only ? "set" : ""}" aria-label="Shown: ${only ? kept(only)[0] : all}">${dot(only) || icon("sort")}${only ? kept(only)[0] : all}</button>${view()}${orderMenu()}<div class="menu steps">${stepsList()}</div></div>`; };
+  <div class="sort one"><button data-menu="orders" class="${by === "last" ? "" : "set"}" aria-label="Order: ${orders[by][0]}">${icon("order")}${chosen()}</button><button data-menu="steps" class="${only ? "set" : ""}" aria-label="Shown: ${only ? kept(only)[0] : all}">${dot(only) || icon("sort")}${only ? kept(only)[0] : all}</button>${view()}${orderMenu()}<div class="menu steps">${stepsList()}</div></div>`; };
 /** The groups that are folded, and what is in each: what one is at work on first, what one never began last. */
 const folded = new Set(), piles = ["purple", "gold", "platinum", "diamond", "fresh"];
-const grouped = () => piles.map((key) => [key, shown().filter((i) => steps[key][1](music[i]))]).filter(([, some]) => some.length).map(([key, some], n) => `<section class="pile ${folded.has(key) ? "folded" : ""}"><div class="pile-top"><button class="pile-name" data-fold="${key}" aria-expanded="${!folded.has(key)}">${dot(key)}${steps[key][0]}${icon("down")}</button>${n ? "" : `<button data-menu="orders" aria-label="Order: ${orders[by][0]}">${icon("order")}${by === "next" ? "Closest" : orders[by][0]}</button>${view()}${orderMenu()}`}</div>${folded.has(key) ? "" : looks(some)}</section>`).join("");
+const grouped = () => piles.map((key) => [key, shown().filter((i) => steps[key][1](music[i]))]).filter(([, some]) => some.length).map(([key, some], n) => `<section class="pile ${folded.has(key) ? "folded" : ""}"><div class="pile-top"><button class="pile-name" data-fold="${key}" aria-expanded="${!folded.has(key)}">${dot(key)}${steps[key][0]}${icon("down")}</button>${n ? "" : `<button data-menu="orders" aria-label="Order: ${orders[by][0]}">${icon("order")}${chosen()}</button>${view()}${orderMenu()}`}</div>${folded.has(key) ? "" : looks(some)}</section>`).join("");
 const mine = () => (seeking !== null
   ? `<header class="head seek"><label>${icon("Search")}<input type="search" enterkeyhint="search" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Search my music" placeholder="Title, artist or song" value="${safe(seeking)}"></label><button data-cancel>Cancel</button></header>`
   : look === "Before" ? before() : look === "Line" ? oneLine() : topBar()) + `<div class="found">${found()}</div>`;
