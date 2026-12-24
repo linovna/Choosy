@@ -6,12 +6,16 @@ here, then in the description of each screen.
 
 ## Before drawing a screen
 
-Four questions, answered in a few lines, then a drawing that Lino agrees to. No screen is built before.
+Five questions, answered in a few lines, then a drawing that Lino agrees to. No screen is built before.
 
 1. What does the person come here for, in one sentence? That takes the first screen, without scrolling.
 2. What of the web page does not serve it? It goes one level deeper, or away. Leaving something out is a normal answer.
 3. What is the gesture, and which visible control does the same for someone who does not guess it?
 4. What shows in the first instant, before the network answers?
+5. What does a phone allow here that a computer does not: a thumb, a vibration, a tilt, the share menu, a notification?
+
+The way to it is in the [plan](mobile-plan.md#step-2-the-design): at least two directions that really differ for each important screen, tried in the hand, and
+the reason why one was kept. A screen that looks like its web page, only narrower, has not been thought: start again.
 
 ## Less on the screen
 
@@ -52,17 +56,79 @@ Four questions, answered in a few lines, then a drawing that Lino agrees to. No 
 - Lists only draw what is on screen, pictures come at the size they are shown, and heavy calculations leave the thread that draws.
 - The app stays usable when the connection drops, and cold in the hand: what moves stops when nobody looks at it.
 
-## First ideas, screen by screen
+## What people come for
 
-Starting points for the drawings, not decisions.
+A proposal, to discuss with Lino, like all that follows. The site is a place where one settles down; a phone is taken out for a moment, with one hand, often without sound.
 
-| Screen | On the web | On the phone |
+| The moment | What the app owes them |
+|---|---|
+| Two minutes to fill, standing, one hand | a duel at once, without choosing anything first; stopping at any time loses nothing |
+| An album just listened to, or loved for years | find it in a few touches, then go to the end of its ranking |
+| A friend sent a link | playing within seconds, without an account, then "do we hear the same thing?" |
+| Side by side with someone | a ranking or an agreement that reads at arm's length, and passes from hand to hand |
+| A friend answered | straight to the result, from the notification |
+| Curiosity, at night | wander: a person, their favourites, the map |
+
+The first one is probably the most frequent on a phone, which only its use will tell, and the site serves it least: it opens on a page of covers, where one has to choose. The shape of the
+app starts from it.
+
+## The shape of the app
+
+**It opens on a duel.** Not on a list of what could be ranked: the question is there, on the ranking that deserves it most, or on the mix once it exists. One touch
+changes the music, none is needed to play. The home page of the site becomes the choice of what to play next, a sheet over the duel.
+
+Three places at the bottom, and the search next to them, where iOS puts it:
+
+| Place | What it is | What it gathers from the site |
 |---|---|---|
-| Duel | two covers side by side, buttons, keyboard | the whole screen for two covers; one gesture to listen, a wider one to choose, wider still for "much better". The three layouts of the branch `mobile-ui-test` and the idea of the [to-do](todo.md#interactions-à-ajouter) are tried first |
-| Home | sections one under another | the ranking to go on with, one touch from a duel; the rest under it |
-| A ranking | a table with columns, search, tabs | cover, rank and title; the rest of a track opens when touched. Pull down to search |
-| Profile | favourites, figures, lists, tabs | who it is, how close our tastes are, their five favourites; then the lists, one level deeper |
-| Map of tastes | everyone, legends, details beside it | the whole screen, centred on me; pinch and drag, and the person touched in a sheet at the bottom |
-| Search | a field and its results | see the keyboard, above |
-| Records and skins | a wall | one at a time, large, to swipe and turn |
-| The maths of the ranking | long pages with formulas | the short version; the formulas stay on the site |
+| **Play** | the duel | Home, Duel, Final, the album of the week, the end of a dose |
+| **Music** | my rankings, as a shelf | Your music, Playlist, Album by everyone, History, Track by track |
+| **People** | those who hear like me | Friends, Profile, Compatibility, Invitations, the map |
+| Search | one field for everything | Search, Import, Import from a Deezer profile, Add friends |
+
+My picture, at the top, opens what is mine: profile, records and skins, settings.
+
+- **One search instead of four.** Typed text finds albums and people; a pasted link is recognised, whatever it leads to. When a Deezer link was just copied, a
+  button offers to paste it, without typing anything.
+- **Two levels at most** under each place. Beyond, it is a sheet over what one was looking at, so that one never wonders how to come back.
+- **Whose ranking it is replaces the tabs of a ranking**: mine, a friend's, ours, everyone's. That is what people compare. The charts are one level deeper.
+
+Rejected so far: the site's home as the first place, since it asks for a choice before giving anything; and a feed to scroll, which shows a lot and has nothing ranked, when
+the app exists to ask for [as little as possible](product-vision.md#ranking).
+
+## What changes the most
+
+**The duel.** Two tracks of an album have the same cover: on the site, the same picture shows twice, and takes most of the page. On a phone it is there once, behind, and
+the two titles are what one sees, very large, each in its half. Two covers only when they differ. The thumb does everything without moving: listen, choose, insist. The rest, draw, skip
+and undo, is small and at the bottom. The directions to compare: a half for each song; a thumb that slides from anywhere towards one of them; one song at a time, that turns over.
+They come from the branch `mobile-ui-test` and the [to-do](todo.md#interactions-à-ajouter).
+
+**The sound.** On a phone it is never sure. The app does not cut the music that someone is already listening to before they ask to hear a preview, says nothing in silent mode unless a preview is touched,
+and stops when headphones are unplugged or a call comes. A duel must be as good without any sound: the title, then the cover, are enough to remember a song one loves.
+
+**A ranking.** The first five, large, as something one is proud of and would show; the others follow, tighter. No columns: the rating and the duels of a track are in its detail, since
+the place says enough. The history needs width: it is what the phone shows when it is turned on its side.
+
+**A person.** The site gives figures, then lists. The phone answers "do we hear the same thing?": the face, the agreement, the song both love and the one that divides, ready to play. Their five favourites
+come next, one at a time, heard as they pass. Everything else is one level deeper.
+
+**The map of tastes.** The whole screen, opened on me and those around me rather than on everyone. Fingers move it, a person touched comes in a sheet at the bottom while the map stays
+alive behind. The words about niche and mainstream come first, on their own, as something to share.
+
+**Records and skins.** One at a time, as large as the screen, to turn with the finger; the metal catches the light as the phone tilts. The whole collection is behind it.
+
+**The first minute.** The app opens on a duel between two songs that everyone knows: no welcome, no explanation, no account. After a few, it asks which albums one knows by heart, to touch, not to type. The
+account is only offered when there is something to keep.
+
+## What stays on the site
+
+The formulas of the maths and their figures, sorting one's music by columns, comparing long lists side by side. The app has the short version, and a link.
+
+## To decide
+
+| Question | Why it matters | Proposed |
+|---|---|---|
+| Does the app open on a duel? | everything else follows from it | yes, without sound until the first touch |
+| Signing in with Apple | an email and a password are the longest typing of the app | yes, next to the email: it changes the accounts on the server |
+| Which notifications? | useful, or uninstalled | only what a person did: an answer to my link, a friend request |
+| Dark only, as on the site? | the covers bring the colour, and it is the character of Choosy | yes |

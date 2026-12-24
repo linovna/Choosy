@@ -39,11 +39,28 @@ Nothing changes for the visitors of the site.
 
 This step touches files that other branches change. Once finished, propose to Lino to bring it to `dev` at once, without waiting for the app.
 
-## Step 2: a prototype of the duel
+## Step 2: the design
+
+The app is thought as a whole before any of its screens is built. This is a step of its own, with as much care as the code: [`mobile-design.md`](mobile-design.md) has the principles, a first
+proposal, and what is left to decide.
+
+- [ ] **The shape.** What people come for, the places of the app and what each gathers, what stays on the site. Lino decides on the open questions.
+- [ ] **The duel.** Three directions that really differ, to play with on a phone, with real songs. Compared on: a duel with one thumb, the time it takes, the wrong choices,
+      and whether someone who was told nothing finds how to listen, to choose and to insist.
+- [ ] **The paths**, before the looks: from the first opening to the first record, from a link to the comparison, from a wish to a ranking. The touches are counted.
+- [ ] **The language of the app**: sizes of text, colours, depth, movements, vibrations, sounds, the mascot, how the materials of iOS and the character of Choosy live together.
+- [ ] **The screens**, two directions for each important one: a ranking, a person, the map, the search, the records. With their hard cases: nothing yet, too much, no network, a long title, a very large text.
+- [ ] **Tried by others.** Three to five people who do not know the app use it without help. What they miss is corrected, then tried again.
+
+**Done when** the paths and the main screens can be played with on a phone, Lino has agreed to them, and each choice has its reason written down.
+
+Each drawing goes through the same criticism before it is shown: what can still be removed, is it the web page made narrower, does the thumb reach it, what does it show in the first instant.
+
+## Step 3: a prototype of the duel
 
 It answers one question before the rest is built: does what is special to Choosy run well enough on a phone?
 
-- [ ] The duel is drawn first, in a few ways that differ in their gestures, starting from the trials of the branch `mobile-ui-test`. Lino keeps one or two.
+- [ ] The direction kept for the duel, or the last two if only the real app can tell them apart.
 - [ ] `mobile/`, an Expo app in TypeScript, opens in the iPhone simulator.
 - [ ] The shared code runs on the engine of the app. To check first: `format.ts` counts on `Intl`, of which it may lack a part, such as `RelativeTimeFormat`.
 - [ ] One duel after the other on a real album, as a guest: tap or swipe, "much better", draw, skip, undo.
@@ -60,12 +77,11 @@ It answers one question before the rest is built: does what is special to Choosy
 Lino then decides to go on or not, and writes to Deezer about the [previews](todo.md#conditions-dutilisation-de-deezer). The player stays apart from the rest of the
 app, so that another source of sound can take its place.
 
-## Step 3: from the first opening to a ranking
+## Step 4: from the first opening to a ranking
 
-- [ ] The drawings of these screens, together, with the way one goes from one to the other: tabs, sheets, what is one touch away.
 - [ ] Try without an account, sign up, sign in, turn a guest into an account, sign out, delete the account.
 - [ ] A session lasts as long as the app is used, instead of 24 hours. It is kept in the protected storage of the phone.
-- [ ] Home, search, import of an album or a playlist, first albums.
+- [ ] The first minute, the choice of what to play, the search, the import of an album or a playlist.
 - [ ] The duel, complete: pauses, records, eyes.
 - [ ] The ranking of an album or a playlist, with its menu.
 - [ ] Settings.
@@ -74,9 +90,9 @@ app, so that another source of sound can take its place.
 
 **Done when** a new person goes from the first opening to their first record without help, in the simulator and on a phone.
 
-## Step 4: the others
+## Step 5: the others
 
-- [ ] The drawings, as before. The profile and the map of tastes are those that change the most.
+- [ ] What the prototype and the first screens have taught is brought back to the drawings that remain.
 - [ ] Friends, suggestions, profiles, compatibility, shared rankings.
 - [ ] Invitations: a link opens the app when it is there, the site otherwise. An image goes to the stories.
 - [ ] The final, the collection and the skins, the map of tastes, the common ranking of an album, the history.
@@ -85,7 +101,7 @@ app, so that another source of sound can take its place.
 
 **Done when** each feature of [`pages.md`](pages.md) has its place on the phone, or a line in [`mobile-design.md`](mobile-design.md) that says why it stays on the web.
 
-## Step 5: ready for the App Store
+## Step 6: ready for the App Store
 
 No date: publishing is not planned yet, and waits for the answer of Deezer.
 
@@ -106,6 +122,6 @@ The same app. Its own look where the system differs, tests on a modest phone, an
 | When | What |
 |---|---|
 | Step 1 | Agree to one `preview/…` branch on Vercel |
-| Steps 2, 3 and 4 | Choose among the drawings, before the screens are built |
-| Step 2 | Create an Expo account and connect it to the Apple developer account; try the prototype; write to Deezer |
-| Step 5 | Invite the testers, and agree to each version sent to Apple |
+| Step 2 | Decide the shape of the app, choose among the directions, and find a few people to try them |
+| Step 3 | Create an Expo account and connect it to the Apple developer account; try the prototype; write to Deezer |
+| Step 6 | Invite the testers, and agree to each version sent to Apple |
