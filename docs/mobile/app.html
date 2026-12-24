@@ -169,8 +169,8 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 .stays.down .head { translate: 0 0; } .stays.down .head > * { opacity: 1; } .stays .head::after { content: ""; position: absolute; inset: 100% 0 auto; height: 12px; background: linear-gradient(var(--page), transparent); opacity: 0; transition: opacity .2s; pointer-events: none; } .stays.down .head::after { opacity: 1; }
 /* Thumb: up there, its title and what can be done, in glass as Apple draws it. What is shown is chosen under the thumb. */
 .calm .head { height: calc(64px + var(--notch)); } .calm .head h1 { font-size: 32px; } .calm .slim { padding-top: 6px; } .calm .grid { padding-top: 10px; }
-/* Line: the order, the filters and the covers side by side. All of it holds in the width of a phone, with shorter words. */
-.sort.one { height: 44px; margin: 0 0 6px; padding: 0 6px 0 18px; } .sort.one > i { width: 1px; height: 16px; margin: 0 6px 0 12px; background: rgb(255 255 255 / .2); } .sort.one > button:first-child { gap: 5px; } .sort.one .filters { flex: 1; padding: 0; } .sort.one .filters > button { padding: 0 6px; font-size: 14px; } .sort.one .filters > [data-only].on::after { inset: auto 6px 5px; }
+/* Line: the order, then what is shown, each a word that opens its list. White once it is not the usual one. */
+.sort.one { justify-content: flex-start; gap: 22px; height: 44px; margin: 0 0 6px; padding: 0 6px 0 18px; } .sort.one > button { white-space: nowrap; transition: color .2s; } .sort.one > button.set { color: var(--text); } .sort.one > [data-view] { margin-left: auto; }
 /* Only when something is hidden or in another order: what, and a touch to see everything again. */
 .now-on { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 20px; color: var(--quiet); font-size: 15px; font-weight: 600; } .now-on svg { width: 16px; stroke-width: 2.4; }
 .float { position: absolute; z-index: 11; left: 50%; translate: -50% 0; bottom: 94px; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 99px; background: rgb(48 45 55 / .72); backdrop-filter: blur(28px) saturate(1.8); -webkit-backdrop-filter: blur(28px) saturate(1.8); box-shadow: inset 0 .5px 0 rgb(255 255 255 / .28), inset 0 0 0 .5px rgb(255 255 255 / .1), 0 10px 30px rgb(0 0 0 / .4); transition: opacity .25s, translate .3s var(--soft), visibility 0s; }
@@ -434,13 +434,13 @@ const add = () => `<div class="menu new"><button data-everywhere>Find an album o
 const act = () => `<span class="glass"><button class="icon" data-seek aria-label="Search my music">${icon("Search")}</button><button class="icon" data-menu="new" aria-label="Add music">${icon("plus")}</button></span>`;
 const calm = () => `<header class="head"><h1>${lists ? "Playlists" : "Albums"}</h1>${act()}${add()}</header>
   ${only || by !== "last" ? `<button class="now-on" data-reset aria-label="Show everything again">${dot(only)}${Name([only && kept(only)[0], { next: "closest first", title: "by title", artist: "by artist" }[by]].filter(Boolean).join(", "))}${icon("cross")}</button>` : ""}`;
-/** As before, with the filters on the line of the order: words short enough for the width of a phone. */
-const short = { "": "All", purple: "To gold", records: "Records", fresh: "New" }, briefly = { ...Object.fromEntries(Object.entries(orders).map(([key, [label]]) => [key, label])), next: "Closest" };
-const oneLine = () => `<header class="head"><h1>${lists ? "Playlists" : "Albums"}</h1><span class="tools">${both()}${act()}</span>${add()}</header>
-  <div class="sort one"><button data-menu="orders" aria-label="Order: ${orders[by][0]}">${icon("order")}${briefly[by]}</button><i></i><div class="filters">${Object.entries(short).map(([key, label]) => `<button data-only="${key}" class="${only === key ? "on" : ""}" aria-pressed="${only === key}" ${!key || ofKind().some((i) => kept(key)[1](music[i])) ? "" : "disabled"}>${label}</button>`).join("")}</div>${view()}${orderMenu()}</div>`;
+const stepsList = () => [["", ["All", () => true]], ...Object.entries(steps)].map(([key, [label, is]]) => `<button data-only="${key}" ${ofKind().some((i) => is(music[i])) ? "" : "disabled"}><span>${dot(key)}${label}</span>${only === key ? icon("check") : ""}</button>`).join("");
+/** As before, on one line: the order and what is shown side by side, each with its list. */
+const oneLine = () => { const all = `All ${lists ? "playlists" : "albums"}`; return `<header class="head"><h1>${lists ? "Playlists" : "Albums"}</h1><span class="tools">${both()}${act()}</span>${add()}</header>
+  <div class="sort one"><button data-menu="orders" class="${by === "last" ? "" : "set"}" aria-label="Order: ${orders[by][0]}">${icon("order")}${orders[by][0]}</button><button data-menu="steps" class="${only ? "set" : ""}" aria-label="Shown: ${only ? kept(only)[0] : all}">${dot(only) || icon("sort")}${only ? kept(only)[0] : all}</button>${view()}${orderMenu()}<div class="menu steps">${stepsList()}</div></div>`; };
 /** Under the thumb: albums or playlists, then a button for what is shown and one for the order, each with its own list. */
 const thumb = () => `${both()}<button class="icon" data-menu="steps" aria-label="Shown: ${only ? kept(only)[0] : "All"}">${icon("sort")}${only ? dot(only) || '<i class="dot" style="background:var(--text)"></i>' : ""}</button><button class="icon" data-menu="ways" aria-label="Order: ${orders[by][0]}">${icon("order")}</button>
-  <div class="menu up steps">${[["", ["All", () => true]], ...Object.entries(steps)].map(([key, [label, is]]) => `<button data-only="${key}" ${ofKind().some((i) => is(music[i])) ? "" : "disabled"}><span>${dot(key)}${label}</span>${only === key ? icon("check") : ""}</button>`).join("")}</div>
+  <div class="menu up steps">${stepsList()}</div>
   <div class="menu up ways">${Object.entries(orders).map(([key, [label]]) => `<button data-by="${key}">${label}${by === key ? icon("check") : ""}</button>`).join("")}<button class="apart" data-view><span>${inCovers ? `${icon("rows")}Show as a list` : `${icon("covers")}Show the covers`}</span></button></div>`;
 const mine = () => (seeking !== null
   ? `<header class="head seek"><label>${icon("Search")}<input type="search" enterkeyhint="search" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Search my music" placeholder="Title, artist or song" value="${safe(seeking)}"></label><button data-cancel>Cancel</button></header>`
@@ -785,15 +785,20 @@ phone.addEventListener("click", (e) => {
   if (held) return void (held = false);
   const tap = (name) => e.target.closest(`[data-${name}]`)?.dataset, menu = $(".menu.on");
   if (menu) { menu.classList.remove("on"); if (!e.target.closest(".menu")) return; }
-  if (tap("menu")) return void $(`.menu.${tap("menu").menu}`).classList.add("on");
+  if (tap("menu")) {
+    const opened = $(`.menu.${tap("menu").menu}`), from = e.target.closest("[data-menu]");
+    // Under its own button, and never out of the screen.
+    if (opened.closest(".one")) opened.style.left = `${Math.min(from.offsetLeft - 4, phone.offsetWidth - 248)}px`;
+    return void opened.classList.add("on");
+  }
   if (tap("by")) { by = tap("by").by; return draw(); }
   if (tap("only")) {
     const key = tap("only").only;
-    if (look === "Thumb") { only = key; draw(); return void (all[1].scrollTop = 0); }
-    const side = look === "Line" ? 12 : 16, was = $(".filters .on[data-only]"), [left, wide] = [was.offsetLeft, was.offsetWidth - side];
+    if (look !== "Before") { only = key; draw(); return void (all[1].scrollTop = 0); }
+    const was = $(".filters .on[data-only]"), [left, wide] = [was.offsetLeft, was.offsetWidth - 16];
     if (only === key) return; only = key; draw(); all[1].scrollTop = 0;
     const is = $(".filters .on[data-only]");
-    return void is.animate([{ transform: `translateX(${left - is.offsetLeft}px) scaleX(${wide / (is.offsetWidth - side)})` }, { transform: "none" }], { duration: 300, easing: "cubic-bezier(.22, 1, .36, 1)", pseudoElement: "::after" });
+    return void is.animate([{ transform: `translateX(${left - is.offsetLeft}px) scaleX(${wide / (is.offsetWidth - 16)})` }, { transform: "none" }], { duration: 300, easing: "cubic-bezier(.22, 1, .36, 1)", pseudoElement: "::after" });
   }
   if (tap("reset")) { only = ""; by = "last"; draw(); return void (all[1].scrollTop = 0); }
   if (tap("more")) { buzz(6); return hold(+tap("more").more); }
