@@ -121,17 +121,16 @@ def library(client, auth, deezer) -> list[int]:
     return ids
 
 
-def next_in_mix(client, auth, kind="classic"):
-    return client.get(f"{API}/matchups/mix", params={"kind": kind}, headers=auth)
+def next_in_mix(client, auth, kind="classic", **params):
+    return client.get(f"{API}/matchups/mix", params={"kind": kind, **params}, headers=auth)
 
 
-def answer(client, auth, duel, mix="classic", result="A") -> dict:
+def answer(client, auth, duel, result="A") -> dict:
     body = {
         "playlist_id": duel["playlist_id"],
         "track_a_id": duel["track_a"]["track"]["track_id"],
         "track_b_id": duel["track_b"]["track"]["track_id"],
         "result": result,
-        "mix": mix,
     }
     res = client.post(f"{API}/matchups/result", json=body, headers=auth)
     assert res.status_code == 200, res.text
@@ -139,7 +138,7 @@ def answer(client, auth, duel, mix="classic", result="A") -> dict:
 
 
 def test_a_mix_goes_from_one_ranking_to_another(client, auth, library):
-    """Each answer moves the ranking of its two tracks, and brings a duel of another one."""
+    """Each answer moves the ranking of its two tracks. The next duel, asked for meanwhile, is of another one."""
     duel = next_in_mix(client, auth).json()
     assert duel["kinds"] == ["classic", "new"]
     seen = Counter()
@@ -147,17 +146,17 @@ def test_a_mix_goes_from_one_ranking_to_another(client, auth, library):
         ids = {duel[side]["track"]["track_id"] // 100 for side in ("track_a", "track_b")}
         assert ids == {library.index(duel["playlist_id"]) + 1}, "two tracks of one ranking"
         seen[duel["playlist_id"]] += 1
+        ahead = next_in_mix(client, auth, after=duel["playlist_id"]).json()
+        assert ahead["playlist_id"] != duel["playlist_id"]
         saved = answer(client, auth, duel)
         assert saved["nb_comparisons"] == seen[duel["playlist_id"]], "the figures of the ranking just played"
-        assert saved["next"]["playlist_id"] != duel["playlist_id"]
-        duel = saved["next"]
+        duel = ahead
     assert set(seen) == set(library)
 
 
 def test_a_new_ranking_stays_new_for_the_session(client, auth, library, session_factory):
-    duel = next_in_mix(client, auth, "new").json()
     for _ in range(6):
-        duel = answer(client, auth, duel, "new")["next"]
+        answer(client, auth, next_in_mix(client, auth, "new").json())
     assert next_in_mix(client, auth).json()["kinds"] == ["classic", "new"]
     with session_factory() as db:
         for played in db.query(Comparison):
@@ -176,4 +175,4 @@ def test_a_guest_can_play_a_mix_at_once(client, deezer):
     """The tracks of the demo come with the first duel."""
     headers = guest(client)
     duel = next_in_mix(client, headers).json()
-    assert answer(client, headers, duel)["next"]
+    assert answer(client, headers, duel)["nb_comparisons"] == 1

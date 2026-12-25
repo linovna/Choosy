@@ -108,9 +108,26 @@ who may see whom, so a square is answered for one person and kept by their brows
 The artists written on it are those whose listeners are many and close together. At least ten people must rank one, for its name not to point at anybody.
 Up to 150 are sent, the most telling first: the page shows those that have room, and more when one comes closer.
 
-The regions are the hills of the crowd, found by the page itself (`frontend/src/lib/taste-terrain.ts`): water poured on the map runs down from each top, and two hills
-are one when the pass between them is nearly as high as the lower one. So a colour says where people gather on the map, not which genre they like. Near a
-border, two people of different colours can be closer than two of the same.
+The regions are the hills of the crowd, found by the page itself (`frontend/src/lib/taste-terrain.ts`): water poured on the map runs down from each top. Two hills
+are one when the pass between them is nearly as high as the lower one, or when chance alone could have dug it: with few people, a dip means nothing. So a
+colour says where people gather on the map, not which genre they like. Near a border, two people of different colours can be closer than two of the same.
+
+**How many regions** depends on the crowd only: nobody chooses it, and there is no maximum. A region has at least 1% of the people. Methods compared on 30 maps of
+1,500 and 4,000 made-up people, in 1 to 24 families of unequal sizes, that were not used for the settings. "Families": how well the regions give back
+the true ones, "stable": how much they stay the same without one person in five, 100 being perfect for both.
+
+| | Families | Stable | Regions for 1, 6, 16 families, 4,000 people |
+| --- | --- | --- | --- |
+| Hills, 8 at most (before) | 53 | 85 | 1, 6, 8 |
+| **Hills, seen from closer, without a maximum, where a pass must be sure** | 54 | 87 | 7, 7, 12 |
+| Leiden, communities among the closest vectors | 53 | 74 | 4, 6, 7 |
+| Mean shift | 51 | 74 | 5, 6, 8 |
+| Mixture of Gaussians, their number by BIC | 49 | 72 | 3, 10, 13 |
+| HDBSCAN | 44 | 74 | 3, 4, 10 |
+
+- In a first round, k-means with the silhouette (it cuts long crowds in two, and finds few) and DBSCAN (one density for the whole map) were behind the hills too.
+- Leiden sees all 32 dimensions, but its groups are mixed on the map: one neighbour in eight has another colour.
+- The hills are not perfect: the smallest families are lost in the large ones, and a crowd with a single taste is still cut in a few regions when it is large.
 
 ## Settings
 

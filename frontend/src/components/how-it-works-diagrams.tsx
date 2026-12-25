@@ -4,7 +4,7 @@ import { Curves, PlotFrame } from "@/components/plot";
 import { Button } from "@/components/ui/button";
 import { inBackground } from "@/lib/background";
 import { cn } from "@/lib/cn";
-import { BETA, mean, randomFrom, sigmoid, SIMULATED, simulate } from "@/lib/rating-maths";
+import { BETA, mean, randomFrom, sigmoid, SIMULATED, simulate, tiePlaces } from "@/lib/rating-maths";
 import { RULES } from "@choosy/shared/rules";
 import { normalFrom } from "@/lib/taste-maths";
 
@@ -245,11 +245,7 @@ export function TiesFigure() {
     () => Math.ceil(Math.max(...moments.flatMap((m) => m.fit.ratings.map((rating, i) => Math.abs(rating) + 2 * m.fit.doubts[i]!))) / 200) * 200,
     [moments],
   );
-  const places: number[] = [];
-  songs.forEach((song, i) => {
-    const first = i ? songs[places[i - 1]!]! : song;
-    places.push(i && first.rating - song.rating <= 2 * Math.hypot(first.doubt, song.doubt) ? places[i - 1]! : i);
-  });
+  const places = tiePlaces(songs);
   const at = (value: number) => ((value + most) / (2 * most)) * 100;
   const groups = new Set(places).size;
   return (

@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import math
 import statistics
-from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
+from itertools import pairwise
 
 import choosy_native  # compiled from native/, see its README
 
@@ -47,6 +47,9 @@ PERSONAL_SPREAD = 150.0
 PERSONAL_WEIGHT = 5
 # What a month adds to the doubt on a starting point.
 DRIFT = 30.0
+# Two tracks are tied when their gap is under this many times its own doubt: at 1, until their order is right five times
+# out of six.
+TIED_WITHIN = 1.0
 
 FULL_SWEEPS = 10
 # Fewer, and the second track of an even duel would not move as much as the first one.
@@ -186,25 +189,41 @@ def start_period(ranking: Ranking) -> None:
     ranking.months = 0.0
 
 
+def are_settled(a: TrackRating, b: TrackRating) -> bool:
+    """Whether the duels already say which one is above, almost for sure."""
+    return abs(a.rating - b.rating) > 2 * math.hypot(a.doubt, b.doubt)
+
+
 def are_tied(a: TrackRating, b: TrackRating) -> bool:
-    """Whether the duels do not yet say which one is above."""
-    return abs(a.rating - b.rating) <= 2 * math.hypot(a.doubt, b.doubt)
+    """Whether their order is still open. Between tied and settled, it is likely without being sure."""
+    return abs(a.rating - b.rating) <= TIED_WITHIN * math.hypot(a.doubt, b.doubt)
 
 
 def tie_groups(tracks: Sequence[TrackRating]) -> list[int | None]:
     """For each track, best first: the number of its group of ties, or None when it is alone.
 
-    A group takes the tracks tied with its first one. Between neighbours, the sign would be everywhere: the duels
-    nearly never separate two tracks that follow each other.
+    The closest tracks are put together first, then the groups that they make, as long as all the tracks of a group are
+    tied with each other. So the groups are cut where the gaps are wide, and never hold two settled tracks.
     """
-    groups: list[int] = []
-    first = 0
-    for i, track in enumerate(tracks):
-        if i and not are_tied(tracks[first], track):
-            first = i
-        groups.append(first)
-    sizes = Counter(groups)
-    return [group if sizes[group] > 1 else None for group in groups]
+    groups = [[track] for track in tracks]
+
+    def width(above: list[TrackRating], below: list[TrackRating]) -> float:
+        """How many points the two would span together, without end when they cannot be."""
+        tied = all(are_tied(a, b) for a in above for b in below)
+        return above[0].rating - below[-1].rating if tied else math.inf
+
+    widths = [width(*two) for two in pairwise(groups)]
+    while widths and (closest := min(widths)) < math.inf:
+        i = widths.index(closest)
+        groups[i] += groups.pop(i + 1)
+        del widths[i]
+        for near in (i - 1, i):
+            if 0 <= near < len(widths):
+                widths[near] = width(groups[near], groups[near + 1])
+    numbers: list[int | None] = []
+    for group in groups:
+        numbers += [len(numbers) if len(group) > 1 else None] * len(group)
+    return numbers
 
 
 def rarity(ratings: Sequence[float], doubt: float) -> float:
@@ -232,12 +251,12 @@ def count_favourites(tracks: Sequence[TrackRating]) -> int:
 
     Two favourites hide each other: each one widens the spread that the other is judged by. So the second is judged
     without the first, the third without the first two, as in the test of Rosner (1983). The group ends where the lead
-    over what follows is the rarest, and never between two tied tracks.
+    over what follows is the rarest, and only between two settled tracks.
     """
     found, rarest = 0, FAVOURITES_BELOW
     for place in range(min(MOST_FAVOURITES, int(len(tracks) * FAVOURITES_SHARE))):
         chance = rarity([t.rating for t in tracks[place:]], tracks[place].doubt)
-        if chance < rarest and not are_tied(tracks[place], tracks[place + 1]):
+        if chance < rarest and are_settled(tracks[place], tracks[place + 1]):
             found, rarest = place + 1, chance
     return found
 

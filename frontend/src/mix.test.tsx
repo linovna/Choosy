@@ -28,7 +28,7 @@ const result = (n: number, over: Partial<MatchupResult> = {}): MatchupResult => 
   nb_comparisons: n + 1,
   placement_progress: 0.5,
   nb_rounds: 0,
-  next: duel(n + 1),
+  next: null,
   ...over,
 });
 
@@ -47,12 +47,15 @@ afterEach(() => vi.unstubAllGlobals());
 
 test("a mix goes from one ranking to another, up to its recap, then to another one", { timeout: 30_000 }, async () => {
   let n = 0;
-  const calls = fakeApi({ ...base, "GET /matchups/mix": () => duel(0), "POST /matchups/result": () => result(n++), "DELETE /matchups/129": () => ({ ok: true }) });
+  let asked = 0;
+  const calls = fakeApi({ ...base, "GET /matchups/mix": () => duel(asked++), "POST /matchups/result": () => result(n++), "DELETE /matchups/129": () => ({ ok: true }) });
   renderApp("/mix");
   expect(await screen.findByText("From Discovery")).toBeInTheDocument();
   await prefer(0);
   expect(await screen.findByText("From Homework")).toBeInTheDocument();
-  expect(calls.find((c) => c.key === "POST /matchups/result")?.body).toMatchObject({ playlist_id: 1, track_a_id: 1, track_b_id: 2, result: "A", mix: "classic" });
+  expect(calls.find((c) => c.key === "POST /matchups/result")?.body).toMatchObject({ playlist_id: 1, track_a_id: 1, track_b_id: 2, result: "A" });
+  // The one after it is asked for while this one is on screen.
+  expect(calls.filter((c) => c.key === "GET /matchups/mix")).toHaveLength(3);
   expect(screen.getByRole("progressbar", { name: "Mix progress" })).toHaveAttribute("aria-valuenow", "3");
   for (let i = 1; i < 30; i++) await prefer(i);
 
@@ -65,31 +68,33 @@ test("a mix goes from one ranking to another, up to its recap, then to another o
   await userEvent.click(screen.getByRole("button", { name: "Undo your last choice" }));
   await prefer(29);
   await userEvent.click(await screen.findByRole("button", { name: "Another mix" }));
-  expect(await screen.findByRole("button", { name: /^Prefer Song 311 / })).toBeInTheDocument();
+  expect(await screen.findAllByRole("button", { name: /^Prefer / })).toHaveLength(2);
   expect(screen.getByRole("progressbar", { name: "Mix progress" })).toHaveAttribute("aria-valuenow", "0");
 });
 
 test("the kind of mix changes on the way, for one there is enough music for", async () => {
-  const calls = fakeApi({ ...base, "GET /matchups/mix": () => duel(calls.filter((c) => c.key === "GET /matchups/mix").length - 1), "POST /matchups/result": () => result(1, { next: duel(2) }) });
+  const calls = fakeApi({ ...base, "GET /matchups/mix": () => duel(calls.filter((c) => c.key === "GET /matchups/mix").length - 1), "POST /matchups/result": () => result(1) });
   renderApp("/mix");
   await screen.findByText("From Discovery");
   await userEvent.click(screen.getByRole("button", { name: "Change mix: Your mix" }));
   expect(await screen.findByRole("menuitemradio", { name: /Your mix/ })).toBeChecked();
   expect(screen.getByRole("menuitemradio", { name: /Forgotten/ })).toHaveAttribute("aria-disabled", "true");
   await userEvent.click(screen.getByRole("menuitemradio", { name: /Something new/ }));
-  await prefer(1);
-  expect(calls.find((c) => c.key === "POST /matchups/result")?.body).toMatchObject({ playlist_id: 2, mix: "new" });
+  // Neither the pair on screen nor the one that was ready: both were of the other mix.
+  await prefer(2);
+  expect(calls.find((c) => c.key === "POST /matchups/result")?.body).toMatchObject({ playlist_id: 1, track_a_id: 21 });
 });
 
 test("a skipped duel does not count, and a record is celebrated", async () => {
   let n = 0;
+  let asked = 0;
   fakeApi({
     ...base,
-    "GET /matchups/mix": () => duel(0),
+    "GET /matchups/mix": () => duel(2 * asked++),
     "POST /matchups/result": () =>
       n++ === 0
-        ? result(0, { result: "S", next: duel(2), nb_comparisons: 9, placement_progress: 0.9 })
-        : result(2, { next: duel(3), nb_comparisons: 10, placement_progress: 1, nb_rounds: 5 }),
+        ? result(0, { result: "S", nb_comparisons: 9, placement_progress: 0.9 })
+        : result(2, { nb_comparisons: 10, placement_progress: 1, nb_rounds: 5 }),
   });
   renderApp("/mix");
   await userEvent.click(await screen.findByRole("button", { name: /Skip/ }));

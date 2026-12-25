@@ -88,8 +88,8 @@ export function HowItWorksPage() {
               with very clear-cut tastes. It shrinks as you play. You can show it from the settings.
             </p>
             <p>
-              <Term>Tied for now.</Term> Two songs are tied when the gap between them is too small for their margins. With ±100 each, that is under
-              about 140 points.
+              <Term>Tied for now.</Term> Two songs are tied when the gap between them is so small that their order is still open. With ±100 each,
+              that is under about 70 points. The closest songs are put together first, and all the songs of a group are tied with each other.
             </p>
             <p>
               <Term>A song that stands out.</Term> Once every song is placed, the page says when the first one is further ahead than in{" "}

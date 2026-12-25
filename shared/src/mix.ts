@@ -1,9 +1,8 @@
 import { useSyncExternalStore } from "react";
-import type { QueryClient } from "@tanstack/react-query";
-import { api, type Change, type MixKind, type Pair, type Playlist, type RecordName, type Track } from "./api";
+import { api, type Change, type MixKind, type MixMatchup, type Pair, type Playlist, type RecordName, type Track } from "./api";
 import { playlistQuery } from "./queries";
 import { RECORD_NAMES, recordOf } from "./ranking";
-import { showProgress, undoInPlaylist, type Duel, type DuelSource } from "./use-duel";
+import { prepareCovers, showProgress, undoInPlaylist, type DuelSource, type DuelTools } from "./use-duel";
 
 /** Duels before the recap. */
 export const MIX_DUELS = 30;
@@ -41,7 +40,7 @@ export const playedIn = ({ answers }: MixState) => answers.filter(({ change }) =
 const rankOf = (playlist: Playlist) => RECORD_NAMES.indexOf(recordOf(playlist).record!);
 
 /** A session, which goes on when the kind of mix changes. */
-export function createMix() {
+export function createMix({ prepareCover }: Pick<DuelTools, "prepareCover">) {
   let state = EMPTY;
   const listeners = new Set<() => void>();
   const set = (change: Partial<MixState>) => {
@@ -59,39 +58,51 @@ export function createMix() {
     /** Another session. The answers of this one can still be undone. */
     restart: () => set({ answers: [], won: null }),
     celebrated: () => set({ won: null }),
-    source: (kind: MixKind): DuelSource => ({
-      queryKey: ["mix-duel", kind],
-      async next() {
-        const { kinds, ...duel } = await api.nextInMix(kind);
-        set({ kinds });
-        return { ...duel, isPause: isOver() };
-      },
-      async answer(client: QueryClient, answer, duel: Duel) {
-        const playlist_id = duel.playlist_id!;
-        const replaced = state.answers.find((a) => a.change.comparison_id === answer.replaces);
-        // Shown above the pair: known by now, unless one answers very fast.
-        const before = replaced?.before ?? (await client.ensureQueryData(playlistQuery(playlist_id)));
-        const { next, nb_comparisons, placement_progress, nb_rounds, ...change } = await api.submitResult({ playlist_id, ...answer, mix: kind });
-        showProgress(client, playlist_id, { nb_comparisons, placement_progress, nb_rounds });
-        const after =
-          nb_comparisons != null && placement_progress != null && nb_rounds != null ? { ...before, nb_comparisons, placement_progress, nb_rounds } : before;
-        const { record } = recordOf(after);
-        set({
-          answers: [...state.answers.filter((a) => a !== replaced), { duel, change, before, after }],
-          won: record && rankOf(after) > rankOf(before) ? { playlist: after, record } : null,
-        });
-        return { change, next: next && { ...next, isPause: isOver() } };
-      },
-      async undo(client: QueryClient, comparisonId) {
-        await undoInPlaylist(client, comparisonId);
-        const undone = state.answers.find((a) => a.change.comparison_id === comparisonId);
-        if (!undone) return;
-        const { nb_comparisons, placement_progress, nb_rounds, playlist_id } = undone.before;
-        // The next answer is measured from there.
-        client.setQueryData(playlistQuery(playlist_id).queryKey, (shown) => shown && { ...shown, nb_comparisons, placement_progress, nb_rounds });
-        set({ answers: state.answers.filter((a) => a !== undone), won: null });
-      },
-    }),
+    source(kind: MixKind): DuelSource {
+      /** The next duel comes from another ranking, whatever the answer: found while one listens, it does not wait for Deezer then. */
+      let ahead: Promise<MixMatchup> | undefined;
+      const askAhead = (onScreen: number) => {
+        ahead = api.nextInMix(kind, onScreen);
+        ahead.then((duel) => prepareCovers(duel, prepareCover)).catch(() => undefined);
+      };
+      return {
+        queryKey: ["mix-duel", kind],
+        async next() {
+          const found = await ahead?.catch(() => undefined);
+          const { kinds, ...duel } = found ?? (await api.nextInMix(kind));
+          askAhead(duel.playlist_id);
+          set({ kinds });
+          return { ...duel, isPause: isOver() };
+        },
+        async answer(client, answer, duel) {
+          const playlist_id = duel.playlist_id!;
+          const replaced = state.answers.find((a) => a.change.comparison_id === answer.replaces);
+          // Shown above the pair: known by now, unless one answers very fast.
+          const before = replaced?.before ?? (await client.ensureQueryData(playlistQuery(playlist_id)));
+          const { nb_comparisons, placement_progress, nb_rounds, ...change } = await api.submitResult({ playlist_id, ...answer });
+          showProgress(client, playlist_id, { nb_comparisons, placement_progress, nb_rounds });
+          const after =
+            nb_comparisons != null && placement_progress != null && nb_rounds != null ? { ...before, nb_comparisons, placement_progress, nb_rounds } : before;
+          const { record } = recordOf(after);
+          set({
+            answers: [...state.answers.filter((a) => a !== replaced), { duel, change, before, after }],
+            won: record && rankOf(after) > rankOf(before) ? { playlist: after, record } : null,
+          });
+          return { change, next: null };
+        },
+        async undo(client, comparisonId) {
+          await undoInPlaylist(client, comparisonId);
+          ahead = undefined;
+          const undone = state.answers.find((a) => a.change.comparison_id === comparisonId);
+          if (!undone) return;
+          const { nb_comparisons, placement_progress, nb_rounds, playlist_id } = undone.before;
+          askAhead(playlist_id);
+          // The next answer is measured from there.
+          client.setQueryData(playlistQuery(playlist_id).queryKey, (shown) => shown && { ...shown, nb_comparisons, placement_progress, nb_rounds });
+          set({ answers: state.answers.filter((a) => a !== undone), won: null });
+        },
+      };
+    },
   };
 }
 

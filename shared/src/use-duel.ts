@@ -47,11 +47,14 @@ export interface DuelTools {
   showError: (message: string) => void;
 }
 
-/** The next pair, once its covers are ready to be drawn, and its previews known. Asked for, unless it came with an answer. */
+/** Once the covers are ready to be drawn. */
+export const prepareCovers = ({ track_a, track_b }: Pair, prepareCover: DuelTools["prepareCover"]) =>
+  Promise.all([track_a, track_b].map(({ track }) => prepareCover(track.cover_url)));
+
+/** The next pair, once its covers are ready, and its previews known. Asked for, unless it came with an answer. */
 async function loadDuel(source: DuelSource, tools: DuelTools, received?: Duel | null): Promise<Duel> {
   const duel = received ?? (await source.next());
-  const covers = [duel.track_a, duel.track_b].map(({ track }) => tools.prepareCover(track.cover_url));
-  const [audible] = await Promise.all([withPreviews(duel, tools.findPreview), Promise.race([Promise.all(covers), wait(COVER_TIMEOUT_MS)])]);
+  const [audible] = await Promise.all([withPreviews(duel, tools.findPreview), Promise.race([prepareCovers(duel, tools.prepareCover), wait(COVER_TIMEOUT_MS)])]);
   return audible;
 }
 

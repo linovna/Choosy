@@ -37,12 +37,13 @@ def next_matchup(
 @router.get("/mix", response_model=NextMixMatchupResponse)
 def next_in_mix(
     kind: MixKind = "classic",
+    after: int | None = Query(None, ge=1, description="The ranking of the duel on screen, when asking ahead"),
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
 ) -> NextMixMatchupResponse:
     """The next duel, from any of one's rankings. A kind without anything to play gives the classic mix."""
     duel, kinds = MatchupService().get_next_in_mix(
-        db, user_id=current_user.user_id, kind=kind, deezer=DeezerService(timeout=DEEZER_TIMEOUT_SECONDS)
+        db, user_id=current_user.user_id, kind=kind, after=after, deezer=DeezerService(timeout=DEEZER_TIMEOUT_SECONDS)
     )
     return NextMixMatchupResponse(**_next_matchup(duel).model_dump(), kinds=kinds)
 
@@ -84,7 +85,7 @@ def submit_matchup_result(
         first_heard=payload.first_heard,
         replaces=payload.replaces,
     )
-    after = service.after_answer(db, user_id=user_id, playlist_id=playlist_id, mix=payload.mix)
+    after = service.after_answer(db, user_id=user_id, playlist_id=playlist_id)
     return SubmitMatchupResultResponse(
         comparison_id=comparison.comparison_id,
         playlist_id=comparison.playlist_id,

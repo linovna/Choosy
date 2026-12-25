@@ -107,7 +107,7 @@ landing page, unless bigger eyes are there (below). From top to bottom, each par
   names the skins just earned until it is opened. The end of a dose names them too.
 - A button like that one when someone [answered a link](#invitation), until one looks. It does not give the score: the page it leads to does. A dot next to "Home", or next
   to the logo on a phone, says it from the other pages.
-- "Mix", the main button next to "Import", once there are two things to rank: it starts the usual [mix](#mix).
+- "Mix", next to "Import", once there are two things to rank: it starts the usual [mix](#mix).
 - "Up next": the ranking to go on with, large and in the colours of its cover, then up to four others, two on a phone. Each says
   how many duels are left before its next [record](ranking-rules.md#records). Those without a record go first, then those
   close to the next one and played lately; one whose dose was just done waits. With nothing started, it is an album to start.
@@ -443,7 +443,7 @@ and a press anywhere opens their profile. On a smaller one, it leads to the prof
     It is written over the top of the map, which fades under it. Both ends of the line are stretched, where a small difference counts more. A friend pressed on the line shows on the map.
   - Then [everyone as a dot](social-rules.md#the-map-of-tastes). My picture stands out, my friends have theirs, and artists name the parts of the map.
     A name that would cover another, or a face, is left out: coming closer makes room for more.
-  - Each crowd is a region with a colour of its own. From far away, nobody can be told apart: the map is a cloud with a sharp edge, under a fine dust, both
+  - Each crowd is a region with a colour of its own: there are [as many as the crowd makes](ranking/vectors.md#the-map). From far away, nobody can be told apart: the map is a cloud with a sharp edge, under a fine dust, both
     denser where people are many, and duller where two regions mix. Closer, the dust fades and the dots come in its place, each one a person, on a
     relief whose lines go around the crowded places. Among many thousands, the first dots are a sample, and more come at each step closer, until
     everyone has theirs.

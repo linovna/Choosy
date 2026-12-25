@@ -2,16 +2,15 @@ import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { DuelIcon } from "@/components/brand";
-import { RankingProgress } from "@/components/feedback";
 import { BigMascot, type MascotHandle } from "@/components/mascot";
 import { TrackRow } from "@/components/media";
 import { NewSkins } from "@/components/new-skins";
 import { RankCover } from "@/components/rank-cover";
 import { RankingBadge } from "@/components/ranking-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { percent, plural } from "@choosy/shared/format";
+import { plural } from "@choosy/shared/format";
 import { recapOf, type MixAnswer, type MixRanking } from "@choosy/shared/mix";
-import { recordOf } from "@choosy/shared/ranking";
+import { duelsLeft, recordOf } from "@choosy/shared/ranking";
 
 /** The others did not move much. */
 const MOST_RANKINGS = 6;
@@ -41,7 +40,7 @@ export function MixDone({ answers, onAnother }: { answers: MixAnswer[]; onAnothe
         <NewSkins />
       </div>
       <section aria-label="Rankings" className="w-full">
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {rankings.slice(0, MOST_RANKINGS).map((ranking) => (
             <Ranking key={ranking.after.playlist_id} {...ranking} />
           ))}
@@ -51,7 +50,7 @@ export function MixDone({ answers, onAnother }: { answers: MixAnswer[]; onAnothe
       {risers.length > 0 && (
         <section aria-labelledby="risers" className="w-full">
           <h2 id="risers" className="mb-3 text-xl">Songs on the rise</h2>
-          <ul className="grid gap-3 sm:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {risers.map(({ track, playlist, gain }) => (
               <TrackRow key={`${playlist.playlist_id}-${track.track_id}`} track={track} detail={`+${Math.round(gain)} in ${playlist.title}`} />
             ))}
@@ -71,7 +70,7 @@ export function MixDone({ answers, onAnother }: { answers: MixAnswer[]; onAnothe
 }
 
 function Ranking({ after, duels, record }: MixRanking) {
-  const { next, progress } = recordOf(after);
+  const { next } = recordOf(after);
   return (
     <li className="group relative flex items-center gap-3 rounded-2xl bg-card/80 p-2.5 transition-colors hover:bg-muted">
       <RankCover playlist={after} isSmall state={{ from: "/" }} className="z-10" coverClassName="size-16 rounded-xl" />
@@ -85,11 +84,10 @@ function Ranking({ after, duels, record }: MixRanking) {
           ) : (
             <>
               {plural(duels, "duel")}
-              {next && `, ${percent(progress)} of the way to ${next.name}`}
+              {next && `, ${duelsLeft(after)} left to ${next.name}`}
             </>
           )}
         </p>
-        {next && <RankingProgress value={progress} towards={next.name} className="mt-2" />}
       </div>
       <RankingBadge playlist={after} className="relative mr-0.5 size-8 shrink-0 sm:size-9" />
     </li>

@@ -1,4 +1,4 @@
-import { ANSWERS, chanceOf, information, newFit, quality, rarity, refit, simulate, studentTail, type Answer } from "@/lib/rating-maths";
+import { ANSWERS, chanceOf, information, newFit, quality, rarity, refit, simulate, studentTail, tiePlaces, type Answer } from "@/lib/rating-maths";
 
 /** What `refit` of `rating_service.py` finds from these duels, then its `student_tail`. */
 const DUELS = [[1, 2, -1], [3, 5, 1], [0, 5, 2], [2, 0, -2], [4, 2, -2], [1, 0, -2], [0, 2, 2], [1, 5, 2], [5, 2, -2], [4, 2, -1], [4, 1, -2], [3, 2, -2], [4, 2, -2], [2, 4, 2], [2, 4, -1], [3, 4, 0], [3, 1, -2], [2, 0, -2], [3, 2, 0], [5, 3, -1], [1, 5, 1], [1, 3, 0], [2, 3, 1], [2, 4, -1], [2, 0, -1], [5, 1, -2], [4, 5, 2], [0, 2, 2], [2, 3, -2], [2, 0, -1], [2, 5, -1], [2, 5, 2], [5, 3, -1], [4, 0, -2], [1, 3, 1], [2, 3, 1], [1, 2, 1], [2, 0, -2], [2, 5, 2], [4, 0, -2]] as [number, number, Answer][];
@@ -42,4 +42,12 @@ test("the simulated listener is understood, and better than by the Elo of chess"
   const average = (of: (one: (typeof all)[number]) => number) => all.reduce((sum, one) => sum + of(one), 0) / all.length;
   expect(average((one) => one.fit.order)).toBeGreaterThan(0.88);
   expect(average((one) => one.fit.error)).toBeLessThan(average((one) => one.elo.error) / 1.5);
+});
+
+test("the ties are those of the server", () => {
+  const song = ([rating, margin]: [number, number]) => ({ rating, doubt: margin / 2 });
+  const real: [number, number][] = [[806, 224], [646, 248], [517, 261], [483, 247], [406, 304], [68, 309]];
+  expect(tiePlaces(real.map(song))).toEqual([0, 0, 2, 2, 2, 5]);
+  expect(tiePlaces(([[1000, 500], [950, 120], [760, 120]] as [number, number][]).map(song))).toEqual([0, 0, 2]);
+  expect(tiePlaces([])).toEqual([]);
 });

@@ -99,7 +99,7 @@ function ease(value: number): number {
 }
 
 /** https://bottosson.github.io/posts/oklab/ */
-function toLab(rgb: Colour): Colour {
+export function toLab(rgb: Colour): Colour {
   const [r, g, b] = rgb.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)) as Colour;
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
@@ -111,7 +111,7 @@ function toLab(rgb: Colour): Colour {
   ];
 }
 
-function toRgb([light, a, b]: Colour): Colour {
+export function toRgb([light, a, b]: Colour): Colour {
   const l = (light + 0.3963377774 * a + 0.2158037573 * b) ** 3;
   const m = (light - 0.1055613458 * a - 0.0638541728 * b) ** 3;
   const s = (light - 0.0894841775 * a - 1.291485548 * b) ** 3;

@@ -60,7 +60,7 @@ Names follow shadcn, so its recipes work unchanged.
 | `primary-text` | purple **text**: lighter, readable on every surface |
 | `destructive`, `success` | deletion and errors; rating gains |
 | `line-1` to `line-6` | curves of a chart, in this order, always with the title next to the colour; the first two are me and the other person in a comparison; never anything else |
-| `region-1` to `region-8` | regions of the map of tastes, in the order of the wheel: muted, one for each region, always with names of artists on it; never anything else |
+| `region-1` to `region-8` | the wheel that the regions of the map of tastes take their colours from: muted, one colour for each region, at equal distances around the wheel, whatever their number; always with names of artists on them; never anything else |
 | `gold`, `platinum`, `diamond` | the [records](ranking-rules.md#records) of finished rankings; nothing else: they stay a reward. Their skins have their own shades of each (`frontend/src/lib/trophies/draw.ts`): whatever the drawing, one must tell gold, platinum and diamond apart at 24 pixels |
 | `ring` | keyboard focus |
 

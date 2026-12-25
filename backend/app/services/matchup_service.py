@@ -161,18 +161,16 @@ class MatchupService:
         return duel
 
     def get_next_in_mix(
-        self, db: Session, *, user_id: int, kind: MixKind, deezer: DeezerService
+        self, db: Session, *, user_id: int, kind: MixKind, after: int | None, deezer: DeezerService
     ) -> tuple[NextDuel, list[MixKind]]:
-        """The next duel of a mix, and the kinds of mix there are for this person."""
+        """The next duel of a mix, and the kinds of mix there are for this person. ``after``: see `Mix.choose`."""
         mix = MixService.load(db, user_id=user_id)
-        source = mix.choose(kind)
+        source = mix.choose(kind, after=after)
         duel = self.get_next_matchup(db, user_id=user_id, playlist_id=source.playlist_id, deezer=deezer)
         return duel, mix.kinds
 
-    def after_answer(self, db: Session, *, user_id: int, playlist_id: int, mix: MixKind | None = None) -> AfterAnswer:
+    def after_answer(self, db: Session, *, user_id: int, playlist_id: int) -> AfterAnswer:
         """
-        ``mix``: the next duel comes from any ranking, instead of this one.
-
         For the request that just saved an answer. Never raises, since the answer counts whatever happens here, and
         never waits for Deezer, since the result is not on screen yet: a duel without its previews is left out.
         """
@@ -182,12 +180,7 @@ class MatchupService:
                     Playlist.playlist_id == playlist_id
                 )
             ).one()
-            if mix:
-                playlist_id = MixService.load(db, user_id=user_id).choose(mix).playlist_id
             candidates = self._candidates(db, playlist_id=playlist_id)
-            if mix and not candidates:
-                # Its tracks were never loaded, and that may wait for Deezer.
-                return AfterAnswer(*figures)
             duel = self._choose_duel(db, user_id=user_id, playlist_id=playlist_id, candidates=candidates)
             playable = is_playable(duel.track_a.track) and is_playable(duel.track_b.track)
             return AfterAnswer(*figures, duel if playable else None)

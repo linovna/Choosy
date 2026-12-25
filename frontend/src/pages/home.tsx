@@ -63,7 +63,7 @@ export function HomePage() {
               </div>
               <div className="flex gap-2">
                 {playlists.filter((p) => p.nb_tracks >= 2).length > 1 && (
-                  <Link to="/mix" viewTransition state={{ from: "/" }} data-tip="Duels from all your music" className={buttonVariants()}>
+                  <Link to="/mix" viewTransition state={{ from: "/" }} className={buttonVariants({ variant: "secondary" })}>
                     <ShuffleIcon /> Mix
                   </Link>
                 )}

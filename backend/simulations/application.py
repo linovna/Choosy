@@ -17,7 +17,7 @@ from functools import partial
 
 from app.core.ranking import SURPRISE_CHANCE
 from app.services.matchmaking_service import DuelSession, MatchmakingCandidate, MatchmakingService
-from app.services.rating_service import Ranking, Tally, TrackRating, are_tied, keep_direction, refit, refit_pair
+from app.services.rating_service import Ranking, Tally, TrackRating, are_settled, keep_direction, refit, refit_pair
 from simulations.regimes import Listener, measures, tastes
 
 
@@ -92,7 +92,9 @@ def follow(
             tracks = list(app.ranking.tracks.values())
             by_rating = sorted(tracks, key=lambda t: -t.rating)
             found = measures([t.rating for t in tracks], hidden) | {
-                "tied": statistics.fmean(are_tied(x, y) for x, y in zip(by_rating, by_rating[1:], strict=False)),
+                "unsettled": statistics.fmean(
+                    not are_settled(x, y) for x, y in zip(by_rating, by_rating[1:], strict=False)
+                ),
                 "strong gap": app.ranking.voices[0].strong_gap,
             }
             for key, value in found.items():
@@ -110,7 +112,7 @@ def main() -> None:
     parser.add_argument("--playlists", type=int, default=100)
     parser.add_argument("--sizes", type=int, nargs="+", default=[12, 50])
     args = parser.parse_args()
-    print("| Tracks | Tastes | Dose and surprises | Order at 2 / 10 / 20 | Distance | Tied neighbours at 20 |")
+    print("| Tracks | Tastes | Dose and surprises | Order at 2 / 10 / 20 | Distance | Neighbours not settled at 20 |")
     print("| --- | --- | --- | --- | --- | --- |")
     with ProcessPoolExecutor(os.cpu_count()) as pool:
         for size in args.sizes:
@@ -121,7 +123,7 @@ def main() -> None:
                     points = " / ".join(f"{run['points'][n - 1]:.0f}" for n in (2, 10, 20))
                     print(
                         f"| {size} | {shape} | {'yes' if dosed else 'no'} | {order}% | {points} "
-                        f"| {run['tied'][-1]:.0%} |",
+                        f"| {run['unsettled'][-1]:.0%} |",
                         flush=True,
                     )
 
