@@ -4,15 +4,15 @@ import { skinOf } from "@choosy/shared/trophies/skins";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
-import { AccessibilityInfo, Share, StyleSheet, View } from "react-native";
+import { AccessibilityInfo, StyleSheet, View } from "react-native";
 import Animated, { Easing, FadeInDown, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { Button } from "@/design/button";
 import { Cover } from "@/design/cover";
 import { metals, soft } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
-import { SITE } from "@/device/site";
 import { Stage } from "@/duel/stage";
+import { sendInvite } from "@/invite/link";
 import { nameOf } from "@/records/names";
 import { RecordInHand } from "@/records/record-in-hand";
 
@@ -43,16 +43,13 @@ export function RecordWon({ playlist, record, onKeepGoing }: { playlist: Playlis
   }));
   const cover = playlist.picture_big ?? playlist.picture_med;
   const appears = (after: number) => FadeInDown.delay(isStill ? 0 : TURNS_AT + TURN * 0.7 + after).duration(420).easing(soft);
-  const challenge = () => {
-    if (link) void Share.share({ message: `${nameOf(record)} on ${playlist.title}. Would you agree with my ranking? ${SITE}/i/${encodeURIComponent(link.token)}` }).catch(() => undefined);
-  };
   return (
     <Stage
       cover={cover}
       actions={
         <>
           <Button title="See my ranking" onPress={() => router.replace({ pathname: "/ranking/[id]", params: { id } })} />
-          {me?.is_guest === false && <Button title="Challenge a friend" kind="calm" isOff={!link} onPress={challenge} />}
+          {me?.is_guest === false && <Button title="Challenge a friend" kind="calm" isOff={!link} onPress={() => link && sendInvite(link.token, playlist, record)} />}
           {/* Something worth keeping, for the first time. */}
           {me?.is_guest && <Button title="Create an account to keep it" kind="calm" onPress={() => router.push("/account")} />}
           <Button title="Keep going" kind="plain" onPress={onKeepGoing} />

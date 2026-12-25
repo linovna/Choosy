@@ -7,19 +7,22 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { Button } from "@/design/button";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
+import { inviteIn } from "@/invite/link";
 import { useAdd } from "@/music/bring";
 
 /** Of Deezer, short ones included, with or without words around: its share menu adds some. */
 const LINK = /(https?:\/\/)?([\w-]+\.)*(deezer\.com|deezer\.page\.link|dzr\.page\.link)\/\S+/i;
-export const isLink = (text: string) => LINK.test(text);
+export const isLink = (text: string) => LINK.test(text) || inviteIn(text) !== undefined;
 
-/** Opens what a link of Deezer leads to: an album or a playlist to rank, or a profile to choose from. */
+/** Opens what a link leads to: the invitation of a friend, or on Deezer an album or a playlist to rank, or a profile to choose from. */
 export function useOpenLink() {
   const router = useRouter();
   const client = useQueryClient();
   const add = useAdd(({ playlist_id }) => router.push({ pathname: "/ranking/[id]", params: { id: playlist_id } }));
   return useMutation({
     mutationFn: async (text: string) => {
+      const invite = inviteIn(text);
+      if (invite) return router.push({ pathname: "/i/[token]", params: { token: invite } });
       const { kind, deezer_id } = await api.openDeezerLink(LINK.exec(text)?.[0] ?? text.trim());
       if (kind !== "profile") return void (await add.mutateAsync({ kind, id: deezer_id, title: "" }));
       client.setQueryData(deezerProfileQuery.queryKey, await api.chooseDeezerProfile(deezer_id));
@@ -36,7 +39,7 @@ export function FromLink({ link }: { link: string }) {
   return (
     <View style={styles.all}>
       {isPending && <ActivityIndicator color={colors.text} />}
-      <Words style={styles.center}>{error ? error.message : isPending ? "Opening the link of Deezer" : "It is in your music"}</Words>
+      <Words style={styles.center}>{error ? error.message : isPending ? "Opening the link" : "It is open"}</Words>
       {!isPending && <Button title={error ? "Try again" : "Open it again"} kind="calm" onPress={() => mutate(link)} />}
     </View>
   );

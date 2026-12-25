@@ -119,6 +119,20 @@ def test_an_answer_to_reveal_waits(client, pair):
     assert client.get(f"{API}/invites", headers=lea).json() == []
 
 
+def test_in_a_shared_playlist_my_chart_has_my_duels_only(client, pair):
+    lea, maxime = pair
+    playlist_id = rank(client, lea, [1, 2, 3, 4, 5, 6], rounds=1)
+    res = client.post(f"{API}/playlists/{playlist_id}/members", json={"user_id": my_id(client, maxime)}, headers=lea)
+    assert res.status_code == 200
+    body = {"playlist_id": playlist_id, "track_a_id": 6, "track_b_id": 1, "result": "A"}
+    client.post(f"{API}/matchups/result", json=body, headers=maxime)
+    theirs = client.get(f"{API}/playlists/{playlist_id}/history/mine", headers=maxime).json()
+    assert theirs["duels"] == [0, 1] and theirs["ratings"]["6"][-1] > theirs["ratings"]["1"][-1]
+    mine = client.get(f"{API}/playlists/{playlist_id}/history/mine", headers=lea).json()
+    assert mine["duels"][-1] == 15 and mine["ratings"]["1"][-1] > mine["ratings"]["6"][-1]
+    assert client.get(f"{API}/playlists/{playlist_id}/history/mine", headers=sign_up(client, "zoe")).status_code == 404
+
+
 def test_a_long_chart_keeps_few_moments():
     rng = random.Random(1)
     duels = [(rng.choice(range(5)), *rng.sample(range(9), 2), 1) for _ in range(1000)]

@@ -154,6 +154,8 @@ export interface FriendRanking extends Person {
   playlist_id: number;
   nb_comparisons: number;
   placement_progress: number;
+  /** On this music alone, 0 to 1. Null when one of us ranked too little of it. */
+  compatibility: number | null;
 }
 
 export interface Suggestion extends Person {
@@ -340,6 +342,8 @@ export interface InviteGroup {
 /** Answers to one of my links that I have not seen yet. */
 export interface InviteNews extends Pick<Playlist, "kind" | "title" | "picture_med"> {
   token: string;
+  /** My ranking, which they answered. */
+  playlist_id: number;
   people: Person[];
 }
 
@@ -517,6 +521,13 @@ export interface AlbumRanking extends Album {
   nb_favourites: number;
   /** Best score first. A score is how often a track is preferred to another one, 0 to 1; null while too few people ranked it. */
   tracks: { track: Track; /** Its place on the album, from 1. */ position: number; score: number | null; tie_group: number | null }[];
+}
+
+/** One ranking of an album from all my duels and those of my friends. */
+export interface TogetherRanking {
+  /** Whose duels count, me first if mine do. Empty with fewer than two, like the tracks. */
+  people: Person[];
+  tracks: RankedTrack[];
 }
 
 export interface Contender {
@@ -815,11 +826,15 @@ export const api = {
   /** Among all those of Deezer, whose quota is shared by everyone: once the typing stops, not at each letter. */
   searchDeezer: (q: string) => request<Album[]>("GET", `/albums/deezer?q=${encodeURIComponent(q)}`),
   album: (id: number) => request<AlbumRanking>("GET", `/albums/${id}`),
+  together: (albumId: number) => request<TogetherRanking>("GET", `/albums/${albumId}/together`),
+  togetherHistory: (albumId: number) => request<Pick<RatingHistory, "duels" | "ratings">>("GET", `/albums/${albumId}/together/history`),
 
   toRank: () => request<Suggestions>("GET", "/suggestions"),
   /** May ask Deezer. Null when there is nothing to show. */
   moreFromArtist: () => request<ArtistSuggestion | null>("GET", "/suggestions/artist"),
 
+  /** In a playlist ranked together, from my duels only. */
+  myHistory: (id: number) => request<Pick<RatingHistory, "duels" | "ratings">>("GET", `/playlists/${id}/history/mine`),
   history: (id: number) => request<RatingHistory>("GET", `/playlists/${id}/history`),
   members: (id: number) => request<Member[]>("GET", `/playlists/${id}/members`),
   /** The ranking from the duels of one of them only. */

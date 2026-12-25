@@ -81,3 +81,7 @@ class FriendRanking(UserSummary):
     playlist_id: int = Field(description="Their ranking, which the current user may open")
     nb_comparisons: int
     placement_progress: float
+    compatibility: float | None = Field(
+        default=None,
+        description="On this music alone, 0 to 1; null when either of the two ranked too little of it",
+    )

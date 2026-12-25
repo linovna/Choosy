@@ -8,6 +8,7 @@ from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
+from app.schemas.albums import TogetherHistory
 from app.schemas.playlists import (
     DeezerLinkPublic,
     DeezerLinkRequest,
@@ -29,6 +30,7 @@ from app.services.history_service import HistoryService
 from app.services.playlist_service import PlaylistService, precision_of
 from app.services.sharing_service import PersonalTrack, SharingService
 from app.services.skin_service import SkinService
+from app.services.together_service import TogetherService
 
 router = APIRouter()
 
@@ -186,6 +188,16 @@ def get_history(
 ):
     """The ratings along the duels. The titles are those of the list of tracks."""
     return HistoryService().get_history(db, user_id=current_user.user_id, playlist_id=playlist_id)
+
+
+@router.get("/{playlist_id}/history/mine", response_model=TogetherHistory)
+def get_my_history(
+    playlist_id: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+):
+    """In a playlist ranked together, from the duels of the current user only."""
+    return TogetherService().history_of_mine(db, viewer=current_user, playlist_id=playlist_id)
 
 
 @router.get("/{playlist_id}/members", response_model=list[PlaylistMemberPublic])

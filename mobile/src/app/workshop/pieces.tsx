@@ -1,5 +1,5 @@
 import type { Person } from "@choosy/shared/api";
-import { playlistsQuery } from "@choosy/shared/queries";
+import { playlistsQuery, tracksQuery } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
@@ -19,6 +19,7 @@ import { Haze } from "@/design/haze";
 import { Icon } from "@/design/icon";
 import { Menu } from "@/design/menu";
 import { say } from "@/design/message";
+import { Pair } from "@/design/pair";
 import { Part, Pill, Tile } from "@/design/part";
 import { Bar, Ring } from "@/design/progress";
 import { Row } from "@/design/row";
@@ -30,6 +31,9 @@ import { feel } from "@/device/feel";
 import { Eyes } from "@/mascot/eyes";
 import { Entry } from "@/music/entry";
 import { Over } from "@/pages/over";
+import { ComparedSong } from "@/ranking/compared-song";
+import { useVersions } from "@/ranking/versions";
+import { FacesRow } from "@/ranking/whose";
 
 const nothing = () => undefined;
 const PEOPLE: Pick<Person, "user_id" | "avatar_url" | "avatar_design">[] = [1, 2, 3, 4, 5].map((user_id) => ({ user_id, avatar_url: null, avatar_design: null }));
@@ -45,6 +49,8 @@ export default function Pieces() {
   const [half, setHalf] = useState<"one" | "other">("one");
   const [kind, setKind] = useState(KINDS[0]!);
   const [text, setText] = useState("");
+  const versions = useVersions(playlists[0], playlists[0]);
+  const { data: tracks = [] } = useQuery({ ...tracksQuery(playlists[0]?.playlist_id ?? 0), enabled: playlists.length > 0 });
   return (
     <Over title="Pieces" buttons={[{ icon: "send", label: "Send", onPress: nothing }, { icon: "more", label: "More", onPress: nothing }]}>
       <Haze url={cover} style={styles.haze} />
@@ -75,6 +81,12 @@ export default function Pieces() {
         ))}
         <Faces people={PEOPLE.slice(0, 3)} size={32} />
       </View>
+      <View style={styles.across}>
+        <Pair people={[PEOPLE[0]!, PEOPLE[1]!]} size={72} />
+      </View>
+      <FacesRow versions={versions} shown="me" onShow={nothing} onInvite={nothing} />
+      <FacesRow versions={[]} shown="me" onShow={nothing} onInvite={nothing} />
+      <View style={styles.part}>{tracks[0] && <ComparedSong song={{ track: tracks[0].track, my_place: 1, their_place: 7 }} name="Sofia" />}</View>
       <Row before={<Cover url={cover} size={50} corner={4} />} title="A row" detail="With its detail" under={<Bar record="gold" done={0.4} width={128} />} after={<Icon name="more" size={22} />} onPress={nothing} />
       <Part title="A part" note="With a note">
         <Tile url={cover} onPress={nothing} style={styles.tile}>

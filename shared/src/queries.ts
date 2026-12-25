@@ -29,6 +29,8 @@ export const tracksQuery = (id: number) =>
   queryOptions({ queryKey: ["playlists", id, "tracks"], queryFn: () => api.playlistTracks(id) });
 export const historyQuery = (id: number) =>
   queryOptions({ queryKey: ["playlists", id, "history"], queryFn: () => api.history(id) });
+export const myHistoryQuery = (id: number) =>
+  queryOptions({ queryKey: ["playlists", id, "history", "mine"], queryFn: () => api.myHistory(id) });
 export const membersQuery = (id: number) =>
   queryOptions({ queryKey: ["playlists", id, "members"], queryFn: () => api.members(id) });
 /** Under the tracks: what puts the ranking of all out of date does the same to that of each. */
@@ -46,6 +48,10 @@ export const toRankQuery = queryOptions({ queryKey: ["playlists", "to-rank"], qu
 /** Another artist each day: no need to ask again before. */
 export const moreFromArtistQuery = queryOptions({ queryKey: ["more-from-artist"], queryFn: () => api.moreFromArtist(), staleTime: 60 * 60_000, retry: false });
 export const albumQuery = (id: number) => queryOptions({ queryKey: ["albums", id], queryFn: () => api.album(id) });
+/** Of my friends and me. My next duel changes it, and so may one of theirs at any time. */
+export const togetherQuery = (albumId: number) => queryOptions({ queryKey: ["albums", albumId, "together"], queryFn: () => api.together(albumId), staleTime: 0 });
+export const togetherHistoryQuery = (albumId: number) =>
+  queryOptions({ queryKey: ["albums", albumId, "together", "history"], queryFn: () => api.togetherHistory(albumId), staleTime: 0 });
 export const friendsQuery = queryOptions({ queryKey: ["friends"], queryFn: () => api.friends() });
 export const blockedQuery = queryOptions({ queryKey: ["blocked"], queryFn: () => api.blocked() });
 export const adminOverviewQuery = (days: AdminDays) => queryOptions({ queryKey: ["admin", "overview", days], queryFn: () => api.adminOverview(days) });

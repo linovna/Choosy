@@ -162,3 +162,15 @@ def test_what_friends_ranked_lately(client, friends, session_factory):
         db.commit()
     assert activity(client, lea) == []
     assert client.get(f"{API}/friends/activity", headers=guest(client)).status_code == 403
+
+
+def test_how_alike_we_are_on_this_music(client, friends, session_factory):
+    lea, _, playlist_id = friends
+    assert faces(client, lea)[0]["compatibility"] is None
+    mine = import_playlist(client, lea, ref=ALBUM).json()["playlist"]["playlist_id"]
+    same = {track: 1000 - 100 * track for track in TRACKS}
+    rate(session_factory, mine, same)
+    rate(session_factory, playlist_id, same)
+    alike = faces(client, lea)[0]["compatibility"]
+    rate(session_factory, playlist_id, {track: -rating for track, rating in same.items()})
+    assert faces(client, lea)[0]["compatibility"] < 0.5 < alike

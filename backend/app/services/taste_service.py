@@ -13,7 +13,8 @@ from app.models.friendship import Friendship
 from app.models.playlist import Playlist
 from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
 from app.models.taste import TastePerson
-from app.schemas.social import FriendActivity, FriendTaste, SimilarPerson, UserSummary
+from app.schemas.playlists import Kind
+from app.schemas.social import FriendActivity, FriendRanking, FriendTaste, SimilarPerson, UserSummary
 from app.services.access import open_to, ranked_by_friends
 from app.services.compatibility_service import Compatibility, compare
 from app.services.friend_service import friends_of_friends, linked_to
@@ -176,6 +177,18 @@ class TasteService:
             ranking = activity.playlist_id
             if score := compare([(ranking, ratings[same[ranking]], ratings[ranking])]):
                 activity.compatibility = score.score
+        return found
+
+    def friend_rankings(self, db: Session, *, viewer: AppUser, kind: Kind, deezer_id: int) -> list[FriendRanking]:
+        """The friends who rank this music, with how alike the viewer and each of them are there."""
+        found = PlaylistService().list_friend_rankings(db, viewer=viewer, kind=kind, deezer_id=deezer_id)
+        mine = self._mine(db, viewer).get((deezer_id, None) if kind == "album" else (None, deezer_id))
+        if not found or mine is None:
+            return found
+        ratings = comparable_ratings(db, [mine, *(f.playlist_id for f in found)])
+        for friend in found:
+            if score := compare([(friend.playlist_id, ratings[mine], ratings[friend.playlist_id])]):
+                friend.compatibility = score.score
         return found
 
     @staticmethod

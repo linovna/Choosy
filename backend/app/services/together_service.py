@@ -15,10 +15,12 @@ from app.models.comparison import Comparison
 from app.models.invite import Invite
 from app.models.invite_answer import InviteAnswer
 from app.models.playlist import Playlist
+from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
 from app.schemas.social import UserSummary
 from app.services.access import ranked_by_friends
 from app.services.matchup_service import ANSWERS, SKIPPED, UNDO_SWEEPS
+from app.services.playlist_service import PlaylistService
 from app.services.rating_service import Ranking, Tally, TrackRating, refit
 from app.services.sharing_service import PersonalTrack
 
@@ -87,6 +89,24 @@ class TogetherService:
             return TogetherHistory([], {})
         album = db.get_one(Album, album_id)
         return history_of(self._duels(db, rankings), _start(album.tracks))
+
+    def history_of_mine(self, db: Session, *, viewer: AppUser, playlist_id: int) -> TogetherHistory:
+        """In a playlist ranked together, how my own ranking moved, from my duels only."""
+        PlaylistService().get_playlist(db, user_id=viewer.user_id, playlist_id=playlist_id)
+        track_ids = db.scalars(select(PlaylistTrack.track_id).where(PlaylistTrack.playlist_id == playlist_id))
+        rows = db.execute(
+            select(Comparison.track_a_id, Comparison.track_b_id, Comparison.result)
+            .where(
+                Comparison.playlist_id == playlist_id,
+                Comparison.user_id == viewer.user_id,
+                Comparison.result != SKIPPED,
+            )
+            .order_by(Comparison.comparison_id)
+        )
+        duels = [(viewer.user_id, first, second, ANSWERS[result]) for first, second, result in rows]
+        if not duels:
+            return TogetherHistory([], {})
+        return history_of(duels, Ranking(tracks={track_id: TrackRating() for track_id in track_ids}))
 
     def _rankings(self, db: Session, viewer: AppUser, album_id: int) -> list[Playlist]:
         """Those that count: far enough to say something, mine first."""

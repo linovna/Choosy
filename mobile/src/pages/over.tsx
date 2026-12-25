@@ -49,7 +49,7 @@ export function Over({ title, buttons = [], scrolled, titleLeaves = 44, onBack, 
         </Animated.ScrollView>
       )}
       <Animated.View pointerEvents="none" style={[styles.ground, { height: top + OVER_HEAD + 14 }, ground]}>
-        <Fade from={0.6} to={1} />
+        <Fade from={0.82} to={1} />
       </Animated.View>
       <View pointerEvents="box-none" style={[styles.head, { top }]}>
         <GlassButtons buttons={[{ icon: isCard ? "cross" : "back", label: isCard ? "Close" : "Back", onPress: onBack ?? router.back }]} />

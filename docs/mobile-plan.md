@@ -4,7 +4,7 @@ A real mobile app, on iPhone first, then on Android. It will probably become the
 the place where ideas are tried first. Why React Native and Expo: [ADR-015](adr/015-mobile-app.md). What the app looks like and how it is used:
 [`mobile-design.md`](mobile-design.md), with its interactive drawing, [`mobile/app.html`](mobile/app.html).
 
-**Where it stands.** The code that the site and the app share is in `shared/`. The app opens in Expo Go on a home page with something to play; someone new starts with a duel and picks albums, without an account; one finds one's music, its rankings and their charts, searches for more, and goes on with the duels. The steps below say what is built.
+**Where it stands.** The code that the site and the app share is in `shared/`. The app opens in Expo Go on a home page with something to play; someone new starts with a duel and picks albums, without an account; one finds one's music, its rankings and their charts, searches for more, and goes on with the duels; an album or a playlist is ranked with friends, or with anyone who opens a link. The steps below say what is built.
 
 The work is done step by step on the branch `mobile-app`. A step ends with something that Lino can use on a real phone; it is finished when its
 "done when" is true, and its boxes are then ticked in the same commit. `dev` is merged into the branch at the start of each step.
@@ -102,12 +102,12 @@ The heart, and what decides whether the app is worth it.
 
 ## Step 6: ranking with others
 
-- [ ] Server: the common ranking of an album with my friends, made from all our duels, and its chart from duel to duel, without date or name. Its access goes through `ranked_by_friends`, an
-      answer still to reveal waits, and the cost of the chart is measured on a long album. [`social-rules.md`](social-rules.md) and [`ranking-rules.md`](ranking-rules.md) say it, and so do the pages that tell
-      the rules to the users.
-- [ ] The row of faces, from me to the whole world, and comparing with anyone in one touch.
-- [ ] Shared playlists: "Together", the ranking of each, adding a friend, leaving.
-- [ ] Inviting: friends, a link, the menu of iOS. Playing from a link, then the reveal, and everyone who answered.
+- [x] Server: the common ranking of an album with my friends, made from all our duels, and its chart from duel to duel, without date or name. Its access goes through `ranked_by_friends`, an
+      answer still to reveal waits, and the cost of the chart is measured on a long album. [`social-rules.md`](social-rules.md) and [`ranking-rules.md`](ranking-rules.md) say it; the pages of the site that tell
+      the rules will too, once the site shows it.
+- [x] The row of faces, from me to the whole world, and comparing with anyone in one touch.
+- [x] Shared playlists: "Together", the ranking of each, adding a friend, leaving.
+- [x] Inviting: friends, a link, the menu of iOS. Playing from a link, then the reveal, and everyone who answered.
 
 **Done when** two phones rank the same album and each sees the other's songs move to their place.
 
@@ -136,7 +136,7 @@ The heart, and what decides whether the app is worth it.
 
 This step needs a build of our own instead of Expo Go, so the Apple developer account of Lino.
 
-- [ ] A link of Choosy opens the app when it is there, the site otherwise.
+- [ ] A link of Choosy opens the app when it is there, the site otherwise. An app that was closed too: Expo Go does not give it the address, so it could not be tried there.
 - [ ] Choosy in the share menu of Deezer: an album or a playlist arrives ready to rank.
 - [ ] Notifications, only what a person did: an answer to my link, a friend request. Sent by our server straight to Apple, with no other company between. Asked for when the first one would be useful, never at the opening.
 - [ ] Signing in with Apple, if Lino wants it.

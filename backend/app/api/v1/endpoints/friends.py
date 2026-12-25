@@ -74,7 +74,7 @@ def list_friend_rankings(
     current_user: AppUser = Depends(get_registered_user),
 ) -> list[FriendRanking]:
     """The friends who rank this album or Deezer playlist, most duels first."""
-    return PlaylistService().list_friend_rankings(db, viewer=current_user, kind=kind, deezer_id=deezer_id)
+    return TasteService().friend_rankings(db, viewer=current_user, kind=kind, deezer_id=deezer_id)
 
 
 @router.get("/activity", response_model=list[FriendActivity])

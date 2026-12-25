@@ -2,7 +2,7 @@ import { emailError, isStatus } from "@choosy/shared/account";
 import { api } from "@choosy/shared/api";
 import { demoQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import { StyleSheet, View, type TextInputInstance } from "react-native";
 import { ask } from "@/design/ask";
@@ -17,6 +17,8 @@ import { Over } from "@/pages/over";
 /** Both fields at once: the phone fills them together. */
 export default function SignIn() {
   const router = useRouter();
+  /** The link that brought here: it opens again after. */
+  const { invite } = useLocalSearchParams<{ invite?: string }>();
   const { data: me } = useMe();
   const { data: playlists } = useQuery({ ...playlistsQuery, enabled: me !== undefined });
   const { data: demo } = useQuery(demoQuery);
@@ -28,6 +30,7 @@ export default function SignIn() {
     onSuccess: ({ access_token }) => {
       enter(access_token);
       goHome(router);
+      if (invite) router.push({ pathname: "/i/[token]", params: { token: invite } });
     },
   });
   const { error } = opening;

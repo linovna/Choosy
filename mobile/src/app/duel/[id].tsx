@@ -3,7 +3,7 @@ import { isNearRecord, rankingLine, useLine, type LineAnswer } from "@choosy/sha
 import { tracksQuery, usePlaylist } from "@choosy/shared/queries";
 import { duelsLeft, PODIUM_FROM, recordOf } from "@choosy/shared/ranking";
 import { useQuery } from "@tanstack/react-query";
-import { useLocalSearchParams } from "expo-router";
+import { Redirect, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { metals } from "@/design/theme";
 import { Words } from "@/design/words";
@@ -11,6 +11,7 @@ import { EyesWon, useEyesWon } from "@/duel/eyes-won";
 import { Climb, climbOf, Goal } from "@/duel/goal";
 import { lineOf } from "@/duel/lines";
 import { RecordWon } from "@/duel/record-won";
+import { pendingInvite } from "@/invite/pending";
 import { nameOf } from "@/records/names";
 import { Rest } from "@/duel/rest";
 import { DuelScreen } from "@/duel/screen";
@@ -27,6 +28,7 @@ function DuelOf({ id }: { id: number }) {
   const { data: playlist } = usePlaylist(id);
   const { data: rows } = useQuery(tracksQuery(id));
   const [hasWon, setHasWon] = useState(false);
+  const [invite] = useState(() => pendingInvite.of(id));
   const eyes = useEyesWon(hasWon && !won);
 
   // A record is near: the pause would only delay it.
@@ -47,7 +49,8 @@ function DuelOf({ id }: { id: number }) {
     ) : eyes ? (
       <EyesWon {...eyes} />
     ) : isPaused && !goesOn && playlist ? (
-      <Rest playlist={playlist} onKeepGoing={line.keepGoing} />
+      // Someone sent a link to this music: what was promised comes at the first pause.
+      invite ? <Redirect href={{ pathname: "/i/[token]", params: { token: invite } }} /> : <Rest playlist={playlist} onKeepGoing={line.keepGoing} />
     ) : null;
 
   return (

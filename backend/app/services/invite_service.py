@@ -309,6 +309,7 @@ class InviteService:
                 playlist.playlist_id,
                 InviteNews(
                     token=answer.token,
+                    playlist_id=playlist.playlist_id,
                     kind=playlist.kind,
                     title=playlist.title,
                     picture_med=playlist.picture_med,

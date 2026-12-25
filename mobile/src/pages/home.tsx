@@ -3,7 +3,7 @@ import { FIRST_ALBUMS } from "@choosy/shared/first-albums";
 import { forYou } from "@choosy/shared/for-you";
 import { musicOf } from "@choosy/shared/mix";
 import { begunOf, nextUp } from "@choosy/shared/next-up";
-import { clearestQuery, friendActivityInMineQuery, playlistsQuery, toRankQuery, useMe } from "@choosy/shared/queries";
+import { clearestQuery, friendActivityInMineQuery, inviteNewsQuery, playlistsQuery, toRankQuery, useMe } from "@choosy/shared/queries";
 import { albumOfTheWeek } from "@choosy/shared/weekly-album";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
@@ -13,6 +13,7 @@ import { Button } from "@/design/button";
 import { Part } from "@/design/part";
 import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
+import { Answered } from "@/home/answered";
 import { Clearest } from "@/home/clearest";
 import { FromFriends } from "@/home/from-friends";
 import { MightLike } from "@/home/might-like";
@@ -36,6 +37,7 @@ export function Home() {
   const hasBegun = playlists?.some((p) => p.nb_comparisons > 0) ?? false;
   const { data: found } = useQuery(toRankQuery);
   const { data: lately = [] } = useQuery({ ...friendActivityInMineQuery, enabled: isKnown && hasBegun });
+  const { data: news = [] } = useQuery({ ...inviteNewsQuery, enabled: isKnown });
   const { data: clearest } = useQuery({ ...clearestQuery, enabled: hasBegun });
   const [isRefreshing, setRefreshing] = useState(false);
   const refresh = async () => {
@@ -57,6 +59,7 @@ export function Home() {
     <Page onRefresh={refresh} isRefreshing={isRefreshing}>
       {(begun.length > 0 || mixed.length > 0) && <Rings begun={begun.slice(0, MAX_RINGS)} mixed={mixed} />}
       <View style={begun.length > 0 || mixed.length > 0 ? styles.afterRings : styles.first}>
+        {me && <Answered news={news} me={me} />}
         <Weekly album={album} mine={ofTheWeek} />
       </View>
       {playlists?.length === 0 && (

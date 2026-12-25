@@ -25,6 +25,7 @@ class InviteNews(BaseModel):
     """Answers that the sender has not seen yet, to one ranking."""
 
     token: str
+    playlist_id: int = Field(description="The ranking they answered")
     kind: Kind
     title: str
     picture_med: str | None = None

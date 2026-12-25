@@ -13,8 +13,8 @@ export const FIVE = ["#b15aff", "#e76624", "#00a888", "#d28e05", "#e24d8b"];
 
 interface OverTimeProps {
   /** As they are ranked today. */
-  tracks: RankedTrack[];
-  history: RatingHistory;
+  tracks: Pick<RankedTrack, "track">[];
+  history: Pick<RatingHistory, "duels" | "ratings">;
   heardId: number | null;
   onStop: (moment: number | null) => void;
 }

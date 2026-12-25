@@ -12,11 +12,13 @@ import { FirstLine } from "@/first/first-line";
 jest.mock("@/design/menu", () => ({ Menu: require("@/test/no-native").OpenMenu }));
 jest.mock("@/design/held", () => ({ Held: ({ children }: { children: unknown }) => children }));
 jest.mock("@/records/record", () => ({ Record: () => null }));
+jest.mock("@/ranking/over-time", () => ({ FIVE: [], OverTime: () => null }));
+jest.mock("@/ranking/track-by-track", () => ({ TrackByTrack: () => null }));
 jest.mock("@/duel/covers", () => ({ coverImage: async () => null }));
 jest.mock("@/device/deezer-preview", () => ({ previewFromDeezer: async () => null }));
 jest.mock("@/device/player", () => ({ player: { toggle: jest.fn(), stop: jest.fn() }, usePlayingTrackId: () => null, usePreviewStatus: () => "idle", releaseSound: jest.fn() }));
 jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn() } }));
-const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn(), navigate: jest.fn(), canDismiss: () => false, dismissAll: jest.fn() };
+const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn() };
 let mockParams: Record<string, string> = {};
 jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => mockParams }));
 
@@ -91,14 +93,15 @@ test("a link pasted in the search opens what it leads to", async () => {
 test("an album shows its songs in their order, and everyone's only when asked", async () => {
   session.set("a-token");
   mockParams = { id: "10" };
+  jest.spyOn(api, "me").mockResolvedValue({ is_guest: true, user_id: 1, username: "Guest" } as never);
   const song = (track_id: number, position: number) => ({ track: { track_id, title: `Song ${track_id}`, preview_url: null }, position, score: 0.5 });
   jest.spyOn(api, "album").mockResolvedValue({ album_id: 10, title: "Album", artist: "Someone", nb_people: 6, nb_favourites: 0, tracks: [song(2, 2), song(1, 1)] } as never);
   await inApp(<AlbumByEveryone />);
   await waitFor(() => expect(screen.getByText("Ranked by 6 people")).toBeOnTheScreen());
   const names = () => screen.getAllByText(/^Song/).map((text) => text.props.children);
-  expect(names().flat()).toEqual(["Song 1", "Song 2"]);
-  await userEvent.press(screen.getByText("Everyone’s ranking"));
-  expect(names().flat()).toEqual(["Song 2", "Song 1"]);
+  await waitFor(() => expect(names().flat()).toEqual(["Song 1", "Song 2"]));
+  await userEvent.press(screen.getByRole("button", { name: "Everyone’s ranking" }));
+  await waitFor(() => expect(names().flat()).toEqual(["Song 2", "Song 1"]));
 });
 
 test("an account asks one thing at a time, and exists before the name", async () => {

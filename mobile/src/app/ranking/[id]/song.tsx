@@ -13,6 +13,7 @@ import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
 import { player, usePreviewStatus } from "@/device/player";
+import { Places } from "@/ranking/places";
 
 /** One song of my ranking: what its duels say, and what can be done with it. */
 export default function Song() {
@@ -60,6 +61,7 @@ export default function Song() {
           <Words quiet>{track.artist}</Words>
         </View>
       </Pressable>
+      <Places playlist={playlist} trackId={trackId} />
       <Words style={styles.told}>
         {told(matches_played, wins, draws)}
         {rival && ` Too close to ${rival.track.title} to be sure: a few more duels will tell.`}

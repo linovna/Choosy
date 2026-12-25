@@ -28,7 +28,12 @@ const show = async (playlist: Partial<Playlist>, tracks: RankedTrack[], what = <
 beforeEach(() => {
   session.set("a-token");
   jest.clearAllMocks();
-  jest.spyOn(api, "me").mockResolvedValue({ is_guest: false, user_id: 1 } as never);
+  jest.spyOn(api, "me").mockResolvedValue({ is_guest: false, user_id: 1, username: "Alice" } as never);
+  jest.spyOn(api, "playlists").mockResolvedValue([]);
+  jest.spyOn(api, "friendRankings").mockResolvedValue([]);
+  jest.spyOn(api, "together").mockResolvedValue({ people: [], tracks: [] } as never);
+  jest.spyOn(api, "album").mockRejectedValue(new Error("Nobody ranked it"));
+  jest.spyOn(api, "inviteNews").mockResolvedValue([]);
 });
 
 test("the songs in my order, those without a duel apart, and the duels one touch away", async () => {
@@ -63,7 +68,7 @@ test("starting over asks first, then opens the new ranking", async () => {
 });
 
 test("someone else's ranking is only looked at", async () => {
-  await show({ role: "viewer" }, [song(1, 3), song(2, 3)]);
+  await show({ role: "viewer", owner: { user_id: 3, username: "Chloe" } } as never, [song(1, 3), song(2, 3)]);
   await waitFor(() => expect(screen.getByRole("button", { name: "1. Song 1" })).toBeOnTheScreen());
   expect(screen.queryByRole("button", { name: "More on Song 1" })).toBeNull();
   expect(screen.queryByRole("menuitem", { name: "Remove from my music" })).toBeNull();
@@ -73,4 +78,33 @@ test("someone else's ranking is only looked at", async () => {
 test("a song says what its duels say", async () => {
   await show({}, [song(1, 3, { tie_group: 1 }), song(2, 3, { tie_group: 1 }), song(3, 3)], <Song />);
   await waitFor(() => expect(screen.getByText(/Won 2 of its 3 duels\. Too close to Song 1 to be sure/)).toBeOnTheScreen());
+});
+
+const CHLOE = { user_id: 3, username: "Chloe", avatar_url: null, avatar_design: null, record_skin: null, code: "c" };
+
+/** Mine is 1, 2, 3; Chloe's is 3, 1, 2. */
+async function showWithChloe() {
+  jest.spyOn(api, "friendRankings").mockResolvedValue([{ ...CHLOE, playlist_id: 8, nb_comparisons: 9, compatibility: 0.62 }] as never);
+  await show({}, []);
+  jest.spyOn(api, "playlistTracks").mockImplementation(async (id) => (id === 8 ? [song(3, 3), song(1, 3), song(2, 3)] : [song(1, 3), song(2, 3), song(3, 3)]));
+}
+
+test("the ranking of a friend shows next to mine, with what moves", async () => {
+  jest.spyOn(api, "playlistTracks").mockResolvedValue([]);
+  await showWithChloe();
+  await waitFor(() => expect(screen.getByRole("button", { name: "Chloe’s ranking" })).toBeOnTheScreen());
+  await userEvent.press(screen.getByRole("button", { name: "Chloe’s ranking" }));
+  await waitFor(() => expect(screen.getByRole("button", { name: "1. Song 3 2 places higher" })).toBeOnTheScreen());
+  expect(screen.getByRole("button", { name: "2. Song 1 1 place lower" })).toBeOnTheScreen();
+  // It is hers: nothing to change in it.
+  expect(screen.queryByRole("button", { name: "More on Song 1" })).toBeNull();
+});
+
+test("an answer to discover is not told by its face", async () => {
+  jest.spyOn(api, "inviteNews").mockResolvedValue([{ token: "t", playlist_id: 7, title: "An album", kind: "album", picture_med: null, people: [CHLOE] }]);
+  await showWithChloe();
+  await waitFor(() => expect(screen.getByRole("button", { name: "Chloe answered you" })).toBeOnTheScreen());
+  await userEvent.press(screen.getByRole("button", { name: "Chloe answered you" }));
+  expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/reveal/[token]", params: { token: "t", person: 3 } });
+  expect(screen.queryByRole("button", { name: "Chloe’s ranking" })).toBeNull();
 });
