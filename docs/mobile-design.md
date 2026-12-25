@@ -194,10 +194,11 @@ and stops when headphones are unplugged or a call comes. A duel must be as good 
 **A ranking**, the page of an album or a playlist. The cover at the top left with the ring of the progress and the record on its corner, its name large beside it, then in words what I have and what comes next. A touch takes the record in the hand. "Keep ranking"
 and the button to send stay at the bottom, under the thumb.
 
-- **Whose ranking it is**, as a face each: mine, everyone's, then the friends who rank it, the closest taste first. A touch changes the order, and each song goes to its new place. On the ranking of someone else, the end of each line says where I put the song. A
+- **Whose ranking it is**, as a face each: mine, everyone's, then the friends who rank it, the closest taste first. A touch changes the order, and each song goes to its new place. A
   friend whose answer I have not seen yet has a purple ring, and opens the reveal instead. A ranking made with friends has the same row, which starts with "Together".
-- **Compare**, in a word beside the title. A second row of faces, smaller, says with whom: me first. Under each rank, an arrow says how many places the song is above or below where the other one has it, as in the charts. Touching above the face it is compared with turns
-  it around. The list, the chart and the song one hears stay as they were.
+- **Nothing to launch to compare.** On the ranking of someone else, an arrow under each rank says how many places the song is above or below where I have it, as in the charts. The line under the title says so, "Compared with me", and a touch on it changes whom, or takes the arrows away. The choice stays from one face to the next.
+  Two gestures are drawn next to it, to try before choosing: a face dropped on another (`?way=2`), a finger that stays on a face (`?way=3`).
+- **At the top, no word for what the picture already says**: neither "playlist", nor how many duels are left before the next record, which the ring shows. A screen reader still hears it.
 - **The songs**: rows of one size, whatever the place, since the order says enough, and the numbers of the first three are only bolder. A playlist shows the cover and the artist of each song; an album, whose songs share one cover, only their titles. No other column. A favourite that stands out
   says "Far ahead of the others" under its name. The songs that no duel has met yet are at the end, without a number.
 - **The three dots of a song**: the place each of us gives it, the duels it won, and whether it is too close to another to be sure. The site joins the [tied songs](ranking-rules.md#tied-for-now) with a bracket; here it is a sentence, since the sign had to be explained.
