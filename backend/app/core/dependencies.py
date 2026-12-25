@@ -1,13 +1,16 @@
 from collections.abc import Callable
+from typing import Annotated
 
-from fastapi import Depends, HTTPException, Request, Response, status
+from fastapi import Depends, Header, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.devices import country_of, device_of_app, device_of_site
 from app.core.security import decode_access_token, is_current, is_old
 from app.db.session import get_db
 from app.models.app_user import AppUser
+from app.services.activity_service import Coming
 from app.services.auth_service import renewed
 from app.services.rate_limit_service import RateLimitService, visitor_key
 from app.services.user_service import UserService
@@ -58,6 +61,21 @@ def get_admin(current_user: AppUser = Depends(get_current_user)) -> AppUser:
     if not current_user.is_admin:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not Found")
     return current_user
+
+
+def coming(
+    x_vercel_ip_country: Annotated[str | None, Header(include_in_schema=False)] = None,
+    x_app_version: Annotated[str | None, Header(include_in_schema=False)] = None,
+    x_device_model: Annotated[str | None, Header(include_in_schema=False)] = None,
+    user_agent: Annotated[str | None, Header(include_in_schema=False)] = None,
+) -> Coming | None:
+    """Where this request comes from, for the totals of the day. None for a robot."""
+    # Written by Vercel. Elsewhere, anyone could write it.
+    country = country_of(x_vercel_ip_country if get_settings().app_env == "production" else None)
+    if x_app_version or x_device_model:
+        return Coming(country, "app", device_of_app(x_device_model))
+    device = device_of_site(user_agent)
+    return None if device is None else Coming(country, "site", device)
 
 
 def limit_by_visitor(action: str, limit: int, seconds: int = 60) -> Callable[..., None]:

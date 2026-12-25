@@ -602,8 +602,10 @@ today, 30 at first), and each figure next to the one of the same number of days 
 - **Growth**: guests, those who play, those who create an account; links to compare, from their creation to the accounts they bring; and who comes
   back, for the accounts of each of the last eight weeks. A week shows there once everyone has had it in full.
 - **Music**: rankings started and finished, and the albums ranked most, public rankings only.
-- **Visits**: as Vercel counts them, people without an account included: day by day, sites they come from, countries, devices, pages. The last
-  30 days at most. Without a token, the page says how to connect it.
+- **Visits**: first, those of the app and of the site, as [counted here](social-rules.md#administrators): how many on each, countries, and devices with
+  their models, each with its share. An iPhone has its model on the app only, an Android phone when its browser tells it; a model that
+  `backend/app/core/devices.py` does not know yet shows as Apple numbers it. Under them, everyone who saw the site, even without starting, as Vercel counts
+  them: day by day, sites they come from, countries, devices, pages. The last 30 days at most. Without a token, the page says how to connect it.
 - **Reports**: the people reported, the most reported first, with what was said of them; "Suspend", after a confirmation, or "Close the reports".
   Under them, those who are suspended, to restore. The tab has the number of people to decide on.
 - **System**: size of the database against its limit and its largest tables, state of the taste map, version.

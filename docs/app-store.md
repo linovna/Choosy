@@ -33,8 +33,12 @@ What is typed in App Store Connect. English first, as the app is; a page in Fren
 ## What Apple asks about data
 
 Used for the app to work only, linked to the person, never to follow them elsewhere: email address, name, photo (if chosen), what they rank and play,
-friends, an identifier for the account and one for notifications. No advertising, no location, no contacts. The source is the page
-[Privacy](../frontend/src/pages/privacy.tsx): both change together.
+friends, an identifier for the account and one for notifications. No advertising, no contacts, and the phone is never asked where it is.
+
+For analytics, not linked to the person: "Coarse Location", which is only the country of the connection, and "Other Data", the model of the phone.
+Both are added to the totals of a day.
+
+The source is the page [Privacy](../frontend/src/pages/privacy.tsx): both change together.
 
 Encryption: only that of the system (HTTPS), hence `ITSAppUsesNonExemptEncryption` false in `app.json`.
 

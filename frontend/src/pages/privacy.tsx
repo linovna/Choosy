@@ -21,6 +21,10 @@ export function PrivacyPage() {
             <li>The days when you came. If you link your Deezer profile, its number.</li>
             <li>If you allow notifications, the address that Apple gives to your phone for them.</li>
           </List>
+          <p>
+            To know who Choosy is for, we also count how many people come each day from each country, and with which phone or computer. These are only totals, erased after a year: nothing says that you are
+            among them.
+          </p>
           <p>Your IP address is not kept: a code made from it stays for a day, to stop those who try passwords.</p>
         </Section>
         <Section title="What others see">

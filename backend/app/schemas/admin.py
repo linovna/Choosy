@@ -97,6 +97,25 @@ class Visits(BaseModel):
     pages: list[VisitShare] = []
 
 
+class PeopleShare(BaseModel):
+    name: str = Field(description="Empty: not known")
+    people: int
+
+
+class DeviceFamily(PeopleShare):
+    models: list[PeopleShare]
+
+
+class Origins(BaseModel):
+    """Everyone counts once a day, with or without an account: over the period, once for each day they came."""
+
+    people: Figure
+    by_app: int
+    by_site: int
+    countries: list[PeopleShare] = Field(description="By their code of two letters, the largest first")
+    devices: list[DeviceFamily]
+
+
 class TableSize(BaseModel):
     name: str
     megabytes: float

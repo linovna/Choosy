@@ -105,6 +105,22 @@ export interface AdminVisits {
   pages: AdminVisitShare[];
 }
 
+/** An empty name: not known. */
+export interface AdminPeopleShare {
+  name: string;
+  people: number;
+}
+
+/** Everyone who opened the app or the site counts once a day. */
+export interface AdminOrigins {
+  people: AdminFigure;
+  by_app: number;
+  by_site: number;
+  /** By their code of two letters. */
+  countries: AdminPeopleShare[];
+  devices: (AdminPeopleShare & { models: AdminPeopleShare[] })[];
+}
+
 export interface AdminSystem {
   version: string;
   commit: string | null;
@@ -760,8 +776,9 @@ const ahead = (params: Record<string, string>, waiting: string[]) =>
 async function request<T>(method: string, path: string, body?: unknown, token = session.get()): Promise<T> {
   const headers: Record<string, string> = {};
   if (token) headers.Authorization = `Bearer ${token}`;
-  const { site, version, onOutdated } = device();
+  const { site, version, model, onOutdated } = device();
   if (version) headers["X-App-Version"] = version;
+  if (model) headers["X-Device-Model"] = model;
   const file = body instanceof Blob;
   if (body !== undefined) headers["Content-Type"] = file ? body.type : "application/json";
 
@@ -919,6 +936,7 @@ export const api = {
   adminGrowth: (days: AdminDays) => request<AdminGrowth>("GET", `/admin/growth?days=${days}`),
   adminMusic: (days: AdminDays) => request<AdminMusic>("GET", `/admin/music?days=${days}`),
   adminVisits: (days: AdminDays) => request<AdminVisits>("GET", `/admin/visits?days=${days}`),
+  adminOrigins: (days: AdminDays) => request<AdminOrigins>("GET", `/admin/origins?days=${days}`),
   adminSystem: () => request<AdminSystem>("GET", "/admin/system"),
   adminReports: () => request<ReportedPerson[]>("GET", "/admin/reports"),
   /** Handled: erases what was said of this person. */

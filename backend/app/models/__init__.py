@@ -1,5 +1,5 @@
 from app.models import playlist_stats  # noqa: E402, F401, I001  (adds computed columns to Playlist)
-from app.models.activity import Activity, PastDay
+from app.models.activity import Activity, Origin, PastDay
 from app.models.album import Album
 from app.models.album_ranking import AlbumRanking
 from app.models.app_user import AppUser
@@ -34,6 +34,7 @@ __all__ = [
     "Friendship",
     "Invite",
     "InviteAnswer",
+    "Origin",
     "PastDay",
     "Playlist",
     "PlaylistCover",

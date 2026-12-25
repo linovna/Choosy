@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.dependencies import get_admin
 from app.db.session import get_db
 from app.models.app_user import AppUser
-from app.schemas.admin import Growth, Music, Overview, ReportedPerson, System, Visits
+from app.schemas.admin import Growth, Music, Origins, Overview, ReportedPerson, System, Visits
 from app.services.admin_service import AdminService
 from app.services.moderation_service import ModerationService
 from app.services.visits_service import VisitsService
@@ -37,6 +37,12 @@ def music(days: Days = "30", db: Session = Depends(get_db)) -> Music:
 def visits(days: Days = "30") -> Visits:
     """From Vercel, over the last 30 days at most. `502` when it does not answer."""
     return VisitsService().get(days=int(days))
+
+
+@router.get("/origins", response_model=Origins)
+def origins(days: Days = "30", db: Session = Depends(get_db)) -> Origins:
+    """Countries and devices of those who opened the app or the site, as counted here."""
+    return AdminService().origins(db, days=int(days))
 
 
 @router.get("/system", response_model=System)

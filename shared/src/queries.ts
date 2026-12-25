@@ -58,6 +58,7 @@ export const adminOverviewQuery = (days: AdminDays) => queryOptions({ queryKey: 
 export const adminGrowthQuery = (days: AdminDays) => queryOptions({ queryKey: ["admin", "growth", days], queryFn: () => api.adminGrowth(days) });
 export const adminMusicQuery = (days: AdminDays) => queryOptions({ queryKey: ["admin", "music", days], queryFn: () => api.adminMusic(days) });
 export const adminVisitsQuery = (days: AdminDays) => queryOptions({ queryKey: ["admin", "visits", days], queryFn: () => api.adminVisits(days) });
+export const adminOriginsQuery = (days: AdminDays) => queryOptions({ queryKey: ["admin", "origins", days], queryFn: () => api.adminOrigins(days) });
 export const adminSystemQuery = queryOptions({ queryKey: ["admin", "system"], queryFn: () => api.adminSystem() });
 export const adminReportsQuery = queryOptions({ queryKey: ["admin", "reports"], queryFn: () => api.adminReports() });
 /** Any duel may change it. */

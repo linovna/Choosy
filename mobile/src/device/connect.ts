@@ -1,6 +1,7 @@
 import { connect } from "@choosy/shared/device";
 import Constants from "expo-constants";
 import kept from "expo-sqlite/kv-store";
+import * as Device from "expo-device";
 import * as SecureStore from "expo-secure-store";
 import { outdate } from "@/device/outdated";
 import { SITE } from "@/device/site";
@@ -24,6 +25,7 @@ let token = firstToken();
 connect({
   site: SITE,
   version: Constants.expoConfig?.version,
+  model: Device.modelId ?? undefined,
   onOutdated: outdate,
   token: {
     read: () => token,

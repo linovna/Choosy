@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { AdminGrowth, AdminOverview, AdminVisits, Person, ReportedPerson } from "@choosy/shared/api";
+import type { AdminGrowth, AdminOrigins, AdminOverview, AdminVisits, Person, ReportedPerson } from "@choosy/shared/api";
 import { session } from "@choosy/shared/api";
 import { fakeApi, renderApp } from "@/test/render";
 
@@ -33,6 +33,7 @@ const growth: AdminGrowth = {
     { week: "2026-12-14", people: 3, active: [] },
   ],
 };
+const nobody: AdminOrigins = { people: { now: 0, before: 0 }, by_app: 0, by_site: 0, countries: [], devices: [] };
 
 let people: ReportedPerson[];
 function setup(over: Record<string, () => unknown> = {}) {
@@ -54,6 +55,7 @@ function setup(over: Record<string, () => unknown> = {}) {
     "GET /friends": () => ({ friends: [], received: [], sent: [] }),
     "GET /admin/overview": () => overview,
     "GET /admin/growth": () => growth,
+    "GET /admin/origins": () => nobody,
     "GET /admin/reports": () => people,
     "PUT /admin/suspended/maxcode": () => ((people = people.map((p) => ({ ...p, is_active: false }))), null),
     "DELETE /admin/suspended/bobcode": () => ((people = people.slice(0, 1)), null),
@@ -148,4 +150,30 @@ test("the visits need a token, then name countries and sources", async () => {
   await router.navigate("/admin/visits?days=90");
   expect(await screen.findByText("France")).toBeInTheDocument();
   for (const name of ["Directly, or unknown", "Mobile", "/u/:profile", "Vercel keeps the last 30 days only."]) expect(screen.getByText(name)).toBeInTheDocument();
+});
+
+test("countries and devices show without Vercel, each with its share", async () => {
+  const codes = ["FR", "BE", "CH", "CA", "US", "GB", "ES", "IT", "DE", "MA", "JP", "PT"];
+  const origins: AdminOrigins = {
+    people: { now: 100, before: 50 },
+    by_app: 75,
+    by_site: 25,
+    countries: [{ name: "", people: 89 }, ...codes.slice(1).map((name) => ({ name, people: 1 }))],
+    devices: [
+      { name: "iPhone", people: 80, models: [{ name: "iPhone Duo", people: 75 }, { name: "", people: 5 }] },
+      { name: "", people: 20, models: [{ name: "", people: 20 }] },
+    ],
+  };
+  setup({ "GET /admin/origins": () => origins, "GET /admin/visits": () => Response.json({ detail: "Vercel does not answer" }, { status: 502 }) });
+  renderApp("/admin/visits");
+  await screen.findByText("On the app");
+  expect(tile("Visits")).toHaveTextContent("100+100%, 50 before");
+  expect(tile("On the app")).toHaveTextContent("7575%");
+  const countries = within(screen.getByRole("region", { name: "Countries" })).getAllByRole("listitem");
+  expect(countries).toHaveLength(11);
+  expect(countries[0]).toHaveTextContent("Unknown89 · 89%");
+  expect(countries[1]).toHaveTextContent("🇧🇪 Belgium1 · 1%");
+  expect(countries[10]).toHaveTextContent("2 others2 · 2%");
+  const devices = screen.getByRole("region", { name: "Devices" });
+  expect(devices).toHaveTextContent("iPhone80 · 80%iPhone Duo75 · 75%Model not told5 · 5%Unknown20 · 20%");
 });

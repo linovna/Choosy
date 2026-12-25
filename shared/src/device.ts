@@ -12,6 +12,8 @@ export interface Device {
   };
   /** An app that is installed says how old it is. The site is always the last one. */
   version?: string;
+  /** The model of the phone, as Apple numbers it: "iPhone19,4". Only added to the totals of a day. */
+  model?: string;
   /** The server does not know this version any more. */
   onOutdated?: () => void;
 }

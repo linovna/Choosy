@@ -1,4 +1,4 @@
-"""What nobody uses any more: expired guests, then the tracks and albums left without a ranking."""
+"""What nobody uses any more: expired guests, the tracks and albums left without a ranking, old totals."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.models.activity import Origin
 from app.models.album import Album
 from app.models.app_user import AppUser
 from app.models.comparison import Comparison
@@ -18,6 +19,7 @@ from app.models.invite_answer import InviteAnswer
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
+from app.services.activity_service import today
 from app.services.rate_limit_service import RateLimitService
 from app.services.user_service import delete_users
 
@@ -31,6 +33,8 @@ CATALOG_INTERVAL_SECONDS = 60 * 60
 # Since it was last taken from Deezer: no album is asked for more than once a week because of the cleanup. This also
 # protects an album that was just imported, until the ranking that asked for it is saved.
 ALBUM_KEPT = timedelta(days=7)
+# As the page about privacy says: frontend/src/pages/privacy.tsx.
+ORIGINS_KEPT = timedelta(days=365)
 
 
 def _unused_track() -> ColumnElement[bool]:
@@ -66,6 +70,8 @@ class CleanupService:
             if RateLimitService().is_due(db, key="cleanup", seconds=CATALOG_INTERVAL_SECONDS):
                 self._delete_albums(db)
                 self._delete_tracks(db)
+                db.execute(delete(Origin).where(Origin.day < today() - ORIGINS_KEPT))
+                db.commit()
         except DBAPIError:
             db.rollback()
             logger.warning("The cleanup gave up; the next one will go on", exc_info=True)

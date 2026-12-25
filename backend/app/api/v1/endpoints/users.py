@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Path, status
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_current_user, get_registered_user, limit_by_user
+from app.core.dependencies import coming, get_current_user, get_registered_user, limit_by_user
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.schemas.auth import TokenResponse
@@ -24,11 +24,15 @@ limit_deezer_profile = limit_by_user("deezer-profile", 10)
 
 
 @router.get("/me", response_model=UserPublic)
-def get_me(db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)) -> UserPublic:
+def get_me(
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+    coming: activity_service.Coming | None = Depends(coming),
+) -> UserPublic:
     """Asked for each time the app opens, which counts as a visit of the day."""
     # Before the visit is saved, after which the account would be read again.
     me = UserPublic.model_validate(current_user)
-    activity_service.came(db, user_id=me.user_id)
+    activity_service.came(db, user_id=me.user_id, coming=coming)
     return me
 
 

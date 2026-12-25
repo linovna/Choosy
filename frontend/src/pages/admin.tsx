@@ -11,10 +11,10 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { Tab, Tabs } from "@/components/ui/tabs";
 import { PERIODS, periodName, usePeriod } from "@/lib/admin";
-import type { AdminCohort, AdminVisitShare } from "@choosy/shared/api";
+import type { AdminCohort, AdminPeopleShare, AdminVisitShare } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { exact, formatDaysAgo, formatShortDay, percent, plural } from "@choosy/shared/format";
-import { adminGrowthQuery, adminMusicQuery, adminOverviewQuery, adminReportsQuery, adminSystemQuery, adminVisitsQuery, useMe } from "@choosy/shared/queries";
+import { adminGrowthQuery, adminMusicQuery, adminOriginsQuery, adminOverviewQuery, adminReportsQuery, adminSystemQuery, adminVisitsQuery, useMe } from "@choosy/shared/queries";
 
 const TABS = { "": "Overview", growth: "Growth", music: "Music", visits: "Visits", reports: "Reports", system: "System" };
 /** These say how things are now. */
@@ -231,7 +231,82 @@ const countries = new Intl.DisplayNames("en", { type: "region", fallback: "code"
 const countryOf = (code: string) => (/^[A-Z]{2}$/.test(code) ? (countries.of(code) ?? code) : code);
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
+/** The letters of a country, as the two halves of its flag. Where there are no flags, they are read as letters. */
+const flagOf = (code: string) => String.fromCodePoint(...[...code].map((letter) => 0x1f1a5 + letter.charCodeAt(0)));
+const withFlag = (code: string) => (/^[A-Z]{2}$/.test(code) ? `${flagOf(code)} ${countryOf(code)}` : code || "Unknown");
+
+/** Countries shown one by one; the others together. */
+const SHOWN = 10;
+/** Safari never tells its model, and Chrome hides that of the phone. */
+const UNTOLD = "Model not told";
+
+function PeopleBars({ shares, whole, nameOf }: { shares: AdminPeopleShare[]; whole: number; nameOf: (name: string) => string }) {
+  return <Bars bars={shares.map(({ name, people }) => ({ name: nameOf(name), value: people, detail: shareOf(people, whole) }))} of={whole} />;
+}
+
+/** The largest ones, then a last one for all the others, whose name says how many they are. */
+function largest(shares: AdminPeopleShare[]): AdminPeopleShare[] {
+  const others = shares.slice(SHOWN);
+  if (others.length < 2) return shares;
+  return [...shares.slice(0, SHOWN), { name: `${others.length} others`, people: others.reduce((sum, { people }) => sum + people, 0) }];
+}
+
+/** Counted here, whether Vercel answers or not. */
+function Origins() {
+  const [days] = usePeriod();
+  return (
+    <Answer query={adminOriginsQuery(days)}>
+      {({ people, by_app, by_site, countries, devices }) => {
+        const whole = by_app + by_site;
+        const nobody = <p className="text-muted-foreground">Nobody yet.</p>;
+        return (
+          <>
+            <Tiles>
+              <Tile label="Visits" {...tileOf(people)} />
+              <Tile label="On the app" value={by_app} detail={shareOf(by_app, whole)} />
+              <Tile label="On the site" value={by_site} detail={shareOf(by_site, whole)} />
+            </Tiles>
+            <div className="grid items-start gap-3 sm:gap-4 lg:grid-cols-2">
+              <Panel title="Countries">{whole === 0 ? nobody : <PeopleBars shares={largest(countries)} whole={whole} nameOf={withFlag} />}</Panel>
+              <Panel title="Devices">
+                {whole === 0 && nobody}
+                <ul className="flex flex-col gap-6">
+                  {devices.map(({ name, people: owners, models }) => (
+                    <li key={name}>
+                      <PeopleBars shares={[{ name, people: owners }]} whole={whole} nameOf={(family) => family || "Unknown"} />
+                      {models.some((model) => model.name) && (
+                        <div className="mt-4 border-l border-border pl-4">
+                          <PeopleBars shares={models} whole={whole} nameOf={(model) => model || UNTOLD} />
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
+            </div>
+            <p className="px-1 text-sm text-muted-foreground">
+              Each person counts once a day, with or without an account, by the first device they open. A browser does not tell which iPhone it is on, and an iPad often says that it is a Mac.
+            </p>
+          </>
+        );
+      }}
+    </Answer>
+  );
+}
+
 export function AdminVisits() {
+  return (
+    <div className="flex flex-col gap-10">
+      <Origins />
+      <section aria-labelledby="site-visitors" className="flex flex-col gap-4">
+        <h2 id="site-visitors" className="text-2xl">Everyone who saw the site</h2>
+        <SiteVisitors />
+      </section>
+    </div>
+  );
+}
+
+function SiteVisitors() {
   const [days] = usePeriod();
   return (
     <Answer query={adminVisitsQuery(days)}>

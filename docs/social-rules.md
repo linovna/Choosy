@@ -48,6 +48,9 @@ Those who run Choosy, named in the settings of the server: nothing in the app gi
 - **Closing** the reports on someone erases them.
 - For these totals, the app keeps the days when each person came and how many duels they played. When an account goes, only its share of the
   totals of each day stays, without a name.
+- It also counts how many people come each day from each country, and with each model of phone or kind of computer, by the app or the site. Someone counts once
+  a day, with the first device they open. Only these totals are kept, for a year: not who they are, nor their address, their city or what their browser
+  says, and a country is never put together with a device, which could point at someone.
 
 ## Sharing a playlist
 

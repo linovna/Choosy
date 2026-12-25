@@ -254,7 +254,8 @@ erDiagram
   the rankings of everyone.
 - `activity` has one row for each person and each day they came, with their duels: the admin pages count these instead of the duels. Whatever
   adds or takes back a duel calls `activity_service.py`. `past_day` keeps the totals of the people deleted since, added by
-  `user_service.delete_users`: delete accounts through it only ([ADR-017](../docs/adr/017-activity-by-day.md)).
+  `user_service.delete_users`: delete accounts through it only ([ADR-017](../docs/adr/017-activity-by-day.md)). `origin` has the countries and the
+  devices of a day, as totals from the start.
 - A guest's `playlist` is created without its `playlist_track` rows, so that the demo opens quickly. They come the first
   time someone opens it or plays a duel: `nb_tracks` above zero without any row means "not loaded yet".
 - A track or an album that no playlist uses any more is deleted, like the guests of the day before (a month for those who answered a link): a few at a time, when a
@@ -272,6 +273,7 @@ With the development stack running, all routes are on <http://localhost:8000/doc
 - The `/playlists` and `/matchups` routes also serve albums. A `deezer_id` means nothing without its `kind`: an album and
   a playlist can have the same number.
 - `/i/{token}` is outside `/api`: it is the page that messaging apps read to draw a link ([ADR-011](../docs/adr/011-link-previews.md)).
+- The mobile app says the model of the phone in `X-Device-Model`. The country comes from a header that Vercel writes: unknown in development.
 - `426`: the mobile app, which says its version in `X-App-Version`, is older than `OLDEST_APP`.
 - The versions of the app already installed keep calling these routes: a route only grows. `tests/test_app_contract.py` compares them with those of the
   last version published, kept in `app_contract.json` by `python -m app.core.app_contract` the day it is sent.

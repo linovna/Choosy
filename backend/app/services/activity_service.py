@@ -6,12 +6,13 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from collections.abc import Sequence
 from datetime import UTC, date, datetime
+from typing import Literal, NamedTuple
 
 from sqlalchemy import select
 from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.orm import Session
 
-from app.models.activity import Activity, PastDay
+from app.models.activity import Activity, Origin, PastDay
 from app.models.app_user import AppUser
 from app.models.invite_answer import InviteAnswer
 
@@ -28,9 +29,39 @@ def _insert(db: Session, model: type) -> sqlite.Insert | postgresql.Insert:
     return (sqlite if db.get_bind().dialect.name == "sqlite" else postgresql).insert(model)
 
 
-def came(db: Session, *, user_id: int) -> None:
-    """At each opening of the app. The first one of the day writes. Commits."""
-    db.execute(_insert(db, Activity).values(user_id=user_id, day=today(), nb_duels=0).on_conflict_do_nothing())
+class Coming(NamedTuple):
+    """From where, and with what: what `app/core/devices.py` keeps of it."""
+
+    country: str
+    by: Literal["app", "site"]
+    device: str
+
+
+def came(db: Session, *, user_id: int, coming: Coming | None) -> None:
+    """At each opening of the app. The first one of the day writes. ``coming``: None for a robot. Commits."""
+    day = today()
+    is_first = db.scalar(
+        _insert(db, Activity)
+        .values(user_id=user_id, day=day, nb_duels=0, has_come=True)
+        .on_conflict_do_update(
+            index_elements=[Activity.user_id, Activity.day],
+            set_={"has_come": True},
+            where=Activity.has_come.is_(False),
+        )
+        .returning(Activity.user_id),
+        execution_options={"synchronize_session": False},
+    )
+    if is_first and coming:
+        # Everyone writes on the same rows, but once a day, always in this order, and what follows is the commit.
+        rows = [("country", coming.country), (coming.by, coming.device)]
+        db.execute(
+            _insert(db, Origin)
+            .values([{"day": day, "kind": kind, "name": name, "people": 1} for kind, name in rows])
+            .on_conflict_do_update(
+                index_elements=[Origin.day, Origin.kind, Origin.name], set_={"people": Origin.people + 1}
+            ),
+            execution_options={"synchronize_session": False},
+        )
     db.commit()
 
 

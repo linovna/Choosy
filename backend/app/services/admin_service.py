@@ -12,7 +12,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import InstrumentedAttribute
 
 from app.core.config import get_settings
-from app.models.activity import Activity, PastDay
+from app.core.devices import family_and_model
+from app.models.activity import Activity, Origin, PastDay
 from app.models.album import Album
 from app.models.app_user import AppUser
 from app.models.friendship import Friendship
@@ -20,7 +21,20 @@ from app.models.invite import Invite
 from app.models.invite_answer import InviteAnswer
 from app.models.playlist import Playlist
 from app.models.taste import TasteSpace
-from app.schemas.admin import Cohort, Day, Figure, Growth, Music, Overview, PopularAlbum, System, TableSize
+from app.schemas.admin import (
+    Cohort,
+    Day,
+    DeviceFamily,
+    Figure,
+    Growth,
+    Music,
+    Origins,
+    Overview,
+    PeopleShare,
+    PopularAlbum,
+    System,
+    TableSize,
+)
 from app.services.activity_service import today
 
 WEEK = timedelta(days=7)
@@ -44,6 +58,11 @@ def _days_after(db: Session, later: InstrumentedAttribute, earlier: Instrumented
 
 def _past(db: Session, column: InstrumentedAttribute, first: date, last: date) -> int:
     return db.scalar(select(func.coalesce(func.sum(column), 0)).where(PastDay.day.between(first, last)))
+
+
+def _shares(counts: Counter[str]) -> list[PeopleShare]:
+    """The largest first; then by name, to be the same each time."""
+    return [PeopleShare(name=name, people=n) for name, n in sorted(counts.items(), key=lambda c: (-c[1], c[0]))]
 
 
 class AdminService:
@@ -235,6 +254,35 @@ class AdminService:
                     nb_people=album.nb_people,
                 )
                 for album, n in top
+            ],
+        )
+
+    def origins(self, db: Session, *, days: int) -> Origins:
+        first = today() - timedelta(days=days - 1)
+        is_now = Origin.day >= first
+        by_kind: dict[str, Counter[str]] = {"country": Counter(), "app": Counter(), "site": Counter()}
+        before = 0
+        for kind, name, in_period, people in db.execute(
+            select(Origin.kind, Origin.name, is_now, func.sum(Origin.people))
+            .where(Origin.day >= first - timedelta(days=days))
+            .group_by(Origin.kind, Origin.name, is_now)
+        ):
+            if in_period:
+                by_kind[kind][name] += people
+            elif kind == "country":
+                before += people
+        families: dict[str, Counter[str]] = {}
+        for device, people in (by_kind["app"] + by_kind["site"]).items():
+            family, model = family_and_model(device)
+            families.setdefault(family, Counter())[model] += people
+        return Origins(
+            people=Figure(now=by_kind["country"].total(), before=before),
+            by_app=by_kind["app"].total(),
+            by_site=by_kind["site"].total(),
+            countries=_shares(by_kind["country"]),
+            devices=[
+                DeviceFamily(**family.model_dump(), models=_shares(families[family.name]))
+                for family in _shares(Counter({name: models.total() for name, models in families.items()}))
             ],
         )
 
