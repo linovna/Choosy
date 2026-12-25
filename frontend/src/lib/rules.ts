@@ -22,6 +22,7 @@ export const RULES = {
   RANKINGS_FOR_A_FINAL: 3,
   FINAL_DUELS: 4,
   FAVOURITES: 5,
+  MIX_FORGOTTEN_DAYS: 14,
   // "The maths" goes further.
   SPREAD: 300,
   SPREAD_WEIGHT: 5,
@@ -33,6 +34,7 @@ export const RULES = {
   PERSONAL_SPREAD: 150,
   PERSONAL_WEIGHT: 5,
   DRIFT: 30,
+  TIED_WITHIN: 1,
   FULL_SWEEPS: 10,
   PAIR_SWEEPS: 5,
   PRIOR_TRACKS: 3,

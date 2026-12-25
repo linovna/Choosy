@@ -40,7 +40,21 @@ is drawn and how it moves: [`brand/mascot.md`](brand/mascot.md). On a page:
 - Where nothing can move, the resting pose as files: `docs/brand/` holds the symbol and the name in SVG
   (white letters for dark surfaces, `-on-light` for the others); `frontend/public/` holds the icon of the
   browser tab (`favicon.svg`) and the PNG icons of the app, two overlapping eyes without ground, drawn
-  from `docs/brand/choosy-icon.svg`; only the iPhone icon has a ground, flat (`choosy-app-icon.svg`).
+  from `docs/brand/choosy-icon.svg`; only the icons for Apple and for the home screen of
+  Android have a ground, flat and near-white (`choosy-app-icon.svg`). `share.png`, from `choosy-share.svg`, is the picture of a link to
+  the site. `favicon.ico` is for what asks for that address without reading the page. When an icon changes, raise the `?v=` of its address:
+  Safari keeps the old one for long.
+
+## Illustrations
+
+Large drawings for a page that has nothing else to show, in `frontend/src/assets/illustrations/`, one SVG file each. They are objects of
+music, or everyday ones that a record gets into: the padlock of a private profile is a record. Buttons, menus and lists keep the line
+icons of Lucide: under 48 pixels, an illustration is a blur.
+
+- On a square of 240: an outline of 5 in the colour of the `page`, flat colours, and a darker tone of each at the bottom right.
+- The white comma and its dot, at the upper left, are the reflection of [the eyes](brand/mascot.md#drawing).
+- The purple of the app first, then pink `#ff5c93`, peach `#ffb36b`, mint `#4fd6b5` and near-white `#f6ecff`.
+- One for a page, without a ground, above a title that says it all: the drawing is hidden from screen readers.
 
 ## Tokens
 
@@ -57,7 +71,7 @@ Names follow shadcn, so its recipes work unchanged.
 | `primary-text` | purple **text**: lighter, readable on every surface |
 | `destructive`, `success` | deletion and errors; rating gains |
 | `line-1` to `line-6` | curves of a chart, in this order, always with the title next to the colour; the first two are me and the other person in a comparison; never anything else |
-| `region-1` to `region-8` | regions of the map of tastes, in the order of the wheel: muted, one for each region, always with names of artists on it; never anything else |
+| `region-1` to `region-8` | the wheel that the regions of the map of tastes take their colours from: muted, one colour for each region, at equal distances around the wheel, whatever their number; always with names of artists on them; never anything else |
 | `gold`, `platinum`, `diamond` | the [records](ranking-rules.md#records) of finished rankings; nothing else: they stay a reward. Their skins have their own shades of each (`frontend/src/lib/trophies/draw.ts`): whatever the drawing, one must tell gold, platinum and diamond apart at 24 pixels |
 | `ring` | keyboard focus |
 

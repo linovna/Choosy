@@ -7,8 +7,10 @@ import pytest
 from conftest import POSTGRES_URL, sign_up
 from sqlalchemy import func, select
 from test_accounts import delete_account
+from test_albums import ALBUM
 from test_api import API, NEW_ACCOUNT, guest, import_playlist
 from test_covers import picture
+from test_profiles import rate
 
 from app.models import AppUser, Comparison, PlaylistCover, PlaylistTrack, UserPhoto
 
@@ -109,3 +111,28 @@ def test_the_limit_holds_for_attempts_sent_together(client):
 
 def test_a_number_too_large_is_refused(client, auth):
     assert client.get(f"{API}/playlists/{10**25}", headers=auth).status_code == 422
+
+
+def test_the_people_of_an_album_change_together(client, deezer, session_factory):
+    """Each hides their ranking, closes their profile, starts over, plays or leaves. The fixture then counts again."""
+    people = []
+    for i in range(10):
+        headers = sign_up(client, f"fan{i}")
+        ranking = import_playlist(client, headers, ref=ALBUM).json()["playlist"]["playlist_id"]
+        rate(session_factory, ranking, {101: 900, 102: 800, 103: 700, 104: 600})
+        people.append((headers, ranking))
+
+    def run(i):
+        headers, ranking = people[i % 10]
+        duel = {"playlist_id": ranking, "track_a_id": 101, "track_b_id": 102, "result": "A"}
+        actions = (
+            lambda: client.patch(f"{API}/playlists/{ranking}", json={"is_hidden": i < 10}, headers=headers),
+            lambda: client.patch(f"{API}/users/me", json={"visibility": "private"}, headers=headers),
+            lambda: import_playlist(client, headers, ref=ALBUM, overwrite=True),
+            lambda: client.post(f"{API}/matchups/result", json=duel, headers=headers),
+            lambda: delete_account(client, headers),
+        )
+        return actions[(i + i // 10) % 5]()
+
+    codes = together(run, 20)
+    assert not [code for code in codes if code >= 500]

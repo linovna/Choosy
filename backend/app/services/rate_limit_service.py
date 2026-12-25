@@ -70,6 +70,6 @@ class RateLimitService:
         if hits > limit:
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail="Too many attempts. Wait a minute and try again",
+                detail=f"Too many attempts. Try again in {'a minute' if seconds <= 60 else 'an hour'}",
                 headers={"Retry-After": str(seconds)},
             )

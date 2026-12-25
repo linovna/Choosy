@@ -201,6 +201,7 @@ export const createRoutes = (): RouteObject[] => [
         lazy: { Component: async () => (await orReload(import("@/pages/duel"))).DuelPage },
       },
       { path: "/final", lazy: { Component: async () => (await orReload(import("@/pages/final"))).FinalPage } },
+      { path: "/mix", lazy: { Component: async () => (await orReload(import("@/pages/mix"))).MixPage } },
     ],
   },
 ];

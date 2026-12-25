@@ -3,7 +3,7 @@ from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
-from conftest import deezer_track, sign_up
+from conftest import deezer_track, refresh_figures, sign_up
 from sqlalchemy import select, update
 from test_api import API, guest, import_playlist, play
 from test_profiles import befriend, profile, rate
@@ -128,6 +128,7 @@ def gold_album(client, who, session_factory, ratings) -> int:
         assert len(songs) == len(ratings)
         for song, rating in zip(songs, ratings, strict=True):
             song.elo_rating, song.matches_played, song.wins, song.losses = rating, 5, 3, 2
+        refresh_figures(db)
         db.commit()
     return album
 
@@ -151,6 +152,7 @@ def test_the_same_favourite_as_a_friend(client, auth, deezer, session_factory):
     assert feats(session_factory).has_shared_favourite
     with session_factory() as db:
         db.execute(update(Playlist).where(Playlist.playlist_id == theirs).values(is_hidden=True))
+        refresh_figures(db)
         db.commit()
     assert not feats(session_factory).has_shared_favourite, "a hidden ranking tells nothing"
 
@@ -263,6 +265,7 @@ def test_what_earns_the_eyes_is_counted(client, auth, playlist_id, deezer, sessi
     assert (told.platinum_artist, told.diamond_decades) == (0, 0)
     with session_factory() as db:
         db.execute(update(PlaylistTrack).values(matches_played=20, wins=20, losses=0, draws=0))
+        refresh_figures(db)
         db.commit()
     told = feats(session_factory)
     assert (told.platinum_artist, told.diamond_decades) == (1, 1)

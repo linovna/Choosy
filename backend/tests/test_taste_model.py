@@ -1,5 +1,6 @@
 """The maths of the tastes, without the database."""
 
+import choosy_native
 import numpy as np
 import pytest
 
@@ -81,25 +82,42 @@ def test_the_map_keeps_the_families_apart_and_stays_still(families):
     assert np.linalg.norm(settled - spots[:5], axis=1).max() < 0.5
 
 
-def test_what_two_people_share_is_weighed_as_in_the_compatibility(families):
+def test_the_neighbours_are_those_of_the_formula(families):
+    """What Rust finds, two people after the other, against the same written plainly in tables of everyone."""
     data, space = families
-    shared = taste_map._Shared.group(data, data.tracks // SONGS, 2 * PER_FAMILY)
-    likeness, weight = shared.between(np.array([0]), np.arange(1, 2 * PER_FAMILY)[None])
-    albums = [
-        {
-            album: dict(zip(data.tracks[of].tolist(), data.love[of].tolist(), strict=True))
-            for album in np.unique(data.tracks[data.people == person] // SONGS).tolist()
-            if (of := (data.people == person) & (data.tracks // SONGS == album)).any()
-        }
-        for person in range(2 * PER_FAMILY)
-    ]
-    for other in (1, 2, PER_FAMILY + 3):
-        common = albums[0].keys() & albums[other].keys()
-        expected = sum(
-            love * albums[other][album][track] for album in common for track, love in albums[0][album].items()
-        )
-        assert likeness[0, other - 1] == pytest.approx(expected, abs=1e-3)
-        assert (weight[0, other - 1] > 0) == bool(common)
+    count = len(space.people)
+    love = np.zeros((count, data.tracks.max() + 1))
+    love[data.people, data.tracks] = data.love
+    by_album = love.reshape(count, -1, SONGS)
+    has = (by_album != 0).any(2)
+    spread = (by_album**2).sum(2) / np.sqrt(np.maximum((by_album != 0).sum(2) - 1, 1))
+    likeness, weight = love @ love.T, (spread * has) @ (spread * has).T
+    close = (space.people @ space.people.T).astype(np.float64)
+    lines = taste_map._lines(data, data.tracks // SONGS, count)
+
+    pairs = (weight > 0) & ~np.eye(count, dtype=bool)
+    x, y, w = close[pairs], likeness[pairs] / weight[pairs], weight[pairs]
+    slope = np.clip(np.polyfit(x, y, 1, w=np.sqrt(w))[0], 0.2, 1)
+    base = np.average(y, weights=w) - slope * np.average(x, weights=w)
+    found = choosy_native.expected_link(space.people @ space.people.T, *lines, 100)
+    assert found == pytest.approx((base, slope), abs=1e-4)
+    assert choosy_native.expected_link(space.people @ space.people.T, *lines, count**2) is None, "too few pairs"
+
+    settings = {"candidates": 100, "kept": 60, "neighbours": 20, "vector_tracks": taste_map.VECTOR_TRACKS}
+    first = 118  # the end of a family, and the start of the other
+    others, shares = choosy_native.neighbours(
+        space.people[first : first + 5] @ space.people.T, first, *lines, base=base, slope=slope, **settings
+    )
+    expected = np.clip(base + slope * close, -0.95, 0.95)
+    link = (likeness + taste_map.VECTOR_TRACKS * expected) / (weight + taste_map.VECTOR_TRACKS)
+    np.fill_diagonal(close, -np.inf)
+    for person, theirs, share in zip(range(first, first + 5), others, shares.astype(np.float64), strict=True):
+        near = np.argsort(-close[person])[:100]
+        assert set(theirs) == set(near[np.argsort(-link[person, near])][:60])
+        assert share.sum() == pytest.approx(1)
+        assert np.exp(-(share * np.log(share)).sum()) == pytest.approx(20, rel=0.01)
+        # The attraction is divided by the same each time the link weakens by the same.
+        assert np.corrcoef(np.log(share), link[person, theirs])[0, 1] == pytest.approx(1, abs=1e-3)
 
 
 def test_one_step_is_the_one_of_the_formula(monkeypatch):

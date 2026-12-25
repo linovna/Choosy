@@ -19,6 +19,14 @@ Ce qui existe est dans [`social-rules.md`](social-rules.md). La suite, à cadrer
 - **Le goût de chacun dans une playlist partagée.** Le calcul le trouve déjà
   (`rating_service.py`), mais ne garde que le classement commun.
 
+## Donner envie de revenir
+
+Deux idées de Lino, à cadrer :
+
+- **Le récap de l'année** : ce que chacun a classé et préféré dans l'année, à la façon du Wrapped de Spotify.
+- **S'inspirer de Duolingo** pour faire revenir et rendre l'application addictive : étudier ce qui marche chez eux (série de
+  jours, objectif du jour, rappels) et choisir ce qui convient à Choosy.
+
 ## Interactions à ajouter
 
 - **Duel sur téléphone, choisir ce que l'on écoute** : poser le doigt et le décaler à peine vers la droite lance l'extrait de
@@ -59,8 +67,14 @@ Rien à faire avant que la base approche la limite de l'offre de Neon. Estimatio
 qui ont chacune joué 1 000 duels et classé 800 titres, soit 0,4 Mo par personne. Un duel prend environ 190 octets, index compris,
 et les duels font près de la moitié du total.
 
+- **vérifier que les genres ne forment pas des îlots**, avant de construire un classement général : deux albums ne se comparent que si des
+  duels les relient, dans une playlist qui les mélange ou dans une finale. À mesurer : la part des albums reliés entre eux, et celle des
+  personnes qui ont une playlist de plusieurs genres. En simulation, avec 1 000 personnes et sans finale, 10 % d'entre elles donnent 83 % des paires de
+  genres différents dans le bon ordre, 20 % en donnent 87 %, et aucune 68 %. Si les liens manquent : des duels entre deux sources, écartés du mix pour
+  l'instant parce qu'ils n'y feraient avancer aucun classement
 - **planifier l'apprentissage des goûts** (`scripts/learn_tastes.py`) avant 2 000 personnes : au-delà, la [carte des
   goûts](ranking/vectors.md#cost-and-limits) ne se renouvelle plus toute seule. Vercel Schedules est à étudier
+- **chercher une personne par son nom** : 65 ms à 10 000 personnes, 0,5 s à 100 000. Un index de trigrammes (`pg_trgm`) à étudier
 - **comptes inactifs** : décider s'il faut les supprimer, après combien de temps et avec quel avertissement. Rien ne le fait
 - **alléger un duel** : quatre notes sont gardées par duel (`rating_*_before/after`). À revoir avec l'étape 1 du nouveau système,
   qui change déjà leur sens. Ne pas supprimer de duels : le nouveau calcul en a besoin
@@ -101,7 +115,7 @@ L'application lit les extraits avec son propre lecteur, et garde titres, artiste
 | Nombre de duels | notre base : `Comparison` date chaque duel répondu |
 | Liens envoyés, réponses, comptes créés par un lien | déjà là : `python -m scripts.invite_figures` |
 
-Il sert aussi à **régler les mots de passe oubliés** : voir « Emails ».
+Il sert aussi à **régler les mots de passe oubliés** (voir « Emails ») et à **lire les signalements** : pour l'instant, `python -m scripts.reports`.
 
 Ce qu'il faut savoir de Web Analytics :
 

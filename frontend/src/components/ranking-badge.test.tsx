@@ -32,19 +32,13 @@ test("the shelf shows the best first, as a pile then with their number, and noth
   expect(container).toBeEmptyDOMElement();
 });
 
-test("a black record before gold, then the record; the ring goes with the last one", () => {
-  const { container, rerender } = render(<RankingBadge playlist={{ placement_progress: 0, nb_rounds: 0 }} />);
-  expect(container.querySelector(".record-vinyl")).toBeInTheDocument();
+test("a ring and its figure before gold, then the record; the ring goes with the last one", () => {
+  const { container, rerender } = render(<RankingBadge playlist={{ placement_progress: 0.4, nb_rounds: 0 }} />);
+  expect(screen.getByText("40")).toBeInTheDocument();
   rerender(<RankingBadge playlist={{ placement_progress: 1, nb_rounds: 5 }} />);
-  expect(container.querySelector(".record-vinyl")).not.toBeInTheDocument();
+  expect(screen.queryByText("40")).not.toBeInTheDocument();
   expect(container.querySelector(".record-gold")).toBeInTheDocument();
   expect(container.querySelector("circle")).toBeInTheDocument();
   rerender(<RankingBadge playlist={{ placement_progress: 1, nb_rounds: 20 }} />);
   expect(container.querySelector("circle")).not.toBeInTheDocument();
-});
-
-test("on the page of the ranking, the figure takes the place of the black record", () => {
-  const { container } = render(<RankingBadge isMain playlist={{ placement_progress: 0.4, nb_rounds: 0 }} />);
-  expect(container.querySelector(".record-vinyl")).not.toBeInTheDocument();
-  expect(screen.getByText("40")).toBeInTheDocument();
 });

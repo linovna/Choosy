@@ -3,7 +3,7 @@ import type { Camera } from "@/lib/taste-map-camera";
 import { square, type Canvas } from "@/lib/taste-map-cloud";
 import { paintOf, pathOf, type Pictures } from "@/lib/taste-map-pictures";
 import { dotsShown, type Square } from "@/lib/taste-squares";
-import { cellOf, COLOURS, EDGE, GRID, toCell } from "@/lib/taste-terrain";
+import { cellOf, EDGE, GRID, toCell } from "@/lib/taste-terrain";
 
 /** Draws the part of the map that a camera sees. Everything slow is done once, in `taste-map-pictures`, so that each picture only copies images and follows ready lines. */
 export type Draw = (camera: Camera, squares: Square[]) => void;
@@ -18,10 +18,13 @@ interface Dots {
   at: Float32Array;
 }
 
-/** The colours of the regions, as CSS writes them. */
-export function inksOf(element: Element): string[] {
+/** As many as `--color-region-…` in index.css. */
+const WHEEL = 8;
+
+/** The wheel that the regions take their colours from, as CSS writes them. */
+export function wheelOf(element: Element): string[] {
   const tokens = getComputedStyle(element);
-  return Array.from({ length: COLOURS }, (_, i) => tokens.getPropertyValue(`--color-region-${i + 1}`));
+  return Array.from({ length: WHEEL }, (_, i) => tokens.getPropertyValue(`--color-region-${i + 1}`));
 }
 
 export function prepare(canvas: HTMLCanvasElement, pictures: Pictures, { place, scale }: Frame, width: number, height: number): Draw | null {
@@ -31,10 +34,9 @@ export function prepare(canvas: HTMLCanvasElement, pictures: Pictures, { place, 
   const sharpness = Math.min(2, window.devicePixelRatio || 1);
   canvas.width = Math.round(width * sharpness);
   canvas.height = Math.round(height * sharpness);
-  const colours = inksOf(canvas);
   const light = getComputedStyle(canvas).getPropertyValue("--color-foreground");
 
-  const { ground, outlines, plain, steps, cloud, dust } = pictures;
+  const { ground, inks, outlines, plain, steps, cloud, dust } = pictures;
   const lines = outlines.map(pathOf);
   const paint = paintOf(plain, pen);
   // From the cells of the ground to the pixels of the whole map.
@@ -47,9 +49,8 @@ export function prepare(canvas: HTMLCanvasElement, pictures: Pictures, { place, 
     for (const spot of people) {
       const [region, high] = [ground.region[cellOf(spot)]!, ground.height[cellOf(spot)]!];
       const shade = Math.min(SHADES - 1, Math.floor(Math.sqrt(high) * SHADES));
-      const colour = ground.colours[region] ?? 0;
-      const key = `${colour} ${shade}`;
-      const picture = pearls.get(key) ?? pearl(colours[colour]!, light, shade / (SHADES - 1));
+      const key = `${region} ${shade}`;
+      const picture = pearls.get(key) ?? pearl(inks[region] ?? inks[0]!, light, shade / (SHADES - 1));
       pearls.set(key, picture);
       const group = groups.get(key) ?? { picture, at: [], high };
       groups.set(key, group);

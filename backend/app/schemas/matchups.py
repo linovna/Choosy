@@ -3,6 +3,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.schemas.tracks import TrackPublic
+from app.services.mix_service import MixKind
 
 
 class TrackInMatchup(BaseModel):
@@ -16,6 +17,10 @@ class NextMatchupResponse(BaseModel):
     track_a: TrackInMatchup
     track_b: TrackInMatchup
     dose_done: bool = Field(..., description="Enough of this playlist for now: suggest another one before this duel")
+
+
+class NextMixMatchupResponse(NextMatchupResponse):
+    kinds: list[MixKind] = Field(..., description="The mixes this person has enough music for")
 
 
 # "A" is the left track, "+" means much better, "D" that the listener cannot choose, "S" that the duel is skipped.

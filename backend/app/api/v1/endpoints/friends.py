@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_registered_user
+from app.core.dependencies import get_registered_user, limit_by_user
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.schemas.playlists import Kind
@@ -19,6 +19,9 @@ from app.services.playlist_service import PlaylistService
 from app.services.taste_service import TasteService
 
 router = APIRouter()
+
+# Enough for a whole class in an evening, not for writing to everyone.
+limit_requests = limit_by_user("friend", 30, seconds=60 * 60)
 
 
 @router.get("", response_model=FriendsResponse)
@@ -73,7 +76,7 @@ def list_friend_rankings(
     return PlaylistService().list_friend_rankings(db, viewer=current_user, kind=kind, deezer_id=deezer_id)
 
 
-@router.post("", response_model=FriendsResponse)
+@router.post("", response_model=FriendsResponse, dependencies=[Depends(limit_requests)])
 def request_friend(
     payload: FriendRequest,
     db: Session = Depends(get_db),

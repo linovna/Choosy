@@ -149,9 +149,13 @@ fix it in the same change. If that is a product choice, ask.
 - Deezer is only called from `services/deezer_service.py`, which protects a quota shared by all visitors.
   Tests fake it; never trigger the quota on purpose. One exception: the browser asks for a preview that the server does not
   have, from `frontend/src/lib/deezer-preview.ts` ([ADR-003](docs/adr/003-matchmaking-and-previews.md)).
-- Access to a playlist goes through `accessible_to`, `visible_to`, `open_to`, `get_owned_playlist`, or
+- Access to a playlist goes through `accessible_to`, `visible_to`, `open_to`, `get_owned_playlist` (in `services/playlist_service.py`), or
   `opened_by_link` for an invitation, `compared_by_link` for those who answered it, `shown_to_everyone` for what is used without a name, `drawn_without_a_name` for the map of tastes, `counted_for_everyone` for common rankings and `ranked_by_friends` for those of friends, in
-  `services/playlist_service.py`. Do not write another access rule elsewhere.
+  `services/access.py`. Do not write another access rule elsewhere.
+- No page goes through the rankings of everyone while someone waits: what is counted is stored, by `services/figures_service.py`, with what changes it
+  ([ADR-016](docs/adr/016-stored-figures.md)).
+- Rust is for a calculation that grows with the number of people or duels, once measured as slow; not for what waits for the database
+  ([ADR-013](docs/adr/013-rust-module.md)).
 - The schema changes only through an Alembic migration.
 - The frontend calls the API only from `frontend/src/lib/api.ts`, whose types mirror the schemas: change both.
 - Prefer the simple, usual solution. Not wanted: microservices, GraphQL, server-side rendering, a global state

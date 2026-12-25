@@ -4,7 +4,7 @@ import { Link, Outlet, useLocation, useOutletContext, useParams, useSearchParams
 import { BackButton } from "@/components/back-button";
 import { ComparisonView } from "@/components/comparison";
 import { ErrorState, Skeleton } from "@/components/feedback";
-import { hasCollection, KINDS, ProfileCard, ProfileHeader, ProfileSections, ProfileSkeleton, SECTION_LINK } from "@/components/profile";
+import { ClosedProfile, hasCollection, KINDS, ProfileCard, ProfileHeader, ProfileSections, ProfileSkeleton, SECTION_LINK } from "@/components/profile";
 import { RecordFrames, WALL_GRID } from "@/components/record-frames";
 import { EYES_GRID, EyesDetails, SKIN_GRID, SkinDetails } from "@/components/skin-case";
 import { SearchField } from "@/components/ui/search-field";
@@ -40,7 +40,9 @@ function ProfileContent({ code }: { code: string }) {
     <WornSkin value={profile.user.record_skin}>
       <title>{`${profile.user.username} · Choosy`}</title>
       <ProfileHeader profile={profile} />
-      {!profile.hidden && (
+      {profile.hidden ? (
+        <ClosedProfile person={profile.user} />
+      ) : (
         <>
           <ProfileTabs profile={profile} />
           <Outlet context={profile} />

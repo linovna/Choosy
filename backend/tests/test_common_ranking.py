@@ -1,5 +1,8 @@
+from datetime import timedelta
+
+import numpy as np
 import pytest
-from conftest import deezer_track, preview_url, sign_up
+from conftest import deezer_track, preview_url, refresh_figures, sign_up
 from sqlalchemy import update
 from test_albums import ALBUM, PLAYLIST
 from test_api import API, expire_previews, guest, import_playlist
@@ -8,8 +11,9 @@ from test_social import add, my_id
 
 from app.core.config import get_settings
 from app.models import AppUser
+from app.services import album_service
 from app.services.common_ranking import Opinion, common_ranking, measure
-from app.services.rating_service import TrackRating, count_favourites
+from app.services.rating_service import SPREAD, TrackRating, count_favourites
 
 ENOUGH = get_settings().min_people_for_common_scores
 TRACKS = range(1, 6)
@@ -85,9 +89,9 @@ def test_people_who_do_not_agree_bring_the_scores_closer():
 
 def test_the_hold_on_a_rating_is_taken_back():
     """A few duels leave the ratings near their start, which is not an opinion."""
-    value, said = measure(Opinion(860, 200))
-    assert value > 60 and 1 / said > 200**2
-    assert measure(Opinion(800, 300)) is None
+    values, said = measure(np.array([860.0, 800.0]), np.array([200.0, 300.0]), np.array([SPREAD, SPREAD]))
+    assert values[0] > 60 and 1 / said[0] > 200**2
+    assert (values[1], said[1]) == (0, 0)
 
 
 def test_a_track_that_too_few_people_ranked_has_no_score():
@@ -177,6 +181,7 @@ def test_who_does_not_count(client, fans, session_factory, case):
     elif case == "inactive":
         with session_factory() as db:
             db.execute(update(AppUser).where(AppUser.username == "fan0").values(is_active=False))
+            refresh_figures(db)
             db.commit()
     elif case == "barely started":
         rate(session_factory, playlist_id, BEST_FIRST, matches=1)
@@ -251,3 +256,22 @@ def test_a_playlist_is_not_an_album(client, auth, deezer, session_factory):
 
 def test_signed_out_people_see_nothing(client):
     assert search(client, {}).status_code == album(client, {}).status_code == 401
+
+
+def test_the_ranking_of_a_popular_album_is_kept_for_a_while(client, fans, session_factory, monkeypatch):
+    monkeypatch.setattr(album_service, "COMPUTED_FOR_EACH_VISIT", ENOUGH - 1)
+    who = fans[0][0]
+    first = scores(client, who)
+    assert first[1] > first[5]
+    for _, playlist_id in fans:
+        rate(session_factory, playlist_id, {i: i for i in TRACKS})
+    assert scores(client, who) == first, "the one computed at the first visit"
+    monkeypatch.setattr(album_service, "KEPT", timedelta(0))
+    assert scores(client, who)[1] < 0.5
+
+
+def test_people_drawn_by_lot_stand_for_everyone(client, fans, monkeypatch):
+    monkeypatch.setattr(album_service, "MOST_PEOPLE", ENOUGH - 1)
+    monkeypatch.setattr(get_settings(), "min_people_for_common_scores", ENOUGH - 1)
+    assert None not in scores(client, fans[0][0]).values()
+    assert album(client, fans[0][0]).json()["nb_people"] == ENOUGH

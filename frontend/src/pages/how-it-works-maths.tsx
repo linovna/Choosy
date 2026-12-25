@@ -312,17 +312,23 @@ export function HowItWorksMathsPage() {
             values. The margin shown in the app is <M t="\pm 2\sigma_i" />, which would hold the real rating 95 times out of 100 if the model were
             perfect.
           </P>
-          <P>Two songs are told apart when their gap exceeds twice its own doubt. Otherwise they are tied for now:</P>
-          <Formula t={tex`|r_i - r_j| \le 2\sqrt{\sigma_i^2 + \sigma_j^2}`} />
-          <TiesFigure />
+          <P>Two songs are told apart when their gap exceeds twice its own doubt:</P>
+          <Formula t={tex`|r_i - r_j| > 2\sqrt{\sigma_i^2 + \sigma_j^2}`} />
           <P>
             On simulated lists of 50 songs, 36 to 60% of the pairs are told apart after 10 duels per song, and 98 to 99.9% of those are in the right
             order. “This one is above that one” is much safer to say than “by so many points”, without ever being certain: on a
             short album, after 5 duels per song, about one in twenty is wrong when you like the songs almost equally.
           </P>
           <P>
-            Being tied is not transitive: A can be tied with B, and B with C, while A is clearly above C. Linking neighbours would tie the whole list
-            together. So a group starts from its first song and takes those tied with <em>that one</em>, and the next group starts where it ends.
+            Not being sure is not a tie. Just under that limit, the first song is really above the other about 98 times out of 100. So two songs are only tied
+            for now within half of it, once the doubt on their gap, where the order is right up to five times out of six:
+          </P>
+          <Formula t={tex`|r_i - r_j| \le \sqrt{\sigma_i^2 + \sigma_j^2}`} />
+          <TiesFigure />
+          <P>
+            Being tied is not transitive: A can be tied with B, and B with C, while A is above C. Linking neighbours would tie the whole list
+            together. So the closest songs are put together first, then the groups that they make, as long as <em>all</em> the songs of a group are tied
+            with each other. The list is then cut where its gaps are wide.
           </P>
           <Aside title="What the margin does not say">
             It is not a guarantee. With clear-cut tastes, the spread is underestimated at first, and the margins with it: in our simulations they
@@ -503,7 +509,7 @@ export function HowItWorksMathsPage() {
           </P>
           <Formula t={tex`K = \arg\min_{k \le ${RULES.MOST_FAVOURITES}} p_k \quad \text{if} \quad p_K < ${RULES.FAVOURITES_BELOW}`} />
           <P>
-            The first <M t="K" /> songs are everyone's favourites. A <M t="k" /> whose song is tied with the next one is not considered. On simulated albums of 11
+            The first <M t="K" /> songs are everyone's favourites. A <M t="k" /> whose song is not told apart from the next one is not considered. On simulated albums of 11
             to 18 songs with precise ratings, when one, two or three songs are 400 points ahead, the right number is found about nine times out of ten.
             In return, about one ordinary album in five is given a favourite that it does not really have.
           </P>

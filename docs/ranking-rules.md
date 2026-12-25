@@ -32,9 +32,13 @@ Why these rules, what they give and what was rejected: the [ranking research](ra
 
 ### Tied for now
 
-Two tracks are tied when their gap is under twice their joint doubt: the duels do not say yet which one is above. From
-the top, a group takes the tracks tied with its first one. Groups, not neighbours: two tracks that follow each other are
-nearly always tied, and the sign would be on every row.
+Two tracks are tied when their gap is under their joint doubt (`TIED_WITHIN`): their order is still open, right five times out of
+six at most. They are **settled** when it is over twice that doubt: the order is then almost sure. In between, it is likely, and nothing
+is said.
+
+The closest tracks are put together first, then the groups that they make, as long as all the tracks of a group are tied with
+each other. So a list is cut where its gaps are wide: a track is not grouped with a far one and apart from a close one.
+[Why](ranking/ratings.md#the-doubt-and-what-may-be-claimed).
 
 ### A favourite that stands out
 
@@ -71,13 +75,31 @@ What everyone thinks of the tracks of an album, computed each time it is read (`
 - Tracks that the rankings do not separate yet are [tied for now](#tied-for-now), as in anyone's ranking.
 - **The favourites of everyone** are the first tracks that stand out together from all the others: one, two, three
   (`MOST_FAVOURITES`), or none, once every track has a score. Each is compared with those below it only, since two favourites side
-  by side would hide each other. The group ends where the lead is the rarest, under `FAVOURITES_BELOW`, and never between two
-  tied tracks. It is less strict than [a favourite that stands out](#a-favourite-that-stands-out). They are at most `FAVOURITES_SHARE` of the album.
+  by side would hide each other. The group ends where the lead is the rarest, under `FAVOURITES_BELOW`, and only between two
+  [settled](#tied-for-now) tracks. It is less strict than [a favourite that stands out](#a-favourite-that-stands-out). They are at most `FAVOURITES_SHARE` of the album.
 - A ranking counts from the moment it has a podium (`PODIUM_FROM`), and in it the tracks with enough duels
   (`COMPARABLE_FROM`).
 - A track has no score below `MIN_PEOPLE_FOR_COMMON_SCORES` people, a setting of the [environment](../.env.example).
 - It compares the tracks of one album, never two albums: no duel links them.
 - Whose rankings count is in the [social rules](social-rules.md#common-ranking-of-an-album).
+
+## The mix
+
+Duels drawn from everything one ranks, rankings shared with friends included (`services/mix_service.py`). Its goal is a
+balance: rankings that move towards their next record, without hearing the same one for long.
+
+- **Both tracks of a duel come from the same ranking**, chosen [as usual](#matchmaking), and the answer counts there as any
+  other. No duel crosses two rankings: no rating would know what to do with it.
+- The ranking changes at each duel, drawn at random. Its chances grow as its next record gets closer and with the time since one's last
+  duel there. One that has every record keeps a few.
+- The more rankings the session has met, the more the mix goes back to them (`MIX_VARIETY`): about eleven in thirty duels,
+  so that each moves forward. The same one never comes twice in a row, waits a few duels to fully count again, and steps
+  back as its [dose](#dose) runs out. The artist just heard seldom comes next (`MIX_SAME_ARTIST`).
+- One never started comes now and then (`MIX_NEW_CHANCE`), and as much as the others with fewer than four rankings under way.
+- Three other kinds keep to a part of the rankings: started and close to a record; without a duel of this person for
+  `MIX_FORGOTTEN_DAYS`; without any duel before this session. Each needs two rankings.
+- The next duel is found while one listens to this one: it comes from another ranking, whatever the answer.
+- What was played comes from the saved duels, as for a dose: a session ends with an hour without any, in any ranking.
 
 ## The final
 

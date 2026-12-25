@@ -18,6 +18,22 @@ Who may do and see what. "Playlist" also means album.
 - Anyone can opt out of being suggested ("Suggest me to other people"). They, and those whose profile is `private`, are then
   found by their exact name only, except by their friends.
 
+- Thirty requests an hour at most: beyond, it is a machine or a nuisance.
+
+## Blocking and reporting
+
+From the three dots of the [profile](pages.md#profile) of anyone, friend or not.
+
+- **Blocking** makes two people strangers who cannot find each other: no profile, search, suggestion, request nor link between them, in either direction.
+  It ends their friendship, takes each out of the playlists of the other, and erases the answers to each other's links. In a playlist that
+  belongs to a third person, both stay: it is not theirs. Common rankings and dots without a name still count everyone.
+- Nobody is told that they are blocked: the profile answers as if it did not exist. The one who blocked finds the list in their settings, and
+  unblocking gives nothing back: they ask for friendship again.
+- **Reporting** says what is wrong: an offensive name, picture or title, harassment, someone pretending to be another, spam, or something else. The
+  person is not told, and nothing happens by itself: an administrator reads the reports and may suspend the account. One report for each person,
+  the latest.
+- Guests have no profile: they neither block nor report, and nobody blocks them.
+
 ## Sharing a playlist
 
 A playlist has one owner, who can add friends as members. There is still one ranking, where each person has
@@ -128,6 +144,7 @@ Everyone as a dot, close to those whose taste is close ([how](ranking/vectors.md
 
 - It counts the rankings anyone may see: album not hidden, on a `public` profile. Those shared with members are left out,
   since they are the taste of a group.
+- An album that many people rank has its ranking [renewed every hour](ranking/everyone.md#with-many-people).
 - It shows how many people, never who. Friends are named [apart](#friends-who-rank-the-same-music).
 - An album that nobody ranks in public, nor any friend, is not found on Choosy: its presence would reveal that someone hides a ranking.
 - Guests see it but do not count. Their duels count, past ones included, once they create an account.

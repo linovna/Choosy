@@ -37,6 +37,9 @@ export interface User extends Socials {
 /** What other people see of an account. */
 export type Person = Pick<User, "user_id" | "code" | "username" | "avatar_url" | "avatar_design" | "record_skin">;
 
+/** What is wrong with someone. */
+export type ReportReason = "content" | "impersonation" | "harassment" | "spam" | "other";
+
 export interface Friends {
   friends: Person[];
   /** Waiting for my answer. */
@@ -430,6 +433,12 @@ export interface Matchup extends Pair {
   dose_done: boolean;
 }
 
+/** Which of my rankings a mix draws its duels from. */
+export type MixKind = "classic" | "records" | "forgotten" | "new";
+
+/** `kinds`: the mixes I have enough music for. */
+export type MixMatchup = Matchup & { kinds: MixKind[] };
+
 /** "A" is the left track, "+" much better, "D" can't choose, "S" skipped: no rating changes. */
 export type Verdict = "A+" | "A" | "D" | "B" | "B+" | "S";
 
@@ -566,13 +575,13 @@ export const session = {
 // --- requests ---
 
 function errorMessage(body: unknown, status: number): string {
-  if (status === 429) return "Too many attempts. Wait a minute and try again.";
   if (body && typeof body === "object") {
     const { detail, errors } = body as { detail?: unknown; errors?: { msg?: string }[] };
     const first = errors?.[0]?.msg;
     if (first) return first;
     if (typeof detail === "string") return detail;
   }
+  if (status === 429) return "Too many attempts. Wait a minute and try again.";
   return status >= 500 ? "The server had a problem. Try again in a moment." : "Something went wrong.";
 }
 
@@ -705,9 +714,17 @@ export const api = {
   acceptFriend: (userId: number) => request<Friends>("POST", `/friends/${userId}/accept`),
   /** Ends a friendship, declines a request or takes one back. */
   removeFriend: (userId: number) => request<Friends>("DELETE", `/friends/${userId}`),
+  /** Those I blocked, the latest first. */
+  blocked: () => request<Person[]>("GET", "/blocks"),
+  /** Ends the friendship too. */
+  block: (code: string) => request<null>("POST", "/blocks", { code }),
+  unblock: (userId: number) => request<null>("DELETE", `/blocks/${userId}`),
+  report: (body: { code: string; reason: ReportReason; details: string }) => request<null>("POST", "/reports", body),
 
   trackPreview: (trackId: number) => request<{ preview_url: string }>("GET", `/tracks/${trackId}/preview`),
   nextMatchup: (id: number) => request<Matchup>("GET", `/matchups/next?playlist_id=${id}`),
+  /** `after`: the playlist of the duel on screen, to have the next one ready. */
+  nextInMix: (kind: MixKind, after?: number) => request<MixMatchup>("GET", `/matchups/mix?kind=${kind}${after ? `&after=${after}` : ""}`),
   submitResult: (body: { playlist_id: number; track_a_id: number; track_b_id: number; result: Verdict; first_heard?: "A" | "B"; replaces?: number }) =>
     request<MatchupResult>("POST", "/matchups/result", body),
   undoResult: (comparisonId: number) => request<{ ok: true }>("DELETE", `/matchups/${comparisonId}`),

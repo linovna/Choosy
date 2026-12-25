@@ -55,8 +55,8 @@ here, run `python3 docs/ranking/pages/source/build.py`.
   ([why no limit](answers.md#should-strong-choices-be-limited)).
 - A draw is read as a gap under a margin, fitted per person from their share of draws
   ([why](answers.md#draws)). "I do not know this track" is stored and not counted.
-- Every rating comes with its doubt. Two tracks are settled when their gap exceeds `2 √(σᵢ² + σⱼ²)`; otherwise they
-  are tied for now.
+- Every rating comes with its doubt. Two tracks are settled when their gap exceeds `2 √(σᵢ² + σⱼ²)`, and
+  tied for now under half of that.
 
 **Choose** — balanced duels, with the favourites kept in sight ([why](duels.md)).
 

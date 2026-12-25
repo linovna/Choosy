@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.core.names import closeness, plain
 from app.models.app_user import AppUser
+from app.models.block import Block
 from app.models.friendship import Friendship
 from app.schemas.social import FriendsResponse, Relation, SuggestedFriend, UserSummary
 
@@ -28,6 +29,14 @@ def linked_to(user_id: int) -> CompoundSelect:
     return union(
         select(Friendship.user_high_id).where(Friendship.user_low_id == user_id),
         select(Friendship.user_low_id).where(Friendship.user_high_id == user_id),
+    )
+
+
+def blocked_with(user_id: int) -> CompoundSelect:
+    """Ids of those someone blocked, and of those who blocked them: for each, the other is not on Choosy."""
+    return union(
+        select(Block.blocked_id).where(Block.user_id == user_id),
+        select(Block.user_id).where(Block.blocked_id == user_id),
     )
 
 
@@ -63,7 +72,11 @@ class FriendService:
 
     def request(self, db: Session, *, user_id: int, code: str) -> None:
         """Asks someone to be friends, or accepts if they asked first."""
-        target = db.scalar(select(AppUser).where(AppUser.code == code, AppUser.is_active))
+        target = db.scalar(
+            select(AppUser).where(
+                AppUser.code == code, AppUser.is_active, AppUser.user_id.not_in(blocked_with(user_id))
+            )
+        )
         if not target or target.is_guest:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="This person is no longer on Choosy")
         other_id = target.user_id
@@ -128,6 +141,7 @@ class FriendService:
             .where(
                 AppUser.user_id != user_id,
                 AppUser.user_id.not_in(linked_to(user_id)),
+                AppUser.user_id.not_in(blocked_with(user_id)),
                 AppUser.is_active,
                 AppUser.is_suggested,
                 AppUser.is_guest.is_(False),
@@ -157,7 +171,10 @@ class FriendService:
         # Compared here, like the albums: the database ignores neither accents nor mistakes by itself.
         people = db.execute(
             select(AppUser.user_id, AppUser.username, AppUser.is_suggested, AppUser.visibility).where(
-                AppUser.user_id != user_id, AppUser.is_active, AppUser.is_guest.is_(False)
+                AppUser.user_id != user_id,
+                AppUser.user_id.not_in(blocked_with(user_id)),
+                AppUser.is_active,
+                AppUser.is_guest.is_(False),
             )
         )
         found = []

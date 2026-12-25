@@ -14,6 +14,7 @@ from sqlalchemy import (
     UniqueConstraint,
     false,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import DOUBLE_PRECISION
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -36,6 +37,8 @@ class Playlist(Base):
         UniqueConstraint("user_id", "deezer_playlist_id", name="uq_playlist_user_deezer"),
         UniqueConstraint("user_id", "album_id", name="uq_playlist_user_album"),
         Index("idx_playlist_album_id", "album_id"),
+        # Who counts on an album, read without opening the rankings.
+        Index("idx_playlist_counted", "album_id", "user_id", postgresql_where=text("is_counted")),
         # It ranks either an album or a Deezer playlist. An album has its own title.
         CheckConstraint("(album_id IS NULL) = (deezer_playlist_id IS NOT NULL)", name="chk_playlist_source"),
         CheckConstraint("(album_id IS NULL) = (title IS NOT NULL)", name="chk_playlist_title"),
@@ -69,6 +72,17 @@ class Playlist(Base):
     synced_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.current_timestamp()
     )
+
+    # Figures of its tracks, which `figures_service` keeps right: a page about everyone could not count them again.
+    # The duels, without those skipped.
+    nb_comparisons: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    # Matchmaking brings all tracks forward together, so the count of settled tracks stays at zero for a long
+    # time on a big playlist. The share of placement matches played moves with every duel.
+    placement_progress: Mapped[float] = mapped_column(DOUBLE_PRECISION, nullable=False, server_default="0")
+    # Rounds completed: the duels that even the track which played least has behind it. It gives the records.
+    nb_rounds: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    # Whether it makes the common ratings of its album: `figures_service.should_count`.
+    is_counted: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
 
     # Duels since all the ratings were last computed.
     since_refit: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")

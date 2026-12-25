@@ -5,6 +5,7 @@ import { RecordDisc } from "@/components/ranking-badge";
 import { Slider } from "@/components/ui/slider";
 import type { RecordName } from "@/lib/api";
 import { percent } from "@/lib/format";
+import { MIX_DUELS } from "@/lib/mix";
 import { chanceToWin, doseOf, duelsForRecords, RULES } from "@/lib/rules";
 
 const SECTIONS = [
@@ -15,6 +16,7 @@ const SECTIONS = [
   ["records", "Records"],
   ["everyone", "Everyone"],
   ["friends", "With friends"],
+  ["mix", "The mix"],
   ["final", "The final"],
 ] as const;
 
@@ -86,8 +88,8 @@ export function HowItWorksPage() {
               with very clear-cut tastes. It shrinks as you play. You can show it from the settings.
             </p>
             <p>
-              <Term>Tied for now.</Term> Two songs are tied when the gap between them is too small for their margins. With ±100 each, that is under
-              about 140 points.
+              <Term>Tied for now.</Term> Two songs are tied when the gap between them is so small that their order is still open. With ±100 each,
+              that is under about 70 points. The closest songs are put together first, and all the songs of a group are tied with each other.
             </p>
             <p>
               <Term>A song that stands out.</Term> Once every song is placed, the page says when the first one is further ahead than in{" "}
@@ -197,6 +199,27 @@ export function HowItWorksPage() {
             <p>It starts from 50% and moves away as evidence comes in. With one album in common, it is only an early guess.</p>
             <p>
               Hidden rankings of the other person do not count: the score would give them away. Only a link to compare, which they send or answer, can show it.
+            </p>
+          </Details>
+        </Section>
+
+        <Section id="mix">
+          <p>
+            A mix draws its duels from everything you rank. Both songs of a duel always come from the same album or playlist, and the next duel comes
+            from another one. Each answer counts in that ranking, as if you had opened it.
+          </p>
+          <Details>
+            <p>
+              Each ranking has its chances: more when its next record is close, or when you have not played it for long. After a few, the mix comes back
+              to those it has met, so that they move forward: about ten rankings in {MIX_DUELS} duels.
+            </p>
+            <p>
+              Never the same ranking twice in a row, seldom the same artist. Now and then, one you never started. A ranking you have heard enough of
+              leaves its place to the others.
+            </p>
+            <p>
+              The other mixes keep to one kind of ranking: the closest to a record, those without a duel for {RULES.MIX_FORGOTTEN_DAYS} days, or
+              those you never started.
             </p>
           </Details>
         </Section>

@@ -13,7 +13,7 @@ import { useMe } from "@/lib/queries";
 import { frame, nearest, readable, type Someone, type Spot } from "@/lib/taste-map";
 import { centred, moved, WHOLE, zoomed, type Camera } from "@/lib/taste-map-camera";
 import { inBackground } from "@/lib/background";
-import { dotRadius, inksOf, prepare, type Draw } from "@/lib/taste-map-draw";
+import { dotRadius, wheelOf, prepare, type Draw } from "@/lib/taste-map-draw";
 import type { Pictures } from "@/lib/taste-map-pictures";
 import { closestOf, dotsShown, useSquares } from "@/lib/taste-squares";
 import { placesOf } from "@/lib/taste-terrain";
@@ -28,7 +28,7 @@ const REACH = { mouse: 12, touch: 22 };
 /** They do not depend on the size of the screen: they serve again in full screen, and when the window changes. */
 const ready = new WeakMap<number[], Promise<Pictures>>();
 function picturesOf(crowd: number[], canvas: Element) {
-  const all = ready.get(crowd) ?? inBackground("tasteMap", crowd, inksOf(canvas));
+  const all = ready.get(crowd) ?? inBackground("tasteMap", crowd, wheelOf(canvas));
   ready.set(crowd, all);
   return all;
 }

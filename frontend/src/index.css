@@ -103,7 +103,7 @@
 
 /* Read by the drawing only, where Tailwind does not see them. */
 @theme static {
-  /* Regions of the map of tastes, around the wheel: those that touch are given colours far apart. */
+  /* The wheel of the map of tastes: its regions, however many, share it out, and those that touch are given colours far apart. */
   --color-region-1: #8048d1;
   --color-region-2: #af50a4;
   --color-region-3: #c7436d;
@@ -139,16 +139,6 @@
       #e0d8ff 57%, white 61.5% 62.5%, #cdf3f5 67%, var(--metal) 74%,
       var(--shade) 80%, var(--metal) 86%, var(--light) 90%, var(--metal) 94%
     );
-}
-
-/* Not gold yet: the same record in black vinyl, its label in the purple of the ring that fills up around it. */
-@utility record-vinyl {
-  --metal: #2c2833;
-  --light: #716a7d;
-  background:
-    radial-gradient(circle, var(--color-page) 0 8%, var(--color-primary) 9% 27%, #17141c 28% 30%, transparent 31%),
-    repeating-radial-gradient(circle, transparent 0 1.5px, rgb(0 0 0 / 0.4) 2px 2.5px),
-    conic-gradient(from 20deg, var(--metal), var(--light) 12%, var(--metal) 25% 50%, var(--light) 62%, var(--metal) 75%);
 }
 
 /* A cover cut out in its bottom right corner, around a round badge of this size: a hole a little larger, whose two ends are

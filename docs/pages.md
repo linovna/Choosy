@@ -10,6 +10,7 @@ What each page shows and does. The look is in [`design-system.md`](design-system
 | Your music | `/music` |
 | Playlist | `/playlists/:id` |
 | Duel | `/playlists/:id/duel` |
+| Mix | `/mix` |
 | Final | `/final` |
 | Search | `/albums` |
 | Album, by everyone | `/albums/:id`, its id on Deezer |
@@ -106,6 +107,7 @@ landing page, unless bigger eyes are there (below). From top to bottom, each par
   names the skins just earned until it is opened. The end of a dose names them too.
 - A button like that one when someone [answered a link](#invitation), until one looks. It does not give the score: the page it leads to does. A dot next to "Home", or next
   to the logo on a phone, says it from the other pages.
+- "Mix", next to "Import", once there are two things to rank: it starts the usual [mix](#mix).
 - "Up next": the ranking to go on with, large and in the colours of its cover, then up to four others, two on a phone. Each says
   how many duels are left before its next [record](ranking-rules.md#records). Those without a record go first, then those
   close to the next one and played lately; one whose dose was just done waits. With nothing started, it is an album to start.
@@ -155,10 +157,10 @@ Everything one ranks, shared playlists included, with its figures: as much as po
   platinum. The header of the list sorts it, or a menu where there is none. Choosing the same order again reverses it.
 - Filters and order are in the address, so that Back finds them again.
 
-The bottom right corner of each cover, cut out to make room for it, says how far its ranking is, here, on the home page and on profiles: a
-black record in a ring that fills up, then its [record](ranking-rules.md#records), gold, platinum or diamond, in the [skin](#collection) one
-wears. The ring then fills up again to the next one, a step each time every track has played once more; around a diamond, there is none
-left. The figure shows with the mouse over the card.
+The bottom right corner of each cover, cut out to make room for it, says how far its ranking is, here, on the home page and on profiles: an
+empty ring that fills up, then its [record](ranking-rules.md#records), gold, platinum or diamond, in the [skin](#collection) one wears.
+The ring then fills up again to the next one, a step each time every track has played once more; around a diamond, there is none left.
+The figure shows with the mouse over the card.
 
 ## Import from a Deezer profile
 
@@ -183,7 +185,7 @@ From top to bottom: what it is and what the others think of it, the actions, the
 
 - Cover, title, who made it on Deezer, number of tracks, length. The title is level with the top of the cover, which
   starts a duel as everywhere, unless the ranking is someone else's. On its corner, how far the ranking is, then its [record](ranking-rules.md#records), as on
-  the home page, but in a slightly thicker ring, and before gold with the figure always there instead of the black record.
+  the home page, but in a slightly thicker ring.
 - The header stays low: on a laptop, a chart shows whole under it without scrolling.
 - The halo behind the header takes the colours of the track being heard, then those of the playlist again.
 - Actions, level with the title: the duel, which is the main one and the only filled button, then sharing. Everything rarer is in the menu.
@@ -259,6 +261,17 @@ The rating of each track along the duels: the ratings the ranking showed at the 
 - The main button, "Rank", hides the eyes: when the mouse is close, they come up halfway over its top edge, follow it, and go down when it leaves. Not on small screens, where the logo is close.
 - The [friends who rank it too](social-rules.md#friends-who-rank-the-same-music), as overlapping faces, those with the most
   duels first. A face opens that friend's ranking: ratings, duels played, progress. Beyond five, three dots list them all.
+
+## Mix
+
+Duels from everything one ranks ([rules](ranking-rules.md#the-mix)), on the [duel page](#duel).
+
+- A line under the question names the album or the playlist of the pair: it changes each time. Records are celebrated as they come.
+- At the top, the name of the mix opens the other kinds: "Your mix", "Almost a record", "Forgotten", "Something new". One without enough music
+  says so. Changing goes on with the same session.
+- A session is 30 duels (`MIX_DUELS`), counted at the top; a skipped one does not count. It is only kept while the page is open.
+- It ends on what it changed: the rankings it went through, those with a new record first, then the three songs that rose most. "Another mix"
+  starts again. Undo takes back the end too.
 
 ## Final
 
@@ -421,7 +434,7 @@ and a press anywhere opens their profile. On a smaller one, it leads to the prof
     It is written over the top of the map, which fades under it. Both ends of the line are stretched, where a small difference counts more. A friend pressed on the line shows on the map.
   - Then [everyone as a dot](social-rules.md#the-map-of-tastes). My picture stands out, my friends have theirs, and artists name the parts of the map.
     A name that would cover another, or a face, is left out: coming closer makes room for more.
-  - Each crowd is a region with a colour of its own. From far away, nobody can be told apart: the map is a cloud with a sharp edge, under a fine dust, both
+  - Each crowd is a region with a colour of its own: there are [as many as the crowd makes](ranking/vectors.md#the-map). From far away, nobody can be told apart: the map is a cloud with a sharp edge, under a fine dust, both
     denser where people are many, and duller where two regions mix. Closer, the dust fades and the dots come in its place, each one a person, on a
     relief whose lines go around the crowded places. Among many thousands, the first dots are a sample, and more come at each step closer, until
     everyone has theirs.
@@ -444,7 +457,8 @@ Readable with two playlists as with two hundred: the first page gives an overvie
   page, in words: a cover there would compete with the picture of the person. It has no line of its own, except on a phone: the person starts at the top.
 - Name, since when they are on Choosy, records (those of the rankings the visitor may see), duels played, friends, friends in common, names on other
   networks, and the button that remains to be friends: ask, take the request back, accept. A sign on the picture says who is a friend.
-  Removing a friend is rare: it is behind three dots next to the name, after a confirmation; the playlists already shared stay shared.
+  What is rare is behind three dots, level with the name, on the profile of anyone else: remove a friend (the playlists already shared stay
+  shared), [block, report](social-rules.md#blocking-and-reporting). Each asks before acting; a report can block too.
 - On a wide screen, at the right and on every tab: the [compatibility](ranking/compatibility.md), what it feels like in a few words,
   what it predicts, and whether it is still an early guess. It leads to the whole comparison. Without it, the duels and friends take
   this place. On a phone, it is on the overview instead, and at the top of its own tab.
@@ -469,7 +483,8 @@ Readable with two playlists as with two hundred: the first page gives an overvie
 - A playlist has the covers of its first three in a corner of its cover.
 - An empty section or tab is not shown. One's own profile also shows what is hidden, with a sign. The picture
   opens the dialog of the [account](#account).
-- A profile that is closed to the visitor: the name, "Private profile" and the friendship button. Guests have no profile
+- A profile that is closed to the visitor: the name, the friendship button and the three dots, then "Private profile" under a large
+  [illustration](design-system.md#illustrations), which fills the screen. Guests have no profile
   and see none.
 
 ## Collection
@@ -531,7 +546,7 @@ From top to bottom:
 - Where to find you: Instagram, TikTok and Snapchat. Each one given is a card: a press changes the name, the arrow opens the page to check
   it, the cross removes it. The others are buttons to add them. One types a name or pastes the address of the page. On the
   [profile](#profile), each is a label with its logo, which opens the page.
-- Privacy: who can see my profile (public, friends, private); be suggested to other people.
+- Privacy: who can see my profile (public, friends, private); be suggested to other people; the people blocked, if any, with a button to unblock.
 - Rankings: margin of each rating. Kept in the browser.
 - "Delete account", alone at the end. It asks for the password, and says what is lost, for the person and for those they share
   playlists with. It is immediate and for good.
@@ -560,7 +575,7 @@ Choosing a drawing deletes the photo. A guest has a drawing, and changes it once
 
 For those who wonder where a figure comes from. Three tabs: "In short" for everyone, "The maths" and "Tastes" for who wants the science.
 
-"In short": answers, ratings, choice of the duels, doses, records, everyone, friends, final.
+"In short": answers, ratings, choice of the duels, doses, records, everyone, friends, mix, final.
 
 - Each section gives the short answer, in words anyone understands. The exact one is behind "The details", closed at first.
 - Two examples to play with: the gap between two ratings and what it predicts; the number of songs and the duels that each record takes.

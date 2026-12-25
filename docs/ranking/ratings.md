@@ -235,6 +235,22 @@ Nothing can show that two tracks are equal. Eight tracks whose ratings are sprea
 88 to 133 points after 10 duels per track and 55 to 73 after 40, as the Cramér-Rao bound predicts. Only the doubt puts
 them back together: tied for now.
 
+But pairs that are not settled are not all ties. At first, "tied" was said of every one of them, and a group took from the top all
+the tracks not settled with its first one. A real ranking then joined two tracks at 406 and 68, and left out the one at 483. Two causes, two
+changes:
+
+- Just under the limit, the order is already right about 98 times out of 100. "Tied" now stops at half of it, one joint doubt, where the order
+  is right five times out of six.
+- The groups were cut wherever the limit fell. Now the closest tracks are put together first, as long as all those of a group are tied.
+
+On the 7,500 rankings of the development database, nearly all simulated:
+
+| Groups of ties | From the top, two doubts | Closest first, one doubt |
+| --- | --- | --- |
+| Track apart from a neighbour, and grouped with the other one, more than twice as far | one ranking in three | one in 140 |
+| Points between the ends of a group, median | 290 to 370 | 105 |
+| Tracks in a group | 97% | 93% |
+
 ## Stability
 
 After 40 duels per track. "Swapped": pairs that change order during the last round, 60 to 200 playlists by line.
