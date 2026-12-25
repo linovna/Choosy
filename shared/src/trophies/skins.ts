@@ -108,6 +108,8 @@ export const ONE_OF_EACH = "mixed";
 export type Worn = SkinName | typeof ONE_OF_EACH;
 export const wornOf = (name: string | null | undefined): Worn => (name === ONE_OF_EACH ? name : skinOf(name));
 export const titleOfWorn = (worn: Worn) => (worn === ONE_OF_EACH ? "One of each" : SKINS[worn].title);
+/** For one record, the choice of no skin of its own. */
+export const titleOfNone = (worn: string | null | undefined) => (worn === ONE_OF_EACH ? titleOfWorn(worn) : "Like the others");
 export type Dressed = Partial<Pick<Playlist, "record_skin" | "mixed_skin">>;
 /** What a record looks like: the skin chosen for it alone, or else what its owner wears. */
 export const dressOf = ({ record_skin, mixed_skin }: Dressed, worn: string | null | undefined): SkinName => skinOf(record_skin ?? (worn === ONE_OF_EACH ? mixed_skin : worn));

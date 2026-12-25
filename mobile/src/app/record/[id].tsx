@@ -2,7 +2,7 @@ import { api, type Playlist, type RecordName } from "@choosy/shared/api";
 import { plural } from "@choosy/shared/format";
 import { keep, skinsQuery, useMe, usePlaylist, usePlaylistMutation } from "@choosy/shared/queries";
 import { recordOf } from "@choosy/shared/ranking";
-import { dressOf, isKnown, skinNamed, skinOf } from "@choosy/shared/trophies/skins";
+import { dressOf, isKnown, skinNamed, skinOf, titleOfNone } from "@choosy/shared/trophies/skins";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
@@ -63,7 +63,7 @@ export default function RecordHeld() {
           <Words kind="strong" style={styles.center}>
             {playlist.title}
           </Words>
-          <Words quiet>{isDressing ? (playlist.record_skin ? skinNamed(skinOf(playlist.record_skin)).title : "Like the others") : isTheirs ? `Won by ${playlist.owner.username}` : record === "diamond" ? `In ${plural(playlist.nb_comparisons, "duel")}` : stateOf(playlist)}</Words>
+          <Words quiet>{isDressing ? (playlist.record_skin ? skinNamed(skinOf(playlist.record_skin)).title : titleOfNone(worn)) : isTheirs ? `Won by ${playlist.owner.username}` : record === "diamond" ? `In ${plural(playlist.nb_comparisons, "duel")}` : stateOf(playlist)}</Words>
         </View>
       </View>
       <View style={[styles.low, inRoom, { paddingBottom: bottom + 16 }]}>
@@ -108,7 +108,7 @@ function Dress({ playlist, record, worn }: { playlist: Playlist; record: RecordN
         <Pressable
           key={name ?? "worn"}
           accessibilityRole="radio"
-          accessibilityLabel={name ? skinNamed(name).title : "Like the others"}
+          accessibilityLabel={name ? skinNamed(name).title : titleOfNone(worn)}
           accessibilityState={{ checked: name === chosen }}
           onPress={() => choose(name)}
           style={[styles.one, name === chosen && styles.on]}
@@ -121,7 +121,7 @@ function Dress({ playlist, record, worn }: { playlist: Playlist; record: RecordN
                 <Record record={record} skin={dressOf({ mixed_skin: playlist.mixed_skin }, worn)} ranking={playlist.playlist_id} size={54} />
               </View>
               <Words maxFontSizeMultiplier={1.1} style={styles.like}>
-                Like the others
+                {titleOfNone(worn)}
               </Words>
             </>
           )}

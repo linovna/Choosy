@@ -275,7 +275,7 @@ their page. Pulled down, they go. The map never shows only the void above or und
 
 - First among them, "One of each": four skins in the room of one, and [a different skin on each record](ranking-rules.md#skins). The three at the top are then of three skins.
 - The records and the eyes are two halves of the same screen. The eyes still to find sleep.
-- One record can have its own skin: from the record in the hand, "Change its skin" lays them out under it, to try on. "Like the others" comes first.
+- One record can have its own skin: from the record in the hand, "Change its skin" lays them out under it, to try on. The first one, "Like the others" or "One of each", has it follow what is worn again.
 - In the app, the record in the hand turns with the finger, and the metal catches the light as the phone tilts. A touch on it plays the animation of its skin; a touch beside it closes it, as the cross does. Mine has a button to share it, at the top right.
 
 **The stories.** The same images as [on the site](pages.md#stories), drawn by the phone. The button is where there is something to show: at the top right of a record in the hand, of the answers to a link, of an agreement just revealed, of the five favourites and of the map; in the sheet that invites, for a
