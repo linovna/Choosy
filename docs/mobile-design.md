@@ -85,7 +85,7 @@ opening, the link of a friend.
 
 | Page | What it is | What it gathers from the site |
 |---|---|---|
-| **Home** | the album that everyone ranks at the moment, then only what has something to say | Home, the final, the album of the week, who answered my link |
+| **Home** | the album that everyone ranks at the moment, then only what has something to say | Home, the final when it is ready, the album of the week, who answered my link |
 | **Music** | my records and how far each one is | Your music |
 | **Search** | one field, one link to paste, what others rank | Search, Import, Import from a Deezer profile |
 | **People** | those who hear like me | Friends, Add friends, Compatibility, Invitations, the map |
@@ -120,8 +120,8 @@ The duel has no place at the bottom: it takes the whole screen, over any of the 
 
 ## What changes the most
 
-**Home.** The rings of the rankings begun stay at the very top, as stories do. Right under them, large, the album of the week: the same for everyone, a rendezvous rather than a suggestion. It says which friends ranked it; once mine is
-ranked, it puts my favourite next to everyone's and leads to what everyone thinks. Under it, "Your next duel" on the music closest to its next record: the same card in small, still square, with how far the record is beside it. The first answer counts, and the rest goes on over the whole screen. Then an answer to reveal, a favourite that stands out, and the final as the end. A part with nothing to say is not there. To
+**Home.** The rings of the rankings begun stay at the very top, as stories do. Right under them, the final, when there is something to play: the first one, one left halfway, or new songs that want a place in the five. It is rare, so it goes before the rest: the covers of its songs, one question, one button. Otherwise it is not there, and I play it again from my page. Then, large, the album of the week: the same for everyone, a rendezvous rather than a suggestion. It says which friends ranked it; once mine is
+ranked, it puts my favourite next to everyone's and leads to what everyone thinks. Under it, "Your next duel" on the music closest to its next record: the same card in small, still square, with how far the record is beside it. The first answer counts, and the rest goes on over the whole screen. Then an answer to reveal and a favourite that stands out. A part with nothing to say is not there. To
 decide: an album of the day instead, drawn as a case of its own. Earlier directions, [a poster, a
 shelf and a page of the day](mobile/home.html), were set aside.
 

@@ -125,7 +125,7 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 .part { padding: 34px 0 0; }
 /* What is left to finish, in a row at the top: the ring is how far the next record is, a touch opens its duel. */
 .home-top { position: sticky; z-index: 5; top: 0; height: 0; } .home-top::before { content: ""; display: block; height: var(--notch); background: var(--page); }
-.rings { gap: 14px; padding: calc(var(--notch) + 8px) 16px 0; } .today { padding-top: calc(var(--notch) + 8px); } .rings + .today { padding-top: 20px; } .today .over-list { padding: 0 20px 8px; }
+.rings { gap: 14px; padding: calc(var(--notch) + 8px) 16px 0; } .today { padding-top: calc(var(--notch) + 8px); } .rings + .today { padding-top: 20px; } .today + .today { padding-top: 34px; } .today .over-list { padding: 0 20px 8px; }
 .ring { flex: none; width: 74px; text-align: center; font-size: 13px; transition: scale .3s var(--soft); } .ring:active { scale: .94; }
 .ring > i { display: block; width: 74px; height: 74px; margin-bottom: 6px; padding: 4px; border-radius: 50%; background: conic-gradient(var(--metal, var(--purple)) calc(var(--done) * 100%), rgb(255 255 255 / .17) 0); } .ring .art { width: 100%; border-radius: 50%; border: 3px solid var(--page); }
 .ring > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -145,6 +145,7 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 /* The duel in small: the same card, still square, with what it brings closer beside it. */
 .tile.first { gap: 16px; padding: 12px; } .tile.first:active { scale: none; } .first .deck { position: relative; flex: none; width: 212px; aspect-ratio: 1; touch-action: pan-y; } .first .card { border-radius: 18px; box-shadow: none; } .first .beside { gap: 0; } .first .beside b { font-size: 17px; line-height: 1.2; overflow-wrap: anywhere; } .first .beside .small { margin-top: 5px; } .first .thin { display: block; width: 100%; height: 3px; margin-top: 12px; }
 .weekly { position: relative; display: block; width: calc(100% - 32px); margin: 6px 16px 0; height: 440px; border-radius: 26px; overflow: hidden; transition: scale .3s var(--soft); }
+.weekly.finalists { height: auto; background: var(--card); } .weekly.finalists > span { position: static; display: block; padding: 18px 20px 20px; background: none; } .weekly.finalists > span:first-child { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0; } .weekly.finalists > .two:first-child { grid-template-columns: repeat(2, minmax(0, 1fr)); } .finalists .art { width: 100%; } .finalists .big { font-size: 28px; margin-bottom: 16px; }
 .weekly > img { width: 100%; height: 100%; object-fit: cover; }
 .weekly > span { position: absolute; inset: auto 0 0; padding: 90px 20px 20px; background: linear-gradient(transparent, rgb(15 13 19 / .92)); }
 .weekly .big { display: block; font-size: 32px; line-height: 1.08; } .weekly .by { display: block; margin: 4px 0 16px; font-size: 16px; } .weekly .they { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; font-size: 14.5px; line-height: 1.3; } .they .pair { position: static; flex: none; display: flex; } .weekly .they .face { box-shadow: 0 0 0 2px #17141d; }
@@ -172,7 +173,7 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 .stays.down .head { translate: 0 0; } .stays.down .head > * { opacity: 1; } .stays .head::after { content: ""; position: absolute; inset: 100% 0 auto; height: 12px; background: linear-gradient(var(--page), transparent); opacity: 0; transition: opacity .2s; pointer-events: none; } .stays.down .head::after { opacity: 1; }
 /* Under the title of Music: the order, then what is shown, each a word that opens its list. White once it is not the usual one. */
 .menu button > span { display: flex; align-items: center; gap: 11px; } .menu button:disabled { opacity: .38; }
-.dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--metal, var(--purple)); } .dot.platinum { --metal: #e3eaf4; } .head .menu.new { left: auto; right: 12px; top: calc(var(--notch) + 52px); width: 262px; transform-origin: 90% 0; }
+.dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--metal, var(--purple)); } .dot.platinum { --metal: #e3eaf4; } .dot.fresh { background: none; box-shadow: inset 0 0 0 2px var(--quiet); } .head .menu.new { left: auto; right: 12px; top: calc(var(--notch) + 52px); width: 262px; transform-origin: 90% 0; }
 .menu button.apart { border-top: 7px solid rgb(0 0 0 / .22); height: 55px; }
 .menu { position: absolute; left: 14px; top: 42px; width: 236px; border-radius: 18px; overflow: hidden; background: #38353f; box-shadow: 0 16px 44px rgb(0 0 0 / .55); transform-origin: 10% 0; opacity: 0; scale: .9; visibility: hidden; transition: .2s var(--soft); } .menu.on { opacity: 1; scale: 1; visibility: visible; } .menu button { display: flex; justify-content: space-between; align-items: center; width: 100%; height: 48px; padding: 0 16px; } .menu button + button { border-top: .5px solid rgb(255 255 255 / .14); } .menu svg { width: 20px; }
 .seek { gap: 10px; padding-left: 16px; } .page.down .seek { translate: 0 0; } .page.down .seek > * { opacity: 1; } .seek label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 12px; border-radius: 14px; background: var(--raised); } .seek label svg { flex: none; width: 21px; } .seek input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: inherit; font: inherit; user-select: text; -webkit-user-select: text; } .seek input::placeholder { color: var(--quiet); } .seek input::-webkit-search-cancel-button { display: none; }
@@ -539,11 +540,21 @@ const weekly = () => {
   const mine_ = ranked ? `<span class="both"><span><span class="small">Your favourite</span><b>${m.songs[0]}</b></span><span><span class="small">Everyone’s</span><b>${everyone(m)[0]}</b></span></span>` : `${they}${m.played ? `<span class="thin" style="--done:${Math.min(1, m.played / (m.songs.length * 1.5))}"></span>` : ""}`;
   return `<button class="weekly" data-open="${WEEK}"><img src="${cover(m.id, 1000)}" alt=""><span><span class="big">${m.title}</span><span class="by">${m.artist}</span>${mine_}${ranked ? '<span class="go calm">What everyone thinks</span>' : `<span class="go" data-duel="${WEEK}">${m.played ? "Keep ranking" : "Rank it"}</span>`}</span></button>`;
 };
-const home = () => `<div class="home-top"></div>${rings()}<section class="part today"><div class="over-list"><h2>${pace()[0]}</h2><span class="small quiet">${pace()[1]}</span></div>${weekly()}</section>
+/** The final, when there is something to play: the first one, one left halfway, or songs that want a place in the five. It goes before all the rest. */
+const finals = {
+  final: ["The final", "12 songs", "Which song is your number one?", "Play the final"],
+  half: ["The final", "10 duels left", "Which song is your number one?", "Keep going"],
+  challengers: ["The final", "2 new songs", "Two songs want a place in your five", "Let them play"],
+};
+const theFinal = () => {
+  if (!finals[scene]) return "";
+  const [title, more, ask, go] = finals[scene], from = scene === "challengers" ? [22, 25] : [5, 3, 2, 4, 0, 22, 25, 24, 20, 23, 26, 1];
+  return `<section class="part today"><div class="over-list"><h2>${title}</h2><span class="small quiet">${more}</span></div><button class="weekly finalists" data-soon="The final, to draw"><span class="${from.length > 2 ? "" : "two"}">${from.map((i) => art(music[i], 500)).join("")}</span><span><span class="big">${ask}</span>${scene === "half" ? '<span class="thin" style="--done:.58"></span>' : ""}<span class="go">${go}</span></span></button></section>`;
+};
+const home = () => `<div class="home-top"></div>${rings()}${theFinal()}<section class="part today"><div class="over-list"><h2>${pace()[0]}</h2><span class="small quiet">${pace()[1]}</span></div>${weekly()}</section>
   ${upNext() === undefined ? "" : '<section class="part"><h2>Your next duel</h2><div class="tile first"></div></section>'}
   ${alone() || revealed ? "" : `<section class="part"><h2>Sofia answered you</h2><button class="tile" data-reveal><img class="haze" src="${cover(music[DISCOVERY].id, 250)}" alt=""><span class="of-it">${art(music[DISCOVERY])}<span class="pair">${facing(sofia, 52)}${me(52)}</span></span><span class="beside"><span>Do you hear the same thing?</span><span class="pill">Reveal</span></span></button></section>`}
-  ${music[5].record ? `<section class="part"><h2>Your clearest favourite</h2><button class="tile" data-open="5" aria-label="Something, far ahead on Abbey Road: see the ranking"><img class="haze" src="${cover(music[5].id, 250)}" alt=""><span class="of-it">${art(music[5])}</span><span class="beside">${music[5].songs.slice(0, 3).map((x, n) => `<span class="lead ${n ? "" : "one"}" style="--far:${[100, 46, 40][n]}%">${x}</span>`).join("")}</span></button></section>` : ""}
-  ${music[5].record ? `<footer class="end"><span class="big">One last thing:<br>your five favourites</span><button class="go calm" data-soon="The final, to draw">Play the final</button></footer>` : ""}`;
+  ${music[5].record ? `<section class="part"><h2>Your clearest favourite</h2><button class="tile" data-open="5" aria-label="Something, far ahead on Abbey Road: see the ranking"><img class="haze" src="${cover(music[5].id, 250)}" alt=""><span class="of-it">${art(music[5])}</span><span class="beside">${music[5].songs.slice(0, 3).map((x, n) => `<span class="lead ${n ? "" : "one"}" style="--far:${[100, 46, 40][n]}%">${x}</span>`).join("")}</span></button></section>` : ""}`;
 let inCovers = false;
 const looks = (list) => {
   /** In the colour of what one has, not of what comes next: purple until gold. */
@@ -579,7 +590,7 @@ const sought = () => {
 const found = () => (seeking?.trim() ? sought() : looks(shown()));
 const view = () => `<button data-view aria-label="${inCovers ? "Show as a list" : "Show the covers"}">${icon(inCovers ? "rows" : "covers")}</button>`;
 const orderMenu = () => `<div class="menu orders">${Object.entries(orders).map(([key, [label]]) => `<button data-by="${key}">${label}${by === key ? icon("check") : ""}</button>`).join("")}</div>`;
-const dot = (key) => (key && key !== "fresh" ? `<i class="dot ${key}"></i>` : "");
+const dot = (key) => (key ? `<i class="dot ${key}"></i>` : "");
 const add = () => `<div class="menu new"><button data-everywhere>Find an album or a playlist</button><button data-soon="Pastes what was just copied in Deezer">Paste a link from Deezer</button></div>`;
 const act = () => glass(`<button class="icon" data-seek aria-label="Search my music">${icon("Search")}</button>`, `<button class="icon" data-menu="new" aria-label="Add music">${icon("plus")}</button>`);
 const stepsList = () => `<button data-only=""><span>Everything</span>${only || type ? "" : icon("check")}</button>`
@@ -689,7 +700,7 @@ const myself = () => {
   const account = isGuest() && duels ? '<button class="go" data-soon="An email or Apple, then a name">Create an account to keep it all</button>' : "";
   if (!list.length) return `${head}${who}${account}<section class="part"><h2>Your first record</h2><button class="tile" data-duel="${next}"><img class="haze" src="${cover(hue(music[next]), 250)}" alt=""><span class="of-it">${art(music[next])}</span><span class="beside"><b>${music[next].title}</b><span class="small">${music[next].played ? state(music[next]) : "Rank it to win gold"}</span><span class="pill">${music[next].played ? "Keep ranking" : "Rank it"}</span></span></button></section>`;
   return `${head}${who}${account}
-  ${leads("My favourites", "Replay the final", 'data-soon="The final, to draw"')}
+  ${leads("My favourites", finals[scene] ? "Play the final" : "Replay the final", 'data-soon="The final, to draw"')}
   <button class="top1" data-play aria-label="Play ${m.songs[song]}, my number one"><img class="haze" src="${cover(m.id, 250)}" alt=""><span class="pic-of">${art(m, 500)}${bars}</span><span class="words-of"><span class="small">My number one</span><span class="big">${m.songs[song]}</span><span class="small">${m.artist}</span></span></button>
   <div class="four">${others.map(([i, n], k) => tune(music[i].songs[n], i, "").replace('<span class="t">', `<span class="t"><span class="quiet">${k + 2}</span> `)).join("")}</div>
   ${list.length > 6 ? leads("My records", `See all ${list.length}`, "data-hall") : '<div class="over-list"><h2>My records</h2></div>'}${onWall(list.length > 6 ? list.slice(0, 6) : list)}
@@ -1193,7 +1204,7 @@ function invitation() {
   onStage(`<img class="haze" src="${cover(m.id, 250)}" alt=""><div class="middle"><img src="${eyesNow()}" alt="" style="width:min(110px, 13cqh);margin-bottom:-34px;z-index:1"><img src="${cover(m.id)}" alt="" style="width:min(260px, 27cqh);border-radius:16px"><span>${facing(sofia, 40, "vertical-align:middle;margin-right:10px")}Sofia ranked Discovery</span><span class="big">Would you agree?</span></div><button class="go">Start</button><button class="plain" data-soon="Signs in on the spot">I have an account</button>`);
   $(".go", stage).onclick = () => { offStage(); openDuel(DISCOVERY, phone, { then: () => reveal(true) }); };
 }
-const cases = [["", "Every day"], ["day", "Album of the day"], ["ranked", "Its album is ranked"], ["alone", "Alone, no news"], ["new", "First opening"], ["link", "Link of a friend"], ["friend", "A friend"], ["far", "A friend with another taste"], ["nothing", "Nothing in common"], ["stranger", "Not a friend yet"], ["private", "Private profile"]];
+const cases = [["", "Every day"], ["day", "Album of the day"], ["final", "The final is ready"], ["half", "The final, halfway"], ["challengers", "Two songs join the final"], ["ranked", "Its album is ranked"], ["alone", "Alone, no news"], ["new", "First opening"], ["link", "Link of a friend"], ["friend", "A friend"], ["far", "A friend with another taste"], ["nothing", "Nothing in common"], ["stranger", "Not a friend yet"], ["private", "Private profile"]];
 const met = { friend: 1, far: 3, nothing: 4, stranger: 5, private: 6 };
 function play(which) {
   scene = which; seeking = null; only = type = ""; by = "last"; inCovers = false; revealed = false; learnt = false;
