@@ -444,6 +444,16 @@ export type MixMatchup = Matchup & { kinds: MixKind[] };
 /** "A" is the left track, "+" much better, "D" can't choose, "S" skipped: no rating changes. */
 export type Verdict = "A+" | "A" | "D" | "B" | "B+" | "S";
 
+/** `key`: made by the device, so that an answer sent twice counts once. `waiting`: see `nextMatchup`. */
+export interface AnswerSent {
+  track_a_id: number;
+  track_b_id: number;
+  result: Verdict;
+  replaces?: number;
+  key?: string;
+  waiting?: string[];
+}
+
 /** What an answer changed. */
 export interface Change {
   comparison_id: number;
@@ -586,6 +596,10 @@ function errorMessage(body: unknown, status: number): string {
   return status >= 500 ? "The server had a problem. Try again in a moment." : "Something went wrong.";
 }
 
+/** `URLSearchParams` is not whole on a phone. */
+const ahead = (params: Record<string, string>, waiting: string[]) =>
+  [...Object.entries(params), ...waiting.map((duel) => ["waiting", duel] as const)].map((pair) => pair.join("=")).join("&");
+
 async function request<T>(method: string, path: string, body?: unknown, token = session.get()): Promise<T> {
   const headers: Record<string, string> = {};
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -723,15 +737,17 @@ export const api = {
   report: (body: { code: string; reason: ReportReason; details: string }) => request<null>("POST", "/reports", body),
 
   trackPreview: (trackId: number) => request<{ preview_url: string }>("GET", `/tracks/${trackId}/preview`),
-  nextMatchup: (id: number) => request<Matchup>("GET", `/matchups/next?playlist_id=${id}`),
-  /** `after`: the playlist of the duel on screen, to have the next one ready. */
-  nextInMix: (kind: MixKind, after?: number) => request<MixMatchup>("GET", `/matchups/mix?kind=${kind}${after ? `&after=${after}` : ""}`),
-  submitResult: (body: { playlist_id: number; track_a_id: number; track_b_id: number; result: Verdict; first_heard?: "A" | "B"; replaces?: number }) =>
+  /** `waiting`: the duels already on the device, as "12-31", oldest first. This one comes after them. */
+  nextMatchup: (id: number, waiting: string[] = []) => request<Matchup>("GET", `/matchups/next?${ahead({ playlist_id: String(id) }, waiting)}`),
+  /** `after`: the playlist of the duel on screen, to have the next one ready. `waiting`: as above, with their ranking first, as "7-12-31". */
+  nextInMix: (kind: MixKind, after?: number, waiting: string[] = []) =>
+    request<MixMatchup>("GET", `/matchups/mix?${ahead({ kind, ...(after && { after: String(after) }) }, waiting)}`),
+  submitResult: (body: AnswerSent & { playlist_id: number; first_heard?: "A" | "B" }) =>
     request<MatchupResult>("POST", "/matchups/result", body),
   undoResult: (comparisonId: number) => request<{ ok: true }>("DELETE", `/matchups/${comparisonId}`),
 
   final: () => request<Final>("GET", "/final"),
-  nextFinalDuel: () => request<FinalMatchup>("GET", "/final/next"),
-  submitFinalResult: (body: { track_a_id: number; track_b_id: number; result: Verdict; replaces?: number }) => request<FinalResult>("POST", "/final/result", body),
+  nextFinalDuel: (waiting: string[] = []) => request<FinalMatchup>("GET", `/final/next?${ahead({}, waiting)}`),
+  submitFinalResult: (body: AnswerSent) => request<FinalResult>("POST", "/final/result", body),
   undoFinalResult: (comparisonId: number) => request<{ ok: true }>("DELETE", `/final/${comparisonId}`),
 };

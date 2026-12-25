@@ -13,5 +13,6 @@ interface Response {
 declare function fetch(url: string, init: { method: string; headers: Record<string, string>; body?: string | Blob }): Promise<Response>;
 
 declare function setTimeout(callback: () => void, ms: number): unknown;
+declare function clearTimeout(timer: unknown): void;
 
 declare const performance: { now(): number };
