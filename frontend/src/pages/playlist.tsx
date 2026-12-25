@@ -129,7 +129,7 @@ function Views({ playlist, tracks: all }: { playlist: Playlist; tracks: RankedTr
         <EveryoneView albumId={deezerId} />
       ) : (
         <>
-          {rival ? rival.error && !rival.tracks && <ErrorState error={rival.error} onRetry={() => void rival.refetch()} /> : <Standout kind={kind} tracks={tracks} />}
+          <Standout kind={kind} tracks={tracks} />
           <TrackList playlist={playlist} tracks={tracks} search={search} hasPodium={hasPodium} canRemove={role === "owner" && !chosen && !rival} rival={rival} />
         </>
       )}
