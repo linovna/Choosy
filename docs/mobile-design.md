@@ -200,7 +200,7 @@ the duels keeps its own corners, since it is held and thrown.
 whatever the filter, which only takes lines away: an earlier version opened on a shelf of large covers and changed its shape with each filter, and the filters were hard to understand. The button of the order turns
 the lines into covers, three to a row and close to each other, with the bar on them and the name on one line, so that all the rows are as high. Lino chose it among seven looks.
 
-**No record behind a cover.** Nowhere in the app: a cover is shown alone. A record is only seen for itself: in its ring, at the end of a line of Music, or on the screen that gives it.
+**No record behind a cover.** Nowhere, in the app, on the site or in a picture that is sent: a cover is shown alone, and nothing slides out of it as from a sleeve. A record is only seen for itself: in its ring, at the end of a line of Music, or on the screen that gives it.
 
 **The eyes.** On a phone they come only when they have something to say, and leave: at the pause, on the link of a friend, on a page with nothing yet. Never on an answer, which comes too often. The [mascot](brand/mascot.md#intention) is
 a presence that must never be in the way; the site has room for that at all times, a phone has not, and eyes that are always there are no longer seen. The icon of the app already says whose it is.

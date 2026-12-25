@@ -365,8 +365,8 @@ come in from both sides; the same way back.
 - A record just earned takes the whole window, once the result has been seen: the cover turns over, and its other side is the record in
   the skin worn, large, with its motion. The rarer, the more pieces of metal fly. The next pair, or the end of the dose, waits behind it
   in silence. With "reduce motion", it only appears.
-- Its buttons: "Keep going", the ranking, and "Challenge a friend", which sends the link to compare with a square picture of the record sliding
-  out of its cover, on a phone; a computer copies the link. A record is no news for strangers, but a good moment to ask a friend. Not for a guest.
+- Its buttons: "Keep going", the ranking, and "Challenge a friend", which sends the link to compare with a square picture of the record, large,
+  over the cover and the title of what it was won on, on a phone; a computer copies the link. A record is no news for strangers, but a good moment to ask a friend. Not for a guest.
 - Eyes just earned, rarer than any record, take the whole window in the same way, after the record that brought them or on Home: they come in
   shut, open on the person, and sparks fly. "Wear them" is the main button, then "Not now": nothing to share, they mean nothing outside the app. Once on each device.
 - One plays as fast as one knows: the next pair loads as soon as the choice is made, and appears once its covers are ready. The choice

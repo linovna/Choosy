@@ -248,17 +248,17 @@ export function groupStory(data: { title: string; cover: string | null; people: 
   });
 }
 
-/** The picture sent with a challenge after a record: the record slides out of its cover, as from a sleeve. Square, for messages. */
+/** The picture sent with a challenge after a record: the record alone and large, then the album or the playlist it was won on, whole. Square, for messages. */
 export async function paintChallenge(pen: Pen, tools: StoryTools, { record, skin, ranking, title, cover }: Earned & { title: string; cover: string | null }) {
   const sheet = new Sheet(pen, tools);
   await sheet.background(cover);
-  sheet.rays(MIDDLE + 120, 450, 620, RAMPS[record][2]);
-  await sheet.record(record, skin, ranking, MIDDLE + 120, 450, 500);
-  await sheet.cover(cover, MIDDLE - 400, 200, 500);
-  sheet.text(`${record[0]!.toUpperCase()}${record.slice(1)} on ${title}`, { y: 860, size: 84, colour: RAMPS[record][3], glow: true, width: ROOM });
-  sheet.text("Would you agree with my ranking?", { y: sheet.last + 80, size: 46, letters: "plain", colour: GREY });
+  sheet.rays(MIDDLE, 392, 640, RAMPS[record][2]);
+  await sheet.record(record, skin, ranking, MIDDLE, 392, 470);
+  sheet.text(`${record[0]!.toUpperCase()}${record.slice(1)} record`, { y: 754, size: 112, colour: RAMPS[record][3], glow: true });
+  await sheet.wonOn(804, 176, cover, title);
+  sheet.text("Would you agree with my ranking?", { y: 1036, size: 42, letters: "plain", colour: GREY });
   sheet.grain();
-  sheet.logo(MIDDLE, 110, 54);
+  sheet.logo(MIDDLE, 104, 50);
 }
 
 /** `host`: the address of the site, to type for those who only see the image. */
@@ -273,6 +273,8 @@ export async function paintStory(pen: Pen, tools: StoryTools, { draw, question }
 interface TextOptions {
   /** The baseline of the first line. */
   y: number;
+  /** `y` is the middle of all the lines instead. */
+  isCentred?: boolean;
   x?: number;
   /** Smaller when it does not fit, down to two thirds. Then it is cut. */
   size: number;
@@ -297,31 +299,33 @@ class Sheet {
     this.tools = tools;
   }
 
-  text(text: string, { y, x = MIDDLE, size, letters = "display", colour = WHITE, align = "center", width = ROOM, lines = 1, shrink = true, glow = false }: TextOptions) {
+  /** The size and the lines that fit, with the pen ready to write them. */
+  private fit(text: string, { size, letters, width, lines, shrink }: Required<Pick<TextOptions, "size" | "letters" | "width" | "lines" | "shrink">>) {
     const { ctx, tools } = this;
-    let scale = size;
-    let fitted: string[];
-    for (; ; scale -= 4) {
+    const measure = (part: string) => ctx.measureText(part).width;
+    for (let scale = size; ; scale -= 4) {
       ctx.font = tools.font(letters, scale);
       // Large letters look better closer together.
       tools.spaced(ctx, letters === "display" ? -Math.round(scale * 0.025) : 0);
-      fitted = wrapped(text, width, (part) => ctx.measureText(part).width);
-      const fits = fitted.length <= lines && fitted.every((part) => ctx.measureText(part).width <= width);
-      if (fits) {
+      let fitted = wrapped(text, width, measure);
+      if (fitted.length <= lines && fitted.every((part) => measure(part) <= width)) {
         // As many lines, of about the same length: no word alone on the last one.
         for (let narrower = width * 0.95; narrower > width / 3; narrower -= width / 20) {
-          const even = wrapped(text, narrower, (part) => ctx.measureText(part).width);
-          if (even.length > fitted.length || even.some((part) => ctx.measureText(part).width > narrower)) break;
+          const even = wrapped(text, narrower, measure);
+          if (even.length > fitted.length || even.some((part) => measure(part) > narrower)) break;
           fitted = even;
         }
-        break;
+        return { scale, fitted };
       }
-      if (!shrink || scale <= (size * 2) / 3) {
-        const rest = fitted.slice(lines - 1).join(" ");
-        fitted = [...fitted.slice(0, lines - 1), cut(rest, width, (part) => ctx.measureText(part).width)];
-        break;
-      }
+      if (!shrink || scale <= (size * 2) / 3) return { scale, fitted: [...fitted.slice(0, lines - 1), cut(fitted.slice(lines - 1).join(" "), width, measure)] };
     }
+  }
+
+  text(text: string, { y: at, isCentred = false, x = MIDDLE, size, letters = "display", colour = WHITE, align = "center", width = ROOM, lines = 1, shrink = true, glow = false }: TextOptions) {
+    const { ctx, tools } = this;
+    const { scale, fitted } = this.fit(text, { size, letters, width, lines, shrink });
+    // The middle of a capital is a third of its size above the baseline.
+    const y = isCentred ? at + scale * 0.35 - ((fitted.length - 1) * scale * 1.08) / 2 : at;
     ctx.fillStyle = colour;
     ctx.textAlign = align;
     ctx.save();
@@ -467,6 +471,21 @@ class Sheet {
     const x = SIDES + size + 64;
     this.text(label, { x, y: y + height / 2 - 14, size: 38, letters: "plain", colour: GREY, align: "left", width: ROOM - size - 100 });
     this.text(title, { x, y: y + height / 2 + 56, size: 62, align: "left", width: ROOM - size - 100, shrink: false });
+  }
+
+  /** A cover and its title, on two lines rather than cut, in a card that closes around them. */
+  async wonOn(y: number, height: number, cover: string | null, title: string) {
+    const { ctx } = this;
+    const [padding, gap, end] = [20, 32, 40];
+    const picture = height - 2 * padding;
+    const around = padding + picture + gap + end;
+    const written = { size: 56, letters: "display", width: ROOM - around, lines: 2, shrink: true } as const;
+    const { fitted } = this.fit(title, written);
+    const width = around + Math.max(...fitted.map((line) => ctx.measureText(line).width));
+    const left = MIDDLE - width / 2;
+    this.card(y, height, CARD, left, width);
+    await this.cover(cover, left + padding, y + padding, picture, false);
+    this.text(title, { ...written, x: left + padding + picture + gap, y: y + height / 2, isCentred: true, align: "left" });
   }
 
   /** One of the answers of a question: a cover, or a letter in a colour, and a title. */

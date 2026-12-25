@@ -77,6 +77,7 @@ Names follow shadcn, so its recipes work unchanged.
 
 - Titles: `font-display`, extra bold. Text: `font-sans`.
 - The main pages open with `PageHead`: one size of title, low, with the tabs right under it, at the same place on every page.
+- A record never shows [behind a cover](mobile-design.md#what-changes-the-most), as from a sleeve.
 - Radii: `rounded-cover` for covers, `rounded-3xl` for panels and dialogs, `rounded-full` for buttons and search.
 - No hard-coded colour in components. Neutral overlays use `foreground` with an opacity.
 
