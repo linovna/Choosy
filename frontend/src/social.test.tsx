@@ -91,6 +91,54 @@ test("a friend is removed from their profile, not from the list", async () => {
   expect(await screen.findByRole("button", { name: "Add friend" })).toBeInTheDocument();
 });
 
+describe("someone else's profile", () => {
+  function setup() {
+    let blocked: Person[] = [];
+    const calls = fakeApi({
+      "GET /users/me": () => lea,
+      "GET /playlists": () => [],
+      "GET /friends": () => ({ friends: [], received: [], sent: [] }),
+      "GET /profiles": () => ({ hidden: true, user: max, relation: "none" }) satisfies HiddenProfile,
+      "GET /blocks": () => blocked,
+      "POST /blocks": () => ((blocked = [max]), null),
+      "DELETE /blocks/2": () => ((blocked = []), null),
+      "POST /reports": () => null,
+    });
+    return { calls, router: renderApp(profilePath(max)) };
+  }
+  const choose = async (item: string) => {
+    await userEvent.click(await screen.findByRole("button", { name: "More" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: item }));
+  };
+
+  test("someone is blocked, then no longer", async () => {
+    const { calls, router } = setup();
+    await userEvent.click(await screen.findByRole("button", { name: "More" }));
+    expect(screen.queryByRole("menuitem", { name: "Remove friend" })).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Block" }));
+    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Block" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/friends"));
+    expect(calls.find((c) => c.key === "POST /blocks")?.body).toEqual({ code: "maxcode" });
+    await router.navigate("/settings");
+    await userEvent.click(await screen.findByRole("button", { name: "Unblock max" }));
+    await waitFor(() => expect(screen.queryByRole("list", { name: "Blocked" })).not.toBeInTheDocument());
+  });
+
+  test("a report says why, and may block too", async () => {
+    const { calls, router } = setup();
+    await choose("Report");
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByRole("button", { name: "Send" })).toBeDisabled();
+    await userEvent.click(dialog.getByRole("radio", { name: "Harassment" }));
+    await userEvent.type(dialog.getByLabelText("Details, if they help"), "Again");
+    await userEvent.click(dialog.getByRole("switch", { name: "Block max too" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/friends"));
+    expect(calls.find((c) => c.key === "POST /reports")?.body).toEqual({ code: "maxcode", reason: "harassment", details: "Again" });
+    expect(calls.some((c) => c.key === "POST /blocks")).toBe(true);
+  });
+});
+
 describe("on a large screen", () => {
   const narrow = window.matchMedia;
   beforeEach(() => {

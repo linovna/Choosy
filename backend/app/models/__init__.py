@@ -1,6 +1,8 @@
 from app.models import playlist_stats  # noqa: E402, F401, I001  (adds computed columns to Playlist)
 from app.models.album import Album
+from app.models.album_ranking import AlbumRanking
 from app.models.app_user import AppUser
+from app.models.block import Block
 from app.models.comparison import Comparison
 from app.models.final_comparison import FinalComparison
 from app.models.friendship import Friendship
@@ -12,6 +14,7 @@ from app.models.playlist_member import PlaylistMember
 from app.models.playlist_track import PlaylistTrack
 from app.models.playlist_voice import PlaylistVoice
 from app.models.rate_limit import RateLimit
+from app.models.report import Report
 from app.models.taste import TastePerson, TasteSpace, TasteTrack
 from app.models.track import Track
 from app.models.user_photo import UserPhoto
@@ -19,7 +22,9 @@ from app.models.user_skin import UserSkin
 
 __all__ = [
     "Album",
+    "AlbumRanking",
     "AppUser",
+    "Block",
     "Comparison",
     "FinalComparison",
     "Friendship",
@@ -31,6 +36,7 @@ __all__ = [
     "PlaylistTrack",
     "PlaylistVoice",
     "RateLimit",
+    "Report",
     "TastePerson",
     "TasteSpace",
     "TasteTrack",

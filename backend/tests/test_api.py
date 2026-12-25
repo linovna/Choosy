@@ -2,7 +2,7 @@ import time
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from conftest import deezer_track, preview_url, sign_up
+from conftest import deezer_track, preview_url, refresh_figures, sign_up
 from sqlalchemy import event, select, update
 
 from app.core import config
@@ -243,6 +243,7 @@ def test_records_are_counted_on_the_profile(client, auth, playlist_id, session_f
         with session_factory() as db:
             for i, pt in enumerate(db.query(PlaylistTrack).filter_by(playlist_id=playlist_id)):
                 pt.matches_played = pt.wins = least + 30 * (i > 0)
+            refresh_figures(db)
             db.commit()
         assert client.get(f"{API}/playlists/{playlist_id}", headers=auth).json()["nb_rounds"] == least
         body = client.get(f"{API}/profiles", params={"code": me}, headers=auth).json()
@@ -505,6 +506,7 @@ def test_a_skipped_track_stays_away_then_comes_back(client, auth, deezer, sessio
     with session_factory() as db:
         for pt in db.scalars(select(PlaylistTrack).where(PlaylistTrack.track_id > 1)):
             pt.matches_played, pt.wins = 6, 6
+        refresh_figures(db)
         db.commit()
     answer(client, auth, playlist_id, 1, 2, "S")
     sides = lambda pair: {pair[s]["track"]["track_id"] for s in ("track_a", "track_b")}  # noqa: E731
@@ -541,6 +543,7 @@ def test_the_ranking_tells_what_the_duels_do_not_say_yet(client, auth, playlist_
             for pt, rating in zip(db.scalars(select(PlaylistTrack)), ratings, strict=True):
                 pt.elo_rating, pt.doubt, pt.matches_played = rating, 20, played
                 pt.wins, pt.losses, pt.draws = played, 0, 0
+            refresh_figures(db)
             db.commit()
 
     set_ratings([2000, 800, 790, 810], played=4)

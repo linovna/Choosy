@@ -2,30 +2,39 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
+import random
 from collections.abc import Collection
+from datetime import UTC, datetime, timedelta
 from itertools import zip_longest
 
 from fastapi import HTTPException, status
-from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.names import plain
 from app.core.ranking import COMPARABLE_FROM
 from app.models.album import Album
+from app.models.album_ranking import AlbumRanking as SavedRanking
 from app.models.app_user import AppUser
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
 from app.schemas.albums import AlbumPublic, AlbumRanking, AlbumTrackPublic
 from app.schemas.tracks import TrackPublic
-from app.services.common_ranking import Opinion, common_ranking
+from app.services.access import accessible_to, counted_for_everyone, ranked_by_friends
+from app.services.common_ranking import CommonTrack, common_ranking_of_rows
 from app.services.deezer_service import DeezerService
-from app.services.playlist_service import accessible_to, counted_for_everyone, ranked_by_friends
-from app.services.rating_service import count_favourites, tie_groups
+from app.services.rating_service import TrackRating, count_favourites, tie_groups
 
 MAX_RESULTS = 24
+# Up to this many people, the common ranking of an album is computed at each visit: each can see what they change in it.
+# Beyond, nobody could, and the last one computed is shown until it is this old.
+COMPUTED_FOR_EACH_VISIT = 200
+KEPT = timedelta(hours=1)
+# Beyond, people drawn by lot stand for everyone: with so many, the ratings are already within a few points.
+MOST_PEOPLE = 5000
 
 
 class AlbumService:
@@ -34,22 +43,23 @@ class AlbumService:
         The albums with every word in their title or artist, the most ranked first; all of them without any word.
         Only those that someone ranks in public, or a friend: the others would reveal that a hidden ranking exists.
         """
-        people = self._people(db, counted_for_everyone())
-        friends = self._people(db, ranked_by_friends(viewer))
-        words = plain(text).split()
-        # Compared here: the database does not ignore accents by itself. A few thousand albums take some milliseconds;
-        # beyond, the plain text deserves a column of its own.
-        labels = db.execute(
-            select(Album.album_id, Album.title, Album.artist).where(Album.album_id.in_({*people, *friends}))
+        friends = self._friends(db, viewer)
+        found = [
+            or_(Album.plain_title.contains(word, autoescape=True), Album.plain_artist.contains(word, autoescape=True))
+            for word in plain(text).split()
+        ]
+        of_friends = db.scalars(select(Album).where(Album.album_id.in_(friends), *found))
+        others = db.scalars(
+            select(Album)
+            .where(Album.nb_people > 0, Album.album_id.not_in(friends), *found)
+            .order_by(Album.nb_people.desc(), Album.plain_title, Album.album_id)
+            .limit(MAX_RESULTS)
         )
-        found = [a for a in labels if all(w in plain(f"{a.title} {a.artist}") for w in words)]
         best = sorted(
-            found, key=lambda a: (-people.get(a.album_id, 0), -friends.get(a.album_id, 0), plain(a.title), a.album_id)
-        )[:MAX_RESULTS]
-        albums = {
-            a.album_id: a for a in db.scalars(select(Album).where(Album.album_id.in_([a.album_id for a in best])))
-        }
-        return [self._public(albums[a.album_id], people, friends) for a in best]
+            [*of_friends, *others],
+            key=lambda a: (-a.nb_people, -friends.get(a.album_id, 0), a.plain_title, a.album_id),
+        )
+        return [self._public(a, friends) for a in best[:MAX_RESULTS]]
 
     def search_deezer(self, db: Session, *, viewer: AppUser, text: str, deezer: DeezerService) -> list[AlbumPublic]:
         db.commit()  # gives the connection back while Deezer answers
@@ -59,8 +69,9 @@ class AlbumService:
             for a in deezer.search_albums(text, limit=MAX_RESULTS)
             if isinstance(a.get("id"), int) and int(a.get("nb_tracks") or 0) >= 2
         }
-        people = self._people(db, counted_for_everyone(), among=found)
-        friends = self._people(db, ranked_by_friends(viewer), among=found)
+        known = db.execute(select(Album.album_id, Album.nb_people).where(Album.album_id.in_(found)))
+        people = {known_id: nb_people for known_id, nb_people in known}
+        friends = self._friends(db, viewer, among=found)
         return [
             AlbumPublic(
                 album_id=album_id,
@@ -84,30 +95,7 @@ class AlbumService:
         if not album or db.scalar(known.limit(1)) is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nobody has ranked this album yet")
 
-        people: dict[int, dict[int, Opinion]] = defaultdict(dict)
-        rows = db.execute(
-            select(
-                PlaylistTrack.playlist_id,
-                PlaylistTrack.track_id,
-                PlaylistTrack.elo_rating,
-                PlaylistTrack.doubt,
-                Playlist.spread,
-            )
-            .join(Playlist, Playlist.playlist_id == PlaylistTrack.playlist_id)
-            .join(Track, Track.track_id == PlaylistTrack.track_id)
-            .where(
-                counted_for_everyone(),
-                Playlist.album_id == album_id,
-                # Someone who has not updated may still rank a track that left the album.
-                Track.album_id == album_id,
-                PlaylistTrack.hidden.is_(None),
-                PlaylistTrack.matches_played >= COMPARABLE_FROM,
-            )
-        )
-        for playlist_id, track_id, rating, doubt, spread in rows:
-            people[playlist_id][track_id] = Opinion(rating, doubt, spread)
-        people_needed = get_settings().min_people_for_common_scores
-        common = common_ranking(people.values(), at_least=people_needed)
+        common = self._common(db, album)
         # The sort keeps the order of the album between equal scores.
         tracks = sorted(album.tracks, key=lambda t: -common[t.track_id].score if t.track_id in common else 1)
         ranked = [common[t.track_id] for t in tracks if t.track_id in common]
@@ -115,13 +103,9 @@ class AlbumService:
         # Not before every track has its score: the missing one may be a favourite.
         nb_favourites = count_favourites([c.track for c in ranked]) if len(ranked) == len(tracks) else 0
         return AlbumRanking(
-            **self._public(
-                album,
-                self._people(db, counted_for_everyone(), among=[album_id]),
-                self._people(db, ranked_by_friends(viewer), among=[album_id]),
-            ).model_dump(),
+            **self._public(album, self._friends(db, viewer, among=[album_id])).model_dump(),
             release_date=album.release_date,
-            people_needed=people_needed,
+            people_needed=get_settings().min_people_for_common_scores,
             nb_favourites=nb_favourites,
             tracks=[
                 AlbumTrackPublic(
@@ -131,26 +115,92 @@ class AlbumService:
             ],
         )
 
+    def _common(self, db: Session, album: Album) -> dict[int, CommonTrack]:
+        if album.nb_people <= COMPUTED_FOR_EACH_VISIT:
+            return self._compute(db, album.album_id)
+        saved = db.get(SavedRanking, album.album_id)
+        if saved and not _is_old(saved):
+            return _read(saved)
+        if saved:
+            # One visitor computes it again; the others do not wait, and see the former one.
+            query = select(SavedRanking).where(SavedRanking.album_id == album.album_id)
+            mine = db.scalar(query.with_for_update(skip_locked=True).execution_options(populate_existing=True))
+            if not mine or not _is_old(mine):
+                return _read(mine or saved)
+            saved = mine
+        else:
+            saved = SavedRanking(album_id=album.album_id)
+            db.add(saved)
+        common = self._compute(db, album.album_id)
+        saved.computed_at = datetime.now(UTC)
+        saved.tracks = [[i, c.track.rating, c.track.doubt, c.score] for i, c in common.items()]
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()  # two first visits at once
+        return common
+
     @staticmethod
-    def _people(db: Session, counted: ColumnElement[bool], *, among: Collection[int] | None = None) -> dict[int, int]:
-        """How many of these rankings each album has, one per person; those without any are left out."""
+    def _compute(db: Session, album_id: int) -> dict[int, CommonTrack]:
+        rankings = list(
+            db.scalars(
+                select(Playlist.playlist_id)
+                .where(counted_for_everyone(), Playlist.album_id == album_id)
+                .order_by(Playlist.playlist_id)
+            )
+        )
+        if len(rankings) > MOST_PEOPLE:
+            # The same lot each time: a rating must not move when nothing happened.
+            rankings = random.Random(album_id).sample(rankings, MOST_PEOPLE)
+        rows = db.execute(
+            select(
+                PlaylistTrack.playlist_id,
+                PlaylistTrack.track_id,
+                PlaylistTrack.elo_rating,
+                PlaylistTrack.doubt,
+                Playlist.spread,
+            )
+            .join(Playlist, Playlist.playlist_id == PlaylistTrack.playlist_id)
+            .where(
+                PlaylistTrack.playlist_id.in_(rankings),
+                # Someone who has not updated may still rank a track that left the album.
+                PlaylistTrack.track_id.in_(select(Track.track_id).where(Track.album_id == album_id)),
+                PlaylistTrack.hidden.is_(None),
+                PlaylistTrack.matches_played >= COMPARABLE_FROM,
+            )
+        ).all()
+        return common_ranking_of_rows(rows, at_least=get_settings().min_people_for_common_scores)
+
+    @staticmethod
+    def _friends(db: Session, viewer: AppUser, *, among: Collection[int] | None = None) -> dict[int, int]:
+        """How many friends rank each album; those without any are left out."""
         query = (
             select(Playlist.album_id, func.count())
-            .where(Playlist.album_id.is_not(None), counted)
+            .where(Playlist.album_id.is_not(None), ranked_by_friends(viewer))
             .group_by(Playlist.album_id)
         )
         if among is not None:
             query = query.where(Playlist.album_id.in_(among))
-        return {album_id: nb_people for album_id, nb_people in db.execute(query)}
+        return {album_id: nb_friends for album_id, nb_friends in db.execute(query)}
 
     @staticmethod
-    def _public(album: Album, people: dict[int, int], friends: dict[int, int]) -> AlbumPublic:
+    def _public(album: Album, friends: dict[int, int]) -> AlbumPublic:
         return AlbumPublic(
             album_id=album.album_id,
             title=album.title,
             artist=album.artist,
             picture_med=album.cover_med,
             picture_big=album.cover_big,
-            nb_people=people.get(album.album_id, 0),
+            nb_people=album.nb_people,
             nb_friends=friends.get(album.album_id, 0),
         )
+
+
+def _is_old(saved: SavedRanking) -> bool:
+    computed_at = saved.computed_at
+    # SQLite, in the tests, forgets the time zone.
+    return datetime.now(UTC) - (computed_at if computed_at.tzinfo else computed_at.replace(tzinfo=UTC)) > KEPT
+
+
+def _read(saved: SavedRanking) -> dict[int, CommonTrack]:
+    return {int(i): CommonTrack(TrackRating(rating, doubt), score) for i, rating, doubt, score in saved.tracks}

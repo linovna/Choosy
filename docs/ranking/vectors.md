@@ -141,7 +141,9 @@ the true ones, "stable": how much they stay the same without one person in five,
 
 - Drawing the map was by far the longest part, so its steps are [written in Rust](../../backend/native/README.md). Once the neighbours are known, for 1,500, 10,000 and 50,000 people:
   0.2, 0.6 and 3.5 seconds, instead of 5, 38 and 198 with NumPy, for a map as true.
-- Learning 50,000 people takes about 2 GB of memory, mostly to read the rankings. There is no scheduler, so the first visitor of the
-  day waits for the learning, up to 2,000 people. Beyond, it stops renewing itself: `python -m scripts.learn_tastes` must be scheduled.
+- Who is close to whom is [in Rust](../../backend/native/README.md) too, one person at a time: learning 1,000 people takes 0.2 GB of memory instead of 2.7,
+  and 10,000 people 0.7 GB instead of 2.9, in 71 seconds on two cores.
+- There is no scheduler, so the first visitor of the day waits for the learning, up to 2,000 people. Beyond, it stops renewing itself:
+  `python -m scripts.learn_tastes` must be scheduled.
 - With 50,000 people, the map then answers in 35 ms and a square of dots in 50 ms at most, on one computer.
 - All the rankings are read in memory. Towards a hundred thousand people, learning needs its own machine; answering does not.

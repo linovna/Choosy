@@ -8,6 +8,7 @@ import { EditAccountButton } from "@/components/edit-account";
 import { HowLink } from "@/components/how-link";
 import { NetworksField } from "@/components/networks";
 import { PageHead } from "@/components/page-head";
+import { BlockedPeople } from "@/components/profile-menu";
 import { Button } from "@/components/ui/button";
 import { SwitchField } from "@/components/ui/switch";
 import { VisibilityField } from "@/components/visibility";
@@ -104,6 +105,7 @@ function Privacy({ user }: { user: User }) {
         checked={suggested.isPending ? suggested.variables : user.is_suggested}
         onCheckedChange={(checked) => suggested.mutate(checked)}
       />
+      <BlockedPeople />
     </>
   );
 }

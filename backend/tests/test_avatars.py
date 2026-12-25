@@ -62,7 +62,7 @@ def test_what_is_not_an_image_changes_nothing(client, auth, session_factory):
     assert client.get(url).status_code == 200
 
 
-def test_guests_have_no_photo(client):
+def test_guests_have_no_photo(client, deezer):
     visitor = guest(client)
     assert client.put(PHOTO, content=picture(), headers=visitor).status_code == 403
     assert client.put(AVATAR, json={"design": "waves.emerald.42"}, headers=visitor).status_code == 403

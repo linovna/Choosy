@@ -1,5 +1,5 @@
 import pytest
-from conftest import code_of, deezer_track, sign_up
+from conftest import code_of, deezer_track, refresh_figures, sign_up
 from sqlalchemy import update
 from test_api import API, guest, import_playlist, play
 from test_social import add, ask, my_id
@@ -43,6 +43,7 @@ def rate(session_factory, playlist_id, ratings, matches=5, doubt=60) -> None:  #
                 .where(PlaylistTrack.playlist_id == playlist_id, PlaylistTrack.track_id == track_id)
                 .values(elo_rating=rating, doubt=doubt, matches_played=matches, wins=matches, losses=0, draws=0)
             )
+        refresh_figures(db)
         db.commit()
 
 
@@ -153,6 +154,7 @@ def test_profile(client, auth, people, playlist_id, session_factory):  # noqa: F
     with session_factory() as db:
         others = PlaylistTrack.playlist_id == playlist_id, PlaylistTrack.track_id != 101
         db.execute(update(PlaylistTrack).where(*others).values(matches_played=0, wins=0, losses=0, draws=0))
+        refresh_figures(db)
         db.commit()
     assert profile(client, people["zoe"], "lea")["favourites"] == [], "the playlist has barely started"
 
@@ -338,6 +340,7 @@ def test_a_few_songs_agree_by_luck(client, people, same_taste, session_factory):
     """Over five songs, nearly the same order says little."""
     with session_factory() as db:
         db.execute(update(PlaylistTrack).values(matches_played=0, wins=0, losses=0, draws=0))
+        refresh_figures(db)
         db.commit()
     rate(session_factory, same_taste["lea"], {1: 500, 2: 400, 3: 300, 4: 200, 5: 100}, doubt=10)
     rate(session_factory, same_taste["tom"], {1: 200, 2: 500, 3: 400, 4: 300, 5: 100}, doubt=10)

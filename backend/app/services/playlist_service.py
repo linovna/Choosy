@@ -1,17 +1,17 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Collection, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from itertools import chain
 from typing import Any, Protocol
 
 from fastapi import HTTPException, status
-from sqlalchemy import ColumnElement, and_, delete, false, func, or_, select, union
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
-from app.core.ranking import PODIUM_FROM, is_provisional
+from app.core.ranking import is_provisional
 from app.models.album import Album
 from app.models.app_user import AppUser
 from app.models.invite import Invite
@@ -23,6 +23,8 @@ from app.models.taste import TastePerson
 from app.models.track import Track
 from app.schemas.playlists import Kind, Role
 from app.schemas.social import FriendRanking, UserSummary
+from app.services import figures_service
+from app.services.access import accessible_to, ranked_by_friends, visible_to
 from app.services.catalog_service import (
     ImportIssue,
     ImportIssues,
@@ -33,7 +35,6 @@ from app.services.catalog_service import (
     save_tracks,
 )
 from app.services.deezer_service import DeezerService
-from app.services.friend_service import friends_of
 from app.services.rating_service import TrackRating, standout_one_in, tie_groups
 
 logger = logging.getLogger(__name__)
@@ -53,110 +54,6 @@ class SyncResult:
     added: list[Track]
     returned: list[Track]
     gone: list[Track]
-
-
-def accessible_to(user_id: int) -> ColumnElement[bool]:
-    """The playlists someone ranks: their own, and those shared with them."""
-    # One list of ids rather than two conditions: with an OR, the database reads the playlists of everyone.
-    return Playlist.playlist_id.in_(
-        union(
-            select(Playlist.playlist_id).where(Playlist.user_id == user_id),
-            select(PlaylistMember.playlist_id).where(PlaylistMember.user_id == user_id),
-        )
-    )
-
-
-def open_to(viewer: AppUser) -> ColumnElement[bool]:
-    """The people whose profile someone may see. The only rule of visibility; guests are outside of it."""
-    if viewer.is_guest:
-        return false()
-    return and_(
-        AppUser.is_guest.is_(False),
-        or_(
-            AppUser.user_id == viewer.user_id,
-            AppUser.visibility == "public",
-            and_(AppUser.visibility == "friends", AppUser.user_id.in_(friends_of(viewer.user_id))),
-        ),
-    )
-
-
-def visible_to(viewer: AppUser) -> ColumnElement[bool]:
-    """The playlists someone may look at: those they rank, and those on the profiles they may see."""
-    return or_(
-        accessible_to(viewer.user_id),
-        and_(Playlist.is_hidden.is_(False), Playlist.user.has(open_to(viewer))),
-    )
-
-
-def opened_by_link(token: str) -> ColumnElement[bool]:
-    """
-    The playlist of this link, as long as its sender ranks it: having the link is enough to compare with the sender,
-    whatever the profiles show. Nothing else opens: neither its page nor its duels.
-    """
-    is_member = select(PlaylistMember.user_id).where(PlaylistMember.playlist_id == Playlist.playlist_id)
-    return (
-        select(Invite.token)
-        .where(
-            Invite.token == token,
-            Invite.playlist_id == Playlist.playlist_id,
-            Invite.user.has(AppUser.is_active),
-            or_(Invite.user_id == Playlist.user_id, Invite.user_id.in_(is_member.correlate(Playlist))),
-        )
-        .correlate(Playlist)
-        .exists()
-    )
-
-
-def compared_by_link(source: Playlist, user_ids: Collection[int]) -> ColumnElement[bool]:
-    """
-    The rankings that people have of the music of a link. Only for those who answered it, or who look at their own:
-    answering is agreeing to compare with the sender and the others, whatever the profiles show.
-    """
-    column = Playlist.album_id if source.album_id is not None else Playlist.deezer_playlist_id
-    return and_(Playlist.user_id.in_(user_ids), column == source.deezer_id)
-
-
-def counted_for_everyone() -> ColumnElement[bool]:
-    """
-    The rankings of albums that make the common ratings, the same whoever looks: those anyone with an account may see,
-    each made by one person, and advanced enough. Guests see the ratings but do not count in them.
-    """
-    return and_(
-        Playlist.album_id.is_not(None),
-        shown_to_everyone(),
-        Playlist.placement_progress >= PODIUM_FROM,
-    )
-
-
-def shown_to_everyone() -> ColumnElement[bool]:
-    """The rankings anyone with an account may see, each made by one person: what may be used without naming them."""
-    return and_(drawn_without_a_name(), Playlist.user.has(AppUser.visibility == "public"))
-
-
-def drawn_without_a_name() -> ColumnElement[bool]:
-    """
-    The rankings behind the map of tastes, where a person is a dot among all: those of closed profiles too, but not the
-    hidden ones. Whoever names one of these people checks `open_to` first.
-    """
-    return and_(
-        Playlist.is_hidden.is_(False),
-        ~Playlist.members.any(),
-        Playlist.user_id.in_(select(AppUser.user_id).where(AppUser.is_guest.is_(False), AppUser.is_active)),
-    )
-
-
-def ranked_by_friends(viewer: AppUser) -> ColumnElement[bool]:
-    """
-    The rankings of someone's friends they may know of: those on the profiles they may see, each made by one person,
-    from the first duel. A hidden one stays out, even for someone it is shared with.
-    """
-    return and_(
-        Playlist.user_id.in_(friends_of(viewer.user_id)),
-        Playlist.user.has(open_to(viewer)),
-        Playlist.is_hidden.is_(False),
-        ~Playlist.members.any(),
-        Playlist.nb_comparisons > 0,
-    )
 
 
 def _creator(info: dict[str, Any]) -> str | None:
@@ -232,6 +129,7 @@ class PlaylistService:
         is_hidden: bool | None,
     ) -> Playlist:
         playlist = self.get_owned_playlist(db, user_id=user_id, playlist_id=playlist_id)
+        self.lock(db, playlist_id)
         if playlist.album_id is not None and title is not None:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail="An album has the same title and cover for everyone"
@@ -240,6 +138,7 @@ class PlaylistService:
             playlist.own_title = title
         if is_hidden is not None:
             playlist.is_hidden = is_hidden
+            figures_service.recount(db, Playlist.playlist_id == playlist_id)
             if is_hidden:
                 db.execute(delete(TastePerson).where(TastePerson.user_id == user_id))
 
@@ -250,7 +149,9 @@ class PlaylistService:
 
     def delete_playlist(self, db: Session, *, user_id: int, playlist_id: int) -> None:
         playlist = self.get_owned_playlist(db, user_id=user_id, playlist_id=playlist_id)
+        album_id = playlist.album_id
         db.delete(playlist)
+        figures_service.recount_albums(db, [album_id])
         db.commit()
 
     def import_from_deezer(
@@ -296,6 +197,7 @@ class PlaylistService:
             links, answers = self._links(db, existing.playlist_id) if existing else ([], [])
             if existing:
                 db.delete(existing)
+                figures_service.recount_albums(db, [existing.album_id])
                 db.flush()
 
             playlist = Playlist(
@@ -536,7 +438,7 @@ class PlaylistService:
 
     @staticmethod
     def _update_totals(db: Session, playlist: Playlist) -> None:
-        db.flush()
+        figures_service.tracks_changed(db, Playlist.playlist_id == playlist.playlist_id)
         playlist.nb_tracks, playlist.duration_sec = db.execute(
             select(func.count(), func.coalesce(func.sum(Track.duration_sec), 0))
             .select_from(PlaylistTrack)

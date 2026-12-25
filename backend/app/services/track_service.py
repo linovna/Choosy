@@ -5,8 +5,8 @@ from app.models.app_user import AppUser
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
+from app.services.access import counted_for_everyone, visible_to
 from app.services.deezer_service import DeezerService
-from app.services.playlist_service import counted_for_everyone, visible_to
 from app.services.preview_service import PreviewService, is_stale
 
 
@@ -21,7 +21,7 @@ class TrackService:
                 or_(visible_to(viewer), counted_for_everyone()),
                 PlaylistTrack.hidden.is_(None),
             )
-            # Enough to ask Deezer for it: the figures of the playlist would count all its duels.
+            # Enough to ask Deezer for it.
             .options(load_only(Playlist.album_id, Playlist.deezer_playlist_id), lazyload(Playlist.album))
             .limit(1)
         )

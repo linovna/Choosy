@@ -8,6 +8,8 @@ from sqlalchemy.orm import Session
 from app.core.security import create_access_token, get_password_hash, verify_password
 from app.core.usernames import draw_username
 from app.models.app_user import AppUser
+from app.models.playlist import Playlist
+from app.services import figures_service
 
 
 def token_of(user: AppUser, *, expires_delta: timedelta | None = None) -> str:
@@ -33,6 +35,7 @@ class AuthService:
         """The same account, with its playlists and duels, under a real identity. Returns a new token."""
         password_hash = get_password_hash(password)
         # Read again and locked: the guest may have been converted or deleted in the meantime.
+        figures_service.lock_rankings_of(db, user_id)
         user = db.get(AppUser, user_id, with_for_update=True, populate_existing=True)
         if not user or not user.is_guest:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This account is not a guest account")
@@ -42,7 +45,7 @@ class AuthService:
         user.password_hash = password_hash
         user.is_guest = False
         user.last_login_at = datetime.now(UTC)
-        self._save(db)
+        self._save(db, now_counted=user_id)
         return token_of(user)
 
     def change_password(self, db: Session, *, user: AppUser, current: str, new: str) -> str:
@@ -59,8 +62,11 @@ class AuthService:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already in use")
 
     @staticmethod
-    def _save(db: Session) -> None:
+    def _save(db: Session, *, now_counted: int | None = None) -> None:
+        """``now_counted``: whose rankings start to count for everyone."""
         try:
+            if now_counted is not None:
+                figures_service.recount(db, Playlist.user_id == now_counted)
             db.commit()
         except IntegrityError as exc:
             # Taken by someone else since the check.

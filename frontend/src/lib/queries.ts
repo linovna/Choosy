@@ -43,6 +43,7 @@ export const toRankQuery = queryOptions({ queryKey: ["playlists", "to-rank"], qu
 export const moreFromArtistQuery = queryOptions({ queryKey: ["more-from-artist"], queryFn: api.moreFromArtist, staleTime: 60 * 60_000, retry: false });
 export const albumQuery = (id: number) => queryOptions({ queryKey: ["albums", id], queryFn: () => api.album(id) });
 export const friendsQuery = queryOptions({ queryKey: ["friends"], queryFn: api.friends });
+export const blockedQuery = queryOptions({ queryKey: ["blocked"], queryFn: api.blocked });
 /** Any duel may change it. */
 export const friendTastesQuery = queryOptions({ queryKey: ["friend-tastes"], queryFn: api.friendTastes, staleTime: 0 });
 export const inviteLinkQuery = (playlistId: number, befriends: boolean) =>

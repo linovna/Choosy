@@ -27,7 +27,7 @@ from app.core.ranking import (
 from app.models.album import Album
 from app.models.comparison import Comparison
 from app.models.playlist import Playlist
-from app.services.playlist_service import accessible_to
+from app.services.access import accessible_to
 
 MixKind = Literal["classic", "records", "forgotten", "new"]
 

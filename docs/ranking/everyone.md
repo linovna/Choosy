@@ -80,6 +80,11 @@ instead, and zero from 4%. A 10 must stay an exception. Share of simulated album
 
 A 0 is about as rare: 1.5% of the ordinary albums. The more people differ, the rarer both are.
 
+## With many people
+
+Up to 200 people, the ranking is computed at each visit. Beyond, it is kept for an hour, and computed from 5,000 people at most, drawn by lot: the
+doubt of a score is then far below what the page shows. The number of people is always exact.
+
 ## Limits
 
 - The simulated people answer as the model assumes. Nobody tries to push a track.

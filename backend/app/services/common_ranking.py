@@ -4,16 +4,19 @@ database.
 Each ranking is a measure of the common taste, with its own doubt, and people really differ: this is a meta-analysis
 with random effects. The rating of a track by a person is the common one, plus what this person thinks apart, plus the
 error left by their duels. Why this reading, and what was rejected: docs/ranking/everyone.md.
+
+The guesses are repeated in Rust, `native/src/common_ranking.rs`: they read each opinion of everyone 60 times.
 """
 
 from __future__ import annotations
 
 import math
-from collections import Counter
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
 import choosy_native  # compiled from native/, see its README
+import numpy as np
+from numpy.typing import NDArray
 
 from app.services.rating_service import (
     LOGIT,
@@ -22,7 +25,6 @@ from app.services.rating_service import (
     START_RATING,
     TAIL_DEGREES,
     TrackRating,
-    sigmoid,
 )
 
 SWEEPS = 30
@@ -44,49 +46,68 @@ class CommonTrack:
     """How often someone taken at random prefers it to another track of the album, 0 to 1."""
 
 
-def measure(opinion: Opinion) -> tuple[float, float] | None:
-    """What the duels of a person say by themselves: a rating from the start, and how sure it is (1 / variance).
+def measure(
+    ratings: NDArray[np.float64], doubts: NDArray[np.float64], spreads: NDArray[np.float64]
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """What duels say by themselves: a rating from the start, and how sure it is (1 / variance), zero for nothing.
 
     A rating is held near its start until the duels say otherwise, so those of someone who played little are all close
     to it. That hold is taken back here, or they would squash the gaps of everyone.
     """
-    away, spread2 = opinion.rating - START_RATING, opinion.spread**2
-    total = 1 / opinion.doubt**2
+    away, spread2 = ratings - START_RATING, spreads**2
+    total = 1 / doubts**2
     hold = (TAIL_DEGREES + 1) / (TAIL_DEGREES + away**2 / spread2) / spread2
     said = total - hold
-    if said <= 0.05 * total:
-        return None
-    return away * total / said, said
+    says = said > 0.05 * total
+    return np.where(says, away * total / np.where(says, said, 1), 0), np.where(says, said, 0)
 
 
 def common_ranking(people: Iterable[Mapping[int, Opinion]], *, at_least: int) -> dict[int, CommonTrack]:
     """The common rating of each track that ``at_least`` people ranked, with its doubt and its score."""
-    counts: Counter[int] = Counter()
-    rankings = []
-    for opinions in people:
-        counts.update(opinions.keys())
-        found = {track_id: m for track_id, opinion in opinions.items() if (m := measure(opinion))}
-        if len(found) > 1:
-            rankings.append(found)
+    return common_ranking_of_rows(
+        [
+            (person, track_id, opinion.rating, opinion.doubt, opinion.spread)
+            for person, opinions in enumerate(people)
+            for track_id, opinion in opinions.items()
+        ],
+        at_least=at_least,
+    )
 
-    places = {track_id: place for place, track_id in enumerate(counts)}
-    # Where each ranking stands, then each track, then how much people differ, in turn: `native/src/common_ranking.rs`.
-    found, personal2 = choosy_native.agreed(
-        [[(places[track_id], *measured) for track_id, measured in ranking.items()] for ranking in rankings],
-        len(places),
+
+def common_ranking_of_rows(
+    rows: Sequence[tuple[int, int, float, float, float]], *, at_least: int
+) -> dict[int, CommonTrack]:
+    """The same, from one row for each opinion: who, the track, the rating, the doubt and the spread."""
+    if not rows:
+        return {}
+    who, tracks, ratings, doubts, spreads = (np.array(column) for column in zip(*rows, strict=True))
+    track_ids, tracks, counts = np.unique(tracks, return_inverse=True, return_counts=True)
+    values, said = measure(*(column.astype(np.float64) for column in (ratings, doubts, spreads)))
+    # A single opinion says nothing: only gaps have a meaning.
+    _, people = np.unique(who, return_inverse=True)
+    useful = (said > 0) & (np.bincount(people, said > 0)[people] > 1)
+    order = np.flatnonzero(useful)[np.argsort(people[useful], kind="stable")]
+    common, variances, personal2 = choosy_native.agreed(
+        people[order],
+        tracks[order],
+        values[order],
+        said[order],
+        len(track_ids),
         sweeps=SWEEPS,
         settings=SETTINGS,
     )
-
+    shown = counts >= at_least
+    nb_shown = int(shown.sum())
+    if nb_shown < 2:
+        return {}
     # Two people with the same common ratings still differ: the more they do, the closer to 50% the scores are.
     flat = LOGIT / math.sqrt(1 + math.pi / 8 * 2 * personal2 * LOGIT**2)
-    shown = {t: (rating, doubt2) for t, (rating, doubt2) in zip(places, found, strict=True) if counts[t] >= at_least}
+    chances = 1 / (1 + np.exp((common[shown] - common[shown][:, None]) * flat))
+    # Without the track against itself, which is one chance out of two.
+    scores = (chances.sum(1) - 0.5) / (nb_shown - 1)
     return {
-        track_id: CommonTrack(
-            TrackRating(START_RATING + rating, math.sqrt(doubt2)),
-            sum(sigmoid((rating - other) * flat) for t, (other, _) in shown.items() if t != track_id)
-            / (len(shown) - 1),
+        track_id: CommonTrack(TrackRating(START_RATING + rating, math.sqrt(variance)), score)
+        for track_id, rating, variance, score in zip(
+            *(column.tolist() for column in (track_ids[shown], common[shown], variances[shown], scores)), strict=True
         )
-        for track_id, (rating, doubt2) in shown.items()
-        if len(shown) > 1
     }

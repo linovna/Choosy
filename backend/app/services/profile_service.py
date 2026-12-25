@@ -26,10 +26,10 @@ from app.schemas.profiles import (
 from app.schemas.social import UserSummary
 from app.schemas.tracks import TrackPublic
 from app.schemas.users import Socials
+from app.services.access import open_to
 from app.services.compatibility_service import SharedTrack
 from app.services.final_service import FinalService
-from app.services.friend_service import FriendService, friends_of
-from app.services.playlist_service import open_to
+from app.services.friend_service import FriendService, blocked_with, friends_of
 from app.services.skin_service import SkinService
 from app.services.taste_service import InCommon, TasteService
 
@@ -132,7 +132,13 @@ class ProfileService:
     def _person(db: Session, viewer: AppUser, code: str) -> tuple[AppUser, bool]:
         """The person, and whether the viewer may see their profile."""
         row = db.execute(
-            select(AppUser, open_to(viewer)).where(AppUser.code == code, AppUser.is_active, AppUser.is_guest.is_(False))
+            select(AppUser, open_to(viewer)).where(
+                AppUser.code == code,
+                AppUser.is_active,
+                AppUser.is_guest.is_(False),
+                # Not even a name.
+                AppUser.user_id.not_in(blocked_with(viewer.user_id)),
+            )
         ).one_or_none()
         if not row:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="This profile does not exist")

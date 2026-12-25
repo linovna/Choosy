@@ -1,12 +1,13 @@
 # ADR-013: The slowest calculations in Rust
 
-2026-12-17 · Accepted. Extended to the ratings on 2026-12-23.
+2026-12-17 · Accepted. Extended to the ratings on 2026-12-23, to the neighbours on 2026-12-25.
 
 **Problem.** Drawing the map for 50,000 people took more than three minutes with NumPy, which goes through nine million links several times at each step,
 with a large table each time. In a shared ranking, every answer fits all the ratings again while the playlist is locked: 0.4 s for 1,000 tracks,
 in Python loops that NumPy cannot replace, each step depending on the one before. Lino also wants to learn Rust on a real part of the app.
 
-**Decision.** Three loops are in Rust: the steps of the map, the fit of the ratings, the common ranking of an album. They are called from Python with
+**Decision.** Four loops are in Rust: the steps of the map, who is close to whom on it, the fit of the ratings, the common ranking of an album. What goes there
+is a calculation that grows with the number of people or of duels, once it is measured as slow. What waits for the database gets a better request or [a stored figure](016-stored-figures.md) instead. They are called from Python with
 PyO3 and compiled by maturin. What is fast enough, or mostly rules, stays in Python: choosing the duels and the finalists, ties, compatibility. The app
 does not start without them. Vercel compiles them during the build, which its documentation does not promise for a Python backend: its image has Cargo, as
 tried on 2026-12-17, and the build takes one more minute. It compiles outside of the folder of the app: the 160 MB of intermediate files would go online with it, beyond what Vercel allows.
