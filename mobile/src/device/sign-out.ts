@@ -18,9 +18,12 @@ export function enter(token: string) {
   player.stop();
   outbox.clear();
   silence();
-  queries.clear();
   forgetRecent();
   session.set(token);
+  queries.getMutationCache().clear();
+  queries.removeQueries({ type: "inactive" });
+  // The pages stay open underneath. Cleared, the cache would forget them, and they would go on showing whoever was here.
+  void queries.resetQueries();
 }
 
 session.subscribe(() => {
