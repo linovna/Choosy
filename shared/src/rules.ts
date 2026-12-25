@@ -22,6 +22,7 @@ export const RULES = {
   RANKINGS_FOR_A_FINAL: 3,
   FINAL_DUELS: 4,
   FAVOURITES: 5,
+  MIX_FORGOTTEN_DAYS: 14,
   // "The maths" goes further.
   SPREAD: 300,
   SPREAD_WEIGHT: 5,

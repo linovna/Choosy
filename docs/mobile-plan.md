@@ -13,6 +13,7 @@ the same commit. `dev` is merged into the branch at the start of each step.
   what they show are thought again: [`mobile-design.md`](mobile-design.md) has the principles and the targets of speed.
 - **Only what has proved itself on the web comes to the phone.** Its rules come as they are. What it shows and how it is used are decided again, and a part
   of it may stay on the web.
+- **Two branches are inside this one**, merged on 2026-12-25: `claude/choosy-social-network-architecture-184929` and `claude/music-mix-duels-feature-eb82d4`. They go to `dev` before this one, or with it.
 - **No screen is built before Lino has agreed to its drawing.**
 - **The interfaces of the system come first**: navigation, tabs, menus, sheets, sharing, vibrations, text sizes, "reduce motion". Drawn by hand:
   only what makes Choosy itself, the duel, the records, the eyes and the map.
@@ -95,8 +96,9 @@ app, so that another source of sound can take its place.
 - [ ] What the prototype and the first screens have taught is brought back to the drawings that remain.
 - [ ] Friends, suggestions, profiles, compatibility, shared rankings.
 - [ ] Invitations: a link opens the app when it is there, the site otherwise. An image goes to the stories.
+- [ ] The [mix](pages.md#mix), duels from everything one ranks. Its logic is in `shared/`; its place in the app is still to draw.
 - [ ] The final, the collection and the skins, the map of tastes, the common ranking of an album, the history.
-- [ ] Blocking and reporting. The server part is here, merged from the branch `claude/choosy-social-network-architecture-184929`: that branch goes to `dev` before this one, or with it. No page shows them yet.
+- [ ] Blocking and reporting. The server part is here, but no page shows them yet.
 - [ ] Widgets and notifications, if Lino wants them: what they say has to be decided first.
 
 **Done when** each feature of [`pages.md`](pages.md) has its place on the phone, or a line in [`mobile-design.md`](mobile-design.md) that says why it stays on the web.

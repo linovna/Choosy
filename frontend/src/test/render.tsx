@@ -8,6 +8,7 @@ import "@/components/first-albums";
 import "@/components/for-you";
 import "@/pages/duel";
 import "@/pages/final";
+import "@/pages/mix";
 import "@/pages/invite";
 import "@/pages/invite-group";
 import "@/components/visitor-shell";

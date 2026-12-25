@@ -113,6 +113,8 @@ than the first of each list, was designed and written by Claude Code, formula in
 The common ranking of an album (December 2026) was redesigned by Claude Code, formula and study included, after I asked for a score
 with solid mathematical grounds.
 
+The mix (December 2026) is my idea, and so are its kinds and its recap; Claude Code designed how it chooses the rankings and wrote it.
+
 The share link and the names on other networks (December 2026) are my ideas; Claude Code proposed how they work in detail and
 wrote them.
 

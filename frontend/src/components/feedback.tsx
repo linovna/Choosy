@@ -39,11 +39,11 @@ export function ErrorState({ error, onRetry }: { error: Error; onRetry: () => vo
 const TOWARDS: Record<RecordName, string> = { gold: "bg-primary", platinum: "bg-platinum", diamond: "bg-diamond" };
 
 /** Share of the way to the next record, 0 to 1. After the first one, in the colour of the next, as on the covers. */
-export function RankingProgress({ value, towards = "gold", className }: { value: number; towards?: RecordName; className?: string }) {
+export function RankingProgress({ value, towards = "gold", label = "Ranking progress", className }: { value: number; label?: string; towards?: RecordName; className?: string }) {
   return (
     <div
       role="progressbar"
-      aria-label="Ranking progress"
+      aria-label={label}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.floor(value * 100)}

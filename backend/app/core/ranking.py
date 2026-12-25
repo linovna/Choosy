@@ -70,6 +70,16 @@ SURPRISE_CHANCE = 0.25
 # Without any duel for this long, the next one starts a new session.
 SESSION_GAP = timedelta(hours=1)
 
+# The mix, which draws each duel from one of the rankings of a person. The higher, the more rankings a session goes
+# through: with 3, about eleven in thirty duels, whatever the size of the collection.
+MIX_VARIETY = 3
+# When it goes to a ranking not met yet, how often to one never started.
+MIX_NEW_CHANCE = 0.2
+# What is left of the chances of an album by the artist just heard.
+MIX_SAME_ARTIST = 0.3
+# From then on, without a duel, a ranking left alone is one to come back to.
+MIX_FORGOTTEN_DAYS = 14
+
 # The final: the tracks that stand out most of all one's rankings meet, whatever the ranking they come from. Why these
 # figures: docs/ranking/final.md.
 FINALISTS = 12
