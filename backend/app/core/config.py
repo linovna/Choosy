@@ -19,6 +19,14 @@ class Settings(BaseModel):
     demo_account_ttl_hours: int = 24
     # Anyone can sign in to the test accounts, without a password: only to develop.
     test_mode: bool = False
+    # Who sees the admin pages: the codes at the end of the address of their profiles. In test mode, every account does.
+    admin_codes: frozenset[str] = frozenset()
+    # To read the visits counted by Vercel. Without a token, the admin pages do without them.
+    vercel_token: str = Field(default="", repr=False)
+    vercel_project: str = "choosy"
+    vercel_team: str = ""
+    # What the database may hold: 512 MB on the free plan of Neon.
+    database_limit_mb: int = Field(default=512, ge=1)
     # Fewer people than this, and the common scores of an album are only the taste of a few.
     min_people_for_common_scores: int = Field(default=5, ge=1)
 
@@ -44,6 +52,11 @@ def get_settings() -> Settings:
         demo_playlist_ids=_parse_ids(os.getenv("DEMO_PLAYLIST_IDS")),
         demo_account_ttl_hours=int(os.getenv("DEMO_ACCOUNT_TTL_HOURS", "24")),
         test_mode=(os.getenv("TEST_MODE") or "").strip().lower() in ("1", "true", "yes", "on"),
+        admin_codes=frozenset(code.strip() for code in (os.getenv("ADMIN_CODES") or "").split(",") if code.strip()),
+        vercel_token=os.getenv("ANALYTICS_TOKEN") or "",
+        vercel_project=os.getenv("VERCEL_PROJECT_ID") or "choosy",
+        vercel_team=os.getenv("ANALYTICS_TEAM") or "",
+        database_limit_mb=int(os.getenv("DATABASE_LIMIT_MB") or 512),
         min_people_for_common_scores=int(os.getenv("MIN_PEOPLE_FOR_COMMON_SCORES") or 5),
     )
     if settings.app_env == "production" and (

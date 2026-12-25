@@ -53,7 +53,7 @@ class SafetyService:
         db.commit()
 
     def report(self, db: Session, *, user_id: int, code: str, reason: ReportReason, details: str | None) -> None:
-        """For `scripts/reports.py`. Saying it again replaces what was said before."""
+        """For `moderation_service`. Saying it again replaces what was said before."""
         other_id = self._other(db, user_id=user_id, code=code)
         report = db.get(Report, (user_id, other_id)) or Report(reporter_id=user_id, reported_id=other_id)
         report.reason, report.details = reason, details

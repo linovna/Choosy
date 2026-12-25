@@ -22,6 +22,7 @@ test("the profile and the list are asked for without waiting for the code, only 
     "GET /playlists": () => [playlist()],
     "GET /friends": () => ({ friends: [], received: [], sent: [] }),
     "GET /suggestions": () => ({ to_start: [], albums: [] }),
+    "GET /friends/activity": () => [],
     "GET /suggestions/artist": () => null,
     "GET /final": () => ({ rankings_needed: 3, is_decided: false, is_over: false, progress: 0, finalists: [] }),
   });
@@ -36,11 +37,11 @@ test("the profile and the list are asked for without waiting for the code, only 
   session.set("token");
   renderApp("/");
   await wait(50);
-  expect(asked().sort()).toEqual(["GET /playlists", "GET /suggestions", "GET /users/me"]);
-  expect(screen.queryByRole("heading", { name: "Up next" })).not.toBeInTheDocument();
+  expect(asked().sort()).toEqual(["GET /final", "GET /playlists", "GET /suggestions", "GET /users/me"]);
+  expect(screen.queryByRole("heading", { name: "Home" })).not.toBeInTheDocument();
 
   code.arrive();
-  expect(await screen.findByRole("heading", { name: "Up next" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument();
   await wait(100);
-  expect(asked().sort()).toEqual(["GET /final", "GET /friends", "GET /invites", "GET /playlists", "GET /skins", "GET /suggestions", "GET /suggestions/artist", "GET /users/me"]);
+  expect(asked().sort()).toEqual(["GET /final", "GET /friends", "GET /friends/activity", "GET /invites", "GET /playlists", "GET /skins", "GET /suggestions", "GET /suggestions/artist", "GET /users/me"]);
 });

@@ -56,6 +56,9 @@ echo '{"name":"choosy","project":"choosy","gitSource":{"type":"github","repoId":
   vercel api /v13/deployments --scope lean-8040 --input -
 ```
 
+The [admin pages](docs/pages.md#admin) open to the accounts named in `ADMIN_CODES`, on each site apart. That setting and those of
+the visits are described in [`.env.example`](.env.example); on Vercel, they are environment variables of the project.
+
 On a server of your own instead, one container serves the app and the API on
 port 8080 of the host, for an HTTPS proxy to expose:
 
@@ -123,6 +126,8 @@ The vectors of tastes and the map of everyone (December 2026) are my idea, as a 
 sending the map in parts, as the maps of the world do. Claude Code
 chose the method, measured it on simulated people and wrote it. The study is in [`docs/ranking/vectors.md`](docs/ranking/vectors.md).
 Rewriting the slowest part of it in Rust, to learn that language, is my wish; Claude Code wrote it. The calculation of the ratings followed: Claude Code measured what was worth moving, and wrote it too.
+
+The admin pages (December 2026) are my idea; Claude Code proposed the figures they show and wrote them.
 
 The name Choosy, its mascot, the two eyes of the logo, and the description of the mascot's character (December 2026)
 come from proposals drawn and written by Claude Code, among which I chose. The app was called Music Rankings

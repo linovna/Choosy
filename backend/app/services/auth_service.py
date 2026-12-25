@@ -9,7 +9,7 @@ from app.core.security import create_access_token, get_password_hash, verify_pas
 from app.core.usernames import draw_username
 from app.models.app_user import AppUser
 from app.models.playlist import Playlist
-from app.services import figures_service
+from app.services import activity_service, figures_service
 
 
 def token_of(user: AppUser, *, expires_delta: timedelta | None = None) -> str:
@@ -44,6 +44,8 @@ class AuthService:
         user.email = email
         user.password_hash = password_hash
         user.is_guest = False
+        user.was_guest = True
+        user.joined_on = activity_service.today()
         user.last_login_at = datetime.now(UTC)
         self._save(db, now_counted=user_id)
         return token_of(user)

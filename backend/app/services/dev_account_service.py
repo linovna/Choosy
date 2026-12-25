@@ -20,12 +20,12 @@ from app.models.app_user import AppUser
 from app.models.comparison import Comparison
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
-from app.services import figures_service
+from app.services import activity_service, figures_service
 from app.services.auth_service import token_of
 from app.services.demo_service import DemoDeezer
 from app.services.final_service import FinalService
 from app.services.friend_service import FriendService
-from app.services.matchup_service import MatchupService
+from app.services.matchup_service import SKIPPED, MatchupService
 from app.services.playlist_service import PlaylistService
 from app.services.sharing_service import SharingService
 from app.services.skin_service import SkinService
@@ -305,7 +305,7 @@ class DevAccountService:
             taste = {track_id: _taste(TEST_ACCOUNTS[name], track_id) for track_id in track_ids}
             for number, (a_id, b_id) in enumerate(_pairs(track_ids, source.rounds, order)):
                 day, rank = divmod(2 * number, len(track_ids))
-                comparison = MatchupService().submit_result(
+                saved = MatchupService().submit_result(
                     db,
                     user_id=user_id,
                     playlist_id=playlist_id,
@@ -313,9 +313,13 @@ class DevAccountService:
                     track_b_id=b_id,
                     result=_answer(taste[a_id] - taste[b_id], order),
                 )
-                played.append((comparison.comparison_id, first_duel + timedelta(days=day, seconds=5 * rank)))
+                played.append((saved.comparison.comparison_id, first_duel + timedelta(days=day, seconds=5 * rank)))
         for comparison_id, moment in played:
-            db.get(Comparison, comparison_id).created_at = moment
+            comparison = db.get(Comparison, comparison_id)
+            comparison.created_at = moment
+            if comparison.result != SKIPPED:
+                activity_service.played(db, user_id=comparison.user_id, duels=-1)
+                activity_service.played(db, user_id=comparison.user_id, day=activity_service.day_of(moment))
         playlist.created_at = first_duel - timedelta(minutes=5)
         playlist.period_started_at = first_duel
         db.commit()

@@ -23,7 +23,7 @@ const result = (over: Partial<FinalResult>): FinalResult => ({
   rating_a_before: 800,
   rating_b_before: 800,
   rating_a_after: 850,
-  rating_b_after: 750,
+  rating_b_after: 750, move: null,
   progress: 0.5,
   next: duel(3, 4),
   ...over,

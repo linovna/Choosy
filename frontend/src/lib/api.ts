@@ -26,6 +26,8 @@ export interface User extends Socials {
   /** What the eyes of the app look like: lib/eyes. Null: the classic ones. */
   eyes_skin: string | null;
   is_guest: boolean;
+  /** One of those who run Choosy, who sees the admin pages. */
+  is_admin: boolean;
   /** Whether friends of friends are told about this person. */
   is_suggested: boolean;
   /** Who sees the profile, with the playlists and albums that are not hidden. */
@@ -40,6 +42,86 @@ export type Person = Pick<User, "user_id" | "code" | "username" | "avatar_url" |
 /** What is wrong with someone. */
 export type ReportReason = "content" | "impersonation" | "harassment" | "spam" | "other";
 
+/** Up to today. */
+export type AdminDays = 7 | 30 | 90;
+
+/** Over the period, then over the same number of days just before. Null: nobody to measure it on. */
+export interface AdminFigure {
+  now: number | null;
+  before: number | null;
+}
+
+export interface AdminOverview {
+  active: AdminFigure;
+  accounts: AdminFigure;
+  duels: AdminFigure;
+  /** Share of the new accounts that came again within a week. */
+  came_back: AdminFigure;
+  nb_accounts: number;
+  days: { day: string; active: number; accounts: number; duels: number }[];
+}
+
+/** The accounts of a week, and how many came again one week later, two weeks later… */
+export interface AdminCohort {
+  week: string;
+  people: number;
+  active: number[];
+}
+
+export interface AdminGrowth {
+  guests: number;
+  guests_playing: number;
+  guests_joining: number;
+  direct_accounts: number;
+  links_sent: number;
+  links_opened: number;
+  links_answered: number;
+  links_joining: number;
+  friendships: number;
+  cohorts: AdminCohort[];
+}
+
+export interface AdminMusic {
+  nb_albums: AdminFigure;
+  nb_playlists: AdminFigure;
+  nb_finished: AdminFigure;
+  top: { album_id: number; title: string; artist: string; cover_url: string | null; nb_new: number; nb_people: number }[];
+}
+
+export interface AdminVisitShare {
+  name: string;
+  visitors: number;
+}
+
+export interface AdminVisits {
+  /** False without a token to ask Vercel. */
+  is_connected: boolean;
+  days: { day: string; visitors: number; pageviews: number }[];
+  sources: AdminVisitShare[];
+  countries: AdminVisitShare[];
+  devices: AdminVisitShare[];
+  pages: AdminVisitShare[];
+}
+
+export interface AdminSystem {
+  version: string;
+  commit: string | null;
+  database_mb: number | null;
+  database_limit_mb: number;
+  tables: { name: string; megabytes: number }[];
+  tastes_learned_at: string | null;
+  tastes_people: number;
+  nb_duels: number;
+  nb_guests: number;
+}
+
+export interface ReportedPerson {
+  person: Person;
+  is_active: boolean;
+  /** The latest first. */
+  reports: { reporter: Person; reason: ReportReason; details: string | null; created_at: string }[];
+}
+
 export interface Friends {
   friends: Person[];
   /** Waiting for my answer. */
@@ -51,6 +133,15 @@ export interface Friends {
 export interface Member extends Person {
   is_owner: boolean;
   nb_comparisons: number;
+}
+
+/** An album or a playlist that friends ranked lately. */
+export interface FriendActivity extends Pick<Playlist, "kind" | "deezer_id" | "title" | "artist" | "picture_med" | "picture_big"> {
+  /** The ranking of the first of them, which I may open. */
+  playlist_id: number;
+  /** A few of them, the latest first. */
+  friends: Person[];
+  nb_friends: number;
 }
 
 /** A friend who ranks the same album or playlist, on their side. */
@@ -442,6 +533,25 @@ export type MixMatchup = Matchup & { kinds: MixKind[] };
 /** "A" is the left track, "+" much better, "D" can't choose, "S" skipped: no rating changes. */
 export type Verdict = "A+" | "A" | "D" | "B" | "B+" | "S";
 
+/** A track in the ranking, before and after an answer. */
+export interface PlacedTrack {
+  track: Track;
+  rating_before: number;
+  elo_rating: number;
+  place_before: number;
+  /** From 1, as in the ranking. */
+  place: number;
+  matches_played: number;
+}
+
+/** What an answer changed in the ranking, as the ranking itself now shows it. */
+export interface RankingMove {
+  /** The preferred track; without one, the one that gained the most. */
+  track_id: number;
+  /** That track, those around its new place and the other one of the duel, best first. */
+  around: PlacedTrack[];
+}
+
 /** What an answer changed. */
 export interface Change {
   comparison_id: number;
@@ -450,6 +560,8 @@ export interface Change {
   rating_b_before: number;
   rating_a_after: number;
   rating_b_after: number;
+  /** Null for a skipped duel, or when the server could not tell. */
+  move: RankingMove | null;
 }
 
 export interface MatchupResult extends Change {
@@ -701,6 +813,8 @@ export const api = {
   searchPeople: (q: string) => request<Person[]>("GET", `/friends/search?q=${encodeURIComponent(q)}`),
   friends: () => request<Friends>("GET", "/friends"),
   friendTastes: () => request<FriendTaste[]>("GET", "/friends/tastes"),
+  /** The latest first. */
+  friendActivity: () => request<FriendActivity[]>("GET", "/friends/activity"),
   friendRankings: (kind: Playlist["kind"], deezerId: number) =>
     request<FriendRanking[]>("GET", `/friends/rankings?kind=${kind}&deezer_id=${deezerId}`),
   /** The whole collection; those just earned are given by this request. Some are earned at night: it tells what time it is here. */
@@ -720,6 +834,17 @@ export const api = {
   block: (code: string) => request<null>("POST", "/blocks", { code }),
   unblock: (userId: number) => request<null>("DELETE", `/blocks/${userId}`),
   report: (body: { code: string; reason: ReportReason; details: string }) => request<null>("POST", "/reports", body),
+
+  adminOverview: (days: AdminDays) => request<AdminOverview>("GET", `/admin/overview?days=${days}`),
+  adminGrowth: (days: AdminDays) => request<AdminGrowth>("GET", `/admin/growth?days=${days}`),
+  adminMusic: (days: AdminDays) => request<AdminMusic>("GET", `/admin/music?days=${days}`),
+  adminVisits: (days: AdminDays) => request<AdminVisits>("GET", `/admin/visits?days=${days}`),
+  adminSystem: () => request<AdminSystem>("GET", "/admin/system"),
+  adminReports: () => request<ReportedPerson[]>("GET", "/admin/reports"),
+  /** Handled: erases what was said of this person. */
+  dismissReports: (code: string) => request<null>("DELETE", `/admin/reports/${encodeURIComponent(code)}`),
+  suspend: (code: string) => request<null>("PUT", `/admin/suspended/${encodeURIComponent(code)}`),
+  restore: (code: string) => request<null>("DELETE", `/admin/suspended/${encodeURIComponent(code)}`),
 
   trackPreview: (trackId: number) => request<{ preview_url: string }>("GET", `/tracks/${trackId}/preview`),
   nextMatchup: (id: number) => request<Matchup>("GET", `/matchups/next?playlist_id=${id}`),

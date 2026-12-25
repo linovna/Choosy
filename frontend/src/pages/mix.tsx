@@ -83,7 +83,7 @@ interface KindMenuProps {
 function KindMenu({ kind, kinds, onChange, disabled }: KindMenuProps) {
   return (
     <Menu>
-      {/* It keeps its look for the second that the result of a duel lasts. */}
+      {/* It keeps its look for the moment that the result of a duel lasts. */}
       <MenuTrigger disabled={disabled} aria-label={`Change mix: ${MIXES[kind].name}`} className="-ml-2 flex min-w-0 cursor-pointer items-center gap-1 rounded-lg px-2 py-1 font-semibold transition-colors hover:bg-foreground/10">
         <span className="truncate">{MIXES[kind].name}</span>
         <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" />

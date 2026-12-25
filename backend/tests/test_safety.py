@@ -8,8 +8,8 @@ from test_invites import group, group_of, ranked, token  # noqa: F401
 from test_profiles import befriend
 from test_social import add, ask, my_id, names
 
-from app.models import AppUser, Report
-from scripts.reports import suspend
+from app.models import Report
+from app.services.moderation_service import ModerationService
 
 
 @pytest.fixture
@@ -100,8 +100,7 @@ def test_reports_are_kept_for_the_people_who_run_the_app(client, auth, max_, ses
     with session_factory() as db:
         [found] = db.scalars(select(Report))
         assert (found.reason, found.details) == ("harassment", "He insists"), "the latest one"
-        suspend(db, db.scalar(select(AppUser).where(AppUser.username == "max")), is_active=False)
-        db.commit()
+        ModerationService().set_active(db, code=code_of("max"), is_active=False)
     assert client.get(f"{API}/users/me", headers=max_).status_code in (401, 403, 404)
     assert client.get(f"{API}/profiles", params={"code": code_of("max")}, headers=auth).status_code == 404
 

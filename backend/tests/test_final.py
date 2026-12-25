@@ -235,6 +235,23 @@ def test_the_last_answer_can_become_much_better(client, auth, rankings):
     assert client.get(f"{API}/final", headers=auth).json()["progress"] == 0
 
 
+def test_an_answer_tells_what_the_final_then_shows(client, auth, rankings):
+    places = lambda: {f["track"]["track_id"]: i for i, f in enumerate(final_of(client, auth)["finalists"], 1)}  # noqa: E731
+    before, duel = places(), client.get(f"{API}/final/next", headers=auth).json()
+    for n in range(12):
+        res = submit(client, auth, duel, "ABD"[n % 3]).json()
+        after = places()
+        for p in res["move"]["around"]:
+            track_id = p["track"]["track_id"]
+            assert (p["place_before"], p["place"]) == (before[track_id], after[track_id])
+        # The next duel knows the ratings that the page is given.
+        before, duel = after, client.get(f"{API}/final/next", headers=auth).json()
+        ratings = {p["track"]["track_id"]: p["elo_rating"] for p in res["move"]["around"]}
+        for side in (duel["track_a"], duel["track_b"]):
+            assert ratings.get(side["track"]["track_id"], side["elo_rating"]) == side["elo_rating"]
+    assert submit(client, auth, duel, "S").json()["move"] is None
+
+
 def test_a_new_ranking_sends_challengers(client, auth, rankings, deezer, session_factory):
     play_out(client, auth, favourite=31)
     winners = [t["track_id"] for t in profile(client, auth, "lea")["favourites"]]

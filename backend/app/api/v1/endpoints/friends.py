@@ -6,6 +6,7 @@ from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.schemas.playlists import Kind
 from app.schemas.social import (
+    FriendActivity,
     FriendRanking,
     FriendRequest,
     FriendsResponse,
@@ -74,6 +75,14 @@ def list_friend_rankings(
 ) -> list[FriendRanking]:
     """The friends who rank this album or Deezer playlist, most duels first."""
     return PlaylistService().list_friend_rankings(db, viewer=current_user, kind=kind, deezer_id=deezer_id)
+
+
+@router.get("/activity", response_model=list[FriendActivity])
+def list_friend_activity(
+    db: Session = Depends(get_db), current_user: AppUser = Depends(get_registered_user)
+) -> list[FriendActivity]:
+    """What friends ranked lately, the latest first."""
+    return PlaylistService().list_friend_activity(db, viewer=current_user)
 
 
 @router.post("", response_model=FriendsResponse, dependencies=[Depends(limit_requests)])

@@ -14,7 +14,7 @@ from app.schemas.final import (
     SubmitFinalResultRequest,
     SubmitFinalResultResponse,
 )
-from app.schemas.matchups import TrackInMatchup
+from app.schemas.matchups import RankingMove, TrackInMatchup
 from app.schemas.tracks import TrackPublic
 from app.services.deezer_service import DeezerService
 from app.services.final_service import FinalDuel, FinalService
@@ -80,6 +80,7 @@ def submit_result(
         rating_a_after=saved.after[0],
         rating_b_after=saved.after[1],
         progress=saved.final.progress,
+        move=RankingMove.of(saved.move, saved.moved_tracks),
         next=saved.next_duel and _matchup(saved.next_duel),
     )
 

@@ -18,6 +18,7 @@ What each page shows and does. The look is in [`design-system.md`](design-system
 | Profile | `/u/:profile`, `/u/:profile/playlists`, `/u/:profile/albums` |
 | Collection | `/collection`, `/collection/records` |
 | Settings | `/settings`, from the account menu |
+| Admin | `/admin` and its tabs, from the account menu of the [administrators](social-rules.md#administrators) |
 | How it works | `/how-it-works`, signed in or not; the other tabs at `/how-it-works/maths` and `/how-it-works/tastes` |
 | Invitation | `/i/:token`, signed in or not; `/i/:token/everyone` for all who answered |
 
@@ -99,24 +100,27 @@ like joining someone: the eyes stand on its top edge and keep company ([how](bra
 
 ## Home
 
-What to rank next, in few covers: everything one has is in [Your music](#your-music). The logo, top left, is lively here as on the
-landing page, unless bigger eyes are there (below). From top to bottom, each part only when it has something to show:
+What to do now, in few covers: everything one has is in [Your music](#your-music). It chooses rather than shows everything: one large
+invitation, one or two next to it, and three rows at most. The logo, top left, is lively here as on the landing page, unless bigger eyes are there (below).
 
-- Next to the title, the records one has, best first: up to three discs of each, piled close together, then their number next to the three.
-  Never out of how many: adding an album must not look like falling behind. They lead to the [collection](#collection), and a button next to them
-  names the skins just earned until it is opened. The end of a dose names them too.
-- A button like that one when someone [answered a link](#invitation), until one looks. It does not give the score: the page it leads to does. A dot next to "Home", or next
-  to the logo on a phone, says it from the other pages.
-- "Mix", next to "Import", once there are two things to rank: it starts the usual [mix](#mix).
-- "Up next": the ranking to go on with, large and in the colours of its cover, then up to four others, two on a phone. Each says
-  how many duels are left before its next [record](ranking-rules.md#records). Those without a record go first, then those
-  close to the next one and played lately; one whose dose was just done waits. With nothing started, it is an album to start.
-- "Ready to rank": what was imported and never played, what should please most first. "See all" leads to Your music.
-- "Album of the week": the same for everyone, from Monday to Sunday. One button ranks it; once it is half ranked, it leads to what everyone thinks.
-- An invitation to the [final](#final) while there is something to play for: a first final, one left halfway, or
-  challengers. The end of a dose offers it too.
-- "You might like": albums one does not have, each with the reason, one per artist.
-- "More from" an artist one ranks a lot, another each day among the first three: the albums one does not have.
+- **At the top, one piece of news**, only when there is one. First, a friend who [ranked what one sent them](#invitation), until one
+  looks: it names them and the music, not the score, which is for the page it leads to. A dot next to "Home", or next to the logo on a phone, says it from
+  the other pages. Otherwise the skins just earned, until the [collection](#collection) is opened; the end of a dose names them too.
+- **Large, the first thing to do**, with the only purple button of the page: the [mix](#mix). A [final](#final) never played, or left halfway,
+  takes its place, and the mix goes next to it. With a single thing to rank, there is nothing to mix: it is that one.
+- **Next to it**, on a phone below:
+  - the new challengers of a final already played;
+  - always, the album of the week: the same for everyone, from Monday to Sunday. It names the friends who ranked it lately. One button ranks it; once it is half
+    ranked, it leads to what everyone thinks.
+- **The rows**, each only when it has something to show:
+  - "Keep ranking": what is under way, each with the duels left before its next [record](ranking-rules.md#records). Those ten duels away or fewer come
+    first and say so, then those without a record, then those close to the next one and played lately; one whose dose was just done waits. When all had
+    theirs, the row goes last. Next to its title, except on a phone, the records one has, best first: up to three discs of each,
+    then their number next to the three. Never out of how many: adding an album must not look like falling behind.
+  - "From your friends": what they [ranked in the last thirty days](social-rules.md#what-friends-ranked-lately), the latest first. It opens their ranking, where one can start one's own.
+  - "Something new": up to four things imported and never played, then albums one does not have, each with the reason, one per artist. What the
+    page already shows is left out. "Import" is here.
+  - "More from" an artist one ranks a lot, another each day among the first three. Only when friends did nothing lately.
 
 What should please ([what it may reveal](social-rules.md#suggested-albums)):
 
@@ -319,7 +323,7 @@ come in from both sides; the same way back.
 | Action | Mouse or touch | Keyboard |
 |---|---|---|
 | Prefer left or right | click or tap the cover, or swipe towards it from anywhere below the header | ← → or Q D |
-| Much better | the same cover again, right after choosing it, or a longer swipe | the same key again, or Shift with it |
+| Much better | the button under the cover, the same cover twice, or a longer swipe | the same key twice, or Shift with it |
 | Can't choose (draw) | button | ↓ or S |
 | Skip: one of them is unknown | quiet button under "Can't choose" | none |
 | Play the other preview | play buttons | ↑ or Z |
@@ -334,7 +338,7 @@ come in from both sides; the same way back.
   when none was heard.
 - Space held plays at twice the speed, at the same pitch, until it is released, even when the preview or the duel
   changes meanwhile. A paused preview starts again. The play button shows ×2.
-- The covers are what one looks at: they take all the height there is, and the buttons under them stay small and quiet.
+- The covers are what one looks at: they take all the height that the ranking at the bottom leaves, and the buttons under them stay small and quiet.
 - The titles are written large on the covers, with the artist under each of them; once for both when the cover and the artist
   are the same, as in an album.
 - Only what answers the question is around the pair. The keys are listed behind the keyboard button, at the top, and the sound
@@ -346,7 +350,8 @@ come in from both sides; the same way back.
   preview). Turning the autoplay off stops both. A paused preview stays paused.
 - What each answer means is in the [ranking rules](ranking-rules.md#answers). A swipe that goes far enough for "much better"
   says so on the cover before the finger is lifted. A skipped duel shows no rating: the next pair comes at once.
-- Ratings are hidden until the answer, so that they cannot influence it.
+- The ratings of the pair are not on its covers, so that they do not influence the choice. The ranking at the bottom hides nothing: a track of
+  the pair that has its place there is shown like the others.
 - The bar at the top leads to the next record; the one already earned is next to the title.
 - A record just earned takes the whole window, once the result has been seen: the cover turns over, and its other side is the record in
   the skin worn, large, with its motion. The rarer, the more pieces of metal fly. The next pair, or the end of the dose, waits behind it
@@ -355,14 +360,22 @@ come in from both sides; the same way back.
   out of its cover, on a phone; a computer copies the link. A record is no news for strangers, but a good moment to ask a friend. Not for a guest.
 - Eyes just earned, rarer than any record, take the whole window in the same way, after the record that brought them or on Home: they come in
   shut, open on the person, and sparks fly. "Wear them" is the main button, then "Not now": nothing to share, they mean nothing outside the app. Once on each device.
-- The next pair loads while the result is shown, and appears with its covers ready.
-- Choosing comes first, how much comes after: the chosen cover asks "Much better?" as long as the result is shown, about a
-  second, and the same choice again says yes. The result then stays as long once more. The new answer takes the place of the
-  first one, which stays if that fails.
+- One plays as fast as one knows: the next pair loads as soon as the choice is made, and appears once its covers are ready. The choice
+  stays on its cover only for the time to see it (`RESULT_MS`).
+- **The ranking at the bottom** says what the last choice changed, under the next pair, until another choice: nobody waits for it, and whoever is curious
+  looks down. The duels go at the same pace for everyone. The preferred track slides from its old place to the new one, in the middle, among its
+  neighbours; both tracks of the duel show what their rating gained or lost, and how many places. When the other one is far away, it is still
+  shown at the edge, with its own number. After "Can't choose", the track in the middle is the one that gained the most.
+- These places and ratings are those of the ranking page at that moment, given by the server with the answer, never guessed by the page.
+  In the mix, the name of the ranking is above, since the next pair comes from another one; in the final, it is the order of the finalists.
+- "Much better" has a button in the middle of each cover's column: one click says it all. The same choice twice in a row says it too, even when the next
+  pair comes between the two. The new answer takes the place of the first one, which stays if that fails; what is shown then counts from before
+  both. The pair on screen does not change, unless the final is then over.
+- Before a pause, where nothing is played next, the choice stays on its cover about a second instead, time to say "much better".
 - A duel is otherwise answered once, even with repeated keys. If saving fails, the pair stays, with a message. A click
   that comes just too late for "much better" does not answer the next duel.
 - Undo brings the last pair back, to choose again, then the one before, up to the first duel of this visit. The button
-  is at the top, away from the pair, and shows only when there is something to undo. What it erases is in the
+  is at the top, away from the pair, and shows only when there is something to undo. It also clears the ranking at the bottom. What it erases is in the
   [ranking rules](ranking-rules.md#undo).
 - Back returns to the page the visitor came from.
 - Once the [dose](ranking-rules.md#dose) is done, or every 20 duels in a long playlist, the eyes of the mascot take the place of the pair, in silence, and look
@@ -570,6 +583,24 @@ Everyone has an avatar without asking: a drawing in pixel art that goes with the
   of the photo; the server keeps it at 320 pixels (`avatar_service.py`).
 
 Choosing a drawing deletes the photo. A guest has a drawing, and changes it once they have an account.
+
+## Admin
+
+For the [administrators](social-rules.md#administrators); anyone else is sent home. One period for all the tabs, chosen at the top (7, 30 or 90 days up to
+today, 30 at first), and each figure next to the one of the same number of days before.
+
+- **Overview**: active people, new accounts, duels, and the share of the new accounts that came again within a week; then the first three day by day.
+  Someone is active when they open the app, even without a duel. Pointing at a day gives its figure; the last one is today, not over yet.
+- **Growth**: guests, those who play, those who create an account; links to compare, from their creation to the accounts they bring; and who comes
+  back, for the accounts of each of the last eight weeks. A week shows there once everyone has had it in full.
+- **Music**: rankings started and finished, and the albums ranked most, public rankings only.
+- **Visits**: as Vercel counts them, people without an account included: day by day, sites they come from, countries, devices, pages. The last
+  30 days at most. Without a token, the page says how to connect it.
+- **Reports**: the people reported, the most reported first, with what was said of them; "Suspend", after a confirmation, or "Close the reports".
+  Under them, those who are suspended, to restore. The tab has the number of people to decide on.
+- **System**: size of the database against its limit and its largest tables, state of the taste map, version.
+
+Days are those of universal time, for everyone: in France, they end at one or two in the morning.
 
 ## How it works
 

@@ -1,10 +1,11 @@
-"""Fills a development database with made-up people, to see what only shows in a crowd: the map of tastes.
+"""Fills a development database with made-up people, to see what only shows in a crowd: the map of tastes, and the
+admin pages.
 
     python -m scripts.populate --people 1500
     python -m scripts.populate --remove
 
-They have names, rankings and tastes, but no duels. Their albums come from Deezer once, those of the first page: about
-a minute. Only with TEST_MODE, so never in production.
+They have names, rankings, tastes and days when they came, but no duels. Their albums come from Deezer once, those of
+the first page: about a minute. Only with TEST_MODE, so never in production.
 """
 
 from __future__ import annotations
@@ -12,14 +13,15 @@ from __future__ import annotations
 import argparse
 import random
 import time
+from datetime import UTC, datetime, timedelta
 
 import numpy as np
-from sqlalchemy import insert, select
+from sqlalchemy import delete, insert, select, update
 
 from app.core.config import get_settings
 from app.core.usernames import FIRST_WORDS, SECOND_WORDS
 from app.db.session import SessionLocal
-from app.models import Album, AppUser, Playlist, PlaylistTrack, Track
+from app.models import Activity, Album, AppUser, Playlist, PlaylistTrack, Track
 from app.services import figures_service
 from app.services.catalog_service import ImportIssues, get_album
 from app.services.deezer_service import DeezerService
@@ -241,6 +243,8 @@ ALBUMS = {
 CROWDS = {"pop": 10, "rap": 8, "french": 6, "rock": 5, "soul": 3, "electronic": 2, "latin": 2, "other": 0.6}
 # Directions of the hidden space where tastes are drawn, and how far apart people of the same style are.
 HIDDEN, VARIETY = 10, 0.25
+# Since when they have been coming, in days.
+PAST = 120
 
 
 def fetch_albums(db) -> None:
@@ -272,13 +276,37 @@ def populate(db, nb_people: int, seed: int = 0) -> None:
 
     names = [f"{a} {b}" for a in FIRST_WORDS for b in SECOND_WORDS]
     random.Random(seed).shuffle(names)
+    now = datetime.now(UTC)
+    # More and more of them: half came in the last third.
+    joined = [now - timedelta(days=PAST * (1 - rng.uniform() ** 0.6)) for _ in range(nb_people)]
     ids = db.scalars(
-        insert(AppUser).returning(AppUser.user_id),
-        [{"username": names[n % len(names)], "email": EMAIL.format(n), "password_hash": "!"} for n in range(nb_people)],
+        insert(AppUser).returning(AppUser.user_id, sort_by_parameter_order=True),
+        [
+            {
+                "username": names[n % len(names)],
+                "email": EMAIL.format(n),
+                "password_hash": "!",
+                "created_at": joined[n],
+                "joined_on": joined[n].date(),
+            }
+            for n in range(nb_people)
+        ],
     ).all()
+    came = []
+    for user_id, start in zip(ids, joined, strict=True):
+        # Some stay, most come less and less.
+        habit, fades = rng.beta(1, 2.5), rng.exponential(25)
+        for n in range((now - start).days + 1):
+            day = (start + timedelta(days=n)).date()
+            if n == 0 or rng.uniform() < habit * np.exp(-n / fades) * (1.4 if day.weekday() >= 5 else 1):
+                came.append({"user_id": user_id, "day": day, "nb_duels": int(rng.lognormal(2.6, 1)) - 2})
+    for row in came:
+        row["nb_duels"] = max(row["nb_duels"], 0)
+    for start in range(0, len(came), 5000):
+        db.execute(insert(Activity), came[start : start + 5000])
     style_names, crowds = list(CROWDS), np.array(list(CROWDS.values()))
     rankings, opinions = [], []
-    for user_id in ids:
+    for user_id, start in zip(ids, joined, strict=True):
         first, second = rng.choice(style_names, 2, p=crowds / crowds.sum())
         taste = centres[first] + rng.uniform(0, 0.6) * centres[second] + VARIETY * rng.normal(size=HIDDEN)
         taste /= np.linalg.norm(taste)
@@ -290,7 +318,15 @@ def populate(db, nb_people: int, seed: int = 0) -> None:
             rounds = int(rng.integers(3, 12))
             doubt = 300 / (1 + rounds / 2) ** 0.5
             ratings = 800 + 260 * loves + doubt * 0.8 * rng.normal(size=len(loves))
-            rankings.append({"user_id": user_id, "album_id": album_id, "nb_tracks": len(loves), "duration_sec": 0})
+            rankings.append(
+                {
+                    "user_id": user_id,
+                    "album_id": album_id,
+                    "nb_tracks": len(loves),
+                    "duration_sec": 0,
+                    "created_at": start + rng.uniform() ** 3 * (now - start),
+                }
+            )
             opinions.append((tracks[album_id], ratings.tolist(), doubt, rounds))
     playlists = db.scalars(insert(Playlist).returning(Playlist.playlist_id, sort_by_parameter_order=True), rankings)
     rows = [
@@ -314,6 +350,9 @@ def populate(db, nb_people: int, seed: int = 0) -> None:
 
 def remove(db) -> int:
     ids = db.scalars(select(AppUser.user_id).where(AppUser.email.like(EMAIL.format("%")))).all()
+    # As if they had never come: the past of the admin pages would keep what they did.
+    db.execute(delete(Activity).where(Activity.user_id.in_(ids)))
+    db.execute(update(AppUser).where(AppUser.user_id.in_(ids)).values(joined_on=None))
     for start in range(0, len(ids), 500):
         delete_users(db, ids[start : start + 500])
     db.commit()

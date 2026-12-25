@@ -10,12 +10,13 @@ const ranking = (playlist_id: number, over: Partial<Playlist>) =>
 const started = (playlists: Playlist[], resting: number[] = []) => nextUp(playlists, [], (id) => resting.includes(id), NOW).started.map((p) => p.playlist_id);
 
 describe("what to do next", () => {
-  test("first a ranking that is nearly done, then one played lately, then one that only has a better record to earn", () => {
-    const gold = ranking(1, { placement_progress: 1, nb_rounds: 9 });
+  test("first those a few duels away from a record, then one played lately, then one that only has a better record to earn", () => {
+    const gold = ranking(1, { placement_progress: 1, nb_rounds: 6 });
+    const nearlyPlatinum = ranking(5, { placement_progress: 1, nb_rounds: 9 });
     const forgotten = ranking(2, { last_duel_at: daysAgo(90) });
     const recent = ranking(3, {});
     const close = ranking(4, { placement_progress: 0.9 });
-    expect(started([gold, forgotten, recent, close])).toEqual([4, 3, 2, 1]);
+    expect(started([gold, forgotten, recent, close, nearlyPlatinum])).toEqual([4, 5, 3, 2, 1]);
   });
 
   test("one that just had its dose waits behind the others", () => {

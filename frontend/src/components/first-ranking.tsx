@@ -3,7 +3,6 @@ import { DuelIcon } from "@/components/brand";
 import { RankingProgress } from "@/components/feedback";
 import { Halo } from "@/components/halo";
 import { RankCover } from "@/components/rank-cover";
-import { RankingBadge } from "@/components/ranking-badge";
 import { buttonVariants } from "@/components/ui/button";
 import type { Playlist } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -11,28 +10,13 @@ import { percent, plural } from "@/lib/format";
 import { authorOf } from "@/lib/kinds";
 import { duelsLeft, recordOf } from "@/lib/ranking";
 
-/** The best thing to do now, in the colours of its cover, then a few others to go on with. */
-export function NextUp({ first, others }: { first: Playlist; others: Playlist[] }) {
-  return (
-    <section aria-label="Up next" className="mb-9 grid gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <First playlist={first} className={cn(others.length === 0 && "xl:col-span-2")} />
-      {others.length > 0 && (
-        <ul className={cn("grid gap-3 sm:grid-cols-2", others.length <= 2 && "xl:grid-cols-1")}>
-          {others.map((p) => (
-            <Other key={p.playlist_id} playlist={p} />
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-function First({ playlist, className }: { playlist: Playlist; className?: string }) {
+/** The ranking to go on with, or to start, in the colours of its cover. */
+export function FirstRanking({ playlist }: { playlist: Playlist }) {
   const { record, next, progress } = recordOf(playlist);
   const isNew = playlist.nb_comparisons === 0;
   const left = `about ${plural(duelsLeft(playlist), "duel")} to ${next?.name ?? ""}`;
   return (
-    <article className={cn("relative isolate flex items-center gap-4 overflow-hidden rounded-3xl bg-card p-4 sm:gap-6 sm:p-5", className)}>
+    <article className="relative isolate flex items-center gap-4 overflow-hidden rounded-3xl bg-card p-4 sm:gap-6 sm:p-5 xl:min-h-80">
       <div className="absolute inset-0 -z-10 overflow-hidden" aria-hidden>
         <Halo src={playlist.picture_med} opacity={0.5} className="saturate-150" />
       </div>
@@ -65,28 +49,5 @@ function First({ playlist, className }: { playlist: Playlist; className?: string
         </Link>
       </div>
     </article>
-  );
-}
-
-/** One line: its cover goes on with the duels, the rest opens the ranking. Two are enough on a phone. */
-function Other({ playlist }: { playlist: Playlist }) {
-  const { next } = recordOf(playlist);
-  return (
-    <li className="group relative flex items-center gap-3 rounded-2xl bg-card p-2.5 transition-colors hover:bg-muted max-sm:nth-[n+3]:hidden">
-      <RankCover playlist={playlist} isSmall className="z-10" coverClassName="size-16 rounded-xl" />
-      <div className="min-w-0 flex-1">
-        <Link
-          to={`/playlists/${playlist.playlist_id}`}
-          className="block truncate font-semibold after:absolute after:inset-0 after:rounded-2xl"
-        >
-          {playlist.title}
-        </Link>
-        <p className="truncate text-sm text-muted-foreground">{authorOf(playlist)}</p>
-        <p className="truncate text-sm text-muted-foreground">
-          {plural(duelsLeft(playlist), "duel")} to {next?.name}
-        </p>
-      </div>
-      <RankingBadge playlist={playlist} className="relative mr-0.5 size-8 shrink-0 sm:size-9" />
-    </li>
   );
 }

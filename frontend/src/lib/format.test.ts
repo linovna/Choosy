@@ -1,4 +1,4 @@
-import { compact, exact, formatDaysAgo, formatPlaylistDuration, formatTrackDuration, plural } from "@/lib/format";
+import { compact, exact, formatDaysAgo, formatPlaylistDuration, formatTrackDuration, plural, namesOf } from "@/lib/format";
 
 test("track durations", () => {
   expect(formatTrackDuration(215)).toBe("3:35");
@@ -53,4 +53,10 @@ test("days ago", () => {
   expect(ago(2026, 7, 15)).toBe("4 months ago");
   expect(ago(2025, 5, 1)).toBe("last year");
   expect(ago(2026, 11, 16)).toBe("today"); // clock of the server slightly ahead
+});
+
+test("the names of a few people", () => {
+  expect(namesOf(["Ana"])).toBe("Ana");
+  expect(namesOf(["Ana", "Ben"])).toBe("Ana and Ben");
+  expect(namesOf(["Ana", "Ben", "Cy"])).toBe("Ana and 2 others");
 });

@@ -24,6 +24,7 @@ class UserPublic(Socials):
     # Plain str: already validated on input, and guest accounts use a reserved domain.
     email: str
     is_guest: bool = False
+    is_admin: bool = False
     is_suggested: bool = True
     visibility: Visibility = "public"
     avatar_url: str | None = None

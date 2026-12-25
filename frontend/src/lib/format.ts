@@ -66,8 +66,20 @@ const day = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year
 /** "Dec 16, 2026" */
 export const formatDay = (date: string) => day.format(new Date(date));
 
+// A day of the calendar without an hour, which must not move with the time zone of the reader.
+const shortDay = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", timeZone: "UTC" });
+
+/** "2026-12-16" → "Dec 16" */
+export const formatShortDay = (day: string) => (day ? shortDay.format(new Date(day)) : "");
+
 /** To search without minding accents or capitals. */
 export const normalize = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 
 /** In the order of a dictionary, with 2 before 10. Made once: `localeCompare` would make one for each pair. */
 export const compareNames = new Intl.Collator(undefined, { sensitivity: "base", numeric: true }).compare;
+
+/** "Ana", "Ana and Ben", "Ana and 2 others". */
+export function namesOf([first, second, ...others]: string[]): string {
+  if (!second) return first ?? "";
+  return others.length === 0 ? `${first} and ${second}` : `${first} and ${others.length + 1} others`;
+}

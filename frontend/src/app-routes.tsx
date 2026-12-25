@@ -5,7 +5,7 @@ import { Link, Navigate, Outlet, useLocation, type RouteObject } from "react-rou
 import { EmptyState, ErrorState } from "@/components/feedback";
 import { HOW_PATH, HOW_PATHS } from "@/components/how-link";
 import { buttonVariants } from "@/components/ui/button";
-import { meQuery, playlistsQuery, toRankQuery, useIsSignedIn, useMe } from "@/lib/queries";
+import { finalQuery, meQuery, playlistsQuery, toRankQuery, useIsSignedIn, useMe } from "@/lib/queries";
 import { loadApp, orReload } from "@/lib/load-app";
 import { WornEyes, WornSkin } from "@/lib/worn-skin";
 import { LandingPage } from "@/pages/landing";
@@ -62,6 +62,7 @@ function OwnShell() {
 /** The home page waits for its slowest answer: it is asked for with the others. */
 function PrefetchHome() {
   usePrefetchQuery(toRankQuery);
+  usePrefetchQuery(finalQuery);
   return null;
 }
 
@@ -190,6 +191,18 @@ export const createRoutes = (): RouteObject[] => [
               { index: true, lazy: { Component: async () => (await orReload(import("@/pages/how-it-works"))).HowItWorksPage } },
               { path: "maths", lazy: { Component: async () => (await orReload(import("@/pages/how-it-works-maths"))).HowItWorksMathsPage } },
               { path: "tastes", lazy: { Component: async () => (await orReload(import("@/pages/how-it-works-tastes"))).HowItWorksTastesPage } },
+            ],
+          },
+          {
+            path: "/admin",
+            lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminPage },
+            children: [
+              { index: true, lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminOverview } },
+              { path: "growth", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminGrowth } },
+              { path: "music", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminMusic } },
+              { path: "visits", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminVisits } },
+              { path: "reports", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminReports } },
+              { path: "system", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminSystem } },
             ],
           },
           { path: "*", element: <NotFound /> },

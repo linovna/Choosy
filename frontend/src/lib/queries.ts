@@ -1,6 +1,6 @@
 import { QueryClient, queryOptions, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
-import { api, ApiError, session, type Comparison, type Friends, type HiddenProfile, type Member, type Playlist, type Profile, type ProfilePlaylist, type RankedTrack, type User } from "@/lib/api";
+import { api, ApiError, session, type AdminDays, type Comparison, type Friends, type HiddenProfile, type Member, type Playlist, type Profile, type ProfilePlaylist, type RankedTrack, type User } from "@/lib/api";
 
 export function createQueryClient() {
   return new QueryClient({
@@ -44,6 +44,12 @@ export const moreFromArtistQuery = queryOptions({ queryKey: ["more-from-artist"]
 export const albumQuery = (id: number) => queryOptions({ queryKey: ["albums", id], queryFn: () => api.album(id) });
 export const friendsQuery = queryOptions({ queryKey: ["friends"], queryFn: api.friends });
 export const blockedQuery = queryOptions({ queryKey: ["blocked"], queryFn: api.blocked });
+export const adminOverviewQuery = (days: AdminDays) => queryOptions({ queryKey: ["admin", "overview", days], queryFn: () => api.adminOverview(days) });
+export const adminGrowthQuery = (days: AdminDays) => queryOptions({ queryKey: ["admin", "growth", days], queryFn: () => api.adminGrowth(days) });
+export const adminMusicQuery = (days: AdminDays) => queryOptions({ queryKey: ["admin", "music", days], queryFn: () => api.adminMusic(days) });
+export const adminVisitsQuery = (days: AdminDays) => queryOptions({ queryKey: ["admin", "visits", days], queryFn: () => api.adminVisits(days) });
+export const adminSystemQuery = queryOptions({ queryKey: ["admin", "system"], queryFn: api.adminSystem });
+export const adminReportsQuery = queryOptions({ queryKey: ["admin", "reports"], queryFn: api.adminReports });
 /** Any duel may change it. */
 export const friendTastesQuery = queryOptions({ queryKey: ["friend-tastes"], queryFn: api.friendTastes, staleTime: 0 });
 export const inviteLinkQuery = (playlistId: number, befriends: boolean) =>
@@ -56,6 +62,7 @@ export const inviteGroupQuery = (token: string) => queryOptions({ queryKey: ["in
 export const inviteNewsQuery = queryOptions({ queryKey: ["invite-news"], queryFn: api.inviteNews });
 export const friendRankingsQuery = (kind: Playlist["kind"], deezerId: number) =>
   queryOptions({ queryKey: ["friend-rankings", kind, deezerId], queryFn: () => api.friendRankings(kind, deezerId) });
+export const friendActivityQuery = queryOptions({ queryKey: ["friend-activity"], queryFn: api.friendActivity });
 export const peopleSearchQuery = (q: string) => queryOptions({ queryKey: ["people", q], queryFn: () => api.searchPeople(q) });
 export const similarPeopleQuery = queryOptions({ queryKey: ["similar-people"], queryFn: api.similarPeople });
 /** Any duel may move me on it. */
@@ -92,6 +99,13 @@ export function useInviteNews() {
   const { data: me } = useMe();
   const { data } = useQuery({ ...inviteNewsQuery, enabled: me !== undefined && !me.is_guest });
   return data ?? [];
+}
+
+/** What friends ranked lately; undefined until it is known. Guests have no friends. */
+export function useFriendActivity() {
+  const { data: me } = useMe();
+  const { data, isError } = useQuery({ ...friendActivityQuery, enabled: me !== undefined && !me.is_guest });
+  return me?.is_guest || isError ? [] : data;
 }
 
 /** Friend requests waiting for an answer. */
@@ -242,6 +256,7 @@ export function useFriendsMutation<TVariables>(mutationFn: (variables: TVariable
       void client.invalidateQueries({ queryKey: toRankQuery.queryKey });
       void client.invalidateQueries({ queryKey: ["similar-people"] });
       void client.invalidateQueries({ queryKey: ["friend-rankings"] });
+      void client.invalidateQueries({ queryKey: friendActivityQuery.queryKey });
       void client.invalidateQueries({ queryKey: friendTastesQuery.queryKey });
       void client.invalidateQueries({ queryKey: ["albums"], predicate: ({ queryKey }) => queryKey[1] !== "deezer" });
       void client.invalidateQueries({ queryKey: ["profile"] });
