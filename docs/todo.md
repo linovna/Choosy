@@ -33,9 +33,6 @@ Deux idées de Lino, à cadrer :
 
 ## Interactions à ajouter
 
-- **Enchaîner les duels rapidement.** Aujourd'hui, on ne peut pas : après chaque choix, la paire suivante attend une seconde, le
-  temps de pouvoir dire « much better », puis encore une seconde si on le dit (`RESULT_MS` dans `result-pause.ts`, `use-duel.ts`).
-  Celui qui sait déjà ce qu'il préfère doit pouvoir passer à la suite sans attendre, et « much better » rester facile à dire.
 - **Duel sur téléphone, choisir ce que l'on écoute** : poser le doigt et le décaler à peine vers la droite lance l'extrait de
   droite, à peine vers la gauche celui de gauche. L'extrait reste tant que le doigt est maintenu de ce côté, et change
   dès qu'il passe de l'autre. Ce petit décalage ne vote pas : seul un swipe plus franc choisit le titre.

@@ -8,20 +8,6 @@ export type Pick = Album & { reason: Reason | null };
 
 export const MAX_FOR_YOU = 12;
 
-/** Covers across a laptop: a line with fewer looks forgotten. */
-export const FULL_LINE = 6;
-
-/**
- * The music of mine that waits for its first duel, and the new albums. Not enough of the first to fill a line: the new ones
- * complete it (`joined`) instead of having their own (`apart`). The album of the week has its own place on the page.
- */
-export function shareLines(waiting: Playlist[], picks: Pick[], week: number) {
-  const ready = waiting.filter((p) => p.kind !== "album" || p.deezer_id !== week);
-  const others = picks.filter((a) => a.album_id !== week);
-  const isShort = ready.length > 0 && ready.length < FULL_LINE;
-  return { ready, joined: isShort ? others.slice(0, MAX_FOR_YOU - ready.length) : [], apart: isShort ? [] : others };
-}
-
 const same = (title: string, artist: string | null) => `${normalize(title)}/${normalize(artist ?? "")}`;
 
 /** Always the same for one album on one day, 0 to 1: the choice moves from day to day, not at each visit. */

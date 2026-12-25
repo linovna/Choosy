@@ -187,6 +187,9 @@ export function HowItWorksPage() {
             <Term>Compatibility.</Term> The chance that you and someone else would pick the same of two songs. At 50%, your tastes have nothing to do
             with each other.
           </p>
+          <p>
+            <Term>What friends rank.</Term> Your friends see on their home page what you ranked lately, unless you hid it or your profile is private.
+          </p>
           <Details maths="groups">
             <p>
               Compatibility uses the albums and playlists you both ranked, each on your own, with at least {RULES.MIN_TRACKS} songs in common that

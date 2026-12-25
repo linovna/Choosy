@@ -55,6 +55,15 @@ export interface Member extends Person {
   nb_comparisons: number;
 }
 
+/** An album or a playlist that friends ranked lately. */
+export interface FriendActivity extends Pick<Playlist, "kind" | "deezer_id" | "title" | "artist" | "picture_med" | "picture_big"> {
+  /** The ranking of the first of them, which I may open. */
+  playlist_id: number;
+  /** A few of them, the latest first. */
+  friends: Person[];
+  nb_friends: number;
+}
+
 /** A friend who ranks the same album or playlist, on their side. */
 export interface FriendRanking extends Person {
   /** Their ranking, which I may open. */
@@ -716,6 +725,8 @@ export const api = {
   searchPeople: (q: string) => request<Person[]>("GET", `/friends/search?q=${encodeURIComponent(q)}`),
   friends: () => request<Friends>("GET", "/friends"),
   friendTastes: () => request<FriendTaste[]>("GET", "/friends/tastes"),
+  /** The latest first. */
+  friendActivity: () => request<FriendActivity[]>("GET", "/friends/activity"),
   friendRankings: (kind: Playlist["kind"], deezerId: number) =>
     request<FriendRanking[]>("GET", `/friends/rankings?kind=${kind}&deezer_id=${deezerId}`),
   /** The whole collection; those just earned are given by this request. Some are earned at night: it tells what time it is here. */

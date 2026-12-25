@@ -128,6 +128,83 @@ describe("duel", () => {
     expect(answers().map((answer) => (answer as { result: string }).result)).toEqual(["A", "A", "A+"]);
   });
 
+  test("the last choice can still be made much better while the next pair is on screen, which stays", async () => {
+    const { answers, undos } = setup();
+    await pairOf(11);
+    await answerThen(21);
+    await userEvent.click(screen.getByRole("button", { name: "Much better? Song 11" }));
+    expect(await screen.findByRole("button", { name: "Song 11: much better" })).toHaveAttribute("aria-disabled", "true");
+    expect(answers()).toMatchObject([{ result: "A" }, { result: "A+", replaces: 1, track_a_id: 11 }]);
+    await userEvent.click(screen.getByRole("button", { name: "Song 11: much better" }));
+    expect(answers()).toHaveLength(2);
+    await pairOf(21);
+
+    // Only the last choice.
+    await userEvent.keyboard("{ArrowRight}");
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Song 11: much better" })).not.toBeInTheDocument());
+    await screen.findByRole("button", { name: "Much better? Song 22" });
+    await userEvent.click(undoButton()!);
+    await pairOf(21);
+    await waitFor(() => expect(screen.queryByRole("button", { name: /^Much better/ })).not.toBeInTheDocument());
+    expect(undos()).toHaveLength(1);
+  });
+
+  test("an answer given while the last one is made stronger is sent after it", async () => {
+    let sent = 0;
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const calls = fakeApi({
+      ...base,
+      "GET /playlists/1": () => playlist(),
+      "GET /matchups/next": () => ({ playlist_id: 1, track_a: contender(sent * 10 + 11), track_b: contender(sent * 10 + 12) }),
+      "POST /matchups/result": async () => {
+        const id = ++sent;
+        if (id === 2) await held;
+        return { comparison_id: id, result: "A", rating_a_before: 800, rating_b_before: 800, rating_a_after: 832, rating_b_after: 768 };
+      },
+      "DELETE /matchups/3": () => ({ ok: true }),
+      "DELETE /matchups/2": () => ({ ok: true }),
+    });
+    renderApp("/playlists/1/duel");
+    await pairOf(11);
+    await answerThen(21);
+    await userEvent.click(screen.getByRole("button", { name: "Much better? Song 11" }));
+    await userEvent.keyboard("{ArrowRight}");
+    const answers = () => calls.filter((c) => c.key === "POST /matchups/result").map((c) => c.body);
+    expect(answers()).toHaveLength(2);
+    await act(async () => release());
+    await waitFor(() => expect(answers()).toMatchObject([{ result: "A" }, { result: "A+", replaces: 1 }, { result: "B", track_a_id: 21 }]));
+
+    // Undo knows the answer that took the place of the first one.
+    await waitFor(() => expect(undoButton()).toHaveAttribute("aria-disabled", "false"));
+    await userEvent.keyboard("{Backspace}");
+    await pairOf(21);
+    await waitFor(() => expect(undoButton()).not.toHaveAttribute("aria-busy"));
+    await userEvent.keyboard("{Backspace}");
+    await pairOf(11);
+    expect(calls.map((c) => c.key).filter((key) => key.startsWith("DELETE"))).toEqual(["DELETE /matchups/3", "DELETE /matchups/2"]);
+  });
+
+  test("when \"much better\" is refused afterwards, it can be said again", async () => {
+    let sent = 0;
+    fakeApi({
+      ...base,
+      "GET /playlists/1": () => playlist(),
+      "GET /matchups/next": () => ({ playlist_id: 1, track_a: contender(sent * 10 + 11), track_b: contender(sent * 10 + 12) }),
+      "POST /matchups/result": () =>
+        sent++
+          ? Response.json({ detail: "No luck" }, { status: 500 })
+          : { comparison_id: 1, result: "A", rating_a_before: 800, rating_b_before: 800, rating_a_after: 832, rating_b_after: 768 },
+    });
+    renderApp("/playlists/1/duel");
+    await pairOf(11);
+    await answerThen(21);
+    await userEvent.click(screen.getByRole("button", { name: "Much better? Song 11" }));
+    expect(await screen.findByText("No luck")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Much better? Song 11" })).toBeInTheDocument();
+    expect(undoButton()).toBeInTheDocument();
+  });
+
   test("when \"much better\" cannot be saved, the first answer stays", async () => {
     let sent = 0;
     fakeApi({
@@ -890,7 +967,7 @@ describe("session", () => {
     const account = within(await screen.findByRole("region", { name: "Sign in" }));
     await userEvent.type(account.getByLabelText("Email"), "lea@example.com");
     await userEvent.type(account.getByLabelText("Password"), "password123{Enter}");
-    expect(await screen.findByRole("heading", { name: "Up next" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument();
     expect(calls.find((c) => c.key === "POST /auth/login")?.body).toEqual({ email: "lea@example.com", password: "password123" });
   });
 
@@ -918,7 +995,7 @@ describe("session", () => {
     expect(session.get()).toBeNull();
 
     await userEvent.keyboard("lea{Enter}");
-    expect(await screen.findByRole("heading", { name: "Up next" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument();
     expect(calls.filter((c) => c.key === "PATCH /users/me").at(-1)?.body).toEqual({ username: "lea" });
     expect(session.get()).toBe("mine");
   });
@@ -1008,7 +1085,7 @@ describe("session", () => {
     fakeApi({ ...base, "GET /playlists": () => [playlist()], "POST /auth/demo": () => ({ access_token: "guest" }) });
     renderApp("/");
     await userEvent.click(await screen.findByRole("button", { name: "Try it without an account" }));
-    expect(await screen.findByRole("heading", { name: "Up next" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument();
     expect(session.get()).toBe("guest");
   });
 
@@ -1022,7 +1099,7 @@ describe("session", () => {
     });
     renderApp("/");
     await userEvent.click(await screen.findByRole("button", { name: "Bob" }));
-    expect(await screen.findByRole("heading", { name: "Up next" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument();
     expect(session.get()).toBe("bob");
     expect(calls.find((c) => c.key === "POST /auth/test-login")?.body).toEqual({ username: "Bob" });
   });

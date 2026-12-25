@@ -1,10 +1,15 @@
+from datetime import UTC, datetime, timedelta
+
 import pytest
 from conftest import deezer_track, sign_up
+from sqlalchemy import update
 from test_albums import ALBUM, PLAYLIST
-from test_api import API, guest, import_playlist
+from test_api import API, guest, import_playlist, play
 from test_common_ranking import album, search
 from test_profiles import befriend, hide, rate, show_to
 from test_social import add, ask, my_id
+
+from app.models import Comparison
 
 TRACKS = range(1, 6)
 
@@ -109,3 +114,39 @@ def test_an_album_only_a_friend_ranks_opens_for_friends(client, friends):
     assert client.get(f"{API}/tracks/1/preview", headers=stranger).status_code == 404
     assert album(client, stranger).status_code == 404
     assert search(client, stranger, "discovery").json() == []
+
+
+def activity(client, headers) -> list[tuple[str, list[str], int]]:
+    res = client.get(f"{API}/friends/activity", headers=headers)
+    assert res.status_code == 200, res.text
+    return [(a["title"], [f["username"] for f in a["friends"]], a["playlist_id"]) for a in res.json()]
+
+
+def test_what_friends_ranked_lately(client, friends, session_factory):
+    lea, maxime, playlist_id = friends
+    # A duel or two is not a ranking yet.
+    assert activity(client, lea) == []
+    zoe = sign_up(client, "zoe")
+    befriend(client, lea, zoe)
+    others = [ranked(client, session_factory, zoe), ranked(client, session_factory, zoe, ref=PLAYLIST)]
+    for headers, ranking in ((maxime, playlist_id), *((zoe, r) for r in others)):
+        play(client, headers, ranking)
+        rate(session_factory, ranking, dict.fromkeys(TRACKS, 800))
+
+    # The latest first, and one line for the album that both rank: it opens the ranking of the latest.
+    [(_, first, opened), (_, both, album_of)] = activity(client, lea)
+    assert (first, opened) == (["zoe"], others[1])
+    assert (both, album_of) == (["zoe", "max"], others[0])
+    assert client.get(f"{API}/playlists/{opened}", headers=lea).status_code == 200
+    # Only those of friends, and not one's own.
+    assert [names for _, names, _ in activity(client, maxime)] == []
+
+    # What a friend hides, or did long ago, does not show.
+    hide(client, zoe, others[1])
+    show_to(client, maxime, "private")
+    assert [names for _, names, _ in activity(client, lea)] == [["zoe"]]
+    with session_factory() as db:
+        db.execute(update(Comparison).values(created_at=datetime.now(UTC) - timedelta(days=31)))
+        db.commit()
+    assert activity(client, lea) == []
+    assert client.get(f"{API}/friends/activity", headers=guest(client)).status_code == 403

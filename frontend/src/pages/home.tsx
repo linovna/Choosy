@@ -1,35 +1,30 @@
 import { useQuery } from "@tanstack/react-query";
-import { PlusIcon, ShuffleIcon } from "lucide-react";
-import { lazy, Suspense, useState } from "react";
-import { Link, useLocation } from "react-router";
+import { lazy, Suspense, useState, type ReactNode } from "react";
+import { useLocation } from "react-router";
 import { useShell } from "@/components/app-shell";
 import { ErrorState, Skeleton } from "@/components/feedback";
-import { FinalInvitation } from "@/components/final-invitation";
+import { HomeLead, LeadSkeleton } from "@/components/home-lead";
+import { FromFriends, KeepRanking } from "@/components/home-shelves";
 import { NewAnswers } from "@/components/new-answers";
 import { NewSkins } from "@/components/new-skins";
-import { NextUp } from "@/components/next-up";
-import { RecordShelf } from "@/components/ranking-badge";
 import { SHELF_ITEM } from "@/components/shelf";
-import { Button, buttonVariants } from "@/components/ui/button";
 import type { Playlist, Suggestions } from "@choosy/shared/api";
 import { doses } from "@choosy/shared/doses";
+import { useEyesWon } from "@/lib/eyes-won";
+import { homeRows, type HomeRow } from "@/lib/home-rows";
 import { orReload } from "@/lib/load-app";
 import { nextUp } from "@/lib/next-up";
-import { playlistsQuery, toRankQuery } from "@choosy/shared/queries";
-import { countRecords } from "@choosy/shared/ranking";
-import { useEyesWon } from "@/lib/eyes-won";
+import { playlistsQuery, toRankQuery, useFriendActivity, useInviteNews } from "@choosy/shared/queries";
 
 // With its long list of albums, only for those who have none. Imported from here, it shares the code already loaded.
 const FirstAlbums = lazy(async () => ({ default: (await orReload(import("@/components/first-albums"))).FirstAlbums }));
 // With the animation library, which only the duel loads otherwise: for the rare eyes just earned.
 const EyesWon = lazy(async () => ({ default: (await orReload(import("@/components/eyes-won"))).EyesWon }));
 // The same list, for another use: nothing above waits for it.
-const ForYou = lazy(async () => ({ default: (await orReload(import("@/components/for-you"))).ForYou }));
-const ReadyToRank = lazy(async () => ({ default: (await orReload(import("@/components/ready-to-rank"))).ReadyToRank }));
+const SomethingNew = lazy(async () => ({ default: (await orReload(import("@/components/for-you"))).SomethingNew }));
+const MoreFromArtist = lazy(async () => ({ default: (await orReload(import("@/components/for-you"))).MoreFromArtist }));
 
-const WeeklyAlbum = lazy(async () => ({ default: (await orReload(import("@/components/weekly-album"))).WeeklyAlbum }));
-
-/** What to rank next. Everything one has is in `MusicPage`. */
+/** What to do now, in few covers. Everything one has is in `MusicPage`. */
 export function HomePage() {
   const { openImport } = useShell();
   const { data: playlists, error, refetch } = useQuery(playlistsQuery);
@@ -50,32 +45,7 @@ export function HomePage() {
           <EyesWon eyes={eyesWon.eyes} how={eyesWon.how} onClose={eyesWon.done} />
         </Suspense>
       )}
-      {!picking && (
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pt-4 pb-5 lg:pt-0">
-          <h1 className="text-3xl">Up next</h1>
-          {playlists && (
-            <>
-              {/* On a phone, under the title and the button. */}
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-3 empty:hidden max-sm:order-last max-sm:w-full sm:ml-auto">
-                <NewAnswers />
-                <NewSkins />
-                <RecordShelf records={countRecords(playlists)} toCollection />
-              </div>
-              <div className="flex gap-2">
-                {playlists.filter((p) => p.nb_tracks >= 2).length > 1 && (
-                  <Link to="/mix" viewTransition state={{ from: "/" }} className={buttonVariants({ variant: "secondary" })}>
-                    <ShuffleIcon /> Mix
-                  </Link>
-                )}
-                <Button variant="secondary" onClick={openImport}>
-                  <PlusIcon /> Import
-                </Button>
-              </div>
-            </>
-          )}
-        </div>
-      )}
-
+      {!picking && <h1 className="sr-only">Home</h1>}
       {error && !playlists ? (
         <ErrorState error={error} onRetry={() => void refetch()} />
       ) : picking ? (
@@ -86,53 +56,50 @@ export function HomePage() {
         <HomeSkeleton />
       ) : (
         // Without the suggestions of the server, the page does with what it knows.
-        <Shelves playlists={playlists} toRank={toRank ?? { to_start: [], albums: [] }} />
+        <Suggested playlists={playlists} toRank={toRank ?? { to_start: [], albums: [] }} />
       )}
     </>
   );
 }
 
-function Shelves({ playlists, toRank }: { playlists: Playlist[]; toRank: Suggestions }) {
-  const { started, untouched } = nextUp(playlists, toRank.to_start, doses.isResting);
-  const [first, ...others] = started.length > 0 ? started : untouched.slice(0, 1);
-  const waiting = untouched.filter((p) => p !== first);
+function Suggested({ playlists, toRank }: { playlists: Playlist[]; toRank: Suggestions }) {
+  const { openImport } = useShell();
+  const news = useInviteNews();
+  const friends = useFriendActivity();
+  const next = nextUp(playlists, toRank.to_start, doses.isResting);
+  // Shown large: nowhere else.
+  const single = playlists.filter((p) => p.nb_tracks >= 2).length === 1 ? (next.started[0] ?? next.untouched[0]) : undefined;
+  const started = next.started.filter((p) => p !== single);
+  const untouched = next.untouched.filter((p) => p !== single);
+  const rows: Record<HomeRow, () => ReactNode> = {
+    keep: () => <KeepRanking started={started} playlists={playlists} />,
+    friends: () => <FromFriends friends={friends ?? []} />,
+    new: () => <SomethingNew playlists={playlists} untouched={untouched} found={toRank.albums} friends={friends ?? []} onImport={openImport} />,
+    artist: () => <MoreFromArtist playlists={playlists} />,
+  };
   return (
-    <>
-      {first && <NextUp first={first} others={others} />}
-      {waiting.length > 0 && (
-        <Suspense fallback={<LineSkeleton />}>
-          <ReadyToRank playlists={playlists} waiting={waiting} found={toRank.albums} />
-        </Suspense>
-      )}
-      <Suspense>
-        <WeeklyAlbum />
-      </Suspense>
-      <FinalInvitation from="/" className="mb-9" />
-      <Suspense>
-        <ForYou playlists={playlists} waiting={waiting} found={toRank.albums} />
-      </Suspense>
-    </>
+    <div className="pt-4 lg:pt-0">
+      {/* One piece of news at a time, the friends first: the others wait. */}
+      <div className="mb-4 empty:hidden">{news.length > 0 ? <NewAnswers latest={news[0]!} /> : <NewSkins />}</div>
+      <HomeLead started={started} playlists={playlists} single={single} friends={friends} />
+      {/* The rows depend on what friends did: they come together rather than move. */}
+      {friends && homeRows(started, friends, doses.isResting).map((row) => <Suspense key={row}>{rows[row]()}</Suspense>)}
+    </div>
   );
 }
 
 function HomeSkeleton() {
   return (
-    <div aria-label="Loading">
-      <Skeleton className="mb-9 h-36 rounded-3xl sm:h-54" />
-      <LineSkeleton />
-    </div>
-  );
-}
-
-function LineSkeleton() {
-  return (
-    <div className="mb-9 flex gap-5 overflow-hidden">
-      {Array.from({ length: 6 }, (_, i) => (
-        <div key={i} className={SHELF_ITEM}>
-          <Skeleton className="aspect-square" />
-          <Skeleton className="mt-3 h-4 w-2/3 rounded-full" />
-        </div>
-      ))}
+    <div aria-label="Loading" className="pt-4 lg:pt-0">
+      <LeadSkeleton />
+      <div className="flex gap-5 overflow-hidden">
+        {Array.from({ length: 6 }, (_, i) => (
+          <div key={i} className={SHELF_ITEM}>
+            <Skeleton className="aspect-square" />
+            <Skeleton className="mt-3 h-4 w-2/3 rounded-full" />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

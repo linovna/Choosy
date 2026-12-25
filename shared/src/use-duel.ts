@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, type Change, type MatchupResult, type Pair, type Verdict } from "./api";
 import { withPreviews, type FindPreview } from "./previews";
 import { finalQuery, playlistQuery } from "./queries";
-import { LATE_CLICK_MS, RESULT_MS } from "./result-pause";
+import { LAST_RESULT_MS, LATE_CLICK_MS, RESULT_MS } from "./result-pause";
 
 const COVER_TIMEOUT_MS = 1500;
 
@@ -64,6 +64,20 @@ export interface Outcome {
   result: Change | null;
 }
 
+/** The last choice, once the next pair has taken its place: it can still be made "much better", until another one. */
+export interface LastChoice {
+  duel: Duel;
+  verdict: Verdict;
+  change: Change;
+}
+
+/** The side of the preferred track, if there is one. */
+export function sideOf(verdict: Verdict): "A" | "B" | null {
+  return verdict === "A" || verdict === "A+" ? "A" : verdict === "B" || verdict === "B+" ? "B" : null;
+}
+
+const reason = (error: unknown) => (error instanceof Error ? error.message : "\"Much better\" was not saved");
+
 /**
  * The figures of the playlist are known: it is not asked for again. Everything else the duel changed is out of date,
  * and loads again if it is on screen, for someone who left before the answer was saved.
@@ -108,13 +122,20 @@ export function useDuel(source: DuelSource, tools: DuelTools) {
   const { player, showError } = tools;
   const client = useQueryClient();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [last, setLast] = useState<(LastChoice & { firstHeard: Answer["first_heard"] }) | null>(null);
   /** The duels answered since the page opened, oldest first: undo goes back through them. */
-  const [answered, setAnswered] = useState<{ matchup: Duel; comparisonId: number }[]>([]);
+  const answered = useRef<{ matchup: Duel; comparisonId: number }[]>([]);
+  const [canUndo, setCanUndo] = useState(false);
   const [undoing, setUndoing] = useState(false);
   /** An answer or an undo is running: ignore everything else. */
   const busy = useRef(false);
   /** Makes the answer on screen "much better". Only while it can be. */
   const insist = useRef<(() => void) | null>(null);
+  /**
+   * The last choice being made stronger while the next pair is on screen: whatever follows is sent after it. Says whether
+   * the duels then have to pause.
+   */
+  const strengthening = useRef(Promise.resolve(false));
   /** Until when clicks are still for the duel before. */
   const readyAt = useRef(0);
 
@@ -144,13 +165,66 @@ export function useDuel(source: DuelSource, tools: DuelTools) {
   /** Goes on anyway. */
   const keepGoing = () => client.setQueryData<Duel>(queryKey, (waiting) => waiting && { ...waiting, isPause: false });
 
+  const remember = (duels: typeof answered.current) => {
+    answered.current = duels;
+    setCanUndo(duels.length > 0);
+  };
+
+  const save = useCallback(
+    async (duel: Duel, result: Verdict, first_heard: Answer["first_heard"], replaces?: number) => {
+      const answer = { track_a_id: duel.track_a.track.track_id, track_b_id: duel.track_b.track.track_id, result, first_heard, replaces };
+      const saved = await source.answer(client, answer, duel);
+      remember([
+        ...answered.current.filter(({ comparisonId }) => comparisonId !== replaces),
+        { matchup: duel, comparisonId: saved.change.comparison_id },
+      ]);
+      return saved;
+    },
+    [client, source],
+  );
+
+  /** Makes the last choice "much better", without leaving the pair on screen. */
+  const strengthenLast = useCallback(() => {
+    if (!last || busy.current || (last.verdict !== "A" && last.verdict !== "B")) return;
+    const { duel, verdict, change, firstHeard: heard } = last;
+    /** Unless another choice has taken its place. */
+    const show = (choice: Partial<LastChoice>) => setLast((shown) => (shown?.duel === duel ? { ...shown, ...choice } : shown));
+    const strong = `${verdict}+` as const;
+    show({ verdict: strong });
+    strengthening.current = save(duel, strong, heard, change.comparison_id).then(
+      ({ change: stronger, next }) => {
+        show({ change: stronger });
+        if (!next?.isPause) return false;
+        // It was the answer that ends the final. If the next one is already on its way, the pause comes after it.
+        if (busy.current) return true;
+        setLast(null);
+        client.setQueryData(source.queryKey, next);
+        return false;
+      },
+      (error: unknown) => {
+        // The first answer stays.
+        show({ verdict });
+        showError(reason(error));
+        return false;
+      },
+    );
+  }, [client, last, save, source, showError]);
+
   const decide = useCallback(
     async (verdict: Verdict) => {
-      if (!matchup || busy.current || performance.now() < readyAt.current) return;
+      if (!matchup || busy.current) return;
+      const side = sideOf(verdict);
+      if (performance.now() < readyAt.current) {
+        // The second of two quick clicks, which the next pair overtook.
+        if (side && last && side === sideOf(last.verdict)) strengthenLast();
+        return;
+      }
       busy.current = true;
       player.stop();
       setOutcome({ verdict, result: null });
 
+      const chosenAt = performance.now();
+      const heard = firstHeard.current;
       const strong = verdict === "A" ? "A+" : verdict === "B" ? "B+" : null;
       const insisted =
         strong &&
@@ -162,47 +236,43 @@ export function useDuel(source: DuelSource, tools: DuelTools) {
           };
         });
       const send = async (result: Verdict, replaces?: number) => {
-        const answer = {
-          track_a_id: matchup.track_a.track.track_id,
-          track_b_id: matchup.track_b.track.track_id,
-          result,
-          first_heard: firstHeard.current,
-          replaces,
-        };
-        const { change, next } = await source.answer(client, answer, matchup);
-        setOutcome((shown) => shown && { ...shown, result: change });
-        setAnswered((duels) => [
-          ...duels.filter((duel) => duel.comparisonId !== replaces),
-          { matchup, comparisonId: change.comparison_id },
-        ]);
-        return { id: change.comparison_id, next };
+        const saved = await save(matchup, result, heard, replaces);
+        setOutcome((shown) => shown && { ...shown, result: saved.change });
+        return saved;
       };
-      /** The next pair, once the result has been seen. */
+      /** The next pair, once the choice has been seen. */
       const follow = async (received: Duel | null) => {
-        const [next] = await Promise.all([loadDuel(source, tools, received), verdict === "S" ? null : wait(RESULT_MS)]);
+        const next = await loadDuel(source, tools, received);
+        if (verdict !== "S") await wait(Math.max(0, chosenAt + (next.isPause ? LAST_RESULT_MS : RESULT_MS) - performance.now()));
         return next;
       };
 
       try {
-        const { id, next: received } = await send(verdict);
+        const mustPause = await strengthening.current;
+        strengthening.current = Promise.resolve(false);
+        const first = await send(verdict);
         try {
-          const following = follow(received);
+          const following = follow(first.next && { ...first.next, isPause: first.next.isPause || mustPause });
           // It may come after the person has insisted: nobody waits for it any more.
           following.catch(() => undefined);
           let next = await (insisted ? Promise.race([following, insisted]) : following);
+          let choice = { verdict, change: first.change };
           if (next === true) {
-            const replaced = await send(strong!, id).catch((error: unknown) => {
+            const replaced = await send(strong!, first.change.comparison_id).catch((error: unknown) => {
               // The first answer stays.
-              showError(error instanceof Error ? error.message : "\"Much better\" was not saved");
+              showError(reason(error));
               return null;
             });
+            if (replaced) choice = { verdict: strong!, change: replaced.change };
             // A pair already on its way is as good as one that would have to be asked for.
             [next] = await Promise.all([replaced?.next ? loadDuel(source, tools, replaced.next) : following, replaced && wait(RESULT_MS)]);
           }
           if (strong) readyAt.current = performance.now() + LATE_CLICK_MS;
+          setLast(side && !next.isPause ? { duel: matchup, ...choice, firstHeard: heard } : null);
           client.setQueryData(source.queryKey, next);
         } catch {
           // The answer is saved: drop this pair so it cannot be answered twice.
+          setLast(null);
           void client.resetQueries({ queryKey: source.queryKey });
         }
       } catch (error) {
@@ -213,29 +283,34 @@ export function useDuel(source: DuelSource, tools: DuelTools) {
         setOutcome(null);
       }
     },
-    [client, matchup, source, tools, player, showError],
+    [client, last, matchup, save, source, strengthenLast, tools, player, showError],
   );
 
   /** Erases the last answer and brings its pair back, to choose again. */
   const undo = useCallback(async () => {
-    const last = answered.at(-1);
-    if (!last || busy.current) return;
+    if (!answered.current.length || busy.current) return;
     busy.current = true;
     setUndoing(true);
     try {
-      await source.undo(client, last.comparisonId);
+      await strengthening.current;
+      const { matchup: undone, comparisonId } = answered.current.at(-1)!;
+      await source.undo(client, comparisonId);
       player.stop();
-      client.setQueryData(source.queryKey, last.matchup);
-      setAnswered((duels) => duels.slice(0, -1));
+      setLast(null);
+      client.setQueryData(source.queryKey, undone);
+      remember(answered.current.slice(0, -1));
     } catch (error) {
       showError(error instanceof Error ? error.message : "Your choice was not undone");
       // Refused for good, unlike a lost connection or a server problem; the duels before it would be too.
-      if (error instanceof ApiError && error.status >= 400 && error.status < 500) setAnswered([]);
+      if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
+        setLast(null);
+        remember([]);
+      }
     } finally {
       busy.current = false;
       setUndoing(false);
     }
-  }, [answered, client, source, player, showError]);
+  }, [client, source, player, showError]);
 
   return {
     matchup,
@@ -245,7 +320,9 @@ export function useDuel(source: DuelSource, tools: DuelTools) {
     decide,
     insist: useCallback(() => insist.current?.(), []),
     undo,
-    canUndo: answered.length > 0,
+    canUndo,
+    last: last as LastChoice | null,
+    strengthenLast,
     undoing,
     error: query.error,
     retry: () => void query.refetch(),

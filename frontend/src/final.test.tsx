@@ -91,6 +91,21 @@ test("a last answer made stronger still leads to the result", async () => {
   expect(calls.filter((c) => c.key === "POST /final/result").at(-1)?.body).toMatchObject({ result: "A+", replaces: 7 });
 });
 
+test("the last choice, made stronger while the next pair is on screen, may end the final", async () => {
+  fakeApi({
+    ...base,
+    "GET /final": () => final({ progress: 0.9 }),
+    "GET /final/next": () => duel(1, 2),
+    "POST /final/result": (body) =>
+      (body as { replaces?: number }).replaces ? result({ progress: 1, next: duel(5, 6, true) }) : result({ progress: 0.9, next: duel(3, 4) }),
+  });
+  renderApp("/final");
+  await userEvent.click(await screen.findByRole("button", { name: "Prefer Song 1 by Artist 1" }));
+  await screen.findByRole("button", { name: "Prefer Song 3 by Artist 3" }, { timeout: 4000 });
+  await userEvent.click(screen.getByRole("button", { name: "Much better? Song 1" }));
+  expect(await screen.findByRole("heading", { name: "Your five favourites" }, { timeout: 4000 })).toBeInTheDocument();
+});
+
 test("a final left halfway goes on at once, and a closed one says what opens it", async () => {
   let state = final({ progress: 0.4 });
   fakeApi({ ...base, "GET /final": () => state, "GET /final/next": () => duel(1, 2) });

@@ -22,6 +22,7 @@ import { Perch } from "@/components/visits";
 import type { Contender, Pair, RecordName, Track, Verdict } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { blurredCover } from "@/lib/cover-blur";
+import { thumbnail } from "@choosy/shared/cover-size";
 import { invitePath, pendingInvite } from "@/lib/invites";
 import { player, usePreviewStatus } from "@/lib/player";
 import { preferences, usePreference } from "@/lib/preferences";
@@ -29,7 +30,7 @@ import { usePlaylist } from "@choosy/shared/queries";
 import { RECORD_NAMES, recordOf } from "@choosy/shared/ranking";
 import { useSpaceToggle } from "@/lib/space";
 import { DUEL_CHANCE, maybeSurprise } from "@/lib/surprises";
-import { playlistDuels, useDuel, type Duel, type DuelSource, type Outcome } from "@choosy/shared/use-duel";
+import { playlistDuels, sideOf, useDuel, type Duel, type DuelSource, type LastChoice, type Outcome } from "@choosy/shared/use-duel";
 
 /** How far the finger goes to choose, in pixels; a quick flick can be shorter. */
 const SWIPE_DISTANCE = 60;
@@ -124,7 +125,8 @@ interface DuelScreenProps {
 
 /** Two covers over the whole window, whatever they are chosen for. */
 export function DuelScreen({ source, title, back, header, caption, interlude, pause }: DuelScreenProps) {
-  const { matchup, paused, keepGoing, outcome, decide: answer, insist, undo, canUndo, undoing, error, retry } = useDuel(source, duelTools);
+  const { matchup, paused, keepGoing, outcome, decide: answer, insist, last, strengthenLast, undo, canUndo, undoing, error, retry } =
+    useDuel(source, duelTools);
   /** The pair one hears and answers: none behind an interlude. */
   const heard = interlude ? undefined : matchup;
   const dragControls = useDragControls();
@@ -193,13 +195,16 @@ export function DuelScreen({ source, title, back, header, caption, interlude, pa
         )}
       </AnimatePresence>
 
-      <header className="flex items-center gap-3 p-3 sm:p-5">
+      <header className="relative flex items-center gap-3 p-3 sm:p-5">
         <Link to={from} viewTransition aria-label="Back" className={buttonVariants({ variant: "ghost", size: "icon" })}>
           <ArrowLeftIcon />
         </Link>
         <div className="min-w-0 flex-1 sm:max-w-56">
           {typeof header === "function" ? header(outcome !== null || undoing) : header}
         </div>
+        <AnimatePresence>
+          {last && !outcome && !undoing && <LastChoiceSign key={last.duel.track_a.track.track_id} choice={last} onStrengthen={strengthenLast} />}
+        </AnimatePresence>
         <div className="ml-auto flex items-center gap-1">
           {/* First, so that the others do not move when it appears. */}
           {canUndo && <UndoButton onUndo={undo} busy={undoing} disabled={outcome !== null} />}
@@ -262,6 +267,44 @@ export function DuelScreen({ source, title, back, header, caption, interlude, pa
         )}
       </main>
     </div>
+  );
+}
+
+/**
+ * What the last choice changed, at the top like the button that undoes it: the next pair does not wait for it to be read, nor
+ * for a "much better". Under the header of a phone, in the middle of a large screen.
+ */
+function LastChoiceSign({ choice: { duel, verdict, change }, onStrengthen }: { choice: LastChoice; onStrengthen: () => void }) {
+  const isLeft = sideOf(verdict) === "A";
+  const { track } = isLeft ? duel.track_a : duel.track_b;
+  const [before, after] = isLeft ? [change.rating_a_before, change.rating_a_after] : [change.rating_b_before, change.rating_b_after];
+  const isStrong = verdict.endsWith("+");
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, transition: { duration: 0.1 } }}
+      className="z-10 flex shrink-0 justify-center max-sm:absolute max-sm:inset-x-0 max-sm:top-full max-sm:pointer-events-none sm:mx-auto lg:absolute lg:left-1/2 lg:-translate-x-1/2"
+    >
+      <button
+        type="button"
+        onClick={onStrengthen}
+        aria-disabled={isStrong}
+        aria-label={isStrong ? `${track.title}: much better` : `Much better? ${track.title}`}
+        className={cn(
+          "pointer-events-auto flex h-10 touch-manipulation items-center gap-2 rounded-full py-1 pr-4 pl-1.5 text-sm font-semibold whitespace-nowrap transition-colors duration-200",
+          isStrong ? "bg-primary text-primary-foreground" : "bg-foreground/10 hover:bg-foreground/15",
+        )}
+      >
+        <Cover src={thumbnail(track.cover_url)} className="size-7 rounded-full" />
+        {/* Tracks of one album have the same cover: only the title tells which one it was. */}
+        <span className="max-w-20 truncate min-[24rem]:max-w-32 lg:max-w-52">{track.title}</span>
+        <Gain before={before} after={after} className={cn("tabular-nums", isStrong && "text-current")} />
+        <span className="flex items-center gap-1">
+          <ChevronsUpIcon className="size-[1.2em]" /> {isStrong ? "Much better" : "Much better?"}
+        </span>
+      </button>
+    </motion.div>
   );
 }
 
@@ -384,11 +427,6 @@ function useHeard(trackId: number) {
 
 type Side = "A" | "B";
 type Fate = "won" | "lost" | "draw" | null;
-
-/** The side of the preferred track, if there is one. */
-function sideOf(verdict: Verdict): Side | null {
-  return verdict === "A" || verdict === "A+" ? "A" : verdict === "B" || verdict === "B+" ? "B" : null;
-}
 
 function fateOf(outcome: Outcome | null, side: Side): Fate {
   if (!outcome || outcome.verdict === "S") return null;
@@ -603,7 +641,6 @@ function ContenderCard({ side, contender, twin, lean, fate, strong, withArtist, 
 
 /** Ratings stay hidden until the choice is made, so they cannot sway it. */
 function RatingChange({ before, after }: { before: number; after: number }) {
-  const change = Math.round(after) - Math.round(before);
   return (
     <motion.p
       initial={{ opacity: 0, y: 12 }}
@@ -611,11 +648,17 @@ function RatingChange({ before, after }: { before: number; after: number }) {
       exit={{ opacity: 0 }}
       className="absolute top-2.5 left-2.5 rounded-full bg-page/85 px-3.5 py-1.5 font-semibold tabular-nums sm:top-4 sm:left-4"
     >
-      {Math.round(after)}{" "}
-      <span className={cn(change > 0 ? "text-success" : change < 0 ? "text-destructive" : "text-muted-foreground")}>
-        {change > 0 ? `+${change}` : change < 0 ? `−${-change}` : "="}
-      </span>
+      {Math.round(after)} <Gain before={before} after={after} />
     </motion.p>
+  );
+}
+
+function Gain({ before, after, className }: { before: number; after: number; className?: string }) {
+  const change = Math.round(after) - Math.round(before);
+  return (
+    <span className={cn(change > 0 ? "text-success" : change < 0 ? "text-destructive" : "text-muted-foreground", className)}>
+      {change > 0 ? `+${change}` : change < 0 ? `−${-change}` : "="}
+    </span>
   );
 }
 

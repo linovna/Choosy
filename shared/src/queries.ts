@@ -58,6 +58,7 @@ export const inviteGroupQuery = (token: string) => queryOptions({ queryKey: ["in
 export const inviteNewsQuery = queryOptions({ queryKey: ["invite-news"], queryFn: api.inviteNews });
 export const friendRankingsQuery = (kind: Playlist["kind"], deezerId: number) =>
   queryOptions({ queryKey: ["friend-rankings", kind, deezerId], queryFn: () => api.friendRankings(kind, deezerId) });
+export const friendActivityQuery = queryOptions({ queryKey: ["friend-activity"], queryFn: api.friendActivity });
 export const peopleSearchQuery = (q: string) => queryOptions({ queryKey: ["people", q], queryFn: () => api.searchPeople(q) });
 export const similarPeopleQuery = queryOptions({ queryKey: ["similar-people"], queryFn: api.similarPeople });
 /** Any duel may move me on it. */
@@ -94,6 +95,13 @@ export function useInviteNews() {
   const { data: me } = useMe();
   const { data } = useQuery({ ...inviteNewsQuery, enabled: me !== undefined && !me.is_guest });
   return data ?? [];
+}
+
+/** What friends ranked lately; undefined until it is known. Guests have no friends. */
+export function useFriendActivity() {
+  const { data: me } = useMe();
+  const { data, isError } = useQuery({ ...friendActivityQuery, enabled: me !== undefined && !me.is_guest });
+  return me?.is_guest || isError ? [] : data;
 }
 
 /** Friend requests waiting for an answer. */
@@ -244,6 +252,7 @@ export function useFriendsMutation<TVariables>(mutationFn: (variables: TVariable
       void client.invalidateQueries({ queryKey: toRankQuery.queryKey });
       void client.invalidateQueries({ queryKey: ["similar-people"] });
       void client.invalidateQueries({ queryKey: ["friend-rankings"] });
+      void client.invalidateQueries({ queryKey: friendActivityQuery.queryKey });
       void client.invalidateQueries({ queryKey: friendTastesQuery.queryKey });
       void client.invalidateQueries({ queryKey: ["albums"], predicate: ({ queryKey }) => queryKey[1] !== "deezer" });
       void client.invalidateQueries({ queryKey: ["profile"] });

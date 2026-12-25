@@ -177,14 +177,14 @@ describe("everyone who answered", () => {
       },
     });
     const router = renderApp("/");
-    await userEvent.click(await screen.findByRole("link", { name: "2 new answers" }));
+    await userEvent.click(await screen.findByRole("link", { name: /answered you/ }));
     expect(await screen.findByRole("heading", { name: "zoe agrees with you most" })).toBeInTheDocument();
     expect(screen.getByText("3 people ranked Discovery.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "tom" })).toHaveAttribute("href", "/i/abc?with=4");
     expect(screen.getByText("What divides you").nextSibling).toHaveTextContent("Song 6");
     await router.navigate("/");
-    await screen.findByRole("heading", { name: "Up next" });
-    await waitFor(() => expect(screen.queryByRole("link", { name: /new answers/ })).not.toBeInTheDocument());
+    await screen.findByRole("heading", { name: "Home" });
+    await waitFor(() => expect(screen.queryByRole("link", { name: /answered you/ })).not.toBeInTheDocument());
   });
 
   test("the page of a link nobody answered yet is the ranking", async () => {

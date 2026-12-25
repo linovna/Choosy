@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 from itertools import chain
 from typing import Any, Protocol
 
@@ -11,7 +12,7 @@ from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
-from app.core.ranking import is_provisional
+from app.core.ranking import PODIUM_FROM, is_provisional
 from app.models.album import Album
 from app.models.app_user import AppUser
 from app.models.invite import Invite
@@ -22,7 +23,7 @@ from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
 from app.models.taste import TastePerson
 from app.models.track import Track
 from app.schemas.playlists import Kind, Role
-from app.schemas.social import FriendRanking, UserSummary
+from app.schemas.social import FriendActivity, FriendRanking, UserSummary
 from app.services import figures_service
 from app.services.access import accessible_to, ranked_by_friends, visible_to
 from app.services.catalog_service import (
@@ -38,6 +39,13 @@ from app.services.deezer_service import DeezerService
 from app.services.rating_service import TrackRating, standout_one_in, tie_groups
 
 logger = logging.getLogger(__name__)
+
+# What friends ranked "lately".
+LATELY = timedelta(days=30)
+# Rankings read for it, then what a page shows: one row, and a few faces on each.
+MAX_LATELY = 60
+MAX_ACTIVITY = 12
+MAX_FACES = 3
 
 
 @dataclass
@@ -93,6 +101,36 @@ class PlaylistService:
                 placement_progress=p.placement_progress,
             )
             for p in rankings
+        ]
+
+    def list_friend_activity(self, db: Session, *, viewer: AppUser) -> list[FriendActivity]:
+        """What friends ranked lately, far enough to have a top three: the latest first, each music once."""
+        rankings = db.scalars(
+            select(Playlist)
+            .where(
+                ranked_by_friends(viewer),
+                Playlist.placement_progress >= PODIUM_FROM,
+                Playlist.last_duel_at > datetime.now(UTC) - LATELY,
+            )
+            .order_by(Playlist.last_duel_at.desc(), Playlist.playlist_id.desc())
+            .limit(MAX_LATELY)
+        )
+        by_music: dict[tuple[Kind, int], list[Playlist]] = {}
+        for ranking in rankings:
+            by_music.setdefault((ranking.kind, ranking.deezer_id), []).append(ranking)
+        return [
+            FriendActivity(
+                kind=latest.kind,
+                deezer_id=latest.deezer_id,
+                title=latest.title,
+                artist=latest.artist,
+                picture_med=latest.picture_med,
+                picture_big=latest.picture_big,
+                playlist_id=latest.playlist_id,
+                friends=[UserSummary.model_validate(p.owner) for p in (latest, *others)[:MAX_FACES]],
+                nb_friends=1 + len(others),
+            )
+            for latest, *others in list(by_music.values())[:MAX_ACTIVITY]
         ]
 
     def get_playlist(self, db: Session, *, user_id: int, playlist_id: int) -> Playlist:

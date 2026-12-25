@@ -1,6 +1,6 @@
 import { api, ApiError, type Pair } from "./api";
 
-/** Asks Deezer for the preview of a track from the device, for when the server has none (ADR-003). Null without one. */
+/** Asks Deezer for the preview of a track from the device, for when the server has none (ADR-003). Empty when Deezer has none, null when it did not say. */
 export type FindPreview = (trackId: number) => Promise<string | null>;
 
 /** A link that plays now, from the server if it can. */
@@ -14,11 +14,20 @@ export async function freshPreview(trackId: number, find: FindPreview): Promise<
   }
 }
 
+/** What Deezer said, or a track would make its duel wait each time it comes back. The player renews a link that expired. */
+const known = new Map<number, string>();
+
+async function findOnce(trackId: number, find: FindPreview) {
+  const url = known.get(trackId) ?? (await find(trackId));
+  if (url !== null) known.set(trackId, url);
+  return url || null;
+}
+
 /** The pair, with the previews that the server does not have. */
 export async function withPreviews<T extends Pair>(pair: T, find: FindPreview): Promise<T> {
   const [track_a, track_b] = await Promise.all(
     [pair.track_a, pair.track_b].map(async (side) =>
-      side.track.preview_url ? side : { ...side, track: { ...side.track, preview_url: await find(side.track.track_id) } },
+      side.track.preview_url ? side : { ...side, track: { ...side.track, preview_url: await findOnce(side.track.track_id, find) } },
     ),
   );
   return { ...pair, track_a, track_b };

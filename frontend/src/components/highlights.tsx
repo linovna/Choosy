@@ -1,0 +1,145 @@
+import type { ReactNode } from "react";
+import { Link } from "react-router";
+import { DuelIcon } from "@/components/brand";
+import { Cover } from "@/components/cover";
+import { Faces } from "@/components/faces";
+import { describe } from "@/components/final-invitation";
+import { Halo } from "@/components/halo";
+import { Button, buttonVariants } from "@/components/ui/button";
+import type { Final, FriendActivity } from "@choosy/shared/api";
+import { cn } from "@/lib/cn";
+import { thumbnail } from "@choosy/shared/cover-size";
+import { challengersOf, invitationTo } from "@/lib/final";
+import { coverUrl } from "@/lib/sample-duels";
+import { useMyAlbum } from "@/lib/use-my-album";
+import { albumOfTheWeek } from "@/lib/weekly-album";
+
+interface HighlightsProps {
+  /** A final already played, that new songs want to enter. */
+  challenged: Final | undefined;
+  /** The covers of the mix, when something else has its place. */
+  mix: string[] | undefined;
+  friends: FriendActivity[] | undefined;
+}
+
+/** What happens now, next to the first thing to do: two at most, and always the album of the week. */
+export function Highlights({ challenged, mix, friends }: HighlightsProps) {
+  const isAlone = !challenged && !mix;
+  return (
+    <div className={cn("grid gap-4", !isAlone && "sm:max-xl:grid-cols-2")}>
+      {challenged && <Challengers final={challenged} />}
+      {mix && <SmallMix covers={mix} />}
+      <WeeklyAlbum friends={friends} isAlone={isAlone} />
+    </div>
+  );
+}
+
+interface HighlightProps {
+  label: string;
+  title: string;
+  /** Its colours fill the card. */
+  picture: string | null | undefined;
+  art: ReactNode;
+  detail: ReactNode;
+  action: ReactNode;
+}
+
+function Highlight({ label, title, picture, art, detail, action }: HighlightProps) {
+  return (
+    <section aria-label={label} className="relative isolate flex items-center gap-4 overflow-hidden rounded-3xl bg-card p-4 sm:gap-5 sm:p-5 xl:gap-4">
+      <div className="absolute inset-0 -z-10 overflow-hidden" aria-hidden>
+        <Halo src={picture} opacity={0.5} className="saturate-150" />
+      </div>
+      {art}
+      <div className="min-w-0 flex-1">
+        {title !== label && <p className="truncate text-sm font-semibold text-foreground/75">{label}</p>}
+        <h2 className="line-clamp-2 text-xl leading-tight sm:text-2xl">{title}</h2>
+        <div className="mt-1 line-clamp-2 text-sm text-foreground/75">{detail}</div>
+        <div className="mt-3">{action}</div>
+      </div>
+    </section>
+  );
+}
+
+function Pile({ covers }: { covers: (string | null)[] }) {
+  return (
+    <div className="flex shrink-0" aria-hidden>
+      {covers.slice(0, 3).map((src, i) => (
+        <div key={i} className="relative not-first:-ml-14 sm:not-first:-ml-18" style={{ zIndex: -i }}>
+          <Cover src={thumbnail(src)} className="size-20 rounded-xl shadow-2xl sm:size-24" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Challengers({ final }: { final: Final }) {
+  const covers = challengersOf(final).map((f) => f.track.cover_url);
+  return (
+    <Highlight
+      label="The final"
+      title={covers.length === 1 ? "A new challenger" : "New challengers"}
+      picture={thumbnail(covers[0] ?? null)}
+      art={<Pile covers={covers} />}
+      detail={describe(final)}
+      action={
+        <Link to="/final" state={{ from: "/" }} aria-label={invitationTo(final)} className={buttonVariants({ variant: "light" })}>
+          <DuelIcon className="size-6" /> Play
+        </Link>
+      }
+    />
+  );
+}
+
+function SmallMix({ covers }: { covers: string[] }) {
+  return (
+    <Highlight
+      label="Your mix"
+      title="Your mix"
+      picture={thumbnail(covers[0] ?? null)}
+      art={<Pile covers={covers} />}
+      detail="Duels from all your music"
+      action={
+        <Link to="/mix" viewTransition state={{ from: "/" }} aria-label="Start your mix" className={buttonVariants({ variant: "light" })}>
+          <DuelIcon className="size-6" /> Start
+        </Link>
+      }
+    />
+  );
+}
+
+/** A rendezvous: everyone ranks the same album, then looks at what the others think. */
+function WeeklyAlbum({ friends, isAlone }: { friends: FriendActivity[] | undefined; isAlone: boolean }) {
+  const album = albumOfTheWeek();
+  const { mine, start, isStarting } = useMyAlbum(album.id);
+  const isRanked = mine !== undefined && mine.placement_progress >= 0.5;
+  const ranked = friends?.find((f) => f.kind === "album" && f.deezer_id === album.id);
+  return (
+    <Highlight
+      label="Album of the week"
+      title={album.title}
+      picture={coverUrl(album, 250)}
+      art={<Cover src={coverUrl(album, 500)} className={cn("size-24 shadow-2xl sm:size-28", isAlone && "xl:size-44")} />}
+      detail={
+        ranked ? (
+          <Faces people={ranked.friends}>{ranked.nb_friends === 1 ? `${ranked.friends[0]!.username} ranked it` : `${ranked.nb_friends} friends ranked it`}</Faces>
+        ) : isRanked ? (
+          "A new one comes on Monday."
+        ) : (
+          `${album.artist}, until Sunday`
+        )
+      }
+      action={
+        isRanked ? (
+          <Link to={`/albums/${album.id}`} className={buttonVariants({ variant: "secondary" })}>
+            What everyone thinks
+          </Link>
+        ) : (
+          <Button variant="light" busy={isStarting} onClick={start}>
+            {!isStarting && <DuelIcon className="size-6" />} {mine && mine.nb_comparisons > 0 ? "Keep ranking" : "Rank it"}
+          </Button>
+        )
+      }
+    />
+  );
+}

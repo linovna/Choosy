@@ -5,7 +5,7 @@ import { Link, Navigate, Outlet, useLocation, type RouteObject } from "react-rou
 import { EmptyState, ErrorState } from "@/components/feedback";
 import { HOW_PATH, HOW_PATHS } from "@/components/how-link";
 import { buttonVariants } from "@/components/ui/button";
-import { meQuery, playlistsQuery, toRankQuery, useIsSignedIn, useMe } from "@choosy/shared/queries";
+import { finalQuery, meQuery, playlistsQuery, toRankQuery, useIsSignedIn, useMe } from "@choosy/shared/queries";
 import { loadApp, orReload } from "@/lib/load-app";
 import { WornEyes, WornSkin } from "@/lib/worn-skin";
 import { LandingPage } from "@/pages/landing";
@@ -62,6 +62,7 @@ function OwnShell() {
 /** The home page waits for its slowest answer: it is asked for with the others. */
 function PrefetchHome() {
   usePrefetchQuery(toRankQuery);
+  usePrefetchQuery(finalQuery);
   return null;
 }
 

@@ -157,6 +157,11 @@ An album or a playlist shows which of one's friends rank it too, and leads to th
 - Only what their profile already shows: not a hidden ranking, nor anything of a `private` profile.
 - Rankings shared with members are left out, since they are the taste of a group.
 
+## What friends ranked lately
+
+The home page shows the albums and playlists that friends ranked in the last thirty days, and who. The same rankings as [above](#friends-who-rank-the-same-music),
+once they have a top three to look at. The order says who played last, never when.
+
 ## Suggested albums
 
 The home page suggests albums from what others rank, and shows no more than the search does: the rankings that
