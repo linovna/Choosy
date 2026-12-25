@@ -4,6 +4,7 @@ import { useQueries } from "@tanstack/react-query";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { colors } from "@/design/theme";
 import { Words } from "@/design/words";
+import { useNumbers } from "@/device/numbers";
 import { placesOf, songsQuery, useVersions, type Song } from "@/ranking/versions";
 import { Whose } from "@/ranking/whose";
 
@@ -17,18 +18,26 @@ export function Places({ playlist, trackId }: { playlist: Playlist; trackId: num
     .slice(0, MOST);
   const answers = useQueries({ queries: versions.map((v) => songsQuery(v)) });
   const known = versions.flatMap((version, i) => {
-    const place = placesOf((answers[i]?.data as Song[] | undefined) ?? []).get(trackId);
-    return place ? [{ ...version, place }] : [];
+    const songs = (answers[i]?.data as Song[] | undefined) ?? [];
+    const place = placesOf(songs).get(trackId);
+    return place ? [{ ...version, place, figure: songs.find((song) => song.track.track_id === trackId)!.figure }] : [];
   });
-  if (known.length < 2) return null;
+  const hasNumbers = useNumbers();
+  // Mine alone says nothing more than the ranking, except its rating.
+  if (known.length < (hasNumbers ? 1 : 2)) return null;
   return (
     // In a view of its own: the sheet of the system takes a scroll view among its first ones for its whole content.
     <View collapsable={false}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.line}>
-        {known.map(({ key, name, title, people, place }) => (
-          <View key={key} accessible accessibilityLabel={`${title}: ${nth(place)}`} style={styles.one}>
+        {known.map(({ key, name, title, people, place, figure }) => (
+          <View key={key} accessible accessibilityLabel={`${title}: ${nth(place)}${hasNumbers ? `, rating: ${figure}` : ""}`} style={styles.one}>
             <Whose people={people} size={44} />
             <Words kind="strong">{nth(place)}</Words>
+            {hasNumbers && (
+              <Words maxFontSizeMultiplier={1.2} style={styles.figure}>
+                {figure}
+              </Words>
+            )}
             <Words maxFontSizeMultiplier={1.2} numberOfLines={1} style={styles.name}>
               {name}
             </Words>
@@ -42,5 +51,6 @@ export function Places({ playlist, trackId }: { playlist: Playlist; trackId: num
 const styles = StyleSheet.create({
   line: { gap: 3, paddingHorizontal: 12, paddingTop: 18 },
   one: { width: 68, alignItems: "center", gap: 2 },
+  figure: { fontSize: 14.5, lineHeight: 18, fontVariant: ["tabular-nums"] },
   name: { fontSize: 13.5, lineHeight: 18, color: colors.quiet },
 });

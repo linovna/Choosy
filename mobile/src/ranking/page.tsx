@@ -20,12 +20,13 @@ import { Seek } from "@/design/seek";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
-import { releaseSound, usePlayingTrackId } from "@/device/player";
+import { useNumbers } from "@/device/numbers";
+import { useSound, usePlayingTrackId } from "@/device/player";
 import { Over, OVER_HEAD } from "@/pages/over";
 import { FIVE, OverTime } from "@/ranking/over-time";
 import { SongRow } from "@/ranking/song-row";
 import { TrackByTrack } from "@/ranking/track-by-track";
-import { historyOf, placesOf, useSongs, type Song, type Version } from "@/ranking/versions";
+import { historyOf, placesOf, ratingOf, useSongs, type Song, type Version } from "@/ranking/versions";
 import { FacesRow } from "@/ranking/whose";
 
 const CHARTS = { time: "Over time", tracks: "Track by track" };
@@ -69,10 +70,11 @@ export function RankingPage({ title, kind, picture, header, versions, startsOn =
   const [search, setSearch] = useState<string | null>(null);
   const [headingAt, setHeadingAt] = useState(0);
   const heardId = usePlayingTrackId();
+  const hasNumbers = useNumbers();
   const scrolled = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler(({ contentOffset }) => scrolled.set(contentOffset.y));
   const list = useAnimatedRef<Animated.FlatList<Line>>();
-  useEffect(() => releaseSound, []);
+  useSound();
 
   // A ranking still to discover is not shown here.
   const open = versions.filter((v) => v.toReveal === undefined);
@@ -154,7 +156,7 @@ export function RankingPage({ title, kind, picture, header, versions, startsOn =
 
   const under = chart === "tracks" ? disc[stop ?? -1] : undefined;
   const told = under
-    ? `${under.track.title}, ${nth(places.get(under.track.track_id)!)}`
+    ? `${under.track.title}, ${nth(places.get(under.track.track_id)!)}${hasNumbers ? `, ${under.figure}` : ""}`
     : isAtMoment && history && stop < history.duels.length - 1
       ? stop === 0 ? "Before the first duel" : `After ${plural(history.duels[stop]!, "duel")}`
       : undefined;
@@ -184,6 +186,8 @@ export function RankingPage({ title, kind, picture, header, versions, startsOn =
     const { track_id } = item.track;
     const place = isAtMoment ? (item.matches_played > 0 ? index + 1 : null) : (places.get(track_id) ?? null);
     const theirs = rivalPlaces?.get(track_id);
+    // On the chart, that of the moment under the finger.
+    const then = isAtMoment ? history?.ratings[track_id]?.[stop] : undefined;
     return (
       <SongRow
         row={item}
@@ -192,6 +196,7 @@ export function RankingPage({ title, kind, picture, header, versions, startsOn =
         color={colorOf.get(track_id)}
         isMixed={kind === "playlist"}
         isAhead={isInOrder && !isAtMoment && place === 1 && item.isAhead}
+        figure={!hasNumbers || !isRanked || place === null ? undefined : then === undefined ? item.figure : ratingOf(then)}
         isLit={under === item}
         onMore={isTheirs ? undefined : onMore}
       />

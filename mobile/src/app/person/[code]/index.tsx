@@ -6,7 +6,7 @@ import { recordOf } from "@choosy/shared/ranking";
 import { skinOf } from "@choosy/shared/trophies/skins";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -24,7 +24,7 @@ import { Part, Pill, Shelf, Tile } from "@/design/part";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
-import { player, releaseSound, usePreviewStatus } from "@/device/player";
+import { player, useSound, usePreviewStatus } from "@/device/player";
 import { useAdd } from "@/music/bring";
 import { Over, OVER_HEAD } from "@/pages/over";
 import { LargeAskButton } from "@/people/ask";
@@ -56,7 +56,7 @@ export default function PersonPage() {
   const buttons = useButtons(found?.user, profile);
   const scrolled = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler(({ contentOffset }) => scrolled.set(contentOffset.y));
-  useEffect(() => releaseSound, []);
+  useSound();
   if (!found) return <Over><Missing of={[asked]} /></Over>;
 
   const { user, relation } = found;

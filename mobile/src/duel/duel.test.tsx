@@ -1,6 +1,9 @@
 import { api, session, type MatchupResult, type Pair, type Playlist, type RankedTrack } from "@choosy/shared/api";
 import { act, fireEvent, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { rankingLine } from "@choosy/shared/duel-line";
 import { inApp } from "@/test/in-app";
+import { lineOf } from "@/duel/lines";
+import { showNumbers } from "@/device/numbers";
 import Duel from "@/app/duel/[id]";
 
 // Drawn by the graphics card, or heard.
@@ -9,9 +12,9 @@ jest.mock("@/duel/covers", () => ({ coverImage: async () => null, useCoverImage:
 jest.mock("@/mascot/eyes", () => ({ Eyes: () => null }));
 jest.mock("@/records/record-in-hand", () => ({ RecordInHand: () => null }));
 jest.mock("@/device/player", () => ({
-  player: { toggle: jest.fn(), stop: jest.fn(), subscribe: () => () => undefined, getPlayingTrackId: () => null },
+  player: { toggle: jest.fn(), stop: jest.fn(), play: jest.fn(), prepare: jest.fn(), subscribe: () => () => undefined, onEnded: () => () => undefined, getState: () => ({ trackId: null, status: "idle" }), getPlayingTrackId: () => null },
   usePreviewStatus: () => "idle",
-  releaseSound: jest.fn(),
+  useSound: jest.fn(),
 }));
 jest.mock("@/story/draw", () => ({ drawChallenge: async () => "file:///record.jpg" }));
 jest.mock("@/device/deezer-preview", () => ({ previewFromDeezer: async () => null }));
@@ -57,5 +60,31 @@ test("a song chosen leaves for the server, the next duel comes, and the pause su
   await waitFor(() => expect(screen.getByText("Let An album rest")).toBeOnTheScreen(), { timeout: 3000 });
   await user.press(screen.getByRole("button", { name: "Keep going" }));
   await waitFor(() => expect(screen.getByRole("button", { name: "Song 5" })).toBeOnTheScreen());
+  await act(async () => undefined);
+});
+
+test("the name of the album opens its ranking", async () => {
+  await inApp(<Duel />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "An album" })).toBeOnTheScreen());
+  await userEvent.press(screen.getByRole("button", { name: "An album" }));
+  expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/ranking/[id]", params: { id: 7 } });
+  await act(async () => undefined);
+});
+
+test("for who likes figures, the climb says the places and the points", async () => {
+  // The duels go on from one test to the next.
+  const line = lineOf(rankingLine(7));
+  await inApp(<Duel />);
+  await waitFor(() => expect(line.get().duel).toBeDefined());
+  const first = line.get().duel!.track_a.track.track_id;
+  const at = (track_id: number, place: number, place_before: number, rating_before: number, elo_rating: number) => ({ ...song(track_id), place, place_before, rating_before, elo_rating, matches_played: 4 });
+  sent.mockResolvedValue({ comparison_id: 1, result: "A", nb_comparisons: 5, placement_progress: 0.9, nb_rounds: 0, record_progress: 0.9, next: null, move: { track_id: first, around: [at(first, 1, 3, 1000.4, 1014.6), at(901, 2, 1, 1010, 1001), at(902, 3, 2, 1005, 1000)] } } as unknown as MatchupResult);
+  await act(async () => showNumbers(true));
+  await waitFor(() => expect(screen.getByRole("button", { name: `Song ${first}` })).toBeOnTheScreen());
+  await choose(`Song ${first}`, "choose");
+  await waitFor(() => expect(screen.getByLabelText(`Song ${first} is now number 1. 2 places up, 15 points more`)).toBeOnTheScreen());
+  expect(screen.getByText("+15")).toBeOnTheScreen();
+  await act(async () => showNumbers(false));
+  expect(screen.queryByText("+15")).toBeNull();
   await act(async () => undefined);
 });

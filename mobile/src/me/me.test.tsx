@@ -17,7 +17,7 @@ jest.mock("@/mascot/eyes", () => ({ Eyes: () => null }));
 jest.mock("@/duel/covers", () => ({ coverImage: async () => null, useCoverImage: () => null }));
 jest.mock("@/duel/screen", () => ({ DuelScreen: () => null }));
 jest.mock("@/story/draw", () => ({ drawStory: jest.fn() }));
-jest.mock("@/device/player", () => ({ player: { toggle: jest.fn() }, usePlayingTrackId: () => null, usePreviewStatus: () => "idle", releaseSound: jest.fn() }));
+jest.mock("@/device/player", () => ({ player: { toggle: jest.fn() }, usePlayingTrackId: () => null, usePreviewStatus: () => "idle", useSound: jest.fn() }));
 jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn(), win: jest.fn() } }));
 const mockCopied = jest.fn().mockResolvedValue(true);
 jest.mock("expo-clipboard", () => ({ setStringAsync: (text: string) => mockCopied(text) }));

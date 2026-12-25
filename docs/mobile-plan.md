@@ -65,7 +65,7 @@ The heart, and what decides whether the app is worth it.
 - [x] **A choice never waits for the network.** One pair is ready ahead, and the answers leave in order, behind. That pair was chosen without the last answer: measure in
       `backend/simulations/` what the ranking loses. If it is nothing that one can feel, it is kept, and the site can have it too; otherwise Lino decides.
 - [x] The card: a touch plays, a swipe chooses, further is "much better". The seam, the light, the climb of the winner. Undo, Equal, Skip.
-- [x] The sound: one preview at a time, asked to Deezer by the phone when the server has none; nothing cuts the music of someone who did not ask to listen.
+- [x] The sound: one preview at a time, asked to Deezer by the phone when the server has none; the duels play by themselves, and nothing else cuts the music of someone who did not ask to listen.
 - [x] The pause, the end of a dose, a record won, eyes won.
 - [x] The mix, with its kinds and its end.
 - [x] VoiceOver and "reduce motion", from the start: a gesture added later is a gesture redone.

@@ -14,7 +14,7 @@ import { RecordWon } from "@/duel/record-won";
 import { pendingInvite } from "@/invite/pending";
 import { nameOf } from "@/records/names";
 import { Rest } from "@/duel/rest";
-import { DuelScreen } from "@/duel/screen";
+import { DuelScreen, RankingName } from "@/duel/screen";
 import { plural } from "@choosy/shared/format";
 import { ready } from "@/widget/ready";
 import { pairText } from "@/widget/shown";
@@ -64,11 +64,7 @@ function DuelOf({ id, pair }: { id: number; pair: string | undefined }) {
   return (
     <DuelScreen
       line={line}
-      title={
-        <Words kind="strong" numberOfLines={1} accessibilityRole="header">
-          {playlist?.title}
-        </Words>
-      }
+      title={playlist && <RankingName playlist={playlist} />}
       about={duel && playlist && rows && stakesOf(playlist, rows, [duel.track_a.track.track_id, duel.track_b.track.track_id])}
       under={(answer) => playlist && <Under playlist={playlist} answer={answer} />}
       hasArtists={playlist?.kind !== "album"}

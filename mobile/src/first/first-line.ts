@@ -1,6 +1,6 @@
 import type { Contender, Verdict } from "@choosy/shared/api";
 import { coverUrl } from "@choosy/shared/cover-size";
-import { EMPTY, type Answerable, type LineDuel, type LineState } from "@choosy/shared/duel-line";
+import { drawn, EMPTY, isChosenHeard, type Answerable, type LineDuel, type LineState } from "@choosy/shared/duel-line";
 import { withPreviews } from "@choosy/shared/previews";
 import { previewFromDeezer } from "@/device/deezer-preview";
 import { player } from "@/device/player";
@@ -37,10 +37,18 @@ const contender = ({ id, title, artist, cover }: FirstSong): Contender => ({
   matches_played: 0,
 });
 
+/** All of them can be heard: when Deezer says nothing, the network has only just woken up. */
+async function heard(duel: LineDuel, tries = 3): Promise<LineDuel> {
+  const known = await withPreviews(duel, previewFromDeezer);
+  if (tries === 1 || known.track_a.track.preview_url || known.track_b.track.preview_url) return known;
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  return heard(duel, tries - 1);
+}
+
 /** The duels of the first opening: before an account, and before anything is asked of our server. They are not kept. */
 export class FirstLine implements Answerable {
   private state: LineState = EMPTY;
-  private duels: LineDuel[] = DUELS.map(([a, b], id) => ({ track_a: contender(a), track_b: contender(b), to: { playlist_id: 0 }, isPause: false, id }));
+  private duels: LineDuel[] = DUELS.map(([a, b], id) => ({ track_a: contender(a), track_b: contender(b), to: { playlist_id: 0 }, isPause: false, id, starts: drawn(), isAudible: false }));
   private listeners = new Set<() => void>();
   /** The albums of the songs chosen, the last one first. */
   readonly liked: number[] = [];
@@ -49,8 +57,8 @@ export class FirstLine implements Answerable {
     this.set({});
     this.duels.forEach((duel, i) => {
       void Promise.all([duel.track_a, duel.track_b].map(({ track }) => coverImage(track.cover_url!))).catch(() => undefined);
-      void withPreviews(duel, previewFromDeezer).then((audible) => {
-        this.duels = this.duels.map((d) => (d.id === i ? audible : d));
+      void heard(duel).then((known) => {
+        this.duels = this.duels.map((d) => (d.id === i ? { ...known, isAudible: true } : d));
         this.set({});
       });
     });
@@ -70,7 +78,7 @@ export class FirstLine implements Answerable {
   decide = (verdict: Verdict) => {
     const { duel, outcome } = this.state;
     if (!duel || outcome) return;
-    player.stop();
+    if (!isChosenHeard(player, duel, verdict)) player.stop();
     const side = verdict.startsWith("A") ? 0 : verdict.startsWith("B") ? 1 : null;
     if (side !== null) this.liked.unshift(DUELS[duel.id]![side].album);
     this.set({ outcome: { duel, key: String(duel.id), verdict, change: null, before: null, after: null } });
@@ -83,6 +91,7 @@ export class FirstLine implements Answerable {
   };
   goOn = () => {
     if (!this.state.outcome) return;
+    player.stop();
     this.duels = this.duels.slice(1);
     this.set({ outcome: null });
   };

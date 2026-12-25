@@ -2,7 +2,8 @@ import type { Playlist } from "@choosy/shared/api";
 import { recordOf } from "@choosy/shared/ranking";
 import { useRouter } from "expo-router";
 import { memo } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import Animated, { ZoomIn } from "react-native-reanimated";
 import { Cover } from "@/design/cover";
 import { Four } from "@/design/four";
 import { Held } from "@/design/held";
@@ -11,14 +12,24 @@ import { Shelf } from "@/design/part";
 import { Ring } from "@/design/progress";
 import { colors } from "@/design/theme";
 import { Words } from "@/design/words";
+import { keyOf, keyOfRanking, type Pick } from "@/music/coming";
 import { useEntryChoices } from "@/music/entry";
 import { stateOf } from "@/records/names";
 
 const RING = 74;
 const COVER = 60;
 
+interface RingsProps {
+  begun: Playlist[];
+  /** For someone new, what was picked and has no duel yet. */
+  waiting: Playlist[];
+  /** The same, still being added. */
+  coming: Pick[];
+  mixed: Playlist[];
+}
+
 /** What is left to finish, around its cover: a touch goes to its duels. First, a bit of everything. */
-export function Rings({ begun, mixed }: { begun: Playlist[]; mixed: Playlist[] }) {
+export function Rings({ begun, waiting, coming, mixed }: RingsProps) {
   const router = useRouter();
   return (
     <Shelf>
@@ -38,7 +49,27 @@ export function Rings({ begun, mixed }: { begun: Playlist[]; mixed: Playlist[] }
       {begun.map((playlist) => (
         <Begun key={playlist.playlist_id} playlist={playlist} />
       ))}
+      {/* Added, it takes its own place, without a jump. */}
+      {[...waiting.map((playlist) => ({ key: keyOfRanking(playlist), playlist })), ...coming.map((pick) => ({ key: keyOf(pick), pick }))].map((of, i) => (
+        <Animated.View key={of.key} entering={ZoomIn.delay(120 + i * 70).springify().damping(26).stiffness(260)}>
+          {"pick" in of ? <Coming pick={of.pick} /> : <Begun playlist={of.playlist} />}
+        </Animated.View>
+      ))}
     </Shelf>
+  );
+}
+
+function Coming({ pick: { title, cover } }: { pick: Pick }) {
+  return (
+    <View accessible accessibilityLabel={`${title}, being added`} accessibilityState={{ busy: true }} style={styles.ring}>
+      <Ring record={undefined} done={0} size={RING}>
+        <Cover url={cover ?? null} size={COVER} corner={COVER / 2} style={styles.pale} />
+        <ActivityIndicator color={colors.text} style={styles.wait} />
+      </Ring>
+      <Words quiet maxFontSizeMultiplier={1.2} numberOfLines={1} style={styles.name}>
+        {title}
+      </Words>
+    </View>
   );
 }
 
@@ -48,7 +79,7 @@ const Begun = memo(function Begun({ playlist }: { playlist: Playlist }) {
   return (
     <Held href={`/duel/${playlist.playlist_id}`} choices={choices} title={playlist.title} style={styles.ring}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${playlist.title}, ${stateOf(playlist)}`} style={({ pressed }) => pressed && styles.pressed}>
-        <Ring record={record} done={Math.max(0.04, progress)} size={RING}>
+        <Ring record={record} done={playlist.nb_comparisons === 0 ? 0 : Math.max(0.04, progress)} size={RING}>
           <Cover url={playlist.picture_med} size={COVER} corner={COVER / 2} />
         </Ring>
         <Words maxFontSizeMultiplier={1.2} numberOfLines={1} style={styles.name}>
@@ -61,6 +92,8 @@ const Begun = memo(function Begun({ playlist }: { playlist: Playlist }) {
 
 const styles = StyleSheet.create({
   ring: { width: RING },
+  pale: { opacity: 0.35 },
+  wait: { position: "absolute" },
   pressed: { transform: [{ scale: 0.94 }] },
   sign: { position: "absolute", width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: colors.page },
   name: { fontSize: 13, lineHeight: 17, paddingTop: 6, textAlign: "center" },

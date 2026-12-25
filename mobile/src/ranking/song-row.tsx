@@ -22,6 +22,8 @@ interface SongRowProps {
   isMixed: boolean;
   /** Far ahead of the others. */
   isAhead?: boolean;
+  /** Its rating, for those who asked for it. */
+  figure?: string;
   /** Under the finger, on the chart. */
   isLit?: boolean;
   onMore?: (row: { track: Track }) => void;
@@ -31,7 +33,7 @@ interface SongRowProps {
 export const SONG = { alone: 54, mixed: 62 };
 
 /** A song of a ranking. A touch plays it, or stops it. */
-export const SongRow = memo(function SongRow({ row, place, up, color, isMixed, isAhead = false, isLit = false, onMore }: SongRowProps) {
+export const SongRow = memo(function SongRow({ row, place, up, color, isMixed, isAhead = false, figure, isLit = false, onMore }: SongRowProps) {
   const { track } = row;
   const status = usePreviewStatus(track.track_id);
   const isHeard = status === "playing" || status === "loading";
@@ -41,7 +43,7 @@ export const SongRow = memo(function SongRow({ row, place, up, color, isMixed, i
     <View style={[styles.row, { minHeight: isMixed ? SONG.mixed : SONG.alone }, isLit && styles.lit, !onMore && styles.alone]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={[place && `${place}.`, track.title, under, up !== undefined && comparedWith(up)].filter(Boolean).join(" ")}
+        accessibilityLabel={[place && `${place}.`, track.title, under, up !== undefined && comparedWith(up), figure && `Rating: ${figure}`].filter(Boolean).join(" ")}
         accessibilityHint={isHeard ? "Stops it" : "Plays it"}
         accessibilityState={{ selected: isHeard }}
         onPress={() => {
@@ -70,6 +72,11 @@ export const SongRow = memo(function SongRow({ row, place, up, color, isMixed, i
           )}
         </View>
         {isHeard && <Bars color={colors.lilac} />}
+        {figure !== undefined && (
+          <Words maxFontSizeMultiplier={1.2} style={styles.figure}>
+            {figure}
+          </Words>
+        )}
       </Pressable>
       {onMore && (
         <Pressable accessibilityRole="button" accessibilityLabel={`More on ${track.title}`} onPress={() => onMore(row)} style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
@@ -116,6 +123,7 @@ const styles = StyleSheet.create({
   first: { fontWeight: "700", color: colors.text },
   by: { flexDirection: "row", alignItems: "center", gap: 1 },
   moved: { fontSize: 13, lineHeight: 16, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  figure: { fontSize: 15.5, fontWeight: "600", color: colors.quiet, fontVariant: ["tabular-nums"], textAlign: "right" },
   name: { flex: 1, minWidth: 0 },
   title: { lineHeight: 22 },
   heard: { color: colors.heard },

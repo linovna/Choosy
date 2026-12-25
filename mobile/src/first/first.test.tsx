@@ -1,5 +1,6 @@
 import { api, session, type Playlist } from "@choosy/shared/api";
 import { FIRST_ALBUMS } from "@choosy/shared/first-albums";
+import { playlistsQuery } from "@choosy/shared/queries";
 import { act, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { inApp } from "@/test/in-app";
 import Account from "@/app/account";
@@ -18,7 +19,7 @@ jest.mock("@/ranking/over-time", () => ({ FIVE: [], OverTime: () => null }));
 jest.mock("@/ranking/track-by-track", () => ({ TrackByTrack: () => null }));
 jest.mock("@/duel/covers", () => ({ coverImage: async () => null }));
 jest.mock("@/device/deezer-preview", () => ({ previewFromDeezer: async () => null }));
-jest.mock("@/device/player", () => ({ player: { toggle: jest.fn(), stop: jest.fn() }, usePlayingTrackId: () => null, usePreviewStatus: () => "idle", releaseSound: jest.fn() }));
+jest.mock("@/device/player", () => ({ player: { toggle: jest.fn(), stop: jest.fn(), getPlayingTrackId: () => null }, usePlayingTrackId: () => null, usePreviewStatus: () => "idle", useSound: jest.fn() }));
 jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn() } }));
 const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn() };
 let mockParams: Record<string, string> = {};
@@ -49,17 +50,29 @@ test("the first duels go by themselves, and remember the albums of what was pref
   expect(line.liked).toHaveLength(1);
 });
 
-test("whoever picks albums becomes a guest, and plays the first one while the others are added", async () => {
+test("whoever picks albums becomes a guest, and arrives on Home with the first one while the others are added", async () => {
   jest.spyOn(api, "startAsGuest").mockResolvedValue({ access_token: "guest" } as never);
   const bring = jest.spyOn(api, "importPlaylist").mockResolvedValueOnce(report(1)).mockResolvedValueOnce(report(2));
   await inApp(<ByHeart />);
   const [first, second] = screen.getAllByRole("checkbox");
   await userEvent.press(first!);
   await userEvent.press(second!);
-  await userEvent.press(screen.getByRole("button", { name: "Start ranking (2)" }));
-  await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/duel/[id]", params: { id: 1 } }));
+  await userEvent.press(screen.getByRole("button", { name: "Add to my music (2)" }));
+  await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith("/"));
+  expect(mockRouter.push).not.toHaveBeenCalled();
   expect(session.get()).toBe("guest");
   await waitFor(() => expect(bring).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(queries.getQueryData(playlistsQuery.queryKey)?.map((p) => p.playlist_id)).toEqual([1, 2]));
+});
+
+test("whoever already has music opens the first duel of what they add", async () => {
+  session.set("a-token");
+  queries.setQueryData(playlistsQuery.queryKey, [playlist(9)]);
+  jest.spyOn(api, "importPlaylist").mockResolvedValue(report(1));
+  await inApp(<ByHeart />);
+  await userEvent.press(screen.getAllByRole("checkbox")[0]!);
+  await userEvent.press(screen.getByRole("button", { name: "Start ranking (1)" }));
+  await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/duel/[id]", params: { id: 1 } }));
 });
 
 test("one field finds my music, the people, then the albums, each only once", async () => {

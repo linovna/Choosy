@@ -9,7 +9,7 @@ import { SITE } from "@/device/site";
 import { inviteIn } from "@/invite/link";
 import { pendingInvite } from "@/invite/pending";
 
-jest.mock("@/device/player", () => ({ player: { toggle: jest.fn(), stop: jest.fn() }, usePreviewStatus: () => "idle", releaseSound: jest.fn() }));
+jest.mock("@/device/player", () => ({ player: { toggle: jest.fn(), stop: jest.fn() }, usePreviewStatus: () => "idle", useSound: jest.fn() }));
 jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn(), win: jest.fn() } }));
 jest.mock("@/mascot/eyes", () => ({ Eyes: () => null }));
 const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn(), canGoBack: () => false };

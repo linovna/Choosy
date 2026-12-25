@@ -36,16 +36,29 @@ function setUp(line: Matchup[] = Array.from({ length: 20 }, (_, i) => matchup(2 
   client.setQueryData(tracksQuery(7).queryKey, [song(1), song(2)] as RankedTrack[]);
   let kept: string | null = null;
   const store = { read: () => kept, write: (text: string) => void (kept = text) };
+  /** What the phone plays. */
+  const sound = { heard: null as number | null, tell: () => undefined as void };
+  const hear = (id: number) => {
+    sound.heard = id;
+    sound.tell();
+  };
   const tools: LineTools = {
     client,
     outbox: new Outbox(store),
-    player: { stop: vi.fn(), getPlayingTrackId: () => null, subscribe: () => () => undefined },
+    player: {
+      stop: vi.fn(() => void (sound.heard = null)),
+      getPlayingTrackId: () => sound.heard,
+      subscribe: (listener) => {
+        sound.tell = listener;
+        return () => undefined;
+      },
+    },
     prepareCover: vi.fn(async () => undefined),
     findPreview: async () => null,
     showError: vi.fn(),
   };
   const it = new DuelLine(rankingLine(7), tools);
-  return { it, tools, saved, asked, store, next, submit, undo, result, client };
+  return { it, tools, hear, sound, saved, asked, store, next, submit, undo, result, client };
 }
 
 beforeEach(() => vi.useFakeTimers());
@@ -252,4 +265,75 @@ test("one can wait for the last answers to be saved, but not for ever", async ()
   await box.emptied(500);
   expect(box.isEmpty).toBe(true);
   vi.useRealTimers();
+});
+
+test("the side heard first is told, and stays so when the answer is replaced or taken back", async () => {
+  const { it, hear, saved } = setUp();
+  it.open();
+  await settle();
+  hear(2);
+  hear(1);
+  it.decide("A");
+  await settle();
+  it.insist();
+  await settle();
+  expect(saved.map((body) => [body.result, body.first_heard])).toEqual([["A", "B"], ["A+", "B"]]);
+  it.undo();
+  hear(1);
+  it.decide("B");
+  await settle();
+  expect(saved.at(-1)).toMatchObject({ result: "B", first_heard: "B" });
+});
+
+test("the song chosen goes on during the result, the other one stops at once", async () => {
+  const { it, hear, sound } = setUp();
+  it.open();
+  await settle();
+  hear(1);
+  it.decide("A");
+  expect(sound.heard).toBe(1);
+  it.goOn();
+  expect(sound.heard).toBeNull();
+  hear(3);
+  it.decide("B");
+  expect(sound.heard).toBeNull();
+});
+
+test("the song that also starts the next duel is not cut between the two", async () => {
+  const random = vi.spyOn(Math, "random").mockReturnValue(0);
+  const { it, hear, sound } = setUp([matchup(1, 2), matchup(1, 3), matchup(4, 5)]);
+  it.open();
+  await settle();
+  hear(1);
+  it.decide("A");
+  it.goOn();
+  expect(sound.heard).toBe(1);
+  random.mockRestore();
+});
+
+test("a duel says when its songs can be heard, even when nothing was found for them", async () => {
+  const silent = matchup(1, 2);
+  silent.track_a.track.preview_url = null;
+  const { it, tools } = setUp([silent, matchup(3, 4), matchup(5, 6)]);
+  let answer: (url: string | null) => void = () => undefined;
+  tools.findPreview = () => new Promise((resolve) => (answer = resolve));
+  it.open();
+  await settle();
+  expect(it.get().duel!.isAudible).toBe(false);
+  answer(null);
+  await settle();
+  expect(it.get().duel!.isAudible).toBe(true);
+});
+
+test("much better tells what changed since before both answers", async () => {
+  const { it, submit, result } = setUp();
+  submit.mockImplementationOnce(async () => ({ ...result(1, "A"), rating_a_before: 800, rating_a_after: 820 }));
+  submit.mockImplementationOnce(async () => ({ ...result(2, "A+"), rating_a_before: 810, rating_a_after: 840 }));
+  it.open();
+  await settle();
+  it.decide("A");
+  await settle();
+  it.insist();
+  await settle();
+  expect(it.get().answers[0]!.change).toMatchObject({ rating_a_before: 800, rating_a_after: 840 });
 });

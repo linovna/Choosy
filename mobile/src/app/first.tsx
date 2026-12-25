@@ -1,14 +1,15 @@
 import { useLine } from "@choosy/shared/duel-line";
-import { useRouter } from "expo-router";
+import { useIsFocused, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Haze } from "@/design/haze";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
-import { releaseSound } from "@/device/player";
+import { useSound } from "@/device/player";
 import { useAnswers } from "@/duel/answers";
 import { Deck } from "@/duel/deck";
+import { useMusic } from "@/duel/music";
 import { useCardSize } from "@/duel/screen";
 import { FirstLine } from "@/first/first-line";
 
@@ -22,10 +23,11 @@ export default function First() {
   const { choose, insist } = useAnswers(line);
   const [hasChosen, setHasChosen] = useState(false);
 
-  useEffect(() => releaseSound, []);
+  const isFocused = useIsFocused();
+  useSound(isFocused);
+  useMusic(line, isFocused);
   useEffect(() => {
     if (duel) return;
-    releaseSound();
     router.push({ pathname: "/by-heart", params: { liked: line.liked.join() } });
     // Ready again for whoever comes back.
     const timer = setTimeout(() => setLine(new FirstLine()), 600);

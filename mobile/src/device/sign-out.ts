@@ -4,6 +4,7 @@ import { outbox } from "@/device/outbox";
 import { player } from "@/device/player";
 import { persister, queries } from "@/device/queries";
 import { forgetRecent } from "@/device/recent";
+import { willCome } from "@/music/coming";
 
 /** The preview stops with the session, and nothing of an account stays on the phone for the next one. */
 export function signOut() {
@@ -19,6 +20,7 @@ export function enter(token: string) {
   outbox.clear();
   silence();
   forgetRecent();
+  willCome([]);
   session.set(token);
   queries.getMutationCache().clear();
   queries.removeQueries({ type: "inactive" });
@@ -30,5 +32,6 @@ session.subscribe(() => {
   if (session.get() !== null) return;
   queries.clear();
   forgetRecent();
+  willCome([]);
   void persister.removeClient();
 });

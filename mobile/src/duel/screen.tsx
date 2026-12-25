@@ -1,5 +1,6 @@
+import type { Playlist } from "@choosy/shared/api";
 import { useLine, type DuelLine, type LineAnswer } from "@choosy/shared/duel-line";
-import { useRouter } from "expo-router";
+import { useIsFocused, useRouter } from "expo-router";
 import { useEffect, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -10,18 +11,21 @@ import { Button } from "@/design/button";
 import { GlassButtons } from "@/design/glass";
 import { Haze } from "@/design/haze";
 import { Icon, type IconName } from "@/design/icon";
-import { spring } from "@/design/theme";
+import { colors, spring } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
-import { releaseSound } from "@/device/player";
+import { useSound } from "@/device/player";
 import { useAnswers } from "@/duel/answers";
 import { Deck } from "@/duel/deck";
 import { GOAL_HEIGHT } from "@/duel/goal";
+import { useMusic } from "@/duel/music";
 
 /** A swipe down on the top of this many points leaves. */
 const LEAVES = 90;
 
 const HEAD = 56;
+/** What is touched at the top of the duels goes on above its words. */
+export const UPPER = { paddingTop: 22, marginTop: -22 };
 /** Under the card: what it changed, and the other answers. */
 const REST = 240;
 
@@ -37,7 +41,7 @@ interface ScreenProps {
   line: DuelLine;
   title: ReactNode;
   /** One quiet line under the title. Until one has chosen once, how to do it is there instead. */
-  about?: string | null;
+  about?: ReactNode;
   /** Under the card. `outcome`: the answer whose result is on screen. */
   under: (outcome: LineAnswer | null) => ReactNode;
   hasArtists: boolean;
@@ -55,13 +59,11 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, over 
   const { duel, outcome, answers, isPaused, error } = useLine(line);
   const { knows, choose, insist } = useAnswers(line);
 
-  useEffect(() => {
-    const close = line.open();
-    return () => {
-      close();
-      releaseSound();
-    };
-  }, [line]);
+  // Under another screen, such as the ranking it opens, it waits as it is.
+  const isFocused = useIsFocused();
+  useSound(isFocused);
+  useEffect(() => (isFocused ? line.open() : undefined), [isFocused, line]);
+  useMusic(line, isFocused && !over);
 
   const pulled = useSharedValue(0);
   const pull = Gesture.Pan()
@@ -75,6 +77,7 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, over 
   const place = useAnimatedStyle(() => ({ transform: [{ translateY: pulled.value }] }));
 
   const waits = !duel && !error;
+  const second = knows ? about : "Tap to listen, swipe to choose";
   return (
     <Animated.View style={[styles.all, place]}>
       <Haze url={cover} />
@@ -110,10 +113,12 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, over 
           <GlassButtons buttons={[{ icon: "down", label: "Back", onPress: router.back }]} />
           <View style={styles.names}>
             {title}
-            {!!(knows ? about : true) && (
+            {typeof second === "string" ? (
               <Words kind="small" quiet numberOfLines={1}>
-                {knows ? about : "Tap to listen, swipe to choose"}
+                {second}
               </Words>
+            ) : (
+              second
             )}
           </View>
           <View style={styles.balance} />
@@ -122,6 +127,25 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, over 
       </View>
       {over}
     </Animated.View>
+  );
+}
+
+/** The name of what a duel comes from: a touch opens its ranking, and one comes back to the same duel. `isUnder`: another button. */
+export function RankingName({ playlist: { playlist_id: id, title }, isUnder = false }: { playlist: Pick<Playlist, "playlist_id" | "title">; isUnder?: boolean }) {
+  const router = useRouter();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityHint="Opens its ranking"
+      onPress={() => router.push({ pathname: "/ranking/[id]", params: { id } })}
+      style={({ pressed }) => [styles.opens, isUnder ? styles.lower : styles.upper, pressed && styles.dim]}
+    >
+      <Words kind={isUnder ? "small" : "strong"} quiet={isUnder} numberOfLines={1} style={styles.shrinks}>
+        {isUnder ? `From ${title}` : title}
+      </Words>
+      <Icon name="next" size={isUnder ? 13 : 15} width={2.4} color={colors.quiet} />
+    </Pressable>
   );
 }
 
@@ -158,6 +182,12 @@ const styles = StyleSheet.create({
   strip: { position: "absolute", top: 0, left: 0, right: 0, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   names: { flex: 1, alignItems: "center", paddingHorizontal: 6 },
   balance: { width: 44 },
+  opens: { flexDirection: "row", alignItems: "center", gap: 3, maxWidth: "100%", paddingHorizontal: 10 },
+  // Two names one over the other: the place that a finger needs is above the first one and under the second one.
+  upper: UPPER,
+  lower: { paddingTop: 2, paddingBottom: 23, marginBottom: -23 },
+  shrinks: { flexShrink: 1 },
+  dim: { opacity: 0.6 },
   low: { position: "absolute", left: 0, right: 0, flexDirection: "row", justifyContent: "center", gap: 28 },
   answer: { width: 88, alignItems: "center", gap: 5 },
   off: { opacity: 0.35 },

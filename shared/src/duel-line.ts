@@ -5,6 +5,7 @@ import type { Destination, Outbox } from "./outbox";
 import { withPreviews } from "./previews";
 import { finalQuery, playlistQuery, playlistsQuery, tracksQuery } from "./queries";
 import { duelsLeft, RECORD_NAMES, recordOf } from "./ranking";
+import { sinceBefore } from "./ranking-move";
 import { prepareCovers, type DuelTools } from "./use-duel";
 
 /** How many duels wait behind the one on screen. */
@@ -12,10 +13,21 @@ const READY = 2;
 /** So near a record, in duels, a pause waits for it. */
 const NEAR_RECORD = 4;
 
-/** `isPause`: enough for now. Something else is suggested before this duel. `id`: a pair may come back, as another duel. */
-export type LineDuel = Pair & { to: Destination; isPause: boolean; id: number };
+export type LineDuel = Pair & {
+  to: Destination;
+  /** Enough for now. Something else is suggested before this duel. */
+  isPause: boolean;
+  /** A pair may come back, as another duel. */
+  id: number;
+  /** The song that plays by itself: 0 for the left one. Drawn, since the one heard first may have an advantage (docs/ranking/answers.md). */
+  starts: 0 | 1;
+  /** Which of its songs can be heard is known. */
+  isAudible: boolean;
+};
 
-type Found = Omit<LineDuel, "id">;
+type Found = Omit<LineDuel, "id" | "starts" | "isAudible">;
+/** One of the two songs, at random. */
+export const drawn = () => (Math.random() < 0.5 ? 0 : 1);
 let found = 0;
 /** One line at a time asks for duels and hears the answers leave. */
 let onScreen: DuelLine | null = null;
@@ -88,7 +100,8 @@ export class DuelLine {
   private isAsking = false;
   /** One asks to go on: the pause of this duel is over. */
   private accepted = new WeakSet<LineDuel>();
-  private firstHeard: "A" | "B" | undefined;
+  /** The side heard first, by duel: one that undo brings back was already heard. */
+  private firstHeard = new Map<number, "A" | "B">();
   private ends: (() => void)[] = [];
   private retry: ReturnType<typeof setTimeout> | undefined;
 
@@ -132,7 +145,8 @@ export class DuelLine {
       player.subscribe(() => {
         const { duel } = this.state;
         const playing = player.getPlayingTrackId();
-        if (duel && playing !== null) this.firstHeard ??= playing === duel.track_a.track.track_id ? "A" : playing === duel.track_b.track.track_id ? "B" : undefined;
+        const side = playing === duel?.track_a.track.track_id ? "A" : playing === duel?.track_b.track.track_id ? "B" : undefined;
+        if (duel && side && !this.firstHeard.has(duel.id)) this.firstHeard.set(duel.id, side);
       }),
     ];
     this.goesOn = goOn;
@@ -172,23 +186,29 @@ export class DuelLine {
   }
 
   private add(next: Found, isFirst = false) {
-    const duel = { ...next, id: found++ };
+    const duel: LineDuel = { ...next, id: found++, starts: drawn(), isAudible: !!next.track_a.track.preview_url && !!next.track_b.track.preview_url };
     if (this.goesOn) this.accepted.add(duel);
     this.goesOn = false;
     if (isFirst) this.duels.unshift(duel);
     else this.duels.push(duel);
     void prepareCovers(duel, this.tools.prepareCover).catch(() => undefined);
-    // Asked before one wants to listen.
+    this.findPreviews(duel);
+    this.set({ error: null });
+  }
+
+  /** Asked before its turn comes to be heard. */
+  private findPreviews(duel: LineDuel) {
+    if (duel.isAudible) return;
     void withPreviews(duel, this.tools.findPreview)
-      .then((audible) => {
+      .catch(() => duel)
+      .then((known) => {
         const at = this.duels.indexOf(duel);
-        if (at < 0 || audible.track_a === duel.track_a && audible.track_b === duel.track_b) return;
+        if (at < 0) return;
+        const audible = { ...known, isAudible: true };
         if (this.accepted.has(duel)) this.accepted.add(audible);
         this.duels[at] = audible;
         this.set({});
-      })
-      .catch(() => undefined);
-    this.set({ error: null });
+      });
   }
 
   /** Asks for what is missing. While answers are leaving, the next duels come with them. */
@@ -228,9 +248,8 @@ export class DuelLine {
     const { duel, outcome, isPaused } = this.state;
     if (!duel || outcome || isPaused) return;
     const { player, outbox } = this.tools;
-    player.stop();
-    const answer = { to: duel.to, track_a_id: duel.track_a.track.track_id, track_b_id: duel.track_b.track.track_id, result: verdict, first_heard: this.firstHeard };
-    this.firstHeard = undefined;
+    if (!isChosenHeard(player, duel, verdict)) player.stop();
+    const answer = { to: duel.to, track_a_id: duel.track_a.track.track_id, track_b_id: duel.track_b.track.track_id, result: verdict, first_heard: this.firstHeard.get(duel.id) };
     // Before the key is known, the answer may leave: what the line has must be right by then.
     const given: LineAnswer = { duel, key: "", verdict, change: null, before: null, after: null };
     this.state = { ...this.state, outcome: given };
@@ -245,7 +264,7 @@ export class DuelLine {
     const strong = outcome?.verdict === "A" ? "A+" : outcome?.verdict === "B" ? "B+" : null;
     if (!outcome || !strong) return false;
     const { duel } = outcome;
-    const answer = { to: duel.to, track_a_id: duel.track_a.track.track_id, track_b_id: duel.track_b.track.track_id, result: strong } as const;
+    const answer = { to: duel.to, track_a_id: duel.track_a.track.track_id, track_b_id: duel.track_b.track.track_id, result: strong, first_heard: this.firstHeard.get(duel.id) } as const;
     const key = this.tools.outbox.change(outcome.key, strong, answer);
     this.replace(outcome.key, { key, verdict: strong });
     return true;
@@ -262,6 +281,11 @@ export class DuelLine {
       const others = this.duels.filter((duel) => !asText(duel).split("-").some((id) => skipped.has(id)));
       if (others.length > 0) this.duels = others;
     }
+    // The song that is heard may be the one that starts the next duel: it goes on.
+    const { player } = this.tools;
+    const [next] = this.duels;
+    const goesOn = next && !next.isPause && player.getPlayingTrackId() === (next.starts ? next.track_b : next.track_a).track.track_id;
+    if (!goesOn) player.stop();
     this.set({ outcome: null });
     void this.fill();
   };
@@ -273,7 +297,11 @@ export class DuelLine {
     this.tools.player.stop();
     this.tools.outbox.undo(last.key, last.duel.to);
     if (this.state.outcome) this.duels.shift();
-    this.duels.unshift({ ...last.duel, isPause: false, id: found++ });
+    const duel = { ...last.duel, isPause: false, id: found++ };
+    const heard = this.firstHeard.get(last.duel.id);
+    if (heard) this.firstHeard.set(duel.id, heard);
+    this.duels.unshift(duel);
+    this.findPreviews(duel);
     this.showUndone(last);
     this.set({ outcome: null, answers: this.state.answers.slice(0, -1), won: null });
     return last;
@@ -298,8 +326,9 @@ export class DuelLine {
 
   private saved: NonNullable<Parameters<Outbox["subscribe"]>[0]["saved"]> = (key, result, { to }) => {
     const { client } = this.tools;
-    const { next, ...change } = result;
+    const { next, ...changed } = result;
     const answer = this.state.answers.find((a) => a.key === key);
+    const change = answer?.change ? sinceFirst(answer.change, changed) : changed;
     if (to !== "final") {
       const { nb_comparisons, placement_progress, nb_rounds, record_progress } = result as MatchupResult;
       const before = answer?.before ?? client.getQueryData(playlistQuery(to.playlist_id).queryKey) ?? null;
@@ -329,6 +358,16 @@ export class DuelLine {
     this.tools.showError(error.message);
     void this.fill();
   };
+}
+
+/** The song chosen goes on while its result shows; the other one stops at once. */
+export const isChosenHeard = (player: Pick<LineTools["player"], "getPlayingTrackId">, { track_a, track_b }: Pair, verdict: Verdict) =>
+  player.getPlayingTrackId() === (verdict.startsWith("A") ? track_a : verdict.startsWith("B") ? track_b : undefined)?.track.track_id;
+
+/** What an answer changed when it took the place of the `first` one, since before both. */
+function sinceFirst(first: Change, change: Change): Change {
+  const { rating_a_before, rating_b_before, move } = first;
+  return { ...change, rating_a_before, rating_b_before, move: change.move && move ? sinceBefore(move, change.move) : change.move };
 }
 
 /** On every page that shows them, without asking for them again. */

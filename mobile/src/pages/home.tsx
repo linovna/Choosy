@@ -4,6 +4,7 @@ import { forYou } from "@choosy/shared/for-you";
 import { musicOf } from "@choosy/shared/mix";
 import { begunOf, nextUp } from "@choosy/shared/next-up";
 import { clearestQuery, finalQuery, friendActivityInMineQuery, inviteNewsQuery, playlistsQuery, toRankQuery, useMe } from "@choosy/shared/queries";
+import { recordOf } from "@choosy/shared/ranking";
 import { albumOfTheWeek } from "@choosy/shared/weekly-album";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
@@ -22,6 +23,7 @@ import { Mixes } from "@/home/mixes";
 import { NextDuel } from "@/home/next-duel";
 import { Rings } from "@/home/rings";
 import { Weekly } from "@/home/weekly";
+import { useComing } from "@/music/coming";
 import { Page } from "@/pages/page";
 import { useIsShown } from "@/pages/pager";
 
@@ -54,13 +56,22 @@ export function Home() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const begun = useMemo(() => begunOf(playlists ?? [], doses.isResting), [playlists, isShown]);
   // With nothing under way, something that still waits for its first duel.
-  const next = [...begun, ...nextUp(playlists ?? [], found?.to_start ?? [], doses.isResting).untouched].find((p) => p !== ofTheWeek && !doses.isResting(p.playlist_id));
+  const others = [...begun, ...nextUp(playlists ?? [], found?.to_start ?? [], doses.isResting).untouched].find((p) => p !== ofTheWeek && !doses.isResting(p.playlist_id));
+  // Until the first record, what was picked waits next to what is begun, and the first duel comes before anything else. The first
+  // one picked stays the next one while the others are being added.
+  const isNew = playlists !== undefined && !playlists.some((p) => p.role !== "owner" || recordOf(p).record);
+  const waiting = isNew ? playlists.filter((p) => p.nb_comparisons === 0 && p.nb_tracks >= 2).sort((a, b) => a.playlist_id - b.playlist_id) : [];
+  const coming = useComing();
+  const next = isNew ? (begun.find((p) => !doses.isResting(p.playlist_id)) ?? waiting[0]) : others;
   const picks = useMemo(() => forYou(playlists ?? [], found?.albums ?? [], FIRST_ALBUMS).filter((p) => p.album_id !== album.id), [playlists, found, album]);
-  const mixed = musicOf("classic", playlists ?? []);
+  const mixed = isNew && !hasBegun ? [] : musicOf("classic", playlists ?? []);
+  const hasRings = begun.length + waiting.length + coming.length + mixed.length > 0;
+  const duel = next && <NextDuel key={next.playlist_id} playlist={next} isFirst={!hasBegun} />;
   return (
     <Page onRefresh={refresh} isRefreshing={isRefreshing}>
-      {(begun.length > 0 || mixed.length > 0) && <Rings begun={begun.slice(0, MAX_RINGS)} mixed={mixed} />}
-      <View style={begun.length > 0 || mixed.length > 0 ? styles.afterRings : styles.first}>
+      {hasRings && <Rings begun={begun.slice(0, MAX_RINGS)} waiting={waiting.slice(0, MAX_RINGS)} coming={coming} mixed={mixed} />}
+      <View style={hasRings ? styles.afterRings : styles.first}>
+        {isNew && duel}
         {final && <FinalDoor final={final} />}
         {me && <Answered news={news} me={me} />}
         <Weekly album={album} mine={ofTheWeek} />
@@ -73,7 +84,7 @@ export function Home() {
           </View>
         </Part>
       )}
-      {next && <NextDuel key={next.playlist_id} playlist={next} />}
+      {!isNew && duel}
       <Mixes playlists={playlists ?? []} />
       <FromFriends lately={lately.filter((news) => news.kind !== "album" || news.deezer_id !== album.id)} playlists={playlists ?? []} />
       {playlists && <MightLike picks={picks} />}

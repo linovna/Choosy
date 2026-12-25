@@ -14,7 +14,7 @@ import { Climb, climbOf, Goal } from "@/duel/goal";
 import { lineOf } from "@/duel/lines";
 import { MixOver } from "@/duel/mix-over";
 import { RecordWon } from "@/duel/record-won";
-import { DuelScreen } from "@/duel/screen";
+import { DuelScreen, RankingName, UPPER } from "@/duel/screen";
 
 /** The mixes there is enough music for, as the last one that came says. */
 let open: MixKind[] = ["classic"];
@@ -74,25 +74,27 @@ export default function Mix() {
       key={kind}
       line={line}
       title={
-        <Menu
-          label={`Change mix: ${MIXES[kind].name}`}
-          choices={MIX_KINDS.map((name) => ({
-            title: MIXES[name].name,
-            detail: name === kind || known.includes(name) ? MIXES[name].about : "Not enough music for it now",
-            symbol: name === kind ? "checkmark" : undefined,
-            isOff: name !== kind && !known.includes(name),
-            onPress: () => setKind(name),
-          }))}
-        >
-          <View style={styles.title}>
-            <Words kind="strong" numberOfLines={1}>
-              {MIXES[kind].name}
-            </Words>
-            <Icon name="down" size={16} width={2.4} />
-          </View>
-        </Menu>
+        <View style={styles.menu}>
+          <Menu
+            label={`Change mix: ${MIXES[kind].name}`}
+            choices={MIX_KINDS.map((name) => ({
+              title: MIXES[name].name,
+              detail: name === kind || known.includes(name) ? MIXES[name].about : "Not enough music for it now",
+              symbol: name === kind ? "checkmark" : undefined,
+              isOff: name !== kind && !known.includes(name),
+              onPress: () => setKind(name),
+            }))}
+          >
+            <View style={styles.title}>
+              <Words kind="strong" numberOfLines={1}>
+                {MIXES[kind].name}
+              </Words>
+              <Icon name="down" size={16} width={2.4} />
+            </View>
+          </Menu>
+        </View>
       }
-      about={playlist && `From ${playlist.title}`}
+      about={playlist && <RankingName playlist={playlist} isUnder />}
       under={(answer) => {
         const climb = answer && climbOf(answer);
         return climb ? <Climb key={answer.duel.id} {...climb} /> : <Goal words={`${count} of ${MIX_DUELS}`} done={Math.min(1, count / MIX_DUELS)} />;
@@ -104,4 +106,5 @@ export default function Mix() {
   );
 }
 
-const styles = StyleSheet.create({ title: { flexDirection: "row", alignItems: "center", gap: 4 } });
+const { marginTop, ...room } = UPPER;
+const styles = StyleSheet.create({ menu: { marginTop }, title: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, ...room } });

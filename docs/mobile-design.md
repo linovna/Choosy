@@ -122,7 +122,8 @@ The duel has no place at the bottom: it takes the whole screen, over any of the 
 ## What changes the most
 
 **Home.** The rings of the rankings begun stay at the very top, as stories do. Right under them, the final, when there is something to play: the first one, one left halfway, or new songs that want a place in the five. It is rare, so it goes before the rest: the covers of its songs, one question, one button. Otherwise it is not there, and I play it again from my page. Then someone who answered me, to reveal. Then, large, the album of the week: the same for everyone, a rendezvous rather than a suggestion. It says which friends ranked it; once mine is
-ranked, it puts my favourite next to everyone's and leads to what everyone thinks. Under it, "Your next duel" on the music closest to its next record, or on one that waits for its first duel when nothing is under way: the same card in small, still square, with how far the record is beside it. The first answer counts, and the rest goes on over the whole screen. Then the [mixes](#what-changes-the-most), what friends just ranked, albums that I might like and a favourite that stands out. A part with nothing to say is not there. Without any music, a way to pick some comes after the album of the week. To
+ranked, it puts my favourite next to everyone's and leads to what everyone thinks. Under it, "Your next duel" on the music closest to its next record, or on one that waits for its first duel when nothing is under way: the same card in small, still square, with how far the record is beside it. The first answer counts, and the rest goes on over the whole screen. Then the [mixes](#what-changes-the-most), what friends just ranked, albums that I might like and a favourite that stands out. A part with nothing to say is not there. Without any music, a way to pick some comes after the album of the week. Until
+the first record, what was picked waits in the rings, next to what is begun, and the duel comes right under them, before the rest: see [the first minute](#what-changes-the-most). To
 decide: an album of the day instead, drawn as a case of its own. Earlier directions, [a poster, a
 shelf and a page of the day](mobile/home.html), were set aside.
 
@@ -144,8 +145,14 @@ Lino's rule: a touch plays, a swipe chooses.
 | move up or down | nothing in the duel; scrolls Home |
 | pull the top strip down, or its arrow | leaves |
 
-On Home, the small card is swiped in the same way; a swipe anywhere else on the page still goes to the next one. With VoiceOver, a cover offers "Play" and "Choose" apart. The next duel waits in
-silence, even once a song was heard: only a touch plays.
+On Home, the small card is swiped in the same way; a swipe anywhere else on the page still goes to the next one. With VoiceOver, a cover offers "Play" and "Choose" apart.
+
+**The duels are played in music.** One of the two songs starts by itself, with the first duel and with each one after it, in a mix, in the final and in the very first duels too. The side is drawn, since [the song heard first may have an advantage](ranking/answers.md). When it ends, the
+other one plays, back and forth. The song chosen goes on while its result shows, the other one stops at once; the next duel then brings its own, loaded ahead. A touch on the cover that plays stops it, and the next duels stay silent until a cover is touched again: headphones unplugged
+or a call count as that touch. A new session, an hour later, plays again. A song without an excerpt leaves its turn to the other one. Nothing starts by itself on the small card of Home, which nobody asked for, nor with VoiceOver, whose voice it would cover.
+
+The name of the album or of the playlist, at the top, opens its ranking: a small arrow says so. It comes over the duel as a card, pulled down to find the same duel again, and its "Keep ranking" goes back there too rather than opening the duels once more. In a mix, the title keeps its list, and the
+name under it opens the ranking. The first duels and the final have no such name.
 
 "Much better" is felt in the cover itself: it is struck, rings of light leave the finger like the grooves of a record, and the title jumps.
 
@@ -198,8 +205,11 @@ the lines into covers, three to a row and close to each other, with the bar on t
 **The eyes.** On a phone they come only when they have something to say, and leave: at the pause, on the link of a friend, on a page with nothing yet. Never on an answer, which comes too often. The [mascot](brand/mascot.md#intention) is
 a presence that must never be in the way; the site has room for that at all times, a phone has not, and eyes that are always there are no longer seen. The icon of the app already says whose it is.
 
-**The sound.** On a phone it is never sure. The app does not cut the music that someone is already listening to before they ask to hear a preview, says nothing in silent mode unless a preview is touched,
-and stops when headphones are unplugged or a call comes. A duel must be as good without any sound: the title, then the cover, are enough to remember a song one loves.
+**The sound.** On a phone it is never sure. Opening the app cuts nothing: the music of another app stops with the first duel, or the first preview touched, once, and comes back when one leaves. In silent mode, what starts by itself says nothing, and a preview that is touched is heard. A song
+never starts nor stops dead, two are never heard together, and it stops when headphones are unplugged, when a call comes and when one leaves the screen. A duel must be as good without any sound: the title, then the cover, are enough to remember a song one loves.
+
+**Show the numbers.** The app shows no rating, since the order says enough. For those who like figures, a switch in the settings, off at first, adds them: the rating at the right of each song in every ranking, that of the moment under the finger on the chart, and under each place in the sheet of a song.
+For everyone, whose ranking has no rating, it is how popular the song is out of ten, as on the site. After an answer, the line of the winner says how many places it went up and how many points it won: "↑ 2 +14", or "=" when it stays where it was. Never on the two cards before the choice. It is kept on the phone, not in the account.
 
 **A ranking**, the page of an album or a playlist. The cover at the top left with the ring of the progress and the record on its corner, its name large beside it, then in words what I have and what comes next. A touch takes [the record in the hand](#what-changes-the-most). "Keep ranking"
 stays at the bottom, under the thumb.
@@ -209,7 +219,7 @@ stays at the bottom, under the thumb.
 - **An album that friends rank too has a ranking of ours, by itself**: nobody is asked, since they already show me theirs. "Friends", next to mine, is one common ranking made from all our duels, as in a playlist ranked by several people, which says "Together" there: not an average of our rankings. [Each of us has one voice](ranking-rules.md#several-people), however many duels we play. A duel I play on the album counts in mine and in ours. Each one also keeps their own ranking, record and progress. It has its chart over time, as mine does: from the first of our duels to today, without a date nor who played which one, since friends never agreed to show when they play. A ranking counts in it from the same point as in [that of everyone](social-rules.md#common-ranking-of-an-album), two duels a song on average (`PODIUM_FROM`), mine included, and an answer still to reveal waits. A friend with fewer duels only has their face. A friend invited to an album joins once they rank it.
 - **Nothing to launch to compare.** On the ranking of someone else, an arrow under each rank says how many places the song is above or below where I have it, as in the charts. The line under the title says so, "Compared with me", and a touch on it changes whom, or takes the arrows away. The choice stays from one face to the next.
 - **At the top, no word for what the page already shows**: neither "playlist", nor how many duels are left before the next record, which the ring says, nor the names of those who rank it with me, whose faces are right under. A screen reader still hears how far the record is. This is for this page only: the lists keep these words.
-- **The songs**: rows of one size, whatever the place, since the order says enough, and the numbers of the first three are only bolder. A playlist shows the cover and the artist of each song; an album, whose songs share one cover, only their titles. No other column, unless two rankings are compared. A favourite that stands out
+- **The songs**: rows of one size, whatever the place, since the order says enough, and the numbers of the first three are only bolder. A playlist shows the cover and the artist of each song; an album, whose songs share one cover, only their titles. No other column, unless two rankings are compared or [the numbers](#what-changes-the-most) are shown. A favourite that stands out
   says "Far ahead of the others" under its name. The songs that no duel has met yet are at the end, without a number.
 - **The three dots of a song**: the place each of us gives it, the duels it won, and whether it is too close to another to be sure. The site joins the [tied songs](ranking-rules.md#tied-for-now) with a bracket; here it is a sentence, since the sign had to be explained.
 - **The chart** opens over the list, with the button beside the title, and the list follows the finger. "Over time" takes the ranking back to any moment, from the first duel; let go, it is today again. "Track by track" has the songs in the order of the album, with my ranking dotted behind that of someone else.
@@ -283,12 +293,13 @@ answers: a widget knows no swipe, and a touch by mistake would count. On the loc
 **The mix.** It is the first of the rings at the top of Home, made of my own covers: always at the same place, one touch. Lower on the page, each kind of mix has its covers in a row, so that one sees that there are several. Both are there from two rankings on. The duels start at once, each from another album, named under the title. The title opens the other kinds of mix, the same as [on
 the site](pages.md#mix). It ends on what it moved: how far each ranking is from its next record, and another mix.
 
-**The first minute.** Before there is anything to put on a home page, the app shows a duel between two songs that everyone knows: no welcome, no explanation, no account. After a few, it asks which albums one knows by heart, to touch, not to type. The
+**The first minute.** Before there is anything to put on a home page, the app shows a duel between two songs that everyone knows: no welcome, no explanation, no account. After a few, it asks which albums one knows by heart, to touch, not to type. One then arrives on Home, not in a duel: the albums picked are there, in the rings, those still being added pale until they are ready, each in its place, and "Your first duel" on the first one is the only thing to do. Music picked
+from Deezer arrives in the same way when there was none before; for whoever already has some, the first duel of what was added opens. The
 account is only offered when there is something to keep: on the first record, on Me, and in the settings. The first duels are only a taste: nothing keeps them, except the albums of the songs preferred, which come first on the wall.
 
 **Creating an account.** First the button of Apple, drawn by the phone, here and where one signs in: then only the name is missing, already filled with the one that Apple gives. Under it, the email, the password, then the name, one at a time. The account exists once the password is given, so that closing the last question loses nothing. Signing in from a guest's phone says in one sentence that what the guest ranked [comes along](social-rules.md#guests).
 
-**The settings.** Name and email, password, who sees my page, the networks, the people blocked, signing out, and deleting the account, which asks for the password, or for Apple when there is [none](social-rules.md#signing-in-with-apple). The margin of the ratings is a setting of the site only: the app shows no rating.
+**The settings.** Name and email, password, who sees my page, the networks, the people blocked, signing out, and deleting the account, which asks for the password, or for Apple when there is [none](social-rules.md#signing-in-with-apple). [Show the numbers](#what-changes-the-most) is there too, for guests as well. The margin of the ratings is a setting of the site only.
 
 ## What stays on the site
 

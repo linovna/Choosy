@@ -11,7 +11,8 @@ import { Icon } from "@/design/icon";
 import { colors } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
-import { useStartWith, type Pick } from "@/music/bring";
+import { isEmpty, useStartWith } from "@/music/bring";
+import { keyOf, type Pick } from "@/music/coming";
 
 export interface Pickable extends Pick {
   author: string | null;
@@ -22,7 +23,6 @@ export interface Pickable extends Pick {
 
 const COLUMNS = 3;
 const GAP = 3;
-const keyOf = ({ kind, id }: Pickable) => `${kind}/${id}`;
 
 interface PickWallProps {
   items: Pickable[];
@@ -36,7 +36,7 @@ interface PickWallProps {
   empty?: ReactElement;
 }
 
-/** Covers to touch, then one button that adds them all and starts. What is picked stays so while the wall shows something else. */
+/** Covers to touch, then one button that adds them all. What is picked stays so while the wall shows something else. */
 export function PickWall({ items, most, hasNames = false, header, footer, empty }: PickWallProps) {
   const width = useRoom();
   const inRoom = useInRoom();
@@ -45,6 +45,8 @@ export function PickWall({ items, most, hasNames = false, header, footer, empty 
   const start = useStartWith();
   const { reset, isPending, error } = start;
   const picked = useMemo(() => new Set(picks.map(keyOf)), [picks]);
+  // Someone new arrives on Home with them. Else the first duel opens.
+  const [isNew] = useState(isEmpty);
   const isFull = picks.length >= most;
   const size = (width - (COLUMNS - 1) * GAP) / COLUMNS;
 
@@ -86,7 +88,7 @@ export function PickWall({ items, most, hasNames = false, header, footer, empty 
           ) : (
             isFull && <Words style={styles.said}>That’s plenty to start with</Words>
           )}
-          <Button title={`Start ranking (${picks.length})`} isBusy={isPending} onPress={() => start.mutate(picks)} />
+          <Button title={`${isNew ? "Add to my music" : "Start ranking"} (${picks.length})`} isBusy={isPending} onPress={() => start.mutate(picks)} />
         </Foot>
       )}
     </>

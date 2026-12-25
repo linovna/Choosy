@@ -14,7 +14,7 @@ import { Pair } from "@/design/pair";
 import { soft, TITLE_FONT } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
-import { releaseSound } from "@/device/player";
+import { useSound } from "@/device/player";
 import { Stage } from "@/duel/stage";
 import { pendingInvite } from "@/invite/pending";
 import { goHome } from "@/pages/go-home";
@@ -42,7 +42,7 @@ export default function Reveal() {
   const compatibility = comparison?.compatibility;
   const score = compatibility ? Math.floor(compatibility.score * 100) : undefined;
   const [isTold, setTold] = useState(false);
-  useEffect(() => releaseSound, []);
+  useSound();
 
   // Asking for it is seeing it: the server no longer tells of it, and their ranking may be looked at.
   const isSeen = compatibility != null;

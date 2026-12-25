@@ -19,6 +19,7 @@ import { Row } from "@/design/row";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { useNotices } from "@/device/notices";
+import { showNumbers, useNumbers } from "@/device/numbers";
 import { signOut } from "@/device/sign-out";
 import { SITE } from "@/device/site";
 import { Over } from "@/pages/over";
@@ -33,6 +34,7 @@ const next = <Icon name="next" size={20} color={colors.quiet} />;
 
 export default function Settings() {
   const router = useRouter();
+  const hasNumbers = useNumbers();
   const asked = useMe();
   const me = asked.data;
   const { data: playlists } = useQuery(playlistsQuery);
@@ -76,6 +78,7 @@ export default function Settings() {
         </>
       )}
       <View style={styles.part}>
+        <OnOff title="Show the numbers" detail="The rating of each song, and what each duel changes." value={hasNumbers} onChange={showNumbers} />
         <Row title="How it works" detail="Where the ratings and the records come from" after={next} onPress={() => router.push("/how-it-works")} />
         <Row title="Privacy" detail="What Choosy keeps, and for how long" after={next} onPress={() => void Linking.openURL(`${SITE}/privacy`)} />
         {CONTACT !== "" && <Row title="Write to us" detail={CONTACT} after={next} onPress={() => void Linking.openURL(`mailto:${CONTACT}`)} />}

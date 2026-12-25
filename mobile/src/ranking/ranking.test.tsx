@@ -2,6 +2,7 @@ import { api, session, type Playlist, type RankedTrack } from "@choosy/shared/ap
 import { act, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { Alert } from "react-native";
 import { inApp } from "@/test/in-app";
+import { showNumbers } from "@/device/numbers";
 import Ranking from "@/app/ranking/[id]/index";
 import Song from "@/app/ranking/[id]/song";
 
@@ -9,10 +10,11 @@ jest.mock("@/design/menu", () => ({ Menu: require("@/test/no-native").OpenMenu }
 jest.mock("@/records/record", () => ({ Record: () => null }));
 jest.mock("@/ranking/over-time", () => ({ FIVE: [], OverTime: () => null }));
 jest.mock("@/ranking/track-by-track", () => ({ TrackByTrack: () => null }));
-jest.mock("@/device/player", () => ({ player: { toggle: jest.fn() }, usePlayingTrackId: () => null, usePreviewStatus: () => "idle", releaseSound: jest.fn() }));
+jest.mock("@/device/player", () => ({ player: { toggle: jest.fn() }, usePlayingTrackId: () => null, usePreviewStatus: () => "idle", useSound: jest.fn() }));
 jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn() } }));
-const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn() };
-jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({ id: "7", track: "2" }) }));
+const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() };
+let mockRoutes: { name: string; params?: object }[] = [];
+jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({ id: "7", track: "2" }), useNavigation: () => ({ getState: () => ({ routes: mockRoutes }) }) }));
 
 const song = (track_id: number, matches_played: number, more = {}) =>
   ({ track: { track_id, title: `Song ${track_id}`, artist: "Someone", preview_url: null, cover_url: null }, position: track_id, elo_rating: 1000 - track_id, matches_played, wins: 2, draws: 0, tie_group: null, one_in: null, ...more }) as unknown as RankedTrack;
@@ -44,6 +46,29 @@ test("the songs in my order, those without a duel apart, and the duels one touch
   expect(screen.getByRole("button", { name: "Song 2" })).toBeOnTheScreen();
   await userEvent.press(screen.getByRole("button", { name: "Keep ranking" }));
   expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/duel/[id]", params: { id: 7 } });
+});
+
+test("opened from its duels, it goes back to them", async () => {
+  mockRoutes = [{ name: "index" }, { name: "duel/[id]", params: { id: "7" } }, { name: "ranking/[id]/index" }];
+  mockRouter.push.mockClear();
+  await show({}, [song(1, 3)]);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Keep ranking" })).toBeOnTheScreen());
+  await userEvent.press(screen.getByRole("button", { name: "Keep ranking" }));
+  expect(mockRouter.dismissTo).toHaveBeenCalledWith({ pathname: "/duel/[id]", params: { id: 7 } });
+  expect(mockRouter.push).not.toHaveBeenCalled();
+  mockRoutes = [];
+});
+
+test("the ratings are only there for who asks for them", async () => {
+  await show({}, [song(3, 3), song(1, 3), song(2, 0)]);
+  await waitFor(() => expect(screen.getByRole("button", { name: "1. Song 3" })).toBeOnTheScreen());
+  expect(screen.queryByText("997")).toBeNull();
+  await act(async () => showNumbers(true));
+  expect(screen.getByText("997")).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "2. Song 1 Rating: 999" })).toBeOnTheScreen();
+  // Without a duel, it means nothing.
+  expect(screen.queryByText("998")).toBeNull();
+  await act(async () => showNumbers(false));
 });
 
 test("before the first duel, no place is given", async () => {

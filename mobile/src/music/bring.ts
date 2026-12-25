@@ -5,15 +5,11 @@ import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { say } from "@/design/message";
 import { queries } from "@/device/queries";
+import { came, willCome, type Pick } from "@/music/coming";
 import { goHome } from "@/pages/go-home";
 
-/** Something on Deezer that one wants to rank. */
-export interface Pick {
-  kind: Playlist["kind"];
-  /** On Deezer. */
-  id: number;
-  title: string;
-}
+/** Whether there is nothing of theirs to rank yet. Unknown, it comes to the same: Home is where one is sent. */
+export const isEmpty = () => !queries.getQueryData(playlistsQuery.queryKey)?.some((p) => p.role === "owner");
 
 /** Whoever has no account ranks as a guest, whom the phone remembers. */
 export async function beSomeone() {
@@ -26,46 +22,59 @@ async function bring({ kind, id }: Pick) {
   return report;
 }
 
+/** In my music at once, before the server is asked for it again. */
+async function show(playlist: Playlist) {
+  await queries.cancelQueries({ queryKey: playlistsQuery.queryKey, exact: true });
+  queries.setQueryData(playlistsQuery.queryKey, (all = []) => (all.some((p) => p.playlist_id === playlist.playlist_id) ? all : [...all, playlist]));
+  reload();
+}
+
 const reload = () => {
   void queries.invalidateQueries({ queryKey: playlistsQuery.queryKey });
   void queries.invalidateQueries({ queryKey: finalQuery.queryKey });
 };
 
-/** One after the other, to spare Deezer, while the first duels are played. */
+/** One after the other, to spare Deezer, while something else is done. */
 async function bringRest(picks: Pick[]) {
   const missing: string[] = [];
   for (const pick of picks) {
     try {
-      await bring(pick);
-      reload();
+      const { playlist } = await bring(pick);
+      await show(playlist);
     } catch {
       missing.push(pick.title);
     }
+    came(pick);
     if (session.get() === null) return;
   }
   if (missing.length > 0) say(`Not added: ${missing.join(", ")}. Try again later.`);
 }
 
-/** Adds what was picked, and opens the first duel as soon as its music is there: the others come behind. */
+/**
+ * Adds what was picked: the others come behind the first one. Someone new arrives on Home, where it all waits for them. Whoever
+ * already has music comes for more of it: the first duel opens.
+ */
 export function useStartWith() {
   const router = useRouter();
   return useMutation({
     mutationFn: async (picks: Pick[]) => {
+      const isNew = isEmpty();
       await beSomeone();
       for (const [i, pick] of picks.entries()) {
         try {
           const { playlist } = await bring(pick);
-          return { playlist, rest: picks.slice(i + 1) };
+          return { playlist, isNew, rest: picks.slice(i + 1) };
         } catch (error) {
           if (i === picks.length - 1) throw error;
         }
       }
       throw new Error("Nothing to add");
     },
-    onSuccess: ({ playlist, rest }) => {
-      reload();
+    onSuccess: async ({ playlist, isNew, rest }) => {
+      willCome(rest);
+      await show(playlist);
       goHome(router);
-      router.push({ pathname: "/duel/[id]", params: { id: playlist.playlist_id } });
+      if (!isNew) router.push({ pathname: "/duel/[id]", params: { id: playlist.playlist_id } });
       void bringRest(rest);
     },
   });

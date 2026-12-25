@@ -1,6 +1,7 @@
 import type { AlbumRanking, Person, Playlist, RankedTrack, TogetherRanking } from "@choosy/shared/api";
 import { percent, plural } from "@choosy/shared/format";
 import { albumQuery, friendRankingsQuery, historyQuery, inviteNewsQuery, membersQuery, memberTracksQuery, myHistoryQuery, togetherHistoryQuery, togetherQuery, tracksQuery, useMe } from "@choosy/shared/queries";
+import { formatMark, popularityOf } from "@choosy/shared/ranking";
 import { useQuery, type QueryKey } from "@tanstack/react-query";
 import { useMemo } from "react";
 
@@ -8,6 +9,8 @@ import { useMemo } from "react";
 export interface Song extends Pick<RankedTrack, "track" | "position" | "elo_rating" | "matches_played"> {
   /** Far ahead of the others. */
   isAhead: boolean;
+  /** Its rating as it is read, for those who like figures. For everyone, how popular it is, out of ten. */
+  figure: string;
 }
 
 /** One of the rankings of the same music: mine, ours, that of a friend, that of everyone. */
@@ -33,11 +36,13 @@ export interface Version {
 export const keyOf = (userId: number) => `person ${userId}` as const;
 const belongingTo = (name: string) => `${name}${name.endsWith("s") ? "’" : "’s"} ranking`;
 
-const ranked = (tracks: RankedTrack[]): Song[] => tracks.map((row) => ({ ...row, isAhead: row.one_in !== null }));
+/** The same figure as on the site. */
+export const ratingOf = (rating: number) => String(Math.round(rating));
+const ranked = (tracks: RankedTrack[]): Song[] => tracks.map((row) => ({ ...row, isAhead: row.one_in !== null, figure: ratingOf(row.elo_rating) }));
 const ofUs = ({ tracks }: TogetherRanking) => ranked(tracks);
 const ofEveryone = ({ tracks, nb_favourites }: AlbumRanking): Song[] =>
   // A share of preferences, on the scale of the ratings: only the order and the gaps count.
-  tracks.map(({ track, position, score }, i) => ({ track, position, elo_rating: (score ?? 0) * 1000, matches_played: score === null ? 0 : 1, isAhead: i === 0 && nb_favourites === 1 }));
+  tracks.map(({ track, position, score }, i) => ({ track, position, elo_rating: (score ?? 0) * 1000, matches_played: score === null ? 0 : 1, isAhead: i === 0 && nb_favourites === 1, figure: formatMark(popularityOf(score ?? 0)) }));
 
 const inOrder = (songs: Song[]) => songs.map((song) => ({ ...song, matches_played: 0, isAhead: false })).sort((a, b) => a.position - b.position);
 const unranked = (tracks: RankedTrack[]) => inOrder(ranked(tracks));

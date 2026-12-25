@@ -18,7 +18,7 @@ import { goHome } from "@/pages/go-home";
 const ALL: Pickable[] = FIRST_ALBUMS.map((album) => ({ kind: "album", id: album.id, title: album.title, author: album.artist, cover: coverUrl(album, 500) }));
 const NAMES = CATEGORIES.map(({ name }) => name);
 
-/** For whoever has nothing to rank yet: the albums one knows by heart, to touch, and the first duel starts. */
+/** For whoever has nothing to rank yet: the albums one knows by heart, to touch, which then wait on Home. */
 export default function ByHeart() {
   const router = useRouter();
   const { top } = useSafeAreaInsets();

@@ -16,7 +16,7 @@ import { Missing } from "@/design/missing";
 import { colors, SIDE, soft } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
-import { releaseSound } from "@/device/player";
+import { useSound } from "@/device/player";
 import { Goal } from "@/duel/goal";
 import { lineOf } from "@/duel/lines";
 import { DuelScreen } from "@/duel/screen";
@@ -141,7 +141,7 @@ function Result({ final, onKeepGoing }: { final: FinalOf; onKeepGoing: () => voi
     const timer = setTimeout(() => eyes.current?.play("delight"), 500);
     return () => clearTimeout(timer);
   }, [isReady]);
-  useEffect(() => releaseSound, []);
+  useSound();
   return (
     <Stage
       cover={first?.cover_url}

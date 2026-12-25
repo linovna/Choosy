@@ -1,6 +1,6 @@
 import { playlistsQuery, usePlaylist } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { Button } from "@/design/button";
 import { Foot } from "@/design/foot";
 import { Missing } from "@/design/missing";
@@ -23,7 +23,14 @@ export default function Ranking() {
   const theirs = isMine ? undefined : opened;
   const versions = useVersions(opened, mine, theirs);
   const choices = useRankingChoices(mine ?? opened, router.back);
-  const rank = (id: number) => router.push({ pathname: "/duel/[id]", params: { id } });
+  const navigation = useNavigation();
+  const rank = (id: number) => {
+    const duels = { pathname: "/duel/[id]", params: { id } } as const;
+    // Opened from these duels, it goes back to them: the same screens never pile up.
+    const isOverThem = navigation.getState()?.routes.some(({ name, params }) => name === "duel/[id]" && Number((params as { id: string }).id) === id);
+    if (isOverThem) router.dismissTo(duels);
+    else router.push(duels);
+  };
   const add = useAdd(({ playlist_id }) => rank(playlist_id));
 
   if (!opened) {

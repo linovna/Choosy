@@ -9,7 +9,7 @@ import { Cover } from "@/design/cover";
 import { Part, Tile } from "@/design/part";
 import { Bar } from "@/design/progress";
 import { Words } from "@/design/words";
-import { releaseSound } from "@/device/player";
+import { useSound } from "@/device/player";
 import { useAnswers } from "@/duel/answers";
 import { Deck } from "@/duel/deck";
 import { lineOf } from "@/duel/lines";
@@ -19,21 +19,15 @@ import { useIsShown } from "@/pages/pager";
 const SIZE = 212;
 
 /** The same card, in small. The first answer counts, and the rest goes on over the whole screen, with the duels that are ready here. */
-export function NextDuel({ playlist }: { playlist: Playlist }) {
+export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /** Nothing is begun yet. */ isFirst?: boolean }) {
   const router = useRouter();
   const id = playlist.playlist_id;
   const [line] = useState(() => lineOf(rankingLine(id)));
   const { duel, outcome, answers, error, isPaused } = useLine(line);
   const { knows, choose, insist } = useAnswers(line);
   const isShown = useIsShown();
-  useEffect(() => {
-    if (!isShown) return;
-    const close = line.open();
-    return () => {
-      close();
-      releaseSound();
-    };
-  }, [isShown, line]);
+  useSound(isShown);
+  useEffect(() => (isShown ? line.open() : undefined), [isShown, line]);
 
   // Once the result of an answer given here has been seen.
   const [count, setCount] = useState(answers.length);
@@ -46,7 +40,7 @@ export function NextDuel({ playlist }: { playlist: Playlist }) {
   const { record, next, progress } = recordOf(playlist);
   if (error && !duel) return null;
   return (
-    <Part title="Your next duel">
+    <Part title={playlist.nb_comparisons === 0 && isFirst ? "Your first duel" : "Your next duel"}>
       <Tile url={playlist.picture_med} style={styles.tile}>
         <View style={styles.deck}>
           {duel && !isPaused ? (

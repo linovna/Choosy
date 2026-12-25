@@ -1,14 +1,15 @@
 import { api, session, type Playlist } from "@choosy/shared/api";
 import { duelsLeft } from "@choosy/shared/ranking";
-import { screen, userEvent, waitFor } from "@testing-library/react-native";
+import { act, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { inApp } from "@/test/in-app";
+import { came, willCome } from "@/music/coming";
 import { Home } from "@/pages/home";
 
 jest.mock("@/records/record", () => ({ Record: () => null }));
 jest.mock("@/duel/deck", () => ({ Deck: () => null }));
 jest.mock("@/duel/picture", () => ({ cornerOf: () => 18 }));
 jest.mock("@/duel/covers", () => ({ coverImage: async () => null }));
-jest.mock("@/device/player", () => ({ player: { stop: jest.fn(), subscribe: () => () => undefined, getPlayingTrackId: () => null }, releaseSound: jest.fn() }));
+jest.mock("@/device/player", () => ({ player: { stop: jest.fn(), subscribe: () => () => undefined, getPlayingTrackId: () => null }, useSound: jest.fn() }));
 jest.mock("@/device/deezer-preview", () => ({ previewFromDeezer: async () => null }));
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }), useIsFocused: () => true }));
@@ -52,4 +53,20 @@ test("someone new only sees what has something to say", async () => {
   expect(screen.getByText("Album of the week")).toBeOnTheScreen();
   for (const part of ["Your next duel", "Mix", "New from your friends", "Your clearest favourite"]) expect(screen.queryByText(part)).toBeNull();
   expect(api.friendActivityInMine).not.toHaveBeenCalled();
+});
+
+test("someone new finds what they picked, the first duel first, while the rest is being added", async () => {
+  jest.spyOn(api, "me").mockResolvedValue({ user_id: 1, username: "Guest", is_guest: true } as never);
+  // The server gives the last one added first.
+  jest.spyOn(api, "playlists").mockResolvedValue([album(2), album(1)]);
+  const pick = { kind: "album", id: 3, title: "Album 3" } as const;
+  willCome([pick]);
+  await inApp(<Home />);
+  await waitFor(() => expect(screen.getByText("Your first duel")).toBeOnTheScreen());
+  const names = screen.getAllByText(/^(Album \d|Your first duel|Album of the week)$/).map((text) => text.props.children);
+  expect(names).toEqual(["Album 1", "Album 2", "Album 3", "Your first duel", "Album 1", "Album of the week"]);
+  expect(screen.getByLabelText("Album 3, being added")).toBeOnTheScreen();
+  expect(screen.queryByLabelText(/^Your mix/)).toBeNull();
+  await act(async () => came(pick));
+  expect(screen.queryByText("Album 3")).toBeNull();
 });

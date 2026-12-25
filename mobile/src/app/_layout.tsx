@@ -7,11 +7,13 @@ import { BricolageGrotesque_700Bold } from "@expo-google-fonts/bricolage-grotesq
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { useFonts } from "expo-font";
 import { DarkTheme, Stack, ThemeProvider } from "expo-router";
+import { useNavigationState } from "expo-router/react-navigation";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useEffect, type ReactElement } from "react";
 import { Appearance, StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Messages } from "@/design/message";
 import { SHEET } from "@/design/sheet";
 import { colors } from "@/design/theme";
@@ -34,6 +36,18 @@ const OVER = { presentation: "transparentModal", animation: "slide_from_bottom",
 /** Asked over whatever one was doing, a duel included, which is there again after. */
 const CARD = { presentation: "fullScreenModal", animation: "slide_from_bottom" } as const;
 
+const MODALS = ["duel/[id]", "mix", "final", "find", "story", "reveal/[token]", "record/[id]"];
+
+/** Opened from one of those, such as a ranking from its duel, a screen is a card that is pulled down: the top of the phone is not its own. */
+function Card({ route, options, children }: { route: { key: string }; options: { presentation?: string }; children: ReactElement }) {
+  const insets = useSafeAreaInsets();
+  const isCard = useNavigationState(({ routes }) => {
+    const at = routes.findIndex(({ key }) => key === route.key);
+    return options.presentation === undefined && routes.slice(0, at < 0 ? undefined : at).some(({ name }) => MODALS.includes(name));
+  });
+  return isCard ? <SafeAreaInsetsContext.Provider value={{ ...insets, top: 16 }}>{children}</SafeAreaInsetsContext.Provider> : children;
+}
+
 export default function Layout() {
   const [isReady, error] = useFonts({ BricolageGrotesque_700Bold });
   const isSignedIn = useIsSignedIn();
@@ -47,7 +61,7 @@ export default function Layout() {
       <PersistQueryClientProvider client={queries} persistOptions={persistence}>
         <ThemeProvider value={theme}>
           <StatusBar style="light" />
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.page }, fullScreenGestureEnabled: true }}>
+          <Stack screenLayout={(screen) => <Card {...screen} />} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.page }, fullScreenGestureEnabled: true }}>
             <Stack.Protected guard={isSignedIn}>
               <Stack.Screen name="index" />
               <Stack.Screen name="duel/[id]" options={OVER} />
