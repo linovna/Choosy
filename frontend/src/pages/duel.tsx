@@ -5,6 +5,7 @@ import { Link, Navigate, useLocation, useNavigate, useParams } from "react-route
 import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
 import { DoseDone } from "@/components/dose-done";
 import { Halo } from "@/components/halo";
+import { LiveRanking } from "@/components/live-ranking";
 import { Cover } from "@/components/cover";
 import { PreviewButton } from "@/components/media";
 import { Takeover, type Point } from "@/components/takeover";
@@ -21,7 +22,6 @@ import { Perch } from "@/components/visits";
 import type { Contender, Pair, RecordName, Track, Verdict } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { blurredCover } from "@/lib/cover-blur";
-import { thumbnail } from "@/lib/cover-size";
 import { invitePath, pendingInvite } from "@/lib/invites";
 import { player, usePreviewStatus } from "@/lib/player";
 import { preferences, usePreference } from "@/lib/preferences";
@@ -29,7 +29,7 @@ import { usePlaylist } from "@/lib/queries";
 import { RECORD_NAMES, recordOf } from "@/lib/ranking";
 import { useSpaceToggle } from "@/lib/space";
 import { DUEL_CHANCE, maybeSurprise } from "@/lib/surprises";
-import { playlistDuels, sideOf, useDuel, type Duel, type DuelSource, type LastChoice, type Outcome } from "@/lib/use-duel";
+import { playlistDuels, sideOf, useDuel, type Duel, type DuelSource, type Outcome } from "@/lib/use-duel";
 
 /** How far the finger goes to choose, in pixels; a quick flick can be shorter. */
 const SWIPE_DISTANCE = 60;
@@ -114,7 +114,7 @@ interface DuelScreenProps {
   back: string;
   /** What is being ranked, and how far it is. A function is told whether an answer is on its way. */
   header: ReactNode | ((isAnswering: boolean) => ReactNode);
-  /** One line under the question, about this pair. */
+  /** One line under the question, about this pair, and over the ranking, about the last one. */
   caption?: (duel: Duel) => ReactNode;
   /** Over everything once the result has been seen. The next pair waits in silence behind it. */
   interlude?: ReactNode;
@@ -124,7 +124,7 @@ interface DuelScreenProps {
 
 /** Two covers over the whole window, whatever they are chosen for. */
 export function DuelScreen({ source, title, back, header, caption, interlude, pause }: DuelScreenProps) {
-  const { matchup, paused, keepGoing, outcome, decide: answer, insist, last, strengthenLast, undo, canUndo, undoing, error, retry } =
+  const { matchup, paused, keepGoing, outcome, decide: answer, insist, moved, undo, canUndo, undoing, error, retry } =
     useDuel(source);
   /** The pair one hears and answers: none behind an interlude. */
   const heard = interlude ? undefined : matchup;
@@ -158,7 +158,7 @@ export function DuelScreen({ source, title, back, header, caption, interlude, pa
   const winner = chosen === "A" ? matchup?.track_a : chosen === "B" ? matchup?.track_b : undefined;
   const winnerCover = blurredCover(winner?.track.cover_url);
 
-  // The result can still be made "much better" before the interlude.
+  // The choice can still be made "much better" before the interlude.
   useShortcuts(outcome ? matchup : heard, paused && !interlude, decide, undo);
   useLeaveOnEscape(from);
   useSpaceToggle(() => heard && togglePreview(heard), heard !== undefined);
@@ -194,16 +194,13 @@ export function DuelScreen({ source, title, back, header, caption, interlude, pa
         )}
       </AnimatePresence>
 
-      <header className="relative flex items-center gap-3 p-3 sm:p-5">
+      <header className="flex items-center gap-3 p-3 sm:p-5">
         <Link to={from} viewTransition aria-label="Back" className={buttonVariants({ variant: "ghost", size: "icon" })}>
           <ArrowLeftIcon />
         </Link>
         <div className="min-w-0 flex-1 sm:max-w-56">
           {typeof header === "function" ? header(outcome !== null || undoing) : header}
         </div>
-        <AnimatePresence>
-          {last && !outcome && !undoing && <LastChoiceSign key={last.duel.track_a.track.track_id} choice={last} onStrengthen={strengthenLast} />}
-        </AnimatePresence>
         <div className="ml-auto flex items-center gap-1">
           {/* First, so that the others do not move when it appears. */}
           {canUndo && <UndoButton onUndo={undo} busy={undoing} disabled={outcome !== null} />}
@@ -234,76 +231,73 @@ export function DuelScreen({ source, title, back, header, caption, interlude, pa
             <Skeleton className={COVER_SHAPE} />
           </div>
         ) : (
-          <>
-            <div className={cn("group/covers relative", ARENA_WIDTH)}>
+          <div className={cn("group/duel flex flex-col gap-4 sm:gap-5", ARENA_WIDTH)}>
+            <div className="group/covers relative">
               {/* The eyes follow the covers under the finger. */}
               <motion.div style={{ x }} className="pointer-events-none absolute inset-0">
                 <Perch leaving={outcome !== null} />
               </motion.div>
               <Arena ref={arena} matchup={matchup} outcome={outcome} x={x} lean={lean} onDecide={decide} dragControls={dragControls} />
             </div>
-            {/* One above the other, like the buttons of the landing page, but quiet: one looks at the covers. */}
-            <div className="flex animate-in flex-col items-center gap-1 duration-500 fade-in">
-              <Button
-                variant="secondary"
-                onClick={() => decide("D")}
-                aria-disabled={outcome !== null}
-                className="min-w-44 bg-foreground/8 text-foreground/80 hover:text-foreground"
-              >
-                <EqualIcon /> Can't choose
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => decide("S")}
-                aria-disabled={outcome !== null}
-                className="font-medium text-muted-foreground pointer-coarse:h-10"
-              >
-                Don't know one? Skip
-              </Button>
-            </div>
-          </>
+            <Answers onDecide={decide} disabled={outcome !== null} />
+          </div>
         )}
       </main>
+      {matchup && <LiveRanking last={moved} title={caption && (moved ? caption(moved.duel) : null)} />}
     </div>
   );
 }
 
-/**
- * What the last choice changed, at the top like the button that undoes it: the next pair does not wait for it to be read, nor
- * for a "much better". Under the header of a phone, in the middle of a large screen.
- */
-function LastChoiceSign({ choice: { duel, verdict, change }, onStrengthen }: { choice: LastChoice; onStrengthen: () => void }) {
-  const isLeft = sideOf(verdict) === "A";
-  const { track } = isLeft ? duel.track_a : duel.track_b;
-  const [before, after] = isLeft ? [change.rating_a_before, change.rating_a_after] : [change.rating_b_before, change.rating_b_after];
-  const isStrong = verdict.endsWith("+");
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0, transition: { duration: 0.1 } }}
-      className="z-10 flex shrink-0 justify-center max-sm:absolute max-sm:inset-x-0 max-sm:top-full max-sm:pointer-events-none sm:mx-auto lg:absolute lg:left-1/2 lg:-translate-x-1/2"
+const ANSWER = "bg-foreground/8 text-foreground/80 hover:text-foreground max-sm:h-11 @max-2xl:px-3.5 @max-2xl:text-[0.8125rem]";
+
+/** On a low screen, "Can't choose" and "Skip" share a line, unless the first one is already between the others. */
+const LOW_LINE = "[@media(max-height:46rem)]:@max-[34rem]:col-span-1";
+
+interface AnswersProps {
+  onDecide: (verdict: Verdict) => void;
+  disabled: boolean;
+}
+
+/** The answers that the covers do not give: how much, under each of them, and none of the two. Quiet: one looks at the covers. */
+function Answers({ onDecide, disabled }: AnswersProps) {
+  const muchBetter = (side: Side) => (
+    <Button
+      variant="secondary"
+      data-strong={side}
+      onClick={() => onDecide(`${side}+`)}
+      aria-disabled={disabled}
+      aria-label={side === "A" ? "Left one is much better" : "Right one is much better"}
+      className={cn(ANSWER, "pointer-fine:hover:bg-primary pointer-fine:hover:text-primary-foreground")}
     >
-      <button
-        type="button"
-        onClick={onStrengthen}
-        aria-disabled={isStrong}
-        aria-label={isStrong ? `${track.title}: much better` : `Much better? ${track.title}`}
-        className={cn(
-          "pointer-events-auto flex h-10 touch-manipulation items-center gap-2 rounded-full py-1 pr-4 pl-1.5 text-sm font-semibold whitespace-nowrap transition-colors duration-200",
-          isStrong ? "bg-primary text-primary-foreground" : "bg-foreground/10 hover:bg-foreground/15",
-        )}
-      >
-        <Cover src={thumbnail(track.cover_url)} className="size-7 rounded-full" />
-        {/* Tracks of one album have the same cover: only the title tells which one it was. */}
-        <span className="max-w-20 truncate min-[24rem]:max-w-32 lg:max-w-52">{track.title}</span>
-        <Gain before={before} after={after} className={cn("tabular-nums", isStrong && "text-current")} />
-        <span className="flex items-center gap-1">
-          <ChevronsUpIcon className="size-[1.2em]" /> {isStrong ? "Much better" : "Much better?"}
-        </span>
-      </button>
-    </motion.div>
+      <ChevronsUpIcon /> Much better
+    </Button>
+  );
+  return (
+    <div className="@container animate-in duration-500 fade-in">
+      {/* The columns of the covers, so that each button is in the middle of its own. */}
+      <div className="relative grid grid-cols-2 justify-items-center gap-x-3 gap-y-1 sm:gap-x-5">
+        {muchBetter("A")}
+        {muchBetter("B")}
+        {/* Between them as soon as there is room. */}
+        <Button
+          variant="secondary"
+          onClick={() => onDecide("D")}
+          aria-disabled={disabled}
+          className={cn(ANSWER, "col-span-2", LOW_LINE, "@max-[34rem]:mt-1 @min-[34rem]:absolute @min-[34rem]:left-1/2 @min-[34rem]:-translate-x-1/2")}
+        >
+          <EqualIcon /> Can't choose
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => onDecide("S")}
+          aria-disabled={disabled}
+          className={cn("col-span-2 self-center font-medium text-muted-foreground max-sm:px-1 pointer-coarse:h-10", LOW_LINE)}
+        >
+          Don't know one? Skip
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -398,10 +392,10 @@ function KeyboardButton() {
 }
 
 /** From tablets up, the covers also shrink with the height: title, pair and buttons fit without scrolling. */
-const ARENA_WIDTH = "w-full sm:max-w-[clamp(22rem,calc((100dvh-21rem)*2),76rem)]";
+const ARENA_WIDTH = "w-full sm:max-w-[clamp(22rem,calc((100dvh-27rem)*2),76rem)]";
 const ARENA = "grid grid-cols-2 gap-3 sm:gap-x-5";
-/** Taller on a phone, where the width is what is missing. */
-const COVER_SHAPE = "w-full rounded-cover max-sm:aspect-3/4 sm:aspect-square";
+/** Taller on a phone, where the width is what is missing, unless the phone is short. */
+const COVER_SHAPE = "w-full rounded-cover max-sm:aspect-auto max-sm:h-[clamp(8rem,calc(100dvh-31rem),calc(66vw-1.5rem))] sm:aspect-square";
 /** Under the covers; always there, so the page does not jump from one duel to the next. */
 const ARTIST = "h-5 truncate px-1 text-center text-sm text-muted-foreground sm:h-6 sm:text-base";
 
@@ -464,7 +458,6 @@ function Arena({ ref, matchup, outcome, x, lean, onDecide, dragControls }: Arena
   };
 
   const key = `${matchup.track_a.track.track_id}-${matchup.track_b.track.track_id}`;
-  const result = outcome?.verdict === "S" ? null : outcome?.result;
   const twins = haveSameCover(matchup);
   const [a, b] = [matchup.track_a.track, matchup.track_b.track];
   // As in an album: written once for both.
@@ -503,12 +496,6 @@ function Arena({ ref, matchup, outcome, x, lean, onDecide, dragControls }: Arena
               fate={fateOf(outcome, side)}
               strong={outcome?.verdict === `${side}+`}
               withArtist={!oneArtist}
-              rating={
-                result &&
-                (side === "A"
-                  ? { before: result.rating_a_before, after: result.rating_a_after }
-                  : { before: result.rating_b_before, after: result.rating_b_after })
-              }
               onPick={(click) => pick(side, click)}
             />
           </motion.div>
@@ -529,7 +516,6 @@ interface ContenderCardProps {
   /** Chosen as much better. */
   strong: boolean;
   withArtist: boolean;
-  rating: { before: number; after: number } | null | undefined;
   onPick: (click?: Point) => void;
 }
 
@@ -540,7 +526,7 @@ const placeOf = (event: MouseEvent): Point | undefined => (event.detail > 0 ? { 
 const MUCH_BETTER =
   "pointer-events-none absolute inset-0 m-auto flex size-fit items-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-semibold whitespace-nowrap shadow-2xl sm:px-6 sm:py-3.5 sm:text-lg";
 
-function ContenderCard({ side, contender, twin, lean, fate, strong, withArtist, rating, onPick }: ContenderCardProps) {
+function ContenderCard({ side, contender, twin, lean, fate, strong, withArtist, onPick }: ContenderCardProps) {
   const { track } = contender;
   const towards = useTransform(lean, (v) => (side === "A" ? -v : v));
   const scale = useTransform(towards, [-1, 0, 1], [0.94, 1, 1.05]);
@@ -598,11 +584,16 @@ function ContenderCard({ side, contender, twin, lean, fate, strong, withArtist, 
           {fate === "won" && (
             <span className={cn("absolute inset-0 rounded-cover ring-primary transition-shadow duration-200", strong ? "ring-8" : "ring-4")} aria-hidden />
           )}
-          {fate === "won" && !strong && (
-            <span className={cn(MUCH_BETTER, "bg-foreground text-page duration-200 animate-in fade-in-0 zoom-in-75")} aria-hidden>
-              <ChevronsUpIcon className="size-[1.2em]" /> Much better?
-            </span>
-          )}
+          {/* While the pointer is on its "much better". */}
+          <span
+            className={cn(
+              "absolute inset-0 rounded-cover opacity-0 ring-8 ring-primary transition-opacity duration-150",
+              side === "A"
+                ? "pointer-fine:group-has-[[data-strong=A]:hover]/duel:opacity-100"
+                : "pointer-fine:group-has-[[data-strong=B]:hover]/duel:opacity-100",
+            )}
+            aria-hidden
+          />
           {/* While the finger is far enough, then until the next duel. */}
           <motion.span
             style={{ opacity: strong ? 1 : strongSign, x: strongShift }}
@@ -625,9 +616,6 @@ function ContenderCard({ side, contender, twin, lean, fate, strong, withArtist, 
             No preview
           </span>
         )}
-        <AnimatePresence>
-          {rating && <RatingChange {...rating} />}
-        </AnimatePresence>
       </div>
       {withArtist && (
         <p className={cn("mt-3 transition-opacity duration-300 sm:mt-7", ARTIST, fate === "lost" && "opacity-35")} data-tip={track.artist}>
@@ -635,29 +623,6 @@ function ContenderCard({ side, contender, twin, lean, fate, strong, withArtist, 
         </p>
       )}
     </motion.article>
-  );
-}
-
-/** Ratings stay hidden until the choice is made, so they cannot sway it. */
-function RatingChange({ before, after }: { before: number; after: number }) {
-  return (
-    <motion.p
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0 }}
-      className="absolute top-2.5 left-2.5 rounded-full bg-page/85 px-3.5 py-1.5 font-semibold tabular-nums sm:top-4 sm:left-4"
-    >
-      {Math.round(after)} <Gain before={before} after={after} />
-    </motion.p>
-  );
-}
-
-function Gain({ before, after, className }: { before: number; after: number; className?: string }) {
-  const change = Math.round(after) - Math.round(before);
-  return (
-    <span className={cn(change > 0 ? "text-success" : change < 0 ? "text-destructive" : "text-muted-foreground", className)}>
-      {change > 0 ? `+${change}` : change < 0 ? `−${-change}` : "="}
-    </span>
   );
 }
 

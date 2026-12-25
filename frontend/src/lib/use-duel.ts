@@ -1,11 +1,12 @@
 import { hashKey, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { api, ApiError, type Change, type MatchupResult, type Pair, type Verdict } from "@/lib/api";
+import { api, ApiError, type Change, type MatchupResult, type Pair, type RankingMove, type Verdict } from "@/lib/api";
 import { blurCover } from "@/lib/cover-blur";
 import { withPreviews } from "@/lib/deezer-preview";
 import { player } from "@/lib/player";
 import { finalQuery, playlistQuery } from "@/lib/queries";
+import { sinceBefore } from "@/lib/ranking-move";
 import { LAST_RESULT_MS, LATE_CLICK_MS, RESULT_MS } from "@/lib/result-pause";
 
 const COVER_TIMEOUT_MS = 1500;
@@ -54,15 +55,14 @@ async function loadDuel(source: DuelSource, received?: Duel | null): Promise<Due
 
 export interface Outcome {
   verdict: Verdict;
-  /** Null until the server has answered. */
-  result: Change | null;
 }
 
-/** The last choice, once the next pair has taken its place: it can still be made "much better", until another one. */
-export interface LastChoice {
+/** The last choice, once the next pair has taken its place: the second of two quick clicks still makes it "much better". */
+interface LastChoice {
   duel: Duel;
   verdict: Verdict;
   change: Change;
+  firstHeard: Answer["first_heard"];
 }
 
 /** The side of the preferred track, if there is one. */
@@ -115,7 +115,9 @@ export function playlistDuels(playlistId: number, goOn = false): DuelSource {
 export function useDuel(source: DuelSource) {
   const client = useQueryClient();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const [last, setLast] = useState<(LastChoice & { firstHeard: Answer["first_heard"] }) | null>(null);
+  const [last, setLast] = useState<LastChoice | null>(null);
+  /** What the last answer changed in its ranking. It stays until another one changes something. */
+  const [moved, setMoved] = useState<{ duel: Duel; move: RankingMove } | null>(null);
   /** The duels answered since the page opened, oldest first: undo goes back through them. */
   const answered = useRef<{ matchup: Duel; comparisonId: number }[]>([]);
   const [canUndo, setCanUndo] = useState(false);
@@ -171,12 +173,14 @@ export function useDuel(source: DuelSource) {
         ...answered.current.filter(({ comparisonId }) => comparisonId !== replaces),
         { matchup: duel, comparisonId: saved.change.comparison_id },
       ]);
+      const { move } = saved.change;
+      if (move) setMoved((shown) => ({ duel, move: replaces && shown?.duel === duel ? sinceBefore(shown.move, move) : move }));
       return saved;
     },
     [client, source],
   );
 
-  /** Makes the last choice "much better", without leaving the pair on screen. */
+  /** Without leaving the pair on screen. */
   const strengthenLast = useCallback(() => {
     if (!last || busy.current || (last.verdict !== "A" && last.verdict !== "B")) return;
     const { duel, verdict, change, firstHeard: heard } = last;
@@ -214,7 +218,7 @@ export function useDuel(source: DuelSource) {
       }
       busy.current = true;
       player.stop();
-      setOutcome({ verdict, result: null });
+      setOutcome({ verdict });
 
       const chosenAt = performance.now();
       const heard = firstHeard.current;
@@ -224,15 +228,11 @@ export function useDuel(source: DuelSource) {
         new Promise<true>((resolve) => {
           insist.current = () => {
             insist.current = null;
-            setOutcome((shown) => shown && { ...shown, verdict: strong });
+            setOutcome({ verdict: strong });
             resolve(true);
           };
         });
-      const send = async (result: Verdict, replaces?: number) => {
-        const saved = await save(matchup, result, heard, replaces);
-        setOutcome((shown) => shown && { ...shown, result: saved.change });
-        return saved;
-      };
+      const send = (result: Verdict, replaces?: number) => save(matchup, result, heard, replaces);
       /** The next pair, once the choice has been seen. */
       const follow = async (received: Duel | null) => {
         const next = await loadDuel(source, received);
@@ -260,7 +260,7 @@ export function useDuel(source: DuelSource) {
             // A pair already on its way is as good as one that would have to be asked for.
             [next] = await Promise.all([replaced?.next ? loadDuel(source, replaced.next) : following, replaced && wait(RESULT_MS)]);
           }
-          if (strong) readyAt.current = performance.now() + LATE_CLICK_MS;
+          readyAt.current = performance.now() + LATE_CLICK_MS;
           setLast(side && !next.isPause ? { duel: matchup, ...choice, firstHeard: heard } : null);
           client.setQueryData(source.queryKey, next);
         } catch {
@@ -290,6 +290,7 @@ export function useDuel(source: DuelSource) {
       await source.undo(client, comparisonId);
       player.stop();
       setLast(null);
+      setMoved(null);
       client.setQueryData(source.queryKey, undone);
       remember(answered.current.slice(0, -1));
     } catch (error) {
@@ -314,8 +315,7 @@ export function useDuel(source: DuelSource) {
     insist: useCallback(() => insist.current?.(), []),
     undo,
     canUndo,
-    last: last as LastChoice | null,
-    strengthenLast,
+    moved,
     undoing,
     error: query.error,
     retry: () => void query.refetch(),

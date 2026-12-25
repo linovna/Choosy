@@ -499,6 +499,48 @@ def test_a_skipped_duel_changes_nothing_and_its_pair_waits(client, auth, playlis
         assert db.scalars(select(Comparison)).all() == []
 
 
+def test_an_answer_tells_what_the_ranking_then_shows(client, auth, deezer):
+    """To the point and at each duel: those that end a round, where all the ratings are computed again, included."""
+    deezer.tracks = [deezer_track(i) for i in range(1, 13)]
+    playlist_id = import_playlist(client, auth).json()["playlist"]["playlist_id"]
+
+    def shown() -> dict[int, tuple]:
+        rows = client.get(f"{API}/playlists/{playlist_id}/tracks", headers=auth).json()
+        return {r["track"]["track_id"]: (i, r["elo_rating"], r["matches_played"]) for i, r in enumerate(rows, 1)}
+
+    before = shown()
+    for result in ["A", "B+", "D", "A+", "B", "S"] * 5:
+        pair, res = play(client, auth, playlist_id, result)
+        after, move = shown(), res["move"]
+        a, b = (pair[side]["track"]["track_id"] for side in ("track_a", "track_b"))
+        if result == "S":
+            assert move is None
+            continue
+        if result != "D":
+            assert move["track_id"] == (a if result[0] == "A" else b)
+        around = {p["track"]["track_id"]: p for p in move["around"]}
+        for i, p in around.items():
+            assert (p["place"], p["elo_rating"], p["matches_played"]) == after[i]
+            assert (p["place_before"], p["rating_before"]) == before[i][:2]
+        place = after[move["track_id"]][0]
+        assert around.keys() == {i for i in after if abs(after[i][0] - place) <= 3} | {a, b}
+        before = after
+
+
+def test_an_answer_made_stronger_still_tells_the_whole_move(client, auth, playlist_id):
+    for pair in ((101, 102), (102, 103), (103, 104)):
+        answer(client, auth, playlist_id, *pair)
+    before = ranking(client, auth, playlist_id)
+    body = {"playlist_id": playlist_id, "track_a_id": 104, "track_b_id": 101, "result": "A"}
+    first = client.post(f"{API}/matchups/result", json=body, headers=auth).json()
+    second = client.post(
+        f"{API}/matchups/result", json=body | {"result": "A+", "replaces": first["comparison_id"]}, headers=auth
+    ).json()
+    moved = {p["track"]["track_id"]: p for p in second["move"]["around"]}[104]
+    assert (moved["place_before"], moved["rating_before"]) == (4, before[104]["elo_rating"])
+    assert moved["elo_rating"] == ranking(client, auth, playlist_id)[104]["elo_rating"] > first["rating_a_after"]
+
+
 def test_a_skipped_track_stays_away_then_comes_back(client, auth, deezer, session_factory):
     """Never played among settled tracks, it would otherwise be the next one to place, again and again."""
     deezer.tracks = [deezer_track(i) for i in range(1, 25)]

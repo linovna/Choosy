@@ -1,9 +1,13 @@
-from typing import Literal
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
 from app.schemas.tracks import TrackPublic
 from app.services.mix_service import MixKind
+from app.services.move_service import Move
 
 
 class TrackInMatchup(BaseModel):
@@ -38,6 +42,43 @@ class SubmitMatchupResultRequest(BaseModel):
     )
 
 
+class PlacedTrack(BaseModel):
+    track: TrackPublic
+    rating_before: float
+    elo_rating: float
+    place_before: int
+    place: int = Field(..., description="From 1, as in the ranking")
+    matches_played: int
+
+
+class RankingMove(BaseModel):
+    """What the answer changed in the ranking, as `GET /playlists/{id}/tracks` or `GET /final` would now show it."""
+
+    track_id: int = Field(..., description="The preferred track; without one, the one that gained the most")
+    around: list[PlacedTrack] = Field(
+        ..., description="That track, those around its new place and the other one of the duel, best first"
+    )
+
+    @classmethod
+    def of(cls, move: Move | None, tracks: Mapping[int, Any] | None) -> RankingMove | None:
+        if not move or not tracks:
+            return None
+        return cls(
+            track_id=move.track_id,
+            around=[
+                PlacedTrack(
+                    track=TrackPublic.model_validate(tracks[p.track_id]),
+                    rating_before=p.rating_before,
+                    elo_rating=p.rating,
+                    place_before=p.place_before,
+                    place=p.place,
+                    matches_played=p.matches_played,
+                )
+                for p in move.around
+            ],
+        )
+
+
 class SubmitMatchupResultResponse(BaseModel):
     comparison_id: int
     playlist_id: int
@@ -52,6 +93,7 @@ class SubmitMatchupResultResponse(BaseModel):
     nb_comparisons: int | None = Field(..., description="Duels of the playlist, this one included")
     placement_progress: float | None
     nb_rounds: int | None
+    move: RankingMove | None = Field(..., description="Null for a skipped duel too")
     next: NextMatchupResponse | None = Field(
         ..., description="The next duel. Null when `GET /matchups/next` has to find it, or to wait for fresh previews"
     )

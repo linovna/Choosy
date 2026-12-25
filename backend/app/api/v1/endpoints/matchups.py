@@ -8,6 +8,7 @@ from app.models.playlist_track import PlaylistTrack
 from app.schemas.matchups import (
     NextMatchupResponse,
     NextMixMatchupResponse,
+    RankingMove,
     SubmitMatchupResultRequest,
     SubmitMatchupResultResponse,
     TrackInMatchup,
@@ -75,7 +76,7 @@ def submit_matchup_result(
     # Read once: the commit would have the user loaded again.
     user_id, playlist_id = current_user.user_id, payload.playlist_id
     service = MatchupService()
-    comparison = service.submit_result(
+    saved = service.submit_result(
         db,
         user_id=user_id,
         playlist_id=playlist_id,
@@ -85,7 +86,8 @@ def submit_matchup_result(
         first_heard=payload.first_heard,
         replaces=payload.replaces,
     )
-    after = service.after_answer(db, user_id=user_id, playlist_id=playlist_id)
+    after = service.after_answer(db, user_id=user_id, playlist_id=playlist_id, move=saved.move)
+    comparison = saved.comparison
     return SubmitMatchupResultResponse(
         comparison_id=comparison.comparison_id,
         playlist_id=comparison.playlist_id,
@@ -99,6 +101,7 @@ def submit_matchup_result(
         nb_comparisons=after.nb_comparisons,
         placement_progress=after.placement_progress,
         nb_rounds=after.nb_rounds,
+        move=RankingMove.of(saved.move, after.moved_tracks),
         next=after.next_duel and _next_matchup(after.next_duel),
     )
 
