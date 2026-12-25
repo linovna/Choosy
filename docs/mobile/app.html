@@ -221,6 +221,7 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 .person h2 { padding-top: 34px; } .person .who { padding: 10px 20px 0; } .person .who span { min-width: 0; } .person .who h1 { font-size: 36px; overflow-wrap: anywhere; } .person .who .quiet { display: block; padding-top: 6px; }
 .agree { position: relative; margin: 22px 16px 0; padding: 18px 0 6px; border-radius: 26px; background: linear-gradient(100deg, color-mix(in srgb, #1d49d8 46%, var(--card)), color-mix(in srgb, var(--tint) 46%, var(--card))); }
 .agree .much { display: flex; align-items: center; gap: 16px; padding: 0 18px 8px; } .agree .much .big { font-size: 56px; letter-spacing: -.045em; } .agree .much span:last-child { line-height: 1.3; } .agree .small { color: rgb(253 252 254 / .8); }
+.agree .feel { flex: 1; min-width: 0; font: 700 21px/1.15 Bricolage, system-ui; letter-spacing: -.02em; text-wrap: balance; }
 .agree h3 { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 18px 2px; font-size: 15px; font-weight: 650; } .agree .song { display: flex; align-items: center; gap: 13px; padding: 6px 18px; text-align: left; } .agree .song > .pic-of { flex: none; width: 52px; border-radius: 4px; box-shadow: none; } .agree .song > span:last-child { min-width: 0; } .agree .song .t { padding: 0; font-size: 17px; } .agree h3 .small { display: none; font-size: 13.5px; font-weight: 500; } .agree .much + h3 .small { display: block; }
 .agree .rest { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 48px; font-size: 15px; font-weight: 650; } .agree .rest svg { width: 19px; } .agree .rest.open svg { rotate: 180deg; }
 .song { display: block; width: 100%; min-width: 0; font-size: 13.5px; transition: scale .3s var(--soft); } .song:active { scale: .96; } .song > span { display: block; } .song .t, .song .t + span { display: block; } .song .t { padding-top: 6px; line-height: 1.25; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -377,7 +378,7 @@ const people = [
   { name: "Camille", agree: 59, look: [190, "#ffd3d3", "#a8323f"], on: "camille.mp3", ranks: { 4: "gold", 23: "", 26: "gold", 5: "", 30: "platinum" }, five: ["Tout oublier", "Carmen", "River", "Because", "Seul avec du monde autour"] },
   { name: "Maya", agree: 72, stranger: true, wants: true, common: 4, look: [204, "#e5ffd0", "#3f7d2b"], on: "maya.may", ranks: { 3: "gold", 22: "gold", 31: "platinum", 11: "gold" }, five: ["Eventually", "Us and Them", "Someday", "Nude", "Reckoner"] },
   { name: "Lou", agree: 66, stranger: true, common: 3, look: [219, "#fff0a8", "#8c6a12"], ranks: { 0: "gold", 25: "platinum", 24: "", 9: "gold" }, five: ["Human Nature", "Kiss", "Rehab", "Formation", "Purple Rain"].filter((x) => x !== "Kiss") },
-  { name: "Sacha", agree: 81, stranger: true, look: [232, "#d8d0ff", "#5a2fb8"], on: "sacha.fm", ranks: { 20: "platinum", 22: "platinum", 5: "gold", 14: "gold", 34: "" }, five: ["Karma Police", "Time", "Something", "Angel", "Roads"] },
+  { name: "Sacha", agree: 92, stranger: true, look: [232, "#d8d0ff", "#5a2fb8"], on: "sacha.fm", ranks: { 20: "platinum", 22: "platinum", 5: "gold", 14: "gold", 34: "" }, five: ["Karma Police", "Time", "Something", "Angel", "Roads"] },
 ];
 const asTheyWere = people.map(({ stranger = false, wants = false }) => ({ stranger, wants, asked: false }));
 /** The closest first; those with nothing in common are last. */
@@ -413,7 +414,7 @@ const shared = (p) => (p.agree ? Object.keys(p.ranks).map(Number).filter((i) => 
 const compared = (p) => {
   const songs = shared(p).flatMap((i) => { const b = theirs(p, i), n = b.length - 1; return music[i].songs.map((song, k) => ({ song, i, me: k + 1, them: b.indexOf(song) + 1, a: 1 - k / n, b: 1 - b.indexOf(song) / n })); });
   const taken = new Set(), albums = new Set(), pick = (value) => { const out = [], here = new Set(); for (const free of [(i) => !albums.has(i) && !here.has(i), (i) => !here.has(i), () => true]) for (const x of [...songs].sort((x, y) => value(y) - value(x))) if (out.length < 4 && !taken.has(x.song) && free(x.i)) { out.push(x); taken.add(x.song); here.add(x.i); } out.sort((x, y) => value(y) - value(x)); albums.add(out[0].i); return out; };
-  return { both: pick((x) => Math.min(x.a, x.b)), apart: pick((x) => Math.abs(x.a - x.b)) };
+  return { both: pick((x) => Math.min(x.a, x.b)), apart: pick((x) => Math.abs(x.a - x.b)).filter((x) => Math.abs(x.a - x.b) > 0.15) };
 };
 const sums = (p) => { if (!p.agree) return "Nothing in common yet"; const { both, apart } = compared(p); return p.agree >= 58 ? `You both love ${both[0].song}` : `You disagree on ${apart[0].song}`; };
 const line = (i, say, n = "") => `<button class="row" data-open="${i}">${n}${art(music[i])}<span><b>${music[i].title}</b><br><span class="small quiet">${say}</span></span></button>`;
@@ -823,6 +824,9 @@ function openRanking(i, whose, still) {
 
 /* Someone: how much we agree, their favourites, their music. */
 let allSongs = false;
+/** What the figure feels like. Half is two tastes without any link: little happens far under it. */
+const feels = [[90, "Wanna get married?"], [85, "Soulmates"], [78, "Sharing headphones?"], [72, "On the same wavelength"], [65, "Road trip approved"], [58, "More alike than not"], [50, "It could go either way"], [42, "To each their own"], [30, "Keep your headphones on"], [0, "Opposites attract"]];
+const feel = (n) => feels.find(([from]) => n >= from)[1];
 const quoted = (song) => song.replace(/"/g, "&quot;");
 const tune = (song, i, say) => `<button class="song" data-play aria-label="Play ${quoted(song)}"><span class="pic-of">${art(music[i], 500)}${bars}</span><span><span class="t">${song}</span>${say}</span></button>`;
 /** One plays at a time. */
@@ -839,8 +843,8 @@ function openPerson(k, still) {
   const ask = p.wants ? `<button class="go" data-accept="${k}">Accept</button>` : p.stranger ? `<button class="go ${p.asked ? "calm" : ""}" data-ask="${k}">${p.asked ? "Request sent" : "Add friend"}</button>` : "";
   // One song of each, and the others on demand. What says the most about us comes first.
   const part = (title, songs) => `<h3>${title}<span class="small">Place on its album</span></h3>${songs.slice(0, allSongs ? 4 : 1).map((x) => tune(x.song, x.i, `<span class="small">${nth(x.me)} for you, ${nth(x.them)} for ${p.name}</span>`)).join("")}`;
-  const together = () => { const { both, apart } = compared(p), parts = [part("You both love", both), part("You disagree on", apart)]; if (p.agree < 58) parts.reverse(); return `<section class="agree" style="--tint:${p.look[2]}" aria-label="You and ${p.name}"><div class="much"><span class="big">${p.agree}%</span><span>of the time, you two<br>prefer the same song</span></div>${parts.join("")}<button class="rest ${allSongs ? "open" : ""}" data-rest>${allSongs ? "Fewer songs" : "More songs"}${icon("down")}</button></section>`; };
-  const invite = () => `<button class="tile" data-duel="${first}"><img class="haze" src="${cover(hue(music[first]), 250)}" alt=""><span class="of-it">${art(music[first])}<span class="pair">${facing(p, 52)}${me(52)}</span></span><span class="beside"><span>Do you hear the same thing?</span><span class="pill">Rank it too</span></span></button>`;
+  const together = () => { const { both, apart } = compared(p), parts = [part("You both love", both), apart.length ? part("You disagree on", apart) : ""]; if (p.agree < 58) parts.reverse(); return `<section class="agree" style="--tint:${p.look[2]}" aria-label="You and ${p.name}"><div class="much"><span class="big">${p.agree}%</span><span class="feel">${feel(p.agree)}</span></div>${parts.join("")}<button class="rest ${allSongs ? "open" : ""}" data-rest>${allSongs ? "Fewer songs" : "More songs"}${icon("down")}</button></section>`; };
+  const invite = () => `<button class="tile" data-duel="${first}"><img class="haze" src="${cover(hue(music[first]), 250)}" alt=""><span class="of-it">${art(music[first])}<span class="pair">${facing(p, 40)}${me(40)}</span></span><span class="beside"><span>Do you hear the same thing?</span><span class="pill">Rank it too</span></span></button>`;
   const list = Object.keys(p.ranks).map(Number).sort((a, b) => shared(p).includes(b) - shared(p).includes(a));
   const records = () => `<h2>${its} music</h2><div class="theirs">${list.map((i) => { const metal = p.ranks[i], skin = metal && skins[i]?.[0].endsWith(metal) && skins[i]; return `<button data-open="${i}" data-whom="${p.name}" aria-label="${music[i].title}, ranked by ${p.name}${metal ? `, ${metal}` : ""}"><span class="pic-of">${art(music[i], 500)}${metal ? `<span class="badge ${metal}">${skin ? `<img src="skins/${skin[0]}.svg" alt="" style="transform:${skin[1]}">` : '<i class="disc"></i>'}</span>` : ""}</span><b>${music[i].title}</b>${shared(p).includes(i) ? `<span class="alike">${alike(p, i)}% alike</span>` : `<span class="quiet">${music[i].list ? "Playlist" : music[i].artist}</span>`}</button>`; }).join("")}</div>`;
   const favourites = () => `<h2>${its} favourites</h2><div class="across fives">${p.five.map((song) => tune(song, music.indexOf(albumOf(song)), `<span class="quiet">${albumOf(song).artist}</span>`)).join("")}</div>`;

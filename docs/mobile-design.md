@@ -203,8 +203,8 @@ titles. No other column: the rating and the duels of a track are in its detail. 
 
 **A person.** Their picture and their name first, large, at the top left, in line: where anyone looks for them, whatever the case, a closed profile included. The name goes up into the bar once it is out of sight.
 
-Then "do we hear the same thing?", in one card that reads as a sentence: *74% of the time, you two prefer the same song*. Under it, one song that both love and one that divides, each under its title in words, with the place each of us gives
-it. A touch plays it; "More songs" opens the others in place. When we hardly agree, what divides comes first. The card has the colours of the two pictures.
+Then "do we hear the same thing?", in one card: the figure, and a few words that say what it feels like, from "Opposites attract" to "Wanna get married?" at 90%, ten in all. Under it, one song that both love and one that divides, each under its title in words, with the place each of us gives
+it. A touch plays it; "More songs" opens the others in place. When we hardly agree, what divides comes first; when nothing really does, it is not there. The card has the colours of the two pictures.
 
 Then their favourites, and all their music in covers, with the record they have on each. Those I ranked too come first and say how much we agree on them; a cover opens the ranking of this person, next to mine. That is the whole page: nothing is behind
 a "See all".
