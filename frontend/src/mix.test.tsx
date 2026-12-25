@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { session, type MatchupResult, type MixKind, type MixMatchup } from "@/lib/api";
 import { recapOf } from "@/lib/mix";
@@ -139,9 +139,10 @@ test("the recap counts a song once in each ranking, and puts new records first",
 test("the home page offers a mix to those who have several things to rank", async () => {
   fakeApi(base);
   renderApp("/");
-  expect(await screen.findByRole("link", { name: "Mix" })).toHaveAttribute("href", "/mix");
+  expect(await screen.findByRole("link", { name: "Start your mix" })).toHaveAttribute("href", "/mix");
+  cleanup();
   fakeApi({ ...base, "GET /playlists": () => [discovery] });
   renderApp("/");
-  await waitFor(() => expect(screen.getAllByRole("button", { name: "Import" })).toHaveLength(2));
-  expect(screen.getAllByRole("link", { name: "Mix" })).toHaveLength(1);
+  expect(await screen.findByRole("heading", { name: "Discovery" })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Start your mix" })).not.toBeInTheDocument();
 });

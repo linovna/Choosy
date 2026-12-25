@@ -71,3 +71,9 @@ export const normalize = (text: string) => text.normalize("NFD").replace(/\p{Dia
 
 /** In the order of a dictionary, with 2 before 10. Made once: `localeCompare` would make one for each pair. */
 export const compareNames = new Intl.Collator(undefined, { sensitivity: "base", numeric: true }).compare;
+
+/** "Ana", "Ana and Ben", "Ana and 2 others". */
+export function namesOf([first, second, ...others]: string[]): string {
+  if (!second) return first ?? "";
+  return others.length === 0 ? `${first} and ${second}` : `${first} and ${others.length + 1} others`;
+}

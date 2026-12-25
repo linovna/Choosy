@@ -58,6 +58,20 @@ class PlaylistMemberPublic(UserSummary):
     nb_comparisons: int = Field(description="Duels this person played in the playlist")
 
 
+class FriendActivity(BaseModel):
+    """An album or a playlist that friends ranked lately."""
+
+    kind: Literal["album", "playlist"]
+    deezer_id: int
+    title: str
+    artist: str | None
+    picture_med: str | None
+    picture_big: str | None
+    playlist_id: int = Field(description="The ranking of the first of them, which the current user may open")
+    friends: list[UserSummary] = Field(description="A few of them, the latest first")
+    nb_friends: int
+
+
 class FriendRanking(UserSummary):
     """A friend who ranks the same album or playlist, on their side."""
 

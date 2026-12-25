@@ -99,24 +99,27 @@ like joining someone: the eyes stand on its top edge and keep company ([how](bra
 
 ## Home
 
-What to rank next, in few covers: everything one has is in [Your music](#your-music). The logo, top left, is lively here as on the
-landing page, unless bigger eyes are there (below). From top to bottom, each part only when it has something to show:
+What to do now, in few covers: everything one has is in [Your music](#your-music). It chooses rather than shows everything: one large
+invitation, one or two next to it, and three rows at most. The logo, top left, is lively here as on the landing page, unless bigger eyes are there (below).
 
-- Next to the title, the records one has, best first: up to three discs of each, piled close together, then their number next to the three.
-  Never out of how many: adding an album must not look like falling behind. They lead to the [collection](#collection), and a button next to them
-  names the skins just earned until it is opened. The end of a dose names them too.
-- A button like that one when someone [answered a link](#invitation), until one looks. It does not give the score: the page it leads to does. A dot next to "Home", or next
-  to the logo on a phone, says it from the other pages.
-- "Mix", next to "Import", once there are two things to rank: it starts the usual [mix](#mix).
-- "Up next": the ranking to go on with, large and in the colours of its cover, then up to four others, two on a phone. Each says
-  how many duels are left before its next [record](ranking-rules.md#records). Those without a record go first, then those
-  close to the next one and played lately; one whose dose was just done waits. With nothing started, it is an album to start.
-- "Ready to rank": what was imported and never played, what should please most first. "See all" leads to Your music.
-- "Album of the week": the same for everyone, from Monday to Sunday. One button ranks it; once it is half ranked, it leads to what everyone thinks.
-- An invitation to the [final](#final) while there is something to play for: a first final, one left halfway, or
-  challengers. The end of a dose offers it too.
-- "You might like": albums one does not have, each with the reason, one per artist.
-- "More from" an artist one ranks a lot, another each day among the first three: the albums one does not have.
+- **At the top, one piece of news**, only when there is one. First, a friend who [ranked what one sent them](#invitation), until one
+  looks: it names them and the music, not the score, which is for the page it leads to. A dot next to "Home", or next to the logo on a phone, says it from
+  the other pages. Otherwise the skins just earned, until the [collection](#collection) is opened; the end of a dose names them too.
+- **Large, the first thing to do**, with the only purple button of the page: the [mix](#mix). A [final](#final) never played, or left halfway,
+  takes its place, and the mix goes next to it. With a single thing to rank, there is nothing to mix: it is that one.
+- **Next to it**, on a phone below:
+  - the new challengers of a final already played;
+  - always, the album of the week: the same for everyone, from Monday to Sunday. It names the friends who ranked it lately. One button ranks it; once it is half
+    ranked, it leads to what everyone thinks.
+- **The rows**, each only when it has something to show:
+  - "Keep ranking": what is under way, each with the duels left before its next [record](ranking-rules.md#records). Those ten duels away or fewer come
+    first and say so, then those without a record, then those close to the next one and played lately; one whose dose was just done waits. When all had
+    theirs, the row goes last. Next to its title, except on a phone, the records one has, best first: up to three discs of each,
+    then their number next to the three. Never out of how many: adding an album must not look like falling behind.
+  - "From your friends": what they [ranked in the last thirty days](social-rules.md#what-friends-ranked-lately), the latest first. It opens their ranking, where one can start one's own.
+  - "Something new": up to four things imported and never played, then albums one does not have, each with the reason, one per artist. What the
+    page already shows is left out. "Import" is here.
+  - "More from" an artist one ranks a lot, another each day among the first three. Only when friends did nothing lately.
 
 What should please ([what it may reveal](social-rules.md#suggested-albums)):
 
