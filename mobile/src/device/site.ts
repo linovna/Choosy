@@ -10,3 +10,6 @@ function address(): string {
 }
 
 export const SITE = address();
+
+/** The whole address of a picture: the API gives those it keeps without the site, which a browser adds and an app does not. */
+export const pictureAt = (url: string) => (url.startsWith("/") ? SITE + url : url);

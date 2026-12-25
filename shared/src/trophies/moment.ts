@@ -1,3 +1,4 @@
+import type { Frame, Motion } from "./motions";
 import type { Scene } from "./scene";
 
 /**
@@ -186,8 +187,12 @@ function plainStyle({ style, ...attributes }: Record<string, string>): Record<st
   return { ...attributes, ...rest, ...(transform ? { transform: matrix(from(pointOf(origin), matrixOf(readTransform(transform)))) } : {}) };
 }
 
+/** Pixels side by side. Phones soften every edge, `crispEdges` or not, and the ground would show between two of them: each goes a little over the next. */
+const joined = (drawing: string) => drawing.replace(/<path fill="(#\w+)" d="(?=M-?\d+ -?\d+h\d+v1h)/g, '<path fill="$1" stroke="$1" stroke-width=".12" d="');
+
 /** The drawing at any moment of its scene, from 0 to 1. Without a scene, at rest. */
-export function staged(drawing: string, scene: Scene = {}): (at: number) => string {
+export function staged(original: string, scene: Scene = {}): (at: number) => string {
+  const drawing = joined(original);
   const pieces: (string | ((at: number) => string))[] = [];
   let read = 0;
   // Only the elements that a scene names, or that a style moves.
@@ -210,4 +215,45 @@ export function staged(drawing: string, scene: Scene = {}): (at: number) => stri
   }
   pieces.push(drawing.slice(read));
   return (at) => pieces.map((piece) => (typeof piece === "string" ? piece : piece(at))).join("");
+}
+
+/** How a whole trophy is held at a moment of its motion. */
+export interface Pose {
+  /** How far from its place, as a part of its size. */
+  x: number;
+  y: number;
+  scaleX: number;
+  scaleY: number;
+  /** In degrees; `flip` turns it as a card. */
+  rotate: number;
+  flip: number;
+  opacity: number;
+  /** 1 as it is, more for more light. */
+  light: number;
+}
+export const AT_REST: Pose = { x: 0, y: 0, scaleX: 1, scaleY: 1, rotate: 0, flip: 0, opacity: 1, light: 1 };
+
+function poseOf({ translate = "", scale = "", rotate = "", transform = "", filter = "", opacity = 1 }: Frame): Pose {
+  const [x = 0, y = 0] = translate.split(" ").map((part) => (parseFloat(part) || 0) / 100);
+  const [scaleX, scaleY] = scale ? scale.split(" ").map(Number) : [];
+  const inside = (text: string, name: string, none: number) => Number(new RegExp(`${name}\\((-?[\\d.]+)`).exec(text)?.[1] ?? none);
+  return { x, y, scaleX: scaleX ?? 1, scaleY: scaleY ?? scaleX ?? 1, rotate: parseFloat(rotate) || 0, flip: inside(transform, "rotateY", 0), opacity, light: inside(filter, "brightness", 1) };
+}
+
+/** The motion of a whole trophy at any moment, from 0 to 1, for what cannot play it as a browser does. Nothing when only its scene moves. */
+export function posed({ frames, easing = "ease-in-out" }: Motion): { at: (part: number) => Pose; origin: [number, number] } | undefined {
+  const steps = frames.map((frame, i) => ({ at: frame.offset ?? i / (frames.length - 1), ease: easeOf(frame.easing ?? easing), pose: poseOf(frame) }));
+  const names = Object.keys(AT_REST) as (keyof Pose)[];
+  if (steps.every(({ pose }) => names.every((name) => pose[name] === AT_REST[name]))) return undefined;
+  const [left = "50%", top = "50%"] = frames[0]!.transformOrigin?.split(" ") ?? [];
+  return {
+    origin: [parseFloat(left) / 100, parseFloat(top) / 100],
+    at: (part) => {
+      const next = steps.findIndex(({ at }) => at > part);
+      if (next <= 0) return AT_REST;
+      const [from, to] = [steps[next - 1]!, steps[next]!];
+      const t = from.ease((part - from.at) / (to.at - from.at));
+      return Object.fromEntries(names.map((name) => [name, from.pose[name] + (to.pose[name] - from.pose[name]) * t])) as unknown as Pose;
+    },
+  };
 }

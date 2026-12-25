@@ -21,7 +21,7 @@ export interface User extends Socials {
   email: string;
   /** Their photo. */
   avatar_url: string | null;
-  /** What draws their avatar when there is no photo: frontend/src/lib/pixel-avatar.ts. */
+  /** What draws their avatar when there is no photo: pixel-avatar.ts. */
   avatar_design: string | null;
   /** What their records look like: lib/trophies. Null: the classic one. */
   record_skin: string | null;

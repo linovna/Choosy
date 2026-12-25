@@ -435,7 +435,7 @@ export const ghostVanish = (side: 1 | -1, scares: boolean): Scene => {
   const home = fluttering(2, [70, 94]);
   return {
     ...foldsOf(home),
-    body: away([out, back + 6], ...(scares ? [[54, 68] as [number, number]] : []), ...home.slice(1).flat().toSorted(([a], [b]) => a - b)),
+    body: away([out, back + 6], ...(scares ? [[54, 68] as [number, number]] : []), ...home.slice(1).flat().sort(([a], [b]) => a - b)),
     ...Object.fromEntries(FADING.map((_, i) => [`fading${i}`, shown([out + i * 2, out + (i + 1) * 2], [back + (2 - i) * 2, back + (3 - i) * 2])])),
     face: away([26, 42]),
     ...(scares && { boo: shown([54, 68]), mouth: shown([54, 67]) }),

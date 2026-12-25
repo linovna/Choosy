@@ -42,17 +42,16 @@ The work is done step by step on the branch `mobile-app`. A step ends with somet
 | Long lists, pictures | FlashList, `expo-image` | only what is on screen is drawn |
 | Tests | Jest and React Native Testing Library for the screens, Vitest for `shared/` | the usual tools of each side |
 
-To check in step 1, since each could change a choice: the drawings of the records in Skia, which does not read all of SVG; and sending a picture, which
-`api.ts` does as a browser does.
+The drawings of the records are SVG, of which Skia reads a part only: `shared/src/trophies/moment.test.ts` says which, and fails when a drawing goes past it.
 
 ## Step 1: the ground
 
 - [ ] `mobile/` opens in the simulator and, by Expo Go, on the iPhone of Lino, over the Wi-Fi. It reads the API of the computer through `shared/`, with a bare sign-in until step 4.
-- [ ] The device of the app: address of the API, session, player, messages, loading of the covers.
-- [ ] The language of the app, once for all: colours, type, spacing, the glass buttons, covers, faces, rows, bars and rings, sheets, menus, messages, the three vibrations. One screen, in development only,
+- [x] The device of the app: address of the API, session, player, messages, loading of the covers.
+- [x] The language of the app, once for all: colours, type, spacing, the glass buttons, covers, faces, rows, bars and rings, sheets, menus, messages, the three vibrations. One screen, in development only,
       shows them all.
-- [ ] The five pages, their bar, the stack over them, the swipe between them and the one that goes back, without one taking the place of the other.
-- [ ] The three risks, tried alone: a record that turns in the hand in several skins, the map with 1,500 people, the glass over covers that scroll.
+- [x] The five pages, their bar, the stack over them, the swipe between them and the one that goes back, without one taking the place of the other.
+- [x] The three risks, tried alone: a record that turns in the hand in several skins, the map with 1,500 people, the glass over covers that scroll.
 - [x] Lint, types and tests of `mobile/` run with the others; `README.md` and `CLAUDE.md` say how to run the app.
 
 **Done when** Lino goes through five empty pages on the phone and it already feels like an app of iOS.
@@ -125,7 +124,7 @@ The heart, and what decides whether the app is worth it.
 ## Step 8: me
 
 - [ ] My page, my picture, my favourites, sharing my page.
-- [ ] My records, the record in the hand, which turns with the finger and catches the light as the phone tilts.
+- [ ] My records, the record in the hand, which turns with the finger and catches the light as the phone tilts. The facets of a diamond one glitter, as on the site.
 - [ ] My skins and my eyes, each skin with its motion, those still to find.
 - [ ] The final, from its door on Home to the five favourites.
 - [ ] The stories, drawn for the phone.

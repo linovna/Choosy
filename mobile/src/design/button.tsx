@@ -20,6 +20,7 @@ export function Button({ title, onPress, kind = "main", isBusy = false, isOff = 
   return (
     <Touch
       accessibilityRole="button"
+      accessibilityLabel={title}
       accessibilityState={{ busy: isBusy, disabled: isOff || isBusy }}
       disabled={isOff || isBusy}
       onPress={onPress}

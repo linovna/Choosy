@@ -1,6 +1,6 @@
 /** The trophies drawn with curves. Each one has its own technique: glass, neon, ink, liquid metal. */
 import {
-  blob, circle, defs, type Draw, eye, grain, group, hidden, INK, LILAC, line, linear, NIGHT, note, part, path, PLUM, polar, polygon, PURPLE, radial, repeat, ring, shadow, sparkle, star, stroke, times, TURN,
+  blob, circle, dashes, defs, type Draw, eye, grain, group, hidden, hsl, INK, LILAC, line, linear, NIGHT, note, part, path, PLUM, polar, polygon, PURPLE, radial, repeat, ring, shadow, sparkle, star, stroke, times, TURN,
 } from "./draw";
 import { blinks, LEFT, lids, living, type Mood, mooded, type Pair, RIGHT, roll, unwinks, UP } from "./eyes";
 import { MOTIONS } from "./motions";
@@ -68,7 +68,7 @@ export const neon: Draw = (m, t) => {
   return (
     defs('<filter id="g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.2"/></filter>') +
     circle(48, 48, 46, "#15101f") +
-    repeat(t + 1, (i) => tube((c, w) => ring(40 - i * 5.5, c, w, `stroke-linecap="round" stroke-dasharray="${92 - i * 9} 8" pathLength="100" transform="rotate(${-60 + i * 130} 48 48)"`), m[i === 1 ? 3 : 2])) +
+    repeat(t + 1, (i) => tube((c, w) => ring(40 - i * 5.5, c, w, `stroke-linecap="round" ${dashes(`${92 - i * 9} 8`, 100, 40 - i * 5.5)} transform="rotate(${-60 + i * 130} 48 48)"`), m[i === 1 ? 3 : 2])) +
     group(`transform="translate(${48 * 0.1} ${48 * 0.1}) scale(.9)"`, tube(tune, LILAC))
   );
 };
@@ -99,7 +99,7 @@ const HOLO: Pair = { left: 37, right: 59, y: 47, r: 10.5, pupil: [3.8, -1.3] };
 /** The colours of the film at each part of its turn. The whole rainbow is for the diamond. */
 const film = (t: 0 | 1 | 2, at: number, lit: number) => {
   const wave = Math.sin(at * 2 * TURN + 0.6);
-  return [`hsl(${Math.round(49 + 31 * wave)} 96% ${68 + lit}%)`, `hsl(${Math.round(250 + 60 * wave)} 50% ${84 + Math.round(lit * 0.7)}%)`, `hsl(${Math.round((at * 720) % 360)} 94% ${74 + lit}%)`][t]!;
+  return [hsl(Math.round(49 + 31 * wave), 96, 68 + lit), hsl(Math.round(250 + 60 * wave), 50, 84 + Math.round(lit * 0.7)), hsl(Math.round((at * 720) % 360), 94, 74 + lit)][t]!;
 };
 /** A holographic sticker, one corner already lifted, and a smaller one over it, whose colours go the other way. */
 export const holo: Draw = (m, t) => {
@@ -203,7 +203,7 @@ const near = (distance: number, wide: number) => Math.exp(-((distance / wide) **
 /** A quiet song, the same each time: what is seen at rest. */
 const atRest = (i: number) => 0.18 + 0.32 * near(pitchOf(i), 0.35) + 0.12 * grain(Math.min(i, VOICES - i), 3);
 export const wave: Draw = (m, t) => {
-  const colour = (i: number) => (t === 2 ? `hsl(${Math.round(195 + 110 * pitchOf(i))} 92% 70%)` : i % 7 === 0 ? PURPLE : m[3]);
+  const colour = (i: number) => (t === 2 ? hsl(Math.round(195 + 110 * pitchOf(i)), 92, 70) : i % 7 === 0 ? PURPLE : m[3]);
   const way = (i: number) => { const a = (i / VOICES) * TURN - Math.PI / 2; return line([polar(RING - REACH, a), polar(RING + REACH, a)]); };
   return (
     repeat(VOICES, (i) => stroke(way(i), colour(i), 1.8, `id="bar${i}" stroke-linecap="round" stroke-dasharray="${across(atRest(i))}"`)) +
@@ -526,7 +526,7 @@ export const turntable: Draw = (m, t) => (
   '<rect x="4" y="10" width="88" height="76" rx="12" fill="url(#b)" stroke="#c98350"/>' +
   // The grain of the walnut.
   repeat(7, (i) => stroke(`M5 ${19 + i * 9.4}Q30 ${15 + i * 9.4 + 3 * grain(i, 1)} 52 ${20 + i * 9.4}T91 ${18 + i * 9.4}`, "#3d1d0c", 1, 'opacity=".45"')) +
-  '<rect x="4" y="80" width="88" height="6" rx="3" fill="#0004"/>' +
+  '<rect x="4" y="80" width="88" height="6" rx="3" fill="#000" opacity=".27"/>' +
   circle(40, 48, 32, INK) + circle(40, 48, 29.5, "url(#d)") +
   part("spin", path("M40 48L30 20.3A29.5 29.5 0 0 1 50 20.3ZM40 48L50 75.7A29.5 29.5 0 0 1 30 75.7Z", m[4], 'opacity=".6"')) +
   repeat(5, (i) => `<circle cx="40" cy="48" r="${26 - i * 3}" fill="none" stroke="${m[0]}" stroke-width=".8" opacity=".45"/>`) +

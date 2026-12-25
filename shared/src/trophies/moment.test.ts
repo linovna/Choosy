@@ -1,6 +1,9 @@
-import { staged } from "./moment";
+import { RECORD_NAMES } from "../ranking";
+import { hsl } from "./draw";
+import { AT_REST, posed, staged } from "./moment";
+import { MOTIONS } from "./motions";
 import { follow, move, morph } from "./scene";
-import { SKINS, trophyDrawing, trophyStage, type SkinName } from "./skins";
+import { skinNamed, SKINS, trophyDrawing, trophyStage, type SkinName } from "./skins";
 
 const wheel = '<g class="wheel"><path d="M0 0"/></g>';
 const numbers = (svg: string) => [...svg.matchAll(/matrix\(([^)]*)\)/g)].map(([, inside]) => inside!.split(" ").map(Number));
@@ -38,11 +41,35 @@ test("a scene followed moment by moment does not ease between them", () => {
   expect(numbers(at(0.1))[0]![4]).toBeCloseTo(4, 5);
 });
 
-test("every skin has a drawing without a style sheet, at rest and at any moment", () => {
+test("every skin is drawn with what a phone reads, at rest and at any moment", () => {
+  const unread = /style=|NaN|undefined|hsl\(|#[0-9a-f]{8}|#[0-9a-f]{4}"|feDropShadow|pathLength|<ellipse[^>]*="url/;
   for (const name of Object.keys(SKINS) as SkinName[]) {
     if (name === "classic") continue;
-    expect(staged(trophyDrawing(name, "diamond", 3)!)(0)).not.toMatch(/style=|NaN|undefined/);
-    const stage = trophyStage(name, "gold", 3);
-    if (stage) for (const at of [0, 0.31, 0.5, 0.87, 1]) expect(staged(stage.drawing, stage.scene)(at), name).not.toMatch(/style=|NaN|undefined/);
+    // Some draw each ranking differently.
+    for (const record of RECORD_NAMES) for (let ranking = 0; ranking < 60; ranking++) expect(staged(trophyDrawing(name, record, ranking, 200)!)(0), name).not.toMatch(unread);
+    const { acts } = skinNamed(name);
+    // All that it may do, as it is drawn by lot.
+    const all = acts ? [0.01, 0.1, 0.3, 0.5, 0.7, 0.85, 0.99].flatMap((chance) => [1, 4].map((inARow) => acts(chance, inARow, 3, 2))) : [undefined];
+    for (const act of all) {
+      const stage = trophyStage(name, "diamond", 3, act, 200);
+      if (stage) for (const at of [0, 0.31, 0.5, 0.87, 1]) expect(staged(stage.drawing, stage.scene)(at), name).not.toMatch(unread);
+    }
   }
+});
+
+test("a colour by its hue is the one that a browser shows", () => {
+  expect([hsl(0, 100, 50), hsl(120, 100, 25), hsl(210, 50, 40), hsl(-60, 100, 50), hsl(49, 96, 68)]).toEqual(["#ff0000", "#008000", "#336699", "#ff00ff", "#fcdf5f"]);
+});
+
+test("the motion of a whole trophy is read as a browser plays it, and only when there is one", () => {
+  expect(posed(MOTIONS.play)).toBeUndefined();
+  const flip = posed(MOTIONS.flip)!;
+  expect(flip.at(0.999).flip).toBeGreaterThan(350);
+  expect(flip.at(1)).toEqual(AT_REST);
+  const swing = posed(MOTIONS.swing)!;
+  expect(swing.origin).toEqual([0.5, 0]);
+  expect(swing.at(0.2).rotate).toBeCloseTo(18);
+  expect(posed(MOTIONS.shine)!.at(0.5)).toMatchObject({ light: 1.7, scaleX: 1.15, scaleY: 1.15 });
+  expect(posed(MOTIONS.toss)!.at(0.25).y).toBeCloseTo(-0.32);
+  expect(posed(MOTIONS.flicker)!.at(1 / 7).opacity).toBeCloseTo(0.2);
 });

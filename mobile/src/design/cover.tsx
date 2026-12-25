@@ -2,6 +2,7 @@ import { thumbnail } from "@choosy/shared/cover-size";
 import { Image } from "expo-image";
 import { StyleSheet, View, type StyleProp, type ImageStyle } from "react-native";
 import { colors } from "@/design/theme";
+import { pictureAt } from "@/device/site";
 
 interface CoverProps {
   url: string | null;
@@ -20,7 +21,7 @@ export function Cover({ url, size, corner = 5, style }: CoverProps) {
   if (!url) return <View style={[styles.empty, shape, style]} />;
   return (
     <Image
-      source={size <= SMALL ? thumbnail(url) : url}
+      source={pictureAt(size <= SMALL ? (thumbnail(url) ?? url) : url)}
       recyclingKey={url}
       transition={120}
       cachePolicy="memory-disk"

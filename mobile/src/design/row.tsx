@@ -17,14 +17,8 @@ interface RowProps {
 
 /** A line of a list: the whole of it answers. */
 export function Row({ before, title, detail, under, after, onPress, onLongPress }: RowProps) {
-  return (
-    <Pressable
-      accessibilityRole={onPress ? "button" : undefined}
-      disabled={!onPress && !onLongPress}
-      onPress={onPress}
-      onLongPress={onLongPress}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-    >
+  const inside = (
+    <>
       {before}
       <View style={styles.words}>
         <Words kind="strong" numberOfLines={1}>
@@ -38,6 +32,19 @@ export function Row({ before, title, detail, under, after, onPress, onLongPress 
         {under && <View style={styles.under}>{under}</View>}
       </View>
       {after}
+    </>
+  );
+  // Without anything to do, it is only read: a button that does not answer would be told as one that is off.
+  if (!onPress && !onLongPress) {
+    return (
+      <View accessible={!after} style={styles.row}>
+        {inside}
+      </View>
+    );
+  }
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} onLongPress={onLongPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      {inside}
     </Pressable>
   );
 }

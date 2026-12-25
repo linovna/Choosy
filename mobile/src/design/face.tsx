@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { colors } from "@/design/theme";
+import { pictureAt } from "@/device/site";
 
 type Someone = Pick<Person, "user_id" | "avatar_url" | "avatar_design">;
 
@@ -13,7 +14,7 @@ export function Face({ person, size }: { person: Someone; size: number }) {
   const [broken, setBroken] = useState<string | null>(null);
   const { user_id, avatar_design, avatar_url: photo } = person;
   const round = { width: size, height: size, borderRadius: size / 2 };
-  if (photo && photo !== broken) return <Image source={photo} onError={() => setBroken(photo)} style={[styles.face, round]} accessible={false} />;
+  if (photo && photo !== broken) return <Image source={pictureAt(photo)} onError={() => setBroken(photo)} style={[styles.face, round]} accessible={false} />;
   return (
     <View style={[styles.face, round]}>
       <Drawing user_id={user_id} avatar_design={avatar_design} size={size} />

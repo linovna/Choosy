@@ -1,12 +1,14 @@
 /** The trophies that are a thing or a creature. Their parts have a name, by which a scene moves them one by one. */
 import {
-  bent, blob, circle, defs, eye, grain, group, hidden, INK, LILAC, line, linear, NIGHT, note, part, path, PLUM, polar, polygon, PURPLE, radial, repeat, ring, shadow, sparkle, star, stroke as plain, times, TURN, type Draw, type Ramp,
+  bent, blob, circle, defs, eye, grain, group, hidden, hsl, INK, LILAC, line, linear, NIGHT, note, part, path, PLUM, polar, polygon, PURPLE, radial, repeat, ring, shadow, sparkle, star, stroke as plain, times, TURN, type Draw, type Ramp,
 } from "./draw";
 import { blink, follow, glance, morph, move, rise, type Scene } from "./scene";
 
 /** With round ends. */
 const stroke = (d: string, colour: string, width: number, more = "") => plain(d, colour, width, `stroke-linecap="round" stroke-linejoin="round" ${more}`);
-const oval = (cx: number, cy: number, rx: number, ry: number, fill: string, more = "") => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}" ${more}/>`;
+/** With a gradient, an outline: phones do not know how large an ellipse is, to spread it. */
+const oval = (cx: number, cy: number, rx: number, ry: number, fill: string, more = "") =>
+  fill.startsWith("url") ? path(`M${cx - rx} ${cy}A${rx} ${ry} 0 1 1 ${cx + rx} ${cy}A${rx} ${ry} 0 1 1 ${cx - rx} ${cy}Z`, fill, more) : `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}" ${more}/>`;
 const rect = (x: number, y: number, w: number, h: number, r: number, fill: string, more = "") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" ${more}/>`;
 const clip = (id: string, d: string) => `<clipPath id="${id}"><path d="${d}"/></clipPath>`;
 const metalBody = (m: Ramp) => radial("b", [m[4], m[3], m[2], m[1]], [0.34, 0.24], 0.85);
@@ -217,7 +219,7 @@ export const cherriesScene: Scene = {
 
 /** A record kept under the snow, which has the colour of the cover. */
 export const globe: Draw = (m, t, _seed, tint) => {
-  const snow = tint === undefined ? { flake: "#fff", far: "#fff", near: "#e3d2fb" } : { flake: `hsl(${tint} 100% 80%)`, far: `hsl(${tint} 95% 76%)`, near: `hsl(${tint} 85% 64%)` };
+  const snow = tint === undefined ? { flake: "#fff", far: "#fff", near: "#e3d2fb" } : { flake: hsl(tint, 100, 80), far: hsl(tint, 95, 76), near: hsl(tint, 85, 64) };
   const flakes = [9, 13, 18][t]!;
   return (
     defs(metalBody(m), linear("f", [m[1], m[4], m[2], m[0]], [1, 0]), linear("n", [NIGHT, "#6b2bc0"], [0, 1]), `<clipPath id="c"><circle cx="48" cy="41" r="35"/></clipPath>`) +

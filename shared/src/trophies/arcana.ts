@@ -2,7 +2,7 @@
  * The arcana: cards engraved in the metal of the record on a ground the colour of the night sky. Each ranking has its own card, always
  * the same; each time the pointer comes, it turns over and another card of the pack shows for a moment.
  */
-import { circle, defs, eye, grain, group, hidden, INK, LILAC, line, linear, part, path, polar, polygon, PURPLE, radial, type Draw, type Ramp, repeat, shadow, sparkle, star, stroke, times, TURN } from "./draw";
+import { circle, dashes, defs, eye, grain, group, hidden, INK, LILAC, line, linear, outlineOf, part, path, polar, polygon, PURPLE, radial, type Draw, type Ramp, repeat, shadow, sparkle, star, stroke, times, TURN } from "./draw";
 import { morph, move, type Scene } from "./scene";
 
 /** The middle of a card, where its picture is. */
@@ -150,10 +150,13 @@ const PLANET: Arcanum = {
  * halves, the far one before the heart and the near one after it. The matter goes round: one way behind, the other way in front, and
  * the faster the closer. */
 // VII · Le quasar
+const [OUT, IN] = [[24, 7.6], [9.6, 2.7]] as const;
+/** What turns in the disc: how far from the heart, from 0 to 1, how many times it goes round, and its dashes, for a ring 60 long. */
+const FLOWS = [[0.2, 3, "4 2"], [0.5, 2, "3 2"], [0.8, 1, "4 1"], [0.35, 3, "2 18"], [0.65, 2, "1.5 28.5"]] as const;
+const flowAt = (t: number) => [IN[0] + (OUT[0] - IN[0]) * t, IN[1] + (OUT[1] - IN[1]) * t] as const;
 const QUASAR: Arcanum = {
   mark: numbered("VII"),
   picture: (m) => {
-    const [OUT, IN] = [[24, 7.6], [9.6, 2.7]] as const;
     // A jet: narrow at the heart, wider and fainter as it goes, gone before the frame.
     const jet = (way: 1 | -1) => polygon([[CX - 0.8, CY], [CX - 3.6, CY + way * 25], [CX + 3.6, CY + way * 25], [CX + 0.8, CY]], "url(#jet)") + stroke(`M${CX} ${CY}V${CY + way * 23}`, "url(#jet)", 0.9) +
       times(3, (i) => hidden(`${way < 0 ? "up" : "down"}${i}`, circle(CX, CY + way * 7, 1.2, "#fff"))).join("");
@@ -161,13 +164,15 @@ const QUASAR: Arcanum = {
       const sweep = isNear ? 0 : 1;
       const rim = ([rx, ry]: readonly [number, number]) => `M${CX - rx} ${CY}A${rx} ${ry} 0 0 ${sweep} ${CX + rx} ${CY}`;
       // Whole rings, of which only this half shows: what leaves one half enters the other.
-      const ring = (name: string, t: number, colour: string, width: number, dashes: string) =>
-        part(name, `<ellipse cx="${CX}" cy="${CY}" rx="${IN[0] + (OUT[0] - IN[0]) * t}" ry="${IN[1] + (OUT[1] - IN[1]) * t}" fill="none" stroke="${colour}" stroke-width="${width}" stroke-linecap="round" pathLength="60" stroke-dasharray="${dashes}"/>`);
+      const ring = ([t, , parts]: (typeof FLOWS)[number], i: number) => {
+        const [rx, ry] = flowAt(t);
+        const look = i < 3 ? `stroke="${SHADE}" stroke-width="0.45"` : `stroke="${m[4]}" stroke-width="${i === 3 ? 1 : 1.2}"`;
+        return part(`flow${i}`, `<ellipse cx="${CX}" cy="${CY}" rx="${rx}" ry="${ry}" fill="none" ${look} stroke-linecap="round" ${dashes(parts, 60, rx, ry)}/>`);
+      };
       return path(`${rim(OUT)}L${CX + IN[0]} ${CY}A${IN[0]} ${IN[1]} 0 0 ${1 - sweep} ${CX - IN[0]} ${CY}Z`, "url(#b)") +
         (isNear ? "" : path(`${rim(OUT)}L${CX + IN[0]} ${CY}A${IN[0]} ${IN[1]} 0 0 ${1 - sweep} ${CX - IN[0]} ${CY}Z`, SHADE, 'opacity=".42"')) +
         group(`clip-path="url(#${isNear ? "near" : "far"})"`,
-          ring("flow0", 0.2, SHADE, 0.45, "4 2") + ring("flow1", 0.5, SHADE, 0.45, "3 2") + ring("flow2", 0.8, SHADE, 0.45, "4 1") +
-          ring("flow0", 0.35, m[4], 1, "2 18") + ring("flow1", 0.65, m[4], 1.2, "1.5 28.5")) +
+          FLOWS.map(ring).join("")) +
         stroke(rim(OUT) + rim(IN), SHADE, 0.8);
     };
     return defs(`<linearGradient id="jet" gradientUnits="userSpaceOnUse" x1="0" y1="${CY}" x2="0" y2="${CY - 25}" spreadMethod="reflect"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="${LILAC}" stop-opacity=".9"/><stop offset="1" stop-color="${LILAC}" stop-opacity="0"/></linearGradient>` +
@@ -177,7 +182,7 @@ const QUASAR: Arcanum = {
       sparkle(31, 28, 2.2, "#fff") + sparkle(66, 67, 2, LILAC);
   },
   scene: {
-    ...Object.fromEntries(times(3, (i) => [`flow${i}`, { frames: `0%{stroke-dashoffset:0;animation-timing-function:linear}100%{stroke-dashoffset:${(3 - i) * 60}}` }])),
+    ...Object.fromEntries(FLOWS.map(([t, turns], i) => [`flow${i}`, { frames: `0%{stroke-dashoffset:0;animation-timing-function:linear}100%{stroke-dashoffset:${turns * outlineOf(...flowAt(t))}}` }])),
     ...Object.fromEntries(times(3, (i) => [["up", -1] as const, ["down", 1] as const].map(([name, way]) => [`${name}${i}`, { frames: `0%,${i * 22}%{transform:none;opacity:0}${i * 22 + 4}%{opacity:1}${i * 22 + 40}%,100%{transform:translateY(${way * 16}px);opacity:0}` }])).flat()),
     halo: move(`${CX}px ${CY}px`, "scale(1.25)", "none", "scale(1.25)"),
   },

@@ -12,7 +12,14 @@ export function prerenderLanding(): Plugin {
     transformIndexHtml: {
       order: "post",
       async handler(html, { bundle = {} }) {
-        const server = await createServer({ mode: "production", appType: "custom", logLevel: "error", server: { middlewareMode: true, ws: false } });
+        const server = await createServer({
+          mode: "production",
+          appType: "custom",
+          logLevel: "error",
+          server: { middlewareMode: true, ws: false },
+          // Its own, or it would replace the cache of an `npm run dev` open at the same time, whose pages would stop loading.
+          cacheDir: "node_modules/.vite-prerender",
+        });
         let page: string, TOKEN_KEY: string;
         try {
           const module = await server.ssrLoadModule("/src/prerender.tsx");

@@ -34,12 +34,32 @@ export const circle = (cx: number, cy: number, r: number, fill: string, more = "
 export const ring = (r: number, stroke: string, width: number, more = "") =>
   `<circle cx="48" cy="48" r="${round(r)}" fill="none" stroke="${stroke}" stroke-width="${width}" ${more}/>`;
 
+export const outlineOf = (rx: number, ry = rx) => Math.PI * (3 * (rx + ry) - Math.sqrt((3 * rx + ry) * (rx + 3 * ry)));
+/** Dashes given as if the outline of an oval were `whole` long: phones do not read `pathLength`. */
+export const dashes = (parts: string, whole: number, rx: number, ry = rx) =>
+  `stroke-dasharray="${parts.split(" ").map((part) => +((Number(part) * outlineOf(rx, ry)) / whole).toFixed(3)).join(" ")}"`;
+
 /** A closed curve through a radius given for each angle. */
 export const blob = (radius: (angle: number) => number, steps = 90, cx = CENTRE, cy = CENTRE) =>
   `${line(times(steps, (i) => polar(radius((i / steps) * TURN), (i / steps) * TURN, cx, cy)))}Z`;
 
+/** A colour by its hue in degrees, its saturation and its lightness in percent: phones do not read `hsl()` in a drawing. */
+export function hsl(hue: number, saturation: number, lightness: number) {
+  const light = lightness / 100;
+  const reach = (saturation / 100) * Math.min(light, 1 - light);
+  const channel = (n: number) => {
+    const k = (n + (((hue % 360) + 360) % 360) / 30) % 12;
+    return Math.round(255 * (light - reach * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0");
+  };
+  return `#${channel(0)}${channel(8)}${channel(4)}`;
+}
+
 const stops = (colours: readonly (string | readonly [string, number])[]) =>
-  colours.map((c, i) => (typeof c === "string" ? [c, i / (colours.length - 1)] as const : c)).map(([c, at]) => `<stop offset="${round(at * 100)}%" stop-color="${c}"/>`).join("");
+  colours.map((c, i) => (typeof c === "string" ? [c, i / (colours.length - 1)] as const : c)).map(([c, at]) => {
+    // Phones do not read the opacity inside a colour: `#rrggbbaa` is written apart.
+    const seen = c.length === 9 ? ` stop-opacity="${round(parseInt(c.slice(7), 16) / 255)}"` : "";
+    return `<stop offset="${round(at * 100)}%" stop-color="${c.slice(0, 7)}"${seen}/>`;
+  }).join("");
 /** From the top left to the bottom right, where the light of every trophy goes. */
 export const linear = (id: string, colours: Parameters<typeof stops>[0], [x, y]: Point = [1, 1]) =>
   `<linearGradient id="${id}" x2="${x}" y2="${y}">${stops(colours)}</linearGradient>`;
