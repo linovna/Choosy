@@ -193,7 +193,7 @@ and stops when headphones are unplugged or a call comes. A duel must be as good 
 **A ranking.** Rows of one size, whatever the place: the order says enough, and the numbers of the first three are only bolder. A playlist shows the cover and the artist of each song; an album, whose songs share one cover, only their
 titles. No other column: the rating and the duels of a track are in its detail. The history needs width: it is what the phone shows when it is turned on its side. In Music, a playlist is known by its first four covers.
 
-**People.** One comes for one's friends, so the page is their list, the closest taste first, each with a song that both love, or that divides, and the figure under the words *Same taste*. No tabs, no order to choose: a friend is found by name in the search.
+**People.** One comes for one's friends, so the page is their list, the closest taste first, each with a song that both love, or that divides, and the figure under the words *Same taste*. Five of them, then "Show all 8 friends", which opens the list in place: the rest of the page stays within reach, however many friends one has. No tabs, no order to choose: a friend is found by name in the search.
 
 - What waits for an answer is above it, and only then: a request, with "Decline" and "Accept" in sight. Someone who answered my link is the first of the list, with "Reveal" in place of the figure.
 - The map of tastes is a card with its name, and what it says of me in a sentence. It opens the whole map.

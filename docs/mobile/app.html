@@ -223,7 +223,7 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 .agree .much { display: flex; align-items: center; gap: 16px; padding: 0 18px 8px; } .agree .much .big { font-size: 56px; letter-spacing: -.045em; } .agree .much span:last-child { line-height: 1.3; } .agree .small { color: rgb(253 252 254 / .8); }
 .agree .feel { flex: 1; min-width: 0; font: 700 21px/1.15 Bricolage, system-ui; letter-spacing: -.02em; text-wrap: balance; }
 .agree h3 { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 18px 2px; font-size: 15px; font-weight: 650; } .agree .song { display: flex; align-items: center; gap: 13px; padding: 6px 18px; text-align: left; } .agree .song > .pic-of { flex: none; width: 52px; border-radius: 4px; box-shadow: none; } .agree .song > span:last-child { min-width: 0; } .agree .song .t { padding: 0; font-size: 17px; } .agree h3 .small { display: none; font-size: 13.5px; font-weight: 500; } .agree .much + h3 .small { display: block; }
-.agree .rest { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 48px; font-size: 15px; font-weight: 650; } .agree .rest svg { width: 19px; } .agree .rest.open svg { rotate: 180deg; }
+.rest { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 48px; font-size: 15px; font-weight: 650; } .rest svg { width: 19px; } .rest.open svg { rotate: 180deg; }
 .song { display: block; width: 100%; min-width: 0; font-size: 13.5px; transition: scale .3s var(--soft); } .song:active { scale: .96; } .song > span { display: block; } .song .t, .song .t + span { display: block; } .song .t { padding-top: 6px; line-height: 1.25; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .pic-of { position: relative; border-radius: 5px; overflow: hidden; box-shadow: 0 8px 24px rgb(0 0 0 / .35); } .pic-of .art { width: 100%; } .pic-of .bars { position: absolute; inset: 0; margin: 0; height: auto; display: none; align-items: center; justify-content: center; background: rgb(10 8 14 / .5); } .pic-of .bars i { height: 22px; width: 4px; transform-origin: center; } .heard > .pic-of .bars { display: flex; } .heard .t { color: #d9b0ff; }
 .person .go { width: calc(100% - 32px); margin: 22px 16px 0; } .person .tile { margin-top: 24px; }
@@ -487,6 +487,14 @@ const search = () => `<header class="head"><h1>Search</h1></header>
   <button class="field" data-soon="The keyboard opens here, with the last searches above it">${icon("Search")}<span class="quiet">Album, playlist, person</span></button>
   <button class="field" data-soon="Pastes what was just copied in Deezer">${icon("send")}Paste a link from Deezer</button>
   <div style="height:12px"></div>${wall([12, 13, 2, 7, 5, 14, 4, 8, 3, 15, 0, 9, 10, 1, 11, 34, 22, 36, 35, 26, 37, 33, 25, 38, 29, 20, 24], { 0: "large", 7: "large right", 17: "large" })}`;
+/** The closest friends only, so that the page has an end; the others on demand, unless there is hardly one more. */
+const CLOSEST = 5;
+let allFriends = false;
+const circle = () => {
+  const list = friendly().filter((p) => revealed || p !== sofia), room = CLOSEST - (revealed ? 0 : 1), more = list.length > room + 1;
+  return (more && !allFriends ? list.slice(0, room) : list).map((p) => someone(p, sums(p), p.agree ? `<span class="big">${p.agree}%</span>` : "")).join("")
+    + (more ? `<button class="rest ${allFriends ? "open" : ""}" data-friends aria-expanded="${allFriends}">${allFriends ? "Show fewer" : `Show all ${friendly().length} friends`}${icon("down")}</button>` : "");
+};
 const at = (p) => people.indexOf(p);
 const why = (p) => (together_(p) ? `${plural(p.common, "friend")} in common` : `${p.agree}% the same taste`);
 const add_ = (p, main = "") => `<button class="little ${main}" data-ask="${at(p)}" aria-label="${p.asked ? `Take back the request to ${p.name}` : `Add ${p.name}`}">${p.asked ? "Sent" : "Add"}</button>`;
@@ -498,7 +506,7 @@ const friends = () => `<header class="head"><h1>People</h1>${glass(press("add", 
   : `${request()}<button class="map" data-soon="The map, full screen, with its own gestures">${facing(people[1], 34, "left:62%;top:14%")}${facing(people[2], 30, "left:88%;top:26%")}${facing(people[3], 26, "left:91%;top:70%")}${me(48, "left:71%;top:46%")}<span><span class="big">Taste map</span><span class="small">Your taste is rarer than that of 7 people in 10</span></span></button>
   <div class="over-list"><h2>My friends</h2><span class="small quiet">Same taste</span></div>
   ${revealed ? "" : `<div class="someone"><button class="row" data-reveal>${facing(sofia, 54)}<span><b>Sofia</b><span class="small quiet">Answered you</span></span></button><button class="little main" data-reveal>Reveal</button></div>`}
-  ${friendly().filter((p) => revealed || p !== sofia).map((p) => someone(p, sums(p), p.agree ? `<span class="big">${p.agree}%</span>` : "")).join("")}${meeting()}`);
+  ${circle()}${meeting()}`);
 /* Adding someone: a name to type or a link to send and, before the first letter, those one could know. */
 let named = "";
 const heads = () => {
@@ -887,6 +895,7 @@ phone.addEventListener("click", (e) => {
   // Touched again, it shows both.
   if (tap("type")) { type = type === tap("type").type ? "" : tap("type").type; if (only && !shown().length) only = ""; draw(); return void (all[1].scrollTop = 0); }
   if (tap("more")) { buzz(6); return hold(+tap("more").more); }
+  if (tap("friends")) { allFriends = !allFriends; draw(); if (!allFriends) all[3].scrollTop = Math.min(all[3].scrollTop, $(".over-list", all[3]).offsetTop - 70); return; }
   if (tap("view")) { inCovers = !inCovers; return draw(); }
   // The field takes the focus in the touch itself: an iPhone opens its keyboard only then.
   if (tap("seek")) { seeking = ""; draw(); all[1].scrollTop = 0; return $(".seek input").focus(); }
@@ -932,7 +941,7 @@ function invitation() {
 const cases = [["", "Every day"], ["alone", "Alone, no news"], ["new", "First opening"], ["link", "Link of a friend"], ["friend", "A friend"], ["far", "A friend with another taste"], ["nothing", "Nothing in common"], ["stranger", "Not a friend yet"], ["private", "Private profile"]];
 const met = { friend: 1, far: 3, nothing: 4, stranger: 5, private: 6 };
 function play(which) {
-  scene = which; seeking = null; only = type = ""; by = "last"; inCovers = false; revealed = false; up = 0; learnt = false;
+  scene = which; seeking = null; allFriends = false; only = type = ""; by = "last"; inCovers = false; revealed = false; up = 0; learnt = false;
   music.splice(0, music.length, ...structuredClone(atFirst));
   owned = [0, 19, 16, 2, 1, 22, 17, 3, 25, 40, 28, 4, 20, 6, 39, 27, 5, 24, 18, 29, 23, 7, 44, 21, 26, 8, 41, 31, 9, 30, 42, 10, 32, 11, 43];
   if (which === "new" || which === "link") music.forEach((m) => { m.record = m.next = m.left = undefined; m.played = 0; });
