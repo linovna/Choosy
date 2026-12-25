@@ -15,7 +15,7 @@ afterEach(() => vi.unstubAllGlobals());
 function setup(refused: number[] = []) {
   const mine: ReturnType<typeof playlist>[] = [];
   const calls = fakeApi({
-    "GET /users/me": () => ({ user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false }),
+    "GET /users/me": () => ({ user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false }),
     // At once, so before the duel opens: the home page must not show its shelves meanwhile.
     "GET /playlists": () => mine,
     "POST /playlists/import": (body) => {

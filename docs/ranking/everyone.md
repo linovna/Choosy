@@ -38,7 +38,7 @@ Error on the score, in points of percentage, then pairs of tracks in the right o
   differ, where the mean of the chances is closer because it keeps every score near 50%.
 - The mean of the chances never recovers from it: with 100 people, its gaps are still a quarter too small.
 - All the duels at once is as good when people agree, exaggerates the gaps when they differ, and takes a second for 100 people, at each
-  visit. The meta-analysis takes 50 milliseconds.
+  visit. The meta-analysis takes [about a millisecond](building.md#the-shipped-code-in-rust).
 - Nothing replaces people: with five of them, a score is still wrong by 8 to 10 points. Hence the ties.
 
 ## The model retained

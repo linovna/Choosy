@@ -1,19 +1,21 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { motion, useReducedMotion } from "motion/react";
-import { ImageIcon } from "lucide-react";
-import { use, useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { SwordsIcon } from "lucide-react";
+import { toast } from "sonner";
+import { use, useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { Cover } from "@/components/cover";
 import { Halo } from "@/components/halo";
 import { NewSkins } from "@/components/new-skins";
 import { RecordDisc } from "@/components/ranking-badge";
-import { StoryDialog } from "@/components/story-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { Playlist, RecordName } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { RECORDS } from "@/lib/ranking";
-import { useStoryLink } from "@/lib/ranking-stories";
-import { recordStory } from "@/lib/story";
+import { hasShareMenu, inviteUrl, sendLink } from "@/lib/invites";
+import { inviteLinkQuery, useMe } from "@/lib/queries";
+import { drawChallenge } from "@/lib/story";
 import { grain, PURPLE, RAMPS } from "@/lib/trophies/draw";
 import { WornSkin } from "@/lib/worn-skin";
 
@@ -39,9 +41,6 @@ interface RecordWonProps {
 export function RecordWon({ playlist, record, onClose }: RecordWonProps) {
   const reduced = useReducedMotion();
   const keepGoing = useRef<HTMLButtonElement>(null);
-  const [making, setMaking] = useState(false);
-  const skin = use(WornSkin);
-  const url = useStoryLink(playlist);
   const { text, rays, pieces } = STYLES[record];
   const cover = playlist.picture_big ?? playlist.picture_med;
   const { rounds } = RECORDS.find((r) => r.name === record)!;
@@ -81,7 +80,7 @@ export function RecordWon({ playlist, record, onClose }: RecordWonProps) {
                 >
                   <Cover src={cover} className="size-full shadow-2xl" />
                 </motion.div>
-                <Burst record={record} pieces={pieces} />
+                <Burst colours={[...RAMPS[record].slice(1), PURPLE]} pieces={pieces} delay={THERE_AT} />
               </>
             )}
             <motion.div
@@ -95,7 +94,7 @@ export function RecordWon({ playlist, record, onClose }: RecordWonProps) {
               transformTemplate={(_, generated) => `perspective(900px) ${generated}`}
               className="size-full"
             >
-              <RecordDisc record={record} ranking={playlist.playlist_id} cover={playlist.picture_med} arrives={THERE_AT + 750} twinkles shadow="drop-shadow-2xl" className="size-full" />
+              <RecordDisc record={record} skin={playlist.record_skin ?? undefined} ranking={playlist.playlist_id} cover={playlist.picture_med} arrives={THERE_AT + 750} twinkles shadow="drop-shadow-2xl" className="size-full" />
             </motion.div>
           </div>
           <div className="relative flex flex-col items-center gap-3">
@@ -109,7 +108,6 @@ export function RecordWon({ playlist, record, onClose }: RecordWonProps) {
             <NewSkins className="mt-1" />
           </div>
           {/* Over the record, which stays behind for after. */}
-          <StoryDialog open={making} onOpenChange={setMaking} url={url ?? window.location.origin} stories={[recordStory({ record, skin, ranking: playlist.playlist_id, title: playlist.title, cover })]} />
           <motion.div {...appears(TEXT_AT + 0.35)} className="relative flex flex-wrap items-center justify-center gap-3">
             <Button ref={keepGoing} size="lg" onClick={onClose}>
               Keep going
@@ -117,9 +115,7 @@ export function RecordWon({ playlist, record, onClose }: RecordWonProps) {
             <Link to={`/playlists/${playlist.playlist_id}`} className={buttonVariants({ variant: "secondary", size: "lg" })}>
               See the ranking
             </Link>
-            <Button variant="secondary" size="lg" onClick={() => setMaking(true)}>
-              <ImageIcon /> Make a story
-            </Button>
+            <Challenge playlist={playlist} record={record} />
           </motion.div>
         </Dialog.Popup>
       </Dialog.Portal>
@@ -127,10 +123,50 @@ export function RecordWon({ playlist, record, onClose }: RecordWonProps) {
   );
 }
 
-/** Small records and slivers of metal, thrown from behind the record, which then fall. */
-function Burst({ record, pieces }: { record: RecordName; pieces: number }) {
+/**
+ * A record is no news for strangers, but a good moment to ask a friend: the ranking is as precise as it gets. The link to compare
+ * goes with a picture of the record, on a phone; a computer copies the link.
+ */
+function Challenge({ playlist, record }: { playlist: Playlist; record: RecordName }) {
+  const { data: me } = useMe();
+  const skin = use(WornSkin);
+  const cover = playlist.picture_big ?? playlist.picture_med;
+  const { data: link } = useQuery({ ...inviteLinkQuery(playlist.playlist_id, true), enabled: me?.is_guest === false });
+  // Drawn before the press: a phone only opens its share menu right after the touch.
+  const { data: picture } = useQuery({
+    queryKey: ["challenge", playlist.playlist_id, record, skin],
+    queryFn: () => drawChallenge({ record, skin: playlist.record_skin ?? skin, ranking: playlist.playlist_id, title: playlist.title, cover }),
+    enabled: hasShareMenu(),
+    staleTime: Infinity,
+    retry: false,
+  });
+  // A guest sends no link.
+  if (me?.is_guest !== false) return null;
+  const text = `${record[0]!.toUpperCase()}${record.slice(1)} on ${playlist.title}. Would you agree with my ranking?`;
+  const send = async () => {
+    if (!link) return;
+    const url = inviteUrl(link.token);
+    const file = picture && new File([picture], `choosy-${record}.png`, { type: "image/png" });
+    if (file && navigator.canShare?.({ files: [file] })) {
+      try {
+        // Some apps drop the address given apart from a picture: it goes in the text.
+        return await navigator.share({ files: [file], text: `${text} ${url}` });
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      }
+    }
+    if ((await sendLink(text, url)) === "copied") toast.success("Link copied");
+  };
+  return (
+    <Button variant="secondary" size="lg" disabled={!link} onClick={() => void send()}>
+      <SwordsIcon /> Challenge a friend
+    </Button>
+  );
+}
+
+/** Small records and slivers of metal, thrown from behind what was just earned, which then fall. `delay` in ms. */
+export function Burst({ colours, pieces, delay }: { colours: string[]; pieces: number; delay: number }) {
   const box = useRef<HTMLDivElement>(null);
-  const colours = [...RAMPS[record].slice(1), PURPLE];
   useEffect(() => {
     const reach = Math.max(260, (box.current?.offsetWidth ?? 0) * 1.5);
     const flights = [...(box.current?.children ?? [])].map((piece, i) => {
@@ -144,11 +180,11 @@ function Burst({ record, pieces }: { record: RecordName; pieces: number }) {
           { transform: `translate(${x}px, ${y}px) rotate(${turn}deg) scale(1)`, opacity: 1, offset: 0.4, easing: "cubic-bezier(0.5, 0, 0.9, 0.6)" },
           { transform: `translate(${x * 1.12}px, ${y + reach * 0.75}px) rotate(${turn * 2.4}deg) scale(0.7)`, opacity: 0 },
         ],
-        { duration: 1900 + 1100 * grain(i, 4), delay: THERE_AT, fill: "both" },
+        { duration: 1900 + 1100 * grain(i, 4), delay, fill: "both" },
       );
     });
     return () => flights.forEach((flight) => flight?.cancel());
-  }, [pieces]);
+  }, [pieces, delay]);
   return (
     <div ref={box} aria-hidden className="pointer-events-none absolute inset-0 -z-10 grid place-items-center">
       {Array.from({ length: pieces }, (_, i) => {

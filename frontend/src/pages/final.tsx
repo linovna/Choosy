@@ -3,7 +3,6 @@ import { ArrowLeftIcon, ImageIcon, TrophyIcon } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
-import { profilePath } from "@/components/avatar";
 import { DuelIcon } from "@/components/brand";
 import { Cover } from "@/components/cover";
 import { EmptyState, ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
@@ -19,6 +18,7 @@ import { cn } from "@/lib/cn";
 import { thumbnail } from "@/lib/cover-size";
 import { challengersOf, FAVOURITES, finalDuels, isWaiting } from "@/lib/final";
 import { player } from "@/lib/player";
+import { profilePath } from "@/lib/profile-path";
 import { finalQuery, useMe } from "@/lib/queries";
 import { favouritesStory } from "@/lib/story";
 import { DuelScreen } from "@/pages/duel";
@@ -163,7 +163,7 @@ function Result({ final, onKeepGoing }: { final: Final; onKeepGoing: () => void 
       )}
       <div className="flex flex-wrap justify-center gap-3">
         {me && !me.is_guest ? (
-          <Link to={profilePath(me.username)} className={buttonVariants({ size: "lg" })}>
+          <Link to={profilePath(me)} className={buttonVariants({ size: "lg" })}>
             See your profile
           </Link>
         ) : (

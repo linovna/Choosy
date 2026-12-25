@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.ranking import PODIUM_FROM, record_of
-from app.models.app_user import AppUser, has_username
+from app.models.app_user import AppUser
 from app.models.comparison import Comparison
 from app.models.playlist import Playlist
 from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
@@ -40,8 +40,8 @@ EXAMPLES = 3
 
 
 class ProfileService:
-    def get_profile(self, db: Session, *, viewer: AppUser, username: str) -> ProfileResponse | HiddenProfile:
-        person, is_open = self._person(db, viewer, username)
+    def get_profile(self, db: Session, *, viewer: AppUser, code: str) -> ProfileResponse | HiddenProfile:
+        person, is_open = self._person(db, viewer, code)
         friends = FriendService()
         relation = friends.relation(db, viewer.user_id, person.user_id)
         if not is_open:
@@ -79,16 +79,16 @@ class ProfileService:
             compatibility=None if is_me else self._compatibility(db, viewer=viewer, playlists=playlists),
         )
 
-    def list_playlists(self, db: Session, *, viewer: AppUser, username: str, kind: Kind) -> list[ProfilePlaylist]:
+    def list_playlists(self, db: Session, *, viewer: AppUser, code: str, kind: Kind) -> list[ProfilePlaylist]:
         """Everything of one kind, most ranked first."""
-        person, is_open = self._person(db, viewer, username)
+        person, is_open = self._person(db, viewer, code)
         if not is_open:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This profile is private")
         return self._cards(db, [p for p in self._shown(db, viewer, person) if p.kind == kind])
 
-    def compare(self, db: Session, *, viewer: AppUser, username: str) -> ComparisonResponse | None:
+    def compare(self, db: Session, *, viewer: AppUser, code: str) -> ComparisonResponse | None:
         """The viewer and this person. None without enough in common, and with oneself."""
-        person, is_open = self._person(db, viewer, username)
+        person, is_open = self._person(db, viewer, code)
         if not is_open:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This profile is private")
         if person.user_id == viewer.user_id:
@@ -129,15 +129,13 @@ class ProfileService:
         )
 
     @staticmethod
-    def _person(db: Session, viewer: AppUser, username: str) -> tuple[AppUser, bool]:
+    def _person(db: Session, viewer: AppUser, code: str) -> tuple[AppUser, bool]:
         """The person, and whether the viewer may see their profile."""
         row = db.execute(
-            select(AppUser, open_to(viewer)).where(
-                has_username(username), AppUser.is_active, AppUser.is_guest.is_(False)
-            )
+            select(AppUser, open_to(viewer)).where(AppUser.code == code, AppUser.is_active, AppUser.is_guest.is_(False))
         ).one_or_none()
         if not row:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nobody has this name")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="This profile does not exist")
         person, is_open = row
         return person, is_open
 

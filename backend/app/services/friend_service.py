@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.names import closeness, plain
-from app.models.app_user import AppUser, has_username
+from app.models.app_user import AppUser
 from app.models.friendship import Friendship
 from app.schemas.social import FriendsResponse, Relation, SuggestedFriend, UserSummary
 
@@ -61,11 +61,11 @@ class FriendService:
             group.sort(key=lambda u: u.username.lower())
         return answer
 
-    def request(self, db: Session, *, user_id: int, username: str) -> None:
+    def request(self, db: Session, *, user_id: int, code: str) -> None:
         """Asks someone to be friends, or accepts if they asked first."""
-        target = db.scalar(select(AppUser).where(has_username(username), AppUser.is_active))
+        target = db.scalar(select(AppUser).where(AppUser.code == code, AppUser.is_active))
         if not target or target.is_guest:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nobody has this name")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="This person is no longer on Choosy")
         other_id = target.user_id
         if other_id == user_id:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="That's you")

@@ -93,7 +93,7 @@ def everyone(client, auth, body: dict) -> dict:
                 res = client.get(f"{API}/taste/map/dots", params=where, headers=auth)
                 assert res.status_code == 200, res.text
                 dots += res.json()["dots"]
-                names += res.json()["names"]
+                names += [p and p["username"] for p in res.json()["people"]]
     return {"dots": dots, "names": names}
 
 
@@ -138,7 +138,7 @@ def test_each_one_is_in_one_square_of_one_level(client, crowd, monkeypatch):
     assert pairs[0] == pairs[1]
     where = {"version": body["version"], "level": 0, "column": 0, "row": 0}
     first = client.get(f"{API}/taste/map/dots", params=where, headers=people["lea"]).json()
-    assert 19 <= len(first["names"]) <= 20
+    assert 19 <= len(first["people"]) <= 20
     where["version"] += 1
     assert client.get(f"{API}/taste/map/dots", params=where, headers=people["lea"]).json()["dots"] == []
 

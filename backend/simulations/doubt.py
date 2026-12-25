@@ -17,9 +17,10 @@ import statistics
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from itertools import combinations, product
+from unittest.mock import patch
 
 from app.services.matchmaking_service import DuelSession, MatchmakingCandidate, MatchmakingService
-from app.services.rating_service import LOGIT, Ranking, Tally, TrackRating, Voice, are_tied, refit, refit_pair
+from app.services.rating_service import LOGIT, SETTINGS, Ranking, Tally, TrackRating, Voice, are_tied, refit, refit_pair
 
 # Standard deviation of the hidden ratings.
 TASTES = {"close": 150, "ordinary": 300, "marked": 500}
@@ -36,12 +37,8 @@ STRONG = 400
 
 DRAWS = 400
 
-
-class InFull(Voice):
-    """Reads every duel as a new proof, as the application first did."""
-
-    def worth(self, met: int) -> float:
-        return 1.0
+# Reads every duel as a new proof, as the application first did: no answer moves the repeats away from 0.
+IN_FULL = {"repeat": 0.0, "repeat_weight": 1e12}
 
 
 def places(tracks: list[TrackRating], level: float) -> list[tuple[int, int]]:
@@ -68,7 +65,12 @@ def places(tracks: list[TrackRating], level: float) -> list[tuple[int, int]]:
 
 
 def run(job: tuple[int, str, str, str, int]) -> tuple[tuple, list[tuple[int, dict[str, float]]]]:
-    n, taste, listener, reading, seed = job
+    with patch.dict(SETTINGS, IN_FULL if job[3] == "every duel counts" else {}):
+        return job[:4], play(job)
+
+
+def play(job: tuple[int, str, str, str, int]) -> list[tuple[int, dict[str, float]]]:
+    n, taste, listener, _, seed = job
     rng = random.Random(f"{n} {taste} {listener} {seed}")
     truth = [rng.gauss(0, TASTES[taste]) for _ in range(n)]
     width, steady = LISTENERS[listener]
@@ -77,7 +79,7 @@ def run(job: tuple[int, str, str, str, int]) -> tuple[tuple, list[tuple[int, dic
     def noise() -> float:
         return rng.gauss(0, 1) * math.pi / math.sqrt(3) / LOGIT * width
 
-    voice = InFull() if reading == "every duel counts" else Voice()
+    voice = Voice(repeat=SETTINGS["repeat"])
     ranking = Ranking({i: TrackRating() for i in range(n)}, {0: voice})
     counts: Counter[tuple[int, int, int]] = Counter()
     played = Counter(dict.fromkeys(range(n), 0))
@@ -108,7 +110,7 @@ def run(job: tuple[int, str, str, str, int]) -> tuple[tuple, list[tuple[int, dic
             out.append(
                 (2 * duel // n, measure([ranking.tracks[i] for i in range(n)], truth) | {"repeat": voice.repeat})
             )
-    return job[:4], out
+    return out
 
 
 def measure(tracks: list[TrackRating], truth: list[float]) -> dict[str, float]:

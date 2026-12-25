@@ -1,5 +1,4 @@
 import { PauseIcon, PlayIcon, TriangleAlertIcon } from "lucide-react";
-import { HowWord, MATHS_PATH } from "@/components/how-link";
 import { Halo } from "@/components/halo";
 import { Equalizer } from "@/components/media";
 import { PopularityDots } from "@/components/popularity";
@@ -7,7 +6,7 @@ import type { AlbumRanking, Track } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@/lib/cover-size";
 import { player, usePreview } from "@/lib/player";
-import { formatMark, popularityOf, rarityOf } from "@/lib/ranking";
+import { formatMark, popularityOf } from "@/lib/ranking";
 
 /**
  * The one, two or three tracks of an album that everyone puts far above the others, in its colours. They share one banner
@@ -28,7 +27,7 @@ export function Favourites({ album }: { album: AlbumRanking }) {
         {title}
       </p>
       {alone ? (
-        <OnlyFavourite row={first} oneIn={album.one_in} />
+        <OnlyFavourite row={first} />
       ) : (
         <ol className={cn("mt-4 grid gap-x-8 gap-y-5", favourites.length === 2 ? "md:grid-cols-2" : "xl:grid-cols-3")}>
           {favourites.map((row) => (
@@ -45,19 +44,13 @@ interface FavouriteProps {
 }
 
 /** Alone, it has the whole width: its mark ends the banner, with nothing beside it to be taken for its own. */
-function OnlyFavourite({ row: { track, score }, oneIn }: FavouriteProps & { oneIn: number | null }) {
+function OnlyFavourite({ row: { track, score } }: FavouriteProps) {
   const mark = popularityOf(score ?? 0);
   return (
     <div className="group flex items-end justify-between gap-5">
       <div className="min-w-0">
         <PlayableTitle track={track} className="mt-1 font-display text-2xl leading-tight font-extrabold tracking-tight md:text-4xl" />
         <PopularityDots mark={mark} className="mt-4 h-3.5 md:mt-5 md:h-4.5" />
-        {oneIn !== null && (
-          // Above the surface of the title, to stay a link.
-          <p className="relative z-10 mt-4 w-fit text-sm text-foreground/90">
-            <HowWord to={`${MATHS_PATH}#standout`}>{rarityOf(oneIn, "album")}</HowWord>
-          </p>
-        )}
       </div>
       <Mark mark={mark} className="text-7xl leading-[0.74] tracking-tighter md:text-[6.5rem]" />
     </div>

@@ -238,14 +238,14 @@ def test_every_track_settles(client, auth, playlist_id):
 
 def test_records_are_counted_on_the_profile(client, auth, playlist_id, session_factory):
     """The track that played least decides, and each ranking counts once, for its best record."""
-    me = client.get(f"{API}/users/me", headers=auth).json()["username"]
+    me = client.get(f"{API}/users/me", headers=auth).json()["code"]
     for least, record in ((4, None), (5, "gold"), (9, "gold"), (10, "platinum"), (20, "diamond")):
         with session_factory() as db:
             for i, pt in enumerate(db.query(PlaylistTrack).filter_by(playlist_id=playlist_id)):
                 pt.matches_played = pt.wins = least + 30 * (i > 0)
             db.commit()
         assert client.get(f"{API}/playlists/{playlist_id}", headers=auth).json()["nb_rounds"] == least
-        body = client.get(f"{API}/profiles", params={"username": me}, headers=auth).json()
+        body = client.get(f"{API}/profiles", params={"code": me}, headers=auth).json()
         assert body["records"] == {name: int(name == record) for name in ("diamond", "platinum", "gold")}
 
 

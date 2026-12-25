@@ -1,10 +1,11 @@
-from typing import Annotated, Literal
+from typing import Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field
 
 from app.schemas.playlists import Kind
 from app.schemas.profiles import CompatibilityPublic, PodiumTrack
 from app.schemas.social import Relation, UserSummary
+from app.schemas.text import Username
 
 
 class InviteRequest(BaseModel):
@@ -17,7 +18,7 @@ class InviteLink(BaseModel):
 
 
 class InviteName(BaseModel):
-    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
+    name: Username
 
 
 class InviteNews(BaseModel):
@@ -57,6 +58,13 @@ class InviteComparison(BaseModel):
     playlist_id: int | None = Field(description="The current user's ranking of the same music, if there is one")
     waiting_for: Literal["me", "sender"] | None = Field(description="Who has to play more duels before comparing")
     compatibility: CompatibilityPublic | None = None
+    is_brief: bool = Field(
+        default=False,
+        description="A guest has both tops and one disagreement: the rest needs an account",
+    )
+    nb_people: int = Field(
+        default=0, description="Who ranked it by the links of the sender, them included; thirty at most"
+    )
     my_top: list[PodiumTrack] = Field(default_factory=list)
     their_top: list[PodiumTrack] = Field(default_factory=list)
 

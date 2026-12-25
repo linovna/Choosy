@@ -94,7 +94,7 @@ def draw(vectors: Floats, pull: Pull, start: Floats | None = None) -> Floats:
 
 
 def _moved(spots: NDArray[np.float64], pull: Pull) -> NDArray[np.float64]:
-    """The steps themselves, in Rust: `native/src/lib.rs`."""
+    """The steps themselves, in Rust: `native/src/taste_map.rs`."""
     starts = np.searchsorted(pull.one, np.arange(len(spots) + 1))
     settings = {"steps": STEPS, "early_steps": EARLY_STEPS, "early_pull": EARLY_PULL, "cell": CELL}
     return choosy_native.moved(spots, starts, pull.other, pull.share, **settings)

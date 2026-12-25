@@ -1,7 +1,8 @@
-import { EllipsisIcon, EyeIcon, EyeOffIcon, LogOutIcon, PencilIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
+import { EllipsisIcon, EyeIcon, EyeOffIcon, LogOutIcon, PaletteIcon, PencilIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Cover } from "@/components/cover";
+import { RecordSkinDialog } from "@/components/record-skin-dialog";
 import { useSync } from "@/components/sync";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog, Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
@@ -10,6 +11,7 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { api, type Playlist } from "@/lib/api";
 import { exact, formatDaysAgo, plural } from "@/lib/format";
 import { keep, useMe, usePlaylistMutation } from "@/lib/queries";
+import { recordOf } from "@/lib/ranking";
 
 interface PlaylistMenuProps {
   playlist: Playlist;
@@ -64,7 +66,7 @@ function MemberMenu({ playlist, onGone, userId }: PlaylistMenuProps & { userId: 
 
 /** `canHide`: a guest has no profile to hide it from. */
 function OwnerMenu({ playlist, onGone, canHide }: PlaylistMenuProps & { canHide: boolean }) {
-  const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
+  const [dialog, setDialog] = useState<"edit" | "delete" | "skin" | null>(null);
   // A new dialog each time: it must not keep what was typed and left without saving.
   const [openings, setOpenings] = useState(0);
   const edit = () => {
@@ -99,6 +101,11 @@ function OwnerMenu({ playlist, onGone, canHide }: PlaylistMenuProps & { canHide:
               )}
             </span>
           </MenuItem>
+          {recordOf(playlist).record && (
+            <MenuItem onClick={() => setDialog("skin")}>
+              <PaletteIcon /> Skin of the record
+            </MenuItem>
+          )}
           {canHide && (
             <MenuItem onClick={() => hide.mutate(!playlist.is_hidden, { onError: (error) => toast.error(error.message) })}>
               {playlist.is_hidden ? <EyeIcon /> : <EyeOffIcon />} {playlist.is_hidden ? "Show on profile" : "Hide from profile"}
@@ -111,6 +118,7 @@ function OwnerMenu({ playlist, onGone, canHide }: PlaylistMenuProps & { canHide:
       </Menu>
 
       {sync.report}
+      <RecordSkinDialog playlist={playlist} open={dialog === "skin"} onOpenChange={(open) => setDialog(open ? "skin" : null)} />
       <EditDialog
         key={openings}
         playlist={playlist}

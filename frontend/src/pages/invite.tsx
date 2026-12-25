@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ImageIcon, ShareIcon, UserPlusIcon, UsersIcon } from "lucide-react";
+import { ImageIcon, LockIcon, ShareIcon, UserPlusIcon, UsersIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
@@ -17,7 +17,8 @@ import { StoryDialog } from "@/components/story-dialog";
 import { Field } from "@/components/ui/field";
 import { ShareDialog } from "@/components/share-button";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { api, ApiError, session, type Compatibility, type Invite, type InviteComparison } from "@/lib/api";
+import { api, ApiError, MAX_NAME_LENGTH, session, type Compatibility, type Invite, type InviteComparison } from "@/lib/api";
+import { cn } from "@/lib/cn";
 import { prediction, verdict } from "@/lib/compatibility";
 import { percent, plural } from "@/lib/format";
 import { groupPath, inviteUrl, pendingInvite } from "@/lib/invites";
@@ -148,8 +149,6 @@ function Invitation({ token, invite, comparison }: { token: string; invite: Invi
               {!start.isPending && <DuelIcon className="size-7" />} {pending || waits ? "Keep ranking" : "Start"}
             </Button>
           )}
-          {/* Before they agree to it. */}
-          {!comparison?.has_joined && <p className="mt-1 text-center text-sm text-balance text-muted-foreground">{sender.username} and the others who answer will see how much you agree.</p>}
           {!signedIn && (
             <Button variant="ghost" onClick={() => setSigningIn(true)} disabled={start.isPending}>
               I have an account
@@ -175,7 +174,7 @@ function WhoAreYou({ sender, busy, onAnswer }: { sender: Invite["sender"]; busy:
     >
       <Avatar person={sender} className="size-14" />
       <h1 className="mt-4 text-3xl leading-[1.1] wrap-break-word sm:text-5xl">Your result is ready</h1>
-      <Field label={`What does ${sender.username} call you?`} name="name" value={name} onChange={(event) => setName(event.target.value)} maxLength={30} autoComplete="given-name" autoFocus required className="mt-8 w-full text-left" />
+      <Field label={`What does ${sender.username} call you?`} name="name" value={name} onChange={(event) => setName(event.target.value)} maxLength={MAX_NAME_LENGTH} autoComplete="given-name" autoFocus required className="mt-8 w-full text-left" />
       <Button type="submit" size="lg" className="mt-3 w-full" busy={busy} disabled={!name.trim()}>
         See how much you agree
       </Button>
@@ -209,11 +208,11 @@ interface ResultProps {
   playlistId: number;
 }
 
-function Result({ token, invite: { befriends, title, picture_med, picture_big }, comparison: { person, is_sender, relation, my_top, their_top }, compatibility, playlistId }: ResultProps) {
+function Result({ token, invite: { befriends, title, picture_med, picture_big }, comparison: { person, is_sender, relation, is_brief, nb_people, my_top, their_top }, compatibility, playlistId }: ResultProps) {
   const name = person.username;
   // Not the sender: the link says nothing of a friendship with them.
   const isOther = useSearchParams()[0].has("with");
-  const { data: group } = useQuery(inviteGroupQuery(token));
+  const { data: group } = useQuery({ ...inviteGroupQuery(token), enabled: !is_brief });
   const others = group?.people ?? [];
   const [making, setMaking] = useState(false);
   const client = useQueryClient();
@@ -251,9 +250,9 @@ function Result({ token, invite: { befriends, title, picture_med, picture_big },
         {me?.is_guest ? (
           <>
             <Button size="lg" className="max-sm:w-full" onClick={() => setSigningUp(true)}>
-              {canBefriend ? <><UserPlusIcon /> <span className="max-w-[60vw] truncate">Be friends with {name}</span></> : "Keep my ranking"}
+              See everything
             </Button>
-            <p className="text-sm text-balance text-muted-foreground">Create an account, or your ranking is deleted after a month.</p>
+            <p className="text-sm text-balance text-muted-foreground">With a free account, which keeps your ranking.</p>
           </>
         ) : canBefriend ? (
           <Button size="lg" className="max-sm:w-full" busy={befriend.isPending} onClick={() => befriend.mutate()}>
@@ -274,6 +273,7 @@ function Result({ token, invite: { befriends, title, picture_med, picture_big },
         {compatibility.both_love.length > 0 && <Songs title="You both love" songs={compatibility.both_love} name={name} />}
         {compatibility.disagreements.length > 0 && <Songs title="You disagree on" songs={compatibility.disagreements} name={name} />}
       </div>
+      {is_brief && <Locked people={nb_people} onOpen={() => setSigningUp(true)} />}
 
       <div className="mt-4 w-full rounded-3xl bg-card px-6 py-3 sm:px-8">
         {others.length > 1 && (
@@ -306,9 +306,43 @@ function Result({ token, invite: { befriends, title, picture_med, picture_big },
       )}
 
       {/* Stays after the account exists: its last question is the name. */}
-      <CreateAccountDialog open={signingUp} onOpenChange={setSigningUp} onCreated={() => canBefriend && befriend.mutate()} />
+      <CreateAccountDialog
+        open={signingUp}
+        onOpenChange={setSigningUp}
+        onCreated={() => {
+          void client.invalidateQueries({ queryKey: ["invites", token] });
+          if (canBefriend) befriend.mutate();
+        }}
+      />
       {playlist && me?.is_guest === false && <ShareDialog playlist={playlist} open={sharing} onOpenChange={setSharing} />}
     </div>
+  );
+}
+
+/** What an account shows, out of focus behind a lock: enough to see that there is more. */
+function Locked({ people, onOpen }: { people: number; onOpen: () => void }) {
+  const others = people > 2;
+  return (
+    <button type="button" onClick={onOpen} className="group relative mt-4 w-full overflow-hidden rounded-3xl bg-card text-left">
+      <ul aria-hidden className="space-y-4 p-6 blur-[6px] select-none sm:p-8">
+        {["62%", "48%", "55%"].map((width, i) => (
+          <li key={width} className="flex items-center gap-3">
+            <span className={cn("size-9 rounded-full", ["bg-primary/60", "bg-gold/60", "bg-diamond/60"][i])} />
+            <span className="h-3 rounded-full bg-foreground/25" style={{ width }} />
+            <span className="ml-auto font-display text-xl font-extrabold">{["81%", "64%", "37%"][i]}</span>
+          </li>
+        ))}
+      </ul>
+      <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-card/40 px-6 text-center transition-colors group-hover:bg-card/25">
+        <span className="grid size-11 place-items-center rounded-full bg-elevated">
+          <LockIcon className="size-5" />
+        </span>
+        <span className="font-semibold">{others ? `${people} people ranked it` : "Every song, side by side"}</span>
+        <span className="text-sm text-balance text-muted-foreground">
+          {others ? "How much each one agrees with you, and the songs you all love" : "The songs you both love, and every place you disagree"}
+        </span>
+      </span>
+    </button>
   );
 }
 

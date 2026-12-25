@@ -1,9 +1,10 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { session, type Comparison, type Friends, type HiddenProfile, type Member, type Person, type Profile, type ProfilePlaylist } from "@/lib/api";
+import { profilePath } from "@/lib/profile-path";
 import { fakeApi, playlist, renderApp, track } from "@/test/render";
 
-const person = (user_id: number, username: string): Person => ({ user_id, username, avatar_url: null, avatar_design: null, record_skin: null });
+const person = (user_id: number, username: string): Person => ({ user_id, code: `${username}code`, username, avatar_url: null, avatar_design: null, record_skin: null });
 const lea = { ...person(1, "lea"), email: "lea@example.com", is_guest: false, is_suggested: true, visibility: "public" };
 const max = person(2, "max");
 const zoe = person(3, "zoe");
@@ -30,7 +31,7 @@ describe("friends", () => {
   test("typing a name finds people, leads to their profile, and asks nothing of anyone", async () => {
     const calls = setup();
     await userEvent.type(await screen.findByLabelText("Find someone"), "ma{Enter}");
-    expect(await screen.findByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max");
+    expect(await screen.findByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max-maxcode");
     expect(calls.some((c) => c.key === "POST /friends")).toBe(false);
     await userEvent.click(screen.getByRole("button", { name: "Add max" }));
     expect(await screen.findByText("Request sent")).toBeInTheDocument();
@@ -127,10 +128,10 @@ describe("on a large screen", () => {
   test("a press anywhere on the preview opens the profile, where a friend is removed", async () => {
     const { router } = setup("/friends");
     const preview = within(await screen.findByRole("region", { name: "Preview of max" }));
-    expect(await preview.findByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max");
+    expect(await preview.findByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max-maxcode");
     expect(preview.queryByRole("button", { name: "More" })).not.toBeInTheDocument();
     await userEvent.click(preview.getByText("Private profile"));
-    expect(router.state.location.pathname).toBe("/u/max");
+    expect(router.state.location.pathname).toBe("/u/max-maxcode");
   });
 });
 
@@ -178,7 +179,7 @@ test("a friend of a friend is suggested, then asked", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Add zoe" }));
   expect(within(await screen.findByRole("region", { name: "Waiting for an answer" })).getByText("zoe")).toBeInTheDocument();
   await waitFor(() => expect(suggested.queryByRole("link", { name: "zoe" })).not.toBeInTheDocument());
-  expect(calls.find((c) => c.key === "POST /friends")?.body).toEqual({ username: "zoe" });
+  expect(calls.find((c) => c.key === "POST /friends")?.body).toEqual({ code: "zoecode" });
 });
 
 test("the map says how rare my taste is, and leads to my friends", async () => {
@@ -186,7 +187,7 @@ test("the map says how rare my taste is, and leads to my friends", async () => {
     "GET /users/me": () => lea,
     "GET /playlists": () => [],
     "GET /friends": () => ({ friends: [max], received: [], sent: [] }),
-    "GET /taste/map/dots": () => ({ dots: [0, 0, 5000, 5000], names: ["zoe", null] }),
+    "GET /taste/map/dots": () => ({ dots: [0, 0, 5000, 5000], people: [{ code: "zoecode", username: "zoe" }, null] }),
     "GET /taste/map": () => ({
       nb_people: 1500,
       people_needed: 200,
@@ -201,8 +202,8 @@ test("the map says how rare my taste is, and leads to my friends", async () => {
   renderApp("/friends/map");
   expect(await screen.findByRole("heading", { name: "A niche taste" })).toBeInTheDocument();
   expect(screen.getByRole("region", { name: "How rare my taste is" })).toHaveTextContent("Rarer than 83% of 1,500 people.");
-  expect(within(screen.getByRole("list", { name: "Your friends, from mainstream to niche" })).getByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max");
-  expect(within(screen.getByRole("list", { name: "Your friends on the map" })).getByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max");
+  expect(within(screen.getByRole("list", { name: "Your friends, from mainstream to niche" })).getByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max-maxcode");
+  expect(within(screen.getByRole("list", { name: "Your friends on the map" })).getByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max-maxcode");
 });
 
 test("a friend on the map opens a preview, and Escape closes it before the full screen", async () => {
@@ -210,7 +211,7 @@ test("a friend on the map opens a preview, and Escape closes it before the full 
     "GET /users/me": () => lea,
     "GET /playlists": () => [],
     "GET /friends": () => ({ friends: [max], received: [], sent: [] }),
-    "GET /taste/map/dots": () => ({ dots: [0, 0, 5000, 5000], names: ["zoe", null] }),
+    "GET /taste/map/dots": () => ({ dots: [0, 0, 5000, 5000], people: [{ code: "zoecode", username: "zoe" }, null] }),
     "GET /taste/map": () => ({ nb_people: 1500, people_needed: 200, version: 1, crowd: [12880, 1500], levels: 1, landmarks: [], friends: [{ ...max, x: 0.4, y: 0.4, rarity: 0.2 }], me: null }),
     "GET /profiles": () => ({ hidden: true, user: max, relation: "friends" }),
   });
@@ -219,7 +220,7 @@ test("a friend on the map opens a preview, and Escape closes it before the full 
   const full = await screen.findByRole("dialog", { name: "Taste map" });
   await userEvent.click(within(full).getByRole("link", { name: "max" }));
   const preview = await within(full).findByRole("complementary", { name: "Preview of max" });
-  expect(await within(preview).findByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max");
+  expect(await within(preview).findByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max-maxcode");
   await userEvent.keyboard("{Escape}");
   expect(preview).not.toBeInTheDocument();
   expect(full).toBeInTheDocument();
@@ -232,7 +233,7 @@ test("without enough people, the map says what it waits for", async () => {
     "GET /users/me": () => lea,
     "GET /playlists": () => [],
     "GET /friends": () => ({ friends: [], received: [], sent: [] }),
-    "GET /taste/map/dots": () => ({ dots: [0, 0, 5000, 5000], names: ["zoe", null] }),
+    "GET /taste/map/dots": () => ({ dots: [0, 0, 5000, 5000], people: [{ code: "zoecode", username: "zoe" }, null] }),
     "GET /taste/map": () => ({ nb_people: 12, people_needed: 200, version: 0, crowd: [], levels: 0, landmarks: [], friends: [], me: null }),
   });
   renderApp("/friends/map");
@@ -284,7 +285,7 @@ describe("profile", () => {
         return { friends: [], received: [], sent: [] };
       },
     });
-    const router = renderApp(`/u/${encodeURIComponent(start.user.username)}${path}`);
+    const router = renderApp(`${profilePath(start.user)}${path}`);
     return { calls, router };
   }
 
@@ -295,11 +296,11 @@ describe("profile", () => {
     expect(screen.getByText("1.2K")).toHaveAttribute("data-tip", "1,234");
     expect(screen.queryByRole("region", { name: "Playlists" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /1 in common/ }));
-    expect(within(await screen.findByRole("dialog")).getByRole("link", { name: "zoe" })).toHaveAttribute("href", "/u/zoe");
+    expect(within(await screen.findByRole("dialog")).getByRole("link", { name: "zoe" })).toHaveAttribute("href", "/u/zoe-zoecode");
     await userEvent.keyboard("{Escape}");
     await userEvent.click(await screen.findByRole("button", { name: "Add friend" }));
     expect(await screen.findByRole("button", { name: "Cancel request" })).toBeInTheDocument();
-    expect(calls.find((c) => c.key === "POST /friends")?.body).toEqual({ username: "max/é 1" });
+    expect(calls.find((c) => c.key === "POST /friends")?.body).toEqual({ code: "maxcode" });
   });
 
   test("a request without an answer is taken back", async () => {
@@ -333,7 +334,8 @@ describe("profile", () => {
     expect(screen.getByRole("img", { name: "Your friend" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Score" })).toHaveTextContent("pick the same song about 7 times. From 20 songs in common.");
     expect(screen.getByRole("link", { name: "20 songs in common" })).toHaveAttribute("href", "/how-it-works#friends");
-    expect(within(screen.getByRole("region", { name: "You disagree on" })).getByText("You #2, max/é 1 #19 of 20")).toBeInTheDocument();
+    // The songs are in the tab of the comparison.
+    expect(screen.queryByRole("region", { name: "You disagree on" })).not.toBeInTheDocument();
     const playlists = within(screen.getByRole("region", { name: "Playlists" }));
     expect(playlists.getByRole("link", { name: "Road trip" })).toHaveAttribute("href", "/playlists/1");
     expect(playlists.getByText("Song 3")).toBeInTheDocument();
@@ -349,16 +351,16 @@ describe("profile", () => {
   });
 
   test("compares everything", async () => {
-    const tracks = [song(1, 2, 1.5), song(2, 1.5, -1), ...[3, 4, 5, 6, 7, 8].map((id) => song(id, -1, -1.2))];
+    const tracks = [song(1, 2, 1.5), { ...song(2, 1.5, -1), their_place: 1 }, ...[3, 4, 5, 6, 7].map((id) => song(id, 1.5, -1)), song(8, -1, -1.2)];
     const comparison: Comparison = {
       score: 0.728,
       is_sure: false,
       tracks,
       both_love: [1],
-      only_i_love: [2],
+      only_i_love: [2, 3, 4, 5, 6, 7],
       only_they_love: [],
-      neither_loves: [3, 4, 5, 6, 7, 8],
-      disagreements: [2],
+      neither_loves: [8],
+      disagreements: [2, 3, 4, 5, 6, 7],
       rankings: [
         { kind: "album", title: "Discovery", artist: "Daft Punk", picture_med: null, my_playlist_id: 7, their_playlist_id: 8, score: 0.8, nb_compared: 8, my_first: track(1), their_first: track(1) },
         { kind: "album", title: "Brol", artist: "Angèle", picture_med: null, my_playlist_id: 9, their_playlist_id: 10, score: 0.5, nb_compared: 8, my_first: track(2), their_first: track(3) },
@@ -371,17 +373,17 @@ describe("profile", () => {
     const scores = screen.getAllByRole("region", { name: "Score" });
     expect(scores).toHaveLength(2);
     scores.forEach((score) => expect(score).toHaveTextContent("An early guess, from 8 songs in common."));
-    expect(within(screen.getByRole("region", { name: "Your song" })).getByText("Song 1")).toBeInTheDocument();
-    expect(within(screen.getByRole("region", { name: "The song that divides you" })).getByText("Song 2")).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "max/é 1 loves, not you" })).not.toBeInTheDocument();
-
-    const neither = within(screen.getByRole("region", { name: "Neither of you loves" }));
-    expect(neither.getAllByRole("listitem")).toHaveLength(5);
-    await userEvent.click(neither.getByRole("button", { name: "Show all 6" }));
-    expect(neither.getAllByRole("listitem")).toHaveLength(6);
+    expect(within(screen.getByRole("region", { name: "You both love" })).getByText("Song 1")).toBeInTheDocument();
+    const apart = within(screen.getByRole("region", { name: "You disagree on" }));
+    // Whoever places it higher comes first.
+    expect(apart.getByText("max/é 1 #1, You #2 of 20")).toBeInTheDocument();
+    expect(apart.getByText("You #3, max/é 1 #19 of 20")).toBeInTheDocument();
+    expect(apart.getAllByRole("listitem")).toHaveLength(5);
+    await userEvent.click(apart.getByRole("button", { name: "Show all 6" }));
+    expect(apart.getAllByRole("listitem")).toHaveLength(6);
 
     const albums = within(screen.getByRole("region", { name: "Album by album" }));
-    expect(albums.getByText("Same number one: Song 1")).toBeInTheDocument();
+    expect(albums.getByText("#1 for both of you: Song 1")).toBeInTheDocument();
     expect(albums.getByRole("link", { name: "Discovery" })).toHaveAttribute("href", "/playlists/8");
   });
 
@@ -454,7 +456,7 @@ test("a visitor only looks at a playlist, and can rank it on their side", async 
     "GET /playlists/2/tracks": () => [],
   });
   const router = renderApp("/playlists/1");
-  expect(await screen.findByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max");
+  expect(await screen.findByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max-maxcode");
   for (const name of [/^Remove/, /^Options/, /^Update/, /^Share/]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
   expect(screen.queryByRole("link", { name: /ranking/ })).not.toBeInTheDocument();
   expect(calls.some((c) => c.key.endsWith("/members"))).toBe(false);

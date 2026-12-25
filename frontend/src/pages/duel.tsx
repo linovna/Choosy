@@ -1,7 +1,7 @@
 import { ArrowLeftIcon, ChevronsUpIcon, EqualIcon, HeadphonesIcon, KeyboardIcon, Undo2Icon, Volume1Icon, Volume2Icon, VolumeXIcon } from "lucide-react";
 import { AnimatePresence, motion, useDragControls, useMotionValue, useReducedMotion, useTransform, type DragControls, type MotionValue, type PanInfo } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
-import { Link, Navigate, useLocation, useParams } from "react-router";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router";
 import { ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
 import { DoseDone } from "@/components/dose-done";
 import { Halo } from "@/components/halo";
@@ -9,7 +9,9 @@ import { Cover } from "@/components/cover";
 import { PreviewButton } from "@/components/media";
 import { Takeover, type Point } from "@/components/takeover";
 import { RecordDisc } from "@/components/ranking-badge";
+import { EyesWon } from "@/components/eyes-won";
 import { RecordWon } from "@/components/record-won";
+import { useEyesWon } from "@/lib/eyes-won";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Popover } from "@/components/ui/popover";
 import { SwitchField } from "@/components/ui/switch";
@@ -60,6 +62,10 @@ function PlaylistDuel({ playlistId }: { playlistId: number }) {
     setWon(known !== undefined && rank > known ? record : undefined);
   }
 
+  // Eyes earned with a record come after it.
+  const [afterRecord, setAfterRecord] = useState(false);
+  const eyesWon = useEyesWon(afterRecord);
+
   // Someone else's playlist, only to look at.
   if (playlist?.role === "viewer") return <Navigate to={`/playlists/${playlistId}`} replace />;
 
@@ -68,14 +74,27 @@ function PlaylistDuel({ playlistId }: { playlistId: number }) {
       source={source}
       title={playlist?.title ?? "Choosy"}
       back={`/playlists/${playlistId}`}
-      interlude={playlist && won && <RecordWon playlist={playlist} record={won} onClose={() => setWon(undefined)} />}
+      interlude={
+        playlist && won ? (
+          <RecordWon
+            playlist={playlist}
+            record={won}
+            onClose={() => {
+              setWon(undefined);
+              setAfterRecord(true);
+            }}
+          />
+        ) : (
+          eyesWon.eyes && <EyesWon eyes={eyesWon.eyes} how={eyesWon.how} onClose={eyesWon.done} />
+        )
+      }
       pause={(keepGoing) => (invite ? <Navigate to={invitePath(invite)} replace /> : <DoseDone playlistId={playlistId} onKeepGoing={keepGoing} />)}
       header={
         playlist && (
           // To its ranking, which a cover does not open: the way there for someone who came by a cover.
           <Link to={`/playlists/${playlistId}`} className="block rounded-lg py-1.5">
             <p className="truncate text-sm font-semibold">
-              {record && <RecordDisc record={record} ranking={playlistId} cover={playlist.picture_med} className="mr-2 inline-block size-4 align-[-0.15em]" />}
+              {record && <RecordDisc record={record} skin={playlist.record_skin ?? undefined} ranking={playlistId} cover={playlist.picture_med} className="mr-2 inline-block size-4 align-[-0.15em]" />}
               {playlist.title}
             </p>
             <RankingProgress value={progress} className="mt-1.5" />
@@ -137,6 +156,7 @@ export function DuelScreen({ source, title, back, header, interlude, pause }: Du
 
   // The result can still be made "much better" before the interlude.
   useShortcuts(outcome ? matchup : heard, paused && !interlude, decide, undo);
+  useLeaveOnEscape(from);
   useSpaceToggle(() => heard && togglePreview(heard), heard !== undefined);
   useEffect(() => () => player.stop(), []);
   useEffect(() => {
@@ -295,11 +315,12 @@ function SoundButton() {
 
 const SHORTCUTS = [
   ["← →", "Choose"],
-  ["Same again", "Much better"],
+  ["Shift + ← →", "Much better"],
   ["↓", "Can't choose"],
   ["↑", "Other preview"],
-  ["Space", "Pause, hold for ×3"],
+  ["Space", "Pause, hold for ×2"],
   ["Backspace", "Undo"],
+  ["Escape", "Leave"],
 ];
 
 function KeyboardButton() {
@@ -698,6 +719,22 @@ function useShortcuts(
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [matchup, paused, decide, undo]);
+}
+
+/** Escape leaves the duels for where the back button leads, unless it closes something open first: a window, a menu, a popover. */
+function useLeaveOnEscape(to: string) {
+  const navigate = useNavigate();
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || event.repeat) return;
+      if (document.querySelector("[role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox']")) return;
+      if ((event.target as HTMLElement).closest("input, textarea")) return;
+      event.preventDefault();
+      void navigate(to, { viewTransition: true });
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [navigate, to]);
 }
 
 /** Pauses the preview of this duel, or brings it back; without one, starts a preview. */

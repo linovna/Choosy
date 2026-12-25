@@ -156,9 +156,31 @@ def test_whoever_repeats_their_answers_teaches_less_each_time():
 
 
 def test_a_pair_that_met_once_counts_in_full():
-    assert Voice().worth(1) == 1
-    assert Voice(repeat=1).worth(4) == 1 / 4  # four copies of one answer
-    assert Voice(repeat=0).worth(4) == 1
+    def after(meetings: int, repeat: float) -> float:
+        ranking = Ranking({0: TrackRating(), 1: TrackRating()}, {0: Voice(repeat=repeat)})
+        refit_pair(ranking, (0, 1), 1, [Tally(0, 0, 1, 1, meetings)])
+        return ranking.tracks[0].rating
+
+    assert after(1, repeat=1) == after(1, repeat=0)
+    assert after(4, repeat=1) == pytest.approx(after(1, repeat=1))  # four copies of one answer
+    assert after(4, repeat=0) > after(4, repeat=0.5) > after(4, repeat=1)
+
+
+def test_duels_about_tracks_out_of_the_ranking_are_left_out():
+    known = [Tally(0, 0, 1, 1, 3), Tally(1, 1, 2, 2)]
+    assert ratings(3, [*known, Tally(0, 0, 9, 2), Tally(2, 8, 9, 1)]) == pytest.approx(ratings(3, known))
+
+
+@pytest.mark.parametrize("tally", [Tally(0, 0, 0, 1), Tally(0, 0, 1, 3)])
+def test_a_duel_that_makes_no_sense_is_an_error_not_a_crash(tally):
+    with pytest.raises(ValueError):
+        refit(new(2), [tally])
+
+
+def test_a_rating_that_cannot_be_computed_never_reaches_the_database():
+    ranking = Ranking({0: TrackRating(float("nan")), 1: TrackRating()})
+    with pytest.raises(ValueError):
+        refit(ranking, [Tally(0, 0, 1, 1)])
 
 
 def test_ties_are_grouped_from_the_top():

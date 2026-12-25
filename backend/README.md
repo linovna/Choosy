@@ -37,7 +37,8 @@ erDiagram
 
     app_user {
         int user_id PK
-        text username UK "whatever the case"
+        text code UK "ends the address of the profile"
+        text username
         text email UK
         text password_hash
         text avatar_url "nullable"
@@ -252,5 +253,6 @@ Read the generated file before committing it.
 
 ## The part in Rust
 
-[`native/`](native/README.md) holds the slowest calculation of the map of tastes. Docker compiles it with the image and Vercel during the build.
+[`native/`](native/README.md) holds the slowest calculations: the ratings, the common ranking of an album, and the steps of the map of tastes.
+Python keeps the settings, the rules and the database around them. Docker compiles it with the image and Vercel during the build.
 The app does not start without it.

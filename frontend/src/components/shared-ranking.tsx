@@ -2,14 +2,15 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDownIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
-import { Avatar, profilePath } from "@/components/avatar";
+import { Avatar } from "@/components/avatar";
 import { Count } from "@/components/count";
 import { Dialog } from "@/components/ui/dialog";
 import { RankingBanner } from "@/components/whose-ranking";
-import type { Member, Playlist } from "@/lib/api";
+import type { Member, Person, Playlist } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { plural } from "@/lib/format";
 import { onIntent } from "@/lib/intent";
+import { profilePath } from "@/lib/profile-path";
 import { membersQuery, memberTracksQuery, useMe } from "@/lib/queries";
 import { useWideScreen } from "@/lib/wide-screen";
 
@@ -35,13 +36,13 @@ export function SharedRanking({ playlist }: { playlist: Playlist }) {
   if (!isShared(playlist)) return null;
 
   const isMe = chosen?.user_id === me?.user_id;
-  const whole = role === "owner" ? "Your shared ranking" : <><ProfileLink name={owner.username} />’s shared ranking</>;
+  const whole = role === "owner" ? "Your shared ranking" : <><ProfileLink person={owner} />’s shared ranking</>;
   const people = members?.length ?? nb_members + 1;
   const Choose = wide && people <= MOST_NAMES ? Names : Picker;
   return (
     <RankingBanner
       person={chosen ?? owner}
-      title={chosen ? isMe ? "Your own ranking" : <><ProfileLink name={chosen.username} />’s own ranking</> : whole}
+      title={chosen ? isMe ? "Your own ranking" : <><ProfileLink person={chosen} />’s own ranking</> : whole}
       detail={
         chosen
           ? `From ${isMe ? "your" : "their"} ${plural(chosen.nb_comparisons, "duel")} only`
@@ -144,4 +145,4 @@ function Choices({ playlist: { playlist_id: id }, members, chosen, className, on
   );
 }
 
-const ProfileLink = ({ name }: { name: string }) => <Link to={profilePath(name)} className="hover:underline">{name}</Link>;
+const ProfileLink = ({ person }: { person: Person }) => <Link to={profilePath(person)} className="hover:underline">{person.username}</Link>;

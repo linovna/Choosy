@@ -1,11 +1,16 @@
 # The part in Rust
 
-The steps that draw the [map of tastes](../../docs/ranking/vectors.md#the-map), called from Python like any module:
+The slowest calculations, called from Python like any module. [What each one gains](../../docs/ranking/building.md#the-shipped-code-in-rust),
+and [why these ones](../../docs/adr/013-rust-module.md).
 
-```
-taste_map.draw (Python)  →  choosy_native.moved  →  settle_down (src/lib.rs)  ⇄  Grid (src/grid.rs)
-  who attracts whom          checks, converts         who close people attract     how everyone pushes
-```
+| In Python | Calls | In Rust |
+|---|---|---|
+| `rating_service.refit`, `refit_pair` | `refitted` | `Fit`, in `src/ratings.rs`: the ratings, from the duels |
+| `common_ranking.common_ranking` | `agreed` | `agree`, in `src/common_ranking.rs`: what everyone thinks of an album |
+| `taste_map.draw` | `moved` | `settle_down`, in `src/taste_map.rs`, and `Grid`, in `src/grid.rs`: the [map of tastes](../../docs/ranking/vectors.md#the-map) |
+
+Each function that Python calls is at the end of its file: it checks and converts what it receives, then lets the calculation run. Start with
+`common_ranking.rs`, the shortest one.
 
 ## Install it
 
@@ -21,7 +26,7 @@ The app needs it. Docker and Vercel compile it by themselves. Outside of them, t
 
   ```bash
   docker run --rm -v "$PWD/native:/io" ghcr.io/pyo3/maturin build --release --locked -o dist
-  pip install --force-reinstall --no-deps native/dist/*.whl && pytest tests/test_taste_model.py
+  pip install --force-reinstall --no-deps native/dist/*.whl && pytest
   ```
 
 The CI also runs `cargo fmt --check` and `cargo clippy`, the linter.
@@ -32,11 +37,16 @@ The CI also runs `cargo fmt --check` and `cargo clippy`, the linter.
   cores, `realfft` and `rustfft` are the Fourier transforms.
 - `&spots` lends a value to read, `&mut spots` to change it. At any time there is one who changes, or several who read, never both. That is why `par_iter_mut`
   is safe: the compiler refuses two cores that could write in the same place.
+- `Vec` is a list whose values are all of the same type, side by side in memory. Rust receives no id: a track is its place in the
+  list, and Python keeps the dictionary from one to the other.
+- `#[derive(FromPyObject)]` writes the code that reads a Python object, or a dictionary, into a `struct`.
 - There is no exception: what can fail returns a `Result`, and `?` hands the error to the caller. PyO3 turns it into a Python exception.
 - `Option` is the `None` of Python, except that one has to say what happens without a value before using it.
 - Nothing frees the memory by hand, and no garbage collector runs: a value goes when the function that owns it ends.
 
 ## Change it
 
-The settings stay in Python, which sends them. A test compares one step with the formula, everyone against everyone: it must hold whatever you change to go faster.
+The settings stay in Python, which sends them: `SETTINGS` in `rating_service.py`, whose names are those of the `struct`. The tests stay in Python too, and must
+hold whatever you change to go faster: `test_rating.py`, `test_common_ranking.py`, and `test_taste_model.py`, which compares one step of the map with the
+formula, everyone against everyone.
 In the main folder, `docker compose up -d --build backend` puts the change in the app.

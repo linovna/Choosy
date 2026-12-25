@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { session, type Album } from "@/lib/api";
 import { fakeApi, playlist, renderApp, track } from "@/test/render";
 
-const lea = { user_id: 1, username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
+const lea = { user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_suggested: true, visibility: "public" };
 const album = (over: Partial<Album> = {}): Album => ({ album_id: 302127, title: "Discovery", artist: "Daft Punk", picture_med: null, picture_big: null, nb_people: 12, nb_friends: 0, ...over });
 const homework = album({ album_id: 7, title: "Homework", nb_people: 0 });
 const base = {
@@ -17,7 +17,6 @@ const ranking = (over = {}) => ({
   release_date: "2001-03-07",
   people_needed: 5,
   nb_favourites: 0,
-  one_in: null as number | null,
   tracks: [0.9, 0.52, 0.2, null].map((score, i) => ({ track: track(i + 1), score, tie_group: null })),
   ...over,
 });
@@ -53,10 +52,10 @@ test("typing finds the ranked albums, then all the others once it stops", async 
 test("an album only a friend ranks opens, with their face", async () => {
   fakeApi({
     ...base,
-    "GET /friends": () => ({ friends: [{ user_id: 2, username: "max", avatar_url: null, avatar_design: null, record_skin: null }], received: [], sent: [] }),
+    "GET /friends": () => ({ friends: [{ user_id: 2, code: "maxcode", username: "max", avatar_url: null, avatar_design: null, record_skin: null }], received: [], sent: [] }),
     "GET /albums": () => [album({ nb_people: 0, nb_friends: 1 })],
     "GET /albums/302127": () => ranking({ nb_people: 0, nb_friends: 1 }),
-    "GET /friends/rankings": () => [{ user_id: 2, username: "max", avatar_url: null, avatar_design: null, record_skin: null, playlist_id: 8, nb_comparisons: 3, placement_progress: 0.2 }],
+    "GET /friends/rankings": () => [{ user_id: 2, code: "maxcode", username: "max", avatar_url: null, avatar_design: null, record_skin: null, playlist_id: 8, nb_comparisons: 3, placement_progress: 0.2 }],
   });
   renderApp("/albums");
   expect(await screen.findByText("Ranked by 1 friend")).toBeInTheDocument();
@@ -116,9 +115,9 @@ test("an album shows how everyone ranks it", async () => {
 
 test("an album shows the ties and the favourite of everyone", async () => {
   const tracks = [0.9, 0.52, 0.5].map((score, i) => ({ track: track(i + 1), score, tie_group: i ? 1 : null }));
-  fakeApi({ ...base, "GET /albums/302127": () => ranking({ nb_favourites: 1, one_in: 40, tracks }) });
+  fakeApi({ ...base, "GET /albums/302127": () => ranking({ nb_favourites: 1, tracks }) });
   renderApp("/albums/302127");
-  expect(await screen.findByText("Only one album in 40 has such a clear favourite.")).toBeInTheDocument();
+  expect(await screen.findByRole("region", { name: "Everyone's favourite" })).toBeInTheDocument();
   const rows = within(screen.getByRole("region", { name: "Tracks" })).getAllByRole("listitem");
   expect(rows.map((row) => within(row).queryByText("Tied for now") !== null)).toEqual([true, true]);
   expect(rows[0]).toHaveTextContent(/2Song 2/);

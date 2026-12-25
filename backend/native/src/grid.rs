@@ -1,7 +1,7 @@
 //! The push of everyone on everyone, at once: each person is shared among the four cells around them, the push of all the
 //! cells is one convolution, and each person reads it back from their four cells.
 
-use crate::Spot;
+use crate::taste_map::Spot;
 use rayon::prelude::*;
 use realfft::num_complex::Complex32;
 use realfft::{ComplexToReal, RealFftPlanner, RealToComplex};

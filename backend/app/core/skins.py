@@ -58,6 +58,8 @@ class Feats:
     has_shared_favourite: bool = False
     # How many times: one friend may count for several rankings.
     favourites_in_common: int = 0
+    # With how many different friends.
+    friends_alike: int = 0
     # The most people who rank something with them.
     partners: int = 0
     friends: int = 0
@@ -124,7 +126,10 @@ EYES: dict[str, Skin] = {
     "eyes-print": Skin("Earn platinum on 5 albums by one artist", lambda f: f.platinum_artist >= 5),
     "eyes-lava": Skin("Earn gold on 10 albums of the 1970s", lambda f: f.seventies >= 10),
     # Each one is a star: it takes three to draw a figure.
-    "eyes-night": Skin("Share 3 favourites with friends, on gold records", lambda f: f.favourites_in_common >= 3),
+    "eyes-night": Skin(
+        "Share 3 favourites with 2 friends or more, on gold records",
+        lambda f: f.favourites_in_common >= 3 and f.friends_alike >= 2,
+    ),
     # As many as the bits of the console.
     "eyes-pixels": Skin("Play on 64 different days", lambda f: f.days >= 64),
     # As many as the turns a minute.

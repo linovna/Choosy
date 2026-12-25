@@ -1,8 +1,8 @@
 /** The trophies drawn with curves. Each one has its own technique: glass, neon, ink, liquid metal. */
 import {
-  blob, circle, defs, type Draw, eye, grain, group, hidden, INK, LILAC, line, linear, NIGHT, note, part, path, PLUM, polar, polygon, PURPLE, radial, type Ramp, repeat, ring, shadow, sparkle, star, stroke, times, TURN,
+  blob, circle, defs, type Draw, eye, grain, group, hidden, INK, LILAC, line, linear, NIGHT, note, part, path, PLUM, polar, polygon, PURPLE, radial, repeat, ring, shadow, sparkle, star, stroke, times, TURN,
 } from "@/lib/trophies/draw";
-import { blinks, DOWN, LEFT, lids, living, type Mood, mooded, type Pair, RIGHT, roll, unwinks, UP } from "@/lib/trophies/eyes";
+import { blinks, LEFT, lids, living, type Mood, mooded, type Pair, RIGHT, roll, unwinks, UP } from "@/lib/trophies/eyes";
 import { MOTIONS } from "@/lib/trophies/motions";
 import { follow, morph, move, rise, turns, type Scene } from "@/lib/trophies/scene";
 
@@ -190,77 +190,78 @@ export const rosetteScene: Scene = {
   inner: turns("48px 48px", 2),
 };
 
-/** A song around a record: one bar for each pitch, the lowest at the bottom, the same on both sides. */
-const VOICES = [32, 40, 48] as const;
-/** How far the longest one goes. Each bar is drawn whole, and its dash shows as much of it as it is loud. */
-const LOUDEST = 20.5;
-const bar = (length: number) => `${Math.max(0.5, Math.round(length * 10) / 10)} 99`;
-const atRest = (i: number, t: 0 | 1 | 2) => {
-  const a = (i / VOICES[t]) * TURN - Math.PI / 2;
-  return Math.min(LOUDEST, 5 + 15 * Math.abs(Math.sin(a * 2.5 + t) * Math.cos(a * 1.5 + 0.6) * 0.75 + (grain(i, t) - 0.5) * 0.7));
+/** A song around a record: bars across a ring, as long on both sides of it, the lowest pitch at the top, the same on both sides. */
+const VOICES = 60;
+const [RING, REACH] = [36, 10.5];
+/** Each bar is one stroke across the ring; its dashes show nothing, a gap, then as much of it as the pitch is loud. */
+const across = (level: number) => {
+  const length = 0.4 + REACH * level;
+  return `0 ${Math.round((REACH - length / 2) * 10) / 10} ${Math.round(length * 10) / 10} 99`;
 };
+const pitchOf = (i: number) => Math.abs(i > VOICES / 2 ? VOICES - i : i) / (VOICES / 2);
+const near = (distance: number, wide: number) => Math.exp(-((distance / wide) ** 2));
+/** A quiet song, the same each time: what is seen at rest. */
+const atRest = (i: number) => 0.18 + 0.32 * near(pitchOf(i), 0.35) + 0.12 * grain(Math.min(i, VOICES - i), 3);
 export const wave: Draw = (m, t) => {
-  const n = VOICES[t];
+  const colour = (i: number) => (t === 2 ? `hsl(${Math.round(195 + 110 * pitchOf(i))} 92% 70%)` : i % 7 === 0 ? PURPLE : m[3]);
+  const way = (i: number) => { const a = (i / VOICES) * TURN - Math.PI / 2; return line([polar(RING - REACH, a), polar(RING + REACH, a)]); };
   return (
-    repeat(SHOCKS.length, (i) => hidden(`shock${i}`, ring(21, LILAC, 1.2))) +
-    repeat(n, (i) => {
-      const a = (i / n) * TURN - Math.PI / 2;
-      return stroke(line([polar(25, a), polar(25 + LOUDEST, a)]), t > 0 && i % (t === 1 ? 5 : 4) === 0 ? PURPLE : m[1 + Math.round(1.2 + 1.3 * Math.cos(a + 2.2))]!, 2.9, `id="bar${i}" stroke-linecap="round" stroke-dasharray="${bar(atRest(i, t))}"`);
-    }) +
+    repeat(VOICES, (i) => stroke(way(i), colour(i), 1.8, `id="bar${i}" stroke-linecap="round" stroke-dasharray="${across(atRest(i))}"`)) +
+    ring(RING, m[2], 0.9) +
     part("core",
-      circle(48, 48, 20, m[2]) + part("spin", path("M48 48L34 34A20 20 0 0 1 62 34ZM48 48L62 62A20 20 0 0 1 34 62Z", m[3])) +
-      ring(16, m[1], 0.8) + ring(12.5, m[1], 0.8) +
-      circle(48, 48, 8, PURPLE) + circle(48, 48, 2.5, INK))
+      circle(48, 48, 23, m[2]) + part("spin", path("M48 48L31.9 31.9A23 23 0 0 1 64.1 31.9ZM48 48L64.1 64.1A23 23 0 0 1 31.9 64.1Z", m[3])) +
+      ring(18.4, m[1], 0.8) + ring(14.3, m[1], 0.8) + circle(48, 48, 9.2, PURPLE) + circle(48, 48, 2.8, INK))
   );
 };
-/** In ms: silence, then the song starts at once, on this beat, until it fades into what it was. */
-const [DROP, BEAT, FADES] = [620, 440, 3150];
-/** The beats that send a ring around. */
-const SHOCKS = [0, 2, 4];
-/** Where each note of the tune is, from the lowest pitch, 0, to the highest, 1: two for each beat. */
-const TUNES = [
-  [0.4, 0.55, 0.48, 0.7, 0.62, 0.78, 0.55, 0.66, 0.48, 0.74, 0.6, 0.5],
-  [0.7, 0.5, 0.62, 0.42, 0.55, 0.36, 0.66, 0.5, 0.78, 0.58, 0.7, 0.5],
-  [0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.7, 0.8, 0.6, 0.5, 0.65, 0.4],
-] as const;
-const near = (distance: number, wide: number) => Math.exp(-((distance / wide) ** 2));
-/** What is left of a sound struck every `every` ms. */
-const struck = (since: number, every: number, lasts: number) => (since < 0 ? 0 : Math.exp(-(since % every) / lasts));
-/** How loud a pitch is, from 0 to 1: the drum at the bottom, the snare every other beat, the cymbal at the top, and the tune. */
-const loudness = (ms: number, pitch: number, t: 0 | 1 | 2) => {
-  const since = ms - DROP;
-  if (since < 0) return 0;
-  const half = Math.floor(since / (BEAT / 2));
-  const at = TUNES[t][half % TUNES[t].length]!;
-  return Math.min(1,
-    struck(since, BEAT, 130) * near(pitch, 0.24) +
-    (Math.floor(since / BEAT) % 2 ? struck(since, BEAT, 90) * near(pitch - 0.5, 0.22) * 0.75 : 0) +
-    struck(since, BEAT / 2, 60) * near(pitch - 1, 0.16) * 0.7 +
-    struck(since, BEAT / 2, 260) * near(pitch - at, 0.085) * 0.95 +
-    0.08);
+/** In ms, the length of a beat, and the moments written of the song. */
+const [BEAT, HEARD] = [470, 110];
+const TUNE = [0.42, 0.52, 0.6, 0.52, 0.7, 0.62, 0.52, 0.46];
+const clamp = (x: number) => Math.max(0, Math.min(1, x));
+const eased = (x: number) => { const part = clamp(x); return part * part * (3 - 2 * part); };
+/** How loud each pitch is, from the lowest, 0, to the highest, 1: a drum, a snare every other beat, a cymbal, a tune and a pad. */
+const loudness = (pitch: number, ms: number, t: 0 | 1 | 2) => {
+  const inBeat = ms % BEAT;
+  const snare = Math.floor(ms / BEAT) % 2 ? Math.exp(-inBeat / 150) : 0;
+  const note = TUNE[(Math.floor(ms / (BEAT / 2)) + t * 3) % TUNE.length]!;
+  const pad = 0.5 + 0.5 * Math.sin(pitch * 7 + ms / 900 + t) * Math.sin(pitch * 3.1 - ms / 1300);
+  return clamp(
+    Math.exp(-inBeat / 170) * near(pitch, 0.2) * 0.95 + near(pitch - 0.08, 0.12) * 0.3 + snare * near(pitch - 0.5, 0.28) * 0.5 +
+    Math.exp(-(ms % (BEAT / 2)) / 70) * near(pitch - 0.88, 0.14) * 0.38 + Math.exp(-(ms % (BEAT / 2)) / 320) * near(pitch - note, 0.06) * 0.6 + pad * (0.28 - 0.18 * pitch),
+  );
 };
-const eased = (t: number) => { const part = Math.max(0, Math.min(1, t)); return part * part * (3 - 2 * part); };
-const HEARD = 75;
+/** What is shown, one row for each moment: quick to rise, slow to fall, each pitch blurred with its neighbours so that nothing jumps,
+ * then each as loud as the others on average, so that the high ones move as much as the low ones. */
+function heard(ms: number, t: 0 | 1 | 2) {
+  const pitches = VOICES / 2 + 1;
+  const rows: number[][] = [];
+  let level = Array.from({ length: pitches }, () => 0);
+  // A little before, so that it starts in the middle of the song.
+  for (let k = -15; k <= HEARD; k++) {
+    const now = Math.max(0, (k / HEARD) * ms + BEAT * 2);
+    level = level.map((value, p) => { const target = loudness(p / (pitches - 1), now, t); return value + (target - value) * (target > value ? 0.55 : 0.16); });
+    let blurred = level;
+    for (let pass = 0; pass < 2; pass++) blurred = blurred.map((_, p) => 0.25 * blurred[Math.max(0, p - 1)]! + 0.5 * blurred[p]! + 0.25 * blurred[Math.min(pitches - 1, p + 1)]!);
+    if (k >= 0) rows.push(blurred);
+  }
+  const means = rows[0]!.map((_, p) => rows.reduce((sum, row) => sum + row[p]!, 0) / rows.length);
+  return rows.map((row) => row.map((value, p) => clamp((value / means[p]!) * (0.5 - 0.1 * (p / (pitches - 1))))));
+}
 export const waveScene = (tier: 0 | 1 | 2): Scene => {
   const { ms } = MOTIONS.listen;
-  const n = VOICES[tier];
+  const rows = heard(ms, tier);
+  /** From the song at rest to the one heard, and back at the end. */
+  const playing = (k: number) => eased(((k / HEARD) * ms) / 380) * (1 - eased(((k / HEARD) * ms - (ms - 560)) / 560));
+  const at = (a: number) => Math.round(a * HEARD);
+  const scene: Scene = {};
+  for (let i = 0; i < VOICES; i++) {
+    const pitch = Math.round(pitchOf(i) * (VOICES / 2));
+    scene[`bar${i}`] = morph(HEARD, (a) => across(atRest(i) * (1 - playing(at(a))) + rows[at(a)]![pitch]! * playing(at(a))), "stroke-dasharray");
+  }
+  const bass = (row: number[]) => (row[0]! + row[1]! + row[2]!) / 3;
   return {
-    ...Object.fromEntries(times(n, (i) => {
-      const pitch = Math.abs(1 - (2 * i) / n);
-      return [`bar${i}`, morph(HEARD, (at) => {
-        const now = at * ms;
-        // They fall silent from the top to the bottom, and come back the other way.
-        const still = 1 - eased((now - 160 * (1 - pitch)) / 260) + eased((now - FADES - 130 * pitch) / 280);
-        const trembling = now > DROP ? (grain(i, Math.round(at * HEARD)) - 0.5) * 1.6 : 0;
-        return bar(still * atRest(i, tier) + (1 - still) * (LOUDEST * loudness(now, pitch, tier) + trembling));
-      }, "stroke-dasharray")];
-    })),
-    core: follow(HEARD, (at) => `scale(${(1 - 0.08 * eased((at * ms - 200) / 300) * (at * ms < DROP ? 1 : 0) + (at * ms < FADES ? 0.14 * struck(at * ms - DROP, BEAT, 120) : 0)).toFixed(3)})`, "48px 48px"),
-    spin: turns("48px 48px", 3, DROP / ms),
-    ...Object.fromEntries(SHOCKS.map((beat, i) => {
-      const from = ((DROP + beat * BEAT) / ms) * 100;
-      return [`shock${i}`, { origin: "48px 48px", frames: `0%,${from.toFixed(1)}%{opacity:0;transform:none;animation-timing-function:ease-out}${(from + 1).toFixed(1)}%{opacity:.9;transform:none;animation-timing-function:ease-out}${(from + 20).toFixed(1)}%,100%{opacity:0;transform:scale(2.2)}` }];
-    })),
+    ...scene,
+    core: follow(HEARD, (a) => `scale(${(1 + 0.07 * bass(rows[at(a)]!) * playing(at(a))).toFixed(3)})`, "48px 48px"),
+    spin: turns("48px 48px", 2),
   };
 };
 
@@ -363,35 +364,109 @@ export const cupScene: Scene = {
   pupil: { frames: "0%,28%,86%,100%{transform:none}40%,50%{transform:translate(-8px,1px)}58%,68%{transform:translate(1px,1px)}" },
 };
 
-/** The eyes of Choosy, in metal. */
-const LOOK: Pair = { left: 24.5, right: 71.5, y: 48, r: 22, pupil: [7, -3] };
+/** The eyes of the logo, polished in metal: its reflections and its white comma, and fine grooves as on a record. As in
+ * `docs/brand/mascot.md`, everything is a part of the radius. */
+const LOOK: Pair = { left: 24.5, right: 71.5, y: 48, r: 22, pupil: [7.9, -2.6] };
 export const look: Draw = (m, t) => {
+  const r = LOOK.r;
+  const reflections = (cx: number) =>
+    group(`transform="translate(${cx} ${LOOK.y}) rotate(-7.52) scale(${r})" opacity=".75"`, path("M-1 0A1 1 0 0 0 1 0A1 .739 0 0 1-1 0Z", m[1]) + path("M-1 0A1 1 0 0 0 1 0A1 .901 0 0 1-1 0Z", m[0]));
+  const comma = (cx: number) =>
+    group(`transform="translate(${cx} ${LOOK.y}) scale(${r})"`, '<path d="M-.81-.2175A.8375.8375 0 0 1-.3-.7825" fill="none" stroke="#fff" stroke-width=".085" stroke-linecap="round"/>' + circle(-0.115, -0.83, 0.0425, "#fff"));
   const open = (side: "left" | "right") => {
     const cx = LOOK[side];
-    return living(
-      side,
-      circle(cx, 48, 22, "url(#b)") + repeat(3, (i) => `<circle cx="${cx}" cy="48" r="${12 + i * 3.2}" fill="none" stroke="${m[0]}" stroke-width=".8" opacity=".35"/>`),
-      circle(cx + 7, 45, 9, INK) + (t === 2 ? sparkle(cx + 6, 44, 7) : circle(cx + 4, 42, 3, "#fff")),
+    const [x, y] = [cx + LOOK.pupil[0], LOOK.y + LOOK.pupil[1]];
+    return (
+      living(
+        side,
+        circle(cx, LOOK.y, r, "url(#b)") + repeat(5, (i) => circle(cx, LOOK.y, 9.5 + i * 2.4, "none", `stroke="${m[0]}" stroke-width=".35" opacity=".28"`)) +
+          // As a record turns, the light runs along its grooves.
+          hidden(`${side}Sheen`, part(`${side}Light`, stroke(`M${cx - 15} ${LOOK.y - 6}A16 16 0 0 1 ${cx - 6} ${LOOK.y - 15}M${cx + 15} ${LOOK.y + 6}A16 16 0 0 1 ${cx + 6} ${LOOK.y + 15}M${cx - 11} ${LOOK.y - 3}A11.5 11.5 0 0 1 ${cx - 3} ${LOOK.y - 11}`, "#fff", 1.1, 'stroke-linecap="round" opacity=".55"'))) +
+          reflections(cx) + comma(cx),
+        part(`${side}Label`, circle(x, y, 0.33 * r, INK) + (t === 2 ? sparkle(x - 0.08 * r, y - 0.09 * r, 0.2 * r) : circle(x - 0.1 * r, y - 0.1 * r, 0.1 * r, "#fff")) + circle(x + 0.12 * r, y + 0.12 * r, 0.04 * r, "#fff", 'opacity=".75"')),
+      )
     );
   };
   return (
-    defs(radial("b", [m[4], m[3], m[2], m[1]], [0.3, 0.26], 0.85), lids(LOOK)) +
+    defs(radial("b", [m[4], m[3], m[2], m[2], m[1]], [0.34, 0.28], 0.9), lids(LOOK)) +
     open("left") +
-    (t === 1 ? part("shut", eye(71.5, 50, 21, { fill: m[2], wink: true })) + hidden("opened", open("right")) : open("right")) +
-    (t === 2 ? part("stars", sparkle(48, 14, 10, LILAC) + sparkle(14, 82, 7, LILAC) + sparkle(84, 80, 5)) : "")
+    open("right") +
+    (t === 2 ? STARS_AT.map(([x, y, r, colour], i) => part(`star${i}`, sparkle(x, y, r, colour))).join("") : "")
   );
 };
-/** After the moods of the mascot: `around`, `wink`, then `roll` and `delight`. */
-const LOOKS: [Mood, Mood, Mood] = [
-  { gaze: [[80, LEFT], [780, RIGHT], [1450, UP], [2000, DOWN], [2500, "home"]], lids: blinks(740, 1960) },
-  { gaze: [[420, LEFT], [1080, RIGHT], [1700, "home"]], lids: blinks(1040), hops: [2200], right: { lids: [[0, 1], [160, 0], ...blinks(1040), [2060, 1]] } },
-  { gaze: [[80, LEFT], ...roll(350, 1000), [1450, "home"]], pupil: [[1500, 1.3], [2500, 1]], hops: [1750, 2180] },
+/** A place as the mascot gives it, where 1 is the edge of what its pupil can reach, for the eyes of a trophy. */
+const reach = (x: number, y: number) => [x * 0.55, y * 0.55] as const;
+/** The stars around the diamond one: where, how large, what colour. */
+const STARS_AT = [[48, 14, 10, LILAC], [14, 82, 7, LILAC], [84, 80, 5, "#fff"]] as const;
+/** Never still while it moves: each star in turn shrinks as it turns and comes back, a quarter turn further, so the same.
+ * On a delight, they burst at each hop. */
+const twinkling = (ms: number, bursts: number[] = []): Scene =>
+  Object.fromEntries(STARS_AT.map(([x, y], i) => {
+    const at = (t: number) => Math.round((t / ms) * 1000) / 10;
+    const frames = bursts.length
+      ? bursts.map((t) => `${at(t)}%{transform:none}${at(t + 160)}%{transform:scale(1.6) rotate(45deg)}${at(t + 420)}%{transform:rotate(90deg)}`).join("") + "0%,100%{transform:none}"
+      : (() => { const from = 12 + i * 26; return `0%,${from}%{transform:none}${from + 9}%{transform:scale(0) rotate(45deg)}${from + 19}%{transform:scale(1.15) rotate(80deg)}${from + 26}%,100%{transform:rotate(90deg)}`; })();
+    return [`star${i}`, { origin: `${x}px ${y}px`, frames }];
+  }));
+/** The moods of the mascot that suit it best, one of each kind, as `lib/mascot.ts` plays them: copied, so changed there, they do not change here. */
+const MASCOT_MOODS: [Mood, "stare" | "dream", bursts?: number[]][] = [
+  // around: left, right, up, down
+  [{ gaze: [[0, reach(-0.95, 0.05)], [650, reach(0.95, 0.05)], [1400, reach(0.15, -0.95)], [2000, reach(0, 0.9)], [2450, "home"]], lids: blinks(650, 2450) }, "stare"],
+  // startle: a jump, small pupils, two nervous looks, two blinks
+  [{ gaze: [[0, reach(0, -0.05)], [430, reach(-0.85, 0)], [660, reach(0.85, 0)], [920, "home"]], pupil: [[0, 0.5], [1120, 1]], hops: [60], lids: blinks(1370, 1680) }, "stare"],
+  // roll: eyes to the sky, all the way round
+  [{ gaze: [[80, LEFT], ...roll(300, 850), [1250, "home"]], lids: blinks(1500) }, "stare"],
+  // judge: half shut, a slow look from side to side, then one eye raised
+  [{ gaze: [[0, reach(-0.9, 0.08)], ...times(6, (i): [number, readonly [number, number]] => [900 + i * 220, reach(-0.9 + (1.8 * i) / 5, 0.08)]), [2550, "home"]], lids: [[0, 0.55], [2550, 0]], right: { lids: [[0, 0.55], [1900, 0]], hops: [1900] } }, "stare"],
+  // delight: big pupils, smiling lids, two hops
+  [{ gaze: [[0, "home"]], pupil: [[0, 1.5], [1030, 1]], lids: [[0, 0.3], [1030, 0]], hops: [0, 330] }, "stare", [0, 330]],
+  // wink: the right eye closes, the left one smiles
+  [{ gaze: [[0, "home"]], lids: [[0, 0.3], [430, 0]], hops: [0], right: { lids: [[0, 1], [430, 0]], hops: [] } }, "stare", [100]],
+  // cross: each eye looks at the other
+  [{ gaze: [[0, reach(0.9, 0.05)], [1100, "home"]], lids: blinks(850), right: { gaze: [[0, reach(-0.9, 0.05)], [1100, "home"]] } }, "stare"],
+  // plead: a shy look down, then huge pupils raised, a slow blink and a hop
+  [{ gaze: [[0, reach(0.1, 0.6)], [420, reach(0.14, -0.22)], [2800, "home"]], pupil: [[420, 1.85], [2800, 1]], lids: [[0, 0.2], [420, 0], [1440, 1], [1610, 0]], hops: [1950], right: { gaze: [[0, reach(0.1, 0.6)], [420, reach(-0.14, -0.22)], [2800, "home"]] } }, "dream"],
+  // doze: the lids fall in steps, then a start
+  [{ gaze: [[0, reach(0.1, 0.5)], [3300, reach(0, -0.05)], [4300, "home"]], lids: [[0, 0.45], [420, 0.33], [840, 0.75], [1260, 0.6], [1680, 0.95], [2100, 1], [3300, 0], ...blinks(4500)], pupil: [[3300, 0.5], [4400, 1]], hops: [3300] }, "dream"],
+  // beat: six bounces in time, looking from one side to the other
+  [{ gaze: [...times(6, (i): [number, readonly [number, number]] => [i * 380, reach(i % 2 ? 0.35 : -0.35, 0.25)]), [2280, "home"]], hops: times(6, (i) => i * 380) }, "stare"],
 ];
-export const lookScene = (tier: 0 | 1 | 2): Scene => ({
-  ...mooded(LOOK, LOOKS[tier], MOTIONS.stare.ms),
-  ...unwinks(2060, MOTIONS.stare.ms),
-  stars: { origin: "48px 48px", frames: "0%,100%{opacity:1;transform:none}6%,56%{opacity:0;transform:scale(.4)}68%{opacity:1;transform:scale(1.1) rotate(7deg)}80%{opacity:1;transform:scale(.98)}" },
+const byMood = ([mood, motion, bursts]: (typeof MASCOT_MOODS)[number]) => ({
+  motion,
+  scene: (tier: 0 | 1 | 2): Scene => ({ ...mooded(LOOK, mood, MOTIONS[motion].ms), ...(tier === 2 && twinkling(MOTIONS[motion].ms, bursts)) }),
 });
+/** As records do: the two eyes turn, and the light runs along their grooves. `turned`: how the label of each turns, from the left one. */
+const asRecords = (motion: "spin" | "scratch", turned: (way: 1 | -1) => string) => ({
+  motion,
+  scene: (tier: 0 | 1 | 2): Scene => ({
+    ...Object.fromEntries((["left", "right"] as const).flatMap((side, i) => {
+      const way = i ? -1 : 1;
+      return [
+        [`${side}Label`, { origin: `${LOOK[side]}px ${LOOK.y}px`, frames: turned(way) }],
+        [`${side}Sheen`, { frames: "0%,6%{opacity:0}16%,80%{opacity:1}94%,100%{opacity:0}" }],
+        // The light does not turn with the record: it slides along the grooves, a little each way.
+        [`${side}Light`, { origin: `${LOOK[side]}px ${LOOK.y}px`, frames: `0%,100%{transform:none}50%{transform:rotate(${way * 14}deg)}` }],
+      ];
+    })),
+    ...mooded(LOOK, { gaze: [[0, "home"]], lids: blinks(MOTIONS[motion].ms - 420) }, MOTIONS[motion].ms),
+    ...(tier === 2 && twinkling(MOTIONS[motion].ms)),
+  }),
+});
+/** They start like records on a turntable, turn twice, and slow down to stop where they were. */
+const SPINS = asRecords("spin", (way) => `0%{transform:none;animation-timing-function:cubic-bezier(.55,0,.45,1)}88%,100%{transform:rotate(${way * 720}deg)}`);
+/** Scratched as by a DJ, back and forth, in time. */
+const SCRATCHES = asRecords("scratch", (way) => {
+  const swings = [0, 40, -10, 50, -25, 35, -30, 45, 0];
+  return swings.map((d, i) => `${Math.round((i / (swings.length - 1)) * 86)}%{transform:rotate(${way * d}deg)}`).join("") + "100%{transform:none}";
+});
+/** One time in five each, the two that only records can do; the moods of the mascot share the rest. */
+export const lookActs = (chance: number) => {
+  if (chance < 0.2) return SPINS;
+  if (chance < 0.4) return SCRATCHES;
+  return byMood(MASCOT_MOODS[Math.min(MASCOT_MOODS.length - 1, Math.floor(((chance - 0.4) / 0.6) * MASCOT_MOODS.length))]!);
+};
+/** When it first comes: a delight. */
+export const lookScene = byMood(MASCOT_MOODS[4]!).scene;
 
 /** Circles, quarters and squares, as in Dessau. */
 export const bauhaus: Draw = (m, t) => {
@@ -493,84 +568,3 @@ export const dahliaScene: Scene = {
   rowx: opens(0.66, -40),
 };
 
-/** The middle of a card, where its picture is. */
-const [CARD_X, CARD_Y] = [48, 46];
-/** The same for each card: its paper, its frame, and under the picture. */
-const card = (m: Ramp, picture: string, dots: number, ground = "url(#n)", more = "") => {
-  const thin = `fill="none" stroke="${m[2]}"`;
-  return (
-    `<rect x="17" y="3" width="62" height="90" rx="7" fill="url(#b)" ${more}/><rect x="20" y="6" width="56" height="84" rx="4.5" fill="${ground}"/><rect x="23" y="9" width="50" height="78" rx="2.5" ${thin} stroke-width="1"/>` +
-    picture +
-    `<path d="M27 79Q34 73 41 79T55 79T69 79" ${thin} stroke-width="1.8"/>` + repeat(dots, (i) => circle(48 + (i - (dots - 1) / 2) * 6, 15, 1.6, m[3]))
-  );
-};
-/** Three cards: the sun, the moon and the star. */
-export const tarot: Draw = (m, t) =>
-  defs(linear("b", [m[4], m[2], m[1]]), linear("n", [PLUM, NIGHT, INK], [0.2, 1]), shadow("s", 1.5, 1.5, 0.5)) +
-  card(m, [
-    repeat(16, (i) => polygon([polar(14, (i / 16) * TURN - 0.13, 48, 46), polar(i % 2 ? 20 : 25, (i / 16) * TURN, 48, 46), polar(14, (i / 16) * TURN + 0.13, 48, 46)], i % 2 ? LILAC : m[2])) + circle(48, 46, 12.5, "url(#b)"),
-    path("M56 24A23 23 0 1 0 69 57A19 19 0 0 1 56 24Z", "url(#b)") + star(64, 41, 5.5, LILAC, 4, 0.35) + circle(60, 28, 1.3, m[4]),
-    star(48, 46, 25, "url(#b)", 8, 0.42) + star(48, 46, 13, PURPLE, 8, 0.42) + circle(48, 46, 3, "#fff") + sparkle(29, 26, 5, LILAC) + sparkle(67, 26, 5, LILAC),
-  ][t]!, t + 1, undefined, 'filter="url(#s)"');
-
-const HEART = "M0 8C-9 1-9-6-4-7C-1.5-7.4 0-5 0-5S1.5-7.4 4-7C9-6 9 1 0 8Z";
-/** The other cards of the pack, each with what moves in it while it is seen. */
-const PACK: { picture: (m: Ramp) => string; scene: Scene; ground?: string }[] = [
-  {
-    // The wheel of fortune is a record.
-    picture: (m) =>
-      part("wheel", circle(48, 46, 21, INK, `stroke="${m[2]}" stroke-width="3"`) + repeat(3, (i) => `<circle cx="48" cy="46" r="${11.5 + i * 3}" fill="none" stroke="${m[1]}" stroke-width=".8"/>`) +
-        repeat(8, (i) => stroke(line([polar(8, (i / 8) * TURN, CARD_X, CARD_Y), polar(21, (i / 8) * TURN, CARD_X, CARD_Y)]), m[2], 1.4) + circle(...polar(21, (i / 8) * TURN, CARD_X, CARD_Y), 3, i ? m[3] : PURPLE)) + circle(48, 46, 8, "url(#b)") + circle(48, 46, 2, INK)),
-    scene: { wheel: { origin: "48px 46px", frames: "0%,12%{transform:none}84%,100%{transform:rotate(765deg)}" } },
-  },
-  {
-    // The lovers only have eyes for each other.
-    picture: () => part("one", eye(36.5, 52, 11, { gaze: [0.45, -0.1] })) + part("two", eye(59.5, 52, 11, { fill: LILAC, gaze: [-0.45, -0.1] })) + group('transform="translate(48 29)"', part("beats", path(HEART, "#ff7fc8"))),
-    scene: { one: move("36px 63px", "none", "rotate(-6deg)", "translate(1.5px,0) rotate(7deg)", "translate(1.5px,0) rotate(7deg)"), two: move("60px 63px", "none", "rotate(6deg)", "translate(-1.5px,0) rotate(-7deg)", "translate(-1.5px,0) rotate(-7deg)"), beats: move("0px 0px", "none", "scale(1.35)", "none", "scale(1.35)", "none", "scale(1.35)", "none", "scale(1.35)") },
-  },
-  {
-    // The tower loses its crown to the lightning.
-    picture: (m) =>
-      path("M38 40H58L61 73H35Z", "url(#b)") + path("M44 47h3v7h-3ZM51 56h3v7h-3Z", INK) + part("top", path("M35 40V30h5v4h5v-4h6v4h5v-4h5V40Z", m[3], `stroke="${INK}" stroke-width=".8"`)) +
-      hidden("bolt", path("M66 12L50 30H57L46 46L68 27H60L70 12Z", LILAC, 'stroke="#fff" stroke-width="1"')),
-    scene: { bolt: { frames: "0%,26%,31%,35%{opacity:0}27%,30%,32%,34%{opacity:1}100%{opacity:0}" }, top: { origin: "48px 40px", frames: "0%,31%{transform:none}46%{transform:translate(-9px,-9px) rotate(-38deg)}64%,100%{transform:translate(-17px,34px) rotate(-150deg)}" } },
-  },
-  {
-    // Justice weighs two records.
-    picture: (m) => {
-      const pan = (x: number) => stroke(`M${x} 32L${x - 8} 50M${x} 32L${x + 8} 50`, m[2], 1) + circle(x, 47, 6, INK, `stroke="${m[3]}" stroke-width="1.4"`) + circle(x, 47, 2, PURPLE) + path(`M${x - 9.5} 50H${x + 9.5}Q${x} 59 ${x - 9.5} 50Z`, "url(#b)");
-      return stroke("M48 24V68M39 69H57", m[2], 3, 'stroke-linecap="round"') + part("beam", stroke("M33 32H63", m[3], 2.6, 'stroke-linecap="round"') + part("pan0", pan(34)) + part("pan1", pan(62))) + circle(48, 27, 4.5, "url(#b)");
-    },
-    scene: { beam: move("48px 32px", "none", "rotate(15deg)", "rotate(-13deg)", "rotate(9deg)", "rotate(-5deg)", "rotate(2deg)"), pan0: move("34px 32px", "none", "rotate(-15deg)", "rotate(13deg)", "rotate(-9deg)", "rotate(5deg)", "rotate(-2deg)"), pan1: move("62px 32px", "none", "rotate(-15deg)", "rotate(13deg)", "rotate(-9deg)", "rotate(5deg)", "rotate(-2deg)") },
-  },
-  {
-    // The hermit only left his lamp.
-    picture: (m) =>
-      part("glow", circle(48, 48, 24, LILAC, 'opacity=".22"') + circle(48, 48, 17, LILAC, 'opacity=".25"')) +
-      part("lamp", stroke("M42 31A6 6 0 0 1 54 31", m[2], 2) + path("M38 37L48 29L58 37Z", "url(#b)") + path("M39 38H57L55 61H41Z", INK, `stroke="${m[2]}" stroke-width="2"`) + path("M37 61H59V66H37Z", "url(#b)") + part("light", star(48, 49.5, 8.5, "#fff", 6, 0.4))),
-    scene: { glow: move("48px 48px", "scale(.7)", "scale(1.15)", "scale(.85)", "scale(1.2)", "scale(.9)", "scale(1.1)"), lamp: move("48px 25px", "none", "rotate(9deg)", "rotate(-8deg)", "rotate(6deg)", "rotate(-3deg)"), light: { origin: "48px 49.5px", frames: "to{transform:rotate(240deg)}" } },
-  },
-];
-/** The fool, who almost never shows: the eyes of the app under his hat, on every colour. */
-const FOOL: (typeof PACK)[number] = {
-  ground: "#ff9ad5",
-  picture: () =>
-    group('clip-path="url(#k)"', part("rays", repeat(24, (i) => polygon([[48, 50], polar(70, (i / 24) * TURN, 48, 50), polar(70, ((i + 1) / 24) * TURN + 0.01, 48, 50)], `hsl(${i * 30} 95% ${i % 2 ? 72 : 80}%)`)))) +
-    part("hat", path("M30 43C24 30 27 22 22 17C33 15 39 24 41 31C43 22 45 17 48 12C51 17 53 22 55 31C57 24 63 15 74 17C69 22 72 30 66 43Q48 36 30 43Z", PURPLE, `stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"`) + path("M41 31C43 22 45 17 48 12C51 17 53 22 55 31L53 39.4Q48 39 43 39.4Z", "#ffe07a") + [[22, 17], [48, 12], [74, 17]].map(([x, y]) => circle(x!, y!, 3.2, "#fffbe0", `stroke="${INK}" stroke-width="1"`)).join("")) +
-    eye(37, 54, 11.5, { fill: INK }) + eye(37, 54, 10.5) + part("winks", stroke("M50.5 56Q59 46 67.5 56", INK, 5, 'stroke-linecap="round"')) + sparkle(29, 72, 5) + sparkle(68, 71, 6),
-  scene: { rays: { origin: "48px 50px", frames: "to{transform:rotate(180deg)}" }, hat: move("48px 42px", "none", "rotate(-8deg)", "rotate(8deg)", "rotate(-8deg)", "rotate(8deg)", "rotate(-4deg)"), winks: move("59px 53px", "none", "scaleY(1.5)", "none", "scaleY(1.5)", "none") },
-};
-/** When the card is seen from the side, as `reveal` turns it: what it shows changes there. */
-const EDGES = [4, 11, 86, 93] as const;
-const seen = (...spans: (readonly [number, number])[]) => ({
-  frames: `0%{opacity:0;animation-timing-function:step-end}${spans.map(([from, to]) => `${from}%{opacity:1;animation-timing-function:step-end}${to}%{opacity:0;animation-timing-function:step-end}`).join("")}100%{opacity:0}`,
-});
-const drawnCard = ({ picture, scene, ground }: (typeof PACK)[number]) => ({
-  front: (m: Ramp) =>
-    defs('<clipPath id="k"><rect x="23.5" y="9.5" width="49" height="77" rx="2"/></clipPath>') +
-    hidden("drawn", card(m, picture(m), 0, ground)) +
-    hidden("back", card(m, "", 0, PLUM) + group('clip-path="url(#k)"', path("M23 9H73V87H23Z", NIGHT) + repeat(7, (i) => `<circle cx="48" cy="48" r="${8 + i * 7}" fill="none" stroke="${m[2]}" stroke-width="1.1" opacity=".6"/>`)) + circle(48, 48, 8, "url(#b)") + circle(48, 48, 2.5, INK)),
-  scene: { ...scene, drawn: seen([EDGES[1], EDGES[3]]), back: seen([EDGES[0], EDGES[1]], [EDGES[2], EDGES[3]]) } as Scene,
-});
-export const tarotPack = PACK.map(drawnCard);
-export const tarotFool = drawnCard(FOOL);

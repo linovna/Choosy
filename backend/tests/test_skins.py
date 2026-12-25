@@ -270,4 +270,36 @@ def test_what_earns_the_eyes_is_counted(client, auth, playlist_id, deezer, sessi
         friend = sign_up(client, name)
         befriend(client, auth, friend)
         gold_album(client, friend, session_factory, (900, 600, 700, 800))
-    assert feats(session_factory).favourites_in_common == 2
+    told = feats(session_factory)
+    assert (told.favourites_in_common, told.friends_alike) == (2, 2)
+
+
+def test_constellation_takes_three_favourites_and_two_friends():
+    is_earned = EYES["eyes-night"].is_earned
+    assert is_earned(Feats(favourites_in_common=3, friends_alike=2))
+    assert not is_earned(Feats(favourites_in_common=5, friends_alike=1))
+    assert not is_earned(Feats(favourites_in_common=2, friends_alike=2))
+
+
+def test_a_record_can_wear_its_own_skin(client, auth, session_factory, playlist_id):
+    def dress(skin, headers=auth):
+        return client.patch(f"{API}/playlists/{playlist_id}", json={"record_skin": skin}, headers=headers)
+
+    assert dress("holo").status_code == 403, "not earned"
+    assert dress("eyes").status_code == 400, "a skin of the eyes"
+    assert dress("classic").json()["record_skin"] == "classic"
+    with session_factory() as db:
+        db.add(UserSkin(user_id=db.scalar(select(AppUser.user_id)), skin="holo"))
+        db.commit()
+    assert dress("holo").json()["record_skin"] == "holo"
+    assert dress("holo", sign_up(client, "max")).status_code == 404, "only its owner chooses"
+    assert client.get(f"{API}/playlists/{playlist_id}", headers=auth).json()["record_skin"] == "holo"
+    assert dress(None).json()["record_skin"] is None
+
+
+def test_a_skin_taken_back_leaves_the_records(client, auth, session_factory, playlist_id, monkeypatch):
+    monkeypatch.setattr(get_settings(), "test_mode", True)
+    assert client.post(f"{API}/skins/all", headers=auth).status_code == 204
+    client.patch(f"{API}/playlists/{playlist_id}", json={"record_skin": "holo"}, headers=auth)
+    assert client.delete(f"{API}/skins/all", headers=auth).status_code == 204
+    assert client.get(f"{API}/playlists/{playlist_id}", headers=auth).json()["record_skin"] is None

@@ -16,10 +16,11 @@ import { Equalizer, PreviewButton } from "@/components/media";
 import { PlaylistMenu } from "@/components/playlist-menu";
 import { RatingHistoryChart } from "@/components/rating-history";
 import { ShareButton } from "@/components/share-button";
+import { RecordSkinDialog } from "@/components/record-skin-dialog";
 import { SharedRanking, useTogether } from "@/components/shared-ranking";
 import { RankCover } from "@/components/rank-cover";
 import { RANK_BUTTON, RankEyes } from "@/components/rank-button";
-import { RankingBadge } from "@/components/ranking-badge";
+import { COVER_NOTCH, NOTCH_BADGE, RankingBadge } from "@/components/ranking-badge";
 import { TieBracket, TieLegend, tiesOf } from "@/components/ties";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
@@ -174,7 +175,10 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
   const { nb_tracks, role } = playlist;
   const mine = useMine(playlist);
   const badge = useRef<HTMLDivElement>(null);
+  const [dressing, setDressing] = useState(false);
   const { record, next, progress } = recordOf(playlist);
+  // Its owner changes the look of its record by touching it.
+  const canDress = role === "owner" && record !== undefined;
   const reached = record ? `${record} record` : `${percent(progress)} ranked`;
   return (
     <header className="relative isolate pt-5 pb-6 lg:pt-0">
@@ -198,11 +202,19 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
           <div className="group relative self-start sm:row-span-2">
             <Perch />
             {role === "viewer" ? (
-              <Cover src={playlist.picture_big ?? playlist.picture_med} className="w-28 shadow-2xl sm:w-36" />
+              <Cover src={playlist.picture_big ?? playlist.picture_med} className={cn("w-28 sm:w-36", COVER_NOTCH)} />
             ) : (
-              <RankCover playlist={playlist} isRepeated coverClassName="w-28 shadow-2xl sm:w-36" />
+              <RankCover playlist={playlist} isRepeated coverClassName={cn("w-28 sm:w-36", COVER_NOTCH)} />
             )}
-            <RankingBadge ref={badge} playlist={playlist} skin={role === "viewer" ? playlist.owner.record_skin : undefined} className="-right-2.5 -bottom-2.5" />
+            <RankingBadge ref={badge} isMain playlist={playlist} skin={role === "viewer" ? playlist.owner.record_skin : undefined} className={NOTCH_BADGE} />
+            {canDress && (
+              <button
+                type="button"
+                onClick={() => setDressing(true)}
+                aria-label="Skin of the record"
+                className={cn(NOTCH_BADGE, "cursor-pointer rounded-full")}
+              />
+            )}
           </div>
         </Tooltip>
         <div className="min-w-0 xl:row-span-2">
@@ -238,6 +250,7 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
           <FriendFaces key={playlist.playlist_id} kind={playlist.kind} deezerId={playlist.deezer_id} except={playlist.playlist_id} />
         </div>
       </div>
+      {canDress && <RecordSkinDialog playlist={playlist} open={dressing} onOpenChange={setDressing} />}
     </header>
   );
 }
