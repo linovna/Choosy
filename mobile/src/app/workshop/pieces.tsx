@@ -21,6 +21,7 @@ import { say } from "@/design/message";
 import { Bar, Ring } from "@/design/progress";
 import { Row } from "@/design/row";
 import { Seek } from "@/design/seek";
+import { Chips } from "@/design/chips";
 import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
@@ -33,11 +34,14 @@ const PEOPLE: Pick<Person, "user_id" | "avatar_url" | "avatar_design">[] = [1, 2
 const RECORDS = [undefined, "gold", "platinum", "diamond"] as const;
 
 /** Every piece that screens are made of, to see them all after a change. */
+const KINDS = ["All", "Albums", "Playlists", "Followed playlists"];
+
 export default function Pieces() {
   const router = useRouter();
   const { data: playlists = [] } = useQuery(playlistsQuery);
   const cover = playlists[0]?.picture_med ?? null;
   const [half, setHalf] = useState<"one" | "other">("one");
+  const [kind, setKind] = useState(KINDS[0]!);
   const [text, setText] = useState("");
   return (
     <Over title="Pieces" buttons={[{ icon: "send", label: "Send", onPress: nothing }, { icon: "more", label: "More", onPress: nothing }]}>
@@ -74,6 +78,7 @@ export default function Pieces() {
       <Halves among={{ one: "One half", other: "The other" }} value={half} onChange={setHalf} />
       <View style={styles.part}>
         <Seek value={text} onChange={setText} hint="What one looks for" label="Search" />
+        <Chips among={KINDS} value={kind} onChange={setKind} />
         <Field label="Name" value={text} onChangeText={setText} error={text.length > 20 ? "Twenty letters at most" : undefined} />
       </View>
       <Deed icon="bin" title="Something to do, in a sheet" onPress={() => ask({ title: "Really?", detail: "The system asks.", yes: "Delete" }, () => say("Deleted"))} />

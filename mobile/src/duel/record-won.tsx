@@ -53,6 +53,8 @@ export function RecordWon({ playlist, record, onKeepGoing }: { playlist: Playlis
         <>
           <Button title="See my ranking" onPress={() => router.replace({ pathname: "/ranking/[id]", params: { id } })} />
           {me?.is_guest === false && <Button title="Challenge a friend" kind="calm" isOff={!link} onPress={challenge} />}
+          {/* Something worth keeping, for the first time. */}
+          {me?.is_guest && <Button title="Create an account to keep it" kind="calm" onPress={() => router.push("/account")} />}
           <Button title="Keep going" kind="plain" onPress={onKeepGoing} />
         </>
       }

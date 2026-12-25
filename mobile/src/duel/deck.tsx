@@ -1,4 +1,4 @@
-import { useLine, type DuelLine, type LineAnswer, type LineDuel } from "@choosy/shared/duel-line";
+import { useLine, type Answerable, type LineAnswer, type LineDuel } from "@choosy/shared/duel-line";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -20,7 +20,7 @@ const LEAVES = 480;
 
 interface DeckProps {
   size: number;
-  line: DuelLine;
+  line: Answerable;
   /** Nothing on screen for now, such as during a pause. */
   isEmpty?: boolean;
   hasArtists: boolean;

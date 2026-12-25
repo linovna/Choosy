@@ -514,7 +514,7 @@ export interface AlbumRanking extends Album {
   /** How many of the first tracks stand out together from all the others. */
   nb_favourites: number;
   /** Best score first. A score is how often a track is preferred to another one, 0 to 1; null while too few people ranked it. */
-  tracks: { track: Track; score: number | null; tie_group: number | null }[];
+  tracks: { track: Track; /** Its place on the album, from 1. */ position: number; score: number | null; tie_group: number | null }[];
 }
 
 export interface Contender {

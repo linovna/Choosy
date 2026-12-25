@@ -7,7 +7,7 @@ import { ErrorText } from "@/components/ui/dialog";
 import { FIELD_BOX } from "@/components/ui/field";
 import { api, type Socials, type User } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { NETWORKS, type Network } from "@/lib/networks";
+import { NETWORKS, type Network } from "@choosy/shared/networks";
 import { meQuery } from "@choosy/shared/queries";
 
 function NetworkLogo({ network, className }: { network: Network; className?: string }) {

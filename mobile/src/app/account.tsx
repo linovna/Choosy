@@ -1,0 +1,123 @@
+import { createAccount, emailError, isStatus, PASSWORD_HINT, passwordProblem } from "@choosy/shared/account";
+import { api, MAX_NAME_LENGTH, session } from "@choosy/shared/api";
+import { meQuery, playlistsQuery } from "@choosy/shared/queries";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
+import { useState } from "react";
+import { StyleSheet, View, type TextInputProps } from "react-native";
+import Animated, { FadeInLeft, FadeInRight } from "react-native-reanimated";
+import { Button } from "@/design/button";
+import { Field } from "@/design/field";
+import { say } from "@/design/message";
+import { colors, SIDE, soft } from "@/design/theme";
+import { Words } from "@/design/words";
+import { goHome } from "@/pages/go-home";
+import { Over } from "@/pages/over";
+
+const STEPS = ["email", "password", "name"] as const;
+type Step = (typeof STEPS)[number];
+const QUESTIONS: Record<Step, { title: string; label: string; detail?: string }> = {
+  email: { title: "What’s your email?", label: "Your email" },
+  password: { title: "Choose a password", label: "Your password", detail: "The phone can make one and keep it." },
+  name: { title: "What’s your name?", label: "Your name", detail: "Your friends find you with it." },
+};
+const INPUTS: Record<Step, TextInputProps> = {
+  email: { keyboardType: "email-address", autoCapitalize: "none", autoCorrect: false, autoComplete: "email", textContentType: "username", placeholder: "you@example.com", returnKeyType: "next" },
+  password: { secureTextEntry: true, autoComplete: "new-password", textContentType: "newPassword", placeholder: PASSWORD_HINT, maxLength: 128, returnKeyType: "next" },
+  name: { autoComplete: "nickname", textContentType: "nickname", autoCorrect: false, maxLength: MAX_NAME_LENGTH, returnKeyType: "done" },
+};
+
+/** One question at a time. The account exists once the password is given: an address already taken is known at the first one. */
+export default function Account() {
+  const router = useRouter();
+  const client = useQueryClient();
+  const [step, setStep] = useState<Step>("email");
+  const [isBack, setBack] = useState(false);
+  const [typed, setTyped] = useState<Record<Step, string>>({ email: "", password: "", name: "" });
+  const go = (to: Step) => {
+    setBack(STEPS.indexOf(to) < STEPS.indexOf(step));
+    setStep(to);
+  };
+
+  const submit = useMutation({
+    mutationFn: async () => {
+      if (step === "email") {
+        await api.checkEmail(typed.email.trim());
+        return go("password");
+      }
+      if (step === "password") {
+        const problem = passwordProblem(typed.password);
+        if (problem) throw new Error(problem);
+        const isGuest = session.get() !== null && (await client.ensureQueryData(meQuery)).is_guest;
+        // At once: the token of the guest is worth nothing any more.
+        session.set(await createAccount(typed, isGuest));
+        return go("name");
+      }
+      if (!typed.name.trim()) throw new Error("Type a name.");
+      client.setQueryData(meQuery.queryKey, await api.chooseName(typed.name.trim(), session.get()!));
+      void client.invalidateQueries();
+      const playlists = await client.ensureQueryData(playlistsQuery).catch(() => []);
+      // What was ranked before is there, and one goes on from where one was.
+      if (playlists.length > 0) {
+        say("Your account is ready");
+        return router.back();
+      }
+      goHome(router);
+      router.push("/by-heart");
+    },
+    onError: (error) => {
+      // Checked at the first step, but someone may have taken it since.
+      if (step === "password" && emailError(error)) go("email");
+    },
+  });
+  const { error } = submit;
+  const { title, label, detail } = QUESTIONS[step];
+  const goBack = () => {
+    submit.reset();
+    if (step === "password") go("email");
+    // The account is there: only its name is missing, which the settings can give.
+    else router.back();
+  };
+  return (
+    <Over onBack={goBack} isCard={step !== "password"}>
+      <Animated.View key={step} entering={(isBack ? FadeInLeft : FadeInRight).duration(280).easing(soft)} style={styles.form}>
+        <Words kind="title" style={styles.title}>
+          {title}
+        </Words>
+        {detail && <Words quiet>{detail}</Words>}
+        {/* The phone keeps the address with the password. */}
+        {step === "password" && <Field label="For" value={typed.email.trim()} editable={false} textContentType="username" autoComplete="username" style={styles.fixed} />}
+        <Field
+          {...INPUTS[step]}
+          label={label}
+          value={typed[step]}
+          autoFocus
+          submitBehavior="submit"
+          editable={!submit.isPending}
+          onChangeText={(text) => {
+            if (error) submit.reset();
+            setTyped((all) => ({ ...all, [step]: text }));
+          }}
+          onSubmitEditing={() => typed[step] && submit.mutate()}
+          error={error ? ((step === "email" ? emailError(error) : null) ?? error.message) : undefined}
+        />
+        <Button title={step === "name" ? "Done" : "Continue"} isBusy={submit.isPending} isOff={!typed[step].trim()} onPress={() => submit.mutate()} />
+        {step === "email" && isStatus(error, 409) && <Button title="Sign in instead" kind="calm" onPress={() => router.replace("/sign-in")} />}
+      </Animated.View>
+      <View style={styles.dots} accessible accessibilityLabel={`Step ${STEPS.indexOf(step) + 1} of ${STEPS.length}`}>
+        {STEPS.map((s) => (
+          <View key={s} style={[styles.dot, s === step && styles.now]} />
+        ))}
+      </View>
+    </Over>
+  );
+}
+
+const styles = StyleSheet.create({
+  form: { gap: 14, paddingTop: 8, paddingHorizontal: SIDE },
+  title: { fontSize: 34, lineHeight: 38 },
+  fixed: { color: colors.quiet, backgroundColor: "transparent", paddingHorizontal: 0, height: 28 },
+  dots: { flexDirection: "row", justifyContent: "center", gap: 7, paddingTop: 22 },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.empty },
+  now: { backgroundColor: colors.text },
+});

@@ -1,7 +1,7 @@
 import type { Album, Playlist, Reason, Suggestions } from "@choosy/shared/api";
-import type { FirstAlbum, Style } from "@/lib/first-albums";
+import type { FirstAlbum, Style } from "@choosy/shared/first-albums";
 import { normalize } from "@choosy/shared/format";
-import { coverUrl } from "@/lib/sample-duels";
+import { coverUrl } from "@choosy/shared/cover-size";
 
 /** An album that is not in one's music, and why it is shown. */
 export type Pick = Album & { reason: Reason | null };

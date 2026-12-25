@@ -17,6 +17,7 @@ class AlbumPublic(BaseModel):
 
 class AlbumTrackPublic(BaseModel):
     track: TrackPublic
+    position: int = Field(description="Its place on the album, from 1")
     score: float | None = Field(
         description="How often someone taken at random prefers it to another track of the album, 0 to 1; "
         "null while too few people ranked it"

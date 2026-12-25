@@ -1,63 +1,92 @@
-import { api, session } from "@choosy/shared/api";
-import { demoQuery } from "@choosy/shared/queries";
+import { emailError, isStatus } from "@choosy/shared/account";
+import { api } from "@choosy/shared/api";
+import { demoQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { KeyboardAvoidingView, ScrollView, StyleSheet, TextInput } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
+import { useRef, useState } from "react";
+import { StyleSheet, View, type TextInputInstance } from "react-native";
+import { ask } from "@/design/ask";
 import { Button } from "@/design/button";
-import { say } from "@/design/message";
-import { colors, SIDE } from "@/design/theme";
+import { Field } from "@/design/field";
+import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
+import { enter } from "@/device/sign-out";
+import { goHome } from "@/pages/go-home";
+import { Over } from "@/pages/over";
 
-/** Bare, until the step of the plan about accounts: enough to work on the rest. */
+/** Both fields at once: the phone fills them together. */
 export default function SignIn() {
-  const { top, bottom } = useSafeAreaInsets();
-  const { data: demo, error } = useQuery(demoQuery);
+  const router = useRouter();
+  const { data: me } = useMe();
+  const { data: playlists } = useQuery({ ...playlistsQuery, enabled: me !== undefined });
+  const { data: demo } = useQuery(demoQuery);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const second = useRef<TextInputInstance>(null);
   const opening = useMutation({
     mutationFn: (open: () => Promise<{ access_token: string }>) => open(),
-    onSuccess: ({ access_token }) => session.set(access_token),
-    onError: ({ message }) => say(message),
+    onSuccess: ({ access_token }) => {
+      enter(access_token);
+      goHome(router);
+    },
   });
+  const { error } = opening;
+  const open = (how: () => Promise<{ access_token: string }>) => {
+    if (!me?.is_guest || !playlists?.some((p) => p.nb_comparisons > 0)) return opening.mutate(how);
+    ask({ title: "Leave what you ranked?", detail: "You ranked without an account. It is not added to the one you sign in to, and will be lost.", yes: "Sign in" }, () => opening.mutate(how));
+  };
+  const submit = () => open(() => api.login({ email: email.trim(), password }));
+  const edit = (change: (text: string) => void) => (text: string) => {
+    if (error) opening.reset();
+    change(text);
+  };
+  const isReady = !!email.trim() && !!password;
   return (
-    <KeyboardAvoidingView behavior="padding" style={styles.all}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingTop: top + 90, paddingBottom: bottom + 20 }]}>
-        <Words kind="title" style={styles.title}>
-          Choosy
-        </Words>
-        <TextInput
+    <Over title="Sign in" isCard>
+      <View style={styles.form}>
+        <Field
+          label="Email"
           value={email}
-          onChangeText={setEmail}
-          placeholder="Email"
-          placeholderTextColor={colors.quiet}
+          onChangeText={edit(setEmail)}
           keyboardType="email-address"
           autoCapitalize="none"
-          autoComplete="email"
+          autoCorrect={false}
+          autoComplete="username"
           textContentType="username"
-          style={styles.field}
+          autoFocus
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => second.current?.focus()}
+          error={isStatus(error, 422) ? (emailError(error) ?? undefined) : undefined}
         />
-        <TextInput
+        <Field
+          ref={second}
+          label="Password"
           value={password}
-          onChangeText={setPassword}
-          placeholder="Password"
-          placeholderTextColor={colors.quiet}
+          onChangeText={edit(setPassword)}
           secureTextEntry
+          maxLength={128}
           autoComplete="current-password"
           textContentType="password"
-          style={styles.field}
+          returnKeyType="go"
+          onSubmitEditing={() => isReady && submit()}
+          error={isStatus(error, 401) ? "Wrong email or password." : isStatus(error, 422) ? undefined : error?.message}
         />
-        <Button title="Sign in" isBusy={opening.isPending} isOff={!email || !password} onPress={() => opening.mutate(() => api.login({ email, password }))} />
-        {error && <Words quiet>{error.message}</Words>}
-        {demo?.test_accounts?.map((name) => <Button key={name} title={name} kind="calm" onPress={() => opening.mutate(() => api.testLogin(name))} />)}
-      </ScrollView>
-    </KeyboardAvoidingView>
+        <Button title="Sign in" isBusy={opening.isPending} isOff={!isReady} onPress={submit} />
+        <Button title="Create an account" kind="plain" onPress={() => router.replace("/account")} />
+      </View>
+      {demo?.test_accounts && (
+        <View style={styles.form}>
+          <Words kind="small" quiet>
+            This server is in test mode
+          </Words>
+          {demo.test_accounts.map((name) => (
+            <Button key={name} title={name} kind="calm" onPress={() => open(() => api.testLogin(name))} />
+          ))}
+        </View>
+      )}
+    </Over>
   );
 }
 
-const styles = StyleSheet.create({
-  all: { flex: 1, backgroundColor: colors.page },
-  content: { paddingHorizontal: SIDE, gap: 12 },
-  title: { fontSize: 40, lineHeight: 46, marginBottom: 20 },
-  field: { height: 54, borderRadius: 18, paddingHorizontal: 18, fontSize: 17, color: colors.text, backgroundColor: colors.raised },
-});
+const styles = StyleSheet.create({ form: { gap: 14, paddingHorizontal: SIDE, paddingBottom: 24 } });

@@ -56,7 +56,7 @@ export interface LineState {
   error: Error | null;
 }
 
-const EMPTY: LineState = { duel: undefined, behind: undefined, isPaused: false, outcome: null, answers: [], won: null, error: null };
+export const EMPTY: LineState = { duel: undefined, behind: undefined, isPaused: false, outcome: null, answers: [], won: null, error: null };
 
 export const asText = ({ track_a, track_b }: Pair) => `${track_a.track.track_id}-${track_b.track.track_id}`;
 
@@ -336,7 +336,10 @@ function refreshOnceSaved({ client, outbox }: LineTools) {
   refresh();
 }
 
-export const useLine = (line: DuelLine) => useSyncExternalStore(line.subscribe, line.get);
+/** What the cards need of a line: the duels may also come from elsewhere than a ranking. */
+export type Answerable = Pick<DuelLine, "get" | "subscribe" | "goOn" | "decide" | "insist">;
+
+export const useLine = (line: Pick<DuelLine, "get" | "subscribe">) => useSyncExternalStore(line.subscribe, line.get);
 
 /** A record so near that a pause would only delay it. */
 export function isNearRecord(playlist: Playlist | undefined) {

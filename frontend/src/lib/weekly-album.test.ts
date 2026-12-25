@@ -1,4 +1,4 @@
-import { FIRST_ALBUMS } from "@/lib/first-albums";
+import { FIRST_ALBUMS } from "@choosy/shared/first-albums";
 import { albumOfTheWeek } from "@/lib/weekly-album";
 
 test("the same album from Monday to Sunday, then the next one", () => {

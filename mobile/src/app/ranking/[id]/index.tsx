@@ -98,7 +98,7 @@ export default function Ranking() {
   }, []);
   const colorOf = useMemo(() => new Map(chart === "time" ? ranked.slice(0, FIVE.length).map((t, i) => [t.track.track_id, FIVE[i]!]) : []), [chart, ranked]);
   const heights = useMemo(() => disc.map((t) => ({ id: t.track.track_id, rating: t.elo_rating })), [disc]);
-  const onMore = useCallback(({ track }: RankedTrack) => router.push({ pathname: "/ranking/[id]/song", params: { id, track: track.track_id } }), [router, id]);
+  const onMore = useCallback(({ track }: Pick<RankedTrack, "track">) => router.push({ pathname: "/ranking/[id]/song", params: { id, track: track.track_id } }), [router, id]);
 
   const showChart = () => {
     feel.touch();

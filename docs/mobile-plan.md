@@ -4,7 +4,7 @@ A real mobile app, on iPhone first, then on Android. It will probably become the
 the place where ideas are tried first. Why React Native and Expo: [ADR-015](adr/015-mobile-app.md). What the app looks like and how it is used:
 [`mobile-design.md`](mobile-design.md), with its interactive drawing, [`mobile/app.html`](mobile/app.html).
 
-**Where it stands.** The code that the site and the app share is in `shared/`. The app opens in Expo Go: one signs in, finds one's music, its rankings and their charts, and goes on with the duels. The steps below say what is built.
+**Where it stands.** The code that the site and the app share is in `shared/`. The app opens in Expo Go: someone new starts with a duel and picks albums, without an account; one finds one's music, its rankings and their charts, searches for more, and goes on with the duels. The steps below say what is built.
 
 The work is done step by step on the branch `mobile-app`. A step ends with something that Lino can use on a real phone; it is finished when its
 "done when" is true, and its boxes are then ticked in the same commit. `dev` is merged into the branch at the start of each step.
@@ -82,12 +82,12 @@ The heart, and what decides whether the app is worth it.
 
 ## Step 4: alone from the first opening
 
-- [ ] Server: a session lasts as long as the app is used, instead of 24 hours. A change of password still ends all of them.
-- [ ] The first minute: a duel between two known songs, then the albums one knows by heart. No welcome, no account.
-- [ ] Search: albums and people in one field, the wall of covers, a pasted link recognised, a Deezer profile to import from.
-- [ ] Everyone's ranking of an album, and ranking it from there.
-- [ ] Creating an account, keeping what a guest did, signing in and out, passwords filled in by the phone.
-- [ ] Settings, and deleting the account.
+- [x] Server: a session lasts as long as the app is used, instead of 24 hours. A change of password still ends all of them.
+- [x] The first minute: a duel between two known songs, then the albums one knows by heart. No welcome, no account.
+- [x] Search: albums and people in one field, the wall of covers, a pasted link recognised, a Deezer profile to import from.
+- [x] Everyone's ranking of an album, and ranking it from there.
+- [x] Creating an account, keeping what a guest did, signing in and out, passwords filled in by the phone.
+- [x] Settings, and deleting the account.
 
 **Done when** someone who was told nothing goes from the first opening to a first record.
 

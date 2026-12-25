@@ -1,10 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Field } from "@/components/ui/field";
-import { api, ApiError, MAX_NAME_LENGTH, session, type User } from "@choosy/shared/api";
+import { emailError, isStatus, PASSWORD_HINT, passwordProblem, type Credentials } from "@choosy/shared/account";
+import { api, MAX_NAME_LENGTH, session, type User } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-
-export type Credentials = { email: string; password: string };
 
 interface FormProps {
   /** What is typed, kept by the parent. */
@@ -19,9 +18,6 @@ export const STEPS: Step[] = ["email", "password", "name"];
 /** The questions, then the same as plain labels, for a page that asks them in its own words. */
 const QUESTIONS: Record<Step, string> = { email: "What's your email?", password: "Choose a password", name: "What's your name?" };
 const LABELS: Record<Step, string> = { email: "Your email", password: "Your password", name: "Your name" };
-const MIN_PASSWORD = 8;
-/** In bytes, like the server: an accent takes two. */
-const MAX_PASSWORD = 72;
 
 interface SignUpStepsProps extends FormProps {
   /** Creates the account and gives its token. */
@@ -65,8 +61,8 @@ export function SignUpSteps({ draft, onDraftChange, create, onDone, onLeave, onS
         return;
       }
       if (token === null) {
-        if (draft.password.length < MIN_PASSWORD) throw new Error(`Use ${MIN_PASSWORD} characters or more.`);
-        if (new TextEncoder().encode(draft.password).length > MAX_PASSWORD) throw new Error("This password is too long.");
+        const problem = passwordProblem(draft.password);
+        if (problem) throw new Error(problem);
         setToken(await create({ ...draft, email: draft.email.trim() }));
         go("name");
         return;
@@ -145,7 +141,7 @@ export function SignUpSteps({ draft, onDraftChange, create, onDone, onLeave, onS
             name="password"
             type="password"
             autoComplete="new-password"
-            placeholder={`${MIN_PASSWORD} characters or more`}
+            placeholder={PASSWORD_HINT}
             maxLength={128}
             value={draft.password}
             onChange={(e) => type(e.target.value, () => onDraftChange({ ...draft, password: e.target.value }))}
@@ -217,13 +213,4 @@ export function SignInForm({ draft, onDraftChange, onLeave, buttons }: FormProps
       {buttons({ label: "Sign in", busy: submit.isPending, back: onLeave })}
     </form>
   );
-}
-
-const isStatus = (error: Error | null, status: number) => error instanceof ApiError && error.status === status;
-
-/** What the server refuses about the address. The browser checks the rest. */
-function emailError(error: Error | null): string | null {
-  if (isStatus(error, 409)) return "This email already has an account.";
-  if (isStatus(error, 422)) return "Check this address. It should look like name@example.com.";
-  return null;
 }

@@ -8,7 +8,7 @@ import { PlaylistMenu } from "@/components/playlist-menu";
 import { Shelf, SHELF_ITEM } from "@/components/shelf";
 import { Button } from "@/components/ui/button";
 import type { FriendActivity, Playlist, Reason, Suggestions } from "@choosy/shared/api";
-import { FIRST_ALBUMS } from "@/lib/first-albums";
+import { FIRST_ALBUMS } from "@choosy/shared/first-albums";
 import { forYou } from "@/lib/for-you";
 import { authorOf } from "@choosy/shared/kinds";
 import { moreFromArtistQuery } from "@choosy/shared/queries";

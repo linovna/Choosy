@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from "expo-router";
 import { Pager, type PageOf } from "@/pages/pager";
 import { Home } from "@/pages/home";
 import { Me } from "@/pages/me";
@@ -14,5 +15,6 @@ const PAGES: PageOf[] = [
 ];
 
 export default function Pages() {
-  return <Pager pages={PAGES} />;
+  const { page } = useLocalSearchParams<{ page?: string }>();
+  return <Pager key={page} pages={PAGES} first={page} />;
 }

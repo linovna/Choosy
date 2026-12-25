@@ -15,6 +15,10 @@ interface OverProps {
   scrolled?: SharedValue<number>;
   /** How far down the title has left the screen: it then shows between the buttons. */
   titleLeaves?: number;
+  /** Goes back inside this screen, for now, rather than out of it. */
+  onBack?: () => void;
+  /** It came from the bottom, over anything: a cross closes it. */
+  isCard?: boolean;
   children: ReactNode;
 }
 
@@ -22,7 +26,7 @@ interface OverProps {
 export const OVER_HEAD = 56;
 
 /** A screen over the five pages: its way back at the top left, and a swipe from anywhere does the same. */
-export function Over({ title, buttons = [], scrolled, titleLeaves = 44, children }: OverProps) {
+export function Over({ title, buttons = [], scrolled, titleLeaves = 44, onBack, isCard = false, children }: OverProps) {
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
   const own = useSharedValue(0);
@@ -35,7 +39,7 @@ export function Over({ title, buttons = [], scrolled, titleLeaves = 44, children
       {scrolled ? (
         children
       ) : (
-        <Animated.ScrollView onScroll={onScroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: top + OVER_HEAD, paddingBottom: bottom + 24 }}>
+        <Animated.ScrollView onScroll={onScroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingTop: top + OVER_HEAD, paddingBottom: bottom + 24 }}>
           {title && (
             <Words kind="title" style={styles.title}>
               {title}
@@ -48,7 +52,7 @@ export function Over({ title, buttons = [], scrolled, titleLeaves = 44, children
         <Fade from={0.6} to={1} />
       </Animated.View>
       <View pointerEvents="box-none" style={[styles.head, { top }]}>
-        <GlassButtons buttons={[{ icon: "back", label: "Back", onPress: router.back }]} />
+        <GlassButtons buttons={[{ icon: isCard ? "cross" : "back", label: isCard ? "Close" : "Back", onPress: onBack ?? router.back }]} />
         <Animated.View style={[styles.name, name]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Words kind="strong" numberOfLines={1} maxFontSizeMultiplier={1.2}>
             {title}

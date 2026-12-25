@@ -1,0 +1,150 @@
+import type { ReactElement } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import Animated, { ZoomIn } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Button } from "@/design/button";
+import { Cover } from "@/design/cover";
+import { Foot, FOOT } from "@/design/foot";
+import { Icon } from "@/design/icon";
+import { colors } from "@/design/theme";
+import { Words } from "@/design/words";
+import { feel } from "@/device/feel";
+import { useStartWith, type Pick } from "@/music/bring";
+
+export interface Pickable extends Pick {
+  author: string | null;
+  cover: string | null;
+  /** Already in my music. */
+  isMine?: boolean;
+}
+
+const COLUMNS = 3;
+const GAP = 3;
+const keyOf = ({ kind, id }: Pickable) => `${kind}/${id}`;
+
+interface PickWallProps {
+  items: Pickable[];
+  /** No more than that at once: each one asks Deezer. */
+  most: number;
+  /** The names under the covers, when these do not say enough. */
+  hasNames?: boolean;
+  header: ReactElement;
+  /** After the last cover. */
+  footer?: ReactElement;
+  empty?: ReactElement;
+}
+
+/** Covers to touch, then one button that adds them all and starts. What is picked stays so while the wall shows something else. */
+export function PickWall({ items, most, hasNames = false, header, footer, empty }: PickWallProps) {
+  const { width } = useWindowDimensions();
+  const { bottom } = useSafeAreaInsets();
+  const [picks, setPicks] = useState<Pickable[]>([]);
+  const start = useStartWith();
+  const { reset, isPending, error } = start;
+  const picked = useMemo(() => new Set(picks.map(keyOf)), [picks]);
+  const isFull = picks.length >= most;
+  const size = (width - (COLUMNS - 1) * GAP) / COLUMNS;
+
+  const toggle = useCallback(
+    (item: Pickable) => {
+      feel.touch();
+      reset();
+      setPicks((all) => (all.some((p) => keyOf(p) === keyOf(item)) ? all.filter((p) => keyOf(p) !== keyOf(item)) : [...all, item]));
+    },
+    [reset],
+  );
+
+  return (
+    <>
+      <Animated.FlatList
+        data={items}
+        numColumns={COLUMNS}
+        keyExtractor={keyOf}
+        renderItem={({ item }) => {
+          const isPicked = picked.has(keyOf(item));
+          return <Tile item={item} size={size} hasName={hasNames} isPicked={isPicked} isOff={isPending || !!item.isMine || (isFull && !isPicked)} isPale={!!item.isMine || (isFull && !isPicked)} onToggle={toggle} />;
+        }}
+        columnWrapperStyle={styles.line}
+        ItemSeparatorComponent={Separator}
+        ListHeaderComponent={header}
+        ListFooterComponent={footer}
+        ListEmptyComponent={empty}
+        initialNumToRender={24}
+        windowSize={7}
+        showsVerticalScrollIndicator={false}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: FOOT + bottom }}
+      />
+      {picks.length > 0 && (
+        <Foot>
+          {error ? (
+            <Words style={styles.said}>{error.message}</Words>
+          ) : (
+            isFull && <Words style={styles.said}>That’s plenty to start with</Words>
+          )}
+          <Button title={`Start ranking (${picks.length})`} isBusy={isPending} onPress={() => start.mutate(picks)} />
+        </Foot>
+      )}
+    </>
+  );
+}
+
+const Separator = () => <View style={styles.between} />;
+
+interface TileProps {
+  item: Pickable;
+  size: number;
+  hasName: boolean;
+  isPicked: boolean;
+  isOff: boolean;
+  isPale: boolean;
+  onToggle: (item: Pickable) => void;
+}
+
+/** There can be hundreds: a pick only draws its own again. */
+const Tile = memo(function Tile({ item, size, hasName, isPicked, isOff, isPale, onToggle }: TileProps) {
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityLabel={[item.title, item.author, item.isMine && "in my music"].filter(Boolean).join(", ")}
+      accessibilityState={{ checked: isPicked, disabled: isOff }}
+      disabled={isOff}
+      onPress={() => onToggle(item)}
+      style={({ pressed }) => [{ width: size }, pressed && styles.pressed, isPale && styles.pale]}
+    >
+      <Cover url={item.cover} size={size} corner={0} />
+      {isPicked && (
+        <View style={[styles.picked, { width: size, height: size }]}>
+          <Animated.View entering={ZoomIn.springify().damping(14).stiffness(320)} style={styles.check}>
+            <Icon name="check" size={19} width={3} />
+          </Animated.View>
+        </View>
+      )}
+      {hasName && (
+        <View style={styles.names}>
+          <Words kind="small" numberOfLines={1} maxFontSizeMultiplier={1.2} style={styles.name}>
+            {item.title}
+          </Words>
+          <Words kind="small" quiet numberOfLines={1} maxFontSizeMultiplier={1.2} style={styles.author}>
+            {item.isMine ? "In my music" : item.author}
+          </Words>
+        </View>
+      )}
+    </Pressable>
+  );
+});
+
+const styles = StyleSheet.create({
+  line: { gap: GAP },
+  between: { height: GAP },
+  pressed: { opacity: 0.7 },
+  pale: { opacity: 0.35 },
+  picked: { position: "absolute", top: 0, left: 0, borderWidth: 4, borderColor: colors.purple, backgroundColor: "rgba(15, 13, 19, 0.35)" },
+  check: { position: "absolute", right: 7, bottom: 7, width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: colors.purple },
+  names: { paddingHorizontal: 8, paddingTop: 6, paddingBottom: 12 },
+  name: { fontSize: 13.5, fontWeight: "600" },
+  author: { fontSize: 13 },
+  said: { textAlign: "center", fontWeight: "600", paddingBottom: 12 },
+});

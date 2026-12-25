@@ -1,0 +1,76 @@
+import { useLine } from "@choosy/shared/duel-line";
+import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Haze } from "@/design/haze";
+import { colors, SIDE } from "@/design/theme";
+import { Words } from "@/design/words";
+import { releaseSound } from "@/device/player";
+import { useAnswers } from "@/duel/answers";
+import { Deck } from "@/duel/deck";
+import { useCardSize } from "@/duel/screen";
+import { FirstLine } from "@/first/first-line";
+
+/** The very first screen: a duel, before a word is said of what the app is. */
+export default function First() {
+  const router = useRouter();
+  const { bottom } = useSafeAreaInsets();
+  const { size, top } = useCardSize();
+  const [line, setLine] = useState(() => new FirstLine());
+  const { duel } = useLine(line);
+  const { choose, insist } = useAnswers(line);
+  const [hasChosen, setHasChosen] = useState(false);
+
+  useEffect(() => releaseSound, []);
+  useEffect(() => {
+    if (duel) return;
+    releaseSound();
+    router.push({ pathname: "/by-heart", params: { liked: line.liked.join() } });
+    // Ready again for whoever comes back.
+    const timer = setTimeout(() => setLine(new FirstLine()), 600);
+    return () => clearTimeout(timer);
+  }, [duel, line, router]);
+
+  return (
+    <View style={styles.all}>
+      <Haze url={duel?.track_a.track.cover_url} />
+      <View style={[styles.question, { height: top - 20 }]}>
+        <Words kind="title" style={styles.title}>
+          Which one do you prefer?
+        </Words>
+      </View>
+      <View style={[styles.deck, { top, width: size, height: size, marginLeft: -size / 2 }]}>
+        <Deck
+          size={size}
+          line={line}
+          hasArtists
+          isHint={!hasChosen}
+          onChoose={(side, isStrong) => {
+            setHasChosen(true);
+            choose(side, isStrong);
+          }}
+          onInsist={insist}
+        />
+      </View>
+      <Words quiet style={[styles.how, { top: top + size + 26 }]}>
+        Tap to listen, swipe to choose
+      </Words>
+      <Pressable accessibilityRole="button" onPress={() => router.push("/sign-in")} style={({ pressed }) => [styles.known, { bottom: Math.max(bottom, 12) }, pressed && styles.pressed]}>
+        <Words quiet>
+          Already on Choosy? <Words kind="strong">Sign in</Words>
+        </Words>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  all: { flex: 1, backgroundColor: colors.page },
+  question: { justifyContent: "flex-end", paddingHorizontal: SIDE },
+  title: { textAlign: "center", fontSize: 32, lineHeight: 36 },
+  deck: { position: "absolute", left: "50%" },
+  how: { position: "absolute", left: SIDE, right: SIDE, textAlign: "center" },
+  known: { position: "absolute", alignSelf: "center", minHeight: 48, paddingHorizontal: 20, justifyContent: "center" },
+  pressed: { opacity: 0.6 },
+});

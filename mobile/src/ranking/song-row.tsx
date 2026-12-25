@@ -1,4 +1,4 @@
-import type { RankedTrack } from "@choosy/shared/api";
+import type { Track } from "@choosy/shared/api";
 import { plural } from "@choosy/shared/format";
 import { memo, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -11,7 +11,7 @@ import { feel } from "@/device/feel";
 import { player, usePreviewStatus } from "@/device/player";
 
 interface SongRowProps {
-  row: RankedTrack;
+  row: { track: Track };
   /** Null: it has none yet. Undefined: nothing is ranked here. */
   place?: number | null;
   /** How many places higher than in the other ranking; below zero, lower. Null: not ranked there. Undefined: nothing to compare. */
@@ -24,7 +24,7 @@ interface SongRowProps {
   isAhead?: boolean;
   /** Under the finger, on the chart. */
   isLit?: boolean;
-  onMore?: (row: RankedTrack) => void;
+  onMore?: (row: { track: Track }) => void;
 }
 
 /** The height of a line, without and with its cover. */

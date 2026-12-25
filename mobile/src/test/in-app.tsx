@@ -8,12 +8,20 @@ import "@/device/connect";
 
 const PHONE = { frame: { x: 0, y: 0, width: 402, height: 874 }, insets: { top: 62, right: 0, bottom: 34, left: 0 } };
 
+/** What was done is otherwise forgotten after five minutes, which Jest would wait for. */
+function client() {
+  const client = createQueryClient(Infinity);
+  const { mutations, ...options } = client.getDefaultOptions();
+  client.setDefaultOptions({ ...options, mutations: { ...mutations, gcTime: Infinity } });
+  return client;
+}
+
 /** Shows something with what the app puts around every screen. */
 export const inApp = (what: ReactElement) =>
   render(
     <GestureHandlerRootView>
       <SafeAreaProvider initialMetrics={PHONE}>
-        <QueryClientProvider client={createQueryClient(Infinity)}>{what}</QueryClientProvider>
+        <QueryClientProvider client={client()}>{what}</QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>,
   );

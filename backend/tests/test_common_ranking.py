@@ -113,6 +113,7 @@ def test_the_common_ranking_of_an_album(client, fans, session_factory):
         ENOUGH,
     )
     assert [t["track"]["track_id"] for t in body["tracks"]] == list(TRACKS)
+    assert sorted(t["position"] for t in body["tracks"]) == list(range(1, len(TRACKS) + 1))
     found = [t["score"] for t in body["tracks"]]
     assert found == sorted(found, reverse=True) and found[2] == pytest.approx(0.5)
     # A few points apart: nobody could tell them apart, and the page says so.

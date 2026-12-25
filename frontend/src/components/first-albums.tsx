@@ -4,8 +4,8 @@ import { BigMascot, type MascotHandle } from "@/components/mascot";
 import { DENSE, PickTile, PicksBar, useImportPicks, WALL, WallBadge, WallBadges } from "@/components/picks";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
-import { CATEGORIES, FIRST_ALBUMS, MAX_PICKS, type FirstAlbum } from "@/lib/first-albums";
-import { coverUrl } from "@/lib/sample-duels";
+import { CATEGORIES, FIRST_ALBUMS, MAX_PICKS, type FirstAlbum } from "@choosy/shared/first-albums";
+import { coverUrl } from "@choosy/shared/cover-size";
 
 const FIRST_EXTRA = CATEGORIES.find((c) => c.extra);
 const COVER_SIZE = DENSE ? 500 : 250;

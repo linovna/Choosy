@@ -4,13 +4,13 @@ import { colors } from "@/design/theme";
 import { Words } from "@/design/words";
 
 /** Something to type in a form, with its name above it. */
-export function Field({ label, error, ref, ...input }: TextInputProps & { label: string; error?: string; ref?: Ref<TextInputInstance> }) {
+export function Field({ label, error, ref, style, ...input }: TextInputProps & { label: string; error?: string; ref?: Ref<TextInputInstance> }) {
   return (
     <View style={styles.all}>
       <Words kind="small" quiet>
         {label}
       </Words>
-      <TextInput ref={ref} accessibilityLabel={label} placeholderTextColor={colors.quiet} selectionColor={colors.lilac} keyboardAppearance="dark" maxFontSizeMultiplier={1.3} {...input} style={[styles.input, error !== undefined && styles.wrong]} />
+      <TextInput ref={ref} accessibilityLabel={label} placeholderTextColor={colors.quiet} selectionColor={colors.lilac} keyboardAppearance="dark" maxFontSizeMultiplier={1.3} {...input} style={[styles.input, style, error !== undefined && styles.wrong]} />
       {error !== undefined && (
         <Words kind="small" style={styles.error}>
           {error}

@@ -10,7 +10,7 @@ import type { Final, FriendActivity } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@choosy/shared/cover-size";
 import { challengersOf, invitationTo } from "@/lib/final";
-import { coverUrl } from "@/lib/sample-duels";
+import { coverUrl } from "@choosy/shared/cover-size";
 import { useMyAlbum } from "@/lib/use-my-album";
 import { albumOfTheWeek } from "@/lib/weekly-album";
 

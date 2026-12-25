@@ -1,12 +1,12 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { session } from "@choosy/shared/api";
-import { CATEGORIES, FIRST_ALBUMS, MAX_PICKS } from "@/lib/first-albums";
-import { coverUrl } from "@/lib/sample-duels";
+import { CATEGORIES, FIRST_ALBUMS, MAX_PICKS } from "@choosy/shared/first-albums";
+import { coverUrl } from "@choosy/shared/cover-size";
 import { contender, fakeApi, playlist, renderApp } from "@/test/render";
 
 // Called once by each album drawn.
-vi.mock("@/lib/sample-duels", { spy: true });
+vi.mock("@choosy/shared/cover-size", { spy: true });
 
 beforeEach(() => session.set("token"));
 afterEach(() => vi.unstubAllGlobals());

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Playlist, Reason } from "@choosy/shared/api";
-import { FIRST_ALBUMS } from "@/lib/first-albums";
+import { FIRST_ALBUMS } from "@choosy/shared/first-albums";
 import { forYou, MAX_FOR_YOU } from "@/lib/for-you";
 
 const known = (title: string) => FIRST_ALBUMS.find((a) => a.title === title)!;

@@ -25,6 +25,9 @@ const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.
 /** The duels come from under the thumb and leave the same way, over the page they were opened from: it shows as one pulls them down. */
 const OVER = { presentation: "transparentModal", animation: "slide_from_bottom", contentStyle: { backgroundColor: "transparent" }, gestureEnabled: false } as const;
 
+/** Asked over whatever one was doing, a duel included, which is there again after. */
+const CARD = { presentation: "fullScreenModal", animation: "slide_from_bottom" } as const;
+
 export default function Layout() {
   const [isReady, error] = useFonts({ BricolageGrotesque_700Bold });
   const isSignedIn = useIsSignedIn();
@@ -45,11 +48,23 @@ export default function Layout() {
               <Stack.Screen name="mix" options={OVER} />
               <Stack.Screen name="ranking/[id]/song" options={SHEET} />
               <Stack.Screen name="ranking/[id]/edit" options={SHEET} />
+              <Stack.Screen name="album/[id]" />
+              <Stack.Screen name="deezer" />
+              <Stack.Screen name="person/[code]" />
+              <Stack.Screen name="settings/index" />
+              <Stack.Screen name="settings/account" options={SHEET} />
+              <Stack.Screen name="settings/password" options={SHEET} />
+              <Stack.Screen name="settings/network" options={SHEET} />
+              <Stack.Screen name="settings/delete" options={SHEET} />
               <Stack.Screen name="record/[id]" options={{ presentation: "fullScreenModal", animation: "fade" }} />
             </Stack.Protected>
             <Stack.Protected guard={!isSignedIn}>
-              <Stack.Screen name="sign-in" options={{ animation: "fade" }} />
+              <Stack.Screen name="first" options={{ animation: "fade" }} />
             </Stack.Protected>
+            {/* On both sides: one becomes someone while they are open. */}
+            <Stack.Screen name="by-heart" />
+            <Stack.Screen name="sign-in" options={CARD} />
+            <Stack.Screen name="account" options={CARD} />
             <Stack.Protected guard={__DEV__}>
               <Stack.Screen name="workshop" />
             </Stack.Protected>

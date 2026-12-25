@@ -16,3 +16,7 @@ export const enlarged = (url: string) => resized(url, () => WHOLE);
 
 const resized = (url: string, to: (size: number) => number) =>
   url.replace(/^(https:\/\/[\w.-]+\.dzcdn\.net\/images\/.+\/)(\d+)x\2(?=[-.])/, (_, path: string, size: string) => `${path}${to(Number(size))}x${to(Number(size))}`);
+
+/** The address of a cover known by its id on Deezer, for a wall that asks nothing of the server. `quality`: Deezer only serves some values. */
+export const coverUrl = ({ cover, quality = 80 }: { cover: string; quality?: number }, size: number) =>
+  `https://cdn-images.dzcdn.net/images/cover/${cover}/${size}x${size}-000000-${quality}-0-0.webp`;

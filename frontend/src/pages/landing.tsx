@@ -1,7 +1,8 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { toast } from "sonner";
-import { SignInForm, SignUpSteps, type Credentials } from "@/components/account-form";
+import { SignInForm, SignUpSteps } from "@/components/account-form";
+import type { Credentials } from "@choosy/shared/account";
 import { Logo } from "@/components/brand";
 import { Cover } from "@/components/cover";
 import { SampleDuel } from "@/components/sample-duel";
@@ -10,7 +11,8 @@ import { api, session } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { demoQuery } from "@choosy/shared/queries";
 import { loadApp } from "@/lib/load-app";
-import { coverUrl, SONGS, useSampleDuels, type Duels } from "@/lib/sample-duels";
+import { SONGS, useSampleDuels, type Duels } from "@/lib/sample-duels";
+import { coverUrl } from "@choosy/shared/cover-size";
 
 /** The same margins for the two covers and the account column: everything lines up on them. */
 const MARGINS = "px-5 pb-5 sm:px-8 sm:pb-8 xl:px-10 xl:pb-10";

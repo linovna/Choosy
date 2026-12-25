@@ -6,8 +6,8 @@ import { Words } from "@/design/words";
 interface ButtonProps {
   title: string;
   onPress: () => void;
-  /** `main`: the one thing to do. `calm`: another one. `plain`: without a ground, to leave things as they are. */
-  kind?: "main" | "calm" | "plain";
+  /** `main`: the one thing to do. `calm`: another one. `plain`: without a ground, to leave things as they are. `danger`: what cannot be undone. */
+  kind?: "main" | "calm" | "plain" | "danger";
   isBusy?: boolean;
   isOff?: boolean;
 }
@@ -38,6 +38,7 @@ const styles = StyleSheet.create({
   main: { backgroundColor: colors.purple },
   calm: { backgroundColor: colors.line },
   plain: { minHeight: 48 },
+  danger: { backgroundColor: "#8f2f38" },
   off: { opacity: 0.4 },
   words: { fontSize: 18, fontWeight: "600" },
   quiet: { fontSize: 17, color: colors.quiet },

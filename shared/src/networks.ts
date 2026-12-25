@@ -1,4 +1,4 @@
-import type { Socials } from "@choosy/shared/api";
+import type { Socials } from "./api";
 
 export interface Network {
   key: keyof Socials;

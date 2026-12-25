@@ -166,6 +166,11 @@ their place, and it climbs there: Lino loves this short animation, it stays. No 
 **The wall of Search.** Covers edge to edge, some twice as large, and never cut. Those I have begun to rank have a ring over their bottom right corner for the progress and, in it, the last record in its skin, on a dark
 round that keeps them clear on any picture. The site cuts the corner out instead (`cover-notch`): on a wall this tight, whole covers look better. The others have nothing on them, even once in my music.
 
+Touching the field opens the search in its own state: the field ready, what was opened lately, and bringing one's music from Deezer. What is found comes in one list: my music, people, the albums ranked here, then those of Deezer. A cover touched opens
+the album: its songs in their order, and everyone's ranking only when asked, so that it does not weigh on mine. It comes by itself once I have begun to rank the album.
+
+**Bringing music from Deezer.** The link of a profile, asked once, then the same wall as the first minute, with the names under the covers: albums, playlists and followed playlists. One touches what one wants to rank, and one button starts with the first while the others are added behind.
+
 **The top of Music.** Albums and playlists are in one list, what one played last first: one mostly opens this page to go on with something. So there is no choice between the two up there, only the title, *Music*, and the glass with the search
 and the button that adds music. They stay when one goes down the list. A playlist says that it is one under its name.
 
@@ -260,7 +265,11 @@ alive behind. The words about niche and mainstream come first, on their own, as 
 the site](pages.md#mix). It ends on what it moved: how far each ranking is from its next record, and another mix.
 
 **The first minute.** Before there is anything to put on a home page, the app shows a duel between two songs that everyone knows: no welcome, no explanation, no account. After a few, it asks which albums one knows by heart, to touch, not to type. The
-account is only offered when there is something to keep.
+account is only offered when there is something to keep: on the first record, on Me, and in the settings. The first duels are only a taste: nothing keeps them, except the albums of the songs preferred, which come first on the wall.
+
+**Creating an account.** The email, the password, then the name, one at a time. The account exists once the password is given, so that closing the last question loses nothing. Signing in from a guest's phone says first that what the guest ranked will be lost.
+
+**The settings.** Name and email, password, who sees my page, the networks, the people blocked, signing out, and deleting the account, which asks for the password. The margin of the ratings is a setting of the site only: the app shows no rating.
 
 ## What stays on the site
 

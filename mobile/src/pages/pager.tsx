@@ -25,11 +25,12 @@ export const OpenPage = createContext<(name: string) => void>(() => undefined);
 const Sliding = Animated.createAnimatedComponent(PagerView);
 
 /** The pages side by side. A swipe goes from one to the next, each keeps its place, and the bar follows the finger. */
-export function Pager({ pages }: { pages: PageOf[] }) {
+export function Pager({ pages, first }: { pages: PageOf[]; /** The one to open on, by its name: the first one without it. */ first?: string }) {
   const pager = useRef<PagerView>(null);
-  const [current, setCurrent] = useState(0);
+  const [opening] = useState(() => Math.max(0, pages.findIndex(({ name }) => name === first)));
+  const [current, setCurrent] = useState(opening);
   // Between two pages while the finger moves: 1.5 is halfway from the second to the third.
-  const place = useSharedValue(0);
+  const place = useSharedValue(opening);
   const follow = useEvent<PagerViewOnPageScrollEventData>(
     ({ position, offset }) => {
       "worklet";
@@ -55,7 +56,7 @@ export function Pager({ pages }: { pages: PageOf[] }) {
   return (
     <OpenPage value={openNamed}>
     <View style={styles.all}>
-      <Sliding ref={pager} style={styles.all} initialPage={0} offscreenPageLimit={pages.length} // Reanimated gives the event unwrapped: the types of the pager do not know it.
+      <Sliding ref={pager} style={styles.all} initialPage={opening} offscreenPageLimit={pages.length} // Reanimated gives the event unwrapped: the types of the pager do not know it.
         onPageScroll={follow as never} onPageSelected={({ nativeEvent }) => setCurrent(nativeEvent.position)}>
         {pages.map(({ name, Page }, i) => (
           <View key={name} collapsable={false} accessibilityElementsHidden={i !== current} importantForAccessibility={i === current ? "auto" : "no-hide-descendants"}>
