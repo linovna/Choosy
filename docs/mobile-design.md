@@ -210,7 +210,7 @@ it. A touch plays it; "More songs" opens the others in place. When we hardly agr
 
 Then their favourites, their records, their skins, and all their music in covers, with the record they have on each. Those I ranked too come first and say how much we agree on them; a cover opens the ranking of this person, next to mine.
 
-- Their records: as on my own page, each in their skin and in the light of its cover, but one row only, the rarest three, then "See all 8". A touch takes one in the hand, and leads to their ranking.
+- Their records: as on my own page, each in their skin and hung on its cover, but one row only, the rarest three, then "See all 8". A touch takes one in the hand, and leads to their ranking.
 - Their skins: one card, with those I don't have yet in front and how many they are. It opens the list of what they found, each with the feat that earns it: first "You don't have these yet", then "You both have these". Someone else's skin is a reason to play, once one knows how to get it.
 
 - Two buttons at the top: write to them, on the networks they gave, and the three dots, to remove a friend, block or report.
@@ -224,15 +224,20 @@ the person.
 
 - The picture changes with a touch; a small pencil says so. Under the name, one figure only, how many duels since when. In the glass, sharing my page and the settings.
 - My favourites: the number one large, in the light of its cover, and the four others under it, all in sight. A touch plays them. "Replay the final" is at the right of the title.
-- My records: the rarest six, each in its skin and in the light of its cover, then "See all 15". They are the reward, so they are what is largest here. A touch takes one in the hand, as large as the screen: it leans under the finger, leads to its ranking,
+- My records: the rarest six, each hung on its cover, which stays in sight: the skin says what I won, the cover on what. Then "See all 15". A touch takes one in the hand, as large as the screen: it leans under the finger, leads to its ranking,
   and changes its skin.
-- My skins: one card that says what they are for, and opens the collection. A row of them, drawn first, looked like the records a second time.
+- My skins: one card that says what they are for, and opens [them all](#what-changes-the-most). A row of them, drawn first, looked like the records a second time.
 - Without a record yet: the way to the first one, and nothing else. Without an account, the button to create one is under the name, only once there are duels to keep.
 
 **The map of tastes.** The whole screen, opened on me and those around me rather than on everyone. Fingers move it, a person touched comes in a sheet at the bottom while the map stays
 alive behind. The words about niche and mainstream come first, on their own, as something to share.
 
-**Records and skins.** One at a time, as large as the screen, to turn with the finger; the metal catches the light as the phone tilts. The whole collection is behind it.
+**My skins.** What I wear, large, at the top: the gold, the diamond and the platinum, with the name of the skin and the feat that earned it, ticked. Under it, all I have, four in a row: a touch wears one, at once, everywhere, and the records above change. Then "To find", the outline of each other skin and how to get it, from the easiest to the hardest, as [on the site](pages.md#collection): no count, no progress.
+
+- "A mix" comes first, and is what one starts with: a different skin on each record. The site only mixes them on the wall; here it is a choice, for all the app. To bring to the site too, or to drop, before it is built.
+- The records and the eyes are two halves of the same screen. The eyes still to find sleep.
+- One record can have its own skin: from the record in the hand, "Change its skin" lays them out under it, to try on. "Like the others" comes first.
+- In the app, the record in the hand turns with the finger, and the metal catches the light as the phone tilts.
 
 **The first minute.** Before there is anything to put on a home page, the app shows a duel between two songs that everyone knows: no welcome, no explanation, no account. After a few, it asks which albums one knows by heart, to touch, not to type. The
 account is only offered when there is something to keep.

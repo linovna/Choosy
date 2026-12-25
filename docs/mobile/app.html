@@ -209,8 +209,17 @@ button.over-list { width: 100%; text-align: left; } button.over-list > span { di
 .four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 14px 20px 0; } .four .pic-of { box-shadow: none; } .four .song .t { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 /* The records on a wall: each in the light of its cover. */
 .records { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; padding: 0 16px; font-size: 13.5px; line-height: 1.25; text-align: center; } .records button { min-width: 0; transition: scale .3s var(--soft); } .records button:active { scale: .95; } .records b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.light { position: relative; display: block; aspect-ratio: 1; margin-bottom: 7px; border-radius: 22px; overflow: hidden; isolation: isolate; background: var(--card); } .light > :not(.haze) { position: absolute; inset: 13%; width: 74%; height: 74%; filter: drop-shadow(0 6px 12px rgb(0 0 0 / .45)); }
+.sleeve { position: relative; display: block; margin-bottom: 28px; } .sleeve .art { width: 100%; border-radius: 6px; } .sleeve .hung { position: absolute; left: 50%; bottom: -24px; width: 62%; translate: -50% 0; } .hung > * { display: block; width: 100%; aspect-ratio: 1; filter: drop-shadow(0 0 1.5px rgb(0 0 0 / .7)) drop-shadow(0 5px 9px rgb(0 0 0 / .6)); }
 .hall { padding-bottom: 50px; } .hall .head { justify-content: flex-start; gap: 12px; padding-left: 8px; } .hall .head h1 { white-space: nowrap; }
+.of-what { display: flex; align-items: center; gap: 14px; max-width: 100%; text-align: left; } .of-what .art { flex: none; width: 64px; border-radius: 5px; } .of-what > span:last-child { min-width: 0; } .of-what b { display: block; font-size: 24px; line-height: 1.15; } .of-what .line { display: block; margin-top: 4px; color: rgb(255 255 255 / .75); }
+.strip { flex: none; gap: 10px; margin: 0 -24px 12px; padding: 4px 24px; } .strip button { flex: none; display: grid; place-items: center; width: 74px; height: 74px; border-radius: 18px; background: rgb(255 255 255 / .1); font-size: 13px; line-height: 1.2; text-align: center; font-weight: 600; } .strip button > * { width: 56px; height: 56px; } .strip [aria-checked="true"], .wear [aria-checked="true"] { box-shadow: 0 0 0 3px var(--purple); }
+/* My skins. */
+.halves { display: grid; grid-template-columns: 1fr 1fr; margin: 8px 20px 0; padding: 3px; border-radius: 99px; background: var(--card); } .halves button { height: 36px; border-radius: 99px; font-weight: 600; text-align: center; color: var(--quiet); } .halves [aria-selected="true"] { background: var(--raised); color: inherit; }
+.worn-now { display: grid; justify-items: center; padding: 26px 20px 24px; text-align: center; } .worn-now .big { margin-top: 18px; font-size: 28px; line-height: 1.1; } .worn-now .quiet { margin-top: 6px; } .worn-now .quiet svg { width: 17px; height: 17px; margin-right: 6px; vertical-align: -3px; fill: none; stroke: #b98aff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.trio { display: flex; align-items: center; justify-content: center; } .trio > span { width: 104px; } .trio > span:nth-child(2) { z-index: 1; width: 140px; margin: 0 -12px; } .trio > span > * { display: block; width: 100%; aspect-ratio: 1; filter: drop-shadow(0 10px 18px rgb(0 0 0 / .5)); } .two-eyes img { display: block; height: 140px; }
+.wear { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 0 20px; } .wear button { position: relative; display: grid; place-items: center; aspect-ratio: 1; border-radius: 20px; background: var(--card); transition: scale .3s var(--soft); } .wear button:active { scale: .93; } .wear button > :not(.new) { width: 78%; aspect-ratio: 1; } .wear.eyes { grid-template-columns: 1fr 1fr; } .wear.eyes button { aspect-ratio: 1.7; } .wear.eyes button > img { width: 74%; aspect-ratio: auto; }
+.four-of { display: grid; grid-template-columns: 1fr 1fr; } .four-of > * { width: 100%; aspect-ratio: 1; } .wear .new { position: absolute; top: -7px; left: 50%; translate: -50% 0; padding: 2px 8px; border-radius: 99px; background: var(--purple); font-size: 12px; font-weight: 700; }
+.hidden-one > img { filter: brightness(0) invert(1); opacity: .2; } .asleep svg { flex: none; width: 68px; fill: none; stroke: rgb(255 255 255 / .3); stroke-width: 5; stroke-linecap: round; }
 .skin { padding: 7px 20px; } .skin > img { flex: none; width: 68px; height: 68px; } .skin span > * { display: block; } .skin:active { background: none; } .hall > h2 { padding: 28px 20px 6px; font-size: 20px; } .hall > .head + h2 { padding-top: 16px; }
 .part .tile { background: var(--card); margin-top: 0; } .fan { position: relative; flex: none; width: 118px; height: 96px; } .fan > span { position: absolute; width: 62px; height: 62px; top: 4px; left: 0; } .fan > span:nth-child(2) { top: 0; left: 56px; } .fan > span:nth-child(3) { top: 40px; left: 28px; } .fan > span > * { width: 100%; height: 100%; }
 /* A record in the hand: it leans as the finger pushes it. */
@@ -277,7 +286,7 @@ button.over-list { width: 100%; text-align: left; } button.over-list > span { di
 /* What takes the whole screen: a record, the end of a dose, an answer, the first opening. */
 .stage { position: absolute; z-index: 40; inset: 0; background: var(--page); isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; padding: calc(var(--notch) + 20px) 24px 26px; opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s; } .stage.on { opacity: 1; visibility: visible; transition-delay: 0s; }
 .stage .middle { flex: 1; min-height: 0; display: grid; align-content: center; justify-items: center; gap: 22px; text-align: center; } .stage .big { font-size: 46px; }
-.flip { width: min(290px, 38cqh); aspect-ratio: 1; perspective: 900px; } .flip > span { position: relative; display: block; height: 100%; transform-style: preserve-3d; animation: flip 1.5s .35s var(--soft) both; } .flip .art, .flip .disc { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 16px; } .flip .disc { border-radius: 50%; transform: rotateY(180deg); }
+.flip { width: min(290px, 38cqh); aspect-ratio: 1; perspective: 900px; } .flip > span { position: relative; display: block; height: 100%; transform-style: preserve-3d; animation: flip 1.5s .35s var(--soft) both; } .flip .art, .flip .back { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 16px; } .flip .back { transform: rotateY(180deg); } .back > * { display: block; width: 100%; height: 100%; }
 @keyframes flip { to { transform: rotateY(180deg); } }
 .others { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; width: 100%; text-align: left; } .others .under { font-size: 15px; }
 .meet { display: flex; } .meet .face:first-child { animation: left 1.1s var(--soft) both; } .meet .face:last-child { animation: right 1.1s var(--soft) both; margin-left: -18px; } @keyframes left { from { translate: -130px 0; } } @keyframes right { from { translate: 130px 0; } }
@@ -457,17 +466,24 @@ const sums = (p, above = {}) => {
 };
 
 /** Skins of the site, drawn by `frontend/src/lib/trophies`, with what puts each in the middle of its ring. */
-const skins = { 2: ["disco-gold", "translate(0, 1.84%) scale(.837)"], 3: ["dahlia-gold", "scale(.825)"], 4: ["flame-platinum", "translate(1.49%, 0) scale(.828)"], 5: ["saturn-diamond", "scale(1.013)"], 20: ["cassette-gold", "scale(.784)"], 22: ["holo-platinum", "translate(-2.28%, 2.03%) scale(.813)"], 23: ["heart-gold", "translate(0, 6.48%) scale(.876)"], 24: ["gem-platinum", "scale(.849)"], 25: ["cherries-gold", "translate(-1.4%, -2.14%) scale(.821)"], 26: ["origami-diamond", "translate(-1.85%, 3.71%) scale(.882)"] };
+const mixed = { 2: "disco", 3: "dahlia", 4: "flame", 5: "saturn", 20: "cassette", 22: "glass", 23: "heart", 24: "gem", 25: "cherries", 26: "origami" };
+/** What my records wear: one skin for all, or a mix, a different one on each. And those with a skin of their own, whatever the others wear. */
+let wears = "mix", eyesWorn = "eyes";
+const dressed = {};
+const usual = (i) => (wears === "mix" ? mixed[i] ?? ["jellyfish", "classic", "neon"][i % 3] : wears);
 /** The record itself, in the skin it wears. */
-const disc = (i) => (skins[i] ? `<img src="skins/${skins[i][0]}.svg" alt="" style="transform:${skins[i][1]}">` : '<i class="disc"></i>');
+const disc = (i) => inSkin(dressed[i] ?? usual(i), music[i].record ?? "gold");
 const medal = (i) => `<span class="medal ${music[i].record}" role="img" aria-label="${Name(music[i].record)} record">${disc(i)}</span>`;
-/** The skins of the others, from the easiest to the hardest, with the feat of each (`backend/app/core/skins.py`). */
+/** The skins, from the easiest to the hardest, with the feat of each (`backend/app/core/skins.py`). */
 const wardrobe = {
+  coder: { title: "Pair programmer", how: "Connect your Deezer profile", gold: "translate(0%, -1.86%) scale(0.886)", platinum: "translate(0%, -1.86%) scale(0.886)", diamond: "translate(0%, -1.62%) scale(0.77)" },
   bauhaus: { title: "Bauhaus", how: "Design your own avatar", gold: "translate(0%, 0.16%) scale(0.776)", platinum: "translate(0%, 0.16%) scale(0.776)", diamond: "translate(0%, 0%) scale(0.844)" },
   cassette: { title: "Mixtape", how: "Give an album or a playlist a cover of your choice", gold: "translate(0%, 0%) scale(0.784)", platinum: "translate(0%, 0%) scale(0.784)", diamond: "translate(0%, 0%) scale(0.804)" },
+  foil: { title: "Foil sticker", how: "Create a link to compare a ranking", gold: "translate(0%, -0.27%) scale(0.897)", platinum: "translate(0.09%, 0%) scale(0.891)", diamond: "translate(0.1%, -0.29%) scale(0.979)" },
   doughnut: { title: "Doughnut", how: "Earn a gold record", gold: "translate(0%, 0%) scale(0.86)", platinum: "translate(0%, 0%) scale(0.86)", diamond: "translate(2.8%, -2.05%) scale(0.934)" },
   neon: { title: "Neon", how: "Play 50 duels", gold: "translate(0%, 0%) scale(0.823)", platinum: "translate(0%, 0%) scale(0.823)", diamond: "translate(0%, 0%) scale(0.963)" },
   heart: { title: "Extra life", how: "Make a friend", gold: "translate(0%, 6.48%) scale(0.876)", platinum: "translate(0%, 6.48%) scale(0.876)", diamond: "translate(0%, 7.02%) scale(0.949)" },
+  coin: { title: "One of a kind", how: "Answer “Can't choose” 10 times", gold: "translate(0%, 0%) scale(0.784)", platinum: "translate(0%, 0%) scale(0.792)", diamond: "translate(0%, 0%) scale(0.926)" },
   summer: { title: "Summer hit", how: "Earn gold on an album released in summer", gold: "translate(0%, -0.08%) scale(0.842)", platinum: "translate(0%, -0.08%) scale(0.842)", diamond: "translate(-4.35%, 3.3%) scale(0.869)" },
   turntable: { title: "Turntable", how: "Earn gold on an album from before 1990", gold: "translate(0%, 0%) scale(0.778)", platinum: "translate(0%, 0%) scale(0.778)", diamond: "translate(0%, 0%) scale(0.827)" },
   dahlia: { title: "Dahlia", how: "Earn gold on an album where every song wins a duel", gold: "translate(0%, 0%) scale(0.825)", platinum: "translate(0%, 0%) scale(0.825)", diamond: "translate(0%, 0%) scale(0.967)" },
@@ -479,15 +495,24 @@ const wardrobe = {
   crown: { title: "Crown", how: "Have a song win 15 duels without losing one", gold: "translate(0%, 4.07%) scale(0.814)", platinum: "translate(0%, 4.07%) scale(0.814)", diamond: "translate(0%, 5.6%) scale(0.849)" },
   gem: { title: "Cut stone", how: "Earn a diamond record", gold: "translate(0%, 0%) scale(0.848)", platinum: "translate(0%, 0%) scale(0.849)", diamond: "translate(-0.58%, 0.49%) scale(0.975)" },
   eclipse: { title: "Eclipse", how: "Have a song beat one rated 300 points higher", gold: "translate(-5.81%, 0.64%) scale(0.908)", platinum: "translate(0%, 0.23%) scale(0.773)", diamond: "translate(0.29%, 0%) scale(0.983)" },
+  ticket: { title: "Front row", how: "Earn gold on 3 albums by one artist", gold: "translate(0%, 0%) scale(0.898)", platinum: "translate(0%, 0%) scale(0.898)", diamond: "translate(0%, 0%) scale(0.938)" },
   globe: { title: "Snow globe", how: "Earn gold on 3 albums of the same year", gold: "translate(0%, -4.32%) scale(0.772)", platinum: "translate(0%, -4.32%) scale(0.772)", diamond: "translate(0%, -5.06%) scale(0.903)" },
+  pick: { title: "Guitar pick", how: "Earn gold in 4 decades", gold: "translate(0%, 3.49%) scale(0.812)", platinum: "translate(0%, 3.49%) scale(0.812)", diamond: "translate(0%, 3.93%) scale(0.914)" },
   cat: { title: "Purring record", how: "Earn gold with 5 artists", gold: "translate(-0.38%, 2.04%) scale(0.756)", platinum: "translate(-0.38%, 2.04%) scale(0.756)", diamond: "translate(-0.44%, 2.48%) scale(0.884)" },
   tarot: { title: "The arcana", how: "Have the same favourite as a friend on a gold record", gold: "translate(0%, -0.08%) scale(0.827)", platinum: "translate(0%, -0.08%) scale(0.827)", diamond: "translate(0%, -0.08%) scale(0.849)" },
   wave: { title: "Sound wave", how: "Answer “Much better” 100 times", gold: "translate(0%, 0.68%) scale(0.97)", platinum: "translate(0%, 0.68%) scale(0.97)", diamond: "translate(0%, 0.79%) scale(1.134)" },
   disco: { title: "Disco ball", how: "Rank something with 3 other people", gold: "translate(0%, 1.84%) scale(0.837)", platinum: "translate(0%, 1.84%) scale(0.837)", diamond: "translate(-0.53%, -2.31%) scale(0.887)" },
+  cup: { title: "Someone's home", how: "Finish your final", gold: "translate(0%, -5.28%) scale(0.895)", platinum: "translate(0%, -4.5%) scale(0.881)", diamond: "translate(-2.8%, 0.54%) scale(0.903)" },
+  saturn: { title: "Saturn", how: "Earn 3 diamond records", gold: "translate(0%, 0%) scale(0.908)", platinum: "translate(0%, 0%) scale(0.908)", diamond: "translate(0%, 0%) scale(1.013)" },
   jellyfish: { title: "Jellyfish", how: "Make 5 friends", gold: "translate(3.27%, -1.64%) scale(0.818)", platinum: "translate(-1.82%, 0.17%) scale(0.868)", diamond: "translate(0%, -3.68%) scale(0.943)" },
+  rosette: { title: "Banknote", how: "Earn gold on 10 hours of music in all", gold: "translate(0%, -0.08%) scale(0.823)", platinum: "translate(0%, -0.08%) scale(0.823)", diamond: "translate(0%, -0.1%) scale(0.963)" },
+  origami: { title: "Paper crane", how: "Play 1,000 duels", gold: "translate(0%, 7.57%) scale(0.946)", platinum: "translate(-0.56%, 8.04%) scale(0.934)", diamond: "translate(-1.85%, 3.71%) scale(0.882)" },
+  endless: { title: "Endless groove", how: "Play on 30 different days", gold: "translate(0%, 0%) scale(0.92)", platinum: "translate(0%, 0%) scale(0.92)", diamond: "translate(0.1%, -0.38%) scale(0.957)" },
+  holo: { title: "Holographic", how: "Play 5,000 duels", gold: "translate(0%, -0.27%) scale(0.897)", platinum: "translate(-2.28%, 2.03%) scale(0.813)", diamond: "translate(0.53%, 2.55%) scale(0.881)" },
+  look: { title: "The look", how: "Earn 10 diamond records", gold: "translate(0%, -0.28%) scale(0.92)", platinum: "translate(0%, -0.28%) scale(0.92)", diamond: "translate(0.19%, -6.27%) scale(0.936)" },
 };
-const inSkin = (name, metal) => `<img src="skins/${name}-${metal}.svg" alt="" style="transform:${wardrobe[name][metal]}">`;
-const myOwn = ["doughnut", "neon", "glass", "jellyfish", ...Object.values(skins).map(([file]) => file.split("-")[0])];
+const inSkin = (name, metal) => (name === "classic" ? `<i class="disc ${metal}"></i>` : `<img src="skins/${name}-${metal}.svg" alt="" style="transform:${wardrobe[name][metal]}">`);
+const myOwn = Object.keys(wardrobe).filter((name) => ["doughnut", "neon", "jellyfish", ...Object.values(mixed)].includes(name));
 /** What someone found, the hardest first: some come with the records, the others from what they did. */
 const earned = (p) => { const has = Object.values(p.ranks), metals = [has.some(Boolean) && "doughnut", (has.includes("platinum") || has.includes("diamond")) && "glass", has.includes("diamond") && "gem"]; return Object.keys(wardrobe).filter((name) => ["neon", "heart", ...metals, ...(p.did ?? [])].includes(name)).reverse(); };
 /** Their records, the rarest first, and the skin on each: the skins found share the wall. */
@@ -590,7 +615,7 @@ const request = () => people.filter((p) => p.wants).map((p) => `<section class="
 const RARITY = 0.7, praises = [[0.8, "One of a kind: few people share your taste"], [0.6, "Your taste stands out from the crowd"], [0.4, "A bit like everyone, a bit like no one"], [0.2, "Lots of people love what you love"], [0, "You love what everyone loves"]];
 const praise = (rarity) => praises.find(([from]) => rarity >= from)[1];
 const friends = () => `<header class="head"><h1>People</h1>${glass(press("add", "Add a friend").replace("<button", "<button data-find"))}</header>` + (alone()
-  ? `<div class="end" style="padding-top:64px"><img src="${EYES}" alt=""><span class="big" style="font-size:34px">Who hears it<br>like you?</span>${music[5].record ? `<span class="quiet">Send Abbey Road, your best ranking</span>` : ""}<button class="go" data-soon="The share menu of the iPhone">Challenge a friend</button></div>${music[5].record ? meeting() : ""}`
+  ? `<div class="end" style="padding-top:64px"><img src="${eyesNow()}" alt=""><span class="big" style="font-size:34px">Who hears it<br>like you?</span>${music[5].record ? `<span class="quiet">Send Abbey Road, your best ranking</span>` : ""}<button class="go" data-soon="The share menu of the iPhone">Challenge a friend</button></div>${music[5].record ? meeting() : ""}`
   : `${request()}<button class="map" data-soon="The map, full screen, with its own gestures">${facing(people[1], 34, "left:62%;top:14%")}${facing(people[2], 30, "left:88%;top:26%")}${facing(people[3], 26, "left:91%;top:70%")}${me(48, "left:71%;top:46%")}<span><span class="big">Taste map</span><span class="small">${praise(RARITY)}</span></span></button>
   ${isLong() ? `<button class="over-list" data-friends aria-label="My friends, see all ${friendly().length}"><h2>My friends</h2><span>See all ${friendly().length}${icon("next")}</span></button>` : '<div class="over-list"><h2>My friends</h2></div>'}
   ${revealed ? "" : `<div class="someone"><button class="row" data-reveal>${facing(sofia, 54)}<span><b>Sofia</b><span class="small quiet">${ANSWERED}</span></span></button><button class="little main" data-reveal>Reveal</button></div>`}
@@ -650,7 +675,7 @@ const again_ = () => { draw(); if (finder.classList.contains("on")) $(".heads", 
 const five = [[5, 0], [3, 0], [2, 0], [4, 0], [0, 0]];
 /** All my records, the rarest first, then the ones that took the most duels. */
 const won = () => [...music.keys()].filter((i) => music[i].record && owned.includes(i)).sort((a, b) => ["diamond", "platinum", "gold"].indexOf(music[a].record) - ["diamond", "platinum", "gold"].indexOf(music[b].record) || music[b].played - music[a].played);
-const hung = (i, metal, drawn, k = "") => `<button data-record="${i}" data-of="${k}" aria-label="${music[i].title}, ${metal}"><span class="light ${metal}"><img class="haze" src="${cover(hue(music[i]), 250)}" alt="">${drawn}</span><b>${music[i].title}</b><span class="quiet">${Name(metal)}</span></button>`;
+const hung = (i, metal, drawn, k = "") => `<button data-record="${i}" data-of="${k}" aria-label="${music[i].title}, ${metal}"><span class="sleeve">${art(music[i], 500)}<span class="hung">${drawn}</span></span><b>${music[i].title}</b><span class="quiet">${Name(metal)}</span></button>`;
 const onWall = (list) => `<div class="records">${list.map((i) => hung(i, music[i].record, disc(i))).join("")}</div>`;
 const onTheirs = (list, k) => `<div class="records">${list.map(({ i, metal, skin }) => hung(i, metal, inSkin(skin, metal), k)).join("")}</div>`;
 /** A line that is a title and leads further. */
@@ -668,15 +693,60 @@ const myself = () => {
   <button class="top1" data-play aria-label="Play ${m.songs[song]}, my number one"><img class="haze" src="${cover(m.id, 250)}" alt=""><span class="pic-of">${art(m, 500)}${bars}</span><span class="words-of"><span class="small">My number one</span><span class="big">${m.songs[song]}</span><span class="small">${m.artist}</span></span></button>
   <div class="four">${others.map(([i, n], k) => tune(music[i].songs[n], i, "").replace('<span class="t">', `<span class="t"><span class="quiet">${k + 2}</span> `)).join("")}</div>
   ${list.length > 6 ? leads("My records", `See all ${list.length}`, "data-hall") : '<div class="over-list"><h2>My records</h2></div>'}${onWall(list.length > 6 ? list.slice(0, 6) : list)}
-  <section class="part"><h2>My skins</h2><button class="tile" data-soon="The collection: the skins found, and those to find"><span class="fan">${[25, 2, 3].map((i) => `<span>${disc(i)}</span>`).join("")}</span><span class="beside"><span>Give your records another look</span><span class="pill">See my skins</span></span></button></section>`;
+  <section class="part"><h2>My skins</h2><button class="tile" data-wardrobe><span class="fan">${["cherries", "disco", "dahlia"].map((name) => `<span>${inSkin(name, "gold")}</span>`).join("")}</span><span class="beside"><span>Give your records another look</span><span class="pill">See my skins</span></span></button></section>`;
 };
 /* All my records, and one of them in the hand. */
-const openHall = (title = "My records", inside = onWall(won())) => { hall.innerHTML = `<header class="head">${glass(press("back", "Back", "goback"))}<h1>${title}</h1></header>${inside}`; $(".goback", hall).onclick = () => hall.classList.remove("on"); hall.scrollTop = 0; hall.classList.add("on"); };
+const openHall = (title = "My records", inside) => { hall.dataset.of = inside ? "" : "records"; inside ??= onWall(won()); hall.innerHTML = `<header class="head">${glass(press("back", "Back", "goback"))}<h1>${title}</h1></header>${inside}`; $(".goback", hall).onclick = () => hall.classList.remove("on"); hall.scrollTop = 0; hall.classList.add("on"); };
 const openRecord = (i, k) => {
   const m = music[i], p = people[k];
-  if (!p) return inHand(m, m.record, disc(i), m.title, `${Name(m.record)}, ${plural(m.played, "duel")}`, "See my ranking", () => openRanking(i), '<button class="go calm" data-soon="The skins found, to choose one for this record">Change its skin</button>');
+  if (!p) { inHand(m, m.record, disc(i), m.title, `${Name(m.record)}, ${plural(m.played, "duel")}`, "See my ranking", () => openRanking(i), '<button class="go calm change">Change its skin</button>'); return void ($(".change", stage).onclick = () => dress(i)); }
   const { metal, skin } = theirWall(p).find((x) => x.i === i);
   inHand(m, metal, inSkin(skin, metal), m.title, `${belongs(p)} ${metal} record`, `See ${belongs(p)} ranking`, () => openRanking(i, p.name));
+};
+/** The skin of one record: tried on in the hand, over the ones I have. The first follows the others again. */
+const dress = (i) => {
+  const metal = music[i].record, own = [undefined, "classic", ...myOwn];
+  $$(".go", stage).forEach((b) => b.remove());
+  stage.insertAdjacentHTML("beforeend", `<div class="across strip" role="radiogroup" aria-label="Skin of this record">${own.map((name) => `<button role="radio" data-try="${name ?? ""}" aria-label="${name ? called(name)[0] : "Like the others"}">${name ? inSkin(name, metal) : "Like the others"}</button>`).join("")}</div><button class="go">Done</button>`);
+  const show = () => { $(".line", stage).textContent = dressed[i] ? called(dressed[i])[0] : "Like the others"; $$(".strip button", stage).forEach((b) => b.setAttribute("aria-checked", b.dataset.try === (dressed[i] ?? ""))); };
+  $$(".strip button", stage).forEach((b) => (b.onclick = () => { buzz(8); if (b.dataset.try) dressed[i] = b.dataset.try; else delete dressed[i]; $(".held-up", stage).innerHTML = disc(i); arrives($(".held-up", stage)); show(); }));
+  $(".go", stage).onclick = () => { redress(); openRecord(i); };
+  $(".shut", stage).onclick = () => { redress(); offStage(); };
+  show();
+  $('[aria-checked="true"]', stage).scrollIntoView({ inline: "center", block: "nearest" });
+};
+/** Everything that shows a record of mine, once its skin changed. */
+const redress = () => { again_(); if (hall.dataset.of === "records") $(".records", hall).outerHTML = onWall(won()); };
+const arrives = (box, wait = 0) => box.animate([{ scale: 0.7, opacity: 0.2 }, { scale: 1.06, opacity: 1, offset: 0.6 }, { scale: 1, opacity: 1 }], { duration: 420, delay: wait, easing: "ease-out", fill: "backwards" });
+const called = (name) => (name === "mix" ? ["A mix", "A different skin on each record"] : name === "classic" ? ["Classic", "Yours from the start"] : [wardrobe[name].title, wardrobe[name].how]);
+
+/* My skins: what I wear, large, then what I have, to try on with a touch, then what is left to find, in outline. */
+const METALS = ["gold", "diamond", "platinum"];
+const eyesOf = { eyes: ["Classic", "Yours from the start"], "eyes-night": ["Constellation", "Share 3 favourites with 2 friends or more, on gold records"] };
+const eyesLeft = ["Earn platinum on 5 albums by one artist", "Earn gold on 10 albums of the 1970s", "Play on 64 different days", "Earn gold on 33 albums", "Earn diamond in 7 decades"];
+const eyesIn = (name) => `<img src="${name === "eyes" ? "../brand/choosy-symbol.svg" : `skins/${name}.svg`}" alt="">`;
+const ASLEEP = '<svg viewBox="-90 -48 180 96" aria-hidden="true"><path d="M-78 4Q-42 22 -6 4M6 4Q42 22 78 4"/></svg>';
+let kind = "records", unseen = ["jellyfish"];
+const wornNow = () => {
+  const eyes = kind === "eyes", [title, line] = eyes ? eyesOf[eyesWorn] : called(wears);
+  return `<span class="${eyes ? "two-eyes" : "trio"}">${eyes ? eyesIn(eyesWorn) : METALS.map((metal, n) => `<span>${inSkin(wears === "mix" ? ["disco", "saturn", "flame"][n] : wears, metal)}</span>`).join("")}</span><span class="big">${title}</span><span class="quiet">${["mix", "classic", "eyes"].includes(eyes ? eyesWorn : wears) ? "" : '<svg viewBox="0 0 24 24" role="img" aria-label="Done"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'}${line}</span>`;
+};
+const openWardrobe = () => {
+  const eyes = kind === "eyes", left = Object.keys(wardrobe).filter((name) => !myOwn.includes(name));
+  const pick = (name, inside, label) => `<button role="radio" data-wear="${name}" aria-checked="${name === (eyes ? eyesWorn : wears)}" aria-label="${label}">${inside}${unseen.includes(name) ? '<span class="new">New</span>' : ""}</button>`;
+  openHall("My skins", `<div class="halves" role="tablist">${[["records", "Records"], ["eyes", "Eyes"]].map(([k, say]) => `<button role="tab" aria-selected="${k === kind}" data-kind="${k}">${say}</button>`).join("")}</div>
+  <div class="worn-now" aria-live="polite">${wornNow()}</div>
+  <div class="wear ${kind}" role="radiogroup" aria-label="${eyes ? "Skin of the eyes" : "Skin of my records"}">${eyes ? Object.keys(eyesOf).map((name) => pick(name, eyesIn(name), eyesOf[name][0])).join("") : pick("mix", `<span class="four-of">${["disco", "heart", "flame", "dahlia"].map((name) => inSkin(name, "gold")).join("")}</span>`, "A mix") + ["classic", ...myOwn].map((name) => pick(name, inSkin(name, "gold"), called(name)[0])).join("")}</div>
+  <h2>To find</h2>${eyes ? eyesLeft.map((say) => `<div class="row skin asleep">${ASLEEP}<span>${say}</span></div>`).join("") : left.map((name) => `<div class="row skin hidden-one">${inSkin(name, "gold")}<span>${wardrobe[name].how}</span></div>`).join("")}`);
+};
+const wear = (button) => {
+  buzz(10);
+  if (kind === "eyes") eyesWorn = button.dataset.wear; else wears = button.dataset.wear;
+  $$(".wear button", hall).forEach((b) => b.setAttribute("aria-checked", b === button));
+  $(".worn-now", hall).innerHTML = wornNow();
+  $$(".trio > span, .two-eyes > img", hall).forEach((box, n) => arrives(box, [70, 0, 140][n]));
+  hall.scrollTo({ top: 0, behavior: "smooth" });
+  again_();
 };
 /** What someone found: first what I don't have, with what it takes. */
 const openSkins = (p) => {
@@ -684,15 +754,15 @@ const openSkins = (p) => {
   openHall(`${belongs(p)} skins`, part("You don’t have these yet", earned(p).filter((x) => !myOwn.includes(x))) + part("You both have these", earned(p).filter((x) => myOwn.includes(x))));
 };
 const inHand = (m, metal, drawn, title, line, go, then, more = "") => {
-  onStage(`<img class="haze" src="${cover(hue(m), 250)}" alt="">${glass(press("cross", "Close", "shut"))}<div class="middle"><span class="held-up ${metal}">${drawn.replace("<img", '<img draggable="false"')}</span><span class="big" style="font-size:36px">${title}</span><span>${line}</span></div>
+  onStage(`<img class="haze" src="${cover(hue(m), 250)}" alt="">${glass(press("cross", "Close", "shut"))}<div class="middle"><span class="held-up ${metal}">${drawn}</span><span class="of-what">${art(m, 250)}<span><b>${title}</b><span class="line">${line}</span></span></span></div>
     <button class="go see">${go}</button>${more}`);
   $(".shut", stage).onclick = offStage;
   $(".see", stage).onclick = () => { offStage(); then(); };
-  const box = $(".held-up", stage), it = box.firstElementChild, still = it.style.transform;
-  let from;
-  box.onpointerdown = (e) => { from = { x: e.clientX, y: e.clientY }; box.setPointerCapture(e.pointerId); };
+  const box = $(".held-up", stage);
+  let from, it, still;
+  box.onpointerdown = (e) => { e.preventDefault(); if (!it?.isConnected) { it = box.firstElementChild; still = it.style.transform; } from = { x: e.clientX, y: e.clientY }; box.setPointerCapture(e.pointerId); };
   box.onpointermove = (e) => { if (!from) return; const lean = (by) => Math.max(-50, Math.min(50, by / 3)); it.style.transition = ""; it.style.transform = `rotateY(${lean(e.clientX - from.x)}deg) rotateX(${lean(from.y - e.clientY)}deg) ${still}`; };
-  box.onpointerup = box.onpointercancel = () => { from = undefined; it.style.transition = "transform .7s cubic-bezier(.3, 1.8, .5, 1)"; it.style.transform = still; };
+  box.onpointerup = box.onpointercancel = () => { if (!from) return; from = undefined; it.style.transition = "transform .7s cubic-bezier(.3, 1.8, .5, 1)"; it.style.transform = still; };
 };
 
 const names = ["Home", "Music", "Search", "People", "Me"], views = [home, mine, search, friends, myself];
@@ -931,19 +1001,20 @@ function openDuel(i, element, { side, how, then } = {}) {
 }
 
 /* What ends something. */
+const eyesNow = () => (eyesWorn === "eyes" ? EYES : `skins/${eyesWorn}.svg`);
 const onStage = (html) => { stage.innerHTML = html; stage.classList.add("on"); };
 const offStage = () => stage.classList.remove("on");
 function wonRecord(i, metal) {
   const m = music[i];
   buzz([20, 60, 30]);
-  onStage(`<img class="haze" src="${cover(hue(m), 250)}" alt=""><div class="middle"><span class="flip ${metal}"><span>${art(m, 500)}<i class="disc"></i></span></span><span class="big">${Name(metal)}</span><span>Your first is <b>${m.songs[0]}</b></span></div>
+  onStage(`<img class="haze" src="${cover(hue(m), 250)}" alt=""><div class="middle"><span class="flip ${metal}"><span>${art(m, 500)}<span class="back">${disc(i)}</span></span></span><span class="big">${Name(metal)}</span><span>Your first is <b>${m.songs[0]}</b></span></div>
     <button class="go see">See my ranking</button><button class="go calm" data-soon="The share menu of the iPhone, with the record">Challenge a friend</button><button class="plain keep">Keep going</button>`);
   $(".see", stage).onclick = () => { offStage(); leaveDuel(); openRanking(i); };
   $(".keep", stage).onclick = offStage;
 }
 function endOfDose(i) {
   const others = [1, 3, 6, 7, 0, 2, 5].filter((j) => j !== i && (owned.includes(j) || owned.length < 4)).slice(0, 3);
-  onStage(`<div class="middle"><img src="${EYES}" alt="" style="width:120px"><span class="big">Let ${music[i].title} rest</span><span class="quiet">${music[i].played > 12 ? `Your first is ${music[i].songs[0]}` : `${plural(music[i].played, "duel")} so far`}</span><div class="others" style="padding-top:20px">${others.map((j) => `<button data-next="${j}">${art(music[j])}<span class="under"><b>${music[j].title}</b></span></button>`).join("")}</div></div>
+  onStage(`<div class="middle"><img src="${eyesNow()}" alt="" style="width:120px"><span class="big">Let ${music[i].title} rest</span><span class="quiet">${music[i].played > 12 ? `Your first is ${music[i].songs[0]}` : `${plural(music[i].played, "duel")} so far`}</span><div class="others" style="padding-top:20px">${others.map((j) => `<button data-next="${j}">${art(music[j])}<span class="under"><b>${music[j].title}</b></span></button>`).join("")}</div></div>
     <button class="go see">See my ranking</button><button class="plain keep">Keep going</button>`);
   $$("[data-next]", stage).forEach((b) => (b.onclick = () => { offStage(); openDuel(+b.dataset.next); }));
   $(".see", stage).onclick = () => { offStage(); leaveDuel(); openRanking(i); };
@@ -1072,6 +1143,9 @@ phone.addEventListener("click", (e) => {
   if (tap("friends")) return openFriends();
   if (tap("hall")) return openHall();
   if (tap("record")) return openRecord(+tap("record").record, tap("record").of || undefined);
+  if (tap("wardrobe")) { kind = "records"; openWardrobe(); return void (unseen = []); }
+  if (tap("kind")) { if (tap("kind").kind !== kind) { kind = tap("kind").kind; openWardrobe(); } return; }
+  if (tap("wear")) return wear(e.target.closest("[data-wear]"));
   if (tap("wall")) { const k = +tap("wall").wall; return openHall(`${belongs(people[k])} records`, onTheirs(theirWall(people[k]), k)); }
   if (tap("skins")) return openSkins(people[tap("skins").skins]);
   if (tap("near")) { near = tap("near").near; drawFriends(); return void (everybody.scrollTop = 0); }
@@ -1116,7 +1190,7 @@ function firstOpening() {
 }
 function invitation() {
   const m = music[DISCOVERY];
-  onStage(`<img class="haze" src="${cover(m.id, 250)}" alt=""><div class="middle"><img src="${EYES}" alt="" style="width:min(110px, 13cqh);margin-bottom:-34px;z-index:1"><img src="${cover(m.id)}" alt="" style="width:min(260px, 27cqh);border-radius:16px"><span>${facing(sofia, 40, "vertical-align:middle;margin-right:10px")}Sofia ranked Discovery</span><span class="big">Would you agree?</span></div><button class="go">Start</button><button class="plain" data-soon="Signs in on the spot">I have an account</button>`);
+  onStage(`<img class="haze" src="${cover(m.id, 250)}" alt=""><div class="middle"><img src="${eyesNow()}" alt="" style="width:min(110px, 13cqh);margin-bottom:-34px;z-index:1"><img src="${cover(m.id)}" alt="" style="width:min(260px, 27cqh);border-radius:16px"><span>${facing(sofia, 40, "vertical-align:middle;margin-right:10px")}Sofia ranked Discovery</span><span class="big">Would you agree?</span></div><button class="go">Start</button><button class="plain" data-soon="Signs in on the spot">I have an account</button>`);
   $(".go", stage).onclick = () => { offStage(); openDuel(DISCOVERY, phone, { then: () => reveal(true) }); };
 }
 const cases = [["", "Every day"], ["day", "Album of the day"], ["ranked", "Its album is ranked"], ["alone", "Alone, no news"], ["new", "First opening"], ["link", "Link of a friend"], ["friend", "A friend"], ["far", "A friend with another taste"], ["nothing", "Nothing in common"], ["stranger", "Not a friend yet"], ["private", "Private profile"]];
