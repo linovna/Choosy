@@ -9,7 +9,7 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use rayon::prelude::*;
 
-use crate::{ranges_fit, team};
+use crate::taste_map::{ranges_fit, team};
 
 /// What each person has: in which columns, and how much. Those of person `i` go from `starts[i]` to `starts[i + 1]`.
 struct Lines<'a> {

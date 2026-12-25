@@ -114,6 +114,7 @@ def test_no_page_reads_the_rankings_of_everyone(client, auth, deezer, playlist_i
         "/playlists",
         f"/playlists/{playlist_id}/tracks",
         f"/matchups/next?playlist_id={playlist_id}",
+        "/matchups/mix",
         "/friends",
         "/friends/suggestions",
         "/friends/tastes",

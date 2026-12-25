@@ -6,12 +6,12 @@ and [why these ones](../../docs/adr/013-rust-module.md).
 | In Python | Calls | In Rust |
 |---|---|---|
 | `rating_service.refit`, `refit_pair` | `refitted` | `Fit`, in `src/ratings.rs`: the ratings, from the duels |
-| `common_ranking.common_ranking` | `common_ratings` | `agree`, in `src/common.rs`: what everyone thinks of an album |
-| `taste_map.pulls` | `expected_link`, `neighbours` | `src/neighbours.rs`: who is close to whom, among everyone |
+| `common_ranking.common_ranking` | `agreed` | `agree`, in `src/common_ranking.rs`: what everyone thinks of an album |
+| `taste_map.expected_link`, `neighbours` | the same names | `src/neighbours.rs`: who is close to whom, one person at a time, without a table of everyone against everyone |
 | `taste_map.draw` | `moved` | `settle_down`, in `src/taste_map.rs`, and `Grid`, in `src/grid.rs`: the [map of tastes](../../docs/ranking/vectors.md#the-map) |
 
 Each function that Python calls is at the end of its file: it checks and converts what it receives, then lets the calculation run. Start with
-`common.rs`, the shortest one.
+`common_ranking.rs`, the shortest one.
 
 ## Install it
 

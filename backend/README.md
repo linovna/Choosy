@@ -15,9 +15,12 @@ erDiagram
     app_user ||--o{ playlist_member : "joins as"
     app_user |o--o{ comparison : plays
     app_user ||--o{ friendship : "is in"
+    app_user ||--o{ block : "blocks, is blocked"
+    app_user ||--o{ report : "sends, receives"
     app_user ||--o{ invite : sends
     album |o--o{ playlist : "is ranked in"
     album |o--o{ track : contains
+    album ||--o| album_ranking : "is ranked by all"
     playlist ||--o{ playlist_member : "is shared with"
     playlist ||--o| playlist_cover : "may have"
     playlist ||--o{ invite : "is sent with"
@@ -73,6 +76,23 @@ erDiagram
         timestamptz created_at
         timestamptz accepted_at "null while it is a request"
     }
+    block {
+        int user_id PK, FK
+        int blocked_id PK, FK
+        timestamptz created_at
+    }
+    report {
+        int reporter_id PK, FK
+        int reported_id PK, FK
+        text reason
+        text details "nullable"
+        timestamptz created_at
+    }
+    album_ranking {
+        bigint album_id PK, FK
+        timestamptz computed_at
+        jsonb tracks
+    }
     album {
         bigint album_id PK "Deezer id"
         text title
@@ -81,6 +101,9 @@ erDiagram
         text cover_med "nullable"
         text cover_big "nullable"
         timestamptz synced_at
+        text plain_title "for the search"
+        text plain_artist "for the search"
+        int nb_people "whose ranking is counted"
     }
     track {
         bigint track_id PK "Deezer id"
@@ -107,6 +130,10 @@ erDiagram
         text picture_big "nullable"
         text cover_url "chosen by the owner, nullable"
         boolean is_hidden
+        int nb_comparisons
+        float placement_progress
+        float nb_rounds
+        boolean is_counted "by the common ranking"
         timestamptz created_at
         timestamptz synced_at
     }
@@ -195,6 +222,9 @@ erDiagram
 - `playlist_track` holds the rating: the same song has independent ratings in two playlists. A track out of the ranking
   is hidden, not deleted: every query on a ranking must leave hidden tracks out. `position` is the place on Deezer, which
   orders the tracks whose ratings are equal.
+- The figures of a `playlist` and of an `album` (duels played, progress, people who count) are stored, in the same transaction as what changes them:
+  whatever changes a ranking calls `figures_service.py` ([ADR-016](../docs/adr/016-stored-figures.md)). No page counts them again, nor goes through
+  the rankings of everyone.
 - A guest's `playlist` is created without its `playlist_track` rows, so that the demo opens quickly. They come the first
   time someone opens it or plays a duel: `nb_tracks` above zero without any row means "not loaded yet".
 - A track or an album that no playlist uses any more is deleted, like the guests of the day before (a month for those who answered a link): a few at a time, when a
@@ -212,8 +242,8 @@ With the development stack running, all routes are on <http://localhost:8000/doc
 - The `/playlists` and `/matchups` routes also serve albums. A `deezer_id` means nothing without its `kind`: an album and
   a playlist can have the same number.
 - `/i/{token}` is outside `/api`: it is the page that messaging apps read to draw a link ([ADR-011](../docs/adr/011-link-previews.md)).
-- `429`: too many sign-ins, email checks, new accounts, imports, searches on Deezer, covers, photos or passwords in a
-  minute. Counted in `rate_limit`, by account or by hashed address.
+- `429`: too many sign-ins, email checks, new accounts, imports, searches on Deezer, covers, photos, passwords or reports in a
+  minute, or friend requests in an hour. Counted in `rate_limit`, by account or by hashed address.
 - `502`: Deezer does not answer. `503`: the Deezer quota is used up, try again after `Retry-After`.
 
 ## A crowd to develop with
@@ -222,6 +252,14 @@ The map of tastes needs 200 people. In test mode, this adds made-up ones, who ra
 
 ```bash
 docker compose exec backend python -m scripts.populate --people 1500
+```
+
+## Reports
+
+Who was reported and why, the most reported first. `--suspend`, `--restore` or `--dismiss` with a code decides:
+
+```bash
+docker compose exec backend python -m scripts.reports
 ```
 
 ## Ranking simulation
@@ -253,6 +291,6 @@ Read the generated file before committing it.
 
 ## The part in Rust
 
-[`native/`](native/README.md) holds the slowest calculations: the ratings, the common ranking of an album, and the steps of the map of tastes.
+[`native/`](native/README.md) holds the slowest calculations: the ratings, the common ranking of an album, the neighbours and the steps of the map of tastes.
 Python keeps the settings, the rules and the database around them. Docker compiles it with the image and Vercel during the build.
 The app does not start without it.

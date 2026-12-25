@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { CheckIcon, ChevronRightIcon, EllipsisIcon, LockIcon, UserCheckIcon, UserMinusIcon, UserPlusIcon, XIcon } from "lucide-react";
+import { CheckIcon, ChevronRightIcon, LockIcon, UserCheckIcon, UserPlusIcon, XIcon } from "lucide-react";
 import { memo, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
+import privateProfile from "@/assets/illustrations/private-profile.svg";
 import { Avatar } from "@/components/avatar";
 import { CompatibilityCard, CompatibilityPanel, FewSongs } from "@/components/comparison";
 import { Count } from "@/components/count";
@@ -14,12 +15,12 @@ import { PlayableCover } from "@/components/media";
 import { NetworkLinks } from "@/components/networks";
 import { PersonRow } from "@/components/person-row";
 import { PlaylistCard } from "@/components/playlist-card";
+import { ProfileMenu } from "@/components/profile-menu";
 import { RecordShelf } from "@/components/ranking-badge";
 import { SkinCase } from "@/components/skin-case";
 import { StoryDialog } from "@/components/story-dialog";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
+import { Dialog } from "@/components/ui/dialog";
 import { HiddenSign } from "@/components/visibility";
 import { api, type HiddenProfile, type Person, type Profile, type ProfilePlaylist, type Track } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
@@ -39,7 +40,7 @@ export const KINDS = [
 /** Beyond, a name is written smaller: it keeps to two lines. */
 const LONG_NAME = 14;
 
-/** The menu of a friend is beside the name: on its first line on a phone, after its last word elsewhere. */
+/** The menu of someone else is beside the name: on its first line on a phone, after its last word elsewhere. */
 function fitting(name: string, hasMenu: boolean) {
   const em = longestWord(name).toFixed(2);
   return { "--fit": `calc((100cqi - ${hasMenu ? 3 : 0}rem) / ${em})`, "--fit-phone": `calc((100cqi - ${hasMenu ? 2 : 0}rem) / ${em})` } as CSSProperties;
@@ -56,6 +57,7 @@ export function ProfileHeader({ profile }: { profile: Profile | HiddenProfile })
   const { user, relation } = profile;
   const { data: me } = useMe();
   const compared = !profile.hidden && profile.compatibility !== null;
+  const hasMenu = relation !== "self";
   return (
     <header
       className={cn(
@@ -78,25 +80,28 @@ export function ProfileHeader({ profile }: { profile: Profile | HiddenProfile })
         <div className={cn("contents sm:block sm:min-w-0 sm:flex-1", !compared && "xl:grid xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center xl:gap-x-12")}>
           <div className="@container/name min-w-0">
             {/* A word too long for the line is written smaller rather than cut, down to a size that is still a title. A phone may still cut it. */}
-            <h1
+            <div
               className={cn(
-                "leading-[1.05] wrap-break-word sm:inline",
+                "relative font-display leading-[1.05]",
                 user.username.length > LONG_NAME
                   ? "text-[length:clamp(var(--text-base),var(--fit-phone),var(--text-2xl))] sm:text-[length:clamp(var(--text-2xl),var(--fit),var(--text-4xl))]"
                   : "text-[length:clamp(var(--text-base),var(--fit-phone),var(--text-3xl))] sm:text-[length:clamp(var(--text-2xl),var(--fit),var(--text-5xl))]",
               )}
-              style={fitting(user.username, relation === "friends")}
+              style={fitting(user.username, hasMenu)}
             >
-              {/* On a phone, the menu is level with the first line. */}
-              {relation === "friends" && <span className="float-right h-7 w-8 sm:hidden" aria-hidden />}
-              {user.username}
-            </h1>
-            {relation === "friends" && (
-              <span className="max-sm:absolute max-sm:top-3 max-sm:right-0 sm:ml-2 sm:inline-block sm:align-middle">
-                <FriendMenu key={user.username} friend={user} />
-              </span>
-            )}
-            {profile.hidden ? <PrivateSign /> : <p className="mt-1 text-muted-foreground max-sm:text-sm sm:mt-2">On Choosy since {formatMonth(profile.member_since)}</p>}
+              <h1 className="wrap-break-word sm:inline">
+                {/* On a phone, the menu is level with the first line. */}
+                {hasMenu && <span className="float-right h-[1lh] w-8 sm:hidden" aria-hidden />}
+                {user.username}
+              </h1>
+              {/* In the type of the name, whose capitals it is centred on: `middle` alone is that of the small letters. */}
+              {hasMenu && (
+                <span className="max-sm:absolute max-sm:top-0 max-sm:right-0 max-sm:flex max-sm:h-[1lh] max-sm:items-center sm:relative sm:top-[calc((1ex_-_1cap)/2)] sm:ml-2 sm:inline-flex sm:align-middle">
+                  <ProfileMenu key={user.username} person={user} isFriend={relation === "friends"} />
+                </span>
+              )}
+            </div>
+            {!profile.hidden && <p className="mt-1 text-muted-foreground max-sm:text-sm sm:mt-2">On Choosy since {formatMonth(profile.member_since)}</p>}
             {!profile.hidden && <RecordShelf records={profile.records} toCollection={relation === "self"} className="mt-2 sm:mt-3" />}
           </div>
           {!profile.hidden && (
@@ -199,6 +204,17 @@ export function PocketProfile({ code, songs = false, className }: { code: string
   );
 }
 
+/** In place of all that an open profile shows, in the middle of what is left of the screen. */
+export function ClosedProfile({ person }: { person: Person }) {
+  return (
+    <div className="flex min-h-[calc(100dvh-24rem)] flex-col items-center justify-center py-8 text-center">
+      <img src={privateProfile} alt="" width={240} height={240} className="size-44 sm:size-60" />
+      <h2 className="mt-6 text-2xl sm:text-3xl">Private profile</h2>
+      <p className="mt-2 max-w-md text-balance wrap-break-word text-muted-foreground">{person.username} chooses who sees their rankings.</p>
+    </div>
+  );
+}
+
 function PrivateSign() {
   return (
     <p className="mt-2 text-muted-foreground">
@@ -249,42 +265,6 @@ function FriendButton({ profile: { user, relation } }: { profile: Profile | Hidd
         </Button>
       );
   }
-}
-
-/** Ending a friendship is rare: it stays out of sight, behind three dots. */
-function FriendMenu({ friend }: { friend: Person }) {
-  const [removing, setRemoving] = useState(false);
-  const remove = useFriendsMutation(api.removeFriend);
-  return (
-    <>
-      <Menu>
-        <MenuTrigger render={<Button variant="ghost" size="icon" aria-label="More" data-tip="More" className="max-sm:-mr-2.5 sm:-my-2" />}>
-          <EllipsisIcon />
-        </MenuTrigger>
-        <MenuContent>
-          <MenuItem
-            destructive
-            onClick={() => {
-              remove.reset();
-              setRemoving(true);
-            }}
-          >
-            <UserMinusIcon /> Remove friend
-          </MenuItem>
-        </MenuContent>
-      </Menu>
-      <ConfirmDialog
-        open={removing}
-        onOpenChange={setRemoving}
-        title={`Remove ${friend.username}?`}
-        description="The rankings you already share stay shared."
-        confirmLabel="Remove"
-        busy={remove.isPending}
-        error={remove.error?.message}
-        onConfirm={() => remove.mutate(friend.user_id, { onSuccess: () => setRemoving(false) })}
-      />
-    </>
-  );
 }
 
 /** One more figure, with faces instead of a number: level with the others, and as wide. */

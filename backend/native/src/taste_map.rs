@@ -4,12 +4,14 @@
 //! reads millions of links at each step: once each, without large tables in between, and a few cores share the work.
 
 use crate::grid::Grid;
-use crate::{ranges_fit, team};
 use numpy::ndarray::Array2;
 use numpy::{IntoPyArray, PyArray2, PyReadonlyArray1, PyReadonlyArray2};
-use pyo3::exceptions::PyValueError;
+use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use rayon::prelude::*;
+
+/// Measured on 16 cores: beyond 4, they spend more time waking each other up than working.
+const MOST_CORES: usize = 4;
 
 /// A place on the map, or a move: down, then across.
 pub type Spot = [f64; 2];
@@ -97,6 +99,23 @@ impl Pull<'_> {
 /// 0 has no sign, while `f64::signum` gives it one.
 fn sign(value: f64) -> i8 {
     i8::from(value > 0.0) - i8::from(value < 0.0)
+}
+
+/// Whether each person has a range of their own, one after the other, up to the end.
+pub fn ranges_fit(starts: &[i64], nb_people: usize, end: usize) -> bool {
+    starts.len() == nb_people + 1
+        && starts[0] == 0
+        && starts.windows(2).all(|two| two[0] <= two[1])
+        && starts[nb_people] as usize == end
+}
+
+/// The cores that share the work.
+pub fn team() -> PyResult<rayon::ThreadPool> {
+    let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get().min(MOST_CORES));
+    rayon::ThreadPoolBuilder::new()
+        .num_threads(cores)
+        .build()
+        .map_err(|error| PyRuntimeError::new_err(error.to_string()))
 }
 
 /// What Python calls. It checks what comes from there, so that a mistake is an exception and not a crash.

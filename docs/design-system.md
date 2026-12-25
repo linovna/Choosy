@@ -45,6 +45,17 @@ is drawn and how it moves: [`brand/mascot.md`](brand/mascot.md). On a page:
   the site. `favicon.ico` is for what asks for that address without reading the page. When an icon changes, raise the `?v=` of its address:
   Safari keeps the old one for long.
 
+## Illustrations
+
+Large drawings for a page that has nothing else to show, in `frontend/src/assets/illustrations/`, one SVG file each. They are objects of
+music, or everyday ones that a record gets into: the padlock of a private profile is a record. Buttons, menus and lists keep the line
+icons of Lucide: under 48 pixels, an illustration is a blur.
+
+- On a square of 240: an outline of 5 in the colour of the `page`, flat colours, and a darker tone of each at the bottom right.
+- The white comma and its dot, at the upper left, are the reflection of [the eyes](brand/mascot.md#drawing).
+- The purple of the app first, then pink `#ff5c93`, peach `#ffb36b`, mint `#4fd6b5` and near-white `#f6ecff`.
+- One for a page, without a ground, above a title that says it all: the drawing is hidden from screen readers.
+
 ## Tokens
 
 Names follow shadcn, so its recipes work unchanged.

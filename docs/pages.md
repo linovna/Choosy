@@ -466,7 +466,8 @@ Readable with two playlists as with two hundred: the first page gives an overvie
   page, in words: a cover there would compete with the picture of the person. It has no line of its own, except on a phone: the person starts at the top.
 - Name, since when they are on Choosy, records (those of the rankings the visitor may see), duels played, friends, friends in common, names on other
   networks, and the button that remains to be friends: ask, take the request back, accept. A sign on the picture says who is a friend.
-  Removing a friend is rare: it is behind three dots next to the name, after a confirmation; the playlists already shared stay shared.
+  What is rare is behind three dots, level with the name, on the profile of anyone else: remove a friend (the playlists already shared stay
+  shared), [block, report](social-rules.md#blocking-and-reporting). Each asks before acting; a report can block too.
 - On a wide screen, at the right and on every tab: the [compatibility](ranking/compatibility.md), what it feels like in a few words,
   what it predicts, and whether it is still an early guess. It leads to the whole comparison. Without it, the duels and friends take
   this place. On a phone, it is on the overview instead, and at the top of its own tab.
@@ -491,7 +492,8 @@ Readable with two playlists as with two hundred: the first page gives an overvie
 - A playlist has the covers of its first three in a corner of its cover.
 - An empty section or tab is not shown. One's own profile also shows what is hidden, with a sign. The picture
   opens the dialog of the [account](#account).
-- A profile that is closed to the visitor: the name, "Private profile" and the friendship button. Guests have no profile
+- A profile that is closed to the visitor: the name, the friendship button and the three dots, then "Private profile" under a large
+  [illustration](design-system.md#illustrations), which fills the screen. Guests have no profile
   and see none.
 
 ## Collection
@@ -553,7 +555,7 @@ From top to bottom:
 - Where to find you: Instagram, TikTok and Snapchat. Each one given is a card: a press changes the name, the arrow opens the page to check
   it, the cross removes it. The others are buttons to add them. One types a name or pastes the address of the page. On the
   [profile](#profile), each is a label with its logo, which opens the page.
-- Privacy: who can see my profile (public, friends, private); be suggested to other people.
+- Privacy: who can see my profile (public, friends, private); be suggested to other people; the people blocked, if any, with a button to unblock.
 - Rankings: margin of each rating. Kept in the browser.
 - "Delete account", alone at the end. It asks for the password, and says what is lost, for the person and for those they share
   playlists with. It is immediate and for good.

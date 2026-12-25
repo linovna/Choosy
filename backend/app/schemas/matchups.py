@@ -36,7 +36,6 @@ class SubmitMatchupResultRequest(BaseModel):
     replaces: int | None = Field(
         None, gt=0, description="The duel just answered, for the same pair: this answer takes its place"
     )
-    mix: MixKind | None = Field(None, description="Played in this mix: the next duel comes from it too")
 
 
 class SubmitMatchupResultResponse(BaseModel):

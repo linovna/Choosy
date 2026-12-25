@@ -33,6 +33,9 @@ Deux idées de Lino, à cadrer :
 
 ## Interactions à ajouter
 
+- **Enchaîner les duels rapidement.** Aujourd'hui, on ne peut pas : après chaque choix, la paire suivante attend une seconde, le
+  temps de pouvoir dire « much better », puis encore une seconde si on le dit (`RESULT_MS` dans `result-pause.ts`, `use-duel.ts`).
+  Celui qui sait déjà ce qu'il préfère doit pouvoir passer à la suite sans attendre, et « much better » rester facile à dire.
 - **Duel sur téléphone, choisir ce que l'on écoute** : poser le doigt et le décaler à peine vers la droite lance l'extrait de
   droite, à peine vers la gauche celui de gauche. L'extrait reste tant que le doigt est maintenu de ce côté, et change
   dès qu'il passe de l'autre. Ce petit décalage ne vote pas : seul un swipe plus franc choisit le titre.
@@ -78,6 +81,7 @@ et les duels font près de la moitié du total.
   l'instant parce qu'ils n'y feraient avancer aucun classement
 - **planifier l'apprentissage des goûts** (`scripts/learn_tastes.py`) avant 2 000 personnes : au-delà, la [carte des
   goûts](ranking/vectors.md#cost-and-limits) ne se renouvelle plus toute seule. Vercel Schedules est à étudier
+- **chercher une personne par son nom** : 65 ms à 10 000 personnes, 0,5 s à 100 000. Un index de trigrammes (`pg_trgm`) à étudier
 - **comptes inactifs** : décider s'il faut les supprimer, après combien de temps et avec quel avertissement. Rien ne le fait
 - **alléger un duel** : quatre notes sont gardées par duel (`rating_*_before/after`). À revoir avec l'étape 1 du nouveau système,
   qui change déjà leur sens. Ne pas supprimer de duels : le nouveau calcul en a besoin
@@ -118,7 +122,7 @@ L'application lit les extraits avec son propre lecteur, et garde titres, artiste
 | Nombre de duels | notre base : `Comparison` date chaque duel répondu |
 | Liens envoyés, réponses, comptes créés par un lien | déjà là : `python -m scripts.invite_figures` |
 
-Il sert aussi à **régler les mots de passe oubliés** : voir « Emails ».
+Il sert aussi à **régler les mots de passe oubliés** (voir « Emails ») et à **lire les signalements** : pour l'instant, `python -m scripts.reports`.
 
 Ce qu'il faut savoir de Web Analytics :
 

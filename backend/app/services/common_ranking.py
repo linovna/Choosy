@@ -5,7 +5,7 @@ Each ranking is a measure of the common taste, with its own doubt, and people re
 with random effects. The rating of a track by a person is the common one, plus what this person thinks apart, plus the
 error left by their duels. Why this reading, and what was rejected: docs/ranking/everyone.md.
 
-The guesses are repeated in Rust, `native/src/common.rs`: they read each opinion of everyone 60 times.
+The guesses are repeated in Rust, `native/src/common_ranking.rs`: they read each opinion of everyone 60 times.
 """
 
 from __future__ import annotations
@@ -20,10 +20,8 @@ from numpy.typing import NDArray
 
 from app.services.rating_service import (
     LOGIT,
-    PERSONAL_SPREAD,
-    PERSONAL_WEIGHT,
+    SETTINGS,
     SPREAD,
-    SPREAD_WEIGHT,
     START_RATING,
     TAIL_DEGREES,
     TrackRating,
@@ -89,18 +87,14 @@ def common_ranking_of_rows(
     _, people = np.unique(who, return_inverse=True)
     useful = (said > 0) & (np.bincount(people, said > 0)[people] > 1)
     order = np.flatnonzero(useful)[np.argsort(people[useful], kind="stable")]
-    common, variances, personal2 = choosy_native.common_ratings(
+    common, variances, personal2 = choosy_native.agreed(
         people[order],
         tracks[order],
         values[order],
         said[order],
-        nb_tracks=len(track_ids),
+        len(track_ids),
         sweeps=SWEEPS,
-        spread=SPREAD,
-        spread_weight=SPREAD_WEIGHT,
-        personal=PERSONAL_SPREAD,
-        personal_weight=PERSONAL_WEIGHT,
-        tail=TAIL_DEGREES,
+        settings=SETTINGS,
     )
     shown = counts >= at_least
     nb_shown = int(shown.sum())
