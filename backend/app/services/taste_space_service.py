@@ -27,9 +27,9 @@ from app.models.track import Track
 from app.schemas.social import UserSummary
 from app.schemas.taste import DotPerson, FriendOnMap, Landmark, TasteDots, TasteMapPublic, TastePlace
 from app.services import taste_map, taste_model
+from app.services.access import drawn_without_a_name, open_to
 from app.services.compatibility_service import MIN_TRACKS
 from app.services.friend_service import friends_of
-from app.services.playlist_service import drawn_without_a_name, open_to
 from app.services.rate_limit_service import RateLimitService
 from app.services.taste_model import Floats, Ints, Opinions
 
@@ -82,7 +82,10 @@ class TasteSpaceService:
             db.expunge(space)
         if space and datetime.now(UTC) - _utc(space.learned_at) < LEARNED_EVERY:
             return space
-        if not _has_vectors(db) or not MIN_PEOPLE <= _count_people(db) <= LEARNED_DURING_A_VISIT:
+        if not _has_vectors(db):
+            return space
+        # Everyone is counted only as long as there is no map.
+        if not MIN_PEOPLE <= (space.nb_people if space else _count_people(db)) <= LEARNED_DURING_A_VISIT:
             return space
         if not RateLimitService().is_due(db, key="tastes", seconds=int(LEARNED_EVERY.total_seconds())):
             return space

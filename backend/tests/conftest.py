@@ -12,15 +12,15 @@ import bcrypt
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, event, select, text
+from sqlalchemy import create_engine, event, func, select, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
-from app.models import AppUser
-from app.services import demo_service, preview_service
+from app.models import Album, AppUser, Playlist
+from app.services import demo_service, figures_service, preview_service
 from app.services.deezer_service import DeezerService
 
 # An empty database, whose tables are deleted: the same tests then run on PostgreSQL.
@@ -176,7 +176,30 @@ def session_factory(engine, empty_tables):
         Base.metadata.create_all(bind=engine)
     else:
         engine.raw_connection().driver_connection.deserialize(empty_tables)
-    return sessionmaker(bind=engine, autoflush=False)
+    factory = sessionmaker(bind=engine, autoflush=False)
+    yield factory
+    with factory() as db:
+        assert_figures_are_right(db)
+
+
+def assert_figures_are_right(db) -> None:
+    """Whatever a test did, the saved figures are those of a full count: none was forgotten on the way."""
+    rule = {**figures_service.computed_figures(), "is_counted": func.coalesce(figures_service.should_count(), False)}
+    names = list(rule)
+    for playlist_id, *values in db.execute(
+        select(Playlist.playlist_id, *(getattr(Playlist, name) for name in names), *rule.values())
+    ):
+        saved, counted = values[: len(names)], values[len(names) :]
+        assert saved == pytest.approx(counted), f"ranking {playlist_id}: {names}"
+    people = select(func.count()).where(Playlist.album_id == Album.album_id, Playlist.is_counted).correlate(Album)
+    for album_id, saved, counted in db.execute(select(Album.album_id, Album.nb_people, people.scalar_subquery())):
+        assert saved == counted, f"album {album_id}"
+
+
+def refresh_figures(db) -> None:
+    """For a test that writes duels in the database by itself."""
+    figures_service.tracks_changed(db, Playlist.playlist_id > 0)
+    figures_service.recount_albums(db, db.scalars(select(Album.album_id)).all())
 
 
 @pytest.fixture

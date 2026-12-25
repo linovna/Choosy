@@ -19,7 +19,7 @@ def test_friends_weigh_more_than_an_artist_then_than_people_with_the_same_albums
     close, less_close, unknown = (score_album(i, "x", taste) for i in (7, 8, 9))
     assert [s.reason for s in (friend, artist, close, unknown)] == ["friends", "artist", "taste", None]
     assert friend.total > artist.total > close.total > less_close.total > unknown.total
-    assert close.because == 1  # both of them rank it
+    assert taste.closest_to(7) == 1  # both of them rank it
     # Two reasons are better than one, and a popular album only goes before another without any.
     assert score_album(7, "sza", taste, nb_friends=1).total > friend.total
     assert unknown.total < score_album(9, "x", taste, nb_people=1000).total < less_close.total + 0.5

@@ -1,0 +1,110 @@
+"""The figures kept on the rankings and on the albums, so that no page counts them again over everyone.
+
+They are saved along with what changes them, in the same transaction: a figure late by a minute would show a ranking
+that was just hidden. Whoever changes the tracks of a ranking, who ranks it, or who sees it, calls one of these.
+Each test ends by comparing the figures with a full count (`tests/conftest.py`).
+
+Locks are always taken in the same order, the ranking, its owner, then the album: two changes at once wait for each
+other instead of missing each other.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Collection, Iterable
+
+from sqlalchemy import ColumnElement, Float, ScalarSelect, case, cast, func, select, update
+from sqlalchemy.orm import Session
+
+from app.core.ranking import PLACEMENT_MATCH_THRESHOLD, PODIUM_FROM
+from app.models.album import Album
+from app.models.app_user import AppUser
+from app.models.playlist import Playlist
+from app.models.playlist_track import PlaylistTrack
+from app.services.access import shown_to_everyone
+
+UNSYNCED = {"synchronize_session": False}
+
+
+def duels_played(db: Session, playlist: Playlist, tracks: Iterable[PlaylistTrack]) -> None:
+    """After a duel, or one less, in a locked ranking whose `tracks` are all in memory, hidden ones too."""
+    tracks = list(tracks)
+    shown = [t.matches_played for t in tracks if t.hidden is None]
+    # Every duel adds one to `matches_played` on both of its tracks, unless it was skipped.
+    playlist.nb_comparisons = sum(t.matches_played for t in tracks) // 2
+    before = playlist.placement_progress
+    placed = sum(min(played, PLACEMENT_MATCH_THRESHOLD) for played in shown)
+    playlist.placement_progress = placed / (PLACEMENT_MATCH_THRESHOLD * len(shown)) if shown else 0.0
+    playlist.nb_rounds = min(shown, default=0)
+    # Only what crosses the line can change who counts: most duels stop here.
+    if (before >= PODIUM_FROM) != (playlist.placement_progress >= PODIUM_FROM):
+        recount(db, Playlist.playlist_id == playlist.playlist_id)
+
+
+def tracks_changed(db: Session, *which: ColumnElement[bool]) -> None:
+    """After any other change of the tracks of these rankings, which are locked: all their figures, from the start."""
+    db.flush()
+    db.execute(update(Playlist).where(*which).values(computed_figures()), execution_options=UNSYNCED)
+    recount(db, *which)
+
+
+def computed_figures() -> dict[str, ScalarSelect]:
+    """What the figures of a ranking must be, from its tracks."""
+
+    def over_tracks(figure: ColumnElement, *conditions: ColumnElement[bool]) -> ScalarSelect:
+        mine = PlaylistTrack.playlist_id == Playlist.playlist_id
+        return select(figure).where(mine, *conditions).correlate(Playlist).scalar_subquery()
+
+    played, shown = PlaylistTrack.matches_played, PlaylistTrack.hidden.is_(None)
+    settled = case((played >= PLACEMENT_MATCH_THRESHOLD, PLACEMENT_MATCH_THRESHOLD), else_=played)
+    return {
+        # Hidden tracks too: their duels stay.
+        "nb_comparisons": over_tracks(func.coalesce(func.sum(played), 0) // 2),
+        "placement_progress": over_tracks(
+            func.coalesce(func.avg(cast(settled, Float)) / PLACEMENT_MATCH_THRESHOLD, 0.0), shown
+        ),
+        "nb_rounds": over_tracks(func.coalesce(func.min(played), 0), shown),
+    }
+
+
+def should_count() -> ColumnElement[bool]:
+    """The rule behind `Playlist.is_counted`: an album ranked by one person, far enough, that anyone with an account may
+    see. Guests see the common ratings but do not count in them."""
+    return Playlist.album_id.is_not(None) & shown_to_everyone() & (Playlist.placement_progress >= PODIUM_FROM)
+
+
+def recount(db: Session, *which: ColumnElement[bool]) -> None:
+    """Who counts for everyone, among these rankings: after what they show, to whom or with whom has changed."""
+    db.flush()
+    owners = select(Playlist.user_id).where(*which)
+    # Someone closing their profile right now goes first, or waits.
+    db.execute(select(AppUser.user_id).where(AppUser.user_id.in_(owners)).with_for_update(read=True))
+    changed = db.scalars(
+        update(Playlist)
+        .where(*which, Playlist.is_counted != should_count())
+        .values(is_counted=~Playlist.is_counted)
+        .returning(Playlist.album_id),
+        execution_options=UNSYNCED,
+    ).all()
+    recount_albums(db, changed)
+
+
+def recount_albums(db: Session, album_ids: Collection[int | None]) -> None:
+    """How many people count on each album. After `recount`, or once some of their rankings are deleted."""
+    album_ids = {i for i in album_ids if i is not None}
+    if not album_ids:
+        return
+    db.flush()
+    # One at a time on an album, then counted by a second statement, which sees what the others saved meanwhile.
+    here = Album.album_id.in_(album_ids)
+    db.execute(select(Album.album_id).where(here).order_by(Album.album_id).with_for_update(key_share=True))
+    people = select(func.count()).where(Playlist.album_id == Album.album_id, Playlist.is_counted)
+    db.execute(
+        update(Album).where(here).values(nb_people=people.correlate(Album).scalar_subquery()),
+        execution_options=UNSYNCED,
+    )
+
+
+def lock_rankings_of(db: Session, user_id: int) -> None:
+    """Before a change to the account that changes who counts: see the order of the locks above."""
+    mine = select(Playlist.playlist_id).where(Playlist.user_id == user_id).order_by(Playlist.playlist_id)
+    db.execute(mine.with_for_update(key_share=True))

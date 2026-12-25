@@ -96,7 +96,7 @@ app, so that another source of sound can take its place.
 - [ ] Friends, suggestions, profiles, compatibility, shared rankings.
 - [ ] Invitations: a link opens the app when it is there, the site otherwise. An image goes to the stories.
 - [ ] The final, the collection and the skins, the map of tastes, the common ranking of an album, the history.
-- [ ] Blocking and reporting, as on the web. They come from another branch, and are not written here.
+- [ ] Blocking and reporting. The server part is here, merged from the branch `claude/choosy-social-network-architecture-184929`: that branch goes to `dev` before this one, or with it. No page shows them yet.
 - [ ] Widgets and notifications, if Lino wants them: what they say has to be decided first.
 
 **Done when** each feature of [`pages.md`](pages.md) has its place on the phone, or a line in [`mobile-design.md`](mobile-design.md) that says why it stays on the web.

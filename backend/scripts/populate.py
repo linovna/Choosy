@@ -20,6 +20,7 @@ from app.core.config import get_settings
 from app.core.usernames import FIRST_WORDS, SECOND_WORDS
 from app.db.session import SessionLocal
 from app.models import Album, AppUser, Playlist, PlaylistTrack, Track
+from app.services import figures_service
 from app.services.catalog_service import ImportIssues, get_album
 from app.services.deezer_service import DeezerService
 from app.services.taste_space_service import TasteSpaceService
@@ -307,6 +308,7 @@ def populate(db, nb_people: int, seed: int = 0) -> None:
     ]
     for start in range(0, len(rows), 5000):
         db.execute(insert(PlaylistTrack), rows[start : start + 5000])
+    figures_service.tracks_changed(db, Playlist.user_id.in_(ids))
     db.commit()
 
 

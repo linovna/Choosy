@@ -4,14 +4,12 @@
 //! reads millions of links at each step: once each, without large tables in between, and a few cores share the work.
 
 use crate::grid::Grid;
+use crate::{ranges_fit, team};
 use numpy::ndarray::Array2;
 use numpy::{IntoPyArray, PyArray2, PyReadonlyArray1, PyReadonlyArray2};
-use pyo3::exceptions::{PyRuntimeError, PyValueError};
+use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use rayon::prelude::*;
-
-/// Measured on 16 cores: beyond 4, they spend more time waking each other up than working.
-const MOST_CORES: usize = 4;
 
 /// A place on the map, or a move: down, then across.
 pub type Spot = [f64; 2];
@@ -123,21 +121,14 @@ pub fn moved<'py>(
     let places: Vec<Spot> = table.rows().into_iter().map(|row| [row[0], row[1]]).collect();
     let count = places.len();
     let pull = Pull { starts: starts.as_slice()?, others: others.as_slice()?, shares: shares.as_slice()? };
-    let in_order = pull.starts.len() == count + 1
-        && pull.starts[0] == 0
-        && pull.starts.windows(2).all(|two| two[0] <= two[1])
-        && pull.starts[count] as usize == pull.others.len()
+    let in_order = ranges_fit(pull.starts, count, pull.others.len())
         && pull.others.len() == pull.shares.len()
         && pull.others.iter().all(|&other| (0..count as i64).contains(&other));
     if count == 0 || !in_order {
         return Err(PyValueError::new_err("the links do not fit the people"));
     }
     let settings = Settings { steps, early_steps, early_pull, cell };
-    let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get().min(MOST_CORES));
-    let team = rayon::ThreadPoolBuilder::new()
-        .num_threads(cores)
-        .build()
-        .map_err(|error| PyRuntimeError::new_err(error.to_string()))?;
+    let team = team()?;
     // Python can do something else meanwhile.
     let settled = py.detach(|| team.install(|| settle_down(places, &pull, &settings)));
     let flat: Vec<f64> = settled.into_iter().flatten().collect();

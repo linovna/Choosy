@@ -9,12 +9,14 @@ from sqlalchemy.orm.exc import ObjectDeletedError
 from app.core.security import verify_password
 from app.models.app_user import AppUser
 from app.models.playlist import Playlist
+from app.services import figures_service
 
 
 def delete_users(db: Session, user_ids: Sequence[int]) -> None:
     """With all that is theirs: the database deletes the rest along. The caller commits."""
     # Before the accounts: otherwise each duel is first rewritten without its author, then deleted.
-    db.execute(delete(Playlist).where(Playlist.user_id.in_(user_ids)))
+    albums = db.scalars(delete(Playlist).where(Playlist.user_id.in_(user_ids)).returning(Playlist.album_id)).all()
+    figures_service.recount_albums(db, albums)
     db.execute(delete(AppUser).where(AppUser.user_id.in_(user_ids)))
 
 
@@ -52,6 +54,7 @@ class UserService:
         if is_suggested is not None:
             user.is_suggested = is_suggested
         if visibility is not None:
+            figures_service.lock_rankings_of(db, user.user_id)
             user.visibility = visibility
         for network, name in socials.items():
             if name is not None:
@@ -59,6 +62,8 @@ class UserService:
 
         db.add(user)
         try:
+            if visibility is not None:
+                figures_service.recount(db, Playlist.user_id == user.user_id)
             db.commit()
         except IntegrityError as exc:
             db.rollback()

@@ -6,10 +6,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.comparison import Comparison
+from app.models.playlist import Playlist
 from app.models.playlist_member import PlaylistMember
 from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
 from app.schemas.social import PlaylistMemberPublic, UserSummary
+from app.services import figures_service
 from app.services.friend_service import FriendService
 from app.services.matchup_service import ANSWERS, SKIPPED, UNDO_SWEEPS
 from app.services.playlist_service import PlaylistService
@@ -116,8 +118,11 @@ class SharingService:
         PlaylistService().get_owned_playlist(db, user_id=user_id, playlist_id=playlist_id)
         if not FriendService().are_friends(db, user_id, member_id):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You can only add your friends")
+        PlaylistService.lock(db, playlist_id)
         db.add(PlaylistMember(playlist_id=playlist_id, user_id=member_id))
         try:
+            # Ranked together, it is no longer the taste of one person.
+            figures_service.recount(db, Playlist.playlist_id == playlist_id)
             db.commit()
         except IntegrityError as exc:
             db.rollback()
@@ -132,5 +137,7 @@ class SharingService:
         member = db.get(PlaylistMember, (playlist_id, member_id))
         if not member:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not a member of this playlist")
+        PlaylistService.lock(db, playlist_id)
         db.delete(member)
+        figures_service.recount(db, Playlist.playlist_id == playlist_id)
         db.commit()

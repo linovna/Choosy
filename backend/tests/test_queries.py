@@ -1,7 +1,9 @@
 """What a page asks of the database: the number of statements, each a trip to Neon, and figures that must stay true."""
 
+import re
+
 import pytest
-from conftest import code_of, deezer_track, sign_up
+from conftest import POSTGRES_URL, code_of, deezer_track, sign_up
 from sqlalchemy import event, func, select
 from test_api import API, answer, import_playlist, undo
 from test_profiles import befriend, rate
@@ -87,3 +89,48 @@ def test_an_update_takes_as_many_statements_whatever_changed(client, auth, deeze
         deezer.tracks = [deezer_track(i) for i in range(first, last)]
         counts.append(statements("POST", f"/playlists/{playlist_id}/sync", auth))
     assert counts[0] == counts[1]
+
+
+@pytest.mark.skipif(POSTGRES_URL is not None, reason="reads the plans of SQLite")
+def test_no_page_reads_the_rankings_of_everyone(client, auth, deezer, playlist_id, session_factory):
+    """However few people the tests have: the plan of each statement tells whether a table is read from end to end.
+
+    What is about everyone is kept on the rankings and on the albums (`figures_service`), or computed now and then.
+    """
+    max_ = sign_up(client, "max")
+    befriend(client, auth, max_)
+    deezer.tracks = [deezer_track(i) for i in range(1, 9)]
+    for who in (auth, max_):
+        album = import_playlist(client, who, ref="https://www.deezer.com/album/7").json()["playlist"]
+        rate(session_factory, album["playlist_id"], {i: 1000 - i for i in range(1, 9)})
+
+    sent = []
+    engine = session_factory.kw["bind"]
+    event.listen(engine, "before_cursor_execute", lambda _c, _cur, sql, values, *_: sent.append((sql, values)))
+    for page in (
+        "/suggestions",
+        "/albums?q=album",
+        "/albums/7",
+        "/playlists",
+        f"/playlists/{playlist_id}/tracks",
+        f"/matchups/next?playlist_id={playlist_id}",
+        "/friends",
+        "/friends/suggestions",
+        "/friends/tastes",
+        "/skins",
+        "/final",
+        f"/profiles?code={code_of('max')}",
+    ):
+        sent.clear()
+        res = client.get(API + page, headers=auth)
+        assert res.status_code == 200, res.text
+        statements = [(sql, values) for sql, values in sent if sql.lstrip().startswith(("SELECT", "WITH"))]
+        with engine.connect() as db:
+            for sql, values in statements:
+                plan = [row[-1] for row in db.exec_driver_sql(f"EXPLAIN QUERY PLAN {sql}", values)]
+                read = [
+                    step
+                    for step in plan
+                    if re.match(r"SCAN (app_user|playlist|playlist_track|comparison|friendship)\b", step)
+                ]
+                assert not read, f"{page}: {read}\n{sql}"

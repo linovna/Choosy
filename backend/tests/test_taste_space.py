@@ -2,7 +2,7 @@
 
 import numpy as np
 import pytest
-from conftest import POSTGRES_URL, sign_up
+from conftest import POSTGRES_URL, refresh_figures, sign_up
 from sqlalchemy import func, insert, select, text
 from test_api import API, guest
 from test_profiles import befriend
@@ -73,6 +73,7 @@ def crowd(client, session_factory):
             lean = rng.normal()
             for album in rng.choice(ALBUMS, 3, replace=False):
                 rank(db, user_id, int(album) + 1, 1 if n % 2 else -1, rng, lean=lean)
+        refresh_figures(db)
         db.commit()
     return people, ids
 
@@ -185,6 +186,7 @@ def test_a_hidden_ranking_leaves_the_vector(client, crowd, session_factory):
         rng = np.random.default_rng(1)
         for album in (1, 2, 3):
             rank(db, ids["tom"], album, -1, rng, hidden=True)
+        refresh_figures(db)
         db.commit()
     assert taste_map(client, people["tom"])["me"] != before, "it counts for oneself"
     with session_factory() as db:
@@ -203,10 +205,11 @@ def test_learning_again_replaces_everything(client, crowd, session_factory):
     assert not placed(session_factory, ids["max"])
 
 
-def test_a_small_crowd_has_no_map(client, crowd, session_factory):
+def test_a_small_crowd_has_no_map(client, crowd, deezer, session_factory):
     people, ids = crowd
     with session_factory() as db:
         db.execute(text("DELETE FROM app_user WHERE username LIKE 'p%'"))
+        refresh_figures(db)
         db.commit()
     body = taste_map(client, people["lea"])
     assert (body["nb_people"], body["crowd"], body["me"]) == (3, [], None)
