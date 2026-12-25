@@ -50,7 +50,7 @@ export function RankingHeader({ playlist, isMine }: { playlist: Playlist; isMine
         )
       }
     >
-        {record && <Words kind="strong">{nameOf(record)} record</Words>}
+        {record && <Words kind="strong">{isMine ? `My ${record} record` : `${nameOf(record)} record`}</Words>}
         {!next && <Words quiet>The highest one</Words>}
         {!isStarted && playlist.kind === "album" && <Words quiet>{plural(playlist.nb_tracks, "song")}</Words>}
     </TopOf>

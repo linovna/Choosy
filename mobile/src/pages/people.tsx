@@ -99,7 +99,7 @@ function Alone({ isGuest = false }: { isGuest?: boolean }) {
           Who hears it{"\n"}like you?
         </Words>
         <Words quiet style={styles.center}>
-          {isGuest ? "With an account, your ranking is still there when they answer." : best ? `Send ${best.title}, your best ranking` : "Rank the same music, then see how much you agree."}
+          {isGuest ? "With an account, you can send a friend what you ranked, and see how much you agree." : best ? `Send ${best.title}, your best ranking` : "Rank the same music, then see how much you agree."}
         </Words>
       </View>
       <View style={styles.wide}>

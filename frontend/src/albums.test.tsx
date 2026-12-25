@@ -123,7 +123,7 @@ describe("the chart of an album", () => {
 });
 
 test("its owner changes the look of a record by touching it on the cover", async () => {
-  const gold = playlist({ placement_progress: 1, nb_rounds: 5 });
+  const gold = playlist({ placement_progress: 1, nb_rounds: 5, record_progress: 0 });
   fakeApi({
     ...base,
     "GET /playlists": () => [gold],

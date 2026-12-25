@@ -17,9 +17,9 @@ const PATIENCE = 400;
 
 /**
  * In place of what a screen cannot show yet: that it is on its way, or why it did not come, and the way to ask again. `of`: the
- * requests that the screen waits for. `message`: what a refusal means here.
+ * requests that the screen waits for. `message`: what a refusal means here. `none`: what it means that all came, and nothing is there.
  */
-export function Missing({ of, message }: { of: Asked[]; message?: string }) {
+export function Missing({ of, message, none }: { of: Asked[]; message?: string; none?: string }) {
   const failed = of.filter(({ data, error }) => data === undefined && error);
   const [isLong, setLong] = useState(false);
   useEffect(() => {
@@ -29,15 +29,16 @@ export function Missing({ of, message }: { of: Asked[]; message?: string }) {
   const error = failed[0]?.error;
   // A refusal would be the same again.
   const isFinal = error instanceof ApiError && error.status >= 400 && error.status < 500 && error.status !== 429;
-  const said = error && ((isFinal ? message : undefined) ?? error.message);
+  const isNone = none !== undefined && of.every(({ data }) => data !== undefined);
+  const said = isNone ? none : error && ((isFinal ? message : undefined) ?? error.message);
   useEffect(() => {
     if (said) AccessibilityInfo.announceForAccessibility(said);
   }, [said]);
-  if (!error) return <View style={styles.all}>{isLong && <ActivityIndicator accessibilityLabel="Loading" color={colors.text} />}</View>;
+  if (!said) return <View style={styles.all}>{isLong && <ActivityIndicator accessibilityLabel="Loading" color={colors.text} />}</View>;
   return (
     <View style={styles.all}>
       <Words style={styles.center}>{said}</Words>
-      {!isFinal && <Button title="Try again" kind="calm" isBusy={failed.some(({ isFetching }) => isFetching)} onPress={() => failed.forEach(({ refetch }) => void refetch())} />}
+      {error && !isFinal && <Button title="Try again" kind="calm" isBusy={failed.some(({ isFetching }) => isFetching)} onPress={() => failed.forEach(({ refetch }) => void refetch())} />}
     </View>
   );
 }

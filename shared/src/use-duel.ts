@@ -85,12 +85,12 @@ const reason = (error: unknown) => (error instanceof Error ? error.message : "\"
 export function showProgress(
   client: QueryClient,
   playlistId: number,
-  { nb_comparisons, placement_progress, nb_rounds }: Pick<MatchupResult, "nb_comparisons" | "placement_progress" | "nb_rounds">,
+  { nb_comparisons, placement_progress, nb_rounds, record_progress }: Pick<MatchupResult, "nb_comparisons" | "placement_progress" | "nb_rounds" | "record_progress">,
 ) {
   const { queryKey } = playlistQuery(playlistId);
   // One already on its way would bring the old figures back: it is started again instead.
-  const known = nb_comparisons != null && placement_progress != null && nb_rounds != null && !client.isFetching({ queryKey, exact: true });
-  if (known) client.setQueryData(queryKey, (shown) => shown && { ...shown, nb_comparisons, placement_progress, nb_rounds });
+  const known = nb_comparisons != null && placement_progress != null && nb_rounds != null && record_progress != null && !client.isFetching({ queryKey, exact: true });
+  if (known) client.setQueryData(queryKey, (shown) => shown && { ...shown, nb_comparisons, placement_progress, nb_rounds, record_progress });
   void client.invalidateQueries({ queryKey: ["profile"] });
   void client.invalidateQueries({ queryKey: finalQuery.queryKey });
   void client.invalidateQueries({ queryKey: ["playlists"], predicate: (q) => !known || q.queryHash !== hashKey(queryKey) });

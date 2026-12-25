@@ -3,6 +3,7 @@ import { RefreshControl, StyleSheet, View, type RefreshControlProps } from "reac
 import Animated, { scrollTo, type AnimatedRef, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnUI } from "react-native-worklets";
+import { useInRoom } from "@/design/room";
 import { GlassButtons, type GlassButton } from "@/design/glass";
 import { colors, SIDE, soft, UNDER_BAR } from "@/design/theme";
 import { Words } from "@/design/words";
@@ -33,6 +34,7 @@ type ListProps = Pick<ComponentProps<typeof Animated.ScrollView>, "onScroll" | "
 /** One of the five pages: its title goes as one reads down, and comes back as soon as one goes up. */
 export function Page({ title, buttons = [], onRefresh, isRefreshing = false, head: instead, children }: PageProps) {
   const { top } = useSafeAreaInsets();
+  const inRoom = useInRoom();
   const above = top + (title === undefined && instead === undefined ? 8 : HEAD);
   const list = useAnimatedRef<Animated.ScrollView>();
   const last = useSharedValue(0);
@@ -68,7 +70,7 @@ export function Page({ title, buttons = [], onRefresh, isRefreshing = false, hea
     showsVerticalScrollIndicator: false,
     keyboardDismissMode: "on-drag",
     keyboardShouldPersistTaps: "handled",
-    contentContainerStyle: { paddingTop: above, paddingBottom: UNDER_BAR },
+    contentContainerStyle: [inRoom, { paddingTop: above, paddingBottom: UNDER_BAR }],
     refreshControl: onRefresh && <RefreshControl refreshing={isRefreshing} onRefresh={() => void onRefresh()} tintColor={colors.text} progressViewOffset={above} />,
   } as const;
   return (
@@ -82,7 +84,7 @@ export function Page({ title, buttons = [], onRefresh, isRefreshing = false, hea
           {children}
         </Animated.ScrollView>
       )}
-      {above > top + 8 && <Animated.View style={[styles.head, { height: top + HEAD, paddingTop: top }, head]}>
+      {above > top + 8 && <Animated.View style={[styles.head, inRoom, { height: top + HEAD, paddingTop: top }, head]}>
         {instead ?? (
           <>
             <Animated.View style={[styles.title, inHead]}>
@@ -100,7 +102,7 @@ export function Page({ title, buttons = [], onRefresh, isRefreshing = false, hea
 
 const styles = StyleSheet.create({
   all: { flex: 1, backgroundColor: colors.page },
-  head: { position: "absolute", top: 0, left: 0, right: 0, paddingLeft: SIDE, paddingRight: 12, flexDirection: "row", alignItems: "center", backgroundColor: colors.page },
+  head: { position: "absolute", top: 0, paddingLeft: SIDE, paddingRight: 12, flexDirection: "row", alignItems: "center", backgroundColor: colors.page },
   title: { flex: 1 },
   clock: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: colors.page },
 });

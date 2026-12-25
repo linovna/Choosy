@@ -70,6 +70,8 @@ export const playlist = (over: Partial<Playlist> = {}): Playlist => ({
   nb_comparisons: 0,
   placement_progress: 0,
   nb_rounds: 0,
+  // Up to the first record, both are the same.
+  record_progress: over.placement_progress ?? 0,
   last_duel_at: null,
   ...over,
 });

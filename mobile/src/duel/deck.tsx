@@ -154,8 +154,6 @@ export function Deck({ size, line, isEmpty = false, hasArtists, isHint, onChoose
           size={size}
           // In the corner that the title of the song chosen leaves free.
           isLow={isFlipped !== verdict?.startsWith("A")}
-          drag={drag}
-          isFlipped={isFlipped}
           isFollowing={!isChosen}
           words={isChosen ? (verdict.endsWith("+") ? "Much better" : "Much better?") : told === 2 ? "Much better" : told === 1 ? "This one" : null}
           isStrong={isChosen ? verdict.endsWith("+") : told === 2}
@@ -172,21 +170,19 @@ interface SaysProps {
   words: string | null;
   isStrong: boolean;
   isLow: boolean;
-  isFlipped: boolean;
-  /** While the finger is there, the side is the one it goes to. */
+  /** The finger is still there. */
   isFollowing: boolean;
-  drag: { value: number };
 }
 
-function Says({ size, words, isStrong, isLow, isFlipped, isFollowing, drag }: SaysProps) {
+function Says({ size, words, isStrong, isLow, isFollowing }: SaysProps) {
   const shown = useSharedValue(0);
   const [kept, setKept] = useState({ words, isStrong });
   if (words && (words !== kept.words || isStrong !== kept.isStrong)) setKept({ words, isStrong });
   useEffect(() => shown.set(words ? withSpring(1, { stiffness: 420, damping: 18 }) : withTiming(0, { duration: 160 })), [words, shown]);
   const place = useAnimatedStyle(() => {
-    // The first song has its title at the top left, unless the card leans the other way.
-    const low = isFollowing ? drag.value > 0 === isFlipped : isLow;
-    return { opacity: Math.min(1, shown.value), transform: [{ translateY: (low ? 0.24 : -0.24) * size }, { scale: 0.8 + 0.2 * shown.value }] };
+    // Between both titles while the finger is there: next to the other one, it would seem to be about it.
+    const y = isFollowing ? 0 : (isLow ? 0.24 : -0.24) * size;
+    return { opacity: Math.min(1, shown.value), transform: [{ translateY: withTiming(y, { duration: 160 }) }, { scale: 0.8 + 0.2 * shown.value }] };
   });
   return (
     <View style={[StyleSheet.absoluteFill, styles.middle]} pointerEvents="none">

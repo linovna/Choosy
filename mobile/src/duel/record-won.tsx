@@ -73,13 +73,16 @@ export function RecordWon({ playlist, record, onKeepGoing }: { playlist: Playlis
           {nameOf(record)}
         </Words>
       </Animated.View>
-      {rows?.[0] && (
-        <Animated.View entering={appears(120)}>
-          <Words style={styles.words}>
-            Your first is <Words kind="strong">{rows[0].track.title}</Words>
+      <Animated.View entering={appears(120)}>
+        <Words kind="strong" style={styles.words}>
+          {playlist.title}
+        </Words>
+        {rows?.[0] && (
+          <Words quiet style={styles.words}>
+            Your number one: {rows[0].track.title}
           </Words>
-        </Animated.View>
-      )}
+        )}
+      </Animated.View>
     </Stage>
   );
 }

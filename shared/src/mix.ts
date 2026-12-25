@@ -94,10 +94,10 @@ export function createMix({ prepareCover }: Pick<DuelTools, "prepareCover">) {
           const replaced = state.answers.find((a) => a.change.comparison_id === answer.replaces);
           // Shown above the pair: known by now, unless one answers very fast.
           const before = replaced?.before ?? (await client.ensureQueryData(playlistQuery(playlist_id)));
-          const { nb_comparisons, placement_progress, nb_rounds, ...change } = await api.submitResult({ playlist_id, ...answer });
-          showProgress(client, playlist_id, { nb_comparisons, placement_progress, nb_rounds });
+          const { nb_comparisons, placement_progress, nb_rounds, record_progress, ...change } = await api.submitResult({ playlist_id, ...answer });
+          showProgress(client, playlist_id, { nb_comparisons, placement_progress, nb_rounds, record_progress });
           const after =
-            nb_comparisons != null && placement_progress != null && nb_rounds != null ? { ...before, nb_comparisons, placement_progress, nb_rounds } : before;
+            nb_comparisons != null && placement_progress != null && nb_rounds != null && record_progress != null ? { ...before, nb_comparisons, placement_progress, nb_rounds, record_progress } : before;
           const { record } = recordOf(after);
           set({
             answers: [...state.answers.filter((a) => a !== replaced), { duel, change, before, after }],
@@ -110,10 +110,10 @@ export function createMix({ prepareCover }: Pick<DuelTools, "prepareCover">) {
           ahead = undefined;
           const undone = state.answers.find((a) => a.change.comparison_id === comparisonId);
           if (!undone) return;
-          const { nb_comparisons, placement_progress, nb_rounds, playlist_id } = undone.before;
+          const { nb_comparisons, placement_progress, nb_rounds, record_progress, playlist_id } = undone.before;
           askAhead(playlist_id);
           // The next answer is measured from there.
-          client.setQueryData(playlistQuery(playlist_id).queryKey, (shown) => shown && { ...shown, nb_comparisons, placement_progress, nb_rounds });
+          client.setQueryData(playlistQuery(playlist_id).queryKey, (shown) => shown && { ...shown, nb_comparisons, placement_progress, nb_rounds, record_progress });
           set({ answers: state.answers.filter((a) => a !== undone), won: null });
         },
       };

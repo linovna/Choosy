@@ -10,6 +10,7 @@ import { Cover } from "@/design/cover";
 import { Face } from "@/design/face";
 import { Field } from "@/design/field";
 import { say } from "@/design/message";
+import { useRoom } from "@/design/room";
 import { Words } from "@/design/words";
 import { enter } from "@/device/sign-out";
 import { Stage } from "@/duel/stage";
@@ -56,7 +57,8 @@ function Welcome({ token, invite, comparison }: { token: string; invite: Invite;
   const router = useRouter();
   const client = useQueryClient();
   const isSignedIn = useIsSignedIn();
-  const { width, height } = useWindowDimensions();
+  const { height } = useWindowDimensions();
+  const width = useRoom();
   const eyes = useRef<EyesHandle>(null);
   useEffect(() => {
     const timer = setTimeout(() => eyes.current?.play("eager"), 900);

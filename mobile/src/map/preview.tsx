@@ -8,6 +8,7 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { SlideInDown, SlideOutDown, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
+import { useInRoom } from "@/design/room";
 import { Button } from "@/design/button";
 import { Face } from "@/design/face";
 import { colors, spring } from "@/design/theme";
@@ -22,6 +23,7 @@ const LEAVES = 60;
 export function Preview({ code, username, onClose, onTall }: { code: string; username: string; onClose: () => void; onTall: (height: number) => void }) {
   const router = useRouter();
   const { bottom } = useSafeAreaInsets();
+  const inRoom = useInRoom();
   const { data, error } = useQuery(profileQuery(code));
   const down = useSharedValue(0);
   const follows = useAnimatedStyle(() => ({ transform: [{ translateY: down.value }] }));
@@ -40,7 +42,7 @@ export function Preview({ code, username, onClose, onTall }: { code: string; use
   const about = error ? error.message : data?.hidden ? "Private profile" : compatibility ? verdict(compatibility.score) : data?.relation !== "friends" && shared > 0 ? `${plural(shared, "friend")} in common` : "Nothing in common yet";
   return (
     <GestureDetector gesture={pull}>
-      <Animated.View entering={SlideInDown.duration(280)} exiting={SlideOutDown.duration(200)} style={styles.all} onLayout={({ nativeEvent }) => onTall(nativeEvent.layout.height)} accessibilityViewIsModal={false}>
+      <Animated.View entering={SlideInDown.duration(280)} exiting={SlideOutDown.duration(200)} style={[styles.all, inRoom]} onLayout={({ nativeEvent }) => onTall(nativeEvent.layout.height)} accessibilityViewIsModal={false}>
         <Animated.View style={[styles.card, { paddingBottom: bottom + 8 }, follows]}>
           <View style={styles.grabber} />
           <View style={styles.who}>
@@ -76,7 +78,7 @@ export function Preview({ code, username, onClose, onTall }: { code: string; use
 }
 
 const styles = StyleSheet.create({
-  all: { position: "absolute", left: 0, right: 0, bottom: 0 },
+  all: { position: "absolute", bottom: 0 },
   // Longer than the screen, for nothing to show under it as it is pulled up.
   card: { gap: 14, marginBottom: -40, borderTopLeftRadius: 30, borderTopRightRadius: 30, paddingTop: 10, paddingHorizontal: 20, borderBottomWidth: 40, borderBottomColor: colors.sheet, backgroundColor: colors.sheet, boxShadow: "0 -8px 30px rgba(0, 0, 0, 0.5)" },
   grabber: { alignSelf: "center", width: 38, height: 5, borderRadius: 3, backgroundColor: "rgba(255, 255, 255, 0.3)" },

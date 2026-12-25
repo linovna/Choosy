@@ -15,7 +15,7 @@ DUELS = 30
 
 
 def started(playlist_id, progress=0.5, idle_days=5.0, **over) -> Source:
-    return Source(playlist_id, over.pop("nb_tracks", 12), placement_progress=progress, idle_days=idle_days, **over)
+    return Source(playlist_id, over.pop("nb_tracks", 12), record_progress=progress, idle_days=idle_days, **over)
 
 
 def new(playlist_id, **over) -> Source:
@@ -99,8 +99,8 @@ def test_each_kind_keeps_to_its_rankings():
     [
         (started(1, 0.0), 30),
         (started(1, 0.5), 15),
-        (started(1, 1.0, nb_rounds=5), 30),
-        (started(1, 1.0, nb_rounds=12), 48),
+        (started(1, 0.0, nb_rounds=5), 30),
+        (started(1, 0.2, nb_rounds=12), 48),
     ],
 )
 def test_the_duels_left_are_those_that_the_app_shows(source, left):

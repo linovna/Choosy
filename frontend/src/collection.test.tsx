@@ -48,7 +48,7 @@ test("a new skin is announced at home, worn in the collection, and shown on the 
   let skins = [skin("classic", { how: null }), skin("doughnut", { is_new: true }), skin("gem", { is_earned: false }), skin("unknown")];
   const calls = fakeApi({
     "GET /users/me": () => me,
-    "GET /playlists": () => [playlist({ placement_progress: 1, nb_rounds: 5 })],
+    "GET /playlists": () => [playlist({ placement_progress: 1, nb_rounds: 5, record_progress: 0 })],
     "GET /skins": () => skins,
     "POST /skins/seen": () => {
       skins = skins.map((s) => ({ ...s, is_new: false }));
@@ -210,8 +210,8 @@ test("the records hang on the wall, the rarest first, with the closest one to ea
     "GET /users/me": () => ({ ...lea, record_skin: "doughnut" }),
     "GET /skins": () => [skin("classic"), skin("doughnut", { is_new: true })],
     "GET /playlists": () => [
-      playlist({ playlist_id: 1, title: "Blonde", placement_progress: 1, nb_rounds: 5, nb_comparisons: 40 }),
-      playlist({ playlist_id: 2, title: "SOS", placement_progress: 1, nb_rounds: 20, nb_comparisons: 1 }),
+      playlist({ playlist_id: 1, title: "Blonde", placement_progress: 1, nb_rounds: 5, record_progress: 0, nb_comparisons: 40 }),
+      playlist({ playlist_id: 2, title: "SOS", placement_progress: 1, nb_rounds: 20, record_progress: 1, nb_comparisons: 1 }),
       playlist({ playlist_id: 3, title: "AM", placement_progress: 0.9 }),
       playlist({ playlist_id: 4, title: "IGOR", placement_progress: 0.1 }),
     ],
@@ -239,7 +239,7 @@ test("a profile shows the skins of its owner, who alone can change them", async 
     nb_playlists: 0, records: { gold: 1, platinum: 2, diamond: 0 }, skins: ["heart", "gem", "unknown"], mutual_friends: [], albums: [], playlists: [], favourites: [],
     favourites_are_chosen: false, compatibility: null,
   };
-  const lists = [[playlist({ playlist_id: 4, title: "SOS", placement_progress: 1, nb_rounds: 12 })], [playlist({ playlist_id: 5, title: "Mix", placement_progress: 0.5 })]];
+  const lists = [[playlist({ playlist_id: 4, title: "SOS", placement_progress: 1, nb_rounds: 12, record_progress: 0.2 })], [playlist({ playlist_id: 5, title: "Mix", placement_progress: 0.5 })]];
   fakeApi({ "GET /users/me": () => ({ ...lea, user_id: 2 }), "GET /playlists": () => [], "GET /profiles": () => profile,
     "GET /skins": () => [skin("classic", { how: null }), skin("heart", { is_earned: false })],
     // Albums, then playlists.
@@ -298,7 +298,7 @@ test("in test mode only, a button unlocks every skin, then goes back", async () 
 });
 
 test("one record wears its own skin, chosen on the wall", async () => {
-  let blonde = playlist({ playlist_id: 1, title: "Blonde", placement_progress: 1, nb_rounds: 5, nb_comparisons: 40 });
+  let blonde = playlist({ playlist_id: 1, title: "Blonde", placement_progress: 1, nb_rounds: 5, record_progress: 0, nb_comparisons: 40 });
   const calls = fakeApi({
     "GET /users/me": () => ({ ...lea, record_skin: "doughnut" }),
     "GET /skins": () => [skin("classic"), skin("doughnut"), skin("gem"), skin("eyes-vinyl")],

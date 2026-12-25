@@ -83,7 +83,11 @@ export function Notices() {
     const screen = screenAt(path);
     // One of the five pages is already there, under what is open.
     if (screen.startsWith("/?")) router.dismissTo(screen as Href);
-    else router.push(screen as Href);
+    else {
+      // As for a link: not inside the card of the duels.
+      if (router.canDismiss()) router.dismissAll();
+      router.push(screen as Href);
+    }
   }, [pressed, isSignedIn, router]);
 
   useEffect(() => {

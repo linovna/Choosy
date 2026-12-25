@@ -6,8 +6,9 @@ import { isKnown, skinNamed, skinOf } from "@choosy/shared/trophies/skins";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useInRoom, useRoom } from "@/design/room";
 import { Button } from "@/design/button";
 import { GlassButtons } from "@/design/glass";
 import { Haze } from "@/design/haze";
@@ -29,13 +30,14 @@ export default function RecordHeld() {
   const { data: me } = useMe();
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const width = useRoom();
+  const inRoom = useInRoom();
   const [isDressing, setDressing] = useState(false);
   const show = useRankingStories(playlist);
   const { record } = playlist ? recordOf(playlist) : {};
   const close = (
-    <View style={[styles.close, { top: top + 6 }]}>
-      <GlassButtons buttons={[{ icon: "cross", label: "Close", onPress: router.back }]} />
+    <View pointerEvents="box-none" style={[styles.close, inRoom, { top: top + 6 }]}>
+      <GlassButtons buttons={[{ icon: "cross", label: "Close", onPress: isDressing ? () => setDressing(false) : router.back }]} />
     </View>
   );
   if (!playlist || !record) {
@@ -52,7 +54,7 @@ export default function RecordHeld() {
     <View style={styles.all}>
       <Haze url={playlist.picture_med} />
       <Pressable accessible={false} onPress={() => router.back()} style={StyleSheet.absoluteFill} />
-      <View style={styles.middle} pointerEvents="box-none">
+      <View style={[styles.middle, inRoom]} pointerEvents="box-none">
         <RecordInHand record={record} skin={skinOf(playlist.record_skin ?? worn)} ranking={playlist.playlist_id} size={Math.min(290, width * 0.72)} />
         <View style={styles.words} pointerEvents="none">
           <Words kind="title" style={{ color: metals[record] }}>
@@ -64,7 +66,7 @@ export default function RecordHeld() {
           <Words quiet>{isDressing ? (playlist.record_skin ? skinNamed(skinOf(playlist.record_skin)).title : "Like the others") : isTheirs ? `Won by ${playlist.owner.username}` : record === "diamond" ? `In ${plural(playlist.nb_comparisons, "duel")}` : stateOf(playlist)}</Words>
         </View>
       </View>
-      <View style={[styles.low, { paddingBottom: bottom + 16 }]}>
+      <View style={[styles.low, inRoom, { paddingBottom: bottom + 16 }]}>
         {isDressing ? (
           <>
             <Dress playlist={playlist} record={record} worn={worn} />
@@ -79,7 +81,7 @@ export default function RecordHeld() {
       </View>
       {close}
       {show && !isDressing && (
-        <View style={[styles.share, { top: top + 6 }]}>
+        <View pointerEvents="box-none" style={[styles.share, inRoom, { top: top + 6 }]}>
           <GlassButtons buttons={[{ icon: "send", label: "Make a story", onPress: show }]} />
         </View>
       )}
@@ -141,6 +143,6 @@ const styles = StyleSheet.create({
   on: { boxShadow: `0 0 0 3px ${colors.purple}` },
   faint: { position: "absolute", opacity: 0.25 },
   like: { fontSize: 13, lineHeight: 16, fontWeight: "600", textAlign: "center" },
-  close: { position: "absolute", left: 12 },
-  share: { position: "absolute", right: 12 },
+  close: { position: "absolute", alignItems: "flex-start", paddingLeft: 12 },
+  share: { position: "absolute", alignItems: "flex-end", paddingRight: 12 },
 });

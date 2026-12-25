@@ -38,7 +38,7 @@ export function MightLike({ picks }: { picks: Pick[] }) {
 }
 
 function Why({ reason, artist }: { reason: Reason | null; artist: string }) {
-  const words = !reason ? artist : reason.kind === "taste" ? `Goes with ${reason.title}` : reason.kind === "artist" ? `You rank ${artist}` : reason.nb_friends > 1 ? `${reason.nb_friends} friends` : reason.friends[0]?.username;
+  const words = !reason ? artist : reason.kind === "taste" ? `Goes with ${reason.title}` : reason.kind === "artist" ? `You rank ${artist}` : reason.nb_friends > 1 ? `${reason.nb_friends} friends rank it` : `${reason.friends[0]?.username} ranks it`;
   return (
     <View style={styles.why}>
       {reason?.kind === "friends" && <Faces people={reason.friends.slice(0, 2)} size={20} />}

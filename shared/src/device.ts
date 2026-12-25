@@ -10,6 +10,10 @@ export interface Device {
     /** Tells when it changes elsewhere than in this app, if that can happen. Returns what ends it. */
     watch?: (listener: () => void) => () => void;
   };
+  /** An app that is installed says how old it is. The site is always the last one. */
+  version?: string;
+  /** The server does not know this version any more. */
+  onOutdated?: () => void;
 }
 
 let current: Device | undefined;

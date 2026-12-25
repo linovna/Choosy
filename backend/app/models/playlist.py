@@ -81,6 +81,8 @@ class Playlist(Base):
     placement_progress: Mapped[float] = mapped_column(DOUBLE_PRECISION, nullable=False, server_default="0")
     # Rounds completed: the duels that even the track which played least has behind it. It gives the records.
     nb_rounds: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    # How far it is from its last record to the next: `core.ranking.record_progress`.
+    record_progress: Mapped[float] = mapped_column(DOUBLE_PRECISION, nullable=False, server_default="0")
     # Whether it makes the common ratings of its album: `figures_service.should_count`.
     is_counted: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
 

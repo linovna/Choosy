@@ -1,10 +1,11 @@
 import { useMe } from "@choosy/shared/queries";
 import { useIsFocused } from "expo-router";
 import { createContext, use, useCallback, useMemo, useRef, useState, type ComponentType } from "react";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import PagerView, { type PagerViewOnPageScrollEventData } from "react-native-pager-view";
 import Animated, { useAnimatedStyle, useEvent, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useInRoom, useRoom } from "@/design/room";
 import { Face } from "@/design/face";
 import { Glass } from "@/design/glass";
 import { Icon, type IconName } from "@/design/icon";
@@ -93,12 +94,13 @@ interface PagesBarProps {
 const INNER = 4;
 
 function PagesBar({ pages, current, place, onOpen }: PagesBarProps) {
-  const { width } = useWindowDimensions();
+  const width = useRoom();
+  const { marginLeft } = useInRoom();
   const { bottom } = useSafeAreaInsets();
   const each = (width - 2 * (BAR.side + INNER)) / pages.length;
   const light = useAnimatedStyle(() => ({ transform: [{ translateX: place.value * each }] }));
   return (
-    <Glass style={[styles.bar, { bottom: Math.max(BAR.bottom, bottom - 12) }]}>
+    <Glass style={[styles.bar, { width: width - 2 * BAR.side, marginLeft: marginLeft + BAR.side, bottom: Math.max(BAR.bottom, bottom - 12) }]}>
       <Animated.View style={[styles.light, { width: each }, light]} />
       {pages.map(({ name, icon }, i) => (
         <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name} accessibilityState={{ selected: i === current }} onPress={() => onOpen(i)} style={styles.tab}>
@@ -119,7 +121,7 @@ function MyFace() {
 
 const styles = StyleSheet.create({
   all: { flex: 1 },
-  bar: { position: "absolute", left: BAR.side, right: BAR.side, height: BAR.height, borderRadius: BAR.height / 2, padding: INNER, flexDirection: "row" },
+  bar: { position: "absolute", height: BAR.height, borderRadius: BAR.height / 2, padding: INNER, flexDirection: "row" },
   light: { position: "absolute", left: INNER, top: INNER, bottom: INNER, borderRadius: BAR.height / 2 - INNER, backgroundColor: "rgba(255, 255, 255, 0.15)" },
   tab: { flex: 1, alignItems: "center", justifyContent: "center", gap: 2 },
   name: { fontSize: 11, lineHeight: 13, fontWeight: "600" },

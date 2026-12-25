@@ -72,7 +72,7 @@ function ToInvite({ id, me }: { id: number; me: Person }) {
       {others.length > 0 && (
         <>
           <Words quiet style={styles.side}>
-            A friend you touch ranks it with you at once: one ranking, where each of you has one voice.
+            Touch a friend, and they rank it with you. It stays one ranking, where each of you has one voice.
           </Words>
           {/* In a view of its own: the sheet of the system takes a scroll view among its first ones for its whole content. */}
           <View collapsable={false}>

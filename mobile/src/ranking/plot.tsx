@@ -1,16 +1,17 @@
 import { Canvas } from "@shopify/react-native-skia";
 import { useMemo, type ReactNode } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
+import { useRoom } from "@/design/room";
 import { SIDE } from "@/design/theme";
 
 export const PLOT_HEIGHT = 180;
 /** Around the drawing, for a thick line or a dot at its edge. */
 export const EDGE = 8;
 
-export const usePlotWidth = () => useWindowDimensions().width - 2 * SIDE;
+export const usePlotWidth = () => useRoom() - 2 * SIDE;
 
 interface PlotProps {
   /** Said to someone who does not see it. The list under it says the same thing. */

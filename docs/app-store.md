@@ -40,7 +40,7 @@ Encryption: only that of the system (HTTPS), hence `ITSAppUsesNonExemptEncryptio
 
 ## Notes for the review
 
-> No account is needed: "Rank an album" on the first screen opens the first duels. To see friends, rankings together and the map, sign in with the test account below.
+> No account is needed: the app opens on a first duel, "Which one do you prefer?". Tap a side to listen, swipe to choose, then pick the albums you know. To see friends, rankings together and the map, sign in with the test account below.
 >
 > Covers and 30-second previews come from the public API of Deezer.
 >

@@ -7,8 +7,9 @@ import { favouritesStory } from "@choosy/shared/story";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, AccessibilityInfo, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, AccessibilityInfo, StyleSheet, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
+import { useRoom } from "@/design/room";
 import { Button } from "@/design/button";
 import { Cover } from "@/design/cover";
 import { Missing } from "@/design/missing";
@@ -61,7 +62,7 @@ const GAP = 12;
 /** Who plays, before the first duel. */
 function Opening({ final, onStart }: { final: FinalOf; onStart: () => void }) {
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const width = useRoom();
   const players = playersOf(final);
   const across = players.length <= 4 ? 2 : 4;
   const size = Math.min(150, Math.floor((width - 2 * SIDE - (across - 1) * GAP) / across));

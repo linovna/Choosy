@@ -20,9 +20,9 @@ from app.core.ranking import (
     MIX_NEW_CHANCE,
     MIX_SAME_ARTIST,
     MIX_VARIETY,
-    PLACEMENT_MATCH_THRESHOLD,
     RECORDS,
     SESSION_GAP,
+    record_of,
 )
 from app.models.album import Album
 from app.models.comparison import Comparison
@@ -52,8 +52,8 @@ class Source:
     nb_tracks: int
     # Of an album only.
     artist: str | None = None
-    placement_progress: float = 0.0
     nb_rounds: int = 0
+    record_progress: float = 0.0
     # Nobody had played it before this session.
     is_new: bool = False
     # Since the last duel of this person before this session. None without any.
@@ -62,14 +62,11 @@ class Source:
     @property
     def duels_left(self) -> float | None:
         """About how many before its next record; None with the last one."""
-        rounds = next((r for r in sorted(RECORDS.values()) if self.nb_rounds < r), None)
-        if rounds is None:
+        until = min((rounds for rounds in RECORDS.values() if rounds > self.nb_rounds), default=None)
+        if until is None:
             return None
-        # Up to the first record, each duel counts.
-        missing = rounds - self.nb_rounds
-        if rounds == PLACEMENT_MATCH_THRESHOLD:
-            missing = (1 - self.placement_progress) * rounds
-        return missing * self.nb_tracks / 2
+        since = RECORDS.get(record_of(self.nb_rounds) or "", 0)
+        return (1 - self.record_progress) * (until - since) * self.nb_tracks / 2
 
     @property
     def near(self) -> float:
@@ -203,8 +200,8 @@ class MixService:
                 Playlist.playlist_id,
                 Playlist.nb_tracks,
                 Album.artist,
-                Playlist.placement_progress,
                 Playlist.nb_rounds,
+                Playlist.record_progress,
                 Playlist.nb_comparisons,
                 before.c.last_at,
             )
@@ -218,8 +215,8 @@ class MixService:
                 playlist_id=row.playlist_id,
                 nb_tracks=row.nb_tracks,
                 artist=row.artist,
-                placement_progress=row.placement_progress,
                 nb_rounds=row.nb_rounds,
+                record_progress=row.record_progress,
                 is_new=row.last_at is None and row.nb_comparisons <= times[row.playlist_id],
                 idle_days=(now - _aware(row.last_at)) / timedelta(days=1) if row.last_at else None,
             )

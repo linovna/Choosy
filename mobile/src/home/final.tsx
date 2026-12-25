@@ -2,7 +2,8 @@ import { isWaiting, playersOf } from "@choosy/shared/final";
 import type { Final } from "@choosy/shared/api";
 import { plural } from "@choosy/shared/format";
 import { useRouter } from "expo-router";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { useRoom } from "@/design/room";
 import { Button } from "@/design/button";
 import { Cover } from "@/design/cover";
 import { Part, TILE_CORNER } from "@/design/part";
@@ -15,7 +16,7 @@ const MARGIN = 16;
 /** Rare, so before the rest: the first final, one left halfway, or new songs that want a place in the five. */
 export function FinalDoor({ final }: { final: Final }) {
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const width = useRoom();
   if (!isWaiting(final)) return null;
   const players = playersOf(final);
   const isNew = final.is_decided;

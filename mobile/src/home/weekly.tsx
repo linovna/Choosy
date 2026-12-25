@@ -7,7 +7,7 @@ import { recordOf } from "@choosy/shared/ranking";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Button } from "@/design/button";
 import { Faces } from "@/design/face";
 import { Fade } from "@/design/fade";
@@ -20,6 +20,8 @@ import { useAdd } from "@/music/bring";
 /** The rendezvous: one album, the same for everyone. Once mine is ranked, what everyone thinks. */
 export function Weekly({ album, mine }: { album: FirstAlbum; mine: Playlist | undefined }) {
   const router = useRouter();
+  // The button stays above the bar of the pages, even on a small phone.
+  const { height } = useWindowDimensions();
   const { data: me } = useMe();
   const { record, progress } = mine ? recordOf(mine) : { record: undefined, progress: 0 };
   const isRanked = record !== undefined;
@@ -37,10 +39,10 @@ export function Weekly({ album, mine }: { album: FirstAlbum; mine: Playlist | un
   return (
     <Part title="Album of the week" note="Until Sunday">
       <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${album.title}, ${album.artist}`}
+        // Its button says what it does: read as one, it would hide it.
+        accessible={false}
         onPress={() => (mine ? router.push({ pathname: "/ranking/[id]", params: { id: mine.playlist_id } }) : see())}
-        style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.card, { minHeight: Math.min(440, height - 290) }, pressed && styles.pressed]}
       >
         <Image source={cover} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} accessible={false} />
         <View style={styles.low}>
@@ -94,7 +96,7 @@ function Favourite({ whose, title }: { whose: string; title: string }) {
 }
 
 const styles = StyleSheet.create({
-  card: { minHeight: 440, marginHorizontal: 16, borderRadius: TILE_CORNER, overflow: "hidden", justifyContent: "flex-end", backgroundColor: colors.raised },
+  card: { marginHorizontal: 16, borderRadius: TILE_CORNER, overflow: "hidden", justifyContent: "flex-end", backgroundColor: colors.raised },
   pressed: { transform: [{ scale: 0.98 }] },
   low: { paddingTop: 90, paddingHorizontal: 20, paddingBottom: 20, gap: 14 },
   shade: { opacity: 0.88 },

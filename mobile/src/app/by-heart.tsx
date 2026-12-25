@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/design/button";
 import { Chips } from "@/design/chips";
+import { GlassButtons } from "@/design/glass";
 import { say } from "@/design/message";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
@@ -45,9 +46,12 @@ export default function ByHeart() {
         most={MAX_PICKS}
         header={
           <View style={[styles.head, { paddingTop: top + 30 }]}>
-            <Words kind="title" style={styles.title}>
-              Which albums do you know by heart?
-            </Words>
+            <View style={styles.top}>
+              <Words kind="title" style={styles.title}>
+                Which albums do you know by heart?
+              </Words>
+              <GlassButtons buttons={[{ icon: "search", label: "Search for another album", onPress: () => leave.mutate("search") }]} />
+            </View>
             <Chips among={NAMES} value={category} onChange={setCategory} />
           </View>
         }
@@ -66,6 +70,7 @@ export default function ByHeart() {
 const styles = StyleSheet.create({
   all: { flex: 1, backgroundColor: colors.page },
   head: { gap: 20, paddingBottom: 18 },
-  title: { paddingHorizontal: SIDE, fontSize: 34, lineHeight: 38 },
+  top: { flexDirection: "row", gap: 12, paddingLeft: SIDE, paddingRight: 12 },
+  title: { flex: 1, fontSize: 34, lineHeight: 38 },
   others: { gap: 12, paddingTop: 34, paddingHorizontal: SIDE },
 });

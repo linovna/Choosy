@@ -6,6 +6,7 @@ import { Redirect, useRouter } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Share, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useInRoom } from "@/design/room";
 import { Button } from "@/design/button";
 import { GlassButtons } from "@/design/glass";
 import { Halves } from "@/design/halves";
@@ -21,6 +22,7 @@ export default function StoryScreen() {
   const [shown] = useState(storyShown);
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
+  const inRoom = useInRoom();
   const [name, setName] = useState(shown?.stories[0]?.name);
   const story = shown?.stories.find((s) => s.name === name);
   const { data: image, error } = useQuery({
@@ -41,7 +43,8 @@ export default function StoryScreen() {
     await Share.share({ url: image }).catch(() => undefined);
   };
   return (
-    <View style={[styles.all, { paddingTop: top + 6, paddingBottom: Math.max(bottom, 16) }]}>
+    <View style={styles.all}>
+    <View style={[styles.inside, inRoom, { paddingTop: top + 6, paddingBottom: Math.max(bottom, 16) }]}>
       <View style={styles.head}>
         <GlassButtons buttons={[{ icon: "cross", label: "Close", onPress: router.back }]} />
         <Words kind="strong" accessibilityRole="header" style={styles.title}>
@@ -68,6 +71,7 @@ export default function StoryScreen() {
         <Button title="Share the image" isOff={!image || !link} onPress={() => void share()} />
       </View>
     </View>
+    </View>
   );
 }
 
@@ -85,7 +89,8 @@ function useLink(leadsTo: string | number | undefined): string | undefined {
 }
 
 const styles = StyleSheet.create({
-  all: { flex: 1, gap: 14, backgroundColor: colors.page },
+  all: { flex: 1, backgroundColor: colors.page },
+  inside: { flex: 1, gap: 14 },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12 },
   title: { textAlign: "center" },
   balance: { width: 44 },

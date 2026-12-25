@@ -8,8 +8,9 @@ import { useDebounced } from "@choosy/shared/use-debounced";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { memo, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
+import { useRoom } from "@/design/room";
 import { Cover } from "@/design/cover";
 import { Face } from "@/design/face";
 import { GlassButtons } from "@/design/glass";
@@ -37,17 +38,21 @@ const FEW = 3;
 
 type Found = Extract<Recent, { album: unknown }>["album"];
 
+/** Guests look for nobody, and nobody finds them. */
+const useHint = () => (useMe().data?.is_guest ? "Album, artist" : "Album, artist, person");
+
 /** One field for everything, and what others rank. */
 export function Search() {
   /** What is typed; null when the wall shows. */
   const [typed, setTyped] = useState<string | null>(null);
+  const hint = useHint();
   return (
     <Page
       title="Search"
       head={
         typed === null ? undefined : (
           <View style={styles.search}>
-            <Seek value={typed} onChange={setTyped} hint="Album, artist, person" label="Search, or paste a link of Deezer" opensKeyboard style={styles.seek} />
+            <Seek value={typed} onChange={setTyped} hint={hint} label="Search, or paste a link of Deezer" opensKeyboard style={styles.seek} />
             <GlassButtons buttons={[{ icon: "cross", label: "Close the search", onPress: () => setTyped(null) }]} />
           </View>
         )
@@ -165,9 +170,10 @@ type Block = { shape: (typeof SHAPES)[number]; albums: Found[] };
 
 /** What others rank, as covers edge to edge, then the albums that everyone knows. */
 function Wall({ list, onSearch }: { list: object; onSearch: () => void }) {
+  const hint = useHint();
   const { data: ranked } = useQuery(albumSearchQuery(""));
   const { data: playlists } = useQuery(playlistsQuery);
-  const { width } = useWindowDimensions();
+  const width = useRoom();
   const blocks = useMemo(() => {
     const known = new Set(ranked?.map((album) => album.album_id));
     const albums: Found[] = [
@@ -187,9 +193,9 @@ function Wall({ list, onSearch }: { list: object; onSearch: () => void }) {
       initialNumToRender={6}
       windowSize={5}
       ListHeaderComponent={
-        <Pressable accessibilityRole="search" accessibilityLabel="Search an album or a person, or paste a link of Deezer" onPress={onSearch} style={({ pressed }) => [styles.field, pressed && styles.pressed]}>
+        <Pressable accessibilityRole="search" accessibilityLabel={`Search: ${hint}. Or paste a link of Deezer`} onPress={onSearch} style={({ pressed }) => [styles.field, pressed && styles.pressed]}>
           <Icon name="search" size={21} color={colors.quiet} />
-          <Words quiet>Album, artist, person</Words>
+          <Words quiet>{hint}</Words>
         </Pressable>
       }
       renderItem={({ item: { shape, albums } }) => {

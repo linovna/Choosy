@@ -118,6 +118,7 @@ def submit_matchup_result(
         nb_comparisons=after.nb_comparisons,
         placement_progress=after.placement_progress,
         nb_rounds=after.nb_rounds,
+        record_progress=after.record_progress,
         move=RankingMove.of(saved.move, after.moved_tracks),
         next=after.next_duel and _next_matchup(after.next_duel),
     )

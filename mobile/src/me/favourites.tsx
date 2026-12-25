@@ -3,7 +3,8 @@ import { isWaiting, toOpen } from "@choosy/shared/final";
 import { finalQuery } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { useRoom } from "@/design/room";
 import { Bars } from "@/design/bars";
 import { Cover } from "@/design/cover";
 import { Part, Tile } from "@/design/part";
@@ -33,7 +34,7 @@ export function MyFavourites({ songs }: { songs: Profile["favourites"] }) {
 }
 
 export function Five({ songs: [first, ...others], whose = "My" }: { songs: Track[]; whose?: "My" | "Your" }) {
-  const { width } = useWindowDimensions();
+  const width = useRoom();
   const size = Math.floor((width - 2 * SIDE - 3 * GAP) / 4);
   if (!first) return null;
   return (

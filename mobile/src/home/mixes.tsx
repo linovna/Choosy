@@ -1,7 +1,8 @@
 import type { MixKind, Playlist } from "@choosy/shared/api";
 import { MIX_KINDS, MIXES, musicOf } from "@choosy/shared/mix";
 import { useRouter } from "expo-router";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { useRoom } from "@/design/room";
 import { Four } from "@/design/four";
 import { Icon } from "@/design/icon";
 import { Part, Pill, Shelf, Tile } from "@/design/part";
@@ -13,7 +14,7 @@ export const SHELF_COVER = 150;
 /** A few duels from several rankings. With nothing begun, everything is new: one mix, not twice the same. */
 export function Mixes({ playlists }: { playlists: Playlist[] }) {
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const width = useRoom();
   const hasBegun = playlists.some((p) => p.nb_comparisons > 0);
   const mixes = MIX_KINDS.map((kind) => ({ kind, music: musicOf(kind, playlists) })).filter(({ kind, music }) => music.length > 0 && (hasBegun || kind === "classic"));
   const [first] = mixes;

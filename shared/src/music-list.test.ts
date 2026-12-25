@@ -2,7 +2,7 @@ import type { Playlist, SongFound } from "./api";
 import { searched, sorted } from "./music-list";
 
 const music = (playlist_id: number, title: string, artist: string, nb_comparisons = 0) =>
-  ({ playlist_id, title, artist, creator: null, nb_comparisons, last_duel_at: null, placement_progress: 0, nb_rounds: 0 }) as unknown as Playlist;
+  ({ playlist_id, title, artist, creator: null, nb_comparisons, last_duel_at: null, placement_progress: 0, nb_rounds: 0, record_progress: 0 }) as unknown as Playlist;
 const MINE = [music(1, "Discovery", "Daft Punk"), music(2, "Rediscovered", "Someone"), music(3, "Currents", "Tame Impala"), music(4, "Homework", "Disco Band")];
 
 test("a search in one's own music: titles first, then artists, then songs", () => {

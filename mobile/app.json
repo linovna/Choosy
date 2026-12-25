@@ -11,7 +11,7 @@
     "ios": {
       "bundleIdentifier": "app.choosy.mobile",
       "supportsTablet": false,
-      "infoPlist": { "NSPhotoLibraryAddUsageDescription": "Choosy saves the image you made among your photos, when you ask for it." }
+      "infoPlist": { "ITSAppUsesNonExemptEncryption": false, "NSPhotoLibraryAddUsageDescription": "Choosy saves the image you made among your photos, when you ask for it." }
     },
     "plugins": [
       "expo-router",

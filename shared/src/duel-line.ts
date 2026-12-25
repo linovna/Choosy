@@ -286,9 +286,9 @@ export class DuelLine {
     const { next, ...change } = result;
     const answer = this.state.answers.find((a) => a.key === key);
     if (to !== "final") {
-      const { nb_comparisons, placement_progress, nb_rounds } = result as MatchupResult;
+      const { nb_comparisons, placement_progress, nb_rounds, record_progress } = result as MatchupResult;
       const before = answer?.before ?? client.getQueryData(playlistQuery(to.playlist_id).queryKey) ?? null;
-      const figures = nb_comparisons != null && placement_progress != null && nb_rounds != null ? { nb_comparisons, placement_progress, nb_rounds } : {};
+      const figures = nb_comparisons != null && placement_progress != null && nb_rounds != null && record_progress != null ? { nb_comparisons, placement_progress, nb_rounds, record_progress } : {};
       const after = before && { ...before, ...figures };
       if (after) showFigures(client, after);
       if (answer) showRatings(client, answer.duel, change, "after", answer.change ? 0 : 1);
@@ -317,8 +317,8 @@ export class DuelLine {
 }
 
 /** On every page that shows them, without asking for them again. */
-function showFigures(client: QueryClient, { playlist_id, nb_comparisons, placement_progress, nb_rounds }: Playlist) {
-  const put = (shown: Playlist) => (shown.playlist_id === playlist_id ? { ...shown, nb_comparisons, placement_progress, nb_rounds } : shown);
+function showFigures(client: QueryClient, { playlist_id, nb_comparisons, placement_progress, nb_rounds, record_progress }: Playlist) {
+  const put = (shown: Playlist) => (shown.playlist_id === playlist_id ? { ...shown, nb_comparisons, placement_progress, nb_rounds, record_progress } : shown);
   client.setQueryData(playlistQuery(playlist_id).queryKey, (shown) => shown && put(shown));
   client.setQueryData(playlistsQuery.queryKey, (shown) => shown?.map(put));
 }

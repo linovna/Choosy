@@ -5,6 +5,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useInRoom } from "@/design/room";
 import { GlassButtons } from "@/design/glass";
 import { Icon } from "@/design/icon";
 import { Missing } from "@/design/missing";
@@ -19,15 +20,16 @@ import { PersonRow, useMeetings } from "@/people/meetings";
 export default function Find() {
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
+  const inRoom = useInRoom();
   const [typed, setTyped] = useState(useLocalSearchParams<"/find", { name?: string }>().name ?? "");
   const text = typed.trim();
   return (
     <View style={[styles.all, { paddingTop: top }]}>
-      <View style={styles.search}>
+      <View style={[styles.search, inRoom]}>
         <Seek value={typed} onChange={setTyped} hint="Name of a friend" label="Find someone by name" opensKeyboard style={styles.field} />
         <GlassButtons buttons={[{ icon: "cross", label: "Close", onPress: router.back }]} />
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: 8, paddingBottom: bottom + 24 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={{ ...inRoom, paddingTop: 8, paddingBottom: bottom + 24 }}>
         {text ? <Found text={text} /> : <Before />}
       </ScrollView>
     </View>
@@ -38,7 +40,7 @@ function Before() {
   const meetings = useMeetings();
   return (
     <>
-      <SendLink detail="They rank it too, then you compare" />
+      <SendLink detail="They rank the same music, then you compare" />
       {meetings.length > 0 && (
         <Words kind="heading" style={styles.part}>
           You could get along

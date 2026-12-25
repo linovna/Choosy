@@ -7,6 +7,7 @@ import { useDeferredValue, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useInRoom } from "@/design/room";
 import { Button } from "@/design/button";
 import { GlassButtons } from "@/design/glass";
 import { Icon } from "@/design/icon";
@@ -23,6 +24,7 @@ import { FriendRow } from "@/people/friend-row";
 export default function Friends() {
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
+  const inRoom = useInRoom();
   const [order, setOrder] = useState<FriendOrderName>("closest");
   const [typed, setTyped] = useState<string | null>(null);
   const sought = useDeferredValue(normalize(typed ?? ""));
@@ -48,7 +50,7 @@ export default function Friends() {
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
-        contentContainerStyle={{ paddingTop: top + OVER_HEAD, paddingBottom: bottom + 24 }}
+        contentContainerStyle={[inRoom, { paddingTop: top + OVER_HEAD, paddingBottom: bottom + 24 }]}
         ListHeaderComponent={
           typed === null ? (
             <>

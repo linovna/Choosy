@@ -251,6 +251,7 @@ export interface ProfilePlaylist
     | "nb_comparisons"
     | "placement_progress"
     | "nb_rounds"
+    | "record_progress"
   > {
   created_at: string;
   /** Empty until it is reliable, and for an album. */
@@ -436,6 +437,8 @@ export interface Playlist {
   placement_progress: number;
   /** Duels played by the track that played least: they give the record. */
   nb_rounds: number;
+  /** From the last record to the next one, 0 to 1: each duel counts. */
+  record_progress: number;
   /** Of anyone who ranks it. */
   last_duel_at: string | null;
 }
@@ -613,6 +616,7 @@ export interface MatchupResult extends Change {
   nb_comparisons: number | null;
   placement_progress: number | null;
   nb_rounds: number | null;
+  record_progress: number | null;
   /** Null when the server could not find it at once, for instance because its previews have to be renewed. */
   next: Matchup | null;
 }
@@ -756,12 +760,14 @@ const ahead = (params: Record<string, string>, waiting: string[]) =>
 async function request<T>(method: string, path: string, body?: unknown, token = session.get()): Promise<T> {
   const headers: Record<string, string> = {};
   if (token) headers.Authorization = `Bearer ${token}`;
+  const { site, version, onOutdated } = device();
+  if (version) headers["X-App-Version"] = version;
   const file = body instanceof Blob;
   if (body !== undefined) headers["Content-Type"] = file ? body.type : "application/json";
 
   let response: Response;
   try {
-    response = await fetch(`${device().site}/api/v1${path}`, {
+    response = await fetch(`${site}/api/v1${path}`, {
       method,
       headers,
       body: body === undefined || file ? body : JSON.stringify(body),
@@ -776,6 +782,7 @@ async function request<T>(method: string, path: string, body?: unknown, token = 
 
   const data: unknown = await response.json().catch(() => null);
   if (!response.ok) {
+    if (response.status === 426) onOutdated?.();
     // An expired session, not a wrong password: those requests carry no token.
     if (response.status === 401 && token && session.get() === token) session.clear();
     throw new ApiError(errorMessage(data, response.status), response.status);

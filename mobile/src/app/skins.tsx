@@ -5,10 +5,11 @@ import { useWardrobe, useWorn, type SkinKind } from "@choosy/shared/wardrobe";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useRef, useState } from "react";
-import { Pressable, StyleSheet, useWindowDimensions, View, type FlatList } from "react-native";
+import { Pressable, StyleSheet, View, type FlatList } from "react-native";
 import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
+import { useInRoom, useRoom } from "@/design/room";
 import { Halves } from "@/design/halves";
 import { Icon } from "@/design/icon";
 import { Missing } from "@/design/missing";
@@ -33,7 +34,8 @@ export default function MySkins() {
 
 function Wardrobe({ kind, onKind }: { kind: SkinKind; onKind: (kind: SkinKind) => void }) {
   const { top, bottom } = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const width = useRoom();
+  const inRoom = useInRoom();
   const { mine, toFind, fresh } = useWardrobe(kind);
   const asked = useQuery(skinsQuery);
   const { worn, wear } = useWorn(kind, say);
@@ -52,7 +54,7 @@ function Wardrobe({ kind, onKind }: { kind: SkinKind; onKind: (kind: SkinKind) =
         onScroll={onScroll}
         showsVerticalScrollIndicator={false}
         initialNumToRender={4}
-        contentContainerStyle={{ paddingTop: top + OVER_HEAD, paddingBottom: bottom + 24 }}
+        contentContainerStyle={[inRoom, { paddingTop: top + OVER_HEAD, paddingBottom: bottom + 24 }]}
         ListHeaderComponent={
           <>
             <Words kind="title" style={styles.title}>

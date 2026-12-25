@@ -33,6 +33,7 @@ A screen that looks like its web page, only narrower, has not been thought: star
 - A gesture is never the only way, for VoiceOver and for whoever does not find it.
 - There is no hover and no shortcut: what the web says that way is visible, or not said.
 - A vibration confirms what matters, a choice, "much better", a record, and nothing else.
+- **Nothing is wider than a phone**: on one that unfolds, a page is a column in the middle, and only covers, the map and the duels take it all. What the system keeps at the sides, such as a clock, stays clear.
 - Texts follow the size chosen on the phone. Reading text starts at 17 points, and nothing is under 11.
 
 ## The keyboard costs half of the screen
@@ -55,6 +56,7 @@ A screen that looks like its web page, only narrower, has not been thought: star
 - **The network never holds the finger.** The app shows the result of an action, sends it behind, and says so only if it failed. On 2026-12-24, the site
   of `dev` took 1.4 to 4 seconds to save an answer, from far away: on a phone, that wait will be common.
 - Lists only draw what is on screen, pictures come at the size they are shown, and heavy calculations leave the thread that draws.
+- A version too old for the server says so, over everything, and opens the App Store.
 - The app stays usable when the connection drops, and cold in the hand: what moves stops when nobody looks at it.
 
 ## What people come for
@@ -150,7 +152,7 @@ silence, even once a song was heard: only a touch plays.
 What makes one want another one, without points nor a streak to keep:
 
 - **The next record comes closer** with each duel. Everywhere, a bar or a ring is in the colour of what one has, not of what comes next: purple until gold, then gold until platinum. Only the word names the metal to come.
-- **Each answer says what it changed**, once the ranking means something: "Up to 1st".
+- **Each answer says what it changed**, once the ranking means something: the winner takes its place among its neighbours, under the card.
 - **What is at stake is said before**: "First place at stake". Never which of the two is ahead, which would weigh on the choice.
 
 **The bottom of the duel.** Three round buttons, each with its sign and one word: "Undo", always in its place and pale when there is nothing to undo, "Equal" in the middle as between the two songs, and "Skip".

@@ -28,8 +28,8 @@ const REST = 240;
 /** The place of a card, square, on this screen. */
 export function useCardSize() {
   const { width, height } = useWindowDimensions();
-  const { top } = useSafeAreaInsets();
-  const size = Math.min(width - 20, height - top - 316, 560);
+  const { top, left, right } = useSafeAreaInsets();
+  const size = Math.min(width - left - right - 20, height - top - 316, 560);
   return { size, top: top + 60 + Math.max(0, (height - top - 60 - REST - size) / 2) };
 }
 
@@ -78,6 +78,7 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, over 
   return (
     <Animated.View style={[styles.all, place]}>
       <Haze url={cover} />
+      <View pointerEvents="box-none" style={[styles.free, { left: insets.left, right: insets.right }]}>
       <View style={[styles.deck, { top, width: size, height: size, marginLeft: -size / 2 }]}>
         <Deck
           size={size}
@@ -118,6 +119,7 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, over 
           <View style={styles.balance} />
         </View>
       </GestureDetector>
+      </View>
       {over}
     </Animated.View>
   );
@@ -147,6 +149,8 @@ function Round({ icon, name, isOff, isDim, onPress }: { icon: IconName; name: st
 
 const styles = StyleSheet.create({
   all: { flex: 1 },
+  /** Between what the system keeps at the sides. */
+  free: { position: "absolute", top: 0, bottom: 0 },
   deck: { position: "absolute", left: "50%" },
   error: { alignItems: "center", justifyContent: "center", gap: 20, padding: 24 },
   center: { textAlign: "center" },

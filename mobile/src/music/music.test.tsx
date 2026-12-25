@@ -10,12 +10,12 @@ jest.mock("@/records/record", () => ({ Record: () => null }));
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }) }));
 
 const music = (playlist_id: number, title: string, more: Partial<Playlist> = {}) =>
-  ({ playlist_id, title, kind: "album", artist: "Someone", creator: null, nb_tracks: 10, nb_comparisons: 0, placement_progress: 0, nb_rounds: 0, picture_med: null, picture_big: null, last_duel_at: null, ...more }) as Playlist;
+  ({ playlist_id, title, kind: "album", artist: "Someone", creator: null, nb_tracks: 10, nb_comparisons: 0, placement_progress: 0, nb_rounds: 0, record_progress: 0, picture_med: null, picture_big: null, last_duel_at: null, ...more }) as Playlist;
 const MINE = [
   music(1, "Fresh"),
   music(2, "Begun", { nb_comparisons: 5, placement_progress: 0.2, last_duel_at: "2026-12-01" }),
-  music(3, "Golden", { nb_comparisons: 40, placement_progress: 1, nb_rounds: 9, last_duel_at: "2026-11-01" }),
-  music(4, "Done", { nb_comparisons: 200, placement_progress: 1, nb_rounds: 25, last_duel_at: "2026-10-01" }),
+  music(3, "Golden", { nb_comparisons: 40, placement_progress: 1, nb_rounds: 9, record_progress: 0.8, last_duel_at: "2026-11-01" }),
+  music(4, "Done", { nb_comparisons: 200, placement_progress: 1, nb_rounds: 25, record_progress: 1, last_duel_at: "2026-10-01" }),
 ];
 
 test("the closest to a record first, then those to begin, then those with nothing left to win", () => {

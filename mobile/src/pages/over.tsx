@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useInRoom } from "@/design/room";
 import { Fade } from "@/design/fade";
 import { GlassButtons, type GlassButton } from "@/design/glass";
 import { colors, SIDE } from "@/design/theme";
@@ -29,6 +30,7 @@ export const OVER_HEAD = 56;
 export function Over({ title, buttons = [], scrolled, titleLeaves = 44, onBack, isCard = false, children }: OverProps) {
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
+  const inRoom = useInRoom();
   const own = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler(({ contentOffset }) => own.set(contentOffset.y));
   const y = scrolled ?? own;
@@ -39,7 +41,7 @@ export function Over({ title, buttons = [], scrolled, titleLeaves = 44, onBack, 
       {scrolled ? (
         children
       ) : (
-        <Animated.ScrollView onScroll={onScroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingTop: top + OVER_HEAD, paddingBottom: bottom + 24 }}>
+        <Animated.ScrollView onScroll={onScroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={[inRoom, { paddingTop: top + OVER_HEAD, paddingBottom: bottom + 24 }]}>
           {title && (
             <Words kind="title" style={styles.title}>
               {title}
@@ -51,7 +53,7 @@ export function Over({ title, buttons = [], scrolled, titleLeaves = 44, onBack, 
       <Animated.View pointerEvents="none" style={[styles.ground, { height: top + OVER_HEAD + 14 }, ground]}>
         <Fade from={0.82} to={1} />
       </Animated.View>
-      <View pointerEvents="box-none" style={[styles.head, { top }]}>
+      <View pointerEvents="box-none" style={[styles.head, inRoom, { top }]}>
         <GlassButtons buttons={[{ icon: isCard ? "cross" : "back", label: isCard ? "Close" : "Back", onPress: onBack ?? router.back }]} />
         <Animated.View style={[styles.name, name]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Words kind="strong" numberOfLines={1} maxFontSizeMultiplier={1.2}>
@@ -67,7 +69,7 @@ export function Over({ title, buttons = [], scrolled, titleLeaves = 44, onBack, 
 const styles = StyleSheet.create({
   all: { flex: 1, backgroundColor: colors.page },
   ground: { position: "absolute", top: 0, left: 0, right: 0 },
-  head: { position: "absolute", left: 12, right: 12, height: OVER_HEAD, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  head: { position: "absolute", paddingHorizontal: 12, height: OVER_HEAD, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   name: { flex: 1, alignItems: "center" },
   nothing: { width: 44 },
   title: { paddingHorizontal: SIDE, paddingTop: 8, paddingBottom: 12 },

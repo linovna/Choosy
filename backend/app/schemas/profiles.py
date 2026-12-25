@@ -33,6 +33,7 @@ class ProfilePlaylist(BaseModel):
     nb_comparisons: int
     placement_progress: float
     nb_rounds: int
+    record_progress: float
     podium: list[PodiumTrack] = Field(
         default_factory=list,
         description="First three tracks, once reliable. None for an album, whose tracks all have the same cover",

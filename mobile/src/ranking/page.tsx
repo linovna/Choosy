@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import Animated, { Easing, FadeIn, LinearTransition, useAnimatedRef, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useInRoom } from "@/design/room";
 import { Fade } from "@/design/fade";
 import { FOOT } from "@/design/foot";
 import type { GlassButton } from "@/design/glass";
@@ -56,6 +57,7 @@ interface RankingPageProps {
 export function RankingPage({ title, kind, picture, header, versions, startsOn = "me", choices, onMore, onInvite, none, foot }: RankingPageProps) {
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
+  const inRoom = useInRoom();
   const [asked, setAsked] = useState<Version["key"]>(startsOn);
   const [shown, setShown] = useState<Version["key"]>("me");
   /** What to compare with. Undefined: the usual one. Null: nothing. It stays from one face to the next. */
@@ -211,7 +213,7 @@ export function RankingPage({ title, kind, picture, header, versions, startsOn =
         showsVerticalScrollIndicator={false}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: FOOT + bottom }}
+        contentContainerStyle={[inRoom, { paddingBottom: FOOT + bottom }]}
         ListEmptyComponent={
           songs || error ? <Words quiet style={styles.none}>{search ? "No song by that name here" : (none ?? error?.message ?? "No song here")}</Words> : <ActivityIndicator color={colors.text} style={styles.loading} />
         }
@@ -295,7 +297,7 @@ export function RankingPage({ title, kind, picture, header, versions, startsOn =
 }
 
 const styles = StyleSheet.create({
-  haze: { position: "absolute", top: -300, left: 0, right: 0, height: 780 },
+  haze: { position: "absolute", top: -300, left: -300, right: -300, height: 780 },
   heading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 74, paddingTop: 14, paddingBottom: 8, paddingLeft: SIDE, paddingRight: 8 },
   told: { flex: 1, minWidth: 0, gap: 4 },
   line: { flexDirection: "row", alignItems: "center", gap: 3, alignSelf: "flex-start", maxWidth: "100%" },

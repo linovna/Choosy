@@ -28,7 +28,7 @@ const ALICE = { user_id: 1, username: "Alice", code: "alice", avatar_url: null, 
 const song = (track_id: number, title: string) => ({ track_id, title, artist: "Someone", preview_url: null, cover_url: null });
 const finalist = (track_id: number, title: string) => ({ track: song(track_id, title), playlist_title: "OK Computer", is_new: false, rating: 800, matches_played: 0 });
 const FINAL = { rankings_needed: 0, progress: 0, is_over: false, is_decided: false, nb_new: 0, finalists: [finalist(1, "Airbag"), finalist(2, "Lucky")] } as unknown as FinalOf;
-const DIAMOND = { playlist_id: 7, title: "OK Computer", kind: "album", role: "owner", nb_tracks: 12, nb_rounds: 20, nb_comparisons: 120, nb_members: 0, placement_progress: 1, picture_med: null, picture_big: null, record_skin: null } as unknown as Playlist;
+const DIAMOND = { playlist_id: 7, title: "OK Computer", kind: "album", role: "owner", nb_tracks: 12, nb_rounds: 20, record_progress: 1, nb_comparisons: 120, nb_members: 0, placement_progress: 1, picture_med: null, picture_big: null, record_skin: null } as unknown as Playlist;
 
 let profile: Pick<Profile & { hidden: false }, "favourites" | "nb_comparisons">;
 beforeEach(() => {

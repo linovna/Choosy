@@ -5,6 +5,9 @@ import { Face } from "@/design/face";
 import { Part } from "@/design/part";
 import { Row } from "@/design/row";
 
+/** Two people who answer at random agree at a half: below, the figure is no news. */
+const ALIKE = 0.6;
+
 /** What friends just ranked among what I rank: a touch puts their ranking next to mine. */
 export function FromFriends({ lately, playlists }: { lately: FriendActivity[]; playlists: Playlist[] }) {
   const router = useRouter();
@@ -21,7 +24,7 @@ export function FromFriends({ lately, playlists }: { lately: FriendActivity[]; p
           key={news.playlist_id}
           before={<Face person={friend} size={48} />}
           title={`${friend.username} ranked ${news.title}`}
-          detail={news.compatibility != null ? `${Math.round(news.compatibility * 100)}% like you` : (news.artist ?? undefined)}
+          detail={news.compatibility != null && news.compatibility >= ALIKE ? `${Math.round(news.compatibility * 100)}% alike on it` : (news.artist ?? undefined)}
           after={<Cover url={news.picture_med} size={48} />}
           onPress={() => router.push({ pathname: "/ranking/[id]", params: { id: mine.playlist_id, with: friend.user_id } })}
         />

@@ -158,7 +158,8 @@ erDiagram
         boolean is_hidden
         int nb_comparisons
         float placement_progress
-        float nb_rounds
+        int nb_rounds
+        float record_progress
         boolean is_counted "by the common ranking"
         timestamptz created_at
         timestamptz synced_at

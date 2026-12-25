@@ -9,6 +9,7 @@ import { Gesture, GestureDetector, type LegacyGestureStateManager, type GestureT
 import Animated, { Easing, FadeIn, FadeOut, useAnimatedReaction, useDerivedValue, useReducedMotion, useSharedValue, withDecay, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
+import { useInRoom } from "@/design/room";
 import { Face } from "@/design/face";
 import { Fade } from "@/design/fade";
 import { Glass } from "@/design/glass";
@@ -36,6 +37,7 @@ type Chosen = Spot & { person: { code: string; username: string } };
 export function MapView({ map, user }: { map: TasteMap; user: User }) {
   const { me, friends, landmarks, crowd, levels } = map;
   const { width, height } = useWindowDimensions();
+  const inRoom = useInRoom();
   const { top, bottom } = useSafeAreaInsets();
   const isStill = useReducedMotion();
   const { framed, size } = useMemo(() => {
@@ -196,7 +198,9 @@ export function MapView({ map, user }: { map: TasteMap; user: User }) {
       {isSaid && (
         <Animated.View entering={FadeIn.duration(500)} exiting={FadeOut.duration(250)} pointerEvents="box-none" style={[styles.said, { paddingTop: top + OVER_HEAD + 12 }]}>
           <Fade from={0.72} to={1} />
-          <Rarity map={map} user={user} width={width} onFriend={onFriend} />
+          <View pointerEvents="box-none" style={inRoom}>
+            <Rarity map={map} user={user} width={inRoom.width} onFriend={onFriend} />
+          </View>
         </Animated.View>
       )}
       {!me && !chosen && (
@@ -208,7 +212,7 @@ export function MapView({ map, user }: { map: TasteMap; user: User }) {
         </View>
       )}
       {me && !isSaid && (
-        <Animated.View entering={FadeIn} exiting={FadeOut} style={[styles.find, { bottom: chosen ? tall + 14 : bottom + 16 }]}>
+        <Animated.View entering={FadeIn} exiting={FadeOut} style={[styles.find, { left: inRoom.marginLeft + 16, bottom: chosen ? tall + 14 : bottom + 16 }]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Find me"
@@ -236,6 +240,6 @@ const styles = StyleSheet.create({
   head: { position: "absolute", top: 0, left: 0, right: 0 },
   said: { position: "absolute", top: 0, left: 0, right: 0, paddingBottom: 56 },
   none: { paddingHorizontal: 20 },
-  find: { position: "absolute", left: 16 },
+  find: { position: "absolute" },
   finds: { flexDirection: "row", alignItems: "center", gap: 9, height: 44, paddingLeft: 8, paddingRight: 18, borderRadius: 22, overflow: "hidden" },
 });

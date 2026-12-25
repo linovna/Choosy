@@ -5,8 +5,9 @@ import { useDebounced } from "@choosy/shared/use-debounced";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import kept from "expo-sqlite/kv-store";
 import { use, useMemo, useState } from "react";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
+import { useRoom } from "@/design/room";
 import { Button } from "@/design/button";
 import { GlassButtons } from "@/design/glass";
 import { Icon } from "@/design/icon";
@@ -32,7 +33,7 @@ export function Music() {
   const asked = useQuery(playlistsQuery);
   const { data: playlists, refetch, isRefetching } = asked;
   const openPage = use(OpenPage);
-  const { width } = useWindowDimensions();
+  const width = useRoom();
   const [shown, setShown] = useState<Shown>({ order: "last", kind: null, step: null });
   const [inCovers, setInCovers] = useState(() => kept.getItemSync(VIEW) === "covers");
   /** What is typed; null when the search is closed. */

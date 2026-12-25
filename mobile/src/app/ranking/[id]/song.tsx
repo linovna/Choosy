@@ -8,6 +8,7 @@ import { ask } from "@/design/ask";
 import { Bars } from "@/design/bars";
 import { Cover } from "@/design/cover";
 import { Deed } from "@/design/deed";
+import { Missing } from "@/design/missing";
 import { say } from "@/design/message";
 import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
@@ -20,8 +21,10 @@ export default function Song() {
   const params = useLocalSearchParams<"/ranking/[id]/song">();
   const [id, trackId] = [Number(params.id), Number(params.track)];
   const router = useRouter();
-  const { data: playlist } = usePlaylist(id);
-  const { data: tracks } = useQuery(tracksQuery(id));
+  const mine = usePlaylist(id);
+  const playlist = mine.data;
+  const songs = useQuery(tracksQuery(id));
+  const tracks = songs.data;
   const status = usePreviewStatus(trackId);
   const remove = usePlaylistMutation(
     () => api.removeTrack(id, trackId),
@@ -29,7 +32,7 @@ export default function Song() {
   );
   const at = tracks?.findIndex((t) => t.track.track_id === trackId) ?? -1;
   const row = tracks?.[at];
-  if (!row || !playlist || !tracks) return null;
+  if (!row || !playlist || !tracks) return <Missing of={tracks ? [mine] : [mine, songs]} none="This song is not in the ranking any more" />;
   const { track, matches_played, wins, draws, tie_group } = row;
   // Next to it in the ranking, and not told apart yet.
   const rival = tie_group === null ? undefined : [tracks[at - 1], tracks[at + 1]].find((t) => t?.tie_group === tie_group && t.matches_played > 0);

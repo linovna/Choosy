@@ -92,7 +92,7 @@ describe("duel", () => {
       "GET /matchups/next": () => (round++, { playlist_id: 1, track_a: contender(round * 10 + 1), track_b: contender(round * 10 + 2) }),
       "POST /matchups/result": () => {
         rounds = 5;
-        return { comparison_id: round, result: "A", rating_a_before: 800, rating_b_before: 800, rating_a_after: 832, rating_b_after: 768, nb_comparisons: 9, placement_progress: 1, nb_rounds: 5, next: null };
+        return { comparison_id: round, result: "A", rating_a_before: 800, rating_b_before: 800, rating_a_after: 832, rating_b_after: 768, nb_comparisons: 9, placement_progress: 1, nb_rounds: 5, record_progress: 0, next: null };
       },
     });
     renderApp("/playlists/1/duel");
@@ -236,7 +236,7 @@ describe("duel", () => {
       return answer;
     };
     const pair = () => ({ playlist_id: 1, track_a: contender(duels * 10 + 11), track_b: contender(duels * 10 + 12), dose_done: false });
-    const figures = () => ({ nb_comparisons: 7 + duels, placement_progress: 0.5 + duels / 10, nb_rounds: 1 });
+    const figures = () => ({ nb_comparisons: 7 + duels, placement_progress: 0.5 + duels / 10, nb_rounds: 1, record_progress: 0.5 + duels / 10 });
     const calls = fakeApi({
       ...base,
       "GET /playlists": () => [playlist(figures())],

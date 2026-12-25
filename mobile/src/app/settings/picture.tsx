@@ -4,7 +4,8 @@ import { useMe, useProfileMutation } from "@choosy/shared/queries";
 import { launchImageLibraryAsync } from "expo-image-picker";
 import { useRouter } from "expo-router";
 import { useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { useRoom } from "@/design/room";
 import { Button, LittleButton } from "@/design/button";
 import { Face } from "@/design/face";
 import { FormSheet } from "@/design/form-sheet";
@@ -24,7 +25,7 @@ const COLOURS = 6;
 /** Another drawing, or a photo. */
 function Draw({ me }: { me: User }) {
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const width = useRoom();
   const [design, setDesign] = useState(() => designOf(me));
   /** What is shown: the picture one has, a drawing being made, or a photo of the phone, already cut to a square. */
   const [chosen, setChosen] = useState<"none" | "drawing" | { photo: string }>("none");

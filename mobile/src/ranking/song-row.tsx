@@ -38,7 +38,7 @@ export const SongRow = memo(function SongRow({ row, place, up, color, isMixed, i
   const isFirst = place !== undefined && place !== null && place <= 3;
   const under = isMixed ? track.artist : isAhead ? "Far ahead of the others" : status === "error" ? "Cannot be heard for now" : undefined;
   return (
-    <View style={[styles.row, { minHeight: isMixed ? SONG.mixed : SONG.alone }, isLit && styles.lit]}>
+    <View style={[styles.row, { minHeight: isMixed ? SONG.mixed : SONG.alone }, isLit && styles.lit, !onMore && styles.alone]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={[place && `${place}.`, track.title, under, up !== undefined && comparedWith(up)].filter(Boolean).join(" ")}
@@ -104,6 +104,8 @@ function Moved({ up }: { up: number | null }): ReactNode {
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", paddingRight: 4 },
+  /** Without the three dots, which have their own margin. */
+  alone: { paddingRight: SIDE - 6 },
   lit: { backgroundColor: "rgba(255, 255, 255, 0.1)" },
   tune: { flex: 1, minWidth: 0, alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 5, paddingLeft: SIDE, paddingRight: 6 },
   compared: { gap: 10, paddingLeft: 13 },

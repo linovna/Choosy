@@ -1,10 +1,11 @@
 import { api, type User, type Visibility } from "@choosy/shared/api";
+import { CONTACT } from "@choosy/shared/contact";
 import { NETWORKS } from "@choosy/shared/networks";
 import { blockedQuery, meQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Linking, Pressable, StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { ask } from "@/design/ask";
 import { Button } from "@/design/button";
@@ -19,9 +20,15 @@ import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { useNotices } from "@/device/notices";
 import { signOut } from "@/device/sign-out";
+import { SITE } from "@/device/site";
 import { Over } from "@/pages/over";
 
 const WHO: Record<Visibility, string> = { public: "Everyone", friends: "Friends", private: "Nobody" };
+const SEEN: Record<Visibility, string> = {
+  public: "Your name, your favourites and your rankings, except those you hide.",
+  friends: "Your friends see your favourites and your rankings, except those you hide. On the map of tastes, the others see a dot without a name.",
+  private: "Even your friends only see your name. On the map of tastes, you are a dot without a name.",
+};
 const next = <Icon name="next" size={20} color={colors.quiet} />;
 
 export default function Settings() {
@@ -70,6 +77,8 @@ export default function Settings() {
       )}
       <View style={styles.part}>
         <Row title="How it works" detail="Where the ratings and the records come from" after={next} onPress={() => router.push("/how-it-works")} />
+        <Row title="Privacy" detail="What Choosy keeps, and for how long" after={next} onPress={() => void Linking.openURL(`${SITE}/privacy`)} />
+        {CONTACT !== "" && <Row title="Write to us" detail={CONTACT} after={next} onPress={() => void Linking.openURL(`mailto:${CONTACT}`)} />}
       </View>
       <View style={styles.end}>
         <Button title="Sign out" kind="calm" onPress={leave} />
@@ -112,11 +121,13 @@ function Privacy({ me }: { me: User }) {
     <>
       <Halves among={WHO} value={me.visibility} onChange={(visibility) => save.mutate({ visibility })} />
       <Words kind="small" quiet style={styles.said}>
-        {me.visibility === "public" ? "Your name, your favourites and your rankings, except those you hide." : "You still count on the map of tastes, as a dot without a name."}
+        {SEEN[me.visibility]}
       </Words>
-      <View style={styles.suggested}>
-        <OnOff title="Suggest me to other people" value={me.is_suggested} onChange={(is_suggested) => save.mutate({ is_suggested })} />
-      </View>
+      {me.visibility !== "private" && (
+        <View style={styles.suggested}>
+          <OnOff title="Suggest me to other people" value={me.is_suggested} onChange={(is_suggested) => save.mutate({ is_suggested })} />
+        </View>
+      )}
     </>
   );
 }

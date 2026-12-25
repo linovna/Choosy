@@ -3,8 +3,9 @@ import { tasteMapQuery } from "@choosy/shared/queries";
 import { rarityVerdict } from "@choosy/shared/rarity";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
+import { useRoom } from "@/design/room";
 import { Face } from "@/design/face";
 import { colors } from "@/design/theme";
 import { Words } from "@/design/words";
@@ -24,7 +25,7 @@ const LIGHTS = [
 /** The way to the map of tastes, and what it says of me. */
 export function MapCard({ me }: { me: User }) {
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const width = useRoom();
   const { data: map } = useQuery(tasteMapQuery);
   if (!map || map.crowd.length === 0) return null;
   const says = map.me ? rarityVerdict(map.me.rarity) : "Where everyone’s taste is, and soon yours";

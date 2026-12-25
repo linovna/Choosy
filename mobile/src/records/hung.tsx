@@ -1,7 +1,8 @@
 import type { ProfilePlaylist } from "@choosy/shared/api";
 import { recordOf } from "@choosy/shared/ranking";
 import { skinOf } from "@choosy/shared/trophies/skins";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { useRoom } from "@/design/room";
 import { Cover } from "@/design/cover";
 import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
@@ -10,7 +11,7 @@ import { Record } from "@/records/record";
 
 const GAP = 10;
 
-export type Ranked = Pick<ProfilePlaylist, "playlist_id" | "title" | "picture_med" | "picture_big" | "record_skin" | "placement_progress" | "nb_rounds" | "nb_comparisons">;
+export type Ranked = Pick<ProfilePlaylist, "playlist_id" | "title" | "picture_med" | "picture_big" | "record_skin" | "nb_rounds" | "record_progress" | "nb_comparisons">;
 
 const RAREST_FIRST = ["diamond", "platinum", "gold"];
 const rankOf = (ranked: Ranked) => RAREST_FIRST.indexOf(recordOf(ranked).record ?? "");
@@ -20,7 +21,7 @@ export const recordsAmong = <T extends Ranked>(all: T[]): T[] =>
 
 /** Records, each hung on its cover, three in a row: the skin says what was won, the cover on what. `skin`: the one their owner wears. */
 export function Wall({ all, skin, onOpen }: { all: Ranked[]; skin: string | null | undefined; onOpen: (ranked: Ranked) => void }) {
-  const { width } = useWindowDimensions();
+  const width = useRoom();
   const size = Math.floor((width - 2 * SIDE - 2 * GAP) / 3);
   return (
     <View style={styles.wall}>

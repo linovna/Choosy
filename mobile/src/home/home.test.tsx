@@ -16,7 +16,7 @@ jest.mock("@/design/held", () => ({ Held: ({ children }: { children: unknown }) 
 
 const lina = { user_id: 2, username: "Lina", avatar_url: null, avatar_design: null, code: "lina", record_skin: null };
 const album = (playlist_id: number, over: Partial<Playlist> = {}) =>
-  ({ playlist_id, deezer_id: playlist_id, kind: "album", title: `Album ${playlist_id}`, artist: "Someone", role: "owner", nb_members: 0, nb_tracks: 10, nb_comparisons: 0, placement_progress: 0, nb_rounds: 0, last_duel_at: null, picture_med: null, picture_big: null, ...over }) as unknown as Playlist;
+  ({ playlist_id, deezer_id: playlist_id, kind: "album", title: `Album ${playlist_id}`, artist: "Someone", role: "owner", nb_members: 0, nb_tracks: 10, nb_comparisons: 0, placement_progress: 0, nb_rounds: 0, record_progress: 0, last_duel_at: null, picture_med: null, picture_big: null, ...over }) as unknown as Playlist;
 
 beforeEach(() => {
   session.set("a-token");
@@ -35,7 +35,7 @@ test("what is under way comes first, and what friends ranked leads to theirs nex
   jest.spyOn(api, "friendActivityInMine").mockResolvedValue([{ kind: "album", deezer_id: 1, title: "Album 1", artist: "Someone", picture_med: null, picture_big: null, playlist_id: 9, friends: [lina], nb_friends: 1, compatibility: 0.834 }]);
   await inApp(<Home />);
   await waitFor(() => expect(screen.getByText("Lina ranked Album 1")).toBeOnTheScreen());
-  expect(screen.getByText("83% like you")).toBeOnTheScreen();
+  expect(screen.getByText("83% alike on it")).toBeOnTheScreen();
   await waitFor(() => expect(screen.getByText("Lina ranked it")).toBeOnTheScreen());
   // The closest to its record.
   expect(screen.getByText(`${duelsLeft(near)} duels to gold`)).toBeOnTheScreen();

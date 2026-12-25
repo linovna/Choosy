@@ -21,7 +21,7 @@ jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useLocalSearchPar
 
 const song = (track_id: number) => ({ track: { track_id, title: `Song ${track_id}`, artist: "Someone", preview_url: "https://p.test", cover: null }, elo_rating: 1000, matches_played: 1 }) as unknown as RankedTrack;
 const pair = (a: number, b: number) => ({ track_a: song(a), track_b: song(b) }) as unknown as Pair;
-const ALBUM = { playlist_id: 7, title: "An album", kind: "album", nb_tracks: 8, nb_comparisons: 4, placement_progress: 0.2, nb_rounds: 0, picture_med: null } as unknown as Playlist;
+const ALBUM = { playlist_id: 7, title: "An album", kind: "album", nb_tracks: 8, nb_comparisons: 4, placement_progress: 0.2, nb_rounds: 0, record_progress: 0.2, picture_med: null } as unknown as Playlist;
 
 const sent = jest.spyOn(api, "submitResult");
 beforeEach(() => {
@@ -35,7 +35,7 @@ beforeEach(() => {
     count++;
     return { ...pair(count * 2 - 1, count * 2), playlist_id: id, dose_done: count === 3 };
   });
-  sent.mockReset().mockResolvedValue({ comparison_id: 1, result: "A", nb_comparisons: 5, placement_progress: 0.25, nb_rounds: 0, next: null } as unknown as MatchupResult);
+  sent.mockReset().mockResolvedValue({ comparison_id: 1, result: "A", nb_comparisons: 5, placement_progress: 0.25, nb_rounds: 0, record_progress: 0.25, next: null } as unknown as MatchupResult);
 });
 
 const choose = (title: string, how: "choose" | "strong") => fireEvent(screen.getByRole("button", { name: title }), "accessibilityAction", { nativeEvent: { actionName: how } });

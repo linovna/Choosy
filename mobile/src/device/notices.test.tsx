@@ -8,7 +8,7 @@ import { inApp } from "@/test/in-app";
 
 jest.mock("@/device/player", () => ({ player: { stop: jest.fn() } }));
 const mockPush = jest.fn();
-jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush, canDismiss: () => false }) }));
 
 beforeEach(() => {
   jest.spyOn(api, "me").mockResolvedValue({ user_id: 1, is_guest: false } as never);

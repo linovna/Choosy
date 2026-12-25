@@ -15,7 +15,7 @@ import { FirstLine } from "@/first/first-line";
 /** The very first screen: a duel, before a word is said of what the app is. */
 export default function First() {
   const router = useRouter();
-  const { bottom } = useSafeAreaInsets();
+  const { bottom, left, right } = useSafeAreaInsets();
   const { size, top } = useCardSize();
   const [line, setLine] = useState(() => new FirstLine());
   const { duel } = useLine(line);
@@ -35,8 +35,9 @@ export default function First() {
   return (
     <View style={styles.all}>
       <Haze url={duel?.track_a.track.cover_url} />
+      <View pointerEvents="box-none" style={[styles.free, { left, right }]}>
       <View style={[styles.question, { height: top - 20 }]}>
-        <Words kind="title" style={styles.title}>
+        <Words kind="title" numberOfLines={1} adjustsFontSizeToFit style={styles.title}>
           Which one do you prefer?
         </Words>
       </View>
@@ -61,6 +62,7 @@ export default function First() {
           Already on Choosy? <Words kind="strong">Sign in</Words>
         </Words>
       </Pressable>
+      </View>
     </View>
   );
 }
@@ -69,6 +71,7 @@ const styles = StyleSheet.create({
   all: { flex: 1, backgroundColor: colors.page },
   question: { justifyContent: "flex-end", paddingHorizontal: SIDE },
   title: { textAlign: "center", fontSize: 32, lineHeight: 36 },
+  free: { position: "absolute", top: 0, bottom: 0 },
   deck: { position: "absolute", left: "50%" },
   how: { position: "absolute", left: SIDE, right: SIDE, textAlign: "center" },
   known: { position: "absolute", alignSelf: "center", minHeight: 48, paddingHorizontal: 20, justifyContent: "center" },

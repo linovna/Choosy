@@ -14,6 +14,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Messages } from "@/design/message";
 import { SHEET } from "@/design/sheet";
 import { colors } from "@/design/theme";
+import { Update } from "@/design/update";
 import { Notices } from "@/device/notices";
 import { persistence, queries } from "@/device/queries";
 
@@ -91,6 +92,7 @@ export default function Layout() {
           </Stack>
           <Notices />
           <Messages />
+          <Update />
         </ThemeProvider>
       </PersistQueryClientProvider>
     </GestureHandlerRootView>

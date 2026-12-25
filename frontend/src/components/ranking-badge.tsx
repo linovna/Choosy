@@ -119,7 +119,7 @@ export function RecordDisc({ record, skin, ranking, cover, arrives, delay = 0, c
 }
 
 interface RankingBadgeProps {
-  playlist: Pick<Playlist, "placement_progress" | "nb_rounds"> & Partial<Pick<Playlist, "playlist_id" | "picture_med" | "record_skin">>;
+  playlist: Pick<Playlist, "nb_rounds" | "record_progress"> & Partial<Pick<Playlist, "playlist_id" | "picture_med" | "record_skin">>;
   /** Instead of the one worn here. The one chosen for this ranking comes first. */
   skin?: string | null;
   /** On the page of the ranking: its ring is thicker. */

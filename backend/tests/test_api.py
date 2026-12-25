@@ -733,7 +733,9 @@ def test_an_answer_comes_back_with_the_next_duel(client, auth, playlist_id):
         played += 1
         page = client.get(f"{API}/playlists/{playlist_id}", headers=auth).json()
         assert res.json()["nb_comparisons"] == played
-        assert all(res.json()[figure] == page[figure] for figure in ("placement_progress", "nb_rounds"))
+        assert all(
+            res.json()[figure] == page[figure] for figure in ("placement_progress", "nb_rounds", "record_progress")
+        )
         pair = res.json()["next"]
         shown = ranking(client, auth, playlist_id)
         for side in ("track_a", "track_b"):

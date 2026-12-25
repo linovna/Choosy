@@ -1,8 +1,9 @@
 import type { ReactElement } from "react";
 import { memo, useCallback, useMemo, useState } from "react";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { ZoomIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useInRoom, useRoom } from "@/design/room";
 import { Button } from "@/design/button";
 import { Cover } from "@/design/cover";
 import { Foot, FOOT } from "@/design/foot";
@@ -37,7 +38,8 @@ interface PickWallProps {
 
 /** Covers to touch, then one button that adds them all and starts. What is picked stays so while the wall shows something else. */
 export function PickWall({ items, most, hasNames = false, header, footer, empty }: PickWallProps) {
-  const { width } = useWindowDimensions();
+  const width = useRoom();
+  const inRoom = useInRoom();
   const { bottom } = useSafeAreaInsets();
   const [picks, setPicks] = useState<Pickable[]>([]);
   const start = useStartWith();
@@ -75,7 +77,7 @@ export function PickWall({ items, most, hasNames = false, header, footer, empty 
         showsVerticalScrollIndicator={false}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: FOOT + bottom }}
+        contentContainerStyle={[inRoom, { paddingBottom: FOOT + bottom }]}
       />
       {picks.length > 0 && (
         <Foot>

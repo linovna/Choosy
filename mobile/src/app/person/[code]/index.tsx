@@ -7,9 +7,10 @@ import { skinOf } from "@choosy/shared/trophies/skins";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo } from "react";
-import { ActivityIndicator, Linking, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useInRoom, useRoom } from "@/design/room";
 import { ask } from "@/design/ask";
 import { Bars } from "@/design/bars";
 import { Cover } from "@/design/cover";
@@ -44,7 +45,8 @@ const BADGE = 30;
 export default function PersonPage() {
   const { code } = useLocalSearchParams<"/person/[code]">();
   const { top, bottom } = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const width = useRoom();
+  const inRoom = useInRoom();
   const { data: me } = useMe();
   const asked = useQuery(profileQuery(code));
   const found = asked.data;
@@ -71,7 +73,7 @@ export default function PersonPage() {
         columnWrapperStyle={styles.line}
         onScroll={onScroll}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: top + OVER_HEAD, paddingBottom: bottom + 24 }}
+        contentContainerStyle={[inRoom, { paddingTop: top + OVER_HEAD, paddingBottom: bottom + 24 }]}
         ListHeaderComponent={
           <>
             <View style={styles.who}>

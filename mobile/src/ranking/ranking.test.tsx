@@ -17,7 +17,7 @@ jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useLocalSearchPar
 const song = (track_id: number, matches_played: number, more = {}) =>
   ({ track: { track_id, title: `Song ${track_id}`, artist: "Someone", preview_url: null, cover_url: null }, position: track_id, elo_rating: 1000 - track_id, matches_played, wins: 2, draws: 0, tie_group: null, one_in: null, ...more }) as unknown as RankedTrack;
 const ALBUM = {
-  playlist_id: 7, deezer_id: 70, title: "An album", artist: "Someone", kind: "album", role: "owner", nb_tracks: 3, nb_members: 0, nb_comparisons: 4, placement_progress: 0.4, nb_rounds: 0, picture_med: null, picture_big: null,
+  playlist_id: 7, deezer_id: 70, title: "An album", artist: "Someone", kind: "album", role: "owner", nb_tracks: 3, nb_members: 0, nb_comparisons: 4, placement_progress: 0.4, nb_rounds: 0, record_progress: 0.4, picture_med: null, picture_big: null,
 } as unknown as Playlist;
 
 const show = async (playlist: Partial<Playlist>, tracks: RankedTrack[], what = <Ranking />) => {

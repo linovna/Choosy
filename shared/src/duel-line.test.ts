@@ -9,7 +9,7 @@ connect({ site: "", token: { read: () => "me", write: () => undefined, erase: ()
 
 const song = (track_id: number) => ({ track: { track_id, title: `Song ${track_id}`, artist: "", cover_url: null, preview_url: "https://sound" }, elo_rating: 800, matches_played: 3 }) as unknown as Matchup["track_a"];
 const matchup = (a: number, b: number, dose_done = false): Matchup => ({ playlist_id: 7, track_a: song(a), track_b: song(b), dose_done });
-const playlist = { playlist_id: 7, nb_tracks: 12, nb_comparisons: 10, placement_progress: 0.5, nb_rounds: 0 } as Playlist;
+const playlist = { playlist_id: 7, nb_tracks: 12, nb_comparisons: 10, placement_progress: 0.5, nb_rounds: 0, record_progress: 0.5 } as Playlist;
 
 /** What the server knows, and how it answers. */
 function setUp(line: Matchup[] = Array.from({ length: 20 }, (_, i) => matchup(2 * i + 1, 2 * i + 2))) {
@@ -28,7 +28,7 @@ function setUp(line: Matchup[] = Array.from({ length: 20 }, (_, i) => matchup(2 
   const undo = vi.spyOn(api, "undoResult").mockResolvedValue({ ok: true });
   const result = (comparison_id: number, verdict: MatchupResult["result"]): MatchupResult => ({
     comparison_id, result: verdict, rating_a_before: 800, rating_b_before: 800, rating_a_after: 840, rating_b_after: 760,
-    nb_comparisons: 11, placement_progress: 0.6, nb_rounds: 0, move: null, next: left.shift() ?? null,
+    nb_comparisons: 11, placement_progress: 0.6, nb_rounds: 0, record_progress: 0.6, move: null, next: left.shift() ?? null,
   });
 
   const client = new QueryClient();
@@ -81,7 +81,7 @@ test("a choice waits for nothing, and its answer tells which duels are on the de
   expect(saved).toHaveLength(1);
   expect(saved[0]).toMatchObject({ playlist_id: 7, track_a_id: 1, track_b_id: 2, result: "A", waiting: ["3-4", "5-6"] });
 
-  arrive({ comparison_id: 1, result: "A", rating_a_before: 800, rating_b_before: 800, rating_a_after: 840, rating_b_after: 760, nb_comparisons: 11, placement_progress: 0.6, nb_rounds: 0, move: null, next: null });
+  arrive({ comparison_id: 1, result: "A", rating_a_before: 800, rating_b_before: 800, rating_a_after: 840, rating_b_after: 760, nb_comparisons: 11, placement_progress: 0.6, nb_rounds: 0, record_progress: 0.6, move: null, next: null });
   await settle();
   expect(saved[1]).toMatchObject({ track_a_id: 3, result: "B", waiting: ["5-6"] });
   expect(saved[0]!.key).not.toBe(saved[1]!.key);
@@ -186,7 +186,7 @@ test("the pause comes before its duel, and one may go on", async () => {
 
 test("a record is told once, and not again for the same duel", async () => {
   const { it, submit, result } = setUp();
-  submit.mockImplementationOnce(async (body) => ({ ...result(1, body.result), placement_progress: 1, nb_rounds: 5 }));
+  submit.mockImplementationOnce(async (body) => ({ ...result(1, body.result), placement_progress: 1, nb_rounds: 5, record_progress: 0 }));
   it.open();
   await settle();
   it.decide("A");

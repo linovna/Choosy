@@ -375,7 +375,7 @@ describe("profile", () => {
         relation: "friends",
         compatibility: { score: 0.728, is_sure: true, nb_tracks: 20, both_love: [song(1, 2, 1)], disagreements: [song(2, 1, -1)] },
         nb_playlists: 1,
-        playlists: [card(1, { title: "Road trip", placement_progress: 0.5, podium: [track(3)] })],
+        playlists: [card(1, { title: "Road trip", placement_progress: 0.5, record_progress: 0.5, podium: [track(3)] })],
       }),
     );
     const compatibility = within(await screen.findByRole("region", { name: "Compatibility" }));

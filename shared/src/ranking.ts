@@ -36,22 +36,20 @@ export const RECORDS: { name: RecordName; rounds: number }[] = [
 
 export const RECORD_NAMES = RECORDS.map((r) => r.name);
 
+type Progress = Pick<Playlist, "nb_rounds" | "record_progress">;
+
 /** The record a ranking has, the next one, and how far it is from it, 0 to 1. */
-export function recordOf({ placement_progress, nb_rounds }: Pick<Playlist, "placement_progress" | "nb_rounds">) {
+export function recordOf({ nb_rounds, record_progress }: Progress) {
   const reached = RECORDS.filter((r) => nb_rounds >= r.rounds).length;
-  const record = RECORDS[reached - 1];
-  const next = RECORDS[reached];
-  // Up to the first one, each duel counts. Then one step per round: a duel more for every track.
-  const progress = !record ? placement_progress : next ? (nb_rounds - record.rounds) / (next.rounds - record.rounds) : 1;
-  return { record: record?.name, next, progress };
+  return { record: RECORDS[reached - 1]?.name, next: RECORDS[reached], progress: record_progress };
 }
 
 /** About how many duels are left before the next record: a duel counts for two tracks. 0 with the last one. */
-export function duelsLeft(playlist: Pick<Playlist, "placement_progress" | "nb_rounds" | "nb_tracks">) {
-  const { record, next } = recordOf(playlist);
+export function duelsLeft(playlist: Progress & Pick<Playlist, "nb_tracks">) {
+  const { next, progress } = recordOf(playlist);
   if (!next) return 0;
-  const perTrack = record ? next.rounds - playlist.nb_rounds : (1 - playlist.placement_progress) * next.rounds;
-  return Math.max(1, Math.round((perTrack * playlist.nb_tracks) / 2));
+  const since = RECORDS[RECORDS.indexOf(next) - 1]?.rounds ?? 0;
+  return Math.max(1, Math.round(((1 - progress) * (next.rounds - since) * playlist.nb_tracks) / 2));
 }
 
 /** The server does not count further: beyond, the figure would mean nothing. */

@@ -11,15 +11,14 @@ test.each([
   [1, 9, "gold record"],
   [1, 10, "platinum record"],
   [1, 20, "diamond record"],
-])("a ranking at %d with %d rounds reads %s", (placement_progress, nb_rounds, name) => {
-  render(<RankingBadge playlist={{ placement_progress, nb_rounds }} />);
+])("a ranking at %d with %d rounds reads %s", (record_progress, nb_rounds, name) => {
+  render(<RankingBadge playlist={{ record_progress, nb_rounds }} />);
   expect(screen.getByRole("img", { name })).toBeInTheDocument();
 });
 
-test("the way to the next record starts again from zero", () => {
-  expect(recordOf({ placement_progress: 1, nb_rounds: 5 }).progress).toBe(0);
-  expect(recordOf({ placement_progress: 1, nb_rounds: 15 })).toMatchObject({ record: "platinum", next: { name: "diamond" }, progress: 0.5 });
-  expect(recordOf({ placement_progress: 1, nb_rounds: 31 })).toMatchObject({ record: "diamond", next: undefined });
+test("a record, the next one, and the way to it", () => {
+  expect(recordOf({ nb_rounds: 15, record_progress: 0.5 })).toMatchObject({ record: "platinum", next: { name: "diamond" }, progress: 0.5 });
+  expect(recordOf({ nb_rounds: 31, record_progress: 1 })).toMatchObject({ record: "diamond", next: undefined });
 });
 
 test("the shelf shows the best first, as a pile then with their number, and nothing without a record", () => {
@@ -33,12 +32,12 @@ test("the shelf shows the best first, as a pile then with their number, and noth
 });
 
 test("a ring and its figure before gold, then the record; the ring goes with the last one", () => {
-  const { container, rerender } = render(<RankingBadge playlist={{ placement_progress: 0.4, nb_rounds: 0 }} />);
+  const { container, rerender } = render(<RankingBadge playlist={{ nb_rounds: 0, record_progress: 0.4 }} />);
   expect(screen.getByText("40")).toBeInTheDocument();
-  rerender(<RankingBadge playlist={{ placement_progress: 1, nb_rounds: 5 }} />);
+  rerender(<RankingBadge playlist={{ nb_rounds: 5, record_progress: 0 }} />);
   expect(screen.queryByText("40")).not.toBeInTheDocument();
   expect(container.querySelector(".record-gold")).toBeInTheDocument();
   expect(container.querySelector("circle")).toBeInTheDocument();
-  rerender(<RankingBadge playlist={{ placement_progress: 1, nb_rounds: 20 }} />);
+  rerender(<RankingBadge playlist={{ nb_rounds: 20, record_progress: 1 }} />);
   expect(container.querySelector("circle")).not.toBeInTheDocument();
 });

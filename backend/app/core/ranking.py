@@ -21,6 +21,17 @@ def record_of(nb_rounds: int) -> str | None:
     return next((record for record, rounds in RECORDS.items() if nb_rounds >= rounds), None)
 
 
+def record_progress(duels: list[int]) -> float:
+    """How far a ranking is from its last record to the next one, 0 to 1, from the duels of each of its tracks: each
+    duel counts, up to what the next record asks of its track. 1 with the best record."""
+    least = min(duels, default=0)
+    since = RECORDS.get(record_of(least) or "", 0)
+    until = min((rounds for rounds in RECORDS.values() if rounds > least), default=None)
+    if not duels:
+        return 0.0
+    return 1.0 if until is None else sum(min(n, until) - since for n in duels) / ((until - since) * len(duels))
+
+
 # Two comparisons per track on average: before that, the first places are mostly luck.
 PODIUM_FROM = 0.4
 

@@ -71,6 +71,7 @@ class AfterAnswer:
     nb_comparisons: int | None = None
     placement_progress: float | None = None
     nb_rounds: int | None = None
+    record_progress: float | None = None
     next_duel: NextDuel | None = None
     # Those of the `Move` and of the next duel, by id.
     moved_tracks: dict[int, Track] | None = None
@@ -225,9 +226,9 @@ class MatchupService:
         """
         try:
             figures = db.execute(
-                select(Playlist.nb_comparisons, Playlist.placement_progress, Playlist.nb_rounds).where(
-                    Playlist.playlist_id == playlist_id
-                )
+                select(
+                    Playlist.nb_comparisons, Playlist.placement_progress, Playlist.nb_rounds, Playlist.record_progress
+                ).where(Playlist.playlist_id == playlist_id)
             ).one()
             candidates = self._candidates(db, playlist_id=playlist_id)
             moved = [p.track_id for p in move.around] if move else []

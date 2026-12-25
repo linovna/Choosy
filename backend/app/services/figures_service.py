@@ -15,7 +15,7 @@ from collections.abc import Collection, Iterable
 from sqlalchemy import ColumnElement, Float, ScalarSelect, case, cast, func, select, update
 from sqlalchemy.orm import Session
 
-from app.core.ranking import PLACEMENT_MATCH_THRESHOLD, PODIUM_FROM
+from app.core.ranking import PLACEMENT_MATCH_THRESHOLD, PODIUM_FROM, RECORDS, record_progress
 from app.models.album import Album
 from app.models.app_user import AppUser
 from app.models.playlist import Playlist
@@ -35,6 +35,7 @@ def duels_played(db: Session, playlist: Playlist, tracks: Iterable[PlaylistTrack
     placed = sum(min(played, PLACEMENT_MATCH_THRESHOLD) for played in shown)
     playlist.placement_progress = placed / (PLACEMENT_MATCH_THRESHOLD * len(shown)) if shown else 0.0
     playlist.nb_rounds = min(shown, default=0)
+    playlist.record_progress = record_progress(shown)
     # Only what crosses the line can change who counts: most duels stop here.
     if (before >= PODIUM_FROM) != (playlist.placement_progress >= PODIUM_FROM):
         recount(db, Playlist.playlist_id == playlist.playlist_id)
@@ -63,7 +64,18 @@ def computed_figures() -> dict[str, ScalarSelect]:
             func.coalesce(func.avg(cast(settled, Float)) / PLACEMENT_MATCH_THRESHOLD, 0.0), shown
         ),
         "nb_rounds": over_tracks(func.coalesce(func.min(played), 0), shown),
+        "record_progress": over_tracks(func.coalesce(_record_progress(played), 0.0), shown),
     }
+
+
+def _record_progress(played: ColumnElement[int]) -> ColumnElement[float]:
+    """`record_progress`, over the tracks of a ranking."""
+    since, steps = 0, []
+    for until in sorted(RECORDS.values()):
+        share = func.avg(cast(case((played >= until, until), else_=played) - since, Float)) / (until - since)
+        steps.append((func.min(played) < until, share))
+        since = until
+    return case(*steps, (func.min(played) >= since, 1.0))
 
 
 def should_count() -> ColumnElement[bool]:
