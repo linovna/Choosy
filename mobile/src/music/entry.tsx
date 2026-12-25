@@ -49,7 +49,7 @@ export const Entry = memo(function Entry({ playlist, song }: { playlist: Playlis
           title={playlist.title}
           detail={song ? (song.place ? `${song.title}, ${nth(song.place)}` : `With ${song.title}`) : saidOf(playlist)}
           under={!song && playlist.nb_comparisons > 0 && <Bar record={record} done={Math.max(0.03, progress)} width={128} />}
-          after={record && <Record record={record} skin={skinOf(playlist.record_skin ?? me?.record_skin)} ranking={playlist.playlist_id} size={34} />}
+          after={record && <Record record={record} skin={skinOf(playlist.record_skin ?? me?.record_skin)} ranking={playlist.playlist_id} size={29} />}
           state={stateOf(playlist)}
         />
       </Held>
