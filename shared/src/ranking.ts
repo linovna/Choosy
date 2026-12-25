@@ -9,6 +9,24 @@ export const PODIUM_FROM = 0.4;
 export const placementOf = (tracks: RankedTrack[]) =>
   tracks.reduce((sum, t) => sum + Math.min(t.matches_played, PLACEMENT_MATCHES), 0) / Math.max(1, tracks.length * PLACEMENT_MATCHES);
 
+/** Where a track is in another ranking, and how many places higher it is in this one: below zero, it is lower. */
+export interface Move {
+  place: number;
+  up: number;
+}
+
+/** From one ranking of the same music to another, by track id. Nothing for a track that one of them has not ranked yet. */
+export function movesFrom(other: RankedTrack[], here: RankedTrack[]): Map<number, Move> {
+  const placesIn = (tracks: RankedTrack[]) => new Map(tracks.flatMap((t, i) => (t.matches_played > 0 ? [[t.track.track_id, i + 1] as const] : [])));
+  const places = placesIn(other);
+  return new Map(
+    [...placesIn(here)].flatMap(([id, at]) => {
+      const place = places.get(id);
+      return place === undefined ? [] : [[id, { place, up: place - at }] as const];
+    }),
+  );
+}
+
 /** Duels that every track must have played to earn each record, as on the server. */
 export const RECORDS: { name: RecordName; rounds: number }[] = [
   { name: "gold", rounds: PLACEMENT_MATCHES },

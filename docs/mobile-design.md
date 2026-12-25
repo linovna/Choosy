@@ -196,6 +196,8 @@ and the button to send stay at the bottom, under the thumb.
 
 - **Whose ranking it is**, as a face each: mine, everyone's, then the friends who rank it, the closest taste first. A touch changes the order, and each song goes to its new place. On the ranking of someone else, the end of each line says where I put the song. A
   friend whose answer I have not seen yet has a purple ring, and opens the reveal instead. A ranking made with friends has the same row, which starts with "Together".
+- **Compare**, in a word beside the title. A second row of faces, smaller, says with whom: me first. Under each rank, an arrow says how many places the song is above or below where the other one has it, as in the charts. Touching above the face it is compared with turns
+  it around. The list, the chart and the song one hears stay as they were.
 - **The songs**: rows of one size, whatever the place, since the order says enough, and the numbers of the first three are only bolder. A playlist shows the cover and the artist of each song; an album, whose songs share one cover, only their titles. No other column. A favourite that stands out
   says "Far ahead of the others" under its name. The songs that no duel has met yet are at the end, without a number.
 - **The three dots of a song**: the place each of us gives it, the duels it won, and whether it is too close to another to be sure. The site joins the [tied songs](ranking-rules.md#tied-for-now) with a bracket; here it is a sentence, since the sign had to be explained.
@@ -245,17 +247,20 @@ alive behind. The words about niche and mainstream come first, on their own, as 
 
 **My skins.** What I wear, large, at the top: the gold, the diamond and the platinum, with the name of the skin and the feat that earned it, ticked. Under it, all I have, four in a row: a touch wears one, at once, everywhere, and the records above change. Then "To find", the outline of each other skin and how to get it, from the easiest to the hardest, as [on the site](pages.md#collection): no count, no progress.
 
-- "A mix" comes first, and is what one starts with: a different skin on each record. The site only mixes them on the wall; here it is a choice, for all the app. To bring to the site too, or to drop, before it is built.
+- "One of each" comes first, and is what one starts with: a different skin on each record. The site only mixes them on the wall; here it is a choice, for all the app. To bring to the site too, or to drop, before it is built.
 - The records and the eyes are two halves of the same screen. The eyes still to find sleep.
 - One record can have its own skin: from the record in the hand, "Change its skin" lays them out under it, to try on. "Like the others" comes first.
 - In the app, the record in the hand turns with the finger, and the metal catches the light as the phone tilts.
+
+**The mix.** It is the first of the rings at the top of Home, made of my own covers: always at the same place, one touch, and it takes no room of its own. It is there from two rankings on. The duels start at once, each from another album, named under the title. The title opens the other kinds of mix, the same as [on
+the site](pages.md#mix). It ends on what it moved: how far each ranking is from its next record, and another mix.
 
 **The first minute.** Before there is anything to put on a home page, the app shows a duel between two songs that everyone knows: no welcome, no explanation, no account. After a few, it asks which albums one knows by heart, to touch, not to type. The
 account is only offered when there is something to keep.
 
 ## What stays on the site
 
-The formulas of the maths and their figures, sorting one's music by columns, comparing long lists side by side. The app has the short version, and a link.
+The formulas of the maths and their figures, sorting one's music by columns, reading long lists with all their columns. The app has the short version, and a link.
 
 ## To decide
 

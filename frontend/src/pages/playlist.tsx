@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { AlbumChart } from "@/components/album-chart";
 import { useShell } from "@/components/app-shell";
 import { CommonRanking } from "@/components/common-ranking";
+import { Moved, type Rival, useMine, useRival, useTogether } from "@/components/compare";
 import { Count } from "@/components/count";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { FriendFaces } from "@/components/friend-faces";
@@ -17,7 +18,7 @@ import { PlaylistMenu } from "@/components/playlist-menu";
 import { RatingHistoryChart } from "@/components/rating-history";
 import { ShareButton } from "@/components/share-button";
 import { RecordSkinDialog } from "@/components/record-skin-dialog";
-import { SharedRanking, useTogether } from "@/components/shared-ranking";
+import { SharedRanking } from "@/components/shared-ranking";
 import { RankCover } from "@/components/rank-cover";
 import { RANK_BUTTON, RankEyes } from "@/components/rank-button";
 import { COVER_NOTCH, NOTCH_BADGE, RankingBadge } from "@/components/ranking-badge";
@@ -29,7 +30,7 @@ import { Tab, Tabs } from "@/components/ui/tabs";
 import { Tooltip, TooltipLines } from "@/components/ui/tooltip";
 import { HiddenSign } from "@/components/visibility";
 import { Perch } from "@/components/visits";
-import { ComesIn, useMine, WhoseRanking } from "@/components/whose-ranking";
+import { ComesIn, WhoseRanking } from "@/components/whose-ranking";
 import { api, ApiError, type Playlist, type RankedTrack } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@/lib/cover-size";
@@ -39,7 +40,7 @@ import { authorOf } from "@/lib/kinds";
 import { usePlayingTrackId, usePreviewStatus } from "@/lib/player";
 import { usePreference } from "@/lib/preferences";
 import { albumQuery, historyQuery, keep, memberTracksQuery, tracksQuery, usePlaylist, usePlaylistMutation } from "@choosy/shared/queries";
-import { PLACEMENT_MATCHES, placementOf, PODIUM_FROM, rarityOf, recordOf } from "@choosy/shared/ranking";
+import { PLACEMENT_MATCHES, placementOf, PODIUM_FROM, rarityOf, recordOf, type Move, movesFrom } from "@choosy/shared/ranking";
 import { useStartRanking } from "@/lib/use-my-album";
 
 export function PlaylistPage() {
@@ -72,6 +73,7 @@ function Views({ playlist, tracks: all }: { playlist: Playlist; tracks: RankedTr
   const tracks = chosen ? own.data : all;
   const placement = chosen ? placementOf(own.data ?? []) : playlist.placement_progress;
   const by = chosen ? `?by=${chosen.user_id}` : "";
+  const { rival } = useRival(playlist);
   const client = useQueryClient();
   const [search, setSearch] = useState("");
   const [corner, setCorner] = useState<HTMLElement | null>(null);
@@ -127,8 +129,8 @@ function Views({ playlist, tracks: all }: { playlist: Playlist; tracks: RankedTr
         <EveryoneView albumId={deezerId} />
       ) : (
         <>
-          <Standout kind={kind} tracks={tracks} />
-          <TrackList playlist={playlist} tracks={tracks} search={search} hasPodium={hasPodium} canRemove={role === "owner" && !chosen} />
+          {rival ? rival.error && !rival.tracks && <ErrorState error={rival.error} onRetry={() => void rival.refetch()} /> : <Standout kind={kind} tracks={tracks} />}
+          <TrackList playlist={playlist} tracks={tracks} search={search} hasPodium={hasPodium} canRemove={role === "owner" && !chosen && !rival} rival={rival} />
         </>
       )}
     </>
@@ -289,6 +291,10 @@ const ROW = {
     "grid grid-cols-[max(1.75rem,var(--rank-width))_minmax(0,1fr)_auto_2rem] items-center gap-x-3 px-2 sm:grid-cols-[max(2rem,var(--rank-width))_minmax(0,1fr)_4.5rem_4rem_2rem] sm:gap-x-4 sm:px-3 xl:grid-cols-[max(2rem,var(--rank-width))_minmax(0,1fr)_max(5.5rem,var(--record-width))_4.5rem_4rem_2rem]",
 };
 
+/** The rank, and how far the track moved: beside it, or under it on a phone, where the titles need the room. */
+const WITH_MOVE = "grid items-center text-center sm:grid-cols-[minmax(0,1fr)_3.25rem]";
+const MOVE_WIDTH = "[--move-width:0.75rem] sm:[--move-width:3.75rem]";
+
 /** On a phone, the titles take the room of the button that removes a track, for those who have none. */
 const ROW_TO_READ = "max-sm:grid-cols-[max(1.75rem,var(--rank-width))_minmax(0,1fr)_auto]";
 
@@ -307,9 +313,11 @@ interface TrackListProps {
   /** The first three are sure enough to stand out. */
   hasPodium: boolean;
   canRemove: boolean;
+  /** Another ranking of the same tracks: each row says how far it is from its place there. */
+  rival: Rival | undefined;
 }
 
-function TrackList({ playlist, tracks, search, hasPodium, canRemove }: TrackListProps) {
+function TrackList({ playlist, tracks, search, hasPodium, canRemove, rival }: TrackListProps) {
   const needle = normalize(useDeferredValue(search));
   const [toRemove, setToRemove] = useState<RankedTrack | null>(null);
   const remove = usePlaylistMutation(
@@ -346,6 +354,7 @@ function TrackList({ playlist, tracks, search, hasPodium, canRemove }: TrackList
     [reset, setToRemove],
   );
 
+  const moves = rival?.tracks && movesFrom(rival.tracks, tracks);
   const ties = tiesOf(tracks);
   const rows = tracks
     .map((row, i) => ({
@@ -356,7 +365,7 @@ function TrackList({ playlist, tracks, search, hasPodium, canRemove }: TrackList
     .filter(({ row: { track } }) => !needle || normalize(`${track.title} ${track.artist} ${track.album}`).includes(needle));
 
   const columns = {
-    "--rank-width": figures(String(tracks.length).length),
+    "--rank-width": rival ? `calc(${figures(String(tracks.length).length)} + var(--move-width))` : figures(String(tracks.length).length),
     // The two " / " are about as wide as three figures.
     "--record-width": figures(tracks.reduce((longest, row) => Math.max(longest, record(row).length), 0) - 3),
   } as CSSProperties;
@@ -365,9 +374,12 @@ function TrackList({ playlist, tracks, search, hasPodium, canRemove }: TrackList
   const drawn = useDeferredValue(rows.length, FIRST_ROWS);
 
   return (
-    <section aria-label="Tracks" style={columns}>
+    <section aria-label="Tracks" className={MOVE_WIDTH} style={columns}>
       <div className={cn(ROW[playlist.kind], "border-b py-2 text-xs font-medium text-muted-foreground max-sm:hidden")} aria-hidden>
-        <span className="text-center">#</span>
+        <span className={cn("text-center", rival && WITH_MOVE)}>
+          <span>#</span>
+          {rival && <span data-tip={`Places above or below ${rival.whose} ranking`}>Moved</span>}
+        </span>
         <span>Track</span>
         {playlist.kind === "playlist" && <span className="max-xl:hidden">Album</span>}
         <span className="text-right max-xl:hidden" data-tip="Wins, draws, losses">
@@ -386,6 +398,8 @@ function TrackList({ playlist, tracks, search, hasPodium, canRemove }: TrackList
             {...place}
             onPodium={hasPodium && place.rank !== null && place.rank <= 3}
             onRemove={canRemove ? askRemoval : undefined}
+            whose={moves && rival?.whose}
+            move={moves?.get(row.track.track_id)}
           />
         ))}
       </ol>
@@ -420,10 +434,13 @@ interface TrackRowProps {
   tiedBelow: boolean;
   onPodium: boolean;
   onRemove?: (row: RankedTrack) => void;
+  /** Whose ranking it is compared with, and how far the track is from its place there. */
+  whose?: string;
+  move?: Move;
 }
 
 /** There may be hundreds: a search or a dialog does not draw them again. */
-const TrackRow = memo(function TrackRow({ kind, row, rank, tiedAbove, tiedBelow, onPodium, onRemove }: TrackRowProps) {
+const TrackRow = memo(function TrackRow({ kind, row, rank, tiedAbove, tiedBelow, onPodium, onRemove, whose, move }: TrackRowProps) {
   const { track } = row;
   const status = usePreviewStatus(track.track_id);
   const playing = status === "playing";
@@ -432,8 +449,11 @@ const TrackRow = memo(function TrackRow({ kind, row, rank, tiedAbove, tiedBelow,
     <li className="[contain-intrinsic-size:auto_3.75rem] [content-visibility:auto]">
       <div className={cn(ROW[kind], !onRemove && ROW_TO_READ, "group relative rounded-xl py-1.5 transition-colors hover:bg-foreground/5", status !== "idle" && "bg-foreground/5")}>
         <TieBracket tiedAbove={tiedAbove} tiedBelow={tiedBelow} />
-        <span className={cn("flex items-center justify-center text-sm text-muted-foreground tabular-nums", onPodium && TOP_THREE)}>
-          {playing ? <Equalizer className="text-primary-text" /> : (rank ?? <span role="img" aria-label="Not ranked yet" data-tip="Not ranked yet">–</span>)}
+        <span className={cn("text-sm tabular-nums", whose ? WITH_MOVE : "flex items-center justify-center")}>
+          <span className={cn("flex justify-center text-muted-foreground", onPodium && TOP_THREE)}>
+            {playing ? <Equalizer className="text-primary-text" /> : (rank ?? <span role="img" aria-label="Not ranked yet" data-tip="Not ranked yet">–</span>)}
+          </span>
+          {whose && rank && <Moved move={move} whose={whose} />}
         </span>
         <div className="flex min-w-0 items-center gap-3">
           <div className="relative shrink-0">

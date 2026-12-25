@@ -129,6 +129,7 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 .rings { gap: 14px; padding: calc(var(--notch) + 8px) 16px 0; } .today { padding-top: calc(var(--notch) + 8px); } .rings + .today { padding-top: 20px; } .today + .today { padding-top: 34px; } .today .over-list { padding: 0 20px 8px; }
 .ring { flex: none; width: 74px; text-align: center; font-size: 13px; transition: scale .3s var(--soft); } .ring:active { scale: .94; }
 .ring > i { display: block; width: 74px; height: 74px; margin-bottom: 6px; padding: 4px; border-radius: 50%; background: conic-gradient(var(--metal, var(--purple)) calc(var(--done) * 100%), rgb(255 255 255 / .17) 0); } .ring .art { width: 100%; border-radius: 50%; border: 3px solid var(--page); }
+.ring .turning { position: relative; } .ring .turning .art { transition: rotate .7s var(--soft); } .ring:active .turning .art { rotate: 90deg; } .ring .turning > span:last-child { position: absolute; inset: 0; margin: auto; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--page); } .ring .turning svg { width: 17px; height: 17px; } .ring > b { display: block; }
 .ring > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .others button { align-self: start; }
 .under { display: block; padding-top: 10px; line-height: 1.25; }
@@ -252,6 +253,12 @@ button.over-list { width: 100%; text-align: left; } button.over-list > span { di
 .track .n { flex: none; width: 24px; color: var(--quiet); font-weight: 600; font-variant-numeric: tabular-nums; } .track.first3 .n { color: var(--text); font-weight: 750; } .track .n[style] { color: var(--c); font-weight: 750; }
 .track .name { flex: 1; min-width: 0; line-height: 1.25; } .track .name > * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .track .ahead { color: #8fe0ff; }
 .track .art { flex: none; width: 48px; border-radius: 4px; } .tracks.mixed .track { min-height: 62px; } .track .yours { flex: none; padding: 0 16px 0 6px; font-size: 15px; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.heading .do { display: flex; align-items: center; } .heading .with { display: flex; align-items: center; gap: 7px; height: 44px; padding: 0 12px; border-radius: 22px; font-size: 15px; font-weight: 600; color: var(--quiet); } .heading .with:last-child { margin-right: 12px; } .heading .with svg { width: 19px; height: 19px; } .heading .with[aria-pressed="true"] { color: var(--text); background: var(--raised); }
+/* The other ranking of a comparison, right under the title: the same faces as above, smaller, and the name of the one chosen. */
+.versus { display: flex; align-items: center; gap: 2px; padding: 0 12px 10px 20px; overflow-x: auto; scrollbar-width: none; font-size: 15px; } .versus > span { flex: none; margin-right: 6px; color: var(--quiet); }
+.versus button { flex: none; display: flex; align-items: center; gap: 8px; min-width: 44px; height: 44px; padding: 0 6px; border-radius: 22px; font-weight: 650; } .versus button > :first-child { width: 32px; height: 32px; border-radius: 50%; } .versus button > span:last-child:not(:first-child) { display: none; } .versus .on { background: var(--raised); padding-right: 14px; } .versus .on > span:last-child:not(:first-child) { display: block; }
+.versus .group { position: relative; } .versus .group .face { position: absolute; width: 22px; height: 22px; top: 0; left: 0; } .versus .group .face + .face { top: 10px; left: 10px; } .versus .all { display: grid; place-items: center; background: rgb(255 255 255 / .14); } .versus .all svg { width: 18px; height: 18px; }
+.tracks.compared .n { width: 38px; text-align: center; line-height: 1.2; } .tracks.compared .tune { gap: 10px; padding-left: 13px; } .tracks.compared .n em { display: flex; align-items: center; justify-content: center; gap: 1px; font-style: normal; font-size: 13px; font-weight: 700; color: var(--quiet); } .n em svg { width: 12px; height: 12px; stroke-width: 3.4; } .tracks.compared .n .rose { color: #7fdcae; } .tracks.compared .n .fell { color: #ff9a93; }
 .track .bars { display: none; } .track.heard { color: #d9b0ff; } .track.heard .bars { display: inline-flex; } .tracks h3 { padding: 22px 20px 6px; font-size: 15px; font-weight: 650; color: var(--quiet); }
 /* A sheet over what one was looking at: a song, or what to send. */
 .sheet { position: absolute; z-index: 21; inset: auto 0 0; max-height: 86%; overflow-y: auto; scrollbar-width: none; padding: 26px 0 28px; border-radius: 30px 30px 0 0; background: #232128; translate: 0 102%; visibility: hidden; transition: translate .38s var(--soft), visibility 0s .38s; touch-action: none; } .sheet.on { translate: 0 0; visibility: visible; transition-delay: 0s; } .sheet::before { content: ""; position: absolute; top: 9px; left: calc(50% - 19px); width: 38px; height: 5px; border-radius: 9px; background: rgb(255 255 255 / .28); }
@@ -304,6 +311,8 @@ button.over-list { width: 100%; text-align: left; } button.over-list > span { di
 .stage .middle { flex: 1; min-height: 0; display: grid; align-content: center; justify-items: center; gap: 22px; text-align: center; } .stage .big { font-size: 46px; }
 .flip { width: min(290px, 38cqh); aspect-ratio: 1; perspective: 900px; } .flip > span { position: relative; display: block; height: 100%; transform-style: preserve-3d; animation: flip 1.5s .35s var(--soft) both; } .flip .art, .flip .back { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 16px; } .flip .back { transform: rotateY(180deg); } .back > * { display: block; width: 100%; height: 100%; }
 @keyframes flip { to { transform: rotateY(180deg); } }
+.moved { width: 100%; padding-top: 14px; text-align: left; } .moved button { display: flex; align-items: center; gap: 13px; width: 100%; padding: 8px 0; } .moved .art { flex: none; width: 52px; border-radius: 5px; } .moved button > span:nth-child(2) { flex: 1; min-width: 0; } .moved button > span:nth-child(2) > * { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .moved .thin { flex: none; width: 64px; margin: 0; }
+.duel .strip button.t { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; margin: -4px 0; font-weight: 600; } .duel .strip button.t svg { width: 15px; height: 15px; } .duel .menu.kinds { left: 0; right: 0; margin: auto; top: calc(var(--notch) + 54px); width: 292px; z-index: 5; transform-origin: 50% 0; } .duel .menu.kinds button { height: 62px; text-align: left; } .menu .two { display: grid; gap: 1px; }
 .others { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; width: 100%; text-align: left; } .others .under { font-size: 15px; }
 .meet { display: flex; } .meet .face:first-child { animation: left 1.1s var(--soft) both; } .meet .face:last-child { animation: right 1.1s var(--soft) both; margin-left: -18px; } @keyframes left { from { translate: -130px 0; } } @keyframes right { from { translate: 130px 0; } }
 .stage .score { font-size: 108px; font-variant-numeric: tabular-nums; } .stage .after { opacity: 0; transition: opacity .5s; } .stage .after.on { opacity: 1; } .after .big { font-size: 27px; margin: 4px 0 14px; display: block; }
@@ -406,6 +415,7 @@ const icons = {
   send: '<path d="M12 15V4M8 7.500 12 3.500l4 4M6 11.500H5V20h14v-8.500h-1"/>', down: '<path d="m6 9 6 6 6-6"/>', pencil: '<path d="M5 19l1-4.200L16 4.800a1.800 1.800 0 0 1 2.600 0l.6.6a1.800 1.800 0 0 1 0 2.600L9.200 18z"/>', back: '<path d="m15 5-7 7 7 7"/>', next: '<path d="m9 5 7 7-7 7"/>', gear: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
  plus: '<path d="M12 5v14M5 12h14"/>', covers: '<path d="M4.500 4.500h6v6h-6zM13.500 4.500h6v6h-6zM4.500 13.500h6v6h-6zM13.500 13.500h6v6h-6z"/>', rows: '<path d="M4 6.500h3M4 12h3M4 17.500h3M10.500 6.500H20M10.500 12H20M10.500 17.500H20"/>',
   cross: '<path d="m6.500 6.500 11 11M17.500 6.500l-11 11"/>', check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>', order: '<path d="M8 5v14M4.500 15.500 8 19l3.500-3.500M16 19V5M12.500 8.500 16 5l3.500 3.500"/>',
+  rose: '<path d="M12 20V4M5 11l7-7 7 7"/>', fell: '<path d="M12 4v16M5 13l7 7 7-7"/>', compare: '<path d="M8 20V4M3.500 8.500L8 4l4.500 4.500M16 4v16M11.500 15.500L16 20l4.500-4.500"/>', shuffle: '<path d="M16 4h4v4M20 4L4 20M16 20h4v-4M20 20l-5.500-5.500M4 4l5.500 5.500"/>',
   chart: '<path d="M4 4v16h16M7.500 15.500l3.500-5 3.500 3L20 6"/>', story: '<rect x="6.500" y="3.500" width="11" height="17" rx="2.500"/><path d="M12 9v6M9 12h6"/>', out: '<path d="M13 5h6v6M19 5l-8.500 8.500M17 14v5H5V7h5"/>', bin: '<path d="M5 7h14M10 7V4.500h4V7M7 7l1 12.500h8L17 7"/>',
   sort: '<path d="M4 7h16M7 12h10M10 17h4"/>', undo: '<path d="M8 5 4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-3"/>', equal: '<path d="M6 9.500h12M6 14.500h12"/>', skip: '<path d="m6 6 7 6-7 6zM17.500 6v12"/>', add: '<circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 20c.4-4 2.900-6 6.500-6s6.100 2 6.500 6M19 6v6M16 9h6"/>', talk: '<path d="M5 5h14v11h-7l-4.500 3.500V16H5z"/>', more: '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/>',
 };
@@ -560,7 +570,14 @@ const far = (m) => (m.next ? Math.max(0.05, 1 - m.left / 34) : m.record ? 1 : 0)
 const begun = () => owned.filter((i) => music[i].next).sort((a, b) => music[a].left - music[b].left);
 /** The duel on the home page: not on the album of the week, which is right above it. */
 const upNext = () => begun().find((i) => i !== WEEK);
-const rings = () => { const list = begun().slice(0, 10); return list.length ? `<div class="across rings">${list.map((i) => `<button class="ring" data-duel="${i}" aria-label="${music[i].title}, ${state(music[i])}"><i class="${music[i].record ?? ""}" style="--done:${far(music[i])}">${art(music[i])}</i><span>${music[i].title}</span></button>`).join("")}</div>` : ""; };
+/** A few duels from all my music, one after the other. The same four as on the site. */
+const MIXES = { classic: ["Your mix", "A bit of everything you rank"], records: ["Almost a record", "Those closest to their next record"], forgotten: ["Forgotten", "Left alone for two weeks or more"], new: ["Something new", "Music you never ranked"] };
+/** Thirty on the site and in the app: fewer here, to see the end. */
+const MIX_DUELS = 8;
+const mixOf = (kind) => { const list = { classic: owned, records: begun().slice(0, 4), forgotten: owned.filter((i) => music[i].played).slice(-4), new: owned.filter((i) => !music[i].played) }[kind]; return list.length > 1 ? list : []; };
+/** The first of the rings, made of my covers: it is there as soon as two of my albums can be mixed. */
+const mixRing = () => { const list = mixOf("classic"); return list.length ? `<button class="ring" data-mix="classic" aria-label="Your mix: duels from all your music"><i class="turning" style="--done:1"><span class="art quad">${[0, 1, 2, 3].map((n) => `<img src="${cover(hue(music[list[n % list.length]]), 250)}" alt="">`).join("")}</span><span>${icon("shuffle")}</span></i><b>Mix</b></button>` : ""; };
+const rings = () => { const list = begun().slice(0, 10); return list.length ? `<div class="across rings">${mixRing()}${list.map((i) => `<button class="ring" data-duel="${i}" aria-label="${music[i].title}, ${state(music[i])}"><i class="${music[i].record ?? ""}" style="--done:${far(music[i])}">${art(music[i])}</i><span>${music[i].title}</span></button>`).join("")}</div>` : ""; };
 const wall = (list, large) => `<div class="wall-of">${list.map((i, n) => { const m = music[i], mine = m.played > 0; return `<button class="${large[n] ?? ""}" data-open="${i}" aria-label="${m.title}, ${m.artist}${mine ? `, ${state(m)}` : ""}">${art(m, 500)}${mine ? badge(i) : ""}</button>`; }).join("")}</div>`;
 
 /* The pages. */
@@ -764,7 +781,7 @@ const dress = (i) => {
 /** Everything that shows a record of mine, once its skin changed. */
 const redress = () => { again_(); if (hall.dataset.of === "records") $(".records", hall).outerHTML = onWall(won()); if (over.classList.contains("on")) openRanking(+over.dataset.i, over.dataset.whose, true); };
 const arrives = (box, wait = 0) => box.animate([{ scale: 0.7, opacity: 0.2 }, { scale: 1.06, opacity: 1, offset: 0.6 }, { scale: 1, opacity: 1 }], { duration: 420, delay: wait, easing: "ease-out", fill: "backwards" });
-const called = (name) => (name === "mix" ? ["A mix", "A different skin on each record"] : name === "classic" ? ["Classic", "Yours from the start"] : [wardrobe[name].title, wardrobe[name].how]);
+const called = (name) => (name === "mix" ? ["One of each", "A different skin on each record"] : name === "classic" ? ["Classic", "Yours from the start"] : [wardrobe[name].title, wardrobe[name].how]);
 
 /* My skins: what I wear, large, then what I have, to try on with a touch, then what is left to find, in outline. */
 const METALS = ["gold", "diamond", "platinum"];
@@ -939,19 +956,33 @@ const close = () => { [shade, peek, sheet].forEach((x) => x.classList.remove("on
 /** Whether a cover was ever chosen: how to is written until then. */
 let learnt = false;
 const leaveDuel = () => { duel.classList.remove("on"); duel.style.translate = ""; draw(); if (over.classList.contains("on")) openRanking(+over.dataset.i, over.dataset.whose, true); if (person.classList.contains("on")) openPerson(+person.dataset.who, true); };
-function openDuel(i, element, { side, how, then } = {}) {
-  const m = music[i], undo = [];
+function openDuel(i, element, { side, how, then, mix } = {}) {
+  // In a mix, each duel comes from another of these.
+  const all_ = mix && mixOf(mix), undo = [];
+  if (mix) i = all_[0];
+  const done = [];
+  let step = 0, m = music[i];
+  const turnTo = (n) => { step = n; i = all_[n % all_.length]; m = music[i]; };
+  const coming = () => (mix ? ((x) => card(x, x.turn ?? 0, "next"))(music[all_[(step + 1) % all_.length]]) : card(m, now() + 1, "next"));
   let count = 0, timer, busy = false, asking = null;
   const a = (element ?? phone).getBoundingClientRect(), b = phone.getBoundingClientRect(), k = b.width / phone.offsetWidth;
   for (const [name, value] of Object.entries({ "--t": a.top - b.top, "--l": a.left - b.left, "--r": b.right - a.right, "--b": b.bottom - a.bottom })) duel.style.setProperty(name, `${Math.max(0, value / k)}px`);
   const now = () => m.turn ?? 0;
   duel.innerHTML = `<img class="haze" src="${cover(hue(m), 250)}" alt="">
-    <div class="deck">${card(m, now() + 1, "next")}${card(m, now(), "now enter")}</div>
+    <div class="deck">${coming()}${card(m, now(), "now enter")}</div>
     <div class="goal"><span class="g"></span><i></i></div><div class="climb"></div>
-    <div class="strip">${glass(press("down", "Back"))}<span class="to"><span class="t"></span><br><span class="small quiet stake"></span></span><span class="icon" style="width:52px"></span></div>
+    <div class="strip">${glass(press("down", "Back"))}<span class="to">${mix ? `<button class="t" data-menu="kinds" aria-label="Change the mix: ${MIXES[mix][0]}">${MIXES[mix][0]}${icon("down")}</button>` : '<span class="t"></span>'}<br><span class="small quiet stake"></span></span><span class="icon" style="width:52px"></span></div>${mix ? `<div class="menu kinds">${Object.entries(MIXES).map(([k, [name, about_]]) => `<button data-mix="${k}" ${mixOf(k).length ? "" : "disabled"}><span class="two"><b>${name}</b><span class="small quiet">${mixOf(k).length ? about_ : "Not enough music for it now"}</span></span>${k === mix ? icon("check") : ""}</button>`).join("")}</div>` : ""}
     <div class="low"><button class="undo" style="--at:-116"><span>${icon("undo")}</span>Undo</button><button class="draw" style="--at:0"><span>${icon("equal")}</span>Equal</button><button class="skip" style="--at:116"><span>${icon("skip")}</span>Skip</button></div>`;
   const deck = $(".deck", duel);
   const tell = () => {
+    if (mix) {
+      $(".goal", duel).className = "goal";
+      $(".g", duel).textContent = `${count} of ${MIX_DUELS}`;
+      $(".goal i", duel).style.setProperty("--done", Math.max(0.03, count / MIX_DUELS));
+      $(".stake", duel).textContent = learnt ? `From ${m.title}` : "Tap to listen, swipe to choose";
+      $(".undo", duel).disabled = !undo.length;
+      return busy || duel.classList.remove("climbing");
+    }
     $(".t", duel).textContent = then ? (m.artist ? m.title : "Which one?") : m.title;
     $(".goal", duel).className = `goal ${m.record ?? ""}`;
     $(".g", duel).innerHTML = then ? `${Math.max(0, 5 - count)} more` : state(m).replace(/(gold|platinum|diamond)$/i, `<b class="${m.next ?? m.record}">$1</b>`);
@@ -967,11 +998,12 @@ function openDuel(i, element, { side, how, then } = {}) {
     const old = $(".card.now", deck), next = $(".card.next", deck);
     old?.classList.replace("now", "gone");
     next.classList.replace("next", "now");
-    deck.insertAdjacentHTML("afterbegin", card(m, now() + 1, "next"));
+    if (mix) { turnTo(step + 1); $(".haze", duel).src = cover(hue(m), 250); }
+    deck.insertAdjacentHTML("afterbegin", coming());
     setTimeout(() => old?.remove(), 460);
     return old;
   };
-  const again = () => { deck.innerHTML = card(m, now() + 1, "next") + card(m, now(), "now enter"); busy = false; asking = null; tell(); };
+  const again = () => { deck.innerHTML = coming() + card(m, now(), "now enter"); busy = false; asking = null; tell(); };
   const show = (side) => {
     const old = forward();
     old.style.transform = side === undefined ? "translateY(-30px) scale(.9)" : `translateX(${side ? 135 : -135}%) rotate(${side ? 20 : -20}deg)`;
@@ -981,9 +1013,18 @@ function openDuel(i, element, { side, how, then } = {}) {
     tell();
   };
   const following = () => { m.turn = now() + 1; };
-  const keep = () => { undo.push({ songs: [...m.songs], left: m.left, next: m.next, record: m.record, played: m.played, turn: now() }); if (!m.next && !m.record && !then) { m.next = "gold"; m.left = m.songs.length * 3; if (!owned.includes(i)) owned.unshift(i); } };
+  const keep = () => { undo.push({ step, count, had: done.length, songs: [...m.songs], left: m.left, next: m.next, record: m.record, played: m.played, turn: now() }); if (!m.next && !m.record && !then) { m.next = "gold"; m.left = m.songs.length * 3; if (!owned.includes(i)) owned.unshift(i); } };
   const go = (side) => {
     following();
+    if (mix) {
+      const at = i, won = m.next && m.left === 0 && m.next;
+      if (won) { m.record = won; m.next = { gold: "platinum", platinum: "diamond" }[won]; m.left = m.next && 34; }
+      done.push(at);
+      show(side);
+      const end = () => { mixDone(done.splice(0), mix); count = 0; tell(); };
+      if (won) { wonRecord(at, won); if (count >= MIX_DUELS) $(".keep", stage).onclick = end; } else if (count >= MIX_DUELS) end();
+      return;
+    }
     if (m.next && m.left === 0) { const won = m.next; m.record = won; m.next = { gold: "platinum", platinum: "diamond" }[won]; m.left = m.next && 34; show(side); count = 0; return wonRecord(i, won); }
     show(side);
     if (count >= (then ? 5 : DOSE) && !m.wasNear) { count = 0; then ? then() : endOfDose(i); }
@@ -1030,7 +1071,7 @@ function openDuel(i, element, { side, how, then } = {}) {
   document.onkeydown = (e) => { const side = ["ArrowLeft", "ArrowRight"].indexOf(e.key); if (side >= 0 && duel.classList.contains("on") && !stage.classList.contains("on")) answer(side); };
   $(".draw", duel).onclick = () => { if (busy) return; keep(); near(); m.played++; count++; if (m.next) m.left--; go(); };
   $(".skip", duel).onclick = () => { if (busy) return; keep(); following(); show(); };
-  $(".undo", duel).onclick = () => { clearTimeout(timer); const { turn, ...was } = undo.pop(); Object.assign(m, was, { turn }); count = Math.max(0, count - 1); again(); };
+  $(".undo", duel).onclick = () => { clearTimeout(timer); const { turn, step: at, count: played, had, ...was } = undo.pop(); done.length = had; if (mix) { turnTo(at); $(".haze", duel).src = cover(hue(m), 250); } Object.assign(m, was, { turn }); count = played; again(); };
   // Down from the top only: a thumb between the songs never closes the duel.
   const strip = $(".strip", duel);
   let y;
@@ -1058,6 +1099,15 @@ function wonRecord(i, metal) {
   $(".see", stage).onclick = () => { offStage(); leaveDuel(); openRanking(i); };
   $(".keep", stage).onclick = offStage;
 }
+/** The end of a mix: what it moved, and another one. */
+function mixDone(list, kind) {
+  const from = [...new Set(list)], times = (i) => list.filter((x) => x === i).length;
+  onStage(`<div class="middle"><img src="${eyesNow()}" alt="" style="width:110px"><span class="big">That was your mix</span><span class="quiet">${plural(list.length, "duel")}, from ${plural(from.length, "ranking")}</span><div class="moved">${from.slice(0, 4).map((i) => `<button data-to="${i}">${art(music[i])}<span><b>${music[i].title}</b><span class="small quiet">${plural(times(i), "duel")}${music[i].next ? `, ${music[i].left} left to ${music[i].next}` : ""}</span></span><span class="thin ${music[i].record ?? ""}" style="--done:${far(music[i])}"></span></button>`).join("")}</div></div>
+    <button class="go more_">Another mix</button><button class="plain keep">Done</button>`);
+  $$("[data-to]", stage).forEach((b) => (b.onclick = () => { offStage(); leaveDuel(); openRanking(+b.dataset.to); }));
+  $(".more_", stage).onclick = () => { offStage(); openDuel(0, phone, { mix: kind }); };
+  $(".keep", stage).onclick = () => { offStage(); leaveDuel(); };
+}
 function endOfDose(i) {
   const others = [1, 3, 6, 7, 0, 2, 5].filter((j) => j !== i && (owned.includes(j) || owned.length < 4)).slice(0, 3);
   onStage(`<div class="middle"><img src="${eyesNow()}" alt="" style="width:120px"><span class="big">Let ${music[i].title} rest</span><span class="quiet">${music[i].played > 12 ? `Your first is ${music[i].songs[0]}` : `${plural(music[i].played, "duel")} so far`}</span><div class="others" style="padding-top:20px">${others.map((j) => `<button data-next="${j}">${art(music[j])}<span class="under"><b>${music[j].title}</b></span></button>`).join("")}</div></div>
@@ -1078,6 +1128,8 @@ function reveal(guest) {
 
 /* A ranking: the same songs, by me, by a friend, by everyone. They move from one order to the other. */
 let charted = false, chart = "time", moment = null, within = null;
+/** The ranking that the one on the page is compared with. */
+let rival = null;
 const FIVE = ["#b15aff", "#e76624", "#00a888", "#d28e05", "#e24d8b"], MOMENTS = 14;
 /** The songs that were in a duel: the others have no place yet. */
 const placed = (m) => (m.played >= m.songs.length ? new Set(m.songs) : new Set(Array.from({ length: m.played }, (_, t) => pairAt(m, t)).flat()));
@@ -1090,7 +1142,7 @@ function rankingOf(i, whose) {
   const m = music[i], own = m.played > 0;
   if (whose === "None") return { title: "Not ranked yet", say: `The songs are in the order of the ${m.list ? "playlist" : "album"}`, songs: m.songs };
   if (whose === "Everyone") return { title: "Everyone’s ranking", say: `By ${plural(crowd(i), "person").replace("persons", "people")}`, songs: everyone(m) };
-  if (whose === "Together") return { title: "Our ranking", say: `${plural(m.played, "duel")}, by the ${["", "two", "three", "four"][withMe(m).length]} of us`, songs: m.songs };
+  if (whose === "Together") return { title: "Our ranking", say: `${plural(m.played, "duel")} together`, songs: m.songs };
   if (whose === "You") return { title: "My ranking", say: plural(withMe(m).length ? Math.round(m.played * 0.4) : m.played, "duel"), songs: withMe(m).length ? theirs({ agree: 80, look: [7] }, i) : m.songs };
   const p = people.find((x) => x.name === whose);
   return { title: `${belongs(p)} ranking`, say: withMe(m).includes(p) ? plural(Math.round(m.played * 0.3), "duel") : own ? `${alike(p, i)}% like mine` : `${about(m)}`, songs: theirs(p, i) };
@@ -1105,7 +1157,7 @@ const closeTo = (m, song) => { const at = m.songs.indexOf(song); return m.record
 
 function openRanking(i, whose, still) {
   const m = music[i], own = m.played > 0, usual_ = !own ? "None" : withMe(m).length ? "Together" : "You";
-  if (!still) { charted = false; chart = "time"; within = null; }
+  if (!still) { charted = false; chart = "time"; within = null; rival = null; }
   moment = null;
   if (!whose || whose === "None" || (whose === "You" && !own)) whose = usual_;
   const guest = people.find((p) => p.name === whose) ?? (still && people.find((p) => p.name === over.dataset.guest));
@@ -1126,6 +1178,8 @@ function openRanking(i, whose, still) {
   foot.innerHTML = `<button class="go">${own ? "Keep ranking" : guest ? "Rank it too" : "Rank it"}</button>${own ? `<button class="send" aria-label="Send my ranking">${icon("send")}</button>` : ""}`;
   $$(".whose button", over).forEach((b) => (b.onclick = () => {
     if (b.classList.contains("unseen")) return reveal();
+    // The one it is compared with: the two change places.
+    if (rival === b.dataset.p) rival = over.dataset.whose;
     over.dataset.whose = b.dataset.p; moment = null; paint(true);
   }));
   $(".goback", over).onclick = () => over.classList.remove("on");
@@ -1143,25 +1197,40 @@ function paint(moves) {
   // Over time, only mine: nobody sees the duels of someone else. Track by track, only an album whose songs all have a place.
   const kinds = [mine_ && ["time", "Over time"], !m.list && whose !== "None" && (!mine_ || m.played >= m.songs.length) && ["tracks", "Track by track"]].filter(Boolean);
   const now = kinds.find(([k]) => k === chart)?.[0] ?? kinds[0]?.[0], open = charted && !!now;
+  // Me first, else everyone who ranks it with me. Never the order of the album, nor a ranking still to discover.
+  const versions = $$(".whose button:not(.unseen)", over).filter((b) => b.dataset.p !== "None" && b.dataset.p !== whose), can = whose !== "None" && versions.length > 0;
+  if (!can || !versions.some((b) => b.dataset.p === rival)) rival = null;
+  const other = rival && rankingOf(i, rival).songs, unplaced = ["You", "Together"].includes(rival) && placed(m);
   $(".top-of", over).innerHTML = within !== null
     ? `<div class="within"><label>${icon("Search")}<input type="search" placeholder="Search in this playlist" aria-label="Search in this playlist" autocomplete="off" value="${safe(within)}"></label><button>Cancel</button></div>`
-    : `<div class="heading"><span><h2>${it.title}</h2><span class="told small quiet">${it.say}</span></span>${kinds.length ? `<button class="icon ${open ? "on" : ""}" aria-pressed="${open}" aria-label="${open ? "Hide the chart" : "Show the chart"}">${icon("chart")}</button>` : ""}</div>`;
+    : `<div class="heading"><span><h2>${it.title}</h2><span class="told small quiet">${it.say}</span></span><span class="do">${can ? `<button class="with" aria-pressed="${!!rival}">${icon("compare")}Compare</button>` : ""}${kinds.length ? `<button class="icon ${open ? "on" : ""}" aria-pressed="${open}" aria-label="${open ? "Hide the chart" : "Show the chart"}">${icon("chart")}</button>` : ""}</span></div>${rival ? `<div class="versus" role="group" aria-label="Compared with"><span>with</span>${versions.map((b) => `<button data-rival="${b.dataset.p}" aria-pressed="${b.dataset.p === rival}" aria-label="${b.dataset.p}" class="${b.dataset.p === rival ? "on" : ""}">${b.innerHTML}</button>`).join("")}</div>` : ""}`;
   if (within !== null) {
     $(".within input", over).oninput = (e) => { within = e.target.value; lines(it.songs); };
     $(".within button", over).onclick = () => { within = null; paint(); };
-  } else if (kinds.length) $(".heading .icon", over).onclick = () => { charted = !charted; moment = null; buzz(6); paint(true); if (charted) over.scrollTo({ top: $(".top-of", over).offsetTop - $(".bar", over).offsetHeight - 6, behavior: "smooth" }); };
+  } else {
+    if (can) $(".heading .with", over).onclick = () => { rival = rival ? null : (versions.find((b) => b.dataset.p === "You") ?? versions[0]).dataset.p; buzz(6); paint(); };
+    $$("[data-rival]", over).forEach((b) => (b.onclick = () => { const x = $(".versus", over).scrollLeft; rival = b.dataset.rival; buzz(6); paint(); $(".versus", over).scrollLeft = x; }));
+    if (kinds.length) $(".heading .icon", over).onclick = () => { charted = !charted; moment = null; buzz(6); paint(true); if (charted) over.scrollTo({ top: $(".top-of", over).offsetTop - $(".bar", over).offsetHeight - 6, behavior: "smooth" }); };
+  }
   const has = placed(m), disc_ = asOnDisc(i), five_ = it.songs.slice(0, 5);
   const seen = !mine_ || has.size === it.songs.length ? it.songs : [...it.songs.filter((s) => has.has(s)), ...it.songs.filter((s) => !has.has(s))];
   /** `order`: what the finger on the chart asks for; `at`: the song under it. */
   const lines = (order = seen, { at, ease = 620, move } = {}) => {
     const list = $(".tracks", over), before = new Map($$(".track", list).map((t) => [t.dataset.s, t.offsetTop])), heard = $(".heard", list)?.dataset.s;
     const byDisc = open && now === "tracks", q = plain(within?.trim() ?? ""), rows = order.filter((s) => !q || plain(`${s} ${albumOf(s).artist}`).includes(q));
-    list.classList.toggle("mixed", !!m.list);
+    list.classList.toggle("mixed", !!m.list); list.classList.toggle("compared", !!rival);
+    /** How many places higher or lower than in the other ranking. */
+    const moved = (s, place) => {
+      if (!other) return "";
+      if (unplaced && !unplaced.has(s)) return '<em aria-label="Not ranked there yet">–</em>';
+      const by = other.indexOf(s) + 1 - place;
+      return by ? `<em class="${by > 0 ? "rose" : "fell"}" aria-label="${plural(Math.abs(by), "place")} ${by > 0 ? "higher" : "lower"}">${icon(by > 0 ? "rose" : "fell")}${Math.abs(by)}</em>` : '<em aria-label="Same place">=</em>';
+    };
     list.innerHTML = rows.map((s, n) => {
       const place = byDisc || q ? seen.indexOf(s) + 1 : n + 1, none = whose === "None" || (mine_ && !has.has(s)), c = open && now === "time" && five_.includes(s) ? ` style="--c:${FIVE[five_.indexOf(s)]}"` : "";
       const under = m.list ? `<span class="small quiet">${albumOf(s).artist}</span>` : i === 5 && mine_ && place === 1 && s === "Something" && moment === null ? '<span class="small ahead">Far ahead of the others</span>' : "";
-      const end = mine_ ? `<button class="dots" data-song="${quoted(s)}" aria-label="More on ${quoted(s)}">${icon("more")}</button>` : own && whose !== "None" ? `<span class="yours">You ${nth(m.songs.indexOf(s) + 1)}</span>` : "";
-      return `${none && whose !== "None" && !byDisc && !q && (n === 0 || has.has(rows[n - 1])) ? "<h3>Not in a duel yet</h3>" : ""}<div class="track ${!none && place < 4 ? "first3" : ""} ${s === at ? "at" : ""} ${s === heard ? "heard" : ""}" data-s="${quoted(s)}"><button class="tune" aria-label="Play ${quoted(s)}">${whose === "None" ? "" : `<span class="n"${c}>${none ? "" : place}</span>`}${m.list ? art(albumOf(s)) : ""}<span class="name"><span>${s}</span>${under}</span>${bars}</button>${end}</div>`;
+      const end = mine_ ? `<button class="dots" data-song="${quoted(s)}" aria-label="More on ${quoted(s)}">${icon("more")}</button>` : own && whose !== "None" && !rival ? `<span class="yours">You ${nth(m.songs.indexOf(s) + 1)}</span>` : "";
+      return `${none && whose !== "None" && !byDisc && !q && (n === 0 || has.has(rows[n - 1])) ? "<h3>Not in a duel yet</h3>" : ""}<div class="track ${!none && place < 4 ? "first3" : ""} ${s === at ? "at" : ""} ${s === heard ? "heard" : ""}" data-s="${quoted(s)}"><button class="tune" aria-label="Play ${quoted(s)}">${whose === "None" ? "" : `<span class="n"${c}>${none ? "" : place + moved(s, place)}</span>`}${m.list ? art(albumOf(s)) : ""}<span class="name"><span>${s}</span>${under}</span>${bars}</button>${end}</div>`;
     }).join("") || '<p class="quiet" style="padding:20px">No song by that name here</p>';
     if (move) $$(".track", list).forEach((t) => { const by = before.get(t.dataset.s) - t.offsetTop; if (by) t.animate([{ transform: `translateY(${by}px)` }, { transform: "none" }], { duration: ease, easing: "cubic-bezier(.22,1,.36,1)" }); });
     $$(".tune", list).forEach((b) => (b.onclick = () => { const row = b.parentNode, on = row.classList.contains("heard"); $$(".heard", list).forEach((x) => x.classList.remove("heard")); row.classList.toggle("heard", !on); light(); }));
@@ -1320,6 +1389,7 @@ phone.addEventListener("click", (e) => {
   if (tap("type")) { type = type === tap("type").type ? "" : tap("type").type; if (only && !shown().length) only = ""; draw(); return void (all[1].scrollTop = 0); }
   if (tap("more")) { buzz(6); return hold(+tap("more").more); }
   if (tap("song")) { buzz(6); return openSong(+over.dataset.i, tap("song").song); }
+  if (tap("mix")) return tap("mix").mix && openDuel(0, duel.classList.contains("on") ? phone : $(".ring .art", phone), { mix: tap("mix").mix });
   if (tap("friends")) return openFriends();
   if (tap("hall")) return openHall();
   if (tap("record")) return openRecord(+tap("record").record, tap("record").of || undefined);
