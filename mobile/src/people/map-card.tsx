@@ -63,7 +63,9 @@ export function MapCard({ me }: { me: User }) {
         <Words kind="heading" style={styles.title}>
           Taste map
         </Words>
-        <Words kind="small">{says}</Words>
+        <Words kind="small" maxFontSizeMultiplier={1.2}>
+          {says}
+        </Words>
       </View>
     </Pressable>
   );

@@ -100,9 +100,9 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, over 
         {duel && under(outcome)}
       </View>
       <Low bottom={Math.max(insets.bottom - 4, 16)}>
-        <Round icon="undo" name="Undo" isOff={answers.length === 0} onPress={() => (feel.touch(), line.undo())} />
-        <Round icon="equal" name="Equal" isOff={!duel || !!outcome} onPress={() => (feel.touch(), line.decide("D"))} />
-        <Round icon="skip" name="Skip" isOff={!duel || !!outcome} onPress={() => (feel.touch(), line.decide("S"))} />
+        <Round icon="undo" name="Undo" isOff={answers.length === 0} isDim={answers.length === 0} onPress={() => (feel.touch(), line.undo())} />
+        <Round icon="equal" name="Equal" isOff={!duel || !!outcome} isDim={!duel} onPress={() => (feel.touch(), line.decide("D"))} />
+        <Round icon="skip" name="Skip" isOff={!duel || !!outcome} isDim={!duel} onPress={() => (feel.touch(), line.decide("S"))} />
       </Low>
       <GestureDetector gesture={pull}>
         <View style={[styles.strip, { height: insets.top + HEAD, paddingTop: insets.top }]}>
@@ -127,9 +127,10 @@ function Low({ bottom, children }: { bottom: number; children: ReactNode }) {
   return <View style={[styles.low, { bottom }]}>{children}</View>;
 }
 
-function Round({ icon, name, isOff, onPress }: { icon: IconName; name: string; isOff: boolean; onPress: () => void }) {
+/** `isDim`: not while a result shows, where they would blink. */
+function Round({ icon, name, isOff, isDim, onPress }: { icon: IconName; name: string; isOff: boolean; isDim: boolean; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={name} accessibilityState={{ disabled: isOff }} disabled={isOff} onPress={onPress} style={[styles.answer, isOff && name === "Undo" && styles.off]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={name} accessibilityState={{ disabled: isOff }} disabled={isOff} onPress={onPress} style={[styles.answer, isDim && styles.off]}>
       {({ pressed }) => (
         <>
           <View style={[styles.round, pressed && styles.pressed]}>

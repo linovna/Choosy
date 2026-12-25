@@ -25,6 +25,7 @@ import { Bar, Ring } from "@/design/progress";
 import { Row } from "@/design/row";
 import { Seek } from "@/design/seek";
 import { Chips } from "@/design/chips";
+import { Missing } from "@/design/missing";
 import { OnOff } from "@/design/on-off";
 import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
@@ -108,6 +109,7 @@ export default function Pieces() {
       <View style={styles.part}>
         <Seek value={text} onChange={setText} hint="What one looks for" label="Search" />
         <Chips among={KINDS} value={kind} onChange={setKind} />
+        <Missing of={[{ data: undefined, error: new Error("Can't reach the server. Check your connection."), isFetching: false, refetch: () => undefined }]} />
         <OnOff title="On or off" value={isOn} onChange={setOn} />
         <Field label="Name" value={text} onChangeText={setText} error={text.length > 20 ? "Twenty letters at most" : undefined} />
       </View>

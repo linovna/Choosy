@@ -1,6 +1,6 @@
 import { ApiError } from "@choosy/shared/api";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { AccessibilityInfo, ActivityIndicator, StyleSheet, View } from "react-native";
 import { Button } from "@/design/button";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
@@ -27,14 +27,16 @@ export function Missing({ of, message }: { of: Asked[]; message?: string }) {
     return () => clearTimeout(timer);
   }, []);
   const error = failed[0]?.error;
-  if (!error) return <View style={styles.all}>{isLong && <ActivityIndicator accessibilityLabel="Loading" color={colors.text} />}</View>;
   // A refusal would be the same again.
   const isFinal = error instanceof ApiError && error.status >= 400 && error.status < 500 && error.status !== 429;
+  const said = error && ((isFinal ? message : undefined) ?? error.message);
+  useEffect(() => {
+    if (said) AccessibilityInfo.announceForAccessibility(said);
+  }, [said]);
+  if (!error) return <View style={styles.all}>{isLong && <ActivityIndicator accessibilityLabel="Loading" color={colors.text} />}</View>;
   return (
     <View style={styles.all}>
-      <Words accessibilityLiveRegion="polite" style={styles.center}>
-        {(isFinal ? message : undefined) ?? error.message}
-      </Words>
+      <Words style={styles.center}>{said}</Words>
       {!isFinal && <Button title="Try again" kind="calm" isBusy={failed.some(({ isFetching }) => isFetching)} onPress={() => failed.forEach(({ refetch }) => void refetch())} />}
     </View>
   );

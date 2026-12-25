@@ -227,8 +227,10 @@ interface TitleProps {
   isLost: boolean;
 }
 
+/** In small letters: a capital takes the room of a letter and a third. */
+const lengthOf = (word: string) => [...word].reduce((sum, letter) => sum + (letter === letter.toLowerCase() ? 1 : 1.33), 0);
 /** As large as its longest word allows. */
-const lettersOf = (title: string) => Math.min(46, 330 / Math.max(...title.split(/[ /]/).map((word) => word.length)), title.length > 24 ? 30 : 44) / 355;
+const lettersOf = (title: string) => Math.min(46, 330 / Math.max(...title.split(/[ /]/).map(lengthOf)), title.length > 24 ? 30 : 44) / 355;
 
 function Title({ side, size, contender: { track }, hasArtist, isLow, isHeard, grows, isLost }: TitleProps) {
   const isStill = useReducedMotion();
