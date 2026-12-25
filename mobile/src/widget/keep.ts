@@ -9,7 +9,7 @@ import { queries } from "@/device/queries";
 import { pictureAt } from "@/device/site";
 import { readyFor } from "@/duel/lines";
 import { ready } from "@/widget/ready";
-import { pairText, rankingFor, shownOf } from "@/widget/shown";
+import { apart, pairText, rankingFor, shownOf } from "@/widget/shown";
 
 /** `modules/home-widget`. Not in Expo Go, where there is no widget. */
 const widget = requireOptionalNativeModule<{ show: (text: string, covers: Record<string, string>) => Promise<void>; clear: () => Promise<void> }>("HomeWidget");
@@ -25,22 +25,24 @@ const PLAYLISTS = hashKey(playlistsQuery.queryKey);
 let who = 0;
 let isAtWork = false;
 let isAsked = false;
+/** The system stops the app a few seconds after one leaves it: no time to wait for the network. */
+let isLeaving = false;
 let last = "";
 
 /** Those that wait in the app come first, then those that the widget had, then new ones. */
 async function pairsOf(playlistId: number): Promise<Pair[]> {
-  const pairs = new Map<string, Pair>();
-  for (const pair of [...readyFor(playlistId), ...ready.of(playlistId)]) if (pairs.size < DUELS) pairs.set(pairText(pair), { track_a: pair.track_a, track_b: pair.track_b });
+  const pairs = apart([...readyFor(playlistId), ...ready.of(playlistId)]).slice(0, DUELS);
   try {
-    while (pairs.size < DUELS) {
-      const pair = await api.nextMatchup(playlistId, [...pairs.keys()]);
-      if (pairs.has(pairText(pair))) break;
-      pairs.set(pairText(pair), { track_a: pair.track_a, track_b: pair.track_b });
+    while (pairs.length < (isLeaving ? 1 : DUELS)) {
+      const more = apart([...pairs, await api.nextMatchup(playlistId, pairs.map(pairText))]);
+      // The music is too short for another one.
+      if (more.length === pairs.length) break;
+      pairs.push(more.at(-1)!);
     }
   } catch {
     // Without the network, those there are.
   }
-  return [...pairs.values()];
+  return pairs.map(({ track_a, track_b }) => ({ track_a, track_b }));
 }
 
 async function onPhone(url: string): Promise<string | null> {
@@ -94,7 +96,8 @@ if (widget) {
     timer = setTimeout(() => void keep(), CALM);
   });
   AppState.addEventListener("change", (state) => {
-    if (state !== "background") return;
+    isLeaving = state === "background";
+    if (!isLeaving) return;
     clearTimeout(timer);
     void keep();
   });

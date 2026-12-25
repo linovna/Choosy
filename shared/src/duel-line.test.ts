@@ -232,5 +232,8 @@ test("a duel seen on the home screen comes first, without a pause, until it is a
   it.decide("A");
   it.first(seen);
   expect(names(it.get().duel)).toEqual([1, 2]);
+  // The same two songs, the other way round.
+  it.first({ ...matchup(4, 3), to: { playlist_id: 7 } });
+  expect(names(it.get().duel)).toEqual([1, 2]);
   it.close();
 });

@@ -63,6 +63,9 @@ export const EMPTY: LineState = { duel: undefined, behind: undefined, isPaused: 
 
 export const asText = ({ track_a, track_b }: Pair) => `${track_a.track.track_id}-${track_b.track.track_id}`;
 
+/** Whichever song is first. */
+export const isSameDuel = (one: Pair, other: Pair) => asText(one) === asText(other) || asText(one) === asText({ track_a: other.track_b, track_b: other.track_a });
+
 const rankOf = (playlist: Playlist) => RECORD_NAMES.indexOf(recordOf(playlist).record!);
 
 /** What a line asks to the app it runs in. */
@@ -163,8 +166,8 @@ export class DuelLine {
   /** A duel seen elsewhere, on the home screen of the phone, comes before those that wait. Not once it is answered. */
   first(duel: Omit<Found, "isPause">) {
     this.goOn();
-    if (this.state.answers.some((answer) => asText(answer.duel) === asText(duel))) return;
-    this.duels = this.duels.filter((waiting) => asText(waiting) !== asText(duel));
+    if (this.state.answers.some((answer) => isSameDuel(answer.duel, duel))) return;
+    this.duels = this.duels.filter((waiting) => !isSameDuel(waiting, duel));
     this.add({ ...duel, isPause: false }, true);
   }
 

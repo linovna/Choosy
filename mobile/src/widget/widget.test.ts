@@ -3,7 +3,7 @@ import { albumOfTheWeek } from "@choosy/shared/weekly-album";
 import "@/device/connect";
 import { outbox } from "@/device/outbox";
 import { ready } from "@/widget/ready";
-import { rankingFor, shownOf } from "@/widget/shown";
+import { apart, rankingFor, shownOf } from "@/widget/shown";
 
 const DAY = 24 * 3600_000;
 const COVER = "https://cdn-images.dzcdn.net/images/cover/abc/500x500-000000-80-0-0.jpg";
@@ -36,6 +36,10 @@ test("a duel opens itself, says how far the record is, and each cover is given o
   expect(shown.duels[0]!.songs[0]!.artist).toBe("Someone");
   // An album has one artist.
   expect(shownOf({ ...mine, kind: "album" }, [pair(1, 2)], []).shown.duels[0]!.songs[0]!.artist).toBeNull();
+});
+
+test("two songs only meet once, whichever is first", () => {
+  expect(apart([pair(1, 2), pair(3, 4), pair(2, 1), pair(1, 3)])).toEqual([pair(1, 2), pair(3, 4), pair(1, 3)]);
 });
 
 test("a title loses what is in brackets, unless it tells two versions apart", () => {

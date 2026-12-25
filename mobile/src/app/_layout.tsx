@@ -25,6 +25,9 @@ Appearance.setColorScheme("dark");
 
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.page, card: colors.page, text: colors.text, primary: colors.purple } };
 
+/** A screen opened from outside, by a link, a notice or the widget, has Home under it: one can always go back. */
+export const unstable_settings = { anchor: "index" };
+
 /** The duels come from under the thumb and leave the same way, over the page they were opened from: it shows as one pulls them down. */
 const OVER = { presentation: "transparentModal", animation: "slide_from_bottom", contentStyle: { backgroundColor: "transparent" }, gestureEnabled: false } as const;
 

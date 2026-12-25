@@ -1,5 +1,6 @@
 import type { Pair, Playlist, Suggestions } from "@choosy/shared/api";
 import { coverUrl, enlarged } from "@choosy/shared/cover-size";
+import { isSameDuel } from "@choosy/shared/duel-line";
 import { plural } from "@choosy/shared/format";
 import { begunOf, nextUp } from "@choosy/shared/next-up";
 import { duelsLeft, recordOf } from "@choosy/shared/ranking";
@@ -30,6 +31,9 @@ interface Song {
 }
 
 export const pairText = ({ track_a, track_b }: Pair) => `${track_a.track.track_id}-${track_b.track.track_id}`;
+
+/** Without the duels that come back, whichever song is first. */
+export const apart = (pairs: Pair[]) => pairs.filter((pair, i) => pairs.findIndex((other) => isSameDuel(other, pair)) === i);
 
 /** The ranking whose duels are shown: the one that Home would go on with. When all of them just had their dose, still the closest to its record. */
 export function rankingFor(playlists: Playlist[], toStart: Suggestions["to_start"], isResting: (id: number) => boolean): Playlist | undefined {
