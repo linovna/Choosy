@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { Playlist, Reason } from "@choosy/shared/api";
 import { FIRST_ALBUMS } from "@choosy/shared/first-albums";
-import { forYou, MAX_FOR_YOU } from "@/lib/for-you";
+import { forYou, MAX_FOR_YOU } from "@choosy/shared/for-you";
 
 const known = (title: string) => FIRST_ALBUMS.find((a) => a.title === title)!;
 const mine = (title: string, over: Partial<Playlist> = {}) => {

@@ -144,6 +144,8 @@ export interface FriendActivity extends Pick<Playlist, "kind" | "deezer_id" | "t
   /** A few of them, the latest first. */
   friends: Person[];
   nb_friends: number;
+  /** With the first of them, 0 to 1, on this music alone: only asked for among mine. */
+  compatibility?: number | null;
 }
 
 /** A friend who ranks the same album or playlist, on their side. */
@@ -608,6 +610,15 @@ export interface Final {
   finalists: { track: Track; playlist_id: number; playlist_title: string; is_settled: boolean }[];
 }
 
+/** The first song that stands out most of all my rankings. */
+export interface ClearestFavourite {
+  track: Track;
+  playlist_id: number;
+  playlist_title: string;
+  /** Of all the songs of its ranking, this one first. */
+  ratings: number[];
+}
+
 export interface FinalMatchup extends Pair {
   /** This duel only makes the result more precise. */
   is_over: boolean;
@@ -847,6 +858,8 @@ export const api = {
   friendTastes: () => request<FriendTaste[]>("GET", "/friends/tastes"),
   /** The latest first. */
   friendActivity: () => request<FriendActivity[]>("GET", "/friends/activity"),
+  /** Among the music I rank too. */
+  friendActivityInMine: () => request<FriendActivity[]>("GET", "/friends/activity?mine=true"),
   friendRankings: (kind: Playlist["kind"], deezerId: number) =>
     request<FriendRanking[]>("GET", `/friends/rankings?kind=${kind}&deezer_id=${deezerId}`),
   /** The whole collection; those just earned are given by this request. Some are earned at night: it tells what time it is here. */
@@ -889,6 +902,7 @@ export const api = {
   undoResult: (comparisonId: number) => request<{ ok: true }>("DELETE", `/matchups/${comparisonId}`),
 
   final: () => request<Final>("GET", "/final"),
+  clearestFavourite: () => request<ClearestFavourite | null>("GET", "/final/clearest"),
   nextFinalDuel: (waiting: string[] = []) => request<FinalMatchup>("GET", `/final/next?${ahead({}, waiting)}`),
   submitFinalResult: (body: AnswerSent) => request<FinalResult>("POST", "/final/result", body),
   undoFinalResult: (comparisonId: number) => request<{ ok: true }>("DELETE", `/final/${comparisonId}`),

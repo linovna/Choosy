@@ -79,9 +79,13 @@ def list_friend_rankings(
 
 @router.get("/activity", response_model=list[FriendActivity])
 def list_friend_activity(
-    db: Session = Depends(get_db), current_user: AppUser = Depends(get_registered_user)
+    mine: bool = Query(False, description="Only the music that the current user ranks too, with how alike they are"),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_registered_user),
 ) -> list[FriendActivity]:
     """What friends ranked lately, the latest first."""
+    if mine:
+        return TasteService().friend_activity(db, viewer=current_user)
     return PlaylistService().list_friend_activity(db, viewer=current_user)
 
 

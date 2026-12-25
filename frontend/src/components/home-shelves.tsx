@@ -6,7 +6,7 @@ import { RecordShelf } from "@/components/ranking-badge";
 import { Shelf, SHELF_ITEM } from "@/components/shelf";
 import type { FriendActivity, Playlist } from "@choosy/shared/api";
 import { plural } from "@choosy/shared/format";
-import { isNearlyThere } from "@/lib/next-up";
+import { isNearlyThere } from "@choosy/shared/next-up";
 import { countRecords, duelsLeft, recordOf } from "@choosy/shared/ranking";
 
 /** The rankings under way, each with what its next record takes: those that are nearly there say so. */

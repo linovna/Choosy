@@ -9,10 +9,10 @@ import { Shelf, SHELF_ITEM } from "@/components/shelf";
 import { Button } from "@/components/ui/button";
 import type { FriendActivity, Playlist, Reason, Suggestions } from "@choosy/shared/api";
 import { FIRST_ALBUMS } from "@choosy/shared/first-albums";
-import { forYou } from "@/lib/for-you";
+import { forYou } from "@choosy/shared/for-you";
 import { authorOf } from "@choosy/shared/kinds";
 import { moreFromArtistQuery } from "@choosy/shared/queries";
-import { albumOfTheWeek } from "@/lib/weekly-album";
+import { albumOfTheWeek } from "@choosy/shared/weekly-album";
 
 /** Of those imported and never played, before the albums one does not have. The others are in "Your music". */
 const MAX_UNTOUCHED = 4;

@@ -29,6 +29,7 @@ from app.services.deezer_service import DeezerService
 from app.services.matchmaking_service import DuelSession, MatchmakingCandidate, MatchmakingService, PairKey, to_rest
 from app.services.matchup_service import ANSWERS, SKIPPED
 from app.services.move_service import Move, Standing, find_move
+from app.services.playlist_service import precision_of
 from app.services.preview_service import PreviewService, is_playable
 from app.services.rating_service import Ranking, Tally, TrackRating, keep_direction, refit
 from app.services.standout_service import Contender, choose_finalists, guess_favourites, standout_chance
@@ -160,6 +161,18 @@ class SavedAnswer:
     moved_tracks: dict[int, Track]
 
 
+# Two ways of measuring a lead may disagree on which comes first, seldom beyond the first few.
+MAX_CLEAREST = 3
+
+
+@dataclass(frozen=True)
+class ClearestFavourite:
+    track: Track
+    playlist: Playlist
+    # Of all the tracks of the ranking, best first.
+    ratings: list[float]
+
+
 class FinalService:
     """The final of someone: the tracks that stand out most in all their rankings meet, and the first five are shown
     on the profile. The rules are in docs/ranking-rules.md."""
@@ -235,6 +248,24 @@ class FinalService:
             )
             for row in rows
         ]
+
+    def clearest_favourite(self, db: Session, *, user_id: int) -> ClearestFavourite | None:
+        """Of all the first tracks, the one that stands out most, if any of them does."""
+        firsts: dict[int, Contender] = {}
+        for c in sorted(self._contenders(db, user_id=user_id, known=()), key=lambda c: (c.chance, c.track_id)):
+            firsts.setdefault(c.playlist_id, c)
+        for c in list(firsts.values())[:MAX_CLEAREST]:
+            rows = db.scalars(
+                select(PlaylistTrack)
+                .where(PlaylistTrack.playlist_id == c.playlist_id, PlaylistTrack.hidden.is_(None))
+                .order_by(*RANKING_ORDER)
+            ).all()
+            # What its page says too.
+            _, one_in = precision_of(rows)
+            if one_in and rows[0].track_id == c.track_id:
+                ratings = [row.elo_rating for row in rows]
+                return ClearestFavourite(db.get(Track, c.track_id), db.get(Playlist, c.playlist_id), ratings)
+        return None
 
     @staticmethod
     def rankings_needed(final: Final) -> int:

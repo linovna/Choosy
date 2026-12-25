@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Playlist } from "@choosy/shared/api";
-import { nextUp } from "@/lib/next-up";
+import { nextUp } from "@choosy/shared/next-up";
 import { duelsLeft } from "@choosy/shared/ranking";
 
 const NOW = Date.parse("2026-12-17T12:00:00Z");

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { api, type Change, type MixKind, type MixMatchup, type Pair, type Playlist, type RecordName, type Track } from "./api";
 import { playlistQuery } from "./queries";
-import { RECORD_NAMES, recordOf } from "./ranking";
+import { duelsLeft, RECORD_NAMES, recordOf } from "./ranking";
 import { prepareCovers, showProgress, undoInPlaylist, type DuelSource, type DuelTools } from "./use-duel";
 
 /** Duels before the recap. */
@@ -14,6 +14,21 @@ export const MIXES: Record<MixKind, { name: string; about: string }> = {
   new: { name: "Something new", about: "Music you never ranked" },
 };
 export const MIX_KINDS = Object.keys(MIXES) as MixKind[];
+
+const FORGOTTEN_MS = 14 * 24 * 3600_000;
+
+/** What a mix draws from, the closest first for the one of records: nothing when there is not enough to mix. The server decides in the end (`backend/app/services/mix_service.py`). */
+export function musicOf(kind: MixKind, playlists: Playlist[], now = Date.now()): Playlist[] {
+  const belongs: Record<MixKind, (p: Playlist) => boolean> = {
+    classic: () => true,
+    records: (p) => p.nb_comparisons > 0 && recordOf(p).next !== undefined,
+    forgotten: (p) => p.last_duel_at !== null && now - Date.parse(p.last_duel_at) >= FORGOTTEN_MS,
+    new: (p) => p.nb_comparisons === 0,
+  };
+  const music = playlists.filter((p) => p.nb_tracks >= 2 && belongs[kind](p));
+  if (music.length < 2) return [];
+  return kind === "records" ? music.sort((a, b) => duelsLeft(a) - duelsLeft(b)) : music;
+}
 
 /** One answer of the session. `before` and `after`: its ranking around this duel. */
 export interface MixAnswer {

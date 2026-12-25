@@ -1,4 +1,4 @@
-import { FIRST_ALBUMS, type FirstAlbum } from "@choosy/shared/first-albums";
+import { FIRST_ALBUMS, type FirstAlbum } from "./first-albums";
 
 /** Midnight of the Monday when it began, at the place of the visitor. */
 const FIRST_WEEK = new Date(2026, 11, 14);

@@ -13,10 +13,11 @@ from app.models.friendship import Friendship
 from app.models.playlist import Playlist
 from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
 from app.models.taste import TastePerson
-from app.schemas.social import FriendTaste, SimilarPerson, UserSummary
+from app.schemas.social import FriendActivity, FriendTaste, SimilarPerson, UserSummary
 from app.services.access import open_to, ranked_by_friends
 from app.services.compatibility_service import Compatibility, compare
 from app.services.friend_service import friends_of_friends, linked_to
+from app.services.playlist_service import PlaylistService
 from app.services.rating_service import TrackRating
 from app.services.taste_space_service import TasteSpaceService
 
@@ -157,6 +158,24 @@ class TasteService:
                     user_id=friend_id, compatibility=score.score if score else None, friends_since=link.accepted_at
                 )
             )
+        return found
+
+    def friend_activity(self, db: Session, *, viewer: AppUser) -> list[FriendActivity]:
+        """What friends ranked lately among the music of the viewer, with how alike the viewer and the latest
+        of them are there."""
+        mine = self._mine(db, viewer)
+        if not mine:
+            return []
+        # By their number: with everything at once, the database reads all the rankings from end to end.
+        theirs = self._playlists_of(db, and_(ranked_by_friends(viewer), self._same_music(mine)))
+        among = Playlist.playlist_id.in_([i for rankings in theirs.values() for i in rankings.values()])
+        found = PlaylistService().list_friend_activity(db, viewer=viewer, among=among)
+        same = {a.playlist_id: mine[(a.deezer_id, None) if a.kind == "album" else (None, a.deezer_id)] for a in found}
+        ratings = comparable_ratings(db, [*same, *same.values()])
+        for activity in found:
+            ranking = activity.playlist_id
+            if score := compare([(ranking, ratings[same[ranking]], ratings[ranking])]):
+                activity.compatibility = score.score
         return found
 
     @staticmethod

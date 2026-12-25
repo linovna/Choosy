@@ -141,6 +141,18 @@ def test_what_friends_ranked_lately(client, friends, session_factory):
     # Only those of friends, and not one's own.
     assert [names for _, names, _ in activity(client, maxime)] == []
 
+    # Among my own music, how alike we are there: only the album, which I also rank.
+    mine = import_playlist(client, lea, ref=ALBUM).json()["playlist"]["playlist_id"]
+    play(client, lea, mine)
+    ask_mine = lambda: client.get(f"{API}/friends/activity", params={"mine": True}, headers=lea).json()  # noqa: E731
+    best = {t: 1000 - 100 * i for i, t in enumerate(TRACKS)}
+    rate(session_factory, mine, best)
+    rate(session_factory, others[0], best)
+    [same] = ask_mine()
+    assert same["playlist_id"] == others[0] and same["compatibility"] > 0.65
+    rate(session_factory, others[0], {t: 1700 - rating for t, rating in best.items()})
+    assert ask_mine()[0]["compatibility"] < 0.35
+
     # What a friend hides, or did long ago, does not show.
     hide(client, zoe, others[1])
     show_to(client, maxime, "private")

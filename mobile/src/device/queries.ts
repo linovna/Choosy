@@ -8,7 +8,7 @@ import { AppState } from "react-native";
 
 const WEEK = 7 * 24 * 3600_000;
 /** What the five pages show, there at once when the app opens. Not a duel: its answer may be known since. */
-const KEPT = new Set<unknown>(["me", "playlists", "friends", "friend-tastes", "suggestions", "skins", "final", "invite-news", "more-from-artist"]);
+const KEPT = new Set<unknown>(["me", "playlists", "friends", "friend-tastes", "suggestions", "skins", "final", "invite-news", "friend-activity", "more-from-artist"]);
 
 export const queries = createQueryClient(WEEK);
 export const persister = createAsyncStoragePersister({ storage: kept, key: "queries" });

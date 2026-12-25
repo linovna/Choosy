@@ -21,6 +21,15 @@ class FinalPublic(BaseModel):
     finalists: list[FinalistPublic] = Field(description="Best first, once they have played")
 
 
+class ClearestFavouritePublic(BaseModel):
+    """The first track that stands out most of all the rankings of the current user."""
+
+    track: TrackPublic
+    playlist_id: int
+    playlist_title: str
+    ratings: list[float] = Field(description="Of all the tracks of its ranking, this one first")
+
+
 class FinalMatchup(BaseModel):
     track_a: TrackInMatchup
     track_b: TrackInMatchup

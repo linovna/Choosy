@@ -1,0 +1,73 @@
+import type { ReactNode } from "react";
+import { Pressable, ScrollView, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
+import { Haze } from "@/design/haze";
+import { colors, SIDE } from "@/design/theme";
+import { Words } from "@/design/words";
+
+/** A part of a page, under its heading. */
+export function Part({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+  return (
+    <View style={styles.part}>
+      <View style={styles.head}>
+        <Words kind="heading" style={styles.title}>
+          {title}
+        </Words>
+        {note && (
+          <Words kind="small" quiet>
+            {note}
+          </Words>
+        )}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+/** Things that go on to the side: always more than the screen holds. */
+export function Shelf({ gap = 14, children }: { gap?: number; children: ReactNode }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.shelf, { gap }]}>
+      {children}
+    </ScrollView>
+  );
+}
+
+export const TILE_CORNER = 26;
+
+/** A block with the colours of a cover: the whole of it opens something, unless it holds something to do. */
+export function Tile({ url, onPress, style, children, ...rest }: Omit<PressableProps, "style" | "children"> & { url: string | null | undefined; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  const inside = (
+    <>
+      <Haze url={url} />
+      {children}
+    </>
+  );
+  if (!onPress) return <View style={[styles.tile, style]}>{inside}</View>;
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} {...rest} style={({ pressed }) => [styles.tile, style, pressed && styles.pressed]}>
+      {inside}
+    </Pressable>
+  );
+}
+
+/** Drawn as a button inside something that is one as a whole. */
+export function Pill({ title }: { title: string }) {
+  return (
+    <View style={styles.pill}>
+      <Words kind="strong" style={styles.dark}>
+        {title}
+      </Words>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  part: { paddingTop: 34 },
+  head: { flexDirection: "row", alignItems: "baseline", gap: 12, paddingHorizontal: SIDE, paddingBottom: 12 },
+  title: { flex: 1 },
+  shelf: { paddingHorizontal: SIDE },
+  tile: { marginHorizontal: 16, borderRadius: TILE_CORNER, overflow: "hidden" },
+  pressed: { transform: [{ scale: 0.98 }] },
+  pill: { alignSelf: "flex-start", paddingVertical: 10, paddingHorizontal: 18, borderRadius: 99, backgroundColor: colors.text },
+  dark: { color: colors.page },
+});

@@ -8,6 +8,7 @@ from app.models.app_user import AppUser
 from app.models.playlist import Playlist
 from app.models.track import Track
 from app.schemas.final import (
+    ClearestFavouritePublic,
     FinalistPublic,
     FinalMatchup,
     FinalPublic,
@@ -45,6 +46,20 @@ def get_final(db: Session = Depends(get_db), current_user: AppUser = Depends(get
             )
             for t in order
         ],
+    )
+
+
+@router.get("/clearest", response_model=ClearestFavouritePublic | None)
+def clearest_favourite(
+    db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)
+) -> ClearestFavouritePublic | None:
+    """`null` when no favourite stands out yet."""
+    found = FinalService().clearest_favourite(db, user_id=current_user.user_id)
+    return found and ClearestFavouritePublic(
+        track=TrackPublic.model_validate(found.track),
+        playlist_id=found.playlist.playlist_id,
+        playlist_title=found.playlist.title,
+        ratings=found.ratings,
     )
 
 

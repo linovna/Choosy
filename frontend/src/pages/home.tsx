@@ -13,7 +13,7 @@ import { doses } from "@choosy/shared/doses";
 import { useEyesWon } from "@/lib/eyes-won";
 import { homeRows, type HomeRow } from "@/lib/home-rows";
 import { orReload } from "@/lib/load-app";
-import { nextUp } from "@/lib/next-up";
+import { nextUp } from "@choosy/shared/next-up";
 import { playlistsQuery, toRankQuery, useFriendActivity, useInviteNews } from "@choosy/shared/queries";
 
 // With its long list of albums, only for those who have none. Imported from here, it shares the code already loaded.

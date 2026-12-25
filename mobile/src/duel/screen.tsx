@@ -56,9 +56,9 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, over 
   const { knows, choose, insist } = useAnswers(line);
 
   useEffect(() => {
-    line.open();
+    const close = line.open();
     return () => {
-      line.close();
+      close();
       releaseSound();
     };
   }, [line]);

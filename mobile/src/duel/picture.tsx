@@ -22,7 +22,8 @@ export interface CardLook {
 const LEAN = 16;
 const GAP = 2;
 const OUT = 14;
-export const CARD_CORNER = 30;
+/** A card has the same shape whatever its size. */
+export const cornerOf = (size: number) => size * 0.085;
 
 interface PictureProps {
   size: number;
@@ -36,7 +37,7 @@ interface PictureProps {
 export function CardPicture({ size, covers, isFlipped, look }: PictureProps) {
   return (
     <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Group clip={rrect(rect(0, 0, size, size), CARD_CORNER, CARD_CORNER)}>
+      <Group clip={rrect(rect(0, 0, size, size), cornerOf(size), cornerOf(size))}>
         <Fill color={colors.page} />
         <Half side={0} size={size} cover={covers[0]} isFlipped={isFlipped} look={look} />
         <Half side={1} size={size} cover={covers[1]} isFlipped={isFlipped} look={look} />

@@ -6,7 +6,7 @@ import { buttonVariants } from "@/components/ui/button";
 import type { Final } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@choosy/shared/cover-size";
-import { challengersOf, FAVOURITES, invitationTo, isWaiting } from "@/lib/final";
+import { challengersOf, FAVOURITES, invitationTo, isWaiting } from "@choosy/shared/final";
 import { finalQuery } from "@choosy/shared/queries";
 
 interface FinalInvitationProps {

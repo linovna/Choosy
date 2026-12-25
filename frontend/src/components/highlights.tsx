@@ -9,10 +9,10 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import type { Final, FriendActivity } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@choosy/shared/cover-size";
-import { challengersOf, invitationTo } from "@/lib/final";
+import { challengersOf, invitationTo } from "@choosy/shared/final";
 import { coverUrl } from "@choosy/shared/cover-size";
 import { useMyAlbum } from "@/lib/use-my-album";
-import { albumOfTheWeek } from "@/lib/weekly-album";
+import { albumOfTheWeek } from "@choosy/shared/weekly-album";
 
 interface HighlightsProps {
   /** A final already played, that new songs want to enter. */

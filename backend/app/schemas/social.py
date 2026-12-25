@@ -70,6 +70,9 @@ class FriendActivity(BaseModel):
     playlist_id: int = Field(description="The ranking of the first of them, which the current user may open")
     friends: list[UserSummary] = Field(description="A few of them, the latest first")
     nb_friends: int
+    compatibility: float | None = Field(
+        None, description="With the first of them, on this music alone. Only among the music of the current user"
+    )
 
 
 class FriendRanking(UserSummary):

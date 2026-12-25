@@ -8,7 +8,7 @@ from itertools import chain
 from typing import Any, Protocol
 
 from fastapi import HTTPException, status
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import ColumnElement, delete, func, or_, select, true
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
@@ -140,14 +140,18 @@ class PlaylistService:
             for p in rankings
         ]
 
-    def list_friend_activity(self, db: Session, *, viewer: AppUser) -> list[FriendActivity]:
-        """What friends ranked lately, far enough to have a top three: the latest first, each music once."""
+    def list_friend_activity(
+        self, db: Session, *, viewer: AppUser, among: ColumnElement[bool] | None = None
+    ) -> list[FriendActivity]:
+        """What friends ranked lately, far enough to have a top three: the latest first, each music once.
+        ``among``: only the rankings that meet this condition."""
         rankings = db.scalars(
             select(Playlist)
             .where(
                 ranked_by_friends(viewer),
                 Playlist.placement_progress >= PODIUM_FROM,
                 Playlist.last_duel_at > datetime.now(UTC) - LATELY,
+                true() if among is None else among,
             )
             .order_by(Playlist.last_duel_at.desc(), Playlist.playlist_id.desc())
             .limit(MAX_LATELY)

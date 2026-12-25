@@ -4,7 +4,7 @@ import { inApp } from "@/test/in-app";
 import Duel from "@/app/duel/[id]";
 
 // Drawn by the graphics card, or heard.
-jest.mock("@/duel/picture", () => ({ CardPicture: () => null, CARD_CORNER: 30 }));
+jest.mock("@/duel/picture", () => ({ CardPicture: () => null, cornerOf: () => 30 }));
 jest.mock("@/duel/covers", () => ({ coverImage: async () => null, useCoverImage: () => null }));
 jest.mock("@/mascot/eyes", () => ({ Eyes: () => null }));
 jest.mock("@/records/record-in-hand", () => ({ RecordInHand: () => null }));

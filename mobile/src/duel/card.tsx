@@ -10,7 +10,7 @@ import { soft, TITLE_FONT } from "@/design/theme";
 import { Words } from "@/design/words";
 import { usePreviewStatus } from "@/device/player";
 import { useCoverImage } from "@/duel/covers";
-import { CARD_CORNER, CardPicture } from "@/duel/picture";
+import { CardPicture, cornerOf } from "@/duel/picture";
 
 export type Side = 0 | 1;
 /** `now`: on top, one can choose. `behind`: waits. Otherwise it leaves, towards the song chosen, or up when none was. */
@@ -171,7 +171,7 @@ export function DuelCard({ duel, size, place, outcome, drag, spot, hasArtists, i
 
   return (
     <Animated.View
-      style={[styles.card, { width: size, height: size }, moved]}
+      style={[styles.card, { width: size, height: size, borderRadius: cornerOf(size) }, moved]}
       pointerEvents="none"
       accessibilityElementsHidden={place !== "now" || outcome !== null}
       importantForAccessibility={place === "now" && !outcome ? "auto" : "no-hide-descendants"}
@@ -210,7 +210,7 @@ export function DuelCard({ duel, size, place, outcome, drag, spot, hasArtists, i
           />
         ))}
       </Animated.View>
-      <Animated.View style={[StyleSheet.absoluteFill, styles.shade, shade]} />
+      <Animated.View style={[StyleSheet.absoluteFill, styles.shade, { borderRadius: cornerOf(size) }, shade]} />
     </Animated.View>
   );
 }
@@ -266,8 +266,8 @@ function Title({ side, size, contender: { track }, hasArtist, isLow, isHeard, gr
 }
 
 const styles = StyleSheet.create({
-  card: { position: "absolute", borderRadius: CARD_CORNER, transformOrigin: "50% 110%", boxShadow: "0 18px 50px rgba(0, 0, 0, 0.5)" },
-  shade: { borderRadius: CARD_CORNER, backgroundColor: "black" },
+  card: { position: "absolute", transformOrigin: "50% 110%", boxShadow: "0 18px 50px rgba(0, 0, 0, 0.5)" },
+  shade: { backgroundColor: "black" },
   half: { position: "absolute", top: 0, bottom: 0, width: "50%" },
   title: { position: "absolute", width: "55%", gap: 8 },
   left: { left: 22, alignItems: "flex-start" },

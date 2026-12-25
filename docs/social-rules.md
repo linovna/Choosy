@@ -173,7 +173,7 @@ An album or a playlist shows which of one's friends rank it too, and leads to th
 ## What friends ranked lately
 
 The home page shows the albums and playlists that friends ranked in the last thirty days, and who. The same rankings as [above](#friends-who-rank-the-same-music),
-once they have a top three to look at. The order says who played last, never when.
+once they have a top three to look at. The order says who played last, never when. The mobile app keeps to the music that one ranks too, and says how alike both rankings are.
 
 ## Suggested albums
 

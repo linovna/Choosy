@@ -4,7 +4,7 @@ A real mobile app, on iPhone first, then on Android. It will probably become the
 the place where ideas are tried first. Why React Native and Expo: [ADR-015](adr/015-mobile-app.md). What the app looks like and how it is used:
 [`mobile-design.md`](mobile-design.md), with its interactive drawing, [`mobile/app.html`](mobile/app.html).
 
-**Where it stands.** The code that the site and the app share is in `shared/`. The app opens in Expo Go: someone new starts with a duel and picks albums, without an account; one finds one's music, its rankings and their charts, searches for more, and goes on with the duels. The steps below say what is built.
+**Where it stands.** The code that the site and the app share is in `shared/`. The app opens in Expo Go on a home page with something to play; someone new starts with a duel and picks albums, without an account; one finds one's music, its rankings and their charts, searches for more, and goes on with the duels. The steps below say what is built.
 
 The work is done step by step on the branch `mobile-app`. A step ends with something that Lino can use on a real phone; it is finished when its
 "done when" is true, and its boxes are then ticked in the same commit. `dev` is merged into the branch at the start of each step.
@@ -93,10 +93,10 @@ The heart, and what decides whether the app is worth it.
 
 ## Step 5: Home
 
-- [ ] The rings, the final, "answered you", the album of the week, the next duel, the mixes, "New from your friends", "You might like", the clearest favourite, in the [retained order](mobile-design.md#what-changes-the-most).
+- [x] The rings, the album of the week, the next duel, the mixes, "New from your friends", "You might like", the clearest favourite, in the [retained order](mobile-design.md#what-changes-the-most).
 - [ ] A part whose screen comes later, such as the final or an answer to reveal, joins Home with it.
-- [ ] Server: what my friends ranked lately among my music, and my favourite that stands out most, with its album.
-- [ ] Each part alone, then with nothing to say: a new person, someone without friends, someone back after a month.
+- [x] Server: what my friends ranked lately among my music, and my favourite that stands out most, with its album.
+- [x] Each part alone, then with nothing to say: a new person, someone without friends, someone back after a month.
 
 **Done when** the app opens in under a second on something that one wants to touch, whoever one is.
 

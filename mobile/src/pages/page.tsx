@@ -14,7 +14,8 @@ const HEAD = 56;
 const HESITATES = 6;
 
 interface PageProps {
-  title: string;
+  /** Without one, it begins right under the clock. */
+  title?: string;
   buttons?: GlassButton[];
   onRefresh?: () => Promise<unknown>;
   isRefreshing?: boolean;
@@ -32,6 +33,7 @@ type ListProps = Pick<ComponentProps<typeof Animated.ScrollView>, "onScroll" | "
 /** One of the five pages: its title goes as one reads down, and comes back as soon as one goes up. */
 export function Page({ title, buttons = [], onRefresh, isRefreshing = false, head: instead, children }: PageProps) {
   const { top } = useSafeAreaInsets();
+  const above = top + (title === undefined && instead === undefined ? 8 : HEAD);
   const list = useAnimatedRef<Animated.ScrollView>();
   const last = useSharedValue(0);
   const away = useSharedValue(0);
@@ -66,8 +68,8 @@ export function Page({ title, buttons = [], onRefresh, isRefreshing = false, hea
     showsVerticalScrollIndicator: false,
     keyboardDismissMode: "on-drag",
     keyboardShouldPersistTaps: "handled",
-    contentContainerStyle: { paddingTop: top + HEAD, paddingBottom: UNDER_BAR },
-    refreshControl: onRefresh && <RefreshControl refreshing={isRefreshing} onRefresh={() => void onRefresh()} tintColor={colors.text} progressViewOffset={top + HEAD} />,
+    contentContainerStyle: { paddingTop: above, paddingBottom: UNDER_BAR },
+    refreshControl: onRefresh && <RefreshControl refreshing={isRefreshing} onRefresh={() => void onRefresh()} tintColor={colors.text} progressViewOffset={above} />,
   } as const;
   return (
     <View style={styles.all}>
@@ -80,7 +82,7 @@ export function Page({ title, buttons = [], onRefresh, isRefreshing = false, hea
           {children}
         </Animated.ScrollView>
       )}
-      <Animated.View style={[styles.head, { height: top + HEAD, paddingTop: top }, head]}>
+      {above > top + 8 && <Animated.View style={[styles.head, { height: top + HEAD, paddingTop: top }, head]}>
         {instead ?? (
           <>
             <Animated.View style={[styles.title, inHead]}>
@@ -89,7 +91,7 @@ export function Page({ title, buttons = [], onRefresh, isRefreshing = false, hea
             <Animated.View style={isHere}>{buttons.length > 0 && <GlassButtons buttons={buttons} />}</Animated.View>
           </>
         )}
-      </Animated.View>
+      </Animated.View>}
       {/* The clock is always read on the ground of the page. */}
       <View style={[styles.clock, { height: top }]} />
     </View>

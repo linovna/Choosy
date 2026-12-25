@@ -1,5 +1,6 @@
 import { useMe } from "@choosy/shared/queries";
-import { createContext, useCallback, useMemo, useRef, useState, type ComponentType } from "react";
+import { useIsFocused } from "expo-router";
+import { createContext, use, useCallback, useMemo, useRef, useState, type ComponentType } from "react";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import PagerView, { type PagerViewOnPageScrollEventData } from "react-native-pager-view";
 import Animated, { useAnimatedStyle, useEvent, useSharedValue, type SharedValue } from "react-native-reanimated";
@@ -21,6 +22,14 @@ export interface PageOf {
 
 /** Goes to one of the pages from another one, by its name. */
 export const OpenPage = createContext<(name: string) => void>(() => undefined);
+
+/** Whether the page this is in is the one on screen. */
+const IsCurrent = createContext(true);
+/** The page is on screen, and no other screen is over it. */
+export function useIsShown() {
+  const isFocused = useIsFocused();
+  return use(IsCurrent) && isFocused;
+}
 
 const Sliding = Animated.createAnimatedComponent(PagerView);
 
@@ -61,7 +70,9 @@ export function Pager({ pages, first }: { pages: PageOf[]; /** The one to open o
         {pages.map(({ name, Page }, i) => (
           <View key={name} collapsable={false} accessibilityElementsHidden={i !== current} importantForAccessibility={i === current ? "auto" : "no-hide-descendants"}>
             <PageScroll value={toTop[i]!}>
-              <Page />
+              <IsCurrent value={i === current}>
+                <Page />
+              </IsCurrent>
             </PageScroll>
           </View>
         ))}

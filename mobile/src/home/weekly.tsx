@@ -1,0 +1,106 @@
+import type { Playlist } from "@choosy/shared/api";
+import { coverUrl } from "@choosy/shared/cover-size";
+import type { FirstAlbum } from "@choosy/shared/first-albums";
+import { plural } from "@choosy/shared/format";
+import { albumQuery, friendRankingsQuery, tracksQuery, useMe } from "@choosy/shared/queries";
+import { recordOf } from "@choosy/shared/ranking";
+import { useQuery } from "@tanstack/react-query";
+import { Image } from "expo-image";
+import { useRouter } from "expo-router";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Button } from "@/design/button";
+import { Faces } from "@/design/face";
+import { Fade } from "@/design/fade";
+import { Part, TILE_CORNER } from "@/design/part";
+import { Bar } from "@/design/progress";
+import { colors } from "@/design/theme";
+import { Words } from "@/design/words";
+import { useAdd } from "@/music/bring";
+
+/** The rendezvous: one album, the same for everyone. Once mine is ranked, what everyone thinks. */
+export function Weekly({ album, mine }: { album: FirstAlbum; mine: Playlist | undefined }) {
+  const router = useRouter();
+  const { data: me } = useMe();
+  const { record, progress } = mine ? recordOf(mine) : { record: undefined, progress: 0 };
+  const isRanked = record !== undefined;
+  const { data: friends = [] } = useQuery({ ...friendRankingsQuery("album", album.id), enabled: me !== undefined && !me.is_guest && !isRanked });
+  const { data: ofAll } = useQuery({ ...albumQuery(album.id), enabled: isRanked, retry: false });
+  const { data: rows } = useQuery({ ...tracksQuery(mine?.playlist_id ?? 0), enabled: isRanked });
+  const favourite = rows?.[0]?.track.title;
+  const theirs = ofAll?.tracks[0]?.score != null ? ofAll.tracks[0].track.title : undefined;
+
+  const toDuel = ({ playlist_id }: Pick<Playlist, "playlist_id">) => router.push({ pathname: "/duel/[id]", params: { id: playlist_id } });
+  const add = useAdd(toDuel);
+  const cover = coverUrl(album, 1000);
+  const see = () => router.push({ pathname: "/album/[id]", params: { id: album.id, title: album.title, artist: album.artist, cover } });
+  const [first, ...others] = friends;
+  return (
+    <Part title="Album of the week" note="Until Sunday">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${album.title}, ${album.artist}`}
+        onPress={() => (mine ? router.push({ pathname: "/ranking/[id]", params: { id: mine.playlist_id } }) : see())}
+        style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      >
+        <Image source={cover} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} accessible={false} />
+        <View style={styles.low}>
+          <Fade from={0.9} to={0} style={styles.shade} />
+          <Words kind="heading" style={styles.title}>
+            {album.title}
+          </Words>
+          <Words style={styles.artist}>{album.artist}</Words>
+          {isRanked && favourite && (
+            <View style={styles.both}>
+              <Favourite whose="Your favourite" title={favourite} />
+              {theirs && <Favourite whose="Everyone’s" title={theirs} />}
+            </View>
+          )}
+          {!isRanked && first && (
+            <View style={styles.they}>
+              <Faces people={friends.slice(0, 3)} size={30} around="#17141d" />
+              <Words kind="small" style={styles.grows}>
+                {others.length ? `${first.username} and ${plural(others.length, "other")}` : first.username} ranked it
+              </Words>
+            </View>
+          )}
+          {!isRanked && mine && mine.nb_comparisons > 0 && <Bar record={undefined} done={Math.max(0.03, progress)} />}
+          {isRanked ? (
+            <Button title="What everyone thinks" kind="calm" onPress={see} />
+          ) : (
+            <Button
+              title={mine && mine.nb_comparisons > 0 ? "Keep ranking" : "Rank it"}
+              kind="white"
+              isBusy={add.isPending}
+              onPress={() => (mine ? toDuel(mine) : add.mutate({ kind: "album", id: album.id, title: album.title }))}
+            />
+          )}
+        </View>
+      </Pressable>
+    </Part>
+  );
+}
+
+function Favourite({ whose, title }: { whose: string; title: string }) {
+  return (
+    <View style={styles.grows}>
+      <Words kind="small" quiet>
+        {whose}
+      </Words>
+      <Words kind="strong" numberOfLines={2}>
+        {title}
+      </Words>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { minHeight: 440, marginHorizontal: 16, borderRadius: TILE_CORNER, overflow: "hidden", justifyContent: "flex-end", backgroundColor: colors.raised },
+  pressed: { transform: [{ scale: 0.98 }] },
+  low: { paddingTop: 90, paddingHorizontal: 20, paddingBottom: 20, gap: 14 },
+  shade: { opacity: 0.88 },
+  title: { fontSize: 32, lineHeight: 35, letterSpacing: -0.8 },
+  artist: { marginTop: -10 },
+  both: { flexDirection: "row", gap: 12 },
+  they: { flexDirection: "row", alignItems: "center", gap: 10 },
+  grows: { flex: 1 },
+});

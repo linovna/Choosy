@@ -1,5 +1,5 @@
 import { FIRST_ALBUMS } from "@choosy/shared/first-albums";
-import { albumOfTheWeek } from "@/lib/weekly-album";
+import { albumOfTheWeek } from "@choosy/shared/weekly-album";
 
 test("the same album from Monday to Sunday, then the next one", () => {
   const monday = albumOfTheWeek(new Date(2027, 2, 22));

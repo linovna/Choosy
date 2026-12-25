@@ -5,7 +5,7 @@ import { authorOf } from "@choosy/shared/kinds";
 import { inviteLinkQuery, useMe } from "@choosy/shared/queries";
 import { recordOf } from "@choosy/shared/ranking";
 import { duelStory, topStory, type Story } from "@/lib/story";
-import { albumOfTheWeek } from "@/lib/weekly-album";
+import { albumOfTheWeek } from "@choosy/shared/weekly-album";
 
 const TOP = 5;
 

@@ -1,5 +1,5 @@
-import type { Playlist, Suggestions } from "@choosy/shared/api";
-import { duelsLeft, recordOf } from "@choosy/shared/ranking";
+import type { Playlist, Suggestions } from "./api";
+import { duelsLeft, recordOf } from "./ranking";
 
 const DAY_MS = 86_400_000;
 /** One row. */
@@ -9,6 +9,12 @@ const NEARLY = 10;
 
 /** Whether the next record of a ranking is a few duels away. */
 export const isNearlyThere = (p: Playlist) => p.nb_comparisons > 0 && recordOf(p).next !== undefined && duelsLeft(p) <= NEARLY;
+
+/** What I have begun, the closest to its next record first. One that just had its dose waits at the end. */
+export const begunOf = (playlists: Playlist[], isResting: (id: number) => boolean) =>
+  playlists
+    .filter((p) => p.nb_tracks >= 2 && p.nb_comparisons > 0 && recordOf(p).next)
+    .sort((a, b) => Number(isResting(a.playlist_id)) - Number(isResting(b.playlist_id)) || duelsLeft(a) - duelsLeft(b));
 
 /**
  * My rankings, sorted into what to do next. `started`: to go on with. Those a few duels away from a record come first, then

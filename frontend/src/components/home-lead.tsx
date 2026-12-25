@@ -10,7 +10,7 @@ import { Halo } from "@/components/halo";
 import { buttonVariants } from "@/components/ui/button";
 import type { FriendActivity, Playlist } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { invitationTo, isWaiting } from "@/lib/final";
+import { invitationTo, isWaiting } from "@choosy/shared/final";
 import { orReload } from "@/lib/load-app";
 import { finalQuery } from "@choosy/shared/queries";
 

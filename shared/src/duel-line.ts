@@ -17,6 +17,9 @@ export type LineDuel = Pair & { to: Destination; isPause: boolean; id: number };
 
 type Found = Omit<LineDuel, "id">;
 let found = 0;
+/** One line at a time asks for duels and hears the answers leave. */
+let onScreen: DuelLine | null = null;
+const show = (line: DuelLine | null) => void (onScreen = line);
 
 /** Where the duels come from. */
 export interface LineSource {
@@ -109,8 +112,13 @@ export class DuelLine {
     // The one with its result on screen is among the answers.
     this.duels.slice(this.state.outcome ? 1 : 0).filter((duel) => (to === "final" || duel.to === "final" ? to === duel.to : to.playlist_id === duel.to.playlist_id)).map(asText);
 
-  /** `goOn`: one has just chosen to continue after a pause, elsewhere than here. */
-  open(goOn = false) {
+  /**
+   * `goOn`: one has just chosen to continue after a pause, elsewhere than here. What it returns closes this opening: when another
+   * screen has opened a line meanwhile, this one or another, it does nothing.
+   */
+  open(goOn = false): () => void {
+    onScreen?.close();
+    show(this);
     const { player, outbox } = this.tools;
     outbox.ahead(this.waitingFor);
     this.ends = [
@@ -125,11 +133,17 @@ export class DuelLine {
     if (goOn && this.duels[0]) this.accepted.add(this.duels[0]);
     this.set({ outcome: null });
     void this.fill();
+    const { ends } = this;
+    return () => {
+      if (this.ends === ends) this.close();
+    };
   }
   private goesOn = false;
 
   /** The answers go on leaving, and the duels wait for the next opening. */
   close() {
+    if (!this.isOpen) return;
+    if (onScreen === this) show(null);
     if (this.state.outcome) this.goOn();
     this.ends.forEach((end) => end());
     this.ends = [];

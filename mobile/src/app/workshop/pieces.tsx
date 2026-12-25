@@ -11,6 +11,7 @@ import { Cover } from "@/design/cover";
 import { Deed } from "@/design/deed";
 import { Face, Faces } from "@/design/face";
 import { Field } from "@/design/field";
+import { Four } from "@/design/four";
 import { Foot, FOOT } from "@/design/foot";
 import { GlassButtons } from "@/design/glass";
 import { Halves } from "@/design/halves";
@@ -18,6 +19,7 @@ import { Haze } from "@/design/haze";
 import { Icon } from "@/design/icon";
 import { Menu } from "@/design/menu";
 import { say } from "@/design/message";
+import { Part, Pill, Tile } from "@/design/part";
 import { Bar, Ring } from "@/design/progress";
 import { Row } from "@/design/row";
 import { Seek } from "@/design/seek";
@@ -74,6 +76,12 @@ export default function Pieces() {
         <Faces people={PEOPLE.slice(0, 3)} size={32} />
       </View>
       <Row before={<Cover url={cover} size={50} corner={4} />} title="A row" detail="With its detail" under={<Bar record="gold" done={0.4} width={128} />} after={<Icon name="more" size={22} />} onPress={nothing} />
+      <Part title="A part" note="With a note">
+        <Tile url={cover} onPress={nothing} style={styles.tile}>
+          <Four music={playlists} size={114} isSpread />
+          <Pill title="A pill" />
+        </Tile>
+      </Part>
       {playlists[0] && <Entry playlist={playlists[0]} />}
       <Halves among={{ one: "One half", other: "The other" }} value={half} onChange={setHalf} />
       <View style={styles.part}>
@@ -118,6 +126,7 @@ export default function Pieces() {
 }
 
 const styles = StyleSheet.create({
+  tile: { flexDirection: "row", alignItems: "center", gap: 20, padding: 18 },
   foot: { height: FOOT + 40 },
   haze: { height: 120 },
   part: { paddingHorizontal: SIDE, paddingVertical: 14, gap: 12 },
