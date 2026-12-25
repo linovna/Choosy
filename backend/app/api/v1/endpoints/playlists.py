@@ -154,12 +154,12 @@ def list_playlist_tracks(
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
 ) -> list[PlaylistTrackPublic]:
-    return _ranked(
+    return ranked_public(
         PlaylistService().list_ranked_tracks(db, user=current_user, playlist_id=playlist_id, deezer=DemoDeezer())
     )
 
 
-def _ranked(rows: Sequence[PlaylistTrack | PersonalTrack]) -> list[PlaylistTrackPublic]:
+def ranked_public(rows: Sequence[PlaylistTrack | PersonalTrack]) -> list[PlaylistTrackPublic]:
     ties, one_in = precision_of(rows)
     return [
         PlaylistTrackPublic(
@@ -205,7 +205,7 @@ def list_member_tracks(
     current_user: AppUser = Depends(get_current_user),
 ) -> list[PlaylistTrackPublic]:
     """The ranking from the duels of one of the people who rank it, for those who rank it too."""
-    return _ranked(
+    return ranked_public(
         SharingService().ranking_of(db, user_id=current_user.user_id, playlist_id=playlist_id, member_id=member_id)
     )
 

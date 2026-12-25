@@ -4,12 +4,14 @@ from fastapi import APIRouter, Depends, Path, Query
 from pydantic import StringConstraints
 from sqlalchemy.orm import Session
 
+from app.api.v1.endpoints.playlists import ranked_public
 from app.core.dependencies import get_current_user, limit_by_user
 from app.db.session import get_db
 from app.models.app_user import AppUser
-from app.schemas.albums import AlbumPublic, AlbumRanking
+from app.schemas.albums import AlbumPublic, AlbumRanking, TogetherHistory, TogetherRanking
 from app.services.album_service import AlbumService
 from app.services.deezer_service import DeezerService
+from app.services.together_service import TogetherService
 
 router = APIRouter(dependencies=[Depends(get_current_user)])
 
@@ -45,3 +47,23 @@ def get_album(
 ) -> AlbumRanking:
     """The tracks of an album as everyone ranks them."""
     return AlbumService().get_ranking(db, viewer=current_user, album_id=album_id)
+
+
+@router.get("/{album_id}/together", response_model=TogetherRanking)
+def get_together(
+    album_id: int = Path(..., gt=0, lt=2**63),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+) -> TogetherRanking:
+    """The ranking that the current user and their friends make together, from all their duels on this album."""
+    found = TogetherService().get(db, viewer=current_user, album_id=album_id)
+    return TogetherRanking(people=found.people, tracks=ranked_public(found.tracks))
+
+
+@router.get("/{album_id}/together/history", response_model=TogetherHistory)
+def get_together_history(
+    album_id: int = Path(..., gt=0, lt=2**63),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+):
+    return TogetherService().history(db, viewer=current_user, album_id=album_id)

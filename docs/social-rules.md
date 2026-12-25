@@ -170,6 +170,15 @@ An album or a playlist shows which of one's friends rank it too, and leads to th
 - Only what their profile already shows: not a hidden ranking, nor anything of a `private` profile.
 - Rankings shared with members are left out, since they are the taste of a group.
 
+## The ranking friends make together
+
+An album that friends rank too has a ranking of ours, without anyone being asked: they [already show me](#friends-who-rank-the-same-music) theirs. The mobile app shows it.
+
+- It counts my duels and those of the friends above, once each of us has played enough for a top three (`PODIUM_FROM`), from two people on. It says whose duels count.
+- Its chart goes from the first of these duels to now. It tells neither when they were played, nor by whom: friends never agreed to show when they play.
+- A friend who answered [my link](#inviting-by-link) only counts once I have seen how much we agree, or the ranking would tell part of it before.
+- Each one keeps their own ranking, record and progress. My ranking may be hidden: only I see that it counts, and my friends make theirs without it.
+
 ## What friends ranked lately
 
 The home page shows the albums and playlists that friends ranked in the last thirty days, and who. The same rankings as [above](#friends-who-rank-the-same-music),

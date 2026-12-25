@@ -229,6 +229,8 @@ class InviteService:
         if answer and not answer.answered_at:
             answer.answered_at = datetime.now(UTC)
             db.commit()
+        if is_sender:
+            self._see(db, [a for a in self._answers(db, invite, viewer=user) if a.user_id == other_id])
         source = (theirs.kind, theirs.deezer_id)
         described = ProfileService().describe(db, InCommon(compatibility, {source: mine}, {source: theirs}))
         result.my_top, result.their_top = my_side.top(db), their_side.top(db)

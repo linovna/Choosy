@@ -54,6 +54,9 @@ by little. Every rating moves at each answer.
 The ranking of one person of the group is computed when it is looked at, from all their duels in it and nothing else, as if they
 ranked alone. It is therefore not the rating that the mean takes, which stays near the common one.
 
+The [ranking that friends make together](social-rules.md#the-ranking-friends-make-together) on an album is computed in the same way, from all the duels each one played alone
+(`services/together_service.py`). Nothing is stored. Its chart computes it again at sixty moments at most: 0.2 s for twenty friends who played 150 duels each on thirty songs.
+
 ### Over the years
 
 Tastes move. A year after the first duel of a period, the next answer opens another one (`PERIOD`): the ratings become
