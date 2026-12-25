@@ -5,7 +5,7 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
-    "types": ["vite/client", "node", "vitest/globals", "@testing-library/jest-dom"],
+    "types": ["vite/client", "node", "vitest/globals", "@testing-library/jest-dom/vitest"],
     "paths": { "@/*": ["./src/*"] },
     "strict": true,
     "noUnusedLocals": true,

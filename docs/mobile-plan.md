@@ -42,8 +42,8 @@ The work is done step by step on the branch `mobile-app`. A step ends with somet
 | Long lists, pictures | FlashList, `expo-image` | only what is on screen is drawn |
 | Tests | Jest and React Native Testing Library for the screens, Vitest for `shared/` | the usual tools of each side |
 
-To check in step 1, since each could change a choice: the drawings of the records in Skia, which does not read all of SVG; `Intl.RelativeTimeFormat`, which the
-engine of the app does not list and `format.ts` uses; and sending a picture, which `api.ts` does as a browser does.
+To check in step 1, since each could change a choice: the drawings of the records in Skia, which does not read all of SVG; and sending a picture, which
+`api.ts` does as a browser does.
 
 ## Step 1: the ground
 
@@ -53,7 +53,7 @@ engine of the app does not list and `format.ts` uses; and sending a picture, whi
       shows them all.
 - [ ] The five pages, their bar, the stack over them, the swipe between them and the one that goes back, without one taking the place of the other.
 - [ ] The three risks, tried alone: a record that turns in the hand in several skins, the map with 1,500 people, the glass over covers that scroll.
-- [ ] Lint, types and tests of `mobile/` run with the others; `README.md` and `CLAUDE.md` say how to run the app.
+- [x] Lint, types and tests of `mobile/` run with the others; `README.md` and `CLAUDE.md` say how to run the app.
 
 **Done when** Lino goes through five empty pages on the phone and it already feels like an app of iOS.
 

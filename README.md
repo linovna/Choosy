@@ -30,6 +30,7 @@ pair is chosen to teach as much as possible. The rules are in
 |---|---|
 | Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic, NumPy, Rust for the slowest calculations, PostgreSQL with pgvector |
 | Frontend | TypeScript, React, Vite, Tailwind CSS, Base UI, TanStack Query, Motion |
+| Mobile app | TypeScript, React Native, Expo, Skia, Reanimated, TanStack Query |
 | Data | public Deezer API: albums, playlists, covers, previews |
 | Delivery | Vercel, Neon, Docker Compose, GitHub Actions |
 
@@ -41,6 +42,14 @@ docker compose up -d
 ```
 
 The app is on <http://localhost:5173>. The database is migrated when the backend starts.
+
+The mobile app opens on an iPhone with [Expo Go](https://expo.dev/go), on the same Wi-Fi as the computer, while the backend runs:
+
+```bash
+npm ci && npm start --workspace mobile    # then scan the code with the camera of the phone
+```
+
+The phone only talks to this program, which passes the requests to the backend: `API_PROXY_TARGET` is its address, <http://127.0.0.1:8000> without one.
 
 The public site is on Vercel, with its database on Neon. Each push to `main` builds a new version, which goes public once
 both jobs of the CI pass. Its migrations run before that, during the build. A version sent with `vercel deploy --prod`
@@ -70,7 +79,7 @@ In a Python virtual environment:
 
 ```bash
 cd backend  && pip install -r requirements-dev.txt ./native && ruff check . && ruff format --check . && pytest
-npm ci && npm run lint && npm test && npm run build    # frontend and shared, from the root
+npm ci && npm run lint && npm test && npm run build    # frontend, shared and mobile, from the root
 ```
 
 `./native` needs [Rust](https://rustup.rs); without it, [take the module from Docker](backend/native/README.md#install-it).
@@ -83,7 +92,8 @@ The [CI](.github/workflows/ci.yml) runs them on every pull request, and the migr
 |---|---|
 | `backend/` | FastAPI app: `api/` (routes), `services/` (ratings, matchmaking, Deezer), `models/`, `schemas/`, and the migrations |
 | `frontend/` | React app: `pages/`, `components/`, `lib/` (audio player, drawings, what only a browser has) |
-| `shared/` | logic without a browser, for the site and the mobile app to come: API client, queries, duels, rules |
+| `mobile/` | iPhone app, in progress ([plan](docs/mobile-plan.md)): `app/` (routes), `pages/`, `design/` (pieces of the screens), `device/` (what only a phone has), `records/` |
+| `shared/` | logic without a browser, for the site and the mobile app: API client, queries, duels, rules, drawings of the records |
 | `docs/` | specification: product, ranking and social rules, pages, design system, decision records |
 | `CLAUDE.md` | rules for the AI coding agents, and where each piece of information lives |
 
@@ -124,6 +134,8 @@ The vectors of tastes and the map of everyone (December 2026) are my idea, as a 
 sending the map in parts, as the maps of the world do. Claude Code
 chose the method, measured it on simulated people and wrote it. The study is in [`docs/ranking/vectors.md`](docs/ranking/vectors.md).
 Rewriting the slowest part of it in Rust, to learn that language, is my wish; Claude Code wrote it. The calculation of the ratings followed: Claude Code measured what was worth moving, and wrote it too.
+
+The mobile app (December 2026, in progress) is my idea. Claude Code proposed the technologies and drew the screens, which I had reworked until they suited me, and writes the code.
 
 The name Choosy, its mascot, the two eyes of the logo, and the description of the mascot's character (December 2026)
 come from proposals drawn and written by Claude Code, among which I chose. The app was called Music Rankings
