@@ -7,14 +7,14 @@ import { forgetAnswers, keepAnswers } from "@/device/answers";
 const KEPT = new Set<unknown>([
   "me", "playlists", "friends", "friend-tastes", "friend-activity", "friend-rankings", "suggestions", "similar-people", "skins", "final", "invite-news", "asks", "more-from-artist", "albums", "profile", "taste-map",
 ]);
-/** What is searched changes with each letter. */
+/** What is searched changes with each letter. Without any, it is the wall of covers of its page. */
 const SEARCHED = new Set<unknown>(["search", "deezer", "songs"]);
 
 export function keep(client: QueryClient) {
   keepAnswers(
     client,
-    ([subject, about]) => KEPT.has(subject) && !SEARCHED.has(about),
-    // Asked to Deezer: once a day is enough.
+    ([subject, about, text]) => KEPT.has(subject) && (!SEARCHED.has(about) || text === ""),
+    // Asked to Deezer: not again before it is old.
     ([subject]) => subject === "more-from-artist",
   );
   return client;
