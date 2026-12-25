@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/design/button";
 import { GlassButtons } from "@/design/glass";
 import { Haze } from "@/design/haze";
+import { Missing } from "@/design/missing";
 import { say } from "@/design/message";
 import { colors, metals, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
@@ -23,7 +24,8 @@ import { useRankingStories } from "@/story/ranking";
 /** A record in the hand, mine or that of someone else: it leans under the finger, a touch plays its scene, and one beside it closes. `from`: the screen under it, when it is its ranking. */
 export default function RecordHeld() {
   const { id, from } = useLocalSearchParams<"/record/[id]", { from?: string }>();
-  const { data: playlist } = usePlaylist(Number(id));
+  const asked = usePlaylist(Number(id));
+  const playlist = asked.data;
   const { data: me } = useMe();
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
@@ -31,7 +33,19 @@ export default function RecordHeld() {
   const [isDressing, setDressing] = useState(false);
   const show = useRankingStories(playlist);
   const { record } = playlist ? recordOf(playlist) : {};
-  if (!playlist || !record) return null;
+  const close = (
+    <View style={[styles.close, { top: top + 6 }]}>
+      <GlassButtons buttons={[{ icon: "cross", label: "Close", onPress: router.back }]} />
+    </View>
+  );
+  if (!playlist || !record) {
+    return (
+      <View style={[styles.all, styles.middle]}>
+        {playlist ? <Words quiet>No record on it yet</Words> : <Missing of={[asked]} />}
+        {close}
+      </View>
+    );
+  }
   const isTheirs = playlist.role === "viewer";
   const worn = isTheirs ? playlist.owner.record_skin : me?.record_skin;
   return (
@@ -63,9 +77,7 @@ export default function RecordHeld() {
           </>
         )}
       </View>
-      <View style={[styles.close, { top: top + 6 }]}>
-        <GlassButtons buttons={[{ icon: "cross", label: "Close", onPress: router.back }]} />
-      </View>
+      {close}
       {show && !isDressing && (
         <View style={[styles.share, { top: top + 6 }]}>
           <GlassButtons buttons={[{ icon: "send", label: "Make a story", onPress: show }]} />

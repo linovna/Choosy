@@ -5,9 +5,10 @@ import { friendActivityQuery, inviteComparisonQuery, inviteNewsQuery, inviteQuer
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { AccessibilityInfo, ActivityIndicator, StyleSheet, View } from "react-native";
+import { AccessibilityInfo, StyleSheet, View } from "react-native";
 import Animated, { FadeInDown, useReducedMotion } from "react-native-reanimated";
 import { Button } from "@/design/button";
+import { Missing } from "@/design/missing";
 import { say } from "@/design/message";
 import { Pair } from "@/design/pair";
 import { soft, TITLE_FONT } from "@/design/theme";
@@ -33,9 +34,10 @@ export default function Reveal() {
   const router = useRouter();
   const show = useShowStory();
   const client = useQueryClient();
-  const { data: me } = useMe();
-  const { data: invite } = useQuery(inviteQuery(token));
-  const { data: comparison, error } = useQuery(inviteComparisonQuery(token, person));
+  const mine = useMe();
+  const about = useQuery(inviteQuery(token));
+  const asked = useQuery(inviteComparisonQuery(token, person));
+  const [me, invite, comparison] = [mine.data, about.data, asked.data];
   const { data: playlists } = useQuery(playlistsQuery);
   const compatibility = comparison?.compatibility;
   const score = compatibility ? Math.floor(compatibility.score * 100) : undefined;
@@ -64,7 +66,7 @@ export default function Reveal() {
   if (!comparison || !invite || !me || !compatibility || score === undefined) {
     return (
       <Stage actions={<Button title="Done" kind="plain" onPress={() => goHome(router)} />}>
-        {error || comparison ? <Words style={styles.center}>{error?.message ?? "It is too early to compare: a few more duels are needed."}</Words> : <ActivityIndicator size="large" />}
+        {comparison && !compatibility ? <Words style={styles.center}>It is too early to compare: a few more duels are needed.</Words> : <Missing of={[asked, about, mine]} />}
       </Stage>
     );
   }

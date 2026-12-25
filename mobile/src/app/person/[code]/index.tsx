@@ -16,6 +16,7 @@ import { Cover } from "@/design/cover";
 import { Face } from "@/design/face";
 import type { GlassButton } from "@/design/glass";
 import type { Choice } from "@/design/menu";
+import { Missing } from "@/design/missing";
 import { say } from "@/design/message";
 import { Pair } from "@/design/pair";
 import { Part, Pill, Shelf, Tile } from "@/design/part";
@@ -45,7 +46,8 @@ export default function PersonPage() {
   const { top, bottom } = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { data: me } = useMe();
-  const { data: found, error } = useQuery(profileQuery(code));
+  const asked = useQuery(profileQuery(code));
+  const found = asked.data;
   const profile = found?.hidden === false ? found : undefined;
   const isMe = found?.user.user_id === me?.user_id;
   const music = useTheirMusic(code, profile !== undefined);
@@ -53,7 +55,7 @@ export default function PersonPage() {
   const scrolled = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler(({ contentOffset }) => scrolled.set(contentOffset.y));
   useEffect(() => releaseSound, []);
-  if (!found) return <Over>{error ? <Words style={styles.message}>{error.message}</Words> : <ActivityIndicator color={colors.text} style={styles.message} />}</Over>;
+  if (!found) return <Over><Missing of={[asked]} /></Over>;
 
   const { user, relation } = found;
   const isStranger = !isMe && relation !== "friends";

@@ -3,9 +3,10 @@ import { friendsQuery, friendTastesQuery, useFriendsMutation, useMe } from "@cho
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Button, LittleButton } from "@/design/button";
 import { Face } from "@/design/face";
+import { Missing } from "@/design/missing";
 import { say } from "@/design/message";
 import { Part } from "@/design/part";
 import { Row } from "@/design/row";
@@ -26,9 +27,11 @@ const CLOSEST = 5;
 export function People() {
   const router = useRouter();
   const client = useQueryClient();
-  const { data: me } = useMe();
+  const asked = useMe();
+  const me = asked.data;
   const isKnown = me !== undefined && !me.is_guest;
-  const { data } = useQuery({ ...friendsQuery, enabled: isKnown });
+  const known = useQuery({ ...friendsQuery, enabled: isKnown });
+  const { data } = known;
   const friends = useFriendLines();
   const [isRefreshing, setRefreshing] = useState(false);
   const refresh = async () => {
@@ -36,7 +39,7 @@ export function People() {
     await Promise.all([client.refetchQueries({ type: "active" }), client.refetchQueries({ queryKey: friendTastesQuery.queryKey })]).catch(() => undefined);
     setRefreshing(false);
   };
-  if (!me) return <Page title="People">{null}</Page>;
+  if (!me) return <Page title="People"><Missing of={[asked]} /></Page>;
   if (me.is_guest) {
     return (
       <Page title="People">
@@ -49,7 +52,7 @@ export function People() {
     <Page title="People" buttons={[{ icon: "add", label: "Add a friend", onPress: () => router.push("/find") }]} onRefresh={refresh} isRefreshing={isRefreshing}>
       {data?.received.map((person) => <Request key={person.user_id} person={person} />)}
       {!friends ? (
-        <ActivityIndicator color={colors.text} style={styles.wait} />
+        <Missing of={[known]} />
       ) : friends.length === 0 ? (
         <Alone />
       ) : (
@@ -107,7 +110,6 @@ function Alone({ isGuest = false }: { isGuest?: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  wait: { paddingVertical: 60 },
   request: { marginTop: 4, marginBottom: 18, marginHorizontal: 16, paddingTop: 6, paddingBottom: 16, borderRadius: 26, backgroundColor: colors.card, overflow: "hidden" },
   answers: { flexDirection: "row", gap: 10, paddingHorizontal: 18, paddingTop: 4 },
   answer: { flex: 1, minHeight: 44, borderRadius: 22 },

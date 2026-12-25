@@ -11,6 +11,7 @@ import { ActivityIndicator, AccessibilityInfo, StyleSheet, useWindowDimensions, 
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { Button } from "@/design/button";
 import { Cover } from "@/design/cover";
+import { Missing } from "@/design/missing";
 import { colors, SIDE, soft } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
@@ -28,19 +29,13 @@ import { useShowStory } from "@/story/show";
 /** The songs that stand out most in all my rankings meet here, and the first five are my favourites. */
 export default function Final() {
   const router = useRouter();
-  const { data: final, error, refetch } = useQuery(finalQuery);
+  const asked = useQuery(finalQuery);
+  const final = asked.data;
   const [hasStarted, setStarted] = useState(false);
   if (!final) {
     return (
       <Stage actions={<Button title="Back" kind="plain" onPress={router.back} />}>
-        {error ? (
-          <>
-            <Words style={styles.center}>{error.message}</Words>
-            <Button title="Try again" kind="calm" onPress={() => void refetch()} />
-          </>
-        ) : (
-          <ActivityIndicator color={colors.text} size="large" />
-        )}
+        <Missing of={[asked]} />
       </Stage>
     );
   }

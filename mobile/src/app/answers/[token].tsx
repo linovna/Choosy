@@ -4,10 +4,11 @@ import { groupStory } from "@choosy/shared/story";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Button } from "@/design/button";
 import { Cover } from "@/design/cover";
 import { Face } from "@/design/face";
+import { Missing } from "@/design/missing";
 import { Part } from "@/design/part";
 import { Row } from "@/design/row";
 import { colors, SIDE } from "@/design/theme";
@@ -23,14 +24,16 @@ export default function Answers() {
   const client = useQueryClient();
   const show = useShowStory();
   const { data: me } = useMe();
-  const { data: invite } = useQuery(inviteQuery(token));
-  const { data: group, error, dataUpdatedAt } = useQuery(inviteGroupQuery(token));
+  const about = useQuery(inviteQuery(token));
+  const answers = useQuery(inviteGroupQuery(token));
+  const { data: invite } = about;
+  const { data: group, dataUpdatedAt } = answers;
   // Seen: the server no longer tells of them.
   useEffect(() => {
     if (dataUpdatedAt) void client.invalidateQueries({ queryKey: inviteNewsQuery.queryKey });
   }, [client, dataUpdatedAt]);
 
-  if (!invite || !group) return <Over>{error ? <Words style={styles.message}>{error.message}</Words> : <ActivityIndicator color={colors.text} style={styles.message} />}</Over>;
+  if (!invite || !group) return <Over><Missing of={[about, answers]} /></Over>;
   const { people, favourite, divides } = group;
   // With me, the first of the list says it already.
   const closest = group.closest?.people.some((p) => p.user_id === me?.user_id) ? null : group.closest;

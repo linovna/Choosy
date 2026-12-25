@@ -1,11 +1,9 @@
 import { playlistsQuery, usePlaylist } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ActivityIndicator, StyleSheet } from "react-native";
 import { Button } from "@/design/button";
 import { Foot } from "@/design/foot";
-import { colors, SIDE } from "@/design/theme";
-import { Words } from "@/design/words";
+import { Missing } from "@/design/missing";
 import { useAdd } from "@/music/bring";
 import { Over } from "@/pages/over";
 import { useRankingChoices } from "@/ranking/choices";
@@ -17,7 +15,8 @@ import { keyOf, useVersions } from "@/ranking/versions";
 export default function Ranking() {
   const params = useLocalSearchParams<{ id: string; with?: string }>();
   const router = useRouter();
-  const { data: opened, error } = usePlaylist(Number(params.id));
+  const asked = usePlaylist(Number(params.id));
+  const opened = asked.data;
   const { data: playlists } = useQuery(playlistsQuery);
   const isMine = opened !== undefined && opened.role !== "viewer";
   const mine = isMine ? opened : playlists?.find((p) => p.kind === opened?.kind && p.deezer_id === opened.deezer_id && p.role === "owner");
@@ -28,7 +27,7 @@ export default function Ranking() {
   const add = useAdd(({ playlist_id }) => rank(playlist_id));
 
   if (!opened) {
-    return <Over>{error ? <Words style={styles.message}>{error.message}</Words> : <ActivityIndicator color={colors.text} style={styles.message} />}</Over>;
+    return <Over><Missing of={[asked]} /></Over>;
   }
   const { kind, deezer_id, title } = opened;
   const id = mine?.playlist_id;
@@ -59,5 +58,3 @@ export default function Ranking() {
     />
   );
 }
-
-const styles = StyleSheet.create({ message: { padding: SIDE, textAlign: "center" } });

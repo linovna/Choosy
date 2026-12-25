@@ -12,6 +12,7 @@ import { Button } from "@/design/button";
 import { Face } from "@/design/face";
 import type { GlassButton } from "@/design/glass";
 import { Icon } from "@/design/icon";
+import { Missing } from "@/design/missing";
 import { Part, Pill } from "@/design/part";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
@@ -30,8 +31,10 @@ const ON_PAGE = 6;
 export function Me() {
   const router = useRouter();
   const client = useQueryClient();
-  const { data: me } = useMe();
-  const { data: playlists } = useQuery(playlistsQuery);
+  const asked = useMe();
+  const mine = useQuery(playlistsQuery);
+  const me = asked.data;
+  const playlists = mine.data;
   const { data: found } = useQuery({ ...profileQuery(me?.code ?? ""), enabled: me?.is_guest === false });
   const profile = found?.hidden === false ? found : undefined;
   const records = useMemo(() => recordsAmong((playlists ?? []).filter((p) => p.role !== "viewer")), [playlists]);
@@ -68,6 +71,7 @@ export function Me() {
           </View>
         </View>
       )}
+      {(!me || !playlists) && <Missing of={[asked, mine]} />}
       {/* Only once there is something to keep. */}
       {me?.is_guest && duels !== undefined && duels > 0 && (
         <View style={styles.keep}>

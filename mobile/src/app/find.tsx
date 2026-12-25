@@ -7,6 +7,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GlassButtons } from "@/design/glass";
 import { Icon } from "@/design/icon";
+import { Missing } from "@/design/missing";
 import { Row } from "@/design/row";
 import { Seek } from "@/design/seek";
 import { colors, SIDE } from "@/design/theme";
@@ -68,10 +69,11 @@ function SendLink({ detail }: { detail: string }) {
 
 function Found({ text }: { text: string }) {
   const asked = useDebounced(text, 250);
-  const { data: people, error, isPlaceholderData, isFetching } = useQuery({ ...peopleSearchQuery(asked), placeholderData: keepPreviousData });
-  const { data: friends } = useQuery(friendsQuery);
-  if (error) return <Words style={styles.message}>{error.message}</Words>;
-  if (!people || !friends) return <ActivityIndicator color={colors.quiet} style={styles.message} />;
+  const search = useQuery({ ...peopleSearchQuery(asked), placeholderData: keepPreviousData });
+  const known = useQuery(friendsQuery);
+  const { data: people, isPlaceholderData, isFetching } = search;
+  const friends = known.data;
+  if (!people || !friends) return <Missing of={[search, known]} />;
   if (people.length === 0) {
     // Not said too early, while the name is still being typed.
     if (asked !== text || isPlaceholderData || isFetching) return <ActivityIndicator color={colors.quiet} style={styles.message} />;

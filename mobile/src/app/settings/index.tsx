@@ -11,6 +11,7 @@ import { Button } from "@/design/button";
 import { Face } from "@/design/face";
 import { Halves } from "@/design/halves";
 import { Icon } from "@/design/icon";
+import { Missing } from "@/design/missing";
 import { say } from "@/design/message";
 import { OnOff } from "@/design/on-off";
 import { Row } from "@/design/row";
@@ -25,9 +26,10 @@ const next = <Icon name="next" size={20} color={colors.quiet} />;
 
 export default function Settings() {
   const router = useRouter();
-  const { data: me } = useMe();
+  const asked = useMe();
+  const me = asked.data;
   const { data: playlists } = useQuery(playlistsQuery);
-  if (!me) return <Over title="Settings">{null}</Over>;
+  if (!me) return <Over title="Settings"><Missing of={[asked]} /></Over>;
   const leave = () =>
     me.is_guest && playlists?.length ? ask({ title: "Lose your rankings?", detail: "Without an account, nothing can bring them back.", yes: "Sign out" }, signOut) : signOut();
   return (

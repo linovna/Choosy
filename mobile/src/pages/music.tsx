@@ -11,6 +11,7 @@ import { Button } from "@/design/button";
 import { GlassButtons } from "@/design/glass";
 import { Icon } from "@/design/icon";
 import { Menu, type Choice } from "@/design/menu";
+import { Missing } from "@/design/missing";
 import { Seek } from "@/design/seek";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
@@ -28,7 +29,8 @@ type Item = Match | Playlist[];
 
 /** All that I rank, and how far each one is. */
 export function Music() {
-  const { data: playlists, refetch, isRefetching } = useQuery(playlistsQuery);
+  const asked = useQuery(playlistsQuery);
+  const { data: playlists, refetch, isRefetching } = asked;
   const openPage = use(OpenPage);
   const { width } = useWindowDimensions();
   const [shown, setShown] = useState<Shown>({ order: "last", kind: null, step: null });
@@ -36,8 +38,8 @@ export function Music() {
   /** What is typed; null when the search is closed. */
   const [typed, setTyped] = useState<string | null>(null);
   const text = typed?.trim() ?? "";
-  const asked = useDebounced(text, 250);
-  const { data: songs = [] } = useQuery({ ...songSearchQuery(asked), enabled: asked.length > 0, placeholderData: keepPreviousData });
+  const sought = useDebounced(text, 250);
+  const { data: songs = [] } = useQuery({ ...songSearchQuery(sought), enabled: sought.length > 0, placeholderData: keepPreviousData });
 
   const items = useMemo<Item[]>(() => {
     if (!playlists) return [];
@@ -107,7 +109,9 @@ export function Music() {
                 </Words>
                 <Button title="Find an album" onPress={() => openPage("Search")} />
               </View>
-            ) : undefined
+            ) : playlists ? undefined : (
+              <Missing of={[asked]} />
+            )
           }
         />
       )}

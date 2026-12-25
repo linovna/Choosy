@@ -4,11 +4,10 @@ import { albumQuery, playlistsQuery } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo } from "react";
-import { ActivityIndicator, StyleSheet } from "react-native";
 import { Button } from "@/design/button";
 import { Cover } from "@/design/cover";
 import { Foot } from "@/design/foot";
-import { colors, SIDE } from "@/design/theme";
+import { Missing } from "@/design/missing";
 import { Words } from "@/design/words";
 import { useAdd } from "@/music/bring";
 import { Over } from "@/pages/over";
@@ -23,7 +22,8 @@ export default function AlbumByEveryone() {
   // What the search knows of it: an album that nobody ranks here is nowhere else yet.
   const { id: albumId, title, artist, cover } = useLocalSearchParams<{ id: string; title?: string; artist?: string; cover?: string }>();
   const id = Number(albumId);
-  const { data: album, error } = useQuery({ ...albumQuery(id), retry: (count, error) => count < 2 && !isStatus(error, 404) });
+  const asked = useQuery({ ...albumQuery(id), retry: (count, error) => count < 2 && !isStatus(error, 404) });
+  const { data: album, error } = asked;
   const { data: playlists } = useQuery(playlistsQuery);
   const mine = playlists?.find((p) => p.kind === "album" && p.deezer_id === id && p.role === "owner");
   const music = useMemo(() => ({ kind: "album" as const, deezer_id: id }), [id]);
@@ -35,7 +35,7 @@ export default function AlbumByEveryone() {
   const picture = album?.picture_big ?? cover ?? null;
   const isUnknown = isStatus(error, 404);
   if (!name) {
-    return <Over>{error ? <Words style={styles.message}>{isUnknown ? "Nobody shows a ranking of this album yet." : error.message}</Words> : <ActivityIndicator color={colors.text} style={styles.message} />}</Over>;
+    return <Over><Missing of={[asked]} message="Nobody shows a ranking of this album yet." /></Over>;
   }
   const people = album && album.nb_people > 0 ? `Ranked by ${plural(album.nb_people, "person", "people")}` : isUnknown || album ? "Not ranked yet: you would be the first" : null;
   return (
@@ -65,5 +65,3 @@ export default function AlbumByEveryone() {
     />
   );
 }
-
-const styles = StyleSheet.create({ message: { padding: SIDE, textAlign: "center" } });

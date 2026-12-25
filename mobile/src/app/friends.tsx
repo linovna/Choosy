@@ -1,14 +1,17 @@
 import { normalize } from "@choosy/shared/format";
 import { FRIEND_ORDERS, type FriendOrderName } from "@choosy/shared/friends";
+import { friendsQuery } from "@choosy/shared/queries";
+import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useDeferredValue, useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/design/button";
 import { GlassButtons } from "@/design/glass";
 import { Icon } from "@/design/icon";
 import { Menu } from "@/design/menu";
+import { Missing } from "@/design/missing";
 import { Seek } from "@/design/seek";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
@@ -24,6 +27,7 @@ export default function Friends() {
   const [typed, setTyped] = useState<string | null>(null);
   const sought = useDeferredValue(normalize(typed ?? ""));
   const friends = useFriendLines(order);
+  const known = useQuery(friendsQuery);
   const found = friends?.filter(({ person }) => normalize(person.username).includes(sought));
   const scrolled = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler(({ contentOffset }) => scrolled.set(contentOffset.y));
@@ -74,7 +78,7 @@ export default function Friends() {
         }
         ListEmptyComponent={
           friends === undefined ? (
-            <ActivityIndicator color={colors.text} style={styles.none} />
+            <Missing of={[known]} />
           ) : (
             <View style={styles.none}>
               <Words kind="heading" style={styles.center}>

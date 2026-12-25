@@ -1,14 +1,17 @@
 import type { Skin } from "@choosy/shared/api";
+import { skinsQuery } from "@choosy/shared/queries";
 import type { SkinName } from "@choosy/shared/trophies/skins";
 import { useWardrobe, useWorn, type SkinKind } from "@choosy/shared/wardrobe";
+import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useRef, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View, type FlatList } from "react-native";
+import { Pressable, StyleSheet, useWindowDimensions, View, type FlatList } from "react-native";
 import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { Halves } from "@/design/halves";
 import { Icon } from "@/design/icon";
+import { Missing } from "@/design/missing";
 import { say } from "@/design/message";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
@@ -31,7 +34,8 @@ export default function MySkins() {
 function Wardrobe({ kind, onKind }: { kind: SkinKind; onKind: (kind: SkinKind) => void }) {
   const { top, bottom } = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { mine, toFind, fresh, error } = useWardrobe(kind);
+  const { mine, toFind, fresh } = useWardrobe(kind);
+  const asked = useQuery(skinsQuery);
   const { worn, wear } = useWorn(kind, say);
   const list = useRef<FlatList<Skin>>(null);
   const scrolled = useSharedValue(0);
@@ -69,7 +73,7 @@ function Wardrobe({ kind, onKind }: { kind: SkinKind; onKind: (kind: SkinKind) =
                 </View>
               </View>
             </View>
-            {!mine && (error ? <Words style={styles.center}>{error.message}</Words> : <ActivityIndicator color={colors.text} />)}
+            {!mine && <Missing of={[asked]} />}
             <View accessibilityRole="radiogroup" accessibilityLabel={kind === "eyes" ? "Skin of the eyes" : "Skin of my records"} style={styles.mine}>
               {mine?.map(({ name }) => (
                 <Pressable

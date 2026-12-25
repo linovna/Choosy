@@ -2,8 +2,9 @@ import { exact } from "@choosy/shared/format";
 import { tasteMapQuery, useMe } from "@choosy/shared/queries";
 import { tasteStory } from "@choosy/shared/story";
 import { useQuery } from "@tanstack/react-query";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
-import { colors, SIDE } from "@/design/theme";
+import { StyleSheet, View } from "react-native";
+import { Missing } from "@/design/missing";
+import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { SITE } from "@/device/site";
 import { MapView } from "@/map/view";
@@ -13,8 +14,10 @@ import { useSharedValue } from "react-native-reanimated";
 
 /** The map of tastes, the whole screen: where I am among everyone, and who is around me. */
 export default function Map() {
-  const { data: user } = useMe();
-  const { data: map, error } = useQuery(tasteMapQuery);
+  const me = useMe();
+  const user = me.data;
+  const asked = useQuery(tasteMapQuery);
+  const map = asked.data;
   const scrolled = useSharedValue(0);
   const isOpen = map && user && map.crowd.length > 0;
   const show = useShowStory();
@@ -32,10 +35,8 @@ export default function Map() {
                 It opens once {exact(map.people_needed)} people have ranked something. There are {exact(map.nb_people)} so far.
               </Words>
             </>
-          ) : error ? (
-            <Words>{error.message}</Words>
           ) : (
-            <ActivityIndicator color={colors.text} />
+            <Missing of={[asked, me]} />
           )}
         </View>
       )}

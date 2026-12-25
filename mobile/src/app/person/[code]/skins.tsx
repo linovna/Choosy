@@ -1,6 +1,7 @@
 import { profileQuery } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
+import { Missing } from "@/design/missing";
 import { Part } from "@/design/part";
 import { Over } from "@/pages/over";
 import { SkinRow, useTheirSkins } from "@/records/skins";
@@ -8,9 +9,10 @@ import { SkinRow, useTheirSkins } from "@/records/skins";
 /** The skins that someone found, each with its feat: a reason to play, once one knows how to get it. */
 export default function TheirSkins() {
   const { code } = useLocalSearchParams<"/person/[code]/skins">();
-  const { data: profile } = useQuery(profileQuery(code));
+  const asked = useQuery(profileQuery(code));
+  const profile = asked.data;
   const theirs = useTheirSkins(profile?.hidden === false ? profile.skins : []);
-  if (!profile) return <Over>{null}</Over>;
+  if (!profile) return <Over><Missing of={[asked]} /></Over>;
   const { username } = profile.user;
   return (
     <Over title={`${username}${username.endsWith("s") ? "’" : "’s"} skins`}>
