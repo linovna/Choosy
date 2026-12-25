@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { areEyes, type EyesName } from "@/lib/eyes/names";
+import { areEyes, type EyesName } from "@choosy/shared/eyes/names";
 import { skinsQuery } from "@choosy/shared/queries";
 
 /** The eyes already celebrated on this device: each one once, even before the collection is opened. */

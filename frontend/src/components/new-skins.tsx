@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { MascotSymbol } from "@/components/mascot";
 import { RecordDisc } from "@/components/ranking-badge";
 import { cn } from "@/lib/cn";
-import { areEyes, EYES } from "@/lib/eyes/names";
+import { areEyes, EYES } from "@choosy/shared/eyes/names";
 import { skinsQuery } from "@choosy/shared/queries";
 import { isKnown, skinNamed } from "@choosy/shared/trophies/skins";
 

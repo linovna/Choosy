@@ -1,4 +1,4 @@
-import type { Playlist } from "@choosy/shared/api";
+import type { Playlist } from "./api";
 
 const SUGGESTIONS = 3;
 

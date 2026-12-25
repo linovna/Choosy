@@ -1,4 +1,4 @@
-import { dice, drawPupil, ease, PUPIL_PARTS, R, repeat, set, short, star, times, type EyeSkin } from "@/lib/eyes/draw";
+import { dice, drawPupil, ease, PUPIL_PARTS, R, repeat, set, short, star, times, type EyeSkin } from "./draw";
 
 type Star = readonly [x: number, y: number, r: number];
 const dots = (stars: readonly Star[]) => stars.map(([x, y, r]) => `<circle cx="${short(x)}" cy="${short(y)}" r="${short(r)}"/>`).join("");

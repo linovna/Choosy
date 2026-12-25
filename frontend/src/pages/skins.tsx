@@ -6,7 +6,7 @@ import { ErrorState, Skeleton } from "@/components/feedback";
 import { EYES_GRID, EyesDetails, ShutEyes, SKIN_GRID, SkinDetails, Trio } from "@/components/skin-case";
 import { Button } from "@/components/ui/button";
 import { api, type Skin } from "@choosy/shared/api";
-import { areEyes, eyesOf } from "@/lib/eyes/names";
+import { areEyes, eyesOf } from "@choosy/shared/eyes/names";
 import { demoQuery, meQuery, skinsQuery, useMe, useProfileMutation } from "@choosy/shared/queries";
 import { isKnown, skinOf } from "@choosy/shared/trophies/skins";
 

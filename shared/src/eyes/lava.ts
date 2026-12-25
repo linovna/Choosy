@@ -1,5 +1,5 @@
-import { drawPupil, PUPIL_PARTS, R, set, short, times, TURN, type Eye, type EyeSkin } from "@/lib/eyes/draw";
-import type { Look } from "@/lib/mascot";
+import { drawPupil, PUPIL_PARTS, R, set, short, times, TURN, type Eye, type EyeSkin } from "./draw";
+import type { Look } from "../mascot";
 
 /** A drop of wax. Hot, it goes up; cold, it comes down. `loose`: thrown by a shake, how much of it is left until it melts away. */
 type Drop = { x: number; y: number; vx: number; vy: number; r: number; heat: number; loose?: number };

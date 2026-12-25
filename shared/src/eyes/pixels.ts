@@ -1,5 +1,5 @@
-import { R, repeat, set, times, type EyeSkin } from "@/lib/eyes/draw";
-import { INK, PURPLE } from "@choosy/shared/trophies/draw";
+import { R, repeat, set, times, type EyeSkin } from "./draw";
+import { INK, PURPLE } from "../trophies/draw";
 
 const CELL = 5;
 const COLOURS = { eye: PURPLE, soft: "#b35aff", shade: "#7415cc", pupil: INK, white: "#fff", heart: "#ff7fd0" };

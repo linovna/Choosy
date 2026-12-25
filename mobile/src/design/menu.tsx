@@ -1,10 +1,12 @@
-import { Button, Host, Menu as SystemMenu, Rectangle } from "@expo/ui/swift-ui";
+import { Button, Host, Image, Menu as SystemMenu, Rectangle, Text } from "@expo/ui/swift-ui";
 import { accessibilityLabel, contentShape, disabled, foregroundStyle, shapes } from "@expo/ui/swift-ui/modifiers";
 import type { ComponentProps, ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
 export interface Choice {
   title: string;
+  /** What it does, under it. */
+  detail?: string;
   /** An SF Symbol. A check on the one that is set. */
   symbol?: ComponentProps<typeof Button>["systemImage"];
   isDangerous?: boolean;
@@ -25,8 +27,14 @@ export function Menu({ label, choices, children }: { label: string; choices: Cho
           // Nothing to see: only its place counts.
           label={<Rectangle modifiers={[foregroundStyle("transparent"), contentShape(shapes.rectangle())]} />}
         >
-          {choices.map(({ title, symbol, isDangerous = false, isOff = false, onPress }) => (
-            <Button key={title} label={title} systemImage={symbol} role={isDangerous ? "destructive" : "default"} modifiers={[disabled(isOff)]} onPress={onPress} />
+          {choices.map(({ title, detail, symbol, isDangerous = false, isOff = false, onPress }) => (
+            <Button key={title} role={isDangerous ? "destructive" : "default"} modifiers={[disabled(isOff)]} onPress={onPress}>
+              {[
+                <Text key="title">{title}</Text>,
+                ...(detail ? [<Text key="detail">{detail}</Text>] : []),
+                ...(symbol ? [<Image key="symbol" systemName={symbol} />] : []),
+              ]}
+            </Button>
           ))}
         </SystemMenu>
       </Host>

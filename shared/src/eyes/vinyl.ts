@@ -1,5 +1,5 @@
-import { drawPupil, ease, grooves, PUPIL, PUPIL_PARTS, R, repeat, sector, set, short, turned, TURN, type EyeSkin } from "@/lib/eyes/draw";
-import { INK, PURPLE } from "@choosy/shared/trophies/draw";
+import { drawPupil, ease, grooves, PUPIL, PUPIL_PARTS, R, repeat, sector, set, short, turned, TURN, type EyeSkin } from "./draw";
+import { INK, PURPLE } from "../trophies/draw";
 
 const GROOVES = 12;
 const LABEL = 21.4;

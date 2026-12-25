@@ -1,4 +1,4 @@
-/** The skins of the eyes by name, apart from their drawings (`lib/eyes`), which load only for whoever sees one. */
+/** The skins of the eyes by name, apart from their drawings (`shared/src/eyes`), which load only for whoever sees one. */
 export const EYES = {
   eyes: "Classic",
   "eyes-print": "Gig poster",

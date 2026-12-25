@@ -12,17 +12,20 @@ const READY = 2;
 /** So near a record, in duels, a pause waits for it. */
 const NEAR_RECORD = 4;
 
-/** `isPause`: enough for now. Something else is suggested before this duel. */
-export type LineDuel = Pair & { to: Destination; isPause: boolean };
+/** `isPause`: enough for now. Something else is suggested before this duel. `id`: a pair may come back, as another duel. */
+export type LineDuel = Pair & { to: Destination; isPause: boolean; id: number };
+
+type Found = Omit<LineDuel, "id">;
+let found = 0;
 
 /** Where the duels come from. */
 export interface LineSource {
   /** What makes it the same from one screen to the next. */
   name: string;
   /** One more, after those that the device has. */
-  next: (onDevice: LineDuel[]) => Promise<LineDuel>;
+  next: (onDevice: LineDuel[]) => Promise<Found>;
   /** The one that came with an answer, if it can follow it. */
-  following?: (result: MatchupResult | FinalResult) => LineDuel | null;
+  following?: (result: MatchupResult | FinalResult) => Found | null;
 }
 
 /** One answer of the session. */
@@ -140,7 +143,8 @@ export class DuelLine {
     return this.ends.length > 0;
   }
 
-  private add(duel: LineDuel) {
+  private add(next: Found) {
+    const duel = { ...next, id: found++ };
     if (this.goesOn) this.accepted.add(duel);
     this.goesOn = false;
     this.duels.push(duel);
@@ -239,7 +243,8 @@ export class DuelLine {
     if (!last) return null;
     this.tools.player.stop();
     this.tools.outbox.undo(last.key, last.duel.to);
-    if (!this.state.outcome) this.duels.unshift({ ...last.duel, isPause: false });
+    if (this.state.outcome) this.duels.shift();
+    this.duels.unshift({ ...last.duel, isPause: false, id: found++ });
     this.showUndone(last);
     this.set({ outcome: null, answers: this.state.answers.slice(0, -1), won: null });
     return last;

@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { RecordDisc } from "@/components/ranking-badge";
 import { Dialog } from "@/components/ui/dialog";
 import { api, type Playlist } from "@choosy/shared/api";
-import { areEyes } from "@/lib/eyes/names";
+import { areEyes } from "@choosy/shared/eyes/names";
 import { keep, skinsQuery, useMe, usePlaylistMutation } from "@choosy/shared/queries";
 import { recordOf } from "@choosy/shared/ranking";
 import { isKnown, skinNamed, skinOf } from "@choosy/shared/trophies/skins";

@@ -5,12 +5,12 @@
 import type { ComparedTrack, Person, RecordName, Track } from "@choosy/shared/api";
 import { verdict } from "@choosy/shared/compatibility";
 import { percent } from "@choosy/shared/format";
-import { SHINE, restPose } from "@/lib/mascot";
+import { SHINE, restPose } from "@choosy/shared/mascot";
 import { designOf, PALETTES, pathsOf, SIDE } from "@choosy/shared/pixel-avatar";
 import { alongLine } from "@choosy/shared/taste-map";
 import { rarityInMyWords } from "@choosy/shared/rarity";
 import { skinOf, trophyUrl } from "@choosy/shared/trophies/skins";
-import { dice } from "@/lib/eyes/draw";
+import { dice } from "@choosy/shared/eyes/draw";
 import { INK, LILAC, PLUM, PURPLE, RAMPS, TURN } from "@choosy/shared/trophies/draw";
 import { LETTERS, WORDMARK } from "@/lib/wordmark";
 

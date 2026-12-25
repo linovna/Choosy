@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { MascotHandle } from "@/components/mascot";
 import { PeepingEyes } from "@/components/peeping-eyes";
 import { cn } from "@/lib/cn";
-import type { Mood } from "@/lib/mascot";
+import type { Mood } from "@choosy/shared/mascot";
 import { between } from "@/lib/motion";
 import { addPerch } from "@/lib/surprises";
 

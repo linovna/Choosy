@@ -13,7 +13,7 @@ import { doses } from "@choosy/shared/doses";
 import { invitationTo, isWaiting } from "@/lib/final";
 import { authorOf } from "@/lib/kinds";
 import { finalQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
-import { drawSuggestions } from "@/lib/suggestions";
+import { drawSuggestions } from "@choosy/shared/suggestions";
 
 function suggestionsFor(playlistId: number, playlists: Playlist[]) {
   return drawSuggestions(

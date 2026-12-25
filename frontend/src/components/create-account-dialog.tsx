@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { DialogBackdrop } from "@/components/ui/dialog";
 import { api, session } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import type { Gaze, Mood } from "@/lib/mascot";
+import type { Gaze, Mood } from "@choosy/shared/mascot";
 import { BACK_OUT, between, reducedMotion } from "@/lib/motion";
 import { meQuery } from "@choosy/shared/queries";
 

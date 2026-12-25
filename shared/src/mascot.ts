@@ -1,9 +1,10 @@
 /**
- * The eyes of Choosy, without React: springs that move two eyes drawn in SVG, and the moods they play.
+ * The eyes of Choosy, without React: springs that move two eyes drawn as in SVG, and the moods they play. They only write attributes:
+ * on the nodes of a page (`frontend/src/lib/mascot-on-page.ts`), or for a canvas on a phone (`mobile/src/mascot`).
  * Gaze goes from -1 to 1 on each axis; lids and sizes are fractions of the eye.
  */
 
-import { stepSpring, type Spring } from "@choosy/shared/spring";
+import { stepSpring, type Spring } from "./spring";
 
 /** Every animation the eyes know. `play` runs any of them, used on a page or not yet. */
 export const MOODS = ["glance", "around", "hesitate", "startle", "roll", "judge", "delight", "wink", "cross", "doze", "beat", "suggest", "plead", "eager", "peek"] as const;
@@ -122,7 +123,7 @@ export function restPose(r: number, gaze: Gaze = REST) {
   return { ...rest, reflection: { transform: `rotate(${+light.tilt.toFixed(4)})`, shade: reflection(r, light.shade), deep: reflection(r, light.deep) } };
 }
 
-/** What a skin has to draw in one eye (`lib/eyes`): the pupil, in the units of the drawing, and what the eyes live. */
+/** What a skin has to draw in one eye (`shared/src/eyes`): the pupil, in the units of the drawing, and what the eyes live. */
 export type Look = {
   x: number;
   y: number;
@@ -142,13 +143,18 @@ export type Look = {
   pushY: number;
 };
 
-/** The SVG nodes of one eye, and the centre they are drawn around. */
-export type EyeParts = {
+/** A part of a drawing, moved by its attributes: a node of SVG, or what stands for it. */
+export interface Drawn {
+  setAttribute(name: string, value: string): void;
+}
+
+/** The parts of one eye, and the centre they are drawn around. */
+export type EyeParts<Node extends Drawn = Drawn> = {
   cx: number;
   cy: number;
-  group: SVGGElement;
-  lid: SVGRectElement;
-} & (ClassicParts | SkinParts);
+  group: Node;
+  lid: Node;
+} & (ClassicParts<Node> | SkinParts);
 
 type SkinParts = {
   /** Draws what is inside the eye, instead of the parts of the classic one. Returns the pace at which it goes on by itself. */
@@ -157,15 +163,15 @@ type SkinParts = {
   grain?: number;
 };
 
-type ClassicParts = {
+type ClassicParts<Node> = {
   paint?: undefined;
   /** The two tones of the reflection at the bottom, and what turns them. */
-  reflection: SVGGElement;
-  shade: SVGPathElement;
-  deep: SVGPathElement;
-  pupil: SVGCircleElement;
-  glint: SVGCircleElement;
-  spark: SVGCircleElement;
+  reflection: Node;
+  shade: Node;
+  deep: Node;
+  pupil: Node;
+  glint: Node;
+  spark: Node;
 };
 
 export type MascotOptions = {
@@ -175,19 +181,22 @@ export type MascotOptions = {
   /** The lowest they look, from 0, level, to 1: for eyes half hidden behind an edge, which would hide their pupils. */
   lowest?: number;
   rest?: Gaze;
-  /** Where the stars of a delighted mood are added. */
-  stars?: SVGGElement | null;
+  /** Adds a star of a delighted mood, of the path `STAR`: a white one, or one in the colour of the eyes. */
+  star?: (isWhite: boolean) => Drawn & { remove(): void };
+  /** Where the drawing is on the screen, and the size of the screen, for eyes that follow a point of it. */
+  view?: () => { a: number; b: number; c: number; d: number; e: number; f: number; width: number; height: number } | null;
+  /** Something hides them for now: they stop until it is gone. */
+  isHidden?: () => boolean;
   /** Called when the eyes are startled, for what stands around them. */
   onStartle?: () => void;
   /** Draws the resting pose and never moves: "reduce motion". */
   still?: boolean;
 };
 
-const STAR = "M0-1Q.14-.14 1 0Q.14.14 0 1Q-.14.14-1 0Q-.14-.14 0-1Z";
+export const STAR = "M0-1Q.14-.14 1 0Q.14.14 0 1Q-.14.14-1 0Q-.14-.14 0-1Z";
 /** How long a star lasts, in seconds, and when it is at its largest, as a share of it. */
 const STAR_LIFE = 0.85;
 const STAR_PEAK = 0.35;
-const SVG = "http://www.w3.org/2000/svg";
 const CANCELLED = Symbol("cancelled");
 const OPEN: [top: number, bottom: number] = [0, 0];
 const SHUT: [top: number, bottom: number] = [0.5, 0.44];
@@ -217,8 +226,8 @@ const SMALL = 16;
 const UNSEEN = 0.1;
 
 /** Writes an attribute only when it changes: each write makes the browser lay out and paint the drawing. */
-const written = new WeakMap<Element, Record<string, string>>();
-export function write(node: Element, name: string, value: string) {
+const written = new WeakMap<Drawn, Record<string, string>>();
+export function write(node: Drawn, name: string, value: string) {
   let known = written.get(node);
   if (!known) written.set(node, (known = {}));
   if (known[name] === value) return;
@@ -310,7 +319,7 @@ export class Mascot {
   private mood: Mood | null = null;
   private moodAt = -Infinity;
   /** The stars of a delight in the air. Below 0, its age is the time before it shows. */
-  private stars: { node: SVGPathElement; cx: number; cy: number; size: number; age: number }[] = [];
+  private stars: { node: Drawn & { remove(): void }; cx: number; cy: number; size: number; age: number }[] = [];
   /** What the skin of each eye needs. */
   private readonly paces: Pace[] = [];
   /** Where each eye was, and how fast it went, at the last drawing of its skin. */
@@ -337,7 +346,7 @@ export class Mascot {
   /** Plays a mood now, cutting the one in progress. Resolves when it ends or is cut. */
   async play(mood: Mood, asked = true): Promise<void> {
     if (this.options.still) return;
-    if (this.behindWindow) return this.idleSoon();
+    if (this.isHidden) return this.idleSoon();
     this.generation++;
     this.reset();
     this.busy = true;
@@ -406,7 +415,7 @@ export class Mascot {
   lookAt(clientX: number, clientY: number) {
     if (this.options.still || !this.seen) return;
     const r = this.options.radius;
-    const matrix = this.eyes[0]?.parts.group.ownerSVGElement?.getScreenCTM?.();
+    const matrix = this.options.view?.();
     if (!matrix) return;
     const scale = Math.hypot(matrix.a, matrix.b) || 1;
     const offsets = this.eyes.map(
@@ -414,8 +423,8 @@ export class Mascot {
         [(clientX - (matrix.a * cx + matrix.c * cy + matrix.e)) / scale, (clientY - (matrix.b * cx + matrix.d * cy + matrix.f)) / scale] as const,
     );
     const nearest = Math.min(...offsets.map(([dx, dy]) => Math.hypot(dx, dy))) * scale;
-    const fromSide = Math.min(clientX, window.innerWidth - clientX) / window.innerWidth;
-    const fromCorner = Math.hypot(fromSide, 1 - clientY / window.innerHeight);
+    const fromSide = Math.min(clientX, matrix.width - clientX) / matrix.width;
+    const fromCorner = Math.hypot(fromSide, 1 - clientY / matrix.height);
     const share = Math.min(1, this.options.everywhere ? (fromCorner - CORNER) / CORNER_FADE : (NEAR - nearest) / FADE);
     if (share <= 0) {
       if (this.following) {
@@ -469,9 +478,8 @@ export class Mascot {
     }
   }
 
-  /** Blurred behind a window: hardly seen, and each move would make the browser paint the blur again. */
-  private get behindWindow() {
-    return Boolean(this.eyes[0]?.parts.group.closest("[data-page-blur]"));
+  private get isHidden() {
+    return Boolean(this.options.isHidden?.());
   }
 
   get breathes() {
@@ -480,7 +488,7 @@ export class Mascot {
 
   /** Advances the springs and redraws. Returns the pace the next drawing needs. */
   step(dt: number): Pace {
-    if (this.behindWindow) return "still";
+    if (this.isHidden) return "still";
     let active = false;
     const near = UNSEEN / (this.options.radius * this.scale);
     const steps = Math.ceil(dt / STEP);
@@ -552,14 +560,14 @@ export class Mascot {
   }
 
   private wake() {
-    if (typeof requestAnimationFrame !== "function" || !this.seen || this.behindWindow) return;
+    if (typeof requestAnimationFrame !== "function" || !this.seen || this.isHidden) return;
     this.drifting = false;
     moving.add(this);
     start();
   }
 
   private wakeSlowly() {
-    if (typeof requestAnimationFrame !== "function" || !this.seen || this.behindWindow) return;
+    if (typeof requestAnimationFrame !== "function" || !this.seen || this.isHidden) return;
     moving.add(this);
     startSlowly();
   }
@@ -697,10 +705,10 @@ export class Mascot {
   }
 
   private sparkle(which?: Which) {
-    const layer = this.options.stars;
+    const { star } = this.options;
     const first = this.eyes[0]?.parts;
     const other = this.eyes[1]?.parts;
-    if (!layer || !first || !other) return;
+    if (!star || !first || !other) return;
     const r = this.options.radius;
     for (let i = 0; i < (which === undefined ? 5 : 2); i++) {
       const cx =
@@ -708,11 +716,8 @@ export class Mascot {
           ? (first.cx + other.cx) / 2 + (Math.random() - 0.5) * r * 5.2
           : (which ? other : first).cx + r * (0.9 + Math.random() * 0.5);
       const cy = first.cy - r * (0.7 + Math.random() * 0.9);
-      const node = document.createElementNS(SVG, "path");
-      node.setAttribute("d", STAR);
-      node.setAttribute("fill", Math.random() < 0.5 ? "var(--color-foreground)" : "var(--color-primary-text)");
+      const node = star(Math.random() < 0.5);
       node.setAttribute("opacity", "0");
-      layer.append(node);
       this.stars.push({ node, cx, cy, size: r * (0.14 + Math.random() * 0.2), age: -i * 0.07 });
     }
     this.wake();

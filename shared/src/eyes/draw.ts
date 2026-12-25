@@ -1,6 +1,6 @@
 /** What the skins of the eyes share. Each eye is drawn around 0, for a radius of 40 whatever its size. */
-import { write, type EyeParts, type Look } from "@/lib/mascot";
-import { INK } from "@choosy/shared/trophies/draw";
+import { write, type Drawn, type EyeParts, type Look } from "../mascot";
+import { INK } from "../trophies/draw";
 
 export const R = 40;
 /** Radius of the pupil at rest. */
@@ -8,8 +8,8 @@ export const PUPIL = R * 0.33;
 export const TURN = 2 * Math.PI;
 
 export type Eye = 0 | 1;
-/** The node of a drawing that has this `data-k`. */
-export type Find = (key: string) => Element;
+/** The part of a drawing that has this `data-k`. */
+export type Find = (key: string) => Drawn;
 export type EyeSkin = {
   /** The drawing of one eye, as SVG. `id` is unique to it, for its gradients. */
   body: (id: string, eye: Eye) => string;
@@ -26,7 +26,7 @@ export const clamp = (value: number, min: number, max: number) => Math.min(max, 
 /** From 0 to 1, slow at both ends. */
 export const ease = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
-export function set(node: Element, attributes: Record<string, string | number>) {
+export function set(node: Drawn, attributes: Record<string, string | number>) {
   for (const [name, value] of Object.entries(attributes)) write(node, name, typeof value === "number" ? String(short(value)) : value);
 }
 

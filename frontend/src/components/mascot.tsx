@@ -1,8 +1,9 @@
 import { use, useEffect, useEffectEvent, useId, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { cn } from "@/lib/cn";
-import type { EyeSkin, Find } from "@/lib/eyes/draw";
-import { eyesOf } from "@/lib/eyes/names";
-import { CALM, LIVELY, Mascot, restPose, SHINE, type EyeParts, type Gaze, type Look, type Mood } from "@/lib/mascot";
+import type { EyeSkin, Find } from "@choosy/shared/eyes/draw";
+import { eyesOf } from "@choosy/shared/eyes/names";
+import { CALM, LIVELY, Mascot, restPose, SHINE, type EyeParts, type Gaze, type Look, type Mood } from "@choosy/shared/mascot";
+import { onPage } from "@/lib/mascot-on-page";
 import { WornEyes } from "@/lib/worn-skin";
 
 /**
@@ -44,7 +45,7 @@ export const EYES_LAYER = "will-change-transform";
 
 type Nodes = { [Part in "group" | "lid" | "reflection" | "shade" | "deep" | "pupil" | "glint" | "spark"]?: SVGElement };
 
-/** The radius for which the skins are drawn: `R` in `lib/eyes/draw.ts`, which the landing page does without. */
+/** The radius for which the skins are drawn: `R` in `shared/src/eyes/draw.ts`, which the landing page does without. */
 const DRAWN_FOR = 40;
 
 /** Makes the drawing of a skin ready to be moved by the engine, for eyes `scale` times as large as it is drawn. */
@@ -73,9 +74,9 @@ export function MascotEyes({ x, y, r, gap = r * 0.11, life = "calm", follow = fa
       cx: x + i * (2 * r + gap),
       cy: y,
       ...(skin ? dress(skin, r / DRAWN_FOR, parts, i as 0 | 1) : parts),
-    })) as EyeParts[];
+    })) as EyeParts<SVGElement>[];
     const still = life === "still" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const created = new Mascot(eyes, { radius: r, lowest, stars: stars.current, onStartle: startled, still, everywhere: follow === "everywhere" });
+    const created = new Mascot(eyes, { radius: r, lowest, ...onPage(eyes, stars.current), onStartle: startled, still, everywhere: follow === "everywhere" });
     mascot.current = created;
     if (life === "calm" || life === "lively") created.live(life === "lively" ? LIVELY : CALM);
     const move = (event: PointerEvent) => created.lookAt(event.clientX, event.clientY);
@@ -165,17 +166,17 @@ export function MascotEyes({ x, y, r, gap = r * 0.11, life = "calm", follow = fa
   );
 }
 
-let drawings: Promise<typeof import("@/lib/eyes")> | undefined;
+let drawings: Promise<typeof import("@choosy/shared/eyes/index")> | undefined;
 
 /** A skin by its name, none for the classic eyes. Its drawing comes when it is needed: `isWaiting` until then. */
 export function useEyeSkin(worn: string | null) {
   const name = eyesOf(worn);
-  const [skins, setSkins] = useState<typeof import("@/lib/eyes").EYE_SKINS | null>();
+  const [skins, setSkins] = useState<typeof import("@choosy/shared/eyes/index").EYE_SKINS | null>();
   const isPlain = name === "eyes";
   useEffect(() => {
     if (isPlain) return;
     let isShown = true;
-    drawings ??= import("@/lib/eyes");
+    drawings ??= import("@choosy/shared/eyes/index");
     drawings.then(
       ({ EYE_SKINS }) => isShown && setSkins(EYE_SKINS),
       () => {

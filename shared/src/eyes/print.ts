@@ -1,5 +1,5 @@
-import { clamp, dot, drawPupil, PUPIL_PARTS, R, set, short, type EyeSkin } from "@/lib/eyes/draw";
-import { PURPLE } from "@choosy/shared/trophies/draw";
+import { clamp, dot, drawPupil, PUPIL_PARTS, R, set, short, type EyeSkin } from "./draw";
+import { PURPLE } from "../trophies/draw";
 
 /** The screen of the dots, turned by an eighth. */
 const DOTS: [x: number, y: number][] = [];

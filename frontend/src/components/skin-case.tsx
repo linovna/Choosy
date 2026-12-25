@@ -3,7 +3,7 @@ import { MascotSymbol, type MascotHandle } from "@/components/mascot";
 import { RecordDisc } from "@/components/ranking-badge";
 import type { Profile } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { EYES, type EyesName } from "@/lib/eyes/names";
+import { EYES, type EyesName } from "@choosy/shared/eyes/names";
 import { RECORD_NAMES } from "@choosy/shared/ranking";
 import { isKnown, skinNamed, skinOf, type SkinName } from "@choosy/shared/trophies/skins";
 

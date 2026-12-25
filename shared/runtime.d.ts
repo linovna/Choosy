@@ -16,3 +16,6 @@ declare function setTimeout(callback: () => void, ms: number): unknown;
 declare function clearTimeout(timer: unknown): void;
 
 declare const performance: { now(): number };
+
+declare function requestAnimationFrame(callback: (now: number) => void): number;
+declare function cancelAnimationFrame(frame: number): void;

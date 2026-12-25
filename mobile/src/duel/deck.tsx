@@ -1,0 +1,207 @@
+import { useLine, type DuelLine, type LineAnswer, type LineDuel } from "@choosy/shared/duel-line";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { StyleSheet, View } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
+import { colors } from "@/design/theme";
+import { Words } from "@/design/words";
+import { feel } from "@/device/feel";
+import { player } from "@/device/player";
+import { CHOOSE, DuelCard, STRONG, type Place, type Side } from "@/duel/card";
+
+/** In points: before that, the finger only hesitates. */
+const HESITATES = 8;
+/** A quick flick is enough: this far, in points, and this fast, in points a second. */
+const FLICK = 30;
+const FAST = 500;
+/** How long a card takes to leave. */
+const LEAVES = 480;
+
+interface DeckProps {
+  size: number;
+  line: DuelLine;
+  /** Nothing on screen for now, such as during a pause. */
+  isEmpty?: boolean;
+  hasArtists: boolean;
+  isHint?: boolean;
+  /** Always the same function, as the next one. */
+  onChoose: (side: Side, isStrong: boolean) => void;
+  /** The chosen cover was touched while its result shows. False when nothing comes of it. */
+  onInsist: () => boolean;
+}
+
+interface Leaving {
+  duel: LineDuel;
+  outcome: LineAnswer | null;
+  place: Place;
+}
+
+/** Where a card goes once it is answered. */
+function wayOut(outcome: LineAnswer | null): Place {
+  const side = outcome?.verdict[0];
+  return side === "A" ? "to-0" : side === "B" ? "to-1" : "away";
+}
+
+/** The pile of cards: the duel, the next one behind, and the last one as it leaves. */
+export function Deck({ size, line, isEmpty = false, hasArtists, isHint, onChoose, onInsist }: DeckProps) {
+  const { duel, behind, outcome } = { ...useLine(line), ...(isEmpty && { duel: undefined, behind: undefined }) };
+  const drag = useSharedValue(0);
+  const spot = useSharedValue({ x: 0.5, y: 0.5 });
+  /** 0: nothing yet. 1: chosen. 2: much better. */
+  const step = useSharedValue(0);
+  const [told, setTold] = useState<0 | 1 | 2>(0);
+
+  // A card that was on top and no longer is leaves. After "Undo", it waits behind again, or its duel is back as another card.
+  const [leaving, setLeaving] = useState<Leaving[]>([]);
+  const [last, setLast] = useState<{ duel: LineDuel | undefined; outcome: LineAnswer | null }>({ duel, outcome });
+  if (last.duel?.id !== duel?.id || last.outcome !== outcome) {
+    const gone = last.duel;
+    if (gone && gone.id !== duel?.id && gone.id !== behind?.id && !isSamePair(gone, duel))
+      setLeaving((all) => [...all, { duel: gone, outcome: last.outcome, place: wayOut(last.outcome) }]);
+    setLast({ duel, outcome });
+  }
+  const leavingIds = leaving.map((card) => card.duel.id).join();
+  useEffect(() => {
+    if (!leavingIds) return;
+    const timer = setTimeout(() => setLeaving((all) => all.filter((card) => !leavingIds.split(",").includes(String(card.duel.id)))), LEAVES);
+    return () => clearTimeout(timer);
+  }, [leavingIds]);
+
+  // A gesture may come before the last answer is drawn: what it does depends on the line, not on what is drawn.
+  const listen = useCallback((side: Side) => {
+    const { duel } = line.get();
+    if (!duel) return;
+    const { track_id, preview_url } = [duel.track_a, duel.track_b][side]!.track;
+    feel.touch();
+    player.toggle(track_id, preview_url);
+  }, [line]);
+
+  // The same from one drawing to the next: another one would cut the swipe that goes on.
+  const gesture = useMemo(() => {
+    const show = (at: 0 | 1 | 2) => {
+      setTold(at);
+      if (at === 1) feel.touch();
+      if (at === 2) feel.choice();
+    };
+    /** A new swipe while the result still shows: whoever is in a hurry does not wait. */
+    const begin = () => line.goOn();
+    const choose = (side: Side, isStrong: boolean) => {
+      setTold(0);
+      if (!line.get().duel || line.get().outcome) drag.set(withSpring(0));
+      else onChoose(side, isStrong);
+    };
+    const touch = (side: Side) => {
+      if (line.get().outcome) onInsist();
+      else listen(side);
+    };
+    const swipe = Gesture.Pan()
+      .activeOffsetX([-HESITATES, HESITATES])
+      .failOffsetY([-24, 24])
+      .onStart(() => {
+        scheduleOnRN(begin);
+      })
+      .onUpdate(({ translationX: x }) => {
+        drag.set(x);
+        const at = Math.abs(x) > STRONG ? 2 : Math.abs(x) > CHOOSE ? 1 : 0;
+        if (at !== step.get()) {
+          step.set(at);
+          scheduleOnRN(show, at);
+        }
+      })
+      .onEnd(({ translationX: x, velocityX, x: atX, y: atY }) => {
+        const isFlick = Math.abs(x) > FLICK && Math.abs(velocityX) > FAST && Math.sign(velocityX) === Math.sign(x);
+        spot.set({ x: Math.max(0, Math.min(1, atX / size)), y: Math.max(0, Math.min(1, atY / size)) });
+        if (Math.abs(x) > CHOOSE || isFlick) scheduleOnRN(choose, x > 0 ? 1 : 0, Math.abs(x) > STRONG);
+        else drag.set(withSpring(0, { stiffness: 260, damping: 18 }));
+      })
+      .onFinalize((_, isSuccess) => {
+        step.set(0);
+        if (!isSuccess) drag.set(withTiming(0, { duration: 150 }));
+        scheduleOnRN(show, 0);
+      });
+    const tap = Gesture.Tap()
+      .maxDuration(600)
+      .maxDistance(HESITATES)
+      .onEnd(({ x, y }) => {
+        spot.set({ x: x / size, y: y / size });
+        scheduleOnRN(touch, x > size / 2 ? 1 : 0);
+      });
+    return Gesture.Race(swipe, tap);
+  }, [size, line, listen, onChoose, onInsist, drag, spot, step]);
+
+  const cards = [...(behind ? [{ duel: behind, place: "behind" as Place, outcome: null }] : []), ...(duel ? [{ duel, place: "now" as Place, outcome }] : []), ...leaving];
+  const { verdict } = outcome ?? {};
+  const isFlipped = (duel?.id ?? 0) % 2 === 1;
+  const isChosen = verdict !== undefined && verdict !== "D" && verdict !== "S";
+  return (
+    <GestureDetector gesture={gesture}>
+      <View style={{ width: size, height: size }}>
+        {cards.map((card) => (
+          <DuelCard
+            key={card.duel.id}
+            {...card}
+            size={size}
+            drag={drag}
+            spot={spot}
+            hasArtists={hasArtists}
+            isHint={isHint && card.place === "now"}
+            onListen={listen}
+            onChoose={onChoose}
+          />
+        ))}
+        <Says
+          size={size}
+          // In the corner that the title of the song chosen leaves free.
+          isLow={isFlipped !== verdict?.startsWith("A")}
+          drag={drag}
+          isFlipped={isFlipped}
+          isFollowing={!isChosen}
+          words={isChosen ? (verdict.endsWith("+") ? "Much better" : "Much better?") : told === 2 ? "Much better" : told === 1 ? "This one" : null}
+          isStrong={isChosen ? verdict.endsWith("+") : told === 2}
+        />
+      </View>
+    </GestureDetector>
+  );
+}
+
+const isSamePair = (a: LineDuel, b: LineDuel | undefined) => a.track_a.track.track_id === b?.track_a.track.track_id && a.track_b.track.track_id === b.track_b.track.track_id;
+
+interface SaysProps {
+  size: number;
+  words: string | null;
+  isStrong: boolean;
+  isLow: boolean;
+  isFlipped: boolean;
+  /** While the finger is there, the side is the one it goes to. */
+  isFollowing: boolean;
+  drag: { value: number };
+}
+
+function Says({ size, words, isStrong, isLow, isFlipped, isFollowing, drag }: SaysProps) {
+  const shown = useSharedValue(0);
+  const [kept, setKept] = useState({ words, isStrong });
+  if (words && (words !== kept.words || isStrong !== kept.isStrong)) setKept({ words, isStrong });
+  useEffect(() => shown.set(words ? withSpring(1, { stiffness: 420, damping: 18 }) : withTiming(0, { duration: 160 })), [words, shown]);
+  const place = useAnimatedStyle(() => {
+    // The first song has its title at the top left, unless the card leans the other way.
+    const low = isFollowing ? drag.value > 0 === isFlipped : isLow;
+    return { opacity: Math.min(1, shown.value), transform: [{ translateY: (low ? 0.24 : -0.24) * size }, { scale: 0.8 + 0.2 * shown.value }] };
+  });
+  return (
+    <View style={[StyleSheet.absoluteFill, styles.middle]} pointerEvents="none">
+      <Animated.View style={[styles.says, kept.isStrong && styles.strong, place]}>
+        <Words kind="strong" maxFontSizeMultiplier={1.2} style={kept.isStrong && styles.dark}>
+          {kept.words}
+        </Words>
+      </Animated.View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  middle: { alignItems: "center", justifyContent: "center" },
+  says: { paddingVertical: 11, paddingHorizontal: 20, borderRadius: 99, backgroundColor: "rgba(15, 13, 19, 0.78)" },
+  strong: { backgroundColor: colors.text },
+  dark: { color: colors.page },
+});

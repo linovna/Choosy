@@ -1,9 +1,10 @@
 import { stepSpring } from "@choosy/shared/spring";
-import { CLICK, LIVELY, Mascot, MOODS, NEAR, pickMood, restPose, type EyeParts } from "@/lib/mascot";
+import { CLICK, LIVELY, Mascot, MOODS, NEAR, pickMood, restPose, type EyeParts } from "@choosy/shared/mascot";
+import { onPage } from "@/lib/mascot-on-page";
 
 const SVG = "http://www.w3.org/2000/svg";
 
-function eyes(): EyeParts[] {
+function eyes(): EyeParts<SVGElement>[] {
   const svg = document.createElementNS(SVG, "svg");
   document.body.append(svg);
   return [0, 100].map((cx) => {
@@ -12,7 +13,7 @@ function eyes(): EyeParts[] {
   });
 }
 
-const drawn = (parts: EyeParts[]) =>
+const drawn = (parts: EyeParts<SVGElement>[]) =>
   parts.map((eye) => [eye.group, eye.lid, ...(eye.paint ? [] : [eye.pupil])].map((node) => node.outerHTML.replace(/-?\d+\.\d+/g, (n) => (+n).toFixed(2))));
 
 describe("the eyes of the mascot", () => {
@@ -33,7 +34,7 @@ describe("the eyes of the mascot", () => {
   it.each(MOODS)("%s plays to its end and leaves the eyes at rest", async (mood) => {
     vi.useFakeTimers();
     const parts = eyes();
-    const mascot = new Mascot(parts, { radius: 40 });
+    const mascot = new Mascot(parts, { radius: 40, ...onPage(parts) });
     const before = drawn(parts);
     const played = mascot.play(mood);
     await vi.advanceTimersByTimeAsync(400);
@@ -48,7 +49,7 @@ describe("the eyes of the mascot", () => {
   it("shut eyes open for a mood, and shut again when it ends or is cut", async () => {
     vi.useFakeTimers();
     const parts = eyes();
-    const mascot = new Mascot(parts, { radius: 40 });
+    const mascot = new Mascot(parts, { radius: 40, ...onPage(parts) });
     const lid = () => (mascot as unknown as { eyes: { springs: { lt: { target: number } } }[] }).eyes.map((eye) => eye.springs.lt.target);
     mascot.shut(true);
     expect(lid()).toEqual([0.5, 0.5]);
@@ -72,7 +73,7 @@ describe("the eyes of the mascot", () => {
     const parts = eyes();
     // jsdom lays nothing out: one SVG unit is one pixel, from the top left corner.
     parts[0]!.group.ownerSVGElement!.getScreenCTM = () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) as DOMMatrix;
-    const mascot = new Mascot(parts, { radius: 40 });
+    const mascot = new Mascot(parts, { radius: 40, ...onPage(parts) });
     const target = () => (mascot as unknown as { eyes: { springs: { gx: { target: number } } }[] }).eyes.map((eye) => eye.springs.gx.target);
     const rest = target();
     mascot.lookAt(100 + NEAR + 50, 0);
@@ -91,7 +92,7 @@ describe("the eyes of the mascot", () => {
   it("does not look lower than told, for eyes half hidden behind an edge", () => {
     const parts = eyes();
     parts[0]!.group.ownerSVGElement!.getScreenCTM = () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) as DOMMatrix;
-    const mascot = new Mascot(parts, { radius: 40, lowest: 0.2 });
+    const mascot = new Mascot(parts, { radius: 40, lowest: 0.2, ...onPage(parts) });
     const target = () => (mascot as unknown as { eyes: { springs: { gy: { target: number } } }[] }).eyes.map((eye) => eye.springs.gy.target);
     mascot.lookAt(0, 150);
     expect(target()).toEqual([0.2, 0.2]);
@@ -103,7 +104,7 @@ describe("the eyes of the mascot", () => {
   it("follows the pointer everywhere when told to, but in the two bottom corners", () => {
     const parts = eyes();
     parts[0]!.group.ownerSVGElement!.getScreenCTM = () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) as DOMMatrix;
-    const mascot = new Mascot(parts, { radius: 40, everywhere: true });
+    const mascot = new Mascot(parts, { radius: 40, everywhere: true, ...onPage(parts) });
     const target = () => (mascot as unknown as { eyes: { springs: { gy: { target: number } } }[] }).eyes.map((eye) => eye.springs.gy.target);
     const rest = target();
     const { innerWidth: width, innerHeight: height } = window;
@@ -147,7 +148,7 @@ describe("the eyes of the mascot", () => {
     vi.useFakeTimers();
     const parts = eyes();
     const svg = parts[0]!.group.ownerSVGElement!;
-    const mascot = new Mascot(parts, { radius: 40 });
+    const mascot = new Mascot(parts, { radius: 40, ...onPage(parts) });
     mascot.show(true, 48);
     mascot.live(LIVELY);
     await vi.advanceTimersByTimeAsync(500);
@@ -179,7 +180,7 @@ describe("the eyes of the mascot", () => {
 
   it("does not move with reduce motion", async () => {
     const parts = eyes();
-    const mascot = new Mascot(parts, { radius: 40, still: true });
+    const mascot = new Mascot(parts, { radius: 40, still: true, ...onPage(parts) });
     const before = drawn(parts);
     await mascot.play("startle");
     mascot.lookAt(500, 500);

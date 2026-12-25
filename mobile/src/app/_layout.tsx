@@ -18,6 +18,9 @@ void SplashScreen.preventAutoHideAsync();
 
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.page, card: colors.page, text: colors.text, primary: colors.purple } };
 
+/** The duels come from under the thumb and leave the same way, over the page they were opened from: it shows as one pulls them down. */
+const OVER = { presentation: "transparentModal", animation: "slide_from_bottom", contentStyle: { backgroundColor: "transparent" }, gestureEnabled: false } as const;
+
 export default function Layout() {
   const [isReady, error] = useFonts({ BricolageGrotesque_700Bold });
   const isSignedIn = useIsSignedIn();
@@ -34,6 +37,8 @@ export default function Layout() {
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.page }, fullScreenGestureEnabled: true }}>
             <Stack.Protected guard={isSignedIn}>
               <Stack.Screen name="index" />
+              <Stack.Screen name="duel/[id]" options={OVER} />
+              <Stack.Screen name="mix" options={OVER} />
             </Stack.Protected>
             <Stack.Protected guard={!isSignedIn}>
               <Stack.Screen name="sign-in" options={{ animation: "fade" }} />

@@ -5,7 +5,7 @@ import { MascotSymbol, type MascotHandle } from "@/components/mascot";
 import { Burst } from "@/components/record-won";
 import { Button } from "@/components/ui/button";
 import { api } from "@choosy/shared/api";
-import { EYES, type EyesName } from "@/lib/eyes/names";
+import { EYES, type EyesName } from "@choosy/shared/eyes/names";
 import { useProfileMutation } from "@choosy/shared/queries";
 import { LILAC, PURPLE } from "@choosy/shared/trophies/draw";
 
