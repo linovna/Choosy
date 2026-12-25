@@ -12,6 +12,7 @@ from sqlalchemy import ColumnElement, delete, func, or_, select, true
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
+from app.core.moderation import why_not_titled
 from app.core.names import plain
 from app.core.ranking import PODIUM_FROM, is_provisional
 from app.models.album import Album
@@ -213,7 +214,10 @@ class PlaylistService:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail="An album has the same title and cover for everyone"
             )
-        if title is not None:
+        # The title brought from Deezer is taken as it is.
+        if title is not None and title != " ".join((playlist.own_title or "").split()):
+            if refusal := why_not_titled(title):
+                raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=refusal)
             playlist.own_title = title
         if is_hidden is not None:
             playlist.is_hidden = is_hidden

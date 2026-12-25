@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from app.schemas.social import UserSummary
-from app.schemas.text import PlaylistTitle
+from app.schemas.text import MaybeSameTitle
 
 Kind = Literal["playlist", "album"]
 LinkKind = Literal["playlist", "album", "profile"]
@@ -76,7 +76,7 @@ class SongFound(BaseModel):
 class PlaylistUpdateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    title: PlaylistTitle | None = None
+    title: MaybeSameTitle | None = None
     cover_url: DeezerImage | None = Field(
         default=None, description="An image of Deezer; null goes back to the cover the playlist has there"
     )

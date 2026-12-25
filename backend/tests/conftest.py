@@ -12,7 +12,7 @@ import bcrypt
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, event, func, select, text
+from sqlalchemy import create_engine, event, func, select, text, update
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -220,8 +220,10 @@ def sign_up(client: TestClient, name: str) -> dict[str, str]:
     res = client.post("/api/v1/auth/register", json={"email": email, "password": "password123"})
     assert res.status_code == 201, res.text
     headers = {"Authorization": f"Bearer {res.json()['access_token']}"}
-    # Sign-up gives a random name: the tests need a known one.
-    assert client.patch("/api/v1/users/me", json={"username": name}, headers=headers).status_code == 200
+    # Sign-up gives a random name: the tests need a known one, even "admin", which nobody can choose.
+    with contextmanager(app.dependency_overrides[get_db])() as db:
+        db.execute(update(AppUser).where(AppUser.email == email.lower()).values(username=name))
+        db.commit()
     return headers
 
 

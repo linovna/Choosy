@@ -6,6 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import ObjectDeletedError
 
+from app.core.moderation import why_not_named
 from app.core.security import verify_password
 from app.models.app_user import AppUser
 from app.models.playlist import Playlist
@@ -45,7 +46,9 @@ class UserService:
         if user.is_guest:
             # A guest has no password: it gets one by creating its account.
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Guest accounts can't be edited")
-        if username is not None:
+        if username is not None and username != user.username:
+            if refusal := why_not_named(username):
+                raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=refusal)
             user.username = username
         if email is not None:
             # The address signs in: whoever finds an open session must not take the account away with it.

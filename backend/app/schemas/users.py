@@ -2,7 +2,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.schemas.text import Email, Handle, NewPassword, Username
+from app.schemas.text import Email, Handle, MaybeSameUsername, NewPassword
 
 Visibility = Literal["private", "friends", "public"]
 
@@ -37,7 +37,7 @@ class UserPublic(Socials):
 
 
 class UserUpdateRequest(BaseModel):
-    username: Username | None = None
+    username: MaybeSameUsername | None = None
     email: Email | None = None
     current_password: str | None = Field(default=None, description="Needed to change the email")
     is_suggested: bool | None = Field(default=None, description="Suggest this person to the friends of their friends")

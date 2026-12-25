@@ -84,13 +84,15 @@ def update_playlist(
     current_user: AppUser = Depends(get_current_user),
 ):
     user_id = current_user.user_id
+    # First: a title may be refused, and nothing must then have changed.
+    playlist = PlaylistService().update_playlist(
+        db, user_id=user_id, playlist_id=playlist_id, title=payload.title, is_hidden=payload.is_hidden
+    )
     if "cover_url" in payload.model_fields_set:
         CoverService().choose(db, user_id=user_id, playlist_id=playlist_id, url=payload.cover_url)
     if "record_skin" in payload.model_fields_set:
         SkinService().choose_for(db, user=current_user, playlist_id=playlist_id, skin=payload.record_skin)
-    return PlaylistService().update_playlist(
-        db, user_id=user_id, playlist_id=playlist_id, title=payload.title, is_hidden=payload.is_hidden
-    )
+    return playlist
 
 
 @router.delete("/{playlist_id}")
