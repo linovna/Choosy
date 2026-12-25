@@ -164,7 +164,7 @@ Everything one ranks, shared playlists included, with its figures: as much as po
 
 The bottom right corner of each cover, cut out to make room for it, says how far its ranking is, here, on the home page and on profiles: an
 empty ring that fills up, then its [record](ranking-rules.md#records), gold, platinum or diamond, in the [skin](#collection) one wears.
-The ring then fills up again to the next one, a step each time every track has played once more; around a diamond, there is none left.
+The ring then fills up again to the next one, with each duel that counts for it; around a diamond, there is none left.
 The figure shows with the mouse over the card.
 
 ## Import from a Deezer profile

@@ -136,9 +136,9 @@ The heart, and what decides whether the app is worth it.
 
 This step needs a build of our own instead of Expo Go, so the Apple developer account of Lino.
 
-- [ ] A link of Choosy opens the app when it is there, the site otherwise. An app that was closed too: Expo Go does not give it the address, so it could not be tried there. Every address of the site already has its screen (`src/device/addresses.ts`); the site has to publish the number of the Apple account, and the app the name of the site.
-- [ ] Choosy in the share menu of Deezer: an album or a playlist arrives ready to rank. Built, to be tried on a phone where Deezer is.
-- [ ] Notifications, only [what a person did](social-rules.md#what-a-phone-is-told). Sent by our server straight to Apple, with no other company between. Built, and tried with notices made by the computer: they leave for real once the server has the key of the Apple account (`APPLE_KEY` and its neighbours in `.env.example`).
+- [ ] A link of Choosy opens the app when it is there, the site otherwise. Tried with a build of our own in the simulator, with `choosy://`, the app closed too. Every address of the site already has its screen (`src/device/addresses.ts`); the site has to publish the number of the Apple account, and the app the name of the site.
+- [ ] Choosy in the share menu of Deezer: an album or a playlist arrives ready to rank. Built, and tried from Safari: Deezer needs a real phone.
+- [ ] Notifications, only [what a person did](social-rules.md#what-a-phone-is-told). Sent by our server straight to Apple, with no other company between. Built, and tried with notices made by the computer, the app closed too: they leave for real once the server has the key of the Apple account (`APPLE_KEY` and its neighbours in `.env.example`).
 - [ ] Signing in with Apple, if Lino wants it.
 - [ ] A widget, if an idea deserves it: the album of the week, or the next duel.
 
@@ -147,10 +147,11 @@ This step needs a build of our own instead of Expo Go, so the Apple developer ac
 ## Step 10: finished
 
 - [ ] The [targets of speed](mobile-design.md#it-answers-at-once), measured on a real phone in a release version. What falls short is corrected.
-- [ ] No network, a slow one, a server that fails: on each screen.
-- [ ] VoiceOver from one end to the other, the largest text, "reduce motion", "reduce transparency", contrasts.
-- [ ] From the smallest iPhone to the one that unfolds: iOS no longer lets an app refuse a change of size.
-- [ ] A review of the whole app by someone who did not build it, path by path.
+- [x] No network, a slow one, a server that fails: on each screen.
+- [x] The largest text, "reduce motion", "reduce transparency", contrasts.
+- [ ] VoiceOver from one end to the other, on a real phone: in the simulator, only what it reads could be checked.
+- [x] From the smallest iPhone to the one that unfolds: iOS no longer lets an app refuse a change of size.
+- [x] A review of the whole app by someone who did not build it, path by path.
 - [ ] Three to five people use it for a week. What they miss is corrected, then tried again.
 
 **Done when** nobody who tries it asks how something works.
@@ -160,8 +161,8 @@ This step needs a build of our own instead of Expo Go, so the Apple developer ac
 No date: publishing waits for the answer of Deezer.
 
 - [ ] The version of the store, built and sent on demand, never by a push. TestFlight, with a few testers.
-- [ ] A screen "update the app", there from the first public version: it cannot be added to the phones that already have an older one.
-- [ ] From then on, a route that an installed version uses only grows. A check compares it with the last version published.
+- [x] A screen "update the app", there from the first public version: it cannot be added to the phones that already have an older one.
+- [x] From then on, a route that an installed version uses only grows. A check compares it with the last version published.
 - [ ] What Apple asks for when people see each other: [a filter on what they write, reporting, blocking, an address to write to](https://developer.apple.com/app-store/review/guidelines/#user-generated-content). With it, the privacy policy, a test account for the review, and the page of the
       store.
 - [ ] Lino agrees to send it for review.
