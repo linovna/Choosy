@@ -10,6 +10,7 @@ What each page shows and does. The look is in [`design-system.md`](design-system
 | Your music | `/music` |
 | Playlist | `/playlists/:id` |
 | Duel | `/playlists/:id/duel` |
+| Mix | `/mix` |
 | Final | `/final` |
 | Search | `/albums` |
 | Album, by everyone | `/albums/:id`, its id on Deezer |
@@ -106,6 +107,7 @@ landing page, unless bigger eyes are there (below). From top to bottom, each par
   names the skins just earned until it is opened. The end of a dose names them too.
 - A button like that one when someone [answered a link](#invitation), until one looks. It does not give the score: the page it leads to does. A dot next to "Home", or next
   to the logo on a phone, says it from the other pages.
+- "Mix", next to "Import", once there are two things to rank: it starts the usual [mix](#mix).
 - "Up next": the ranking to go on with, large and in the colours of its cover, then up to four others, two on a phone. Each says
   how many duels are left before its next [record](ranking-rules.md#records). Those without a record go first, then those
   close to the next one and played lately; one whose dose was just done waits. With nothing started, it is an album to start.
@@ -259,6 +261,17 @@ The rating of each track along the duels: the ratings the ranking showed at the 
 - The main button, "Rank", hides the eyes: when the mouse is close, they come up halfway over its top edge, follow it, and go down when it leaves. Not on small screens, where the logo is close.
 - The [friends who rank it too](social-rules.md#friends-who-rank-the-same-music), as overlapping faces, those with the most
   duels first. A face opens that friend's ranking: ratings, duels played, progress. Beyond five, three dots list them all.
+
+## Mix
+
+Duels from everything one ranks ([rules](ranking-rules.md#the-mix)), on the [duel page](#duel).
+
+- A line under the question names the album or the playlist of the pair: it changes each time. Records are celebrated as they come.
+- At the top, the name of the mix opens the other kinds: "Your mix", "Almost a record", "Forgotten", "Something new". One without enough music
+  says so. Changing goes on with the same session.
+- A session is 30 duels (`MIX_DUELS`), counted at the top; a skipped one does not count. It is only kept while the page is open.
+- It ends on what it changed: the rankings it went through, those with a new record first, then the three songs that rose most. "Another mix"
+  starts again. Undo takes back the end too.
 
 ## Final
 
@@ -560,7 +573,7 @@ Choosing a drawing deletes the photo. A guest has a drawing, and changes it once
 
 For those who wonder where a figure comes from. Three tabs: "In short" for everyone, "The maths" and "Tastes" for who wants the science.
 
-"In short": answers, ratings, choice of the duels, doses, records, everyone, friends, final.
+"In short": answers, ratings, choice of the duels, doses, records, everyone, friends, mix, final.
 
 - Each section gives the short answer, in words anyone understands. The exact one is behind "The details", closed at first.
 - Two examples to play with: the gap between two ratings and what it predicts; the number of songs and the duels that each record takes.

@@ -19,6 +19,7 @@ from app.models.playlist_voice import PlaylistVoice
 from app.services.deezer_service import DeezerService
 from app.services.demo_service import DemoDeezer
 from app.services.matchmaking_service import DuelSession, MatchmakingCandidate, MatchmakingService, PairKey
+from app.services.mix_service import MixKind, MixService
 from app.services.playlist_service import PlaylistService, accessible_to
 from app.services.preview_service import PreviewService, is_playable
 from app.services.rating_service import (
@@ -156,6 +157,15 @@ class MatchupService:
             deezer=deezer,
         )
         return duel
+
+    def get_next_in_mix(
+        self, db: Session, *, user_id: int, kind: MixKind, after: int | None, deezer: DeezerService
+    ) -> tuple[NextDuel, list[MixKind]]:
+        """The next duel of a mix, and the kinds of mix there are for this person. ``after``: see `Mix.choose`."""
+        mix = MixService.load(db, user_id=user_id)
+        source = mix.choose(kind, after=after)
+        duel = self.get_next_matchup(db, user_id=user_id, playlist_id=source.playlist_id, deezer=deezer)
+        return duel, mix.kinds
 
     def after_answer(self, db: Session, *, user_id: int, playlist_id: int) -> AfterAnswer:
         """

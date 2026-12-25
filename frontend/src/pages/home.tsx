@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { PlusIcon } from "lucide-react";
+import { PlusIcon, ShuffleIcon } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { useShell } from "@/components/app-shell";
@@ -13,7 +13,7 @@ import { PlaylistCard } from "@/components/playlist-card";
 import { PlaylistMenu } from "@/components/playlist-menu";
 import { RecordShelf } from "@/components/ranking-badge";
 import { Shelf, SHELF_ITEM } from "@/components/shelf";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import type { Playlist, Suggestions } from "@/lib/api";
 import { doses } from "@/lib/doses";
 import { authorOf } from "@/lib/kinds";
@@ -67,9 +67,16 @@ export function HomePage() {
                 <NewSkins />
                 <RecordShelf records={countRecords(playlists)} toCollection />
               </div>
-              <Button variant="secondary" onClick={openImport}>
-                <PlusIcon /> Import
-              </Button>
+              <div className="flex gap-2">
+                {playlists.filter((p) => p.nb_tracks >= 2).length > 1 && (
+                  <Link to="/mix" viewTransition state={{ from: "/" }} className={buttonVariants({ variant: "secondary" })}>
+                    <ShuffleIcon /> Mix
+                  </Link>
+                )}
+                <Button variant="secondary" onClick={openImport}>
+                  <PlusIcon /> Import
+                </Button>
+              </div>
             </>
           )}
         </div>

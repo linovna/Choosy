@@ -430,6 +430,12 @@ export interface Matchup extends Pair {
   dose_done: boolean;
 }
 
+/** Which of my rankings a mix draws its duels from. */
+export type MixKind = "classic" | "records" | "forgotten" | "new";
+
+/** `kinds`: the mixes I have enough music for. */
+export type MixMatchup = Matchup & { kinds: MixKind[] };
+
 /** "A" is the left track, "+" much better, "D" can't choose, "S" skipped: no rating changes. */
 export type Verdict = "A+" | "A" | "D" | "B" | "B+" | "S";
 
@@ -708,6 +714,8 @@ export const api = {
 
   trackPreview: (trackId: number) => request<{ preview_url: string }>("GET", `/tracks/${trackId}/preview`),
   nextMatchup: (id: number) => request<Matchup>("GET", `/matchups/next?playlist_id=${id}`),
+  /** `after`: the playlist of the duel on screen, to have the next one ready. */
+  nextInMix: (kind: MixKind, after?: number) => request<MixMatchup>("GET", `/matchups/mix?kind=${kind}${after ? `&after=${after}` : ""}`),
   submitResult: (body: { playlist_id: number; track_a_id: number; track_b_id: number; result: Verdict; first_heard?: "A" | "B"; replaces?: number }) =>
     request<MatchupResult>("POST", "/matchups/result", body),
   undoResult: (comparisonId: number) => request<{ ok: true }>("DELETE", `/matchups/${comparisonId}`),

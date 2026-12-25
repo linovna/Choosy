@@ -7,6 +7,7 @@ from app.models.app_user import AppUser
 from app.models.playlist_track import PlaylistTrack
 from app.schemas.matchups import (
     NextMatchupResponse,
+    NextMixMatchupResponse,
     SubmitMatchupResultRequest,
     SubmitMatchupResultResponse,
     TrackInMatchup,
@@ -14,6 +15,7 @@ from app.schemas.matchups import (
 from app.schemas.tracks import TrackPublic
 from app.services.deezer_service import DeezerService
 from app.services.matchup_service import MatchupService, NextDuel
+from app.services.mix_service import MixKind
 from app.services.preview_service import DEEZER_TIMEOUT_SECONDS
 
 router = APIRouter()
@@ -29,12 +31,26 @@ def next_matchup(
     duel = MatchupService().get_next_matchup(
         db, user_id=current_user.user_id, playlist_id=playlist_id, deezer=DeezerService(timeout=DEEZER_TIMEOUT_SECONDS)
     )
-    return _next_matchup(playlist_id, duel)
+    return _next_matchup(duel)
 
 
-def _next_matchup(playlist_id: int, duel: NextDuel) -> NextMatchupResponse:
+@router.get("/mix", response_model=NextMixMatchupResponse)
+def next_in_mix(
+    kind: MixKind = "classic",
+    after: int | None = Query(None, ge=1, description="The ranking of the duel on screen, when asking ahead"),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+) -> NextMixMatchupResponse:
+    """The next duel, from any of one's rankings. A kind without anything to play gives the classic mix."""
+    duel, kinds = MatchupService().get_next_in_mix(
+        db, user_id=current_user.user_id, kind=kind, after=after, deezer=DeezerService(timeout=DEEZER_TIMEOUT_SECONDS)
+    )
+    return NextMixMatchupResponse(**_next_matchup(duel).model_dump(), kinds=kinds)
+
+
+def _next_matchup(duel: NextDuel) -> NextMatchupResponse:
     return NextMatchupResponse(
-        playlist_id=playlist_id,
+        playlist_id=duel.track_a.playlist_id,
         track_a=_track_in_matchup(duel.track_a),
         track_b=_track_in_matchup(duel.track_b),
         dose_done=duel.dose_done,
@@ -83,7 +99,7 @@ def submit_matchup_result(
         nb_comparisons=after.nb_comparisons,
         placement_progress=after.placement_progress,
         nb_rounds=after.nb_rounds,
-        next=after.next_duel and _next_matchup(playlist_id, after.next_duel),
+        next=after.next_duel and _next_matchup(after.next_duel),
     )
 
 

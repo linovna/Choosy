@@ -83,6 +83,24 @@ What everyone thinks of the tracks of an album, computed each time it is read (`
 - It compares the tracks of one album, never two albums: no duel links them.
 - Whose rankings count is in the [social rules](social-rules.md#common-ranking-of-an-album).
 
+## The mix
+
+Duels drawn from everything one ranks, rankings shared with friends included (`services/mix_service.py`). Its goal is a
+balance: rankings that move towards their next record, without hearing the same one for long.
+
+- **Both tracks of a duel come from the same ranking**, chosen [as usual](#matchmaking), and the answer counts there as any
+  other. No duel crosses two rankings: no rating would know what to do with it.
+- The ranking changes at each duel, drawn at random. Its chances grow as its next record gets closer and with the time since one's last
+  duel there. One that has every record keeps a few.
+- The more rankings the session has met, the more the mix goes back to them (`MIX_VARIETY`): about eleven in thirty duels,
+  so that each moves forward. The same one never comes twice in a row, waits a few duels to fully count again, and steps
+  back as its [dose](#dose) runs out. The artist just heard seldom comes next (`MIX_SAME_ARTIST`).
+- One never started comes now and then (`MIX_NEW_CHANCE`), and as much as the others with fewer than four rankings under way.
+- Three other kinds keep to a part of the rankings: started and close to a record; without a duel of this person for
+  `MIX_FORGOTTEN_DAYS`; without any duel before this session. Each needs two rankings.
+- The next duel is found while one listens to this one: it comes from another ranking, whatever the answer.
+- What was played comes from the saved duels, as for a dose: a session ends with an hour without any, in any ranking.
+
 ## The final
 
 Ratings of two rankings are not on the same scale, and no duel links them: nothing says whether one's favourite of an album
