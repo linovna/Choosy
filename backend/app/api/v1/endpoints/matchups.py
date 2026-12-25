@@ -6,11 +6,14 @@ from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.models.playlist_track import PlaylistTrack
 from app.schemas.matchups import (
+    MAX_WAITING,
     NextMatchupResponse,
     NextMixMatchupResponse,
     SubmitMatchupResultRequest,
     SubmitMatchupResultResponse,
     TrackInMatchup,
+    Waiting,
+    WaitingInMix,
 )
 from app.schemas.tracks import TrackPublic
 from app.services.deezer_service import DeezerService
@@ -20,16 +23,23 @@ from app.services.preview_service import DEEZER_TIMEOUT_SECONDS
 
 router = APIRouter()
 
+AHEAD = "The duels already on the device, oldest first: this one comes after them"
+
 
 @router.get("/next", response_model=NextMatchupResponse)
 def next_matchup(
     playlist_id: int = Query(..., gt=0),
+    waiting: list[Waiting] = Query([], max_length=MAX_WAITING, description=AHEAD),
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
 ) -> NextMatchupResponse:
     """The two tracks of the next duel, with previews that play now."""
     duel = MatchupService().get_next_matchup(
-        db, user_id=current_user.user_id, playlist_id=playlist_id, deezer=DeezerService(timeout=DEEZER_TIMEOUT_SECONDS)
+        db,
+        user_id=current_user.user_id,
+        playlist_id=playlist_id,
+        deezer=DeezerService(timeout=DEEZER_TIMEOUT_SECONDS),
+        waiting=waiting,
     )
     return _next_matchup(duel)
 
@@ -38,12 +48,18 @@ def next_matchup(
 def next_in_mix(
     kind: MixKind = "classic",
     after: int | None = Query(None, ge=1, description="The ranking of the duel on screen, when asking ahead"),
+    waiting: list[WaitingInMix] = Query([], max_length=MAX_WAITING, description=AHEAD),
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
 ) -> NextMixMatchupResponse:
     """The next duel, from any of one's rankings. A kind without anything to play gives the classic mix."""
     duel, kinds = MatchupService().get_next_in_mix(
-        db, user_id=current_user.user_id, kind=kind, after=after, deezer=DeezerService(timeout=DEEZER_TIMEOUT_SECONDS)
+        db,
+        user_id=current_user.user_id,
+        kind=kind,
+        after=after,
+        deezer=DeezerService(timeout=DEEZER_TIMEOUT_SECONDS),
+        waiting=[(ranking, (a, b)) for ranking, a, b in waiting],
     )
     return NextMixMatchupResponse(**_next_matchup(duel).model_dump(), kinds=kinds)
 
@@ -84,8 +100,9 @@ def submit_matchup_result(
         result=payload.result,
         first_heard=payload.first_heard,
         replaces=payload.replaces,
+        key=payload.key,
     )
-    after = service.after_answer(db, user_id=user_id, playlist_id=playlist_id)
+    after = service.after_answer(db, user_id=user_id, playlist_id=playlist_id, waiting=payload.waiting)
     return SubmitMatchupResultResponse(
         comparison_id=comparison.comparison_id,
         playlist_id=comparison.playlist_id,

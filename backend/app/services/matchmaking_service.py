@@ -36,6 +36,15 @@ PairKey = tuple[int, int]
 T = TypeVar("T")
 
 
+def to_rest(skipped: Iterable[int], waiting: Iterable[PairKey], nb_tracks: int) -> set[int]:
+    """The tracks to leave alone for now: those just skipped, and those of the duels ``waiting`` on the device.
+
+    The latter only while half of the tracks are left: with fewer, the same pairs would come back for ever.
+    """
+    ahead = {track_id for pair in waiting for track_id in pair}
+    return {*skipped, *(ahead if 2 * len(ahead) <= nb_tracks else ())}
+
+
 def _pick_best(items: Iterable[T], key: Callable[[T], tuple], rng: random.Random) -> T:
     """Return the item with the lowest key, breaking exact ties at random.
 

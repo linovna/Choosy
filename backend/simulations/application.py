@@ -12,11 +12,12 @@ import os
 import random
 import statistics
 from collections import Counter
+from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
 from functools import partial
 
 from app.core.ranking import SURPRISE_CHANCE
-from app.services.matchmaking_service import DuelSession, MatchmakingCandidate, MatchmakingService
+from app.services.matchmaking_service import DuelSession, MatchmakingCandidate, MatchmakingService, to_rest
 from app.services.rating_service import Ranking, Tally, TrackRating, are_settled, keep_direction, refit, refit_pair
 from simulations.regimes import Listener, measures, tastes
 
@@ -38,15 +39,19 @@ class Application:
         self.session: list[tuple[int, int]] = []
         self.since_refit = 0
 
-    def choose(self) -> tuple[int, int]:
-        tracks = [MatchmakingCandidate(t, r.rating, self.played[t]) for t, r in self.ranking.tracks.items()]
+    def choose(self, waiting: Sequence[tuple[int, int]] = ()) -> tuple[int, int]:
+        """``waiting``: duels chosen before this one and not answered yet."""
+        ahead = Counter(t for pair in waiting for t in pair)
+        played = {t: n + ahead[t] for t, n in enumerate(self.played)}
+        tracks = [MatchmakingCandidate(t, r.rating, played[t]) for t, r in self.ranking.tracks.items()]
         while True:
-            session = DuelSession(self.session, dict(enumerate(self.played))) if self.dosed else None
+            session = DuelSession([*self.session, *waiting], played) if self.dosed else None
             pair = MatchmakingService.select_matchup(
                 tracks,
                 lambda t: {o: self.meetings[frozenset((t, o))] for o in self.ranking.tracks},
                 self.rng,
                 session,
+                to_rest((), waiting, len(tracks)),
                 surprise=SURPRISE_CHANCE if self.dosed else 0,
             )
             a, b = (c.track_id for c in pair)  # type: ignore[union-attr]

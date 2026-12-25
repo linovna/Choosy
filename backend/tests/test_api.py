@@ -528,6 +528,65 @@ def test_an_answer_brings_the_next_duel(client, auth, deezer, playlist_id, sessi
     assert deezer.calls == [], "the answer does not wait for Deezer"
 
 
+def test_an_answer_sent_twice_counts_once(client, auth, playlist_id):
+    body = {"playlist_id": playlist_id, "track_a_id": 101, "track_b_id": 102, "result": "A", "key": "made-by-a-phone"}
+    send = lambda headers=auth, **more: client.post(f"{API}/matchups/result", json=body | more, headers=headers)  # noqa: E731
+    first, again = send().json(), send().json()
+    assert first == again | {"next": first["next"]}
+    assert again["nb_comparisons"] == 1
+    assert figures(ranking(client, auth, playlist_id))[101] == (1, 1, 0, 0)
+
+    better = {"result": "A+", "replaces": first["comparison_id"], "key": "much-better"}
+    assert send(**better).json()["comparison_id"] == send(**better).json()["comparison_id"]
+    assert figures(ranking(client, auth, playlist_id))[101] == (1, 1, 0, 0)
+
+    # The keys of two phones have nothing to do with each other.
+    max_ = sign_up(client, "max")
+    other = import_playlist(client, max_).json()["playlist"]["playlist_id"]
+    assert send(max_, playlist_id=other).json()["nb_comparisons"] == 1
+
+
+def test_duels_ready_ahead_do_not_repeat_the_songs_of_those_before(client, auth, deezer):
+    deezer.tracks = [deezer_track(i) for i in range(1, 13)]
+    playlist_id = import_playlist(client, auth).json()["playlist"]["playlist_id"]
+    sides = lambda duel: tuple(duel[s]["track"]["track_id"] for s in ("track_a", "track_b"))  # noqa: E731
+    text = lambda pair: "-".join(map(str, pair))  # noqa: E731
+
+    line = [sides(next_duel(client, auth, playlist_id))]
+    for _ in range(2):
+        params = {"playlist_id": playlist_id, "waiting": [text(pair) for pair in line]}
+        line.append(sides(client.get(f"{API}/matchups/next", params=params, headers=auth).json()))
+    assert len({track_id for pair in line for track_id in pair}) == 6
+    for _ in range(10):
+        a, b = line.pop(0)
+        body = {"playlist_id": playlist_id, "track_a_id": a, "track_b_id": b, "result": "A"}
+        waiting = [text(pair) for pair in line]
+        res = client.post(f"{API}/matchups/result", json=body | {"waiting": waiting}, headers=auth).json()
+        line.append(sides(res["next"]))
+        assert len({track_id for pair in line for track_id in pair}) == 6
+
+
+def test_the_pause_counts_the_duels_ready_ahead(client, auth, playlist_id):
+    """It comes before the first duel of a dose, not again before the one after, asked for with that one on screen."""
+
+    def ahead(*waiting):
+        params = {"playlist_id": playlist_id, "waiting": waiting}
+        return client.get(f"{API}/matchups/next", params=params, headers=auth).json()
+
+    for _ in range(12):
+        if (duel := ahead())["dose_done"]:
+            break
+        play(client, auth, playlist_id)
+    assert duel["dose_done"]
+    assert not ahead("-".join(str(duel[side]["track"]["track_id"]) for side in ("track_a", "track_b")))["dose_done"]
+
+
+@pytest.mark.parametrize("waiting", ["1", "a-b", "1-2-3", "1-2;"])
+def test_what_is_not_a_duel_is_refused(client, auth, playlist_id, waiting):
+    params = {"playlist_id": playlist_id, "waiting": waiting}
+    assert client.get(f"{API}/matchups/next", params=params, headers=auth).status_code == 422
+
+
 def test_the_ranking_tells_what_the_duels_do_not_say_yet(client, auth, playlist_id, session_factory):
     rows = lambda: client.get(f"{API}/playlists/{playlist_id}/tracks", headers=auth).json()  # noqa: E731
     assert {row["tie_group"] for row in rows()} == {None}, "nothing was played"

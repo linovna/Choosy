@@ -235,6 +235,19 @@ def test_the_last_answer_can_become_much_better(client, auth, rankings):
     assert client.get(f"{API}/final", headers=auth).json()["progress"] == 0
 
 
+def test_a_final_ready_ahead_counts_each_answer_once(client, auth, rankings):
+    ask = lambda *waiting: client.get(f"{API}/final/next", params={"waiting": waiting}, headers=auth).json()  # noqa: E731
+    text = lambda duel: "-".join(str(duel[side]["track"]["track_id"]) for side in ("track_a", "track_b"))  # noqa: E731
+    first = ask()
+    second = ask(text(first))
+    assert not set(text(first).split("-")) & set(text(second).split("-"))
+    saved = [submit(client, auth, first, key="from-the-phone", waiting=[text(second)]).json() for _ in range(2)]
+    assert saved[0]["comparison_id"] == saved[1]["comparison_id"]
+    assert saved[0]["progress"] == saved[1]["progress"]
+    for answer in saved:
+        assert not set(text(second).split("-")) & set(text(answer["next"]).split("-"))
+
+
 def test_a_new_ranking_sends_challengers(client, auth, rankings, deezer, session_factory):
     play_out(client, auth, favourite=31)
     winners = [t["track_id"] for t in profile(client, auth, "lea")["favourites"]]

@@ -1,9 +1,22 @@
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
 
 from app.schemas.tracks import TrackPublic
 from app.services.mix_service import MixKind
+
+# The duels a device may have: the few it keeps ready, and those answered without the network.
+MAX_WAITING = 10
+
+
+def _ids(text: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in text.split("-"))
+
+
+# The two tracks of a duel not answered yet, as "12-31", so that an address can carry it.
+Waiting = Annotated[str, Field(pattern=r"^\d{1,9}-\d{1,9}$"), AfterValidator(_ids)]
+# With its ranking first, as "7-12-31".
+WaitingInMix = Annotated[str, Field(pattern=r"^\d{1,9}-\d{1,9}-\d{1,9}$"), AfterValidator(_ids)]
 
 
 class TrackInMatchup(BaseModel):
@@ -35,6 +48,12 @@ class SubmitMatchupResultRequest(BaseModel):
     first_heard: Literal["A", "B"] | None = Field(None, description="The side whose preview played first")
     replaces: int | None = Field(
         None, gt=0, description="The duel just answered, for the same pair: this answer takes its place"
+    )
+    key: str | None = Field(
+        None, min_length=8, max_length=64, description="Made by the device for this answer: sent twice, it counts once"
+    )
+    waiting: list[Waiting] = Field(
+        [], max_length=MAX_WAITING, description="The duels already on the device, oldest first: `next` comes after them"
     )
 
 

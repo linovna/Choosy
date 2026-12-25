@@ -154,6 +154,16 @@ def test_a_mix_goes_from_one_ranking_to_another(client, auth, library):
     assert set(seen) == set(library)
 
 
+def test_a_mix_ready_ahead_never_plays_a_ranking_twice_in_a_row(client, auth, library):
+    line = []
+    for _ in range(3):
+        duel = next_in_mix(client, auth, waiting=line).json()
+        ids = [duel[side]["track"]["track_id"] for side in ("track_a", "track_b")]
+        assert not line or not line[-1].startswith(f"{duel['playlist_id']}-")
+        assert not any(str(i) in pair.split("-")[1:] for i in ids for pair in line)
+        line.append("-".join(map(str, [duel["playlist_id"], *ids])))
+
+
 def test_a_new_ranking_stays_new_for_the_session(client, auth, library, session_factory):
     for _ in range(6):
         answer(client, auth, next_in_mix(client, auth, "new").json())

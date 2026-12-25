@@ -169,9 +169,9 @@ class Mix:
     def kinds(self) -> list[MixKind]:
         return available_kinds(self.sources)
 
-    def choose(self, kind: MixKind, *, after: int | None = None) -> Source:
-        """``after``: the ranking of the duel on screen, not answered yet. The next one can be found meanwhile."""
-        return choose_source(self.sources, self.played if after is None else [*self.played, after], kind)
+    def choose(self, kind: MixKind, *, after: Sequence[int] = ()) -> Source:
+        """``after``: the rankings of the duels on the device, not answered yet. The next one can be found meanwhile."""
+        return choose_source(self.sources, [*self.played, *after], kind)
 
 
 class MixService:

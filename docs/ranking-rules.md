@@ -98,7 +98,8 @@ balance: rankings that move towards their next record, without hearing the same 
 - One never started comes now and then (`MIX_NEW_CHANCE`), and as much as the others with fewer than four rankings under way.
 - Three other kinds keep to a part of the rankings: started and close to a record; without a duel of this person for
   `MIX_FORGOTTEN_DAYS`; without any duel before this session. Each needs two rankings.
-- The next duel is found while one listens to this one: it comes from another ranking, whatever the answer.
+- The next duel is found while one listens to this one: it comes from another ranking, whatever the answer. The phone has
+  [several ready](#duels-ready-ahead).
 - What was played comes from the saved duels, as for a dose: a session ends with an hour without any, in any ranking.
 
 ## The final
@@ -174,6 +175,13 @@ The side of each track is drawn, and so are exact ties: otherwise songs of one a
 would show each track exactly once before any comes back, which is long and predictable.
 
 All this applies within the dose below, surprises included.
+
+### Duels ready ahead
+
+On the phone, a choice never waits for the network: the next duels are there before the last answers. They count as played for
+the rules above and for the dose, and their songs do not come back at once (`to_rest`). Up to three ahead, the ranking
+[loses nothing](ranking/duels.md#duels-chosen-before-the-last-answers). Each answer carries a key made by the phone, so that one sent
+twice counts once.
 
 ## Dose
 

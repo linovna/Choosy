@@ -1,6 +1,17 @@
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Identity, Index, Integer, Text, desc, func
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Identity,
+    Index,
+    Integer,
+    Text,
+    UniqueConstraint,
+    desc,
+    func,
+)
 from sqlalchemy.dialects.postgresql import DOUBLE_PRECISION
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -13,6 +24,7 @@ class Comparison(Base):
         CheckConstraint("result IN ('A+', 'A', 'D', 'B', 'B+', 'S')", name="chk_comparison_result"),
         CheckConstraint("first_heard IN ('A', 'B')", name="chk_comparison_first_heard"),
         CheckConstraint("track_a_id <> track_b_id", name="chk_comparison_distinct_tracks"),
+        UniqueConstraint("user_id", "key", name="uq_comparison_user_key"),
         Index("idx_comparison_user_id", "user_id"),
         Index("idx_comparison_playlist_created_at", "playlist_id", desc("created_at")),
         Index("idx_comparison_voice_id", "voice_id"),
@@ -43,6 +55,8 @@ class Comparison(Base):
     result: Mapped[str] = mapped_column(Text, nullable=False)
     # The side whose preview played first, to measure one day whether it has an advantage.
     first_heard: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Made by the device for this answer: sent twice, it counts once.
+    key: Mapped[str | None] = mapped_column(Text, nullable=True)
     # What the person saw move. The ratings also change at each full refit, which no duel records.
     rating_a_before: Mapped[float] = mapped_column(DOUBLE_PRECISION, nullable=False)
     rating_b_before: Mapped[float] = mapped_column(DOUBLE_PRECISION, nullable=False)
