@@ -46,7 +46,7 @@ export function Rest({ playlist, onKeepGoing }: { playlist: Playlist; onKeepGoin
         </>
       }
     >
-      <Eyes ref={eyes} height={74} skin={me?.eyes_skin} />
+      <Eyes ref={eyes} height={74} skin={me?.eyes_skin} style={styles.eyes} />
       <Words kind="title" style={styles.words}>
         Let {playlist.title} rest
       </Words>
@@ -74,6 +74,7 @@ export function Rest({ playlist, onKeepGoing }: { playlist: Playlist; onKeepGoin
 }
 
 const styles = StyleSheet.create({
+  eyes: { marginBottom: 14 },
   words: { textAlign: "center" },
   others: { flexDirection: "row", gap: GAP, paddingTop: 20 },
   name: { fontWeight: "600", paddingTop: 8 },

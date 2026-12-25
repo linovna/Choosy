@@ -240,6 +240,9 @@ function Title({ side, size, contender: { track }, hasArtist, isLow, isHeard, gr
   const note = <View style={styles.note}>{isHeard && <Bars />}</View>;
   return (
     <Animated.View
+      // The side it is on says it.
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
       style={[
         styles.title,
         side ? styles.right : styles.left,

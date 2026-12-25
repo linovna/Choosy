@@ -14,6 +14,7 @@ import { Icon, type IconName } from "@/design/icon";
 import { spring } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
+import { releaseSound } from "@/device/player";
 import type { Side } from "@/duel/card";
 import { Deck } from "@/duel/deck";
 import { GOAL_HEIGHT } from "@/duel/goal";
@@ -63,7 +64,10 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, over 
 
   useEffect(() => {
     line.open();
-    return () => line.close();
+    return () => {
+      line.close();
+      releaseSound();
+    };
   }, [line]);
 
   // The result goes by itself. "Much better" starts its time again.

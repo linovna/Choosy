@@ -30,7 +30,7 @@ export function MixOver({ answers, onAnother }: { answers: MixAnswer[]; onAnothe
         </>
       }
     >
-      <Eyes height={68} skin={me?.eyes_skin} />
+      <Eyes height={68} skin={me?.eyes_skin} style={styles.eyes} />
       <Words kind="title" style={styles.words}>
         That was your mix
       </Words>
@@ -57,6 +57,7 @@ export function MixOver({ answers, onAnother }: { answers: MixAnswer[]; onAnothe
 }
 
 const styles = StyleSheet.create({
+  eyes: { marginBottom: 14 },
   words: { textAlign: "center" },
   // Lines go to the sides of the screen.
   rankings: { alignSelf: "stretch", marginHorizontal: -SIDE, paddingTop: 18 },

@@ -1,15 +1,15 @@
 import { PreviewPlayer, usePreviewOf, usePreviewStatusOf, type Sound } from "@choosy/shared/player";
 import { freshPreview } from "@choosy/shared/previews";
-import { createAudioPlayer, setAudioModeAsync } from "expo-audio";
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer, type AudioStatus } from "expo-audio";
 import { previewFromDeezer } from "@/device/deezer-preview";
 
 /** Without an answer after this long, in ms, the link is as good as broken. */
 const TIMEOUT = 8000;
 
-function phoneSound(): Sound {
-  // Heard even when the phone is set to silent, as in any music app, and instead of what was playing.
+function phoneSound(): Sound & { release: () => void } {
+  // Heard even when the phone is set to silent, as in any music app, and instead of what was playing. This alone cuts nothing.
   void setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "doNotMix", shouldPlayInBackground: false });
-  const audio = createAudioPlayer(null, { updateInterval: 200 });
+  let audio: AudioPlayer | undefined;
   let events: Parameters<Sound["tell"]>[0] | undefined;
   let rate = 1;
   let isHeard = false;
@@ -17,7 +17,7 @@ function phoneSound(): Sound {
   /** Whoever waits for the sound to be heard. */
   let waiting: { done: () => void; fail: (error: Error) => void } | undefined;
 
-  audio.addListener("playbackStatusUpdate", ({ error, playing, didJustFinish, currentTime, duration }) => {
+  const listen = ({ error, playing, isBuffering, didJustFinish, currentTime, duration }: AudioStatus) => {
     if (error) {
       isHeard = false;
       if (waiting) waiting.fail(new Error(error));
@@ -34,14 +34,26 @@ function phoneSound(): Sound {
       isHeard = true;
       waiting?.done();
       events?.playing();
+    } else if (!playing && !isBuffering && isHeard) {
+      isHeard = false;
+      events?.paused?.();
     }
     if (isHeard && duration > 0) events?.progress(Math.min(1, currentTime / duration));
-  });
+  };
+  /** From the first song listened to until one leaves, so that the music that was playing does not come back between two songs. */
+  const made = () => {
+    if (!audio) {
+      audio = createAudioPlayer(null, { updateInterval: 200, keepAudioSessionActive: true });
+      audio.addListener("playbackStatusUpdate", listen);
+    }
+    return audio;
+  };
 
   return {
     play: (url) => {
       waiting?.done();
       isHeard = false;
+      const audio = made();
       if (url) audio.replace({ uri: url });
       else if (isOver) void audio.seekTo(0);
       isOver = false;
@@ -60,17 +72,28 @@ function phoneSound(): Sound {
     pause: () => {
       isHeard = false;
       waiting?.done();
-      audio.pause();
+      audio?.pause();
     },
     setFast: (fast) => {
       rate = fast ? 2 : 1;
-      audio.setPlaybackRate(rate, "high");
+      audio?.setPlaybackRate(rate, "high");
+    },
+    release: () => {
+      audio?.remove();
+      audio = undefined;
     },
     tell: (told) => (events = told),
   };
 }
 
-export const player = new PreviewPlayer(phoneSound(), (trackId) => freshPreview(trackId, previewFromDeezer));
+const sound = phoneSound();
+export const player = new PreviewPlayer(sound, (trackId) => freshPreview(trackId, previewFromDeezer));
+
+/** Leaves the sound of the phone to what was playing before. */
+export function releaseSound() {
+  player.stop();
+  sound.release();
+}
 
 export const usePreview = (trackId: number) => usePreviewOf(player, trackId);
 export const usePreviewStatus = (trackId: number) => usePreviewStatusOf(player, trackId);

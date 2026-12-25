@@ -1,11 +1,11 @@
 import type { AudioStatus } from "expo-audio";
 
 let tell: (status: Partial<AudioStatus>) => void;
-const mockAudio = { replace: jest.fn(), play: jest.fn(), pause: jest.fn(), seekTo: jest.fn(async () => undefined), setPlaybackRate: jest.fn(), addListener: (_: string, listener: typeof tell) => (tell = listener) };
+const mockAudio = { replace: jest.fn(), play: jest.fn(), pause: jest.fn(), remove: jest.fn(), seekTo: jest.fn(async () => undefined), setPlaybackRate: jest.fn(), addListener: (_: string, listener: typeof tell) => (tell = listener) };
 jest.mock("expo-audio", () => ({ createAudioPlayer: () => mockAudio, setAudioModeAsync: jest.fn(async () => undefined) }));
 jest.mock("@choosy/shared/previews", () => ({ freshPreview: jest.fn(async () => "https://p.test/fresh.mp3") }));
 
-const { player } = require("@/device/player") as typeof import("@/device/player");
+const { player, releaseSound } = require("@/device/player") as typeof import("@/device/player");
 const HEARD = { playing: true, currentTime: 0, duration: 30 };
 
 afterAll(() => player.stop());
@@ -47,6 +47,23 @@ test("paused while it loads, it stays silent", async () => {
   await started;
   expect(mockAudio.pause).toHaveBeenCalled();
   expect(player.getState().status).toBe("paused");
+});
+
+test("a call pauses it, and it shows", async () => {
+  const started = player.play(1, "https://p.test/1.mp3");
+  tell(HEARD);
+  await started;
+  tell({ playing: false, isBuffering: true });
+  expect(player.getState().status).toBe("playing");
+  tell({ playing: false, isBuffering: false });
+  expect(player.getState().status).toBe("paused");
+});
+
+test("once one leaves, the sound goes back to what was playing", () => {
+  void player.play(1, "https://p.test/1.mp3");
+  releaseSound();
+  expect(mockAudio.remove).toHaveBeenCalled();
+  expect(player.getState().status).toBe("idle");
 });
 
 test("the speed stays from one preview to the next", () => {

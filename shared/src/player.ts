@@ -20,8 +20,8 @@ export interface Sound {
   setFast: (fast: boolean) => void;
   /** Whether it failed only because the device does not let the app play yet. */
   isBlocked?: (error: unknown) => boolean;
-  /** Called once, with what to tell the player. `progress`: from 0 to 1. `failed`: while it was heard. */
-  tell: (events: { playing: () => void; ended: () => void; progress: (share: number) => void; failed: () => void }) => void;
+  /** Called once, with what to tell the player. `paused`: by the device, for a call. `progress`: from 0 to 1. `failed`: while it was heard. */
+  tell: (events: { playing: () => void; paused?: () => void; ended: () => void; progress: (share: number) => void; failed: () => void }) => void;
 }
 
 /**
@@ -44,6 +44,9 @@ export class PreviewPlayer {
     this.freshUrl = freshUrl;
     sound.tell({
       playing: () => this.update({ status: "playing" }),
+      paused: () => {
+        if (this.state.status === "playing") this.update({ status: "paused" });
+      },
       ended: () => {
         const { trackId } = this.state;
         this.update({ status: "paused", progress: 0 });
