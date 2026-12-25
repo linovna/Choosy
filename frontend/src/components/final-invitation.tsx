@@ -5,7 +5,7 @@ import { Cover } from "@/components/cover";
 import { buttonVariants } from "@/components/ui/button";
 import type { Final } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { thumbnail } from "@/lib/cover-size";
+import { thumbnail } from "@choosy/shared/cover-size";
 import { challengersOf, FAVOURITES, invitationTo, isWaiting } from "@/lib/final";
 import { finalQuery } from "@choosy/shared/queries";
 

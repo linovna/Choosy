@@ -5,7 +5,7 @@ import type { Profile } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { EYES, type EyesName } from "@/lib/eyes/names";
 import { RECORD_NAMES } from "@choosy/shared/ranking";
-import { isKnown, skinNamed, skinOf, type SkinName } from "@/lib/trophies";
+import { isKnown, skinNamed, skinOf, type SkinName } from "@choosy/shared/trophies/skins";
 
 /** The skins someone has found, each in the best metal they own. The one they wear is framed. */
 export function SkinCase({ profile }: { profile: Profile }) {

@@ -1,8 +1,8 @@
 /** The trophies that are a thing or a creature. Their parts have a name, by which a scene moves them one by one. */
 import {
   bent, blob, circle, defs, eye, grain, group, hidden, INK, LILAC, line, linear, NIGHT, note, part, path, PLUM, polar, polygon, PURPLE, radial, repeat, ring, shadow, sparkle, star, stroke as plain, times, TURN, type Draw, type Ramp,
-} from "@/lib/trophies/draw";
-import { blink, follow, glance, morph, move, rise, type Scene } from "@/lib/trophies/scene";
+} from "./draw";
+import { blink, follow, glance, morph, move, rise, type Scene } from "./scene";
 
 /** With round ends. */
 const stroke = (d: string, colour: string, width: number, more = "") => plain(d, colour, width, `stroke-linecap="round" stroke-linejoin="round" ${more}`);

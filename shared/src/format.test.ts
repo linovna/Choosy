@@ -43,6 +43,11 @@ test("large counters stay short, on three figures at most", () => {
   expect(compact(1_000_000_000)).toBe("1B");
 });
 
+test("they are those that a browser would write", () => {
+  const written = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1, maximumSignificantDigits: 3, roundingPriority: "lessPrecision" });
+  for (let n = 1; n < 1e12; n = Math.ceil(n * 1.013)) expect(compact(n)).toBe(written.format(n));
+});
+
 test("days ago", () => {
   const now = new Date(2026, 11, 15, 0, 30);
   const ago = (...date: [number, number, number, number?]) => formatDaysAgo(new Date(...date), now);

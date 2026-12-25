@@ -6,7 +6,7 @@ import { PopularityDots } from "@/components/popularity";
 import { TieBracket, TieLegend, tiesOf } from "@/components/ties";
 import type { AlbumRanking } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { thumbnail } from "@/lib/cover-size";
+import { thumbnail } from "@choosy/shared/cover-size";
 import { TOP_THREE } from "@/lib/top-three";
 import { usePreview } from "@/lib/player";
 import { formatMark, popularityOf } from "@choosy/shared/ranking";

@@ -1,6 +1,6 @@
 /** What the skins of the eyes share. Each eye is drawn around 0, for a radius of 40 whatever its size. */
 import { write, type EyeParts, type Look } from "@/lib/mascot";
-import { INK } from "@/lib/trophies/draw";
+import { INK } from "@choosy/shared/trophies/draw";
 
 export const R = 40;
 /** Radius of the pupil at rest. */

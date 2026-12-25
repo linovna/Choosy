@@ -1,8 +1,8 @@
 import { useQueries } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
-import { api, type TasteMap, type TasteSquare } from "@choosy/shared/api";
-import { peopleOf, type Frame, type Someone } from "@/lib/taste-map";
-import type { Camera, Size } from "@/lib/taste-map-camera";
+import { api, type TasteMap, type TasteSquare } from "./api";
+import { peopleOf, type Frame, type Someone } from "./taste-map";
+import type { Camera, Size } from "./taste-map-camera";
 
 /**
  * Who each dot is comes by squares, like the pictures of a map of the world: the first level has a sample of everyone, and each one after it

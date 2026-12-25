@@ -7,7 +7,7 @@ import { api, type Playlist } from "@choosy/shared/api";
 import { areEyes } from "@/lib/eyes/names";
 import { keep, skinsQuery, useMe, usePlaylistMutation } from "@choosy/shared/queries";
 import { recordOf } from "@choosy/shared/ranking";
-import { isKnown, skinNamed, skinOf } from "@/lib/trophies";
+import { isKnown, skinNamed, skinOf } from "@choosy/shared/trophies/skins";
 
 /**
  * The skin of one record, for everyone who sees it, among those its owner found. Without a choice, it wears the skin chosen in

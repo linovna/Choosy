@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import type { Spot } from "@/lib/taste-map";
-import { cellOf, GRID, outline, placesOf, terrain, toCell } from "@/lib/taste-terrain";
+import type { Spot } from "./taste-map";
+import { cellOf, GRID, outline, placesOf, terrain, toCell } from "./taste-terrain";
 
 /** People around a place, always the same ones. */
 const crowd = (x: number, y: number, people: number, width = 0.12): Spot[] =>

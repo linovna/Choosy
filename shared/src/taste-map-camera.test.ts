@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { centred, moved, nearer, WHOLE, within, zoomed } from "@/lib/taste-map-camera";
+import { centred, moved, nearer, WHOLE, within, zoomed } from "./taste-map-camera";
 
 const SIZE = { width: 800, height: 400, closest: 8 };
 const onMap = (screen: number, offset: number, zoom: number) => (screen - offset) / zoom;

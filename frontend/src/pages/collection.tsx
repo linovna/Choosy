@@ -7,7 +7,7 @@ import { Tab, Tabs } from "@/components/ui/tabs";
 import { areEyes } from "@/lib/eyes/names";
 import { skinsQuery, useMe } from "@choosy/shared/queries";
 import { RECORD_NAMES } from "@choosy/shared/ranking";
-import { isKnown, skinNamed, skinOf } from "@/lib/trophies";
+import { isKnown, skinNamed, skinOf } from "@choosy/shared/trophies/skins";
 
 const EYES = "/collection/eyes";
 const RECORDS = "/collection/records";

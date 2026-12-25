@@ -1,10 +1,10 @@
 /** The trophies drawn with curves. Each one has its own technique: glass, neon, ink, liquid metal. */
 import {
   blob, circle, defs, type Draw, eye, grain, group, hidden, INK, LILAC, line, linear, NIGHT, note, part, path, PLUM, polar, polygon, PURPLE, radial, repeat, ring, shadow, sparkle, star, stroke, times, TURN,
-} from "@/lib/trophies/draw";
-import { blinks, LEFT, lids, living, type Mood, mooded, type Pair, RIGHT, roll, unwinks, UP } from "@/lib/trophies/eyes";
-import { MOTIONS } from "@/lib/trophies/motions";
-import { follow, morph, move, rise, turns, type Scene } from "@/lib/trophies/scene";
+} from "./draw";
+import { blinks, LEFT, lids, living, type Mood, mooded, type Pair, RIGHT, roll, unwinks, UP } from "./eyes";
+import { MOTIONS } from "./motions";
+import { follow, morph, move, rise, turns, type Scene } from "./scene";
 
 /** A stone seen from above. The higher the record, the more sides it has. */
 const gemFacets = (n: number) => {

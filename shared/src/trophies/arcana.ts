@@ -2,8 +2,8 @@
  * The arcana: cards engraved in the metal of the record on a ground the colour of the night sky. Each ranking has its own card, always
  * the same; each time the pointer comes, it turns over and another card of the pack shows for a moment.
  */
-import { circle, defs, eye, grain, group, hidden, INK, LILAC, line, linear, part, path, polar, polygon, PURPLE, radial, type Draw, type Ramp, repeat, shadow, sparkle, star, stroke, times, TURN } from "@/lib/trophies/draw";
-import { morph, move, type Scene } from "@/lib/trophies/scene";
+import { circle, defs, eye, grain, group, hidden, INK, LILAC, line, linear, part, path, polar, polygon, PURPLE, radial, type Draw, type Ramp, repeat, shadow, sparkle, star, stroke, times, TURN } from "./draw";
+import { morph, move, type Scene } from "./scene";
 
 /** The middle of a card, where its picture is. */
 const [CX, CY] = [48, 46];

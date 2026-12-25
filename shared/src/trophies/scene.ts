@@ -1,4 +1,4 @@
-import { stepSpring, type Spring } from "@/lib/mascot";
+import { stepSpring, type Spring } from "../spring";
 
 /**
  * What the parts of a trophy do while it moves, each on its own: a tail, a flame, snow. Written inside the drawing,

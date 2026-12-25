@@ -1,7 +1,7 @@
 import { memo, useState } from "react";
 import type { Person } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { designOf, PALETTES, pathsOf, SIDE, writeDesign, type Design } from "@/lib/pixel-avatar";
+import { designOf, PALETTES, pathsOf, SIDE, writeDesign, type Design } from "@choosy/shared/pixel-avatar";
 
 const SHOWN = 4;
 

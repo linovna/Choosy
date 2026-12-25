@@ -1,4 +1,4 @@
-import { thumbnail } from "@/lib/cover-size";
+import { thumbnail } from "./cover-size";
 
 const deezer = (size: string) => `https://cdn-images.dzcdn.net/images/cover/5718f7c81c27e0b2417e2a4c45224f8a/${size}-000000-80-0-0.jpg`;
 

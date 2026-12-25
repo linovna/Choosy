@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/feedback";
 import { Halo } from "@/components/halo";
 import { buttonVariants } from "@/components/ui/button";
 import { Tips } from "@/components/ui/tips";
-import { thumbnail } from "@/lib/cover-size";
+import { thumbnail } from "@choosy/shared/cover-size";
 
 /** The pages a link leads to: opened from a message, signed in or not, they have no menu. */
 export function InviteFrame({ cover, children }: { cover?: string | null; children?: ReactNode }) {

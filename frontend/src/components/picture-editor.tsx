@@ -7,7 +7,7 @@ import { ErrorText } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
 import { api, type User } from "@choosy/shared/api";
 import { cutPhoto, dragged, drawFrame, inside, MAX_ZOOM, openPhoto, WHOLE, type Frame } from "@/lib/photo";
-import { designOf, MOTIF_NAMES, PALETTE_NAMES, PALETTES, randomDesign, writeDesign, type Design } from "@/lib/pixel-avatar";
+import { designOf, MOTIF_NAMES, PALETTE_NAMES, PALETTES, randomDesign, writeDesign, type Design } from "@choosy/shared/pixel-avatar";
 
 type Picture = { kind: "current" } | { kind: "drawing" } | { kind: "photo"; photo: HTMLCanvasElement };
 

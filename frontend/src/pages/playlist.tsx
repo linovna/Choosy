@@ -33,7 +33,7 @@ import { Perch } from "@/components/visits";
 import { ComesIn, WhoseRanking } from "@/components/whose-ranking";
 import { api, ApiError, type Playlist, type RankedTrack } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { thumbnail } from "@/lib/cover-size";
+import { thumbnail } from "@choosy/shared/cover-size";
 import { TOP_THREE } from "@/lib/top-three";
 import { compact, exact, formatPlaylistDuration, formatTrackDuration, normalize, percent } from "@choosy/shared/format";
 import { authorOf } from "@/lib/kinds";

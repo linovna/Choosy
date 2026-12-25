@@ -10,13 +10,13 @@ import { cn } from "@/lib/cn";
 import { exact } from "@choosy/shared/format";
 import { profilePath } from "@/lib/profile-path";
 import { useMe } from "@choosy/shared/queries";
-import { frame, nearest, readable, type Someone, type Spot } from "@/lib/taste-map";
-import { centred, moved, WHOLE, zoomed, type Camera } from "@/lib/taste-map-camera";
+import { frame, nearest, readable, type Someone, type Spot } from "@choosy/shared/taste-map";
+import { centred, moved, WHOLE, zoomed, type Camera } from "@choosy/shared/taste-map-camera";
 import { inBackground } from "@/lib/background";
 import { dotRadius, wheelOf, prepare, type Draw } from "@/lib/taste-map-draw";
 import type { Pictures } from "@/lib/taste-map-pictures";
-import { closestOf, dotsShown, useSquares } from "@/lib/taste-squares";
-import { placesOf } from "@/lib/taste-terrain";
+import { closestOf, dotsShown, useSquares } from "@choosy/shared/taste-squares";
+import { placesOf } from "@choosy/shared/taste-terrain";
 import { useGlide, useHand, useSize, useWheel } from "@/lib/use-map-view";
 
 const STEP = 1.8;

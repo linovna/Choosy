@@ -9,7 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import type { ComparedTrack, Comparison, Compatibility, Person, Profile } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { prediction, verdict } from "@choosy/shared/compatibility";
-import { thumbnail } from "@/lib/cover-size";
+import { thumbnail } from "@choosy/shared/cover-size";
 import { percent, plural } from "@choosy/shared/format";
 import { player } from "@/lib/player";
 import { profilePath } from "@/lib/profile-path";

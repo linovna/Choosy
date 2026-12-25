@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { api } from "@choosy/shared/api";
 import { EYES, type EyesName } from "@/lib/eyes/names";
 import { useProfileMutation } from "@choosy/shared/queries";
-import { LILAC, PURPLE } from "@/lib/trophies/draw";
+import { LILAC, PURPLE } from "@choosy/shared/trophies/draw";
 
 /** In ms: the eyes come in shut, then open on what they won. The rest follows them. */
 const OPEN_AT = 1100;

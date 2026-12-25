@@ -1,4 +1,4 @@
-import { thumbnail } from "@/lib/cover-size";
+import { thumbnail } from "@choosy/shared/cover-size";
 
 /** A cover blurred for the `Halo` behind the pages, as an image that can be painted on a canvas too. */
 

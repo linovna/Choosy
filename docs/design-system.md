@@ -11,7 +11,7 @@ pages is in [`pages.md`](pages.md).
   from the artwork. The `Halo` component draws it: the cover itself, blurred until only its colours are
   left, fading into the next one when it changes.
 - **People bring colour too.** Their avatars are drawn in pixel art with their own colours, the only ones outside the
-  tokens (`lib/pixel-avatar.ts`). A new pattern is a function there: a smooth shade, which the dithering turns into pixels.
+  tokens (`shared/src/pixel-avatar.ts`). A new pattern is a function there: a smooth shade, which the dithering turns into pixels.
 - **Motion stays in the background.** What moves by itself is slow, soft-edged and dim, behind the content
   (`Takeover`): no effect covers the page, shines or calls for attention.
 - **Space and few words.** No sentence that explains the interface, no filler content, no crowded page.
@@ -61,7 +61,7 @@ Names follow shadcn, so its recipes work unchanged.
 | `destructive`, `success` | deletion and errors; rating gains |
 | `line-1` to `line-6` | curves of a chart, in this order, always with the title next to the colour; the first two are me and the other person in a comparison; never anything else |
 | `region-1` to `region-8` | the wheel that the regions of the map of tastes take their colours from: muted, one colour for each region, at equal distances around the wheel, whatever their number; always with names of artists on them; never anything else |
-| `gold`, `platinum`, `diamond` | the [records](ranking-rules.md#records) of finished rankings; nothing else: they stay a reward. Their skins have their own shades of each (`frontend/src/lib/trophies/draw.ts`): whatever the drawing, one must tell gold, platinum and diamond apart at 24 pixels |
+| `gold`, `platinum`, `diamond` | the [records](ranking-rules.md#records) of finished rankings; nothing else: they stay a reward. Their skins have their own shades of each (`shared/src/trophies/draw.ts`): whatever the drawing, one must tell gold, platinum and diamond apart at 24 pixels |
 | `ring` | keyboard focus |
 
 - Titles: `font-display`, extra bold. Text: `font-sans`.

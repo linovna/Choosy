@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { frame, nearest, peopleOf, readable, spread, alongLine } from "@/lib/taste-map";
+import { frame, nearest, peopleOf, readable, spread, alongLine } from "./taste-map";
 
 test("the map fits the drawing, and a distance is the same both ways", () => {
   const { place } = frame([{ x: -1, y: -0.5 }, { x: 1, y: 0.5 }], 400, 400, 20);

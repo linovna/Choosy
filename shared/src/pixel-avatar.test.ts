@@ -1,4 +1,4 @@
-import { designOf, MOTIF_NAMES, PALETTE_NAMES, PALETTES, pathsOf, pixelsOf, randomDesign, SIDE, writeDesign } from "@/lib/pixel-avatar";
+import { designOf, MOTIF_NAMES, PALETTE_NAMES, PALETTES, pathsOf, pixelsOf, randomDesign, SIDE, writeDesign } from "./pixel-avatar";
 
 test("a drawing is always the same for the same words", () => {
   const design = { motif: "waves", palette: "sunset", seed: 42 } as const;

@@ -6,12 +6,12 @@ import type { ComparedTrack, Person, RecordName, Track } from "@choosy/shared/ap
 import { verdict } from "@choosy/shared/compatibility";
 import { percent } from "@choosy/shared/format";
 import { SHINE, restPose } from "@/lib/mascot";
-import { designOf, PALETTES, pathsOf, SIDE } from "@/lib/pixel-avatar";
-import { alongLine } from "@/lib/taste-map";
+import { designOf, PALETTES, pathsOf, SIDE } from "@choosy/shared/pixel-avatar";
+import { alongLine } from "@choosy/shared/taste-map";
 import { rarityInMyWords } from "@choosy/shared/rarity";
-import { skinOf, trophyUrl } from "@/lib/trophies";
+import { skinOf, trophyUrl } from "@choosy/shared/trophies/skins";
 import { dice } from "@/lib/eyes/draw";
-import { INK, LILAC, PLUM, PURPLE, RAMPS, TURN } from "@/lib/trophies/draw";
+import { INK, LILAC, PLUM, PURPLE, RAMPS, TURN } from "@choosy/shared/trophies/draw";
 import { LETTERS, WORDMARK } from "@/lib/wordmark";
 
 const WIDTH = 1080;

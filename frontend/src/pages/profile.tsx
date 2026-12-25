@@ -15,7 +15,7 @@ import { compact, compareNames, normalize } from "@choosy/shared/format";
 import { codeIn, profilePath } from "@/lib/profile-path";
 import { comparisonQuery, profilePlaylistsQuery, profileQuery, skinsQuery } from "@choosy/shared/queries";
 import { areEyes } from "@/lib/eyes/names";
-import { isKnown, skinOf } from "@/lib/trophies";
+import { isKnown, skinOf } from "@choosy/shared/trophies/skins";
 import { WornSkin } from "@/lib/worn-skin";
 
 export function ProfilePage() {

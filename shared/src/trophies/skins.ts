@@ -2,14 +2,14 @@
  * The skins of the records: each one draws gold, platinum and diamond its own way. How each is earned is the business of
  * the server (`backend/app/core/skins.py`), which knows them by the names used here.
  */
-import type { RecordName } from "@choosy/shared/api";
-import * as arcana from "@/lib/trophies/arcana";
-import * as charms from "@/lib/trophies/charms";
-import { grain, RAMPS, type Draw, type Ramp } from "@/lib/trophies/draw";
-import { MOTIONS, type MotionName } from "@/lib/trophies/motions";
-import * as pixel from "@/lib/trophies/pixel";
-import { played, type Scenes } from "@/lib/trophies/scene";
-import * as smooth from "@/lib/trophies/smooth";
+import type { RecordName } from "../api";
+import * as arcana from "./arcana";
+import * as charms from "./charms";
+import { grain, RAMPS, type Draw, type Ramp } from "./draw";
+import { MOTIONS, type MotionName } from "./motions";
+import * as pixel from "./pixel";
+import { played, type Scenes } from "./scene";
+import * as smooth from "./smooth";
 
 /** Something it does when someone comes near. */
 interface Act {

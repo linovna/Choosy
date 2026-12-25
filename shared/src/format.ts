@@ -21,22 +21,23 @@ export function percent(share: number): string {
 }
 
 const exactNumber = new Intl.NumberFormat("en");
-/** Three figures at most, one of them after the point when there is room: the less precise of the two limits wins. */
-const compactNumber = new Intl.NumberFormat("en", {
-  notation: "compact",
-  maximumFractionDigits: 1,
-  maximumSignificantDigits: 3,
-  roundingPriority: "lessPrecision",
-});
-
 /** 1234 → "1,234". */
 export function exact(n: number): string {
   return exactNumber.format(n);
 }
 
-/** A counter that stays short: 999 → "999", 4200 → "4.2K", 23600 → "23.6K", 460566 → "461K", 1234567 → "1.2M". */
+const UNITS = ["", "K", "M", "B", "T"];
+
+/**
+ * A counter that stays short: 999 → "999", 4200 → "4.2K", 23600 → "23.6K", 460566 → "461K", 1234567 → "1.2M". Three figures at
+ * most, one of them after the point when there is room. Written here: phones do not have the short numbers of `Intl`.
+ */
 export function compact(n: number): string {
-  return compactNumber.format(n);
+  let [value, unit] = [Math.abs(n), 0];
+  const rounded = () => (value < 100 ? Math.round(value * 10) / 10 : Math.round(value));
+  // Rounding may reach the next unit: never "1000K".
+  while (rounded() >= 1000 && unit < UNITS.length - 1) [value, unit] = [value / 1000, unit + 1];
+  return `${n < 0 && rounded() > 0 ? "-" : ""}${rounded()}${UNITS[unit]}`;
 }
 
 /** 1 → "1 duel", 1234 → "1.2K duels"; with `exact`, "1,234 duels". */
@@ -44,16 +45,18 @@ export function plural(n: number, one: string, many = `${one}s`, format = compac
   return `${format(n)} ${n === 1 ? one : many}`;
 }
 
-const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+/** Phones do not have `Intl.RelativeTimeFormat`. */
+const ago = (n: number, unit: string, last: string) => (n === 1 ? last : `${n} ${unit}s ago`);
 
 /** "today", "yesterday", "3 days ago", "2 weeks ago", "5 months ago"; days are those of the calendar. */
 export function formatDaysAgo(date: string | Date, now = new Date()): string {
   const midnight = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
   const days = Math.max(0, (midnight(now) - midnight(new Date(date))) / 86_400_000);
-  if (days < 14) return relative.format(-days, "day");
-  if (days < 60) return relative.format(-Math.floor(days / 7), "week");
-  if (days < 365) return relative.format(-Math.floor(days / 30), "month");
-  return relative.format(-Math.floor(days / 365), "year");
+  if (days === 0) return "today";
+  if (days < 14) return ago(days, "day", "yesterday");
+  if (days < 60) return ago(Math.floor(days / 7), "week", "last week");
+  if (days < 365) return ago(Math.floor(days / 30), "month", "last month");
+  return ago(Math.floor(days / 365), "year", "last year");
 }
 
 const month = new Intl.DateTimeFormat("en", { month: "long", year: "numeric" });

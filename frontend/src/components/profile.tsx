@@ -23,7 +23,7 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { HiddenSign } from "@/components/visibility";
 import { api, type HiddenProfile, type Person, type Profile, type ProfilePlaylist, type Track } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { thumbnail } from "@/lib/cover-size";
+import { thumbnail } from "@choosy/shared/cover-size";
 import { compact, exact, formatMonth, percent } from "@choosy/shared/format";
 import { authorOf } from "@/lib/kinds";
 import { profilePath } from "@/lib/profile-path";

@@ -1,5 +1,5 @@
 import type { Ink } from "@/lib/taste-map-pictures";
-import { GRID, type Terrain } from "@/lib/taste-terrain";
+import { GRID, type Terrain } from "@choosy/shared/taste-terrain";
 
 /**
  * The crowd seen from far away, as two images: a cloud, deeper where people are many and duller where two regions mix, and a dust of the same

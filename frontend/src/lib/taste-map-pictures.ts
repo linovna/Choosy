@@ -1,6 +1,6 @@
 export { paintOf } from "@/lib/taste-map-cloud";
 import { farView, paintOf, square, toLab, toRgb, type Canvas } from "@/lib/taste-map-cloud";
-import { blur, GRID, outline, terrain, type Loop, type Terrain } from "@/lib/taste-terrain";
+import { blur, GRID, outline, terrain, type Loop, type Terrain } from "@choosy/shared/taste-terrain";
 
 /**
  * What the map is drawn from, whatever the size of the screen. It takes a second on a phone: `inBackground` does it beside the

@@ -5,12 +5,12 @@ import { Cover } from "@/components/cover";
 import { RecordDisc } from "@/components/ranking-badge";
 import type { Playlist, ProfilePlaylist, RecordName } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { thumbnail } from "@/lib/cover-size";
+import { thumbnail } from "@choosy/shared/cover-size";
 import { plural } from "@choosy/shared/format";
 import { onIntent } from "@/lib/intent";
 import { prefetchPlaylist } from "@choosy/shared/queries";
 import { RECORD_NAMES, recordOf } from "@choosy/shared/ranking";
-import { isKnown, skinOf, wallSkins, type SkinName } from "@/lib/trophies";
+import { isKnown, skinOf, wallSkins, type SkinName } from "@choosy/shared/trophies/skins";
 
 const FRAMES: Record<RecordName, string> = { gold: "frame-gold", platinum: "frame-platinum", diamond: "frame-ice" };
 export const METALS: Record<RecordName, string> = { gold: "text-gold", platinum: "text-platinum", diamond: "text-diamond" };

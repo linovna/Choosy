@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
-import { frame } from "@/lib/taste-map";
-import { centred, WHOLE } from "@/lib/taste-map-camera";
-import { closestOf, dotsShown, squaresIn } from "@/lib/taste-squares";
+import { frame } from "./taste-map";
+import { centred, WHOLE } from "./taste-map-camera";
+import { closestOf, dotsShown, squaresIn } from "./taste-squares";
 
 const LEVELS = 4;
 const SIZE = { width: 1000, height: 1000, closest: closestOf(LEVELS) };

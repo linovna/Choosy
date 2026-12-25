@@ -4,7 +4,7 @@ import { Equalizer } from "@/components/media";
 import { PopularityDots } from "@/components/popularity";
 import type { AlbumRanking, Track } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { thumbnail } from "@/lib/cover-size";
+import { thumbnail } from "@choosy/shared/cover-size";
 import { player, usePreview } from "@/lib/player";
 import { formatMark, popularityOf } from "@choosy/shared/ranking";
 

@@ -1,4 +1,4 @@
-import type { Spot } from "@/lib/taste-map";
+import type { Spot } from "./taste-map";
 
 /**
  * The map of tastes as a ground: how crowded each place is, the hills, and the lines of equal height. Everything is measured on the

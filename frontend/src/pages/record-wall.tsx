@@ -10,7 +10,7 @@ import { Mat, METALS, RecordFrames, WALL_GRID } from "@/components/record-frames
 import { buttonVariants } from "@/components/ui/button";
 import type { Playlist, RecordName } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { thumbnail } from "@/lib/cover-size";
+import { thumbnail } from "@choosy/shared/cover-size";
 import { plural } from "@choosy/shared/format";
 import { playlistsQuery, skinsQuery, useMe } from "@choosy/shared/queries";
 import { duelsLeft, recordOf } from "@choosy/shared/ranking";

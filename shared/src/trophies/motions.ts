@@ -1,14 +1,27 @@
 /** How a trophy moves when someone comes near it. Each one starts and ends at rest, and is played whole. */
 
-interface Motion {
-  frames: Keyframe[];
+/** A moment of a motion, written as in a style sheet. `offset`: from 0 to 1; without one, the frames are at an even pace. */
+export interface Frame {
+  offset?: number;
+  easing?: string;
+  rotate?: string;
+  scale?: string;
+  translate?: string;
+  transform?: string;
+  transformOrigin?: string;
+  opacity?: number;
+  filter?: string;
+}
+
+export interface Motion {
+  frames: Frame[];
   ms: number;
   easing?: string;
 }
 
-const REST: Keyframe = { rotate: "0deg", scale: "1 1", translate: "0 0" };
-const tilt = (...degrees: number[]): Keyframe[] => [REST, ...degrees.map((d) => ({ ...REST, rotate: `${d}deg` })), REST];
-const sizes = (...scales: string[]): Keyframe[] => [REST, ...scales.map((scale) => ({ ...REST, scale })), REST];
+const REST: Frame = { rotate: "0deg", scale: "1 1", translate: "0 0" };
+const tilt = (...degrees: number[]): Frame[] => [REST, ...degrees.map((d) => ({ ...REST, rotate: `${d}deg` })), REST];
+const sizes = (...scales: string[]): Frame[] => [REST, ...scales.map((scale) => ({ ...REST, scale })), REST];
 
 export const MOTIONS = {
   /** A record on its deck. */
@@ -82,17 +95,3 @@ export const MOTIONS = {
   gleam: { frames: tilt(-5, 5), ms: 1600 },
 } satisfies Record<string, Motion>;
 export type MotionName = keyof typeof MOTIONS;
-
-const running = (element: HTMLElement) => (element.getAnimations?.() ?? []).filter(({ id }) => id === "trophy");
-/** It does not start again before its end. */
-export const isMoving = (element: HTMLElement) => running(element).length > 0;
-export const stop = (element: HTMLElement) => running(element).forEach((animation) => animation.cancel());
-
-/** Once it has begun, it goes to its end: cut halfway, it would jump. Answers how long it lasts, if it starts. */
-export function play(element: HTMLElement, name: MotionName, delay = 0) {
-  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || isMoving(element)) return undefined;
-  const { frames, ms, easing = "ease-in-out" }: Motion = MOTIONS[name];
-  // `easing` on each step: over the whole, the middle of a long motion would rush.
-  const animation = element.animate?.(frames.map((frame) => ({ easing, ...frame })), { id: "trophy", duration: ms, delay });
-  return animation && ms;
-}

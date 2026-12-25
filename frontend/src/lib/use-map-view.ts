@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { reducedMotion } from "@/lib/motion";
-import { moved, nearer, WHOLE, zoomed, type Camera, type Size } from "@/lib/taste-map-camera";
+import { moved, nearer, WHOLE, zoomed, type Camera, type Size } from "@choosy/shared/taste-map-camera";
 
 /** In milliseconds, how long the view takes to do two thirds of the way. */
 const GLIDE = 90;

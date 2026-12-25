@@ -2,8 +2,8 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { type RecordName, session, type Skin, type User } from "@choosy/shared/api";
-import { nextAct, SKINS, skinOf, trophyFacets, trophyScene, trophyUrl, wallSkins, type SkinName } from "@/lib/trophies";
-import { MOTIONS } from "@/lib/trophies/motions";
+import { nextAct, SKINS, skinOf, trophyFacets, trophyScene, trophyUrl, wallSkins, type SkinName } from "@choosy/shared/trophies/skins";
+import { MOTIONS } from "@choosy/shared/trophies/motions";
 import { fakeApi, playlist, renderApp } from "@/test/render";
 
 const lea: User = { user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_suggested: true, visibility: "public", deezer_profile_id: null, instagram: null, tiktok: null, snapchat: null };

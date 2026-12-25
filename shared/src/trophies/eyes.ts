@@ -1,6 +1,6 @@
 /** Eyes that live in a trophy: they look around, blink and hop as those of the mascot do, with the same springs. */
-import { part, times, TURN } from "@/lib/trophies/draw";
-import { follow, morph, springing, type Scene } from "@/lib/trophies/scene";
+import { part, times, TURN } from "./draw";
+import { follow, morph, springing, type Scene } from "./scene";
 
 /** Where they are: the middle of each, their radius, and where a pupil rests from the middle. */
 export interface Pair {

@@ -1,7 +1,7 @@
 /** The trophies drawn pixel by pixel, on the grid of the avatars and with the same dithering (`pixel-avatar.ts`). */
-import { type Motif, MOTIFS, randomFrom, SIDE } from "@/lib/pixel-avatar";
-import { hidden, INK, LILAC, part, PLUM, PURPLE, TURN, type Draw, type Ramp } from "@/lib/trophies/draw";
-import { turns, type Scene } from "@/lib/trophies/scene";
+import { type Motif, MOTIFS, randomFrom, SIDE } from "../pixel-avatar";
+import { hidden, INK, LILAC, part, PLUM, PURPLE, TURN, type Draw, type Ramp } from "./draw";
+import { turns, type Scene } from "./scene";
 
 const { floor, hypot, max, min } = Math;
 type Mask = (x: number, y: number) => boolean;

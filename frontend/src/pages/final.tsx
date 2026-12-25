@@ -15,7 +15,7 @@ import { StoryDialog } from "@/components/story-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { Final, Track } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { thumbnail } from "@/lib/cover-size";
+import { thumbnail } from "@choosy/shared/cover-size";
 import { challengersOf, FAVOURITES, finalDuels, isWaiting } from "@/lib/final";
 import { player } from "@/lib/player";
 import { profilePath } from "@/lib/profile-path";

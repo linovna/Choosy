@@ -7,6 +7,6 @@ export default tseslint.config(js.configs.recommended, tseslint.configs.recommen
   ignores: ["src/**/*.test.ts"],
   rules: {
     // The types refuse what only a browser has (tsconfig.json), but not a library that needs one.
-    "no-restricted-imports": ["error", { patterns: [{ regex: "^(?!\\./|react$|@tanstack/react-query$)", message: "The shared code runs in every app: a library that all of them have, or nothing." }] }],
+    "no-restricted-imports": ["error", { patterns: [{ regex: "^(?!\\.{1,2}/|react$|@tanstack/react-query$)", message: "The shared code runs in every app: a library that all of them have, or nothing." }] }],
   },
 });

@@ -1,4 +1,5 @@
-import { CLICK, LIVELY, Mascot, MOODS, NEAR, pickMood, restPose, stepSpring, type EyeParts } from "@/lib/mascot";
+import { stepSpring } from "@choosy/shared/spring";
+import { CLICK, LIVELY, Mascot, MOODS, NEAR, pickMood, restPose, type EyeParts } from "@/lib/mascot";
 
 const SVG = "http://www.w3.org/2000/svg";
 

@@ -16,7 +16,7 @@ import { RECORDS } from "@choosy/shared/ranking";
 import { hasShareMenu, inviteUrl, sendLink } from "@/lib/invites";
 import { inviteLinkQuery, useMe } from "@choosy/shared/queries";
 import { drawChallenge } from "@/lib/story";
-import { grain, PURPLE, RAMPS } from "@/lib/trophies/draw";
+import { grain, PURPLE, RAMPS } from "@choosy/shared/trophies/draw";
 import { WornSkin } from "@/lib/worn-skin";
 
 /** The rarer, the more there is of everything. */

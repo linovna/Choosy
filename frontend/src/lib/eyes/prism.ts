@@ -1,5 +1,5 @@
 import { drawPupil, grooves, PUPIL, PUPIL_PARTS, R, repeat, sector, set, short, star, turned, TURN, type EyeSkin } from "@/lib/eyes/draw";
-import { LILAC, PURPLE } from "@/lib/trophies/draw";
+import { LILAC, PURPLE } from "@choosy/shared/trophies/draw";
 
 /** The light of a diamond record, all the way round. */
 const LIGHT: [at: number, colour: string][] = [

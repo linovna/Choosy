@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { api, type Skin } from "@choosy/shared/api";
 import { areEyes, eyesOf } from "@/lib/eyes/names";
 import { demoQuery, meQuery, skinsQuery, useMe, useProfileMutation } from "@choosy/shared/queries";
-import { isKnown, skinOf } from "@/lib/trophies";
+import { isKnown, skinOf } from "@choosy/shared/trophies/skins";
 
 /** The skins of the records. */
 export function SkinList() {

@@ -6,9 +6,9 @@ import type { Playlist, RecordName } from "@choosy/shared/api";
 import { useCoverTint } from "@/lib/cover-tint";
 import { compact, percent, plural } from "@choosy/shared/format";
 import { RECORD_NAMES, recordOf } from "@choosy/shared/ranking";
-import { nextAct, skinNamed, skinOf, trophyFacets, trophyScene, trophyUrl } from "@/lib/trophies";
-import { fitted } from "@/lib/trophies/fits";
-import { isMoving, play, stop } from "@/lib/trophies/motions";
+import { nextAct, skinNamed, skinOf, trophyFacets, trophyScene, trophyUrl } from "@choosy/shared/trophies/skins";
+import { fitted } from "@choosy/shared/trophies/fits";
+import { isMoving, play, stop } from "@/lib/play-motion";
 import { WornSkin } from "@/lib/worn-skin";
 
 const DISCS: Record<RecordName, string> = {
