@@ -1,0 +1,65 @@
+"""For the people who run Choosy only: `ADMIN_CODES`."""
+
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, Query, status
+from sqlalchemy.orm import Session
+
+from app.core.dependencies import get_admin
+from app.db.session import get_db
+from app.models.app_user import AppUser
+from app.schemas.admin import Growth, Music, Overview, ReportedPerson, System, Visits
+from app.services.admin_service import AdminService
+from app.services.moderation_service import ModerationService
+from app.services.visits_service import VisitsService
+
+router = APIRouter(dependencies=[Depends(get_admin)])
+
+Days = Annotated[Literal["7", "30", "90"], Query(description="The period, up to today")]
+
+
+@router.get("/overview", response_model=Overview)
+def overview(days: Days = "30", db: Session = Depends(get_db)) -> Overview:
+    return AdminService().overview(db, days=int(days))
+
+
+@router.get("/growth", response_model=Growth)
+def growth(days: Days = "30", db: Session = Depends(get_db)) -> Growth:
+    return AdminService().growth(db, days=int(days))
+
+
+@router.get("/music", response_model=Music)
+def music(days: Days = "30", db: Session = Depends(get_db)) -> Music:
+    return AdminService().music(db, days=int(days))
+
+
+@router.get("/visits", response_model=Visits)
+def visits(days: Days = "30") -> Visits:
+    """From Vercel, over the last 30 days at most. `502` when it does not answer."""
+    return VisitsService().get(days=int(days))
+
+
+@router.get("/system", response_model=System)
+def system(db: Session = Depends(get_db)) -> System:
+    return AdminService().system(db)
+
+
+@router.get("/reports", response_model=list[ReportedPerson])
+def reports(db: Session = Depends(get_db)) -> list[ReportedPerson]:
+    return ModerationService().reported(db)
+
+
+@router.delete("/reports/{code}", status_code=status.HTTP_204_NO_CONTENT)
+def dismiss(code: str, db: Session = Depends(get_db)) -> None:
+    ModerationService().dismiss(db, code=code)
+
+
+@router.put("/suspended/{code}", status_code=status.HTTP_204_NO_CONTENT)
+def suspend(code: str, db: Session = Depends(get_db), admin: AppUser = Depends(get_admin)) -> None:
+    """They can no longer sign in, and nobody finds them any more."""
+    ModerationService().set_active(db, code=code, is_active=False, by=admin.code)
+
+
+@router.delete("/suspended/{code}", status_code=status.HTTP_204_NO_CONTENT)
+def restore(code: str, db: Session = Depends(get_db)) -> None:
+    ModerationService().set_active(db, code=code, is_active=True)

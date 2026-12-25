@@ -7,6 +7,7 @@ from app.models.app_user import AppUser
 from app.schemas.auth import TokenResponse
 from app.schemas.deezer_profile import DeezerProfileChoice, DeezerProfilePublic
 from app.schemas.users import AccountDeleteRequest, PasswordChangeRequest, Socials, UserPublic, UserUpdateRequest
+from app.services import activity_service
 from app.services.auth_service import AuthService
 from app.services.deezer_profile_service import DeezerProfileService
 from app.services.deezer_service import DeezerService
@@ -21,8 +22,12 @@ limit_deezer_profile = limit_by_user("deezer-profile", 10)
 
 
 @router.get("/me", response_model=UserPublic)
-def get_me(current_user: AppUser = Depends(get_current_user)) -> AppUser:
-    return current_user
+def get_me(db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)) -> UserPublic:
+    """Asked for each time the app opens, which counts as a visit of the day."""
+    # Before the visit is saved, after which the account would be read again.
+    me = UserPublic.model_validate(current_user)
+    activity_service.came(db, user_id=me.user_id)
+    return me
 
 
 @router.patch("/me", response_model=UserPublic)

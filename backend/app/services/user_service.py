@@ -9,11 +9,12 @@ from sqlalchemy.orm.exc import ObjectDeletedError
 from app.core.security import verify_password
 from app.models.app_user import AppUser
 from app.models.playlist import Playlist
-from app.services import figures_service
+from app.services import activity_service, figures_service
 
 
 def delete_users(db: Session, user_ids: Sequence[int]) -> None:
     """With all that is theirs: the database deletes the rest along. The caller commits."""
+    activity_service.leaving(db, user_ids)
     # Before the accounts: otherwise each duel is first rewritten without its author, then deleted.
     albums = db.scalars(delete(Playlist).where(Playlist.user_id.in_(user_ids)).returning(Playlist.album_id)).all()
     figures_service.recount_albums(db, albums)

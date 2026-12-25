@@ -24,6 +24,7 @@ from app.models.final_comparison import FinalComparison
 from app.models.playlist import Playlist
 from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
 from app.models.track import Track
+from app.services import activity_service
 from app.services.deezer_service import DeezerService
 from app.services.matchmaking_service import DuelSession, MatchmakingCandidate, MatchmakingService, PairKey, to_rest
 from app.services.matchup_service import ANSWERS, SKIPPED
@@ -274,7 +275,7 @@ class FinalService:
             final = self._open_final(db, user_id)
             now = tuple(final.ratings.get(t, TrackRating()).rating for t in (track_a_id, track_b_id))
             return SavedAnswer(known, now, now, final, self._playable_duel(db, final, waiting))
-        pair = (track_a_id, track_b_id)
+        pair, erased = (track_a_id, track_b_id), None
         if track_a_id == track_b_id:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Tracks must be distinct")
         if replaces is not None:
@@ -299,6 +300,8 @@ class FinalService:
             is_last=after.duels[-1].is_last,
         )
         db.add(saved)
+        counted = (result != SKIPPED) - (erased is not None and erased.result != SKIPPED)
+        activity_service.played(db, user_id=user_id, duels=counted)
         db.flush()
         comparison_id = saved.comparison_id
         db.commit()
@@ -323,7 +326,9 @@ class FinalService:
 
     def undo_result(self, db: Session, *, user_id: int, comparison_id: int) -> None:
         """Erase the last duel of this person in their final."""
-        self._erase(db, user_id=user_id, comparison_id=comparison_id)
+        erased = self._erase(db, user_id=user_id, comparison_id=comparison_id)
+        if erased.result != SKIPPED:
+            activity_service.played(db, user_id=user_id, duels=-1, day=activity_service.day_of(erased.created_at))
         db.commit()
 
     @staticmethod

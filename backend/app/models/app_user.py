@@ -1,13 +1,15 @@
 import secrets
-from datetime import datetime
+from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     Identity,
+    Index,
     Integer,
     Text,
     false,
@@ -16,6 +18,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core.config import get_settings
 from app.db.base import Base
 
 if TYPE_CHECKING:
@@ -35,9 +38,17 @@ def draw_code() -> str:
     return "".join(secrets.choice(CODE_CHARACTERS) for _ in range(CODE_LENGTH))
 
 
+def _joining(context) -> date | None:
+    return None if context.get_current_parameters().get("is_guest") else datetime.now(UTC).date()
+
+
 class AppUser(Base):
     __tablename__ = "app_user"
-    __table_args__ = (CheckConstraint("visibility IN ('private', 'friends', 'public')", name="chk_user_visibility"),)
+    __table_args__ = (
+        CheckConstraint("visibility IN ('private', 'friends', 'public')", name="chk_user_visibility"),
+        Index("idx_app_user_joined_on", "joined_on"),
+        Index("idx_app_user_created_at", "created_at"),
+    )
 
     user_id: Mapped[int] = mapped_column(Integer, Identity(always=False), primary_key=True)
     # What the address of their profile ends with, whatever they are called.
@@ -66,6 +77,9 @@ class AppUser(Base):
     visibility: Mapped[str] = mapped_column(Text, nullable=False, server_default="public")
     # Deleted after a while, unless the visitor turns it into a real account.
     is_guest: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
+    # The day of the account, null for a guest; `created_at` is the arrival, as a guest for those who came that way.
+    joined_on: Mapped[date | None] = mapped_column(Date, nullable=True, default=_joining)
+    was_guest: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
     # On Deezer: where to choose what to import. For this person only, never shown to the others.
     deezer_profile_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
@@ -79,3 +93,9 @@ class AppUser(Base):
     )
 
     playlists: Mapped[list["Playlist"]] = relationship("Playlist", back_populates="user", cascade="all, delete-orphan")
+
+    @property
+    def is_admin(self) -> bool:
+        """Named in the settings of the server, and nowhere in the database: nothing in the app can give this right."""
+        settings = get_settings()
+        return not self.is_guest and (settings.test_mode or self.code in settings.admin_codes)

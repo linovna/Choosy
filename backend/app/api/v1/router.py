@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from app.api.v1.endpoints.admin import router as admin_router
 from app.api.v1.endpoints.albums import router as albums_router
 from app.api.v1.endpoints.auth import router as auth_router
 from app.api.v1.endpoints.avatars import router as avatars_router
@@ -34,3 +35,4 @@ router.include_router(invites_router, tags=["invites"])
 router.include_router(profiles_router, prefix="/profiles", tags=["profiles"])
 router.include_router(safety_router, tags=["safety"])
 router.include_router(users_router, prefix="/users", tags=["users"])
+router.include_router(admin_router, prefix="/admin", tags=["admin"])

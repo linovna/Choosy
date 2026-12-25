@@ -108,27 +108,15 @@ L'application lit les extraits avec son propre lecteur, et garde titres, artiste
 - demander à Deezer ce qui est accepté pour un projet personnel non commercial
 - sinon, étudier le widget officiel pour l'écoute
 
-## Portail d'administration
+## Interface d'administration
 
-À terme, souhaité par Lino : une connexion réservée à l'administrateur. Il n'existe pas encore de rôle administrateur.
+Elle existe : [ce qu'elle montre](pages.md#admin). Il reste :
 
-| À montrer | Source |
-|---|---|
-| Visites et visiteurs par jour, pages, pays, appareils, sites d'origine | Vercel Web Analytics |
-| Personnes connectées au fil du temps | notre base, à compléter : elle ne garde que la dernière connexion (`last_login_at`) |
-| Nombre de duels | notre base : `Comparison` date chaque duel répondu |
-| Liens envoyés, réponses, comptes créés par un lien | déjà là : `python -m scripts.invite_figures` |
-
-Il sert aussi à **régler les mots de passe oubliés** (voir « Emails ») et à **lire les signalements** : pour l'instant, `python -m scripts.reports`.
-
-Ce qu'il faut savoir de Web Analytics :
-
-- Le portail lit ses chiffres par [son API](https://vercel.com/docs/analytics/web-analytics-api), depuis le backend seulement :
-  elle demande un jeton Vercel, qui ne doit jamais arriver dans le navigateur.
-- Le forfait gratuit garde **un mois**. Pour une courbe plus longue, copier chaque jour le total de la veille dans notre base.
-- Il s'arrête à 50 000 pages vues par mois, et n'a pas d'événements personnalisés : duels et inscriptions se comptent chez nous.
-- Un visiteur est oublié après 24 heures : additionner les jours compte plusieurs fois ceux qui reviennent.
-- Les pages sont comptées sans pseudo ni numéro (`frontend/src/lib/page-pattern.ts`) : on ne sait pas qui a vu quoi.
+- **régler les mots de passe oubliés** depuis la page, en attendant les emails (voir « Emails ») : à décider par Lino, car celui qui
+  peut changer un mot de passe peut entrer dans un compte
+- **garder les visites plus d'un mois** : le forfait gratuit de Vercel les oublie ensuite. Copier chaque jour le total de la veille dans notre
+  base. Un visiteur est oublié après 24 heures : additionner les jours compte plusieurs fois ceux qui reviennent
+- **prévenir l'administrateur** d'un nouveau signalement par email, une fois les emails en place : pour l'instant, il faut ouvrir la page
 
 ## Exportation des playlists back to Deezer
 

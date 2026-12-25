@@ -735,7 +735,7 @@ def test_a_duel_costs_few_queries_whatever_the_history(client, auth, deezer, ses
     assert len(queries) <= 6, queries
     queries.clear()
     assert send_answer(client, auth, playlist_id, 1, 2).json()["next"]
-    assert len(queries) <= 14, queries
+    assert len(queries) <= 15, queries
 
 
 def test_playlists_are_private(client, auth, playlist_id):
