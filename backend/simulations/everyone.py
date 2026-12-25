@@ -22,7 +22,16 @@ from functools import partial
 from itertools import product
 
 from app.services.common_ranking import Opinion, common_ranking
-from app.services.rating_service import LOGIT, Ranking, Tally, TrackRating, are_tied, count_favourites, refit, sigmoid
+from app.services.rating_service import (
+    LOGIT,
+    Ranking,
+    Tally,
+    TrackRating,
+    are_settled,
+    count_favourites,
+    refit,
+    sigmoid,
+)
 
 SIZE = 12
 COMMON_SPREAD = 200.0
@@ -164,7 +173,7 @@ def album(seed: int, *, nb_people: int, personal: float, ahead: float) -> dict[s
         }
     ranking = common_ranking([p.opinions for p in people], at_least=1)
     pairs = [(i, j) for i in range(SIZE) for j in range(i)]
-    settled = [(i, j) for i, j in pairs if not are_tied(ranking[i].track, ranking[j].track)]
+    settled = [(i, j) for i, j in pairs if are_settled(ranking[i].track, ranking[j].track)]
     result["Meta-analysis"]["settled"] = len(settled) / len(pairs)
     result["Meta-analysis"]["wrong"] = sum(
         (ranking[i].score > ranking[j].score) != (truth[i] > truth[j]) for i, j in settled

@@ -272,8 +272,9 @@ def sync(client, auth, playlist_id) -> dict:
 
 
 def ranking(client, auth, playlist_id) -> dict[int, dict]:
+    """Without the ties, which depend on the other tracks there."""
     rows = client.get(f"{API}/playlists/{playlist_id}/tracks", headers=auth).json()
-    return {r["track"]["track_id"]: {k: v for k, v in r.items() if k != "track"} for r in rows}
+    return {r["track"]["track_id"]: {k: v for k, v in r.items() if k not in ("track", "tie_group")} for r in rows}
 
 
 def test_update_keeps_the_ranking_and_follows_deezer(client, auth, deezer, playlist_id):

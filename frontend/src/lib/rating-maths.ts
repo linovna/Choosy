@@ -157,6 +157,24 @@ function fitRepeat({ ratings }: Fit, pairs: Map<string, Duel[]>) {
   return Math.max(0, Math.min(1, seen / most));
 }
 
+/** For each song, best first: the place of the first song of its group of ties, its own when it is alone. As `tie_groups` on the server. */
+export function tiePlaces(songs: { rating: number; doubt: number }[]): number[] {
+  const groups = songs.map((song) => [song]);
+  for (;;) {
+    // What two groups that follow each other would span together, when all their songs are tied.
+    const widths = groups.slice(1).map((below, i) => {
+      const above = groups[i]!;
+      const tied = above.every((a) => below.every((b) => Math.abs(a.rating - b.rating) <= RULES.TIED_WITHIN * Math.hypot(a.doubt, b.doubt)));
+      return tied ? above[0]!.rating - below.at(-1)!.rating : Infinity;
+    });
+    const closest = Math.min(...widths);
+    if (closest === Infinity) break;
+    const i = widths.indexOf(closest);
+    groups.splice(i, 2, [...groups[i]!, ...groups[i + 1]!]);
+  }
+  return groups.flatMap((group) => group.map(() => songs.indexOf(group[0]!)));
+}
+
 /** Chance that a Student variable exceeds t. */
 export function studentTail(t: number, freedom: number): number {
   if (t < 0) return 1 - studentTail(-t, freedom);

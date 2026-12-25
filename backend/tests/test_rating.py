@@ -12,6 +12,7 @@ from app.services.rating_service import (
     Tally,
     TrackRating,
     Voice,
+    are_settled,
     are_tied,
     refit,
     refit_pair,
@@ -98,10 +99,10 @@ def test_the_doubt_shrinks_with_the_duels_and_tells_who_is_tied():
     ranking = new(12)
     refit(ranking, [Tally(0, 0, 1, 1)])
     first, second, unknown, *_ = ranking.tracks.values()
-    assert are_tied(first, second)
+    assert are_tied(first, second) and not are_settled(first, second)
     assert first.doubt < unknown.doubt
     refit(ranking, [Tally(0, *pair, 2) for other in range(2, 12) for pair in ((0, other), (other, 1))], sweeps=30)
-    assert not are_tied(first, second)
+    assert are_settled(first, second) and not are_tied(first, second)
 
 
 @pytest.mark.parametrize("answer", [1, 2])
@@ -183,10 +184,24 @@ def test_a_rating_that_cannot_be_computed_never_reaches_the_database():
         refit(ranking, [Tally(0, 0, 1, 1)])
 
 
-def test_ties_are_grouped_from_the_top():
-    tracks = [TrackRating(rating, 20) for rating in (1000, 960, 950, 940, 700, 500, 450)]
-    assert tie_groups(tracks) == [0, 0, 0, None, None, 5, 5]  # 940 is 60 points from the first: more than 2 x 28
+def test_the_closest_tracks_are_tied_first():
+    tracks = [TrackRating(rating, 20) for rating in (1000, 976, 966, 960, 700, 500, 480)]
+    # 976 is within 28 points of 1000, but closer to the next two.
+    assert tie_groups(tracks) == [None, 1, 1, 1, None, 5, 5]
     assert tie_groups([]) == []
+
+
+def test_a_far_track_is_not_tied_with_the_last_of_a_group():
+    """A real ranking: 406 was tied with 68, and not with 483."""
+    margins = {806: 224, 646: 248, 517: 261, 483: 247, 406: 304, 68: 309}
+    assert tie_groups([TrackRating(rating, margin / 2) for rating, margin in margins.items()]) == [0, 0, 2, 2, 2, None]
+
+
+def test_a_track_hardly_known_does_not_tie_two_others():
+    """The first one could be anywhere, but the duels do separate the other two."""
+    tracks = [TrackRating(1000, 250), TrackRating(950, 60), TrackRating(760, 60)]
+    assert are_tied(tracks[0], tracks[2]) and not are_tied(tracks[1], tracks[2])
+    assert tie_groups(tracks) == [0, 0, None]
 
 
 # --- several people ---

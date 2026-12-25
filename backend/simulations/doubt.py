@@ -20,7 +20,17 @@ from itertools import combinations, product
 from unittest.mock import patch
 
 from app.services.matchmaking_service import DuelSession, MatchmakingCandidate, MatchmakingService
-from app.services.rating_service import LOGIT, SETTINGS, Ranking, Tally, TrackRating, Voice, are_tied, refit, refit_pair
+from app.services.rating_service import (
+    LOGIT,
+    SETTINGS,
+    Ranking,
+    Tally,
+    TrackRating,
+    Voice,
+    are_settled,
+    refit,
+    refit_pair,
+)
 
 # Standard deviation of the hidden ratings.
 TASTES = {"close": 150, "ordinary": 300, "marked": 500}
@@ -134,8 +144,8 @@ def measure(tracks: list[TrackRating], truth: list[float]) -> dict[str, float]:
         ok = (a.rating - b.rating) * (truth[i] - truth[j]) > 0
         said += 0.5 * (1 + math.erf(abs(a.rating - b.rating) / math.hypot(a.doubt, b.doubt) / math.sqrt(2)))
         right += ok
-        told += not are_tied(a, b)
-        told_right += ok and not are_tied(a, b)
+        told += are_settled(a, b)
+        told_right += ok and are_settled(a, b)
     pairs = math.comb(n, 2)
     return result | {
         "order said": said / pairs,
