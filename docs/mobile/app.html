@@ -1188,15 +1188,19 @@ const besides = (i, guest) => [...new Set([...withMe(music[i]), ...(alone() || m
 const circleOf = (i) => (music[i].list || music[i].with || music[i].played < music[i].songs.length ? [] : besides(i).filter((p) => p.ranks[i] && !(p === sofia && i === DISCOVERY && !revealed)));
 /** Those I rank it with, me left out: they were added to a playlist, or they rank the same album on their side. */
 const company = (i) => (withMe(music[i]).length ? withMe(music[i]) : circleOf(i));
-/** The average place of each song: mine and theirs count the same. */
-const ours = (i) => { const all_ = [music[i].songs, ...circleOf(i).map((p) => theirs(p, i))], sum = (s) => all_.reduce((n, list) => n + list.indexOf(s), 0); return [...music[i].songs].sort((a, b) => sum(a) - sum(b)); };
+/** How many duels a friend played on an album: this drawing only knows their record. */
+const duelsOf = (p, i) => Math.round(music[i].songs.length * { gold: 3, platinum: 6, diamond: 12 }[p.ranks[i]]);
+/** All our duels on an album. */
+const together = (i) => music[i].played + circleOf(i).reduce((n, p) => n + duelsOf(p, i), 0);
+/** One ranking from all our duels, as in a playlist we rank together. This drawing has no duels: a ranking weighs as many as its person played. */
+const ours = (i) => { const all_ = [[music[i].songs, music[i].played], ...circleOf(i).map((p) => [theirs(p, i), duelsOf(p, i)])], sum = (s) => all_.reduce((n, [list, duels]) => n + list.indexOf(s) * duels, 0); return [...music[i].songs].sort((a, b) => sum(a) - sum(b)); };
 const crowd = (i) => (music[i].list ? 0 : (music[i].by ?? 40 + ((i * 17) % 90)));
 /** Each ranking of the same music: its title, one line about it, its songs. */
 function rankingOf(i, whose) {
   const m = music[i], own = m.played > 0;
   if (whose === "None") return { title: "Not ranked yet", say: `The songs are in the order of the ${m.list ? "playlist" : "album"}`, songs: m.songs };
   if (whose === "Everyone") return { title: "Everyone’s ranking", say: `By ${plural(crowd(i), "person").replace("persons", "people")}`, songs: everyone(m) };
-  if (whose === "Together") return { title: !circleOf(i).length ? "Our ranking" : circleOf(i).length === 1 ? `${circleOf(i)[0].name} and me` : "My friends and me", say: circleOf(i).length ? `Average of ${circleOf(i).length + 1} people` : `${plural(m.played, "duel")} together`, songs: circleOf(i).length ? ours(i) : m.songs };
+  if (whose === "Together") return { title: !circleOf(i).length ? "Our ranking" : circleOf(i).length === 1 ? `${circleOf(i)[0].name} and me` : "My friends and me", say: `${plural(together(i), "duel")} together`, songs: circleOf(i).length ? ours(i) : m.songs };
   if (whose === "You") return { title: "My ranking", say: plural(withMe(m).length ? Math.round(m.played * 0.4) : m.played, "duel"), songs: withMe(m).length ? theirs({ agree: 80, look: [7] }, i) : m.songs };
   const p = people.find((x) => x.name === whose);
   return { title: `${belongs(p)} ranking`, say: withMe(m).includes(p) ? plural(Math.round(m.played * 0.3), "duel") : own ? `${alike(p, i)}% like mine` : `${about(m)}`, songs: theirs(p, i) };
