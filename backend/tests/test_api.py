@@ -624,6 +624,11 @@ def test_the_pause_counts_the_duels_ready_ahead(client, auth, playlist_id):
     assert not ahead("-".join(str(duel[side]["track"]["track_id"]) for side in ("track_a", "track_b")))["dose_done"]
 
 
+def test_a_recent_track_may_wait(client, auth, playlist_id):
+    params = {"playlist_id": playlist_id, "waiting": "4464705112-3000000001"}
+    assert client.get(f"{API}/matchups/next", params=params, headers=auth).status_code == 200
+
+
 @pytest.mark.parametrize("waiting", ["1", "a-b", "1-2-3", "1-2;"])
 def test_what_is_not_a_duel_is_refused(client, auth, playlist_id, waiting):
     params = {"playlist_id": playlist_id, "waiting": waiting}

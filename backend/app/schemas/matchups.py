@@ -18,9 +18,10 @@ def _ids(text: str) -> tuple[int, ...]:
 
 
 # The two tracks of a duel not answered yet, as "12-31", so that an address can carry it.
-Waiting = Annotated[str, Field(pattern=r"^\d{1,9}-\d{1,9}$"), AfterValidator(_ids)]
+# Deezer gives ten digits to recent tracks.
+Waiting = Annotated[str, Field(pattern=r"^\d{1,18}-\d{1,18}$"), AfterValidator(_ids)]
 # With its ranking first, as "7-12-31".
-WaitingInMix = Annotated[str, Field(pattern=r"^\d{1,9}-\d{1,9}-\d{1,9}$"), AfterValidator(_ids)]
+WaitingInMix = Annotated[str, Field(pattern=r"^\d{1,9}-\d{1,18}-\d{1,18}$"), AfterValidator(_ids)]
 
 
 class TrackInMatchup(BaseModel):
