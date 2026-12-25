@@ -47,9 +47,8 @@ PERSONAL_SPREAD = 150.0
 PERSONAL_WEIGHT = 5
 # What a month adds to the doubt on a starting point.
 DRIFT = 30.0
-# Two tracks are tied when their gap is under this many times its own doubt: at 1, until their order is right five times
-# out of six.
-TIED_WITHIN = 1.0
+# Two tracks are tied when their gap is under this many times its own doubt: next to nothing, so that ties are rare.
+TIED_WITHIN = 0.05
 
 FULL_SWEEPS = 10
 # Fewer, and the second track of an even duel would not move as much as the first one.
@@ -195,7 +194,7 @@ def are_settled(a: TrackRating, b: TrackRating) -> bool:
 
 
 def are_tied(a: TrackRating, b: TrackRating) -> bool:
-    """Whether their order is still open. Between tied and settled, it is likely without being sure."""
+    """Whether their ratings are the same or nearly, so that their order is a toss-up."""
     return abs(a.rating - b.rating) <= TIED_WITHIN * math.hypot(a.doubt, b.doubt)
 
 

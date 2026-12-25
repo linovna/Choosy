@@ -531,8 +531,7 @@ def test_an_answer_brings_the_next_duel(client, auth, deezer, playlist_id, sessi
 def test_the_ranking_tells_what_the_duels_do_not_say_yet(client, auth, playlist_id, session_factory):
     rows = lambda: client.get(f"{API}/playlists/{playlist_id}/tracks", headers=auth).json()  # noqa: E731
     assert {row["tie_group"] for row in rows()} == {None}, "nothing was played"
-    for _ in range(2):
-        answer(client, auth, playlist_id, 101, 102)
+    answer(client, auth, playlist_id, 101, 102, "D")
     [first, second, *others] = sorted(rows(), key=lambda row: -row["matches_played"])
     assert first["tie_group"] == second["tie_group"] is not None
     assert {row["tie_group"] for row in others} == {None}
