@@ -1200,8 +1200,8 @@ function rankingOf(i, whose) {
   const m = music[i], own = m.played > 0;
   if (whose === "None") return { title: "Not ranked yet", say: `The songs are in the order of the ${m.list ? "playlist" : "album"}`, songs: m.songs };
   if (whose === "Everyone") return { title: "Everyone’s ranking", say: `By ${plural(crowd(i), "person").replace("persons", "people")}`, songs: everyone(m) };
-  if (whose === "Together") return { title: !circleOf(i).length ? "Our ranking" : circleOf(i).length === 1 ? `${circleOf(i)[0].name} and me` : "My friends and me", say: `${plural(together(i), "duel")} together`, songs: circleOf(i).length ? ours(i) : m.songs };
-  if (whose === "You") return { title: "My ranking", say: plural(withMe(m).length ? Math.round(m.played * 0.4) : m.played, "duel"), songs: withMe(m).length ? theirs({ agree: 80, look: [7] }, i) : m.songs };
+  if (whose === "Together") return { title: !circleOf(i).length ? "Our ranking" : circleOf(i).length === 1 ? `${circleOf(i)[0].name} and me` : "My friends and me", say: `${plural(together(i), "duel")} together`, duels: together(i), songs: circleOf(i).length ? ours(i) : m.songs };
+  if (whose === "You") return { title: "My ranking", say: plural(withMe(m).length ? Math.round(m.played * 0.4) : m.played, "duel"), duels: withMe(m).length ? Math.round(m.played * 0.4) : m.played, songs: withMe(m).length ? theirs({ agree: 80, look: [7] }, i) : m.songs };
   const p = people.find((x) => x.name === whose);
   return { title: `${belongs(p)} ranking`, say: withMe(m).includes(p) ? plural(Math.round(m.played * 0.3), "duel") : own ? `${alike(p, i)}% like mine` : `${about(m)}`, songs: theirs(p, i) };
 }
@@ -1258,8 +1258,8 @@ function toInvite(i) {
 function paint(moves) {
   const i = +over.dataset.i, m = music[i], own = m.played > 0, whose = over.dataset.whose, it = rankingOf(i, whose), mine_ = ["You", "Together"].includes(whose);
   $$(".whose button", over).forEach((b) => { b.classList.toggle("on", b.dataset.p === whose); b.setAttribute("aria-pressed", b.dataset.p === whose); });
-  // Over time, only mine: nobody sees the duels of someone else. Track by track, only an album whose songs all have a place.
-  const kinds = [mine_ && !(whose === "Together" && circleOf(i).length) && ["time", "Over time"], !m.list && whose !== "None" && (!mine_ || m.played >= m.songs.length) && ["tracks", "Track by track"]].filter(Boolean);
+  // Over time, mine and ours: nobody sees the duels of someone else alone. It goes from duel to duel, without a date nor a name. Track by track, only an album whose songs all have a place.
+  const kinds = [mine_ && ["time", "Over time"], !m.list && whose !== "None" && (!mine_ || m.played >= m.songs.length) && ["tracks", "Track by track"]].filter(Boolean);
   const now = kinds.find(([k]) => k === chart)?.[0] ?? kinds[0]?.[0], open = charted && !!now;
   // Never the order of the album, nor a ranking still to discover.
   const versions = $$(".whose button:not(.unseen)", over).filter((b) => b.dataset.p !== "None" && b.dataset.p !== whose), can = whose !== "None" && versions.length > 0;
@@ -1322,7 +1322,7 @@ function paint(moves) {
       if (k === moment) return;
       moment = k; buzz(4);
       const order = k === MOMENTS ? seen : k ? seen.map((s, r) => [s, all_[r][k]]).sort((a, b) => b[1] - a[1]).map(([s]) => s) : m.list ? atFirst[i].songs : disc_;
-      say(k === MOMENTS ? it.say : k ? `After ${plural(Math.max(1, Math.round((k / MOMENTS) * m.played)), "duel")}` : "Before the first duel");
+      say(k === MOMENTS ? it.say : k ? `After ${plural(Math.max(1, Math.round((k / MOMENTS) * it.duels)), "duel")}` : "Before the first duel");
       lines(order, { move: true, ease: 260 });
     };
   } else {
