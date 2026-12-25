@@ -193,9 +193,10 @@ and stops when headphones are unplugged or a call comes. A duel must be as good 
 **A ranking.** Rows of one size, whatever the place: the order says enough, and the numbers of the first three are only bolder. A playlist shows the cover and the artist of each song; an album, whose songs share one cover, only their
 titles. No other column: the rating and the duels of a track are in its detail. The history needs width: it is what the phone shows when it is turned on its side. In Music, a playlist is known by its first four covers.
 
-**People.** One comes for one's friends, so the page is their list, the closest taste first, each with a song that both love, or that divides, and the figure under the words *Same taste*. Five of them, then "Show all 8 friends", which opens the list in place: the rest of the page stays within reach, however many friends one has. No tabs, no order to choose: a friend is found by name in the search.
+**People.** One comes for one's friends, so the page is their list, the closest taste first, each with a song that both love, or that divides, and the figure under the words *Same taste*. Five of them, then "Show all 14 friends": the rest of the page stays within reach, however many one has. No tabs.
 
-- What waits for an answer is above it, and only then: a request, with "Decline" and "Accept" in sight. Someone who answered my link is the first of the list, with "Reveal" in place of the figure.
+- All my friends have a screen of their own, for whoever looks for someone: a short line each, the picture, the name, the figure. It works as Music does: the order (closest taste, newest friends, name) and what is shown (everyone, close to mine from 65%, different, nothing in common yet) under the title, a search and the button to add someone in the glass.
+- What waits for an answer is above the list, and only then: a request, with "Decline" and "Accept" in sight. Someone who answered my link is the first of the list, with "Reveal" in place of the figure.
 - The map of tastes is a card with its name, and what it says of me in a sentence. It opens the whole map.
 - At the end of the list, people one could get along with: those with friends in common first, then those with the same taste. "Add" is on each one; touched again, it takes the request back.
 - The button at the top adds someone: a field for a name and, before the first letter, a link to send, then the same people. A name that finds nobody offers the link again, since they can play without an account.
@@ -203,7 +204,7 @@ titles. No other column: the rating and the duels of a track are in its detail. 
 
 **A person.** Their picture and their name first, large, at the top left, in line: where anyone looks for them, whatever the case, a closed profile included. The name goes up into the bar once it is out of sight.
 
-Then "do we hear the same thing?", in one card: the figure, and a few words that say what it feels like, from "Opposites attract" to "Wanna get married?" at 90%, ten in all. Under it, one song that both love and one that divides, each under its title in words, with the place each of us gives
+Then "do we hear the same thing?", in one card: the figure, and a few words that say what it feels like, from "Opposites attract" to "Wanna get married?", the [same as on the site](../shared/src/compatibility.ts). Under it, one song that both love and one that divides, each under its title in words, with the place each of us gives
 it. A touch plays it; "More songs" opens the others in place. When we hardly agree, what divides comes first; when nothing really does, it is not there. The card has the colours of the two pictures.
 
 Then their favourites, and all their music in covers, with the record they have on each. Those I ranked too come first and say how much we agree on them; a cover opens the ranking of this person, next to mine. That is the whole page: nothing is behind
