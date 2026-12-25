@@ -208,8 +208,10 @@ titles. No other column: the rating and the duels of a track are in its detail. 
 Then "do we hear the same thing?", in one card: the figure, and a few words that say what it feels like, from "Opposites attract" to "Wanna get married?", the [same as on the site](../shared/src/compatibility.ts). Under it, one song that both love and one that divides, each under its title in words, with the place each of us gives
 it. A touch plays it; "More songs" opens the others in place. When we hardly agree, what divides comes first; when nothing really does, it is not there. The card has the colours of the two pictures.
 
-Then their favourites, and all their music in covers, with the record they have on each. Those I ranked too come first and say how much we agree on them; a cover opens the ranking of this person, next to mine. That is the whole page: nothing is behind
-a "See all".
+Then their favourites, their records, their skins, and all their music in covers, with the record they have on each. Those I ranked too come first and say how much we agree on them; a cover opens the ranking of this person, next to mine.
+
+- Their records: as on my own page, each in their skin and in the light of its cover, but one row only, the rarest three, then "See all 8". A touch takes one in the hand, and leads to their ranking.
+- Their skins: one card, with those I don't have yet in front and how many they are. It opens the list of what they found, each with the feat that earns it: first "You don't have these yet", then "You both have these". Someone else's skin is a reason to play, once one knows how to get it.
 
 - Two buttons at the top: write to them, on the networks they gave, and the three dots, to remove a friend, block or report.
 - Not a friend yet: the same page, with "Add friend" right under the name. Touched again, it takes the request back.
