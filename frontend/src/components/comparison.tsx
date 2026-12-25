@@ -8,7 +8,7 @@ import { PlayableCover, PreviewButton } from "@/components/media";
 import { buttonVariants } from "@/components/ui/button";
 import type { ComparedTrack, Comparison, Compatibility, Person, Profile } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { prediction, verdict } from "@/lib/compatibility";
+import { prediction, verdict } from "@choosy/shared/compatibility";
 import { thumbnail } from "@/lib/cover-size";
 import { percent, plural } from "@choosy/shared/format";
 import { player } from "@/lib/player";

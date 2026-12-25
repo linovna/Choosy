@@ -49,7 +49,7 @@ test("a new visitor plays at once, sees the agreement at the first pause, and th
   renderApp("/i/abc");
   expect(await screen.findByRole("heading", { name: "I ranked Discovery. Would you agree?" })).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Start" }));
-  expect(await screen.findByRole("heading", { name: "On the same wavelength" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Sharing headphones?" })).toBeInTheDocument();
   expect(screen.getByText("78%")).toBeInTheDocument();
   expect(session.get()).toBe("guest-token");
   await waitFor(() => expect(pendingInvite.of(7)).toBeUndefined());

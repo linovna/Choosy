@@ -3,7 +3,7 @@
  * the top and the bottom of a story with their own buttons: what matters stays between TOP and BOTTOM.
  */
 import type { ComparedTrack, Person, RecordName, Track } from "@choosy/shared/api";
-import { verdict } from "@/lib/compatibility";
+import { verdict } from "@choosy/shared/compatibility";
 import { percent } from "@choosy/shared/format";
 import { SHINE, restPose } from "@/lib/mascot";
 import { designOf, PALETTES, pathsOf, SIDE } from "@/lib/pixel-avatar";

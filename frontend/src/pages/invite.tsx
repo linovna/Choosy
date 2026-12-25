@@ -19,7 +19,7 @@ import { ShareDialog } from "@/components/share-button";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { api, ApiError, MAX_NAME_LENGTH, session, type Compatibility, type Invite, type InviteComparison } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { prediction, verdict } from "@/lib/compatibility";
+import { prediction, verdict } from "@choosy/shared/compatibility";
 import { percent, plural } from "@choosy/shared/format";
 import { groupPath, inviteUrl, pendingInvite } from "@/lib/invites";
 import { loadApp, preloadDuel } from "@/lib/load-app";
