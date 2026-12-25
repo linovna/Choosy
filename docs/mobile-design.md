@@ -218,6 +218,15 @@ a "See all".
 Dropped, after a drawing of each: the songs spread between the two faces, what both love in the middle, since someone new had to work out why each cover was where it was, and it took the whole screen; and the five favourites as large as the screen, before
 the person.
 
+**Me.** What I would show of myself. It starts as the page of someone else does, my picture and my name large at the top left, so that I know what others see. My music is not there: it has its own tab.
+
+- The picture changes with a touch; a small pencil says so. Under the name, one figure only, how many duels since when. In the glass, sharing my page and the settings.
+- My favourites: the number one large, in the light of its cover, and the four others under it, all in sight. A touch plays them. "Replay the final" is at the right of the title.
+- My records: the rarest six, each in its skin and in the light of its cover, then "See all 15". They are the reward, so they are what is largest here. A touch takes one in the hand, as large as the screen: it leans under the finger, leads to its ranking,
+  and changes its skin.
+- My skins: one card that says what they are for, and opens the collection. A row of them, drawn first, looked like the records a second time.
+- Without a record yet: the way to the first one, and nothing else. Without an account, the button to create one is under the name, only once there are duels to keep.
+
 **The map of tastes.** The whole screen, opened on me and those around me rather than on everyone. Fingers move it, a person touched comes in a sheet at the bottom while the map stays
 alive behind. The words about niche and mainstream come first, on their own, as something to share.
 

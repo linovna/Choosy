@@ -129,7 +129,7 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 .ring { flex: none; width: 74px; text-align: center; font-size: 13px; transition: scale .3s var(--soft); } .ring:active { scale: .94; }
 .ring > i { display: block; width: 74px; height: 74px; margin-bottom: 6px; padding: 4px; border-radius: 50%; background: conic-gradient(var(--metal, var(--purple)) calc(var(--done) * 100%), rgb(255 255 255 / .17) 0); } .ring .art { width: 100%; border-radius: 50%; border: 3px solid var(--page); }
 .ring > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wall button, .others button { align-self: start; }
+.others button { align-self: start; }
 .under { display: block; padding-top: 10px; line-height: 1.25; }
 .under b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* A cover, and beside it what there is to say: the whole block opens it. */
@@ -198,8 +198,23 @@ button.over-list { width: 100%; text-align: left; } button.over-list > span { di
 .request { margin: 4px 16px 18px; padding: 8px 0 14px; border-radius: 26px; background: var(--card); } .request .row { padding: 6px 18px; } .request > span { display: flex; gap: 10px; padding: 4px 18px 0; } .request .little { flex: 1; margin: 0; text-align: center; }
 .along { gap: 10px; padding: 0 16px; } .along > div { flex: none; width: 152px; padding: 18px 10px 12px; border-radius: 22px; background: var(--card); text-align: center; } .along > div > button:first-child { display: grid; justify-items: center; width: 100%; line-height: 1.3; } .along .face { margin-bottom: 10px; } .along .small { min-height: 40px; display: grid; align-content: start; text-wrap: balance; } .along .little { width: 100%; margin: 10px 0 0; text-align: center; }
 .finder .row > span.icon { flex: none; width: 54px; height: 54px; border-radius: 50%; background: var(--raised); } .finder h2 { padding-top: 26px; } .finder .none { padding: 60px 30px 24px; text-align: center; overflow-wrap: anywhere; }
-.who { display: flex; align-items: center; gap: 16px; padding: 4px 20px 30px; } .who h2 { padding: 0 0 6px; font-size: 32px; }
-.wall { gap: 14px; padding: 0 20px 34px; scroll-snap-type: x proximity; } .wall .art, .others .art { width: 100%; border-radius: 8px; } .wall button { flex: none; width: 210px; scroll-snap-align: center; } .wall .under b { font-size: 19px; }
+.who { display: flex; align-items: center; gap: 16px; padding: 4px 20px 0; }
+/* My own page: the same start as the one of someone else, with what only I can do. */
+.mine-too .title { position: absolute; left: 112px; right: 120px; bottom: 15px; text-align: center; font-weight: 650; opacity: 0; transition: opacity .2s; } .past .mine-too .title { opacity: 1; }
+.page .who h1 { font-size: 36px; overflow-wrap: anywhere; } .page .who .quiet { display: block; padding-top: 6px; } .page .who + .go { width: calc(100% - 32px); margin: 22px 16px 0; }
+.picture { position: relative; flex: none; } .picture .face { display: block; } .picture i { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--raised); box-shadow: 0 0 0 3px var(--page); } .picture svg:not(.face) { width: 16px; }
+.over-list + .top1, .over-list + .records { margin-top: 4px; }
+.top1 { position: relative; display: flex; align-items: center; gap: 18px; width: calc(100% - 32px); margin: 0 16px; padding: 14px; border-radius: 26px; overflow: hidden; isolation: isolate; text-align: left; transition: scale .3s var(--soft); } .top1:active { scale: .98; }
+.top1 .pic-of { flex: none; width: 128px; } .top1 .words-of { flex: 1; min-width: 0; } .top1 .words-of > * { display: block; } .top1 .big { font-size: 27px; line-height: 1.1; overflow-wrap: anywhere; } .top1 .small { margin-bottom: 4px; } .top1 .words-of > :last-child { margin: 6px 0 0; }
+.four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 14px 20px 0; } .four .pic-of { box-shadow: none; } .four .song .t { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+/* The records on a wall: each in the light of its cover. */
+.records { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; padding: 0 16px; font-size: 13.5px; line-height: 1.25; text-align: center; } .records button { min-width: 0; transition: scale .3s var(--soft); } .records button:active { scale: .95; } .records b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.light { position: relative; display: block; aspect-ratio: 1; margin-bottom: 7px; border-radius: 22px; overflow: hidden; isolation: isolate; background: var(--card); } .light > :not(.haze) { position: absolute; inset: 13%; width: 74%; height: 74%; filter: drop-shadow(0 6px 12px rgb(0 0 0 / .45)); }
+.hall { padding-bottom: 50px; } .hall .head { justify-content: flex-start; gap: 12px; padding-left: 8px; }
+.page .part .tile { background: var(--card); } .fan { position: relative; flex: none; width: 118px; height: 96px; } .fan > span { position: absolute; width: 62px; height: 62px; top: 4px; left: 0; } .fan > span:nth-child(2) { top: 0; left: 56px; } .fan > span:nth-child(3) { top: 40px; left: 28px; } .fan > span > * { width: 100%; height: 100%; }
+/* A record in the hand: it leans as the finger pushes it. */
+.held-up { width: min(290px, 38cqh); aspect-ratio: 1; perspective: 800px; touch-action: none; cursor: grab; } .held-up > * { display: block; width: 100%; height: 100%; filter: drop-shadow(0 24px 40px rgb(0 0 0 / .55)); transition: rotate .1s; } .stage > .glass { position: absolute; z-index: 2; left: 8px; top: calc(var(--notch) + 2px); }
+.others .art { width: 100%; border-radius: 8px; }
 
 /* Over the pages: a ranking comes from the side, and goes back with a swipe. */
 .over { position: absolute; z-index: 15; inset: 0; background: var(--page); translate: 101% 0; visibility: hidden; transition: translate .42s var(--soft), visibility 0s .42s; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; touch-action: pan-y; padding-bottom: 130px; box-shadow: -20px 0 60px rgb(0 0 0 / .5); }
@@ -343,7 +358,7 @@ const $ = (query, root = phone) => root.querySelector(query), $$ = (query, root 
 const icons = {
   Home: '<path d="M4 11.5 12 4l8 7.500V20h-5.500v-5h-5v5H4z"/>', Music: '<path d="M5 4v16M10 4v16M14.500 4.600l4.700 15"/>', Search: '<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/>',
   People: '<circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 20c.4-4 2.900-6 6.500-6s6.100 2 6.500 6M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.600 3.500 5.500"/>',
-  send: '<path d="M12 15V4M8 7.500 12 3.500l4 4M6 11.500H5V20h14v-8.500h-1"/>', down: '<path d="m6 9 6 6 6-6"/>', back: '<path d="m15 5-7 7 7 7"/>', next: '<path d="m9 5 7 7-7 7"/>', gear: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  send: '<path d="M12 15V4M8 7.500 12 3.500l4 4M6 11.500H5V20h14v-8.500h-1"/>', down: '<path d="m6 9 6 6 6-6"/>', pencil: '<path d="M5 19l1-4.200L16 4.800a1.800 1.800 0 0 1 2.600 0l.6.6a1.800 1.800 0 0 1 0 2.600L9.200 18z"/>', back: '<path d="m15 5-7 7 7 7"/>', next: '<path d="m9 5 7 7-7 7"/>', gear: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
  plus: '<path d="M12 5v14M5 12h14"/>', covers: '<path d="M4.500 4.500h6v6h-6zM13.500 4.500h6v6h-6zM4.500 13.500h6v6h-6zM13.500 13.500h6v6h-6z"/>', rows: '<path d="M4 6.500h3M4 12h3M4 17.500h3M10.500 6.500H20M10.500 12H20M10.500 17.500H20"/>',
   cross: '<path d="m6.500 6.500 11 11M17.500 6.500l-11 11"/>', check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>', order: '<path d="M8 5v14M4.500 15.500 8 19l3.500-3.500M16 19V5M12.500 8.500 16 5l3.500 3.500"/>',
   sort: '<path d="M4 7h16M7 12h10M10 17h4"/>', undo: '<path d="M8 5 4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-3"/>', equal: '<path d="M6 9.500h12M6 14.500h12"/>', skip: '<path d="m6 6 7 6-7 6zM17.500 6v12"/>', add: '<circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 20c.4-4 2.900-6 6.500-6s6.100 2 6.500 6M19 6v6M16 9h6"/>', talk: '<path d="M5 5h14v11h-7l-4.500 3.500V16H5z"/>', more: '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/>',
@@ -439,7 +454,6 @@ const sums = (p, above = {}) => {
   Object.assign(above, { kind, ...(kind === "love" && { song }) });
   return say;
 };
-const line = (i, say, n = "") => `<button class="row" data-open="${i}">${n}${art(music[i])}<span><b>${music[i].title}</b><br><span class="small quiet">${say}</span></span></button>`;
 
 /** Skins of the site, drawn by `frontend/src/lib/trophies`, with what puts each in the middle of its ring. */
 const skins = { 2: ["disco-gold", "translate(0, 1.84%) scale(.837)"], 3: ["dahlia-gold", "scale(.825)"], 4: ["flame-platinum", "translate(1.49%, 0) scale(.828)"], 5: ["saturn-diamond", "scale(1.013)"], 20: ["cassette-gold", "scale(.784)"], 22: ["holo-platinum", "translate(-2.28%, 2.03%) scale(.813)"], 23: ["heart-gold", "translate(0, 6.48%) scale(.876)"], 24: ["gem-platinum", "scale(.849)"], 25: ["cherries-gold", "translate(-1.4%, -2.14%) scale(.821)"], 26: ["origami-diamond", "translate(-1.85%, 3.71%) scale(.882)"] };
@@ -599,16 +613,48 @@ const openFinder = (name = "") => {
 };
 /** Everything that shows someone, after a request. */
 const again_ = () => { draw(); if (finder.classList.contains("on")) $(".heads", finder).innerHTML = heads(); if (person.classList.contains("on")) openPerson(+person.dataset.who, true); };
-const myself = () => `<header class="head"><span></span>${glass(press("gear", "Settings"))}</header><div class="who">${me(84)}<span><h2>Alex</h2><span class="quiet">${alone() ? "Since November" : plural(friendly().length, "friend")}</span></span></div>
-  ${music[5].record ? `<h2>My records</h2><div class="across wall">${music.map((m, i) => (m.record ? [i, ["diamond", "platinum", "gold"].indexOf(m.record)] : null)).filter(Boolean).sort((a, b) => a[1] - b[1]).map(([i]) => record(i, `${Name(music[i].record)}, ${plural(music[i].played, "duel")}`)).join("")}</div>
-  <h2>My favourites</h2>${[[5, 0], [3, 0], [2, 0], [4, 0], [0, 0]].map(([i, s], n) => line(i, music[i].title, `<b class="n quiet">${n + 1}</b>`).replace(`<b>${music[i].title}</b>`, `<b>${music[i].songs[s]}</b>`)).join("")}
-  <div style="padding:16px 20px"><button class="go calm" data-soon="The final, to draw">Play the final again</button></div>` : '<div class="end"><span class="quiet">Your first record will hang here</span></div>'}`;
+/** The songs that won the final, the first one first. */
+const five = [[5, 0], [3, 0], [2, 0], [4, 0], [0, 0]];
+/** All my records, the rarest first, then the ones that took the most duels. */
+const won = () => [...music.keys()].filter((i) => music[i].record && owned.includes(i)).sort((a, b) => ["diamond", "platinum", "gold"].indexOf(music[a].record) - ["diamond", "platinum", "gold"].indexOf(music[b].record) || music[b].played - music[a].played);
+const onWall = (list) => `<div class="records">${list.map((i) => `<button data-record="${i}" aria-label="${music[i].title}, ${music[i].record}"><span class="light ${music[i].record}"><img class="haze" src="${cover(hue(music[i]), 250)}" alt="">${disc(i)}</span><b>${music[i].title}</b><span class="quiet">${Name(music[i].record)}</span></button>`).join("")}</div>`;
+/** A line that is a title and leads further. */
+const leads = (title, more, does) => `<button class="over-list" ${does}><h2>${title}</h2><span>${more}${icon("next")}</span></button>`;
+const isGuest = () => ["new", "link"].includes(scene);
+const myself = () => {
+  const list = won(), [[first, song], ...others] = five, m = music[first], next = begun()[0] ?? WEEK, duels = music.reduce((sum, x) => sum + x.played, 0);
+  const head = `<header class="head mine-too"><span></span><span class="title" aria-hidden="true">${isGuest() ? "" : "Alex"}</span>${glass(isGuest() ? "" : press("send", "Share my profile").replace("<button", '<button data-soon="The share menu of the iPhone, with your page"'), press("gear", "Settings").replace("<button", '<button data-soon="The settings, to draw"'))}</header>`;
+  const who = `<div class="who"><button class="picture" aria-label="Change my picture" data-soon="Another drawing, or a photo of yours">${me(84)}<i>${icon("pencil")}</i></button><span><h1>${isGuest() ? "You" : "Alex"}</h1><span class="quiet">${duels ? `${plural(duels, "duel").replace(/^(\d+)(\d{3})/, "$1,$2")} ${isGuest() ? "so far" : "since November"}` : "No duel yet"}</span></span></div>`;
+  // Only once there is something to keep.
+  const account = isGuest() && duels ? '<button class="go" data-soon="An email or Apple, then a name">Create an account to keep it all</button>' : "";
+  if (!list.length) return `${head}${who}${account}<section class="part"><h2>Your first record</h2><button class="tile" data-duel="${next}"><img class="haze" src="${cover(hue(music[next]), 250)}" alt=""><span class="of-it">${art(music[next])}</span><span class="beside"><b>${music[next].title}</b><span class="small">${music[next].played ? state(music[next]) : "Rank it to win gold"}</span><span class="pill">${music[next].played ? "Keep ranking" : "Rank it"}</span></span></button></section>`;
+  return `${head}${who}${account}
+  ${leads("My favourites", "Replay the final", 'data-soon="The final, to draw"')}
+  <button class="top1" data-play aria-label="Play ${m.songs[song]}, my number one"><img class="haze" src="${cover(m.id, 250)}" alt=""><span class="pic-of">${art(m, 500)}${bars}</span><span class="words-of"><span class="small">My number one</span><span class="big">${m.songs[song]}</span><span class="small">${m.artist}</span></span></button>
+  <div class="four">${others.map(([i, n], k) => tune(music[i].songs[n], i, "").replace('<span class="t">', `<span class="t"><span class="quiet">${k + 2}</span> `)).join("")}</div>
+  ${list.length > 6 ? leads("My records", `See all ${list.length}`, "data-hall") : '<div class="over-list"><h2>My records</h2></div>'}${onWall(list.length > 6 ? list.slice(0, 6) : list)}
+  <section class="part"><h2>My skins</h2><button class="tile" data-soon="The collection: the skins found, and those to find"><span class="fan">${[25, 2, 3].map((i) => `<span>${disc(i)}</span>`).join("")}</span><span class="beside"><span>Give your records another look</span><span class="pill">See my skins</span></span></button></section>`;
+};
+/* All my records, and one of them in the hand. */
+const openHall = () => { const list = won(); hall.innerHTML = `<header class="head">${glass(press("back", "Back", "goback"))}<h1>My records</h1></header>${onWall(list)}`; $(".goback", hall).onclick = () => hall.classList.remove("on"); hall.scrollTop = 0; hall.classList.add("on"); };
+const openRecord = (i) => {
+  const m = music[i];
+  onStage(`<img class="haze" src="${cover(hue(m), 250)}" alt="">${glass(press("cross", "Close", "shut"))}<div class="middle"><span class="held-up ${m.record}">${disc(i).replace("<img", '<img draggable="false"')}</span><span class="big" style="font-size:36px">${m.title}</span><span>${Name(m.record)}, ${plural(m.played, "duel")}</span></div>
+    <button class="go see">See my ranking</button><button class="go calm" data-soon="The skins found, to choose one for this record">Change its skin</button>`);
+  $(".shut", stage).onclick = offStage;
+  $(".see", stage).onclick = () => { offStage(); openRanking(i); };
+  const box = $(".held-up", stage), it = box.firstElementChild, still = it.style.transform;
+  let from;
+  box.onpointerdown = (e) => { from = { x: e.clientX, y: e.clientY }; box.setPointerCapture(e.pointerId); };
+  box.onpointermove = (e) => { if (!from) return; const lean = (by) => Math.max(-50, Math.min(50, by / 3)); it.style.transition = ""; it.style.transform = `rotateY(${lean(e.clientX - from.x)}deg) rotateX(${lean(from.y - e.clientY)}deg) ${still}`; };
+  box.onpointerup = box.onpointercancel = () => { from = undefined; it.style.transition = "transform .7s cubic-bezier(.3, 1.8, .5, 1)"; it.style.transform = still; };
+};
 
 const names = ["Home", "Music", "Search", "People", "Me"], views = [home, mine, search, friends, myself];
 phone.innerHTML = `<main class="pages">${names.map((n) => `<section class="page" aria-label="${n}"></section>`).join("")}</main>
   <nav class="tabs"><i class="here"></i>${names.map((n) => `<button>${n === "Me" ? me(25) : icon(n)}${n}</button>`).join("")}</nav>
-  <section class="over everybody"></section><section class="over finder"></section><section class="over person"></section><section class="over ranking"></section><div class="foot"></div><div class="shade"></div><div class="peek" role="dialog"></div><section class="duel" role="dialog"></section><section class="stage" role="dialog"></section><div class="toast" role="status"></div>`;
-const pages = $(".pages"), all = $$(".page"), tabs = $$(".tabs button"), over = $(".ranking"), person = $(".person"), finder = $(".finder"), everybody = $(".everybody"), foot = $(".foot"), shade = $(".shade"), peek = $(".peek"), duel = $(".duel"), stage = $(".stage");
+  <section class="over everybody"></section><section class="over hall"></section><section class="over finder"></section><section class="over person"></section><section class="over ranking"></section><div class="foot"></div><div class="shade"></div><div class="peek" role="dialog"></div><section class="duel" role="dialog"></section><section class="stage" role="dialog"></section><div class="toast" role="status"></div>`;
+const pages = $(".pages"), all = $$(".page"), tabs = $$(".tabs button"), over = $(".ranking"), person = $(".person"), finder = $(".finder"), everybody = $(".everybody"), hall = $(".hall"), foot = $(".foot"), shade = $(".shade"), peek = $(".peek"), duel = $(".duel"), stage = $(".stage");
 function draw() {
   all[1].classList.add("stays");
   all.forEach((page, i) => { const y = page.scrollTop; page.innerHTML = views[i](); page.scrollTop = y; });
@@ -900,7 +946,7 @@ function openRanking(i, whose, still) {
   if (!still) { over.scrollTop = 0; over.classList.add("on"); }
 }
 /* A swipe to the right goes back, from anywhere on a ranking or on the page of someone, but the rows that scroll. */
-[over, person, finder, everybody].forEach((over) => {
+[over, person, finder, everybody, hall].forEach((over) => {
   let from;
   over.addEventListener("pointerdown", (e) => { if (!e.target.closest(".across")) from = { x: e.clientX, y: e.clientY }; });
   over.addEventListener("pointermove", (e) => { if (!from) return; const x = e.clientX - from.x, y = e.clientY - from.y; if (!from.on && Math.hypot(x, y) > 10) { if (x < Math.abs(y)) return void (from = null); from.on = true; over.setPointerCapture(e.pointerId); over.style.transition = "none"; } if (from.on) over.style.translate = `${Math.max(0, x)}px 0`; });
@@ -916,7 +962,8 @@ const feel = (n) => feels.find(([from]) => n >= from)[1];
 const quoted = (song) => song.replace(/"/g, "&quot;");
 const tune = (song, i, say) => `<button class="song" data-play aria-label="Play ${quoted(song)}"><span class="pic-of">${art(music[i], 500)}${bars}</span><span><span class="t">${song}</span>${say}</span></button>`;
 /** One plays at a time. */
-const hear = (target) => { const on = target.classList.contains("heard"); $$(".heard", person).forEach((x) => x.classList.remove("heard")); target.classList.toggle("heard", !on); };
+const hear = (target) => { const on = target.classList.contains("heard"); $$("[data-play].heard").forEach((x) => x.classList.remove("heard")); target.classList.toggle("heard", !on); };
+all[4].addEventListener("scroll", () => all[4].classList.toggle("past", all[4].scrollTop > 84), { passive: true });
 person.addEventListener("scroll", () => { person.classList.toggle("down", person.scrollTop > 20); person.classList.toggle("past", person.scrollTop > 84); }, { passive: true });
 function openPerson(k, still) {
   if (!still) allSongs = false;
@@ -974,6 +1021,8 @@ phone.addEventListener("click", (e) => {
   if (tap("type")) { type = type === tap("type").type ? "" : tap("type").type; if (only && !shown().length) only = ""; draw(); return void (all[1].scrollTop = 0); }
   if (tap("more")) { buzz(6); return hold(+tap("more").more); }
   if (tap("friends")) return openFriends();
+  if (tap("hall")) return openHall();
+  if (tap("record")) return openRecord(+tap("record").record);
   if (tap("near")) { near = tap("near").near; drawFriends(); return void (everybody.scrollTop = 0); }
   if (tap("fseek")) { sought_ = ""; drawFriends(); return $("input", everybody).focus({ preventScroll: true }); }
   if (tap("fcancel")) { sought_ = null; return drawFriends(); }
@@ -1028,7 +1077,7 @@ function play(which) {
   if (which === "new" || which === "link") music.forEach((m) => { m.record = m.next = m.left = undefined; m.played = 0; });
   if (which === "ranked") Object.assign(music[WEEK], { played: 18, next: "gold", left: 12 });
   if (which === "link") owned = [DISCOVERY];
-  offStage(); duel.classList.remove("on"); over.classList.remove("on"); [person, finder, everybody].forEach((layer) => layer.classList.remove("on")); people.forEach((p, i) => Object.assign(p, asTheyWere[i])); close();
+  offStage(); duel.classList.remove("on"); over.classList.remove("on"); [person, finder, everybody, hall].forEach((layer) => layer.classList.remove("on")); people.forEach((p, i) => Object.assign(p, asTheyWere[i])); close();
   draw(); pages.scrollTo(0, 0); all.forEach((p) => (p.scrollTop = 0));
   document.querySelectorAll("[data-case]").forEach((b, i) => b.classList.toggle("on", cases[i][0] === which));
   if (which === "new") firstOpening();
