@@ -1,5 +1,6 @@
 import { api } from "@choosy/shared/api";
 import { verdict } from "@choosy/shared/compatibility";
+import { compatibilityStory } from "@choosy/shared/story";
 import { friendActivityQuery, inviteComparisonQuery, inviteNewsQuery, inviteQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -17,6 +18,8 @@ import { Stage } from "@/duel/stage";
 import { pendingInvite } from "@/invite/pending";
 import { goHome } from "@/pages/go-home";
 import { ComparedSong } from "@/ranking/compared-song";
+import { useShowStory } from "@/story/show";
+import { linkTo } from "@/invite/link";
 
 /** In ms: the two faces alone, then the figure climbs. */
 const SUSPENSE = 1000;
@@ -28,6 +31,7 @@ export default function Reveal() {
   const { token } = params;
   const person = params.person ? Number(params.person) : undefined;
   const router = useRouter();
+  const show = useShowStory();
   const client = useQueryClient();
   const { data: me } = useMe();
   const { data: invite } = useQuery(inviteQuery(token));
@@ -74,10 +78,13 @@ export default function Reveal() {
   };
   const done = () => (router.canGoBack() ? router.back() : goHome(router));
   const others = !is_brief && comparison.nb_people > 2;
+  // The link of the image is the one that brought us here, without the friendship that it may offer.
+  const tell = () => show([compatibilityStory({ me, person: other, score: compatibility.score, title: invite.title, cover: invite.picture_big ?? invite.picture_med, disagreement: disagreements[0] })], myId ?? linkTo(token));
   const isMineKnown = playlists?.some((p) => p.playlist_id === myId);
   return (
     <Stage
       cover={invite.picture_med}
+      button={isTold ? { icon: "send", label: "Make a story", onPress: tell } : undefined}
       actions={
         <>
           {is_brief ? (

@@ -215,6 +215,17 @@ export function RankingPage({ title, kind, picture, header, versions, startsOn =
         ListEmptyComponent={
           songs || error ? <Words quiet style={styles.none}>{search ? "No song by that name here" : (none ?? error?.message ?? "No song here")}</Words> : <ActivityIndicator color={colors.text} style={styles.loading} />
         }
+        ListFooterComponent={
+          <>
+            {isRanked && !search && (
+              <Pressable accessibilityRole="button" onPress={() => router.push("/how-it-works")} style={({ pressed }) => [styles.how, pressed && styles.dim]}>
+                <Words kind="small" quiet>
+                  How it works
+                </Words>
+              </Pressable>
+            )}
+          </>
+        }
         ListHeaderComponent={
           <View style={{ paddingTop: top + OVER_HEAD }}>
             <View style={styles.haze} pointerEvents="none">
@@ -299,4 +310,6 @@ const styles = StyleSheet.create({
   cancel: { height: 46, paddingHorizontal: 16, justifyContent: "center" },
   apart: { paddingTop: 22, paddingBottom: 6, paddingHorizontal: SIDE, fontSize: 15, fontWeight: "600", color: colors.quiet },
   none: { padding: SIDE },
+  how: { alignSelf: "center", minHeight: 44, marginTop: 14, paddingHorizontal: SIDE, justifyContent: "center" },
+  dim: { opacity: 0.6 },
 });

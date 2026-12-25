@@ -63,6 +63,9 @@ export default function Settings() {
           <Blocked />
         </>
       )}
+      <View style={styles.part}>
+        <Row title="How it works" detail="Where the ratings and the records come from" after={next} onPress={() => router.push("/how-it-works")} />
+      </View>
       <View style={styles.end}>
         <Button title="Sign out" kind="calm" onPress={leave} />
         {!me.is_guest && (

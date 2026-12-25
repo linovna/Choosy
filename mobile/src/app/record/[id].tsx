@@ -18,6 +18,7 @@ import { feel } from "@/device/feel";
 import { nameOf, stateOf } from "@/records/names";
 import { Record } from "@/records/record";
 import { RecordInHand } from "@/records/record-in-hand";
+import { useRankingStories } from "@/story/ranking";
 
 /** A record in the hand, mine or that of someone else: it leans under the finger, a touch plays its scene, and one beside it closes. `from`: the screen under it, when it is its ranking. */
 export default function RecordHeld() {
@@ -28,6 +29,7 @@ export default function RecordHeld() {
   const { top, bottom } = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [isDressing, setDressing] = useState(false);
+  const show = useRankingStories(playlist);
   const { record } = playlist ? recordOf(playlist) : {};
   if (!playlist || !record) return null;
   const isTheirs = playlist.role === "viewer";
@@ -64,6 +66,11 @@ export default function RecordHeld() {
       <View style={[styles.close, { top: top + 6 }]}>
         <GlassButtons buttons={[{ icon: "cross", label: "Close", onPress: router.back }]} />
       </View>
+      {show && !isDressing && (
+        <View style={[styles.share, { top: top + 6 }]}>
+          <GlassButtons buttons={[{ icon: "send", label: "Make a story", onPress: show }]} />
+        </View>
+      )}
     </View>
   );
 }
@@ -123,4 +130,5 @@ const styles = StyleSheet.create({
   faint: { position: "absolute", opacity: 0.25 },
   like: { fontSize: 13, lineHeight: 16, fontWeight: "600", textAlign: "center" },
   close: { position: "absolute", left: 12 },
+  share: { position: "absolute", right: 12 },
 });

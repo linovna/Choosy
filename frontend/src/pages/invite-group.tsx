@@ -13,7 +13,7 @@ import { ApiError, type Invite, type InviteGroup } from "@choosy/shared/api";
 import { percent, plural } from "@choosy/shared/format";
 import { hasShareMenu, invitePath, inviteUrl } from "@/lib/invites";
 import { inviteComparisonQuery, inviteGroupQuery, inviteNewsQuery, inviteQuery, useIsSignedIn, useMe } from "@choosy/shared/queries";
-import { groupStory } from "@/lib/story";
+import { groupStory } from "@choosy/shared/story";
 
 /** Everyone who answered a link: who agrees with me, and what divides us. */
 export function InviteGroupPage() {

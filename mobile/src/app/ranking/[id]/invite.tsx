@@ -1,4 +1,4 @@
-import { api, type Person } from "@choosy/shared/api";
+import { api, type Person, type Playlist } from "@choosy/shared/api";
 import { plural } from "@choosy/shared/format";
 import { friendsQuery, inviteLinkQuery, keep, membersQuery, useMe, usePlaylist, usePlaylistMutation } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
@@ -14,6 +14,7 @@ import { say } from "@/design/message";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { sendInvite } from "@/invite/link";
+import { useRankingStories } from "@/story/ranking";
 
 /** Everything that brings someone to this ranking: a friend in the ranking of a playlist, a link for anyone else. */
 export default function Invite() {
@@ -30,6 +31,7 @@ export default function Invite() {
         <View style={styles.side}>
           <Button title="Create an account" onPress={() => { router.back(); router.push("/account"); }} />
         </View>
+        <MakeStory playlist={playlist} />
       </View>
     );
   }
@@ -102,6 +104,7 @@ function ToInvite({ id, me }: { id: number; me: Person }) {
       {(link?.answers.length ?? 0) > 0 && (
         <Deed icon="people" title={`${plural(link!.answers.length, "person", "people")} answered`} onPress={() => { router.back(); router.push({ pathname: "/answers/[token]", params: { token: link!.token } }); }} />
       )}
+      <MakeStory playlist={playlist} />
       {canShare && there.length > 0 && (
         <View>
           <Words kind="strong" style={[styles.side, styles.with]}>
@@ -125,6 +128,13 @@ function ToInvite({ id, me }: { id: number; me: Person }) {
       )}
     </View>
   );
+}
+
+/** Something to show to everyone rather than to someone. */
+function MakeStory({ playlist }: { playlist: Playlist }) {
+  const router = useRouter();
+  const show = useRankingStories(playlist);
+  return show && <Deed icon="story" title="Make a story" onPress={() => { router.back(); show(); }} />;
 }
 
 const styles = StyleSheet.create({

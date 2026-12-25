@@ -1,7 +1,7 @@
 import { use, useImperativeHandle, useRef, type ComponentProps } from "react";
 import { EYES_LAYER, MascotEyes, useEyeSkin, type MascotHandle } from "@/components/mascot";
 import { cn } from "@/lib/cn";
-import { LETTERS, WORDMARK } from "@/lib/wordmark";
+import { LETTERS, WORDMARK } from "@choosy/shared/wordmark";
 import { WornEyes } from "@/lib/worn-skin";
 
 type LogoProps = { className?: string } & Pick<ComponentProps<typeof MascotEyes>, "life" | "follow" | "ref">;

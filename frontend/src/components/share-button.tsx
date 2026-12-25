@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/feedback";
 import { PersonRow } from "@/components/person-row";
 import { QuietRow } from "@/components/quiet-row";
 import { SendButton } from "@/components/send-button";
+import { storiesOf } from "@choosy/shared/ranking-stories";
 import { StoryView } from "@/components/story-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, ErrorText } from "@/components/ui/dialog";
@@ -18,7 +19,7 @@ import { plural } from "@choosy/shared/format";
 import { groupPath, hasShareMenu, inviteUrl } from "@/lib/invites";
 import { authorOf } from "@choosy/shared/kinds";
 import { friendsQuery, inviteLinkQuery, keep, membersQuery, tracksQuery, useMe, usePlaylistMutation } from "@choosy/shared/queries";
-import { storiesOf, useStoryLink } from "@/lib/ranking-stories";
+import { useStoryLink } from "@/lib/ranking-stories";
 
 interface ShareButtonProps {
   /** One that I rank. */

@@ -24,7 +24,7 @@ import { percent, plural } from "@choosy/shared/format";
 import { groupPath, inviteUrl, pendingInvite } from "@/lib/invites";
 import { loadApp, preloadDuel } from "@/lib/load-app";
 import { inviteComparisonQuery, inviteGroupQuery, inviteQuery, useIsSignedIn, useMe, usePlaylist } from "@choosy/shared/queries";
-import { compatibilityStory } from "@/lib/story";
+import { compatibilityStory } from "@choosy/shared/story";
 
 /** Where a link sent by someone leads: their invitation, then how much we agree. */
 export function InvitePage() {

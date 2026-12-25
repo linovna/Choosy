@@ -248,8 +248,8 @@ the person.
 
 **Me.** What I would show of myself. It starts as the page of someone else does, my picture and my name large at the top left, so that I know what others see. My music is not there: it has its own tab.
 
-- The picture changes with a touch; a small pencil says so. Under the name, one figure only, how many duels since when. In the glass, sharing my page and the settings.
-- My favourites: the number one large, in the light of its cover, and the four others under it, all in sight. A touch plays them. "Replay the final" is at the right of the title.
+- The picture changes with a touch; a small pencil says so. Under the name, one figure only, how many duels since when. In the glass, sharing my page, or a story of my favourites, and the settings.
+- My favourites: the number one large, in the light of its cover, and the four others under it, all in sight. A touch plays them. "Replay the final" is at the right of the title. As long as the final is closed, one line says how many rankings open it.
 - My records: the rarest six, each hung on its cover, which stays in sight: the skin says what I won, the cover on what. Then "See all 15". A touch takes one in the hand, as large as the screen: it leans under the finger, leads to its ranking,
   and changes its skin.
 - My skins: one card that says what they are for, and opens [them all](#what-changes-the-most). A row of them, drawn first, looked like the records a second time.
@@ -261,10 +261,15 @@ their page. Pulled down, they go. The map never shows only the void above or und
 
 **My skins.** What I wear, large, at the top: the gold, the diamond and the platinum, with the name of the skin and the feat that earned it, ticked. Under it, all I have, four in a row: a touch wears one, at once, everywhere, and the records above change. Then "To find", the outline of each other skin and how to get it, from the easiest to the hardest, as [on the site](pages.md#collection): no count, no progress.
 
-- "One of each" comes first, and is what one starts with: a different skin on each record. The site only mixes them on the wall; here it is a choice, for all the app. To bring to the site too, or to drop, before it is built.
+- "One of each", a different skin on each record, waits for [an answer](#to-decide): it is not built.
 - The records and the eyes are two halves of the same screen. The eyes still to find sleep.
 - One record can have its own skin: from the record in the hand, "Change its skin" lays them out under it, to try on. "Like the others" comes first.
 - In the app, the record in the hand turns with the finger, and the metal catches the light as the phone tilts. A touch on it plays the animation of its skin; a touch beside it closes it, as the cross does. Mine has a button to share it, at the top right.
+
+**The stories.** The same images as [on the site](pages.md#stories), drawn by the phone. The button is where there is something to show: at the top right of a record in the hand, of the answers to a link, of an agreement just revealed, of the five favourites and of the map; in the sheet that invites, for a
+ranking. The image takes the screen, with one button under it that opens the menu of the phone; the link is copied along. A challenge after a record carries the picture of the record.
+
+**How it works.** The short version: what each answer does, where the ratings come from, how a duel is chosen, what a record takes, and a word on the rest, then a button to the site for the details. It opens from the settings and from the end of a ranking.
 
 **The mix.** It is the first of the rings at the top of Home, made of my own covers: always at the same place, one touch. Lower on the page, each kind of mix has its covers in a row, so that one sees that there are several. Both are there from two rankings on. The duels start at once, each from another album, named under the title. The title opens the other kinds of mix, the same as [on
 the site](pages.md#mix). It ends on what it moved: how far each ranking is from its next record, and another mix.

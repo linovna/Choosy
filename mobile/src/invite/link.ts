@@ -3,13 +3,13 @@ import { Share } from "react-native";
 import { SITE } from "@/device/site";
 import { nameOf } from "@/records/names";
 
-const linkTo = (token: string) => `${SITE}/i/${encodeURIComponent(token)}`;
+export const linkTo = (token: string) => `${SITE}/i/${encodeURIComponent(token)}`;
 
-/** The share menu of the system, with a link to rank the same music. `record`: the one just won. */
-export function sendInvite(token: string, { title, kind, artist }: Pick<Playlist, "title" | "kind" | "artist">, record?: RecordName) {
+/** The share menu of the system, with a link to rank the same music. `record`: the one just won. `picture`: the file that shows it. */
+export function sendInvite(token: string, { title, kind, artist }: Pick<Playlist, "title" | "kind" | "artist">, record?: RecordName, picture?: string) {
   const what = record ? `${nameOf(record)} on ${title}. Would you agree with my ranking?` : `I ranked ${title}${kind === "album" && artist ? ` by ${artist}` : ""}. Would you agree?`;
   // Closed without choosing anyone, nothing happened.
-  void Share.share({ message: `${what} ${linkTo(token)}` }).catch(() => undefined);
+  void Share.share({ message: `${what} ${linkTo(token)}`, url: picture }).catch(() => undefined);
 }
 
 const INVITE = /\/i\/([\w-]{8,64})\/?(?:\s|$)/;

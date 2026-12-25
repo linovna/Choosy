@@ -29,7 +29,7 @@ import { compact, exact, formatMonth, percent } from "@choosy/shared/format";
 import { authorOf } from "@choosy/shared/kinds";
 import { profilePath } from "@choosy/shared/profile-path";
 import { profileQuery, useFriendsMutation, useMe } from "@choosy/shared/queries";
-import { favouritesStory } from "@/lib/story";
+import { favouritesStory } from "@choosy/shared/story";
 
 /** Albums first, as everywhere (ADR-008). */
 export const KINDS = [

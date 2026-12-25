@@ -15,7 +15,7 @@ import { exact } from "@choosy/shared/format";
 import { profilePath } from "@choosy/shared/profile-path";
 import { tasteMapQuery, useMe } from "@choosy/shared/queries";
 import { rarityVerdict } from "@choosy/shared/rarity";
-import { tasteStory } from "@/lib/story";
+import { tasteStory } from "@choosy/shared/story";
 import { alongLine, spread } from "@choosy/shared/taste-map";
 import { useFullScreen } from "@/lib/use-full-screen";
 import { useWideScreen } from "@/lib/wide-screen";

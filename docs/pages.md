@@ -432,7 +432,7 @@ The link is copied along, to paste in a "Link" sticker, since an image cannot be
 
 They share one look: the logo, the colours of the cover out of focus and kept deep, a fine grain, few words and very large, cards like those of the app. A question
 and the address close each one. What matters stays away from the top and the bottom, which
-these apps cover. The browser draws them (`frontend/src/lib/story.ts`).
+these apps cover. The browser or the phone draws them, from the same code (`shared/src/story.ts`).
 
 ## Friends
 

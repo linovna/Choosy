@@ -6,7 +6,8 @@ import { Skeleton } from "@/components/feedback";
 import { Button } from "@/components/ui/button";
 import { Dialog, ErrorText } from "@/components/ui/dialog";
 import { hasShareMenu } from "@/lib/invites";
-import { drawStory, type Story } from "@/lib/story";
+import { drawStory } from "@/lib/story";
+import type { Story } from "@choosy/shared/story";
 
 interface StoryViewProps {
   stories: Story[];

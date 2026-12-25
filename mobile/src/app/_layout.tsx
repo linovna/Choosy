@@ -63,8 +63,10 @@ export default function Layout() {
               <Stack.Screen name="person/[code]/skins" />
               <Stack.Screen name="person/[code]/report" options={SHEET} />
               <Stack.Screen name="final" options={OVER} />
+              <Stack.Screen name="story" options={CARD} />
               <Stack.Screen name="records" />
               <Stack.Screen name="skins" />
+              <Stack.Screen name="how-it-works" />
               <Stack.Screen name="settings/index" />
               <Stack.Screen name="settings/picture" options={SHEET} />
               <Stack.Screen name="settings/account" options={SHEET} />

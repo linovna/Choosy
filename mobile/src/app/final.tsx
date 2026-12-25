@@ -3,6 +3,7 @@ import { finalLine, useLine } from "@choosy/shared/duel-line";
 import { describe, FAVOURITES, isWaiting, playersOf, titleOf, toOpen } from "@choosy/shared/final";
 import { percent } from "@choosy/shared/format";
 import { finalQuery, useMe } from "@choosy/shared/queries";
+import { favouritesStory } from "@choosy/shared/story";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -20,7 +21,9 @@ import { DuelScreen } from "@/duel/screen";
 import { Stage } from "@/duel/stage";
 import { Eyes, type EyesHandle } from "@/mascot/eyes";
 import { Five } from "@/me/favourites";
+import { SITE } from "@/device/site";
 import { goHome } from "@/pages/go-home";
+import { useShowStory } from "@/story/show";
 
 /** The songs that stand out most in all my rankings meet here, and the first five are my favourites. */
 export default function Final() {
@@ -130,6 +133,7 @@ function Result({ final, onKeepGoing }: { final: FinalOf; onKeepGoing: () => voi
   const router = useRouter();
   const { data: me } = useMe();
   const eyes = useRef<EyesHandle>(null);
+  const show = useShowStory();
   // The last answer may still be on its way: until then, the order is not the final one.
   const songs = final.is_over ? final.finalists.slice(0, FAVOURITES).map(({ track }) => track) : [];
   const first = songs[0];
@@ -145,6 +149,7 @@ function Result({ final, onKeepGoing }: { final: FinalOf; onKeepGoing: () => voi
   return (
     <Stage
       cover={first?.cover_url}
+      button={isReady ? { icon: "send", label: "Make a story", onPress: () => show([favouritesStory({ tracks: songs })], SITE) } : undefined}
       actions={
         <>
           <Button title="See my page" onPress={() => goHome(router, "Me")} />

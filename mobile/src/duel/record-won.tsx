@@ -15,6 +15,7 @@ import { Stage } from "@/duel/stage";
 import { sendInvite } from "@/invite/link";
 import { nameOf } from "@/records/names";
 import { RecordInHand } from "@/records/record-in-hand";
+import { drawChallenge } from "@/story/draw";
 
 const SIZE = 290;
 /** In ms: the cover shows, then turns over, and its other side is the record. */
@@ -28,6 +29,10 @@ export function RecordWon({ playlist, record, onKeepGoing }: { playlist: Playlis
   const { data: rows } = useQuery(tracksQuery(id));
   // A guest sends no link.
   const { data: link } = useQuery({ ...inviteLinkQuery(id, true), enabled: me?.is_guest === false });
+  const cover = playlist.picture_big ?? playlist.picture_med;
+  const won = { record, skin: playlist.record_skin ?? me?.record_skin ?? null, ranking: id, title: playlist.title, cover };
+  // Drawn while the record turns: the share menu opens at once. Without it, the link is still sent.
+  const { data: picture } = useQuery({ queryKey: ["challenge", won], queryFn: () => drawChallenge(won), enabled: me?.is_guest === false, staleTime: Infinity, retry: false });
   const isStill = useReducedMotion();
   const turn = useSharedValue(isStill ? 180 : 0);
   useEffect(() => {
@@ -41,7 +46,6 @@ export function RecordWon({ playlist, record, onKeepGoing }: { playlist: Playlis
     opacity: turn.value < 90 ? 0 : 1,
     transform: [{ perspective: 900 }, { rotateY: `${turn.value - 180}deg` }, { scale: interpolate(turn.value, [90, 180], [0.9, 1]) }],
   }));
-  const cover = playlist.picture_big ?? playlist.picture_med;
   const appears = (after: number) => FadeInDown.delay(isStill ? 0 : TURNS_AT + TURN * 0.7 + after).duration(420).easing(soft);
   return (
     <Stage
@@ -49,7 +53,7 @@ export function RecordWon({ playlist, record, onKeepGoing }: { playlist: Playlis
       actions={
         <>
           <Button title="See my ranking" onPress={() => router.replace({ pathname: "/ranking/[id]", params: { id } })} />
-          {me?.is_guest === false && <Button title="Challenge a friend" kind="calm" isOff={!link} onPress={() => link && sendInvite(link.token, playlist, record)} />}
+          {me?.is_guest === false && <Button title="Challenge a friend" kind="calm" isOff={!link} onPress={() => link && sendInvite(link.token, playlist, record, picture)} />}
           {/* Something worth keeping, for the first time. */}
           {me?.is_guest && <Button title="Create an account to keep it" kind="calm" onPress={() => router.push("/account")} />}
           <Button title="Keep going" kind="plain" onPress={onKeepGoing} />

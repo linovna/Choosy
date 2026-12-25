@@ -13,6 +13,7 @@ jest.mock("@/device/player", () => ({
   usePreviewStatus: () => "idle",
   releaseSound: jest.fn(),
 }));
+jest.mock("@/story/draw", () => ({ drawChallenge: async () => "file:///record.jpg" }));
 jest.mock("@/device/deezer-preview", () => ({ previewFromDeezer: async () => null }));
 jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn(), choice: jest.fn(), win: jest.fn() } }));
 const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn() };

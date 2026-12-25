@@ -1,5 +1,6 @@
 import { percent, plural } from "@choosy/shared/format";
 import { inviteGroupQuery, inviteNewsQuery, inviteQuery, useMe } from "@choosy/shared/queries";
+import { groupStory } from "@choosy/shared/story";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect } from "react";
@@ -11,14 +12,16 @@ import { Part } from "@/design/part";
 import { Row } from "@/design/row";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
-import { sendInvite } from "@/invite/link";
+import { linkTo, sendInvite } from "@/invite/link";
 import { Over } from "@/pages/over";
+import { useShowStory } from "@/story/show";
 
 /** Everyone who answered a link: who agrees with me, and what divides us. */
 export default function Answers() {
   const { token } = useLocalSearchParams<{ token: string }>();
   const router = useRouter();
   const client = useQueryClient();
+  const show = useShowStory();
   const { data: me } = useMe();
   const { data: invite } = useQuery(inviteQuery(token));
   const { data: group, error, dataUpdatedAt } = useQuery(inviteGroupQuery(token));
@@ -36,10 +39,12 @@ export default function Answers() {
     favourite && ["Your favourite together", favourite.title],
     divides && ["What divides you", divides.title],
   ].filter((fact) => fact !== null);
+  const { title, picture_big, picture_med } = invite;
+  const tell = () => show([groupStory({ title, cover: picture_big ?? picture_med, people, divides: divides?.title ?? null })], linkTo(group.token));
   return (
-    <Over title={invite.title}>
+    <Over title={title} buttons={people.length > 0 ? [{ icon: "send", label: "Make a story", onPress: tell }] : []}>
       <View style={styles.about}>
-        <Cover url={invite.picture_med} size={72} corner={5} />
+        <Cover url={picture_med} size={72} corner={5} />
         <Words quiet style={styles.grows}>
           {people.length > 0 ? `${plural(people.length + 1, "person", "people")} ranked it, you included` : "Nobody answered yet"}
         </Words>

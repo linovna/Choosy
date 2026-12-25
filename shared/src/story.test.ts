@@ -1,4 +1,4 @@
-import { cut, short, wrapped } from "@/lib/story";
+import { cut, short, wrapped } from "./story";
 
 const measure = (text: string) => text.length;
 

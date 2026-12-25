@@ -4,7 +4,7 @@ A real mobile app, on iPhone first, then on Android. It will probably become the
 the place where ideas are tried first. Why React Native and Expo: [ADR-015](adr/015-mobile-app.md). What the app looks like and how it is used:
 [`mobile-design.md`](mobile-design.md), with its interactive drawing, [`mobile/app.html`](mobile/app.html).
 
-**Where it stands.** The code that the site and the app share is in `shared/`. The app opens in Expo Go on a home page with something to play; someone new starts with a duel and picks albums, without an account; one finds one's music, its rankings and their charts, searches for more, and goes on with the duels; an album or a playlist is ranked with friends, or with anyone who opens a link; one sees how much one agrees with each friend, and where everyone is on the map of tastes. The steps below say what is built.
+**Where it stands.** The code that the site and the app share is in `shared/`. The app opens in Expo Go on a home page with something to play; someone new starts with a duel and picks albums, without an account; one finds one's music, its rankings and their charts, searches for more, and goes on with the duels; an album or a playlist is ranked with friends, or with anyone who opens a link; one sees how much one agrees with each friend, and where everyone is on the map of tastes; my page shows my favourites, my records and my skins, the final chooses the first, and most screens make an image for a story. All that the site does is there. The steps below say what is built.
 
 The work is done step by step on the branch `mobile-app`. A step ends with something that Lino can use on a real phone; it is finished when its
 "done when" is true, and its boxes are then ticked in the same commit. `dev` is merged into the branch at the start of each step.
@@ -94,7 +94,7 @@ The heart, and what decides whether the app is worth it.
 ## Step 5: Home
 
 - [x] The rings, the album of the week, the next duel, the mixes, "New from your friends", "You might like", the clearest favourite, in the [retained order](mobile-design.md#what-changes-the-most).
-- [ ] A part whose screen comes later, such as the final or an answer to reveal, joins Home with it.
+- [x] A part whose screen comes later, such as the final or an answer to reveal, joins Home with it.
 - [x] Server: what my friends ranked lately among my music, and my favourite that stands out most, with its album.
 - [x] Each part alone, then with nothing to say: a new person, someone without friends, someone back after a month.
 
@@ -123,12 +123,12 @@ The heart, and what decides whether the app is worth it.
 
 ## Step 8: me
 
-- [ ] My page, my picture, my favourites, sharing my page.
-- [ ] My records, the record in the hand, which turns with the finger and catches the light as the phone tilts. The facets of a diamond one glitter, as on the site.
-- [ ] My skins and my eyes, each skin with its motion, those still to find.
-- [ ] The final, from its door on Home to the five favourites.
-- [ ] The stories, drawn for the phone.
-- [ ] How it works, the short version.
+- [x] My page, my picture, my favourites, sharing my page.
+- [x] My records, the record in the hand, which turns with the finger and catches the light as the phone tilts. The facets of a diamond one glitter, as on the site.
+- [x] My skins and my eyes, each skin with its motion, those still to find.
+- [x] The final, from its door on Home to the five favourites.
+- [x] The stories, drawn for the phone.
+- [x] How it works, the short version.
 
 **Done when** each line of the [table below](#nothing-is-forgotten) is in the app.
 

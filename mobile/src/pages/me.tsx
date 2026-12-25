@@ -2,6 +2,7 @@ import type { Playlist, User } from "@choosy/shared/api";
 import { exact, formatSince, plural } from "@choosy/shared/format";
 import { profilePath } from "@choosy/shared/profile-path";
 import { playlistsQuery, profileQuery, skinsQuery, useMe } from "@choosy/shared/queries";
+import { favouritesStory } from "@choosy/shared/story";
 import { isKnown } from "@choosy/shared/trophies/skins";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
@@ -20,6 +21,7 @@ import { FirstRecord } from "@/me/first-record";
 import { Page } from "@/pages/page";
 import { recordsAmong, Wall } from "@/records/hung";
 import { Fan } from "@/records/skins";
+import { useShowStory } from "@/story/show";
 
 /** My records on this page, the rarest first. */
 const ON_PAGE = 6;
@@ -40,10 +42,16 @@ export function Me() {
     setRefreshing(false);
   };
   const duels = profile?.nb_comparisons ?? 0;
+  const show = useShowStory();
+  const favourites = profile?.favourites ?? [];
+  const ways = me && favourites.length > 0 && [
+    { title: "Send my page", symbol: "paperplane", onPress: () => sharePage(me) } as const,
+    { title: "Make a story of my favourites", symbol: "photo", onPress: () => show([favouritesStory({ tracks: favourites })], SITE + profilePath(me)) } as const,
+  ];
   const buttons: GlassButton[] = [
     ...(__DEV__ ? [{ icon: "covers", label: "Workshop", onPress: () => router.push("/workshop") } as const] : []),
     // Whoever has no account has no page.
-    ...(me && !me.is_guest ? [{ icon: "send", label: "Share my page", onPress: () => sharePage(me) } as const] : []),
+    ...(me && !me.is_guest ? [{ icon: "send", label: "Share my page", ...(ways ? { choices: ways } : { onPress: () => sharePage(me) }) } as const] : []),
     { icon: "gear", label: "Settings", onPress: () => router.push("/settings") },
   ];
   return (

@@ -20,7 +20,7 @@ import { finalDuels } from "@/lib/final";
 import { player } from "@/lib/player";
 import { profilePath } from "@choosy/shared/profile-path";
 import { finalQuery, useMe } from "@choosy/shared/queries";
-import { favouritesStory } from "@/lib/story";
+import { favouritesStory } from "@choosy/shared/story";
 import { DuelScreen } from "@/pages/duel";
 
 /** The songs that stand out most in all one's rankings meet here, and the first five go on the profile. */

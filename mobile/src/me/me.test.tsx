@@ -1,0 +1,90 @@
+import "@/device/connect";
+import { api, session, type Final as FinalOf, type Playlist, type Profile } from "@choosy/shared/api";
+import type { Story } from "@choosy/shared/story";
+import { screen, userEvent, waitFor } from "@testing-library/react-native";
+import { Share } from "react-native";
+import Final from "@/app/final";
+import StoryScreen from "@/app/story";
+import { queries } from "@/device/queries";
+import { Me } from "@/pages/me";
+import { drawStory } from "@/story/draw";
+import { inApp } from "@/test/in-app";
+
+jest.mock("@/design/menu", () => ({ Menu: require("@/test/no-native").OpenMenu }));
+jest.mock("@/records/record", () => ({ Record: () => null }));
+jest.mock("@/records/skins", () => ({ Fan: () => null }));
+jest.mock("@/mascot/eyes", () => ({ Eyes: () => null }));
+jest.mock("@/duel/covers", () => ({ coverImage: async () => null, useCoverImage: () => null }));
+jest.mock("@/duel/screen", () => ({ DuelScreen: () => null }));
+jest.mock("@/story/draw", () => ({ drawStory: jest.fn() }));
+jest.mock("@/device/player", () => ({ player: { toggle: jest.fn() }, usePlayingTrackId: () => null, usePreviewStatus: () => "idle", releaseSound: jest.fn() }));
+jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn(), win: jest.fn() } }));
+const mockCopied = jest.fn().mockResolvedValue(true);
+jest.mock("expo-clipboard", () => ({ setStringAsync: (text: string) => mockCopied(text) }));
+const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() };
+jest.mock("expo-router", () => ({ useRouter: () => mockRouter, Redirect: () => null }));
+
+const ALICE = { user_id: 1, username: "Alice", code: "alice", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false };
+const song = (track_id: number, title: string) => ({ track_id, title, artist: "Someone", preview_url: null, cover_url: null });
+const finalist = (track_id: number, title: string) => ({ track: song(track_id, title), playlist_title: "OK Computer", is_new: false, rating: 800, matches_played: 0 });
+const FINAL = { rankings_needed: 0, progress: 0, is_over: false, is_decided: false, nb_new: 0, finalists: [finalist(1, "Airbag"), finalist(2, "Lucky")] } as unknown as FinalOf;
+const DIAMOND = { playlist_id: 7, title: "OK Computer", kind: "album", role: "owner", nb_tracks: 12, nb_rounds: 20, nb_comparisons: 120, nb_members: 0, placement_progress: 1, picture_med: null, picture_big: null, record_skin: null } as unknown as Playlist;
+
+let profile: Pick<Profile & { hidden: false }, "favourites" | "nb_comparisons">;
+beforeEach(() => {
+  session.set("a-token");
+  jest.clearAllMocks();
+  profile = { favourites: [song(1, "Airbag")] as never, nb_comparisons: 120 };
+  jest.spyOn(api, "me").mockResolvedValue(ALICE as never);
+  jest.spyOn(api, "playlists").mockResolvedValue([DIAMOND]);
+  jest.spyOn(api, "profile").mockImplementation(async () => ({ user: ALICE, hidden: false, relation: "self", member_since: "2026-01-01T00:00:00Z", ...profile }) as never);
+  jest.spyOn(api, "skins").mockResolvedValue([]);
+  jest.spyOn(api, "nextFinalDuel").mockImplementation(() => new Promise(() => undefined));
+  jest.spyOn(api, "final").mockResolvedValue(FINAL);
+});
+afterEach(() => queries.clear());
+
+test("my page has my favourites, my records and the way to share both", async () => {
+  await inApp(<Me />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "My number one: Airbag, Someone" })).toBeOnTheScreen());
+  expect(screen.getByText("My records")).toBeOnTheScreen();
+  expect(screen.queryByText("Your first record")).toBeNull();
+  await userEvent.press(screen.getByRole("menuitem", { name: "Make a story of my favourites" }));
+  expect(mockRouter.push).toHaveBeenCalledWith("/story");
+});
+
+test("a guest has something to keep only after a duel, and no page to share", async () => {
+  jest.spyOn(api, "me").mockResolvedValue({ ...ALICE, is_guest: true } as never);
+  jest.spyOn(api, "playlists").mockResolvedValue([]);
+  profile = { favourites: [], nb_comparisons: 0 };
+  await inApp(<Me />);
+  await waitFor(() => expect(screen.getByText("No duel yet")).toBeOnTheScreen());
+  expect(screen.getByText("Your first record")).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "Create an account to keep it all" })).toBeNull();
+  expect(screen.queryByLabelText("Share my page")).toBeNull();
+});
+
+test("a final says who plays before its first duel, and one left halfway goes on at once", async () => {
+  await inApp(<Final />);
+  await waitFor(() => expect(screen.getByLabelText("Airbag, from OK Computer")).toBeOnTheScreen());
+  await userEvent.press(screen.getByRole("button", { name: "Start" }));
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Start" })).toBeNull());
+});
+
+test("one image is chosen, and its link is copied before the menu of the phone opens", async () => {
+  const { useShowStory } = jest.requireActual<typeof import("@/story/show")>("@/story/show");
+  const story = (name: string, label: string) => ({ name, label, alt: `What ${label} says`, key: name, question: "", draw: async () => undefined }) as Story;
+  const Shows = () => {
+    useShowStory()([story("top", "Your top"), story("duel", "A duel")], "https://choosy.test/i/a-token");
+    return null;
+  };
+  await inApp(<Shows />);
+  jest.mocked(drawStory).mockImplementation(async ({ name }) => `file:///${name}.jpg`);
+  const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction", activityType: undefined });
+  await inApp(<StoryScreen />);
+  await userEvent.press(await screen.findByRole("tab", { name: "A duel" }));
+  await waitFor(() => expect(screen.getByLabelText("What A duel says")).toBeOnTheScreen());
+  await userEvent.press(screen.getByRole("button", { name: "Share the image" }));
+  expect(mockCopied).toHaveBeenCalledWith("https://choosy.test/i/a-token");
+  expect(share).toHaveBeenCalledWith({ url: "file:///duel.jpg" });
+});
