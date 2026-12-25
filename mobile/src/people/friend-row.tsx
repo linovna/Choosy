@@ -6,6 +6,7 @@ import { LittleButton } from "@/design/button";
 import { Face } from "@/design/face";
 import { Row } from "@/design/row";
 import { Words } from "@/design/words";
+import { ahead } from "@/device/ahead";
 import type { FriendLine } from "@/people/circle";
 
 /** A friend, what there is to say of them, and how much we agree. `isTight`: among all of them. */
@@ -33,6 +34,7 @@ export const FriendRow = memo(function FriendRow({ friend: { person, line, score
       state={score === null ? undefined : `${percent(score)} the same taste`}
       isTight={isTight}
       onPress={open}
+      onPressIn={toReveal ? undefined : () => ahead.person(person)}
     />
   );
 });

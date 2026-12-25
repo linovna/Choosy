@@ -4,6 +4,7 @@ import { Cover } from "@/design/cover";
 import { Face } from "@/design/face";
 import { Part } from "@/design/part";
 import { Row } from "@/design/row";
+import { ahead } from "@/device/ahead";
 
 /** Two people who answer at random agree at a half: below, the figure is no news. */
 const ALIKE = 0.6;
@@ -26,6 +27,7 @@ export function FromFriends({ lately, playlists }: { lately: FriendActivity[]; p
           title={`${friend.username} ranked ${news.title}`}
           detail={news.compatibility != null && news.compatibility >= ALIKE ? `${Math.round(news.compatibility * 100)}% alike on it` : (news.artist ?? undefined)}
           after={<Cover url={news.picture_med} size={48} />}
+          onPressIn={() => ahead.ranking(mine.playlist_id)}
           onPress={() => router.push({ pathname: "/ranking/[id]", params: { id: mine.playlist_id, with: friend.user_id } })}
         />
       ))}

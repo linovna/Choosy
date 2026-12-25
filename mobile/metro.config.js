@@ -22,4 +22,7 @@ config.server = {
   },
 };
 
+// A module runs when something first uses it, not when the app opens: the records, the map or the story are not paid by those who open Home.
+config.transformer.getTransformOptions = async () => ({ transform: { inlineRequires: true, experimentalImportSupport: true } });
+
 module.exports = config;

@@ -10,6 +10,7 @@ import { Part, Shelf } from "@/design/part";
 import { Row } from "@/design/row";
 import { colors } from "@/design/theme";
 import { Words } from "@/design/words";
+import { ahead } from "@/device/ahead";
 import { AskButton } from "@/people/ask";
 
 interface Meeting {
@@ -43,7 +44,7 @@ export function PersonRow({ person, detail }: { person: Person; detail?: string 
   return (
     <View style={styles.line}>
       <View style={styles.grows}>
-        <Row before={<Face person={person} size={54} />} title={person.username} detail={detail} onPress={() => router.push({ pathname: "/person/[code]", params: { code: person.code } })} />
+        <Row before={<Face person={person} size={54} />} title={person.username} detail={detail} onPressIn={() => ahead.person(person)} onPress={() => router.push({ pathname: "/person/[code]", params: { code: person.code } })} />
       </View>
       <View style={styles.ask}>
         <AskButton person={person} />
@@ -64,7 +65,7 @@ export function Meetings() {
       <Shelf gap={10}>
         {meetings.map(({ person, why }) => (
           <View key={person.user_id} style={styles.card}>
-            <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/person/[code]", params: { code: person.code } })} style={({ pressed }) => [styles.who, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" onPressIn={() => ahead.person(person)} onPress={() => router.push({ pathname: "/person/[code]", params: { code: person.code } })} style={({ pressed }) => [styles.who, pressed && styles.pressed]}>
               <Face person={person} size={FACE} />
               <Words kind="strong" numberOfLines={1} style={styles.name}>
                 {person.username}

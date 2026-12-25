@@ -231,6 +231,20 @@ export class DuelLine {
     void this.fill();
   };
 
+  /** The first duel, there before the screen that will show it. If it does not come, the screen asks again and says why. */
+  prepare = async () => {
+    if (this.isOpen || this.isAsking || this.duels.length > 0 || !this.tools.outbox.isEmpty) return;
+    this.isAsking = true;
+    try {
+      this.add(await this.source.next([]));
+    } catch {
+      // Nobody is waiting for it.
+    } finally {
+      this.isAsking = false;
+    }
+    void this.fill();
+  };
+
   tryAgain = () => {
     this.set({ error: null });
     this.tools.outbox.wake();

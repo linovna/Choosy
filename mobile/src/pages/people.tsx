@@ -12,6 +12,7 @@ import { Part } from "@/design/part";
 import { Row } from "@/design/row";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
+import { ahead } from "@/device/ahead";
 import { AskedRow } from "@/invite/asked";
 import { Eyes } from "@/mascot/eyes";
 import { Page } from "@/pages/page";
@@ -82,7 +83,7 @@ function Request({ person }: { person: Person }) {
   const { user_id, username, code } = person;
   return (
     <View style={styles.request}>
-      <Row before={<Face person={person} size={54} />} title={username} detail="Wants to be your friend" onPress={() => router.push({ pathname: "/person/[code]", params: { code } })} />
+      <Row before={<Face person={person} size={54} />} title={username} detail="Wants to be your friend" onPressIn={() => ahead.person(person)} onPress={() => router.push({ pathname: "/person/[code]", params: { code } })} />
       <View style={styles.answers}>
         <LittleButton title="Decline" label={`Decline ${username}`} kind="calm" isBusy={decline.isPending} style={styles.answer} onPress={() => decline.mutate(user_id, failed)} />
         <LittleButton title="Accept" label={`Accept ${username}`} isBusy={accept.isPending} style={styles.answer} onPress={() => accept.mutate(user_id, { ...failed, onSuccess: () => say(`${username} is your friend`) })} />

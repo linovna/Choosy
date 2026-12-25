@@ -1,25 +1,26 @@
 import "@/device/connect";
+import "@/device/outbox";
 import "@/device/reloads";
 import "@/device/sign-out";
 import "@/widget/keep";
 import { useIsSignedIn } from "@choosy/shared/queries";
 import { BricolageGrotesque_700Bold } from "@expo-google-fonts/bricolage-grotesque/700Bold";
-import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import { DarkTheme, Stack, ThemeProvider } from "expo-router";
 import { useNavigationState } from "expo-router/react-navigation";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, type ReactElement } from "react";
+import { useEffect, type ComponentProps, type ReactElement } from "react";
 import { Appearance, StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Messages } from "@/design/message";
 import { SHEET } from "@/design/sheet";
-import { colors } from "@/design/theme";
+import { colors, IS_FONT_BUILT_IN } from "@/design/theme";
 import { Update } from "@/design/update";
 import { Notices } from "@/device/notices";
-import { persistence, queries } from "@/device/queries";
+import { queries } from "@/device/queries";
 
 void SplashScreen.preventAutoHideAsync();
 // What the system draws, such as a sheet or a question, is dark too, whatever the phone is set to.
@@ -48,20 +49,29 @@ function Card({ route, options, children }: { route: { key: string }; options: {
   return isCard ? <SafeAreaInsetsContext.Provider value={{ ...insets, top: 16 }}>{children}</SafeAreaInsetsContext.Provider> : children;
 }
 
+/** The picture of the opening goes once the first screen is drawn, never before: nothing empty shows in between. */
+function Arrived() {
+  useEffect(() => SplashScreen.hide(), []);
+  return null;
+}
+const Arriving = ({ children, ...screen }: ComponentProps<typeof Card>) => (
+  <>
+    <Card {...screen}>{children}</Card>
+    <Arrived />
+  </>
+);
+
 export default function Layout() {
-  const [isReady, error] = useFonts({ BricolageGrotesque_700Bold });
+  const [isReady, error] = useFonts(IS_FONT_BUILT_IN ? {} : { BricolageGrotesque_700Bold });
   const isSignedIn = useIsSignedIn();
-  useEffect(() => {
-    if (isReady || error) SplashScreen.hide();
-  }, [isReady, error]);
   // Without its font, the app still works.
   if (!isReady && !error) return null;
   return (
     <GestureHandlerRootView style={styles.all}>
-      <PersistQueryClientProvider client={queries} persistOptions={persistence}>
+      <QueryClientProvider client={queries}>
         <ThemeProvider value={theme}>
           <StatusBar style="light" />
-          <Stack screenLayout={(screen) => <Card {...screen} />} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.page }, fullScreenGestureEnabled: true }}>
+          <Stack screenLayout={(screen) => <Arriving {...screen} />} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.page }, fullScreenGestureEnabled: true }}>
             <Stack.Protected guard={isSignedIn}>
               <Stack.Screen name="index" />
               <Stack.Screen name="duel/[id]" options={OVER} />
@@ -112,7 +122,7 @@ export default function Layout() {
           <Messages />
           <Update />
         </ThemeProvider>
-      </PersistQueryClientProvider>
+      </QueryClientProvider>
     </GestureHandlerRootView>
   );
 }

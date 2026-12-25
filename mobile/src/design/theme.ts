@@ -1,3 +1,4 @@
+import { isLoaded } from "expo-font";
 import type { RecordName } from "@choosy/shared/api";
 import { Easing } from "react-native-reanimated";
 
@@ -40,7 +41,10 @@ export const BAR = { height: 64, side: 14, bottom: 20 };
 /** What a page keeps free under its end, for the bar not to hide it. */
 export const UNDER_BAR = BAR.height + BAR.bottom + 28;
 
-export const TITLE_FONT = "BricolageGrotesque_700Bold";
+/** In our own build, the system has the font before the app starts, under the name written in its file (`app.json`). Expo Go has to load it. */
+const BUILT_IN = "BricolageGrotesque-Bold";
+export const IS_FONT_BUILT_IN = isLoaded(BUILT_IN);
+export const TITLE_FONT = IS_FONT_BUILT_IN ? BUILT_IN : "BricolageGrotesque_700Bold";
 
 /** Quick at first, then slow: everything that arrives. */
 export const soft = Easing.bezier(0.22, 1, 0.36, 1);

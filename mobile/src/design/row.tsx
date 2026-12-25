@@ -16,11 +16,13 @@ interface RowProps {
   /** In a long list. */
   isTight?: boolean;
   onPress?: () => void;
+  /** As soon as the finger is there: to ask for what comes next. */
+  onPressIn?: () => void;
   onLongPress?: () => void;
 }
 
 /** A line of a list: the whole of it answers. */
-export function Row({ before, title, detail, under, after, state, isTight = false, onPress, onLongPress }: RowProps) {
+export function Row({ before, title, detail, under, after, state, isTight = false, onPress, onPressIn, onLongPress }: RowProps) {
   const inside = (
     <>
       {before}
@@ -47,7 +49,7 @@ export function Row({ before, title, detail, under, after, state, isTight = fals
     );
   }
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={state && [title, detail, state].filter(Boolean).join(", ")} onPress={onPress} onLongPress={onLongPress} style={({ pressed }) => [styles.row, isTight && styles.tight, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={state && [title, detail, state].filter(Boolean).join(", ")} onPress={onPress} onPressIn={onPressIn} onLongPress={onLongPress} style={({ pressed }) => [styles.row, isTight && styles.tight, pressed && styles.pressed]}>
       {inside}
     </Pressable>
   );

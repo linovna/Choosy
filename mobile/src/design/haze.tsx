@@ -4,11 +4,14 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { pictureAt } from "@/device/site";
 import { colors } from "@/design/theme";
 
+/** Seen a moment ago, on the page that led here, it is there at once. */
+const COMES = { duration: 400, skipOnCacheHit: "all" } as const;
+
 /** The colours of a cover, behind everything: too blurred to be a picture, and dark enough to be read over. */
 export function Haze({ url, style }: { url: string | null | undefined; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[StyleSheet.absoluteFill, styles.all, style]} pointerEvents="none">
-      {url && <Image source={pictureAt(thumbnail(url) ?? url)} blurRadius={34} contentFit="cover" transition={400} style={styles.picture} accessible={false} />}
+      {url && <Image source={pictureAt(thumbnail(url) ?? url)} blurRadius={34} contentFit="cover" transition={COMES} style={styles.picture} accessible={false} />}
       <View style={[StyleSheet.absoluteFill, styles.dark]} />
     </View>
   );

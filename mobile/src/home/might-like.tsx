@@ -6,6 +6,7 @@ import { Cover } from "@/design/cover";
 import { Faces } from "@/design/face";
 import { Part, Shelf } from "@/design/part";
 import { Words } from "@/design/words";
+import { ahead } from "@/device/ahead";
 import { SHELF_COVER } from "@/home/mixes";
 
 /** Fewer would leave most of the line empty. */
@@ -22,6 +23,7 @@ export function MightLike({ picks }: { picks: Pick[] }) {
           <Pressable
             key={album_id}
             accessibilityRole="button"
+            onPressIn={() => ahead.to({ pathname: "/album/[id]", params: { id: album_id } })}
             onPress={() => router.push({ pathname: "/album/[id]", params: { id: album_id, title, artist, cover: picture_big ?? undefined } })}
             style={({ pressed }) => [styles.album, pressed && styles.pressed]}
           >

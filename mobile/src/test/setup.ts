@@ -4,6 +4,9 @@ require("react-native-gesture-handler/jestSetup");
 jest.mock("react-native-worklets", () => require("react-native-worklets/src/mock"));
 jest.mock("react-native-reanimated", () => require("react-native-reanimated/mock"));
 
+// Only the phone knows when it has nothing to do.
+globalThis.requestIdleCallback ??= ((then: () => void) => setTimeout(then, 0)) as never;
+
 // What a computer does not have: a keychain, a database, a player, a pager.
 jest.mock("expo-secure-store", () => ({ AFTER_FIRST_UNLOCK: 0, getItem: () => null, setItem: jest.fn(), deleteItemAsync: jest.fn(async () => undefined) }));
 jest.mock("expo-sqlite/kv-store", () => {
@@ -16,6 +19,17 @@ jest.mock("expo-sqlite/kv-store", () => {
     removeItem: async (key: string) => void kept.delete(key),
   };
   return { __esModule: true, default: store };
+});
+jest.mock("expo-sqlite", () => {
+  // The base of the answers, with SQLite itself.
+  const { DatabaseSync } = require("node:sqlite");
+  return {
+    openDatabaseSync: () => {
+      const db = new DatabaseSync(":memory:");
+      const runSync = (sql: string, ...values: never[]) => db.prepare(sql).run(...values);
+      return { execSync: (sql: string) => db.exec(sql), getFirstSync: (sql: string, ...values: never[]) => db.prepare(sql).get(...values) ?? null, runSync, runAsync: async (sql: string, ...values: never[]) => runSync(sql, ...values) };
+    },
+  };
 });
 jest.mock("react-native-pager-view", () => {
   const React = require("react");
@@ -57,3 +71,5 @@ jest.mock("expo-apple-authentication", () => ({
   },
 }));
 jest.mock("expo-crypto", () => ({ CryptoDigestAlgorithm: { SHA256: "SHA-256" }, randomUUID: () => "a question", digestStringAsync: async (_: string, text: string) => `hash of ${text}` }));
+// Skia only runs on a phone, and most screens lead to the duels, whose covers it draws.
+jest.mock("@/duel/covers", () => ({ coverImage: async () => null, useCoverImage: () => null }));

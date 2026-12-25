@@ -23,6 +23,7 @@ import { Pair } from "@/design/pair";
 import { Part, Pill, Shelf, Tile } from "@/design/part";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
+import { seenAs } from "@/device/ahead";
 import { feel } from "@/device/feel";
 import { player, useSound, usePreviewStatus } from "@/device/player";
 import { AskThem } from "@/people/ask-them";
@@ -53,17 +54,23 @@ export default function PersonPage() {
   const found = asked.data;
   const profile = found?.hidden === false ? found : undefined;
   const isMe = found?.user.user_id === me?.user_id;
-  const music = useTheirMusic(code, profile !== undefined);
+  // The name and the face that were just touched: the rest comes under them.
+  const user = found?.user ?? seenAs(code);
+  const { data: friends } = useQuery(friendsQuery);
+  // A friend shows me everything: no need to wait for their profile to ask for their music.
+  const isFriend = user !== undefined && friends !== undefined && relationIn(friends, user.user_id) === "friends";
+  const theirs = useTheirMusic(code, profile !== undefined || isFriend);
+  const music = profile && theirs;
   const buttons = useButtons(found?.user, profile);
   const scrolled = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler(({ contentOffset }) => scrolled.set(contentOffset.y));
   useSound();
-  if (!found) return <Over><Missing of={[asked]} /></Over>;
+  if (!user) return <Over><Missing of={[asked]} /></Over>;
 
-  const { user, relation } = found;
-  const isStranger = !isMe && relation !== "friends";
+  const relation = found?.relation;
+  const isStranger = found !== undefined && !isMe && relation !== "friends";
   const shared = profile?.mutual_friends.length ?? 0;
-  const about = found.hidden ? "Private profile" : relation === "received" ? "Wants to be your friend" : isStranger && shared > 0 ? `${plural(shared, "friend")} in common` : undefined;
+  const about = found?.hidden ? "Private profile" : relation === "received" ? "Wants to be your friend" : isStranger && shared > 0 ? `${plural(shared, "friend")} in common` : undefined;
   const size = Math.floor((width - 2 * SIDE - 2 * GAP) / 3);
   return (
     <Over title={user.username} scrolled={scrolled} titleLeaves={84} buttons={isMe ? [] : buttons}>
@@ -86,6 +93,7 @@ export default function PersonPage() {
                 {about && <Words quiet>{about}</Words>}
               </View>
             </View>
+            {!found && <Missing of={[asked]} />}
             {isStranger && !me?.is_guest && (
               <View style={styles.ask}>
                 <LargeAskButton person={user} />

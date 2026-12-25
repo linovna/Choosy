@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { Cover } from "@/design/cover";
 import { Part, Tile } from "@/design/part";
+import { ahead } from "@/device/ahead";
 import { Words } from "@/design/words";
 
 const COVER = 68;
@@ -16,7 +17,7 @@ export function Clearest({ track, playlist_id, playlist_title, ratings }: Cleare
   const last = Math.min(...others);
   return (
     <Part title="Your clearest favourite">
-      <Tile url={track.cover_url} onPress={() => router.push({ pathname: "/ranking/[id]", params: { id: playlist_id } })} style={styles.tile}>
+      <Tile url={track.cover_url} onPressIn={() => ahead.ranking(playlist_id)} onPress={() => router.push({ pathname: "/ranking/[id]", params: { id: playlist_id } })} style={styles.tile}>
         <Words kind="heading" style={styles.title}>
           {track.title}
         </Words>

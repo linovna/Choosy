@@ -36,7 +36,7 @@ The work is done step by step on the branch `mobile-app`. A step ends with somet
 | The five pages | a native pager (`react-native-pager-view`) and our own bar, in the glass of the system (`expo-glass-effect`) | the tab bar of iOS has no swipe from one page to the next, which Lino chose. Plain dark below iOS 26 or with "reduce transparency" |
 | Gestures, movements | Gesture Handler and Reanimated | they run beside the code of the app: a slow request never holds the finger |
 | Records, eyes, map, light of the covers | Skia | the drawings of the site are SVG and formulas, already written apart from the page |
-| Data | TanStack Query and the queries of `shared/`, kept on the phone in SQLite | the app opens on what it showed last time |
+| Data | TanStack Query and the queries of `shared/`, kept on the phone in SQLite, one line for each answer | the app opens on what it showed last time |
 | Session | `expo-secure-store` | the protected storage of the phone |
 | Sound | `expo-audio`, behind the same interface as the player of the site | another source can take its place, if Deezer asks for it |
 | Long lists, pictures | FlashList, `expo-image` | only what is on screen is drawn |

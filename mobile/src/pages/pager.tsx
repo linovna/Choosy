@@ -1,6 +1,6 @@
 import { useMe } from "@choosy/shared/queries";
 import { useIsFocused } from "expo-router";
-import { createContext, use, useCallback, useMemo, useRef, useState, type ComponentType } from "react";
+import { createContext, startTransition, use, useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type NamedExoticComponent } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import PagerView, { type PagerViewOnPageScrollEventData } from "react-native-pager-view";
 import Animated, { useAnimatedStyle, useEvent, useSharedValue, type SharedValue } from "react-native-reanimated";
@@ -18,7 +18,7 @@ export interface PageOf {
   name: string;
   /** Null: my face. */
   icon: IconName | null;
-  Page: ComponentType;
+  Page: ComponentType | NamedExoticComponent;
 }
 
 /** Goes to one of the pages from another one, by its name. */
@@ -39,6 +39,7 @@ export function Pager({ pages, first }: { pages: PageOf[]; /** The one to open o
   const pager = useRef<PagerView>(null);
   const [opening] = useState(() => Math.max(0, pages.findIndex(({ name }) => name === first)));
   const [current, setCurrent] = useState(opening);
+  const [drawn, draw] = useDrawn(pages.length, opening);
   // Between two pages while the finger moves: 1.5 is halfway from the second to the third.
   const place = useSharedValue(opening);
   const follow = useEvent<PagerViewOnPageScrollEventData>(
@@ -53,12 +54,13 @@ export function Pager({ pages, first }: { pages: PageOf[]; /** The one to open o
   const open = useCallback(
     (index: number) => {
       feel.touch();
+      draw(index);
       if (index === current) toTop[index]!.current?.();
       // Next to this one, it slides; further, the pages between would only pass by.
       else if (Math.abs(index - current) === 1) pager.current?.setPage(index);
       else pager.current?.setPageWithoutAnimation(index);
     },
-    [current, toTop],
+    [current, toTop, draw],
   );
 
   const openNamed = useCallback((name: string) => open(pages.findIndex((page) => page.name === name)), [open, pages]);
@@ -67,13 +69,14 @@ export function Pager({ pages, first }: { pages: PageOf[]; /** The one to open o
     <OpenPage value={openNamed}>
     <View style={styles.all}>
       <Sliding ref={pager} style={styles.all} initialPage={opening} offscreenPageLimit={pages.length} // Reanimated gives the event unwrapped: the types of the pager do not know it.
-        onPageScroll={follow as never} onPageSelected={({ nativeEvent }) => setCurrent(nativeEvent.position)}>
+        onPageScroll={follow as never} onPageSelected={({ nativeEvent }) => setCurrent(nativeEvent.position)}
+        onPageScrollStateChanged={({ nativeEvent }) => {
+          if (nativeEvent.pageScrollState === "dragging") [current - 1, current + 1].forEach(draw);
+        }}>
         {pages.map(({ name, Page }, i) => (
           <View key={name} collapsable={false} accessibilityElementsHidden={i !== current} importantForAccessibility={i === current ? "auto" : "no-hide-descendants"}>
             <PageScroll value={toTop[i]!}>
-              <IsCurrent value={i === current}>
-                <Page />
-              </IsCurrent>
+              <IsCurrent value={i === current}>{drawn.includes(i) && <Page />}</IsCurrent>
             </PageScroll>
           </View>
         ))}
@@ -82,6 +85,25 @@ export function Pager({ pages, first }: { pages: PageOf[]; /** The one to open o
     </View>
     </OpenPage>
   );
+}
+
+/** The first page has the phone for itself until its pictures are there, in ms. */
+const ALONE = 400;
+
+/**
+ * The pages that are drawn: the one it opens on, then the others one at a time while nothing else is asked. All at once, they would hold the
+ * first one back. A finger does not wait for its turn.
+ */
+function useDrawn(count: number, opening: number) {
+  const [drawn, setDrawn] = useState([opening]);
+  const draw = useCallback((index: number) => setDrawn((all) => (index < 0 || index >= count || all.includes(index) ? all : [...all, index])), [count]);
+  useEffect(() => {
+    const next = Array.from({ length: count }, (_, i) => i).find((i) => !drawn.includes(i));
+    if (next === undefined) return;
+    const timer = setTimeout(() => requestIdleCallback(() => startTransition(() => draw(next))), drawn.length === 1 ? ALONE : 0);
+    return () => clearTimeout(timer);
+  }, [count, drawn, draw]);
+  return [drawn, draw] as const;
 }
 
 interface PagesBarProps {

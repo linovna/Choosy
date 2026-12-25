@@ -1,6 +1,6 @@
 import type { RecordName } from "@choosy/shared/api";
 import { staged } from "@choosy/shared/trophies/moment";
-import { svgOf, trophyDrawing, type SkinName } from "@choosy/shared/trophies/skins";
+import { skinNamed, svgOf, trophyDrawing, type SkinName } from "@choosy/shared/trophies/skins";
 import { Skia, TileMode, vec, type SkCanvas, type SkImage } from "@shopify/react-native-skia";
 import { PixelRatio } from "react-native";
 import { colors } from "@/design/theme";
@@ -47,6 +47,8 @@ export function paintSvg(canvas: SkCanvas, svg: string, size: number) {
   if (drawing) canvas.drawSvg(drawing, size, size);
 }
 
+/** A skin that each ranking draws its own way would otherwise keep as many pictures as there are rankings. */
+const MOST = 200;
 const kept = new Map<string, SkImage>();
 
 export interface RecordOf {
@@ -59,7 +61,11 @@ export interface RecordOf {
 }
 
 /** A record as an image, drawn once for each size, whatever the number of places that show it. `size`: in points. */
-export function recordImage({ record, skin, ranking = 0, tint }: RecordOf, size: number): SkImage | null {
+export function recordImage(of: RecordOf, size: number): SkImage | null {
+  const { record, skin } = of;
+  // Most skins are the same for every ranking: three pictures then do for a whole list.
+  const { unique, tinted } = skinNamed(skin);
+  const [ranking, tint] = [unique ? (of.ranking ?? 0) : 0, tinted ? of.tint : undefined];
   const pixels = Math.ceil(size * PixelRatio.get());
   const key = [skin, record, ranking, tint, pixels].join();
   const known = kept.get(key);
@@ -73,6 +79,11 @@ export function recordImage({ record, skin, ranking = 0, tint }: RecordOf, size:
   // Out of the graphics card: an image that belongs to one surface cannot be shown in another.
   const image = surface.makeImageSnapshot().makeNonTextureImage();
   if (image) kept.set(key, image);
+  for (const [oldest, gone] of kept) {
+    if (kept.size <= MOST) break;
+    kept.delete(oldest);
+    addresses.delete(gone);
+  }
   return image;
 }
 

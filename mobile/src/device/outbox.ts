@@ -1,3 +1,4 @@
+import "@/device/connect";
 import { session } from "@choosy/shared/api";
 import { Outbox } from "@choosy/shared/outbox";
 import kept from "expo-sqlite/kv-store";

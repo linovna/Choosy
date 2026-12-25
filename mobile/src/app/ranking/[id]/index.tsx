@@ -1,9 +1,12 @@
+import type { Track } from "@choosy/shared/api";
 import { playlistsQuery, useAsks, usePlaylist } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
+import { useCallback, useEffect } from "react";
 import { Button } from "@/design/button";
 import { Foot } from "@/design/foot";
 import { Missing } from "@/design/missing";
+import { ahead } from "@/device/ahead";
 import { AskedLine, useAnswer } from "@/invite/asked";
 import { useAdd } from "@/music/bring";
 import { Over } from "@/pages/over";
@@ -11,6 +14,9 @@ import { useRankingChoices } from "@/ranking/choices";
 import { RankingHeader } from "@/ranking/header";
 import { RankingPage } from "@/ranking/page";
 import { keyOf, useVersions } from "@/ranking/versions";
+
+/** Once the page has arrived, in ms: making covers ready would hold it on its way. */
+const ARRIVED = 700;
 
 /** A ranking of mine, or that of someone else, which opens next to mine when I have one. `with`: someone who ranks it too. */
 export default function Ranking() {
@@ -36,11 +42,22 @@ export default function Ranking() {
   const ask = useAsks()?.received.find((a) => opened?.kind === "album" && a.deezer_id === opened.deezer_id);
   const reply = useAnswer(ask);
 
+  // Its duels are one touch away: the first one is there before it.
+  const nextDuels = mine && mine.nb_tracks > 1 && mine.nb_comparisons > 0 ? mine.playlist_id : undefined;
+  useEffect(() => {
+    if (nextDuels === undefined) return;
+    const timer = setTimeout(() => ahead.duel(nextDuels), ARRIVED);
+    return () => clearTimeout(timer);
+  }, [nextDuels]);
+
+  const id = mine?.playlist_id;
+  // The same from one drawing to the next: the lines are then drawn once.
+  const onMore = useCallback(({ track }: { track: Pick<Track, "track_id"> }) => router.push({ pathname: "/ranking/[id]/song", params: { id: id!, track: track.track_id } }), [router, id]);
+
   if (!opened) {
     return <Over><Missing of={[asked]} /></Over>;
   }
   const { kind, deezer_id, title } = opened;
-  const id = mine?.playlist_id;
   return (
     <RankingPage
       title={title}
@@ -55,7 +72,7 @@ export default function Ranking() {
       versions={versions}
       startsOn={theirs ? keyOf(theirs.owner.user_id) : params.with ? keyOf(Number(params.with)) : undefined}
       choices={choices}
-      onMore={id === undefined ? undefined : ({ track }) => router.push({ pathname: "/ranking/[id]/song", params: { id, track: track.track_id } })}
+      onMore={id === undefined ? undefined : onMore}
       onInvite={id === undefined ? undefined : () => router.push({ pathname: "/ranking/[id]/invite", params: { id } })}
       foot={
         reply ? (

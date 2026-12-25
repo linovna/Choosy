@@ -1,3 +1,4 @@
+import "@/device/no-extensions";
 import { connect } from "@choosy/shared/device";
 import Constants from "expo-constants";
 import kept from "expo-sqlite/kv-store";

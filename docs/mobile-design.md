@@ -56,6 +56,12 @@ A screen that looks like its web page, only narrower, has not been thought: star
 - **The network never holds the finger.** The app shows the result of an action, sends it behind, and says so only if it failed. On 2026-12-24, the site
   of `dev` took 1.4 to 4 seconds to save an answer, from far away: on a phone, that wait will be common.
 - Lists only draw what is on screen, pictures come at the size they are shown, and heavy calculations leave the thread that draws.
+- **A screen opens on what is known.** The answers of the server are kept on the phone one by one (`mobile/src/device/answers.ts`) and read before the first drawing: a new
+  request that a screen opens on goes in the list of `mobile/src/device/queries.ts`. What leads to a screen asks for it as the finger lands (`mobile/src/device/ahead.ts`),
+  and what a list knows, a name, a face, a cover, is on the next screen at once. A wheel is only for what this phone has never seen.
+- **Opening pays only for Home.** The other pages are drawn after it, one at a time, and a module runs when something first uses it. What must run at the start, such as
+  the answers left to send, is imported for that by `mobile/src/app/_layout.tsx`.
+- Drawing with Skia into a picture, decoding a cover and reading a large answer hold the thread of the app: after a transition or between two, never during one.
 - A version too old for the server says so, over everything, and opens the App Store.
 - The app stays usable when the connection drops, and cold in the hand: what moves stops when nobody looks at it.
 

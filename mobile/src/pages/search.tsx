@@ -21,6 +21,7 @@ import { Row } from "@/design/row";
 import { Seek } from "@/design/seek";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
+import { ahead } from "@/device/ahead";
 import { remember, useRecent, type Recent } from "@/device/recent";
 import { useAdd } from "@/music/bring";
 import { Entry, useEntryChoices } from "@/music/entry";
@@ -144,6 +145,7 @@ function AlbumFound({ album, nbPeople = 0 }: { album: Found; nbPeople?: number }
       before={<Cover url={album.picture_med} size={50} corner={4} />}
       title={album.title}
       detail={[album.artist, nbPeople > 0 && `ranked by ${plural(nbPeople, "person", "people")}`].filter(Boolean).join(", ")}
+      onPressIn={() => ahead.to({ pathname: "/album/[id]", params: { id: album.album_id } })}
       onPress={() => open(album)}
     />
   );
@@ -155,6 +157,7 @@ function Someone({ person }: { person: Person }) {
     <Row
       before={<Face person={person} size={50} />}
       title={person.username}
+      onPressIn={() => ahead.person(person)}
       onPress={() => {
         remember({ person });
         router.push({ pathname: "/person/[code]", params: { code: person.code } });

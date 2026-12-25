@@ -17,6 +17,7 @@
     },
     "plugins": [
       "expo-router",
+      ["expo-font", { "ios": { "fonts": ["../node_modules/@expo-google-fonts/bricolage-grotesque/700Bold/BricolageGrotesque_700Bold.ttf"] } }],
       "expo-secure-store",
       "expo-sqlite",
       "expo-audio",

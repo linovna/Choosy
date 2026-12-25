@@ -337,3 +337,39 @@ test("much better tells what changed since before both answers", async () => {
   await settle();
   expect(it.get().answers[0]!.change).toMatchObject({ rating_a_before: 800, rating_a_after: 840 });
 });
+
+test("the first duel may be asked before its screen, which then does not ask for it again", async () => {
+  const { it, next, tools } = setUp();
+  void it.prepare();
+  await settle();
+  expect(next).toHaveBeenCalledTimes(1);
+  expect(tools.prepareCover).toHaveBeenCalledTimes(2);
+  expect(names(it.get().duel)).toEqual([1, 2]);
+  void it.prepare();
+  await settle();
+  expect(next).toHaveBeenCalledTimes(1);
+  it.open();
+  expect(names(it.get().duel)).toEqual([1, 2]);
+  await settle();
+  expect(next).toHaveBeenCalledTimes(3);
+});
+
+test("opened while its first duel was being asked, it takes that one and goes on", async () => {
+  const { it, asked } = setUp();
+  void it.prepare();
+  it.open();
+  await settle();
+  expect(names(it.get().duel)).toEqual([1, 2]);
+  expect(asked).toEqual([[], ["1-2"], ["1-2", "3-4"]]);
+});
+
+test("a first duel that does not come ahead says nothing: its screen asks again", async () => {
+  const { it, next } = setUp();
+  next.mockRejectedValueOnce(new ApiError("No network", 0));
+  void it.prepare();
+  await settle();
+  expect(it.get().error).toBeNull();
+  it.open();
+  await settle();
+  expect(names(it.get().duel)).toEqual([1, 2]);
+});
