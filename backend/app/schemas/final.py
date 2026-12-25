@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field
 
-from app.schemas.matchups import MAX_WAITING, Result, TrackInMatchup, Waiting
+from app.schemas.matchups import MAX_WAITING, RankingMove, Result, TrackInMatchup, Waiting
 from app.schemas.tracks import TrackPublic
 
 
@@ -50,4 +50,5 @@ class SubmitFinalResultResponse(BaseModel):
     rating_a_after: float
     rating_b_after: float
     progress: float
+    move: RankingMove | None = Field(description="Null for a skipped duel")
     next: FinalMatchup | None = Field(description="Null when `GET /final/next` has to wait for fresh previews")

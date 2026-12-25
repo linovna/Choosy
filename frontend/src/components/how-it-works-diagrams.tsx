@@ -237,8 +237,8 @@ export function FavouritesFigure() {
 }
 
 export function TiesFigure() {
-  const [rounds, setRounds] = useState(6);
-  const { moments } = useMemo(() => simulate(7), []);
+  const [rounds, setRounds] = useState(2);
+  const { moments } = useMemo(() => simulate(1), []);
   const { fit } = moments[rounds]!;
   const songs = fit.ratings.map((rating, i) => ({ rating, doubt: fit.doubts[i]! })).toSorted((a, b) => b.rating - a.rating);
   const most = useMemo(
@@ -247,23 +247,25 @@ export function TiesFigure() {
   );
   const places = tiePlaces(songs);
   const at = (value: number) => ((value + most) / (2 * most)) * 100;
-  const groups = new Set(places).size;
+  const groups = [...new Set(places)].filter((place) => places.indexOf(place) !== places.lastIndexOf(place));
+  const nbTied = places.filter((place) => groups.includes(place)).length;
   return (
-    <Figure title="Ties melt away as you play" note="Each bar is the margin of a song. Songs that share a place have the same colour, and number.">
-      <div role="img" aria-label={`After ${rounds} duels per song, ${songs.length} songs share ${groups} places.`} className="text-xs text-muted-foreground tabular-nums">
+    <Figure title="Ties melt away as you play" note="Each bar is the margin of a song. Songs tied for now share a place, and a colour. The others are grey.">
+      <div role="img" aria-label={`After ${rounds} duels per song, ${nbTied} songs of ${songs.length} are tied with another.`} className="text-xs text-muted-foreground tabular-nums">
         <p className="mb-2">Place</p>
         {songs.map((song, i) => {
-          const odd = [...new Set(places)].indexOf(places[i]!) % 2;
+          const group = groups.indexOf(places[i]!);
+          const [bar, dot] = group < 0 ? ["bg-foreground/15", "bg-foreground/50"] : group % 2 ? ["bg-line-2/40", "bg-line-2"] : ["bg-line-1/40", "bg-line-1"];
           return (
             <div key={i} className="flex h-6 items-center gap-3">
               <span className="w-5 text-right font-semibold text-foreground">{places[i]! + 1}</span>
               <div className="relative h-full flex-1 border-b border-foreground/8">
                 <span
-                  className={cn("absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full transition-all duration-300", odd ? "bg-line-2/40" : "bg-line-1/40")}
+                  className={cn("absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full transition-all duration-300", bar)}
                   style={{ left: `${at(song.rating - 2 * song.doubt)}%`, right: `${100 - at(song.rating + 2 * song.doubt)}%` }}
                 />
                 <span
-                  className={cn("absolute top-1/2 size-3 -translate-1/2 rounded-full ring-2 ring-card transition-all duration-300", odd ? "bg-line-2" : "bg-line-1")}
+                  className={cn("absolute top-1/2 size-3 -translate-1/2 rounded-full ring-2 ring-card transition-all duration-300", dot)}
                   style={{ left: `${at(song.rating)}%` }}
                 />
               </div>

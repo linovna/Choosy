@@ -554,6 +554,25 @@ export interface AnswerSent {
   waiting?: string[];
 }
 
+/** A track in the ranking, before and after an answer. */
+export interface PlacedTrack {
+  track: Track;
+  rating_before: number;
+  elo_rating: number;
+  place_before: number;
+  /** From 1, as in the ranking. */
+  place: number;
+  matches_played: number;
+}
+
+/** What an answer changed in the ranking, as the ranking itself now shows it. */
+export interface RankingMove {
+  /** The preferred track; without one, the one that gained the most. */
+  track_id: number;
+  /** That track, those around its new place and the other one of the duel, best first. */
+  around: PlacedTrack[];
+}
+
 /** What an answer changed. */
 export interface Change {
   comparison_id: number;
@@ -562,6 +581,8 @@ export interface Change {
   rating_b_before: number;
   rating_a_after: number;
   rating_b_after: number;
+  /** Null for a skipped duel, or when the server could not tell. */
+  move: RankingMove | null;
 }
 
 export interface MatchupResult extends Change {

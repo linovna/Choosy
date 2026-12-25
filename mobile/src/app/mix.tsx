@@ -10,7 +10,7 @@ import { Icon } from "@/design/icon";
 import { Menu } from "@/design/menu";
 import { Words } from "@/design/words";
 import { EyesWon, useEyesWon } from "@/duel/eyes-won";
-import { Goal } from "@/duel/goal";
+import { Climb, climbOf, Goal } from "@/duel/goal";
 import { lineOf } from "@/duel/lines";
 import { MixOver } from "@/duel/mix-over";
 import { RecordWon } from "@/duel/record-won";
@@ -93,7 +93,10 @@ export default function Mix() {
         </Menu>
       }
       about={playlist && `From ${playlist.title}`}
-      under={() => <Goal words={`${count} of ${MIX_DUELS}`} done={Math.min(1, count / MIX_DUELS)} />}
+      under={(answer) => {
+        const climb = answer && climbOf(answer);
+        return climb ? <Climb key={answer.duel.id} {...climb} /> : <Goal words={`${count} of ${MIX_DUELS}`} done={Math.min(1, count / MIX_DUELS)} />;
+      }}
       hasArtists={playlist?.kind !== "album"}
       cover={playlist?.picture_med}
       over={over}

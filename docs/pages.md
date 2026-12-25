@@ -330,7 +330,7 @@ come in from both sides; the same way back.
 | Action | Mouse or touch | Keyboard |
 |---|---|---|
 | Prefer left or right | click or tap the cover, or swipe towards it from anywhere below the header | ← → or Q D |
-| Much better | the same cover twice, a longer swipe, or "Much better?" at the top until the next choice | the same key twice, or Shift with it |
+| Much better | the button under the cover, the same cover twice, or a longer swipe | the same key twice, or Shift with it |
 | Can't choose (draw) | button | ↓ or S |
 | Skip: one of them is unknown | quiet button under "Can't choose" | none |
 | Play the other preview | play buttons | ↑ or Z |
@@ -345,7 +345,7 @@ come in from both sides; the same way back.
   when none was heard.
 - Space held plays at twice the speed, at the same pitch, until it is released, even when the preview or the duel
   changes meanwhile. A paused preview starts again. The play button shows ×2.
-- The covers are what one looks at: they take all the height there is, and the buttons under them stay small and quiet.
+- The covers are what one looks at: they take all the height that the ranking at the bottom leaves, and the buttons under them stay small and quiet.
 - The titles are written large on the covers, with the artist under each of them; once for both when the cover and the artist
   are the same, as in an album.
 - Only what answers the question is around the pair. The keys are listed behind the keyboard button, at the top, and the sound
@@ -357,7 +357,8 @@ come in from both sides; the same way back.
   preview). Turning the autoplay off stops both. A paused preview stays paused.
 - What each answer means is in the [ranking rules](ranking-rules.md#answers). A swipe that goes far enough for "much better"
   says so on the cover before the finger is lifted. A skipped duel shows no rating: the next pair comes at once.
-- Ratings are hidden until the answer, so that they cannot influence it.
+- The ratings of the pair are not on its covers, so that they do not influence the choice. The ranking at the bottom hides nothing: a track of
+  the pair that has its place there is shown like the others.
 - The bar at the top leads to the next record; the one already earned is next to the title.
 - A record just earned takes the whole window, once the result has been seen: the cover turns over, and its other side is the record in
   the skin worn, large, with its motion. The rarer, the more pieces of metal fly. The next pair, or the end of the dose, waits behind it
@@ -368,15 +369,20 @@ come in from both sides; the same way back.
   shut, open on the person, and sparks fly. "Wear them" is the main button, then "Not now": nothing to share, they mean nothing outside the app. Once on each device.
 - One plays as fast as one knows: the next pair loads as soon as the choice is made, and appears once its covers are ready. The choice
   stays on its cover only for the time to see it (`RESULT_MS`).
-- Choosing comes first, how much comes after, and nobody waits for it: once the next pair is there, the last choice stays at the top, with
-  its small cover, its title, what its rating gained and "Much better?", until another choice is made. The same choice twice in a row says it too, even when
-  the next pair comes between the two. The new answer takes the place of the first one, which stays if that fails. The pair on screen
-  does not change, unless the final is then over.
+- **The ranking at the bottom** says what the last choice changed, under the next pair, until another choice: nobody waits for it, and whoever is curious
+  looks down. The duels go at the same pace for everyone. The preferred track slides from its old place to the new one, in the middle, among its
+  neighbours; both tracks of the duel show what their rating gained or lost, and how many places. When the other one is far away, it is still
+  shown at the edge, with its own number. After "Can't choose", the track in the middle is the one that gained the most.
+- These places and ratings are those of the ranking page at that moment, given by the server with the answer, never guessed by the page.
+  In the mix, the name of the ranking is above, since the next pair comes from another one; in the final, it is the order of the finalists.
+- "Much better" has a button in the middle of each cover's column: one click says it all. The same choice twice in a row says it too, even when the next
+  pair comes between the two. The new answer takes the place of the first one, which stays if that fails; what is shown then counts from before
+  both. The pair on screen does not change, unless the final is then over.
 - Before a pause, where nothing is played next, the choice stays on its cover about a second instead, time to say "much better".
 - A duel is otherwise answered once, even with repeated keys. If saving fails, the pair stays, with a message. A click
   that comes just too late for "much better" does not answer the next duel.
 - Undo brings the last pair back, to choose again, then the one before, up to the first duel of this visit. The button
-  is at the top, away from the pair, and shows only when there is something to undo. What it erases is in the
+  is at the top, away from the pair, and shows only when there is something to undo. It also clears the ranking at the bottom. What it erases is in the
   [ranking rules](ranking-rules.md#undo).
 - Back returns to the page the visitor came from.
 - Once the [dose](ranking-rules.md#dose) is done, or every 20 duels in a long playlist, the eyes of the mascot take the place of the pair, in silence, and look

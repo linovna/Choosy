@@ -32,9 +32,9 @@ Why these rules, what they give and what was rejected: the [ranking research](ra
 
 ### Tied for now
 
-Two tracks are tied when their gap is under their joint doubt (`TIED_WITHIN`): their order is still open, right five times out of
-six at most. They are **settled** when it is over twice that doubt: the order is then almost sure. In between, it is likely, and nothing
-is said.
+Ties are the exception. Two tracks are tied when their gap is under a twentieth of their joint doubt (`TIED_WITHIN`): the ratings are nearly the
+same, and their order is a toss-up. They are **settled** when it is over twice that doubt: the order is then almost sure. In between, it
+is more or less likely, and only the margin says so.
 
 The closest tracks are put together first, then the groups that they make, as long as all the tracks of a group are tied with
 each other. So a list is cut where its gaps are wide: a track is not grouped with a far one and apart from a close one.

@@ -1,4 +1,6 @@
-import type { RankedTrack, RecordName } from "@choosy/shared/api";
+import type { PlacedTrack, RecordName } from "@choosy/shared/api";
+import type { LineAnswer } from "@choosy/shared/duel-line";
+import { PODIUM_FROM } from "@choosy/shared/ranking";
 import { useEffect, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { Easing, FadeInDown, FadeOut, FadeOutUp, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
@@ -23,35 +25,37 @@ export function Goal({ words, record, done }: { words: ReactNode; record?: Recor
   );
 }
 
-export interface ClimbOf {
-  /** The three places around the winner, as they are now. */
-  rows: RankedTrack[];
-  /** The place of the first of them, from 0. */
-  first: number;
-  /** Where the winner is among them, and how many places it has just won. */
+interface ClimbOf {
+  rows: PlacedTrack[];
   winner: number;
+  /** How many places it has just won. */
   rose: number;
 }
 
 const ROW = 38;
 const MOVES = { duration: 620, easing: Easing.bezier(0.3, 1.3, 0.5, 1) } as const;
 
-/** Where the winner was and where it is now. Null when it is not in the ranking. */
-export function climbOf(before: RankedTrack[], after: RankedTrack[], trackId: number): ClimbOf | null {
-  const at = after.findIndex((row) => row.track.track_id === trackId);
-  const was = before.findIndex((row) => row.track.track_id === trackId);
-  if (at < 0 || was < 0 || after.length < 3) return null;
-  const first = Math.max(0, Math.min(after.length - 3, at - 1));
-  return { rows: after.slice(first, first + 3), first, winner: at - first, rose: Math.max(0, was - at) };
+/** The three places around the winner of an answer, itself among them. Null for an answer without a winner, or when the server said nothing. */
+export function climbOf({ verdict, change, after }: LineAnswer): ClimbOf | null {
+  const move = change?.move;
+  // Before the podium means something, the places jump at every duel.
+  if (!move || verdict === "D" || (after && after.placement_progress < PODIUM_FROM)) return null;
+  const { place, place_before } = move.around.find(({ track }) => track.track_id === move.track_id)!;
+  for (const first of [place - 1, place, place - 2]) {
+    const rows = move.around.filter((row) => row.place >= first && row.place < first + 3);
+    if (rows.length === 3) return { rows, winner: move.track_id, rose: Math.max(0, place_before - place) };
+  }
+  return null;
 }
 
 /** The winner takes its place among its neighbours. Only after the answer: it would weigh on the choice before. */
-export function Climb({ rows, first, winner, rose }: ClimbOf) {
+export function Climb({ rows, winner, rose }: ClimbOf) {
   const by = Math.min(3, rose);
+  const { track, place } = rows.find((row) => row.track.track_id === winner)!;
   return (
-    <Animated.View entering={FadeInDown.duration(300).easing(soft)} exiting={FadeOut.duration(200)} style={[styles.box, styles.climb]} accessible accessibilityLabel={`${rows[winner]!.track.title} is now number ${first + winner + 1}`}>
-      {rows.map(({ track }, i) => (
-        <Place key={track.track_id} place={first + i + 1} title={track.title} isUp={i === winner} from={i === winner ? by * ROW : by && i > winner ? -ROW : 0} />
+    <Animated.View entering={FadeInDown.duration(300).easing(soft)} exiting={FadeOut.duration(200)} style={[styles.box, styles.climb]} accessible accessibilityLabel={`${track.title} is now number ${place}`}>
+      {rows.map((row) => (
+        <Place key={row.track.track_id} place={row.place} title={row.track.title} isUp={row.place === place} from={row.place === place ? by * ROW : by && row.place > place ? -ROW : 0} />
       ))}
     </Animated.View>
   );

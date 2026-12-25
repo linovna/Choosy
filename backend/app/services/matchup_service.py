@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import random
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 
@@ -16,12 +16,14 @@ from app.models.comparison import Comparison
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
 from app.models.playlist_voice import PlaylistVoice
+from app.models.track import Track
 from app.services import activity_service, figures_service
 from app.services.access import accessible_to
 from app.services.deezer_service import DeezerService
 from app.services.demo_service import DemoDeezer
 from app.services.matchmaking_service import DuelSession, MatchmakingCandidate, MatchmakingService, PairKey, to_rest
 from app.services.mix_service import MixKind, MixService
+from app.services.move_service import Move, Standing, find_move
 from app.services.playlist_service import PlaylistService
 from app.services.preview_service import PreviewService, is_playable
 from app.services.rating_service import (
@@ -56,6 +58,13 @@ class NextDuel:
 
 
 @dataclass(frozen=True)
+class SavedDuel:
+    comparison: Comparison
+    # None for a skipped duel.
+    move: Move | None
+
+
+@dataclass(frozen=True)
 class AfterAnswer:
     """What the page shows once an answer is saved. Null: to be asked for with its own request."""
 
@@ -63,6 +72,8 @@ class AfterAnswer:
     placement_progress: float | None = None
     nb_rounds: int | None = None
     next_duel: NextDuel | None = None
+    # Those of the `Move` and of the next duel, by id.
+    moved_tracks: dict[int, Track] | None = None
 
 
 class MatchupService:
@@ -121,8 +132,9 @@ class MatchupService:
         playlist_id: int,
         candidates: list[MatchmakingCandidate],
         waiting: Sequence[PairKey] = (),
-    ) -> NextDuel:
-        """Only the two chosen tracks are loaded whole."""
+        also: Collection[int] = (),
+    ) -> tuple[NextDuel, dict[int, Track]]:
+        """Only the two chosen tracks are loaded whole, with those asked for in ``also``: one trip for all of them."""
         matches_played = Counter({c.track_id: c.matches_played for c in candidates})
         session, resting = self._current_session(
             db, user_id=user_id, playlist_id=playlist_id, matches_played=matches_played, waiting=waiting
@@ -147,11 +159,12 @@ class MatchupService:
         a_id, b_id = random.sample([c.track_id for c in pair], 2)
         chosen = db.scalars(
             select(PlaylistTrack)
-            .where(PlaylistTrack.playlist_id == playlist_id, PlaylistTrack.track_id.in_((a_id, b_id)))
+            .where(PlaylistTrack.playlist_id == playlist_id, PlaylistTrack.track_id.in_({a_id, b_id, *also}))
             .options(joinedload(PlaylistTrack.track))
         )
         pts = {pt.track_id: pt for pt in chosen}
-        return NextDuel(pts[a_id], pts[b_id], dose_done=session.pauses_before(a_id, b_id))
+        duel = NextDuel(pts[a_id], pts[b_id], dose_done=session.pauses_before(a_id, b_id))
+        return duel, {track_id: pt.track for track_id, pt in pts.items()}
 
     def get_next_matchup(
         self,
@@ -169,7 +182,9 @@ class MatchupService:
             # Never opened: its tracks come from the copy of the demo, unlike previews, which must be fresh.
             PlaylistService().load_tracks(db, playlist=playlist, deezer=DemoDeezer())
             candidates = self._candidates(db, playlist_id=playlist_id)
-        duel = self._choose_duel(db, user_id=user_id, playlist_id=playlist_id, candidates=candidates, waiting=waiting)
+        duel, _ = self._choose_duel(
+            db, user_id=user_id, playlist_id=playlist_id, candidates=candidates, waiting=waiting
+        )
         PreviewService().ensure_playable(
             db,
             source=(playlist.kind, playlist.deezer_id),
@@ -202,7 +217,7 @@ class MatchupService:
         return duel, mix.kinds
 
     def after_answer(
-        self, db: Session, *, user_id: int, playlist_id: int, waiting: Sequence[PairKey] = ()
+        self, db: Session, *, user_id: int, playlist_id: int, move: Move | None, waiting: Sequence[PairKey] = ()
     ) -> AfterAnswer:
         """
         For the request that just saved an answer. Never raises, since the answer counts whatever happens here, and
@@ -215,11 +230,12 @@ class MatchupService:
                 )
             ).one()
             candidates = self._candidates(db, playlist_id=playlist_id)
-            duel = self._choose_duel(
-                db, user_id=user_id, playlist_id=playlist_id, candidates=candidates, waiting=waiting
+            moved = [p.track_id for p in move.around] if move else []
+            duel, tracks = self._choose_duel(
+                db, user_id=user_id, playlist_id=playlist_id, candidates=candidates, waiting=waiting, also=moved
             )
             playable = is_playable(duel.track_a.track) and is_playable(duel.track_b.track)
-            return AfterAnswer(*figures, duel if playable else None)
+            return AfterAnswer(*figures, duel if playable else None, tracks)
         except Exception:
             logger.exception("No duel after an answer in playlist %s", playlist_id)
             return AfterAnswer()
@@ -236,16 +252,16 @@ class MatchupService:
         first_heard: str | None = None,
         replaces: int | None = None,
         key: str | None = None,
-    ) -> Comparison:
+    ) -> SavedDuel:
         """``replaces``: the last duel of this person, which this answer takes the place of, or nothing changes.
-        ``key``: made by the device for this answer. With one already saved, gives what was saved."""
+        ``key``: made by the device for this answer. With one already saved, gives what was saved, without its move."""
         if track_a_id == track_b_id:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Tracks must be distinct")
 
         playlist, pts = self._lock_tracks(db, user_id=user_id, playlist_id=playlist_id)
         # Read under the lock: the same answer sent twice at once waited.
         if key and (saved := self._saved(db, user_id=user_id, key=key)):
-            return saved
+            return SavedDuel(saved, None)
         pair = (track_a_id, track_b_id)
         # A track gone from Deezer while its duel was on screen keeps its rating: the answer still counts.
         if any(track_id not in pts or pts[track_id].hidden == "removed" for track_id in pair):
@@ -268,10 +284,16 @@ class MatchupService:
             voices[mine.voice_id] = mine
 
         before = after = [pts[track_id].elo_rating for track_id in pair]
+        move = None
         if result != SKIPPED:
-            after = self._learn(db, playlist, pts, voices, mine.voice_id, pair, result)
-        if erased:
             # What the person saw before the first answer: erasing a duel does not bring it back to the point.
+            seen = dict(zip(pair, (erased.rating_a_before, erased.rating_b_before), strict=True)) if erased else {}
+            standing = self._standing(pts, seen)
+            after = self._learn(db, playlist, pts, voices, mine.voice_id, pair, result)
+            # From the ratings as they are saved: at the end of a round, all of them were just computed again.
+            played = {track_id: pt.matches_played for track_id, pt in pts.items()}
+            move = find_move(standing, self._standing(pts), played, pair, ANSWERS[result])
+        if erased:
             before = [erased.rating_a_before, erased.rating_b_before]
         comparison = Comparison(
             playlist_id=playlist_id,
@@ -296,7 +318,13 @@ class MatchupService:
         # Out of the session, it keeps its values after the commit instead of being read again.
         db.expunge(comparison)
         db.commit()
-        return comparison
+        return SavedDuel(comparison, move)
+
+    @staticmethod
+    def _standing(pts: dict[int, PlaylistTrack], seen: dict[int, float] | None = None) -> Standing:
+        """The ranking, in `RANKING_ORDER`. ``seen``: ratings to take instead of those of today."""
+        ratings = {i: (seen or {}).get(i, pt.elo_rating) for i, pt in pts.items() if pt.hidden is None}
+        return sorted(ratings.items(), key=lambda row: (-row[1], pts[row[0]].position, row[0]))
 
     @staticmethod
     def _saved(db: Session, *, user_id: int, key: str) -> Comparison | None:

@@ -1,10 +1,10 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { session, type RankedTrack } from "@choosy/shared/api";
+import { session, type RankedTrack, type Verdict } from "@choosy/shared/api";
 import { player } from "@/lib/player";
 import { preferences } from "@/lib/preferences";
 import { SONGS } from "@/lib/sample-duels";
-import { contender, fakeApi, playlist, renderApp, track } from "@/test/render";
+import { contender, fakeApi, move, playlist, renderApp, track } from "@/test/render";
 
 const me = { user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false };
 const base = { "GET /users/me": () => me, "GET /auth/demo": () => ({ enabled: true }), "POST /auth/email-check": () => null };
@@ -16,6 +16,17 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("duel", () => {
+  /** The song on the left goes from the third place to the first. */
+  const moveAfter = ({ track_a_id, track_b_id, result }: { track_a_id: number; track_b_id: number; result: Verdict }) =>
+    result === "S"
+      ? null
+      : move(track_a_id, [
+          [track_a_id, 3, 1, 800, 832],
+          [91, 1, 2, 820, 820],
+          [92, 2, 3, 810, 810],
+          [track_b_id, 4, 4, 800, 768],
+        ]);
+
   function setup(undone: () => unknown = () => ({ ok: true })) {
     let round = 0;
     const calls = fakeApi({
@@ -25,13 +36,14 @@ describe("duel", () => {
         round++;
         return { playlist_id: 1, track_a: contender(round * 10 + 1), track_b: contender(round * 10 + 2) };
       },
-      "POST /matchups/result": () => ({
+      "POST /matchups/result": (body) => ({
         comparison_id: round,
         result: "A",
         rating_a_before: 800,
         rating_b_before: 800,
         rating_a_after: 832,
         rating_b_after: 768,
+        move: moveAfter(body as Parameters<typeof moveAfter>[0]),
       }),
       "DELETE /matchups/1": undone,
       "DELETE /matchups/2": undone,
@@ -43,12 +55,30 @@ describe("duel", () => {
     };
   }
 
-  test("clicking a song saves the choice, shows the ratings, then brings the next pair", async () => {
+  test("clicking a song saves the choice, brings the next pair, and shows what it changed in the ranking", async () => {
     const { answers } = setup();
     await userEvent.click(await screen.findByRole("button", { name: "Prefer Song 12 by Artist 12" }));
     expect(answers()).toEqual([{ playlist_id: 1, track_a_id: 11, track_b_id: 12, result: "B" }]);
-    expect(await screen.findByText("+32")).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: /Prefer Song 21/ }, { timeout: 3000 })).toBeInTheDocument();
+    // Still there, under the next pair, until another choice.
+    const ranking = screen.getByRole("region", { name: "Your ranking" });
+    const places = within(ranking).getAllByRole("listitem").map((place) => place.textContent);
+    expect(places).toEqual(["1Song 11832 +32▲ 2", "2Song 91820 ", "4Song 12768 −32"]);
+    expect(within(ranking).getByRole("status")).toHaveTextContent("Song 11: number 1, 832 points");
+    await userEvent.click(undoButton()!);
+    await pairOf(11);
+    expect(within(ranking).queryByRole("listitem")).not.toBeInTheDocument();
+  });
+
+  test.each([
+    ["Left one is much better", "A+"],
+    ["Right one is much better", "B+"],
+  ])("the button under a cover, %s, answers %s in one click", async (name, result) => {
+    const { answers } = setup();
+    await pairOf(11);
+    await userEvent.dblClick(screen.getByRole("button", { name }));
+    await pairOf(21);
+    expect(answers()).toMatchObject([{ result }]);
   });
 
   test("a record just earned takes the window, once, and the next pair waits behind it", async () => {
@@ -103,9 +133,7 @@ describe("duel", () => {
       way === "key" ? userEvent.keyboard("{ArrowRight}") : userEvent.click(screen.getByRole("button", { name }));
     await pairOf(11);
     await choose(/Prefer Song 12/);
-    expect(screen.getByText("Much better?")).toBeInTheDocument();
     await choose(/Song 12 is much better/);
-    expect(screen.queryByText("Much better?")).not.toBeInTheDocument();
     await pairOf(21);
     expect(answers()).toMatchObject([{ result: "B" }, { result: "B+", replaces: 1, track_b_id: 12 }]);
 
@@ -126,83 +154,6 @@ describe("duel", () => {
     await userEvent.keyboard("{ArrowLeft}{ArrowLeft}{ArrowLeft}");
     await pairOf(31);
     expect(answers().map((answer) => (answer as { result: string }).result)).toEqual(["A", "A", "A+"]);
-  });
-
-  test("the last choice can still be made much better while the next pair is on screen, which stays", async () => {
-    const { answers, undos } = setup();
-    await pairOf(11);
-    await answerThen(21);
-    await userEvent.click(screen.getByRole("button", { name: "Much better? Song 11" }));
-    expect(await screen.findByRole("button", { name: "Song 11: much better" })).toHaveAttribute("aria-disabled", "true");
-    expect(answers()).toMatchObject([{ result: "A" }, { result: "A+", replaces: 1, track_a_id: 11 }]);
-    await userEvent.click(screen.getByRole("button", { name: "Song 11: much better" }));
-    expect(answers()).toHaveLength(2);
-    await pairOf(21);
-
-    // Only the last choice.
-    await userEvent.keyboard("{ArrowRight}");
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Song 11: much better" })).not.toBeInTheDocument());
-    await screen.findByRole("button", { name: "Much better? Song 22" });
-    await userEvent.click(undoButton()!);
-    await pairOf(21);
-    await waitFor(() => expect(screen.queryByRole("button", { name: /^Much better/ })).not.toBeInTheDocument());
-    expect(undos()).toHaveLength(1);
-  });
-
-  test("an answer given while the last one is made stronger is sent after it", async () => {
-    let sent = 0;
-    let release = () => {};
-    const held = new Promise<void>((resolve) => (release = resolve));
-    const calls = fakeApi({
-      ...base,
-      "GET /playlists/1": () => playlist(),
-      "GET /matchups/next": () => ({ playlist_id: 1, track_a: contender(sent * 10 + 11), track_b: contender(sent * 10 + 12) }),
-      "POST /matchups/result": async () => {
-        const id = ++sent;
-        if (id === 2) await held;
-        return { comparison_id: id, result: "A", rating_a_before: 800, rating_b_before: 800, rating_a_after: 832, rating_b_after: 768 };
-      },
-      "DELETE /matchups/3": () => ({ ok: true }),
-      "DELETE /matchups/2": () => ({ ok: true }),
-    });
-    renderApp("/playlists/1/duel");
-    await pairOf(11);
-    await answerThen(21);
-    await userEvent.click(screen.getByRole("button", { name: "Much better? Song 11" }));
-    await userEvent.keyboard("{ArrowRight}");
-    const answers = () => calls.filter((c) => c.key === "POST /matchups/result").map((c) => c.body);
-    expect(answers()).toHaveLength(2);
-    await act(async () => release());
-    await waitFor(() => expect(answers()).toMatchObject([{ result: "A" }, { result: "A+", replaces: 1 }, { result: "B", track_a_id: 21 }]));
-
-    // Undo knows the answer that took the place of the first one.
-    await waitFor(() => expect(undoButton()).toHaveAttribute("aria-disabled", "false"));
-    await userEvent.keyboard("{Backspace}");
-    await pairOf(21);
-    await waitFor(() => expect(undoButton()).not.toHaveAttribute("aria-busy"));
-    await userEvent.keyboard("{Backspace}");
-    await pairOf(11);
-    expect(calls.map((c) => c.key).filter((key) => key.startsWith("DELETE"))).toEqual(["DELETE /matchups/3", "DELETE /matchups/2"]);
-  });
-
-  test("when \"much better\" is refused afterwards, it can be said again", async () => {
-    let sent = 0;
-    fakeApi({
-      ...base,
-      "GET /playlists/1": () => playlist(),
-      "GET /matchups/next": () => ({ playlist_id: 1, track_a: contender(sent * 10 + 11), track_b: contender(sent * 10 + 12) }),
-      "POST /matchups/result": () =>
-        sent++
-          ? Response.json({ detail: "No luck" }, { status: 500 })
-          : { comparison_id: 1, result: "A", rating_a_before: 800, rating_b_before: 800, rating_a_after: 832, rating_b_after: 768 },
-    });
-    renderApp("/playlists/1/duel");
-    await pairOf(11);
-    await answerThen(21);
-    await userEvent.click(screen.getByRole("button", { name: "Much better? Song 11" }));
-    expect(await screen.findByText("No luck")).toBeInTheDocument();
-    expect(await screen.findByRole("button", { name: "Much better? Song 11" })).toBeInTheDocument();
-    expect(undoButton()).toBeInTheDocument();
   });
 
   test("when \"much better\" cannot be saved, the first answer stays", async () => {

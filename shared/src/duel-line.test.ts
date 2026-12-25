@@ -28,7 +28,7 @@ function setUp(line: Matchup[] = Array.from({ length: 20 }, (_, i) => matchup(2 
   const undo = vi.spyOn(api, "undoResult").mockResolvedValue({ ok: true });
   const result = (comparison_id: number, verdict: MatchupResult["result"]): MatchupResult => ({
     comparison_id, result: verdict, rating_a_before: 800, rating_b_before: 800, rating_a_after: 840, rating_b_after: 760,
-    nb_comparisons: 11, placement_progress: 0.6, nb_rounds: 0, next: left.shift() ?? null,
+    nb_comparisons: 11, placement_progress: 0.6, nb_rounds: 0, move: null, next: left.shift() ?? null,
   });
 
   const client = new QueryClient();
@@ -81,7 +81,7 @@ test("a choice waits for nothing, and its answer tells which duels are on the de
   expect(saved).toHaveLength(1);
   expect(saved[0]).toMatchObject({ playlist_id: 7, track_a_id: 1, track_b_id: 2, result: "A", waiting: ["3-4", "5-6"] });
 
-  arrive({ comparison_id: 1, result: "A", rating_a_before: 800, rating_b_before: 800, rating_a_after: 840, rating_b_after: 760, nb_comparisons: 11, placement_progress: 0.6, nb_rounds: 0, next: null });
+  arrive({ comparison_id: 1, result: "A", rating_a_before: 800, rating_b_before: 800, rating_a_after: 840, rating_b_after: 760, nb_comparisons: 11, placement_progress: 0.6, nb_rounds: 0, move: null, next: null });
   await settle();
   expect(saved[1]).toMatchObject({ track_a_id: 3, result: "B", waiting: ["5-6"] });
   expect(saved[0]!.key).not.toBe(saved[1]!.key);

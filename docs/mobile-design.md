@@ -160,7 +160,7 @@ swipe during that time goes on at once.
 
 Left to test on a real phone: the distances of the swipe, and whether the movement stays smooth.
 
-Above them, how far the next record is: a sentence and a short bar, both centred, with nothing at the end of the bar that would pull it to one side. After an answer, the three places around the winner take
+Above them, how far the next record is: a sentence and a short bar, both centred, with nothing at the end of the bar that would pull it to one side. After an answer, in a ranking as in a mix, the three places around the winner take
 their place, and it climbs there: Lino loves this short animation, it stays. No record under the duel: Lino tried it with and without.
 
 **The wall of Search.** Covers edge to edge, some twice as large, and never cut. Those I have begun to rank have a ring over their bottom right corner for the progress and, in it, the last record in its skin, on a dark

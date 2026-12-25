@@ -59,7 +59,7 @@ function DuelOf({ id }: { id: number }) {
         </Words>
       }
       about={duel && playlist && rows && stakesOf(playlist, rows, [duel.track_a.track.track_id, duel.track_b.track.track_id])}
-      under={(answer) => playlist && <Under playlist={playlist} rows={rows} answer={answer} />}
+      under={(answer) => playlist && <Under playlist={playlist} answer={answer} />}
       hasArtists={playlist?.kind !== "album"}
       cover={playlist?.picture_med}
       over={over}
@@ -75,16 +75,10 @@ function stakesOf(playlist: Playlist, rows: RankedTrack[], pair: number[]) {
   return areAmong(2) ? "First place at stake" : areAmong(first) ? "Two of your favourites" : null;
 }
 
-function Under({ playlist, rows, answer }: { playlist: Playlist; rows: RankedTrack[] | undefined; answer: LineAnswer | null }) {
-  // The ranking as it was before the answer, to see from where its winner comes.
-  const [before, setBefore] = useState<{ duel: number; rows: RankedTrack[] } | null>(null);
-  if (answer && rows && before?.duel !== answer.duel.id) setBefore({ duel: answer.duel.id, rows });
+function Under({ playlist, answer }: { playlist: Playlist; answer: LineAnswer | null }) {
   const { record, next, progress } = recordOf(playlist);
-  if (answer?.change && before && rows && playlist.placement_progress >= PODIUM_FROM) {
-    const side = answer.verdict.startsWith("A") ? answer.duel.track_a : answer.verdict.startsWith("B") ? answer.duel.track_b : null;
-    const climb = side && climbOf(before.rows, rows, side.track.track_id);
-    if (climb) return <Climb key={answer.duel.id} {...climb} />;
-  }
+  const climb = answer && climbOf(answer);
+  if (climb) return <Climb key={answer.duel.id} {...climb} />;
   return (
     <Goal
       record={record}

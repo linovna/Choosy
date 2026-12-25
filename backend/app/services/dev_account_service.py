@@ -305,7 +305,7 @@ class DevAccountService:
             taste = {track_id: _taste(TEST_ACCOUNTS[name], track_id) for track_id in track_ids}
             for number, (a_id, b_id) in enumerate(_pairs(track_ids, source.rounds, order)):
                 day, rank = divmod(2 * number, len(track_ids))
-                comparison = MatchupService().submit_result(
+                saved = MatchupService().submit_result(
                     db,
                     user_id=user_id,
                     playlist_id=playlist_id,
@@ -313,7 +313,7 @@ class DevAccountService:
                     track_b_id=b_id,
                     result=_answer(taste[a_id] - taste[b_id], order),
                 )
-                played.append((comparison.comparison_id, first_duel + timedelta(days=day, seconds=5 * rank)))
+                played.append((saved.comparison.comparison_id, first_duel + timedelta(days=day, seconds=5 * rank)))
         for comparison_id, moment in played:
             comparison = db.get(Comparison, comparison_id)
             comparison.created_at = moment

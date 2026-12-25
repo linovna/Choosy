@@ -18,7 +18,7 @@ import "@/pages/how-it-works-layout";
 import "@/pages/how-it-works-maths";
 import "@/pages/how-it-works-tastes";
 import { createRoutes } from "@/app-routes";
-import type { Contender, Playlist, Track } from "@choosy/shared/api";
+import type { Contender, Playlist, RankingMove, Track } from "@choosy/shared/api";
 import { createQueryClient } from "@choosy/shared/queries";
 
 export function track(id: number, over: Partial<Track> = {}): Track {
@@ -38,6 +38,12 @@ export const contender = (id: number): Contender => ({
   track: track(id),
   elo_rating: 800,
   matches_played: 0,
+});
+
+/** A change in a ranking, from [song, place before, place, rating before, rating]. */
+export const move = (track_id: number, rows: [number, number, number, number, number][]): RankingMove => ({
+  track_id,
+  around: rows.map(([id, place_before, place, rating_before, elo_rating]) => ({ track: track(id), place_before, place, rating_before, elo_rating, matches_played: 5 })),
 });
 
 export const playlist = (over: Partial<Playlist> = {}): Playlist => ({

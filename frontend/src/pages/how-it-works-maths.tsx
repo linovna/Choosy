@@ -320,15 +320,16 @@ export function HowItWorksMathsPage() {
             short album, after 5 duels per song, about one in twenty is wrong when you like the songs almost equally.
           </P>
           <P>
-            Not being sure is not a tie. Just under that limit, the first song is really above the other about 98 times out of 100. So two songs are only tied
-            for now within half of it, once the doubt on their gap, where the order is right up to five times out of six:
+            Not being sure is not a tie. Just under that limit, the first song is really above the other about 98 times out of 100. Songs are only tied for
+            now when their order is a toss-up, right 52 times out of 100 at best. Their gap is then under a twentieth of its own doubt:
           </P>
-          <Formula t={tex`|r_i - r_j| \le \sqrt{\sigma_i^2 + \sigma_j^2}`} />
+          <Formula t={tex`|r_i - r_j| \le ${RULES.TIED_WITHIN}\,\sqrt{\sigma_i^2 + \sigma_j^2}`} />
           <TiesFigure />
           <P>
             Being tied is not transitive: A can be tied with B, and B with C, while A is above C. Linking neighbours would tie the whole list
             together. So the closest songs are put together first, then the groups that they make, as long as <em>all</em> the songs of a group are tied
-            with each other. The list is then cut where its gaps are wide.
+            with each other. Everything is tied before the first duels, and hardly anything after a few. A list of a hundred songs takes longer: its
+            ratings are closer together.
           </P>
           <Aside title="What the margin does not say">
             It is not a guarantee. With clear-cut tastes, the spread is underestimated at first, and the margins with it: in our simulations they
