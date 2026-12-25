@@ -140,7 +140,7 @@ Rewriting the slowest part of it in Rust, to learn that language, is my wish; Cl
 
 The mobile app (December 2026, in progress) is my idea. Claude Code proposed the technologies and drew the screens, which I had reworked until they suited me, and writes the code.
 
-The admin pages (December 2026) are my idea; Claude Code proposed the figures they show and wrote them.
+The admin pages (December 2026) are my idea; Claude Code proposed the figures they show, except the countries and the devices, which I asked for, and wrote them.
 
 The name Choosy, its mascot, the two eyes of the logo, and the description of the mascot's character (December 2026)
 come from proposals drawn and written by Claude Code, among which I chose. The app was called Music Rankings
