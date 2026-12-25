@@ -808,19 +808,23 @@ async function request<T>(method: string, path: string, body?: unknown, token = 
 }
 
 type Token = { access_token: string };
+/** `guest_came_along`: whether what a guest did is in the account now. Null when there was no guest. */
+export type SignedIn = Token & { guest_came_along?: boolean | null };
+/** Someone signs in: the session of the guest they were goes along, for what they did to follow. Not as the session of the request, which a wrong password would end. */
+const signIn = <Body extends object>(path: string, body: Body) => request<SignedIn>("POST", path, { ...body, guest: session.get() ?? undefined }, null);
 
 export const api = {
   /** Refuses an address that is not valid, or that already has an account. */
   checkEmail: (email: string) => request<null>("POST", "/auth/email-check", { email }),
   register: (body: { email: string; password: string }) =>
     request<Token>("POST", "/auth/register", body),
-  login: (body: { email: string; password: string }) => request<Token>("POST", "/auth/login", body),
+  login: (body: { email: string; password: string }) => signIn("/auth/login", body),
   demoStatus: () => request<{ enabled: boolean; test_accounts?: string[] }>("GET", "/auth/demo"),
   startDemo: () => request<Token>("POST", "/auth/demo"),
   /** For the mobile app: with nothing to rank yet, and kept as long as they come back. */
   startAsGuest: () => request<Token>("POST", "/auth/guest"),
   /** In test mode only. */
-  testLogin: (username: string) => request<Token>("POST", "/auth/test-login", { username }),
+  testLogin: (username: string) => signIn("/auth/test-login", { username }),
   convertGuest: (body: { email: string; password: string }) =>
     request<Token>("POST", "/auth/convert", body),
   me: () => request<User>("GET", "/users/me"),

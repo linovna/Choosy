@@ -22,6 +22,10 @@ export function emailError(error: Error | null): string | null {
   return null;
 }
 
+/** Said to a guest who signs in, then only if it failed. */
+export const COMES_ALONG = "What you ranked here comes with you.";
+export const LEFT_BEHIND = "You are signed in, but what you ranked before could not be added";
+
 /** Creates an account, or makes one of what a guest did. Gives its token. */
 export const createAccount = async ({ email, password }: Credentials, isGuest: boolean) =>
   (await (isGuest ? api.convertGuest : api.register)({ email: email.trim(), password })).access_token;

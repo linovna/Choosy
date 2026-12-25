@@ -237,3 +237,19 @@ test("a duel seen on the home screen comes first, without a pause, until it is a
   expect(names(it.get().duel)).toEqual([1, 2]);
   it.close();
 });
+
+test("one can wait for the last answers to be saved, but not for ever", async () => {
+  vi.useFakeTimers();
+  const box = new Outbox({ read: () => null, write: () => undefined });
+  await box.emptied();
+  const submit = vi.spyOn(api, "submitResult").mockRejectedValue(new ApiError("Down", 503));
+  box.add({ to: { playlist_id: 7 }, track_a_id: 1, track_b_id: 2, result: "A" });
+  const first = box.emptied(500);
+  await vi.advanceTimersByTimeAsync(500);
+  await first;
+  expect(box.isEmpty).toBe(false);
+  submit.mockResolvedValue({ comparison_id: 1 } as MatchupResult);
+  await box.emptied(500);
+  expect(box.isEmpty).toBe(true);
+  vi.useRealTimers();
+});

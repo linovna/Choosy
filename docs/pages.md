@@ -96,6 +96,7 @@ like joining someone: the eyes stand on its top edge and keep company ([how](bra
 - Before the account exists, only the cross (or Escape) leaves: no button suggests giving up, and a click beside the window
   does nothing. Once it exists, "Later" skips the name: the account then has one made
   of two words of music, like "Velvet Encore" (`backend/app/core/usernames.py`). It is not suggested in the field.
+- An address that already has an account offers to sign in, in the same window: what the guest ranked [comes along](social-rules.md#guests), and Home opens.
 - What was typed is kept when the window closes.
 - The end greets the person by their name; they stay on the page where they were.
 

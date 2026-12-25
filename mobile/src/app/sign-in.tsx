@@ -1,15 +1,16 @@
-import { emailError, isStatus } from "@choosy/shared/account";
-import { api } from "@choosy/shared/api";
+import { COMES_ALONG, emailError, isStatus, LEFT_BEHIND } from "@choosy/shared/account";
+import { api, type SignedIn } from "@choosy/shared/api";
 import { demoQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import { StyleSheet, View, type TextInputInstance } from "react-native";
-import { ask } from "@/design/ask";
 import { Button } from "@/design/button";
 import { Field } from "@/design/field";
+import { say } from "@/design/message";
 import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
+import { outbox } from "@/device/outbox";
 import { enter } from "@/device/sign-out";
 import { goHome } from "@/pages/go-home";
 import { Over } from "@/pages/over";
@@ -26,19 +27,21 @@ export default function SignIn() {
   const [password, setPassword] = useState("");
   const second = useRef<TextInputInstance>(null);
   const opening = useMutation({
-    mutationFn: (open: () => Promise<{ access_token: string }>) => open(),
-    onSuccess: ({ access_token }) => {
+    mutationFn: async (open: () => Promise<SignedIn>) => {
+      // The last answers of the guest go along with the others.
+      await outbox.emptied();
+      return open();
+    },
+    onSuccess: ({ access_token, guest_came_along }) => {
       enter(access_token);
+      if (guest_came_along === false) say(LEFT_BEHIND);
       goHome(router);
       if (invite) router.push({ pathname: "/i/[token]", params: { token: invite } });
     },
   });
   const { error } = opening;
-  const open = (how: () => Promise<{ access_token: string }>) => {
-    if (!me?.is_guest || !playlists?.some((p) => p.nb_comparisons > 0)) return opening.mutate(how);
-    ask({ title: "Leave what you ranked?", detail: "You ranked without an account. It is not added to the one you sign in to, and will be lost.", yes: "Sign in" }, () => opening.mutate(how));
-  };
-  const submit = () => open(() => api.login({ email: email.trim(), password }));
+  const comesAlong = me?.is_guest && playlists?.some((p) => p.nb_comparisons > 0);
+  const submit = () => opening.mutate(() => api.login({ email: email.trim(), password }));
   const edit = (change: (text: string) => void) => (text: string) => {
     if (error) opening.reset();
     change(text);
@@ -75,6 +78,7 @@ export default function SignIn() {
           onSubmitEditing={() => isReady && submit()}
           error={isStatus(error, 401) ? "Wrong email or password." : isStatus(error, 422) ? undefined : error?.message}
         />
+        {comesAlong && <Words quiet>{COMES_ALONG}</Words>}
         <Button title="Sign in" isBusy={opening.isPending} isOff={!isReady} onPress={submit} />
         <Button title="Create an account" kind="plain" onPress={() => router.replace("/account")} />
       </View>
@@ -84,7 +88,7 @@ export default function SignIn() {
             This server is in test mode
           </Words>
           {demo.test_accounts.map((name) => (
-            <Button key={name} title={name} kind="calm" onPress={() => open(() => api.testLogin(name))} />
+            <Button key={name} title={name} kind="calm" onPress={() => opening.mutate(() => api.testLogin(name))} />
           ))}
         </View>
       )}

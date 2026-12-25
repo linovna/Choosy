@@ -2,8 +2,8 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { useQueryClient } from "@tanstack/react-query";
 import { XIcon } from "lucide-react";
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { SignUpSteps, STEPS, type Step } from "@/components/account-form";
-import type { Credentials } from "@choosy/shared/account";
+import { SignInForm, SignUpSteps, STEPS, type Step } from "@/components/account-form";
+import { COMES_ALONG, type Credentials } from "@choosy/shared/account";
 import { BigMascot, type MascotHandle } from "@/components/mascot";
 import { Button } from "@/components/ui/button";
 import { DialogBackdrop } from "@/components/ui/dialog";
@@ -18,10 +18,12 @@ interface CreateAccountDialogProps {
   onOpenChange: (open: boolean) => void;
   /** The account exists and is signed in, even if its name comes later. */
   onCreated?: () => unknown;
+  /** They had an account already, and what the guest did is there now: the rankings on screen may have joined others. */
+  onSignedIn?: () => void;
 }
 
-/** Turns the guest signed in into a real account, with its playlists and rankings, in the company of the eyes. */
-export function CreateAccountDialog({ open, onOpenChange, onCreated }: CreateAccountDialogProps) {
+/** Turns the guest signed in into a real account, with its playlists and rankings, in the company of the eyes. Signs in instead when the address already has one. */
+export function CreateAccountDialog({ open, onOpenChange, onCreated, onSignedIn }: CreateAccountDialogProps) {
   // Kept here: closing the window by accident must not erase what was typed.
   const [draft, setDraft] = useState<Credentials>({ email: "", password: "" });
   return (
@@ -30,7 +32,7 @@ export function CreateAccountDialog({ open, onOpenChange, onCreated }: CreateAcc
         <DialogBackdrop />
         {/* High on a phone: the keyboard takes the bottom. Held by its top: the eyes must not move with the height of the content. */}
         <DialogPrimitive.Popup className="fixed inset-x-4 top-4 z-50 mx-auto flex max-h-[calc(100dvh-2rem)] max-w-sm flex-col duration-200 ease-out-soft outline-none data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-6 sm:top-[max(1rem,calc(50dvh-15.5rem))]">
-          <Conversation draft={draft} onDraftChange={setDraft} onClose={() => onOpenChange(false)} onCreated={onCreated} />
+          <Conversation draft={draft} onDraftChange={setDraft} onClose={() => onOpenChange(false)} onCreated={onCreated} onSignedIn={onSignedIn} />
         </DialogPrimitive.Popup>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
@@ -42,35 +44,64 @@ const WORDS: Record<Step, { title: string; text: string; leave?: string }> = {
   password: { title: "Now, a password", text: "Go ahead, nobody's looking.", leave: "Back" },
   name: { title: "And you are?", text: "Your friends will find you by this name.", leave: "Later" },
 };
+const WELCOME_BACK = { title: "Welcome back", text: COMES_ALONG };
 
 interface ConversationProps {
   draft: Credentials;
   onDraftChange: (draft: Credentials) => void;
   onClose: () => void;
   onCreated?: () => unknown;
+  onSignedIn?: () => void;
 }
 
-function Conversation({ draft, onDraftChange, onClose, onCreated }: ConversationProps) {
+function Conversation({ draft, onDraftChange, onClose, onCreated, onSignedIn }: ConversationProps) {
   const client = useQueryClient();
   const eyes = useRef<MascotHandle>(null);
   const [step, setStep] = useState<Step>("email");
   const [name, setName] = useState<string | null>(null);
+  const [isKnown, setKnown] = useState(false);
   const { onStep, onType, onRefused, onDone } = useCompany(eyes);
 
-  const words = name === null ? WORDS[step] : { title: "Nice to meet you,", text: "Your rankings are here to stay." };
+  const words = isKnown ? WELCOME_BACK : name === null ? WORDS[step] : { title: "Nice to meet you,", text: "Your rankings are here to stay." };
 
   return (
     <>
       <Perched eyes={eyes} />
       <div className="relative min-h-0 overflow-y-auto rounded-3xl bg-popover p-6 text-center shadow-2xl ring-1 ring-foreground/10 sm:px-8 sm:pt-8">
-        {name === null && <Progress step={step} />}
-        <div key={name ?? step} className="animate-in duration-300 ease-out-soft fade-in slide-in-from-bottom-2">
+        {name === null && !isKnown && <Progress step={step} />}
+        <div key={isKnown ? "known" : (name ?? step)} className="animate-in duration-300 ease-out-soft fade-in slide-in-from-bottom-2">
           <DialogPrimitive.Title className="line-clamp-3 text-3xl leading-tight wrap-break-word">
             {words.title} {name !== null && <span className="block text-primary-text">{name}</span>}
           </DialogPrimitive.Title>
           <DialogPrimitive.Description className="mt-2 text-muted-foreground">{words.text}</DialogPrimitive.Description>
         </div>
-        {name === null ? (
+        {isKnown ? (
+          <div className="mt-6 text-left">
+            <SignInForm
+              draft={draft}
+              onDraftChange={onDraftChange}
+              onLeave={() => {
+                setKnown(false);
+                onStep("email", "back");
+              }}
+              onDone={() => {
+                onClose();
+                onSignedIn?.();
+                void client.resetQueries();
+              }}
+              buttons={({ label, busy, back }) => (
+                <div className="mt-5 flex flex-col gap-2">
+                  <Button type="submit" size="lg" busy={busy}>
+                    {label}
+                  </Button>
+                  <Button variant="ghost" onClick={back ?? undefined} disabled={busy}>
+                    Back
+                  </Button>
+                </div>
+              )}
+            />
+          </div>
+        ) : name === null ? (
           <div className="mt-6 text-left">
             <SignUpSteps
               bare
@@ -87,6 +118,10 @@ function Conversation({ draft, onDraftChange, onClose, onCreated }: Conversation
               onStep={(to, moved) => {
                 setStep(to);
                 onStep(to, moved);
+              }}
+              onSignIn={() => {
+                setKnown(true);
+                onStep("password", "forward");
               }}
               onType={onType}
               onRefused={onRefused}

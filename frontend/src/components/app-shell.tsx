@@ -39,6 +39,7 @@ export function AppShell() {
   const { data: me } = useMe();
   const { data: playlists } = useQuery(playlistsQuery);
   const isLarge = useLargeScreen();
+  const navigate = useNavigate();
   // On the home page the mascot is at its liveliest; elsewhere it leaves room to the content.
   const { pathname } = useLocation();
   // Before the first album, bigger eyes have the page to themselves (`FirstAlbums`).
@@ -117,7 +118,7 @@ export function AppShell() {
 
       <ImportDialog key={openings} open={importing} onOpenChange={setImporting} />
       {/* Not only for a guest: the account exists before its last question. */}
-      <CreateAccountDialog open={signingUp} onOpenChange={setSigningUp} />
+      <CreateAccountDialog open={signingUp} onOpenChange={setSigningUp} onSignedIn={() => void navigate("/")} />
       <ScrollRestoration />
     </div>
   );

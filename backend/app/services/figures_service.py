@@ -116,7 +116,7 @@ def recount_albums(db: Session, album_ids: Collection[int | None]) -> None:
     )
 
 
-def lock_rankings_of(db: Session, user_id: int) -> None:
+def lock_rankings_of(db: Session, *user_ids: int) -> None:
     """Before a change to the account that changes who counts: see the order of the locks above."""
-    mine = select(Playlist.playlist_id).where(Playlist.user_id == user_id).order_by(Playlist.playlist_id)
-    db.execute(mine.with_for_update(key_share=True))
+    theirs = select(Playlist.playlist_id).where(Playlist.user_id.in_(user_ids)).order_by(Playlist.playlist_id)
+    db.execute(theirs.with_for_update(key_share=True))

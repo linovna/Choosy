@@ -5,6 +5,8 @@ import { inApp } from "@/test/in-app";
 import Account from "@/app/account";
 import AlbumByEveryone from "@/app/album/[id]";
 import ByHeart from "@/app/by-heart";
+import SignIn from "@/app/sign-in";
+import { outbox } from "@/device/outbox";
 import { queries } from "@/device/queries";
 import { Search } from "@/pages/search";
 import { FirstLine } from "@/first/first-line";
@@ -124,4 +126,24 @@ test("an account asks one thing at a time, and exists before the name", async ()
   await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
   expect(name).toHaveBeenCalledWith("Nova", "account");
   await act(async () => undefined);
+});
+
+test("a guest signs in with what they ranked, once their last answer is saved", async () => {
+  session.set("guest");
+  jest.spyOn(api, "me").mockResolvedValue({ is_guest: true, user_id: 1 } as never);
+  jest.spyOn(api, "playlists").mockResolvedValue([{ ...playlist(1), nb_comparisons: 3 }]);
+  jest.spyOn(api, "demoStatus").mockResolvedValue({ enabled: false });
+  let save!: () => void;
+  jest.spyOn(api, "submitResult").mockImplementation(() => new Promise((resolve) => (save = () => resolve({ comparison_id: 1 } as never))));
+  const login = jest.spyOn(api, "login").mockResolvedValue({ access_token: "account", guest_came_along: true });
+  outbox.add({ to: { playlist_id: 1 }, track_a_id: 1, track_b_id: 2, result: "A" });
+  await inApp(<SignIn />);
+  await waitFor(() => expect(screen.getByText("What you ranked here comes with you.")).toBeOnTheScreen());
+  await userEvent.type(screen.getByLabelText("Email"), "nova@example.com");
+  await userEvent.type(screen.getByLabelText("Password"), "long enough");
+  await userEvent.press(screen.getByRole("button", { name: "Sign in" }));
+  expect(login).not.toHaveBeenCalled();
+  await act(async () => save());
+  await waitFor(() => expect(session.get()).toBe("account"));
+  expect(mockRouter.dismissTo).toHaveBeenCalledWith("/");
 });

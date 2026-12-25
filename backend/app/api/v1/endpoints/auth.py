@@ -6,9 +6,10 @@ from app.core.dependencies import get_current_user, limit_by_visitor
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.schemas.auth import DemoStatus, EmailCheck, LoginRequest, RegisterRequest, TestSignInRequest, TokenResponse
-from app.services.auth_service import AuthService
+from app.services.auth_service import AuthService, token_of
 from app.services.demo_service import DemoDeezer, DemoService
 from app.services.dev_account_service import DevAccountService
+from app.services.guest_service import GuestService
 
 router = APIRouter()
 
@@ -37,8 +38,14 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> TokenRe
 
 @router.post("/login", response_model=TokenResponse, dependencies=[limit_sign_in])
 def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
-    token = AuthService().authenticate_and_issue_token(db, email=payload.email, password=payload.password)
-    return TokenResponse(access_token=token)
+    """With what they did before as a guest, if they were one: see `GuestService`."""
+    return _entered(db, AuthService().authenticate(db, email=payload.email, password=payload.password), payload.guest)
+
+
+def _entered(db: Session, user: AppUser, guest: str | None) -> TokenResponse:
+    # Before the guest comes along: whatever happens then, one is signed in.
+    user_id, token = user.user_id, token_of(user)
+    return TokenResponse(access_token=token, guest_came_along=GuestService().bring(db, token=guest, user_id=user_id))
 
 
 @router.get("/demo", response_model=DemoStatus)
@@ -66,8 +73,7 @@ def guest(db: Session = Depends(get_db)) -> TokenResponse:
 @router.post("/test-login", response_model=TokenResponse)
 def test_login(payload: TestSignInRequest, db: Session = Depends(get_db)) -> TokenResponse:
     """Sign in to a test account, without a password. In test mode only: 404 otherwise."""
-    token = DevAccountService().sign_in(db, username=payload.username, deezer=DemoDeezer())
-    return TokenResponse(access_token=token)
+    return _entered(db, DevAccountService().sign_in(db, username=payload.username, deezer=DemoDeezer()), payload.guest)
 
 
 @router.post("/convert", response_model=TokenResponse, dependencies=[limit_new_account])

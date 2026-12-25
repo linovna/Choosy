@@ -93,7 +93,7 @@ class AuthService:
             db.rollback()
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already in use") from exc
 
-    def authenticate_and_issue_token(self, db: Session, *, email: str, password: str) -> str:
+    def authenticate(self, db: Session, *, email: str, password: str) -> AppUser:
         user = db.scalar(select(AppUser).where(AppUser.email == email))
         if not user or not user.is_active:
             raise HTTPException(
@@ -112,5 +112,4 @@ class AuthService:
         # Signing in does not edit the account: keep the date of the last change.
         user.updated_at = AppUser.updated_at
         db.commit()
-
-        return token_of(user)
+        return user

@@ -21,7 +21,6 @@ from app.models.comparison import Comparison
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
 from app.services import activity_service, figures_service
-from app.services.auth_service import token_of
 from app.services.demo_service import DemoDeezer
 from app.services.final_service import FinalService
 from app.services.friend_service import FriendService
@@ -207,8 +206,8 @@ class DevAccountService:
     def names() -> list[str]:
         return list(WITH_BUTTON) if get_settings().test_mode else []
 
-    def sign_in(self, db: Session, *, username: str, deezer: DemoDeezer) -> str:
-        """Creates the missing accounts first, with their friends and duels. Returns a token."""
+    def sign_in(self, db: Session, *, username: str, deezer: DemoDeezer) -> AppUser:
+        """Creates the missing accounts first, with their friends and duels."""
         if username not in self.names():
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Test account not found")
         with _creating:
@@ -239,7 +238,7 @@ class DevAccountService:
                     delete_users(db, [ids[name] for name in missing if name in ids])
                     db.commit()
                     raise
-        return token_of(db.get(AppUser, ids[username]))
+        return db.get(AppUser, ids[username])
 
     @staticmethod
     def _create(db: Session, account: DevAccount, password_hash: str) -> int:

@@ -286,7 +286,7 @@ the site](pages.md#mix). It ends on what it moved: how far each ranking is from 
 **The first minute.** Before there is anything to put on a home page, the app shows a duel between two songs that everyone knows: no welcome, no explanation, no account. After a few, it asks which albums one knows by heart, to touch, not to type. The
 account is only offered when there is something to keep: on the first record, on Me, and in the settings. The first duels are only a taste: nothing keeps them, except the albums of the songs preferred, which come first on the wall.
 
-**Creating an account.** The email, the password, then the name, one at a time. The account exists once the password is given, so that closing the last question loses nothing. Signing in from a guest's phone says first that what the guest ranked will be lost.
+**Creating an account.** The email, the password, then the name, one at a time. The account exists once the password is given, so that closing the last question loses nothing. Signing in from a guest's phone says in one sentence that what the guest ranked [comes along](social-rules.md#guests).
 
 **The settings.** Name and email, password, who sees my page, the networks, the people blocked, signing out, and deleting the account, which asks for the password. The margin of the ratings is a setting of the site only: the app shows no rating.
 

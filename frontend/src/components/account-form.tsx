@@ -1,7 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
+import { toast } from "sonner";
 import { Field } from "@/components/ui/field";
-import { emailError, isStatus, PASSWORD_HINT, passwordProblem, type Credentials } from "@choosy/shared/account";
+import { emailError, isStatus, LEFT_BEHIND, PASSWORD_HINT, passwordProblem, type Credentials } from "@choosy/shared/account";
 import { api, MAX_NAME_LENGTH, session, type User } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 
@@ -168,10 +169,14 @@ export function SignUpSteps({ draft, onDraftChange, create, onDone, onLeave, onS
 }
 
 /** Both fields at once: password managers fill them together. */
-export function SignInForm({ draft, onDraftChange, onLeave, buttons }: FormProps & { onLeave: () => void }) {
+export function SignInForm({ draft, onDraftChange, onLeave, onDone, buttons }: FormProps & { onLeave: () => void; onDone?: () => unknown }) {
   const submit = useMutation({
     mutationFn: () => api.login({ ...draft, email: draft.email.trim() }),
-    onSuccess: (token) => session.set(token.access_token),
+    onSuccess: ({ access_token, guest_came_along }) => {
+      session.set(access_token);
+      if (guest_came_along === false) toast.error(LEFT_BEHIND);
+      return onDone?.();
+    },
   });
   const edit = (change: Partial<Credentials>) => {
     if (submit.error) submit.reset();

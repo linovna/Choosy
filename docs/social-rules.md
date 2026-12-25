@@ -211,3 +211,12 @@ A guest has no friends, shares nothing, sees no profile and has none. They only 
 sender would otherwise lose them at once. A guest of the mobile app is kept as long as they come back, and sixty days after: a phone is only theirs, and nobody
 expects an app to forget what they did. Once they create an account, they keep
 their rankings and become someone like the others.
+
+A guest who signs in to an account they already had brings it what they did, and disappears:
+
+- Music the account does not rank moves as it is. For music both rank, the duels join those of the account, which gives the
+  ranking, its name, its cover and who sees it. Only the duels of a track that this ranking never had are left out.
+- The final of the account stays; that of the guest follows if there was none. So do the skins earned.
+- The links they answered are answered by the account, except its own, those it had answered, and those of someone blocked since.
+- On the site, music given to every guest only follows once played.
+- Only the phone or browser of the guest can do it, once. If it fails, one is signed in all the same, and told.

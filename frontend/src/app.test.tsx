@@ -982,6 +982,39 @@ describe("session", () => {
     expect(calls.find((c) => c.key === "POST /auth/convert")?.body).toEqual({ email: "lea@example.com", password: "password123" });
   });
 
+  test("a guest whose address has an account signs in to it, and their session goes along", async () => {
+    let user = { ...me, username: "guest-1", email: "guest-1@guest.invalid", is_guest: true };
+    session.set("guest");
+    const answers = [
+      () => Response.json({ detail: "Invalid credentials" }, { status: 401 }),
+      () => {
+        user = me;
+        return { access_token: "mine", guest_came_along: true };
+      },
+    ];
+    const calls = fakeApi({
+      ...base,
+      "GET /users/me": () => user,
+      "GET /playlists": () => [playlist()],
+      "POST /auth/email-check": () => Response.json({ detail: "Email already in use" }, { status: 409 }),
+      "POST /auth/login": () => answers.shift()!(),
+    });
+    const router = renderApp("/settings");
+    await userEvent.click(await screen.findByRole("button", { name: "Create an account" }));
+    await userEvent.type(await screen.findByLabelText("Your email"), "lea@example.com{Enter}");
+    await userEvent.click(await screen.findByRole("button", { name: "Sign in" }));
+    expect(await screen.findByRole("dialog", { name: "Welcome back" })).toHaveTextContent("What you ranked here comes with you.");
+    await userEvent.type(screen.getByLabelText("Password"), "wrong{Enter}");
+    expect(await screen.findByText("Wrong email or password.")).toBeInTheDocument();
+    expect(session.get()).toBe("guest");
+    await userEvent.type(screen.getByLabelText("Password"), "{Enter}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(session.get()).toBe("mine");
+    expect(router.state.location.pathname).toBe("/");
+    expect(calls.findLast((c) => c.key === "POST /auth/login")?.body).toEqual({ email: "lea@example.com", password: "wrong", guest: "guest" });
+    expect((await screen.findAllByText("lea@example.com"))[0]).toBeInTheDocument();
+  });
+
   test("a guest who leaves before giving a name has an account all the same", async () => {
     let user = { ...me, username: "guest-1", email: "guest-1@guest.invalid", is_guest: true };
     fakeApi({

@@ -135,6 +135,25 @@ export class Outbox {
     void this.send();
   }
 
+  /** Once all the answers are saved, or after a while if they cannot be: what waits for them must not wait for ever. */
+  async emptied(patience = 5000) {
+    if (this.isEmpty) return;
+    await new Promise<void>((resolve) => {
+      const check = () => {
+        if (!this.isEmpty) return;
+        clearTimeout(timer);
+        leave();
+        resolve();
+      };
+      const leave = this.subscribe({ saved: check, undone: check, refused: check });
+      const timer = setTimeout(() => {
+        leave();
+        resolve();
+      }, patience);
+      this.wake();
+    });
+  }
+
   /** Someone else signs in: these are not their answers. */
   clear() {
     this.letters = [];
