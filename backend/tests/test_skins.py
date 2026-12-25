@@ -1,5 +1,7 @@
+from collections import Counter
 from dataclasses import fields
 from datetime import UTC, date, datetime, timedelta
+from itertools import pairwise
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -9,7 +11,7 @@ from test_api import API, guest, import_playlist, play
 from test_profiles import befriend, profile, rate
 
 from app.core.config import get_settings
-from app.core.skins import EYES, SKINS, UNBEATEN, UPSET, Feats, earned
+from app.core.skins import EYES, SKINS, UNBEATEN, UPSET, Dressed, Feats, earned, one_of_each
 from app.models import Album, AppUser, Comparison, Playlist, PlaylistTrack, UserSkin
 from app.services.skin_service import SkinService
 
@@ -306,3 +308,71 @@ def test_a_skin_taken_back_leaves_the_records(client, auth, session_factory, pla
     client.patch(f"{API}/playlists/{playlist_id}", json={"record_skin": "holo"}, headers=auth)
     assert client.delete(f"{API}/skins/all", headers=auth).status_code == 204
     assert client.get(f"{API}/playlists/{playlist_id}", headers=auth).json()["record_skin"] is None
+
+
+def dressed(playlist_id, given=None, own=None, has_record=True) -> Dressed:
+    return Dressed(playlist_id, own, given, has_record)
+
+
+def test_one_of_each_gives_different_skins():
+    found = ["classic", "neon", "heart", "gem", "crown"]
+    records = [dressed(i) for i in range(1, 13)]
+    given = [one_of_each(records, found)[r.playlist_id] for r in records]
+    assert set(given[:5]) == set(found), "each one once, before any comes back"
+    assert max(Counter(given).values()) == 3
+    assert all(a != b for a, b in pairwise(given)), "two neighbours differ"
+
+
+def test_one_of_each_never_changes_by_itself():
+    found = ["classic", "neon", "heart", "gem", "crown"]
+    records = [dressed(i) for i in range(1, 8)]
+    before = one_of_each(records, found)
+    again = [dressed(r.playlist_id, before[r.playlist_id]) for r in records]
+    assert one_of_each(again, found) == before
+    # In another order, with one more, and one gone: those that stay keep theirs.
+    after = one_of_each([dressed(99), *reversed(again[1:])], found)
+    assert {i: after[i] for i in range(2, 8)} == {i: before[i] for i in range(2, 8)}
+
+
+def test_a_skin_just_found_replaces_a_repeated_one():
+    records = [dressed(i, "classic" if i % 2 else "neon") for i in range(1, 7)]
+    after = one_of_each(records, ["classic", "neon", "heart"])
+    assert Counter(after.values()) == {"classic": 2, "neon": 2, "heart": 2}
+    # With as many skins as records, nothing is repeated: a new one waits.
+    assert one_of_each(records[:2], ["classic", "neon", "heart"]) == {1: "classic", 2: "neon"}
+
+
+def test_a_skin_of_its_own_counts_and_is_not_repeated():
+    given = one_of_each([dressed(1, own="neon"), dressed(2), dressed(3)], ["classic", "neon", "heart"])
+    assert {given[2], given[3]} == {"classic", "heart"}
+
+
+def test_a_record_comes_with_a_skin_that_no_other_has():
+    records = [dressed(1, "classic"), dressed(2, "neon")]
+    coming = [dressed(3, "classic", has_record=False), dressed(4, has_record=False)]
+    given = one_of_each([*records, *coming], ["classic", "neon", "heart", "gem"])
+    assert (given[1], given[2], {given[3], given[4]}) == ("classic", "neon", {"heart", "gem"})
+
+
+def test_wearing_one_of_each(client, auth, playlist_id, session_factory):
+    play_all(session_factory, playlist_id, 5)
+    skins(client, auth)
+    assert choose(client, auth, "mixed").json()["record_skin"] == "mixed"
+    mine = client.get(f"{API}/playlists/{playlist_id}", headers=auth).json()
+    assert mine["record_skin"] is None
+    assert mine["mixed_skin"] in records_owned(client, auth)
+    # Others see the same one.
+    seen = profile(client, sign_up(client, "max"), "lea")
+    assert seen["user"]["record_skin"] == "mixed"
+    assert [p["mixed_skin"] for p in seen["playlists"]] == [mine["mixed_skin"]]
+
+
+def test_a_ranking_has_its_skin_from_the_first_duel(client, auth, playlist_id):
+    assert client.get(f"{API}/playlists/{playlist_id}", headers=auth).json()["mixed_skin"] is None
+    play(client, auth, playlist_id)
+    assert client.get(f"{API}/playlists/{playlist_id}", headers=auth).json()["mixed_skin"] == "classic"
+
+
+def test_one_of_each_is_not_for_a_single_record(client, auth, playlist_id):
+    res = client.patch(f"{API}/playlists/{playlist_id}", json={"record_skin": "mixed"}, headers=auth)
+    assert res.status_code == 400

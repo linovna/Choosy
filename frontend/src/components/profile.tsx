@@ -102,7 +102,7 @@ export function ProfileHeader({ profile }: { profile: Profile | HiddenProfile })
               )}
             </div>
             {!profile.hidden && <p className="mt-1 text-muted-foreground max-sm:text-sm sm:mt-2">On Choosy since {formatMonth(profile.member_since)}</p>}
-            {!profile.hidden && <RecordShelf records={profile.records} toCollection={relation === "self"} className="mt-2 sm:mt-3" />}
+            {!profile.hidden && <RecordShelf records={profile.records} found={profile.skins} toCollection={relation === "self"} className="mt-2 sm:mt-3" />}
           </div>
           {!profile.hidden && (
             <div className={cn("col-span-2 flex gap-2 sm:mt-5 sm:gap-8", !compared && "xl:col-span-1 xl:mt-0 xl:gap-12")}>

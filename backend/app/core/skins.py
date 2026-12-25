@@ -3,13 +3,17 @@
 What they look like, by the same names: shared/src/trophies and shared/src/eyes.
 """
 
-from collections.abc import Callable
+import hashlib
+from collections import Counter
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 # The one everybody has, and the only one that is not earned.
 CLASSIC = "classic"
 # The same for the eyes, whose skins all start with this: both kinds share one table and one route.
 CLASSIC_EYES = "eyes"
+# Not a skin: worn instead of one, it gives each record its own. An app that does not know it yet shows the classic one.
+ONE_OF_EACH = "mixed"
 # An album that came out before this year is an old one.
 OLD = 1990
 # Wins that a track needs, without a loss, to be unbeaten.
@@ -145,3 +149,60 @@ def is_for_eyes(name: str) -> bool:
 
 def earned(feats: Feats) -> list[str]:
     return [name for name, skin in (SKINS | EYES).items() if skin.is_earned(feats)]
+
+
+@dataclass(frozen=True)
+class Dressed:
+    """A ranking, for `one_of_each`."""
+
+    playlist_id: int
+    # Chosen by its owner for this record alone.
+    own: str | None
+    # What this function gave it last time.
+    given: str | None
+    has_record: bool
+
+
+def one_of_each(rankings: Sequence[Dressed], found: Sequence[str]) -> dict[int, str]:
+    """A skin for each ranking, among those found, for whoever wears `ONE_OF_EACH`.
+
+    The records keep theirs. Only a skin that serves less than another by more than one, most often because it was just
+    found, takes the place of a repeated one. ``rankings``: as the profile shows them, so that two neighbours differ.
+    Those without a record yet, after the others, already have the skin they will come with: nobody sees it, and it may
+    still change.
+    """
+    worn: list[str | None] = [r.own or (r.given if r.has_record and r.given in found else None) for r in rankings]
+    served = Counter({name: 0 for name in found})
+    served.update(name for name in worn if name in served)
+
+    def liking(ranking: Dressed, name: str) -> str:
+        """Any order, but always the same: each ranking has its own."""
+        return hashlib.md5(f"{ranking.playlist_id}.{name}".encode(), usedforsecurity=False).hexdigest()
+
+    def alike(i: int, name: str) -> tuple[bool, bool]:
+        """Whether its neighbours wear it, then those in the row above or below, three to a row."""
+        near = [worn[j] if 0 <= j < len(worn) else None for j in (i - 1, i + 1, i - 3, i + 3, i - 2, i + 2)]
+        return name in near[:2], name in near[2:]
+
+    def least_served(i: int) -> str:
+        return min(found, key=lambda name: (served[name], *alike(i, name), liking(rankings[i], name)))
+
+    def fill(places: list[int]) -> None:
+        for i in places:
+            if worn[i] is None:
+                worn[i] = least_served(i)
+                served[worn[i]] += 1
+
+    records = [i for i, r in enumerate(rankings) if r.has_record]
+    fill(records)
+    while places := [i for i in records if not rankings[i].own and served[worn[i]] - min(served.values()) > 1]:
+        last = max(places, key=lambda i: (served[worn[i]], i))
+        served[worn[last]] -= 1
+        worn[last] = least_served(last)
+        served[worn[last]] += 1
+    fill([i for i, r in enumerate(rankings) if not r.has_record])
+    # One with its own skin has another ready, for when that choice is taken back.
+    return {
+        r.playlist_id: name if not r.own else r.given if r.given in found else least_served(i)
+        for i, (r, name) in enumerate(zip(rankings, worn, strict=True))
+    }

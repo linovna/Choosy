@@ -14,7 +14,9 @@ class UserSummary(BaseModel):
     username: str = Field(description="Others may have the same")
     avatar_url: str | None = Field(default=None, description="Their photo")
     avatar_design: str | None = Field(default=None, description="What draws their avatar when there is no photo")
-    record_skin: str | None = Field(default=None, description="What their records look like")
+    record_skin: str | None = Field(
+        default=None, description="What their records look like; `mixed`: one of each, see `mixed_skin`"
+    )
 
     model_config = {"from_attributes": True}
 

@@ -65,6 +65,8 @@ class Playlist(Base):
     is_hidden: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
     # The skin of its record, chosen by the owner among those they earned; without one, the skin they wear.
     record_skin: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # The one it has when its owner wears "One of each", kept so that it stays the same: `core.skins.one_of_each`.
+    mixed_skin: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.current_timestamp()
     )

@@ -3,12 +3,12 @@ import { CheckIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { ErrorState, Skeleton } from "@/components/feedback";
-import { EYES_GRID, EyesDetails, ShutEyes, SKIN_GRID, SkinDetails, Trio } from "@/components/skin-case";
+import { EYES_GRID, EyesDetails, MixedDetails, ShutEyes, SKIN_GRID, SkinDetails, Trio } from "@/components/skin-case";
 import { Button } from "@/components/ui/button";
 import { api, type Skin } from "@choosy/shared/api";
 import { areEyes } from "@choosy/shared/eyes/names";
 import { demoQuery } from "@choosy/shared/queries";
-import { isKnown } from "@choosy/shared/trophies/skins";
+import { isKnown, ONE_OF_EACH } from "@choosy/shared/trophies/skins";
 import { useWardrobe, useWorn, type SkinKind } from "@choosy/shared/wardrobe";
 
 /** The skins of the records. */
@@ -53,8 +53,12 @@ type WardrobeProps<Name extends string> = {
 
 /** The skins one has, to wear, and the others, to find. Never how many there are: nothing here is late. */
 function Wardrobe<Name extends string>({ kind, grid, label, isMine, details, hidden }: WardrobeProps<Name>) {
-  const { mine, toFind, fresh, error, refetch } = useWardrobe(kind);
+  const { mine, canMix, toFind, fresh, error, refetch } = useWardrobe(kind);
   const { worn, wear } = useWorn(kind, toast.error);
+  const choices = [
+    ...(canMix ? [{ name: ONE_OF_EACH, look: <MixedDetails found={mine!.map((skin) => skin.name)} /> }] : []),
+    ...(mine ?? []).flatMap(({ name, how }) => (isMine(name) ? [{ name, look: details(name, how ?? null) }] : [])),
+  ];
   const named = (skins: Skin[]) => skins.filter((skin): skin is Skin & { name: Name } => isMine(skin.name));
 
   if (error && !mine) return <ErrorState error={error} onRetry={() => void refetch()} />;
@@ -73,7 +77,7 @@ function Wardrobe<Name extends string>({ kind, grid, label, isMine, details, hid
         <TestUnlock all={toFind.length > 0} />
       </div>
       <div role="radiogroup" aria-label={label} className={grid}>
-        {named(mine).map(({ name, how }) => (
+        {choices.map(({ name, look }) => (
           <button
             key={name}
             type="button"
@@ -86,7 +90,7 @@ function Wardrobe<Name extends string>({ kind, grid, label, isMine, details, hid
             {fresh?.includes(name) && (
               <span className="absolute -top-2 left-3 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">New</span>
             )}
-            {details(name, how)}
+            {look}
           </button>
         ))}
       </div>

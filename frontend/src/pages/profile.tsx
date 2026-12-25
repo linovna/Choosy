@@ -15,7 +15,7 @@ import { compact, compareNames, normalize } from "@choosy/shared/format";
 import { codeIn, profilePath } from "@choosy/shared/profile-path";
 import { comparisonQuery, profilePlaylistsQuery, profileQuery, skinsQuery } from "@choosy/shared/queries";
 import { areEyes } from "@choosy/shared/eyes/names";
-import { isKnown, skinOf } from "@choosy/shared/trophies/skins";
+import { isKnown, wornOf } from "@choosy/shared/trophies/skins";
 import { WornSkin } from "@/lib/worn-skin";
 
 export function ProfilePage() {
@@ -116,7 +116,7 @@ export function ProfileCollection() {
   const { data: feats } = useQuery(skinsQuery);
   const found = ["classic", ...skins].filter(isKnown);
   const eyes = skins.filter(areEyes);
-  const worn = skinOf(user.record_skin);
+  const worn = wornOf(user.record_skin);
   const howOf = (name: string) => feats?.find((skin) => skin.name === name)?.how;
   const failed = [albums, playlists].find((list) => list.error && !list.data);
   const hasRecords = Object.values(records).some((n) => n > 0);

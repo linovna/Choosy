@@ -158,6 +158,9 @@ Records can change their look, and so can the eyes of the app. Each skin of the 
 - Shared rankings count for each person who ranks them.
 - The skin worn dresses all one's records. One record can wear another skin found, for everyone who sees it, until the choice is taken
   back; on a shared ranking, the person who made it chooses.
+- "One of each", worn instead of a skin, gives each record a different one among those found, for everyone who sees them. Each skin serves
+  once before any comes back, and two neighbours on a profile differ. A record keeps its own for good: only a skin just found takes the
+  place of a repeated one. One with a skin chosen for it keeps that one. It takes two skins to mix.
 - The first skins come within the first album, so that everybody has a choice early. The last ones take months.
 - The [eyes](brand/mascot.md#skins) have skins too, in the same file: few, and dear. They take hundreds of duels at least, and each asks for
   something different, so that no one way of playing gives them all.

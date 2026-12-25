@@ -9,6 +9,9 @@ import { plural } from "@choosy/shared/format";
 import { isNearlyThere } from "@choosy/shared/next-up";
 import { countRecords, duelsLeft, recordOf } from "@choosy/shared/ranking";
 
+/** The skins of my records when I wear one of each. */
+const mixedAmong = (playlists: Playlist[]) => [...new Set(playlists.filter((p) => recordOf(p).record).flatMap((p) => p.record_skin ?? p.mixed_skin ?? []))];
+
 /** The rankings under way, each with what its next record takes: those that are nearly there say so. */
 export function KeepRanking({ started, playlists }: { started: Playlist[]; playlists: Playlist[] }) {
   return (
@@ -16,7 +19,7 @@ export function KeepRanking({ started, playlists }: { started: Playlist[]; playl
       title="Keep ranking"
       action={
         <div className="mr-2 max-sm:hidden">
-          <RecordShelf records={countRecords(playlists)} toCollection />
+          <RecordShelf records={countRecords(playlists)} found={mixedAmong(playlists)} toCollection />
         </div>
       }
     >

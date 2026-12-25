@@ -43,6 +43,7 @@ class PlaylistPublic(BaseModel):
     role: Role = Field(default="owner", description="What the current user is in this playlist; a viewer only looks")
     is_hidden: bool = Field(description="Left out of the profile of its owner")
     record_skin: str | None = Field(default=None, description="Of its record, for all; null: the one its owner wears")
+    mixed_skin: str | None = Field(default=None, description="Of its record, when its owner wears `mixed`: one of each")
     nb_members: int = Field(default=0, description="People who rank it with the owner; 0 for a personal playlist")
     synced_at: datetime = Field(description="Last time the tracks were taken from Deezer")
     nb_comparisons: int = 0

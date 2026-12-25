@@ -1,6 +1,6 @@
 import type { ProfilePlaylist } from "@choosy/shared/api";
 import { recordOf } from "@choosy/shared/ranking";
-import { skinOf } from "@choosy/shared/trophies/skins";
+import { dressOf } from "@choosy/shared/trophies/skins";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useRoom } from "@/design/room";
 import { Cover } from "@/design/cover";
@@ -11,7 +11,7 @@ import { Record } from "@/records/record";
 
 const GAP = 10;
 
-export type Ranked = Pick<ProfilePlaylist, "playlist_id" | "title" | "picture_med" | "picture_big" | "record_skin" | "nb_rounds" | "record_progress" | "nb_comparisons">;
+export type Ranked = Pick<ProfilePlaylist, "playlist_id" | "title" | "picture_med" | "picture_big" | "record_skin" | "mixed_skin" | "nb_rounds" | "record_progress" | "nb_comparisons">;
 
 const RAREST_FIRST = ["diamond", "platinum", "gold"];
 const rankOf = (ranked: Ranked) => RAREST_FIRST.indexOf(recordOf(ranked).record ?? "");
@@ -27,13 +27,13 @@ export function Wall({ all, skin, onOpen }: { all: Ranked[]; skin: string | null
     <View style={styles.wall}>
       {all.map((ranked) => {
         const { record } = recordOf(ranked);
-        const { playlist_id: id, title, picture_med, picture_big, record_skin } = ranked;
+        const { playlist_id: id, title, picture_med, picture_big } = ranked;
         return (
           record && (
             <Pressable key={id} accessibilityRole="button" accessibilityLabel={`${title}, ${record}`} onPress={() => onOpen(ranked)} style={({ pressed }) => [{ width: size }, pressed && styles.pressed]}>
               <Cover url={picture_big ?? picture_med} size={size} corner={6} />
               <View style={[styles.record, { marginTop: 24 - size * 0.62 }]}>
-                <Record record={record} skin={skinOf(record_skin ?? skin)} ranking={id} size={size * 0.62} />
+                <Record record={record} skin={dressOf(ranked, skin)} ranking={id} size={size * 0.62} />
               </View>
               <Words numberOfLines={1} maxFontSizeMultiplier={1.2} style={styles.title}>
                 {title}

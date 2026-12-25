@@ -1,6 +1,6 @@
 import type { Playlist, RecordName } from "@choosy/shared/api";
 import { inviteLinkQuery, tracksQuery, useMe } from "@choosy/shared/queries";
-import { skinOf } from "@choosy/shared/trophies/skins";
+import { dressOf } from "@choosy/shared/trophies/skins";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
@@ -30,7 +30,8 @@ export function RecordWon({ playlist, record, onKeepGoing }: { playlist: Playlis
   // A guest sends no link.
   const { data: link } = useQuery({ ...inviteLinkQuery(id, true), enabled: me?.is_guest === false });
   const cover = playlist.picture_big ?? playlist.picture_med;
-  const won = { record, skin: playlist.record_skin ?? me?.record_skin ?? null, ranking: id, title: playlist.title, cover };
+  const skin = dressOf(playlist, me?.record_skin);
+  const won = { record, skin, ranking: id, title: playlist.title, cover };
   // Drawn while the record turns: the share menu opens at once. Without it, the link is still sent.
   const { data: picture } = useQuery({ queryKey: ["challenge", won], queryFn: () => drawChallenge(won), enabled: me?.is_guest === false, staleTime: Infinity, retry: false });
   const isStill = useReducedMotion();
@@ -62,7 +63,7 @@ export function RecordWon({ playlist, record, onKeepGoing }: { playlist: Playlis
     >
       <View style={styles.record}>
         <Animated.View style={back}>
-          <RecordInHand record={record} skin={skinOf(playlist.record_skin ?? me?.record_skin)} ranking={id} size={SIZE} />
+          <RecordInHand record={record} skin={skin} ranking={id} size={SIZE} />
         </Animated.View>
         <Animated.View style={[StyleSheet.absoluteFill, front]} pointerEvents="none">
           <Cover url={cover} size={SIZE} corner={8} />

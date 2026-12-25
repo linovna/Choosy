@@ -2,7 +2,7 @@
  * The skins of the records: each one draws gold, platinum and diamond its own way. How each is earned is the business of
  * the server (`backend/app/core/skins.py`), which knows them by the names used here.
  */
-import type { RecordName } from "../api";
+import type { Playlist, RecordName } from "../api";
 import * as arcana from "./arcana";
 import * as charms from "./charms";
 import { grain, RAMPS, type Draw, type Ramp } from "./draw";
@@ -102,6 +102,20 @@ export const skinNamed = (name: SkinName): Skin => SKINS[name];
 export const isKnown = (name: string): name is SkinName => Object.hasOwn(SKINS, name);
 /** The one chosen; the first one for someone who never chose, or if this version of the app does not know it. */
 export const skinOf = (name: string | null | undefined): SkinName => (name && isKnown(name) ? name : "classic");
+
+/** Worn instead of a skin, it gives each record its own, which the server chose (`one_of_each` in `backend/app/core/skins.py`). */
+export const ONE_OF_EACH = "mixed";
+export type Worn = SkinName | typeof ONE_OF_EACH;
+export const wornOf = (name: string | null | undefined): Worn => (name === ONE_OF_EACH ? name : skinOf(name));
+export const titleOfWorn = (worn: Worn) => (worn === ONE_OF_EACH ? "One of each" : SKINS[worn].title);
+export type Dressed = Partial<Pick<Playlist, "record_skin" | "mixed_skin">>;
+/** What a record looks like: the skin chosen for it alone, or else what its owner wears. */
+export const dressOf = ({ record_skin, mixed_skin }: Dressed, worn: string | null | undefined): SkinName => skinOf(record_skin ?? (worn === ONE_OF_EACH ? mixed_skin : worn));
+/** Some of the skins found, all different if there are enough, to show what "One of each" gives: the last ones first, which are the hardest to find. */
+export function someOf(found: readonly string[], count: number): SkinName[] {
+  const known = found.filter(isKnown).reverse();
+  return Array.from({ length: count }, (_, i) => known[i % known.length] ?? "classic");
+}
 
 const TIERS = { gold: 0, platinum: 1, diamond: 2 } as const;
 const drawn = new Map<string, string>();

@@ -7,7 +7,7 @@ import { Tab, Tabs } from "@/components/ui/tabs";
 import { areEyes } from "@choosy/shared/eyes/names";
 import { skinsQuery, useMe } from "@choosy/shared/queries";
 import { RECORD_NAMES } from "@choosy/shared/ranking";
-import { isKnown, skinNamed, skinOf } from "@choosy/shared/trophies/skins";
+import { isKnown, ONE_OF_EACH, someOf, titleOfWorn, wornOf } from "@choosy/shared/trophies/skins";
 
 const EYES = "/collection/eyes";
 const RECORDS = "/collection/records";
@@ -57,14 +57,16 @@ function NewDot() {
 /** The records in the skin worn, the one place where they are large enough to see every detail. */
 function Worn() {
   const { data: me } = useMe();
-  const worn = skinOf(me?.record_skin);
+  const { data: skins } = useQuery(skinsQuery);
+  const worn = wornOf(me?.record_skin);
+  const some = worn === ONE_OF_EACH && someOf((skins ?? []).filter((skin) => skin.is_earned).map((skin) => skin.name), RECORD_NAMES.length);
   return (
-    <button type="button" aria-label={`Play ${skinNamed(worn).title}`} className="group flex shrink-0 justify-center gap-3 self-start sm:gap-5 sm:pt-4 lg:pt-0">
+    <button type="button" aria-label={`Play ${titleOfWorn(worn)}`} className="group flex shrink-0 justify-center gap-3 self-start sm:gap-5 sm:pt-4 lg:pt-0">
       {RECORD_NAMES.map((record, i) => (
         <RecordDisc
           key={`${worn}.${record}`}
           record={record}
-          skin={worn}
+          skin={some ? some[i] : worn}
           arrives={i * 80}
           delay={i * 80}
           clickable

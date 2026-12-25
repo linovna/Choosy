@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { type RecordName, session, type Skin, type User } from "@choosy/shared/api";
-import { nextAct, SKINS, skinOf, trophyFacets, trophyScene, trophyUrl, wallSkins, type SkinName } from "@choosy/shared/trophies/skins";
+import { dressOf, nextAct, ONE_OF_EACH, SKINS, skinOf, someOf, trophyFacets, trophyScene, trophyUrl, wallSkins, type SkinName } from "@choosy/shared/trophies/skins";
 import { MOTIONS } from "@choosy/shared/trophies/motions";
 import { fakeApi, playlist, renderApp } from "@/test/render";
 
@@ -63,7 +63,8 @@ test("a new skin is announced at home, worn in the collection, and shown on the 
   expect(within(doughnut).getByText("New")).toBeInTheDocument();
   expect(screen.getByRole("radio", { name: /^Classic/ })).toBeChecked();
   expect(screen.getByText("How to get gem")).toBeInTheDocument();
-  expect(screen.getAllByRole("radio")).toHaveLength(2);
+  // With "One of each", which has nothing to earn, and without the one that this version does not know.
+  expect(screen.getAllByRole("radio")).toHaveLength(3);
   // What each one was earned for stays there.
   expect(within(doughnut).getByText("How to get doughnut")).toBeInTheDocument();
   await waitFor(() => expect(calls.map((c) => c.key)).toContain("POST /skins/seen"));
@@ -324,4 +325,45 @@ test("one record wears its own skin, chosen on the wall", async () => {
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   choice = await open();
   expect(choice.getByRole("radio", { name: "Cut stone" })).toBeChecked();
+});
+
+test("a record wears its own skin first, then the one its owner wears, or its share of one of each", () => {
+  const given = { record_skin: null, mixed_skin: "neon" };
+  expect(dressOf(given, "gem")).toBe("gem");
+  expect(dressOf(given, ONE_OF_EACH)).toBe("neon");
+  expect(dressOf({ ...given, record_skin: "holo" }, ONE_OF_EACH)).toBe("holo");
+  // Before its first duel, or with a skin that this version does not know.
+  expect(dressOf({ record_skin: null, mixed_skin: null }, ONE_OF_EACH)).toBe("classic");
+  expect(dressOf({ record_skin: null, mixed_skin: "from the future" }, ONE_OF_EACH)).toBe("classic");
+  expect(someOf(["classic", "neon", "unknown", "gem"], 3)).toEqual(["gem", "neon", "classic"]);
+});
+
+test("one of each: worn in one touch, and each cover has its own", async () => {
+  let me = lea;
+  const calls = fakeApi({
+    "GET /users/me": () => me,
+    "GET /playlists": () => [
+      playlist({ playlist_id: 1, title: "First", placement_progress: 1, nb_rounds: 5, record_progress: 0, mixed_skin: "doughnut" }),
+      playlist({ playlist_id: 2, title: "Second", placement_progress: 1, nb_rounds: 5, record_progress: 0, mixed_skin: "neon" }),
+    ],
+    "GET /skins": () => [skin("classic", { how: null }), skin("doughnut"), skin("neon")],
+    "PUT /users/me/skin": (body) => (me = { ...me, record_skin: (body as { skin: string }).skin }),
+  });
+  const { navigate } = renderApp("/collection");
+  const mixed = await screen.findByRole("radio", { name: /^One of each/ });
+  await userEvent.click(mixed);
+  expect(mixed).toBeChecked();
+  expect(screen.getByRole("radio", { name: /^Classic/ })).not.toBeChecked();
+  await waitFor(() => expect(calls.find((c) => c.key === "PUT /users/me/skin")?.body).toEqual({ skin: "mixed" }));
+
+  await navigate("/music");
+  const badges = await screen.findAllByRole("img", { name: "gold record" });
+  expect(new Set(badges.map((badge) => badge.querySelector("img")!.getAttribute("src")))).toEqual(new Set([trophyUrl("doughnut", "gold"), trophyUrl("neon", "gold")]));
+});
+
+test("with the classic skin alone, there is nothing to mix", async () => {
+  fakeApi({ "GET /users/me": () => lea, "GET /playlists": () => [], "GET /skins": () => [skin("classic", { how: null }), skin("gem", { is_earned: false })] });
+  renderApp("/collection");
+  await screen.findByRole("radio", { name: /^Classic/ });
+  expect(screen.queryByRole("radio", { name: /^One of each/ })).not.toBeInTheDocument();
 });

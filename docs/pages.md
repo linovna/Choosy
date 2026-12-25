@@ -535,7 +535,7 @@ Skins (`/collection`), where it opens, with a dot on the tab while some are new:
   Those set off together, side by side or as the pointer runs over several covers, do the same, except the cards.
 - A diamond does more, whatever its skin, since it is hard to earn: it swells and glows, a light split as by a prism crosses it, sparks
   fly, and the facets of the cut stone and of the disco ball flash. On the wall, it also sparkles on its own.
-- "Yours": a touch wears another one, at once, on every record that has no skin of its own. Under its name, the feat that earned it, to look back on. Those earned since the last visit are marked "New".
+- "Yours": first "One of each", a [different skin on each record](ranking-rules.md#skins), once there are two to mix. A touch wears another one, at once, on every record that has no skin of its own. Under its name, the feat that earned it, to look back on. Those earned since the last visit are marked "New".
 - Both go from the easiest skin to the hardest. "To find": the outline of each other skin, and what earns it. No count and no progress: nothing here is late.
 - A ranking shows the skin of the person it belongs to: the one chosen for it, or else the one they wear; theirs on their profile and
   on their rankings, one's own elsewhere.
@@ -553,7 +553,7 @@ Records (`/collection/records`):
 - A wall of frames, as in a studio: one for each ranking with a record, in a plain band of its metal, over the colours of the
   cover, blurred, with the number of duels it took. The rarest first, then the latest played, all of the same size. It opens the ranking.
 - The skins found share the wall, so that it gets richer with the collection: the one worn comes back most often, from the first
-  frame on, each other frame keeps its own, and a skin just found takes the place of a few. Everywhere else, all records have the skin worn.
+  frame on, each other frame keeps its own, and a skin just found takes the place of a few. Everywhere else, all records have the skin worn. With "One of each", the wall shows each record in the skin that it has everywhere.
 - Each record can have [its own skin](ranking-rules.md#skins), on the wall and everywhere else: touching the record on its frame (around it,
   the frame opens the ranking), the record on the cover of the ranking, or "Skin of the record" in its menu. The first choice, "Like the others", follows the skin worn.
 - The first rows move as the page opens, one after the other. Under the pointer, a frame rises and the light crosses its glass.

@@ -27,6 +27,7 @@ class ProfilePlaylist(BaseModel):
     picture_big: str | None = None
     is_hidden: bool
     record_skin: str | None = Field(default=None, description="Of its record; null: the one its owner wears")
+    mixed_skin: str | None = Field(default=None, description="Of its record, when its owner wears `mixed`: one of each")
     created_at: datetime
     nb_tracks: int
     nb_members: int

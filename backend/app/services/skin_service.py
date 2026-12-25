@@ -8,7 +8,21 @@ from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.orm import Session
 
 from app.core.ranking import RECORDS
-from app.core.skins import CLASSIC, CLASSIC_EYES, EYES, OLD, SKINS, UNBEATEN, UPSET, Feats, earned, is_for_eyes
+from app.core.skins import (
+    CLASSIC,
+    CLASSIC_EYES,
+    EYES,
+    OLD,
+    ONE_OF_EACH,
+    SKINS,
+    UNBEATEN,
+    UPSET,
+    Dressed,
+    Feats,
+    earned,
+    is_for_eyes,
+    one_of_each,
+)
 from app.models.app_user import AppUser
 from app.models.comparison import Comparison
 from app.models.final_comparison import FinalComparison
@@ -29,6 +43,7 @@ class SkinService:
         if missing := [name for name in earned(self._feats(db, user.user_id, zone)) if name not in seen]:
             self._give(db, user.user_id, missing)
             seen |= dict.fromkeys(missing, False)
+        self.give_one_of_each(db, user_id=user.user_id)
         return [
             public
             for classic, skins in ((CLASSIC, SKINS), (CLASSIC_EYES, EYES))
@@ -55,7 +70,7 @@ class SkinService:
         """Undoes `unlock_all`. One earned by a ranking deleted since goes too: nothing tells it from the others."""
         kept = earned(self._feats(db, user.user_id))
         db.execute(delete(UserSkin).where(UserSkin.user_id == user.user_id, UserSkin.skin.not_in(kept)))
-        if user.record_skin not in kept:
+        if user.record_skin not in (ONE_OF_EACH, *kept):
             user.record_skin = None
         if user.eyes_skin not in kept:
             user.eyes_skin = None
@@ -65,17 +80,47 @@ class SkinService:
             .values(record_skin=None)
         )
         db.commit()
+        self.give_one_of_each(db, user_id=user.user_id)
 
     def choose(self, db: Session, *, user: AppUser, skin: str) -> AppUser:
-        if skin not in (CLASSIC, CLASSIC_EYES) and skin not in self._owned(db, user.user_id):
+        if skin not in (CLASSIC, CLASSIC_EYES, ONE_OF_EACH) and skin not in self._owned(db, user.user_id):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You haven't earned this skin yet")
         if is_for_eyes(skin):
             user.eyes_skin = skin
         else:
             user.record_skin = skin
         db.commit()
+        if skin == ONE_OF_EACH:
+            self.give_one_of_each(db, user_id=user.user_id)
         db.refresh(user)
         return user
+
+    @staticmethod
+    def give_one_of_each(db: Session, *, user_id: int) -> None:
+        """To each ranking begun, whether or not this person wears "One of each": it shows at once when they do."""
+        gold = Playlist.nb_rounds >= RECORDS["gold"]
+        rows = db.execute(
+            select(Playlist.playlist_id, Playlist.record_skin, Playlist.mixed_skin, gold)
+            .where(Playlist.user_id == user_id, Playlist.nb_comparisons > 0)
+            # The rarest first, then those with the most duels: the order of the records on a profile.
+            .order_by(
+                gold.desc(),
+                *((Playlist.nb_rounds >= RECORDS[record]).desc() for record in ("diamond", "platinum")),
+                Playlist.nb_comparisons.desc(),
+                Playlist.playlist_id,
+            )
+        )
+        rankings = [Dressed(*row) for row in rows]
+        found = [CLASSIC, *(name for name in SkinService._owned(db, user_id) if name in SKINS)]
+        given = one_of_each(rankings, found)
+        changed = [
+            {"playlist_id": r.playlist_id, "mixed_skin": given[r.playlist_id]}
+            for r in sorted(rankings, key=lambda r: r.playlist_id)
+            if given[r.playlist_id] != r.given
+        ]
+        if changed:
+            db.execute(update(Playlist), changed)
+        db.commit()
 
     def choose_for(self, db: Session, *, user: AppUser, playlist_id: int, skin: str | None) -> None:
         """The skin of one record, which its owner chooses for everyone who sees it. None: the one they wear."""

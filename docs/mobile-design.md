@@ -273,7 +273,7 @@ their page. Pulled down, they go. The map never shows only the void above or und
 
 **My skins.** What I wear, large, at the top: the gold, the diamond and the platinum, with the name of the skin and the feat that earned it, ticked. Under it, all I have, four in a row: a touch wears one, at once, everywhere, and the records above change. Then "To find", the outline of each other skin and how to get it, from the easiest to the hardest, as [on the site](pages.md#collection): no count, no progress.
 
-- "One of each", a different skin on each record, waits for [an answer](#to-decide): it is not built.
+- First among them, "One of each": four skins in the room of one, and [a different skin on each record](ranking-rules.md#skins). The three at the top are then of three skins.
 - The records and the eyes are two halves of the same screen. The eyes still to find sleep.
 - One record can have its own skin: from the record in the hand, "Change its skin" lays them out under it, to try on. "Like the others" comes first.
 - In the app, the record in the hand turns with the finger, and the metal catches the light as the phone tilts. A touch on it plays the animation of its skin; a touch beside it closes it, as the cross does. Mine has a button to share it, at the top right.
@@ -310,5 +310,4 @@ The formulas of the maths and their figures, sorting one's music by columns, rea
 | Question | Why it matters | Proposed |
 |---|---|---|
 | When does a ranking of mine appear in "New from your friends"? | my friends can open it already, but this tells them that I have just played: a new [social rule](social-rules.md) | once it has two duels a song on average, then at each record, without a date; never a hidden one |
-| "One of each": a different skin on each record | the site only mixes them on the wall | yes, on the site too |
 | Dark only, as on the site? | the covers bring the colour, and it is the character of Choosy | yes |

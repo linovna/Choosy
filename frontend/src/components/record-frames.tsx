@@ -10,7 +10,7 @@ import { plural } from "@choosy/shared/format";
 import { onIntent } from "@/lib/intent";
 import { prefetchPlaylist } from "@choosy/shared/queries";
 import { RECORD_NAMES, recordOf } from "@choosy/shared/ranking";
-import { isKnown, skinOf, wallSkins, type SkinName } from "@choosy/shared/trophies/skins";
+import { dressOf, isKnown, ONE_OF_EACH, skinOf, wallSkins, type SkinName } from "@choosy/shared/trophies/skins";
 
 const FRAMES: Record<RecordName, string> = { gold: "frame-gold", platinum: "frame-platinum", diamond: "frame-ice" };
 export const METALS: Record<RecordName, string> = { gold: "text-gold", platinum: "text-platinum", diamond: "text-diamond" };
@@ -49,7 +49,7 @@ export function RecordFrames({ playlists, worn, found, label, onDress, children 
           key={playlist.playlist_id}
           playlist={playlist}
           record={recordOf(playlist).record!}
-          skin={playlist.record_skin && isKnown(playlist.record_skin) ? playlist.record_skin : dressed[i]!}
+          skin={worn === ONE_OF_EACH || (playlist.record_skin && isKnown(playlist.record_skin)) ? dressOf(playlist, worn) : dressed[i]!}
           place={i}
           onDress={onDress && "role" in playlist && playlist.role === "owner" ? () => onDress(playlist) : undefined}
         />

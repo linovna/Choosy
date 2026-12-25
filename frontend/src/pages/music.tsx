@@ -297,7 +297,7 @@ function Progress({ playlist }: { playlist: Playlist }) {
         <span className="flex w-22 shrink-0 items-center gap-1.5 text-sm text-muted-foreground tabular-nums">
           {record ? (
             <>
-              <RecordDisc record={record} skin={playlist.record_skin ?? undefined} ranking={playlist.playlist_id} cover={playlist.picture_med} className="size-5 shrink-0" />
+              <RecordDisc record={record} of={playlist} ranking={playlist.playlist_id} cover={playlist.picture_med} className="size-5 shrink-0" />
               <span className="first-letter:uppercase">{record}</span>
             </>
           ) : (

@@ -17,6 +17,7 @@ import { hasShareMenu, inviteUrl, sendLink } from "@/lib/invites";
 import { inviteLinkQuery, useMe } from "@choosy/shared/queries";
 import { drawChallenge } from "@/lib/story";
 import { grain, PURPLE, RAMPS } from "@choosy/shared/trophies/draw";
+import { dressOf } from "@choosy/shared/trophies/skins";
 import { WornSkin } from "@/lib/worn-skin";
 
 /** The rarer, the more there is of everything. */
@@ -94,7 +95,7 @@ export function RecordWon({ playlist, record, onClose }: RecordWonProps) {
               transformTemplate={(_, generated) => `perspective(900px) ${generated}`}
               className="size-full"
             >
-              <RecordDisc record={record} skin={playlist.record_skin ?? undefined} ranking={playlist.playlist_id} cover={playlist.picture_med} arrives={THERE_AT + 750} twinkles shadow="drop-shadow-2xl" className="size-full" />
+              <RecordDisc record={record} of={playlist} ranking={playlist.playlist_id} cover={playlist.picture_med} arrives={THERE_AT + 750} twinkles shadow="drop-shadow-2xl" className="size-full" />
             </motion.div>
           </div>
           <div className="relative flex flex-col items-center gap-3">
@@ -129,13 +130,13 @@ export function RecordWon({ playlist, record, onClose }: RecordWonProps) {
  */
 function Challenge({ playlist, record }: { playlist: Playlist; record: RecordName }) {
   const { data: me } = useMe();
-  const skin = use(WornSkin);
+  const skin = dressOf(playlist, use(WornSkin));
   const cover = playlist.picture_big ?? playlist.picture_med;
   const { data: link } = useQuery({ ...inviteLinkQuery(playlist.playlist_id, true), enabled: me?.is_guest === false });
   // Drawn before the press: a phone only opens its share menu right after the touch.
   const { data: picture } = useQuery({
     queryKey: ["challenge", playlist.playlist_id, record, skin],
-    queryFn: () => drawChallenge({ record, skin: playlist.record_skin ?? skin, ranking: playlist.playlist_id, title: playlist.title, cover }),
+    queryFn: () => drawChallenge({ record, skin, ranking: playlist.playlist_id, title: playlist.title, cover }),
     enabled: hasShareMenu(),
     staleTime: Infinity,
     retry: false,

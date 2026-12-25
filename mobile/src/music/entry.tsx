@@ -4,7 +4,7 @@ import type { SongFound } from "@choosy/shared/api";
 import { authorOf } from "@choosy/shared/kinds";
 import { useMe } from "@choosy/shared/queries";
 import { recordOf } from "@choosy/shared/ranking";
-import { skinOf } from "@choosy/shared/trophies/skins";
+import { dressOf } from "@choosy/shared/trophies/skins";
 import { useRouter } from "expo-router";
 import { memo, useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -49,7 +49,7 @@ export const Entry = memo(function Entry({ playlist, song }: { playlist: Playlis
           title={playlist.title}
           detail={song ? (song.place ? `${song.title}, ${nth(song.place)}` : `With ${song.title}`) : saidOf(playlist)}
           under={!song && playlist.nb_comparisons > 0 && <Bar record={record} done={Math.max(0.03, progress)} width={128} />}
-          after={record && <Record record={record} skin={skinOf(playlist.record_skin ?? me?.record_skin)} ranking={playlist.playlist_id} size={29} />}
+          after={record && <Record record={record} skin={dressOf(playlist, me?.record_skin)} ranking={playlist.playlist_id} size={29} />}
           state={stateOf(playlist)}
         />
       </Held>

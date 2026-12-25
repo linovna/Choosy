@@ -1,14 +1,14 @@
 import { areEyes, EYES } from "@choosy/shared/eyes/names";
 import { skinsQuery } from "@choosy/shared/queries";
-import { isKnown, SKINS } from "@choosy/shared/trophies/skins";
+import { isKnown, ONE_OF_EACH, titleOfWorn } from "@choosy/shared/trophies/skins";
 import { useQuery } from "@tanstack/react-query";
 import { StyleSheet, View } from "react-native";
 import { Words } from "@/design/words";
 import { Eyes } from "@/mascot/eyes";
 import { Record } from "@/records/record";
 
-/** Of the records or of the eyes. Undefined: one that this version of the app does not know yet. */
-export const titleOf = (name: string): string | undefined => (isKnown(name) ? SKINS[name].title : areEyes(name) ? EYES[name] : undefined);
+/** Of what one can wear, for the records or for the eyes. Undefined: one that this version of the app does not know yet. */
+export const titleOf = (name: string): string | undefined => (isKnown(name) || name === ONE_OF_EACH ? titleOfWorn(name) : areEyes(name) ? EYES[name] : undefined);
 
 /** One skin, in gold, or a pair of eyes at rest. */
 export function SkinPicture({ name, size }: { name: string; size: number }) {

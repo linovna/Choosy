@@ -3,7 +3,7 @@ import { percent, plural } from "@choosy/shared/format";
 import { NETWORKS } from "@choosy/shared/networks";
 import { friendsQuery, playlistQuery, playlistsQuery, profileQuery, relationIn, useFriendsMutation, useMe } from "@choosy/shared/queries";
 import { recordOf } from "@choosy/shared/ranking";
-import { skinOf } from "@choosy/shared/trophies/skins";
+import { dressOf } from "@choosy/shared/trophies/skins";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo } from "react";
@@ -272,7 +272,7 @@ function Ranked({ item, size, skin, name }: { item: Theirs; size: number; skin: 
         <Cover url={item.picture_big ?? item.picture_med} size={size} corner={6} />
         {record && (
           <View style={[styles.badge, { borderRadius: BADGE }]}>
-            <Record record={record} skin={skinOf(item.record_skin ?? skin)} ranking={item.playlist_id} size={BADGE} />
+            <Record record={record} skin={dressOf(item, skin)} ranking={item.playlist_id} size={BADGE} />
           </View>
         )}
       </View>

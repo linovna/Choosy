@@ -2,7 +2,7 @@ import { api, type Playlist, type RecordName } from "@choosy/shared/api";
 import { plural } from "@choosy/shared/format";
 import { keep, skinsQuery, useMe, usePlaylist, usePlaylistMutation } from "@choosy/shared/queries";
 import { recordOf } from "@choosy/shared/ranking";
-import { isKnown, skinNamed, skinOf } from "@choosy/shared/trophies/skins";
+import { dressOf, isKnown, skinNamed, skinOf } from "@choosy/shared/trophies/skins";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
@@ -55,7 +55,7 @@ export default function RecordHeld() {
       <Haze url={playlist.picture_med} />
       <Pressable accessible={false} onPress={() => router.back()} style={StyleSheet.absoluteFill} />
       <View style={[styles.middle, inRoom]} pointerEvents="box-none">
-        <RecordInHand record={record} skin={skinOf(playlist.record_skin ?? worn)} ranking={playlist.playlist_id} size={Math.min(290, width * 0.72)} />
+        <RecordInHand record={record} skin={dressOf(playlist, worn)} ranking={playlist.playlist_id} size={Math.min(290, width * 0.72)} />
         <View style={styles.words} pointerEvents="none">
           <Words kind="title" style={{ color: metals[record] }}>
             {nameOf(record)}
@@ -118,7 +118,7 @@ function Dress({ playlist, record, worn }: { playlist: Playlist; record: RecordN
           ) : (
             <>
               <View style={styles.faint}>
-                <Record record={record} skin={skinOf(worn)} ranking={playlist.playlist_id} size={54} />
+                <Record record={record} skin={dressOf({ mixed_skin: playlist.mixed_skin }, worn)} ranking={playlist.playlist_id} size={54} />
               </View>
               <Words maxFontSizeMultiplier={1.1} style={styles.like}>
                 Like the others

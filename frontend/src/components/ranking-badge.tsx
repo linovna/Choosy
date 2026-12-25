@@ -6,7 +6,7 @@ import type { Playlist, RecordName } from "@choosy/shared/api";
 import { useCoverTint } from "@/lib/cover-tint";
 import { compact, percent, plural } from "@choosy/shared/format";
 import { RECORD_NAMES, recordOf } from "@choosy/shared/ranking";
-import { nextAct, skinNamed, skinOf, trophyFacets, trophyScene, trophyUrl } from "@choosy/shared/trophies/skins";
+import { dressOf, nextAct, ONE_OF_EACH, skinNamed, skinOf, someOf, trophyFacets, trophyScene, trophyUrl, type Dressed } from "@choosy/shared/trophies/skins";
 import { fitted } from "@choosy/shared/trophies/fits";
 import { isMoving, play, stop } from "@/lib/play-motion";
 import { WornSkin } from "@/lib/worn-skin";
@@ -21,6 +21,8 @@ interface RecordDiscProps {
   record: RecordName;
   /** Instead of the one worn here. */
   skin?: string | null;
+  /** The ranking, for the skin that is its own. */
+  of?: Dressed;
   /** Which ranking earned it: some skins draw each one differently. Without one, the model of the skin. */
   ranking?: number;
   /** The cover of this ranking, the middle size: some skins take its colour. */
@@ -39,9 +41,9 @@ interface RecordDiscProps {
 }
 
 /** A record, in the skin of the person it belongs to. It moves when the pointer enters the `group` around it. */
-export function RecordDisc({ record, skin, ranking, cover, arrives, delay = 0, clickable = false, twinkles = false, className, shadow }: RecordDiscProps) {
+export function RecordDisc({ record, skin, of = {}, ranking, cover, arrives, delay = 0, clickable = false, twinkles = false, className, shadow }: RecordDiscProps) {
   const worn = use(WornSkin);
-  const name = skinOf(skin === undefined ? worn : skin);
+  const name = skin === undefined ? dressOf(of, worn) : skinOf(skin);
   const tint = useCoverTint(skinNamed(name).tinted ? cover : undefined);
   const url = trophyUrl(name, record, ranking, tint);
   // What the cleanup puts back: the drawing at rest of now, which may be of another skin than when the motion began.
@@ -119,7 +121,7 @@ export function RecordDisc({ record, skin, ranking, cover, arrives, delay = 0, c
 }
 
 interface RankingBadgeProps {
-  playlist: Pick<Playlist, "nb_rounds" | "record_progress"> & Partial<Pick<Playlist, "playlist_id" | "picture_med" | "record_skin">>;
+  playlist: Pick<Playlist, "nb_rounds" | "record_progress"> & Partial<Pick<Playlist, "playlist_id" | "picture_med" | "record_skin" | "mixed_skin">>;
   /** Instead of the one worn here. The one chosen for this ranking comes first. */
   skin?: string | null;
   /** On the page of the ranking: its ring is thicker. */
@@ -144,7 +146,7 @@ const WITHOUT_RING = 18.6;
  */
 export function RankingBadge({ playlist, skin: given, isMain = false, className, ref }: RankingBadgeProps) {
   const worn = use(WornSkin);
-  const skin = playlist.record_skin ?? given;
+  const skin = dressOf(playlist, given === undefined ? worn : given);
   const { record, next, progress } = recordOf(playlist);
   const label = record ? `${record} record` : progress > 0 ? `${percent(progress)} ranked` : "Not ranked yet";
   const width = isMain ? MAIN_RING_WIDTH : RING_WIDTH;
@@ -158,7 +160,7 @@ export function RankingBadge({ playlist, skin: given, isMain = false, className,
         </svg>
       )}
       {record ? (
-        <span className="absolute inset-0" style={fitted(skinOf(skin === undefined ? worn : skin), record, (next ? RING_EDGE - width - LINE : WITHOUT_RING) / 40, next !== undefined)}>
+        <span className="absolute inset-0" style={fitted(skin, record, (next ? RING_EDGE - width - LINE : WITHOUT_RING) / 40, next !== undefined)}>
           <RecordDisc record={record} skin={skin} ranking={playlist.playlist_id} cover={playlist.picture_med} className="size-full" />
         </span>
       ) : (
@@ -182,35 +184,43 @@ const MOST_DISCS = 3;
 
 interface RecordShelfProps {
   records: Record<RecordName, number>;
+  /** The skins of their owner, who may wear one of each. */
+  found: readonly string[];
   /** For one's own: it leads to the wall where they hang. */
   toCollection?: boolean;
   className?: string;
 }
 
 /** The records someone has, best first. Never out of how many: adding an album must not look like falling behind. */
-export function RecordShelf({ records, toCollection = false, className }: RecordShelfProps) {
-  const isDrawn = skinNamed(skinOf(use(WornSkin))).draw !== undefined;
+export function RecordShelf({ records, found, toCollection = false, className }: RecordShelfProps) {
+  const worn = use(WornSkin);
   const owned = RECORD_NAMES.filter((name) => records[name] > 0).reverse();
   if (owned.length === 0) return null;
+  // Disc after disc, whatever their metal.
+  const mixed = worn === ONE_OF_EACH ? someOf(found, owned.length * MOST_DISCS) : null;
   const shelf = (
     <ul aria-label="Records" className={cn("flex flex-wrap items-center gap-x-4 gap-y-2", !toCollection && className)}>
-      {owned.map((name) => {
+      {owned.map((name, row) => {
         const n = records[name];
         const label = plural(n, `${name} record`);
         return (
           <li key={name} data-tip={label} className="group flex items-center">
             <span className="sr-only">{label}</span>
             <span aria-hidden className="flex -space-x-4">
-              {Array.from({ length: Math.min(n, MOST_DISCS) }, (_, i) => (
-                <RecordDisc
-                  key={i}
-                  record={name}
-                  ranking={i + 1}
-                  delay={i * 80}
-                  // Each one is cut out from the next, whatever its shape.
-                  className={isDrawn ? "size-8 drop-shadow-[-2px_0_0_var(--color-page)]" : "size-7 ring-2 ring-page"}
-                />
-              ))}
+              {Array.from({ length: Math.min(n, MOST_DISCS) }, (_, i) => {
+                const skin = mixed ? mixed[row * MOST_DISCS + i]! : skinOf(worn);
+                return (
+                  <RecordDisc
+                    key={i}
+                    record={name}
+                    skin={skin}
+                    ranking={i + 1}
+                    delay={i * 80}
+                    // Each one is cut out from the next, whatever its shape.
+                    className={skinNamed(skin).draw ? "size-8 drop-shadow-[-2px_0_0_var(--color-page)]" : "size-7 ring-2 ring-page"}
+                  />
+                );
+              })}
             </span>
             {n > MOST_DISCS && (
               <span aria-hidden className="ml-2 font-display text-lg font-extrabold tabular-nums">

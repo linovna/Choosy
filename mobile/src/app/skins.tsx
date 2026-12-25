@@ -1,7 +1,7 @@
 import type { Skin } from "@choosy/shared/api";
 import { skinsQuery } from "@choosy/shared/queries";
-import type { SkinName } from "@choosy/shared/trophies/skins";
-import { useWardrobe, useWorn, type SkinKind } from "@choosy/shared/wardrobe";
+import { ONE_OF_EACH, someOf, type SkinName } from "@choosy/shared/trophies/skins";
+import { EACH_ITS_OWN, useWardrobe, useWorn, type SkinKind } from "@choosy/shared/wardrobe";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useRef, useState } from "react";
@@ -36,7 +36,7 @@ function Wardrobe({ kind, onKind }: { kind: SkinKind; onKind: (kind: SkinKind) =
   const { top, bottom } = useSafeAreaInsets();
   const width = useRoom();
   const inRoom = useInRoom();
-  const { mine, toFind, fresh } = useWardrobe(kind);
+  const { mine, canMix, toFind, fresh } = useWardrobe(kind);
   const asked = useQuery(skinsQuery);
   const { worn, wear } = useWorn(kind, say);
   const list = useRef<FlatList<Skin>>(null);
@@ -44,6 +44,8 @@ function Wardrobe({ kind, onKind }: { kind: SkinKind; onKind: (kind: SkinKind) =
   const onScroll = useAnimatedScrollHandler(({ contentOffset }) => scrolled.set(contentOffset.y));
   const across = kind === "eyes" ? 2 : 4;
   const size = Math.floor((width - 2 * SIDE - (across - 1) * GAP) / across);
+  const found = mine?.map(({ name }) => name) ?? [];
+  const isMixed = worn === ONE_OF_EACH;
   const how = mine?.find(({ name }) => name === worn)?.how;
   return (
     <Over title="My skins" scrolled={scrolled}>
@@ -62,7 +64,7 @@ function Wardrobe({ kind, onKind }: { kind: SkinKind; onKind: (kind: SkinKind) =
             </Words>
             <Halves among={KINDS} value={kind} onChange={onKind} />
             <View style={styles.worn}>
-              {kind === "eyes" ? <Eyes height={132} skin={worn} life="lively" /> : <Three skin={worn as SkinName} />}
+              {kind === "eyes" ? <Eyes height={132} skin={worn} life="lively" /> : <Three skins={isMixed ? someOf(found, 3) : [worn, worn, worn] as SkinName[]} />}
               <View accessibilityLiveRegion="polite" style={styles.named}>
                 <Words kind="heading" style={styles.large}>
                   {titleOf(worn)}
@@ -70,14 +72,14 @@ function Wardrobe({ kind, onKind }: { kind: SkinKind; onKind: (kind: SkinKind) =
                 <View style={styles.how}>
                   {how && <Icon name="check" size={17} color={colors.lilac} width={3} />}
                   <Words quiet style={styles.center}>
-                    {how ?? "Yours from the start"}
+                    {isMixed ? EACH_ITS_OWN : (how ?? "Yours from the start")}
                   </Words>
                 </View>
               </View>
             </View>
             {!mine && <Missing of={[asked]} />}
             <View accessibilityRole="radiogroup" accessibilityLabel={kind === "eyes" ? "Skin of the eyes" : "Skin of my records"} style={styles.mine}>
-              {mine?.map(({ name }) => (
+              {(canMix ? [ONE_OF_EACH, ...found] : found).map((name) => (
                 <Pressable
                   key={name}
                   accessibilityRole="radio"
@@ -90,7 +92,7 @@ function Wardrobe({ kind, onKind }: { kind: SkinKind; onKind: (kind: SkinKind) =
                   }}
                   style={({ pressed }) => [styles.one, { width: size, height: kind === "eyes" ? size / 1.7 : size }, name === worn && styles.on, pressed && styles.pressed]}
                 >
-                  {kind === "eyes" ? <Eyes height={size * 0.36} skin={name} life="still" isOnlySeen /> : <SkinPicture name={name} size={size * 0.76} />}
+                  {kind === "eyes" ? <Eyes height={size * 0.36} skin={name} life="still" isOnlySeen /> : name === ONE_OF_EACH ? <Mixed found={found} size={size} /> : <SkinPicture name={name} size={size * 0.76} />}
                   {fresh?.includes(name) && (
                     <View style={styles.new}>
                       <Words style={styles.newWords}>New</Words>
@@ -112,15 +114,26 @@ function Wardrobe({ kind, onKind }: { kind: SkinKind; onKind: (kind: SkinKind) =
   );
 }
 
-/** The three metals side by side, the diamond in front. A touch plays them. */
-function Three({ skin }: { skin: SkinName }) {
+/** Four of the skins found, together in the room of one. */
+function Mixed({ found, size }: { found: string[]; size: number }) {
+  return (
+    <View style={[styles.mixed, { width: size * 0.8 }]}>
+      {someOf(found, 4).map((name, i) => (
+        <SkinPicture key={i} name={name} size={size * 0.37} />
+      ))}
+    </View>
+  );
+}
+
+/** The three metals side by side, the diamond in front. A touch plays them. `skins`: from left to right. */
+function Three({ skins: [left, middle, right] }: { skins: SkinName[] }) {
   return (
     <View style={styles.three}>
-      <RecordInHand record="gold" skin={skin} size={100} isOnShow />
+      <RecordInHand record="gold" skin={left!} size={100} isOnShow />
       <View style={styles.front}>
-        <RecordInHand record="diamond" skin={skin} size={138} isOnShow />
+        <RecordInHand record="diamond" skin={middle!} size={138} isOnShow />
       </View>
-      <RecordInHand record="platinum" skin={skin} size={100} isOnShow />
+      <RecordInHand record="platinum" skin={right!} size={100} isOnShow />
     </View>
   );
 }
@@ -153,6 +166,7 @@ const styles = StyleSheet.create({
   mine: { flexDirection: "row", flexWrap: "wrap", gap: GAP, paddingHorizontal: SIDE },
   one: { alignItems: "center", justifyContent: "center", borderRadius: 20, backgroundColor: colors.card },
   on: { boxShadow: `0 0 0 3px ${colors.purple}` },
+  mixed: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 4 },
   pressed: { transform: [{ scale: 0.93 }] },
   new: { position: "absolute", top: -8, alignSelf: "center", paddingVertical: 2, paddingHorizontal: 8, borderRadius: 99, backgroundColor: colors.purple },
   newWords: { fontSize: 12, lineHeight: 16, fontWeight: "700" },

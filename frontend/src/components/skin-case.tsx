@@ -5,12 +5,13 @@ import type { Profile } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { EYES, type EyesName } from "@choosy/shared/eyes/names";
 import { RECORD_NAMES } from "@choosy/shared/ranking";
-import { isKnown, skinNamed, skinOf, type SkinName } from "@choosy/shared/trophies/skins";
+import { EACH_ITS_OWN } from "@choosy/shared/wardrobe";
+import { isKnown, ONE_OF_EACH, skinNamed, someOf, titleOfWorn, wornOf, type SkinName } from "@choosy/shared/trophies/skins";
 
 /** The skins someone has found, each in the best metal they own. The one they wear is framed. */
 export function SkinCase({ profile }: { profile: Profile }) {
   const metal = RECORD_NAMES.findLast((name) => profile.records[name] > 0) ?? "gold";
-  const worn = skinOf(profile.user.record_skin);
+  const worn = wornOf(profile.user.record_skin);
   return (
     <ul className="flex flex-wrap gap-2 sm:gap-3">
       {["classic", ...profile.skins].filter(isKnown).map((name) => {
@@ -39,6 +40,21 @@ export function Trio({ skin, className }: { skin: SkinName; className?: string }
         <RecordDisc key={record} record={record} skin={skin} delay={i * 80} className="size-10 sm:size-11" />
       ))}
     </span>
+  );
+}
+
+/** The same in three of the skins found, as what "One of each" looks like. */
+export function MixedDetails({ found }: { found: readonly string[] }) {
+  const some = someOf(found, RECORD_NAMES.length);
+  return (
+    <>
+      <span className="flex gap-1.5">
+        {RECORD_NAMES.map((record, i) => (
+          <RecordDisc key={record} record={record} skin={some[i]} delay={i * 80} className="size-10 sm:size-11" />
+        ))}
+      </span>
+      <Feat title={titleOfWorn(ONE_OF_EACH)} how={EACH_ITS_OWN} isFirst={false} />
+    </>
   );
 }
 

@@ -23,7 +23,7 @@ export interface User extends Socials {
   avatar_url: string | null;
   /** What draws their avatar when there is no photo: pixel-avatar.ts. */
   avatar_design: string | null;
-  /** What their records look like: lib/trophies. Null: the classic one. */
+  /** What their records look like: trophies/skins.ts. Null: the classic one. `ONE_OF_EACH`: each has the `mixed_skin` of its ranking. */
   record_skin: string | null;
   /** What the eyes of the app look like: lib/eyes. Null: the classic ones. */
   eyes_skin: string | null;
@@ -264,6 +264,7 @@ export interface ProfilePlaylist
     | "picture_big"
     | "is_hidden"
     | "record_skin"
+    | "mixed_skin"
     | "nb_tracks"
     | "nb_members"
     | "nb_comparisons"
@@ -446,6 +447,8 @@ export interface Playlist {
   is_hidden: boolean;
   /** Of its record, chosen by its owner, for everyone; null: the one its owner wears. */
   record_skin: string | null;
+  /** Of its record, when its owner wears `ONE_OF_EACH`. Null before its first duel. */
+  mixed_skin: string | null;
   /** People who rank it with the owner; 0 for a personal playlist. */
   nb_members: number;
   /** Last time the tracks were taken from Deezer. */

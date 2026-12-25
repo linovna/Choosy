@@ -37,6 +37,7 @@ from app.services.rating_service import (
     refit_pair,
     start_period,
 )
+from app.services.skin_service import SkinService
 
 logger = logging.getLogger(__name__)
 
@@ -225,11 +226,19 @@ class MatchupService:
         never waits for Deezer, since the result is not on screen yet: a duel without its previews is left out.
         """
         try:
-            figures = db.execute(
+            *figures, owner_id, mixed_skin = db.execute(
                 select(
-                    Playlist.nb_comparisons, Playlist.placement_progress, Playlist.nb_rounds, Playlist.record_progress
+                    Playlist.nb_comparisons,
+                    Playlist.placement_progress,
+                    Playlist.nb_rounds,
+                    Playlist.record_progress,
+                    Playlist.user_id,
+                    Playlist.mixed_skin,
                 ).where(Playlist.playlist_id == playlist_id)
             ).one()
+            if mixed_skin is None and move:
+                # From its first duel on, for the moment it wins its record.
+                SkinService.give_one_of_each(db, user_id=owner_id)
             candidates = self._candidates(db, playlist_id=playlist_id)
             moved = [p.track_id for p in move.around] if move else []
             duel, tracks = self._choose_duel(

@@ -66,7 +66,7 @@ class AppUser(Base):
     instagram: Mapped[str | None] = mapped_column(Text, nullable=True)
     tiktok: Mapped[str | None] = mapped_column(Text, nullable=True)
     snapchat: Mapped[str | None] = mapped_column(Text, nullable=True)
-    # What their records look like, among the skins they earned: `core/skins.py`. Null: the classic one.
+    # What their records look like: a skin they earned, or `ONE_OF_EACH`, of `core/skins.py`. Null: the classic one.
     record_skin: Mapped[str | None] = mapped_column(Text, nullable=True)
     # The same for the eyes of the app, which only they see.
     eyes_skin: Mapped[str | None] = mapped_column(Text, nullable=True)

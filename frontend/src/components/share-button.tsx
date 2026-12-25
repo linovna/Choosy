@@ -18,6 +18,7 @@ import { api, type Playlist } from "@choosy/shared/api";
 import { plural } from "@choosy/shared/format";
 import { groupPath, hasShareMenu, inviteUrl } from "@/lib/invites";
 import { authorOf } from "@choosy/shared/kinds";
+import { dressOf } from "@choosy/shared/trophies/skins";
 import { friendsQuery, inviteLinkQuery, keep, membersQuery, tracksQuery, useMe, usePlaylistMutation } from "@choosy/shared/queries";
 import { useStoryLink } from "@/lib/ranking-stories";
 
@@ -209,7 +210,7 @@ function RankingStory({ playlist }: { playlist: Playlist }) {
   const url = useStoryLink(playlist);
   if (error) return <ErrorText>{error.message}</ErrorText>;
   if (!tracks || !url) return <Skeleton className="mx-auto aspect-9/16 h-[min(52dvh,30rem)] rounded-2xl" />;
-  const stories = storiesOf(playlist, tracks, playlist.record_skin ?? me?.record_skin ?? null);
+  const stories = storiesOf(playlist, tracks, dressOf(playlist, me?.record_skin));
   if (stories.length === 0) return <p className="text-muted-foreground">Play a few duels first, so that there is something to show.</p>;
   return <StoryView stories={stories} url={url} />;
 }

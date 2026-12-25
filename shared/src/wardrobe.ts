@@ -4,17 +4,20 @@ import { useEffect } from "react";
 import { api } from "./api";
 import { areEyes, eyesOf } from "./eyes/names";
 import { meQuery, skinsQuery, useMe, useProfileMutation } from "./queries";
-import { isKnown, skinOf } from "./trophies/skins";
+import { isKnown, wornOf } from "./trophies/skins";
 
 export type SkinKind = "records" | "eyes";
 const WORN = { records: "record_skin", eyes: "eyes_skin" } as const;
 const isOf = { records: isKnown, eyes: areEyes };
 
+/** What "One of each" says of itself, where a skin says the feat that earned it. */
+export const EACH_ITS_OWN = "A different skin on each record";
+
 /** What is worn, and how to wear another one: at once, since a choice is tried on as much as made. */
 export function useWorn(kind: SkinKind, onError: (message: string) => void) {
   const { data: me } = useMe();
   const client = useQueryClient();
-  const worn: string = (kind === "eyes" ? eyesOf : skinOf)(me?.[WORN[kind]]);
+  const worn: string = (kind === "eyes" ? eyesOf : wornOf)(me?.[WORN[kind]]);
   const { mutate } = useProfileMutation(api.chooseSkin);
   const wear = (name: string) => {
     if (name === worn) return;
@@ -46,5 +49,7 @@ export function useWardrobe(kind: SkinKind) {
     if (names.length > 0) see(names);
   }, [data, see, kind]);
   const skins = data?.filter((skin) => isOf[kind](skin.name));
-  return { mine: skins?.filter((skin) => skin.is_earned), toFind: skins?.filter((skin) => !skin.is_earned), fresh, error, refetch };
+  const mine = skins?.filter((skin) => skin.is_earned);
+  // With a single skin, there is nothing to mix.
+  return { mine, canMix: kind === "records" && mine !== undefined && mine.length > 1, toFind: skins?.filter((skin) => !skin.is_earned), fresh, error, refetch };
 }
