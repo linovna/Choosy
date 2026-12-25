@@ -1,9 +1,10 @@
-import { playlistsQuery, usePlaylist } from "@choosy/shared/queries";
+import { playlistsQuery, useAsks, usePlaylist } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { Button } from "@/design/button";
 import { Foot } from "@/design/foot";
 import { Missing } from "@/design/missing";
+import { AskedLine, useAnswer } from "@/invite/asked";
 import { useAdd } from "@/music/bring";
 import { Over } from "@/pages/over";
 import { useRankingChoices } from "@/ranking/choices";
@@ -32,6 +33,8 @@ export default function Ranking() {
     else router.push(duels);
   };
   const add = useAdd(({ playlist_id }) => rank(playlist_id));
+  const ask = useAsks()?.received.find((a) => opened?.kind === "album" && a.deezer_id === opened.deezer_id);
+  const reply = useAnswer(ask);
 
   if (!opened) {
     return <Over><Missing of={[asked]} /></Over>;
@@ -43,14 +46,23 @@ export default function Ranking() {
       title={title}
       kind={kind}
       picture={opened.picture_med}
-      header={<RankingHeader playlist={mine ?? opened} isMine={mine !== undefined} />}
+      header={
+        <>
+          <RankingHeader playlist={mine ?? opened} isMine={mine !== undefined} />
+          {ask && <AskedLine ask={ask} />}
+        </>
+      }
       versions={versions}
       startsOn={theirs ? keyOf(theirs.owner.user_id) : params.with ? keyOf(Number(params.with)) : undefined}
       choices={choices}
       onMore={id === undefined ? undefined : ({ track }) => router.push({ pathname: "/ranking/[id]/song", params: { id, track: track.track_id } })}
       onInvite={id === undefined ? undefined : () => router.push({ pathname: "/ranking/[id]/invite", params: { id } })}
       foot={
-        mine ? (
+        reply ? (
+          <Foot>
+            <Button title={reply.title} isBusy={reply.isBusy} onPress={reply.answer} />
+          </Foot>
+        ) : mine ? (
           mine.nb_tracks > 1 && (
             <Foot>
               <Button title={mine.nb_comparisons > 0 ? "Keep ranking" : "Rank it"} onPress={() => rank(mine.playlist_id)} />

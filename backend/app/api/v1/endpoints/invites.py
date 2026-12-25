@@ -1,10 +1,12 @@
 from fastapi import APIRouter, Depends, Path, Query, Response, status
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_current_user, get_registered_user, limit_by_visitor
+from app.core.dependencies import get_current_user, get_registered_user, limit_by_user, limit_by_visitor
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.schemas.invites import (
+    AskRequest,
+    InviteAsks,
     InviteComparison,
     InviteGroup,
     InviteLink,
@@ -14,6 +16,7 @@ from app.schemas.invites import (
     InviteRequest,
     InviteStarted,
 )
+from app.services.ask_service import AskService
 from app.services.invite_card import InviteCard
 from app.services.invite_service import InviteService
 from app.services.push_service import Tell, get_tell
@@ -21,6 +24,8 @@ from app.services.push_service import Tell, get_tell
 router = APIRouter()
 
 Token = Path(..., max_length=64)
+# Each one may ring on the phone of a friend.
+limit_asks = limit_by_user("ask", 60, seconds=60 * 60)
 
 
 @router.post("/playlists/{playlist_id}/invites", response_model=InviteLink)
@@ -39,6 +44,45 @@ def create_invite(
 def get_news(db: Session = Depends(get_db), current_user: AppUser = Depends(get_registered_user)) -> list[InviteNews]:
     """Who answered the links of the current user since they last looked."""
     return InviteService().news(db, user=current_user)
+
+
+@router.get("/invites/asks", response_model=InviteAsks)
+def list_asks(db: Session = Depends(get_db), current_user: AppUser = Depends(get_registered_user)) -> InviteAsks:
+    """The albums that friends ask the current user to rank, and those they asked their friends."""
+    return AskService().list_asks(db, user=current_user)
+
+
+@router.post("/playlists/{playlist_id}/asks", response_model=InviteAsks, dependencies=[Depends(limit_asks)])
+def ask_friend(
+    payload: AskRequest,
+    playlist_id: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_registered_user),
+    tell: Tell = Depends(get_tell),
+) -> InviteAsks:
+    """Asks a friend to rank an album that the current user ranks. Once: asking again changes nothing."""
+    AskService().ask(db, user=current_user, playlist_id=playlist_id, friend_id=payload.user_id, tell=tell)
+    return AskService().list_asks(db, user=current_user)
+
+
+@router.delete("/playlists/{playlist_id}/asks/{user_id}", response_model=InviteAsks)
+def take_back_ask(
+    playlist_id: int = Path(..., gt=0),
+    user_id: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_registered_user),
+) -> InviteAsks:
+    AskService().take_back(db, user=current_user, playlist_id=playlist_id, friend_id=user_id)
+    return AskService().list_asks(db, user=current_user)
+
+
+@router.delete("/invites/{token}/ask", response_model=InviteAsks)
+def put_ask_away(
+    token: str = Token, db: Session = Depends(get_db), current_user: AppUser = Depends(get_registered_user)
+) -> InviteAsks:
+    """What a friend asked no longer shows. They are not told."""
+    AskService().put_away(db, user=current_user, token=token)
+    return AskService().list_asks(db, user=current_user)
 
 
 @router.get("/invites/{token}", response_model=InvitePublic)

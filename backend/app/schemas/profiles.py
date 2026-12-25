@@ -20,6 +20,7 @@ class PodiumTrack(BaseModel):
 class ProfilePlaylist(BaseModel):
     playlist_id: int
     kind: Kind
+    deezer_id: int
     title: str
     artist: str | None = None
     creator: str | None = None

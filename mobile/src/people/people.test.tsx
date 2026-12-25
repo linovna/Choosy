@@ -37,6 +37,7 @@ beforeEach(() => {
   jest.spyOn(api, "similarPeople").mockResolvedValue([]);
   jest.spyOn(api, "suggestions").mockResolvedValue([]);
   jest.spyOn(api, "inviteNews").mockResolvedValue([]);
+  jest.spyOn(api, "asks").mockResolvedValue({ received: [], sent: [] });
   jest.spyOn(api, "playlists").mockResolvedValue([]);
   jest.spyOn(api, "profilePlaylists").mockResolvedValue([]);
   jest.spyOn(api, "tasteMap").mockResolvedValue({ crowd: [], friends: [], landmarks: [], me: null } as never);
@@ -79,6 +80,18 @@ test("what divides us comes first when we hardly agree, and the others on demand
   expect(screen.queryByRole("button", { name: /^Lucky/ })).toBeNull();
   await userEvent.press(screen.getByRole("button", { name: "More songs" }));
   expect(screen.getByRole("button", { name: "Lucky, 1st for you, 8th for Bob" })).toBeOnTheScreen();
+});
+
+test("a friend is asked for the album I ranked best among those they do not rank", async () => {
+  const album = (playlist_id: number, more: object) => ({ playlist_id, deezer_id: playlist_id, kind: "album", role: "owner", title: `Album ${playlist_id}`, placement_progress: 1, nb_rounds: 5, nb_comparisons: 40, picture_med: null, ...more });
+  jest.spyOn(api, "profile").mockResolvedValue(PROFILE as never);
+  jest.spyOn(api, "playlists").mockResolvedValue([album(1, { nb_rounds: 20 }), album(2, {}), album(3, { nb_rounds: 9 }), album(4, { placement_progress: 0.1, nb_rounds: 0 })] as never);
+  jest.spyOn(api, "profilePlaylists").mockResolvedValue([album(1, {})] as never);
+  const ask = jest.spyOn(api, "askToRank").mockResolvedValue({ received: [], sent: [{ user_id: 2, playlist_id: 3 }] });
+  await inApp(<PersonPage />);
+  await userEvent.press(await screen.findByRole("button", { name: "Ask Bob to rank Album 3" }));
+  expect(ask).toHaveBeenCalledWith(3, 2);
+  expect(await screen.findByRole("button", { name: "Take back what you asked Bob" })).toBeOnTheScreen();
 });
 
 test("a private profile can only be asked", async () => {

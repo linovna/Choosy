@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 
 from fastapi import HTTPException, status
-from sqlalchemy import CompoundSelect, Subquery, func, or_, select, union, union_all
+from sqlalchemy import CompoundSelect, Subquery, delete, func, or_, select, union, union_all
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
@@ -9,6 +9,8 @@ from app.core.names import closeness, plain
 from app.models.app_user import AppUser
 from app.models.block import Block
 from app.models.friendship import Friendship
+from app.models.invite import Invite
+from app.models.invite_ask import InviteAsk
 from app.schemas.social import FriendsResponse, Relation, SuggestedFriend, UserSummary
 from app.services.push_service import Tell, asked, tell_nobody
 
@@ -51,6 +53,13 @@ def friends_of_friends(user_id: int) -> Subquery:
         ),
         select(Friendship.user_low_id).where(Friendship.user_high_id.in_(friends_of(user_id)), accepted),
     ).subquery()
+
+
+def forget_asks(db: Session, user_id: int, other_id: int) -> None:
+    """What each asked the other to rank, once they are no longer friends. Without the commit."""
+    for sender_id, friend_id in ((user_id, other_id), (other_id, user_id)):
+        links = select(Invite.token).where(Invite.user_id == sender_id)
+        db.execute(delete(InviteAsk).where(InviteAsk.user_id == friend_id, InviteAsk.token.in_(links)))
 
 
 class FriendService:
@@ -132,6 +141,7 @@ class FriendService:
         if not link:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Friend not found")
         db.delete(link)
+        forget_asks(db, user_id, other_id)
         db.commit()
 
     def suggestions(self, db: Session, *, user_id: int) -> list[SuggestedFriend]:

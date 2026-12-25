@@ -9,7 +9,7 @@ import { SITE } from "@/device/site";
 import { sendInvite } from "@/invite/link";
 
 /** The most advanced first: it says the most of me, and theirs has something to be compared with. */
-const further = (a: Playlist, b: Playlist) => b.nb_rounds - a.nb_rounds || b.placement_progress - a.placement_progress || b.nb_comparisons - a.nb_comparisons;
+export const further = (a: Playlist, b: Playlist) => b.nb_rounds - a.nb_rounds || b.placement_progress - a.placement_progress || b.nb_comparisons - a.nb_comparisons;
 
 /** Someone who is not on Choosy yet: they rank what I ranked best, without an account, then we compare. */
 export function useChallenge() {

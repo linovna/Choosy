@@ -1,6 +1,6 @@
 import { isStatus } from "@choosy/shared/account";
 import { plural } from "@choosy/shared/format";
-import { albumQuery, playlistsQuery } from "@choosy/shared/queries";
+import { albumQuery, playlistsQuery, useAsks } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo } from "react";
@@ -9,6 +9,7 @@ import { Cover } from "@/design/cover";
 import { Foot } from "@/design/foot";
 import { Missing } from "@/design/missing";
 import { Words } from "@/design/words";
+import { AskedLine, useAnswer } from "@/invite/asked";
 import { useAdd } from "@/music/bring";
 import { Over } from "@/pages/over";
 import { listenOnDeezer } from "@/ranking/choices";
@@ -30,6 +31,9 @@ export default function AlbumByEveryone() {
   const versions = useVersions(music, mine);
   const add = useAdd(({ playlist_id }) => router.push({ pathname: "/duel/[id]", params: { id: playlist_id } }));
 
+  const ask = useAsks()?.received.find((a) => a.deezer_id === id);
+  const reply = useAnswer(ask);
+
   const name = album?.title ?? title;
   const by = album?.artist ?? artist ?? null;
   const picture = album?.picture_big ?? cover ?? null;
@@ -44,9 +48,12 @@ export default function AlbumByEveryone() {
       kind="album"
       picture={picture}
       header={
-        <TopOf title={name} by={[by, album?.release_date?.slice(0, 4)].filter(Boolean).join(", ")} sleeve={<Cover url={picture} size={COVER} corner={6} />}>
-          {people && <Words quiet>{people}</Words>}
-        </TopOf>
+        <>
+          <TopOf title={name} by={[by, album?.release_date?.slice(0, 4)].filter(Boolean).join(", ")} sleeve={<Cover url={picture} size={COVER} corner={6} />}>
+            {people && <Words quiet>{people}</Words>}
+          </TopOf>
+          {ask && <AskedLine ask={ask} />}
+        </>
       }
       versions={versions}
       // My own opinion first: that of everyone only shows by itself to someone who already has one.
@@ -55,7 +62,9 @@ export default function AlbumByEveryone() {
       none={isUnknown ? "Its songs come with the first duel" : undefined}
       foot={
         <Foot>
-          {mine ? (
+          {reply ? (
+            <Button title={reply.title} isBusy={reply.isBusy} onPress={reply.answer} />
+          ) : mine ? (
             <Button title="My ranking" onPress={() => router.push({ pathname: "/ranking/[id]", params: { id: mine.playlist_id } })} />
           ) : (
             <Button title="Rank it" isBusy={add.isPending} onPress={() => add.mutate({ kind: "album", id, title: name })} />

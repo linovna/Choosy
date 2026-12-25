@@ -1,6 +1,6 @@
 import { QueryClient, queryOptions, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
-import { api, ApiError, session, type AdminDays, type Comparison, type Friends, type HiddenProfile, type Member, type Playlist, type Profile, type ProfilePlaylist, type RankedTrack, type User } from "./api";
+import { api, ApiError, session, type AdminDays, type Comparison, type Friends, type HiddenProfile, type InviteAsks, type Member, type Playlist, type Profile, type ProfilePlaylist, type RankedTrack, type User } from "./api";
 
 /**
  * `gcTime`: how long what no page shows is kept. By default, longer than a long run of duels, which no list outlives on
@@ -71,6 +71,8 @@ export const inviteComparisonQuery = (token: string, person?: number) =>
   queryOptions({ queryKey: ["invites", token, "comparison", person ?? null], queryFn: () => api.inviteComparison(token, person), gcTime: 0 });
 export const inviteGroupQuery = (token: string) => queryOptions({ queryKey: ["invites", token, "group"], queryFn: () => api.inviteGroup(token), staleTime: 0 });
 export const inviteNewsQuery = queryOptions({ queryKey: ["invite-news"], queryFn: () => api.inviteNews() });
+/** The albums that friends ask me to rank, and those I asked them. */
+export const asksQuery = queryOptions({ queryKey: ["asks"], queryFn: () => api.asks() });
 export const friendRankingsQuery = (kind: Playlist["kind"], deezerId: number) =>
   queryOptions({ queryKey: ["friend-rankings", kind, deezerId], queryFn: () => api.friendRankings(kind, deezerId) });
 export const friendActivityQuery = queryOptions({ queryKey: ["friend-activity"], queryFn: () => api.friendActivity() });
@@ -112,6 +114,23 @@ export function useInviteNews() {
   const { data: me } = useMe();
   const { data } = useQuery({ ...inviteNewsQuery, enabled: me !== undefined && !me.is_guest });
   return data ?? [];
+}
+
+/** What friends ask me to rank, and what I asked them. Undefined until it is known: a guest has no friend. */
+export function useAsks() {
+  const { data: me } = useMe();
+  return useQuery({ ...asksQuery, enabled: me !== undefined && !me.is_guest }).data;
+}
+
+/** Each change answers with the new lists. */
+export function useAsksMutation<TVariables>(mutationFn: (variables: TVariables) => Promise<InviteAsks>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: (asks) => put(client, asksQuery.queryKey, () => asks),
+    // It may have changed since: they ranked it, or are no longer a friend.
+    onError: () => client.invalidateQueries({ queryKey: asksQuery.queryKey }),
+  });
 }
 
 /** What friends ranked lately; undefined until it is known. Guests have no friends. */
@@ -269,6 +288,7 @@ export function useFriendsMutation<TVariables>(mutationFn: (variables: TVariable
       void client.invalidateQueries({ queryKey: toRankQuery.queryKey });
       void client.invalidateQueries({ queryKey: ["similar-people"] });
       void client.invalidateQueries({ queryKey: ["friend-rankings"] });
+      void client.invalidateQueries({ queryKey: asksQuery.queryKey });
       void client.invalidateQueries({ queryKey: friendActivityQuery.queryKey });
       void client.invalidateQueries({ queryKey: friendTastesQuery.queryKey });
       void client.invalidateQueries({ queryKey: ["albums"], predicate: ({ queryKey }) => queryKey[1] !== "deezer" });

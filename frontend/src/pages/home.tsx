@@ -5,7 +5,7 @@ import { useShell } from "@/components/app-shell";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { HomeLead, LeadSkeleton } from "@/components/home-lead";
 import { FromFriends, KeepRanking } from "@/components/home-shelves";
-import { NewAnswers } from "@/components/new-answers";
+import { NewAnswers, NewAsk } from "@/components/new-answers";
 import { NewSkins } from "@/components/new-skins";
 import { SHELF_ITEM } from "@/components/shelf";
 import type { Playlist, Suggestions } from "@choosy/shared/api";
@@ -14,7 +14,7 @@ import { useEyesWon } from "@/lib/eyes-won";
 import { homeRows, type HomeRow } from "@/lib/home-rows";
 import { orReload } from "@/lib/load-app";
 import { nextUp } from "@choosy/shared/next-up";
-import { playlistsQuery, toRankQuery, useFriendActivity, useInviteNews } from "@choosy/shared/queries";
+import { playlistsQuery, toRankQuery, useAsks, useFriendActivity, useInviteNews } from "@choosy/shared/queries";
 
 // With its long list of albums, only for those who have none. Imported from here, it shares the code already loaded.
 const FirstAlbums = lazy(async () => ({ default: (await orReload(import("@/components/first-albums"))).FirstAlbums }));
@@ -65,6 +65,7 @@ export function HomePage() {
 function Suggested({ playlists, toRank }: { playlists: Playlist[]; toRank: Suggestions }) {
   const { openImport } = useShell();
   const news = useInviteNews();
+  const asked = useAsks()?.received[0];
   const friends = useFriendActivity();
   const next = nextUp(playlists, toRank.to_start, doses.isResting);
   // Shown large: nowhere else.
@@ -80,7 +81,7 @@ function Suggested({ playlists, toRank }: { playlists: Playlist[]; toRank: Sugge
   return (
     <div className="pt-4 lg:pt-0">
       {/* One piece of news at a time, the friends first: the others wait. */}
-      <div className="mb-4 empty:hidden">{news.length > 0 ? <NewAnswers latest={news[0]!} /> : <NewSkins />}</div>
+      <div className="mb-4 empty:hidden">{news.length > 0 ? <NewAnswers latest={news[0]!} /> : asked ? <NewAsk latest={asked} /> : <NewSkins />}</div>
       <HomeLead started={started} playlists={playlists} single={single} friends={friends} />
       {/* The rows depend on what friends did: they come together rather than move. */}
       {friends && homeRows(started, friends, doses.isResting).map((row) => <Suspense key={row}>{rows[row]()}</Suspense>)}

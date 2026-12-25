@@ -25,6 +25,7 @@ import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
 import { player, useSound, usePreviewStatus } from "@/device/player";
+import { AskThem } from "@/people/ask-them";
 import { useAdd } from "@/music/bring";
 import { Over, OVER_HEAD } from "@/pages/over";
 import { LargeAskButton } from "@/people/ask";
@@ -91,6 +92,7 @@ export default function PersonPage() {
               </View>
             )}
             {profile && !isMe && (profile.compatibility ? <Together person={user} compatibility={profile.compatibility} /> : music && <RankToo person={user} music={music} />)}
+            {profile && music && relation === "friends" && <AskThem person={user} music={music} />}
             {profile && <Favourites title={`${belongs(user.username)} favourites`} songs={profile.favourites} />}
             {profile && music && <Records person={user} music={music} />}
             {profile && !isMe && <Skins person={user} skins={profile.skins} />}

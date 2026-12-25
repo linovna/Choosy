@@ -28,6 +28,8 @@ erDiagram
     playlist ||--o{ invite : "is sent with"
     invite ||--o{ invite_answer : "is answered by"
     app_user ||--o{ invite_answer : answers
+    invite ||--o{ invite_ask : "is sent in the app by"
+    app_user ||--o{ invite_ask : "is asked"
     app_user ||--o| user_photo : "may have"
     app_user ||--o{ user_skin : earned
     app_user ||--o{ activity : "came on"
@@ -218,6 +220,13 @@ erDiagram
         timestamptz started_at
         timestamptz answered_at "null until they see the result"
         timestamptz seen_at "by the sender"
+    }
+    invite_ask {
+        text token PK, FK
+        int user_id PK, FK "the friend"
+        timestamptz asked_at
+        timestamptz taken_back_at "by the sender"
+        timestamptz put_away_at "by the friend"
     }
     playlist_member {
         int playlist_id PK, FK

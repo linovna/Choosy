@@ -3,9 +3,11 @@
 from collections.abc import Collection
 
 from sqlalchemy import ColumnElement, and_, false, or_, select, union
+from sqlalchemy.orm import InstrumentedAttribute
 
 from app.models.app_user import AppUser
 from app.models.invite import Invite
+from app.models.invite_ask import InviteAsk
 from app.models.playlist import Playlist
 from app.models.playlist_member import PlaylistMember
 from app.services.friend_service import blocked_with, friends_of
@@ -45,10 +47,11 @@ def visible_to(viewer: AppUser) -> ColumnElement[bool]:
     )
 
 
-def opened_by_link(token: str) -> ColumnElement[bool]:
+def opened_by_link(token: str | InstrumentedAttribute[str]) -> ColumnElement[bool]:
     """
     The playlist of this link, as long as its sender ranks it: having the link is enough to compare with the sender,
-    whatever the profiles show. Nothing else opens: neither its page nor its duels.
+    whatever the profiles show. Nothing else opens: neither its page nor its duels. ``token``: also the column of
+    `InviteAsk`, for the asks that still lead somewhere.
     """
     is_member = select(PlaylistMember.user_id).where(PlaylistMember.playlist_id == Playlist.playlist_id)
     return (
@@ -59,7 +62,7 @@ def opened_by_link(token: str) -> ColumnElement[bool]:
             Invite.user.has(AppUser.is_active),
             or_(Invite.user_id == Playlist.user_id, Invite.user_id.in_(is_member.correlate(Playlist))),
         )
-        .correlate(Playlist)
+        .correlate(Playlist, InviteAsk)
         .exists()
     )
 

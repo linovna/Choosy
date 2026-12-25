@@ -104,10 +104,23 @@ how [compatible](#compatibility) they are on it. It is the way in for people who
   disagree on most, and how many answered; the other songs, and who the others are, come with an account. The sender sees them like anyone.
 - Those who answered can pass on the link, for more people to join. It is then the one without the friendship of the sender, who chose whom to offer it to.
 
+## Asking a friend
+
+In the app, a friend is asked to rank an album with one button. It is the [link](#inviting-by-link) of the sender without the sending: the friend answers, and both compare, as with
+it. In a playlist, a friend is [added](#sharing-a-playlist) instead.
+
+- Only between friends. Ending the friendship, or blocking, erases what each asked the other; starting the ranking over does not.
+- A friend whose ranking of the album one already sees is not asked: theirs opens. When they keep it hidden, asking works as for anyone,
+  so that nothing tells that it exists.
+- One ask for an album and a friend. It can be taken back; asking again shows it again, without a second notice.
+- The friend can put it away for good. The sender is not told, and still sees "Asked".
+- Three albums at most wait for the same friend, twenty for all of them: it is a question, not a campaign. Those put away count, or the
+  sender would find out.
+
 ## What a phone is told
 
-Only what a person did, never what the app would like: someone asks to be friends, or answers a link. The notice names them, and does not give away how much
-you agree. It needs the agreement asked by the phone, which the app only asks for once a link was sent, or from the settings. Nobody is told of
+Only what a person did, never what the app would like: someone asks to be friends, asks to rank an album, or answers. The notice names them, and does not give away how much
+you agree. It needs the agreement asked by the phone, which the app only asks for once a link was sent or a friend asked, or from the settings. Nobody is told of
 an answer given on a phone where they signed out, nor after a new password, until the app opens there again.
 
 ## Stories

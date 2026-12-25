@@ -107,7 +107,8 @@ invitation, one or two next to it, and three rows at most. The logo, top left, i
 
 - **At the top, one piece of news**, only when there is one. First, a friend who [ranked what one sent them](#invitation), until one
   looks: it names them and the music, not the score, which is for the page it leads to. A dot next to "Home", or next to the logo on a phone, says it from
-  the other pages. Otherwise the skins just earned, until the [collection](#collection) is opened; the end of a dose names them too.
+  the other pages. Then a friend who [asks to rank an album](social-rules.md#asking-a-friend): it opens the page of their link, or is put away. Asking is
+  done from the app only. Otherwise the skins just earned, until the [collection](#collection) is opened; the end of a dose names them too.
 - **Large, the first thing to do**, with the only purple button of the page: the [mix](#mix). A [final](#final) never played, or left halfway,
   takes its place, and the mix goes next to it. With a single thing to rank, there is nothing to mix: it is that one.
 - **Next to it**, on a phone below:

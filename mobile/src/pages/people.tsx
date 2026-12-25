@@ -1,5 +1,5 @@
 import { api, type Person } from "@choosy/shared/api";
-import { friendsQuery, friendTastesQuery, useFriendsMutation, useMe } from "@choosy/shared/queries";
+import { friendsQuery, friendTastesQuery, useAsks, useFriendsMutation, useMe } from "@choosy/shared/queries";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
@@ -12,6 +12,7 @@ import { Part } from "@/design/part";
 import { Row } from "@/design/row";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
+import { AskedRow } from "@/invite/asked";
 import { Eyes } from "@/mascot/eyes";
 import { Page } from "@/pages/page";
 import { useFriendLines } from "@/people/circle";
@@ -33,6 +34,7 @@ export function People() {
   const known = useQuery({ ...friendsQuery, enabled: isKnown });
   const { data } = known;
   const friends = useFriendLines();
+  const asks = useAsks();
   const [isRefreshing, setRefreshing] = useState(false);
   const refresh = async () => {
     setRefreshing(true);
@@ -51,6 +53,7 @@ export function People() {
   return (
     <Page title="People" buttons={[{ icon: "add", label: "Add a friend", onPress: () => router.push("/find") }]} onRefresh={refresh} isRefreshing={isRefreshing}>
       {data?.received.map((person) => <Request key={person.user_id} person={person} />)}
+      {asks?.received.map((ask) => <AskedRow key={ask.token} ask={ask} />)}
       {!friends ? (
         <Missing of={[known]} />
       ) : friends.length === 0 ? (

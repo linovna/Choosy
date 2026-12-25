@@ -20,6 +20,7 @@ from app.models.app_user import AppUser
 from app.models.comparison import Comparison
 from app.models.invite import Invite
 from app.models.invite_answer import InviteAnswer
+from app.models.invite_ask import InviteAsk
 from app.models.playlist import Playlist
 from app.models.playlist_member import PlaylistMember
 from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
@@ -284,8 +285,8 @@ class PlaylistService:
             # Starting over erases the duels of everyone, but those who share the playlist stay in it.
             is_hidden = existing.is_hidden if existing else False
             member_ids = [m.user_id for m in existing.members] if existing else []
-            # Nor do the links already sent stop working, or forget who answered.
-            links, answers = self._links(db, existing.playlist_id) if existing else ([], [])
+            # Nor do the links already sent stop working, or forget who was asked and who answered.
+            links, answers, asks = self._links(db, existing.playlist_id) if existing else ([], [], [])
             if existing:
                 db.delete(existing)
                 figures_service.recount_albums(db, [existing.album_id])
@@ -310,6 +311,7 @@ class PlaylistService:
             db.add_all(Invite(playlist_id=playlist.playlist_id, **link) for link in links)
             db.flush()
             db.add_all(InviteAnswer(**answer) for answer in answers)
+            db.add_all(InviteAsk(**ask) for ask in asks)
             db.commit()
         except IntegrityError as exc:
             db.rollback()
@@ -333,19 +335,22 @@ class PlaylistService:
         )
 
     @staticmethod
-    def _links(db: Session, playlist_id: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-        """Those of a playlist, and their answers."""
+    def _links(db: Session, playlist_id: int) -> tuple[list[dict[str, Any]], ...]:
+        """Those of a playlist, their answers, and the friends asked."""
         links = db.execute(
             select(Invite.token, Invite.user_id, Invite.befriends, Invite.created_at).where(
                 Invite.playlist_id == playlist_id
             )
         )
-        answers = db.execute(
-            select(*InviteAnswer.__table__.columns)
-            .join(Invite, Invite.token == InviteAnswer.token)
-            .where(Invite.playlist_id == playlist_id)
+        answers, asks = (
+            db.execute(
+                select(*model.__table__.columns)
+                .join(Invite, Invite.token == model.token)
+                .where(Invite.playlist_id == playlist_id)
+            )
+            for model in (InviteAnswer, InviteAsk)
         )
-        return [dict(row) for row in links.mappings()], [dict(row) for row in answers.mappings()]
+        return tuple([dict(row) for row in rows.mappings()] for rows in (links, answers, asks))
 
     def same_for(self, db: Session, *, source: Playlist, user_id: int) -> Playlist:
         """Someone's own ranking of the same music, not started yet, or the one they have. Deezer is not asked."""

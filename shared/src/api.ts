@@ -257,6 +257,7 @@ export interface ProfilePlaylist
     Playlist,
     | "playlist_id"
     | "kind"
+    | "deezer_id"
     | "title"
     | "artist"
     | "creator"
@@ -375,6 +376,23 @@ export interface InviteNews extends Pick<Playlist, "kind" | "title" | "picture_m
   /** My ranking, which they answered. */
   playlist_id: number;
   people: Person[];
+}
+
+/** A friend asks me to rank an album: the token is that of their link, which answers. */
+export interface AskReceived extends Pick<Playlist, "title" | "artist" | "picture_med" | "deezer_id"> {
+  token: string;
+  sender: Person;
+  /** My ranking of this album, if there is one. */
+  playlist_id: number | null;
+  /** I have played enough duels on it: only my agreement is missing. */
+  is_ready: boolean;
+}
+
+export interface InviteAsks {
+  /** The latest first. */
+  received: AskReceived[];
+  /** The friends I asked, each for one of my rankings. */
+  sent: { user_id: number; playlist_id: number }[];
 }
 
 /** A profile I may not see. */
@@ -912,6 +930,12 @@ export const api = {
   /** What a guest is called by the others. */
   nameInInvite: (token: string, name: string) => request<null>("PUT", `/invites/${token}/name`, { name }),
   inviteNews: () => request<InviteNews[]>("GET", "/invites"),
+  asks: () => request<InviteAsks>("GET", "/invites/asks"),
+  /** Asks a friend to rank an album that I rank. */
+  askToRank: (id: number, user_id: number) => request<InviteAsks>("POST", `/playlists/${id}/asks`, { user_id }),
+  takeBackAsk: (id: number, user_id: number) => request<InviteAsks>("DELETE", `/playlists/${id}/asks/${user_id}`),
+  /** The friend who asked is not told. */
+  putAskAway: (token: string) => request<InviteAsks>("DELETE", `/invites/${token}/ask`),
   /** Accepts the friendship offered with the link. */
   acceptInviteFriend: (token: string) => request<null>("POST", `/invites/${token}/friend`),
 

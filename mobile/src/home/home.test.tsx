@@ -26,6 +26,7 @@ beforeEach(() => {
   jest.spyOn(api, "toRank").mockResolvedValue({ to_start: [], albums: [] });
   jest.spyOn(api, "nextMatchup").mockReturnValue(new Promise(() => undefined));
   jest.spyOn(api, "friendRankings").mockResolvedValue([{ ...lina, playlist_id: 9, nb_comparisons: 30, placement_progress: 1 } as never]);
+  jest.spyOn(api, "asks").mockResolvedValue({ received: [], sent: [] });
   jest.spyOn(api, "friendActivityInMine").mockReset().mockResolvedValue([]);
   jest.spyOn(api, "clearestFavourite").mockResolvedValue(null);
 });

@@ -1,7 +1,7 @@
 import { api } from "@choosy/shared/api";
 import { verdict } from "@choosy/shared/compatibility";
 import { compatibilityStory } from "@choosy/shared/story";
-import { friendActivityQuery, inviteComparisonQuery, inviteNewsQuery, inviteQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
+import { asksQuery, friendActivityQuery, inviteComparisonQuery, inviteNewsQuery, inviteQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
@@ -51,6 +51,7 @@ export default function Reveal() {
     if (!isSeen) return;
     if (myId) pendingInvite.forget(myId);
     void client.invalidateQueries({ queryKey: inviteNewsQuery.queryKey });
+    void client.invalidateQueries({ queryKey: asksQuery.queryKey });
     void client.invalidateQueries({ queryKey: ["albums"], predicate: ({ queryKey }) => queryKey[2] === "together" });
   }, [isSeen, myId, client]);
 

@@ -3,7 +3,7 @@ import { FIRST_ALBUMS } from "@choosy/shared/first-albums";
 import { forYou } from "@choosy/shared/for-you";
 import { musicOf } from "@choosy/shared/mix";
 import { begunOf, nextUp } from "@choosy/shared/next-up";
-import { clearestQuery, finalQuery, friendActivityInMineQuery, inviteNewsQuery, playlistsQuery, toRankQuery, useMe } from "@choosy/shared/queries";
+import { clearestQuery, finalQuery, friendActivityInMineQuery, inviteNewsQuery, playlistsQuery, toRankQuery, useAsks, useMe } from "@choosy/shared/queries";
 import { recordOf } from "@choosy/shared/ranking";
 import { albumOfTheWeek } from "@choosy/shared/weekly-album";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -23,6 +23,7 @@ import { Mixes } from "@/home/mixes";
 import { NextDuel } from "@/home/next-duel";
 import { Rings } from "@/home/rings";
 import { Weekly } from "@/home/weekly";
+import { AskedCard } from "@/invite/asked";
 import { useComing } from "@/music/coming";
 import { Page } from "@/pages/page";
 import { useIsShown } from "@/pages/pager";
@@ -41,6 +42,7 @@ export function Home() {
   const { data: found } = useQuery(toRankQuery);
   const { data: lately = [] } = useQuery({ ...friendActivityInMineQuery, enabled: isKnown && hasBegun });
   const { data: news = [] } = useQuery({ ...inviteNewsQuery, enabled: isKnown });
+  const asks = useAsks();
   const { data: clearest } = useQuery({ ...clearestQuery, enabled: hasBegun });
   const { data: final } = useQuery({ ...finalQuery, enabled: hasBegun });
   const [isRefreshing, setRefreshing] = useState(false);
@@ -74,6 +76,7 @@ export function Home() {
         {isNew && duel}
         {final && <FinalDoor final={final} />}
         {me && <Answered news={news} me={me} />}
+        {me && asks && <AskedCard asks={asks.received} me={me} />}
         <Weekly album={album} mine={ofTheWeek} />
       </View>
       {playlists?.length === 0 && (

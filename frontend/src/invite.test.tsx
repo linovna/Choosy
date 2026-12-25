@@ -187,6 +187,26 @@ describe("everyone who answered", () => {
     await waitFor(() => expect(screen.queryByRole("link", { name: /answered you/ })).not.toBeInTheDocument());
   });
 
+  test("a friend asks to rank an album: their link answers, or it is put away", async () => {
+    session.set("token");
+    const ask = { token: "abc", sender: lea, deezer_id: 302127, title: "Discovery", artist: "Daft Punk", picture_med: null, playlist_id: null, is_ready: false };
+    let isAway = false;
+    const asks = () => ({ received: isAway ? [] : [ask], sent: [] });
+    fakeApi({
+      "GET /users/me": () => account,
+      "GET /playlists": () => [mine],
+      "GET /invites/asks": asks,
+      "DELETE /invites/abc/ask": () => {
+        isAway = true;
+        return asks();
+      },
+    });
+    renderApp("/");
+    expect(await screen.findByRole("link", { name: /lea asks you to rank ?Discovery, Daft Punk/ })).toHaveAttribute("href", "/i/abc");
+    await userEvent.click(screen.getByRole("button", { name: "Not now, Discovery" }));
+    await waitFor(() => expect(screen.queryByRole("link", { name: /asks you to rank/ })).not.toBeInTheDocument());
+  });
+
   test("the page of a link nobody answered yet is the ranking", async () => {
     session.set("token");
     fakeApi({

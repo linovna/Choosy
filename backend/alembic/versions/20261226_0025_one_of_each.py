@@ -1,7 +1,7 @@
 """The skin of each record for whoever wears "One of each".
 
 Revision ID: 20261226_0025
-Revises: 20261226_0023
+Revises: 20261226_0024
 Create Date: 2026-12-26
 """
 
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "20261226_0025"
-down_revision = "20261226_0023"
+down_revision = "20261226_0024"
 branch_labels = None
 depends_on = None
 

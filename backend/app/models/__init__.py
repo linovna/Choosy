@@ -11,6 +11,7 @@ from app.models.final_comparison import FinalComparison
 from app.models.friendship import Friendship
 from app.models.invite import Invite
 from app.models.invite_answer import InviteAnswer
+from app.models.invite_ask import InviteAsk
 from app.models.playlist import Playlist
 from app.models.playlist_cover import PlaylistCover
 from app.models.playlist_member import PlaylistMember
@@ -36,6 +37,7 @@ __all__ = [
     "Friendship",
     "Invite",
     "InviteAnswer",
+    "InviteAsk",
     "Origin",
     "PastDay",
     "Playlist",

@@ -51,6 +51,16 @@ def asked(name: str, *, by: int) -> Notice:
     return Notice(title=name, text="wants to be your friend", path="/friends", key=f"friend-{by}")
 
 
+def asked_to_rank(name: str, *, title: str, token: str, by: int, nb: int) -> Notice:
+    """``nb``: how many albums they wait for, this one included: the second notice takes the place of the first."""
+    return Notice(
+        title=name,
+        text=f"asks you to rank {title}" if nb < 2 else f"asks you to rank {nb} albums",
+        path=f"/i/{token}" if nb < 2 else "/friends",
+        key=f"asks-{by}",
+    )
+
+
 def answered(name: str, *, title: str, token: str, by: int) -> Notice:
     """Without the figure: the app keeps it for the moment it is revealed."""
     return Notice(

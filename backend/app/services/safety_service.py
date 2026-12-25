@@ -16,7 +16,7 @@ from app.models.report import Report
 from app.schemas.safety import ReportReason
 from app.schemas.social import UserSummary
 from app.services import figures_service
-from app.services.friend_service import blocked_with
+from app.services.friend_service import blocked_with, forget_asks
 from app.services.playlist_service import PlaylistService
 
 
@@ -38,6 +38,7 @@ class SafetyService:
         low, high = sorted((user_id, other_id))
         db.execute(delete(Friendship).where(Friendship.user_low_id == low, Friendship.user_high_id == high))
         self._stop_sharing(db, user_id, other_id)
+        forget_asks(db, user_id, other_id)
         # Each answered the links of the other: they no longer compare.
         for sender_id, answered_by in ((user_id, other_id), (other_id, user_id)):
             links = select(Invite.token).where(Invite.user_id == sender_id)
