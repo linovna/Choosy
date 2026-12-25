@@ -188,7 +188,8 @@ From top to bottom: what it is and what the others think of it, the actions, the
   the home page, but in a slightly thicker ring.
 - The header stays low: on a laptop, a chart shows whole under it without scrolling.
 - The halo behind the header takes the colours of the track being heard, then those of the playlist again.
-- Actions, level with the title: the duel, which is the main one and the only filled button, then sharing. Everything rarer is in the menu.
+- Actions, level with the title: the duel, which is the main one and the only filled button, then sharing. Everything rarer is in the menu,
+  which starts with "Listen on Deezer", on the ranking of someone else too.
 - Views, as tabs, with the search of the ranking on the same line:
   - "Ranking", always;
   - "Track by track", on an album, once each track has played two duels on average;
@@ -311,6 +312,7 @@ The tracks of an album as [everyone ranks them](ranking-rules.md#common-ranking-
   sign says so under the mouse, and always on a touch screen. An album without any has no banner. No figure says how rare it is: it would come
   from a model, not from the albums of the app.
 - The bracket of the ties.
+- Three dots beside the button to rank it, with "Listen on Deezer".
 - While too few people rank it, the tracks are in the order of the album, without any score, and a line says how many
   people it takes.
 - The faces of the friends who rank it, as on a [playlist](#playlist).

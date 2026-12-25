@@ -8,6 +8,7 @@ import { FriendFaces } from "@/components/friend-faces";
 import { Halo } from "@/components/halo";
 import { Cover } from "@/components/cover";
 import { CommonRanking } from "@/components/common-ranking";
+import { ListenMenu } from "@/components/playlist-menu";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ApiError, type AlbumRanking } from "@choosy/shared/api";
 import { albumQuery } from "@choosy/shared/queries";
@@ -69,7 +70,7 @@ function Header({ album }: { album: AlbumRanking }) {
             )}
           </p>
           <FriendFaces kind="album" deezerId={album.album_id} className="mt-4 justify-center sm:justify-start" />
-          <div className="mt-6 flex justify-center sm:justify-start">
+          <div className="mt-6 flex items-center justify-center gap-2 sm:justify-start">
             {mine ? (
               <Link to={`/playlists/${mine.playlist_id}`} className={buttonVariants({ size: "lg" })}>
                 Your ranking
@@ -79,6 +80,7 @@ function Header({ album }: { album: AlbumRanking }) {
                 <DuelIcon className="size-7" /> Rank this album
               </Button>
             )}
+            <ListenMenu title={album.title} kind="album" deezer_id={album.album_id} />
           </div>
         </div>
       </div>

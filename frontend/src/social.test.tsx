@@ -457,8 +457,13 @@ test("a visitor only looks at a playlist, and can rank it on their side", async 
   });
   const router = renderApp("/playlists/1");
   expect(await screen.findByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max-maxcode");
-  for (const name of [/^Remove/, /^Options/, /^Update/, /^Share/]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+  for (const name of [/^Remove/, /^Update/, /^Share/]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
   expect(screen.queryByRole("link", { name: /ranking/ })).not.toBeInTheDocument();
+  // Their menu only leads to Deezer.
+  await userEvent.click(screen.getByRole("button", { name: "Options for Road trip" }));
+  expect(await screen.findAllByRole("menuitem")).toHaveLength(1);
+  expect(screen.getByRole("menuitem", { name: "Listen on Deezer" })).toHaveAttribute("href", "https://www.deezer.com/playlist/99");
+  await userEvent.keyboard("{Escape}");
   expect(calls.some((c) => c.key.endsWith("/members"))).toBe(false);
   await userEvent.click(screen.getByRole("button", { name: "Rank it too" }));
   await waitFor(() => expect(router.state.location.pathname).toBe("/playlists/2"));

@@ -1,4 +1,4 @@
-import { EllipsisIcon, EyeIcon, EyeOffIcon, LogOutIcon, PaletteIcon, PencilIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
+import { EllipsisIcon, ExternalLinkIcon, EyeIcon, EyeOffIcon, LogOutIcon, PaletteIcon, PencilIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Cover } from "@/components/cover";
@@ -11,6 +11,7 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { api, type Playlist } from "@choosy/shared/api";
 import { exact, formatDaysAgo, plural } from "@choosy/shared/format";
 import { keep, useMe, usePlaylistMutation } from "@choosy/shared/queries";
+import { deezerLink } from "@/lib/kinds";
 import { recordOf } from "@choosy/shared/ranking";
 
 interface PlaylistMenuProps {
@@ -19,10 +20,11 @@ interface PlaylistMenuProps {
   onGone?: () => void;
 }
 
-/** "…" button of a playlist: its owner edits, updates or deletes it, a member leaves it. */
+/** "…" button of a playlist: everyone opens it in Deezer, its owner edits, updates or deletes it, a member leaves it. */
 export function PlaylistMenu(props: PlaylistMenuProps) {
   const { data: me } = useMe();
-  if (!me || props.playlist.role === "viewer") return null;
+  if (!me) return null;
+  if (props.playlist.role === "viewer") return <ListenMenu {...props.playlist} />;
   return props.playlist.role === "owner" ? <OwnerMenu {...props} canHide={!me.is_guest} /> : <MemberMenu {...props} userId={me.user_id} />;
 }
 
@@ -33,6 +35,26 @@ function OptionsTrigger({ title }: { title: string }) {
     </MenuTrigger>
   );
 }
+
+type Music = Pick<Playlist, "title" | "kind" | "deezer_id">;
+
+/** The "…" button of music that is not one's own. */
+export function ListenMenu(music: Music) {
+  return (
+    <Menu>
+      <OptionsTrigger title={music.title} />
+      <MenuContent>
+        <Listen {...music} />
+      </MenuContent>
+    </Menu>
+  );
+}
+
+const Listen = ({ kind, deezer_id }: Music) => (
+  <MenuItem render={<a href={deezerLink(kind, deezer_id)} target="_blank" rel="noreferrer" />}>
+    <ExternalLinkIcon /> Listen on Deezer
+  </MenuItem>
+);
 
 function MemberMenu({ playlist, onGone, userId }: PlaylistMenuProps & { userId: number }) {
   const [leaving, setLeaving] = useState(false);
@@ -45,6 +67,7 @@ function MemberMenu({ playlist, onGone, userId }: PlaylistMenuProps & { userId: 
       <Menu>
         <OptionsTrigger title={playlist.title} />
         <MenuContent>
+          <Listen {...playlist} />
           <MenuItem destructive onClick={() => setLeaving(true)}>
             <LogOutIcon /> Leave
           </MenuItem>
@@ -85,6 +108,7 @@ function OwnerMenu({ playlist, onGone, canHide }: PlaylistMenuProps & { canHide:
       <Menu>
         <OptionsTrigger title={playlist.title} />
         <MenuContent>
+          <Listen {...playlist} />
           {/* The title and the cover of an album are the same for everyone. */}
           {playlist.kind === "playlist" && (
             <MenuItem onClick={edit}>
