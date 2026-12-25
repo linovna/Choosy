@@ -87,7 +87,7 @@ opening, the link of a friend.
 |---|---|---|
 | **Home** | the album that everyone ranks at the moment, then only what has something to say | Home, the final when it is ready, the album of the week, who answered my link |
 | **Music** | my records and how far each one is | Your music |
-| **Search** | one field, one link to paste, what others rank | Search, Import, Import from a Deezer profile |
+| **Search** | one field, what others rank | Search, Import, Import from a Deezer profile |
 | **People** | those who hear like me | Friends, Add friends, Compatibility, Invitations, the map |
 | **Me** | what I would show of myself | Profile, Collection, Settings |
 
@@ -111,8 +111,8 @@ What a borrowing is worth is not that Instagram has it, but what one would do if
 - **On the five pages, a swipe to the side changes page.** One level down, on a ranking, a swipe to the right goes back, as everywhere in iOS. Rows that scroll sideways never change page at their end.
 - **A result is a moment.** What someone answered says "Do you hear the same thing?", never the figure: the score comes on its own screen. A record and the end of a [dose](ranking-rules.md#dose) take the
   whole screen too, and both lead to the ranking.
-- **One search instead of four.** Typed text finds albums and people; a pasted link is recognised, whatever it leads to. When a Deezer link was just copied, a
-  button offers to paste it, without typing anything.
+- **One search instead of four.** Typed text finds albums and people; a link pasted in the same field is recognised, whatever it leads to. No button offers to paste: an album is found
+  faster by its name, and a playlist comes from Deezer itself, by its share menu, where Choosy is one of the apps. The "+" of Music opens this search, without a menu.
 - **Two levels at most** under each place. Beyond, it is a sheet over what one was looking at, so that one never wonders how to come back.
 - **Whose ranking it is replaces the tabs of a ranking**: mine, a friend's, ours, everyone's. That is what people compare. The charts are one level deeper.
 
@@ -121,9 +121,11 @@ The duel has no place at the bottom: it takes the whole screen, over any of the 
 ## What changes the most
 
 **Home.** The rings of the rankings begun stay at the very top, as stories do. Right under them, the final, when there is something to play: the first one, one left halfway, or new songs that want a place in the five. It is rare, so it goes before the rest: the covers of its songs, one question, one button. Otherwise it is not there, and I play it again from my page. Then, large, the album of the week: the same for everyone, a rendezvous rather than a suggestion. It says which friends ranked it; once mine is
-ranked, it puts my favourite next to everyone's and leads to what everyone thinks. Under it, "Your next duel" on the music closest to its next record: the same card in small, still square, with how far the record is beside it. The first answer counts, and the rest goes on over the whole screen. Then an answer to reveal and a favourite that stands out. A part with nothing to say is not there. To
+ranked, it puts my favourite next to everyone's and leads to what everyone thinks. Under it, "Your next duel" on the music closest to its next record: the same card in small, still square, with how far the record is beside it. The first answer counts, and the rest goes on over the whole screen. Then the [mixes](#what-changes-the-most), an answer to reveal, what friends just ranked, albums that I might like and a favourite that stands out. A part with nothing to say is not there. To
 decide: an album of the day instead, drawn as a case of its own. Earlier directions, [a poster, a
 shelf and a page of the day](mobile/home.html), were set aside.
+
+"New from your friends" keeps to what I rank too, three lines at most: a touch opens their ranking, compared with mine. "You might like" is the row [of the site](pages.md#home), with its reasons. What only looks at the past, such as figures, days in a row or memories, stays out: one would look at it once. A row that goes on to the side needs enough to fill the screen; a single mix takes the whole width instead.
 
 Each part has a heading, all in one size, then something to look at that is already what it opens: the cover, its record, and beside them what there is to say. A favourite that stands out is seen in three bars, its own far ahead,
 before a word is read. A sentence alone never opens anything.
@@ -171,8 +173,7 @@ What is shown is albums or playlists only, and one step: not started, started, g
 Dropped, after a drawing of each: a button of two states, or the two words, to go from albums to playlists; the two as the title with two menus under it, too much in little room; everything behind a touch on the title, which someone new
 would not find; the filters all written on a line; one panel with the filter and the order side by side; a bar of choices above the tabs, a second menu on top of the first; and the list in groups by record.
 
-The search is in my own music only, albums and playlists together: titles first, then artists, then songs with the place I gave them, and a way to the search of everything when nothing is found. The other button finds an album or a playlist,
-or pastes a link from Deezer.
+The search is in my own music only, albums and playlists together: titles first, then artists, then songs with the place I gave them, and a way to the search of everything when nothing is found. The other button opens the search of everything.
 
 The icons of an [album](brand/aside/kind-album.svg) and of a [playlist](brand/aside/kind-playlist.svg) are kept aside, here and in the design system with the button of two states, which was not chosen for Music.
 
@@ -192,18 +193,18 @@ a presence that must never be in the way; the site has room for that at all time
 and stops when headphones are unplugged or a call comes. A duel must be as good without any sound: the title, then the cover, are enough to remember a song one loves.
 
 **A ranking**, the page of an album or a playlist. The cover at the top left with the ring of the progress and the record on its corner, its name large beside it, then in words what I have and what comes next. A touch takes [the record in the hand](#what-changes-the-most). "Keep ranking"
-and the button to send stay at the bottom, under the thumb.
+stays at the bottom, under the thumb.
 
 - **Whose ranking it is**, as a face each: mine, everyone's, then the friends who rank it, the closest taste first. A touch changes the order, and each song goes to its new place. A
   friend whose answer I have not seen yet has a purple ring, and opens the reveal instead. A ranking made with friends has the same row, which starts with "Together".
 - **Nothing to launch to compare.** On the ranking of someone else, an arrow under each rank says how many places the song is above or below where I have it, as in the charts. The line under the title says so, "Compared with me", and a touch on it changes whom, or takes the arrows away. The choice stays from one face to the next.
 - **At the top, no word for what the page already shows**: neither "playlist", nor how many duels are left before the next record, which the ring says, nor the names of those who rank it with me, whose faces are right under. A screen reader still hears how far the record is. This is for this page only: the lists keep these words.
-- **The songs**: rows of one size, whatever the place, since the order says enough, and the numbers of the first three are only bolder. A playlist shows the cover and the artist of each song; an album, whose songs share one cover, only their titles. No other column. A favourite that stands out
+- **The songs**: rows of one size, whatever the place, since the order says enough, and the numbers of the first three are only bolder. A playlist shows the cover and the artist of each song; an album, whose songs share one cover, only their titles. No other column, unless two rankings are compared. A favourite that stands out
   says "Far ahead of the others" under its name. The songs that no duel has met yet are at the end, without a number.
 - **The three dots of a song**: the place each of us gives it, the duels it won, and whether it is too close to another to be sure. The site joins the [tied songs](ranking-rules.md#tied-for-now) with a bracket; here it is a sentence, since the sign had to be explained.
 - **The chart** opens over the list, with the button beside the title, and the list follows the finger. "Over time" takes the ranking back to any moment, from the first duel; let go, it is today again. "Track by track" has the songs in the order of the album, with my ranking dotted behind that of someone else.
 - **Not ranked yet**: the songs in the order of the album, without numbers, and "Rank it". The opinion of the others is a touch away, never shown first.
-- **Sending** opens a sheet: the link first, then a story, and ranking it with friends. The other actions are in the three dots at the top, "Listen on Deezer" first and the ones that lose something apart from the rest. A playlist, which can be long, has a search beside them.
+- **Inviting** is at the end of the faces, a "+" that stays in sight while the row scrolls: friends to rank it with, a link for anyone else, a story. No button to send at the bottom. When nobody else ranks it, there is no row of faces, since mine alone says nothing: the "+" says "Rank it with a friend" instead. Without a friend yet, it only offers the link. The other actions are in the three dots at the top, "Listen on Deezer" first and the ones that lose something apart from the rest. A playlist, which can be long, has a search beside them.
 
 In Music, a playlist is known by its first four covers.
 
@@ -252,7 +253,7 @@ alive behind. The words about niche and mainstream come first, on their own, as 
 - One record can have its own skin: from the record in the hand, "Change its skin" lays them out under it, to try on. "Like the others" comes first.
 - In the app, the record in the hand turns with the finger, and the metal catches the light as the phone tilts. A touch on it plays the animation of its skin; a touch beside it closes it, as the cross does. Mine has a button to share it, at the top right.
 
-**The mix.** It is the first of the rings at the top of Home, made of my own covers: always at the same place, one touch, and it takes no room of its own. It is there from two rankings on. The duels start at once, each from another album, named under the title. The title opens the other kinds of mix, the same as [on
+**The mix.** It is the first of the rings at the top of Home, made of my own covers: always at the same place, one touch. Lower on the page, each kind of mix has its covers in a row, so that one sees that there are several. Both are there from two rankings on. The duels start at once, each from another album, named under the title. The title opens the other kinds of mix, the same as [on
 the site](pages.md#mix). It ends on what it moved: how far each ranking is from its next record, and another mix.
 
 **The first minute.** Before there is anything to put on a home page, the app shows a duel between two songs that everyone knows: no welcome, no explanation, no account. After a few, it asks which albums one knows by heart, to touch, not to type. The

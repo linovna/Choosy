@@ -134,6 +134,9 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 .others button { align-self: start; }
 .under { display: block; padding-top: 10px; line-height: 1.25; }
 .under b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A row of covers that goes on to the side: always more than the screen holds, or it is not a row. */
+.shelf { gap: 14px; padding: 2px 20px 0; scroll-snap-type: x proximity; scroll-padding: 0 20px; } .shelf > button { flex: none; width: 150px; scroll-snap-align: start; text-align: left; } .shelf .art { width: 150px; border-radius: 8px; } .shelf .pic-of { position: relative; display: block; } .shelf .shuffled { position: absolute; right: 8px; bottom: 8px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: var(--text); color: var(--page); } .shuffled svg { width: 19px; height: 19px; } .shelf b { display: block; padding-top: 9px; font-size: 16px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .shelf .small { display: flex; align-items: center; gap: 6px; padding-top: 2px; } .shelf .pair { display: flex; } .shelf .pair .face + .face { margin-left: -7px; }
+.part > .row b, .part > .row .small { display: block; } .part > .row > .art { flex: none; width: 48px; border-radius: 5px; }
 /* A cover, and beside it what there is to say: the whole block opens it. */
 .tile { position: relative; display: flex; align-items: center; gap: 20px; width: calc(100% - 32px); margin: 0 16px; padding: 18px 16px 18px 18px; border-radius: 26px; overflow: hidden; isolation: isolate; transition: scale .3s var(--soft); }
 .tile:active, .weekly:active { scale: .98; }
@@ -252,7 +255,7 @@ button.over-list { width: 100%; text-align: left; } button.over-list > span { di
 .track .tune { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 14px; padding: 5px 6px 5px 20px; } .track .tune:active { opacity: .6; }
 .track .n { flex: none; width: 24px; color: var(--quiet); font-weight: 600; font-variant-numeric: tabular-nums; } .track.first3 .n { color: var(--text); font-weight: 750; } .track .n[style] { color: var(--c); font-weight: 750; }
 .track .name { flex: 1; min-width: 0; line-height: 1.25; } .track .name > * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .track .ahead { color: #8fe0ff; }
-.track .art { flex: none; width: 48px; border-radius: 4px; } .tracks.mixed .track { min-height: 62px; } .track .yours { flex: none; padding: 0 16px 0 6px; font-size: 15px; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.track .art { flex: none; width: 48px; border-radius: 4px; } .tracks.mixed .track { min-height: 62px; }
 .heading .do { display: flex; align-items: center; }
 /* What the ranking is compared with: the line under the title says it, and changes it. */
 .heading { position: relative; z-index: 4; } .heading .against { display: inline-flex; align-items: center; gap: 4px; height: 44px; margin: -12px 0 -13px; font-size: 15px; color: var(--quiet); } .heading .against b { font-weight: 650; color: var(--text); } .heading .against svg { width: 15px; height: 15px; }
@@ -266,7 +269,7 @@ button.over-list { width: 100%; text-align: left; } button.over-list > span { di
 .sheet .song { display: flex; align-items: center; gap: 15px; padding: 8px 20px 4px; } .sheet .song .pic-of { flex: none; width: 76px; } .sheet .song > span:last-child { min-width: 0; } .sheet .song .t { padding: 0 0 3px; font-size: 20px; white-space: normal; } .sheet .whose { padding-top: 16px; } .sheet .whose > span { flex: none; width: 70px; display: grid; justify-items: center; gap: 6px; font-size: 13.5px; color: var(--quiet); } .sheet .whose > span > :first-child { width: 44px; height: 44px; border-radius: 50%; } .sheet .whose b { color: var(--text); font-size: 18px; line-height: 1; }
 .sheet p { padding: 12px 20px 4px; text-wrap: pretty; } .sheet h2 { padding-bottom: 6px; } .sheet .does { margin-top: 12px; } .sheet .does button { display: flex; align-items: center; gap: 14px; width: 100%; height: 54px; padding: 0 20px; } .sheet .does button:active { background: rgb(255 255 255 / .06); } .sheet .does button + button { border-top: .5px solid rgb(255 255 255 / .12); } .sheet .go { width: calc(100% - 40px); margin: 14px 20px 0; }
 .foot { position: absolute; z-index: 16; inset: auto 0 0; padding: 30px 20px 24px; display: flex; gap: 10px; background: linear-gradient(transparent, var(--page) 45%); translate: 101% 0; transition: translate .42s var(--soft); }
-.over.on + .foot { translate: 0 0; } .foot .send { flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--raised); display: grid; place-items: center; }
+.over.on + .foot { translate: 0 0; }
 
 /* Someone: who it is, at the top left as anyone expects, then how much we agree, in words. */
 .person { padding-bottom: 50px; } :is(.person, .ranking) .bar { position: sticky; top: 0; z-index: 6; align-items: center; } :is(.person, .ranking) .bar .menu { left: auto; right: 12px; top: calc(var(--notch) + 52px); width: 252px; transform-origin: 90% 0; }
@@ -308,10 +311,9 @@ button.over-list { width: 100%; text-align: left; } button.over-list > span { di
 .icon.on { color: #c78bff; }
 
 /* What takes the whole screen: a record, the end of a dose, an answer, the first opening. */
-.stage > .glass.to-share { left: auto; right: 8px; } .stage .middle { position: relative; } .turn-to { position: absolute; left: -20px; top: 50%; translate: 0 -100%; width: 44px; height: 60px; display: grid; place-items: center; color: var(--quiet); } .turn-to + .turn-to { left: auto; right: -20px; } .of-what > svg { width: 18px; height: 18px; color: var(--quiet); }
-/* To try: the past of a ranking, on a line under its title. */
-.time { position: relative; height: 44px; margin: -12px 20px 2px; touch-action: none; cursor: ew-resize; } .time::before { content: ""; position: absolute; inset: 20px 0 auto; height: 4px; border-radius: 4px; background: rgb(255 255 255 / .18); } .time i { position: absolute; left: 0; top: 20px; height: 4px; border-radius: 4px; background: var(--purple); width: var(--at, 100%); } .time b { position: absolute; top: 13px; left: calc(var(--at, 100%) - 9px); width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / .4); transition: scale .2s; } .time.held b { scale: 1.35; } .time:not(.held) :is(i, b) { transition: width .4s var(--soft), left .4s var(--soft), scale .2s; }
-.with-add { display: flex; } .with-add .whose { flex: 1; min-width: 0; padding-right: 22px; -webkit-mask: linear-gradient(90deg, #000 calc(100% - 26px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 26px), transparent); } .add { flex: none; width: 70px; margin-right: 10px; display: grid; justify-items: center; align-content: start; gap: 8px; padding: 5px 0; font-size: 13.5px; color: var(--quiet); } .add > :first-child { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: var(--text); border: 1.5px dashed rgb(255 255 255 / .4); } .field.with-paste { padding-right: 6px; } .field.with-paste .pill { margin-left: auto; height: 36px; padding: 0 16px; display: grid; place-items: center; }
+.stage > .glass.to-share { left: auto; right: 8px; } .stage .middle { position: relative; }
+.with-add { display: flex; } .with-add .whose { flex: 1; min-width: 0; padding-right: 22px; -webkit-mask: linear-gradient(90deg, #000 calc(100% - 26px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 26px), transparent); } .add { flex: none; width: 70px; margin-right: 10px; display: grid; justify-items: center; align-content: start; gap: 8px; padding: 5px 0; font-size: 13.5px; color: var(--quiet); } .add > :first-child { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: var(--text); border: 1.5px dashed rgb(255 255 255 / .4); }
+.add.first-one { display: flex; align-items: center; gap: 14px; width: calc(100% - 40px); margin: 0 20px 6px; text-align: left; } .first-one > :first-child { flex: none; } .first-one b { display: block; font-size: 16px; font-weight: 650; color: var(--text); } .first-one b + span { display: block; padding-top: 2px; } 
 .stage { position: absolute; z-index: 40; inset: 0; background: var(--page); isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; padding: calc(var(--notch) + 20px) 24px 26px; opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s; } .stage.on { opacity: 1; visibility: visible; transition-delay: 0s; }
 .stage .middle { flex: 1; min-height: 0; display: grid; align-content: center; justify-items: center; gap: 22px; text-align: center; } .stage .big { font-size: 46px; }
 .flip { width: min(290px, 38cqh); aspect-ratio: 1; perspective: 900px; } .flip > span { position: relative; display: block; height: 100%; transform-style: preserve-3d; animation: flip 1.5s .35s var(--soft) both; } .flip .art, .flip .back { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 16px; } .flip .back { transform: rotateY(180deg); } .back > * { display: block; width: 100%; height: 100%; }
@@ -580,8 +582,33 @@ const MIXES = { classic: ["Your mix", "A bit of everything you rank"], records: 
 /** Thirty on the site and in the app: fewer here, to see the end. */
 const MIX_DUELS = 8;
 const mixOf = (kind) => { const list = { classic: owned, records: begun().slice(0, 4), forgotten: owned.filter((i) => music[i].played).slice(-4), new: owned.filter((i) => !music[i].played) }[kind]; return list.length > 1 ? list : []; };
+/** The covers of a mix: spread over my music for the one that takes from everything, so that it does not look like the next one. */
+const fourOf = (kind, all_ = mixOf(kind), list = kind === "classic" && all_.length > 12 ? all_.filter((_, n) => n % 5 === 1) : all_) => `<span class="art quad">${[0, 1, 2, 3].map((n) => `<img src="${cover(hue(music[list[n % list.length]]), 250)}" alt="">`).join("")}</span>`;
+/** All the mixes that have something to play, each with its covers. A single one takes the whole width. */
+const mixes = () => {
+  const begun_ = owned.some((i) => music[i].played);
+  // With nothing begun, everything is new: one mix, not twice the same.
+  const list = Object.keys(MIXES).map((kind) => [kind, mixOf(kind)]).filter(([kind, of]) => of.length && (begun_ || kind === "classic")), shuffled = `<span class="shuffled">${icon("shuffle")}</span>`;
+  if (!list.length) return "";
+  return `<section class="part"><h2>Mix</h2>${list.length === 1
+    ? `<button class="tile" data-mix="${list[0][0]}"><span class="of-it">${fourOf(list[0][0])}</span><span class="beside"><span>Duels from all your music, one after the other</span><span class="pill">Start</span></span></button>`
+    : `<div class="across shelf">${list.map(([kind]) => `<button data-mix="${kind}"><span class="pic-of">${fourOf(kind)}${shuffled}</span><b>${MIXES[kind][0]}</b><span class="small quiet">${MIXES[kind][1]}</span></button>`).join("")}</div>`}</section>`;
+};
+/** What my friends just ranked, among what I rank: a touch compares. The rest is in the albums to discover. */
+const lately = () => {
+  if (alone()) return "";
+  const seen = new Set([DISCOVERY, WEEK]), list = [];
+  for (const p of friendly()) { const i = Object.keys(p.ranks).map(Number).find((x) => p.ranks[x] && !seen.has(x) && !music[x].list && music[x].played >= music[x].songs.length); if (i !== undefined && list.length < 3) { seen.add(i); list.push([p, i]); } }
+  return list.length ? `<section class="part"><h2>New from your friends</h2>${list.map(([p, i]) => `<button class="row" data-theirs="${i}" data-whose="${p.name}">${facing(p, 48)}<span><b>${p.name} ranked ${music[i].title}</b><span class="small quiet">${alike(p, i)}% like you</span></span>${art(music[i])}</button>`).join("")}</section>` : "";
+};
+/** Albums I do not have, with the reason: friends first, then what I love. */
+const likely = () => {
+  const by = (i) => (alone() ? [] : friendly().filter((p) => i in p.ranks)), because = { 13: "Goes with Discovery", 14: "Goes with OK Computer", 15: "Goes with Discovery", 34: "Goes with Blonde", 35: "You rank Frank Ocean", 36: "Goes with IGOR", 33: "Goes with Melodrama" };
+  const list = Object.keys(because).map(Number).sort((a, b) => by(b).length - by(a).length).slice(0, 6);
+  return `<section class="part"><h2>You might like</h2><div class="across shelf">${list.map((i) => { const they = by(i); return `<button data-open="${i}">${art(music[i], 500)}<b>${music[i].title}</b><span class="small quiet">${they.length ? `<span class="pair">${they.slice(0, 2).map((p) => facing(p, 20)).join("")}</span>${they.length > 1 ? `${they.length} friends` : they[0].name}` : because[i]}</span></button>`; }).join("")}</div></section>`;
+};
 /** The first of the rings, made of my covers: it is there as soon as two of my albums can be mixed. */
-const mixRing = () => { const list = mixOf("classic"); return list.length ? `<button class="ring" data-mix="classic" aria-label="Your mix: duels from all your music"><i class="turning" style="--done:1"><span class="art quad">${[0, 1, 2, 3].map((n) => `<img src="${cover(hue(music[list[n % list.length]]), 250)}" alt="">`).join("")}</span><span>${icon("shuffle")}</span></i><b>Mix</b></button>` : ""; };
+const mixRing = () => { const list = mixOf("classic"); return list.length ? `<button class="ring" data-mix="classic" aria-label="Your mix: duels from all your music"><i class="turning" style="--done:1">${fourOf("classic")}<span>${icon("shuffle")}</span></i><b>Mix</b></button>` : ""; };
 const rings = () => { const list = begun().slice(0, 10); return list.length ? `<div class="across rings">${mixRing()}${list.map((i) => `<button class="ring" data-duel="${i}" aria-label="${music[i].title}, ${state(music[i])}"><i class="${music[i].record ?? ""}" style="--done:${far(music[i])}">${art(music[i])}</i><span>${music[i].title}</span></button>`).join("")}</div>` : ""; };
 const wall = (list, large) => `<div class="wall-of">${list.map((i, n) => { const m = music[i], mine = m.played > 0; return `<button class="${large[n] ?? ""}" data-open="${i}" aria-label="${m.title}, ${m.artist}${mine ? `, ${state(m)}` : ""}">${art(m, 500)}${mine ? badge(i) : ""}</button>`; }).join("")}</div>`;
 
@@ -610,7 +637,9 @@ const theFinal = () => {
 };
 const home = () => `<div class="home-top"></div>${rings()}${theFinal()}<section class="part today"><div class="over-list"><h2>${pace()[0]}</h2><span class="small quiet">${pace()[1]}</span></div>${weekly()}</section>
   ${upNext() === undefined ? "" : '<section class="part"><h2>Your next duel</h2><div class="tile first"></div></section>'}
+  ${mixes()}
   ${alone() || revealed ? "" : `<section class="part"><h2>Sofia answered you</h2><button class="tile" data-reveal><img class="haze" src="${cover(music[DISCOVERY].id, 250)}" alt=""><span class="of-it">${art(music[DISCOVERY])}<span class="pair">${facing(sofia, 52)}${me(52)}</span></span><span class="beside"><span>Do you hear the same thing?</span><span class="pill">Reveal</span></span></button></section>`}
+  ${lately()}${likely()}
   ${music[5].record ? `<section class="part"><h2>Your clearest favourite</h2><button class="tile" data-open="5" aria-label="Something, far ahead on Abbey Road: see the ranking"><img class="haze" src="${cover(music[5].id, 250)}" alt=""><span class="of-it">${art(music[5])}</span><span class="beside">${music[5].songs.slice(0, 3).map((x, n) => `<span class="lead ${n ? "" : "one"}" style="--far:${[100, 46, 40][n]}%">${x}</span>`).join("")}</span></button></section>` : ""}`;
 let inCovers = false;
 const looks = (list) => {
@@ -648,8 +677,7 @@ const found = () => (seeking?.trim() ? sought() : looks(shown()));
 const view = () => `<button data-view aria-label="${inCovers ? "Show as a list" : "Show the covers"}">${icon(inCovers ? "rows" : "covers")}</button>`;
 const orderMenu = () => `<div class="menu orders">${Object.entries(orders).map(([key, [label]]) => `<button data-by="${key}">${label}${by === key ? icon("check") : ""}</button>`).join("")}</div>`;
 const dot = (key) => (key ? `<i class="dot ${key}"></i>` : "");
-const add = () => `<div class="menu new"><button data-everywhere>Find an album or a playlist</button><button data-soon="Pastes what was just copied in Deezer">Paste a link from Deezer</button></div>`;
-const act = () => glass(`<button class="icon" data-seek aria-label="Search my music">${icon("Search")}</button>`, `<button class="icon" ${IDEAS ? "data-everywhere" : 'data-menu="new"'} aria-label="Add music">${icon("plus")}</button>`);
+const act = () => glass(`<button class="icon" data-seek aria-label="Search my music">${icon("Search")}</button>`, `<button class="icon" data-everywhere aria-label="Add music">${icon("plus")}</button>`);
 const stepsList = () => `<button data-only=""><span>Everything</span>${only || type ? "" : icon("check")}</button>`
   + ["albums", "playlists"].map((key) => `<button data-type="${key}"><span>${Name(key)}</span>${type === key ? icon("check") : ""}</button>`).join("")
   + Object.entries(steps).map(([key, [label, is]], n) => `<button class="${n ? "" : "apart"}" data-only="${key}" ${ofKind().some((i) => is(music[i])) ? "" : "disabled"}><span>${dot(key)}${label}</span>${only === key ? icon("check") : ""}</button>`).join("");
@@ -660,11 +688,9 @@ const choices = () => {
 };
 const mine = () => (seeking !== null
   ? `<header class="head seek"><label>${icon("Search")}<input type="search" enterkeyhint="search" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Search my music" placeholder="Title, artist or song" value="${safe(seeking)}"></label>${glass(`<button class="icon" data-cancel aria-label="Close the search">${icon("cross")}</button>`)}</header>`
-  : `<header class="head"><h1>Music</h1>${act()}${add()}</header>${choices()}`) + `<div class="found">${found()}</div>`;
+  : `<header class="head"><h1>Music</h1>${act()}</header>${choices()}`) + `<div class="found">${found()}</div>`;
 const search = () => `<header class="head"><h1>Search</h1></header>
-  ${IDEAS ? `<div class="field with-paste" data-soon="The keyboard opens here, with the last searches above it">${icon("Search")}<span class="quiet">Album, playlist, person</span><button class="pill" data-soon="Only there when a link was just copied: opens its album or its playlist">Paste</button></div>`
-    : `<button class="field" data-soon="The keyboard opens here, with the last searches above it">${icon("Search")}<span class="quiet">Album, playlist, person</span></button>
-  <button class="field" data-soon="Pastes what was just copied in Deezer">${icon("send")}Paste a link from Deezer</button>`}
+  <button class="field" data-soon="The keyboard opens here, with the last searches above it. A link pasted in it is recognised">${icon("Search")}<span class="quiet">Album, playlist, person</span></button>
   <div style="height:12px"></div>${wall([12, 13, 2, 7, 5, 14, 4, 8, 3, 15, 0, 9, 10, 1, 11, 34, 22, 36, 35, 26, 37, 33, 25, 38, 29, 20, 24], { 0: "large", 7: "large right", 17: "large" })}`;
 /** The closest friends only, so that the page has an end; the others on demand, unless there is hardly one more. */
 const CLOSEST = 5;
@@ -764,13 +790,11 @@ const myself = () => {
   ${list.length > 6 ? leads("My records", `See all ${list.length}`, "data-hall") : '<div class="over-list"><h2>My records</h2></div>'}${onWall(list.length > 6 ? list.slice(0, 6) : list)}
   <section class="part"><h2>My skins</h2><button class="tile" data-wardrobe><span class="fan">${["cherries", "disco", "dahlia"].map((name) => `<span>${inSkin(name, "gold")}</span>`).join("")}</span><span class="beside"><span>Give your records another look</span><span class="pill">See my skins</span></span></button></section>`;
 };
-/** Other ways to do what the app does with a button, to try: ?ideas */
-const IDEAS = new URLSearchParams(location.search).has("ideas");
 /* All my records, and one of them in the hand. */
 const openHall = (title = "My records", inside) => { hall.dataset.of = inside ? "" : "records"; inside ??= onWall(won()); hall.innerHTML = `<header class="head">${glass(press("back", "Back", "goback"))}<h1>${title}</h1></header>${inside}`; $(".goback", hall).onclick = () => hall.classList.remove("on"); hall.scrollTop = 0; hall.classList.add("on"); };
 const openRecord = (i, k) => {
   const m = music[i], p = people[k];
-  if (!p) { inHand(m, m.record, disc(i), m.title, `${Name(m.record)}, ${plural(m.played, "duel")}`, "See my ranking", () => openRanking(i), '<button class="go calm change">Change its skin</button>', i); return void ($(".change", stage) && ($(".change", stage).onclick = () => dress(i))); }
+  if (!p) { inHand(m, m.record, disc(i), m.title, `${Name(m.record)}, ${plural(m.played, "duel")}`, "See my ranking", () => openRanking(i), '<button class="go calm change">Change its skin</button>', i); return void ($(".change", stage).onclick = () => dress(i)); }
   const { metal, skin } = theirWall(p).find((x) => x.i === i);
   inHand(m, metal, inSkin(skin, metal), m.title, `${belongs(p)} ${metal} record`, `See ${belongs(p)} ranking`, () => openRanking(i, p.name));
 };
@@ -825,34 +849,18 @@ const openSkins = (p) => {
   openHall(`${belongs(p)} skins`, part("You don’t have these yet", earned(p).filter((x) => !myOwn.includes(x))) + part("You both have these", earned(p).filter((x) => myOwn.includes(x))));
 };
 const inHand = (m, metal, drawn, title, line, go, then, more = "", i) => {
-  const mine_ = i !== undefined, turning = IDEAS && mine_;
-  onStage(`<img class="haze" src="${cover(hue(m), 250)}" alt="">${glass(press("cross", "Close", "shut"))}${mine_ ? `<span class="glass to-share">${press("send", "Share this record").replace("<button", '<button data-soon="The share menu of the iPhone, with a picture of the record"')}</span>` : ""}<div class="middle"><span class="held-up ${metal}" role="button" aria-label="Play its animation">${drawn}</span>${turning ? `<button class="turn-to" data-turn="-1" aria-label="Skin before">${icon("back")}</button><button class="turn-to" data-turn="1" aria-label="Next skin">${icon("next")}</button>` : ""}<${turning ? 'button class="of-what see"' : 'span class="of-what"'}>${art(m, 250)}<span><b>${title}</b><span class="line">${line}</span></span>${turning ? icon("next") : ""}</${turning ? "button" : "span"}></div>
-    ${turning ? "" : `<button class="go see">${go}</button>${more}`}`);
-  $(".shut", stage).onclick = () => { if (turning) redress(); offStage(); };
-  $(".see", stage).onclick = () => { if (turning) redress(); offStage(); then(); };
+  onStage(`<img class="haze" src="${cover(hue(m), 250)}" alt="">${glass(press("cross", "Close", "shut"))}${i === undefined ? "" : `<span class="glass to-share">${press("send", "Share this record").replace("<button", '<button data-soon="The share menu of the iPhone, with a picture of the record"')}</span>`}<div class="middle"><span class="held-up ${metal}" role="button" aria-label="Play its animation">${drawn}</span><span class="of-what">${art(m, 250)}<span><b>${title}</b><span class="line">${line}</span></span></span></div>
+    <button class="go see">${go}</button>${more}`);
+  $(".shut", stage).onclick = offStage;
+  $(".see", stage).onclick = () => { offStage(); then(); };
   // Anywhere beside the record and its buttons: it closes. The same screen serves for other moments, without a record.
   stage.onclick = (e) => { if ($(".held-up", stage) && !e.target.closest(".held-up, .of-what, .try-on, button")) $(".shut", stage).click(); };
-  /** To try: the record turns on itself, and has another of my skins on its other side. */
-  const own = [undefined, "classic", ...myOwn], skinAt = (n) => own[(n + own.length) % own.length];
-  let at_ = Math.max(0, own.indexOf(dressed[i]));
-  const wearIt = (n) => { const name = skinAt(n); if (name) dressed[i] = name; else delete dressed[i]; box.innerHTML = disc(i); it = box.firstElementChild; still = it.style.transform; $(".line", stage).textContent = name ? called(name)[0] : "Like the others"; };
-  $$(".turn-to", stage).forEach((b) => (b.onclick = () => {
-    const by = +b.dataset.turn; at_ += by; buzz(8); wearIt(at_);
-    box.animate([{ transform: `rotateY(${by * 90}deg)` }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.3, 1.5, .5, 1)" });
-  }));
   const box = $(".held-up", stage);
-  let from, it, still, shown = 0;
-  box.onpointerdown = (e) => { e.preventDefault(); shown = 0; if (!it?.isConnected) { it = box.firstElementChild; still = it.style.transform; } from = { x: e.clientX, y: e.clientY }; box.setPointerCapture(e.pointerId); };
-  box.onpointermove = (e) => { if (!from) return;
-    if (turning && Math.abs(e.clientX - from.x) > 12) {
-      const a = Math.max(-175, Math.min(175, (e.clientX - from.x) * 0.75)), over_ = Math.abs(a) > 90 ? -Math.sign(a) : 0;
-      if (over_ !== shown) { shown = over_; buzz(8); wearIt(at_ + shown); }
-      it.style.transition = ""; it.style.transform = `rotateY(${shown ? a - Math.sign(a) * 180 : a}deg) ${still}`;
-      return;
-    }
-    const lean = (by) => Math.max(-50, Math.min(50, by / 3)); it.style.transition = ""; it.style.transform = `rotateY(${lean(e.clientX - from.x)}deg) rotateX(${lean(from.y - e.clientY)}deg) ${still}`; };
-  box.onpointerup = box.onpointercancel = (e) => { if (!from) return; const still_ = Math.hypot(e.clientX - from.x, e.clientY - from.y) < 8; from = undefined; at_ += shown; shown = 0;
-    // A touch, without turning it: the skin plays its animation.
+  let from, it, still;
+  box.onpointerdown = (e) => { e.preventDefault(); if (!it?.isConnected) { it = box.firstElementChild; still = it.style.transform; } from = { x: e.clientX, y: e.clientY }; box.setPointerCapture(e.pointerId); };
+  box.onpointermove = (e) => { if (!from) return; const lean = (by) => Math.max(-50, Math.min(50, by / 3)); it.style.transition = ""; it.style.transform = `rotateY(${lean(e.clientX - from.x)}deg) rotateX(${lean(from.y - e.clientY)}deg) ${still}`; };
+  box.onpointerup = box.onpointercancel = (e) => { if (!from) return; const still_ = Math.hypot(e.clientX - from.x, e.clientY - from.y) < 8; from = undefined;
+    // A touch, without leaning it: the skin plays its animation.
     if (still_ && e.type === "pointerup") { buzz(10); arrives(box); soon("Here the skin plays its animation"); }
     it.style.transition = "transform .7s cubic-bezier(.3, 1.8, .5, 1)"; it.style.transform = still; };
 };
@@ -1156,8 +1164,6 @@ function reveal(guest) {
 }
 
 /* A ranking: the same songs, by me, by a friend, by everyone. They move from one order to the other. */
-/** Set by `paint`: the ranking at a moment, 0 to 1. */
-let toMoment = null;
 let charted = false, chart = "time", moment = null, within = null;
 /** The ranking that the one on the page is compared with. */
 let rival = null;
@@ -1201,44 +1207,31 @@ function openRanking(i, whose, still) {
     ...(crowd(i) ? [["Everyone", `<span class="all">${icon("People")}</span>`]] : []), ...friends_.map((p) => [p.name, facing(p, 48), sealed(p)]),
   ];
   const what = own
-    ? `<button data-soon="Opens it in Deezer">Listen on Deezer</button>${m.list ? '<button data-soon="The latest songs come in, the ranking stays">Update from Deezer</button><button data-soon="Its name and its picture">Change its name</button>' : ""}${IDEAS ? (m.list || m.played < m.songs.length ? "" : '<button data-tracks>Track by track</button>') : `<button data-soon="Choose the friends: one ranking, the duels of everyone">${m.with ? "Who ranks it" : "Rank it with friends"}</button>`}<button data-soon="My friends no longer see it on my page">Hide it from my page</button><button class="apart" data-soon="Asks first: “Forget all the duels${m.with ? " of everyone" : ""}?”">Start over</button><button data-soon="Asks first: “Remove ${m.title}${m.with ? " for everyone" : ""}?”">Remove from my music</button>`
+    ? `<button data-soon="Opens it in Deezer">Listen on Deezer</button>${m.list ? '<button data-soon="The latest songs come in, the ranking stays">Update from Deezer</button><button data-soon="Its name and its picture">Change its name</button>' : ""}${m.with ? '<button data-soon="Those who rank it with me: add someone, take someone away">Who ranks it</button>' : ""}<button data-soon="My friends no longer see it on my page">Hide it from my page</button><button class="apart" data-soon="Asks first: “Forget all the duels${m.with ? " of everyone" : ""}?”">Start over</button><button data-soon="Asks first: “Remove ${m.title}${m.with ? " for everyone" : ""}?”">Remove from my music</button>`
     : `<button data-soon="It waits in Music, not started">Add to my music</button><button data-soon="Opens it in Deezer">Listen on Deezer</button>`;
   const buttons = [m.list ? press("Search", "Search in this playlist").replace("<button", "<button data-within") : "", press("more", "More").replace("<button", '<button data-menu="what"')].filter(Boolean);
   const sleeve = `${art(m, 500)}${m.played ? badge(i) : ""}`;
   over.innerHTML = `<div class="hazed"><img class="haze" src="${cover(hue(m), 250)}" alt=""></div><div class="bar">${glass(press("back", "Back", "goback"))}<span class="title" aria-hidden="true">${m.title}</span>${glass(...buttons)}<div class="menu what">${what}</div></div>
     <div class="album">${m.record ? `<button class="sleeve-of" data-record="${i}" aria-label="${Name(m.record)} record${m.next ? `, ${state(m)}` : ""}: take it in the hand">${sleeve}</button>` : `<span class="sleeve-of"${own ? ` role="img" aria-label="${state(m)}"` : ""}>${sleeve}</span>`}<span><h1 style="font-size:${Math.min(32, size(m.title, 32) * 0.94, 300 / Math.max(...m.title.split(" ").map((w) => w.length)))}px">${m.title}</h1><span>${m.list ? plural(m.songs.length, "song") : m.artist}</span>${m.record ? `<b>${Name(m.record)} record</b>` : ""}${own ? (m.next ? "" : '<span class="quiet">The highest one</span>') : m.list ? "" : `<br><span class="quiet">${plural(m.songs.length, "song")}</span>`}</span></div>
-    ${chips.length > 1 || (IDEAS && own) ? `${IDEAS && own ? '<div class="with-add">' : ""}<div class="across whose">${chips.map(([p, face_, unseen_]) => `<button data-p="${p}" class="${unseen_ ? "unseen" : ""}">${face_}<span>${p === "None" ? "You" : p}</span></button>`).join("")}</div>${IDEAS && own ? `<button class="add"><span>${icon("plus")}</span><span>Invite</span></button></div>` : ""}` : ""}<div class="top-of"></div>${IDEAS ? '<div class="time" role="slider" tabindex="0" aria-label="Go back in time" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i></i><b></b></div>' : ""}<div class="charts"></div><div class="tracks"></div>`;
-  foot.innerHTML = `<button class="go">${own ? "Keep ranking" : guest ? "Rank it too" : "Rank it"}</button>${own && !IDEAS ? `<button class="send" aria-label="Send my ranking">${icon("send")}</button>` : ""}`;
-  if (IDEAS) alongTime(i);
+    ${chips.length > 1 ? `<div class="with-add"><div class="across whose">${chips.map(([p, face_, unseen_]) => `<button data-p="${p}" class="${unseen_ ? "unseen" : ""}">${face_}<span>${p === "None" ? "You" : p}</span></button>`).join("")}</div>${own ? `<button class="add"><span>${icon("plus")}</span><span>Invite</span></button>` : ""}</div>` : own ? `<button class="add first-one"><span>${icon("plus")}</span><span><b>Rank it with a friend</b><span>Do you hear the same thing?</span></span></button>` : ""}<div class="top-of"></div><div class="charts"></div><div class="tracks"></div>`;
+  foot.innerHTML = `<button class="go">${own ? "Keep ranking" : guest ? "Rank it too" : "Rank it"}</button>`;
   $$(".whose button", over).forEach((b) => (b.onclick = () => {
     if (b.classList.contains("unseen")) return reveal();
     over.dataset.whose = b.dataset.p; moment = null; paint(true);
   }));
   $(".goback", over).onclick = () => over.classList.remove("on");
   $(".go", foot).onclick = () => openDuel(i, $(".album .art", over));
-  if (own && !IDEAS) $(".send", foot).onclick = () => toSend(i);
+  if ($(".add", over)) $(".add", over).onclick = () => toInvite(i);
   const search_ = $("[data-within]", over);
   if (search_) search_.onclick = () => { within = ""; charted = false; paint(); $(".within input", over).focus({ preventScroll: true }); };
   paint();
   if (!still) { over.scrollTop = 0; over.classList.remove("down", "past"); over.classList.add("on"); }
 }
-/** To try: the finger on the line goes back in time. The curves are there as long as it stays, and the songs take the places they had. */
-function alongTime(i) {
-  const line = $(".time", over), share = (e) => { const q = line.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - q.left) / q.width)); };
-  const go = (at) => { line.style.setProperty("--at", `${at * 100}%`); line.setAttribute("aria-valuenow", Math.round(at * 100)); toMoment?.(at); };
-  const back = () => { if (!line.classList.contains("held")) return; line.classList.remove("held"); line.style.removeProperty("--at"); line.setAttribute("aria-valuenow", 100); charted = false; moment = null; paint(true); };
-  line.onpointerdown = (e) => { line.setPointerCapture(e.pointerId); line.classList.add("held"); buzz(8); charted = true; chart = "time"; moment = null; paint(true); go(share(e)); };
-  line.onpointermove = (e) => { if (line.classList.contains("held")) go(share(e)); };
-  line.onpointerup = line.onpointercancel = back;
-  const add_ = $(".add", over), tracks_ = $("[data-tracks]", over);
-  if (add_) add_.onclick = () => toInvite(i);
-  if (tracks_) tracks_.onclick = () => { charted = true; chart = "tracks"; moment = null; paint(true); };
-}
-/** To try: everything that brings someone to this ranking, at the end of the faces of those who are already there. */
+/** Everything that brings someone to this ranking, at the end of the faces of those who are already there. */
 function toInvite(i) {
-  const m = music[i], left = m.songs.length - m.played, there = besides(i), others = friendly().filter((p) => !there.includes(p));
+  const m = music[i], left = m.songs.length - m.played, there = besides(i), others = alone() ? [] : friendly().filter((p) => !there.includes(p));
   openSheet(`<h2>Who else should rank it?</h2>${others.length ? `<div class="across whose">${others.map((p) => `<button data-soon="${p.name} is asked. When they accept, you rank it together">${facing(p, 48)}<span>${p.name}</span></button>`).join("")}</div>` : ""}
-    <p>${left > 0 ? `The link comes in ${plural(left, "duel")}: it is too early to compare.` : "Or a link, for anyone: they rank it without seeing mine, then we compare."}</p>
+    <p>${left > 0 ? `The link comes in ${plural(left, "duel")}: it is too early to compare.` : `${others.length ? "Or a link, for anyone" : "Send them a link"}: they rank it without seeing mine, then we compare.`}</p>
     <button class="go">${left > 0 ? "Keep ranking" : "Send the link"}</button><div class="does"><button data-soon="A picture of the ranking, for Instagram and the others">${icon("story")}Make a story</button></div>`);
   $(".go", sheet).onclick = () => { close(); left > 0 ? openDuel(i, $(".album .art", over)) : soon("The share menu of the iPhone, with your link"); };
 }
@@ -1262,7 +1255,7 @@ function paint(moves) {
   const other = rival && rankingOf(i, rival).songs, unplaced = ["You", "Together"].includes(rival) && placed(m);
   $(".top-of", over).innerHTML = within !== null
     ? `<div class="within"><label>${icon("Search")}<input type="search" placeholder="Search in this playlist" aria-label="Search in this playlist" autocomplete="off" value="${safe(within)}"></label><button>Cancel</button></div>`
-    : `<div class="heading"><span><h2>${it.title}</h2>${line_}</span><span class="do">${kinds.length && (!IDEAS || (open && now === "tracks") || !mine_) ? `<button class="icon ${open ? "on" : ""}" aria-pressed="${open}" aria-label="${open ? "Hide the chart" : "Show the chart"}">${icon("chart")}</button>` : ""}</span>${line_.includes("data-menu") ? `<div class="menu versus">${versions.map((b) => `<button data-rival="${b.dataset.p}">${b.innerHTML}${b.dataset.p === rival ? icon("check") : ""}</button>`).join("")}<button class="apart" data-rival=""><span></span><span>Nobody</span>${rival ? "" : icon("check")}</button></div>` : ""}</div>`;
+    : `<div class="heading"><span><h2>${it.title}</h2>${line_}</span><span class="do">${kinds.length ? `<button class="icon ${open ? "on" : ""}" aria-pressed="${open}" aria-label="${open ? "Hide the chart" : "Show the chart"}">${icon("chart")}</button>` : ""}</span>${line_.includes("data-menu") ? `<div class="menu versus">${versions.map((b) => `<button data-rival="${b.dataset.p}">${b.innerHTML}${b.dataset.p === rival ? icon("check") : ""}</button>`).join("")}<button class="apart" data-rival=""><span></span><span>Nobody</span>${rival ? "" : icon("check")}</button></div>` : ""}</div>`;
   if (within !== null) {
     $(".within input", over).oninput = (e) => { within = e.target.value; lines(it.songs); };
     $(".within button", over).onclick = () => { within = null; paint(); };
@@ -1270,7 +1263,6 @@ function paint(moves) {
     $$("[data-rival]", over).forEach((b) => (b.onclick = () => { against = b.dataset.rival; buzz(6); paint(); }));
     if ($(".heading .icon", over)) $(".heading .icon", over).onclick = () => { charted = !charted; moment = null; buzz(6); paint(true); if (charted) over.scrollTo({ top: $(".top-of", over).offsetTop - $(".bar", over).offsetHeight - 6, behavior: "smooth" }); };
   }
-  if (IDEAS) $(".time", over).hidden = !mine_ || within !== null || (open && now === "tracks");
   const has = placed(m), disc_ = asOnDisc(i), five_ = it.songs.slice(0, 5);
   const seen = !mine_ || has.size === it.songs.length ? it.songs : [...it.songs.filter((s) => has.has(s)), ...it.songs.filter((s) => !has.has(s))];
   /** `order`: what the finger on the chart asks for; `at`: the song under it. */
@@ -1288,7 +1280,7 @@ function paint(moves) {
     list.innerHTML = rows.map((s, n) => {
       const place = byDisc || q ? seen.indexOf(s) + 1 : n + 1, none = whose === "None" || (mine_ && !has.has(s)), c = open && now === "time" && five_.includes(s) ? ` style="--c:${FIVE[five_.indexOf(s)]}"` : "";
       const under = m.list ? `<span class="small quiet">${albumOf(s).artist}</span>` : i === 5 && mine_ && place === 1 && s === "Something" && moment === null ? '<span class="small ahead">Far ahead of the others</span>' : "";
-      const end = mine_ ? `<button class="dots" data-song="${quoted(s)}" aria-label="More on ${quoted(s)}">${icon("more")}</button>` : own && whose !== "None" && !rival ? `<span class="yours">You ${nth(m.songs.indexOf(s) + 1)}</span>` : "";
+      const end = mine_ ? `<button class="dots" data-song="${quoted(s)}" aria-label="More on ${quoted(s)}">${icon("more")}</button>` : "";
       return `${none && whose !== "None" && !byDisc && !q && (n === 0 || has.has(rows[n - 1])) ? "<h3>Not in a duel yet</h3>" : ""}<div class="track ${!none && place < 4 ? "first3" : ""} ${s === at ? "at" : ""} ${s === heard ? "heard" : ""}" data-s="${quoted(s)}"><button class="tune" aria-label="Play ${quoted(s)}">${whose === "None" ? "" : `<span class="n"${c}>${none ? "" : place + moved(s, place)}</span>`}${m.list ? art(albumOf(s)) : ""}<span class="name"><span>${s}</span>${under}</span>${bars}</button>${end}</div>`;
     }).join("") || '<p class="quiet" style="padding:20px">No song by that name here</p>';
     if (move) $$(".track", list).forEach((t) => { const by = before.get(t.dataset.s) - t.offsetTop; if (by) t.animate([{ transform: `translateY(${by}px)` }, { transform: "none" }], { duration: ease, easing: "cubic-bezier(.22,1,.36,1)" }); });
@@ -1298,7 +1290,7 @@ function paint(moves) {
   const light = () => { const s = $(".tracks .heard", over)?.dataset.s; $$(".plot path", over).forEach((x) => x.classList.toggle("lit", !!s && x.dataset.s === s)); $$(".plot i", over).forEach((x) => x.classList.toggle("at", !!s && x.dataset.s === s)); };
   const box = $(".charts", over);
   if (!open) { box.innerHTML = ""; return lines(seen, { move: moves }); }
-  const halves = kinds.length > 1 && !IDEAS ? `<div class="halves" role="tablist">${kinds.map(([k, say]) => `<button role="tab" aria-selected="${k === now}" data-chart="${k}">${say}</button>`).join("")}</div>` : "";
+  const halves = kinds.length > 1 ? `<div class="halves" role="tablist">${kinds.map(([k, say]) => `<button role="tab" aria-selected="${k === now}" data-chart="${k}">${say}</button>`).join("")}</div>` : "";
   const n = it.songs.length, line_told = $(".told, .against > span", over), told = line_told.innerHTML, say = (words) => { if (words === it.say) line_told.innerHTML = told; else line_told.textContent = words; };
   let points;
   if (now === "time") {
@@ -1328,7 +1320,6 @@ function paint(moves) {
       $$(".track", over).forEach((t) => t.classList.toggle("at", t.dataset.s === s));
     };
   }
-  toMoment = now === "time" ? points : null;
   $$("[data-chart]", box).forEach((b) => (b.onclick = () => { chart = b.dataset.chart; moment = null; paint(true); }));
   const plot = $(".plot", box), usualOrder = now === "tracks" ? disc_ : seen;
   const along = (e) => { const r = plot.getBoundingClientRect(); points(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); };
@@ -1360,13 +1351,6 @@ function openSong(i, song) {
     <div class="does">${m.list ? `<button data-album="${music.indexOf(from)}">${icon("Music")}See its album</button>` : ""}<button data-soon="Opens this song in Deezer">${icon("out")}Listen on Deezer</button><button data-soon="Asks first: “Take ${quoted(song)} out of this ranking?”">${icon("bin")}Take it out of the ranking</button></div>`);
   const album_ = $("[data-album]", sheet);
   if (album_) album_.onclick = () => { close(); openRanking(+album_.dataset.album); };
-}
-/** Sending: the link first, the rest under it. */
-function toSend(i) {
-  const m = music[i], left = m.songs.length - m.played;
-  openSheet(`<h2>Send ${withMe(m).length ? "our" : "my"} ranking</h2><p style="padding-top:0">${left > 0 ? `${plural(left, "more duel")} first: it is too early to compare.` : `A friend ranks it too, without seeing ${withMe(m).length ? "ours" : "mine"}. Then we find out if we hear the same thing.`}</p>
-    <button class="go">${left > 0 ? "Keep ranking" : "Send the link"}</button><div class="does"><button data-soon="A picture of the ranking, for Instagram and the others">${icon("story")}Make a story</button><button data-soon="Choose the friends: one ranking, the duels of everyone">${icon("People")}${m.with ? "Who ranks it" : "Rank it with friends"}</button></div>`);
-  $(".go", sheet).onclick = () => { close(); left > 0 ? openDuel(i, $(".album .art", over)) : soon("The share menu of the iPhone, with your link"); };
 }
 /* A swipe to the right goes back, from anywhere on a ranking or on the page of someone, but the rows that scroll. */
 [over, person, finder, everybody, hall].forEach((over) => {
@@ -1417,9 +1401,9 @@ function openPerson(k, still) {
 /* Held, a cover shows what can be done with it. The three dots of its ranking open the same menu. */
 function hold(i) {
   const m = music[i], own = m.played > 0;
-  peek.innerHTML = `${art(m, 500)}<span style="text-align:center"><b>${m.title}</b><br><span class="quiet">${m.artist}, ${state(m)[0].toLowerCase()}${state(m).slice(1)}</span></span><div><button data-rank><b>${own ? "Keep ranking" : "Rank it"}</b></button><button data-see>See the ranking</button>${own ? '<button data-send="${i}">Send my ranking</button>' : ""}<button data-soon="Opens it in Deezer">Listen on Deezer</button></div>`;
+  peek.innerHTML = `${art(m, 500)}<span style="text-align:center"><b>${m.title}</b><br><span class="quiet">${m.artist}, ${state(m)[0].toLowerCase()}${state(m).slice(1)}</span></span><div><button data-rank><b>${own ? "Keep ranking" : "Rank it"}</b></button><button data-see>See the ranking</button>${own ? '<button data-send>Invite friends</button>' : ""}<button data-soon="Opens it in Deezer">Listen on Deezer</button></div>`;
   $("[data-rank]", peek).onclick = () => openDuel(i, $(".art", peek));
-  if (own) $("[data-send]", peek).onclick = () => { close(); toSend(i); };
+  if (own) $("[data-send]", peek).onclick = () => { close(); toInvite(i); };
   $("[data-see]", peek).onclick = () => { close(); openRanking(i); };
   shade.classList.add("on"); peek.classList.add("on");
 }
@@ -1449,7 +1433,8 @@ phone.addEventListener("click", (e) => {
   if (tap("type")) { type = type === tap("type").type ? "" : tap("type").type; if (only && !shown().length) only = ""; draw(); return void (all[1].scrollTop = 0); }
   if (tap("more")) { buzz(6); return hold(+tap("more").more); }
   if (tap("song")) { buzz(6); return openSong(+over.dataset.i, tap("song").song); }
-  if (tap("mix")) return tap("mix").mix && openDuel(0, duel.classList.contains("on") ? phone : $(".ring .art", phone), { mix: tap("mix").mix });
+  if (tap("theirs")) return openRanking(+tap("theirs").theirs, tap("theirs").whose);
+  if (tap("mix")) return tap("mix").mix && openDuel(0, duel.classList.contains("on") ? phone : $(".art", e.target.closest("[data-mix]")) ?? $(".ring .art", phone), { mix: tap("mix").mix });
   if (tap("friends")) return openFriends();
   if (tap("hall")) return openHall();
   if (tap("record")) return openRecord(+tap("record").record, tap("record").of || undefined);
@@ -1503,7 +1488,7 @@ function invitation() {
   onStage(`<img class="haze" src="${cover(m.id, 250)}" alt=""><div class="middle"><img src="${eyesNow()}" alt="" style="width:min(110px, 13cqh);margin-bottom:-34px;z-index:1"><img src="${cover(m.id)}" alt="" style="width:min(260px, 27cqh);border-radius:16px"><span>${facing(sofia, 40, "vertical-align:middle;margin-right:10px")}Sofia ranked Discovery</span><span class="big">Would you agree?</span></div><button class="go">Start</button><button class="plain" data-soon="Signs in on the spot">I have an account</button>`);
   $(".go", stage).onclick = () => { offStage(); openDuel(DISCOVERY, phone, { then: () => reveal(true) }); };
 }
-const cases = [["", "Every day"], ["day", "Album of the day"], ["final", "The final is ready"], ["half", "The final, halfway"], ["challengers", "Two songs join the final"], ["ranked", "Its album is ranked"], ["alone", "Alone, no news"], ["new", "First opening"], ["link", "Link of a friend"], ["album", "An album I rank"], ["playlist", "A playlist I rank"], ["together", "A ranking with friends"], ["begun", "After five duels"], ["untouched", "Not ranked yet"], ["friend", "A friend"], ["far", "A friend with another taste"], ["nothing", "Nothing in common"], ["stranger", "Not a friend yet"], ["private", "Private profile"]];
+const cases = [["", "Every day"], ["day", "Album of the day"], ["final", "The final is ready"], ["half", "The final, halfway"], ["challengers", "Two songs join the final"], ["ranked", "Its album is ranked"], ["alone", "Alone, no news"], ["new", "First opening"], ["link", "Link of a friend"], ["album", "An album I rank"], ["playlist", "A playlist I rank"], ["together", "A ranking with friends"], ["solo", "A playlist only I rank"], ["begun", "After five duels"], ["untouched", "Not ranked yet"], ["friend", "A friend"], ["far", "A friend with another taste"], ["nothing", "Nothing in common"], ["stranger", "Not a friend yet"], ["private", "Private profile"]];
 const met = { friend: 1, far: 3, nothing: 4, stranger: 5, private: 6 };
 function play(which) {
   scene = which; seeking = null; only = type = ""; by = "last"; inCovers = false; revealed = false; learnt = false;
@@ -1519,7 +1504,7 @@ function play(which) {
   if (which === "link") invitation();
   if (met[which]) openPerson(met[which]);
   if (which === "begun") Object.assign(music[31], { played: 5, record: undefined, next: "gold", left: 28 });
-  const shows = { album: 3, playlist: 16, together: 39, begun: 31, untouched: 28 }[which];
+  const shows = { album: 3, playlist: 16, together: 39, solo: 40, begun: 31, untouched: 28 }[which];
   if (shows !== undefined) openRanking(shows);
 }
 document.querySelector(".cases").innerHTML = cases.map(([k, n]) => `<button data-case="${k}">${n}</button>`).join("");
