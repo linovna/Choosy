@@ -60,7 +60,9 @@ Everything is a fraction of the radius `R` of one eye. `pose` in `shared/src/mas
 - **As an app icon**, the same overlapping eyes with the usual small glint, without ground
   (`choosy-icon.svg`). Where a platform wants a full square and fills what is transparent itself, they stand on flat `foreground`,
   near-white (`choosy-app-icon.svg`): the home screen of a phone, the favourites and the start page of Safari.
-- **Never on a dark square**: next to other icons, it looks like a picture that failed to load.
+- **On an iPhone**, the icon follows the look chosen for the home screen: this one in light; in dark, the same eyes on the ground of the
+  app; tinted or clear, the eyes in greys, which the system colours. `mobile/scripts/icons.mjs` draws the three from `choosy-app-icon.svg`.
+- **Never on a dark square** anywhere else: next to light icons, it looks like a picture that failed to load.
 - **As the picture of a link** to the site, the name on the same near-white ground (`choosy-share.svg`), inside the square that some
   messaging apps cut from the middle.
 - Keep the height of one eye free around the symbol and around the name.

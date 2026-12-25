@@ -12,6 +12,7 @@
       "bundleIdentifier": "app.choosy.mobile",
       "supportsTablet": false,
       "usesAppleSignIn": true,
+      "icon": { "light": "./assets/icon.png", "dark": "./assets/icon-dark.png", "tinted": "./assets/icon-tinted.png" },
       "infoPlist": { "ITSAppUsesNonExemptEncryption": false, "NSPhotoLibraryAddUsageDescription": "Choosy saves the image you made among your photos, when you ask for it." }
     },
     "plugins": [
