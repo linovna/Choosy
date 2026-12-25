@@ -7,6 +7,8 @@ import WidgetKit
 public class HomeWidgetModule: Module {
   /// In pixels: what a cover takes on the largest phone. A widget may only use little memory.
   private let side = 540
+  /// One after the other: what is emptied when signing out stays empty.
+  private let line = DispatchQueue(label: "app.choosy.widget")
 
   public func definition() -> ModuleDefinition {
     Name("HomeWidget")
@@ -25,12 +27,14 @@ public class HomeWidgetModule: Module {
       }
       WidgetCenter.shared.reloadAllTimelines()
     }
+    .runOnQueue(line)
 
     AsyncFunction("clear") {
       guard let folder = self.folder, FileManager.default.fileExists(atPath: folder.path) else { return }
       try FileManager.default.removeItem(at: folder)
       WidgetCenter.shared.reloadAllTimelines()
     }
+    .runOnQueue(line)
   }
 
   /// Read again by the widget: `drawn/Shown.swift`. Written by the plugin in what describes the app.
