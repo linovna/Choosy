@@ -1,4 +1,4 @@
-import { compact, exact, formatDaysAgo, formatPlaylistDuration, formatTrackDuration, plural, namesOf } from "./format";
+import { compact, exact, formatDaysAgo, formatPlaylistDuration, formatTrackDuration, namesOf, nth, plural } from "./format";
 
 test("track durations", () => {
   expect(formatTrackDuration(215)).toBe("3:35");
@@ -65,3 +65,5 @@ test("the names of a few people", () => {
   expect(namesOf(["Ana", "Ben"])).toBe("Ana and Ben");
   expect(namesOf(["Ana", "Ben", "Cy"])).toBe("Ana and 2 others");
 });
+
+test("a place in a ranking", () => expect([1, 2, 3, 4, 11, 12, 13, 21, 102, 111].map(nth)).toEqual(["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "102nd", "111th"]));

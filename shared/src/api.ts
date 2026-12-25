@@ -369,6 +369,15 @@ export interface RankedTrack {
   draws: number;
 }
 
+/** A song of my own music, with the place I gave it. */
+export interface SongFound {
+  playlist_id: number;
+  title: string;
+  artist: string;
+  /** Null before its first duel. */
+  place: number | null;
+}
+
 /** The ratings at a few moments, evenly spaced in duels. Empty without any duel. */
 export interface RatingHistory {
   /** Duels played at each moment. */
@@ -668,6 +677,8 @@ export const api = {
   forgetDeezerProfile: () => request<null>("DELETE", "/users/me/deezer-profile"),
 
   playlists: () => request<Playlist[]>("GET", "/playlists"),
+  /** Songs of my own music by their title: one per ranking. */
+  searchSongs: (q: string) => request<SongFound[]>("GET", `/playlists/songs?q=${encodeURIComponent(q)}`),
   playlist: (id: number) => request<Playlist>("GET", `/playlists/${id}`),
   playlistTracks: (id: number) => request<RankedTrack[]>("GET", `/playlists/${id}/tracks`),
   importPlaylist: (link: string, overwrite: boolean) =>

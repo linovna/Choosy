@@ -79,3 +79,9 @@ export function popularityOf(score: number): number {
 
 /** With one decimal, which a full mark and a zero do not need. */
 export const formatMark = (mark: number) => (mark === 10 || mark === 0 ? String(mark) : mark.toFixed(1));
+
+/** For each row, whether it is in the same group of ties as the one above, and as the one below. */
+export function tiesOf(rows: { tie_group: number | null }[]) {
+  const tied = (i: number, j: number) => rows[i]?.tie_group != null && rows[i].tie_group === rows[j]?.tie_group;
+  return rows.map((_, i) => ({ tiedAbove: tied(i, i - 1), tiedBelow: tied(i, i + 1) }));
+}

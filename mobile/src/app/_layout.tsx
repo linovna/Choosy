@@ -1,4 +1,5 @@
 import "@/device/connect";
+import "@/device/reloads";
 import "@/device/sign-out";
 import { useIsSignedIn } from "@choosy/shared/queries";
 import { BricolageGrotesque_700Bold } from "@expo-google-fonts/bricolage-grotesque/700Bold";
@@ -8,13 +9,16 @@ import { DarkTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { StyleSheet } from "react-native";
+import { Appearance, StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Messages } from "@/design/message";
+import { SHEET } from "@/design/sheet";
 import { colors } from "@/design/theme";
 import { persistence, queries } from "@/device/queries";
 
 void SplashScreen.preventAutoHideAsync();
+// What the system draws, such as a sheet or a question, is dark too, whatever the phone is set to.
+Appearance.setColorScheme("dark");
 
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.page, card: colors.page, text: colors.text, primary: colors.purple } };
 
@@ -39,6 +43,9 @@ export default function Layout() {
               <Stack.Screen name="index" />
               <Stack.Screen name="duel/[id]" options={OVER} />
               <Stack.Screen name="mix" options={OVER} />
+              <Stack.Screen name="ranking/[id]/song" options={SHEET} />
+              <Stack.Screen name="ranking/[id]/edit" options={SHEET} />
+              <Stack.Screen name="record/[id]" options={{ presentation: "fullScreenModal", animation: "fade" }} />
             </Stack.Protected>
             <Stack.Protected guard={!isSignedIn}>
               <Stack.Screen name="sign-in" options={{ animation: "fade" }} />

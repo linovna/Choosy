@@ -45,6 +45,9 @@ export function plural(n: number, one: string, many = `${one}s`, format = compac
   return `${format(n)} ${n === 1 ? one : many}`;
 }
 
+/** 3 → "3rd", 12 → "12th". */
+export const nth = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
+
 /** Phones do not have `Intl.RelativeTimeFormat`. */
 const ago = (n: number, unit: string, last: string) => (n === 1 ? last : `${n} ${unit}s ago`);
 

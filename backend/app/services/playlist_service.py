@@ -12,6 +12,7 @@ from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
+from app.core.names import plain
 from app.core.ranking import PODIUM_FROM, is_provisional
 from app.models.album import Album
 from app.models.app_user import AppUser
@@ -22,7 +23,7 @@ from app.models.playlist_member import PlaylistMember
 from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
 from app.models.taste import TastePerson
 from app.models.track import Track
-from app.schemas.playlists import Kind, Role
+from app.schemas.playlists import Kind, Role, SongFound
 from app.schemas.social import FriendActivity, FriendRanking, UserSummary
 from app.services import figures_service
 from app.services.access import accessible_to, ranked_by_friends, visible_to
@@ -46,6 +47,8 @@ LATELY = timedelta(days=30)
 MAX_LATELY = 60
 MAX_ACTIVITY = 12
 MAX_FACES = 3
+# Songs found in one's own music.
+MAX_SONGS = 30
 
 
 @dataclass
@@ -84,6 +87,40 @@ def _deezer_values(deezer_id: int, info: dict[str, Any]) -> dict[str, Any]:
 class PlaylistService:
     def list_playlists(self, db: Session, *, user_id: int) -> list[Playlist]:
         return list(db.scalars(select(Playlist).where(accessible_to(user_id)).order_by(Playlist.playlist_id.desc())))
+
+    def search_songs(self, db: Session, *, user_id: int, text: str) -> list[SongFound]:
+        """
+        The songs with every word in their title, one per ranking, those that start with the text first. The music of
+        one person is small enough to be read whole: the database could not ignore accents without a column for it.
+        """
+        words = plain(text).split()
+        if not words:
+            return []
+        # Those without any duel come last, as in the interface.
+        place = func.row_number().over(
+            partition_by=PlaylistTrack.playlist_id, order_by=(PlaylistTrack.matches_played == 0, *RANKING_ORDER)
+        )
+        rows = db.execute(
+            select(PlaylistTrack.playlist_id, Track.title, Track.artist, PlaylistTrack.matches_played, place)
+            .join(Playlist, Playlist.playlist_id == PlaylistTrack.playlist_id)
+            .join(Track, Track.track_id == PlaylistTrack.track_id)
+            .where(accessible_to(user_id), PlaylistTrack.hidden.is_(None))
+        )
+        found: dict[int, SongFound] = {}
+        for playlist_id, title, artist, played, at in rows:
+            name = plain(title)
+            if not all(word in name for word in words):
+                continue
+            song = SongFound(playlist_id=playlist_id, title=title, artist=artist, place=at if played else None)
+            best = found.get(playlist_id)
+            if best is None or self._closeness(song, words) < self._closeness(best, words):
+                found[playlist_id] = song
+        return sorted(found.values(), key=lambda s: self._closeness(s, words))[:MAX_SONGS]
+
+    @staticmethod
+    def _closeness(song: SongFound, words: list[str]) -> tuple[bool, int, int]:
+        """The smallest first."""
+        return not plain(song.title).startswith(" ".join(words)), song.place or 10_000, song.playlist_id
 
     def list_friend_rankings(self, db: Session, *, viewer: AppUser, kind: Kind, deezer_id: int) -> list[FriendRanking]:
         """The friends who rank the same music on their side, most duels first."""

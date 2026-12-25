@@ -17,14 +17,21 @@ export const colors = {
   purple: "#a238ff",
   /** Purple that can be read. */
   lilac: "#c78bff",
+  /** The song that is heard. */
+  heard: "#d9b0ff",
+  /** A favourite far ahead of the others. */
+  ahead: "#8fe0ff",
+  /** Higher, or lower, than in another ranking. */
+  rose: "#7fdcae",
+  fell: "#ff9a93",
   danger: "#ff8f8f",
   /** Glass on a phone that has none, or for someone who asked for less transparency. */
   solidGlass: "#302d37",
 } as const;
 
 export const metals: Record<RecordName, string> = { gold: "#f2b93b", platinum: "#a7b1bf", diamond: "#4fc9f5" };
-/** A bar and a ring have the colour of the record one has: purple until gold. */
-export const metalOf = (record: RecordName | undefined) => (record ? metals[record] : colors.purple);
+/** A bar and a ring have the colour of the record one has: purple until gold. Platinum is lighter there, or it would be lost on what is left to fill. */
+export const metalOf = (record: RecordName | undefined) => (!record ? colors.purple : record === "platinum" ? "#e3eaf4" : metals[record]);
 
 /** What every page keeps free on its sides. */
 export const SIDE = 20;

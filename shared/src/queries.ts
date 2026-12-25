@@ -19,8 +19,10 @@ export function createQueryClient(gcTime = 60 * 60_000) {
   });
 }
 
-export const meQuery = queryOptions({ queryKey: ["me"], queryFn: api.me, staleTime: Infinity });
-export const playlistsQuery = queryOptions({ queryKey: ["playlists"], queryFn: api.playlists });
+export const meQuery = queryOptions({ queryKey: ["me"], queryFn: () => api.me(), staleTime: Infinity });
+export const playlistsQuery = queryOptions({ queryKey: ["playlists"], queryFn: () => api.playlists() });
+/** Under the playlists: a duel changes the places. */
+export const songSearchQuery = (q: string) => queryOptions({ queryKey: ["playlists", "songs", q], queryFn: () => api.searchSongs(q) });
 export const playlistQuery = (id: number) =>
   queryOptions({ queryKey: ["playlists", id], queryFn: () => api.playlist(id) });
 export const tracksQuery = (id: number) =>
@@ -38,16 +40,16 @@ export const deezerSearchQuery = (q: string) =>
   // Asked once: neither Back nor a failure sends it again.
   queryOptions({ queryKey: ["albums", "deezer", q], queryFn: () => api.searchDeezer(q), staleTime: 10 * 60_000, retry: false });
 /** Without one, it is only asked for after `meQuery` says there is. */
-export const deezerProfileQuery = queryOptions({ queryKey: ["deezer-profile"], queryFn: api.deezerProfile, staleTime: 10 * 60_000, retry: false });
+export const deezerProfileQuery = queryOptions({ queryKey: ["deezer-profile"], queryFn: () => api.deezerProfile(), staleTime: 10 * 60_000, retry: false });
 /** Under the playlists, which any duel and any import put out of date: both change what to rank next. */
-export const toRankQuery = queryOptions({ queryKey: ["playlists", "to-rank"], queryFn: api.toRank });
+export const toRankQuery = queryOptions({ queryKey: ["playlists", "to-rank"], queryFn: () => api.toRank() });
 /** Another artist each day: no need to ask again before. */
-export const moreFromArtistQuery = queryOptions({ queryKey: ["more-from-artist"], queryFn: api.moreFromArtist, staleTime: 60 * 60_000, retry: false });
+export const moreFromArtistQuery = queryOptions({ queryKey: ["more-from-artist"], queryFn: () => api.moreFromArtist(), staleTime: 60 * 60_000, retry: false });
 export const albumQuery = (id: number) => queryOptions({ queryKey: ["albums", id], queryFn: () => api.album(id) });
-export const friendsQuery = queryOptions({ queryKey: ["friends"], queryFn: api.friends });
-export const blockedQuery = queryOptions({ queryKey: ["blocked"], queryFn: api.blocked });
+export const friendsQuery = queryOptions({ queryKey: ["friends"], queryFn: () => api.friends() });
+export const blockedQuery = queryOptions({ queryKey: ["blocked"], queryFn: () => api.blocked() });
 /** Any duel may change it. */
-export const friendTastesQuery = queryOptions({ queryKey: ["friend-tastes"], queryFn: api.friendTastes, staleTime: 0 });
+export const friendTastesQuery = queryOptions({ queryKey: ["friend-tastes"], queryFn: () => api.friendTastes(), staleTime: 0 });
 export const inviteLinkQuery = (playlistId: number, befriends: boolean) =>
   queryOptions({ queryKey: ["playlists", playlistId, "invite", befriends], queryFn: () => api.createInvite(playlistId, befriends) });
 export const inviteQuery = (token: string) => queryOptions({ queryKey: ["invites", token], queryFn: () => api.invite(token) });
@@ -55,21 +57,21 @@ export const inviteQuery = (token: string) => queryOptions({ queryKey: ["invites
 export const inviteComparisonQuery = (token: string, person?: number) =>
   queryOptions({ queryKey: ["invites", token, "comparison", person ?? null], queryFn: () => api.inviteComparison(token, person), gcTime: 0 });
 export const inviteGroupQuery = (token: string) => queryOptions({ queryKey: ["invites", token, "group"], queryFn: () => api.inviteGroup(token), staleTime: 0 });
-export const inviteNewsQuery = queryOptions({ queryKey: ["invite-news"], queryFn: api.inviteNews });
+export const inviteNewsQuery = queryOptions({ queryKey: ["invite-news"], queryFn: () => api.inviteNews() });
 export const friendRankingsQuery = (kind: Playlist["kind"], deezerId: number) =>
   queryOptions({ queryKey: ["friend-rankings", kind, deezerId], queryFn: () => api.friendRankings(kind, deezerId) });
-export const friendActivityQuery = queryOptions({ queryKey: ["friend-activity"], queryFn: api.friendActivity });
+export const friendActivityQuery = queryOptions({ queryKey: ["friend-activity"], queryFn: () => api.friendActivity() });
 export const peopleSearchQuery = (q: string) => queryOptions({ queryKey: ["people", q], queryFn: () => api.searchPeople(q) });
-export const similarPeopleQuery = queryOptions({ queryKey: ["similar-people"], queryFn: api.similarPeople });
+export const similarPeopleQuery = queryOptions({ queryKey: ["similar-people"], queryFn: () => api.similarPeople() });
 /** Any duel may move me on it. */
-export const tasteMapQuery = queryOptions({ queryKey: ["taste-map"], queryFn: api.tasteMap, staleTime: 0 });
-export const suggestionsQuery = queryOptions({ queryKey: ["suggestions"], queryFn: api.suggestions });
+export const tasteMapQuery = queryOptions({ queryKey: ["taste-map"], queryFn: () => api.tasteMap(), staleTime: 0 });
+export const suggestionsQuery = queryOptions({ queryKey: ["suggestions"], queryFn: () => api.suggestions() });
 /** It comes from all the rankings: whatever changes one of them puts it out of date. */
-export const finalQuery = queryOptions({ queryKey: ["final"], queryFn: api.final });
+export const finalQuery = queryOptions({ queryKey: ["final"], queryFn: () => api.final() });
 /** Read again each time it is shown: any duel may have earned one. */
 /** What this server offers without an account. Test accounts mean that it is in test mode. */
-export const demoQuery = queryOptions({ queryKey: ["demo"], queryFn: api.demoStatus, staleTime: Infinity });
-export const skinsQuery = queryOptions({ queryKey: ["skins"], queryFn: api.skins, staleTime: 0 });
+export const demoQuery = queryOptions({ queryKey: ["demo"], queryFn: () => api.demoStatus(), staleTime: Infinity });
+export const skinsQuery = queryOptions({ queryKey: ["skins"], queryFn: () => api.skins(), staleTime: 0 });
 export const profileQuery = (code: string) =>
   queryOptions({ queryKey: ["profile", code], queryFn: () => api.profile(code) });
 export const comparisonQuery = (code: string) =>

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/dialog";
 import { api, type Playlist } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { deezerLink } from "@/lib/kinds";
+import { deezerLink } from "@choosy/shared/kinds";
 import { finalQuery, playlistQuery, playlistsQuery } from "@choosy/shared/queries";
 
 /** A wall of covers to choose from, then one button that imports them all and starts. */

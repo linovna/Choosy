@@ -22,7 +22,7 @@ import { SharedRanking } from "@/components/shared-ranking";
 import { RankCover } from "@/components/rank-cover";
 import { RANK_BUTTON, RankEyes } from "@/components/rank-button";
 import { COVER_NOTCH, NOTCH_BADGE, RankingBadge } from "@/components/ranking-badge";
-import { TieBracket, TieLegend, tiesOf } from "@/components/ties";
+import { TieBracket, TieLegend } from "@/components/ties";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { SearchField } from "@/components/ui/search-field";
@@ -36,11 +36,11 @@ import { cn } from "@/lib/cn";
 import { thumbnail } from "@choosy/shared/cover-size";
 import { TOP_THREE } from "@/lib/top-three";
 import { compact, exact, formatPlaylistDuration, formatTrackDuration, normalize, percent } from "@choosy/shared/format";
-import { authorOf } from "@/lib/kinds";
+import { authorOf } from "@choosy/shared/kinds";
 import { usePlayingTrackId, usePreviewStatus } from "@/lib/player";
 import { usePreference } from "@/lib/preferences";
 import { albumQuery, historyQuery, keep, memberTracksQuery, tracksQuery, usePlaylist, usePlaylistMutation } from "@choosy/shared/queries";
-import { PLACEMENT_MATCHES, placementOf, PODIUM_FROM, rarityOf, recordOf, type Move, movesFrom } from "@choosy/shared/ranking";
+import { PLACEMENT_MATCHES, placementOf, PODIUM_FROM, rarityOf, recordOf, type Move, movesFrom, tiesOf } from "@choosy/shared/ranking";
 import { useStartRanking } from "@/lib/use-my-album";
 
 export function PlaylistPage() {

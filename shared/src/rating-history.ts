@@ -1,4 +1,4 @@
-import type { RatingHistory } from "@choosy/shared/api";
+import type { RankedTrack, RatingHistory } from "./api";
 
 /**
  * An SVG path, one unit per duel across and 0 to 1 down. Its angles are rounded, through every rating and never past one:
@@ -50,6 +50,13 @@ export function leaderAt(ratings: RatingHistory["ratings"], ids: number[], momen
     if (rating > best) [leader, best] = [id, rating];
   }
   return leader;
+}
+
+/** The tracks in the order they were ranked at that moment. Level ones are in the order of the music, as on the server; those without any duel come last. */
+export function orderAt<T extends Pick<RankedTrack, "position" | "track">>(tracks: T[], ratings: RatingHistory["ratings"], moment: number): T[] {
+  const at = ({ track }: T) => (moment === 0 ? 0 : (ratings[track.track_id]?.[moment] ?? -Infinity));
+  // Two without a rating: their difference would not be a number.
+  return [...tracks].sort((a, b) => (at(a) === at(b) ? a.position - b.position : at(b) - at(a)));
 }
 
 /** Moves labels apart, along an axis from 0 to 1, as little as needed. Gives their places in the order received. */

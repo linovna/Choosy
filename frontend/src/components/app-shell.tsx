@@ -13,7 +13,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import type { Playlist, User } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { authorOf, byKind } from "@/lib/kinds";
+import { authorOf, byKind } from "@choosy/shared/kinds";
 import { onIntent } from "@/lib/intent";
 import { preloadDuel } from "@/lib/load-app";
 import { profilePath } from "@/lib/profile-path";

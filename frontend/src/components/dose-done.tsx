@@ -11,7 +11,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import type { Playlist } from "@choosy/shared/api";
 import { doses } from "@choosy/shared/doses";
 import { invitationTo, isWaiting } from "@/lib/final";
-import { authorOf } from "@/lib/kinds";
+import { authorOf } from "@choosy/shared/kinds";
 import { finalQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 import { drawSuggestions } from "@choosy/shared/suggestions";
 

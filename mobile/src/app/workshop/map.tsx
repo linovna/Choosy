@@ -66,6 +66,8 @@ function prepare() {
 }
 
 export default function Map1500() {
+  /** Nothing scrolls here: the buttons stay as they are. */
+  const still = useSharedValue(0);
   const { width, height } = useWindowDimensions();
   const { bottom } = useSafeAreaInsets();
   const { people, lines, ground, inks, dots, said } = useState(prepare)[0];
@@ -109,7 +111,7 @@ export default function Map1500() {
   const halo = useDerivedValue(() => dot.value * 2.6);
 
   return (
-    <Over scrolls={false}>
+    <Over scrolled={still}>
       <GestureDetector gesture={gesture}>
         <Canvas style={styles.map}>
           <Group transform={camera}>

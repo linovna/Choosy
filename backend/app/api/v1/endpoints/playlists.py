@@ -1,6 +1,6 @@
 from collections.abc import Sequence
 
-from fastapi import APIRouter, Depends, Path
+from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_current_user, limit_by_user
@@ -17,6 +17,7 @@ from app.schemas.playlists import (
     PlaylistPublic,
     PlaylistUpdateRequest,
     Role,
+    SongFound,
     SyncPlaylistResponse,
 )
 from app.schemas.social import AddMemberRequest, PlaylistMemberPublic
@@ -48,6 +49,16 @@ def list_playlists(
         _public(p, "owner" if p.user_id == user_id else "member")
         for p in PlaylistService().list_playlists(db, user_id=user_id)
     ]
+
+
+@router.get("/songs", response_model=list[SongFound])
+def search_songs(
+    q: str = Query(min_length=1, max_length=100),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+) -> list[SongFound]:
+    """Songs of the user's own music by their title, with the place they gave them."""
+    return PlaylistService().search_songs(db, user_id=current_user.user_id, text=q)
 
 
 def _public(playlist: Playlist, role: Role) -> PlaylistPublic:

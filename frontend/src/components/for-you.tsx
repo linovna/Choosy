@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import type { FriendActivity, Playlist, Reason, Suggestions } from "@choosy/shared/api";
 import { FIRST_ALBUMS } from "@/lib/first-albums";
 import { forYou } from "@/lib/for-you";
-import { authorOf } from "@/lib/kinds";
+import { authorOf } from "@choosy/shared/kinds";
 import { moreFromArtistQuery } from "@choosy/shared/queries";
 import { albumOfTheWeek } from "@/lib/weekly-album";
 

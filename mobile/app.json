@@ -14,6 +14,7 @@
       "expo-secure-store",
       "expo-sqlite",
       "expo-audio",
+      ["expo-image-picker", { "photosPermission": "Choosy uses the photo you choose, as a cover or as your picture.", "cameraPermission": false, "microphonePermission": false }],
       ["expo-splash-screen", { "backgroundColor": "#0f0d13", "image": "./assets/splash.png", "imageWidth": 160 }]
     ],
     "experiments": { "typedRoutes": true }

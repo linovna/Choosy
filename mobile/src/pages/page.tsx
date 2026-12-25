@@ -1,6 +1,6 @@
-import { use, useImperativeHandle, type ReactNode } from "react";
-import { RefreshControl, StyleSheet, View } from "react-native";
-import Animated, { scrollTo, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { use, useImperativeHandle, type ComponentProps, type ReactElement, type ReactNode } from "react";
+import { RefreshControl, StyleSheet, View, type RefreshControlProps } from "react-native";
+import Animated, { scrollTo, type AnimatedRef, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnUI } from "react-native-worklets";
 import { GlassButtons, type GlassButton } from "@/design/glass";
@@ -18,11 +18,19 @@ interface PageProps {
   buttons?: GlassButton[];
   onRefresh?: () => Promise<unknown>;
   isRefreshing?: boolean;
-  children?: ReactNode;
+  /** In place of the title, which then stays: the field of a search, and what closes it. */
+  head?: ReactNode;
+  /** What it shows, or a list that takes these props, when it may be long. */
+  children?: ReactNode | ((list: ListProps) => ReactNode);
 }
 
+type ListProps = Pick<ComponentProps<typeof Animated.ScrollView>, "onScroll" | "scrollEventThrottle" | "showsVerticalScrollIndicator" | "contentContainerStyle" | "keyboardDismissMode" | "keyboardShouldPersistTaps"> & {
+  ref: AnimatedRef<never>;
+  refreshControl?: ReactElement<RefreshControlProps>;
+};
+
 /** One of the five pages: its title goes as one reads down, and comes back as soon as one goes up. */
-export function Page({ title, buttons = [], onRefresh, isRefreshing = false, children }: PageProps) {
+export function Page({ title, buttons = [], onRefresh, isRefreshing = false, head: instead, children }: PageProps) {
   const { top } = useSafeAreaInsets();
   const list = useAnimatedRef<Animated.ScrollView>();
   const last = useSharedValue(0);
@@ -38,7 +46,8 @@ export function Page({ title, buttons = [], onRefresh, isRefreshing = false, chi
     away.value = withTiming(y > last.value && y > HEAD ? 1 : 0, { duration: 280, easing: soft });
     last.value = y;
   });
-  const head = useAnimatedStyle(() => ({ transform: [{ translateY: -HEAD * away.value }] }));
+  const stays = instead !== undefined;
+  const head = useAnimatedStyle(() => ({ transform: [{ translateY: stays ? 0 : -HEAD * away.value }] }));
   const inHead = useAnimatedStyle(() => ({ opacity: 1 - away.value }));
   // Glass does not fade: it goes at once, behind the ground.
   const isHere = useAnimatedStyle(() => ({ transform: [{ scale: 1 - 0.3 * away.value }] }));
@@ -51,23 +60,35 @@ export function Page({ title, buttons = [], onRefresh, isRefreshing = false, chi
     });
   });
 
+  const scrolls = {
+    onScroll,
+    scrollEventThrottle: 16,
+    showsVerticalScrollIndicator: false,
+    keyboardDismissMode: "on-drag",
+    keyboardShouldPersistTaps: "handled",
+    contentContainerStyle: { paddingTop: top + HEAD, paddingBottom: UNDER_BAR },
+    refreshControl: onRefresh && <RefreshControl refreshing={isRefreshing} onRefresh={() => void onRefresh()} tintColor={colors.text} progressViewOffset={top + HEAD} />,
+  } as const;
   return (
     <View style={styles.all}>
-      <Animated.ScrollView
-        ref={list}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: top + HEAD, paddingBottom: UNDER_BAR }}
-        refreshControl={onRefresh && <RefreshControl refreshing={isRefreshing} onRefresh={() => void onRefresh()} tintColor={colors.text} progressViewOffset={top + HEAD} />}
-      >
-        {children}
-      </Animated.ScrollView>
+      {typeof children === "function" ? (
+        // Only handed to the list: nothing reads it here.
+        // eslint-disable-next-line react-hooks/refs
+        children({ ...scrolls, ref: list as never })
+      ) : (
+        <Animated.ScrollView ref={list} {...scrolls}>
+          {children}
+        </Animated.ScrollView>
+      )}
       <Animated.View style={[styles.head, { height: top + HEAD, paddingTop: top }, head]}>
-        <Animated.View style={[styles.title, inHead]}>
-          <Words kind="title">{title}</Words>
-        </Animated.View>
-        <Animated.View style={isHere}>{buttons.length > 0 && <GlassButtons buttons={buttons} />}</Animated.View>
+        {instead ?? (
+          <>
+            <Animated.View style={[styles.title, inHead]}>
+              <Words kind="title">{title}</Words>
+            </Animated.View>
+            <Animated.View style={isHere}>{buttons.length > 0 && <GlassButtons buttons={buttons} />}</Animated.View>
+          </>
+        )}
       </Animated.View>
       {/* The clock is always read on the ground of the page. */}
       <View style={[styles.clock, { height: top }]} />

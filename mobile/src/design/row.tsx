@@ -11,12 +11,14 @@ interface RowProps {
   /** Under the detail: a bar. */
   under?: ReactNode;
   after?: ReactNode;
+  /** Said after the title and the detail, for what only shows: a bar, a record. */
+  state?: string;
   onPress?: () => void;
   onLongPress?: () => void;
 }
 
 /** A line of a list: the whole of it answers. */
-export function Row({ before, title, detail, under, after, onPress, onLongPress }: RowProps) {
+export function Row({ before, title, detail, under, after, state, onPress, onLongPress }: RowProps) {
   const inside = (
     <>
       {before}
@@ -43,7 +45,7 @@ export function Row({ before, title, detail, under, after, onPress, onLongPress 
     );
   }
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} onLongPress={onLongPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={state && [title, detail, state].filter(Boolean).join(", ")} onPress={onPress} onLongPress={onLongPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       {inside}
     </Pressable>
   );

@@ -1,7 +1,7 @@
-import type { Playlist } from "@choosy/shared/api";
-import { compareNames, normalize } from "@choosy/shared/format";
-import { authorOf } from "@/lib/kinds";
-import { RECORD_NAMES, recordOf } from "@choosy/shared/ranking";
+import type { Playlist, SongFound } from "./api";
+import { compareNames, normalize } from "./format";
+import { authorOf } from "./kinds";
+import { RECORD_NAMES, recordOf } from "./ranking";
 
 /** How far the rankings are, to keep only some of them. */
 export const STATUSES = {
@@ -30,41 +30,42 @@ export const SORTS = {
 } as const;
 export type Sort = keyof typeof SORTS;
 
-export interface Filters {
-  search: string;
-  kind: Playlist["kind"];
-  status: Status | null;
-  sort: Sort;
-  /** The other way round: the least advanced first, for instance. */
-  reversed: boolean;
-}
-
-const oneOf = <T extends string>(value: string | null, among: readonly T[]) => among.find((v) => v === value) ?? null;
-
-/** In the address, so that Back finds them again, and a link can lead to a part of the list. */
-export const readFilters = (params: URLSearchParams): Filters => ({
-  search: params.get("q") ?? "",
-  kind: oneOf(params.get("kind"), ["album", "playlist"]) ?? "album",
-  status: oneOf(params.get("status"), Object.keys(STATUSES) as Status[]),
-  sort: oneOf(params.get("sort"), Object.keys(SORTS) as Sort[]) ?? "played",
-  reversed: params.has("reversed"),
-});
-
-export const writeFilters = ({ search, kind, status, sort, reversed }: Filters): Record<string, string> => ({
-  ...(search && { q: search }),
-  ...(kind !== "album" && { kind }),
-  ...(status && { status }),
-  ...(sort !== "played" && { sort }),
-  ...(reversed && { reversed: "" }),
-});
-
 /** What the filters keep, apart from the kind and the status: those count what each choice would show. */
 export function found(playlists: Playlist[], search: string) {
   const needle = normalize(search);
   return playlists.filter((p) => normalize(`${p.title} ${authorOf(p) ?? ""}`).includes(needle));
 }
 
-export function sorted(playlists: Playlist[], { sort, reversed }: Pick<Filters, "sort" | "reversed">) {
+export function sorted(playlists: Playlist[], { sort, reversed }: { sort: Sort; /** The other way round: the least advanced first, for instance. */ reversed?: boolean }) {
   const way = reversed ? -1 : 1;
   return [...playlists].sort((a, b) => way * SORTS[sort].order(a, b) || b.playlist_id - a.playlist_id);
+}
+
+export interface Match {
+  playlist: Playlist;
+  /** What was found is one of its songs. */
+  song?: SongFound;
+}
+
+/** In one's own music: the titles that start with this text, those that contain it, the artists, then the songs. Each ranking comes once. */
+export function searched(playlists: Playlist[], songs: SongFound[], text: string): Match[] {
+  const needle = normalize(text);
+  if (!needle) return [];
+  const rank = (p: Playlist) => {
+    const title = normalize(p.title);
+    if (title.startsWith(needle)) return 0;
+    if (title.includes(needle)) return 1;
+    return normalize(authorOf(p) ?? "").includes(needle) ? 2 : 3;
+  };
+  const byName: Match[] = playlists
+    .map((playlist) => ({ playlist, rank: rank(playlist) }))
+    .filter((found) => found.rank < 3)
+    .sort((a, b) => a.rank - b.rank)
+    .map(({ playlist }) => ({ playlist }));
+  const seen = new Set(byName.map(({ playlist }) => playlist.playlist_id));
+  const bySong = songs.flatMap((song) => {
+    const playlist = playlists.find((p) => p.playlist_id === song.playlist_id);
+    return playlist && !seen.has(song.playlist_id) ? [{ playlist, song }] : [];
+  });
+  return [...byName, ...bySong];
 }

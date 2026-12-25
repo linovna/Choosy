@@ -4,7 +4,7 @@ A real mobile app, on iPhone first, then on Android. It will probably become the
 the place where ideas are tried first. Why React Native and Expo: [ADR-015](adr/015-mobile-app.md). What the app looks like and how it is used:
 [`mobile-design.md`](mobile-design.md), with its interactive drawing, [`mobile/app.html`](mobile/app.html).
 
-**Where it stands.** The code that the site and the app share is in `shared/`. The app opens in Expo Go: one signs in, and ranks what is already in one's music. The steps below say what is built.
+**Where it stands.** The code that the site and the app share is in `shared/`. The app opens in Expo Go: one signs in, finds one's music, its rankings and their charts, and goes on with the duels. The steps below say what is built.
 
 The work is done step by step on the branch `mobile-app`. A step ends with something that Lino can use on a real phone; it is finished when its
 "done when" is true, and its boxes are then ticked in the same commit. `dev` is merged into the branch at the start of each step.
@@ -73,10 +73,10 @@ The heart, and what decides whether the app is worth it.
 
 ## Step 3: a ranking, and Music
 
-- [ ] The page of an album and of a playlist: the cover and its ring, my ranking, the songs, the three dots of a song, "Keep ranking" under the thumb, the music not ranked yet.
-- [ ] The two charts, over time and track by track, where the list follows the finger.
-- [ ] The menu of a ranking: listen on Deezer, update, rename, cover, hide, start over, delete.
-- [ ] Music: the list, the order, the filters, lines or covers, the search in my own music.
+- [x] The page of an album and of a playlist: the cover and its ring, my ranking, the songs, the three dots of a song, "Keep ranking" under the thumb, the music not ranked yet.
+- [x] The two charts, over time and track by track, where the list follows the finger.
+- [x] The menu of a ranking: listen on Deezer, update, rename, cover, hide, start over, delete.
+- [x] Music: the list, the order, the filters, lines or covers, the search in my own music.
 
 **Done when** everything ranked on the site is found on the phone and can be gone on with, in two touches.
 

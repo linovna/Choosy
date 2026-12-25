@@ -1,4 +1,5 @@
-import { closestMoment, closestTrack, curvePath, duelTicks, leaderAt, spread, toggleDrawn } from "@/lib/rating-history";
+import type { RankedTrack } from "./api";
+import { closestMoment, closestTrack, curvePath, duelTicks, leaderAt, orderAt, spread, toggleDrawn } from "./rating-history";
 
 test("a rounded curve goes through its ratings, and never past them", () => {
   const path = curvePath([500, 800, 800, 600, 400], [0, 3, 6, 9, 12], (rating) => rating / 1000);
@@ -46,4 +47,12 @@ test("a track keeps its colour; a new one takes a free colour, or that of the ol
   expect([...without]).toEqual([[1, 0], [3, 2]]);
   expect(toggleDrawn(without, 4, 3).get(4)).toBe(1);
   expect([...toggleDrawn(drawn, 4, 3)]).toEqual([[2, 1], [3, 2], [4, 0]]);
+});
+
+test("the tracks in the order of a moment", () => {
+  const tracks = [3, 1, 2, 4, 5].map((position) => ({ position, track: { track_id: position } }) as RankedTrack);
+  const ratings = { 1: [800, 700], 2: [800, 900], 3: [800, 900] };
+  const ids = (moment: number) => orderAt(tracks, ratings, moment).map((t) => t.position);
+  expect(ids(0)).toEqual([1, 2, 3, 4, 5]);
+  expect(ids(1)).toEqual([2, 3, 1, 4, 5]);
 });

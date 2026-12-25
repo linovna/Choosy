@@ -892,6 +892,21 @@ def test_demo_remembers_a_failure_and_survives_with_an_old_list(client, deezer, 
     assert client.post(f"{API}/auth/demo").status_code == 201
 
 
+def test_finds_the_songs_of_ones_own_music(client, auth, deezer):
+    deezer.tracks = [deezer_track(i, title=t) for i, t in ((1, "Été 90"), (2, "Cet été"), (3, "Hiver"))]
+    mine = import_playlist(client, auth).json()["playlist"]["playlist_id"]
+    songs = lambda q, headers=auth: client.get(f"{API}/playlists/songs", params={"q": q}, headers=headers).json()  # noqa: E731
+    assert songs("ete") == [{"playlist_id": mine, "title": "Été 90", "artist": "Artist 1", "place": None}]
+    assert songs("  ") == songs("zzz") == [], "nothing to look for, and nothing found"
+    pair, _ = play(client, auth, mine)
+    winner = pair["track_a"]["track"]
+    [found] = songs(winner["title"])
+    assert (found["title"], found["place"]) == (winner["title"], 1)
+    assert songs("ete", sign_up(client, "tom")) == [], "nobody else's"
+    client.delete(f"{API}/playlists/{mine}/tracks/1", headers=auth)
+    assert [s["title"] for s in songs("ete")] == ["Cet été"], "not one taken out of the ranking"
+
+
 def test_track_preview(client, auth, playlist_id):
     assert client.get(f"{API}/tracks/101/preview").status_code == 401
     assert client.get(f"{API}/tracks/101/preview", headers=auth).json()["preview_url"]

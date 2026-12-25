@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Playlist, RankedTrack } from "@choosy/shared/api";
 import { inviteUrl } from "@/lib/invites";
-import { authorOf } from "@/lib/kinds";
+import { authorOf } from "@choosy/shared/kinds";
 import { inviteLinkQuery, useMe } from "@choosy/shared/queries";
 import { recordOf } from "@choosy/shared/ranking";
 import { duelStory, topStory, type Story } from "@/lib/story";

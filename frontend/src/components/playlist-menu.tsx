@@ -11,7 +11,7 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { api, type Playlist } from "@choosy/shared/api";
 import { exact, formatDaysAgo, plural } from "@choosy/shared/format";
 import { keep, useMe, usePlaylistMutation } from "@choosy/shared/queries";
-import { deezerLink } from "@/lib/kinds";
+import { deezerLink } from "@choosy/shared/kinds";
 import { recordOf } from "@choosy/shared/ranking";
 
 interface PlaylistMenuProps {

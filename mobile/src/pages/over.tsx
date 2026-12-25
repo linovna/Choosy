@@ -1,7 +1,9 @@
 import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Fade } from "@/design/fade";
 import { GlassButtons, type GlassButton } from "@/design/glass";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
@@ -9,34 +11,50 @@ import { Words } from "@/design/words";
 interface OverProps {
   title?: string;
   buttons?: GlassButton[];
-  /** False when the content scrolls by itself, or does not. */
-  scrolls?: boolean;
+  /** For content that scrolls by itself: how far it is, from its top. It starts under `OVER_HEAD`. */
+  scrolled?: SharedValue<number>;
+  /** How far down the title has left the screen: it then shows between the buttons. */
+  titleLeaves?: number;
   children: ReactNode;
 }
 
-const HEAD = 56;
+/** The height of the buttons, under the clock. */
+export const OVER_HEAD = 56;
 
 /** A screen over the five pages: its way back at the top left, and a swipe from anywhere does the same. */
-export function Over({ title, buttons = [], scrolls = true, children }: OverProps) {
+export function Over({ title, buttons = [], scrolled, titleLeaves = 44, children }: OverProps) {
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
+  const own = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler(({ contentOffset }) => own.set(contentOffset.y));
+  const y = scrolled ?? own;
+  const ground = useAnimatedStyle(() => ({ opacity: withTiming(y.value > 20 ? 1 : 0, { duration: 250 }) }));
+  const name = useAnimatedStyle(() => ({ opacity: withTiming(y.value > titleLeaves ? 1 : 0, { duration: 200 }) }));
   return (
     <View style={styles.all}>
-      {scrolls ? (
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: top + HEAD, paddingBottom: bottom + 24 }}>
+      {scrolled ? (
+        children
+      ) : (
+        <Animated.ScrollView onScroll={onScroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: top + OVER_HEAD, paddingBottom: bottom + 24 }}>
           {title && (
             <Words kind="title" style={styles.title}>
               {title}
             </Words>
           )}
           {children}
-        </ScrollView>
-      ) : (
-        children
+        </Animated.ScrollView>
       )}
+      <Animated.View pointerEvents="none" style={[styles.ground, { height: top + OVER_HEAD + 14 }, ground]}>
+        <Fade from={0.6} to={1} />
+      </Animated.View>
       <View pointerEvents="box-none" style={[styles.head, { top }]}>
         <GlassButtons buttons={[{ icon: "back", label: "Back", onPress: router.back }]} />
-        {buttons.length > 0 && <GlassButtons buttons={buttons} />}
+        <Animated.View style={[styles.name, name]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Words kind="strong" numberOfLines={1} maxFontSizeMultiplier={1.2}>
+            {title}
+          </Words>
+        </Animated.View>
+        {buttons.length > 0 ? <GlassButtons buttons={buttons} /> : <View style={styles.nothing} />}
       </View>
     </View>
   );
@@ -44,6 +62,9 @@ export function Over({ title, buttons = [], scrolls = true, children }: OverProp
 
 const styles = StyleSheet.create({
   all: { flex: 1, backgroundColor: colors.page },
-  head: { position: "absolute", left: 12, right: 12, height: HEAD, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  ground: { position: "absolute", top: 0, left: 0, right: 0 },
+  head: { position: "absolute", left: 12, right: 12, height: OVER_HEAD, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  name: { flex: 1, alignItems: "center" },
+  nothing: { width: 44 },
   title: { paddingHorizontal: SIDE, paddingTop: 8, paddingBottom: 12 },
 });

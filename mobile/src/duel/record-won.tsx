@@ -13,14 +13,13 @@ import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
 import { SITE } from "@/device/site";
 import { Stage } from "@/duel/stage";
+import { nameOf } from "@/records/names";
 import { RecordInHand } from "@/records/record-in-hand";
 
 const SIZE = 290;
 /** In ms: the cover shows, then turns over, and its other side is the record. */
 const TURNS_AT = 450;
 const TURN = 1050;
-
-export const nameOf = (record: RecordName) => record[0]!.toUpperCase() + record.slice(1);
 
 export function RecordWon({ playlist, record, onKeepGoing }: { playlist: Playlist; record: RecordName; onKeepGoing: () => void }) {
   const router = useRouter();

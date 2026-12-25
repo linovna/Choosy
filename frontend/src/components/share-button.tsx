@@ -16,7 +16,7 @@ import { SwitchField } from "@/components/ui/switch";
 import { api, type Playlist } from "@choosy/shared/api";
 import { plural } from "@choosy/shared/format";
 import { groupPath, hasShareMenu, inviteUrl } from "@/lib/invites";
-import { authorOf } from "@/lib/kinds";
+import { authorOf } from "@choosy/shared/kinds";
 import { friendsQuery, inviteLinkQuery, keep, membersQuery, tracksQuery, useMe, usePlaylistMutation } from "@choosy/shared/queries";
 import { storiesOf, useStoryLink } from "@/lib/ranking-stories";
 

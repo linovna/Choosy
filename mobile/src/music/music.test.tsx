@@ -1,0 +1,43 @@
+import { api, session, type Playlist } from "@choosy/shared/api";
+import { screen, userEvent, waitFor } from "@testing-library/react-native";
+import { inApp } from "@/test/in-app";
+import { listed } from "@/music/filters";
+import { Music } from "@/pages/music";
+
+jest.mock("@/design/menu", () => ({ Menu: require("@/test/no-native").OpenMenu }));
+jest.mock("@/design/held", () => ({ Held: ({ children }: { children: unknown }) => children }));
+jest.mock("@/records/record", () => ({ Record: () => null }));
+jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }) }));
+
+const music = (playlist_id: number, title: string, more: Partial<Playlist> = {}) =>
+  ({ playlist_id, title, kind: "album", artist: "Someone", creator: null, nb_tracks: 10, nb_comparisons: 0, placement_progress: 0, nb_rounds: 0, picture_med: null, picture_big: null, last_duel_at: null, ...more }) as Playlist;
+const MINE = [
+  music(1, "Fresh"),
+  music(2, "Begun", { nb_comparisons: 5, placement_progress: 0.2, last_duel_at: "2026-12-01" }),
+  music(3, "Golden", { nb_comparisons: 40, placement_progress: 1, nb_rounds: 9, last_duel_at: "2026-11-01" }),
+  music(4, "Done", { nb_comparisons: 200, placement_progress: 1, nb_rounds: 25, last_duel_at: "2026-10-01" }),
+];
+
+test("the closest to a record first, then those to begin, then those with nothing left to win", () => {
+  expect(listed(MINE, { order: "closest", kind: null, step: null }).map((p) => p.title)).toEqual(["Golden", "Begun", "Fresh", "Done"]);
+  expect(listed(MINE, { order: "last", kind: null, step: null }).map((p) => p.title)).toEqual(["Begun", "Golden", "Done", "Fresh"]);
+});
+
+test("a filter leaves some lines, and the search finds a song", async () => {
+  session.set("a-token");
+  jest.spyOn(api, "me").mockResolvedValue({ is_guest: false } as never);
+  jest.spyOn(api, "playlists").mockResolvedValue(MINE);
+  jest.spyOn(api, "searchSongs").mockResolvedValue([{ playlist_id: 3, title: "A hidden song", artist: "Someone", place: 2 }]);
+  await inApp(<Music />);
+  await waitFor(() => expect(screen.getByText("Fresh")).toBeOnTheScreen());
+  expect(screen.getByRole("menuitem", { name: "Platinum" })).toBeDisabled();
+  await userEvent.press(screen.getByRole("menuitem", { name: "Gold" }));
+  expect(screen.queryByText("Fresh")).toBeNull();
+  expect(screen.getByText("Golden")).toBeOnTheScreen();
+
+  await userEvent.press(screen.getByRole("button", { name: "Search my music" }));
+  await userEvent.type(screen.getByLabelText("Search my music"), "hidden");
+  await waitFor(() => expect(screen.getByText("A hidden song, 2nd")).toBeOnTheScreen());
+  await userEvent.type(screen.getByLabelText("Search my music"), " nowhere");
+  expect(screen.queryByText("Fresh")).toBeNull();
+});

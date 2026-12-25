@@ -3,7 +3,7 @@ import type { RankedTrack } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { player, usePlayingTrackId } from "@/lib/player";
 import { PLACEMENT_MATCHES } from "@choosy/shared/ranking";
-import { ratingScale } from "@/lib/rating-scale";
+import { ratingScale } from "@choosy/shared/rating-scale";
 
 /** Narrowest column, in pixels, that still has room for a slanted title. Same value in the `@min-[15px]` below. */
 const TITLE_COLUMN = 15;

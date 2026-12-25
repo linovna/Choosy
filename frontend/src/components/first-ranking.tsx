@@ -7,7 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import type { Playlist } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { percent, plural } from "@choosy/shared/format";
-import { authorOf } from "@/lib/kinds";
+import { authorOf } from "@choosy/shared/kinds";
 import { duelsLeft, recordOf } from "@choosy/shared/ranking";
 
 /** The ranking to go on with, or to start, in the colours of its cover. */

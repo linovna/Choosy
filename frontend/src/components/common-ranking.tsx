@@ -3,13 +3,13 @@ import { Favourites } from "@/components/favourites";
 import { HowLink } from "@/components/how-link";
 import { Equalizer, PreviewButton } from "@/components/media";
 import { PopularityDots } from "@/components/popularity";
-import { TieBracket, TieLegend, tiesOf } from "@/components/ties";
+import { TieBracket, TieLegend } from "@/components/ties";
 import type { AlbumRanking } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@choosy/shared/cover-size";
 import { TOP_THREE } from "@/lib/top-three";
 import { usePreview } from "@/lib/player";
-import { formatMark, popularityOf } from "@choosy/shared/ranking";
+import { formatMark, popularityOf, tiesOf } from "@choosy/shared/ranking";
 
 /** The tracks of an album as everyone ranks them, with what the figures mean. */
 export function CommonRanking({ album }: { album: AlbumRanking }) {

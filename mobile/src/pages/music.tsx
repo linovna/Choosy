@@ -1,31 +1,184 @@
-import { plural } from "@choosy/shared/format";
-import { playlistsQuery } from "@choosy/shared/queries";
-import { recordOf } from "@choosy/shared/ranking";
-import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
-import { Cover } from "@/design/cover";
-import { Bar } from "@/design/progress";
-import { Row } from "@/design/row";
+import type { Playlist } from "@choosy/shared/api";
+import { searched, type Match } from "@choosy/shared/music-list";
+import { playlistsQuery, songSearchQuery } from "@choosy/shared/queries";
+import { useDebounced } from "@choosy/shared/use-debounced";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import kept from "expo-sqlite/kv-store";
+import { use, useMemo, useState } from "react";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import Animated from "react-native-reanimated";
+import { Button } from "@/design/button";
+import { GlassButtons } from "@/design/glass";
+import { Icon } from "@/design/icon";
+import { Menu, type Choice } from "@/design/menu";
+import { Seek } from "@/design/seek";
+import { colors, SIDE } from "@/design/theme";
+import { Words } from "@/design/words";
+import { CoverEntry, Entry } from "@/music/entry";
+import { KINDS, listed, ORDERS, STEPS, type Kind, type Order, type Shown, type Step } from "@/music/filters";
 import { Page } from "@/pages/page";
+import { OpenPage } from "@/pages/pager";
 
+/** On this phone: whether I look at covers or at lines. */
+const VIEW = "music-view";
+const GAP = 8;
+const COLUMNS = 3;
+
+type Item = Match | Playlist[];
+
+/** All that I rank, and how far each one is. */
 export function Music() {
-  const { data: playlists = [], refetch, isRefetching } = useQuery(playlistsQuery);
-  const router = useRouter();
+  const { data: playlists, refetch, isRefetching } = useQuery(playlistsQuery);
+  const openPage = use(OpenPage);
+  const { width } = useWindowDimensions();
+  const [shown, setShown] = useState<Shown>({ order: "last", kind: null, step: null });
+  const [inCovers, setInCovers] = useState(() => kept.getItemSync(VIEW) === "covers");
+  /** What is typed; null when the search is closed. */
+  const [typed, setTyped] = useState<string | null>(null);
+  const text = typed?.trim() ?? "";
+  const asked = useDebounced(text, 250);
+  const { data: songs = [] } = useQuery({ ...songSearchQuery(asked), enabled: asked.length > 0, placeholderData: keepPreviousData });
+
+  const items = useMemo<Item[]>(() => {
+    if (!playlists) return [];
+    if (text) return searched(playlists, songs, text);
+    const list = listed(playlists, shown);
+    if (!inCovers) return list.map((playlist) => ({ playlist }));
+    return Array.from({ length: Math.ceil(list.length / COLUMNS) }, (_, i) => list.slice(i * COLUMNS, (i + 1) * COLUMNS));
+  }, [playlists, shown, inCovers, text, songs]);
+
+  const look = () => {
+    kept.setItemSync(VIEW, inCovers ? "lines" : "covers");
+    setInCovers(!inCovers);
+  };
+  const size = (width - 2 * SIDE - (COLUMNS - 1) * GAP) / COLUMNS;
   return (
-    <Page title="Music" onRefresh={refetch} isRefreshing={isRefetching}>
-      {playlists.map((playlist) => {
-        const { record, progress } = recordOf(playlist);
-        return (
-          <Row
-            key={playlist.playlist_id}
-            before={<Cover url={playlist.picture_med} size={50} corner={4} />}
-            title={playlist.title}
-            detail={playlist.artist ?? plural(playlist.nb_tracks, "song")}
-            onPress={() => router.push({ pathname: "/duel/[id]", params: { id: playlist.playlist_id } })}
-            under={progress > 0 && <Bar record={record} done={progress} width={128} />}
-          />
-        );
-      })}
+    <Page
+      title="Music"
+      buttons={[
+        { icon: "search", label: "Search my music", onPress: () => setTyped("") },
+        { icon: "plus", label: "Add music", onPress: () => openPage("Search") },
+      ]}
+      head={
+        typed === null ? undefined : (
+          <View style={styles.search}>
+            <Seek value={typed} onChange={setTyped} hint="Title, artist or song" label="Search my music" opensKeyboard style={styles.field} />
+            <GlassButtons buttons={[{ icon: "cross", label: "Close the search", onPress: () => setTyped(null) }]} />
+          </View>
+        )
+      }
+      onRefresh={refetch}
+      isRefreshing={isRefetching}
+    >
+      {(list) => (
+        <Animated.FlatList
+          {...list}
+          data={items}
+          keyExtractor={(item) => (Array.isArray(item) ? `covers ${item.map((p) => p.playlist_id).join()}` : String(item.playlist.playlist_id))}
+          renderItem={({ item }) =>
+            Array.isArray(item) ? (
+              <View style={styles.covers}>
+                {item.map((playlist) => (
+                  <CoverEntry key={playlist.playlist_id} playlist={playlist} size={size} />
+                ))}
+              </View>
+            ) : (
+              <Entry playlist={item.playlist} song={item.song} />
+            )
+          }
+          initialNumToRender={10}
+          windowSize={7}
+          ListHeaderComponent={typed === null && playlists?.length ? <Choices playlists={playlists} shown={shown} onChange={setShown} inCovers={inCovers} onLook={look} /> : <View style={styles.gap} />}
+          ListEmptyComponent={
+            text ? (
+              <View style={styles.none}>
+                <Words kind="heading" style={styles.center}>
+                  No “{text}” in your music
+                </Words>
+                <Button title="Search everywhere" kind="calm" onPress={() => openPage("Search")} />
+              </View>
+            ) : playlists?.length === 0 ? (
+              <View style={styles.none}>
+                <Words kind="heading" style={styles.center}>
+                  Your music starts with one album
+                </Words>
+                <Words quiet style={styles.center}>
+                  The one you know by heart, for instance.
+                </Words>
+                <Button title="Find an album" onPress={() => openPage("Search")} />
+              </View>
+            ) : undefined
+          }
+        />
+      )}
     </Page>
   );
 }
+
+interface ChoicesProps {
+  playlists: Playlist[];
+  shown: Shown;
+  onChange: (shown: Shown) => void;
+  inCovers: boolean;
+  onLook: () => void;
+}
+
+const checked = (is: boolean) => (is ? { symbol: "checkmark" as const } : {});
+
+/** In what order, and which ones. */
+function Choices({ playlists, shown, onChange, inCovers, onLook }: ChoicesProps) {
+  const { order, kind, step } = shown;
+  const orders = (Object.keys(ORDERS) as Order[]).map((key): Choice => ({ title: ORDERS[key].label, ...checked(key === order), onPress: () => onChange({ ...shown, order: key }) }));
+  const ofKind = playlists.filter((p) => !kind || p.kind === kind);
+  const parts: Choice[] = [
+    { title: "Everything", ...checked(!kind && !step), onPress: () => onChange({ order, kind: null, step: null }) },
+    ...(Object.keys(KINDS) as Kind[]).map((key) => ({ title: KINDS[key], ...checked(key === kind), isOff: !playlists.some((p) => p.kind === key), onPress: () => onChange({ ...shown, kind: key === kind ? null : key }) })),
+    ...(Object.keys(STEPS) as Step[]).map((key, i) => ({
+      title: STEPS[key].label,
+      ...checked(key === step),
+      isApart: i === 0,
+      isOff: !ofKind.some(STEPS[key].has),
+      onPress: () => onChange({ ...shown, step: key === step ? null : key }),
+    })),
+  ];
+  const said = [kind && KINDS[kind], step && (kind ? STEPS[step].label.toLowerCase() : STEPS[step].label)].filter(Boolean).join(", ") || "Everything";
+  const { label, short } = { short: undefined, ...ORDERS[order] };
+  return (
+    <View style={styles.choices}>
+      <Menu label={`Order: ${label}`} choices={orders}>
+        <View style={styles.choice}>
+          <Icon name="order" size={19} color={order === "last" ? colors.quiet : colors.text} />
+          <Words maxFontSizeMultiplier={1.2} style={[styles.said, order !== "last" && styles.set]}>
+            {short ?? label}
+          </Words>
+        </View>
+      </Menu>
+      <Menu label={`Shown: ${said}`} choices={parts}>
+        <View style={styles.choice}>
+          {step ? <View style={[styles.dot, { backgroundColor: STEPS[step].color }]} /> : <Icon name="sort" size={19} color={kind ? colors.text : colors.quiet} />}
+          <Words maxFontSizeMultiplier={1.2} style={[styles.said, (kind || step) && styles.set]}>
+            {said}
+          </Words>
+        </View>
+      </Menu>
+      <Pressable accessibilityRole="button" accessibilityLabel={inCovers ? "Show as a list" : "Show the covers"} onPress={onLook} style={styles.look}>
+        <Icon name={inCovers ? "rows" : "covers"} size={22} color={colors.quiet} />
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  search: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, marginLeft: SIDE - 16 - 4 },
+  field: { flex: 1 },
+  covers: { flexDirection: "row", gap: GAP, paddingHorizontal: SIDE, paddingBottom: 14 },
+  gap: { height: 8 },
+  none: { alignItems: "stretch", gap: 20, paddingVertical: 70, paddingHorizontal: 30 },
+  center: { textAlign: "center" },
+  choices: { flexDirection: "row", alignItems: "center", gap: 22, height: 44, marginBottom: 6, paddingLeft: 18, paddingRight: 6 },
+  choice: { flexDirection: "row", alignItems: "center", gap: 7, height: 44 },
+  said: { fontSize: 14, lineHeight: 19, fontWeight: "600", color: colors.quiet },
+  set: { color: colors.text },
+  dot: { width: 11, height: 11, borderRadius: 6 },
+  look: { width: 44, height: 44, marginLeft: "auto", alignItems: "center", justifyContent: "center" },
+});

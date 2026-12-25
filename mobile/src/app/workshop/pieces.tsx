@@ -2,19 +2,30 @@ import type { Person } from "@choosy/shared/api";
 import { playlistsQuery } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { ask } from "@/design/ask";
+import { Bars } from "@/design/bars";
 import { Button } from "@/design/button";
 import { Cover } from "@/design/cover";
+import { Deed } from "@/design/deed";
 import { Face, Faces } from "@/design/face";
+import { Field } from "@/design/field";
+import { Foot, FOOT } from "@/design/foot";
 import { GlassButtons } from "@/design/glass";
+import { Halves } from "@/design/halves";
+import { Haze } from "@/design/haze";
 import { Icon } from "@/design/icon";
 import { Menu } from "@/design/menu";
 import { say } from "@/design/message";
 import { Bar, Ring } from "@/design/progress";
 import { Row } from "@/design/row";
+import { Seek } from "@/design/seek";
 import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
+import { Eyes } from "@/mascot/eyes";
+import { Entry } from "@/music/entry";
 import { Over } from "@/pages/over";
 
 const nothing = () => undefined;
@@ -26,8 +37,11 @@ export default function Pieces() {
   const router = useRouter();
   const { data: playlists = [] } = useQuery(playlistsQuery);
   const cover = playlists[0]?.picture_med ?? null;
+  const [half, setHalf] = useState<"one" | "other">("one");
+  const [text, setText] = useState("");
   return (
     <Over title="Pieces" buttons={[{ icon: "send", label: "Send", onPress: nothing }, { icon: "more", label: "More", onPress: nothing }]}>
+      <Haze url={cover} style={styles.haze} />
       <View style={styles.part}>
         <Words kind="title">Title</Words>
         <Words kind="heading">Heading</Words>
@@ -56,7 +70,16 @@ export default function Pieces() {
         <Faces people={PEOPLE.slice(0, 3)} size={32} />
       </View>
       <Row before={<Cover url={cover} size={50} corner={4} />} title="A row" detail="With its detail" under={<Bar record="gold" done={0.4} width={128} />} after={<Icon name="more" size={22} />} onPress={nothing} />
+      {playlists[0] && <Entry playlist={playlists[0]} />}
+      <Halves among={{ one: "One half", other: "The other" }} value={half} onChange={setHalf} />
+      <View style={styles.part}>
+        <Seek value={text} onChange={setText} hint="What one looks for" label="Search" />
+        <Field label="Name" value={text} onChangeText={setText} error={text.length > 20 ? "Twenty letters at most" : undefined} />
+      </View>
+      <Deed icon="bin" title="Something to do, in a sheet" onPress={() => ask({ title: "Really?", detail: "The system asks.", yes: "Delete" }, () => say("Deleted"))} />
       <View style={styles.across}>
+        <Eyes height={44} life="asked" />
+        <Bars />
         <GlassButtons buttons={[{ icon: "plus", label: "Add", onPress: nothing }]} />
         <Menu
           label="Order"
@@ -80,11 +103,18 @@ export default function Pieces() {
         <Button title="Vibrate: choice" kind="plain" onPress={feel.choice} />
         <Button title="Vibrate: win" kind="plain" onPress={feel.win} />
       </View>
+      <View style={styles.foot}>
+        <Foot>
+          <Button title="Under the thumb" onPress={nothing} />
+        </Foot>
+      </View>
     </Over>
   );
 }
 
 const styles = StyleSheet.create({
+  foot: { height: FOOT + 40 },
+  haze: { height: 120 },
   part: { paddingHorizontal: SIDE, paddingVertical: 14, gap: 12 },
   across: { flexDirection: "row", alignItems: "center", paddingHorizontal: SIDE, paddingVertical: 14, gap: 14 },
   order: { flexDirection: "row", alignItems: "center", gap: 6, height: 44, paddingHorizontal: 10 },

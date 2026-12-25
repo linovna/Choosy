@@ -1,6 +1,7 @@
 import { PreviewPlayer, usePreviewOf, usePreviewStatusOf, type Sound } from "@choosy/shared/player";
 import { freshPreview } from "@choosy/shared/previews";
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer, type AudioStatus } from "expo-audio";
+import { useSyncExternalStore } from "react";
 import { previewFromDeezer } from "@/device/deezer-preview";
 
 /** Without an answer after this long, in ms, the link is as good as broken. */
@@ -96,4 +97,6 @@ export function releaseSound() {
 }
 
 export const usePreview = (trackId: number) => usePreviewOf(player, trackId);
+/** The song heard, or none. */
+export const usePlayingTrackId = () => useSyncExternalStore(player.subscribe, player.getPlayingTrackId);
 export const usePreviewStatus = (trackId: number) => usePreviewStatusOf(player, trackId);

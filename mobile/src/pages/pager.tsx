@@ -1,5 +1,5 @@
 import { useMe } from "@choosy/shared/queries";
-import { useCallback, useMemo, useRef, useState, type ComponentType } from "react";
+import { createContext, useCallback, useMemo, useRef, useState, type ComponentType } from "react";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import PagerView, { type PagerViewOnPageScrollEventData } from "react-native-pager-view";
 import Animated, { useAnimatedStyle, useEvent, useSharedValue, type SharedValue } from "react-native-reanimated";
@@ -18,6 +18,9 @@ export interface PageOf {
   icon: IconName | null;
   Page: ComponentType;
 }
+
+/** Goes to one of the pages from another one, by its name. */
+export const OpenPage = createContext<(name: string) => void>(() => undefined);
 
 const Sliding = Animated.createAnimatedComponent(PagerView);
 
@@ -47,7 +50,10 @@ export function Pager({ pages }: { pages: PageOf[] }) {
     [current, toTop],
   );
 
+  const openNamed = useCallback((name: string) => open(pages.findIndex((page) => page.name === name)), [open, pages]);
+
   return (
+    <OpenPage value={openNamed}>
     <View style={styles.all}>
       <Sliding ref={pager} style={styles.all} initialPage={0} offscreenPageLimit={pages.length} // Reanimated gives the event unwrapped: the types of the pager do not know it.
         onPageScroll={follow as never} onPageSelected={({ nativeEvent }) => setCurrent(nativeEvent.position)}>
@@ -61,6 +67,7 @@ export function Pager({ pages }: { pages: PageOf[] }) {
       </Sliding>
       <PagesBar pages={pages} current={current} place={place} onOpen={open} />
     </View>
+    </OpenPage>
   );
 }
 

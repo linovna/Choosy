@@ -8,8 +8,8 @@ import type { RankedTrack, RatingHistory } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { exact, formatDay } from "@choosy/shared/format";
 import { player, usePlayingTrackId } from "@/lib/player";
-import { closestMoment, closestTrack, curvePath, duelTicks, leaderAt, spread, toggleDrawn, type Drawn } from "@/lib/rating-history";
-import { ratingScale } from "@/lib/rating-scale";
+import { closestMoment, closestTrack, curvePath, duelTicks, leaderAt, spread, toggleDrawn, type Drawn } from "@choosy/shared/rating-history";
+import { ratingScale } from "@choosy/shared/rating-scale";
 
 const COLOURS = ["text-line-1", "text-line-2", "text-line-3", "text-line-4", "text-line-5", "text-line-6"];
 const DRAWN_AT_FIRST = 5;

@@ -1,4 +1,4 @@
-import { ratingScale } from "@/lib/rating-scale";
+import { ratingScale } from "./rating-scale";
 
 test("the ratings fill the height, in proportion", () => {
   const { place, ticks } = ratingScale([700, 900, 1100]);

@@ -65,6 +65,13 @@ class PlaylistHistory(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class SongFound(BaseModel):
+    playlist_id: int
+    title: str
+    artist: str
+    place: int | None = Field(description="In the ranking; null before its first duel")
+
+
 class PlaylistUpdateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
