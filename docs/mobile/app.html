@@ -122,14 +122,10 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 .bars i:nth-child(2) { animation-delay: -.4s; } .bars i:nth-child(3) { animation-delay: -.2s; }
 @keyframes bar { from { transform: scaleY(.25); } }
 /* Home: what it asks first, then only what has something to say, each in its own shape. */
-.first { padding: calc(var(--notch) + 6px) 8px 0; }
-.first .deck { position: relative; aspect-ratio: 1; touch-action: pan-y; }
-.first .of { display: flex; align-items: center; justify-content: space-between; padding: 12px 2px 0 14px; }
-.first .of button { height: 48px; padding: 0 12px; font-weight: 650; }
-.home-top { position: sticky; z-index: 5; top: 0; height: 0; } .home-top::before { content: ""; display: block; height: var(--notch); background: var(--page); }
 .part { padding: 34px 0 0; }
 /* What is left to finish, in a row at the top: the ring is how far the next record is, a touch opens its duel. */
-.rings { gap: 14px; padding: calc(var(--notch) + 8px) 16px 14px; } .rings + .first { padding-top: 0; }
+.home-top { position: sticky; z-index: 5; top: 0; height: 0; } .home-top::before { content: ""; display: block; height: var(--notch); background: var(--page); }
+.rings { gap: 14px; padding: calc(var(--notch) + 8px) 16px 0; } .today { padding-top: calc(var(--notch) + 8px); } .rings + .today { padding-top: 20px; } .today .over-list { padding: 0 20px 8px; }
 .ring { flex: none; width: 74px; text-align: center; font-size: 13px; transition: scale .3s var(--soft); } .ring:active { scale: .94; }
 .ring > i { display: block; width: 74px; height: 74px; margin-bottom: 6px; padding: 4px; border-radius: 50%; background: conic-gradient(var(--metal, var(--purple)) calc(var(--done) * 100%), rgb(255 255 255 / .17) 0); } .ring .art { width: 100%; border-radius: 50%; border: 3px solid var(--page); }
 .ring > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -146,10 +142,11 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 /* How far ahead the first one is: seen before being read. */
 .lead { position: relative; display: flex; align-items: center; height: 40px; border-radius: 10px; padding: 0 10px; white-space: nowrap; background: linear-gradient(rgb(255 255 255 / .22) 0 0) 0 / var(--far) 100% no-repeat; overflow: hidden; font-size: 15px; }
 .lead.one { height: 52px; font-size: 18px; font-weight: 700; color: #06222e; background-image: linear-gradient(100deg, #8fe0ff, #4fc9f5); }
-.weekly { position: relative; display: block; width: calc(100% - 32px); margin: 0 16px; height: 380px; border-radius: 26px; overflow: hidden; transition: scale .3s var(--soft); }
+.weekly { position: relative; display: block; width: calc(100% - 32px); margin: 6px 16px 0; height: 440px; border-radius: 26px; overflow: hidden; transition: scale .3s var(--soft); }
 .weekly > img { width: 100%; height: 100%; object-fit: cover; }
 .weekly > span { position: absolute; inset: auto 0 0; padding: 90px 20px 20px; background: linear-gradient(transparent, rgb(15 13 19 / .92)); }
-.weekly .big { display: block; margin: 0 0 14px; }
+.weekly .big { display: block; font-size: 32px; line-height: 1.08; } .weekly .by { display: block; margin: 4px 0 16px; font-size: 16px; } .weekly .they { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; font-size: 14.5px; line-height: 1.3; } .they .pair { position: static; flex: none; display: flex; } .weekly .they .face { box-shadow: 0 0 0 2px #17141d; }
+.weekly .thin { display: block; margin-bottom: 16px; } .weekly .both { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; } .both b, .both .small { display: block; } .weekly .go { background: #fff; color: #17141d; } .weekly .go.calm { background: rgb(255 255 255 / .16); color: #fff; }
 .end { display: grid; justify-items: center; gap: 16px; padding: 44px 20px 20px; text-align: center; }
 .end > img { width: 72px; }
 
@@ -378,10 +375,10 @@ const people = [
   { name: "Jade", since: 3, look: [92, "#c9f3ff", "#24618f"], on: "jade.fm", ranks: { 8: "platinum", 12: "gold", 7: "gold", 33: "" }, five: ["360", "BIRDS OF A FEATHER", "Dreams", "Venice Bitch", "Von dutch"] },
   { name: "Nour", agree: 79, stranger: true, look: [131, "#fff1c9", "#b0541a"], on: "nour.nour", ranks: { 26: "platinum", 4: "gold", 23: "", 22: "gold", 15: "gold", 30: "gold" }, five: ["Papaoutai", "La femme d'argent", "Tout oublier", "Money", "River"] },
   { name: "Elio", stranger: true, closed: true, look: [150, "#d9d4ff", "#4a4560"], ranks: {}, five: [] },
-  { name: "Lina", agree: 68, since: 8, look: [163, "#ffe2c2", "#8a2f6b"], on: "lina.loops", ranks: { 1: "gold", 24: "platinum", 21: "", 28: "gold", 8: "gold" }, five: ["Supercut", "Sorry", "Levitating", "Ivy", "Apple"] },
-  { name: "Hugo", agree: 63, since: 6, look: [177, "#c8f0ff", "#2b5f7d"], ranks: { 2: "gold", 19: "platinum", 15: "gold", 13: "", 3: "" }, five: ["Face to Face", "Touch", "Sexy Boy", "Dirty Harry", "Eventually"] },
+  { name: "Lina", agree: 68, since: 8, look: [163, "#ffe2c2", "#8a2f6b"], on: "lina.loops", ranks: { 12: "gold", 1: "gold", 24: "platinum", 21: "", 28: "gold", 8: "gold" }, five: ["Supercut", "Sorry", "Levitating", "Ivy", "Apple"] },
+  { name: "Hugo", agree: 63, since: 6, look: [177, "#c8f0ff", "#2b5f7d"], ranks: { 2: "gold", 12: "", 19: "platinum", 15: "gold", 13: "", 3: "" }, five: ["Face to Face", "Touch", "Sexy Boy", "Dirty Harry", "Eventually"] },
   { name: "Camille", agree: 59, since: 10, look: [190, "#ffd3d3", "#a8323f"], on: "camille.mp3", ranks: { 4: "gold", 23: "", 26: "gold", 5: "", 30: "platinum" }, five: ["Tout oublier", "Carmen", "River", "Because", "Seul avec du monde autour"] },
-  { name: "Nina", agree: 66, since: 2, look: [241, "#ffe9b8", "#b5541c"], on: "nina.nine", ranks: { 28: "gold", 1: "", 24: "gold" }, five: ["Physical", "Green Light", "Hold Up", "Cool", "Liability"] },
+  { name: "Nina", agree: 66, since: 2, look: [241, "#ffe9b8", "#b5541c"], on: "nina.nine", ranks: { 28: "gold", 1: "", 24: "gold", 12: "" }, five: ["Physical", "Green Light", "Hold Up", "Cool", "Liability"] },
   { name: "Karim", agree: 77, since: 9, look: [257, "#d2ffe9", "#176b5b"], on: "karim.k", ranks: { 21: "gold", 27: "platinum", 23: "gold", 36: "gold" }, five: ["Ivy", "EARFQUAKE", "Shonen", "Real", "Solo"] },
   { name: "Zoé", agree: 54, since: 12, look: [266, "#ffd6ea", "#9c2f8f"], ranks: { 0: "", 4: "gold", 19: "", 7: "gold" }, five: ["Beat It", "Flou", "Dreams", "Get Lucky", "Jalousie"] },
   { name: "Paul", agree: 49, since: 4, look: [283, "#d6e4ff", "#34489c"], ranks: { 20: "", 31: "gold", 5: "", 10: "platinum" }, five: ["In Bloom", "Soma", "Lucky", "Breed", "The End"] },
@@ -427,15 +424,18 @@ const compared = (p) => {
   const taken = new Set(), albums = new Set(), pick = (value) => { const out = [], here = new Set(); for (const free of [(i) => !albums.has(i) && !here.has(i), (i) => !here.has(i), () => true]) for (const x of [...songs].sort((x, y) => value(y) - value(x))) if (out.length < 4 && !taken.has(x.song) && free(x.i)) { out.push(x); taken.add(x.song); here.add(x.i); } out.sort((x, y) => value(y) - value(x)); albums.add(out[0].i); return out; };
   return { both: pick((x) => Math.min(x.a, x.b)), apart: pick((x) => Math.abs(x.a - x.b)).filter((x) => Math.abs(x.a - x.b) > 0.15) };
 };
-const UNCOMPARED = "Not compared yet";
 /** Someone who has just become a friend, and whom nothing compares yet. */
 const isNew = (p) => !p.agree && (p.since ?? 0) <= 1;
-/** Never the song of the line above, when there is another. */
-const sums = (p, above) => {
-  if (!p.agree) return isNew(p) ? "New friend" : UNCOMPARED;
-  const { both, apart } = compared(p), one = (songs) => (songs.find((x) => x.song !== above?.song) ?? songs[0]).song, song = one(p.agree >= 58 ? both : apart);
-  if (above) above.song = song;
-  return p.agree >= 58 ? `You both love ${song}` : `You disagree on ${song}`;
+/** What is worth saying of someone, the most telling first: what they did, what we share, what sets us apart. Never the same kind as on the line `above`, nor its song. */
+const sums = (p, above = {}) => {
+  const best = ["diamond", "platinum"].map((metal) => [metal, Object.keys(p.ranks).find((i) => p.ranks[i] === metal)]).find(([, i]) => i);
+  const has = best && ["has", `A ${best[0]} on ${music[best[1]].title}`];
+  if (!shared(p).length) return isNew(p) ? "New friend" : "Rank something in common";
+  const least = shared(p).sort((a, b) => alike(p, a) - alike(p, b))[0], loved = compared(p).both, song = (loved.find((x) => x.song !== above.song) ?? loved[0]).song;
+  const us = p.agree >= 58 ? ["love", `You both love ${song}`] : ["apart", `You disagree on ${music[least].title}`];
+  const [kind, say] = (best?.[0] === "diamond" ? [has, us] : [us, has]).filter(Boolean).find(([kind]) => kind !== above.kind) ?? us;
+  Object.assign(above, { kind, ...(kind === "love" && { song }) });
+  return say;
 };
 const line = (i, say, n = "") => `<button class="row" data-open="${i}">${n}${art(music[i])}<span><b>${music[i].title}</b><br><span class="small quiet">${say}</span></span></button>`;
 
@@ -447,12 +447,20 @@ const rings = () => { const list = owned.filter((i) => music[i].next).sort((a, b
 const wall = (list, large) => `<div class="wall-of">${list.map((i, n) => { const m = music[i], mine = m.played > 0; return `<button class="${large[n] ?? ""}" data-open="${i}" aria-label="${m.title}, ${m.artist}${mine ? `, ${state(m)}` : ""}">${art(m, 500)}${mine ? badge(i) : ""}</button>`; }).join("")}</div>`;
 
 /* The pages. */
-let scene = "", revealed = false, up = 0;
-const alone = () => scene === "alone";
-const home = () => `<div class="home-top"></div>${rings()}<section class="first"></section>
+let scene = "", revealed = false;
+/** Someone who has just arrived has nobody yet either. */
+const alone = () => ["alone", "new", "link"].includes(scene);
+/** The rendezvous: one album for everyone. `day`: the same page if it changed every day. */
+const pace = () => (scene === "day" ? ["Album of the day", "Until midnight"] : ["Album of the week", "Until Sunday"]);
+const weekly = () => {
+  const m = music[WEEK], did = alone() ? [] : friendly().filter((p) => WEEK in p.ranks), ranked = m.record || m.played >= m.songs.length * 1.5;
+  const they = did.length ? `<span class="they"><span class="pair">${did.slice(0, 3).map((p) => facing(p, 30)).join("")}</span><span>${did.length === 1 ? did[0].name : `${did[0].name} and ${plural(did.length - 1, "other")}`} ranked it</span></span>` : "";
+  const mine_ = ranked ? `<span class="both"><span><span class="small">Your favourite</span><b>${m.songs[0]}</b></span><span><span class="small">Everyone’s</span><b>${everyone(m)[0]}</b></span></span>` : `${they}${m.played ? `<span class="thin" style="--done:${Math.min(1, m.played / (m.songs.length * 1.5))}"></span>` : ""}`;
+  return `<button class="weekly" data-open="${WEEK}"><img src="${cover(m.id, 1000)}" alt=""><span><span class="big">${m.title}</span><span class="by">${m.artist}</span>${mine_}${ranked ? '<span class="go calm">What everyone thinks</span>' : `<span class="go" data-duel="${WEEK}">${m.played ? "Keep ranking" : "Rank it"}</span>`}</span></button>`;
+};
+const home = () => `<div class="home-top"></div>${rings()}<section class="part today"><div class="over-list"><h2>${pace()[0]}</h2><span class="small quiet">${pace()[1]}</span></div>${weekly()}</section>
   ${alone() || revealed ? "" : `<section class="part"><h2>Sofia answered you</h2><button class="tile" data-reveal><img class="haze" src="${cover(music[DISCOVERY].id, 250)}" alt=""><span class="of-it">${art(music[DISCOVERY])}<span class="pair">${facing(sofia, 52)}${me(52)}</span></span><span class="beside"><span>Do you hear the same thing?</span><span class="pill">Reveal</span></span></button></section>`}
   ${music[5].record ? `<section class="part"><h2>Your clearest favourite</h2><button class="tile" data-open="5" aria-label="Something, far ahead on Abbey Road: see the ranking"><img class="haze" src="${cover(music[5].id, 250)}" alt=""><span class="of-it">${art(music[5])}</span><span class="beside">${music[5].songs.slice(0, 3).map((x, n) => `<span class="lead ${n ? "" : "one"}" style="--far:${[100, 46, 40][n]}%">${x}</span>`).join("")}</span></button></section>` : ""}
-  <section class="part"><h2>Album of the week</h2><button class="weekly" data-open="${WEEK}"><img src="${cover(music[WEEK].id, 1000)}" alt=""><span><span class="big">${music[WEEK].title}</span><span class="go" data-duel="${WEEK}">Rank it</span></span></button></section>
   ${music[5].record ? `<footer class="end"><span class="big">One last thing:<br>your five favourites</span><button class="go calm" data-soon="The final, to draw">Play the final</button></footer>` : ""}`;
 let inCovers = false;
 const looks = (list) => {
@@ -521,32 +529,49 @@ const add_ = (p, main = "") => `<button class="little ${main}" data-ask="${at(p)
 const someone = (p, say, end = "") => `<div class="someone"><button class="row" data-person="${at(p)}">${facing(p, 54)}<span><b>${p.name}</b><span class="small quiet">${say}</span></span>${end && !end.startsWith("<button") ? end : ""}</button>${end.startsWith("<button") ? end : ""}</div>`;
 const meeting = () => `<h2 style="padding-top:34px">You could get along</h2><div class="across along">${offered().map((p) => `<div><button data-person="${at(p)}">${facing(p, 76)}<b>${p.name}</b><span class="small quiet">${why(p)}</span></button>${add_(p)}</div>`).join("")}</div>`;
 const request = () => people.filter((p) => p.wants).map((p) => `<section class="request" aria-label="${p.name} asks"><button class="row" data-person="${at(p)}">${facing(p, 54)}<span><b>${p.name}</b><br><span class="small quiet">Wants to be your friend</span></span></button><span><button class="little" data-decline="${at(p)}">Decline</button><button class="little main" data-accept="${at(p)}">Accept</button></span></section>`).join("");
-/** What the map says of me, from the part of the people whose taste is more common. Plain words, and kind at both ends: niche is not better than mainstream. */
+/** In the words of `shared/src/rarity.ts`. What the map says of me, from the part of the people whose taste is more common. Plain words, and kind at both ends: niche is not better than mainstream. */
 const RARITY = 0.7, praises = [[0.8, "One of a kind: few people share your taste"], [0.6, "Your taste stands out from the crowd"], [0.4, "A bit like everyone, a bit like no one"], [0.2, "Lots of people love what you love"], [0, "You love what everyone loves"]];
 const praise = (rarity) => praises.find(([from]) => rarity >= from)[1];
 const friends = () => `<header class="head"><h1>People</h1>${glass(press("add", "Add a friend").replace("<button", "<button data-find"))}</header>` + (alone()
   ? `<div class="end" style="padding-top:64px"><img src="${EYES}" alt=""><span class="big" style="font-size:34px">Who hears it<br>like you?</span>${music[5].record ? `<span class="quiet">Send Abbey Road, your best ranking</span>` : ""}<button class="go" data-soon="The share menu of the iPhone">Challenge a friend</button></div>${music[5].record ? meeting() : ""}`
   : `${request()}<button class="map" data-soon="The map, full screen, with its own gestures">${facing(people[1], 34, "left:62%;top:14%")}${facing(people[2], 30, "left:88%;top:26%")}${facing(people[3], 26, "left:91%;top:70%")}${me(48, "left:71%;top:46%")}<span><span class="big">Taste map</span><span class="small">${praise(RARITY)}</span></span></button>
   ${isLong() ? `<button class="over-list" data-friends aria-label="My friends, see all ${friendly().length}"><h2>My friends</h2><span>See all ${friendly().length}${icon("next")}</span></button>` : '<div class="over-list"><h2>My friends</h2></div>'}
-  ${revealed ? "" : `<div class="someone"><button class="row" data-reveal>${facing(sofia, 54)}<span><b>Sofia</b><span class="small quiet">Answered you</span></span></button><button class="little main" data-reveal>Reveal</button></div>`}
+  ${revealed ? "" : `<div class="someone"><button class="row" data-reveal>${facing(sofia, 54)}<span><b>Sofia</b><span class="small quiet">${ANSWERED}</span></span></button><button class="little main" data-reveal>Reveal</button></div>`}
   ${circle()}${meeting()}`);
-/* All my friends, on one calm list: no order to choose, no filter. The closest are at the top, the search finds a name. */
-let sought_ = null;
+/* All my friends. An order, never a filter: everyone stays. The line under the name says what the order looks at. */
+let sought_ = null, near = "close";
+const metals = (p) => ["diamond", "platinum", "gold"].map((metal) => [metal, Object.values(p.ranks).filter((x) => x === metal).length]);
+const worth = (p) => metals(p).reduce((sum, [, n]) => sum * 100 + n, 0);
+/** Both ranked, and mine to see. */
+const inCommon = (p) => Object.keys(p.ranks).filter((i) => music[i].played && !music[i].list).length;
+const months = ["yesterday", "last week", "December", "December", "November", "November", "October", "October", "September", "August", "June", "May", "March", "January"];
+const nears = {
+  close: ["Closest taste"],
+  far: ["Most different", (a, b) => (a.agree ?? 999) - (b.agree ?? 999)],
+  common: ["Most music in common", (a, b) => inCommon(b) - inCommon(a), (p) => (inCommon(p) ? `${plural(inCommon(p), "album")} in common` : "Rank something in common")],
+  records: ["Best records", (a, b) => worth(b) - worth(a), (p) => metals(p).filter(([, n]) => n).map(([metal, n]) => `${n} ${metal}`).join(", ") || "No record yet"],
+  newest: ["Newest friends", (a, b) => (a.since ?? 0) - (b.since ?? 0), (p) => `Friends since ${p.since ? months[p.since - 1] : "today"}`],
+  name: ["Name", (a, b) => a.name.localeCompare(b.name)],
+};
 /** What is not revealed yet: the figure waits. */
-const hidden_ = (p) => p === sofia && !revealed;
+const hidden_ = (p) => p === sofia && !revealed, ANSWERED = `Answered you on ${music[DISCOVERY].title}`;
 const everyFriend = () => {
-  const q = plain((sought_ ?? "").trim()), list = friendly().filter((p) => plain(p.name).includes(q)).sort((a, b) => hidden_(b) - hidden_(a)), above = {};
-  return list.length ? list.map((p) => { const say = hidden_(p) ? "Answered you" : sums(p, above); return `<button class="row" ${hidden_(p) ? "data-reveal" : `data-person="${at(p)}"`} aria-label="${p.name}, ${hidden_(p) || !p.agree ? "" : `${p.agree}% the same taste, `}${say}">${facing(p, 42)}<span><b>${p.name}</b><span class="small quiet">${say}</span></span>${hidden_(p) ? '<span class="how reveals">Reveal</span>' : p.agree ? `<span class="how">${p.agree}%</span>` : ""}</button>`; }).join("") : `<div class="none"><span class="big" style="font-size:26px">None of your friends is called “${safe((sought_ ?? "").trim())}”</span><button class="go calm" data-find="${safe((sought_ ?? "").trim())}">Search on Choosy</button></div>`;
+  const q = plain((sought_ ?? "").trim()), [, way, tells] = nears[near], list = friendly().filter((p) => plain(p.name).includes(q)), above = {};
+  if (way) list.sort(way);
+  list.sort((a, b) => hidden_(b) - hidden_(a));
+  return list.length ? list.map((p) => { const say = hidden_(p) ? ANSWERED : tells ? tells(p) : sums(p, above); return `<button class="row" ${hidden_(p) ? "data-reveal" : `data-person="${at(p)}"`} aria-label="${p.name}, ${hidden_(p) || !p.agree ? "" : `${p.agree}% the same taste, `}${say}">${facing(p, 42)}<span><b>${p.name}</b><span class="small quiet">${say}</span></span>${hidden_(p) ? '<span class="how reveals">Reveal</span>' : p.agree ? `<span class="how">${p.agree}%</span>` : ""}</button>`; }).join("") : `<div class="none"><span class="big" style="font-size:26px">None of your friends is called “${safe((sought_ ?? "").trim())}”</span><button class="go calm" data-find="${safe((sought_ ?? "").trim())}">Search on Choosy</button></div>`;
 };
 function drawFriends() {
   const top = sought_ !== null
     ? `<header class="head seek"><label>${icon("Search")}<input type="search" enterkeyhint="search" autocapitalize="words" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Search my friends" placeholder="Name of a friend" value="${safe(sought_)}"></label>${glass(`<button class="icon" data-fcancel aria-label="Close the search">${icon("cross")}</button>`)}</header>`
-    : `<header class="head">${glass(press("back", "Back", "goback"))}<h1>My friends</h1>${glass(`<button class="icon" data-fseek aria-label="Search my friends">${icon("Search")}</button>`, press("add", "Add a friend").replace("<button", "<button data-find"))}</header>`;
+    : `<header class="head">${glass(press("back", "Back", "goback"))}<h1>My friends</h1>${glass(`<button class="icon" data-fseek aria-label="Search my friends">${icon("Search")}</button>`, press("add", "Add a friend").replace("<button", "<button data-find"))}</header>
+    <div class="sort"><button data-menu="nears" class="${near === "close" ? "" : "set"}" aria-label="Order: ${nears[near][0]}">${icon("order")}${nears[near][0]}</button>
+      <div class="menu nears">${Object.entries(nears).map(([key, [label]]) => `<button data-near="${key}">${label}${near === key ? icon("check") : ""}</button>`).join("")}</div></div>`;
   everybody.innerHTML = `${top}<div class="compact">${everyFriend()}</div>`;
   const back = $(".goback", everybody);
   if (back) back.onclick = () => everybody.classList.remove("on");
 }
-const openFriends = () => { sought_ = null; drawFriends(); everybody.scrollTop = 0; everybody.classList.add("on"); };
+const openFriends = () => { sought_ = null; near = "close"; drawFriends(); everybody.scrollTop = 0; everybody.classList.add("on"); };
 /* Adding someone: a name to type or a link to send and, before the first letter, those one could know. */
 let named = "";
 const heads = () => {
@@ -578,7 +603,6 @@ function draw() {
   all[1].classList.add("stays");
   all.forEach((page, i) => { const y = page.scrollTop; page.innerHTML = views[i](); page.scrollTop = y; });
   if (everybody.classList.contains("on")) drawFriends();
-  drawFirst();
 }
 let toasting;
 const soon = (words) => { $(".toast").textContent = words; $(".toast").classList.add("on"); clearTimeout(toasting); toasting = setTimeout(() => $(".toast").classList.remove("on"), 1900); };
@@ -683,19 +707,13 @@ function gestures(deck, { choose, again }) {
   // With the keyboard, or a screen reader.
   deck.addEventListener("click", (e) => { const side = $$(".side", top()).indexOf(e.target.closest(".side")); if (e.detail === 0 && side >= 0) hear(side); });
 }
-function drawFirst() {
-  const box = $(".first"), m = music[up];
-  box.innerHTML = `<div class="deck">${card(m, m.turn ?? 0, "now")}</div><div class="of"><span><b>${m.title}</b><br><span class="small quiet">${state(m)}</span></span></div>`;
-  // The first answer opens the duels over the whole screen. On the card a swipe chooses; anywhere else it goes to another page.
-  gestures($(".deck", box), { choose: (side, how) => openDuel(up, $(".deck", box), { side, how }) });
-}
 
 /* The duel, full screen. */
 const close = () => { [shade, peek].forEach((x) => x.classList.remove("on")); };
 /** Whether a cover was ever chosen: how to is written until then. */
 let learnt = false;
 const leaveDuel = () => { duel.classList.remove("on"); duel.style.translate = ""; draw(); if (over.classList.contains("on")) openRanking(+over.dataset.i, over.dataset.whose, true); if (person.classList.contains("on")) openPerson(+person.dataset.who, true); };
-function openDuel(i, element, { side, how, then } = {}) {
+function openDuel(i, element, { then } = {}) {
   const m = music[i], undo = [];
   let count = 0, timer, busy = false, asking = null;
   const a = (element ?? phone).getBoundingClientRect(), b = phone.getBoundingClientRect(), k = b.width / phone.offsetWidth;
@@ -798,8 +816,7 @@ function openDuel(i, element, { side, how, then } = {}) {
   tell(); close();
   duel.offsetWidth;
   duel.classList.add("on");
-  if (side !== undefined) { $(".card.now", deck).classList.remove("enter"); setTimeout(() => answer(side, how), 160); }
-  else if (!learnt) $(".card.now", deck).classList.replace("enter", "hint");
+  if (!learnt) $(".card.now", deck).classList.replace("enter", "hint");
 }
 
 /* What ends something. */
@@ -937,6 +954,7 @@ phone.addEventListener("click", (e) => {
   if (tap("type")) { type = type === tap("type").type ? "" : tap("type").type; if (only && !shown().length) only = ""; draw(); return void (all[1].scrollTop = 0); }
   if (tap("more")) { buzz(6); return hold(+tap("more").more); }
   if (tap("friends")) return openFriends();
+  if (tap("near")) { near = tap("near").near; drawFriends(); return void (everybody.scrollTop = 0); }
   if (tap("fseek")) { sought_ = ""; drawFriends(); return $("input", everybody).focus({ preventScroll: true }); }
   if (tap("fcancel")) { sought_ = null; return drawFriends(); }
   if (tap("view")) { inCovers = !inCovers; return draw(); }
@@ -973,7 +991,7 @@ function firstOpening() {
     onStage(`<span class="big" style="font-size:34px;padding-bottom:14px">Which albums do you know by heart?</span><div class="choice">${[...music.keys()].slice(0, 16).map((i) => `<button data-pick="${i}" aria-label="${music[i].title}"><img src="${cover(music[i].id, 250)}" alt=""></button>`).join("")}</div><button class="go" style="margin-top:12px">Start ranking</button>`);
     const go = $(".go", stage); go.style.opacity = 0.35;
     $$("[data-pick]", stage).forEach((b) => (b.onclick = () => { b.classList.toggle("on"); picked[b.classList.contains("on") ? "add" : "delete"](+b.dataset.pick); go.style.opacity = picked.size ? 1 : 0.35; }));
-    go.onclick = () => { if (!picked.size) return; offStage(); scene = "alone"; owned = [...picked]; const i = up = owned[0]; draw(); openDuel(i); };
+    go.onclick = () => { if (!picked.size) return; offStage(); scene = "alone"; owned = [...picked]; const i = owned[0]; draw(); openDuel(i); };
   } });
 }
 function invitation() {
@@ -981,14 +999,15 @@ function invitation() {
   onStage(`<img class="haze" src="${cover(m.id, 250)}" alt=""><div class="middle"><img src="${EYES}" alt="" style="width:min(110px, 13cqh);margin-bottom:-34px;z-index:1"><img src="${cover(m.id)}" alt="" style="width:min(260px, 27cqh);border-radius:16px"><span>${facing(sofia, 40, "vertical-align:middle;margin-right:10px")}Sofia ranked Discovery</span><span class="big">Would you agree?</span></div><button class="go">Start</button><button class="plain" data-soon="Signs in on the spot">I have an account</button>`);
   $(".go", stage).onclick = () => { offStage(); openDuel(DISCOVERY, phone, { then: () => reveal(true) }); };
 }
-const cases = [["", "Every day"], ["alone", "Alone, no news"], ["new", "First opening"], ["link", "Link of a friend"], ["friend", "A friend"], ["far", "A friend with another taste"], ["nothing", "Nothing in common"], ["stranger", "Not a friend yet"], ["private", "Private profile"]];
+const cases = [["", "Every day"], ["day", "Album of the day"], ["ranked", "Its album is ranked"], ["alone", "Alone, no news"], ["new", "First opening"], ["link", "Link of a friend"], ["friend", "A friend"], ["far", "A friend with another taste"], ["nothing", "Nothing in common"], ["stranger", "Not a friend yet"], ["private", "Private profile"]];
 const met = { friend: 1, far: 3, nothing: 4, stranger: 5, private: 6 };
 function play(which) {
-  scene = which; seeking = null; only = type = ""; by = "last"; inCovers = false; revealed = false; up = 0; learnt = false;
+  scene = which; seeking = null; only = type = ""; by = "last"; inCovers = false; revealed = false; learnt = false;
   music.splice(0, music.length, ...structuredClone(atFirst));
   owned = [0, 19, 16, 2, 1, 22, 17, 3, 25, 40, 28, 4, 20, 6, 39, 27, 5, 24, 18, 29, 23, 7, 44, 21, 26, 8, 41, 31, 9, 30, 42, 10, 32, 11, 43];
   if (which === "new" || which === "link") music.forEach((m) => { m.record = m.next = m.left = undefined; m.played = 0; });
-  if (which === "link") owned = [DISCOVERY], up = DISCOVERY;
+  if (which === "ranked") Object.assign(music[WEEK], { played: 18, next: "gold", left: 12 });
+  if (which === "link") owned = [DISCOVERY];
   offStage(); duel.classList.remove("on"); over.classList.remove("on"); [person, finder, everybody].forEach((layer) => layer.classList.remove("on")); people.forEach((p, i) => Object.assign(p, asTheyWere[i])); close();
   draw(); pages.scrollTo(0, 0); all.forEach((p) => (p.scrollTop = 0));
   document.querySelectorAll("[data-case]").forEach((b, i) => b.classList.toggle("on", cases[i][0] === which));

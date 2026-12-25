@@ -85,7 +85,7 @@ opening, the link of a friend.
 
 | Page | What it is | What it gathers from the site |
 |---|---|---|
-| **Home** | a duel ready to answer, then only what has something to say | Home, the final, the album of the week, who answered my link |
+| **Home** | the album that everyone ranks at the moment, then only what has something to say | Home, the final, the album of the week, who answered my link |
 | **Music** | my records and how far each one is | Your music |
 | **Search** | one field, one link to paste, what others rank | Search, Import, Import from a Deezer profile |
 | **People** | those who hear like me | Friends, Add friends, Compatibility, Invitations, the map |
@@ -120,8 +120,9 @@ The duel has no place at the bottom: it takes the whole screen, over any of the 
 
 ## What changes the most
 
-**Home.** The duel fills the first screen, on the music closest to its next record; the rings above it open the others. The first answer counts, and the rest goes on over the whole screen, so that there is one place to
-answer. Then an answer to reveal, a favourite that stands out, the album of the week, and the final as the end. A part with nothing to say is not there. Earlier directions, [a poster, a
+**Home.** The rings of the rankings begun stay at the very top, as stories do. Right under them, large, the album of the week: the same for everyone, a rendezvous rather than a suggestion. It says which friends ranked it; once mine is
+ranked, it puts my favourite next to everyone's and leads to what everyone thinks. No duel on the page itself: a button opens it. Then an answer to reveal, a favourite that stands out, and the final as the end. A part with nothing to say is not there. To
+decide: an album of the day instead, drawn as a case of its own. Earlier directions, [a poster, a
 shelf and a page of the day](mobile/home.html), were set aside.
 
 Each part has a heading, all in one size, then something to look at that is already what it opens: the cover, its record, and beside them what there is to say. A favourite that stands out is seen in three bars, its own far ahead,
@@ -137,10 +138,10 @@ Lino's rule: a touch plays, a swipe chooses.
 | touch a cover | plays it, or stops it; never chooses |
 | swipe towards a song | the seam follows the finger, the other song goes dark; let go past "This one", or with a quick flick, it is chosen |
 | swipe further, or touch the chosen cover while the result shows | much better |
-| move up or down | nothing in the duel; scrolls Home |
+| move up or down | nothing |
 | pull the top strip down, or its arrow | leaves |
 
-On Home, the card is swiped in the same way, and the rest goes on over the whole screen; a swipe anywhere else on the page still goes to the next one. With VoiceOver, a cover offers "Play" and "Choose" apart. Left to decide: whether
+With VoiceOver, a cover offers "Play" and "Choose" apart. Left to decide: whether
 the next duel plays by itself once a song was heard.
 
 "Much better" is felt in the cover itself: it is struck, rings of light leave the finger like the grooves of a record, and the title jumps.
@@ -193,11 +194,11 @@ and stops when headphones are unplugged or a call comes. A duel must be as good 
 **A ranking.** Rows of one size, whatever the place: the order says enough, and the numbers of the first three are only bolder. A playlist shows the cover and the artist of each song; an album, whose songs share one cover, only their
 titles. No other column: the rating and the duels of a track are in its detail. The history needs width: it is what the phone shows when it is turned on its side. In Music, a playlist is known by its first four covers.
 
-**People.** One comes for one's friends, so the page is their list, the closest taste first, each with a song that both love, or that divides, and the figure. The line explains the figure, so nothing is written above it. Five of them; "See all 14", at the right of the title, opens the others: it is in sight at once, and the rest of the page stays within reach. No tabs.
+**People.** One comes for one's friends, so the page is their list, the closest taste first, each with a line and the figure. The line is what is most worth saying of them: a song that both love, a diamond of theirs, an album that divides, or "Rank something in common"; two in a row are never of the same kind. Nothing is written above the figure. Five of them; "See all 14", at the right of the title, opens the others: it is in sight at once, and the rest of the page stays within reach. No tabs.
 
-- All my friends have a screen of their own: the same lines, tighter. No order to choose and no filter: the closest are at the top, and with many friends one looks for a name, which the search does. A name that no friend has is searched on Choosy in one touch. In both lists come first who answered my link, then a new friend whom nothing compares yet, during the first week.
+- All my friends have a screen of their own: the same lines, tighter. An order to choose, never a filter, so that nobody disappears: closest taste, most different, most music in common, best records, newest, name. The line under each name then says what the order looks at: "6 albums in common", "1 diamond, 2 platinum", "Friends since March". A name that no friend has is searched on Choosy in one touch. In both lists come first who answered my link, then a new friend whom nothing compares yet, during the first week.
 - What waits for an answer is above the list, and only then: a request, with "Decline" and "Accept" in sight. Someone who answered my link is the first of the list, with "Reveal" in place of the figure.
-- The map of tastes is a card with its name, and what it says of me in a sentence. It opens the whole map. The sentence says plainly whether many or few people share my taste, from "You love what everyone loves" to "One of a kind: few people share your taste", and never as a reproach: niche is not better than mainstream, and no figure ranks one against the other here.
+- The map of tastes is a card with its name, and what it says of me in a sentence. It opens the whole map. The sentence says plainly whether many or few people share my taste, the [same words as on the site](../shared/src/rarity.ts), and never as a reproach: niche is not better than mainstream, and no figure ranks one against the other here.
 - At the end of the list, people one could get along with: those with friends in common first, then those with the same taste. "Add" is on each one; touched again, it takes the request back.
 - The button at the top adds someone: a field for a name and, before the first letter, a link to send, then the same people. A name that finds nobody offers the link again, since they can play without an account.
 - Without a friend yet: the eyes, "Challenge a friend", then the people one could get along with.
