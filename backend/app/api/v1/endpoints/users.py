@@ -1,16 +1,18 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Path, status
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_current_user, limit_by_user
+from app.core.dependencies import get_current_user, get_registered_user, limit_by_user
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.schemas.auth import TokenResponse
 from app.schemas.deezer_profile import DeezerProfileChoice, DeezerProfilePublic
+from app.schemas.devices import DeviceRequest
 from app.schemas.users import AccountDeleteRequest, PasswordChangeRequest, Socials, UserPublic, UserUpdateRequest
 from app.services import activity_service
 from app.services.auth_service import AuthService
 from app.services.deezer_profile_service import DeezerProfileService
 from app.services.deezer_service import DeezerService
+from app.services.push_service import PushService
 from app.services.user_service import UserService
 
 router = APIRouter()
@@ -70,6 +72,24 @@ def change_password(
         db, user=current_user, current=payload.current_password, new=payload.new_password
     )
     return TokenResponse(access_token=token)
+
+
+@router.put("/me/devices", status_code=status.HTTP_204_NO_CONTENT)
+def remember_device(
+    payload: DeviceRequest, db: Session = Depends(get_db), current_user: AppUser = Depends(get_registered_user)
+) -> None:
+    """This phone agrees to be told what others did. Sent at each opening: Apple changes its address now and then."""
+    PushService().remember(db, user_id=current_user.user_id, token=payload.token, is_test=payload.is_test)
+
+
+@router.delete("/me/devices/{token}", status_code=status.HTTP_204_NO_CONTENT)
+def forget_device(
+    token: str = Path(..., max_length=200),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+) -> None:
+    """Before signing out there."""
+    PushService().forget(db, user_id=current_user.user_id, token=token)
 
 
 @router.get("/me/deezer-profile", response_model=DeezerProfilePublic, dependencies=[Depends(limit_deezer_profile)])

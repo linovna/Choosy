@@ -67,7 +67,7 @@ A proposal, to discuss with Lino, like all that follows. The site is a place whe
 | An album just listened to, or loved for years | find it in a few touches, then go to the end of its ranking |
 | A friend sent a link | playing within seconds, without an account, then "do we hear the same thing?" |
 | Side by side with someone | a ranking or an agreement that reads at arm's length, and passes from hand to hand |
-| A friend answered | straight to the result, from the notification |
+| A friend answered | straight to the result, from the [notification](social-rules.md#what-a-phone-is-told). "Tell me when they answer" shows in the sheet of the invitation once the link is sent: the question of the system only comes after it |
 | Curiosity, at night | wander: a person, their favourites, the map |
 
 The first one is probably the most frequent on a phone, which only its use will tell, and the site serves it least: it opens on a page of covers, where one has to choose. The shape of the
@@ -292,5 +292,4 @@ The formulas of the maths and their figures, sorting one's music by columns, rea
 | When does a ranking of mine appear in "New from your friends"? | my friends can open it already, but this tells them that I have just played: a new [social rule](social-rules.md) | once it has two duels a song on average, then at each record, without a date; never a hidden one |
 | "One of each": a different skin on each record | the site only mixes them on the wall | yes, on the site too |
 | Signing in with Apple | an email and a password are the longest typing of the app | yes, next to the email: it changes the accounts on the server |
-| Which notifications? | useful, or uninstalled | only what a person did: an answer to my link, a friend request |
 | Dark only, as on the site? | the covers bring the colour, and it is the character of Choosy | yes |

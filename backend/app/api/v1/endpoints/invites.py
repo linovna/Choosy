@@ -16,6 +16,7 @@ from app.schemas.invites import (
 )
 from app.services.invite_card import InviteCard
 from app.services.invite_service import InviteService
+from app.services.push_service import Tell, get_tell
 
 router = APIRouter()
 
@@ -81,9 +82,10 @@ def compare(
     person: int | None = Query(None, gt=0, description="Someone else who answered, instead of the sender"),
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
+    tell: Tell = Depends(get_tell),
 ) -> InviteComparison:
     """How much the current user agrees with the sender, once both have played enough."""
-    return InviteService().compare(db, user=current_user, token=token, with_id=person)
+    return InviteService().compare(db, user=current_user, token=token, with_id=person, tell=tell)
 
 
 @router.get("/invites/{token}/group", response_model=InviteGroup)

@@ -29,3 +29,12 @@ jest.mock("react-native-pager-view", () => {
     },
   };
 });
+jest.mock("expo-notifications", () => ({
+  setNotificationHandler: jest.fn(),
+  getPermissionsAsync: jest.fn(async () => ({ granted: false, canAskAgain: true })),
+  requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  getDevicePushTokenAsync: jest.fn(async () => ({ type: "ios", data: "a".repeat(64) })),
+  useLastNotificationResponse: jest.fn(),
+  clearLastNotificationResponse: jest.fn(),
+  addNotificationReceivedListener: () => ({ remove: jest.fn() }),
+}));

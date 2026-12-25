@@ -1,13 +1,14 @@
 from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.security import create_access_token, get_password_hash, verify_password
 from app.core.usernames import draw_username
 from app.models.app_user import AppUser
+from app.models.device import Device
 from app.models.playlist import Playlist
 from app.services import activity_service, figures_service
 
@@ -66,10 +67,12 @@ class AuthService:
         return token_of(user)
 
     def change_password(self, db: Session, *, user: AppUser, current: str, new: str) -> str:
-        """Every other session ends: their tokens are older than the new password. Returns a new token."""
+        """Every other session ends: their tokens are older than the new password. Returns a new token.
+        The phones are no longer told anything either, until the app opens there again."""
         if user.is_guest or not verify_password(current, user.password_hash):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="The current password is wrong")
         user.password_hash = get_password_hash(new)
+        db.execute(delete(Device).where(Device.user_id == user.user_id))
         db.commit()
         return token_of(user)
 

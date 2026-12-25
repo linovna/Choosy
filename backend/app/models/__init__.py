@@ -5,6 +5,7 @@ from app.models.album_ranking import AlbumRanking
 from app.models.app_user import AppUser
 from app.models.block import Block
 from app.models.comparison import Comparison
+from app.models.device import Device
 from app.models.final_comparison import FinalComparison
 from app.models.friendship import Friendship
 from app.models.invite import Invite
@@ -28,6 +29,7 @@ __all__ = [
     "AppUser",
     "Block",
     "Comparison",
+    "Device",
     "FinalComparison",
     "Friendship",
     "Invite",

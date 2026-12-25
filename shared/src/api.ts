@@ -808,6 +808,9 @@ export const api = {
   chooseName: (username: string, token: string) => request<User>("PATCH", "/users/me", { username }, token),
 
   changePassword: (body: { current_password: string; new_password: string }) => request<Token>("POST", "/users/me/password", body),
+  /** The address that Apple gave to this phone. `is_test`: an app built to be tried. */
+  rememberDevice: (token: string, is_test: boolean) => request<null>("PUT", "/users/me/devices", { token, is_test }),
+  forgetDevice: (token: string) => request<null>("DELETE", `/users/me/devices/${token}`),
   deleteAccount: (current_password: string) => request<null>("DELETE", "/users/me", { current_password }),
 
   /** The link may be a short one, or come with text. */

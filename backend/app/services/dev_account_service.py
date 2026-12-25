@@ -256,7 +256,7 @@ class DevAccountService:
 
     @staticmethod
     def _ask(db: Session, asking_id: int, asked_id: int) -> None:
-        FriendService().request(db, user_id=asking_id, code=db.get(AppUser, asked_id).code)
+        FriendService().request(db, user=db.get(AppUser, asking_id), code=db.get(AppUser, asked_id).code)
 
     def _befriend(self, db: Session, first_id: int, second_id: int) -> None:
         self._ask(db, first_id, second_id)

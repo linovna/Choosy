@@ -64,7 +64,8 @@ class Final:
         known = answered & {c.track_id for c in contenders}
         self.ratings = {c.track_id: TrackRating() for c in contenders}
         refit(
-            Ranking(self.ratings),
+            # Without those that have not played: another ranking would move the favourites without a duel.
+            Ranking({t: self.ratings[t] for t in self.ratings if t in known}),
             [Tally(0, *d.pair, ANSWERS[d.result]) for d in duels if d.result != SKIPPED],
             sweeps=SWEEPS,
         )

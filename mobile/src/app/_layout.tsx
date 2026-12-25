@@ -14,6 +14,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Messages } from "@/design/message";
 import { SHEET } from "@/design/sheet";
 import { colors } from "@/design/theme";
+import { Notices } from "@/device/notices";
 import { persistence, queries } from "@/device/queries";
 
 void SplashScreen.preventAutoHideAsync();
@@ -81,12 +82,14 @@ export default function Layout() {
             {/* On both sides: one becomes someone while they are open. */}
             <Stack.Screen name="by-heart" />
             <Stack.Screen name="i/[token]" options={{ animation: "fade" }} />
+            <Stack.Screen name="shared" options={{ animation: "fade" }} />
             <Stack.Screen name="sign-in" options={CARD} />
             <Stack.Screen name="account" options={CARD} />
             <Stack.Protected guard={__DEV__}>
               <Stack.Screen name="workshop" />
             </Stack.Protected>
           </Stack>
+          <Notices />
           <Messages />
         </ThemeProvider>
       </PersistQueryClientProvider>

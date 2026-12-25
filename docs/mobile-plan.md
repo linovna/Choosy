@@ -136,9 +136,9 @@ The heart, and what decides whether the app is worth it.
 
 This step needs a build of our own instead of Expo Go, so the Apple developer account of Lino.
 
-- [ ] A link of Choosy opens the app when it is there, the site otherwise. An app that was closed too: Expo Go does not give it the address, so it could not be tried there.
-- [ ] Choosy in the share menu of Deezer: an album or a playlist arrives ready to rank.
-- [ ] Notifications, only what a person did: an answer to my link, a friend request. Sent by our server straight to Apple, with no other company between. Asked for when the first one would be useful, never at the opening.
+- [ ] A link of Choosy opens the app when it is there, the site otherwise. An app that was closed too: Expo Go does not give it the address, so it could not be tried there. Every address of the site already has its screen (`src/device/addresses.ts`); the site has to publish the number of the Apple account, and the app the name of the site.
+- [ ] Choosy in the share menu of Deezer: an album or a playlist arrives ready to rank. Built, to be tried on a phone where Deezer is.
+- [ ] Notifications, only [what a person did](social-rules.md#what-a-phone-is-told). Sent by our server straight to Apple, with no other company between. Built, and tried with notices made by the computer: they leave for real once the server has the key of the Apple account (`APPLE_KEY` and its neighbours in `.env.example`).
 - [ ] Signing in with Apple, if Lino wants it.
 - [ ] A widget, if an idea deserves it: the album of the week, or the next duel.
 

@@ -1,4 +1,5 @@
 import { session } from "@choosy/shared/api";
+import { silence } from "@/device/notices";
 import { outbox } from "@/device/outbox";
 import { player } from "@/device/player";
 import { persister, queries } from "@/device/queries";
@@ -8,6 +9,7 @@ import { forgetRecent } from "@/device/recent";
 export function signOut() {
   player.stop();
   outbox.clear();
+  silence();
   session.clear();
 }
 
@@ -15,6 +17,7 @@ export function signOut() {
 export function enter(token: string) {
   player.stop();
   outbox.clear();
+  silence();
   queries.clear();
   forgetRecent();
   session.set(token);

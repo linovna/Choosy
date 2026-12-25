@@ -4,13 +4,14 @@ import { REPORT_REASONS } from "@choosy/shared/report";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, StyleSheet, Switch, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Button } from "@/design/button";
 import { Field } from "@/design/field";
 import { FormSheet } from "@/design/form-sheet";
 import { Icon } from "@/design/icon";
 import { say } from "@/design/message";
-import { colors } from "@/design/theme";
+import { OnOff } from "@/design/on-off";
+import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { useBlock } from "@/people/block";
 
@@ -57,9 +58,8 @@ function ReportForm({ person }: { person: Person }) {
       {reason && (
         <>
           <Field label="Details, if they help" value={details} onChangeText={setDetails} maxLength={500} returnKeyType="done" />
-          <View style={styles.reason}>
-            <Words style={styles.what}>Block {person.username} too</Words>
-            <Switch accessibilityLabel={`Block ${person.username} too`} value={blocksToo} onValueChange={setBlocksToo} trackColor={{ true: colors.purple }} />
+          <View style={styles.wide}>
+            <OnOff title={`Block ${person.username} too`} value={blocksToo} onChange={setBlocksToo} />
           </View>
           {send.error && <Words style={styles.error}>{send.error.message}</Words>}
           <Button title="Send" isBusy={send.isPending || isBlocking} onPress={() => send.mutate(reason)} />
@@ -72,6 +72,7 @@ function ReportForm({ person }: { person: Person }) {
 const styles = StyleSheet.create({
   reason: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 52 },
   what: { flex: 1 },
+  wide: { marginHorizontal: -SIDE },
   pressed: { opacity: 0.6 },
   error: { color: colors.danger },
 });

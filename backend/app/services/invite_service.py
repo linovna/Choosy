@@ -36,6 +36,7 @@ from app.services.demo_service import INVITED_GUEST_TTL, clean_up, new_guest
 from app.services.friend_service import FriendService, blocked_with
 from app.services.playlist_service import PlaylistService
 from app.services.profile_service import PODIUM, ProfileService
+from app.services.push_service import Tell, answered, tell_nobody
 from app.services.rating_service import TrackRating
 from app.services.sharing_service import SharingService
 from app.services.taste_service import InCommon, comparable_ratings
@@ -183,7 +184,9 @@ class InviteService:
         answer.name = name
         db.commit()
 
-    def compare(self, db: Session, *, user: AppUser, token: str, with_id: int | None = None) -> InviteComparison:
+    def compare(
+        self, db: Session, *, user: AppUser, token: str, with_id: int | None = None, tell: Tell = tell_nobody
+    ) -> InviteComparison:
         """
         With the sender, or with someone else who answered. Seeing the result is answering: no other moment has to think
         of telling the sender.
@@ -229,6 +232,10 @@ class InviteService:
         if answer and not answer.answered_at:
             answer.answered_at = datetime.now(UTC)
             db.commit()
+            tell(
+                invite.user_id,
+                answered(_named(answer).username, title=invite.playlist.title, token=token, by=user.user_id),
+            )
         if is_sender:
             self._see(db, [a for a in self._answers(db, invite, viewer=user) if a.user_id == other_id])
         source = (theirs.kind, theirs.deezer_id)

@@ -17,6 +17,7 @@ from app.schemas.social import (
 )
 from app.services.friend_service import FriendService
 from app.services.playlist_service import PlaylistService
+from app.services.push_service import Tell, get_tell
 from app.services.taste_service import TasteService
 
 router = APIRouter()
@@ -94,10 +95,11 @@ def request_friend(
     payload: FriendRequest,
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_registered_user),
+    tell: Tell = Depends(get_tell),
 ) -> FriendsResponse:
     """Sends a request, or accepts the one this person already sent."""
     user_id = current_user.user_id
-    FriendService().request(db, user_id=user_id, code=payload.code)
+    FriendService().request(db, user=current_user, code=payload.code, tell=tell)
     return FriendService().list_friends(db, user_id=user_id)
 
 

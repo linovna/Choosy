@@ -8,12 +8,17 @@
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0f0d13",
     "icon": "./assets/icon.png",
-    "ios": { "bundleIdentifier": "app.choosy.mobile", "supportsTablet": false, "infoPlist": { "NSPhotoLibraryAddUsageDescription": "Choosy saves the image you made among your photos, when you ask for it." } },
+    "ios": {
+      "bundleIdentifier": "app.choosy.mobile",
+      "supportsTablet": false,
+      "infoPlist": { "NSPhotoLibraryAddUsageDescription": "Choosy saves the image you made among your photos, when you ask for it." }
+    },
     "plugins": [
       "expo-router",
       "expo-secure-store",
       "expo-sqlite",
       "expo-audio",
+      ["expo-sharing", { "ios": { "enabled": true, "activationRule": { "supportsText": true, "supportsWebUrlWithMaxCount": 1 } } }],
       ["expo-image-picker", { "photosPermission": "Choosy uses the photo you choose, as a cover or as your picture.", "cameraPermission": false, "microphonePermission": false }],
       ["expo-splash-screen", { "backgroundColor": "#0f0d13", "image": "./assets/splash.png", "imageWidth": 160 }]
     ],

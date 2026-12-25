@@ -9,24 +9,33 @@ import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { inviteIn } from "@/invite/link";
 import { useAdd } from "@/music/bring";
+import { goHome } from "@/pages/go-home";
 
 /** Of Deezer, short ones included, with or without words around: its share menu adds some. */
 const LINK = /(https?:\/\/)?([\w-]+\.)*(deezer\.com|deezer\.page\.link|dzr\.page\.link)\/\S+/i;
 export const isLink = (text: string) => LINK.test(text) || inviteIn(text) !== undefined;
 
-/** Opens what a link leads to: the invitation of a friend, or on Deezer an album or a playlist to rank, or a profile to choose from. */
-export function useOpenLink() {
+/**
+ * Opens what a link leads to: the invitation of a friend, or on Deezer an album or a playlist to rank, or a profile to choose from.
+ * `isFirst`: from a screen that is only a way there, which leaves.
+ */
+export function useOpenLink({ isFirst = false } = {}) {
   const router = useRouter();
   const client = useQueryClient();
-  const add = useAdd(({ playlist_id }) => router.push({ pathname: "/ranking/[id]", params: { id: playlist_id } }));
+  const leave = () => isFirst && goHome(router);
+  const add = useAdd(({ playlist_id }) => { leave(); router.push({ pathname: "/ranking/[id]", params: { id: playlist_id } }); });
   return useMutation({
     mutationFn: async (text: string) => {
       const invite = inviteIn(text);
-      if (invite) return router.push({ pathname: "/i/[token]", params: { token: invite } });
+      if (invite) {
+        leave();
+        return router.push({ pathname: "/i/[token]", params: { token: invite } });
+      }
       const { kind, deezer_id } = await api.openDeezerLink(LINK.exec(text)?.[0] ?? text.trim());
       if (kind !== "profile") return void (await add.mutateAsync({ kind, id: deezer_id, title: "" }));
       client.setQueryData(deezerProfileQuery.queryKey, await api.chooseDeezerProfile(deezer_id));
       client.setQueryData(meQuery.queryKey, (me) => me && { ...me, deezer_profile_id: deezer_id });
+      leave();
       router.navigate("/deezer");
     },
   });

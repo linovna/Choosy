@@ -17,6 +17,7 @@ erDiagram
     app_user ||--o{ friendship : "is in"
     app_user ||--o{ block : "blocks, is blocked"
     app_user ||--o{ report : "sends, receives"
+    app_user ||--o{ device : "is told on"
     app_user ||--o{ invite : sends
     album |o--o{ playlist : "is ranked in"
     album |o--o{ track : contains
@@ -105,6 +106,12 @@ erDiagram
         int reported_id PK, FK
         text reason
         text details "nullable"
+        timestamptz created_at
+    }
+    device {
+        text token PK
+        int user_id FK
+        boolean is_test
         timestamptz created_at
     }
     album_ranking {

@@ -25,6 +25,7 @@ import { Bar, Ring } from "@/design/progress";
 import { Row } from "@/design/row";
 import { Seek } from "@/design/seek";
 import { Chips } from "@/design/chips";
+import { OnOff } from "@/design/on-off";
 import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
@@ -48,6 +49,7 @@ export default function Pieces() {
   const cover = playlists[0]?.picture_med ?? null;
   const [half, setHalf] = useState<"one" | "other">("one");
   const [kind, setKind] = useState(KINDS[0]!);
+  const [isOn, setOn] = useState(true);
   const [text, setText] = useState("");
   const versions = useVersions(playlists[0], playlists[0]);
   const { data: tracks = [] } = useQuery({ ...tracksQuery(playlists[0]?.playlist_id ?? 0), enabled: playlists.length > 0 });
@@ -106,6 +108,7 @@ export default function Pieces() {
       <View style={styles.part}>
         <Seek value={text} onChange={setText} hint="What one looks for" label="Search" />
         <Chips among={KINDS} value={kind} onChange={setKind} />
+        <OnOff title="On or off" value={isOn} onChange={setOn} />
         <Field label="Name" value={text} onChangeText={setText} error={text.length > 20 ? "Twenty letters at most" : undefined} />
       </View>
       <Deed icon="bin" title="Something to do, in a sheet" onPress={() => ask({ title: "Really?", detail: "The system asks.", yes: "Delete" }, () => say("Deleted"))} />

@@ -4,7 +4,7 @@ import { blockedQuery, meQuery, playlistsQuery, useMe } from "@choosy/shared/que
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Switch, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { ask } from "@/design/ask";
 import { Button } from "@/design/button";
@@ -12,9 +12,11 @@ import { Face } from "@/design/face";
 import { Halves } from "@/design/halves";
 import { Icon } from "@/design/icon";
 import { say } from "@/design/message";
+import { OnOff } from "@/design/on-off";
 import { Row } from "@/design/row";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
+import { useNotices } from "@/device/notices";
 import { signOut } from "@/device/sign-out";
 import { Over } from "@/pages/over";
 
@@ -60,6 +62,7 @@ export default function Settings() {
               />
             ))}
           </Part>
+          <Notified />
           <Blocked />
         </>
       )}
@@ -109,11 +112,21 @@ function Privacy({ me }: { me: User }) {
       <Words kind="small" quiet style={styles.said}>
         {me.visibility === "public" ? "Your name, your favourites and your rankings, except those you hide." : "You still count on the map of tastes, as a dot without a name."}
       </Words>
-      <View style={styles.switch}>
-        <Words style={styles.what}>Suggest me to other people</Words>
-        <Switch accessibilityLabel="Suggest me to other people" value={me.is_suggested} onValueChange={(is_suggested) => save.mutate({ is_suggested })} trackColor={{ true: colors.purple }} />
+      <View style={styles.suggested}>
+        <OnOff title="Suggest me to other people" value={me.is_suggested} onChange={(is_suggested) => save.mutate({ is_suggested })} />
       </View>
     </>
+  );
+}
+
+function Notified() {
+  const { permission, ask: askNotices } = useNotices();
+  if (!permission) return null;
+  const isOn = permission === "yes" ? "On" : "Off";
+  return (
+    <View style={styles.part}>
+      <Row title="Notifications" detail="Friend requests, answers to your links" state={isOn} after={<View style={styles.state}><Words quiet>{isOn}</Words>{next}</View>} onPress={() => void askNotices()} />
+    </View>
   );
 }
 
@@ -149,8 +162,8 @@ const styles = StyleSheet.create({
   part: { paddingTop: 26 },
   name: { paddingHorizontal: SIDE, paddingBottom: 10, fontSize: 15, lineHeight: 20, fontWeight: "600", color: colors.quiet },
   said: { paddingTop: 10, paddingHorizontal: SIDE },
-  switch: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 64, paddingHorizontal: SIDE },
-  what: { flex: 1 },
+  suggested: { paddingTop: 8 },
+  state: { flexDirection: "row", alignItems: "center", gap: 6 },
   unblock: { height: 44, justifyContent: "center", paddingLeft: 12 },
   end: { gap: 6, paddingTop: 34, paddingHorizontal: SIDE },
   delete: { height: 52, alignItems: "center", justifyContent: "center" },

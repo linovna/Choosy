@@ -4,15 +4,17 @@ import { friendsQuery, inviteLinkQuery, keep, membersQuery, useMe, usePlaylist, 
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { ask } from "@/design/ask";
 import { Button } from "@/design/button";
 import { Deed } from "@/design/deed";
 import { Face } from "@/design/face";
 import { Icon } from "@/design/icon";
 import { say } from "@/design/message";
+import { OnOff } from "@/design/on-off";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
+import { useNotices } from "@/device/notices";
 import { sendInvite } from "@/invite/link";
 import { useRankingStories } from "@/story/ranking";
 
@@ -44,6 +46,8 @@ function ToInvite({ id, me }: { id: number; me: Person }) {
   const { data: friends } = useQuery(friendsQuery);
   const { data: members } = useQuery({ ...membersQuery(id), enabled: (playlist?.nb_members ?? 0) > 0 });
   const [befriends, setBefriends] = useState(true);
+  const { permission, ask: askNotices } = useNotices();
+  const [isSent, setSent] = useState(false);
   const { data: link, error } = useQuery({ ...inviteLinkQuery(id, befriends), retry: false });
   const add = usePlaylistMutation((userId: number) => api.addMember(id, userId), (client, all) => keep.members(client, id, all));
   const remove = usePlaylistMutation(
@@ -88,19 +92,15 @@ function ToInvite({ id, me }: { id: number; me: Person }) {
       <Words quiet style={styles.side}>
         {error ? `${error.message}.` : `${others.length > 0 ? "Or a link, for anyone" : "Send a link"}: they rank it without seeing yours, then you compare. No account needed.`}
       </Words>
-      {!error && (
-        <View style={styles.switch}>
-          <Words style={styles.grows}>Become friends too</Words>
-          <Switch accessibilityLabel="Become friends too" value={befriends} onValueChange={setBefriends} trackColor={{ true: colors.purple }} />
-        </View>
-      )}
+      {!error && <OnOff title="Become friends too" value={befriends} onChange={setBefriends} />}
       <View style={styles.side}>
         {error ? (
           <Button title="Keep ranking" onPress={() => { router.back(); router.push({ pathname: "/duel/[id]", params: { id } }); }} />
         ) : (
-          <Button title="Send the link" isBusy={!link} onPress={() => link && sendInvite(link.token, playlist)} />
+          <Button title="Send the link" isBusy={!link} onPress={() => link && void sendInvite(link.token, playlist).then(setSent)} />
         )}
       </View>
+      {isSent && permission === "unasked" && <Deed icon="bell" title="Tell me when they answer" onPress={() => void askNotices()} />}
       {(link?.answers.length ?? 0) > 0 && (
         <Deed icon="people" title={`${plural(link!.answers.length, "person", "people")} answered`} onPress={() => { router.back(); router.push({ pathname: "/answers/[token]", params: { token: link!.token } }); }} />
       )}
@@ -144,7 +144,6 @@ const styles = StyleSheet.create({
   face: { width: 68, alignItems: "center", gap: 8 },
   name: { fontSize: 13.5, lineHeight: 18, color: colors.quiet },
   pressed: { opacity: 0.6 },
-  switch: { flexDirection: "row", alignItems: "center", paddingHorizontal: SIDE },
   grows: { flex: 1, minWidth: 0 },
   with: { paddingBottom: 4 },
   member: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingLeft: SIDE, paddingRight: 8 },

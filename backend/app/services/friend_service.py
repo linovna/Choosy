@@ -10,6 +10,7 @@ from app.models.app_user import AppUser
 from app.models.block import Block
 from app.models.friendship import Friendship
 from app.schemas.social import FriendsResponse, Relation, SuggestedFriend, UserSummary
+from app.services.push_service import Tell, asked, tell_nobody
 
 SUGGESTIONS = 4
 SEARCH_RESULTS = 10
@@ -70,8 +71,9 @@ class FriendService:
             group.sort(key=lambda u: u.username.lower())
         return answer
 
-    def request(self, db: Session, *, user_id: int, code: str) -> None:
+    def request(self, db: Session, *, user: AppUser, code: str, tell: Tell = tell_nobody) -> None:
         """Asks someone to be friends, or accepts if they asked first."""
+        user_id = user.user_id
         target = db.scalar(
             select(AppUser).where(
                 AppUser.code == code, AppUser.is_active, AppUser.user_id.not_in(blocked_with(user_id))
@@ -89,6 +91,7 @@ class FriendService:
             db.add(Friendship(user_low_id=low, user_high_id=high, requested_by_id=user_id))
             try:
                 db.commit()
+                tell(other_id, asked(user.username, by=user_id))
                 return
             except IntegrityError:
                 # Both asked at the same moment: the other request won.

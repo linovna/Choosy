@@ -26,6 +26,12 @@ class Settings(BaseModel):
     vercel_token: str = Field(default="", repr=False)
     vercel_project: str = "choosy"
     vercel_team: str = ""
+    # To tell people what others did, on their phones: a key of the Apple developer account, of the "APNs" kind, with
+    # the text of its .p8 file. Without it, nothing is sent.
+    apple_team: str = ""
+    apple_key_id: str = ""
+    apple_key: str = Field(default="", repr=False)
+    apple_app: str = "app.choosy.mobile"
     # What the database may hold: 512 MB on the free plan of Neon.
     database_limit_mb: int = Field(default=512, ge=1)
     # Fewer people than this, and the common scores of an album are only the taste of a few.
@@ -57,6 +63,10 @@ def get_settings() -> Settings:
         vercel_token=os.getenv("ANALYTICS_TOKEN") or "",
         vercel_project=os.getenv("VERCEL_PROJECT_ID") or "choosy",
         vercel_team=os.getenv("ANALYTICS_TEAM") or "",
+        apple_team=os.getenv("APPLE_TEAM") or "",
+        apple_key_id=os.getenv("APPLE_KEY_ID") or "",
+        # On one line, as some places only keep one.
+        apple_key=(os.getenv("APPLE_KEY") or "").replace("\\n", "\n"),
         database_limit_mb=int(os.getenv("DATABASE_LIMIT_MB") or 512),
         min_people_for_common_scores=int(os.getenv("MIN_PEOPLE_FOR_COMMON_SCORES") or 5),
     )
