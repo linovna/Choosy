@@ -121,7 +121,7 @@ The duel has no place at the bottom: it takes the whole screen, over any of the 
 ## What changes the most
 
 **Home.** The rings of the rankings begun stay at the very top, as stories do. Right under them, large, the album of the week: the same for everyone, a rendezvous rather than a suggestion. It says which friends ranked it; once mine is
-ranked, it puts my favourite next to everyone's and leads to what everyone thinks. No duel on the page itself: a button opens it. Then an answer to reveal, a favourite that stands out, and the final as the end. A part with nothing to say is not there. To
+ranked, it puts my favourite next to everyone's and leads to what everyone thinks. Under it, "Your next duel" on the music closest to its next record: the same card in small, still square, with how far the record is beside it. The first answer counts, and the rest goes on over the whole screen. Then an answer to reveal, a favourite that stands out, and the final as the end. A part with nothing to say is not there. To
 decide: an album of the day instead, drawn as a case of its own. Earlier directions, [a poster, a
 shelf and a page of the day](mobile/home.html), were set aside.
 
@@ -138,10 +138,10 @@ Lino's rule: a touch plays, a swipe chooses.
 | touch a cover | plays it, or stops it; never chooses |
 | swipe towards a song | the seam follows the finger, the other song goes dark; let go past "This one", or with a quick flick, it is chosen |
 | swipe further, or touch the chosen cover while the result shows | much better |
-| move up or down | nothing |
+| move up or down | nothing in the duel; scrolls Home |
 | pull the top strip down, or its arrow | leaves |
 
-With VoiceOver, a cover offers "Play" and "Choose" apart. Left to decide: whether
+On Home, the small card is swiped in the same way; a swipe anywhere else on the page still goes to the next one. With VoiceOver, a cover offers "Play" and "Choose" apart. Left to decide: whether
 the next duel plays by itself once a song was heard.
 
 "Much better" is felt in the cover itself: it is struck, rings of light leave the finger like the grooves of a record, and the title jumps.
@@ -179,11 +179,11 @@ The icons of an [album](brand/aside/kind-album.svg) and of a [playlist](brand/as
 **The corners of a cover.** Nearly square, as a real one is: 4 px in a line, 6 px among the covers of Music. A large round cuts the picture and makes it look like the icon of an app. What is touched stays round: the two are told apart at once. The card of
 the duels keeps its own corners, since it is held and thrown.
 
-**The lines of Music.** As compact as in Deezer, which Lino gave as an example: a small cover, the title, the artist or the number of songs, the bar of progress, and three dots for what else can be done. The page is the same
+**The lines of Music.** As compact as in Deezer, which Lino gave as an example: a small cover, the title, the artist or the number of songs, the bar of progress, the record won in its skin, if there is one, and three dots for what else can be done. The page is the same
 whatever the filter, which only takes lines away: an earlier version opened on a shelf of large covers and changed its shape with each filter, and the filters were hard to understand. The button of the order turns
 the lines into covers, three to a row and close to each other, with the bar on them and the name on one line, so that all the rows are as high. Lino chose it among seven looks.
 
-**No record behind a cover.** Nowhere in the app: a cover is shown alone. A record is only seen for itself, in its ring or on the screen that gives it.
+**No record behind a cover.** Nowhere in the app: a cover is shown alone. A record is only seen for itself: in its ring, at the end of a line of Music, or on the screen that gives it.
 
 **The eyes.** On a phone they come only when they have something to say, and leave: at the pause, on the link of a friend, on a page with nothing yet. Never on an answer, which comes too often. The [mascot](brand/mascot.md#intention) is
 a presence that must never be in the way; the site has room for that at all times, a phone has not, and eyes that are always there are no longer seen. The icon of the app already says whose it is.

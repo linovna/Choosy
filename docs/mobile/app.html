@@ -142,11 +142,13 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 /* How far ahead the first one is: seen before being read. */
 .lead { position: relative; display: flex; align-items: center; height: 40px; border-radius: 10px; padding: 0 10px; white-space: nowrap; background: linear-gradient(rgb(255 255 255 / .22) 0 0) 0 / var(--far) 100% no-repeat; overflow: hidden; font-size: 15px; }
 .lead.one { height: 52px; font-size: 18px; font-weight: 700; color: #06222e; background-image: linear-gradient(100deg, #8fe0ff, #4fc9f5); }
+/* The duel in small: the same card, still square, with what it brings closer beside it. */
+.tile.first { gap: 16px; padding: 12px; } .tile.first:active { scale: none; } .first .deck { position: relative; flex: none; width: 212px; aspect-ratio: 1; touch-action: pan-y; } .first .card { border-radius: 18px; box-shadow: none; } .first .beside { gap: 0; } .first .beside b { font-size: 17px; line-height: 1.2; overflow-wrap: anywhere; } .first .beside .small { margin-top: 5px; } .first .thin { display: block; width: 100%; height: 3px; margin-top: 12px; }
 .weekly { position: relative; display: block; width: calc(100% - 32px); margin: 6px 16px 0; height: 440px; border-radius: 26px; overflow: hidden; transition: scale .3s var(--soft); }
 .weekly > img { width: 100%; height: 100%; object-fit: cover; }
 .weekly > span { position: absolute; inset: auto 0 0; padding: 90px 20px 20px; background: linear-gradient(transparent, rgb(15 13 19 / .92)); }
 .weekly .big { display: block; font-size: 32px; line-height: 1.08; } .weekly .by { display: block; margin: 4px 0 16px; font-size: 16px; } .weekly .they { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; font-size: 14.5px; line-height: 1.3; } .they .pair { position: static; flex: none; display: flex; } .weekly .they .face { box-shadow: 0 0 0 2px #17141d; }
-.weekly .thin { display: block; margin-bottom: 16px; } .weekly .both { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; } .both b, .both .small { display: block; } .weekly .go { background: #fff; color: #17141d; } .weekly .go.calm { background: rgb(255 255 255 / .16); color: #fff; }
+.weekly .thin { display: block; width: 100%; height: 4px; margin-bottom: 16px; } .weekly .both { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; } .both b, .both .small { display: block; } .weekly .go { background: #fff; color: #17141d; } .weekly .go.calm { background: rgb(255 255 255 / .16); color: #fff; }
 .end { display: grid; justify-items: center; gap: 16px; padding: 44px 20px 20px; text-align: center; }
 .end > img { width: 72px; }
 
@@ -157,11 +159,11 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 .badge { position: absolute; right: var(--off); bottom: var(--off); width: var(--badge); height: var(--badge); border-radius: 50%; background: rgb(15 13 19 / .8); box-shadow: 0 0 0 3px rgb(15 13 19 / .8), 0 3px 12px rgb(0 0 0 / .4); } .badge > * { position: absolute; inset: 0; width: 100%; height: 100%; } .badge svg { fill: none; stroke-width: 3; rotate: -90deg; stroke: var(--metal, var(--purple)); }
 .badge .disc { scale: .795; }
 .mine b, .mine .small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .mine button:active { filter: brightness(.75); }
-.mine .thin { display: block; height: 4px; border-radius: 9px; background: linear-gradient(var(--metal, var(--purple)) 0 0) 0 / calc(var(--done) * 100%) 100% no-repeat rgb(255 255 255 / .22); }
+.thin { display: block; height: 4px; border-radius: 9px; background: linear-gradient(var(--metal, var(--purple)) 0 0) 0 / calc(var(--done) * 100%) 100% no-repeat rgb(255 255 255 / .22); }
 /* The corners of a cover are nearly square: a real one has none, a large round makes it an icon.
    Small lines, all alike, whatever the filter; or, with the button of the order, the same in covers three to a row. */
 .slim { padding-top: 2px; } .entry { display: flex; align-items: center; } .entry .row { flex: 1; min-width: 0; min-height: 0; gap: 13px; padding: 6px 0 6px 20px; } .entry .row:active { background: none; } .entry .row > .art { width: 50px; height: 50px; border-radius: 4px; }
-.entry b { font-size: 16px; line-height: 1.2; } .entry .small { font-size: 13.5px; line-height: 1.25; } .entry .thin { width: 128px; height: 3px; margin-top: 5px; } .dots { flex: none; width: 56px; height: 50px; display: grid; place-items: center; color: var(--quiet); } .dots svg { width: 22px; }
+.entry b { font-size: 16px; line-height: 1.2; } .entry .small { font-size: 13.5px; line-height: 1.25; } .entry .thin { width: 128px; height: 3px; margin-top: 5px; } .entry .row > span.medal { position: relative; flex: none; width: 34px; height: 34px; margin-right: -4px; } .medal > * { position: absolute; inset: 0; width: 100%; height: 100%; } .dots { flex: none; width: 56px; height: 50px; display: grid; place-items: center; color: var(--quiet); } .dots svg { width: 22px; }
 .sort { position: relative; z-index: 3; display: flex; align-items: center; gap: 22px; height: 44px; margin: 0 0 6px; padding: 0 6px 0 18px; } .sort > button { display: flex; align-items: center; gap: 7px; height: 44px; color: var(--quiet); font-size: 14px; font-weight: 600; white-space: nowrap; transition: color .2s; } .sort > button.set { color: var(--text); } .sort > button svg { width: 19px; } .sort > [data-view] { width: 44px; margin-left: auto; justify-content: center; } .sort > [data-view] svg { width: 22px; }
 /* Covers close to each other, and a name on one line: all the rows are as high, without holes. */
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 8px; padding: 0 20px; font-size: 13.5px; } .grid button { min-width: 0; align-self: start; } .grid .pic { position: relative; display: block; margin-bottom: 6px; border-radius: 6px; overflow: hidden; } .grid .art { width: 100%; }
@@ -404,7 +406,7 @@ const albumOf = (song) => music.find((m) => !m.list && m.songs.includes(song));
 const art = (m, size = 250) => (m.list ? `<span class="art quad">${[...new Set((m.all ?? m.songs).map((x) => albumOf(x).id))].slice(0, 4).map((id) => `<img src="${cover(id, 250)}" alt="">`).join("")}</span>` : `<img class="art" src="${cover(m.id, size)}" alt="">`);
 const record = (i, say = state(music[i])) => `<button data-open="${i}">${art(music[i], 500)}<span class="under"><b>${music[i].title}</b><span class="small quiet">${say}</span></span></button>`;
 /** An album or a playlist in a list: a touch opens it, the three dots say what else can be done. */
-const entry = (i, say, more = "") => `<div class="entry"><button class="row" data-open="${i}">${art(music[i])}<span><b>${music[i].title}</b><span class="small quiet">${say}</span>${more}</span></button><button class="dots" data-more="${i}" aria-label="More on ${music[i].title}">${icon("more")}</button></div>`;
+const entry = (i, say, more = "") => `<div class="entry"><button class="row" data-open="${i}">${art(music[i])}<span><b>${music[i].title}</b><span class="small quiet">${say}</span>${more}</span>${music[i].record ? medal(i) : ""}</button><button class="dots" data-more="${i}" aria-label="More on ${music[i].title}">${icon("more")}</button></div>`;
 /** Mine says how long it is, the one of someone else whose it is too. */
 const about = (m) => (m.list ? `${m.artist === "By Alex" ? "" : `${m.artist}, `}${plural(m.songs.length, "song")}` : m.artist);
 /** Among albums, a playlist says that it is one. */
@@ -441,9 +443,16 @@ const line = (i, say, n = "") => `<button class="row" data-open="${i}">${n}${art
 
 /** Skins of the site, drawn by `frontend/src/lib/trophies`, with what puts each in the middle of its ring. */
 const skins = { 2: ["disco-gold", "translate(0, 1.84%) scale(.837)"], 3: ["dahlia-gold", "scale(.825)"], 4: ["flame-platinum", "translate(1.49%, 0) scale(.828)"], 5: ["saturn-diamond", "scale(1.013)"], 20: ["cassette-gold", "scale(.784)"], 22: ["holo-platinum", "translate(-2.28%, 2.03%) scale(.813)"], 23: ["heart-gold", "translate(0, 6.48%) scale(.876)"], 24: ["gem-platinum", "scale(.849)"], 25: ["cherries-gold", "translate(-1.4%, -2.14%) scale(.821)"], 26: ["origami-diamond", "translate(-1.85%, 3.71%) scale(.882)"] };
-const badge = (i) => { const m = music[i], done = m.next ? far(m) : 0; return `<span class="badge ${m.record ?? ""}">${m.next || !m.record ? `<svg class="${m.record ?? ""}" viewBox="-20 -20 40 40"><circle r="18.2" opacity=".35"/>${done ? `<circle r="18.2" pathLength="1" stroke-linecap="round" stroke-dasharray="${done} 1"/>` : ""}</svg>` : ""}${!m.record ? "" : skins[i] ? `<img src="skins/${skins[i][0]}.svg" alt="" style="transform:${skins[i][1]}">` : '<i class="disc"></i>'}</span>`; };
+/** The record itself, in the skin it wears. */
+const disc = (i) => (skins[i] ? `<img src="skins/${skins[i][0]}.svg" alt="" style="transform:${skins[i][1]}">` : '<i class="disc"></i>');
+const medal = (i) => `<span class="medal ${music[i].record}" role="img" aria-label="${Name(music[i].record)} record">${disc(i)}</span>`;
+const badge = (i) => { const m = music[i], done = m.next ? far(m) : 0; return `<span class="badge ${m.record ?? ""}">${m.next || !m.record ? `<svg class="${m.record ?? ""}" viewBox="-20 -20 40 40"><circle r="18.2" opacity=".35"/>${done ? `<circle r="18.2" pathLength="1" stroke-linecap="round" stroke-dasharray="${done} 1"/>` : ""}</svg>` : ""}${m.record ? disc(i) : ""}</span>`; };
 const far = (m) => (m.next ? Math.max(0.05, 1 - m.left / 34) : m.record ? 1 : 0);
-const rings = () => { const list = owned.filter((i) => music[i].next).sort((a, b) => music[a].left - music[b].left).slice(0, 10); return list.length ? `<div class="across rings">${list.map((i) => `<button class="ring" data-duel="${i}" aria-label="${music[i].title}, ${state(music[i])}"><i class="${music[i].record ?? ""}" style="--done:${far(music[i])}">${art(music[i])}</i><span>${music[i].title}</span></button>`).join("")}</div>` : ""; };
+/** What is begun, the closest to its next record first. */
+const begun = () => owned.filter((i) => music[i].next).sort((a, b) => music[a].left - music[b].left);
+/** The duel on the home page: not on the album of the week, which is right above it. */
+const upNext = () => begun().find((i) => i !== WEEK);
+const rings = () => { const list = begun().slice(0, 10); return list.length ? `<div class="across rings">${list.map((i) => `<button class="ring" data-duel="${i}" aria-label="${music[i].title}, ${state(music[i])}"><i class="${music[i].record ?? ""}" style="--done:${far(music[i])}">${art(music[i])}</i><span>${music[i].title}</span></button>`).join("")}</div>` : ""; };
 const wall = (list, large) => `<div class="wall-of">${list.map((i, n) => { const m = music[i], mine = m.played > 0; return `<button class="${large[n] ?? ""}" data-open="${i}" aria-label="${m.title}, ${m.artist}${mine ? `, ${state(m)}` : ""}">${art(m, 500)}${mine ? badge(i) : ""}</button>`; }).join("")}</div>`;
 
 /* The pages. */
@@ -459,6 +468,7 @@ const weekly = () => {
   return `<button class="weekly" data-open="${WEEK}"><img src="${cover(m.id, 1000)}" alt=""><span><span class="big">${m.title}</span><span class="by">${m.artist}</span>${mine_}${ranked ? '<span class="go calm">What everyone thinks</span>' : `<span class="go" data-duel="${WEEK}">${m.played ? "Keep ranking" : "Rank it"}</span>`}</span></button>`;
 };
 const home = () => `<div class="home-top"></div>${rings()}<section class="part today"><div class="over-list"><h2>${pace()[0]}</h2><span class="small quiet">${pace()[1]}</span></div>${weekly()}</section>
+  ${upNext() === undefined ? "" : '<section class="part"><h2>Your next duel</h2><div class="tile first"></div></section>'}
   ${alone() || revealed ? "" : `<section class="part"><h2>Sofia answered you</h2><button class="tile" data-reveal><img class="haze" src="${cover(music[DISCOVERY].id, 250)}" alt=""><span class="of-it">${art(music[DISCOVERY])}<span class="pair">${facing(sofia, 52)}${me(52)}</span></span><span class="beside"><span>Do you hear the same thing?</span><span class="pill">Reveal</span></span></button></section>`}
   ${music[5].record ? `<section class="part"><h2>Your clearest favourite</h2><button class="tile" data-open="5" aria-label="Something, far ahead on Abbey Road: see the ranking"><img class="haze" src="${cover(music[5].id, 250)}" alt=""><span class="of-it">${art(music[5])}</span><span class="beside">${music[5].songs.slice(0, 3).map((x, n) => `<span class="lead ${n ? "" : "one"}" style="--far:${[100, 46, 40][n]}%">${x}</span>`).join("")}</span></button></section>` : ""}
   ${music[5].record ? `<footer class="end"><span class="big">One last thing:<br>your five favourites</span><button class="go calm" data-soon="The final, to draw">Play the final</button></footer>` : ""}`;
@@ -603,6 +613,7 @@ function draw() {
   all[1].classList.add("stays");
   all.forEach((page, i) => { const y = page.scrollTop; page.innerHTML = views[i](); page.scrollTop = y; });
   if (everybody.classList.contains("on")) drawFriends();
+  drawFirst();
 }
 let toasting;
 const soon = (words) => { $(".toast").textContent = words; $(".toast").classList.add("on"); clearTimeout(toasting); toasting = setTimeout(() => $(".toast").classList.remove("on"), 1900); };
@@ -708,12 +719,20 @@ function gestures(deck, { choose, again }) {
   deck.addEventListener("click", (e) => { const side = $$(".side", top()).indexOf(e.target.closest(".side")); if (e.detail === 0 && side >= 0) hear(side); });
 }
 
+function drawFirst() {
+  const box = $(".first"), up = upNext(), m = music[up];
+  if (!box) return;
+  box.innerHTML = `<img class="haze" src="${cover(hue(m), 250)}" alt=""><div class="deck">${card(m, m.turn ?? 0, "now")}</div><div class="beside"><b>${m.title}</b><span class="small">${state(m)}</span><span class="thin ${m.record ?? ""}" style="--done:${far(m)}"></span></div>`;
+  // The first answer opens the duels over the whole screen. On the card a swipe chooses; anywhere else it goes to another page.
+  gestures($(".deck", box), { choose: (side, how) => openDuel(up, $(".deck", box), { side, how }) });
+}
+
 /* The duel, full screen. */
 const close = () => { [shade, peek].forEach((x) => x.classList.remove("on")); };
 /** Whether a cover was ever chosen: how to is written until then. */
 let learnt = false;
 const leaveDuel = () => { duel.classList.remove("on"); duel.style.translate = ""; draw(); if (over.classList.contains("on")) openRanking(+over.dataset.i, over.dataset.whose, true); if (person.classList.contains("on")) openPerson(+person.dataset.who, true); };
-function openDuel(i, element, { then } = {}) {
+function openDuel(i, element, { side, how, then } = {}) {
   const m = music[i], undo = [];
   let count = 0, timer, busy = false, asking = null;
   const a = (element ?? phone).getBoundingClientRect(), b = phone.getBoundingClientRect(), k = b.width / phone.offsetWidth;
@@ -816,7 +835,8 @@ function openDuel(i, element, { then } = {}) {
   tell(); close();
   duel.offsetWidth;
   duel.classList.add("on");
-  if (!learnt) $(".card.now", deck).classList.replace("enter", "hint");
+  if (side !== undefined) { $(".card.now", deck).classList.remove("enter"); setTimeout(() => answer(side, how), 160); }
+  else if (!learnt) $(".card.now", deck).classList.replace("enter", "hint");
 }
 
 /* What ends something. */
