@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import secrets
 from datetime import UTC, datetime, timedelta
 
 import bcrypt
@@ -12,6 +13,11 @@ _BCRYPT_MAX_BYTES = 72
 
 # Stored instead of a hash for an account nobody can sign in to: not a bcrypt hash, so nothing matches it.
 NO_PASSWORD = "!"
+
+
+def no_password() -> str:
+    """For an account that opens another way. By lot, since a session ends when this changes: see `is_current`."""
+    return NO_PASSWORD + secrets.token_urlsafe(16)
 
 
 def _encode(password: str) -> bytes:

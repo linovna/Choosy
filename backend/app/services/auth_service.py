@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.security import create_access_token, get_password_hash, verify_password
 from app.core.usernames import draw_username
 from app.models.app_user import AppUser
+from app.models.apple_account import AppleAccount
 from app.models.device import Device
 from app.models.playlist import Playlist
 from app.services import activity_service, figures_service
@@ -15,6 +16,12 @@ from app.services import activity_service, figures_service
 # Of a guest of the mobile app, since they last came: a phone is only theirs, and nobody expects an app to forget
 # what they did.
 PHONE_GUEST_TTL = timedelta(days=60)
+
+# To whoever types its address, on the site above all, which has no button of Apple.
+OPENS_WITH_APPLE = (
+    "You made this account with Apple: it opens in the iPhone app, with the Apple button. "
+    "To sign in here too, choose a password there, in the settings."
+)
 
 
 def token_of(user: AppUser, *, expires_delta: timedelta | None = None) -> str:
@@ -32,45 +39,57 @@ def renewed(db: Session, user: AppUser) -> str | None:
     return token_of(user, expires_delta=PHONE_GUEST_TTL)
 
 
+def signed_in(db: Session, user: AppUser) -> None:
+    user.last_login_at = datetime.now(UTC)
+    # Signing in does not edit the account: keep the date of the last change.
+    user.updated_at = AppUser.updated_at
+    db.commit()
+
+
 class AuthService:
     def register_user(self, db: Session, *, email: str, password: str) -> str:
         """Creates the account and signs it in. Returns a token."""
-        self.check_free(db, email=email)
-        user = AppUser(
-            username=draw_username(),
-            email=email,
-            password_hash=get_password_hash(password),
-            is_active=True,
-            last_login_at=datetime.now(UTC),
-        )
-        db.add(user)
-        self._save(db)
-        return token_of(user)
+        return token_of(self.open_account(db, email=email, password_hash=get_password_hash(password)))
 
     def convert_guest(self, db: Session, *, user_id: int, email: str, password: str) -> str:
         """The same account, with its playlists and duels, under a real identity. Returns a new token."""
         password_hash = get_password_hash(password)
-        # Read again and locked: the guest may have been converted or deleted in the meantime.
-        figures_service.lock_rankings_of(db, user_id)
-        user = db.get(AppUser, user_id, with_for_update=True, populate_existing=True)
-        if not user or not user.is_guest:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This account is not a guest account")
-        self.check_free(db, email=email)
+        return token_of(self.open_account(db, email=email, password_hash=password_hash, guest_id=user_id))
+
+    def open_account(
+        self,
+        db: Session,
+        *,
+        email: str,
+        password_hash: str,
+        guest_id: int | None = None,
+        apple_sub: str | None = None,
+    ) -> AppUser:
+        """A new account, or that of this guest from now on, already signed in."""
+        if guest_id is None:
+            self.check_free(db, email=email)
+            user = AppUser(is_active=True)
+            db.add(user)
+        else:
+            # Read again and locked: the guest may have been converted or deleted in the meantime.
+            figures_service.lock_rankings_of(db, guest_id)
+            user = db.get(AppUser, guest_id, with_for_update=True, populate_existing=True)
+            if not user or not user.is_guest:
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This account is not a guest account")
+            self.check_free(db, email=email)
+            user.is_guest = False
+            user.was_guest = True
+            user.joined_on = activity_service.today()
         user.username = draw_username()
         user.email = email
         user.password_hash = password_hash
-        user.is_guest = False
-        user.was_guest = True
-        user.joined_on = activity_service.today()
         user.last_login_at = datetime.now(UTC)
-        self._save(db, now_counted=user_id)
-        return token_of(user)
+        self._save(db, now_counted=guest_id, user=user, apple_sub=apple_sub)
+        return user
 
-    def change_password(self, db: Session, *, user: AppUser, current: str, new: str) -> str:
-        """Every other session ends: their tokens are older than the new password. Returns a new token.
-        The phones are no longer told anything either, until the app opens there again."""
-        if user.is_guest or not verify_password(current, user.password_hash):
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="The current password is wrong")
+    def change_password(self, db: Session, *, user: AppUser, new: str) -> str:
+        """Once the person is `confirmed`. Every other session ends: their tokens are older than the new password.
+        Returns a new token. The phones are no longer told anything either, until the app opens there again."""
         user.password_hash = get_password_hash(new)
         db.execute(delete(Device).where(Device.user_id == user.user_id))
         db.commit()
@@ -82,9 +101,12 @@ class AuthService:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already in use")
 
     @staticmethod
-    def _save(db: Session, *, now_counted: int | None = None) -> None:
+    def _save(db: Session, *, now_counted: int | None, user: AppUser, apple_sub: str | None) -> None:
         """``now_counted``: whose rankings start to count for everyone."""
         try:
+            if apple_sub is not None:
+                db.flush()
+                db.add(AppleAccount(sub=apple_sub, user_id=user.user_id))
             if now_counted is not None:
                 figures_service.recount(db, Playlist.user_id == now_counted)
             db.commit()
@@ -101,6 +123,8 @@ class AuthService:
                 detail="Invalid credentials",
                 headers={"WWW-Authenticate": "Bearer"},
             )
+        if not user.is_guest and not user.has_password:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=OPENS_WITH_APPLE)
         if not verify_password(password, user.password_hash):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
@@ -108,8 +132,5 @@ class AuthService:
                 headers={"WWW-Authenticate": "Bearer"},
             )
 
-        user.last_login_at = datetime.now(UTC)
-        # Signing in does not edit the account: keep the date of the last change.
-        user.updated_at = AppUser.updated_at
-        db.commit()
+        signed_in(db, user)
         return user

@@ -286,9 +286,9 @@ the site](pages.md#mix). It ends on what it moved: how far each ranking is from 
 **The first minute.** Before there is anything to put on a home page, the app shows a duel between two songs that everyone knows: no welcome, no explanation, no account. After a few, it asks which albums one knows by heart, to touch, not to type. The
 account is only offered when there is something to keep: on the first record, on Me, and in the settings. The first duels are only a taste: nothing keeps them, except the albums of the songs preferred, which come first on the wall.
 
-**Creating an account.** The email, the password, then the name, one at a time. The account exists once the password is given, so that closing the last question loses nothing. Signing in from a guest's phone says in one sentence that what the guest ranked [comes along](social-rules.md#guests).
+**Creating an account.** First the button of Apple, drawn by the phone, here and where one signs in: then only the name is missing, already filled with the one that Apple gives. Under it, the email, the password, then the name, one at a time. The account exists once the password is given, so that closing the last question loses nothing. Signing in from a guest's phone says in one sentence that what the guest ranked [comes along](social-rules.md#guests).
 
-**The settings.** Name and email, password, who sees my page, the networks, the people blocked, signing out, and deleting the account, which asks for the password. The margin of the ratings is a setting of the site only: the app shows no rating.
+**The settings.** Name and email, password, who sees my page, the networks, the people blocked, signing out, and deleting the account, which asks for the password, or for Apple when there is [none](social-rules.md#signing-in-with-apple). The margin of the ratings is a setting of the site only: the app shows no rating.
 
 ## What stays on the site
 
@@ -300,5 +300,4 @@ The formulas of the maths and their figures, sorting one's music by columns, rea
 |---|---|---|
 | When does a ranking of mine appear in "New from your friends"? | my friends can open it already, but this tells them that I have just played: a new [social rule](social-rules.md) | once it has two duels a song on average, then at each record, without a date; never a hidden one |
 | "One of each": a different skin on each record | the site only mixes them on the wall | yes, on the site too |
-| Signing in with Apple | an email and a password are the longest typing of the app | yes, next to the email: it changes the accounts on the server |
 | Dark only, as on the site? | the covers bring the colour, and it is the character of Choosy | yes |

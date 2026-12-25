@@ -3,6 +3,7 @@ from app.models.activity import Activity, Origin, PastDay
 from app.models.album import Album
 from app.models.album_ranking import AlbumRanking
 from app.models.app_user import AppUser
+from app.models.apple_account import AppleAccount
 from app.models.block import Block
 from app.models.comparison import Comparison
 from app.models.device import Device
@@ -27,6 +28,7 @@ __all__ = [
     "Album",
     "AlbumRanking",
     "AppUser",
+    "AppleAccount",
     "Block",
     "Comparison",
     "Device",

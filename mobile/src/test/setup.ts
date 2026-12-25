@@ -38,3 +38,17 @@ jest.mock("expo-notifications", () => ({
   clearLastNotificationResponse: jest.fn(),
   addNotificationReceivedListener: () => ({ remove: jest.fn() }),
 }));
+// A phone without Apple, unless a test says otherwise.
+jest.mock("expo-apple-authentication", () => ({
+  isAvailableAsync: jest.fn(async () => false),
+  signInAsync: jest.fn(),
+  AppleAuthenticationScope: { FULL_NAME: 0, EMAIL: 1 },
+  AppleAuthenticationButtonType: { CONTINUE: 1 },
+  AppleAuthenticationButtonStyle: { WHITE: 0 },
+  AppleAuthenticationButton: ({ onPress }: { onPress: () => void }) => {
+    const React = require("react");
+    const { Pressable } = require("react-native");
+    return React.createElement(Pressable, { accessibilityRole: "button", accessibilityLabel: "Continue with Apple", onPress });
+  },
+}));
+jest.mock("expo-crypto", () => ({ CryptoDigestAlgorithm: { SHA256: "SHA-256" }, randomUUID: () => "a question", digestStringAsync: async (_: string, text: string) => `hash of ${text}` }));

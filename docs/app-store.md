@@ -50,6 +50,8 @@ Encryption: only that of the system (HTTPS), hence `ITSAppUsesNonExemptEncryptio
 >
 > What people write is only a name and the titles of their playlists. A filter refuses slurs; anyone can be reported or blocked from the three dots of their page; we
 > read the reports and suspend accounts. Accounts are deleted from Settings, "Delete my account".
+>
+> Signing in with Apple both opens an account and creates it. The name asked just after is the one that friends see: it is filled with the first name that Apple gives, and can be any other.
 
 The test account is made on the public site the day of the review, with a few friends and rankings. Its password is only given to Apple.
 

@@ -26,8 +26,9 @@ class Settings(BaseModel):
     vercel_token: str = Field(default="", repr=False)
     vercel_project: str = "choosy"
     vercel_team: str = ""
-    # To tell people what others did, on their phones: a key of the Apple developer account, of the "APNs" kind, with
-    # the text of its .p8 file. Without it, nothing is sent.
+    # A key of the Apple developer account, with the text of its .p8 file. Of the "APNs" kind, to tell people what
+    # others did, on their phones; of the "Sign in with Apple" kind too, to tell Apple when an account that it opened
+    # is deleted. Without it, neither is done.
     apple_team: str = ""
     apple_key_id: str = ""
     apple_key: str = Field(default="", repr=False)

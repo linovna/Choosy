@@ -28,6 +28,8 @@ export interface User extends Socials {
   /** What the eyes of the app look like: lib/eyes. Null: the classic ones. */
   eyes_skin: string | null;
   is_guest: boolean;
+  /** False for an account that only opens with Apple. */
+  has_password?: boolean;
   /** One of those who run Choosy, who sees the admin pages. */
   is_admin: boolean;
   /** Whether friends of friends are told about this person. */
@@ -807,11 +809,21 @@ async function request<T>(method: string, path: string, body?: unknown, token = 
   return data as T;
 }
 
+/** What Apple gave to the phone when its owner agreed, a moment ago. */
+export interface AppleProof {
+  identity_token: string;
+  /** Apple was given its SHA-256. */
+  nonce: string;
+  code?: string;
+}
+/** That the person is there, and not someone who found an open session. */
+export type Confirmation = { current_password: string } | { apple: AppleProof };
+
 type Token = { access_token: string };
 /** `guest_came_along`: whether what a guest did is in the account now. Null when there was no guest. */
 export type SignedIn = Token & { guest_came_along?: boolean | null };
 /** Someone signs in: the session of the guest they were goes along, for what they did to follow. Not as the session of the request, which a wrong password would end. */
-const signIn = <Body extends object>(path: string, body: Body) => request<SignedIn>("POST", path, { ...body, guest: session.get() ?? undefined }, null);
+const signIn = <Answer extends SignedIn = SignedIn>(path: string, body: object) => request<Answer>("POST", path, { ...body, guest: session.get() ?? undefined }, null);
 
 export const api = {
   /** Refuses an address that is not valid, or that already has an account. */
@@ -824,6 +836,8 @@ export const api = {
   /** For the mobile app: with nothing to rank yet, and kept as long as they come back. */
   startAsGuest: () => request<Token>("POST", "/auth/guest"),
   /** In test mode only. */
+  /** 409 when the address of this Apple account already has an account here: its password, once, links both. */
+  signInWithApple: (body: AppleProof & { password?: string }) => signIn<SignedIn & { is_new: boolean }>("/auth/apple", body),
   testLogin: (username: string) => signIn("/auth/test-login", { username }),
   convertGuest: (body: { email: string; password: string }) =>
     request<Token>("POST", "/auth/convert", body),
@@ -835,11 +849,11 @@ export const api = {
   /** For an account just created, whose session is not open yet. */
   chooseName: (username: string, token: string) => request<User>("PATCH", "/users/me", { username }, token),
 
-  changePassword: (body: { current_password: string; new_password: string }) => request<Token>("POST", "/users/me/password", body),
+  changePassword: (body: Confirmation & { new_password: string }) => request<Token>("POST", "/users/me/password", body),
   /** The address that Apple gave to this phone. `is_test`: an app built to be tried. */
   rememberDevice: (token: string, is_test: boolean) => request<null>("PUT", "/users/me/devices", { token, is_test }),
   forgetDevice: (token: string) => request<null>("DELETE", `/users/me/devices/${token}`),
-  deleteAccount: (current_password: string) => request<null>("DELETE", "/users/me", { current_password }),
+  deleteAccount: (confirmation: Confirmation) => request<null>("DELETE", "/users/me", confirmation),
 
   /** The link may be a short one, or come with text. */
   openDeezerLink: (link: string) => request<DeezerLink>("POST", "/playlists/link", { link }),

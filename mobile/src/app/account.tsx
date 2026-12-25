@@ -2,10 +2,11 @@ import { createAccount, emailError, isStatus, PASSWORD_HINT, passwordProblem } f
 import { api, MAX_NAME_LENGTH, session } from "@choosy/shared/api";
 import { meQuery, playlistsQuery } from "@choosy/shared/queries";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View, type TextInputProps } from "react-native";
 import Animated, { FadeInLeft, FadeInRight } from "react-native-reanimated";
+import { AppleFirst, LinkApple, useApple } from "@/account/with-apple";
 import { Button } from "@/design/button";
 import { Field } from "@/design/field";
 import { say } from "@/design/message";
@@ -27,13 +28,15 @@ const INPUTS: Record<Step, TextInputProps> = {
   name: { autoComplete: "nickname", textContentType: "nickname", autoCorrect: false, maxLength: MAX_NAME_LENGTH, returnKeyType: "done" },
 };
 
-/** One question at a time. The account exists once the password is given: an address already taken is known at the first one. */
+/** Apple first, which leaves only the name. Otherwise one question at a time. The account exists once the password is given: an address already taken is known at the first one. */
 export default function Account() {
   const router = useRouter();
   const client = useQueryClient();
-  const [step, setStep] = useState<Step>("email");
+  /** The account was just made with Apple, from the screen to sign in: the name that Apple gave, or nothing. */
+  const { name } = useLocalSearchParams<{ name?: string }>();
+  const [step, setStep] = useState<Step>(name === undefined ? "email" : "name");
   const [isBack, setBack] = useState(false);
-  const [typed, setTyped] = useState<Record<Step, string>>({ email: "", password: "", name: "" });
+  const [typed, setTyped] = useState<Record<Step, string>>({ email: "", password: "", name: name ?? "" });
   const go = (to: Step) => {
     setBack(STEPS.indexOf(to) < STEPS.indexOf(step));
     setStep(to);
@@ -51,6 +54,8 @@ export default function Account() {
         const isGuest = session.get() !== null && (await client.ensureQueryData(meQuery)).is_guest;
         // At once: the token of the guest is worth nothing any more.
         session.set(await createAccount(typed, isGuest));
+        // No longer a guest, even for whoever leaves without a name.
+        void client.invalidateQueries({ queryKey: meQuery.queryKey });
         return go("name");
       }
       if (!typed.name.trim()) throw new Error("Type a name.");
@@ -71,13 +76,21 @@ export default function Account() {
     },
   });
   const { error } = submit;
-  const { title, label, detail } = QUESTIONS[step];
+  const apple = useApple({
+    onNew: (given) => {
+      setTyped((all) => ({ ...all, name: given }));
+      go("name");
+    },
+  });
+  const offersApple = step === "email" && apple.isThere;
+  const { title, label, detail } = offersApple ? { ...QUESTIONS.email, title: "Create an account" } : QUESTIONS[step];
   const goBack = () => {
     submit.reset();
     if (step === "password") go("email");
     // The account is there: only its name is missing, which the settings can give.
     else router.back();
   };
+  if (apple.needsPassword) return <LinkApple apple={apple} />;
   return (
     <Over onBack={goBack} isCard={step !== "password"}>
       <Animated.View key={step} entering={(isBack ? FadeInLeft : FadeInRight).duration(280).easing(soft)} style={styles.form}>
@@ -85,13 +98,14 @@ export default function Account() {
           {title}
         </Words>
         {detail && <Words quiet>{detail}</Words>}
+        {offersApple && <AppleFirst apple={apple} />}
         {/* The phone keeps the address with the password. */}
         {step === "password" && <Field label="For" value={typed.email.trim()} editable={false} textContentType="username" autoComplete="username" style={styles.fixed} />}
         <Field
           {...INPUTS[step]}
           label={label}
           value={typed[step]}
-          autoFocus
+          autoFocus={!offersApple}
           submitBehavior="submit"
           editable={!submit.isPending}
           onChangeText={(text) => {

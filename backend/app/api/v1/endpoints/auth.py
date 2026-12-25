@@ -1,11 +1,22 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, BackgroundTasks, Depends, status
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.dependencies import get_current_user, limit_by_visitor
 from app.db.session import get_db
 from app.models.app_user import AppUser
-from app.schemas.auth import DemoStatus, EmailCheck, LoginRequest, RegisterRequest, TestSignInRequest, TokenResponse
+from app.schemas.auth import (
+    AppleEntered,
+    AppleSignInRequest,
+    DemoStatus,
+    EmailCheck,
+    LoginRequest,
+    RegisterRequest,
+    TestSignInRequest,
+    TokenResponse,
+)
+from app.services.apple_service import AppleService
+from app.services.apple_sign_in_service import AppleSignInService
 from app.services.auth_service import AuthService, token_of
 from app.services.demo_service import DemoDeezer, DemoService
 from app.services.dev_account_service import DevAccountService
@@ -46,6 +57,21 @@ def _entered(db: Session, user: AppUser, guest: str | None) -> TokenResponse:
     # Before the guest comes along: whatever happens then, one is signed in.
     user_id, token = user.user_id, token_of(user)
     return TokenResponse(access_token=token, guest_came_along=GuestService().bring(db, token=guest, user_id=user_id))
+
+
+@router.post("/apple", response_model=AppleEntered, dependencies=[limit_sign_in])
+def sign_in_with_apple(
+    payload: AppleSignInRequest, background: BackgroundTasks, db: Session = Depends(get_db)
+) -> AppleEntered:
+    """
+    Sign in, or create an account, with what Apple gave to the phone. 409 when the address already has an account: the
+    same again with its password links both, for good.
+    """
+    entered = AppleSignInService().enter(db, proof=payload, password=payload.password, guest=payload.guest)
+    background.add_task(AppleService().keep_token, db, proof=payload)
+    return AppleEntered(
+        access_token=token_of(entered.user), guest_came_along=entered.guest_came_along, is_new=entered.is_new
+    )
 
 
 @router.get("/demo", response_model=DemoStatus)

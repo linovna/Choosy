@@ -220,3 +220,15 @@ A guest who signs in to an account they already had brings it what they did, and
 - The links they answered are answered by the account, except its own, those it had answered, and those of someone blocked since.
 - On the site, music given to every guest only follows once played.
 - Only the phone or browser of the guest can do it, once. If it fails, one is signed in all the same, and told.
+
+## Signing in with Apple
+
+In the iPhone app only. One button both opens an account and creates it: nobody has to remember which they did.
+
+- The Apple account is what opens it, not its address, which may change. An address that Apple made to hide the real one is an address like any other.
+- A guest who does it keeps what they ranked, as with an email.
+- When the address already has an account, its password is asked once, and links both for good. We never checked that whoever typed that address
+  had it: without the password, one could open the account of the other.
+- Such an account has no password until one is chosen in the settings, which opens it on the site too. Until then the site says so to whoever types its
+  address, and the email cannot be changed.
+- Apple asks for the face or the finger again before a password is chosen or the account is deleted. Once deleted, Apple is told to forget it.

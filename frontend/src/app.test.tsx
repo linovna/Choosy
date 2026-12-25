@@ -982,6 +982,17 @@ describe("session", () => {
     expect(calls.find((c) => c.key === "POST /auth/convert")?.body).toEqual({ email: "lea@example.com", password: "password123" });
   });
 
+  test("an account made with Apple says how to enter here", async () => {
+    session.clear();
+    const detail = "You made this account with Apple: it opens in the iPhone app.";
+    fakeApi({ ...base, "POST /auth/login": () => Response.json({ detail }, { status: 403 }) });
+    renderApp("/");
+    await userEvent.click((await screen.findAllByRole("button", { name: "Sign in" }))[0]!);
+    await userEvent.type(screen.getByLabelText("Email"), "lea@example.com");
+    await userEvent.type(screen.getByLabelText("Password"), "password123{Enter}");
+    expect(await screen.findByText(detail)).toBeInTheDocument();
+  });
+
   test("a guest whose address has an account signs in to it, and their session goes along", async () => {
     let user = { ...me, username: "guest-1", email: "guest-1@guest.invalid", is_guest: true };
     session.set("guest");

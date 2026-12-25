@@ -51,7 +51,7 @@ export default function Settings() {
       ) : (
         <>
           <Row before={<Face person={me} size={58} />} title={me.username} detail={me.email} after={next} onPress={() => router.push("/settings/account")} />
-          <Row title="Password" after={next} onPress={() => router.push("/settings/password")} />
+          <Row title="Password" detail={me.has_password === false ? "None: you sign in with Apple" : undefined} after={next} onPress={() => router.push("/settings/password")} />
           <Part title="Who sees my page">
             <Privacy me={me} />
           </Part>

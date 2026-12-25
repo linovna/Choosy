@@ -18,6 +18,7 @@ erDiagram
     app_user ||--o{ block : "blocks, is blocked"
     app_user ||--o{ report : "sends, receives"
     app_user ||--o{ device : "is told on"
+    app_user ||--o{ apple_account : "opens with"
     app_user ||--o{ invite : sends
     album |o--o{ playlist : "is ranked in"
     album |o--o{ track : contains
@@ -112,6 +113,12 @@ erDiagram
         text token PK
         int user_id FK
         boolean is_test
+        timestamptz created_at
+    }
+    apple_account {
+        text sub PK
+        int user_id FK
+        text refresh_token "nullable"
         timestamptz created_at
     }
     album_ranking {

@@ -30,7 +30,7 @@ export function DeleteAccountButton() {
 /** Mounted with the dialog only: the password does not stay after closing. */
 function DeleteAccountForm({ onCancel }: { onCancel: () => void }) {
   const remove = useMutation({
-    mutationFn: api.deleteAccount,
+    mutationFn: (current_password: string) => api.deleteAccount({ current_password }),
     onSuccess: () => {
       signOut();
       toast.success("Account deleted");

@@ -16,6 +16,7 @@ export function PrivacyPage() {
         <Section title="What we keep">
           <List>
             <li>Your email address and your password, scrambled so that nobody can read it. Without an account, neither.</li>
+            <li>If you sign in with Apple, the number that Apple gives you for Choosy, and the address you choose to share, which may be a hidden one. No password then.</li>
             <li>Your name, your picture without the place where it was taken, and the networks you choose to give.</li>
             <li>Your albums and playlists, each of your duels, and your friends.</li>
             <li>The days when you came. If you link your Deezer profile, its number.</li>
@@ -35,7 +36,7 @@ export function PrivacyPage() {
           <List>
             <li>Vercel runs the site and Neon keeps the data, both in London. Vercel also counts the visits of the site, without cookies.</li>
             <li>Deezer gives the songs, the covers and the previews. Your phone or your browser asks for some of them directly, so Deezer sees its IP address, not who you are.</li>
-            <li>Apple carries the notifications of the app.</li>
+            <li>Apple carries the notifications of the app. If you sign in with it, Apple knows that you use Choosy, not what you do here.</li>
           </List>
           <p>Nobody else receives anything.</p>
         </Section>

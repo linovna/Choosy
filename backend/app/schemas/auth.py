@@ -14,6 +14,20 @@ class LoginRequest(SignInRequest):
     password: str
 
 
+class AppleProof(BaseModel):
+    """What Apple gave to the phone when its owner agreed, a moment ago."""
+
+    identity_token: str = Field(max_length=5000)
+    nonce: str = Field(min_length=16, max_length=200, description="Its SHA-256, in hexadecimal, was given to Apple")
+    code: str | None = Field(default=None, max_length=2000, description="Authorization code")
+
+
+class AppleSignInRequest(AppleProof, SignInRequest):
+    password: str | None = Field(
+        default=None, description="Of the account that already has this address, asked once, after a 409"
+    )
+
+
 class EmailCheck(BaseModel):
     email: Email
 
@@ -24,6 +38,10 @@ class TokenResponse(BaseModel):
     guest_came_along: bool | None = Field(
         default=None, description="Whether what the guest did is in the account now. Null when there was no guest"
     )
+
+
+class AppleEntered(TokenResponse):
+    is_new: bool = Field(description="The account was just created: its name was drawn by lot")
 
 
 class RegisterRequest(BaseModel):

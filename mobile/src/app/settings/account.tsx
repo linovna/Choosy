@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Button } from "@/design/button";
 import { Field } from "@/design/field";
 import { FormSheet } from "@/design/form-sheet";
+import { Words } from "@/design/words";
 
 export default function EditAccount() {
   const { data: me } = useMe();
@@ -22,7 +23,12 @@ function NameAndEmail({ me }: { me: User }) {
   return (
     <FormSheet title="Name and email">
       <Field label="Name" value={username} onChangeText={setUsername} maxLength={MAX_NAME_LENGTH} autoComplete="nickname" autoCorrect={false} />
-      <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" error={save.error ? (emailError(save.error) ?? save.error.message) : undefined} />
+      <Field label="Email" value={email} onChangeText={setEmail} editable={me.has_password !== false} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" error={save.error ? (emailError(save.error) ?? save.error.message) : undefined} />
+      {me.has_password === false && (
+        <Words kind="small" quiet>
+          To change the email, choose a password first.
+        </Words>
+      )}
       {isNewEmail && <Field label="Current password, to confirm" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" />}
       <Button title="Save" isBusy={save.isPending} isOff={!username.trim() || !email.trim() || (isNewEmail && !password)} onPress={() => save.mutate(undefined, { onSuccess: () => router.back() })} />
     </FormSheet>

@@ -10,7 +10,9 @@ from app.core.moderation import why_not_named
 from app.core.security import verify_password
 from app.models.app_user import AppUser
 from app.models.playlist import Playlist
+from app.schemas.auth import AppleProof
 from app.services import activity_service, figures_service
+from app.services.apple_service import AppleService
 
 
 def delete_users(db: Session, user_ids: Sequence[int]) -> None:
@@ -52,6 +54,8 @@ class UserService:
             user.username = username
         if email is not None:
             # The address signs in: whoever finds an open session must not take the account away with it.
+            if email != user.email and not user.has_password:
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Choose a password first")
             if email != user.email and not verify_password(current_password or "", user.password_hash):
                 raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="The current password is wrong")
             user.email = email
@@ -76,14 +80,27 @@ class UserService:
         db.refresh(user)
         return user
 
-    def delete_me(self, db: Session, *, user: AppUser, current_password: str) -> None:
+    @staticmethod
+    def confirm(db: Session, *, user: AppUser, password: str | None, apple: AppleProof | None) -> None:
+        """That the person is there, and not someone who found an open session: their password, or Apple again."""
         try:
-            user_id = user.user_id
-            right = not user.is_guest and verify_password(current_password, user.password_hash)
+            if user.is_guest:
+                right = False
+            elif apple:
+                right = AppleService.confirms(db, user, apple)
+            else:
+                right = verify_password(password or "", user.password_hash)
         except ObjectDeletedError as exc:
-            # Sent twice: the other request was faster.
+            # The account was deleted meanwhile, by the same request sent twice.
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found") from exc
         if not right:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="The current password is wrong")
+            detail = "This Apple account does not open this account" if apple else "The current password is wrong"
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=detail)
+
+    def delete_me(self, db: Session, *, user: AppUser) -> list[str]:
+        """Once the person is `confirmed`. Gives what Apple must be told to forget: see `AppleService.forget`."""
+        user_id = user.user_id
+        tokens = AppleService.tokens_of(db, user_id)
         delete_users(db, [user_id])
         db.commit()
+        return tokens
