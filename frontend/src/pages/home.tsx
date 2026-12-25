@@ -5,6 +5,7 @@ import { useShell } from "@/components/app-shell";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { HomeLead, LeadSkeleton } from "@/components/home-lead";
 import { FromFriends, KeepRanking } from "@/components/home-shelves";
+import { LeadOption } from "@/components/lead-options";
 import { NewAnswers } from "@/components/new-answers";
 import { NewSkins } from "@/components/new-skins";
 import { SHELF_ITEM } from "@/components/shelf";
@@ -64,6 +65,7 @@ export function HomePage() {
 
 function Suggested({ playlists, toRank }: { playlists: Playlist[]; toRank: Suggestions }) {
   const { openImport } = useShell();
+  const option = new URLSearchParams(useLocation().search).get("v");
   const news = useInviteNews();
   const friends = useFriendActivity();
   const next = nextUp(playlists, toRank.to_start, doses.isResting);
@@ -81,7 +83,7 @@ function Suggested({ playlists, toRank }: { playlists: Playlist[]; toRank: Sugge
     <div className="pt-4 lg:pt-0">
       {/* One piece of news at a time, the friends first: the others wait. */}
       <div className="mb-4 empty:hidden">{news.length > 0 ? <NewAnswers latest={news[0]!} /> : <NewSkins />}</div>
-      <HomeLead started={started} playlists={playlists} single={single} friends={friends} />
+      {option ? <LeadOption option={option} playlists={playlists} started={started} /> : <HomeLead started={started} playlists={playlists} single={single} friends={friends} />}
       {/* The rows depend on what friends did: they come together rather than move. */}
       {friends && homeRows(started, friends, doses.isResting).map((row) => <Suspense key={row}>{rows[row]()}</Suspense>)}
     </div>
