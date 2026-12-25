@@ -1,6 +1,7 @@
 import type { Person } from "@choosy/shared/api";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Face } from "@/design/face";
+import { FadingRow } from "@/design/fading-row";
 import { Icon } from "@/design/icon";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
@@ -58,7 +59,7 @@ export function FacesRow({ versions, shown, onShow, onInvite }: FacesRowProps) {
   }
   return (
     <View style={styles.row}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.faces} contentContainerStyle={styles.line}>
+      <FadingRow style={styles.faces} contentStyle={styles.line}>
         {versions.map((version) => (
           <Pressable
             key={version.key}
@@ -79,7 +80,7 @@ export function FacesRow({ versions, shown, onShow, onInvite }: FacesRowProps) {
             </Words>
           </Pressable>
         ))}
-      </ScrollView>
+      </FadingRow>
       {onInvite && (
         <Pressable accessibilityRole="button" onPress={onInvite} style={({ pressed }) => [styles.face, styles.invite, pressed && styles.pressed]}>
           <View style={styles.ring}>
