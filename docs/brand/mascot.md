@@ -33,7 +33,7 @@ before choosing.
 
 ## Drawing
 
-Everything is a fraction of the radius `R` of one eye. `pose` in `frontend/src/lib/mascot.ts` holds the numbers.
+Everything is a fraction of the radius `R` of one eye. `pose` in `shared/src/mascot.ts` holds the numbers.
 
 | Part | Size and place | Colour |
 |---|---|---|
@@ -42,7 +42,7 @@ Everything is a fraction of the radius `R` of one eye. `pose` in `frontend/src/l
 | Pupil | Disc of radius `0.33 R`; travels up to `0.58 R` from the centre | `page`: a hole, like the centre of a record |
 | Glint | Disc of radius `0.1 R`, on the upper left of the pupil | white |
 | Second glint | Disc of radius `0.04 R`, on the lower right of the pupil, at 75 % | white |
-| White reflection | A comma along the rim, at the upper left, and its dot; `SHINE` in `lib/mascot.ts` holds the numbers | white |
+| White reflection | A comma along the rim, at the upper left, and its dot; `SHINE` in `shared/src/mascot.ts` holds the numbers | white |
 | Lids | The eye is cut from the top and from the bottom; shut, it is a line and the pupil is gone | none |
 
 - **At rest** the gaze is `[0.36, -0.12]`: up and to the right. Every fixed version shows this pose.
@@ -108,7 +108,7 @@ nowhere else.
   the pointer on the whole screen, and let it go little by little towards its two bottom corners.
 - **A click is a draw.** Most often a `startle`, sometimes a `wink`, a `delight`, a `roll`, a `cross`, a
   `judge`, a `beat`, a `plead` or a `hesitate`, never the same twice in a row. The weights are `CLICK` in
-  `lib/mascot.ts`.
+  `shared/src/mascot.ts`.
 - **Reduce motion**: the resting pose, nothing else.
 
 ### Skins
@@ -132,7 +132,7 @@ and the pictures in messages keep the classic eyes, so that the brand has one fa
 
 - On a ball, the grooves turn with the gaze and the light stays where the lamp is.
 - A skin is drawn as rarely as it can: thirty times a second if it never stops, ten otherwise, and every frame only while something
-  happens. Each says so itself (`lib/eyes`). Where they are too small for it, as in the name, or only calm, a skin moves with the eyes and no more.
+  happens. Each says so itself (`shared/src/eyes`). Where they are too small for it, as in the name, or only calm, a skin moves with the eyes and no more.
 
 ### Moods
 

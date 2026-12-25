@@ -4,7 +4,7 @@ A real mobile app, on iPhone first, then on Android. It will probably become the
 the place where ideas are tried first. Why React Native and Expo: [ADR-015](adr/015-mobile-app.md). What the app looks like and how it is used:
 [`mobile-design.md`](mobile-design.md), with its interactive drawing, [`mobile/app.html`](mobile/app.html).
 
-**Where it stands.** The code that the site and the app share is in `shared/`. The design is mature enough to build from. Nothing of the app itself exists yet.
+**Where it stands.** The code that the site and the app share is in `shared/`. The app opens in Expo Go: one signs in, and ranks what is already in one's music. The steps below say what is built.
 
 The work is done step by step on the branch `mobile-app`. A step ends with something that Lino can use on a real phone; it is finished when its
 "done when" is true, and its boxes are then ticked in the same commit. `dev` is merged into the branch at the start of each step.
@@ -46,7 +46,7 @@ The drawings of the records are SVG, of which Skia reads a part only: `shared/sr
 
 ## Step 1: the ground
 
-- [ ] `mobile/` opens in the simulator and, by Expo Go, on the iPhone of Lino, over the Wi-Fi. It reads the API of the computer through `shared/`, with a bare sign-in until step 4.
+- [x] `mobile/` opens in the simulator and, by Expo Go, on the iPhone of Lino, over the Wi-Fi. It reads the API of the computer through `shared/`, with a bare sign-in until step 4.
 - [x] The device of the app: address of the API, session, player, messages, loading of the covers.
 - [x] The language of the app, once for all: colours, type, spacing, the glass buttons, covers, faces, rows, bars and rings, sheets, menus, messages, the three vibrations. One screen, in development only,
       shows them all.
@@ -60,14 +60,14 @@ The drawings of the records are SVG, of which Skia reads a part only: `shared/sr
 
 The heart, and what decides whether the app is worth it.
 
-- [ ] Server: an answer carries a key made by the phone, so that one sent twice counts once.
-- [ ] **A choice never waits for the network.** One pair is ready ahead, and the answers leave in order, behind. That pair was chosen without the last answer: measure in
+- [x] Server: an answer carries a key made by the phone, so that one sent twice counts once.
+- [x] **A choice never waits for the network.** One pair is ready ahead, and the answers leave in order, behind. That pair was chosen without the last answer: measure in
       `backend/simulations/` what the ranking loses. If it is nothing that one can feel, it is kept, and the site can have it too; otherwise Lino decides.
-- [ ] The card: a touch plays, a swipe chooses, further is "much better". The seam, the light, the climb of the winner. Undo, Equal, Skip.
-- [ ] The sound: one preview at a time, asked to Deezer by the phone when the server has none; nothing cuts the music of someone who did not ask to listen.
-- [ ] The pause, the end of a dose, a record won, eyes won.
-- [ ] The mix, with its kinds and its end.
-- [ ] VoiceOver and "reduce motion", from the start: a gesture added later is a gesture redone.
+- [x] The card: a touch plays, a swipe chooses, further is "much better". The seam, the light, the climb of the winner. Undo, Equal, Skip.
+- [x] The sound: one preview at a time, asked to Deezer by the phone when the server has none; nothing cuts the music of someone who did not ask to listen.
+- [x] The pause, the end of a dose, a record won, eyes won.
+- [x] The mix, with its kinds and its end.
+- [x] VoiceOver and "reduce motion", from the start: a gesture added later is a gesture redone.
 
 **Done when** Lino ranks a whole album on the phone, on a connection slowed down on purpose, and wants another one. Lino then writes to Deezer about the [previews](todo.md#conditions-dutilisation-de-deezer).
 

@@ -1,6 +1,6 @@
 """How each skin is earned, for the records and for the eyes.
 
-What they look like, by the same names: shared/src/trophies and frontend/src/lib/eyes.
+What they look like, by the same names: shared/src/trophies and shared/src/eyes.
 """
 
 from collections.abc import Callable

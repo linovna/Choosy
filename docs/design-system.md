@@ -36,7 +36,7 @@ is drawn and how it moves: [`brand/mascot.md`](brand/mascot.md). On a page:
 - `calm` next to content, `lively` where the mascot is the show. The eyes follow the pointer when it
   comes close. A click on the logo makes them react.
 - A page directs them through a ref: `play("delight")` plays a mood, `hold([x, y])` keeps them on something
-  until `hold(null)`. A new mood goes in `lib/mascot.ts`, not in a page.
+  until `hold(null)`. A new mood goes in `shared/src/mascot.ts`, not in a page.
 - Where nothing can move, the resting pose as files: `docs/brand/` holds the symbol and the name in SVG
   (white letters for dark surfaces, `-on-light` for the others); `frontend/public/` holds the icon of the
   browser tab (`favicon.svg`) and the PNG icons of the app, two overlapping eyes without ground, drawn

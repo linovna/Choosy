@@ -142,8 +142,8 @@ Lino's rule: a touch plays, a swipe chooses.
 | move up or down | nothing in the duel; scrolls Home |
 | pull the top strip down, or its arrow | leaves |
 
-On Home, the small card is swiped in the same way; a swipe anywhere else on the page still goes to the next one. With VoiceOver, a cover offers "Play" and "Choose" apart. Left to decide: whether
-the next duel plays by itself once a song was heard.
+On Home, the small card is swiped in the same way; a swipe anywhere else on the page still goes to the next one. With VoiceOver, a cover offers "Play" and "Choose" apart. The next duel waits in
+silence, even once a song was heard: only a touch plays.
 
 "Much better" is felt in the cover itself: it is struck, rings of light leave the finger like the grooves of a record, and the title jumps.
 
@@ -154,6 +154,9 @@ What makes one want another one, without points nor a streak to keep:
 - **What is at stake is said before**: "First place at stake". Never which of the two is ahead, which would weigh on the choice.
 
 **The bottom of the duel.** Three round buttons, each with its sign and one word: "Undo", always in its place and pale when there is nothing to undo, "Equal" in the middle as between the two songs, and "Skip".
+
+**Nobody waits.** The next two duels are ready behind the card, and the answers leave on their own: without a network, one goes on with those two, and nothing is lost. The result shows for a second; a new
+swipe during that time goes on at once.
 
 Left to test on a real phone: the distances of the swipe, and whether the movement stays smooth.
 
