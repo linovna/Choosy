@@ -191,8 +191,19 @@ a presence that must never be in the way; the site has room for that at all time
 **The sound.** On a phone it is never sure. The app does not cut the music that someone is already listening to before they ask to hear a preview, says nothing in silent mode unless a preview is touched,
 and stops when headphones are unplugged or a call comes. A duel must be as good without any sound: the title, then the cover, are enough to remember a song one loves.
 
-**A ranking.** Rows of one size, whatever the place: the order says enough, and the numbers of the first three are only bolder. A playlist shows the cover and the artist of each song; an album, whose songs share one cover, only their
-titles. No other column: the rating and the duels of a track are in its detail. The history needs width: it is what the phone shows when it is turned on its side. In Music, a playlist is known by its first four covers.
+**A ranking**, the page of an album or a playlist. The cover at the top left with the ring of the progress and the record on its corner, its name large beside it, then in words what I have and what comes next. A touch takes the record in the hand. "Keep ranking"
+and the button to send stay at the bottom, under the thumb.
+
+- **Whose ranking it is**, as a face each: mine, everyone's, then the friends who rank it, the closest taste first. A touch changes the order, and each song goes to its new place. On the ranking of someone else, the end of each line says where I put the song. A
+  friend whose answer I have not seen yet has a purple ring, and opens the reveal instead. A ranking made with friends has the same row, which starts with "Together".
+- **The songs**: rows of one size, whatever the place, since the order says enough, and the numbers of the first three are only bolder. A playlist shows the cover and the artist of each song; an album, whose songs share one cover, only their titles. No other column. A favourite that stands out
+  says "Far ahead of the others" under its name. The songs that no duel has met yet are at the end, without a number.
+- **The three dots of a song**: the place each of us gives it, the duels it won, and whether it is too close to another to be sure. The site joins the [tied songs](ranking-rules.md#tied-for-now) with a bracket; here it is a sentence, since the sign had to be explained.
+- **The chart** opens over the list, with the button beside the title, and the list follows the finger. "Over time" takes the ranking back to any moment, from the first duel; let go, it is today again. "Track by track" has the songs in the order of the album, with my ranking dotted behind that of someone else.
+- **Not ranked yet**: the songs in the order of the album, without numbers, and "Rank it". The opinion of the others is a touch away, never shown first.
+- **Sending** opens a sheet: the link first, then a story, and ranking it with friends. The other actions are in the three dots at the top, the ones that lose something apart from the rest. A playlist, which can be long, has a search beside them.
+
+In Music, a playlist is known by its first four covers.
 
 **People.** One comes for one's friends, so the page is their list, the closest taste first, each with a line and the figure. The line is what is most worth saying of them: a song that both love, a diamond of theirs, an album that divides, or "Rank something in common"; two in a row are never of the same kind. Nothing is written above the figure. Five of them; "See all 14", at the right of the title, opens the others: it is in sight at once, and the rest of the page stays within reach. No tabs.
 
