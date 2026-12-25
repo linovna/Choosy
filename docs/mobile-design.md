@@ -4,9 +4,9 @@ The phone app is thought again from what a person does with a phone, not drawn f
 logic of the web ([`mobile-plan.md`](mobile-plan.md)), never a layout. [`pages.md`](pages.md) says what a feature does; how it looks and is used on a phone is decided
 here, then in the description of each screen.
 
-## Before drawing a screen
+## Before building a screen
 
-Five questions, answered in a few lines, then a drawing that Lino agrees to. No screen is built before.
+Five questions, whether it was drawn or not. What may change while building, and what Lino decides first, is in the [plan](mobile-plan.md#how-we-build).
 
 1. What does the person come here for, in one sentence? That takes the first screen, without scrolling.
 2. What of the web page does not serve it? It goes one level deeper, or away. Leaving something out is a normal answer.
@@ -14,8 +14,7 @@ Five questions, answered in a few lines, then a drawing that Lino agrees to. No 
 4. What shows in the first instant, before the network answers?
 5. What does a phone allow here that a computer does not: a thumb, a vibration, a tilt, the share menu, a notification?
 
-The way to it is in the [plan](mobile-plan.md#step-2-the-design): at least two directions that really differ for each important screen, tried in the hand, and
-the reason why one was kept. A screen that looks like its web page, only narrower, has not been thought: start again.
+A screen that looks like its web page, only narrower, has not been thought: start again.
 
 ## Less on the screen
 
@@ -268,7 +267,8 @@ The formulas of the maths and their figures, sorting one's music by columns, rea
 
 | Question | Why it matters | Proposed |
 |---|---|---|
-| May my friends see what I rank, as it happens? | a new [social rule](social-rules.md) and work on the server | not now: the home page no longer needs it |
+| When does a ranking of mine appear in "New from your friends"? | my friends can open it already, but this tells them that I have just played: a new [social rule](social-rules.md) | once it has two duels a song on average, then at each record, without a date; never a hidden one |
+| "One of each": a different skin on each record | the site only mixes them on the wall | yes, on the site too |
 | Signing in with Apple | an email and a password are the longest typing of the app | yes, next to the email: it changes the accounts on the server |
 | Which notifications? | useful, or uninstalled | only what a person did: an answer to my link, a friend request |
 | Dark only, as on the site? | the covers bring the colour, and it is the character of Choosy | yes |
