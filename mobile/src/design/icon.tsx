@@ -1,0 +1,55 @@
+import Svg, { Circle, Path, Rect } from "react-native-svg";
+import { colors } from "@/design/theme";
+
+type Shape = string | { circle: [x: number, y: number, r: number] } | { rect: [x: number, y: number, width: number, height: number, round: number] } | { thick: string };
+
+/** Drawn on 24 by 24, in one line. */
+const ICONS = {
+  home: ["M4 11.5 12 4l8 7.500V20h-5.500v-5h-5v5H4z"],
+  music: ["M5 4v16M10 4v16M14.500 4.600l4.700 15"],
+  search: [{ circle: [11, 11, 6.5] }, "m16 16 4.500 4.500"],
+  world: [{ circle: [12, 12, 8.5] }, "M3.500 12h17M12 3.500c2.600 2.400 3.700 5.200 3.700 8.500s-1.100 6.100-3.700 8.500c-2.600-2.400-3.700-5.200-3.700-8.500s1.100-6.100 3.700-8.500z"],
+  people: [{ circle: [9, 8.5, 3.5] }, "M2.500 20c.4-4 2.900-6 6.500-6s6.100 2 6.500 6M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.600 3.500 5.500"],
+  send: ["M12 15V4M8 7.500 12 3.500l4 4M6 11.500H5V20h14v-8.500h-1"],
+  down: ["m6 9 6 6 6-6"],
+  pencil: ["M5 19l1-4.200L16 4.800a1.800 1.800 0 0 1 2.600 0l.6.6a1.800 1.800 0 0 1 0 2.600L9.200 18z"],
+  back: ["m15 5-7 7 7 7"],
+  next: ["m9 5 7 7-7 7"],
+  gear: ["M4 7h9M17 7h3M4 17h3M11 17h9", { circle: [15, 7, 2] }, { circle: [9, 17, 2] }],
+  plus: ["M12 5v14M5 12h14"],
+  covers: ["M4.500 4.500h6v6h-6zM13.500 4.500h6v6h-6zM4.500 13.500h6v6h-6zM13.500 13.500h6v6h-6z"],
+  rows: ["M4 6.500h3M4 12h3M4 17.500h3M10.500 6.500H20M10.500 12H20M10.500 17.500H20"],
+  cross: ["m6.500 6.500 11 11M17.500 6.500l-11 11"],
+  check: ["m5 12.500 4.500 4.500L19 7.500"],
+  order: ["M8 5v14M4.500 15.500 8 19l3.500-3.500M16 19V5M12.500 8.500 16 5l3.500 3.500"],
+  rose: ["M12 20V4M5 11l7-7 7 7"],
+  fell: ["M12 4v16M5 13l7 7 7-7"],
+  compare: ["M8 20V4M3.500 8.500L8 4l4.500 4.500M16 4v16M11.500 15.500L16 20l4.500-4.500"],
+  shuffle: ["M16 4h4v4M20 4L4 20M16 20h4v-4M20 20l-5.500-5.500M4 4l5.500 5.500"],
+  chart: ["M4 4v16h16M7.500 15.500l3.500-5 3.500 3L20 6"],
+  story: [{ rect: [6.5, 3.5, 11, 17, 2.5] }, "M12 9v6M9 12h6"],
+  out: ["M13 5h6v6M19 5l-8.500 8.500M17 14v5H5V7h5"],
+  bin: ["M5 7h14M10 7V4.500h4V7M7 7l1 12.500h8L17 7"],
+  sort: ["M4 7h16M7 12h10M10 17h4"],
+  undo: ["M8 5 4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-3"],
+  equal: ["M6 9.500h12M6 14.500h12"],
+  skip: ["m6 6 7 6-7 6zM17.500 6v12"],
+  add: [{ circle: [9, 8.5, 3.5] }, "M2.500 20c.4-4 2.900-6 6.500-6s6.100 2 6.500 6M19 6v6M16 9h6"],
+  talk: ["M5 5h14v11h-7l-4.500 3.500V16H5z"],
+  more: [{ thick: "M6 12h.01M12 12h.01M18 12h.01" }],
+} satisfies Record<string, Shape[]>;
+export type IconName = keyof typeof ICONS;
+
+export function Icon({ name, size = 25, color = colors.text, width = 1.9 }: { name: IconName; size?: number; color?: string; width?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round">
+      {(ICONS[name] as Shape[]).map((shape, i) => {
+        if (typeof shape === "string") return <Path key={i} d={shape} />;
+        if ("thick" in shape) return <Path key={i} d={shape.thick} strokeWidth={3} />;
+        if ("circle" in shape) return <Circle key={i} cx={shape.circle[0]} cy={shape.circle[1]} r={shape.circle[2]} />;
+        const [x, y, w, h, round] = shape.rect;
+        return <Rect key={i} x={x} y={y} width={w} height={h} rx={round} />;
+      })}
+    </Svg>
+  );
+}

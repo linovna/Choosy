@@ -12,7 +12,7 @@ import { played, type Scenes } from "./scene";
 import * as smooth from "./smooth";
 
 /** Something it does when someone comes near. */
-interface Act {
+export interface Act {
   motion: MotionName;
   /** What its parts do meanwhile. */
   scene?: Scenes;
@@ -105,8 +105,29 @@ export const skinOf = (name: string | null | undefined): SkinName => (name && is
 
 const TIERS = { gold: 0, platinum: 1, diamond: 2 } as const;
 const drawn = new Map<string, string>();
-const address = (drawing: string, room = 0) =>
-  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[-room, -room, 1 + 2 * room, 1 + 2 * room].map((part) => part * 96).join(" ")}">${drawing}</svg>`)}`;
+/** A whole picture. `room`: how far the drawing goes past each side, as a part of its size. */
+export const svgOf = (drawing: string, room = 0) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[-room, -room, 1 + 2 * room, 1 + 2 * room].map((part) => part * 96).join(" ")}">${drawing}</svg>`;
+const address = (drawing: string, room = 0) => `data:image/svg+xml,${encodeURIComponent(svgOf(drawing, room))}`;
+
+/** A trophy at rest, to put in a picture. Without one, the skin is the record drawn by each app. */
+export function trophyDrawing(name: SkinName, record: RecordName, ranking = 0, tint?: number): string | undefined {
+  const { draw, unique, tinted } = skinNamed(name);
+  return draw?.(RAMPS[record], TIERS[record], unique ? ranking : 0, tinted ? tint : undefined);
+}
+
+/** The same with what its scene needs, and that scene. */
+export function trophyStage(name: SkinName, record: RecordName, ranking = 0, { scene, motion, behind, front, room }: Act = skinNamed(name), tint?: number) {
+  const { draw, unique } = skinNamed(name);
+  if (!draw || !scene) return undefined;
+  const tier = TIERS[record];
+  return {
+    drawing: `${behind?.(RAMPS[record]) ?? ""}${draw(RAMPS[record], tier, unique ? ranking : 0, tint)}${front?.(RAMPS[record], tier) ?? ""}`,
+    scene: typeof scene === "function" ? scene(tier) : scene,
+    ms: MOTIONS[motion].ms,
+    room,
+  };
+}
 
 /**
  * The address of a trophy, for an image: drawn once, however many covers show it, and apart from the page, where the names
@@ -115,13 +136,9 @@ const address = (drawing: string, room = 0) =>
 export function trophyUrl(name: SkinName, record: RecordName, ranking = 0, tint?: number): string | undefined {
   const { draw, unique, tinted } = skinNamed(name);
   if (!draw) return undefined;
-  const seed = unique ? ranking : 0;
-  const hue = tinted ? tint : undefined;
-  const key = `${name}.${record}.${seed}.${hue}`;
+  const key = `${name}.${record}.${unique ? ranking : 0}.${tinted ? tint : undefined}`;
   let url = drawn.get(key);
-  if (!url) {
-    drawn.set(key, (url = address(draw(RAMPS[record], TIERS[record], seed, hue))));
-  }
+  if (!url) drawn.set(key, (url = address(trophyDrawing(name, record, ranking, tint)!)));
   return url;
 }
 
@@ -148,11 +165,9 @@ let times = 0;
  * The same trophy playing its scene once, from the moment the image is loaded. A new address each time: an image already seen
  * would be at the end of its scene.
  */
-export function trophyScene(name: SkinName, record: RecordName, ranking = 0, { scene, motion, behind, front, room }: Act = skinNamed(name), tint?: number): string | undefined {
-  const { draw, unique } = skinNamed(name);
-  if (!draw || !scene) return undefined;
-  const tier = TIERS[record];
-  return address(`${behind?.(RAMPS[record]) ?? ""}${draw(RAMPS[record], tier, unique ? ranking : 0, tint)}${front?.(RAMPS[record], tier) ?? ""}${played(typeof scene === "function" ? scene(tier) : scene, MOTIONS[motion].ms)}<!--${times++}-->`, room);
+export function trophyScene(name: SkinName, record: RecordName, ranking = 0, act?: Act, tint?: number): string | undefined {
+  const stage = trophyStage(name, record, ranking, act, tint);
+  return stage && address(`${stage.drawing}${played(stage.scene, stage.ms)}<!--${times++}-->`, stage.room);
 }
 
 /** Few of them at a time, as when one turns a stone in the light. */

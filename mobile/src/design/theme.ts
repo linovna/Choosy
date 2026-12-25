@@ -1,0 +1,41 @@
+import type { RecordName } from "@choosy/shared/api";
+import { Easing } from "react-native-reanimated";
+
+/** The colours of the site (frontend/src/index.css), and those that only the phone needs. When to use which: docs/mobile-design.md. */
+export const colors = {
+  page: "#0f0d13",
+  card: "#1b191f",
+  /** The ground of a sheet. */
+  sheet: "#232128",
+  raised: "#29272e",
+  message: "#44404c",
+  text: "#fdfcfe",
+  quiet: "rgba(253, 252, 254, 0.66)",
+  line: "rgba(255, 255, 255, 0.13)",
+  /** What is left to fill, in a bar or a ring. */
+  empty: "rgba(255, 255, 255, 0.2)",
+  purple: "#a238ff",
+  /** Purple that can be read. */
+  lilac: "#c78bff",
+  danger: "#ff8f8f",
+  /** Glass on a phone that has none, or for someone who asked for less transparency. */
+  solidGlass: "#302d37",
+} as const;
+
+export const metals: Record<RecordName, string> = { gold: "#f2b93b", platinum: "#a7b1bf", diamond: "#4fc9f5" };
+/** A bar and a ring have the colour of the record one has: purple until gold. */
+export const metalOf = (record: RecordName | undefined) => (record ? metals[record] : colors.purple);
+
+/** What every page keeps free on its sides. */
+export const SIDE = 20;
+/** The bar of the pages: its height, and what it keeps free around it. */
+export const BAR = { height: 64, side: 14, bottom: 20 };
+/** What a page keeps free under its end, for the bar not to hide it. */
+export const UNDER_BAR = BAR.height + BAR.bottom + 28;
+
+export const TITLE_FONT = "BricolageGrotesque_700Bold";
+
+/** Quick at first, then slow: everything that arrives. */
+export const soft = Easing.bezier(0.22, 1, 0.36, 1);
+/** What a finger lets go of. */
+export const spring = { stiffness: 260, damping: 24, mass: 0.9 } as const;

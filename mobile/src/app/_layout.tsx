@@ -1,0 +1,52 @@
+import "@/device/connect";
+import "@/device/sign-out";
+import { useIsSignedIn } from "@choosy/shared/queries";
+import { BricolageGrotesque_700Bold } from "@expo-google-fonts/bricolage-grotesque/700Bold";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { useFonts } from "expo-font";
+import { DarkTheme, Stack, ThemeProvider } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
+import { StyleSheet } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { Messages } from "@/design/message";
+import { colors } from "@/design/theme";
+import { persistence, queries } from "@/device/queries";
+
+void SplashScreen.preventAutoHideAsync();
+
+const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.page, card: colors.page, text: colors.text, primary: colors.purple } };
+
+export default function Layout() {
+  const [isReady, error] = useFonts({ BricolageGrotesque_700Bold });
+  const isSignedIn = useIsSignedIn();
+  useEffect(() => {
+    if (isReady || error) SplashScreen.hide();
+  }, [isReady, error]);
+  // Without its font, the app still works.
+  if (!isReady && !error) return null;
+  return (
+    <GestureHandlerRootView style={styles.all}>
+      <PersistQueryClientProvider client={queries} persistOptions={persistence}>
+        <ThemeProvider value={theme}>
+          <StatusBar style="light" />
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.page }, fullScreenGestureEnabled: true }}>
+            <Stack.Protected guard={isSignedIn}>
+              <Stack.Screen name="index" />
+            </Stack.Protected>
+            <Stack.Protected guard={!isSignedIn}>
+              <Stack.Screen name="sign-in" options={{ animation: "fade" }} />
+            </Stack.Protected>
+            <Stack.Protected guard={__DEV__}>
+              <Stack.Screen name="workshop" />
+            </Stack.Protected>
+          </Stack>
+          <Messages />
+        </ThemeProvider>
+      </PersistQueryClientProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+const styles = StyleSheet.create({ all: { flex: 1, backgroundColor: colors.page } });

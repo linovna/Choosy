@@ -74,5 +74,6 @@ export const hidden = (name: string, content: string) => group(`class="${name}" 
 /** The same path, each point moved. Only for absolute coordinates, in M, L, C, S and Z. */
 export const bent = (d: string, move: (x: number, y: number) => Point) =>
   d.replace(/(-?[\d.]+)[ ,](-?[\d.]+)/g, (_, x: string, y: string) => move(+x, +y).map(round).join(" "));
+/** Without `feDropShadow`, which phones do not draw. */
 export const shadow = (id: string, dy = 2, blur = 2, opacity = 0.45) =>
-  `<filter id="${id}" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="${dy}" stdDeviation="${blur}" flood-color="#000" flood-opacity="${opacity}"/></filter>`;
+  `<filter id="${id}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="${blur}"/><feOffset dy="${dy}"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 ${opacity} 0" result="s"/><feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;

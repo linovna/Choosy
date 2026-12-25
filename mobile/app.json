@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "Choosy",
+    "slug": "choosy",
+    "scheme": "choosy",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0f0d13",
+    "icon": "./assets/icon.png",
+    "ios": { "bundleIdentifier": "app.choosy.mobile", "supportsTablet": false },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-sqlite",
+      "expo-audio",
+      ["expo-splash-screen", { "backgroundColor": "#0f0d13", "image": "./assets/splash.png", "imageWidth": 160 }]
+    ],
+    "experiments": { "typedRoutes": true }
+  }
+}

@@ -1,0 +1,35 @@
+import { Button, Host, Menu as SystemMenu, Rectangle } from "@expo/ui/swift-ui";
+import { accessibilityLabel, contentShape, disabled, foregroundStyle, shapes } from "@expo/ui/swift-ui/modifiers";
+import type { ComponentProps, ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
+
+export interface Choice {
+  title: string;
+  /** An SF Symbol. A check on the one that is set. */
+  symbol?: ComponentProps<typeof Button>["systemImage"];
+  isDangerous?: boolean;
+  isOff?: boolean;
+  onPress: () => void;
+}
+
+/** The menu of the system, opened by a touch on what is drawn inside. */
+export function Menu({ label, choices, children }: { label: string; choices: Choice[]; children: ReactNode }) {
+  return (
+    <View>
+      <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants">
+        {children}
+      </View>
+      <Host style={StyleSheet.absoluteFill} colorScheme="dark">
+        <SystemMenu
+          modifiers={[accessibilityLabel(label)]}
+          // Nothing to see: only its place counts.
+          label={<Rectangle modifiers={[foregroundStyle("transparent"), contentShape(shapes.rectangle())]} />}
+        >
+          {choices.map(({ title, symbol, isDangerous = false, isOff = false, onPress }) => (
+            <Button key={title} label={title} systemImage={symbol} role={isDangerous ? "destructive" : "default"} modifiers={[disabled(isOff)]} onPress={onPress} />
+          ))}
+        </SystemMenu>
+      </Host>
+    </View>
+  );
+}

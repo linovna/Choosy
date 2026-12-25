@@ -1,0 +1,31 @@
+process.env.EXPO_PUBLIC_SITE = "https://choosy.test";
+
+require("react-native-gesture-handler/jestSetup");
+jest.mock("react-native-worklets", () => require("react-native-worklets/src/mock"));
+jest.mock("react-native-reanimated", () => require("react-native-reanimated/mock"));
+
+// What a computer does not have: a keychain, a database, a player, a pager.
+jest.mock("expo-secure-store", () => ({ AFTER_FIRST_UNLOCK: 0, getItem: () => null, setItem: jest.fn(), deleteItemAsync: jest.fn(async () => undefined) }));
+jest.mock("expo-sqlite/kv-store", () => {
+  const kept = new Map<string, string>();
+  const store = {
+    getItemSync: (key: string) => kept.get(key) ?? null,
+    setItemSync: (key: string, value: string) => void kept.set(key, value),
+    getItem: async (key: string) => kept.get(key) ?? null,
+    setItem: async (key: string, value: string) => void kept.set(key, value),
+    removeItem: async (key: string) => void kept.delete(key),
+  };
+  return { __esModule: true, default: store };
+});
+jest.mock("react-native-pager-view", () => {
+  const React = require("react");
+  const { View } = require("react-native");
+  return {
+    __esModule: true,
+    default: class Pager extends React.Component<{ onPageSelected: (event: { nativeEvent: { position: number } }) => void }> {
+      setPage = (position: number) => this.props.onPageSelected({ nativeEvent: { position } });
+      setPageWithoutAnimation = this.setPage;
+      render = () => React.createElement(View, this.props);
+    },
+  };
+});

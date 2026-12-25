@@ -1,0 +1,50 @@
+import type { ReactNode } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+import { colors, SIDE } from "@/design/theme";
+import { Words } from "@/design/words";
+
+interface RowProps {
+  /** A cover, a face, or an icon. */
+  before?: ReactNode;
+  title: string;
+  detail?: string;
+  /** Under the detail: a bar. */
+  under?: ReactNode;
+  after?: ReactNode;
+  onPress?: () => void;
+  onLongPress?: () => void;
+}
+
+/** A line of a list: the whole of it answers. */
+export function Row({ before, title, detail, under, after, onPress, onLongPress }: RowProps) {
+  return (
+    <Pressable
+      accessibilityRole={onPress ? "button" : undefined}
+      disabled={!onPress && !onLongPress}
+      onPress={onPress}
+      onLongPress={onLongPress}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
+      {before}
+      <View style={styles.words}>
+        <Words kind="strong" numberOfLines={1}>
+          {title}
+        </Words>
+        {detail !== undefined && (
+          <Words kind="small" quiet numberOfLines={1}>
+            {detail}
+          </Words>
+        )}
+        {under && <View style={styles.under}>{under}</View>}
+      </View>
+      {after}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 64, paddingVertical: 8, paddingHorizontal: SIDE },
+  pressed: { backgroundColor: colors.card },
+  words: { flex: 1, minWidth: 0 },
+  under: { marginTop: 6 },
+});

@@ -1,0 +1,127 @@
+import { staged } from "@choosy/shared/trophies/moment";
+import { nextAct, svgOf, trophyStage } from "@choosy/shared/trophies/skins";
+import { Canvas, createPicture, Group, Image, LinearGradient, Picture, Rect, vec, type SkPicture } from "@shopify/react-native-skia";
+import { useCallback, useEffect, useMemo } from "react";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { useDerivedValue, useReducedMotion, useSharedValue, withSpring } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
+import { feel } from "@/device/feel";
+import { paintSvg, recordImage, type RecordOf } from "@/records/picture";
+
+/** How far it leans, in degrees, and how many points the finger moves for each. */
+const MOST = 50;
+const POINTS = 3;
+/** Kept around the record: it comes closer as it leans, and some scenes go past its sides. */
+const ROOM = 0.35;
+const RADIAN = Math.PI / 180;
+/** What it does once let go: past its place, then back. */
+const LET_GO = { stiffness: 170, damping: 11, mass: 1 } as const;
+
+interface InHandProps extends RecordOf {
+  size: number;
+  /** For the workshop: how long each picture of a scene took to make, in ms. */
+  onTimed?: (all: number[]) => void;
+}
+
+/** A record that one holds: it leans under the finger, the light slides on it, and a touch plays the scene of its skin. */
+export function RecordInHand({ size, record, skin, ranking, tint, onTimed }: InHandProps) {
+  const whole = size * (1 + 2 * ROOM);
+  const image = useMemo(() => recordImage({ record, skin, ranking, tint }, size), [record, skin, ranking, tint, size]);
+  const lean = useSharedValue({ x: 0, y: 0 });
+  const isStill = useReducedMotion();
+  const scene = useSharedValue<SkPicture | null>(null);
+  /** The next picture of the scene, while one plays. */
+  const frame = useSharedValue(0);
+
+  const stop = useCallback(() => {
+    cancelAnimationFrame(frame.get());
+    frame.set(0);
+    scene.set(null);
+  }, [scene, frame]);
+  // Another record in the hand: the scene of the one before stops.
+  useEffect(() => stop, [stop, image]);
+
+  const play = useCallback(() => {
+    feel.touch();
+    if (frame.get() || isStill) return;
+    const stage = trophyStage(skin, record, ranking, nextAct(skin, { record, ranking }), tint);
+    if (!stage) return;
+    const at = staged(stage.drawing, stage.scene);
+    const room = stage.room ?? 0;
+    const wide = size * (1 + 2 * room);
+    const times: number[] = [];
+    const start = performance.now();
+    const next = () => {
+      const now = performance.now();
+      const part = (now - start) / stage.ms;
+      if (part >= 1) {
+        stop();
+        onTimed?.(times);
+        return;
+      }
+      const svg = svgOf(at(part), room);
+      scene.set(
+        createPicture((canvas) => {
+          canvas.translate((whole - wide) / 2, (whole - wide) / 2);
+          paintSvg(canvas, svg, wide);
+        }),
+      );
+      times.push(performance.now() - now);
+      frame.set(requestAnimationFrame(next));
+    };
+    frame.set(requestAnimationFrame(next));
+  }, [skin, record, ranking, tint, size, whole, isStill, scene, frame, stop, onTimed]);
+
+  const gesture = useMemo(() => {
+    const limit = (by: number) => {
+      "worklet";
+      return Math.max(-MOST, Math.min(MOST, by / POINTS));
+    };
+    const hold = Gesture.Pan()
+      .onUpdate(({ translationX, translationY }) => {
+        lean.set({ x: limit(-translationY), y: limit(translationX) });
+      })
+      .onFinalize(() => {
+        lean.set(withSpring({ x: 0, y: 0 }, LET_GO));
+      });
+    const touch = Gesture.Tap().onEnd(() => {
+      scheduleOnRN(play);
+    });
+    return Gesture.Race(hold, touch);
+  }, [lean, play]);
+
+  const transform = useDerivedValue(() => [{ perspective: 3 * size }, { rotateX: lean.value.x * RADIAN }, { rotateY: lean.value.y * RADIAN }]);
+  // The light stays where it is: on what leans, it slides the other way.
+  const light = useDerivedValue(() => [{ translateX: -lean.value.y * size * 0.022 }, { translateY: lean.value.x * size * 0.022 }]);
+  const brightness = useDerivedValue(() => Math.min(1, Math.hypot(lean.value.x, lean.value.y) / 25));
+  const still = useDerivedValue(() => (scene.value ? 0 : 1));
+  const moving = useDerivedValue(() => scene.value ?? createPicture(() => undefined));
+  const middle = vec(whole / 2, whole / 2);
+  const corner = (whole - size) / 2;
+
+  return (
+    <GestureDetector gesture={gesture}>
+      <Canvas style={{ width: whole, height: whole, margin: -corner }} accessibilityRole="image">
+        <Group origin={middle} transform={transform}>
+          <Group layer>
+            <Group opacity={still}>
+              <Image image={image} x={corner} y={corner} width={size} height={size} />
+            </Group>
+            <Picture picture={moving} />
+            {/* Only on the record itself, whatever its shape. */}
+            <Group blendMode="srcATop" opacity={brightness}>
+              <Rect x={-whole} y={-whole} width={3 * whole} height={3 * whole} transform={light}>
+                <LinearGradient
+                  start={vec(corner, corner)}
+                  end={vec(corner + size, corner + size)}
+                  colors={["rgba(0,0,0,0.35)", "rgba(255,255,255,0)", "rgba(255,255,255,0.55)", "rgba(255,255,255,0)", "rgba(0,0,0,0.35)"]}
+                  positions={[0, 0.35, 0.5, 0.65, 1]}
+                />
+              </Rect>
+            </Group>
+          </Group>
+        </Group>
+      </Canvas>
+    </GestureDetector>
+  );
+}
