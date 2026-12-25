@@ -66,6 +66,9 @@
     "setupFiles": [
       "./src/test/setup.ts"
     ],
+    "setupFilesAfterEnv": [
+      "./src/test/patience.ts"
+    ],
     "moduleNameMapper": {
       "^@/assets/(.*)$": "<rootDir>/assets/$1",
       "^@/(.*)$": "<rootDir>/src/$1"

@@ -39,7 +39,7 @@ export function RankingHeader({ playlist, isMine }: { playlist: Playlist; isMine
           accessibilityRole="button"
           accessibilityLabel={`${nameOf(record)} record, ${stateOf(playlist)}`}
           accessibilityHint="Takes it in the hand"
-          onPress={() => router.push({ pathname: "/record/[id]", params: { id: playlist.playlist_id } })}
+          onPress={() => router.push({ pathname: "/record/[id]", params: { id: playlist.playlist_id, from: "ranking" } })}
         >
           {sleeve}
         </Pressable>

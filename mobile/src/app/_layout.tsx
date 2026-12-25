@@ -54,7 +54,14 @@ export default function Layout() {
               <Stack.Screen name="answers/[token]" />
               <Stack.Screen name="album/[id]" />
               <Stack.Screen name="deezer" />
-              <Stack.Screen name="person/[code]" />
+              <Stack.Screen name="friends" />
+              <Stack.Screen name="find" options={CARD} />
+              {/* A finger moves the map: only the edge of the screen goes back. */}
+              <Stack.Screen name="map" options={{ fullScreenGestureEnabled: false }} />
+              <Stack.Screen name="person/[code]/index" />
+              <Stack.Screen name="person/[code]/records" />
+              <Stack.Screen name="person/[code]/skins" />
+              <Stack.Screen name="person/[code]/report" options={SHEET} />
               <Stack.Screen name="settings/index" />
               <Stack.Screen name="settings/account" options={SHEET} />
               <Stack.Screen name="settings/password" options={SHEET} />

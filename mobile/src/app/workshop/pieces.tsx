@@ -6,7 +6,7 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { ask } from "@/design/ask";
 import { Bars } from "@/design/bars";
-import { Button } from "@/design/button";
+import { Button, LittleButton } from "@/design/button";
 import { Cover } from "@/design/cover";
 import { Deed } from "@/design/deed";
 import { Face, Faces } from "@/design/face";
@@ -83,6 +83,13 @@ export default function Pieces() {
       </View>
       <View style={styles.across}>
         <Pair people={[PEOPLE[0]!, PEOPLE[1]!]} size={72} />
+      </View>
+      <Part title="A part" more={{ title: "See all 14", onPress: nothing }}>
+        <Row isTight before={<Face person={PEOPLE[0]!} size={42} />} title="A tight row" detail="In a long list" after={<LittleButton title="Accept" onPress={nothing} />} onPress={nothing} />
+      </Part>
+      <View style={styles.across}>
+        <LittleButton title="Add" kind="calm" onPress={nothing} />
+        <LittleButton title="Sent" kind="calm" isQuiet onPress={nothing} />
       </View>
       <FacesRow versions={versions} shown="me" onShow={nothing} onInvite={nothing} />
       <FacesRow versions={[]} shown="me" onShow={nothing} onInvite={nothing} />

@@ -16,7 +16,7 @@ import { cn } from "@/lib/cn";
 import { authorOf, byKind } from "@choosy/shared/kinds";
 import { onIntent } from "@/lib/intent";
 import { preloadDuel } from "@/lib/load-app";
-import { profilePath } from "@/lib/profile-path";
+import { profilePath } from "@choosy/shared/profile-path";
 import { playlistsQuery, prefetchPlaylist, useMe } from "@choosy/shared/queries";
 import { signOut } from "@/lib/sign-out";
 import { maybeSurprise, PAGE_CHANCE } from "@/lib/surprises";

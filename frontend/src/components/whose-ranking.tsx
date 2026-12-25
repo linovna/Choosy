@@ -7,7 +7,7 @@ import { ComparedWith } from "@/components/compare";
 import { buttonVariants } from "@/components/ui/button";
 import type { Person, Playlist } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { profilePath } from "@/lib/profile-path";
+import { profilePath } from "@choosy/shared/profile-path";
 import { useSameSection } from "@/lib/use-section";
 
 const SPRING = { type: "spring", stiffness: 260, damping: 24 } as const;

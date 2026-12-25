@@ -1,0 +1,31 @@
+import type { Person } from "@choosy/shared/api";
+import { designOf, PALETTES } from "@choosy/shared/pixel-avatar";
+import { Skia } from "@shopify/react-native-skia";
+import { useQuery } from "@tanstack/react-query";
+import { colors } from "@/design/theme";
+import { pictureAt } from "@/device/site";
+
+const NONE = colors.raised;
+
+/** The colour that a photo has as a whole: the photo in one pixel. */
+async function colourOf(url: string): Promise<string> {
+  const photo = Skia.Image.MakeImageFromEncoded(await Skia.Data.fromURI(pictureAt(url)));
+  const surface = Skia.Surface.Make(1, 1);
+  if (!photo || !surface) return NONE;
+  const paint = Skia.Paint();
+  // Small, then smoothed: one pixel taken as it is would be the colour of one point.
+  surface.getCanvas().drawImageRectOptions(photo, { x: 0, y: 0, width: photo.width(), height: photo.height() }, { x: 0, y: 0, width: 1, height: 1 }, 1, 2, paint);
+  const [red = 0, green = 0, blue = 0] = surface.makeImageSnapshot().readPixels() ?? [];
+  const [high, low] = [Math.max(red, green, blue), Math.min(red, green, blue)];
+  // An average is always greyer than what one remembers of a picture.
+  const vivid = (value: number) => Math.round(Math.min(255, Math.max(0, low + (value - low) * Math.min(2.2, 110 / Math.max(1, high - low) + 0.6))));
+  return `rgb(${vivid(red)}, ${vivid(green)}, ${vivid(blue)})`;
+}
+
+/** The colour of someone: that of their drawing, or of their photo. */
+export function useTint(person: Pick<Person, "user_id" | "avatar_url" | "avatar_design"> | undefined): string {
+  const photo = person?.avatar_url;
+  const { data } = useQuery({ queryKey: ["tint", photo], queryFn: () => colourOf(photo!), enabled: !!photo, staleTime: Infinity, retry: false });
+  if (!person) return NONE;
+  return photo ? (data ?? NONE) : PALETTES[designOf(person).palette][0];
+}

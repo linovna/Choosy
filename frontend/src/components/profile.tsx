@@ -27,7 +27,7 @@ import { cn } from "@/lib/cn";
 import { thumbnail } from "@choosy/shared/cover-size";
 import { compact, exact, formatMonth, percent } from "@choosy/shared/format";
 import { authorOf } from "@choosy/shared/kinds";
-import { profilePath } from "@/lib/profile-path";
+import { profilePath } from "@choosy/shared/profile-path";
 import { profileQuery, useFriendsMutation, useMe } from "@choosy/shared/queries";
 import { favouritesStory } from "@/lib/story";
 

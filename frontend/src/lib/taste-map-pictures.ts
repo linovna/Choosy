@@ -1,17 +1,12 @@
 export { paintOf } from "@/lib/taste-map-cloud";
-import { farView, paintOf, square, toLab, toRgb, type Canvas } from "@/lib/taste-map-cloud";
-import { blur, GRID, outline, terrain, type Loop, type Terrain } from "@choosy/shared/taste-terrain";
+import { farView, paintOf, square, type Canvas } from "@/lib/taste-map-cloud";
+import { around, LEVELS, partsOf, type Ink } from "@choosy/shared/taste-colours";
+import { GRID, outline, terrain, type Loop, type Terrain } from "@choosy/shared/taste-terrain";
 
 /**
  * What the map is drawn from, whatever the size of the screen. It takes a second on a phone: `inBackground` does it beside the
  * page, so nothing here may need a document.
  */
-
-/** Where the lines of equal height are, 1 being the busiest place. */
-const LEVELS = [0.03, 0.1, 0.22, 0.38, 0.57, 0.78];
-
-/** Red, green, blue. */
-export type Ink = [number, number, number];
 
 export interface Pictures {
   ground: Terrain;
@@ -28,29 +23,14 @@ export interface Pictures {
 /** `tokens`: the wheel that the regions take their colours from, as CSS writes them. */
 export function paintAll(crowd: number[], tokens: string[]): Pictures {
   const ground = terrain(crowd);
-  const { height, region, colours } = ground;
+  const { height, colours } = ground;
   const inks = around(tokens.map(inkOf), colours.length);
-  /** How much of each colour there is in each cell: they slide from a region to the next. */
-  const parts = inks.map((_, ink) => blur(height.map((high, i) => (colours[region[i]!] === ink ? high + 0.02 : 0)), 5));
+  const parts = partsOf(ground);
   const { glow, plain } = tint(ground, inks, parts);
   const outlines = LEVELS.map((level) => outline(height, level));
   const lines = outlines.map(pathOf);
   const { cloud, dust } = farView(ground, inks, parts, lines, plain);
   return { ground, inks: colours.map((c) => `rgb(${inks[c]!.join(" ")})`), outlines, plain: picture(plain), steps: picture(terraces(glow, plain, lines)), cloud: picture(cloud), dust: picture(dust) };
-}
-
-/** From here, neighbours on the wheel look alike: one in two is lighter, the other deeper. */
-const MANY = 9;
-
-/** That many colours at equal distances around a wheel, between its own ones when needed. */
-export function around(wheel: Ink[], count: number): Ink[] {
-  const stops = wheel.map(toLab);
-  return Array.from({ length: count }, (_, i) => {
-    const at = (i * stops.length) / count;
-    const [from, to] = [stops[Math.floor(at)]!, stops[(Math.floor(at) + 1) % stops.length]!];
-    const [light, green, blue] = from.map((value, k) => value + (to[k]! - value) * (at % 1)) as Ink;
-    return toRgb([light + (count < MANY ? 0 : i % 2 ? 0.06 : -0.04), green, blue]);
-  });
 }
 
 /** Beside the page, a canvas stays where it is: only its picture can be sent. */

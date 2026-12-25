@@ -4,7 +4,7 @@ A real mobile app, on iPhone first, then on Android. It will probably become the
 the place where ideas are tried first. Why React Native and Expo: [ADR-015](adr/015-mobile-app.md). What the app looks like and how it is used:
 [`mobile-design.md`](mobile-design.md), with its interactive drawing, [`mobile/app.html`](mobile/app.html).
 
-**Where it stands.** The code that the site and the app share is in `shared/`. The app opens in Expo Go on a home page with something to play; someone new starts with a duel and picks albums, without an account; one finds one's music, its rankings and their charts, searches for more, and goes on with the duels; an album or a playlist is ranked with friends, or with anyone who opens a link. The steps below say what is built.
+**Where it stands.** The code that the site and the app share is in `shared/`. The app opens in Expo Go on a home page with something to play; someone new starts with a duel and picks albums, without an account; one finds one's music, its rankings and their charts, searches for more, and goes on with the duels; an album or a playlist is ranked with friends, or with anyone who opens a link; one sees how much one agrees with each friend, and where everyone is on the map of tastes. The steps below say what is built.
 
 The work is done step by step on the branch `mobile-app`. A step ends with something that Lino can use on a real phone; it is finished when its
 "done when" is true, and its boxes are then ticked in the same commit. `dev` is merged into the branch at the start of each step.
@@ -113,11 +113,11 @@ The heart, and what decides whether the app is worth it.
 
 ## Step 7: people
 
-- [ ] Server: what the lines of the friends say and what they are ordered by, in one request.
-- [ ] People: requests, friends, all friends, adding someone, people one could get along with.
-- [ ] A person: do we hear the same thing, favourites, records, skins, music; their closed profile, or nothing in common.
-- [ ] Blocking and reporting. The server part is here, but no page shows them yet, on the site either.
-- [ ] The map of tastes in full.
+- [x] Server: what the lines of the friends say and what they are ordered by, in one request.
+- [x] People: requests, friends, all friends, adding someone, people one could get along with.
+- [x] A person: do we hear the same thing, favourites, records, skins, music; their closed profile, or nothing in common.
+- [x] Blocking and reporting. Those I blocked are in the settings.
+- [x] The map of tastes in full.
 
 **Done when** one goes from a friend to a song that divides us, and back, without wondering where one is.
 

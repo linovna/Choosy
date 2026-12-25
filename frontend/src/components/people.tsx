@@ -6,7 +6,7 @@ import { BigMascot } from "@/components/mascot";
 import { PocketProfile } from "@/components/profile";
 import type { Person } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { profilePath } from "@/lib/profile-path";
+import { profilePath } from "@choosy/shared/profile-path";
 import { isWide } from "@/lib/wide-screen";
 
 /** People on the left, the one chosen among them on the right. On a small screen, the people alone. */

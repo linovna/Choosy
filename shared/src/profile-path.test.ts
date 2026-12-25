@@ -1,4 +1,4 @@
-import { codeIn, profilePath } from "@/lib/profile-path";
+import { codeIn, profilePath } from "./profile-path";
 
 test.each([
   ["lea", "/u/lea-7k2pr4xt"],

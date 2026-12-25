@@ -1,5 +1,5 @@
-import type { Person } from "@choosy/shared/api";
-import { normalize } from "@choosy/shared/format";
+import type { Person } from "./api";
+import { normalize } from "./format";
 
 /** "/u/lea-martin-7k2pr4xt". The code alone says who it is: names change, and several people may have the same. */
 export function profilePath({ username, code }: Pick<Person, "username" | "code">): string {

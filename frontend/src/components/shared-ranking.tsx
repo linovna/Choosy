@@ -11,7 +11,7 @@ import type { Member, Person, Playlist } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { plural } from "@choosy/shared/format";
 import { onIntent } from "@/lib/intent";
-import { profilePath } from "@/lib/profile-path";
+import { profilePath } from "@choosy/shared/profile-path";
 import { memberTracksQuery, useMe } from "@choosy/shared/queries";
 import { useWideScreen } from "@/lib/wide-screen";
 

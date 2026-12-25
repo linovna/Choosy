@@ -14,7 +14,7 @@ export const MAX_NAME_LENGTH = 20;
 
 export interface User extends Socials {
   user_id: number;
-  /** What the address of their profile ends with: frontend/src/lib/profile-path.ts. */
+  /** What the address of their profile ends with: profile-path.ts. */
   code: string;
   /** Others may have the same. */
   username: string;
@@ -162,12 +162,22 @@ export interface Suggestion extends Person {
   nb_mutual_friends: number;
 }
 
-/** What my friends are sorted by, apart from their name. */
+/** What my friends are sorted by, apart from their name, and what is worth saying of each. */
 export interface FriendTaste {
   user_id: number;
   /** As on their profile, 0 to 1. Null without enough music in common. */
   compatibility: number | null;
   friends_since: string;
+  /** Albums and playlists that we both ranked alone. */
+  nb_in_common: number;
+  /** Of the rankings that I may see. */
+  records: Record<RecordName, number>;
+  /** The title of what earned their best record. */
+  best_record: string | null;
+  /** The title of the song that we both love for sure. */
+  both_love: string | null;
+  /** The title of the music on which we disagree the most, if we do. */
+  divides: string | null;
 }
 
 /** A stranger who ranks like me. */

@@ -1,23 +1,47 @@
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
 import { Haze } from "@/design/haze";
+import { Icon } from "@/design/icon";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 
+interface PartProps {
+  title: string;
+  note?: string;
+  /** At the right of the title: the way to the rest. The whole line opens it. */
+  more?: { title: string; onPress: () => void };
+  children: ReactNode;
+}
+
 /** A part of a page, under its heading. */
-export function Part({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+export function Part({ title, note, more, children }: PartProps) {
+  const heading = (
+    <Words kind="heading" style={styles.title}>
+      {title}
+    </Words>
+  );
   return (
     <View style={styles.part}>
-      <View style={styles.head}>
-        <Words kind="heading" style={styles.title}>
-          {title}
-        </Words>
-        {note && (
-          <Words kind="small" quiet>
-            {note}
-          </Words>
-        )}
-      </View>
+      {more ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${more.title}`} onPress={more.onPress} style={({ pressed }) => [styles.head, pressed && styles.dim]}>
+          {heading}
+          <View style={styles.more}>
+            <Words quiet style={styles.moreWords}>
+              {more.title}
+            </Words>
+            <Icon name="next" size={18} color={colors.quiet} />
+          </View>
+        </Pressable>
+      ) : (
+        <View style={styles.head}>
+          {heading}
+          {note && (
+            <Words kind="small" quiet>
+              {note}
+            </Words>
+          )}
+        </View>
+      )}
       {children}
     </View>
   );
@@ -65,6 +89,9 @@ const styles = StyleSheet.create({
   part: { paddingTop: 34 },
   head: { flexDirection: "row", alignItems: "baseline", gap: 12, paddingHorizontal: SIDE, paddingBottom: 12 },
   title: { flex: 1 },
+  more: { flexDirection: "row", alignItems: "center", gap: 3 },
+  moreWords: { fontSize: 15.5, fontWeight: "600" },
+  dim: { opacity: 0.6 },
   shelf: { paddingHorizontal: SIDE },
   tile: { marginHorizontal: 16, borderRadius: TILE_CORNER, overflow: "hidden" },
   pressed: { transform: [{ scale: 0.98 }] },

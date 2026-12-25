@@ -8,7 +8,7 @@ import { Slider } from "@/components/ui/slider";
 import type { FriendOnMap, TasteMap } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { exact } from "@choosy/shared/format";
-import { profilePath } from "@/lib/profile-path";
+import { profilePath } from "@choosy/shared/profile-path";
 import { useMe } from "@choosy/shared/queries";
 import { frame, nearest, readable, type Someone, type Spot } from "@choosy/shared/taste-map";
 import { centred, moved, WHOLE, zoomed, type Camera } from "@choosy/shared/taste-map-camera";

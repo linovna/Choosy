@@ -1,0 +1,43 @@
+import { percent } from "@choosy/shared/format";
+import { useRouter } from "expo-router";
+import { memo } from "react";
+import { StyleSheet } from "react-native";
+import { LittleButton } from "@/design/button";
+import { Face } from "@/design/face";
+import { Row } from "@/design/row";
+import { Words } from "@/design/words";
+import type { FriendLine } from "@/people/circle";
+
+/** A friend, what there is to say of them, and how much we agree. `isTight`: among all of them. */
+export const FriendRow = memo(function FriendRow({ friend: { person, line, score, toReveal }, isTight = false }: { friend: FriendLine; isTight?: boolean }) {
+  const router = useRouter();
+  const open = () =>
+    toReveal
+      ? router.push({ pathname: "/reveal/[token]", params: { token: toReveal, person: person.user_id } })
+      : router.push({ pathname: "/person/[code]", params: { code: person.code } });
+  const after = toReveal ? (
+    <LittleButton title="Reveal" onPress={open} />
+  ) : (
+    score !== null && (
+      <Words kind={isTight ? "strong" : "heading"} maxFontSizeMultiplier={1.2} style={isTight ? styles.figure : styles.large}>
+        {percent(score)}
+      </Words>
+    )
+  );
+  return (
+    <Row
+      before={<Face person={person} size={isTight ? 42 : 54} />}
+      title={person.username}
+      detail={line}
+      after={after}
+      state={score === null ? undefined : `${percent(score)} the same taste`}
+      isTight={isTight}
+      onPress={open}
+    />
+  );
+});
+
+const styles = StyleSheet.create({
+  figure: { fontVariant: ["tabular-nums"] },
+  large: { fontSize: 26, letterSpacing: -0.9 },
+});

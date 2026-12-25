@@ -222,7 +222,7 @@ In Music, a playlist is known by its first four covers.
 
 **People.** One comes for one's friends, so the page is their list, the closest taste first, each with a line and the figure. The line is what is most worth saying of them: a song that both love, a diamond of theirs, an album that divides, or "Rank something in common"; two in a row are never of the same kind. Nothing is written above the figure. Five of them; "See all 14", at the right of the title, opens the others: it is in sight at once, and the rest of the page stays within reach. No tabs.
 
-- All my friends have a screen of their own: the same lines, tighter. An order to choose, never a filter, so that nobody disappears: closest taste, most different, most music in common, best records, newest, name. The line under each name then says what the order looks at: "6 albums in common", "1 diamond, 2 platinum", "Friends since March". A name that no friend has is searched on Choosy in one touch. In both lists come first who answered my link, then a new friend whom nothing compares yet, during the first week.
+- All my friends have a screen of their own: the same lines, tighter. An order to choose, never a filter, so that nobody disappears: closest taste, most different, most music in common, best records, newest, name. The line under each name then says what the order looks at: "6 albums in common", "1 diamond, 2 platinum", "Friends since March". A name that no friend has is searched on Choosy in one touch. In both lists come first who answered my link, then the friends of this week whom nothing compares yet, the latest first.
 - What waits for an answer is above the list, and only then: a request, with "Decline" and "Accept" in sight. Someone who answered my link is the first of the list, with "Reveal" in place of the figure.
 - The map of tastes is a card with its name, and what it says of me in a sentence. It opens the whole map. The sentence says plainly whether many or few people share my taste, the [same words as on the site](../shared/src/rarity.ts), and never as a reproach: niche is not better than mainstream, and no figure ranks one against the other here.
 - At the end of the list, people one could get along with: those with friends in common first, then those with the same taste. "Add" is on each one; touched again, it takes the request back.
@@ -241,7 +241,7 @@ Then their favourites, their records, their skins, and all their music in covers
 
 - Two buttons at the top: write to them, on the networks they gave, and the three dots, to remove a friend, block or report.
 - Not a friend yet: the same page, with "Add friend" right under the name. Touched again, it takes the request back.
-- Nothing in common: one thing to rank too, in place of the card. A closed profile: "Private profile" and "Add friend".
+- Nothing in common: one thing to rank too, in place of the card, or a word when they ranked nothing yet. "3 friends in common" is under the name of someone I don't know. A closed profile: "Private profile" and "Add friend".
 
 Dropped, after a drawing of each: the songs spread between the two faces, what both love in the middle, since someone new had to work out why each cover was where it was, and it took the whole screen; and the five favourites as large as the screen, before
 the person.
@@ -255,8 +255,9 @@ the person.
 - My skins: one card that says what they are for, and opens [them all](#what-changes-the-most). A row of them, drawn first, looked like the records a second time.
 - Without a record yet: the way to the first one, and nothing else. Without an account, the button to create one is under the name, only once there are duels to keep.
 
-**The map of tastes.** The whole screen, opened on me and those around me rather than on everyone. Fingers move it, a person touched comes in a sheet at the bottom while the map stays
-alive behind. The words about niche and mainstream come first, on their own, as something to share.
+**The map of tastes.** The whole screen, opened on me and those around me rather than on everyone. The words about niche and mainstream come first, over the top of it, with the line where my friends are, and a button to share them. They leave as soon as a finger moves the map,
+and come back with "Find me". Two fingers go from the cloud of everyone to each person; one touch does it too when nobody can be told apart yet. A person touched comes at the bottom, while the map stays alive behind: how much we agree, the song that says why, and the way to
+their page. Pulled down, they go. The map never shows only the void above or under the crowd.
 
 **My skins.** What I wear, large, at the top: the gold, the diamond and the platinum, with the name of the skin and the feat that earned it, ticked. Under it, all I have, four in a row: a touch wears one, at once, everywhere, and the records above change. Then "To find", the outline of each other skin and how to get it, from the easiest to the hardest, as [on the site](pages.md#collection): no count, no progress.
 

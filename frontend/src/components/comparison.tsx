@@ -12,7 +12,7 @@ import { prediction, verdict } from "@choosy/shared/compatibility";
 import { thumbnail } from "@choosy/shared/cover-size";
 import { percent, plural } from "@choosy/shared/format";
 import { player } from "@/lib/player";
-import { profilePath } from "@/lib/profile-path";
+import { profilePath } from "@choosy/shared/profile-path";
 import { useMe } from "@choosy/shared/queries";
 
 /** The colour of each person, everywhere in a comparison. */

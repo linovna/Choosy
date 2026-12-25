@@ -25,3 +25,15 @@ test("someone found is in the middle, and the move ends", () => {
   for (let i = 0; i < 60; i++) camera = nearer(camera, there, 0.2);
   expect(camera).toBe(there);
 });
+
+test("on a high screen, the view stays over the land", () => {
+  const size = { width: 400, height: 800, closest: 8, land: { left: 0.05, right: 0.95, top: 0.35, bottom: 0.7 } };
+  // Pushed far down then far up, the middle of the screen is never further than a fifth of it from the crowd.
+  for (const far of [-10_000, 10_000]) {
+    const { zoom, y } = moved({ zoom: 4, x: -600, y: -1200 }, 0, far, size);
+    const middle = (400 - y) / (zoom * 800);
+    expect(middle).toBeGreaterThanOrEqual(0.35 - 0.2 / 4 - 1e-9);
+    expect(middle).toBeLessThanOrEqual(0.7 + 0.2 / 4 + 1e-9);
+  }
+  expect(within({ zoom: 1, x: 30, y: 30 }, size)).toEqual(WHOLE);
+});

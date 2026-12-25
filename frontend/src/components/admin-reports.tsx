@@ -5,12 +5,12 @@ import { Link } from "react-router";
 import { toast } from "sonner";
 import { Avatar } from "@/components/avatar";
 import { EmptyState, ErrorState, Skeleton } from "@/components/feedback";
-import { REPORT_REASONS } from "@/components/profile-menu";
+import { REPORT_REASONS } from "@choosy/shared/report";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { api, type Person, type ReportedPerson } from "@choosy/shared/api";
 import { formatDaysAgo, plural } from "@choosy/shared/format";
-import { profilePath } from "@/lib/profile-path";
+import { profilePath } from "@choosy/shared/profile-path";
 import { adminReportsQuery } from "@choosy/shared/queries";
 
 /** People to decide on, then those who are suspended. */

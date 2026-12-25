@@ -15,7 +15,10 @@ export interface Square {
 }
 
 /** From 0 to 1, how much the dots of a level are seen: at 0, the cloud tells how many people there are. */
-export const dotsShown = (zoom: number, level = 0) => Math.min(1, Math.max(0, (zoom / 2 ** level - 1.3) / 0.9));
+export function dotsShown(zoom: number, level = 0): number {
+  "worklet";
+  return Math.min(1, Math.max(0, (zoom / 2 ** level - 1.3) / 0.9));
+}
 
 /** Close enough for the dots of the last level, then some more to tell them apart. */
 export const closestOf = (levels: number) => Math.max(8, 2 ** (levels + 1));

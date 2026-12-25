@@ -13,6 +13,7 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { SwitchField } from "@/components/ui/switch";
 import { api, type Person, type ReportReason } from "@choosy/shared/api";
 import { blockedQuery, useFriendsMutation } from "@choosy/shared/queries";
+import { REPORT_REASONS } from "@choosy/shared/report";
 
 /** What is rarely done to someone: it stays out of sight, behind three dots. */
 export function ProfileMenu({ person, isFriend }: { person: Person; isFriend: boolean }) {
@@ -90,14 +91,6 @@ function useBlock(person: Person) {
     },
   });
 }
-
-export const REPORT_REASONS: Record<ReportReason, string> = {
-  content: "Offensive name, picture or title",
-  harassment: "Harassment",
-  impersonation: "Pretends to be someone else",
-  spam: "Spam or fake account",
-  other: "Something else",
-};
 
 /** Mounted with the dialog only: nothing of it stays after closing. */
 function ReportForm({ person, onDone }: { person: Person; onDone: () => void }) {

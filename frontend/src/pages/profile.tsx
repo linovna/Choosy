@@ -12,7 +12,7 @@ import { Tab, Tabs } from "@/components/ui/tabs";
 import type { Profile, ProfilePlaylist } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { compact, compareNames, normalize } from "@choosy/shared/format";
-import { codeIn, profilePath } from "@/lib/profile-path";
+import { codeIn, profilePath } from "@choosy/shared/profile-path";
 import { comparisonQuery, profilePlaylistsQuery, profileQuery, skinsQuery } from "@choosy/shared/queries";
 import { areEyes } from "@choosy/shared/eyes/names";
 import { isKnown, skinOf } from "@choosy/shared/trophies/skins";

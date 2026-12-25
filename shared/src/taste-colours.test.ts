@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { around, type Ink } from "@/lib/taste-map-pictures";
+import { around, type Ink } from "./taste-colours";
 
 const WHEEL: Ink[] = [[128, 72, 209], [199, 67, 109], [191, 143, 52], [27, 168, 181]];
 

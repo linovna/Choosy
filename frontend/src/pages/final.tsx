@@ -19,7 +19,7 @@ import { thumbnail } from "@choosy/shared/cover-size";
 import { challengersOf, FAVOURITES, isWaiting } from "@choosy/shared/final";
 import { finalDuels } from "@/lib/final";
 import { player } from "@/lib/player";
-import { profilePath } from "@/lib/profile-path";
+import { profilePath } from "@choosy/shared/profile-path";
 import { finalQuery, useMe } from "@choosy/shared/queries";
 import { favouritesStory } from "@/lib/story";
 import { DuelScreen } from "@/pages/duel";

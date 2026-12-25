@@ -12,7 +12,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { FullScreen } from "@/components/ui/full-screen";
 import type { FriendOnMap, TasteMap, TastePlace } from "@choosy/shared/api";
 import { exact } from "@choosy/shared/format";
-import { profilePath } from "@/lib/profile-path";
+import { profilePath } from "@choosy/shared/profile-path";
 import { tasteMapQuery, useMe } from "@choosy/shared/queries";
 import { rarityVerdict } from "@choosy/shared/rarity";
 import { tasteStory } from "@/lib/story";
