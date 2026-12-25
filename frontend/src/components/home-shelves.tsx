@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Faces } from "@/components/faces";
 import { CARD_TEXT, CARD_TITLE, PlaylistCard } from "@/components/playlist-card";
@@ -10,7 +11,7 @@ import { isNearlyThere } from "@/lib/next-up";
 import { countRecords, duelsLeft, recordOf } from "@/lib/ranking";
 
 /** The rankings under way, each with what its next record takes: those that are nearly there say so. */
-export function KeepRanking({ started, playlists }: { started: Playlist[]; playlists: Playlist[] }) {
+export function KeepRanking({ started, playlists, first }: { started: Playlist[]; playlists: Playlist[]; first?: ReactNode }) {
   return (
     <Shelf
       title="Keep ranking"
@@ -20,6 +21,7 @@ export function KeepRanking({ started, playlists }: { started: Playlist[]; playl
         </div>
       }
     >
+      {first}
       {started.map((p) => {
         const left = `${plural(duelsLeft(p), "duel")} to ${recordOf(p).next?.name}`;
         return (

@@ -5,7 +5,7 @@ import { useShell } from "@/components/app-shell";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { HomeLead, LeadSkeleton } from "@/components/home-lead";
 import { FromFriends, KeepRanking } from "@/components/home-shelves";
-import { LeadOption } from "@/components/lead-options";
+import { LeadOption, MixCard } from "@/components/lead-options";
 import { NewAnswers } from "@/components/new-answers";
 import { NewSkins } from "@/components/new-skins";
 import { SHELF_ITEM } from "@/components/shelf";
@@ -15,7 +15,8 @@ import { useEyesWon } from "@/lib/eyes-won";
 import { homeRows, type HomeRow } from "@/lib/home-rows";
 import { orReload } from "@/lib/load-app";
 import { nextUp } from "@/lib/next-up";
-import { playlistsQuery, toRankQuery, useFriendActivity, useInviteNews } from "@/lib/queries";
+import { isWaiting } from "@/lib/final";
+import { finalQuery, playlistsQuery, toRankQuery, useFriendActivity, useInviteNews } from "@/lib/queries";
 
 // With its long list of albums, only for those who have none. Imported from here, it shares the code already loaded.
 const FirstAlbums = lazy(async () => ({ default: (await orReload(import("@/components/first-albums"))).FirstAlbums }));
@@ -66,6 +67,8 @@ export function HomePage() {
 function Suggested({ playlists, toRank }: { playlists: Playlist[]; toRank: Suggestions }) {
   const { openImport } = useShell();
   const option = new URLSearchParams(useLocation().search).get("v");
+  const { data: final } = useQuery(finalQuery);
+  const waits = final !== undefined && isWaiting(final);
   const news = useInviteNews();
   const friends = useFriendActivity();
   const next = nextUp(playlists, toRank.to_start, doses.isResting);
@@ -74,7 +77,13 @@ function Suggested({ playlists, toRank }: { playlists: Playlist[]; toRank: Sugge
   const started = next.started.filter((p) => p !== single);
   const untouched = next.untouched.filter((p) => p !== single);
   const rows: Record<HomeRow, () => ReactNode> = {
-    keep: () => <KeepRanking started={started} playlists={playlists} />,
+    keep: () => (
+      <KeepRanking
+        started={option === "5" && !waits ? started.slice(1) : started}
+        playlists={playlists}
+        first={option === "6" && <MixCard playlists={playlists} started={started} />}
+      />
+    ),
     friends: () => <FromFriends friends={friends ?? []} />,
     new: () => <SomethingNew playlists={playlists} untouched={untouched} found={toRank.albums} friends={friends ?? []} onImport={openImport} />,
     artist: () => <MoreFromArtist playlists={playlists} />,

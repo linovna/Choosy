@@ -3,16 +3,20 @@ import { Link } from "react-router";
 import { DuelIcon } from "@/components/brand";
 import { Cover } from "@/components/cover";
 import { describe } from "@/components/final-invitation";
+import { RankingProgress } from "@/components/feedback";
+import { SHELF_ITEM } from "@/components/shelf";
 import { Halo } from "@/components/halo";
 import { buttonVariants } from "@/components/ui/button";
 import type { Playlist } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { challengersOf, invitationTo, isWaiting } from "@/lib/final";
+import { plural } from "@/lib/format";
 import { finalQuery } from "@/lib/queries";
+import { duelsLeft, recordOf } from "@/lib/ranking";
 import { coverUrl } from "@/lib/sample-duels";
 import { albumOfTheWeek } from "@/lib/weekly-album";
 
-interface Item { label: string; title: string; detail: string; covers: string[]; to: string; button: string }
+interface Item { label: string; title: string; detail: string; covers: string[]; to: string; button: string; progress?: number }
 const different = (all: (string | null)[]) => [...new Set(all.filter((p) => p !== null))].slice(0, 5);
 
 export function LeadOption({ option, playlists, started }: { option: string; playlists: Playlist[]; started: Playlist[] }) {
@@ -32,6 +36,14 @@ export function LeadOption({ option, playlists, started }: { option: string; pla
   const isFinalFirst = waiting && !final.is_decided;
   const hero = isFinalFirst ? theFinal : mix;
   const items = isFinalFirst ? [mix, week] : waiting ? [theFinal, week] : [week];
+  if (option === "4") return <Slim hero={hero} items={items} />;
+  if (option === "5") {
+    // What matters most today, never the mix: a final, or else the ranking to go on with.
+    const [next] = started;
+    const ranking: Item | undefined = next && { label: "Up next", title: next.title, detail: `${plural(duelsLeft(next), "duel")} to ${recordOf(next).next?.name}`, to: `/playlists/${next.playlist_id}/duel`, button: "Keep ranking", covers: [next.picture_big ?? ""], progress: recordOf(next).progress };
+    return <Medium hero={waiting ? theFinal : (ranking ?? week)} items={[mix, week]} />;
+  }
+  if (option === "6") return <Medium hero={waiting ? theFinal : week} items={waiting ? [week] : []} />;
   if (option === "2") return <Panel hero={hero} items={items} />;
   if (option === "3") return <Posters hero={hero} items={items} />;
   return <Band hero={hero} items={items} />;
@@ -154,5 +166,74 @@ function Posters({ hero, items }: { hero: Item; items: Item[] }) {
         ))}
       </div>
     </div>
+  );
+}
+
+const Rows = ({ items }: { items: Item[] }) =>
+  items.length > 0 && (
+    <div className={cn("mt-3 grid grid-cols-1 gap-3", items.length > 1 && "xl:grid-cols-2")}>
+      {items.map((item) => <Row key={item.label} item={item} className="relative isolate min-w-0 overflow-hidden rounded-2xl bg-card p-3 sm:p-4 sm:pr-5" />)}
+    </div>
+  );
+
+/** 4: the mix as a low band: its covers small, on the side of its button. */
+function Slim({ hero, items }: { hero: Item; items: Item[] }) {
+  return (
+    <div className="mb-9">
+      <section className="relative isolate flex items-center gap-4 overflow-hidden rounded-3xl bg-card p-4 pl-5 sm:h-36 sm:gap-8 sm:px-8 sm:py-0">
+        <Colours covers={hero.covers} />
+        <div className="min-w-0 flex-1 sm:flex-none">
+          <h2 className="text-2xl sm:text-4xl">{hero.title}</h2>
+          <p className="mt-1 text-sm text-pretty text-foreground/75 sm:max-w-sm sm:text-base">{hero.detail}</p>
+          <Go item={hero} size="md" className="mt-3 sm:hidden" />
+        </div>
+        <Fan covers={hero.covers} size="sm:size-26" className="flex-1 max-sm:hidden sm:[--lap:2.5rem]" />
+        <Fan covers={hero.covers.slice(0, 3)} size="size-20" className="[--lap:2.9rem] shrink-0 sm:hidden" />
+        <Go item={hero} className="max-sm:hidden" />
+      </section>
+      <Rows items={items} />
+    </div>
+  );
+}
+
+/** 5 and 6: another first thing, lower than the band of the mix. */
+function Medium({ hero, items }: { hero: Item; items: Item[] }) {
+  const isOne = hero.covers.length === 1;
+  return (
+    <div className="mb-9">
+      <section className="relative isolate flex items-center gap-4 overflow-hidden rounded-3xl bg-card p-4 sm:h-60 sm:gap-8 sm:p-7">
+        <div className="absolute inset-0 -z-10 overflow-hidden" aria-hidden>
+          {isOne ? <Halo src={hero.covers[0]} opacity={0.6} className="saturate-150" /> : <><Halo src={hero.covers[0]} opacity={0.65} side="right" className="saturate-150" /><Halo src={hero.covers[1]} opacity={0.6} side="left" className="saturate-150" /></>}
+        </div>
+        {isOne && <Cover src={hero.covers[0]!} className="size-30 shadow-2xl sm:size-46" />}
+        <div className="min-w-0 flex-1">
+          {hero.label !== hero.title && <p className="text-sm font-semibold text-foreground/75 sm:text-base">{hero.label}</p>}
+          <h2 className="line-clamp-2 text-2xl leading-tight sm:text-5xl">{hero.title}</h2>
+          {hero.progress !== undefined && <RankingProgress value={hero.progress} className="mt-3 h-1.5 max-w-72" />}
+          <p className="mt-1.5 text-sm text-pretty text-foreground/75 sm:mt-2 sm:text-base">{hero.detail}</p>
+          <Go item={hero} size="md" className="mt-3 sm:mt-4" />
+        </div>
+        {!isOne && <Fan covers={hero.covers} size="sm:size-42" className="max-sm:hidden sm:[--lap:4.5rem]" />}
+        {!isOne && <Fan covers={hero.covers.slice(0, 2)} size="size-22" className="[--lap:3.25rem] shrink-0 sm:hidden" />}
+      </section>
+      <Rows items={items} />
+    </div>
+  );
+}
+
+/** 6: the mix is the first card of the rankings under way. */
+export function MixCard({ playlists, started }: { playlists: Playlist[]; started: Playlist[] }) {
+  const covers = different([...playlists.filter((p) => p.nb_comparisons > 0 && !started.slice(0, 5).includes(p)), ...started].map((p) => p.picture_med)).slice(0, 4);
+  return (
+    <li className={SHELF_ITEM}>
+      <Link to="/mix" className="group relative block">
+        <span className="grid grid-cols-2 overflow-hidden rounded-cover">
+          {covers.map((src) => <Cover key={src} src={src} className="w-full rounded-none" />)}
+        </span>
+        <span className="absolute inset-0 grid place-items-center"><span className="grid size-14 place-items-center rounded-full bg-foreground text-page shadow-2xl"><DuelIcon className="size-8" /></span></span>
+      </Link>
+      <p className="pt-3 font-semibold">Your mix</p>
+      <p className="truncate text-sm text-muted-foreground">All your music</p>
+    </li>
   );
 }
