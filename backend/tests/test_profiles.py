@@ -361,15 +361,29 @@ def test_friends_have_the_score_of_their_profile(client, people, same_taste):
         assert all(row["friends_since"] for row in rows)
         return {names[row["user_id"]]: row["compatibility"] for row in rows}
 
+    friends = {f["user_id"]: f["username"] for f in client.get(f"{API}/friends", headers=lea).json()["friends"]}
     found = tastes()
     assert set(found) == {"max", "tom", "ann"}
     for name, score in found.items():
         assert score == pytest.approx(profile(client, lea, name)["compatibility"]["score"])
     assert found["tom"] > 0.5 > found["ann"]
+    # What is worth saying of each: what brings us together, what sets us apart.
+    said = {friends[row["user_id"]]: row for row in client.get(f"{API}/friends/tastes", headers=lea).json()}
+    assert said["tom"]["both_love"] and said["tom"]["divides"] is None
+    assert said["ann"]["both_love"] is None and said["ann"]["divides"]
+    assert said["tom"]["nb_in_common"] == len(
+        profile(client, lea, "tom")["playlists"] + profile(client, lea, "tom")["albums"]
+    )
+    for name, row in said.items():
+        assert row["records"] == profile(client, lea, name)["records"]
     # What a friend hides, or closes, must not show through the score.
     hide(client, tom, same_taste["tom"])
     show_to(client, ann, "private")
     assert tastes() == {"max": found["max"], "tom": None, "ann": None}
+    for row in client.get(f"{API}/friends/tastes", headers=lea).json():
+        if friends[row["user_id"]] != "max":
+            assert row["nb_in_common"] == 0 and not any(row["records"].values())
+            assert row["both_love"] is row["divides"] is row["best_record"] is None
 
 
 # --- suggestions ---

@@ -1,23 +1,24 @@
 """Who ranks like whom."""
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 
 from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.core.ranking import COMPARABLE_FROM
+from app.core.ranking import COMPARABLE_FROM, RECORDS, record_of
 from app.models.app_user import AppUser
 from app.models.friendship import Friendship
 from app.models.playlist import Playlist
 from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
 from app.models.taste import TastePerson
+from app.models.track import Track
 from app.schemas.playlists import Kind
-from app.schemas.social import FriendActivity, FriendRanking, FriendTaste, SimilarPerson, UserSummary
+from app.schemas.social import FriendActivity, FriendRanking, FriendTaste, Records, SimilarPerson, UserSummary
 from app.services.access import open_to, ranked_by_friends
 from app.services.compatibility_service import Compatibility, compare
-from app.services.friend_service import friends_of_friends, linked_to
+from app.services.friend_service import friends_of, friends_of_friends, linked_to
 from app.services.playlist_service import PlaylistService
 from app.services.rating_service import TrackRating
 from app.services.taste_space_service import TasteSpaceService
@@ -32,6 +33,8 @@ SUGGESTIONS = 4
 COMPARED = 60
 # A few songs in common can only reach it with nearly the same order: the score starts from 50%.
 CLOSE = 0.6
+# Two tastes without any link agree on half of the pairs: a little under, they really disagree.
+DIVIDES_BELOW = 0.45
 # With this many people, two vectors can be trusted for people without any music in common. docs/ranking/vectors.md
 TRUSTED_ALONE_FROM = 1000
 
@@ -144,6 +147,18 @@ class TasteService:
         mine = self._mine(db, viewer)
         theirs = self._playlists_of(db, and_(ranked_by_friends(viewer), self._same_music(mine))) if mine else {}
         scores = self._scores(db, mine, theirs)
+        records, best = self._records_of_friends(db, viewer)
+        loved = {i: found.loved[0].track_id for i, found in scores.items() if found.loved}
+        divides = {
+            i: theirs[i][found.rankings[-1].key]
+            for i, found in scores.items()
+            if found.rankings[-1].score < DIVIDES_BELOW
+        }
+        songs = dict(db.execute(select(Track.track_id, Track.title).where(Track.track_id.in_(loved.values()))).all())
+        titles = {
+            p.playlist_id: p.title
+            for p in db.scalars(select(Playlist).where(Playlist.playlist_id.in_([*divides.values(), *best.values()])))
+        }
         links = db.scalars(
             select(Friendship).where(
                 or_(Friendship.user_low_id == viewer.user_id, Friendship.user_high_id == viewer.user_id),
@@ -156,10 +171,35 @@ class TasteService:
             score = scores.get(friend_id)
             found.append(
                 FriendTaste(
-                    user_id=friend_id, compatibility=score.score if score else None, friends_since=link.accepted_at
+                    user_id=friend_id,
+                    compatibility=score.score if score else None,
+                    friends_since=link.accepted_at,
+                    nb_in_common=len(theirs.get(friend_id, ())),
+                    records=Records(**records[friend_id]),
+                    best_record=titles.get(best.get(friend_id)),
+                    both_love=songs.get(loved.get(friend_id)),
+                    divides=titles.get(divides.get(friend_id)),
                 )
             )
         return found
+
+    @staticmethod
+    def _records_of_friends(db: Session, viewer: AppUser) -> tuple[dict[int, Counter[str]], dict[int, int]]:
+        """How many of each record every friend shows, and the ranking that earned their best one, the latest first."""
+        records: dict[int, Counter[str]] = defaultdict(Counter)
+        best: dict[int, tuple[int, int]] = {}
+        for user_id, playlist_id, nb_rounds in db.execute(
+            select(Playlist.user_id, Playlist.playlist_id, Playlist.nb_rounds).where(
+                Playlist.user_id.in_(friends_of(viewer.user_id)),
+                Playlist.user.has(open_to(viewer)),
+                Playlist.is_hidden.is_(False),
+                Playlist.nb_rounds >= RECORDS["gold"],
+            )
+        ):
+            record = record_of(nb_rounds)
+            records[user_id][record] += 1
+            best[user_id] = max(best.get(user_id, (0, 0)), (RECORDS[record], playlist_id))
+        return records, {user_id: playlist_id for user_id, (_, playlist_id) in best.items()}
 
     def friend_activity(self, db: Session, *, viewer: AppUser) -> list[FriendActivity]:
         """What friends ranked lately among the music of the viewer, with how alike the viewer and the latest

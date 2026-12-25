@@ -4,7 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.schemas.playlists import Kind
-from app.schemas.social import Relation, UserSummary
+from app.schemas.social import Records, Relation, UserSummary
 from app.schemas.tracks import TrackPublic
 from app.schemas.users import Socials
 
@@ -39,14 +39,6 @@ class ProfilePlaylist(BaseModel):
     )
 
     model_config = {"from_attributes": True}
-
-
-class Records(BaseModel):
-    """Rankings that earned each record, every one counted once, for its best."""
-
-    diamond: int = 0
-    platinum: int = 0
-    gold: int = 0
 
 
 class ComparedTrack(BaseModel):
