@@ -319,7 +319,7 @@ come in from both sides; the same way back.
 | Action | Mouse or touch | Keyboard |
 |---|---|---|
 | Prefer left or right | click or tap the cover, or swipe towards it from anywhere below the header | ← → or Q D |
-| Much better | the same cover again, right after choosing it, or a longer swipe | the same key again, or Shift with it |
+| Much better | the same cover twice, a longer swipe, or "Much better?" at the top until the next choice | the same key twice, or Shift with it |
 | Can't choose (draw) | button | ↓ or S |
 | Skip: one of them is unknown | quiet button under "Can't choose" | none |
 | Play the other preview | play buttons | ↑ or Z |
@@ -355,10 +355,13 @@ come in from both sides; the same way back.
   out of its cover, on a phone; a computer copies the link. A record is no news for strangers, but a good moment to ask a friend. Not for a guest.
 - Eyes just earned, rarer than any record, take the whole window in the same way, after the record that brought them or on Home: they come in
   shut, open on the person, and sparks fly. "Wear them" is the main button, then "Not now": nothing to share, they mean nothing outside the app. Once on each device.
-- The next pair loads while the result is shown, and appears with its covers ready.
-- Choosing comes first, how much comes after: the chosen cover asks "Much better?" as long as the result is shown, about a
-  second, and the same choice again says yes. The result then stays as long once more. The new answer takes the place of the
-  first one, which stays if that fails.
+- One plays as fast as one knows: the next pair loads as soon as the choice is made, and appears once its covers are ready. The choice
+  stays on its cover only for the time to see it (`RESULT_MS`).
+- Choosing comes first, how much comes after, and nobody waits for it: once the next pair is there, the last choice stays at the top, with
+  its small cover, its title, what its rating gained and "Much better?", until another choice is made. The same choice twice in a row says it too, even when
+  the next pair comes between the two. The new answer takes the place of the first one, which stays if that fails. The pair on screen
+  does not change, unless the final is then over.
+- Before a pause, where nothing is played next, the choice stays on its cover about a second instead, time to say "much better".
 - A duel is otherwise answered once, even with repeated keys. If saving fails, the pair stays, with a message. A click
   that comes just too late for "much better" does not answer the next duel.
 - Undo brings the last pair back, to choose again, then the one before, up to the first duel of this visit. The button

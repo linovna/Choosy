@@ -6,7 +6,7 @@ export interface Point {
   y: number;
 }
 
-/** A little longer than the result is shown: it ends behind the next duel. */
+/** Longer than the result is shown: it ends behind the next duel. */
 const GLOW_MS = 700;
 /** In seconds, from the next duel on: the colours hold the screen, then melt into those of the new pair. */
 const FADE = { delay: 0.35, duration: 0.9 };

@@ -7,7 +7,7 @@ configure({ asyncUtilTimeout: 10_000 });
 
 // The tests of the duel spent more than half of their time waiting for this pause. It leaves time
 // to choose the same song again, even when all the files run at once.
-vi.mock("@/lib/result-pause", () => ({ RESULT_MS: 300, LATE_CLICK_MS: 0 }));
+vi.mock("@/lib/result-pause", () => ({ RESULT_MS: 300, LAST_RESULT_MS: 300, LATE_CLICK_MS: 0 }));
 
 // jsdom has no audio and no matchMedia.
 window.HTMLMediaElement.prototype.play = () => Promise.resolve();

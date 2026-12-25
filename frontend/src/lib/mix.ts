@@ -84,9 +84,12 @@ export function createMix() {
           const after =
             nb_comparisons != null && placement_progress != null && nb_rounds != null ? { ...before, nb_comparisons, placement_progress, nb_rounds } : before;
           const { record } = recordOf(after);
+          const isEarned = record && rankOf(after) > rankOf(before);
+          // The answer that this one replaces had earned it: it may have been celebrated since.
+          const wasEarned = replaced && rankOf(replaced.after) >= rankOf(after);
           set({
             answers: [...state.answers.filter((a) => a !== replaced), { duel, change, before, after }],
-            won: record && rankOf(after) > rankOf(before) ? { playlist: after, record } : null,
+            won: !isEarned ? null : wasEarned ? state.won : { playlist: after, record },
           });
           return { change, next: null };
         },
