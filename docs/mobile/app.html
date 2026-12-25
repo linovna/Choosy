@@ -144,9 +144,9 @@ svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-widt
 .tile .beside { flex: 1; min-width: 0; display: grid; gap: 8px; }
 .tile .pair { position: absolute; left: -6px; bottom: -8px; display: flex; } .pair .face + .face { margin-left: -12px; } .pair .face { box-shadow: 0 0 0 3px rgb(15 13 19 / .6); }
 .pill { justify-self: start; margin-top: 6px; padding: 11px 18px; border-radius: 99px; background: var(--text); color: var(--page); font-weight: 650; }
-/* How far ahead the first one is: seen before being read. */
-.lead { position: relative; display: flex; align-items: center; height: 40px; border-radius: 10px; padding: 0 10px; white-space: nowrap; background: linear-gradient(rgb(255 255 255 / .22) 0 0) 0 / var(--far) 100% no-repeat; overflow: hidden; font-size: 15px; }
-.lead.one { height: 52px; font-size: 18px; font-weight: 700; color: #06222e; background-image: linear-gradient(100deg, #8fe0ff, #4fc9f5); }
+/* Every song of the album on one line, the favourite far from the others: seen before being read. */
+.clearest { display: block; padding: 20px 20px 18px; text-align: left; } .clearest .big { display: block; font-size: 34px; line-height: 1.05; } .clearest .big + span { display: block; padding-top: 6px; color: rgb(255 255 255 / .8); }
+.line-up { position: relative; display: block; height: 68px; margin-top: 20px; } .line-up::before { content: ""; position: absolute; inset: 33px 60px auto 0; height: 2px; border-radius: 2px; background: linear-gradient(90deg, rgb(255 255 255 / .25) 45%, rgb(255 255 255 / .9)); } .line-up i { position: absolute; top: 28px; width: 12px; height: 12px; border-radius: 50%; background: #c9c5d1; box-shadow: 0 0 0 2px rgb(15 13 19 / .55); } .line-up .art { position: absolute; right: 0; top: 0; width: 68px; border-radius: 8px; box-shadow: 0 0 0 2.5px #fff, 0 8px 24px rgb(0 0 0 / .5); }
 /* The duel in small: the same card, still square, with what it brings closer beside it. */
 .tile.first { gap: 16px; padding: 12px; } .tile.first:active { scale: none; } .first .deck { position: relative; flex: none; width: 212px; aspect-ratio: 1; touch-action: pan-y; } .first .card { border-radius: 18px; box-shadow: none; } .first .beside { gap: 0; } .first .beside b { font-size: 17px; line-height: 1.2; overflow-wrap: anywhere; } .first .beside .small { margin-top: 5px; } .first .thin { display: block; width: 100%; height: 3px; margin-top: 12px; }
 .weekly { position: relative; display: block; width: calc(100% - 32px); margin: 6px 16px 0; height: 440px; border-radius: 26px; overflow: hidden; transition: scale .3s var(--soft); }
@@ -635,12 +635,20 @@ const theFinal = () => {
   const [title, more, ask, go] = finals[scene], from = scene === "challengers" ? [22, 25] : [5, 3, 2, 4, 0, 22, 25, 24, 20, 23, 26, 1];
   return `<section class="part today"><div class="over-list"><h2>${title}</h2><span class="small quiet">${more}</span></div><button class="weekly finalists" data-soon="The final, to draw"><span class="${from.length > 2 ? "" : "two"}">${from.map((i) => art(music[i], 500)).join("")}</span><span><span class="big">${ask}</span>${scene === "half" ? '<span class="thin" style="--done:.58"></span>' : ""}<span class="go">${go}</span></span></button></section>`;
 };
-const home = () => `<div class="home-top"></div>${rings()}${theFinal()}<section class="part today"><div class="over-list"><h2>${pace()[0]}</h2><span class="small quiet">${pace()[1]}</span></div>${weekly()}</section>
+/** One song so much above the others of its album that it shows: each song is a point on a line, and the favourite is alone at its end. */
+const clearest = () => {
+  const m = music[5], others = m.songs.length - 1;
+  if (!m.record) return "";
+  const at_ = (k) => 1 + 41 * (k / (others - 1)) ** 0.8 + ((k * 7) % 5) * 0.7;
+  return `<section class="part"><h2>Your clearest favourite</h2><button class="tile clearest" data-theirs="5" data-whose="You"><img class="haze" src="${cover(m.id, 250)}" alt=""><span class="big">${m.songs[0]}</span><span>Far ahead of the ${others} other songs of ${m.title}</span><span class="line-up" aria-hidden="true">${Array.from({ length: others }, (_, k) => `<i style="left:${at_(k).toFixed(1)}%"></i>`).join("")}${art(m)}</span></button></section>`;
+};
+/** Someone answered me: only the final goes before it. */
+const answered = () => alone() || revealed ? "" : `<section class="part today"><h2>Sofia answered you</h2><button class="tile" data-reveal><img class="haze" src="${cover(music[DISCOVERY].id, 250)}" alt=""><span class="of-it">${art(music[DISCOVERY])}<span class="pair">${facing(sofia, 52)}${me(52)}</span></span><span class="beside"><span>Do you hear the same thing?</span><span class="pill">Reveal</span></span></button></section>`;
+const home = () => `<div class="home-top"></div>${rings()}${theFinal()}${answered()}<section class="part today"><div class="over-list"><h2>${pace()[0]}</h2><span class="small quiet">${pace()[1]}</span></div>${weekly()}</section>
   ${upNext() === undefined ? "" : '<section class="part"><h2>Your next duel</h2><div class="tile first"></div></section>'}
   ${mixes()}
-  ${alone() || revealed ? "" : `<section class="part"><h2>Sofia answered you</h2><button class="tile" data-reveal><img class="haze" src="${cover(music[DISCOVERY].id, 250)}" alt=""><span class="of-it">${art(music[DISCOVERY])}<span class="pair">${facing(sofia, 52)}${me(52)}</span></span><span class="beside"><span>Do you hear the same thing?</span><span class="pill">Reveal</span></span></button></section>`}
   ${lately()}${likely()}
-  ${music[5].record ? `<section class="part"><h2>Your clearest favourite</h2><button class="tile" data-open="5" aria-label="Something, far ahead on Abbey Road: see the ranking"><img class="haze" src="${cover(music[5].id, 250)}" alt=""><span class="of-it">${art(music[5])}</span><span class="beside">${music[5].songs.slice(0, 3).map((x, n) => `<span class="lead ${n ? "" : "one"}" style="--far:${[100, 46, 40][n]}%">${x}</span>`).join("")}</span></button></section>` : ""}`;
+  ${clearest()}`;
 let inCovers = false;
 const looks = (list) => {
   /** In the colour of what one has, not of what comes next: purple until gold. */
@@ -1175,13 +1183,19 @@ const placed = (m) => (m.played >= m.songs.length ? new Set(m.songs) : new Set(A
 const withMe = (m) => (alone() ? [] : (m.with ?? []).map((name) => people.find((p) => p.name === name)));
 /** The friends whose ranking can be seen next to mine: those who share it, or those who rank it too. */
 const besides = (i, guest) => [...new Set([...withMe(music[i]), ...(alone() || music[i].with ? [] : friendly().filter((p) => i in p.ranks)), guest].filter(Boolean))];
+/** The friends who rank the same album: ours starts by itself, once all my songs have a place. An answer still to reveal waits. */
+const circleOf = (i) => (music[i].list || music[i].with || music[i].played < music[i].songs.length ? [] : besides(i).filter((p) => !(p === sofia && i === DISCOVERY && !revealed)));
+/** Those I rank it with, me left out: they were added to a playlist, or they rank the same album on their side. */
+const company = (i) => (withMe(music[i]).length ? withMe(music[i]) : circleOf(i));
+/** The average place of each song: mine and theirs count the same. */
+const ours = (i) => { const all_ = [music[i].songs, ...circleOf(i).map((p) => theirs(p, i))], sum = (s) => all_.reduce((n, list) => n + list.indexOf(s), 0); return [...music[i].songs].sort((a, b) => sum(a) - sum(b)); };
 const crowd = (i) => (music[i].list ? 0 : (music[i].by ?? 40 + ((i * 17) % 90)));
 /** Each ranking of the same music: its title, one line about it, its songs. */
 function rankingOf(i, whose) {
   const m = music[i], own = m.played > 0;
   if (whose === "None") return { title: "Not ranked yet", say: `The songs are in the order of the ${m.list ? "playlist" : "album"}`, songs: m.songs };
   if (whose === "Everyone") return { title: "Everyone’s ranking", say: `By ${plural(crowd(i), "person").replace("persons", "people")}`, songs: everyone(m) };
-  if (whose === "Together") return { title: "Our ranking", say: `${plural(m.played, "duel")} together`, songs: m.songs };
+  if (whose === "Together") return { title: "Our ranking", say: circleOf(i).length ? `Average of ${circleOf(i).length + 1} people` : `${plural(m.played, "duel")} together`, songs: circleOf(i).length ? ours(i) : m.songs };
   if (whose === "You") return { title: "My ranking", say: plural(withMe(m).length ? Math.round(m.played * 0.4) : m.played, "duel"), songs: withMe(m).length ? theirs({ agree: 80, look: [7] }, i) : m.songs };
   const p = people.find((x) => x.name === whose);
   return { title: `${belongs(p)} ranking`, say: withMe(m).includes(p) ? plural(Math.round(m.played * 0.3), "duel") : own ? `${alike(p, i)}% like mine` : `${about(m)}`, songs: theirs(p, i) };
@@ -1195,15 +1209,15 @@ const heights = (songs, order) => songs.map((song) => {
 const closeTo = (m, song) => { const at = m.songs.indexOf(song); return m.record === "diamond" || m.record === "platinum" ? undefined : { 3: m.songs[4], 4: m.songs[3] }[at]; };
 
 function openRanking(i, whose, still) {
-  const m = music[i], own = m.played > 0, usual_ = !own ? "None" : withMe(m).length ? "Together" : "You";
+  const m = music[i], own = m.played > 0, usual_ = !own ? "None" : company(i).length ? "Together" : "You";
   if (!still) { charted = false; chart = "time"; within = null; rival = null; against = undefined; }
   moment = null;
-  if (!whose || whose === "None" || (whose === "You" && !own)) whose = usual_;
+  if (!whose || whose === "None" || (whose === "You" && !own) || (whose === "Together" && !company(i).length)) whose = usual_;
   const guest = people.find((p) => p.name === whose) ?? (still && people.find((p) => p.name === over.dataset.guest));
   Object.assign(over.dataset, { i, whose, guest: guest?.name ?? "" });
   const friends_ = besides(i, guest), sealed = (p) => p === sofia && i === DISCOVERY && !revealed && !alone() && whose !== "Sofia";
   const chips = [
-    ...(withMe(m).length ? [["Together", `<span class="group">${facing(withMe(m)[0], 32)}${me(32)}</span>`]] : []), [own ? "You" : "None", me(48)],
+    ...(company(i).length ? [["Together", `<span class="group">${facing(company(i)[0], 32)}${me(32)}</span>`]] : []), [own ? "You" : "None", me(48)],
     ...(crowd(i) ? [["Everyone", `<span class="all">${icon("People")}</span>`]] : []), ...friends_.map((p) => [p.name, facing(p, 48), sealed(p)]),
   ];
   const what = own
@@ -1230,7 +1244,7 @@ function openRanking(i, whose, still) {
 /** Everything that brings someone to this ranking, at the end of the faces of those who are already there. */
 function toInvite(i) {
   const m = music[i], left = m.songs.length - m.played, there = besides(i), others = alone() ? [] : friendly().filter((p) => !there.includes(p));
-  openSheet(`<h2>Who else should rank it?</h2>${others.length ? `<div class="across whose">${others.map((p) => `<button data-soon="${p.name} is asked. When they accept, you rank it together">${facing(p, 48)}<span>${p.name}</span></button>`).join("")}</div>` : ""}
+  openSheet(`<h2>Who else should rank it?</h2>${others.length ? `<div class="across whose">${others.map((p) => `<button data-soon="${p.name} is asked. ${m.list ? "When they accept, you rank it together" : "Once they rank it, your ranking together starts by itself"}">${facing(p, 48)}<span>${p.name}</span></button>`).join("")}</div>` : ""}
     <p>${left > 0 ? `The link comes in ${plural(left, "duel")}: it is too early to compare.` : `${others.length ? "Or a link, for anyone" : "Send them a link"}: they rank it without seeing mine, then we compare.`}</p>
     <button class="go">${left > 0 ? "Keep ranking" : "Send the link"}</button><div class="does"><button data-soon="A picture of the ranking, for Instagram and the others">${icon("story")}Make a story</button></div>`);
   $(".go", sheet).onclick = () => { close(); left > 0 ? openDuel(i, $(".album .art", over)) : soon("The share menu of the iPhone, with your link"); };
@@ -1240,11 +1254,11 @@ function paint(moves) {
   const i = +over.dataset.i, m = music[i], own = m.played > 0, whose = over.dataset.whose, it = rankingOf(i, whose), mine_ = ["You", "Together"].includes(whose);
   $$(".whose button", over).forEach((b) => { b.classList.toggle("on", b.dataset.p === whose); b.setAttribute("aria-pressed", b.dataset.p === whose); });
   // Over time, only mine: nobody sees the duels of someone else. Track by track, only an album whose songs all have a place.
-  const kinds = [mine_ && ["time", "Over time"], !m.list && whose !== "None" && (!mine_ || m.played >= m.songs.length) && ["tracks", "Track by track"]].filter(Boolean);
+  const kinds = [mine_ && !(whose === "Together" && circleOf(i).length) && ["time", "Over time"], !m.list && whose !== "None" && (!mine_ || m.played >= m.songs.length) && ["tracks", "Track by track"]].filter(Boolean);
   const now = kinds.find(([k]) => k === chart)?.[0] ?? kinds[0]?.[0], open = charted && !!now;
   // Never the order of the album, nor a ranking still to discover.
   const versions = $$(".whose button:not(.unseen)", over).filter((b) => b.dataset.p !== "None" && b.dataset.p !== whose), can = whose !== "None" && versions.length > 0;
-  const has_ = (name) => versions.some((b) => b.dataset.p === name), usual_ = withMe(m).length ? "Together" : "You";
+  const has_ = (name) => versions.some((b) => b.dataset.p === name), usual_ = company(i).length ? "Together" : "You";
   // Mine, unless it is mine that is shown: then ours, when there is one. The main ranking of the page is alone until I ask.
   rival = against === "" ? null : has_(against) ? against : whose === usual_ ? null : whose === "You" ? "Together" : "You";
   if (!can || !has_(rival)) rival = null;
@@ -1279,7 +1293,7 @@ function paint(moves) {
     };
     list.innerHTML = rows.map((s, n) => {
       const place = byDisc || q ? seen.indexOf(s) + 1 : n + 1, none = whose === "None" || (mine_ && !has.has(s)), c = open && now === "time" && five_.includes(s) ? ` style="--c:${FIVE[five_.indexOf(s)]}"` : "";
-      const under = m.list ? `<span class="small quiet">${albumOf(s).artist}</span>` : i === 5 && mine_ && place === 1 && s === "Something" && moment === null ? '<span class="small ahead">Far ahead of the others</span>' : "";
+      const under = m.list ? `<span class="small quiet">${albumOf(s).artist}</span>` : i === 5 && whose === "You" && place === 1 && s === "Something" && moment === null ? '<span class="small ahead">Far ahead of the others</span>' : "";
       const end = mine_ ? `<button class="dots" data-song="${quoted(s)}" aria-label="More on ${quoted(s)}">${icon("more")}</button>` : "";
       return `${none && whose !== "None" && !byDisc && !q && (n === 0 || has.has(rows[n - 1])) ? "<h3>Not in a duel yet</h3>" : ""}<div class="track ${!none && place < 4 ? "first3" : ""} ${s === at ? "at" : ""} ${s === heard ? "heard" : ""}" data-s="${quoted(s)}"><button class="tune" aria-label="Play ${quoted(s)}">${whose === "None" ? "" : `<span class="n"${c}>${none ? "" : place + moved(s, place)}</span>`}${m.list ? art(albumOf(s)) : ""}<span class="name"><span>${s}</span>${under}</span>${bars}</button>${end}</div>`;
     }).join("") || '<p class="quiet" style="padding:20px">No song by that name here</p>';
@@ -1344,7 +1358,7 @@ function openSong(i, song) {
   const duels = has ? Math.max(1, Math.round((m.played * 2) / n)) : 0, wins = Math.round(duels * (0.92 - (0.8 * at) / (n - 1)));
   const place = (face_, name, songs) => `<span>${face_}<b>${nth(songs.indexOf(song) + 1)}</b><span>${name}</span></span>`;
   const others = besides(i).filter((p) => !(p === sofia && i === DISCOVERY && !revealed));
-  const places = [has && (withMe(m).length ? place(`<span class="all">${icon("People")}</span>`, "Together", m.songs) : place(me(44), "You", m.songs)), crowd(i) && place(`<span class="all">${icon("People")}</span>`, "Everyone", everyone(m)), ...others.map((p) => place(facing(p, 44), p.name, theirs(p, i)))].filter(Boolean);
+  const places = [has && circleOf(i).length > 0 && place(`<span class="all">${icon("People")}</span>`, "Together", ours(i)), has && (withMe(m).length ? place(`<span class="all">${icon("People")}</span>`, "Together", m.songs) : place(me(44), "You", m.songs)), crowd(i) && place(`<span class="all">${icon("People")}</span>`, "Everyone", everyone(m)), ...others.map((p) => place(facing(p, 44), p.name, theirs(p, i)))].filter(Boolean);
   openSheet(`<button class="song" data-play aria-label="Play ${quoted(song)}"><span class="pic-of">${art(from, 250)}${bars}</span><span><span class="t">${song}</span><span class="quiet">${from.artist}</span></span></button>
     ${places.length > 1 ? `<div class="across whose">${places.join("")}</div>` : ""}
     <p>${has ? `${wins ? `Won ${wins} of its ${plural(duels, "duel")}` : `Lost its ${plural(duels, "duel")}`}.` : "Not in a duel yet."}${rival ? ` Too close to ${rival} to be sure: a few more duels will tell.` : ""}</p>

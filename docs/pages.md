@@ -111,12 +111,14 @@ landing page, unless bigger eyes are there (below). From top to bottom, each par
 - "Up next": the ranking to go on with, large and in the colours of its cover, then up to four others, two on a phone. Each says
   how many duels are left before its next [record](ranking-rules.md#records). Those without a record go first, then those
   close to the next one and played lately; one whose dose was just done waits. With nothing started, it is an album to start.
-- "Ready to rank": what was imported and never played, what should please most first. "See all" leads to Your music.
+- "Ready to rank": what was imported and never played, what should please most first. "See all" leads to Your music. This line empties as one ranks, so with
+  less than six covers, a full line on a laptop, the albums of "You might like" complete it, with their reasons, and do not have their own line. The album
+  of the week is never in it: it has its place right under.
 - "Album of the week": the same for everyone, from Monday to Sunday. One button ranks it; once it is half ranked, it leads to what everyone thinks.
 - An invitation to the [final](#final) while there is something to play for: a first final, one left halfway, or
   challengers. The end of a dose offers it too.
 - "You might like": albums one does not have, each with the reason, one per artist.
-- "More from" an artist one ranks a lot, another each day among the first three: the albums one does not have.
+- "More from" an artist one ranks a lot, another each day among the first three: the albums one does not have, from four on, so that the line is never almost empty.
 
 What should please ([what it may reveal](social-rules.md#suggested-albums)):
 
