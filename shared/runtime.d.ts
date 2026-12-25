@@ -5,6 +5,7 @@ declare class Blob {
 }
 
 interface Response {
+  headers: { get(name: string): string | null };
   readonly ok: boolean;
   readonly status: number;
   json(): Promise<unknown>;

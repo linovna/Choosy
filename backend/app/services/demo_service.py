@@ -6,7 +6,7 @@ import time
 from collections import defaultdict
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -18,7 +18,7 @@ from app.core.security import NO_PASSWORD
 from app.models.album import Album
 from app.models.app_user import GUEST_EMAIL_DOMAIN, AppUser
 from app.models.track import Track
-from app.services.auth_service import token_of
+from app.services.auth_service import PHONE_GUEST_TTL, token_of
 from app.services.catalog_service import ImportIssues, get_album
 from app.services.cleanup_service import CleanupService
 from app.services.deezer_service import DeezerService
@@ -84,7 +84,7 @@ def _guest_ttl() -> timedelta:
 
 def clean_up(db: Session) -> None:
     """There is no scheduler: each new guest is the occasion."""
-    CleanupService().run(db, guest_ttl=_guest_ttl(), invited_ttl=INVITED_GUEST_TTL)
+    CleanupService().run(db, guest_ttl=_guest_ttl(), invited_ttl=INVITED_GUEST_TTL, phone_ttl=PHONE_GUEST_TTL)
 
 
 def new_guest(db: Session, *, ttl: timedelta | None = None) -> tuple[AppUser, str]:
@@ -106,6 +106,15 @@ def new_guest(db: Session, *, ttl: timedelta | None = None) -> tuple[AppUser, st
 
 class DemoService:
     """Throwaway guest accounts for the public demo: no sign-up, a few albums and playlists to rank."""
+
+    def create_phone_guest(self, db: Session) -> str:
+        """With nothing to rank: the app asks which albums one knows. `last_login_at`, when they last came, tells
+        them from the other guests."""
+        clean_up(db)
+        user, token = new_guest(db, ttl=PHONE_GUEST_TTL)
+        user.last_login_at = datetime.now(UTC)
+        db.commit()
+        return token
 
     def create_guest(self, db: Session, *, deezer: DemoDeezer) -> str:
         settings = get_settings()

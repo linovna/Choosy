@@ -11,9 +11,24 @@ from app.models.app_user import AppUser
 from app.models.playlist import Playlist
 from app.services import activity_service, figures_service
 
+# Of a guest of the mobile app, since they last came: a phone is only theirs, and nobody expects an app to forget
+# what they did.
+PHONE_GUEST_TTL = timedelta(days=60)
+
 
 def token_of(user: AppUser, *, expires_delta: timedelta | None = None) -> str:
     return create_access_token(subject=str(user.user_id), password_hash=user.password_hash, expires_delta=expires_delta)
+
+
+def renewed(db: Session, user: AppUser) -> str | None:
+    """A new token for the same session. None for a guest whose days are counted from their arrival."""
+    if not user.is_guest:
+        return token_of(user)
+    if user.last_login_at is None:
+        return None
+    user.last_login_at = datetime.now(UTC)
+    db.commit()
+    return token_of(user, expires_delta=PHONE_GUEST_TTL)
 
 
 class AuthService:

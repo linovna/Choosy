@@ -12,7 +12,8 @@ class Settings(BaseModel):
     app_env: str = "development"
     jwt_secret_key: str = Field(default=DEFAULT_JWT_SECRET, repr=False)
     jwt_algorithm: str = "HS256"
-    jwt_access_token_expire_minutes: int = 60 * 24
+    # Of a session nobody uses: one in use is renewed, see `get_current_user`.
+    jwt_access_token_expire_minutes: int = 60 * 24 * 60
     # Given to guest accounts by POST /auth/demo, which is off when both are empty.
     demo_album_ids: list[int] = Field(default_factory=list)
     demo_playlist_ids: list[int] = Field(default_factory=list)
@@ -47,7 +48,7 @@ def get_settings() -> Settings:
         app_env=os.getenv("APP_ENV") or ("production" if os.getenv("VERCEL") else "development"),
         jwt_secret_key=os.getenv("JWT_SECRET_KEY", DEFAULT_JWT_SECRET),
         jwt_algorithm=os.getenv("JWT_ALGORITHM", "HS256"),
-        jwt_access_token_expire_minutes=int(os.getenv("JWT_ACCESS_TOKEN_EXPIRE_MINUTES", str(60 * 24))),
+        jwt_access_token_expire_minutes=int(os.getenv("JWT_ACCESS_TOKEN_EXPIRE_MINUTES", str(60 * 24 * 60))),
         demo_album_ids=_parse_ids(os.getenv("DEMO_ALBUM_IDS")),
         demo_playlist_ids=_parse_ids(os.getenv("DEMO_PLAYLIST_IDS")),
         demo_account_ttl_hours=int(os.getenv("DEMO_ACCOUNT_TTL_HOURS", "24")),

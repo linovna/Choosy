@@ -1,11 +1,15 @@
+from datetime import UTC, datetime, timedelta
+
 import pytest
 from conftest import sign_up
 from sqlalchemy import select, update
 from test_api import API, guest, import_playlist
 from test_covers import picture
 
+from app.core import security
 from app.core.config import get_settings
 from app.models import AppUser, RateLimit, UserPhoto
+from app.services.demo_service import clean_up
 from app.services.rate_limit_service import visitor_key
 
 PASSWORD = "password123"
@@ -151,3 +155,43 @@ def test_imports_are_limited_by_person(client, auth, deezer):
     codes = [import_playlist(client, auth).status_code for _ in range(31)]
     assert codes == [200] * 30 + [429]
     assert import_playlist(client, sign_up(client, "max")).status_code == 200
+
+
+def later(monkeypatch) -> None:
+    """As if the tokens were given days ago."""
+    monkeypatch.setattr(security, "RENEWED_AFTER", timedelta(days=-1))
+
+
+def test_a_session_in_use_never_ends(client, auth, monkeypatch):
+    me = f"{API}/users/me"
+    assert "x-new-token" not in client.get(me, headers=auth).headers
+    later(monkeypatch)
+    new = client.get(me, headers=auth).headers["x-new-token"]
+    assert client.get(me, headers={"Authorization": f"Bearer {new}"}).status_code == 200
+
+
+def test_a_guest_of_the_phone_is_kept_as_long_as_they_come(client, monkeypatch, session_factory):
+    visitor = client.post(f"{API}/auth/guest").json()["access_token"]
+    auth = {"Authorization": f"Bearer {visitor}"}
+    assert client.get(f"{API}/playlists", headers=auth).json() == []
+
+    def passes(days: int) -> bool:
+        """Whether the guest is still there `days` after the last visit, long after the arrival."""
+        with session_factory() as db:
+            ago = datetime.now(UTC) - timedelta(days=days)
+            db.execute(update(AppUser).values(created_at=ago - timedelta(days=300), last_login_at=ago))
+            db.commit()
+            clean_up(db)
+        return client.get(f"{API}/users/me", headers=auth).status_code == 200
+
+    assert passes(40)
+    later(monkeypatch)
+    assert "x-new-token" in client.get(f"{API}/users/me", headers=auth).headers
+    with session_factory() as db:
+        assert db.scalar(select(AppUser.last_login_at)).replace(tzinfo=UTC) > datetime.now(UTC) - timedelta(hours=1)
+    assert not passes(61)
+
+
+def test_a_guest_of_the_site_is_not_renewed(client, deezer, monkeypatch):
+    later(monkeypatch)
+    assert "x-new-token" not in client.get(f"{API}/users/me", headers=guest(client)).headers

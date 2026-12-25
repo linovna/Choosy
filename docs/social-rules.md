@@ -184,5 +184,6 @@ The home page suggests albums from what others rank, and shows no more than the 
 
 A guest has no friends, shares nothing, sees no profile and has none. They only compare with someone whose
 [link](#inviting-by-link) they opened, and with the others who answered it. They are deleted after a day, or after thirty if they came by a link: the
-sender would otherwise lose them at once. Once they create an account, they keep
+sender would otherwise lose them at once. A guest of the mobile app is kept as long as they come back, and sixty days after: a phone is only theirs, and nobody
+expects an app to forget what they did. Once they create an account, they keep
 their rankings and become someone like the others.

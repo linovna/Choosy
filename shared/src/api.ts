@@ -717,6 +717,10 @@ async function request<T>(method: string, path: string, body?: unknown, token = 
     throw new ApiError("Can't reach the server. Check your connection.", 0);
   }
 
+  // The same session goes on, with a younger token. Nobody is told: nothing changes on screen.
+  const renewed = response.headers.get("X-New-Token");
+  if (renewed && token && session.get() === token) device().token.write(renewed);
+
   const data: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     // An expired session, not a wrong password: those requests carry no token.
@@ -736,6 +740,8 @@ export const api = {
   login: (body: { email: string; password: string }) => request<Token>("POST", "/auth/login", body),
   demoStatus: () => request<{ enabled: boolean; test_accounts?: string[] }>("GET", "/auth/demo"),
   startDemo: () => request<Token>("POST", "/auth/demo"),
+  /** For the mobile app: with nothing to rank yet, and kept as long as they come back. */
+  startAsGuest: () => request<Token>("POST", "/auth/guest"),
   /** In test mode only. */
   testLogin: (username: string) => request<Token>("POST", "/auth/test-login", { username }),
   convertGuest: (body: { email: string; password: string }) =>

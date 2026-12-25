@@ -142,7 +142,9 @@ def test_an_image_goes_with_its_use(client, auth, playlist_id, uploaded, session
 
 def test_an_image_goes_with_its_account(client, auth, uploaded, deezer, session_factory):
     with session_factory() as db:  # as if it were an old guest, purged by the next one
-        db.execute(update(AppUser).values(is_guest=True, created_at=datetime.now(UTC) - timedelta(days=3)))
+        db.execute(
+            update(AppUser).values(is_guest=True, last_login_at=None, created_at=datetime.now(UTC) - timedelta(days=3))
+        )
         db.commit()
     guest(client)
     assert client.get(uploaded).status_code == 404

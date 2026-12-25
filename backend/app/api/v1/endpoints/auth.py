@@ -55,6 +55,14 @@ def demo(db: Session = Depends(get_db)) -> TokenResponse:
     return TokenResponse(access_token=DemoService().create_guest(db, deezer=DemoDeezer()))
 
 
+@router.post(
+    "/guest", response_model=TokenResponse, status_code=status.HTTP_201_CREATED, dependencies=[limit_new_account]
+)
+def guest(db: Session = Depends(get_db)) -> TokenResponse:
+    """Create an empty guest account for the mobile app, kept as long as they come back, and sign it in."""
+    return TokenResponse(access_token=DemoService().create_phone_guest(db))
+
+
 @router.post("/test-login", response_model=TokenResponse)
 def test_login(payload: TestSignInRequest, db: Session = Depends(get_db)) -> TokenResponse:
     """Sign in to a test account, without a password. In test mode only: 404 otherwise."""
