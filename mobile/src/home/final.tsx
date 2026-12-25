@@ -1,0 +1,53 @@
+import { isWaiting, playersOf } from "@choosy/shared/final";
+import type { Final } from "@choosy/shared/api";
+import { plural } from "@choosy/shared/format";
+import { useRouter } from "expo-router";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { Button } from "@/design/button";
+import { Cover } from "@/design/cover";
+import { Part, TILE_CORNER } from "@/design/part";
+import { Bar } from "@/design/progress";
+import { colors } from "@/design/theme";
+import { Words } from "@/design/words";
+
+const MARGIN = 16;
+
+/** Rare, so before the rest: the first final, one left halfway, or new songs that want a place in the five. */
+export function FinalDoor({ final }: { final: Final }) {
+  const router = useRouter();
+  const { width } = useWindowDimensions();
+  if (!isWaiting(final)) return null;
+  const players = playersOf(final);
+  const isNew = final.is_decided;
+  const across = players.length < 4 ? players.length : 4;
+  const shown = players.slice(0, Math.floor(players.length / across) * across).slice(0, 12);
+  const wide = width - 2 * MARGIN;
+  const size = wide / across;
+  const one = players.length === 1 ? players[0] : undefined;
+  const isHalfway = !isNew && final.progress > 0;
+  return (
+    <Part title="The final" note={isNew ? plural(players.length, "new song", "new songs") : plural(players.length, "song")}>
+      <View style={styles.card}>
+        <View accessible={false} style={[styles.covers, one && { height: wide * 0.62 }]}>
+          {shown.map(({ track }) => (
+            <Cover key={track.track_id} url={track.cover_url} size={size} corner={0} style={one && { marginTop: -wide * 0.19 }} />
+          ))}
+        </View>
+        <View style={styles.low}>
+          <Words kind="heading" style={styles.question}>
+            {one ? `${one.track.title} wants a place in your five` : isNew ? `${players.length} songs want a place in your five` : "Which song is your number one?"}
+          </Words>
+          {isHalfway && <Bar record={undefined} done={final.progress} />}
+          <Button title={isNew ? (one ? "Let it play" : "Let them play") : isHalfway ? "Keep going" : "Play the final"} kind="white" onPress={() => router.push("/final")} />
+        </View>
+      </View>
+    </Part>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { marginHorizontal: MARGIN, borderRadius: TILE_CORNER, overflow: "hidden", backgroundColor: colors.card },
+  covers: { flexDirection: "row", flexWrap: "wrap", overflow: "hidden" },
+  low: { padding: 20, paddingTop: 18, gap: 16 },
+  question: { fontSize: 28, lineHeight: 32 },
+});

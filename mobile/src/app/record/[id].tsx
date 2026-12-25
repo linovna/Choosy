@@ -1,18 +1,25 @@
-import { usePlaylist, useMe } from "@choosy/shared/queries";
+import { api, type Playlist, type RecordName } from "@choosy/shared/api";
+import { plural } from "@choosy/shared/format";
+import { keep, skinsQuery, useMe, usePlaylist, usePlaylistMutation } from "@choosy/shared/queries";
 import { recordOf } from "@choosy/shared/ranking";
-import { skinOf } from "@choosy/shared/trophies/skins";
+import { isKnown, skinNamed, skinOf } from "@choosy/shared/trophies/skins";
+import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { useState } from "react";
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/design/button";
 import { GlassButtons } from "@/design/glass";
 import { Haze } from "@/design/haze";
-import { metals, SIDE } from "@/design/theme";
+import { say } from "@/design/message";
+import { colors, metals, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
-import { RecordInHand } from "@/records/record-in-hand";
+import { feel } from "@/device/feel";
 import { nameOf, stateOf } from "@/records/names";
+import { Record } from "@/records/record";
+import { RecordInHand } from "@/records/record-in-hand";
 
-/** A record in the hand, mine or that of someone else: it leans under the finger, and a touch plays its scene. `from`: the screen under it, when it is its ranking. */
+/** A record in the hand, mine or that of someone else: it leans under the finger, a touch plays its scene, and one beside it closes. `from`: the screen under it, when it is its ranking. */
 export default function RecordHeld() {
   const { id, from } = useLocalSearchParams<"/record/[id]", { from?: string }>();
   const { data: playlist } = usePlaylist(Number(id));
@@ -20,6 +27,7 @@ export default function RecordHeld() {
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const [isDressing, setDressing] = useState(false);
   const { record } = playlist ? recordOf(playlist) : {};
   if (!playlist || !record) return null;
   const isTheirs = playlist.role === "viewer";
@@ -27,27 +35,78 @@ export default function RecordHeld() {
   return (
     <View style={styles.all}>
       <Haze url={playlist.picture_med} />
-      <View style={styles.middle}>
+      <Pressable accessible={false} onPress={() => router.back()} style={StyleSheet.absoluteFill} />
+      <View style={styles.middle} pointerEvents="box-none">
         <RecordInHand record={record} skin={skinOf(playlist.record_skin ?? worn)} ranking={playlist.playlist_id} size={Math.min(290, width * 0.72)} />
-        <View style={styles.words}>
+        <View style={styles.words} pointerEvents="none">
           <Words kind="title" style={{ color: metals[record] }}>
             {nameOf(record)}
           </Words>
           <Words kind="strong" style={styles.center}>
             {playlist.title}
           </Words>
-          <Words quiet>{isTheirs ? `Won by ${playlist.owner.username}` : stateOf(playlist)}</Words>
+          <Words quiet>{isDressing ? (playlist.record_skin ? skinNamed(skinOf(playlist.record_skin)).title : "Like the others") : isTheirs ? `Won by ${playlist.owner.username}` : record === "diamond" ? `In ${plural(playlist.nb_comparisons, "duel")}` : stateOf(playlist)}</Words>
         </View>
       </View>
-      {from !== "ranking" && (
-        <View style={[styles.see, { bottom: bottom + 16 }]}>
-          <Button title="See the ranking" kind="white" onPress={() => router.replace({ pathname: "/ranking/[id]", params: { id } })} />
-        </View>
-      )}
+      <View style={[styles.low, { paddingBottom: bottom + 16 }]}>
+        {isDressing ? (
+          <>
+            <Dress playlist={playlist} record={record} worn={worn} />
+            <Button title="Done" kind="white" onPress={() => setDressing(false)} />
+          </>
+        ) : (
+          <>
+            {from !== "ranking" && <Button title="See the ranking" kind="white" onPress={() => router.replace({ pathname: "/ranking/[id]", params: { id } })} />}
+            {playlist.role === "owner" && <Button title="Change its skin" kind="calm" onPress={() => setDressing(true)} />}
+          </>
+        )}
+      </View>
       <View style={[styles.close, { top: top + 6 }]}>
         <GlassButtons buttons={[{ icon: "cross", label: "Close", onPress: router.back }]} />
       </View>
     </View>
+  );
+}
+
+const TRY = 74;
+
+/** The skins I found, to try on this record alone, for everyone who sees it. The first follows the others again. */
+function Dress({ playlist, record, worn }: { playlist: Playlist; record: RecordName; worn: string | null | undefined }) {
+  const { data: skins } = useQuery(skinsQuery);
+  const dress = usePlaylistMutation((record_skin: string | null) => api.updatePlaylist(playlist.playlist_id, { record_skin }), keep.playlist);
+  const chosen = dress.isPending ? dress.variables : playlist.record_skin;
+  const found = [...new Set(["classic", ...(skins ?? []).filter((skin) => skin.is_earned).map((skin) => skin.name)])].filter(isKnown);
+  const choose = (name: string | null) => {
+    if (name === chosen) return;
+    feel.choice();
+    dress.mutate(name, { onError: ({ message }) => say(message) });
+  };
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel="Skin of this record" style={styles.wall} contentContainerStyle={styles.skins}>
+      {[null, ...found].map((name) => (
+        <Pressable
+          key={name ?? "worn"}
+          accessibilityRole="radio"
+          accessibilityLabel={name ? skinNamed(name).title : "Like the others"}
+          accessibilityState={{ checked: name === chosen }}
+          onPress={() => choose(name)}
+          style={[styles.one, name === chosen && styles.on]}
+        >
+          {name ? (
+            <Record record={record} skin={name} ranking={playlist.playlist_id} size={54} />
+          ) : (
+            <>
+              <View style={styles.faint}>
+                <Record record={record} skin={skinOf(worn)} ranking={playlist.playlist_id} size={54} />
+              </View>
+              <Words maxFontSizeMultiplier={1.1} style={styles.like}>
+                Like the others
+              </Words>
+            </>
+          )}
+        </Pressable>
+      ))}
+    </ScrollView>
   );
 }
 
@@ -56,6 +115,12 @@ const styles = StyleSheet.create({
   middle: { flex: 1, alignItems: "center", justifyContent: "center", gap: 40, paddingHorizontal: SIDE },
   words: { alignItems: "center", gap: 6 },
   center: { textAlign: "center" },
-  see: { position: "absolute", left: SIDE, right: SIDE },
+  low: { gap: 10, paddingHorizontal: SIDE },
+  wall: { flexGrow: 0, marginHorizontal: -SIDE },
+  skins: { gap: 10, paddingVertical: 6, paddingHorizontal: SIDE },
+  one: { width: TRY, height: TRY, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: colors.line },
+  on: { boxShadow: `0 0 0 3px ${colors.purple}` },
+  faint: { position: "absolute", opacity: 0.25 },
+  like: { fontSize: 13, lineHeight: 16, fontWeight: "600", textAlign: "center" },
   close: { position: "absolute", left: 12 },
 });

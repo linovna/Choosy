@@ -67,6 +67,12 @@ const month = new Intl.DateTimeFormat("en", { month: "long", year: "numeric" });
 /** "December 2026" */
 export const formatMonth = (date: string) => month.format(new Date(date));
 
+const monthOnly = new Intl.DateTimeFormat("en", { month: "long" });
+
+/** "November", or "November 2025" when it could be another one. */
+export const formatSince = (date: string, now = new Date()) =>
+  (now.getTime() - new Date(date).getTime() < 330 * 86_400_000 ? monthOnly : month).format(new Date(date));
+
 const day = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" });
 
 /** "Dec 16, 2026" */

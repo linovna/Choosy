@@ -6,7 +6,6 @@ import { Link, useLocation } from "react-router";
 import { DuelIcon } from "@/components/brand";
 import { Cover } from "@/components/cover";
 import { EmptyState, ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
-import { describe } from "@/components/final-invitation";
 import { HOW_PATH, HowWord } from "@/components/how-link";
 import { Halo } from "@/components/halo";
 import { BigMascot, type MascotHandle } from "@/components/mascot";
@@ -16,7 +15,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import type { Final, Track } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@choosy/shared/cover-size";
-import { challengersOf, FAVOURITES, isWaiting } from "@choosy/shared/final";
+import { describe, FAVOURITES, isWaiting, playersOf, titleOf, toOpen } from "@choosy/shared/final";
 import { finalDuels } from "@/lib/final";
 import { player } from "@/lib/player";
 import { profilePath } from "@choosy/shared/profile-path";
@@ -36,7 +35,7 @@ export function FinalPage() {
     return (
       <Frame cover={final?.finalists[0]?.track.cover_url}>
         {final ? (
-          isNew ? <Opening final={final} onStart={() => setStarted(true)} /> : <Closed needed={final.rankings_needed} />
+          isNew ? <Opening final={final} onStart={() => setStarted(true)} /> : <Closed final={final} />
         ) : error ? (
           <ErrorState error={error} onRetry={() => void refetch()} />
         ) : (
@@ -88,30 +87,28 @@ function Glow({ cover }: { cover: string | null | undefined }) {
   );
 }
 
-function Closed({ needed }: { needed: number }) {
+function Closed({ final }: { final: Final }) {
   return (
     <EmptyState
       icon={<TrophyIcon />}
       title="Your final is not open yet"
       action={<Link to="/music" className={buttonVariants()}>Your music</Link>}
     >
-      Rank {needed === 1 ? "one more album" : `${needed} more albums`}: the songs that <HowWord to={`${HOW_PATH}#final`}>stand out most</HowWord> will meet here.
+      Rank {toOpen(final)}: the songs that <HowWord to={`${HOW_PATH}#final`}>stand out most</HowWord> will meet here.
     </EmptyState>
   );
 }
 
 /** Who takes part, before the first duel. */
 function Opening({ final, onStart }: { final: Final; onStart: () => void }) {
-  const newcomers = challengersOf(final);
-  const shown = newcomers.length > 0 ? newcomers : final.finalists;
   return (
     <div className="flex w-full max-w-3xl flex-col items-center gap-8 text-center">
       <div>
-        <h1 className="text-4xl sm:text-6xl">{newcomers.length > 0 ? "New challengers" : "The final"}</h1>
+        <h1 className="text-4xl sm:text-6xl">{titleOf(final)}</h1>
         <p className="mx-auto mt-3 max-w-md text-balance text-muted-foreground sm:text-lg">{describe(final)}</p>
       </div>
       <ul className="flex flex-wrap justify-center gap-2.5 sm:gap-4">
-        {shown.map(({ track, playlist_title }) => (
+        {playersOf(final).map(({ track, playlist_title }) => (
           <li key={track.track_id} data-tip={`${track.title}, from ${playlist_title}`} className="w-[calc((100%-1.875rem)/4)] sm:w-[calc((100%-5rem)/6)]">
             <Cover src={thumbnail(track.cover_url)} className="w-full shadow-xl" />
             <p className="mt-1.5 truncate text-xs font-medium sm:text-sm">{track.title}</p>

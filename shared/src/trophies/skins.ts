@@ -172,15 +172,18 @@ export function trophyScene(name: SkinName, record: RecordName, ranking = 0, act
 
 /** Few of them at a time, as when one turns a stone in the light. */
 const FLASHES = 4;
+/** The facets of a diamond trophy that catch the light together, as drawings to lay over it. */
+export function facetsOf(name: SkinName): string[] {
+  const all = skinNamed(name).lights?.();
+  return all ? Array.from({ length: FLASHES }, (_, group) => all.filter((_light, i) => Math.floor(grain(i + 1, 7) * 6) === group).join("")) : [];
+}
+
 const flashing = new Map<SkinName, string[]>();
-/** The facets of a diamond trophy that catch the light together, as images to lay over it. */
+/** The same as images. */
 export function trophyFacets(name: SkinName): string[] {
-  const { lights } = skinNamed(name);
-  if (!lights) return [];
   let urls = flashing.get(name);
   if (!urls) {
-    const all = lights();
-    urls = Array.from({ length: FLASHES }, (_, group) => address(all.filter((_light, i) => Math.floor(grain(i + 1, 7) * 6) === group).join("")));
+    urls = facetsOf(name).map((drawing) => address(drawing));
     flashing.set(name, urls);
   }
   return urls;

@@ -1,0 +1,157 @@
+import type { Skin } from "@choosy/shared/api";
+import type { SkinName } from "@choosy/shared/trophies/skins";
+import { useWardrobe, useWorn, type SkinKind } from "@choosy/shared/wardrobe";
+import { Image } from "expo-image";
+import { useRef, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View, type FlatList } from "react-native";
+import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Path } from "react-native-svg";
+import { Halves } from "@/design/halves";
+import { Icon } from "@/design/icon";
+import { say } from "@/design/message";
+import { colors, SIDE } from "@/design/theme";
+import { Words } from "@/design/words";
+import { feel } from "@/device/feel";
+import { Eyes } from "@/mascot/eyes";
+import { Over, OVER_HEAD } from "@/pages/over";
+import { recordAddress } from "@/records/picture";
+import { RecordInHand } from "@/records/record-in-hand";
+import { SkinPicture, titleOf } from "@/records/skins";
+
+const KINDS: Record<SkinKind, string> = { records: "Records", eyes: "Eyes" };
+const GAP = 10;
+
+/** What I wear, large, then all I have, to try on with a touch, then what is left to find. Never how many: nothing here is late. */
+export default function MySkins() {
+  const [kind, setKind] = useState<SkinKind>("records");
+  return <Wardrobe key={kind} kind={kind} onKind={setKind} />;
+}
+
+function Wardrobe({ kind, onKind }: { kind: SkinKind; onKind: (kind: SkinKind) => void }) {
+  const { top, bottom } = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const { mine, toFind, fresh, error } = useWardrobe(kind);
+  const { worn, wear } = useWorn(kind, say);
+  const list = useRef<FlatList<Skin>>(null);
+  const scrolled = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler(({ contentOffset }) => scrolled.set(contentOffset.y));
+  const across = kind === "eyes" ? 2 : 4;
+  const size = Math.floor((width - 2 * SIDE - (across - 1) * GAP) / across);
+  const how = mine?.find(({ name }) => name === worn)?.how;
+  return (
+    <Over title="My skins" scrolled={scrolled}>
+      <Animated.FlatList
+        ref={list}
+        data={toFind ?? []}
+        keyExtractor={({ name }) => name}
+        onScroll={onScroll}
+        showsVerticalScrollIndicator={false}
+        initialNumToRender={4}
+        contentContainerStyle={{ paddingTop: top + OVER_HEAD, paddingBottom: bottom + 24 }}
+        ListHeaderComponent={
+          <>
+            <Words kind="title" style={styles.title}>
+              My skins
+            </Words>
+            <Halves among={KINDS} value={kind} onChange={onKind} />
+            <View style={styles.worn}>
+              {kind === "eyes" ? <Eyes height={132} skin={worn} life="lively" /> : <Three skin={worn as SkinName} />}
+              <View accessibilityLiveRegion="polite" style={styles.named}>
+                <Words kind="heading" style={styles.large}>
+                  {titleOf(worn)}
+                </Words>
+                <View style={styles.how}>
+                  {how && <Icon name="check" size={17} color={colors.lilac} width={3} />}
+                  <Words quiet style={styles.center}>
+                    {how ?? "Yours from the start"}
+                  </Words>
+                </View>
+              </View>
+            </View>
+            {!mine && (error ? <Words style={styles.center}>{error.message}</Words> : <ActivityIndicator color={colors.text} />)}
+            <View accessibilityRole="radiogroup" accessibilityLabel={kind === "eyes" ? "Skin of the eyes" : "Skin of my records"} style={styles.mine}>
+              {mine?.map(({ name }) => (
+                <Pressable
+                  key={name}
+                  accessibilityRole="radio"
+                  accessibilityLabel={fresh?.includes(name) ? `${titleOf(name)}, new` : titleOf(name)}
+                  accessibilityState={{ checked: name === worn }}
+                  onPress={() => {
+                    feel.choice();
+                    wear(name);
+                    list.current?.scrollToOffset({ offset: 0, animated: true });
+                  }}
+                  style={({ pressed }) => [styles.one, { width: size, height: kind === "eyes" ? size / 1.7 : size }, name === worn && styles.on, pressed && styles.pressed]}
+                >
+                  {kind === "eyes" ? <Eyes height={size * 0.36} skin={name} life="still" isOnlySeen /> : <SkinPicture name={name} size={size * 0.76} />}
+                  {fresh?.includes(name) && (
+                    <View style={styles.new}>
+                      <Words style={styles.newWords}>New</Words>
+                    </View>
+                  )}
+                </Pressable>
+              ))}
+            </View>
+            {toFind && toFind.length > 0 && (
+              <Words kind="heading" accessibilityRole="header" style={styles.toFind}>
+                To find
+              </Words>
+            )}
+          </>
+        }
+        renderItem={({ item }) => <ToFind skin={item} kind={kind} />}
+      />
+    </Over>
+  );
+}
+
+/** The three metals side by side, the diamond in front. A touch plays them. */
+function Three({ skin }: { skin: SkinName }) {
+  return (
+    <View style={styles.three}>
+      <RecordInHand record="gold" skin={skin} size={100} isOnShow />
+      <View style={styles.front}>
+        <RecordInHand record="diamond" skin={skin} size={138} isOnShow />
+      </View>
+      <RecordInHand record="platinum" skin={skin} size={100} isOnShow />
+    </View>
+  );
+}
+
+/** Its outline only: the colours are the surprise. Eyes sleep until they are found. */
+function ToFind({ skin: { name, how }, kind }: { skin: Skin; kind: SkinKind }) {
+  return (
+    <View accessible style={styles.row}>
+      {kind === "eyes" ? (
+        <Svg width={68} height={36} viewBox="-90 -48 180 96" fill="none" stroke="rgba(255, 255, 255, 0.3)" strokeWidth={5} strokeLinecap="round">
+          <Path d="M-78 4Q-42 22 -6 4M6 4Q42 22 78 4" />
+        </Svg>
+      ) : (
+        <Image source={recordAddress({ record: "gold", skin: name as SkinName }, 62)} tintColor="#ffffff" style={styles.outline} accessible={false} />
+      )}
+      <Words style={styles.words}>{how}</Words>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  title: { paddingHorizontal: SIDE, paddingTop: 8, paddingBottom: 14 },
+  worn: { alignItems: "center", gap: 18, paddingTop: 30, paddingBottom: 26 },
+  three: { flexDirection: "row", alignItems: "center", justifyContent: "center" },
+  front: { zIndex: 1, marginHorizontal: -10 },
+  named: { alignItems: "center", gap: 6, paddingHorizontal: SIDE },
+  large: { fontSize: 28, lineHeight: 32 },
+  how: { flexDirection: "row", alignItems: "center", gap: 6 },
+  center: { textAlign: "center", flexShrink: 1 },
+  mine: { flexDirection: "row", flexWrap: "wrap", gap: GAP, paddingHorizontal: SIDE },
+  one: { alignItems: "center", justifyContent: "center", borderRadius: 20, backgroundColor: colors.card },
+  on: { boxShadow: `0 0 0 3px ${colors.purple}` },
+  pressed: { transform: [{ scale: 0.93 }] },
+  new: { position: "absolute", top: -8, alignSelf: "center", paddingVertical: 2, paddingHorizontal: 8, borderRadius: 99, backgroundColor: colors.purple },
+  newWords: { fontSize: 12, lineHeight: 16, fontWeight: "700" },
+  toFind: { paddingTop: 34, paddingBottom: 6, paddingHorizontal: SIDE },
+  row: { flexDirection: "row", alignItems: "center", gap: 16, minHeight: 78, paddingHorizontal: SIDE },
+  outline: { width: 62, height: 62, marginHorizontal: 3, opacity: 0.2 },
+  words: { flex: 1 },
+});
