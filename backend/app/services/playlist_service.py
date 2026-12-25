@@ -17,6 +17,7 @@ from app.core.names import plain
 from app.core.ranking import PODIUM_FROM, is_provisional
 from app.models.album import Album
 from app.models.app_user import AppUser
+from app.models.comparison import Comparison
 from app.models.invite import Invite
 from app.models.invite_answer import InviteAnswer
 from app.models.playlist import Playlist
@@ -146,15 +147,22 @@ class PlaylistService:
     ) -> list[FriendActivity]:
         """What friends ranked lately, far enough to have a top three: the latest first, each music once.
         ``among``: only the rankings that meet this condition."""
+        # Not `last_duel_at`: skipping a duel says nothing new about the ranking.
+        last_answer = (
+            select(func.max(Comparison.created_at))
+            .where(Comparison.playlist_id == Playlist.playlist_id, Comparison.result != "S")
+            .correlate(Playlist)
+            .scalar_subquery()
+        )
         rankings = db.scalars(
             select(Playlist)
             .where(
                 ranked_by_friends(viewer),
                 Playlist.placement_progress >= PODIUM_FROM,
-                Playlist.last_duel_at > datetime.now(UTC) - LATELY,
+                last_answer > datetime.now(UTC) - LATELY,
                 true() if among is None else among,
             )
-            .order_by(Playlist.last_duel_at.desc(), Playlist.playlist_id.desc())
+            .order_by(last_answer.desc(), Playlist.playlist_id.desc())
             .limit(MAX_LATELY)
         )
         by_music: dict[tuple[Kind, int], list[Playlist]] = {}

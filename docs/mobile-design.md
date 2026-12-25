@@ -127,7 +127,7 @@ the first record, what was picked waits in the rings, next to what is begun, and
 decide: an album of the day instead, drawn as a case of its own. Earlier directions, [a poster, a
 shelf and a page of the day](mobile/home.html), were set aside.
 
-"New from your friends" keeps to what I rank too, three lines at most: a touch opens their ranking, compared with mine. "You might like" is the row [of the site](pages.md#home), with its reasons. What only looks at the past, such as figures, days in a row or memories, stays out: one would look at it once. A row that goes on to the side needs enough to fill the screen; a single mix takes the whole width instead.
+"New from your friends" keeps to what I rank too, [the latest first](social-rules.md#what-friends-ranked-lately), three lines at most: a touch opens their ranking, compared with mine. "You might like" is the row [of the site](pages.md#home), with its reasons. What only looks at the past, such as figures, days in a row or memories, stays out: one would look at it once. A row that goes on to the side needs enough to fill the screen; a single mix takes the whole width instead.
 
 Each part has a heading, all in one size, then something to look at that is already what it opens: the cover, its record, and beside them what there is to say. A favourite that stands out is seen on a line, where the songs of its album are points close together and its cover is alone at the end,
 before a word is read. A sentence alone never opens anything.
@@ -309,5 +309,4 @@ The formulas of the maths and their figures, sorting one's music by columns, rea
 
 | Question | Why it matters | Proposed |
 |---|---|---|
-| When does a ranking of mine appear in "New from your friends"? | my friends can open it already, but this tells them that I have just played: a new [social rule](social-rules.md) | once it has two duels a song on average, then at each record, without a date; never a hidden one |
 | Dark only, as on the site? | the covers bring the colour, and it is the character of Choosy | yes |

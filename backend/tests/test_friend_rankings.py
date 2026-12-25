@@ -138,6 +138,22 @@ def test_what_friends_ranked_lately(client, friends, session_factory):
     assert (first, opened) == (["zoe"], others[1])
     assert (both, album_of) == (["zoe", "max"], others[0])
     assert client.get(f"{API}/playlists/{opened}", headers=lea).status_code == 200
+    # A duel skipped since is not one played: the order stays. An answer puts its music first.
+    with session_factory() as db:
+        for n, ranking in enumerate((playlist_id, *others)):
+            earlier = datetime.now(UTC) - timedelta(days=3 - n)
+            db.execute(update(Comparison).where(Comparison.playlist_id == ranking).values(created_at=earlier))
+        db.commit()
+    play(client, maxime, playlist_id, result="S")
+    assert [opened for *_, opened in activity(client, lea)] == [others[1], others[0]]
+    play(client, maxime, playlist_id)
+    rate(session_factory, playlist_id, dict.fromkeys(TRACKS, 800))
+    assert [(both, opened) for _, both, opened in activity(client, lea)] == [
+        (["max", "zoe"], playlist_id),
+        (["zoe"], others[1]),
+    ]
+    play(client, zoe, others[0])
+    rate(session_factory, others[0], dict.fromkeys(TRACKS, 800))
     # Only those of friends, and not one's own.
     assert [names for _, names, _ in activity(client, maxime)] == []
 

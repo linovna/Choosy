@@ -196,8 +196,12 @@ An album that friends rank too has a ranking of ours, without anyone being asked
 
 ## What friends ranked lately
 
-The home page shows the albums and playlists that friends ranked in the last thirty days, and who. The same rankings as [above](#friends-who-rank-the-same-music),
-once they have a top three to look at. The order says who played last, never when. The mobile app keeps to the music that one ranks too, and says how alike both rankings are.
+The home page shows the albums and playlists that friends ranked, and who. The same rankings as [above](#friends-who-rank-the-same-music),
+once they have a top three to look at (`PODIUM_FROM`): mine appears to my friends from then on, never when it is hidden.
+
+- The latest first: each answer in a ranking puts it back at the top, a skipped duel does not. The order says who played last, the page never says when.
+- A ranking leaves thirty days after its last answer. A music that several friends rank is there once, under the name of the last one who played.
+- The mobile app keeps to the music that one ranks too, and says how alike both rankings are.
 
 ## Suggested albums
 
