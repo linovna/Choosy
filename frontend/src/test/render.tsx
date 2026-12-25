@@ -17,6 +17,7 @@ import "@/pages/how-it-works";
 import "@/pages/how-it-works-layout";
 import "@/pages/how-it-works-maths";
 import "@/pages/how-it-works-tastes";
+import "@/pages/privacy";
 import { createRoutes } from "@/app-routes";
 import type { Contender, Playlist, RankingMove, Track } from "@choosy/shared/api";
 import { createQueryClient } from "@choosy/shared/queries";

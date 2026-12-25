@@ -1,11 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode } from "react";
+import { Link } from "react-router";
 import { toast } from "sonner";
 import { useShell } from "@/components/app-shell";
 import { Avatar } from "@/components/avatar";
 import { DeleteAccountButton } from "@/components/delete-account";
 import { EditAccountButton } from "@/components/edit-account";
-import { HowLink } from "@/components/how-link";
+import { HowLink, PRIVACY_PATH } from "@/components/how-link";
 import { NetworksField } from "@/components/networks";
 import { PageHead } from "@/components/page-head";
 import { BlockedPeople } from "@/components/profile-menu";
@@ -75,7 +76,12 @@ export function SettingsPage() {
             <DeleteAccountButton />
           </div>
         )}
-        <HowLink className="self-center">How it works</HowLink>
+        <div className="flex justify-center gap-6">
+          <HowLink>How it works</HowLink>
+          <Link to={PRIVACY_PATH} className="rounded-sm text-xs text-muted-foreground/80 underline-offset-4 transition-colors hover:text-foreground hover:underline">
+            Privacy
+          </Link>
+        </div>
       </div>
     </div>
   );

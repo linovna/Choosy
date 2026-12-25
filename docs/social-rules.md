@@ -29,6 +29,8 @@ From the three dots of the [profile](pages.md#profile) of anyone, friend or not.
   belongs to a third person, both stay: it is not theirs. Common rankings and dots without a name still count everyone.
 - Nobody is told that they are blocked: the profile answers as if it did not exist. The one who blocked finds the list in their settings, and
   unblocking gives nothing back: they ask for friendship again.
+- A name or a title that is a slur, a call to hatred or about sexual violence is refused when it is typed (`backend/app/core/hurtful_words.py`). Coarse words are
+  not: songs are full of them. The title of a playlist brought from Deezer is taken as it is. What gets through is reported.
 - **Reporting** says what is wrong: an offensive name, picture or title, harassment, someone pretending to be another, spam, or something else. The
   person is not told, and nothing happens by itself: an [administrator](#administrators) reads the reports and may suspend the account. One
   report for each person, the latest.

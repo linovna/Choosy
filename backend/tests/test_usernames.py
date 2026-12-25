@@ -17,3 +17,16 @@ def test_a_name_has_20_characters_at_most():
     assert clean_username(f" {longest} ") == longest
     with pytest.raises(ValueError, match="1 to 20 characters"):
         clean_username(f"{longest}s")
+
+
+@pytest.mark.parametrize("name", ["Hitler", "h1tl3r", "N i g g e r", "Lea la Négresse", "FAGGOTS", "niggggger"])
+def test_a_name_that_could_hurt_is_refused(name):
+    with pytest.raises(ValueError, match="could hurt someone"):
+        clean_username(name)
+
+
+@pytest.mark.parametrize(
+    "name", ["Montenegro", "Van Dyke", "Spice Girl", "Niger", "Scunthorpe", "Pedro", "Fuck it", "Kike", "Retard"]
+)
+def test_an_innocent_name_that_looks_like_it_is_not(name):
+    assert clean_username(name) == name

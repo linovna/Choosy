@@ -32,6 +32,8 @@ class Settings(BaseModel):
     apple_key_id: str = ""
     apple_key: str = Field(default="", repr=False)
     apple_app: str = "app.choosy.mobile"
+    # The oldest version of the mobile app that still works with these routes: an older one only says to update it.
+    oldest_app: str = "1.0.0"
     # What the database may hold: 512 MB on the free plan of Neon.
     database_limit_mb: int = Field(default=512, ge=1)
     # Fewer people than this, and the common scores of an album are only the taste of a few.
@@ -67,6 +69,7 @@ def get_settings() -> Settings:
         apple_key_id=os.getenv("APPLE_KEY_ID") or "",
         # On one line, as some places only keep one.
         apple_key=(os.getenv("APPLE_KEY") or "").replace("\\n", "\n"),
+        oldest_app=os.getenv("OLDEST_APP") or "1.0.0",
         database_limit_mb=int(os.getenv("DATABASE_LIMIT_MB") or 512),
         min_people_for_common_scores=int(os.getenv("MIN_PEOPLE_FOR_COMMON_SCORES") or 5),
     )

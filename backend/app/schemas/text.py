@@ -6,6 +6,8 @@ from typing import Annotated
 
 from pydantic import AfterValidator, EmailStr
 
+from app.core.hurtful_words import is_hurtful
+
 # Short enough to fit wherever a name is written. Also in shared/src/api.ts.
 MAX_NAME_LENGTH = 20
 
@@ -17,6 +19,8 @@ def _one_line(text: str, name: str, max_length: int) -> str:
         raise ValueError(f"The {name} has an invisible character")
     if not 1 <= len(text) <= max_length:
         raise ValueError(f"The {name} needs 1 to {max_length} characters")
+    if is_hurtful(text):
+        raise ValueError(f"This {name} could hurt someone: choose another")
     return text
 
 

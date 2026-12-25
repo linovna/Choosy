@@ -20,6 +20,7 @@ What each page shows and does. The look is in [`design-system.md`](design-system
 | Settings | `/settings`, from the account menu |
 | Admin | `/admin` and its tabs, from the account menu of the [administrators](social-rules.md#administrators) |
 | How it works | `/how-it-works`, signed in or not; the other tabs at `/how-it-works/maths` and `/how-it-works/tastes` |
+| Privacy | `/privacy`, signed in or not: what is kept of people, who else is involved, how it ends |
 | Invitation | `/i/:token`, signed in or not; `/i/:token/everyone` for all who answered |
 
 Signed out, every other path leads to the landing page. On large screens, a side bar gives access to the

@@ -271,6 +271,9 @@ With the development stack running, all routes are on <http://localhost:8000/doc
 - The `/playlists` and `/matchups` routes also serve albums. A `deezer_id` means nothing without its `kind`: an album and
   a playlist can have the same number.
 - `/i/{token}` is outside `/api`: it is the page that messaging apps read to draw a link ([ADR-011](../docs/adr/011-link-previews.md)).
+- `426`: the mobile app, which says its version in `X-App-Version`, is older than `OLDEST_APP`.
+- The versions of the app already installed keep calling these routes: a route only grows. `tests/test_app_contract.py` compares them with those of the
+  last version published, kept in `app_contract.json` by `python -m app.core.app_contract` the day it is sent.
 - `429`: too many sign-ins, email checks, new accounts, imports, searches on Deezer, covers, photos, passwords or reports in a
   minute, or friend requests in an hour. Counted in `rate_limit`, by account or by hashed address.
 - `/admin` answers `404` to anyone but the [administrators](../docs/social-rules.md#administrators).

@@ -3,7 +3,7 @@ import { usePrefetchQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useState, type ReactNode } from "react";
 import { Link, Navigate, Outlet, useLocation, type RouteObject } from "react-router";
 import { EmptyState, ErrorState } from "@/components/feedback";
-import { HOW_PATH, HOW_PATHS } from "@/components/how-link";
+import { HOW_PATH, OPEN_PATHS, PRIVACY_PATH } from "@/components/how-link";
 import { buttonVariants } from "@/components/ui/button";
 import { finalQuery, meQuery, playlistsQuery, toRankQuery, useIsSignedIn, useMe } from "@choosy/shared/queries";
 import { loadApp, orReload } from "@/lib/load-app";
@@ -77,7 +77,7 @@ function SignedIn() {
   const signedIn = useIsSignedIn();
   const { data: me } = useMe();
   const { pathname } = useLocation();
-  if (signedIn || HOW_PATHS.includes(pathname))
+  if (signedIn || OPEN_PATHS.includes(pathname))
     return (
       <WornSkin value={me?.record_skin ?? null}>
         <OwnEyes>
@@ -193,6 +193,7 @@ export const createRoutes = (): RouteObject[] => [
               { path: "tastes", lazy: { Component: async () => (await orReload(import("@/pages/how-it-works-tastes"))).HowItWorksTastesPage } },
             ],
           },
+          { path: PRIVACY_PATH, lazy: { Component: async () => (await orReload(import("@/pages/privacy"))).PrivacyPage } },
           {
             path: "/admin",
             lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminPage },
