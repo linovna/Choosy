@@ -103,7 +103,7 @@
 
 /* Read by the drawing only, where Tailwind does not see them. */
 @theme static {
-  /* Regions of the map of tastes, around the wheel: those that touch are given colours far apart. */
+  /* The wheel of the map of tastes: its regions, however many, share it out, and those that touch are given colours far apart. */
   --color-region-1: #8048d1;
   --color-region-2: #af50a4;
   --color-region-3: #c7436d;

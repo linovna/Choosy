@@ -10,18 +10,21 @@ export const GRID = 160;
 export const EDGE = 1.25;
 /** How far a person counts around them. */
 const REACH = 0.06;
-/** Two hills are one when the pass between them is nearly as high as the lower one. */
-const PASS = 0.75;
-/** In the order of the wheel: the first one is next to the last. One for each region, or two far apart would seem to be linked. */
-export const COLOURS = 8;
-const MOST_REGIONS = COLOURS;
+/** The same to find the regions, closer: two crowds that nearly touch are still two. Chosen with the next ones, see docs/ranking/vectors.md. */
+const REGION_REACH = 0.045;
+/** Two hills are one when the pass between them is nearly as high as the lower one… */
+const PASS = 0.85;
+/** …or when chance alone could have dug it, in standard deviations of the number of people there. */
+const SURE = 1.5;
+/** A region has at least this part of everyone, and as many people. */
+const LEAST = { part: 0.01, people: 8 };
 
 export interface Terrain {
   /** 1 at the busiest place. */
   height: Float32Array;
   /** The hill each cell belongs to, the most crowded first; -1 where nobody is. */
   region: Int16Array;
-  /** Of each region, 0 to COLOURS - 1, each used once. */
+  /** Of each region, its place on a wheel cut in as many colours as there are regions. */
   colours: number[];
 }
 
@@ -41,7 +44,7 @@ export function terrain(crowd: number[]): Terrain {
   const height = blur(people, (REACH / (2 * EDGE)) * GRID);
   const top = height.reduce((a, b) => Math.max(a, b), 1e-9);
   for (let i = 0; i < height.length; i++) height[i]! /= top;
-  const region = hills(height, people);
+  const region = hills(blur(people, (REGION_REACH / (2 * EDGE)) * GRID), height, people);
   return { height, region, colours: colour(region) };
 }
 
@@ -65,10 +68,13 @@ export function blur(values: Float32Array, sigma: number): Float32Array<ArrayBuf
 const AROUND = [-1, 1, -GRID, GRID, -GRID - 1, -GRID + 1, GRID - 1, GRID + 1];
 const SEEN = 0.004;
 
-/** Water that goes down: from the highest cell to the lowest, each joins the hill next to it, and starts one when there is none. */
-function hills(height: Float32Array, people: Float32Array): Int16Array {
+/**
+ * Water that goes down: from the busiest cell to the emptiest, each joins the hill next to it, and starts one when there is none.
+ * `busy`: the people around each cell. `height`: the ground that is drawn, all of which gets a region.
+ */
+function hills(busy: Float32Array, height: Float32Array, people: Float32Array): Int16Array {
   const cells = Array.from(height.keys()).filter((i) => height[i]! > SEEN);
-  cells.sort((a, b) => height[b]! - height[a]!);
+  cells.sort((a, b) => busy[b]! - busy[a]! || height[b]! - height[a]!);
   const of = new Int32Array(GRID * GRID).fill(-1);
   const peaks: number[] = [];
   const parent: number[] = [];
@@ -76,35 +82,40 @@ function hills(height: Float32Array, people: Float32Array): Int16Array {
   const root = (hill: number): number => (parent[hill] === hill ? hill : (parent[hill] = root(parent[hill]!)));
   for (const cell of cells) {
     const near = [...new Set(AROUND.map((step) => of[cell + step] ?? -1).filter((hill) => hill >= 0))];
-    const highest = AROUND.reduce((best, step) => ((of[cell + step] ?? -1) >= 0 && (best < 0 || height[cell + step]! > height[best]!) ? cell + step : best), -1);
-    of[cell] = highest < 0 ? peaks.push(height[cell]!) - 1 : of[highest]!;
+    const highest = AROUND.reduce((best, step) => ((of[cell + step] ?? -1) >= 0 && (best < 0 || busy[cell + step]! > busy[best]!) ? cell + step : best), -1);
+    of[cell] = highest < 0 ? peaks.push(busy[cell]!) - 1 : of[highest]!;
     if (highest < 0) parent.push(of[cell]!);
-    for (const a of near) for (const b of near) if (a < b) passes.push({ a, b, high: height[cell]! });
+    for (const a of near) for (const b of near) if (a < b) passes.push({ a, b, high: busy[cell]! });
   }
-  const join = (a: number, b: number) => {
-    const [low, high] = peaks[a]! < peaks[b]! ? [a, b] : [b, a];
-    parent[low] = high;
-  };
-  // The highest passes first, as they were met.
+  // The highest passes first, as they were met. The square root of a count varies by one half, whatever the count.
   for (const { a, b, high } of passes) {
     const [p, q] = [root(a), root(b)];
-    if (p !== q && high > PASS * Math.min(peaks[p]!, peaks[q]!)) join(p, q);
+    const [low, top] = peaks[p]! < peaks[q]! ? [p, q] : [q, p];
+    if (p !== q && (high > PASS * peaks[low]! || 2 * (Math.sqrt(peaks[low]!) - Math.sqrt(high)) < SURE)) parent[low] = top;
   }
   const crowd = () => {
     const count = new Map<number, number>();
     for (const cell of cells) count.set(root(of[cell]!), (count.get(root(of[cell]!)) ?? 0) + people[cell]!);
     return [...count].sort((a, b) => b[1] - a[1]);
   };
-  // The smallest ones join the neighbour they are the most open to. One that touches nobody stays an island.
-  const all = people.reduce((a, b) => a + b, 0);
-  const alone = new Set<number>();
-  for (;;) {
-    const groups = crowd();
-    const small = groups.filter(([hill]) => !alone.has(hill)).at(-1);
-    if (!small || (groups.length <= MOST_REGIONS && small[1] >= 0.03 * all)) break;
-    const pass = passes.find(({ a, b }) => (root(a) === small[0]) !== (root(b) === small[0]));
-    if (!pass) alone.add(small[0]);
-    else parent[small[0]] = root(pass.a) === small[0] ? root(pass.b) : root(pass.a);
+  // The smallest ones join the neighbour they are the most open to or, when they touch nobody, the closest one.
+  const least = Math.max(LEAST.people, LEAST.part * people.reduce((a, b) => a + b, 0));
+  for (let groups = crowd(); groups.length > 1 && groups.at(-1)![1] < least; groups = crowd()) {
+    const small = groups.at(-1)![0];
+    const pass = passes.find(({ a, b }) => (root(a) === small) !== (root(b) === small));
+    parent[small] = pass ? root(root(pass.a) === small ? pass.b : pass.a) : closest(small);
+  }
+  function closest(hill: number): number {
+    const mine = cells.filter((cell) => root(of[cell]!) === hill);
+    let [best, least] = [hill, Infinity];
+    for (const cell of cells) {
+      if (root(of[cell]!) === hill) continue;
+      for (const from of mine) {
+        const far = ((cell % GRID) - (from % GRID)) ** 2 + (Math.floor(cell / GRID) - Math.floor(from / GRID)) ** 2;
+        if (far < least) [best, least] = [root(of[cell]!), far];
+      }
+    }
+    return best;
   }
   const rank = new Map(crowd().map(([hill], i) => [hill, i]));
   const region = new Int16Array(GRID * GRID).fill(-1);
@@ -112,26 +123,33 @@ function hills(height: Float32Array, people: Float32Array): Int16Array {
   return region;
 }
 
-/** One of its own, as far as possible on the wheel from those of the regions it touches. */
+/** One of its own for each region, or two far apart would seem to be linked. Those that touch are as far as possible on the wheel. */
 function colour(region: Int16Array): number[] {
-  const touching: Set<number>[] = Array.from({ length: region.reduce((a, b) => Math.max(a, b), -1) + 1 }, () => new Set());
+  const count = region.reduce((a, b) => Math.max(a, b), -1) + 1;
+  const touch = Array.from({ length: count }, () => new Uint8Array(count));
   region.forEach((mine, cell) => {
     for (const step of [1, GRID]) {
       const other = region[cell + step] ?? -1;
-      if (mine < 0 || other < 0 || mine === other) continue;
-      touching[mine]!.add(other);
-      touching[other]!.add(mine);
+      if (mine >= 0 && other >= 0 && mine !== other) touch[mine]![other] = touch[other]![mine] = 1;
     }
   });
-  const colours: number[] = [];
-  const apart = (a: number, b: number) => Math.min(Math.abs(a - b), COLOURS - Math.abs(a - b));
-  for (const others of touching) {
-    const near = [...others].flatMap((other) => colours[other] ?? []);
-    // Nobody next to it yet: far from all the others, for the few largest regions to share the wheel.
-    const avoided = near.length > 0 ? near : colours;
-    const room = (c: number) => Math.min(COLOURS, ...avoided.map((other) => apart(c, other)));
-    const free = Array.from({ length: COLOURS }, (_, c) => c).filter((c) => !colours.includes(c));
-    colours.push(free.reduce((best, c) => (room(c) > room(best) ? c : best), free[0] ?? 0));
+  const colours = Array.from({ length: count }, (_, i) => i);
+  /** How much the colour of a region looks like the others, above all like those it touches. */
+  const alike = (mine: number) =>
+    colours.reduce((sum, other, i) => {
+      const apart = Math.abs(colours[mine]! - other);
+      return i === mine ? sum : sum + (touch[mine]![i] ? 1 : 0.15) / Math.min(apart, count - apart) ** 2;
+    }, 0);
+  const swap = (a: number, b: number) => ([colours[a], colours[b]] = [colours[b]!, colours[a]!]);
+  for (let isBetter = true; isBetter; ) {
+    isBetter = false;
+    for (let a = 0; a < count; a++)
+      for (let b = 0; b < a; b++) {
+        const before = alike(a) + alike(b);
+        swap(a, b);
+        if (alike(a) + alike(b) < before - 1e-9) isBetter = true;
+        else swap(a, b);
+      }
   }
   return colours;
 }

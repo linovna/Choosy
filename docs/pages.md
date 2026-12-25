@@ -421,7 +421,7 @@ and a press anywhere opens their profile. On a smaller one, it leads to the prof
     It is written over the top of the map, which fades under it. Both ends of the line are stretched, where a small difference counts more. A friend pressed on the line shows on the map.
   - Then [everyone as a dot](social-rules.md#the-map-of-tastes). My picture stands out, my friends have theirs, and artists name the parts of the map.
     A name that would cover another, or a face, is left out: coming closer makes room for more.
-  - Each crowd is a region with a colour of its own. From far away, nobody can be told apart: the map is a cloud with a sharp edge, under a fine dust, both
+  - Each crowd is a region with a colour of its own: there are [as many as the crowd makes](ranking/vectors.md#the-map). From far away, nobody can be told apart: the map is a cloud with a sharp edge, under a fine dust, both
     denser where people are many, and duller where two regions mix. Closer, the dust fades and the dots come in its place, each one a person, on a
     relief whose lines go around the crowded places. Among many thousands, the first dots are a sample, and more come at each step closer, until
     everyone has theirs.

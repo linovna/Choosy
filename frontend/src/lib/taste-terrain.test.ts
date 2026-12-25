@@ -27,11 +27,24 @@ test("a few people on their own do not make a region of the crowd next to them",
   expect(terrain(counted(all)).colours).toHaveLength(1);
 });
 
-test("each region has a colour of its own", () => {
-  const around = Array.from({ length: 7 }, (_, i) => crowd(0.6 * Math.cos(i * 0.9), 0.6 * Math.sin(i * 0.9), 80 + i));
-  const { colours } = terrain(counted([...crowd(0, 0, 150), ...around.flat()]));
-  expect(colours.length).toBeGreaterThan(4);
-  expect(new Set(colours).size).toBe(colours.length);
+test("there are as many regions as crowds, each with a colour of its own", () => {
+  for (const count of [1, 4, 8, 14]) {
+    const turn = (2 * Math.PI) / count;
+    const { colours } = terrain(counted(Array.from({ length: count }, (_, i) => crowd(0.9 * Math.cos(i * turn), 0.9 * Math.sin(i * turn), 80 + i)).flat()));
+    expect(colours.toSorted((a, b) => a - b)).toEqual(Array.from({ length: count }, (_, i) => i));
+  }
+});
+
+test("a dip that chance alone could dig does not cut a crowd in two, the same with ten times as many people does", () => {
+  const two = (people: number) => terrain(counted([...crowd(-0.13, 0, people), ...crowd(0.13, 0, people)])).colours;
+  expect(two(15)).toHaveLength(1);
+  expect(two(400)).toHaveLength(2);
+});
+
+test("someone alone far from everyone takes the colour of the closest region", () => {
+  const { region, colours } = terrain(counted([...TWO, { x: 0.95, y: 0.9 }]));
+  expect(colours).toHaveLength(2);
+  expect(region[cellOf({ x: 0.95, y: 0.9 })]).toBe(1);
 });
 
 test("a line of equal height closes around each crowd", () => {
