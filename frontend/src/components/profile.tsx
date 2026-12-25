@@ -3,6 +3,7 @@ import { CheckIcon, ChevronRightIcon, LockIcon, UserCheckIcon, UserPlusIcon, XIc
 import { memo, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
+import privateProfile from "@/assets/illustrations/private-profile.svg";
 import { Avatar } from "@/components/avatar";
 import { CompatibilityCard, CompatibilityPanel, FewSongs } from "@/components/comparison";
 import { Count } from "@/components/count";
@@ -100,7 +101,7 @@ export function ProfileHeader({ profile }: { profile: Profile | HiddenProfile })
                 </span>
               )}
             </div>
-            {profile.hidden ? <PrivateSign /> : <p className="mt-1 text-muted-foreground max-sm:text-sm sm:mt-2">On Choosy since {formatMonth(profile.member_since)}</p>}
+            {!profile.hidden && <p className="mt-1 text-muted-foreground max-sm:text-sm sm:mt-2">On Choosy since {formatMonth(profile.member_since)}</p>}
             {!profile.hidden && <RecordShelf records={profile.records} toCollection={relation === "self"} className="mt-2 sm:mt-3" />}
           </div>
           {!profile.hidden && (
@@ -199,6 +200,17 @@ export function PocketProfile({ code, songs = false, className }: { code: string
         <FriendButton profile={profile} />
       </div>
       {songs && !profile.hidden && profile.compatibility && <FewSongs compatibility={profile.compatibility} name={user.username} />}
+    </div>
+  );
+}
+
+/** In place of all that an open profile shows, in the middle of what is left of the screen. */
+export function ClosedProfile({ person }: { person: Person }) {
+  return (
+    <div className="flex min-h-[calc(100dvh-24rem)] flex-col items-center justify-center py-8 text-center">
+      <img src={privateProfile} alt="" width={240} height={240} className="size-44 sm:size-60" />
+      <h2 className="mt-6 text-2xl sm:text-3xl">Private profile</h2>
+      <p className="mt-2 max-w-md text-balance wrap-break-word text-muted-foreground">{person.username} chooses who sees their rankings.</p>
     </div>
   );
 }

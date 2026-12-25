@@ -483,7 +483,8 @@ Readable with two playlists as with two hundred: the first page gives an overvie
 - A playlist has the covers of its first three in a corner of its cover.
 - An empty section or tab is not shown. One's own profile also shows what is hidden, with a sign. The picture
   opens the dialog of the [account](#account).
-- A profile that is closed to the visitor: the name, "Private profile", the friendship button and the three dots. Guests have no profile
+- A profile that is closed to the visitor: the name, the friendship button and the three dots, then "Private profile" under a large
+  [illustration](design-system.md#illustrations), which fills the screen. Guests have no profile
   and see none.
 
 ## Collection

@@ -361,6 +361,7 @@ describe("profile", () => {
   test("private, shows a name and how to ask", async () => {
     setup({ hidden: true, user: max, relation: "none" });
     expect(await screen.findByText("Private profile")).toBeInTheDocument();
+    expect(screen.getByText("max chooses who sees their rankings.")).toBeInTheDocument();
     expect(screen.queryByText("Duels")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Add friend" }));
     expect(await screen.findByRole("button", { name: "Cancel request" })).toBeInTheDocument();
