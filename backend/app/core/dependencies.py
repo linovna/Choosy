@@ -44,6 +44,13 @@ def get_registered_user(current_user: AppUser = Depends(get_current_user)) -> Ap
     return current_user
 
 
+def get_admin(current_user: AppUser = Depends(get_current_user)) -> AppUser:
+    """To the others, these addresses do not exist."""
+    if not current_user.is_admin:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not Found")
+    return current_user
+
+
 def limit_by_visitor(action: str, limit: int, seconds: int = 60) -> Callable[..., None]:
     """For what anyone can ask: counted by address."""
 

@@ -16,7 +16,7 @@ from app.models.comparison import Comparison
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
 from app.models.playlist_voice import PlaylistVoice
-from app.services import figures_service
+from app.services import activity_service, figures_service
 from app.services.access import accessible_to
 from app.services.deezer_service import DeezerService
 from app.services.demo_service import DemoDeezer
@@ -246,6 +246,9 @@ class MatchupService:
             rating_b_after=after[1],
         )
         db.add(comparison)
+        # In the place of another, it is the same duel of the same day, unless one of the two was skipped.
+        counted = (result != SKIPPED) - (erased is not None and erased.result != SKIPPED)
+        activity_service.played(db, user_id=user_id, duels=counted)
         figures_service.duels_played(db, playlist, pts.values())
         db.flush()
         # Out of the session, it keeps its values after the commit instead of being read again.
@@ -301,7 +304,9 @@ class MatchupService:
         if playlist_id is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Duel not found")
         playlist, pts = self._lock_tracks(db, user_id=user_id, playlist_id=playlist_id)
-        self._erase(db, playlist, pts, user_id=user_id, comparison_id=comparison_id)
+        erased = self._erase(db, playlist, pts, user_id=user_id, comparison_id=comparison_id)
+        if erased.result != SKIPPED:
+            activity_service.played(db, user_id=user_id, duels=-1, day=activity_service.day_of(erased.created_at))
         figures_service.duels_played(db, playlist, pts.values())
         db.commit()
 

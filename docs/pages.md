@@ -18,6 +18,7 @@ What each page shows and does. The look is in [`design-system.md`](design-system
 | Profile | `/u/:profile`, `/u/:profile/playlists`, `/u/:profile/albums` |
 | Collection | `/collection`, `/collection/records` |
 | Settings | `/settings`, from the account menu |
+| Admin | `/admin` and its tabs, from the account menu of the [administrators](social-rules.md#administrators) |
 | How it works | `/how-it-works`, signed in or not; the other tabs at `/how-it-works/maths` and `/how-it-works/tastes` |
 | Invitation | `/i/:token`, signed in or not; `/i/:token/everyone` for all who answered |
 
@@ -576,6 +577,24 @@ Everyone has an avatar without asking: a drawing in pixel art that goes with the
   of the photo; the server keeps it at 320 pixels (`avatar_service.py`).
 
 Choosing a drawing deletes the photo. A guest has a drawing, and changes it once they have an account.
+
+## Admin
+
+For the [administrators](social-rules.md#administrators); anyone else is sent home. One period for all the tabs, chosen at the top (7, 30 or 90 days up to
+today, 30 at first), and each figure next to the one of the same number of days before.
+
+- **Overview**: active people, new accounts, duels, and the share of the new accounts that came again within a week; then the first three day by day.
+  Someone is active when they open the app, even without a duel. Pointing at a day gives its figure; the last one is today, not over yet.
+- **Growth**: guests, those who play, those who create an account; links to compare, from their creation to the accounts they bring; and who comes
+  back, for the accounts of each of the last eight weeks. A week shows there once everyone has had it in full.
+- **Music**: rankings started and finished, and the albums ranked most, public rankings only.
+- **Visits**: as Vercel counts them, people without an account included: day by day, sites they come from, countries, devices, pages. The last
+  30 days at most. Without a token, the page says how to connect it.
+- **Reports**: the people reported, the most reported first, with what was said of them; "Suspend", after a confirmation, or "Close the reports".
+  Under them, those who are suspended, to restore. The tab has the number of people to decide on.
+- **System**: size of the database against its limit and its largest tables, state of the taste map, version.
+
+Days are those of universal time, for everyone: in France, they end at one or two in the morning.
 
 ## How it works
 

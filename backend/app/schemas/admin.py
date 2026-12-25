@@ -1,0 +1,114 @@
+"""What the people who run Choosy see. Totals only, except for those who were reported."""
+
+from datetime import date, datetime
+
+from pydantic import BaseModel, Field
+
+from app.schemas.safety import ReportReason
+from app.schemas.social import UserSummary
+
+
+class Figure(BaseModel):
+    now: float | None = Field(description="Over the period; null when there is nobody to measure it on")
+    before: float | None = Field(description="Over the same number of days just before")
+
+
+class Day(BaseModel):
+    day: date
+    active: int = Field(description="Accounts that came")
+    accounts: int = Field(description="Accounts created")
+    duels: int = Field(description="Duels played, guests included")
+
+
+class Overview(BaseModel):
+    active: Figure
+    accounts: Figure
+    duels: Figure
+    came_back: Figure = Field(description="Share of the new accounts that came again within a week, 0 to 1")
+    nb_accounts: int = Field(description="All those there are")
+    days: list[Day]
+
+
+class Cohort(BaseModel):
+    week: date = Field(description="Its Monday")
+    people: int
+    active: list[int] = Field(description="How many came in their second week, then the third… Complete weeks only")
+
+
+class Growth(BaseModel):
+    guests: int
+    guests_playing: int
+    guests_joining: int
+    direct_accounts: int = Field(description="Created without trying as a guest first")
+    links_sent: int
+    links_opened: int
+    links_answered: int
+    links_joining: int = Field(description="Accounts of people who came by a link")
+    friendships: int
+    cohorts: list[Cohort]
+
+
+class PopularAlbum(BaseModel):
+    album_id: int
+    title: str
+    artist: str
+    cover_url: str | None
+    nb_new: int = Field(description="People who started to rank it in the period, among those counted for everyone")
+    nb_people: int
+
+
+class Music(BaseModel):
+    nb_albums: Figure = Field(description="Rankings of an album started by accounts")
+    nb_playlists: Figure
+    nb_finished: Figure = Field(description="Of both, those whose ranking is complete")
+    top: list[PopularAlbum]
+
+
+class ReportDetail(BaseModel):
+    reporter: UserSummary
+    reason: ReportReason
+    details: str | None
+    created_at: datetime
+
+
+class ReportedPerson(BaseModel):
+    person: UserSummary
+    is_active: bool
+    reports: list[ReportDetail] = Field(description="The latest first; none for someone suspended and dismissed")
+
+
+class VisitDay(BaseModel):
+    day: date
+    visitors: int
+    pageviews: int
+
+
+class VisitShare(BaseModel):
+    name: str
+    visitors: int
+
+
+class Visits(BaseModel):
+    is_connected: bool = Field(description="False without a token to ask Vercel")
+    days: list[VisitDay] = []
+    sources: list[VisitShare] = []
+    countries: list[VisitShare] = []
+    devices: list[VisitShare] = []
+    pages: list[VisitShare] = []
+
+
+class TableSize(BaseModel):
+    name: str
+    megabytes: float
+
+
+class System(BaseModel):
+    version: str
+    commit: str | None
+    database_mb: float | None
+    database_limit_mb: int
+    tables: list[TableSize]
+    tastes_learned_at: datetime | None
+    tastes_people: int
+    nb_duels: int
+    nb_guests: int

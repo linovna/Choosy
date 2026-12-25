@@ -30,9 +30,22 @@ From the three dots of the [profile](pages.md#profile) of anyone, friend or not.
 - Nobody is told that they are blocked: the profile answers as if it did not exist. The one who blocked finds the list in their settings, and
   unblocking gives nothing back: they ask for friendship again.
 - **Reporting** says what is wrong: an offensive name, picture or title, harassment, someone pretending to be another, spam, or something else. The
-  person is not told, and nothing happens by itself: an administrator reads the reports and may suspend the account. One report for each person,
-  the latest.
+  person is not told, and nothing happens by itself: an [administrator](#administrators) reads the reports and may suspend the account. One
+  report for each person, the latest.
 - Guests have no profile: they neither block nor report, and nobody blocks them.
+
+## Administrators
+
+Those who run Choosy, named in the settings of the server: nothing in the app gives this right.
+
+- They see totals: how many people came, joined, played and came back, and the albums ranked most in public rankings. Never what someone in
+  particular does, nor their email address, nor a ranking they keep for themselves.
+- The only names they see are those of people who were reported, and of who reported them.
+- **Suspending** an account closes it without deleting anything: the person can no longer sign in, nobody finds them, and their rankings no
+  longer count. Restoring it brings everything back. An administrator cannot be suspended.
+- **Closing** the reports on someone erases them.
+- For these totals, the app keeps the days when each person came and how many duels they played. When an account goes, only its share of the
+  totals of each day stays, without a name.
 
 ## Sharing a playlist
 

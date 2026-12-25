@@ -193,6 +193,18 @@ export const createRoutes = (): RouteObject[] => [
               { path: "tastes", lazy: { Component: async () => (await orReload(import("@/pages/how-it-works-tastes"))).HowItWorksTastesPage } },
             ],
           },
+          {
+            path: "/admin",
+            lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminPage },
+            children: [
+              { index: true, lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminOverview } },
+              { path: "growth", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminGrowth } },
+              { path: "music", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminMusic } },
+              { path: "visits", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminVisits } },
+              { path: "reports", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminReports } },
+              { path: "system", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminSystem } },
+            ],
+          },
           { path: "*", element: <NotFound /> },
         ],
       },

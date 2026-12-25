@@ -6,6 +6,7 @@ import { Toaster } from "sonner";
 import "@/app-pages";
 import "@/components/first-albums";
 import "@/components/for-you";
+import "@/pages/admin";
 import "@/pages/duel";
 import "@/pages/final";
 import "@/pages/mix";

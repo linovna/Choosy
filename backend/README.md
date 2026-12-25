@@ -28,6 +28,7 @@ erDiagram
     app_user ||--o{ invite_answer : answers
     app_user ||--o| user_photo : "may have"
     app_user ||--o{ user_skin : earned
+    app_user ||--o{ activity : "came on"
     playlist ||--o{ playlist_track : rates
     playlist ||--o{ comparison : "is ranked by"
     app_user ||--o{ final_comparison : "plays in their final"
@@ -52,6 +53,8 @@ erDiagram
         boolean is_suggested
         text visibility "private, friends or public"
         boolean is_guest
+        boolean was_guest "before the account"
+        date joined_on "null for a guest"
         text instagram "nullable"
         text tiktok "nullable"
         text snapchat "nullable"
@@ -68,6 +71,22 @@ erDiagram
         text skin PK
         boolean is_seen
         timestamptz earned_at
+    }
+    activity {
+        int user_id PK, FK
+        date day PK
+        int nb_duels
+    }
+    past_day {
+        date day PK
+        int guests
+        int guests_playing
+        int guests_joining
+        int accounts
+        int active
+        int duels
+        int links_opened
+        int links_answered
     }
     friendship {
         int user_low_id PK, FK
@@ -225,6 +244,9 @@ erDiagram
 - The figures of a `playlist` and of an `album` (duels played, progress, people who count) are stored, in the same transaction as what changes them:
   whatever changes a ranking calls `figures_service.py` ([ADR-016](../docs/adr/016-stored-figures.md)). No page counts them again, nor goes through
   the rankings of everyone.
+- `activity` has one row for each person and each day they came, with their duels: the admin pages count these instead of the duels. Whatever
+  adds or takes back a duel calls `activity_service.py`. `past_day` keeps the totals of the people deleted since, added by
+  `user_service.delete_users`: delete accounts through it only ([ADR-017](../docs/adr/017-activity-by-day.md)).
 - A guest's `playlist` is created without its `playlist_track` rows, so that the demo opens quickly. They come the first
   time someone opens it or plays a duel: `nb_tracks` above zero without any row means "not loaded yet".
 - A track or an album that no playlist uses any more is deleted, like the guests of the day before (a month for those who answered a link): a few at a time, when a
@@ -244,22 +266,16 @@ With the development stack running, all routes are on <http://localhost:8000/doc
 - `/i/{token}` is outside `/api`: it is the page that messaging apps read to draw a link ([ADR-011](../docs/adr/011-link-previews.md)).
 - `429`: too many sign-ins, email checks, new accounts, imports, searches on Deezer, covers, photos, passwords or reports in a
   minute, or friend requests in an hour. Counted in `rate_limit`, by account or by hashed address.
-- `502`: Deezer does not answer. `503`: the Deezer quota is used up, try again after `Retry-After`.
+- `/admin` answers `404` to anyone but the [administrators](../docs/social-rules.md#administrators).
+- `502`: Deezer, or Vercel for the visits, does not answer. `503`: the Deezer quota is used up, try again after `Retry-After`.
 
 ## A crowd to develop with
 
-The map of tastes needs 200 people. In test mode, this adds made-up ones, who rank well-known albums, then `--remove` takes them away:
+The map of tastes needs 200 people, and the [admin pages](../docs/pages.md#admin) a past. In test mode, where every account opens those pages, this
+adds made-up people, who came over four months and rank well-known albums, then `--remove` takes them away:
 
 ```bash
 docker compose exec backend python -m scripts.populate --people 1500
-```
-
-## Reports
-
-Who was reported and why, the most reported first. `--suspend`, `--restore` or `--dismiss` with a code decides:
-
-```bash
-docker compose exec backend python -m scripts.reports
 ```
 
 ## Ranking simulation
