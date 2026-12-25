@@ -1,6 +1,7 @@
 import "@/device/connect";
 import "@/device/reloads";
 import "@/device/sign-out";
+import "@/widget/keep";
 import { useIsSignedIn } from "@choosy/shared/queries";
 import { BricolageGrotesque_700Bold } from "@expo-google-fonts/bricolage-grotesque/700Bold";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";

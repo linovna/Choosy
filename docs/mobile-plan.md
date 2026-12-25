@@ -40,6 +40,7 @@ The work is done step by step on the branch `mobile-app`. A step ends with somet
 | Session | `expo-secure-store` | the protected storage of the phone |
 | Sound | `expo-audio`, behind the same interface as the player of the site | another source can take its place, if Deezer asks for it |
 | Long lists, pictures | FlashList, `expo-image` | only what is on screen is drawn |
+| The widget | SwiftUI, in `mobile/modules/home-widget`, put in the project by its own plugin at each build | `expo-widgets` draws with the views of `@expo/ui` in an engine of JavaScript beside the app: neither our cut card nor our font, and more memory. Expo Go goes without it |
 | Tests | Jest and React Native Testing Library for the screens, Vitest for `shared/` | the usual tools of each side |
 
 The drawings of the records are SVG, of which Skia reads a part only: `shared/src/trophies/moment.test.ts` says which, and fails when a drawing goes past it.
@@ -140,7 +141,7 @@ This step needs a build of our own instead of Expo Go, so the Apple developer ac
 - [ ] Choosy in the share menu of Deezer: an album or a playlist arrives ready to rank. Built, and tried from Safari: Deezer needs a real phone.
 - [ ] Notifications, only [what a person did](social-rules.md#what-a-phone-is-told). Sent by our server straight to Apple, with no other company between. Built, and tried with notices made by the computer, the app closed too: they leave for real once the server has the key of the Apple account (`APPLE_KEY` and its neighbours in `.env.example`).
 - [ ] Signing in with Apple, if Lino wants it.
-- [ ] A widget, if an idea deserves it: the album of the week, or the next duel.
+- [x] A [widget](mobile-design.md#what-changes-the-most): the next duel, or the album of the week. Tried in the simulator with a build of our own; on a real phone, the Apple account has to know the widget (`app.choosy.mobile.widget`) and the group it shares with the app (`group.app.choosy.mobile`).
 
 **Done when** a link sent by Messages leads to the first duel in the app within seconds.
 

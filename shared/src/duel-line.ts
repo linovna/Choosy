@@ -107,10 +107,13 @@ export class DuelLine {
     this.listeners.forEach((listener) => listener());
   }
 
-  /** The duels for `to` that nobody has answered yet: the server must not choose them again. */
-  waitingFor = (to: Destination) =>
+  /** The duels for `to` that nobody has answered yet. */
+  waiting = (to: Destination) =>
     // The one with its result on screen is among the answers.
-    this.duels.slice(this.state.outcome ? 1 : 0).filter((duel) => (to === "final" || duel.to === "final" ? to === duel.to : to.playlist_id === duel.to.playlist_id)).map(asText);
+    this.duels.slice(this.state.outcome ? 1 : 0).filter((duel) => (to === "final" || duel.to === "final" ? to === duel.to : to.playlist_id === duel.to.playlist_id));
+
+  /** The server must not choose them again. */
+  waitingFor = (to: Destination) => this.waiting(to).map(asText);
 
   /**
    * `goOn`: one has just chosen to continue after a pause, elsewhere than here. What it returns closes this opening: when another
@@ -157,11 +160,20 @@ export class DuelLine {
     return this.ends.length > 0;
   }
 
-  private add(next: Found) {
+  /** A duel seen elsewhere, on the home screen of the phone, comes before those that wait. Not once it is answered. */
+  first(duel: Omit<Found, "isPause">) {
+    this.goOn();
+    if (this.state.answers.some((answer) => asText(answer.duel) === asText(duel))) return;
+    this.duels = this.duels.filter((waiting) => asText(waiting) !== asText(duel));
+    this.add({ ...duel, isPause: false }, true);
+  }
+
+  private add(next: Found, isFirst = false) {
     const duel = { ...next, id: found++ };
     if (this.goesOn) this.accepted.add(duel);
     this.goesOn = false;
-    this.duels.push(duel);
+    if (isFirst) this.duels.unshift(duel);
+    else this.duels.push(duel);
     void prepareCovers(duel, this.tools.prepareCover).catch(() => undefined);
     // Asked before one wants to listen.
     void withPreviews(duel, this.tools.findPreview)

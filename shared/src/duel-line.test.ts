@@ -219,3 +219,18 @@ test("without the network nor any duel left, it says so and starts again by itse
   expect(names(it.get().duel)).toEqual([1, 2]);
   expect(it.get().error).toBeNull();
 });
+
+test("a duel seen on the home screen comes first, without a pause, until it is answered", async () => {
+  const { it } = setUp([matchup(1, 2, true), matchup(3, 4), matchup(5, 6), matchup(7, 8), matchup(9, 10)]);
+  it.open();
+  await settle();
+  expect(it.get().isPaused).toBe(true);
+  const seen = { ...matchup(3, 4), to: { playlist_id: 7 } };
+  it.first(seen);
+  expect(it.get().isPaused).toBe(false);
+  expect([names(it.get().duel), names(it.get().behind)]).toEqual([[3, 4], [1, 2]]);
+  it.decide("A");
+  it.first(seen);
+  expect(names(it.get().duel)).toEqual([1, 2]);
+  it.close();
+});

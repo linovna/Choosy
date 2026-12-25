@@ -4,7 +4,7 @@ import { tracksQuery, usePlaylist } from "@choosy/shared/queries";
 import { duelsLeft, PODIUM_FROM, recordOf } from "@choosy/shared/ranking";
 import { useQuery } from "@tanstack/react-query";
 import { Redirect, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { metals } from "@/design/theme";
 import { Words } from "@/design/words";
 import { EyesWon, useEyesWon } from "@/duel/eyes-won";
@@ -16,14 +16,22 @@ import { nameOf } from "@/records/names";
 import { Rest } from "@/duel/rest";
 import { DuelScreen } from "@/duel/screen";
 import { plural } from "@choosy/shared/format";
+import { ready } from "@/widget/ready";
+import { pairText } from "@/widget/shown";
 
 export default function Duel() {
-  const id = Number(useLocalSearchParams<"/duel/[id]">().id);
-  return <DuelOf key={id} id={id} />;
+  const { id, pair } = useLocalSearchParams<"/duel/[id]", { pair?: string }>();
+  return <DuelOf key={`${id} ${pair}`} id={Number(id)} pair={pair} />;
 }
 
-function DuelOf({ id }: { id: number }) {
+/** `pair`: the duel that the widget showed, "12-31". */
+function DuelOf({ id, pair }: { id: number; pair: string | undefined }) {
   const [line] = useState(() => lineOf(rankingLine(id)));
+  // Before anything shows, or another duel would be there for an instant.
+  useLayoutEffect(() => {
+    const seen = pair && ready.of(id).find((ready) => pairText(ready) === pair);
+    if (seen) line.first({ ...seen, to: { playlist_id: id } });
+  }, [line, id, pair]);
   const { duel, isPaused, outcome, won } = useLine(line);
   const { data: playlist } = usePlaylist(id);
   const { data: rows } = useQuery(tracksQuery(id));

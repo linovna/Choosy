@@ -1,4 +1,4 @@
-import { DuelLine, type LineSource } from "@choosy/shared/duel-line";
+import { DuelLine, rankingLine, type LineSource } from "@choosy/shared/duel-line";
 import { session } from "@choosy/shared/api";
 import { duelTools } from "@/device/duel-tools";
 import { outbox } from "@/device/outbox";
@@ -15,5 +15,8 @@ export function lineOf(source: LineSource): DuelLine {
   lines.set(source.name, { line, at: Date.now() });
   return line;
 }
+
+/** The duels ready for a ranking that one played a moment ago. */
+export const readyFor = (playlistId: number) => lines.get(rankingLine(playlistId).name)?.line.waiting({ playlist_id: playlistId }) ?? [];
 
 session.subscribe(() => session.get() === null && lines.clear());

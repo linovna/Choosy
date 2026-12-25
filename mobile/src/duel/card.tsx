@@ -10,6 +10,7 @@ import { soft, TITLE_FONT } from "@/design/theme";
 import { Words } from "@/design/words";
 import { usePreviewStatus } from "@/device/player";
 import { useCoverImage } from "@/duel/covers";
+import { lettersOf } from "@/duel/letters";
 import { CardPicture, cornerOf } from "@/duel/picture";
 
 export type Side = 0 | 1;
@@ -226,11 +227,6 @@ interface TitleProps {
   grows: number;
   isLost: boolean;
 }
-
-/** In letters of an ordinary width. Generous: a word that does not fit is cut, one that has room to spare is not noticed. */
-const lengthOf = (word: string) => [...word].reduce((sum, letter) => sum + (/[MW]/.test(letter) ? 1.7 : /[mw]/.test(letter) ? 1.6 : /[ijl.,'’!]/.test(letter) ? 0.55 : /[frt]/.test(letter) ? 0.75 : letter === letter.toLowerCase() ? 1.05 : 1.35), 0);
-/** As large as its longest word allows. */
-const lettersOf = (title: string) => Math.min(46, 330 / Math.max(...title.split(/[ /]/).map(lengthOf)), title.length > 24 ? 30 : 44) / 355;
 
 function Title({ side, size, contender: { track }, hasArtist, isLow, isHeard, grows, isLost }: TitleProps) {
   const isStill = useReducedMotion();

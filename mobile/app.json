@@ -20,6 +20,7 @@
       "expo-audio",
       ["expo-sharing", { "ios": { "enabled": true, "activationRule": { "supportsText": true, "supportsWebUrlWithMaxCount": 1 } } }],
       ["expo-image-picker", { "photosPermission": "Choosy uses the photo you choose, as a cover or as your picture.", "cameraPermission": false, "microphonePermission": false }],
+      "./modules/home-widget/plugin",
       ["expo-splash-screen", { "backgroundColor": "#0f0d13", "image": "./assets/splash.png", "imageWidth": 160 }]
     ],
     "experiments": { "typedRoutes": true }

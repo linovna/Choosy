@@ -271,6 +271,13 @@ their page. Pulled down, they go. The map never shows only the void above or und
 **The stories.** The same images as [on the site](pages.md#stories), drawn by the phone. The button is where there is something to show: at the top right of a record in the hand, of the answers to a link, of an agreement just revealed, of the five favourites and of the map; in the sheet that invites, for a
 ranking. The image takes the screen, with one button under it that opens the menu of the phone; the link is copied along. A challenge after a record carries the picture of the record.
 
+**The widget.** On the home screen of the phone, small or medium: the next duel, on the same music as "Your next duel", its card as large as it can be. A touch opens that very duel, first in line, the app closed or open. The medium one adds the question, the music and how far the next record is. It never plays nor
+answers: a widget knows no swipe, and a touch by mistake would count. On the lock screen, a ring: how many duels are left before the next record.
+
+- It lives without the app: five duels take turns, a new one every three hours, and the app renews them when it opens, after duels and when one leaves it. A duel answered is not shown again.
+- With nothing to rank, the album of the week, which changes by itself on Monday for four weeks. Signed out, nothing of the account stays: the eyes, the question, and a way in.
+- Dark, as the app. When the phone gives a tint or glass to its widgets, the ground goes away and the covers keep their colours.
+
 **How it works.** The short version: what each answer does, where the ratings come from, how a duel is chosen, what a record takes, and a word on the rest, then a button to the site for the details. It opens from the settings and from the end of a ranking.
 
 **The mix.** It is the first of the rings at the top of Home, made of my own covers: always at the same place, one touch. Lower on the page, each kind of mix has its covers in a row, so that one sees that there are several. Both are there from two rankings on. The duels start at once, each from another album, named under the title. The title opens the other kinds of mix, the same as [on

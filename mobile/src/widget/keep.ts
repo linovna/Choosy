@@ -1,0 +1,108 @@
+import { api, session, type Pair } from "@choosy/shared/api";
+import { doses } from "@choosy/shared/doses";
+import { playlistsQuery, toRankQuery } from "@choosy/shared/queries";
+import { hashKey } from "@tanstack/react-query";
+import { requireOptionalNativeModule } from "expo";
+import { Image } from "expo-image";
+import { AppState } from "react-native";
+import { queries } from "@/device/queries";
+import { pictureAt } from "@/device/site";
+import { readyFor } from "@/duel/lines";
+import { ready } from "@/widget/ready";
+import { pairText, rankingFor, shownOf } from "@/widget/shown";
+
+/** `modules/home-widget`. Not in Expo Go, where there is no widget. */
+const widget = requireOptionalNativeModule<{ show: (text: string, covers: Record<string, string>) => Promise<void>; clear: () => Promise<void> }>("HomeWidget");
+
+/** Duels that take turns while the app is closed. */
+const DUELS = 5;
+/** What was just loaded settles, and the page that shows it goes first. In ms. */
+const CALM = 2500;
+
+const PLAYLISTS = hashKey(playlistsQuery.queryKey);
+
+/** Counts the sessions: what was begun for one is not shown in another. */
+let who = 0;
+let isAtWork = false;
+let isAsked = false;
+let last = "";
+
+/** Those that wait in the app come first, then those that the widget had, then new ones. */
+async function pairsOf(playlistId: number): Promise<Pair[]> {
+  const pairs = new Map<string, Pair>();
+  for (const pair of [...readyFor(playlistId), ...ready.of(playlistId)]) if (pairs.size < DUELS) pairs.set(pairText(pair), { track_a: pair.track_a, track_b: pair.track_b });
+  try {
+    while (pairs.size < DUELS) {
+      const pair = await api.nextMatchup(playlistId, [...pairs.keys()]);
+      if (pairs.has(pairText(pair))) break;
+      pairs.set(pairText(pair), { track_a: pair.track_a, track_b: pair.track_b });
+    }
+  } catch {
+    // Without the network, those there are.
+  }
+  return [...pairs.values()];
+}
+
+async function onPhone(url: string): Promise<string | null> {
+  try {
+    const address = pictureAt(url);
+    await Image.prefetch(address, "disk");
+    const path = await Image.getCachePathAsync(address);
+    return path && `file://${path}`;
+  } catch {
+    return null;
+  }
+}
+
+async function refresh() {
+  const playlists = queries.getQueryData(playlistsQuery.queryKey);
+  if (!widget || !playlists || session.get() === null) return;
+  const mine = who;
+  const ranking = rankingFor(playlists, queries.getQueryData(toRankQuery.queryKey)?.to_start ?? [], doses.isResting);
+  const pairs = ranking ? await pairsOf(ranking.playlist_id) : [];
+  // Nothing came: what the widget has is better than another subject.
+  if (mine !== who || (ranking && pairs.length === 0)) return;
+  if (ranking) ready.keep(ranking.playlist_id, pairs);
+  const { shown, covers } = shownOf(ranking, pairs, playlists);
+  const now = JSON.stringify({ ...shown, at: 0 });
+  if (now === last) return;
+  const files = await Promise.all([...covers].map(async ([name, url]) => [name, await onPhone(url)] as const));
+  if (mine !== who) return;
+  const found = files.filter((file): file is [string, string] => file[1] !== null);
+  await widget.show(JSON.stringify(shown), Object.fromEntries(found));
+  // A cover that did not come is asked again the next time.
+  last = found.length === files.length ? now : "";
+}
+
+/** One at a time. Asked meanwhile, it is done again. */
+async function keep() {
+  if (isAtWork) return void (isAsked = true);
+  isAtWork = true;
+  do {
+    isAsked = false;
+    await refresh().catch(() => undefined);
+  } while (isAsked);
+  isAtWork = false;
+}
+
+if (widget) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // My music came from the server: at the opening, after duels, after an import. Not at each answer, which only changes its figures.
+  queries.getQueryCache().subscribe((event) => {
+    if (event.type !== "updated" || event.action.type !== "success" || event.action.manual || event.query.queryHash !== PLAYLISTS) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => void keep(), CALM);
+  });
+  AppState.addEventListener("change", (state) => {
+    if (state !== "background") return;
+    clearTimeout(timer);
+    void keep();
+  });
+  session.subscribe(() => {
+    who++;
+    last = "";
+    clearTimeout(timer);
+    ready.clear();
+    void widget.clear().catch(() => undefined);
+  });
+}
