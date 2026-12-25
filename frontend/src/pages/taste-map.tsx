@@ -11,11 +11,12 @@ import { TasteMapView } from "@/components/taste-map";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { FullScreen } from "@/components/ui/full-screen";
 import type { FriendOnMap, TasteMap, TastePlace } from "@choosy/shared/api";
-import { exact, percent } from "@choosy/shared/format";
+import { exact } from "@choosy/shared/format";
 import { profilePath } from "@/lib/profile-path";
 import { tasteMapQuery, useMe } from "@choosy/shared/queries";
+import { rarityVerdict } from "@choosy/shared/rarity";
 import { tasteStory } from "@/lib/story";
-import { alongLine, rarityVerdict, spread } from "@/lib/taste-map";
+import { alongLine, spread } from "@/lib/taste-map";
 import { useFullScreen } from "@/lib/use-full-screen";
 import { useWideScreen } from "@/lib/wide-screen";
 
@@ -41,7 +42,7 @@ export function TasteMapPage() {
     ? () => (
         <>
           <p className="font-display text-2xl font-extrabold">{rarityVerdict(me.rarity)}</p>
-          <p className="mt-1 text-sm text-muted-foreground">{comparedTo(me.rarity)} of {exact(data.nb_people)} people</p>
+          <p className="mt-1 text-sm text-muted-foreground">Among {exact(data.nb_people)} people</p>
         </>
       )
     : undefined;
@@ -74,7 +75,7 @@ export function TasteMapPage() {
           open={making}
           onOpenChange={setMaking}
           url={window.location.origin}
-          stories={[tasteStory({ me: account, rarity: me.rarity, sentence: `${comparedTo(me.rarity)} of people` })]}
+          stories={[tasteStory({ me: account, rarity: me.rarity })]}
         />
       )}
       <FullScreen open={full.isOpen} onClose={full.close} title="Taste map">
@@ -106,10 +107,9 @@ function Rarity({ me, map, onFriend }: RarityProps) {
   return (
     <section aria-label="How rare my taste is" className="flex flex-col gap-x-12 gap-y-5 sm:flex-row sm:justify-between">
       <div className="shrink-0">
-        <h2 className="text-2xl sm:text-3xl">{rarityVerdict(me.rarity)}</h2>
+        <h2 className="max-w-md text-2xl text-balance sm:text-3xl">{rarityVerdict(me.rarity)}</h2>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
-          {!me.is_sure && "An early guess. "}
-          {comparedTo(me.rarity)} of {exact(map.nb_people)} people.
+          {me.is_sure ? "Among" : "An early guess, among"} {exact(map.nb_people)} people.
         </p>
       </div>
       {/* Side by side, the line is level with the title, and the words of its ends with the sentence. */}
@@ -171,12 +171,6 @@ function Me({ left }: { left: string }) {
       </span>
     )
   );
-}
-
-/** Never "than 0%" nor "than 100%", at either end. */
-function comparedTo(rarity: number): string {
-  const others = rarity >= 0.5 ? rarity : 1 - rarity;
-  return `${rarity >= 0.5 ? "Rarer" : "More common"} than ${percent(Math.min(0.99, others))}`;
 }
 
 function NotPlaced() {

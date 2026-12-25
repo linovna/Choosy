@@ -417,7 +417,7 @@ and a press anywhere opens their profile. On a smaller one, it leads to the prof
     or "Loves the same kind of music" without enough music in common; the requests without an answer, taken back on
     the profile. A card leads to the profile.
 - "Taste map": is my taste [niche or mainstream](ranking/vectors.md#niche-or-mainstream), and who is around me?
-  - In words, with the part of the people whose taste is more common, and on a line from mainstream to niche, where the pictures of my friends are around mine.
+  - In words, plain and [never a reproach](../shared/src/rarity.ts), without any figure, and on a line from mainstream to niche, where the pictures of my friends are around mine.
     It is written over the top of the map, which fades under it. Both ends of the line are stretched, where a small difference counts more. A friend pressed on the line shows on the map.
   - Then [everyone as a dot](social-rules.md#the-map-of-tastes). My picture stands out, my friends have theirs, and artists name the parts of the map.
     A name that would cover another, or a face, is left out: coming closer makes room for more.

@@ -7,7 +7,8 @@ import { verdict } from "@choosy/shared/compatibility";
 import { percent } from "@choosy/shared/format";
 import { SHINE, restPose } from "@/lib/mascot";
 import { designOf, PALETTES, pathsOf, SIDE } from "@/lib/pixel-avatar";
-import { rarityVerdict, alongLine } from "@/lib/taste-map";
+import { alongLine } from "@/lib/taste-map";
+import { rarityInMyWords } from "@choosy/shared/rarity";
 import { skinOf, trophyUrl } from "@/lib/trophies";
 import { dice } from "@/lib/eyes/draw";
 import { INK, LILAC, PLUM, PURPLE, RAMPS, TURN } from "@/lib/trophies/draw";
@@ -141,17 +142,17 @@ export function favouritesStory(data: { tracks: (Song & Pick<Track, "artist">)[]
 }
 
 /** Where my taste stands between mainstream and niche. */
-export function tasteStory(data: { me: Someone; rarity: number; sentence: string }): Story {
-  const { me, rarity, sentence } = data;
+export function tasteStory(data: { me: Someone; rarity: number }): Story {
+  const { me, rarity } = data;
   return story(
     "taste",
     "Your taste",
-    `${rarityVerdict(rarity)}. ${sentence}`,
+    rarityInMyWords(rarity),
     data,
     async (sheet) => {
       await sheet.background(null);
       sheet.text("My taste in music", { y: 560, size: 52, font: PLAIN, colour: GREY });
-      sheet.text(rarityVerdict(rarity), { y: 720, size: 150, lines: 3, colour: WHITE });
+      sheet.text(rarityInMyWords(rarity), { y: 720, size: 150, lines: 3, colour: WHITE });
       const y = Math.max(sheet.last + 330, 1130);
       const [left, right] = [SIDES + 70, WIDTH - SIDES - 70];
       const x = left + (right - left) * alongLine(rarity);
@@ -159,7 +160,6 @@ export function tasteStory(data: { me: Someone; rarity: number; sentence: string
       await sheet.avatar(me, x, y, 200);
       sheet.text("Mainstream", { x: SIDES, y: y + 200, size: 42, font: PLAIN, colour: GREY, align: "left" });
       sheet.text("Niche", { x: WIDTH - SIDES, y: y + 200, size: 42, font: PLAIN, colour: GREY, align: "right" });
-      sheet.text(sentence, { y: y + 340, size: 62, lines: 2, colour: LILAC });
     },
     "What about you?",
   );

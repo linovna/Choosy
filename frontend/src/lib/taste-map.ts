@@ -54,15 +54,6 @@ export function readable<T extends Spot & { name: string }>(names: T[], faces: S
   });
 }
 
-/** In words, from the part of the people whose taste is more common. */
-export function rarityVerdict(rarity: number): string {
-  if (rarity >= 0.8) return "A niche taste";
-  if (rarity >= 0.6) return "Off the beaten track";
-  if (rarity >= 0.4) return "Between niche and mainstream";
-  if (rarity >= 0.2) return "Rather mainstream";
-  return "A mainstream taste";
-}
-
 /**
  * From a rarity to its place on the line from mainstream to niche, 0 to 1. Most people are around the middle, and few at the
  * ends, as on a bell curve: there, a small difference of rarity is a large one of taste. (An approximation of its quantiles.)
