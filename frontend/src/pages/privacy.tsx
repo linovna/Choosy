@@ -20,7 +20,7 @@ export function PrivacyPage() {
             <li>Your name, your picture without the place where it was taken, and the networks you choose to give.</li>
             <li>Your albums and playlists, each of your duels, and your friends.</li>
             <li>The days when you came. If you link your Deezer profile, its number.</li>
-            <li>If you allow notifications, the address that Apple gives to your phone for them.</li>
+            <li>If you allow notifications, the address that Apple gives to your phone for them, its time difference, so that nothing rings at night, and for two months what you were told, so that nothing is told twice.</li>
           </List>
           <p>
             To know who Choosy is for, we also count how many people come each day from each country, and with which phone or computer. These are only totals, erased after a year: nothing says that you are

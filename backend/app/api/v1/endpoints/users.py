@@ -86,7 +86,7 @@ def remember_device(
     payload: DeviceRequest, db: Session = Depends(get_db), current_user: AppUser = Depends(get_registered_user)
 ) -> None:
     """This phone agrees to be told what others did. Sent at each opening: Apple changes its address now and then."""
-    PushService().remember(db, user_id=current_user.user_id, token=payload.token, is_test=payload.is_test)
+    PushService().remember(db, user_id=current_user.user_id, **payload.model_dump())
 
 
 @router.delete("/me/devices/{token}", status_code=status.HTTP_204_NO_CONTENT)

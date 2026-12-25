@@ -9,13 +9,13 @@ from conftest import code_of, sign_up
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from sqlalchemy import select
-from test_api import API
-from test_invites import TRACKS, call_me, comparison, open_as_guest, ranked, token  # noqa: F401
-from test_profiles import rate
-from test_social import ask
+from test_api import API, import_playlist, play
+from test_invites import ALBUM, TRACKS, call_me, comparison, open_as_guest, ranked, token  # noqa: F401
+from test_profiles import hide, rate
+from test_social import ask, my_id
 
 from app.core.config import get_settings
-from app.models import Device
+from app.models import Device, Playlist, PlaylistTrack
 from app.services import push_service
 
 PHONE, OTHER = "a" * 64, "b" * 64
@@ -139,3 +139,67 @@ def test_a_guest_or_a_strange_address_is_refused(client, auth, token):  # noqa: 
     guest, _ = open_as_guest(client, token)
     assert remember(client, guest) == 403
     assert remember(client, auth, "../../etc") == 422
+
+
+def test_more_requests_change_the_notice_without_a_sound(client, auth, apple):
+    remember(client, auth)
+    for name in ("max", "zoe", "tom"):
+        ask(client, sign_up(client, name), "lea")
+    assert apple.said == [
+        "max wants to be your friend",
+        "zoe and 1 other want to be your friends",
+        "tom and 2 others want to be your friends",
+    ]
+    assert {request.headers["apns-collapse-id"] for request in apple.heard} == {"friends"}
+    assert ["sound" in json.loads(request.content)["aps"] for request in apple.heard] == [True, False, False]
+
+
+def test_nothing_rings_at_night(client, auth, apple, monkeypatch):
+    monkeypatch.setattr(push_service, "is_night", lambda _now, offset: offset == 60)
+    remember(client, auth, utc_offset=60)
+    remember(client, auth, OTHER, utc_offset=0)
+    ask(client, sign_up(client, "max"), "lea")
+    ways = {r.url.path.rsplit("/", 1)[1]: json.loads(r.content)["aps"] for r in apple.heard}
+    assert ways[PHONE]["interruption-level"] == "passive" and "sound" not in ways[PHONE]
+    assert ways[OTHER]["sound"] == "default"
+
+
+@pytest.fixture
+def friend(client, auth, ranked, session_factory):  # noqa: F811
+    """Max, a friend of Lea, one duel away from finishing the album that Lea ranks."""
+    headers = sign_up(client, "max")
+    ask(client, auth, "max")
+    ask(client, headers, "lea")
+    album = import_playlist(client, headers, ref=ALBUM).json()["playlist"]["playlist_id"]
+    with session_factory() as db:
+        for row in db.scalars(select(PlaylistTrack).where(PlaylistTrack.playlist_id == album)):
+            row.matches_played = row.draws = 5
+        db.get(Playlist, album).nb_rounds = 4
+        db.commit()
+    return headers, album
+
+
+def test_a_friend_who_finished_the_same_album_is_told_once(client, auth, friend, ranked, apple):  # noqa: F811
+    remember(client, auth)
+    max_, album = friend
+    play(client, max_, album)
+    [said] = apple.said
+    assert said.startswith("max ranked Discovery too ")
+    assert json.loads(apple.heard[0].content)["body"]["path"] == f"/playlists/{ranked}?with={my_id(client, max_)}"
+    play(client, max_, album)
+    assert len(apple.heard) == 1
+
+
+def test_a_hidden_ranking_is_not_told(client, auth, friend, apple):
+    remember(client, auth)
+    hide(client, *friend)
+    play(client, *friend)
+    assert apple.heard == []
+
+
+def test_who_answered_a_link_is_not_told_twice(client, auth, friend, token, apple):  # noqa: F811
+    remember(client, auth)
+    max_, album = friend
+    client.post(f"{API}/invites/{token}/start", headers=max_)
+    play(client, max_, album)
+    assert apple.heard == []

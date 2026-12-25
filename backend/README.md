@@ -19,6 +19,7 @@ erDiagram
     app_user ||--o{ report : "sends, receives"
     app_user ||--o{ device : "is told on"
     app_user ||--o{ apple_account : "opens with"
+    app_user ||--o{ told_notice : "was told"
     app_user ||--o{ invite : sends
     album |o--o{ playlist : "is ranked in"
     album |o--o{ track : contains
@@ -115,6 +116,7 @@ erDiagram
         text token PK
         int user_id FK
         boolean is_test
+        smallint utc_offset "null for an app that does not say it"
         timestamptz created_at
     }
     apple_account {
@@ -122,6 +124,12 @@ erDiagram
         int user_id FK
         text refresh_token "nullable"
         timestamptz created_at
+    }
+    told_notice {
+        int user_id PK, FK
+        text key PK "the news"
+        text thread "the notice that shows it"
+        timestamptz told_at
     }
     album_ranking {
         bigint album_id PK, FK

@@ -8,7 +8,9 @@ from sqlalchemy import ColumnElement, and_, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased, contains_eager
 
+from app.core.ranking import PODIUM_FROM
 from app.models.app_user import AppUser
+from app.models.device import Device
 from app.models.invite import Invite
 from app.models.invite_answer import InviteAnswer
 from app.models.invite_ask import InviteAsk
@@ -19,7 +21,7 @@ from app.services.access import opened_by_link, ranked_by_friends
 from app.services.friend_service import FriendService, friends_of
 from app.services.invite_service import InviteService, Side
 from app.services.playlist_service import PlaylistService
-from app.services.push_service import Tell, asked_to_rank, tell_nobody
+from app.services.push_service import Tell, asked_to_rank, ranked_too, tell_nobody
 
 # Asks without an answer that one person may have around, and those for the same friend.
 MOST_OPEN = 20
@@ -118,6 +120,43 @@ class AskService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nobody asked you this")
         ask.put_away_at = ask.put_away_at or datetime.now(UTC)
         db.commit()
+
+    def tell_who_ranks_it_too(self, db: Session, *, user: AppUser, playlist_id: int, tell: Tell) -> None:
+        """Once someone finished an album, for their friends who rank it. Those they answered already know."""
+        mine = db.get(Playlist, playlist_id)
+        if mine is None or mine.user_id != user.user_id or mine.album_id is None:
+            return
+        answered = (
+            select(InviteAnswer.token)
+            .join(Invite, Invite.token == InviteAnswer.token)
+            .where(InviteAnswer.user_id == user.user_id, Invite.playlist_id == Playlist.playlist_id)
+            .exists()
+        )
+        theirs = db.scalars(
+            select(Playlist)
+            .join(Playlist.user)
+            .where(
+                Playlist.user_id.in_(friends_of(user.user_id)),
+                Playlist.album_id == mine.album_id,
+                Playlist.placement_progress >= PODIUM_FROM,
+                ~Playlist.members.any(),
+                AppUser.is_active,
+                AppUser.user_id.in_(select(Device.user_id)),
+                ~answered,
+            )
+            .options(contains_eager(Playlist.user))
+        ).all()
+        for other in theirs:
+            may_know = select(Playlist.playlist_id).where(
+                Playlist.playlist_id == playlist_id, ranked_by_friends(other.user)
+            )
+            if db.scalar(may_know):
+                tell(
+                    other.user_id,
+                    ranked_too(
+                        user.username, title=mine.title, by=user.user_id, theirs=playlist_id, mine=other.playlist_id
+                    ),
+                )
 
     @staticmethod
     def _check_room(db: Session, *, user_id: int, friend: AppUser) -> None:

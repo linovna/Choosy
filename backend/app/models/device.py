@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Text, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, SmallInteger, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -19,6 +19,8 @@ class Device(Base):
     )
     # An app built to be tried, which Apple serves from another address than those of the store.
     is_test: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    # Minutes its clock is ahead of UTC, for what must not ring at night. Null: an app that does not say it.
+    utc_offset: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.current_timestamp()
     )

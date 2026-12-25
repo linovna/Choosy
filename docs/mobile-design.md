@@ -300,7 +300,7 @@ account is only offered when there is something to keep: on the first record, on
 
 **Creating an account.** First the button of Apple, drawn by the phone, here and where one signs in: then only the name is missing, already filled with the one that Apple gives. Under it, the email, the password, then the name, one at a time. The account exists once the password is given, so that closing the last question loses nothing. Signing in from a guest's phone says in one sentence that what the guest ranked [comes along](social-rules.md#guests).
 
-**The settings.** Name and email, password, who sees my page, the networks, the people blocked, signing out, and deleting the account, which asks for the password, or for Apple when there is [none](social-rules.md#signing-in-with-apple). [Show the numbers](#what-changes-the-most) is there too, for guests as well. The margin of the ratings is a setting of the site only.
+**The settings.** Name and email, password, who sees my page, the networks, the [notifications](social-rules.md#what-a-phone-is-told) in two switches ("My friends", "My music"; a guest only has the second), the people blocked, signing out, and deleting the account, which asks for the password, or for Apple when there is [none](social-rules.md#signing-in-with-apple). [Show the numbers](#what-changes-the-most) is there too, for guests as well. The margin of the ratings is a setting of the site only.
 
 ## What stays on the site
 

@@ -30,6 +30,9 @@ export function screenAt(address: string): string {
   // Someone who answered: straight to what we have in common.
   const [, token, person] = /^\/i\/([\w-]+)\/everyone\?person=(\d+)$/.exec(path) ?? [];
   if (token) return `/reveal/${token}?person=${person}`;
+  // My ranking, next to that of a friend.
+  const [, ranking, friend] = /^\/playlists\/(\d+)\?with=(\d+)$/.exec(path) ?? [];
+  if (ranking) return `/ranking/${ranking}?with=${friend}`;
   for (const [form, screen] of SCREENS) {
     const found = form.exec(bare);
     if (found) return screen(found[1] ?? "");

@@ -11,7 +11,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import case, func, literal_column, or_, select
 from sqlalchemy.orm import Session, joinedload
 
-from app.core.ranking import PERIOD, SESSION_GAP, SKIP_REST
+from app.core.ranking import PERIOD, RECORDS, SESSION_GAP, SKIP_REST
 from app.models.comparison import Comparison
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
@@ -63,6 +63,8 @@ class SavedDuel:
     comparison: Comparison
     # None for a skipped duel.
     move: Move | None
+    # It gave the ranking its first record.
+    is_finished: bool = False
 
 
 @dataclass(frozen=True)
@@ -286,6 +288,7 @@ class MatchupService:
         voices = self._voices(db, playlist_id)
         mine = self._voice_of(db, voices, user_id=user_id, playlist_id=playlist_id)
 
+        rounds = playlist.nb_rounds
         before = after = [pts[track_id].elo_rating for track_id in pair]
         move = None
         if result != SKIPPED:
@@ -320,8 +323,9 @@ class MatchupService:
         db.flush()
         # Out of the session, it keeps its values after the commit instead of being read again.
         db.expunge(comparison)
+        is_finished = rounds < RECORDS["gold"] <= playlist.nb_rounds
         db.commit()
-        return SavedDuel(comparison, move)
+        return SavedDuel(comparison, move, is_finished)
 
     @staticmethod
     def _standing(pts: dict[int, PlaylistTrack], seen: dict[int, float] | None = None) -> Standing:

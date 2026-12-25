@@ -8,3 +8,6 @@ class DeviceRequest(BaseModel):
         description="The address that Apple gave to the app on this phone"
     )
     is_test: bool = Field(default=False, description="An app built to be tried, not one of the store")
+    utc_offset: int | None = Field(
+        default=None, ge=-14 * 60, le=14 * 60, description="Minutes the clock of the phone is ahead of UTC"
+    )

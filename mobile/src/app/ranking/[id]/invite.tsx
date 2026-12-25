@@ -137,7 +137,7 @@ function ToInvite({ id, me }: { id: number; me: Person }) {
           <Button title="Send the link" isBusy={!link} onPress={() => link && void sendInvite(link.token, playlist).then(setSent)} />
         )}
       </View>
-      {(isSent || hasAsked) && permission === "unasked" && <Deed icon="bell" title="Tell me when they answer" onPress={() => void askNotices()} />}
+      {(isSent || hasAsked) && permission === "unasked" && <Deed icon="bell" title="Tell me when they answer" onPress={() => void askNotices().then((agreed) => agreed && say("You will know at once. The rest is in the settings"))} />}
       {(link?.answers.length ?? 0) > 0 && (
         <Deed icon="people" title={`${plural(link!.answers.length, "person", "people")} answered`} onPress={() => { router.back(); router.push({ pathname: "/answers/[token]", params: { token: link!.token } }); }} />
       )}

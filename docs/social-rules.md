@@ -119,9 +119,31 @@ it. In a playlist, a friend is [added](#sharing-a-playlist) instead.
 
 ## What a phone is told
 
-Only what a person did, never what the app would like: someone asks to be friends, asks to rank an album, or answers. The notice names them, and does not give away how much
-you agree. It needs the agreement asked by the phone, which the app only asks for once a link was sent or a friend asked, or from the settings. Nobody is told of
-an answer given on a phone where they signed out, nor after a new password, until the app opens there again.
+A notice is worth something only if it is rare. It says one thing that is true, new and about this person, and opens exactly that. No streak, no reproach, no
+false hurry, no number on the icon, and nothing that the app would like rather than the person.
+
+**My friends**, told by the server at once:
+
+- Someone asks to be friends, [asks to rank an album](#asking-a-friend), or answers a link. The notice names them, and does not give away how much you agree.
+- A friend wins the first record of an album that one ranks too, and whose ranking one may see: "Paul ranked AM too. Do you agree?". It waits for nothing, so it
+  is told alone, never within a day of another notice, once every three days at most, and no longer after three without opening the app.
+
+**My music**, planned by the phone itself when the app is left, cancelled when it is opened:
+
+- A final to play, a record ten duels away at most, or the album of the week when a friend ranked it or its artist is one of mine. Without anything of the kind, nothing.
+- After three days without opening the app, then seven, then twenty, then silence until the next time. Each one says something else.
+- One that leads to nothing makes the next ones start further apart; after five in a row there are none, until one is touched or the switch is turned on again.
+- At the time of day when one usually opens the app, between 9:00 and 20:30.
+
+**For all of them:**
+
+- The same news is told once. More of the same within a day changes the notice already there, without a sound: "Max and 2 others want to be your friends".
+- Friends make a phone ring three times a day at most. The rest waits in the app. From 22:00 to 9:00, on the clock of the phone, what friends do arrives without a sound.
+- Each kind has its switch in the settings. The phone asks for its agreement only once a link was sent or a friend asked, or from the settings.
+- Nobody is told of what others did on a phone where they signed out, nor after a new password, until the app opens there again.
+
+The numbers are in `backend/app/core/notices.py` and `mobile/src/notices/plan.ts`. Three a day is what one person can read as news; the gaps grow because someone who did not
+come back after one notice rarely does after a second one alike.
 
 ## Stories
 

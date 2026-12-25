@@ -1,21 +1,25 @@
-"""What people are told on their phones: only what a person did. The rules are in docs/social-rules.md."""
+"""What people are told on their phones of what others did. What to tell and when: `core/notices.py`."""
 
 import json
 import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
 import httpx
 import jwt
 from fastapi import BackgroundTasks, Depends
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.notices import RANKED, REMEMBERED, Told, Way, is_night, way_to_tell
 from app.db.session import get_db
+from app.models.activity import Activity
 from app.models.app_user import AppUser
 from app.models.device import Device
+from app.models.told_notice import ToldNotice
 
 logger = logging.getLogger(__name__)
 
@@ -36,8 +40,10 @@ class Notice:
     text: str
     # On the site: the app opens the screen that shows the same thing, whatever its version.
     path: str
-    # Two notices with the same key are the same news: the second replaces the first.
+    # The news, told once.
     key: str
+    # Two notices of the same thread are one on the phone: the second takes the place of the first, and says it all.
+    thread: str
 
 
 Tell = Callable[[int, Notice], None]
@@ -47,27 +53,56 @@ def tell_nobody(_user_id: int, _notice: Notice) -> None:
     pass
 
 
-def asked(name: str, *, by: int) -> Notice:
-    return Notice(title=name, text="wants to be your friend", path="/friends", key=f"friend-{by}")
+def _with_others(name: str, nb: int) -> str:
+    """``nb``: how many people, this one included."""
+    return name if nb < 2 else f"{name} and 1 other" if nb == 2 else f"{name} and {nb - 1} others"
+
+
+def asked(name: str, *, by: int, nb: int) -> Notice:
+    """``nb``: how many requests wait, this one included."""
+    return Notice(
+        title=_with_others(name, nb),
+        text="wants to be your friend" if nb < 2 else "want to be your friends",
+        path="/friends",
+        key=f"friend-{by}",
+        thread="friends",
+    )
 
 
 def asked_to_rank(name: str, *, title: str, token: str, by: int, nb: int) -> Notice:
-    """``nb``: how many albums they wait for, this one included: the second notice takes the place of the first."""
+    """``nb``: how many albums they wait for, this one included."""
     return Notice(
         title=name,
         text=f"asks you to rank {title}" if nb < 2 else f"asks you to rank {nb} albums",
         path=f"/i/{token}" if nb < 2 else "/friends",
-        key=f"asks-{by}",
+        key=f"ask-{token}",
+        thread=f"asks-{by}",
     )
 
 
-def answered(name: str, *, title: str, token: str, by: int) -> Notice:
-    """Without the figure: the app keeps it for the moment it is revealed."""
+def answered(name: str, *, title: str, token: str, by: int, nb: int) -> Notice:
+    """Without the figure: the app keeps it for the moment it is revealed. ``nb``: how many answers are still to see."""
     return Notice(
-        title=f"{name} answered",
+        title=f"{_with_others(name, nb)} answered",
         text=f"See how much you agree on {title}",
-        path=f"/i/{token}/everyone?person={by}",
+        path=f"/i/{token}/everyone" + (f"?person={by}" if nb < 2 else ""),
         key=f"answer-{token}-{by}",
+        thread=f"answers-{token}",
+    )
+
+
+# One of them for each ranking.
+_CURIOUS = ("Do you agree?", "How close are you?", "Same favourite as yours?")
+
+
+def ranked_too(name: str, *, title: str, by: int, theirs: int, mine: int) -> Notice:
+    """A friend finished an album that this person ranks. ``theirs`` and ``mine``: the two rankings."""
+    return Notice(
+        title=f"{name} ranked {title} too",
+        text=_CURIOUS[theirs % len(_CURIOUS)],
+        path=f"/playlists/{mine}?with={by}",
+        key=f"ranked-{theirs}",
+        thread=RANKED,
     )
 
 
@@ -77,12 +112,12 @@ def get_tell(background: BackgroundTasks, db: Session = Depends(get_db)) -> Tell
 
 
 class PushService:
-    def remember(self, db: Session, *, user_id: int, token: str, is_test: bool) -> None:
+    def remember(self, db: Session, *, user_id: int, token: str, is_test: bool, utc_offset: int | None = None) -> None:
         device = db.get(Device, token)
-        if device and (device.user_id, device.is_test) == (user_id, is_test):
+        if device and (device.user_id, device.is_test, device.utc_offset) == (user_id, is_test, utc_offset):
             return
-        # Someone else signed in on this phone.
-        db.merge(Device(token=token, user_id=user_id, is_test=is_test))
+        # New, on another clock, or someone else signed in there.
+        db.merge(Device(token=token, user_id=user_id, is_test=is_test, utc_offset=utc_offset))
         db.flush()
         newest = select(Device.token).where(Device.user_id == user_id).order_by(Device.created_at.desc(), Device.token)
         db.execute(delete(Device).where(Device.user_id == user_id, Device.token.not_in(newest.limit(MOST_DEVICES))))
@@ -98,7 +133,15 @@ class PushService:
             return
         try:
             devices = db.scalars(select(Device).join(AppUser).where(Device.user_id == user_id, AppUser.is_active)).all()
-            gone = [device.token for device in devices if not self._reaches(device, notice)]
+            now = datetime.now(UTC)
+            way = self._way(db, user_id=user_id, notice=notice, now=now) if devices else None
+            if not way:
+                return
+            gone = [
+                device.token
+                for device in devices
+                if not self._reaches(device, notice, "quietly" if is_night(now, device.utc_offset) else way)
+            ]
             if gone:
                 db.execute(delete(Device).where(Device.token.in_(gone)))
                 db.commit()
@@ -106,7 +149,22 @@ class PushService:
             logger.exception("Could not tell someone what happened")
 
     @staticmethod
-    def _reaches(device: Device, notice: Notice) -> bool:
+    def _way(db: Session, *, user_id: int, notice: Notice, now: datetime) -> Way | None:
+        """Remembers it when it is to be told."""
+        db.execute(delete(ToldNotice).where(ToldNotice.user_id == user_id, ToldNotice.told_at < now - REMEMBERED))
+        told = [
+            Told(row.key, row.thread, row.told_at if row.told_at.tzinfo else row.told_at.replace(tzinfo=UTC))
+            for row in db.scalars(select(ToldNotice).where(ToldNotice.user_id == user_id))
+        ]
+        last_came = db.scalar(select(func.max(Activity.day)).where(Activity.user_id == user_id))
+        way = way_to_tell(notice.key, notice.thread, told, now=now, last_came=last_came)
+        if way:
+            db.add(ToldNotice(user_id=user_id, key=notice.key, thread=notice.thread, told_at=now))
+        db.commit()
+        return way
+
+    @staticmethod
+    def _reaches(device: Device, notice: Notice, way: Way) -> bool:
         """False once the app is no longer on this phone, or may no longer say anything there."""
         host = "api.sandbox.push.apple.com" if device.is_test else "api.push.apple.com"
         try:
@@ -117,11 +175,14 @@ class PushService:
                     "apns-topic": get_settings().apple_app,
                     "apns-push-type": "alert",
                     "apns-expiration": str(int(time.time()) + KEPT),
-                    "apns-collapse-id": notice.key[:64],
+                    "apns-collapse-id": notice.thread[:64],
                 },
                 content=json.dumps(
                     {
-                        "aps": {"alert": {"title": notice.title, "body": notice.text}, "sound": "default"},
+                        "aps": {
+                            "alert": {"title": notice.title, "body": notice.text},
+                            **({"sound": "default"} if way == "aloud" else {"interruption-level": "passive"}),
+                        },
                         # Where the library of the app looks for what comes with a notice.
                         "body": {"path": notice.path},
                     }

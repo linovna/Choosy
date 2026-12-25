@@ -37,6 +37,11 @@ jest.mock("expo-notifications", () => ({
   useLastNotificationResponse: jest.fn(),
   clearLastNotificationResponse: jest.fn(),
   addNotificationReceivedListener: () => ({ remove: jest.fn() }),
+  SchedulableTriggerInputTypes: { CALENDAR: "calendar" },
+  scheduleNotificationAsync: jest.fn(async () => "id"),
+  cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
+  getPresentedNotificationsAsync: jest.fn(async () => []),
+  dismissNotificationAsync: jest.fn(async () => undefined),
 }));
 // A phone without Apple, unless a test says otherwise.
 jest.mock("expo-apple-authentication", () => ({

@@ -17,10 +17,12 @@ from app.schemas.matchups import (
     WaitingInMix,
 )
 from app.schemas.tracks import TrackPublic
+from app.services.ask_service import AskService
 from app.services.deezer_service import DeezerService
 from app.services.matchup_service import MatchupService, NextDuel
 from app.services.mix_service import MixKind
 from app.services.preview_service import DEEZER_TIMEOUT_SECONDS
+from app.services.push_service import Tell, get_tell
 
 router = APIRouter()
 
@@ -87,6 +89,7 @@ def submit_matchup_result(
     payload: SubmitMatchupResultRequest,
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
+    tell: Tell = Depends(get_tell),
 ) -> SubmitMatchupResultResponse:
     """Saves the answer, then gives the next duel in the same trip."""
     # Read once: the commit would have the user loaded again.
@@ -103,6 +106,8 @@ def submit_matchup_result(
         replaces=payload.replaces,
         key=payload.key,
     )
+    if saved.is_finished:
+        AskService().tell_who_ranks_it_too(db, user=current_user, playlist_id=playlist_id, tell=tell)
     after = service.after_answer(db, user_id=user_id, playlist_id=playlist_id, move=saved.move, waiting=payload.waiting)
     comparison = saved.comparison
     return SubmitMatchupResultResponse(

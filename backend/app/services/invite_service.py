@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from itertools import combinations
 
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, contains_eager
 
@@ -232,10 +232,11 @@ class InviteService:
         if answer and not answer.answered_at:
             answer.answered_at = datetime.now(UTC)
             db.commit()
-            tell(
-                invite.user_id,
-                answered(_named(answer).username, title=invite.playlist.title, token=token, by=user.user_id),
+            unseen = select(func.count()).where(
+                InviteAnswer.token == token, InviteAnswer.answered_at.is_not(None), InviteAnswer.seen_at.is_(None)
             )
+            name, title = _named(answer).username, invite.playlist.title
+            tell(invite.user_id, answered(name, title=title, token=token, by=user.user_id, nb=db.scalar(unseen)))
         if is_sender:
             self._see(db, [a for a in self._answers(db, invite, viewer=user) if a.user_id == other_id])
         source = (theirs.kind, theirs.deezer_id)

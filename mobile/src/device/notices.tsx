@@ -6,8 +6,8 @@ import * as Notifications from "expo-notifications";
 import { useRouter, type Href } from "expo-router";
 import { useEffect } from "react";
 import { Linking } from "react-native";
-import { say } from "@/design/message";
 import { screenAt } from "@/device/addresses";
+import { forgetOwnNotices, noticeSwitches, noticeTouched, useNoticeSwitches, useOwnNotices } from "@/device/own-notices";
 import { queries } from "@/device/queries";
 
 // The app is open: the notice shows all the same, over the screen.
@@ -34,30 +34,41 @@ let mine: string | undefined;
 async function register() {
   try {
     const { data } = await Notifications.getDevicePushTokenAsync();
-    if (typeof data !== "string" || session.get() === null) return;
+    const is_test = (await Application.getIosPushNotificationServiceEnvironmentAsync()) === "development";
+    if (typeof data !== "string" || session.get() === null || !noticeSwitches.get().friends) return;
     mine = data;
-    await api.rememberDevice(data, (await Application.getIosPushNotificationServiceEnvironmentAsync()) === "development");
+    await api.rememberDevice({ token: data, is_test, utc_offset: -new Date().getTimezoneOffset() });
   } catch {
     // Sent again at the next opening.
   }
 }
 
-/** Before signing out: the next one here is not told what is for someone else. */
-export function silence() {
+/** The server no longer tells anything here. */
+function unregister() {
   if (mine) void api.forgetDevice(mine).catch(() => undefined);
   mine = undefined;
+}
+
+/** Before signing out: the next one here is not told what is for someone else. */
+export function silence() {
+  unregister();
+  forgetOwnNotices();
 }
 
 export function useNotices() {
   const { data: permission } = useQuery(permissionQuery);
   return {
     permission,
-    /** Asks, or opens the settings of the phone once the answer can only change there. */
-    ask: async () => {
-      if (permission !== "unasked") return void Linking.openSettings();
-      const { granted } = await Notifications.requestPermissionsAsync();
+    /** Asks, or opens the settings of the phone once the answer can only change there. True: it was just agreed. */
+    ask: async (): Promise<boolean> => {
+      if (permission !== "unasked") {
+        void Linking.openSettings();
+        return false;
+      }
+      // No number on the icon: it would be a debt, and nothing here is.
+      const { granted } = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false } });
       queries.setQueryData(permissionQuery.queryKey, granted ? "yes" : "no");
-      if (granted) say("You will know at once");
+      return granted;
     },
   };
 }
@@ -68,17 +79,22 @@ export function Notices() {
   const isSignedIn = useIsSignedIn();
   const { data: me } = useMe();
   const { data: permission } = useQuery({ ...permissionQuery, enabled: isSignedIn });
+  const { friends } = useNoticeSwitches();
+  useOwnNotices();
   // A guest has no friend and sends no link.
   const id = permission === "yes" && me?.is_guest === false ? me.user_id : undefined;
   useEffect(() => {
-    if (id !== undefined) void register();
-  }, [id]);
+    if (id === undefined) return;
+    if (friends) void register();
+    else unregister();
+  }, [id, friends]);
 
   const pressed = Notifications.useLastNotificationResponse();
   useEffect(() => {
     const path = pressed?.notification.request.content.data?.path;
     if (!isSignedIn || typeof path !== "string") return;
     Notifications.clearLastNotificationResponse();
+    noticeTouched();
     void queries.invalidateQueries();
     const screen = screenAt(path);
     // One of the five pages is already there, under what is open.

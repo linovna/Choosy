@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException, status
 from sqlalchemy import CompoundSelect, Subquery, delete, func, or_, select, union, union_all
@@ -25,6 +25,10 @@ def friends_of(user_id: int) -> CompoundSelect:
         select(Friendship.user_high_id).where(Friendship.user_low_id == user_id, accepted),
         select(Friendship.user_low_id).where(Friendship.user_high_id == user_id, accepted),
     )
+
+
+# Older requests are no longer news.
+LATELY = timedelta(days=7)
 
 
 def linked_to(user_id: int) -> CompoundSelect:
@@ -100,7 +104,7 @@ class FriendService:
             db.add(Friendship(user_low_id=low, user_high_id=high, requested_by_id=user_id))
             try:
                 db.commit()
-                tell(other_id, asked(user.username, by=user_id))
+                tell(other_id, asked(user.username, by=user_id, nb=self._asking(db, other_id)))
                 return
             except IntegrityError:
                 # Both asked at the same moment: the other request won.
@@ -111,6 +115,20 @@ class FriendService:
             return
         already = "You are already friends" if link and link.accepted_at else "You already sent this request"
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=already)
+
+    @staticmethod
+    def _asking(db: Session, user_id: int) -> int:
+        """How many people asked lately, and still wait."""
+        return db.scalar(
+            select(func.count())
+            .select_from(Friendship)
+            .where(
+                or_(Friendship.user_low_id == user_id, Friendship.user_high_id == user_id),
+                Friendship.requested_by_id != user_id,
+                Friendship.accepted_at.is_(None),
+                Friendship.created_at > datetime.now(UTC) - LATELY,
+            )
+        )
 
     def accept(self, db: Session, *, user_id: int, other_id: int) -> None:
         link = self._link(db, user_id, other_id)

@@ -871,8 +871,8 @@ export const api = {
   chooseName: (username: string, token: string) => request<User>("PATCH", "/users/me", { username }, token),
 
   changePassword: (body: Confirmation & { new_password: string }) => request<Token>("POST", "/users/me/password", body),
-  /** The address that Apple gave to this phone. `is_test`: an app built to be tried. */
-  rememberDevice: (token: string, is_test: boolean) => request<null>("PUT", "/users/me/devices", { token, is_test }),
+  /** The address that Apple gave to this phone. `is_test`: an app built to be tried. `utc_offset`: minutes its clock is ahead of UTC. */
+  rememberDevice: (device: { token: string; is_test: boolean; utc_offset: number }) => request<null>("PUT", "/users/me/devices", device),
   forgetDevice: (token: string) => request<null>("DELETE", `/users/me/devices/${token}`),
   deleteAccount: (confirmation: Confirmation) => request<null>("DELETE", "/users/me", confirmation),
 
