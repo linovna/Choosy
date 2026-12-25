@@ -55,13 +55,18 @@ test("my page has my favourites, my records and the way to share both", async ()
 
 test("a guest has something to keep only after a duel, and no page to share", async () => {
   jest.spyOn(api, "me").mockResolvedValue({ ...ALICE, is_guest: true } as never);
+  jest.spyOn(api, "profile").mockRejectedValue(new Error("Not found"));
   jest.spyOn(api, "playlists").mockResolvedValue([]);
-  profile = { favourites: [], nb_comparisons: 0 };
-  await inApp(<Me />);
+  const { unmount } = await inApp(<Me />);
   await waitFor(() => expect(screen.getByText("No duel yet")).toBeOnTheScreen());
   expect(screen.getByText("Your first record")).toBeOnTheScreen();
   expect(screen.queryByRole("button", { name: "Create an account to keep it all" })).toBeNull();
   expect(screen.queryByLabelText("Share my page")).toBeNull();
+  await unmount();
+  jest.spyOn(api, "playlists").mockResolvedValue([DIAMOND]);
+  await inApp(<Me />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Create an account to keep it all" })).toBeOnTheScreen());
+  expect(screen.getByText("120 duels so far")).toBeOnTheScreen();
 });
 
 test("a final says who plays before its first duel, and one left halfway goes on at once", async () => {

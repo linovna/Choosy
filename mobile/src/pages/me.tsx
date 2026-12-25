@@ -32,7 +32,7 @@ export function Me() {
   const client = useQueryClient();
   const { data: me } = useMe();
   const { data: playlists } = useQuery(playlistsQuery);
-  const { data: found } = useQuery({ ...profileQuery(me?.code ?? ""), enabled: me !== undefined });
+  const { data: found } = useQuery({ ...profileQuery(me?.code ?? ""), enabled: me?.is_guest === false });
   const profile = found?.hidden === false ? found : undefined;
   const records = useMemo(() => recordsAmong((playlists ?? []).filter((p) => p.role !== "viewer")), [playlists]);
   const [isRefreshing, setRefreshing] = useState(false);
@@ -41,7 +41,9 @@ export function Me() {
     await client.refetchQueries({ type: "active" }).catch(() => undefined);
     setRefreshing(false);
   };
-  const duels = profile?.nb_comparisons ?? 0;
+  // Whoever has no account has no page, only rankings.
+  const duels = me?.is_guest ? playlists?.reduce((sum, p) => sum + p.nb_comparisons, 0) : profile?.nb_comparisons;
+  const since = profile && ` since ${formatSince(profile.member_since)}`;
   const show = useShowStory();
   const favourites = profile?.favourites ?? [];
   const ways = me && favourites.length > 0 && [
@@ -50,7 +52,6 @@ export function Me() {
   ];
   const buttons: GlassButton[] = [
     ...(__DEV__ ? [{ icon: "covers", label: "Workshop", onPress: () => router.push("/workshop") } as const] : []),
-    // Whoever has no account has no page.
     ...(me && !me.is_guest ? [{ icon: "send", label: "Share my page", ...(ways ? { choices: ways } : { onPress: () => sharePage(me) }) } as const] : []),
     { icon: "gear", label: "Settings", onPress: () => router.push("/settings") },
   ];
@@ -63,12 +64,12 @@ export function Me() {
             <Words kind="title" style={styles.large}>
               {me.is_guest ? "You" : me.username}
             </Words>
-            {profile && <Words quiet>{duels === 0 ? "No duel yet" : `${plural(duels, "duel", "duels", exact)} ${me.is_guest ? "so far" : `since ${formatSince(profile.member_since)}`}`}</Words>}
+            {duels !== undefined && <Words quiet>{duels === 0 ? "No duel yet" : `${plural(duels, "duel", "duels", exact)}${since ?? " so far"}`}</Words>}
           </View>
         </View>
       )}
       {/* Only once there is something to keep. */}
-      {me?.is_guest && duels > 0 && (
+      {me?.is_guest && duels !== undefined && duels > 0 && (
         <View style={styles.keep}>
           <Button title="Create an account to keep it all" onPress={() => router.push("/account")} />
         </View>
