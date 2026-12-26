@@ -1,4 +1,4 @@
-"""Asking a friend, inside the app, to rank an album: docs/social-rules.md."""
+"""Asking a friend, inside the app, to rank an album or a playlist: docs/social-rules.md."""
 
 import pytest
 from conftest import deezer_track, sign_up
@@ -138,7 +138,7 @@ def test_few_asks_wait_at_once(client, auth, max_, deezer, session_factory, appl
         rate(session_factory, albums[-1], {i: 1000 - 100 * i for i in TRACKS})
     friend = my_id(client, max_)
     assert [ask(client, auth, album, friend).status_code for album in albums] == [200, 200, 200, 409]
-    assert apple.said[-1] == "lea asks you to rank 3 albums"
+    assert apple.said[-1] == "lea asks you for 3 rankings"
     # Put away, it still counts: the sender would find out.
     client.delete(f"{API}/invites/{asks(client, max_)['received'][0]['token']}/ask", headers=max_)
     assert ask(client, auth, albums[3], friend).status_code == 409
