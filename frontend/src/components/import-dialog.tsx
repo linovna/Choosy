@@ -15,14 +15,16 @@ import { deezerProfileQuery, keep, meQuery, usePlaylistMutation, useMe } from "@
 interface ImportDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Already pasted elsewhere. */
+  pasted?: string;
 }
 
 /**
  * Link of an album or a playlist → (already there? replace or open it) → playlist, or a report when tracks are missing.
  * Link of a profile → the page where one picks among what it holds.
  */
-export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
-  const [link, setLink] = useState("");
+export function ImportDialog({ open, onOpenChange, pasted = "" }: ImportDialogProps) {
+  const [link, setLink] = useState(pasted);
   const [report, setReport] = useState<ImportReport | null>(null);
   const navigate = useNavigate();
   const client = useQueryClient();

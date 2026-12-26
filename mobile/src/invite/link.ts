@@ -1,4 +1,5 @@
 import type { Playlist, RecordName } from "@choosy/shared/api";
+import { inviteIn as tokenIn } from "@choosy/shared/kinds";
 import { Share } from "react-native";
 import { SITE } from "@/device/site";
 import { nameOf } from "@/records/names";
@@ -14,6 +15,5 @@ export async function sendInvite(token: string, { title, kind, artist }: Pick<Pl
   return Share.share({ message: `${what} ${linkTo(token)}`, url: picture }).then(({ action }) => action === Share.sharedAction, () => false);
 }
 
-const INVITE = /\/i\/([\w-]{8,64})\/?(?:\s|$)/;
 /** The invitation in a text that someone pasted, if it is one of this site. */
-export const inviteIn = (text: string) => (text.includes(SITE.replace(/^https?:\/\//, "")) ? INVITE.exec(text)?.[1] : undefined);
+export const inviteIn = (text: string) => tokenIn(text, SITE.replace(/^https?:\/\//, ""));

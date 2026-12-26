@@ -1,7 +1,7 @@
-import type { Playlist, RankedTrack } from "@choosy/shared/api";
+import type { Playlist } from "@choosy/shared/api";
 import { isNearRecord, rankingLine, useLine, type LineAnswer } from "@choosy/shared/duel-line";
 import { tracksQuery, usePlaylist } from "@choosy/shared/queries";
-import { duelsLeft, PODIUM_FROM, recordOf } from "@choosy/shared/ranking";
+import { duelsLeft, recordOf, stakesOf } from "@choosy/shared/ranking";
 import { useQuery } from "@tanstack/react-query";
 import { Redirect, useLocalSearchParams } from "expo-router";
 import { useEffect, useLayoutEffect, useState } from "react";
@@ -65,21 +65,13 @@ function DuelOf({ id, pair }: { id: number; pair: string | undefined }) {
     <DuelScreen
       line={line}
       title={playlist && <RankingName playlist={playlist} />}
-      about={duel && playlist && rows && stakesOf(playlist, rows, [duel.track_a.track.track_id, duel.track_b.track.track_id])}
+      about={duel && playlist && rows && stakesOf(playlist, rows, duel)}
       under={(answer) => playlist && <Under playlist={playlist} answer={answer} />}
       hasArtists={playlist?.kind !== "album"}
       cover={playlist?.picture_med}
       over={over}
     />
   );
-}
-
-/** What makes a duel more than another one, never which of the two is ahead. */
-function stakesOf(playlist: Playlist, rows: RankedTrack[], pair: number[]) {
-  if (playlist.placement_progress < PODIUM_FROM) return null;
-  const first = Math.min(5, Math.max(3, Math.round(rows.length / 4)));
-  const areAmong = (count: number) => pair.every((trackId) => rows.slice(0, count).some((row) => row.track.track_id === trackId));
-  return areAmong(2) ? "First place at stake" : areAmong(first) ? "Two of your favourites" : null;
 }
 
 function Under({ playlist, answer }: { playlist: Playlist; answer: LineAnswer | null }) {

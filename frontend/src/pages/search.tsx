@@ -1,13 +1,21 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { AlbumCard } from "@/components/album-card";
+import { useShell } from "@/components/app-shell";
 import { Count } from "@/components/count";
+import { Cover } from "@/components/cover";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { PageHead } from "@/components/page-head";
+import { PersonRow } from "@/components/person-row";
 import { SearchField } from "@/components/ui/search-field";
 import type { Album } from "@choosy/shared/api";
-import { albumSearchQuery, deezerSearchQuery } from "@choosy/shared/queries";
+import { invitePath } from "@/lib/invites";
+import { remember, useRecent } from "@/lib/recent";
+import { thumbnail } from "@choosy/shared/cover-size";
+import { authorOf, deezerLinkIn, inviteIn } from "@choosy/shared/kinds";
+import { searched } from "@choosy/shared/music-list";
+import { albumSearchQuery, deezerSearchQuery, peopleSearchQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 
 const GRID = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 md:grid-cols-4 xl:grid-cols-6";
 const TYPING_PAUSE = 250;
@@ -16,7 +24,7 @@ const DEEZER_PAUSE = 800;
 /** One letter finds nothing useful; Enter still sends it. */
 const DEEZER_MIN_LENGTH = 2;
 
-/** Albums and how everyone ranks them: those ranked here while typing, then all the others, from Deezer. */
+/** One field for everything: my music, people, then the albums, those ranked here while typing and all the others, from Deezer. */
 export function SearchPage() {
   // In the address, so that Back finds the results again.
   const [params, setParams] = useSearchParams();
@@ -33,6 +41,11 @@ export function SearchPage() {
     setParams(next ? { q: next } : {}, { replace: true, preventScrollReset: true });
   };
   const type = (value: string) => {
+    // A link needs no search: it says what it leads to.
+    const invite = inviteIn(value, window.location.host);
+    if (invite) return void navigate(invitePath(invite));
+    const link = deezerLinkIn(value);
+    if (link) return openImport(link);
     setTyped(value);
     const text = value.trim();
     window.clearTimeout(timer.current);
@@ -58,6 +71,9 @@ export function SearchPage() {
     }
   }, [q]);
 
+  const { data: me } = useMe();
+  const { openImport } = useShell();
+  const navigate = useNavigate();
   const here = useQuery({ ...albumSearchQuery(q), placeholderData: keepPreviousData });
   const deezer = useQuery({ ...deezerSearchQuery(asked), enabled: asked !== "" });
   const known = new Set(here.data?.map((album) => album.album_id));
@@ -66,11 +82,11 @@ export function SearchPage() {
   return (
     <>
       <title>Search · Choosy</title>
-      <PageHead title="Search an album" />
+      <PageHead title="Search" />
       <form role="search" onSubmit={submit} className="mt-2 mb-8">
         <SearchField
-          label="Album or artist"
-          placeholder="Album or artist"
+          label="Search, or paste a link of Deezer"
+          placeholder={me?.is_guest ? "Album, artist or link of Deezer" : "Album, artist, person or link of Deezer"}
           value={typed}
           onChange={type}
           maxLength={100}
@@ -81,6 +97,7 @@ export function SearchPage() {
         />
       </form>
 
+      {q === "" ? <Lately /> : <Known q={q} />}
       {here.error && !here.data ? (
         <ErrorState error={here.error} onRetry={() => void here.refetch()} />
       ) : !here.data ? (
@@ -103,6 +120,75 @@ export function SearchPage() {
   );
 }
 
+/** Of my own music, and of the people: the albums are what most come for. */
+const FEW = 3;
+
+/** What I already have by that name, and who has it. */
+function Known({ q }: { q: string }) {
+  const { data: me } = useMe();
+  const { data: playlists } = useQuery(playlistsQuery);
+  const { data: people } = useQuery({ ...peopleSearchQuery(q), enabled: me?.is_guest === false, placeholderData: keepPreviousData });
+  const mine = searched(playlists ?? [], [], q).slice(0, FEW);
+  if (mine.length + (people?.length ?? 0) === 0) return null;
+  return (
+    <div className="mb-10 grid gap-x-10 gap-y-8 md:grid-cols-2">
+      {mine.length > 0 && (
+        <section aria-label="In your music">
+          <h2 className="mb-2 text-2xl">In your music</h2>
+          <ul>
+            {mine.map(({ playlist: p }) => (
+              <li key={p.playlist_id} className="relative -mx-3 flex items-center gap-3 rounded-2xl px-3 py-2 transition-colors hover:bg-foreground/10">
+                <Cover src={thumbnail(p.picture_med)} className="size-10 rounded-lg" />
+                <div className="min-w-0">
+                  <Link to={`/playlists/${p.playlist_id}`} className="block truncate font-medium after:absolute after:inset-0 after:rounded-2xl">
+                    {p.title}
+                  </Link>
+                  <p className="truncate text-sm text-muted-foreground">{authorOf(p) ?? "Playlist"}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {people && people.length > 0 && (
+        <section aria-label="People">
+          <h2 className="mb-2 text-2xl">People</h2>
+          <ul>
+            {people.slice(0, FEW).map((person) => (
+              <PersonRow key={person.code} person={person} onOpen={() => remember({ person })} />
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+/** What was opened from here lately. */
+function Lately() {
+  const recent = useRecent();
+  const albums = recent.flatMap((r) => ("album" in r ? [r.album] : []));
+  const people = recent.flatMap((r) => ("person" in r ? [r.person] : []));
+  if (recent.length === 0) return null;
+  return (
+    <section aria-label="Lately" className="mb-12">
+      <h2 className="mb-5 text-2xl">Lately</h2>
+      {people.length > 0 && (
+        <ul className="mb-6 flex flex-wrap gap-x-10">
+          {people.map((person) => (
+            <PersonRow key={person.code} person={person} onOpen={() => remember({ person })} />
+          ))}
+        </ul>
+      )}
+      <ul className={GRID}>
+        {albums.map((album) => (
+          <AlbumCard key={album.album_id} album={album} onOpen={() => remember({ album })} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** Without albums, they are on their way. */
 function Results({ title, albums }: { title: string; albums?: Album[] }) {
   return (
@@ -112,7 +198,7 @@ function Results({ title, albums }: { title: string; albums?: Album[] }) {
         <ul className={GRID}>
           {albums.map((album) => {
             const isRanked = album.nb_people + album.nb_friends > 0;
-            return <AlbumCard key={album.album_id} album={album} toEveryone={isRanked} detail={isRanked ? <RankedBy album={album} /> : "Not ranked yet"} />;
+            return <AlbumCard key={album.album_id} album={album} toEveryone={isRanked} onOpen={() => remember({ album })} detail={isRanked ? <RankedBy album={album} /> : "Not ranked yet"} />;
           })}
         </ul>
       ) : (

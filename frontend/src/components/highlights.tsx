@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { DuelIcon } from "@/components/brand";
@@ -11,6 +12,7 @@ import { thumbnail } from "@choosy/shared/cover-size";
 import { challengersOf, describe, invitationTo } from "@choosy/shared/final";
 import { coverUrl } from "@choosy/shared/cover-size";
 import { useMyAlbum } from "@/lib/use-my-album";
+import { albumQuery, tracksQuery } from "@choosy/shared/queries";
 import { albumOfTheWeek } from "@choosy/shared/weekly-album";
 
 interface HighlightsProps {
@@ -112,6 +114,10 @@ function WeeklyAlbum({ friends, isAlone }: { friends: FriendActivity[] | undefin
   const album = albumOfTheWeek();
   const { mine, start, isStarting } = useMyAlbum(album.id);
   const isRanked = mine !== undefined && mine.placement_progress >= 0.5;
+  const { data: ofAll } = useQuery({ ...albumQuery(album.id), enabled: isRanked, retry: false });
+  const { data: rows } = useQuery({ ...tracksQuery(mine?.playlist_id ?? 0), enabled: isRanked });
+  const favourite = rows?.[0]?.track.title;
+  const theirs = ofAll?.tracks[0]?.score != null ? ofAll.tracks[0].track.title : undefined;
   const ranked = friends?.find((f) => f.kind === "album" && f.deezer_id === album.id);
   return (
     <Highlight
@@ -120,7 +126,12 @@ function WeeklyAlbum({ friends, isAlone }: { friends: FriendActivity[] | undefin
       picture={coverUrl(album, 250)}
       art={<Cover src={coverUrl(album, 500)} className={cn("size-24 shadow-2xl sm:size-28", isAlone && "xl:size-44")} />}
       detail={
-        ranked ? (
+        isRanked && favourite && theirs ? (
+          <>
+            <span className="block truncate">Your favourite: <span className="font-semibold text-foreground">{favourite}</span></span>
+            <span className="block truncate">Everyone’s: <span className="font-semibold text-foreground">{theirs}</span></span>
+          </>
+        ) : ranked ? (
           <Faces people={ranked.friends}>{ranked.nb_friends === 1 ? `${ranked.friends[0]!.username} ranked it` : `${ranked.nb_friends} friends ranked it`}</Faces>
         ) : isRanked ? (
           "A new one comes on Monday."

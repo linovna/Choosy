@@ -837,10 +837,10 @@ describe("friends who rank the same music", () => {
     await waitFor(() => expect(screen.getByText("Song 1").closest("li")).toHaveTextContent("2 places higher than in your ranking"));
     // It is not a list of mine: nothing is removed from there.
     expect(screen.queryByRole("button", { name: /^Remove/ })).not.toBeInTheDocument();
+    expect(calls.filter((c) => c.key === "GET /friends/together")).toHaveLength(1);
     await userEvent.click(screen.getByRole("button", { name: "Compared with you" }));
     await userEvent.click(await screen.findByRole("menuitemradio", { name: /Nobody/ }));
     await waitFor(() => expect(screen.getByText("Song 1").closest("li")).not.toHaveTextContent("place"));
-    expect(calls.filter((c) => c.key === "GET /friends/together")).toHaveLength(1);
     // The same ways to look at it as mine, without the day of a duel: friends never agreed to show when they play.
     const ways = within(screen.getByRole("navigation", { name: "Views of our ranking" }));
     expect(ways.queryAllByRole("link", { name: "Track by track" })).toHaveLength(kind === "album" ? 1 : 0);

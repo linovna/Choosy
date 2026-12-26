@@ -12,6 +12,8 @@ interface AlbumCardProps {
   detail?: ReactNode;
   /** The title opens the ranking of everyone, even when there is one's own. */
   toEveryone?: boolean;
+  /** One of its two halves was pressed. */
+  onOpen?: () => void;
   className?: string;
 }
 
@@ -19,14 +21,14 @@ interface AlbumCardProps {
  * An album of Deezer, in one's music or not: the cover ranks it, the text under it opens its ranking, mine or the one of
  * everyone. Nobody's ranking to show: the text starts mine too.
  */
-export function AlbumCard({ album, detail, toEveryone = false, className }: AlbumCardProps) {
+export function AlbumCard({ album, detail, toEveryone = false, onOpen, className }: AlbumCardProps) {
   const { mine, start, isStarting } = useMyAlbum(album.album_id);
   const isRanked = album.nb_people + album.nb_friends > 0;
   const page = mine && !toEveryone ? `/playlists/${mine.playlist_id}` : isRanked ? `/albums/${album.album_id}` : undefined;
   const rank = () => !isStarting && start();
   const label = `Rank ${album.title}`;
   return (
-    <li className={cn("relative min-w-0", className)}>
+    <li onClickCapture={onOpen} className={cn("relative min-w-0", className)}>
       {mine ? (
         <RankCover playlist={mine} coverClassName="w-full" />
       ) : (

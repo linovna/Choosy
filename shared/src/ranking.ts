@@ -1,4 +1,4 @@
-import type { Playlist, RankedTrack, RecordName } from "./api";
+import type { Pair, Playlist, RankedTrack, RecordName } from "./api";
 import { plural } from "./format";
 
 /** Duels a track needs to find its level. */
@@ -104,4 +104,14 @@ function told(played: number, wins: number, draws: number): string {
   if (wins === played) return `Won its ${played} duels.`;
   if (wins === 0 && draws === 0) return `Lost its ${played} duels.`;
   return `Won ${wins} of its ${plural(played, "duel")}${level}.`;
+}
+
+/** What makes a duel more than another one, never which of the two is ahead. */
+export function stakesOf(playlist: Pick<Playlist, "placement_progress">, rows: RankedTrack[], { track_a, track_b }: Pair): string | null {
+  if (playlist.placement_progress < PODIUM_FROM || !track_a.matches_played || !track_b.matches_played) return null;
+  const pair = [track_a.track.track_id, track_b.track.track_id];
+  const lower = Math.min(track_a.elo_rating, track_b.elo_rating);
+  // The place of the second one of the two.
+  const place = 2 + rows.filter((r) => r.matches_played > 0 && r.elo_rating > lower && !pair.includes(r.track.track_id)).length;
+  return place === 2 ? "First place at stake" : place <= Math.min(5, Math.max(3, Math.round(rows.length / 4))) ? "Two of your favourites" : null;
 }

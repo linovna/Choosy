@@ -1,4 +1,5 @@
 import { api } from "@choosy/shared/api";
+import { deezerLinkIn } from "@choosy/shared/kinds";
 import { deezerProfileQuery, meQuery } from "@choosy/shared/queries";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
@@ -11,9 +12,7 @@ import { inviteIn } from "@/invite/link";
 import { useAdd } from "@/music/bring";
 import { goHome } from "@/pages/go-home";
 
-/** Of Deezer, short ones included, with or without words around: its share menu adds some. */
-const LINK = /(https?:\/\/)?([\w-]+\.)*(deezer\.com|deezer\.page\.link|dzr\.page\.link)\/\S+/i;
-export const isLink = (text: string) => LINK.test(text) || inviteIn(text) !== undefined;
+export const isLink = (text: string) => deezerLinkIn(text) !== undefined || inviteIn(text) !== undefined;
 
 /**
  * Opens what a link leads to: the invitation of a friend, or on Deezer an album or a playlist to rank, or a profile to choose from.
@@ -31,7 +30,7 @@ export function useOpenLink({ isFirst = false } = {}) {
         leave();
         return router.push({ pathname: "/i/[token]", params: { token: invite } });
       }
-      const { kind, deezer_id } = await api.openDeezerLink(LINK.exec(text)?.[0] ?? text.trim());
+      const { kind, deezer_id } = await api.openDeezerLink(deezerLinkIn(text) ?? text.trim());
       if (kind !== "profile") return void (await add.mutateAsync({ kind, id: deezer_id, title: "" }));
       client.setQueryData(deezerProfileQuery.queryKey, await api.chooseDeezerProfile(deezer_id));
       client.setQueryData(meQuery.queryKey, (me) => me && { ...me, deezer_profile_id: deezer_id });

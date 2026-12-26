@@ -31,7 +31,7 @@ export function DeezerProfilePage() {
     <>
       <title>Import from Deezer · Choosy</title>
       {me && !known ? (
-        <EmptyState icon={<DiscAlbumIcon />} title="No Deezer profile yet" action={<Button onClick={openImport}>Import from Deezer</Button>} />
+        <EmptyState icon={<DiscAlbumIcon />} title="No Deezer profile yet" action={<Button onClick={() => openImport()}>Import from Deezer</Button>} />
       ) : error && !profile ? (
         <>
           <ErrorState error={error} onRetry={() => void refetch()} />
@@ -142,7 +142,7 @@ function ProfileActions({ disabled }: { disabled?: boolean }) {
   });
   return (
     <>
-      <Button variant="ghost" size="sm" onClick={openImport} disabled={disabled}>
+      <Button variant="ghost" size="sm" onClick={() => openImport()} disabled={disabled}>
         Change
       </Button>
       <Button variant="ghost" size="sm" onClick={() => forget.mutate()} busy={forget.isPending} disabled={disabled}>

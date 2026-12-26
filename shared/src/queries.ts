@@ -1,4 +1,4 @@
-import { QueryClient, queryOptions, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { keepPreviousData, QueryClient, queryOptions, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
 import { api, ApiError, session, type AdminDays, type AdminFigureName, type Comparison, type Friends, type HiddenProfile, type InviteAsks, type Playlist, type Profile, type ProfilePlaylist, type RankedTrack, type User } from "./api";
 
@@ -22,6 +22,9 @@ export function createQueryClient(gcTime = 60 * 60_000) {
 export const meQuery = queryOptions({ queryKey: ["me"], queryFn: () => api.me(), staleTime: Infinity });
 export const playlistsQuery = queryOptions({ queryKey: ["playlists"], queryFn: () => api.playlists() });
 /** Under the playlists: a duel changes the places. */
+/** The ratings, for what is at stake in the duels: every ten duels is enough. */
+export const stakesQuery = (id: number, played: number) =>
+  queryOptions({ queryKey: ["stakes", id, Math.floor(played / 10)], queryFn: () => api.playlistTracks(id), placeholderData: keepPreviousData, gcTime: 0 });
 export const songSearchQuery = (q: string) => queryOptions({ queryKey: ["playlists", "songs", q], queryFn: () => api.searchSongs(q) });
 export const playlistQuery = (id: number) =>
   queryOptions({ queryKey: ["playlists", id], queryFn: () => api.playlist(id) });

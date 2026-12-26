@@ -8,6 +8,9 @@ export const STATUSES = {
   new: { label: "Not started", has: (p: Playlist) => p.nb_comparisons === 0 },
   started: { label: "In progress", has: (p: Playlist) => p.nb_comparisons > 0 && !recordOf(p).record },
   ranked: { label: "Ranked", has: (p: Playlist) => recordOf(p).record !== undefined },
+  gold: { label: "Gold", has: (p: Playlist) => recordOf(p).record === "gold" },
+  platinum: { label: "Platinum", has: (p: Playlist) => recordOf(p).record === "platinum" },
+  diamond: { label: "Diamond", has: (p: Playlist) => recordOf(p).record === "diamond" },
 } as const;
 export type Status = keyof typeof STATUSES;
 

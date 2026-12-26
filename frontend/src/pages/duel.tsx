@@ -1,4 +1,5 @@
 import { ArrowLeftIcon, ChevronsUpIcon, EqualIcon, HeadphonesIcon, KeyboardIcon, Undo2Icon, Volume1Icon, Volume2Icon, VolumeXIcon } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion, useDragControls, useMotionValue, useReducedMotion, useTransform, type DragControls, type MotionValue, type PanInfo } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router";
@@ -26,8 +27,8 @@ import { blurredCover } from "@/lib/cover-blur";
 import { invitePath, pendingInvite } from "@/lib/invites";
 import { player, usePreviewStatus } from "@/lib/player";
 import { preferences, usePreference } from "@/lib/preferences";
-import { usePlaylist } from "@choosy/shared/queries";
-import { RECORD_NAMES, recordOf } from "@choosy/shared/ranking";
+import { stakesQuery, usePlaylist } from "@choosy/shared/queries";
+import { PODIUM_FROM, RECORD_NAMES, recordOf, stakesOf } from "@choosy/shared/ranking";
 import { useSpaceToggle } from "@/lib/space";
 import { DUEL_CHANCE, maybeSurprise } from "@/lib/surprises";
 import { playlistDuels, sideOf, useDuel, type Duel, type DuelSource, type Outcome } from "@choosy/shared/use-duel";
@@ -64,6 +65,8 @@ function PlaylistDuel({ playlistId }: { playlistId: number }) {
     setWon(known !== undefined && rank > known ? record : undefined);
   }
 
+  const { data: rows } = useQuery({ ...stakesQuery(playlistId, playlist?.nb_comparisons ?? 0), enabled: playlist !== undefined && playlist.placement_progress >= PODIUM_FROM });
+
   // Eyes earned with a record come after it.
   const [afterRecord, setAfterRecord] = useState(false);
   const eyesWon = useEyesWon(afterRecord);
@@ -76,6 +79,7 @@ function PlaylistDuel({ playlistId }: { playlistId: number }) {
       source={source}
       title={playlist?.title ?? "Choosy"}
       back={`/playlists/${playlistId}`}
+      stake={(duel) => playlist && rows && stakesOf(playlist, rows, duel)}
       interlude={
         playlist && won ? (
           <RecordWon
@@ -117,6 +121,8 @@ interface DuelScreenProps {
   header: ReactNode | ((isAnswering: boolean) => ReactNode);
   /** One line under the question, about this pair, and over the ranking, about the last one. */
   caption?: (duel: Duel) => ReactNode;
+  /** One line under the question, when this pair matters more than another. */
+  stake?: (duel: Duel) => ReactNode;
   /** Over everything once the result has been seen. The next pair waits in silence behind it. */
   interlude?: ReactNode;
   /** Instead of the next pair, when it waits. */
@@ -124,7 +130,7 @@ interface DuelScreenProps {
 }
 
 /** Two covers over the whole window, whatever they are chosen for. */
-export function DuelScreen({ source, title, back, header, caption, interlude, pause }: DuelScreenProps) {
+export function DuelScreen({ source, title, back, header, caption, stake, interlude, pause }: DuelScreenProps) {
   const { matchup, paused, keepGoing, outcome, decide: answer, insist, moved, undo, canUndo, undoing, error, retry } =
     useDuel(source, duelTools);
   /** The pair one hears and answers: none behind an interlude. */
@@ -218,6 +224,7 @@ export function DuelScreen({ source, title, back, header, caption, interlude, pa
         {!paused && (
           <div className="max-w-full text-center">
             <h1 className="text-3xl sm:text-5xl">Which do you prefer?</h1>
+            {stake && <p className="mt-1 h-6 truncate font-semibold text-primary-text sm:mt-2">{matchup && stake(matchup)}</p>}
             {caption && <p className="mt-1 h-6 truncate text-muted-foreground sm:mt-2">{matchup && caption(matchup)}</p>}
           </div>
         )}

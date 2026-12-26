@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import { useShell } from "@/components/app-shell";
+import { Clearest } from "@/components/clearest";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { HomeLead, LeadSkeleton } from "@/components/home-lead";
 import { FromFriends, KeepRanking } from "@/components/home-shelves";
@@ -50,7 +51,7 @@ export function HomePage() {
         <ErrorState error={error} onRetry={() => void refetch()} />
       ) : picking ? (
         <Suspense fallback={<HomeSkeleton />}>
-          <FirstAlbums onImport={openImport} onLeave={() => setLeft(visit)} />
+          <FirstAlbums onImport={() => openImport()} onLeave={() => setLeft(visit)} />
         </Suspense>
       ) : !playlists || isPending ? (
         <HomeSkeleton />
@@ -75,7 +76,7 @@ function Suggested({ playlists, toRank }: { playlists: Playlist[]; toRank: Sugge
   const rows: Record<HomeRow, () => ReactNode> = {
     keep: () => <KeepRanking started={started} playlists={playlists} />,
     friends: () => <FromFriends friends={friends ?? []} />,
-    new: () => <SomethingNew playlists={playlists} untouched={untouched} found={toRank.albums} friends={friends ?? []} onImport={openImport} />,
+    new: () => <SomethingNew playlists={playlists} untouched={untouched} found={toRank.albums} friends={friends ?? []} onImport={() => openImport()} />,
     artist: () => <MoreFromArtist playlists={playlists} />,
   };
   return (
@@ -85,6 +86,7 @@ function Suggested({ playlists, toRank }: { playlists: Playlist[]; toRank: Sugge
       <HomeLead started={started} playlists={playlists} single={single} friends={friends} />
       {/* The rows depend on what friends did: they come together rather than move. */}
       {friends && homeRows(started, friends, doses.isResting).map((row) => <Suspense key={row}>{rows[row]()}</Suspense>)}
+      {friends && playlists.some((p) => p.nb_comparisons > 0) && <Clearest />}
     </div>
   );
 }

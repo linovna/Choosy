@@ -22,7 +22,8 @@ import { maybeSurprise, PAGE_CHANCE } from "@/lib/surprises";
 import { useLargeScreen } from "@/lib/wide-screen";
 
 interface ShellContext {
-  openImport: () => void;
+  /** With the link of Deezer that was pasted elsewhere, if one was. */
+  openImport: (pasted?: string) => void;
   /** For a guest: the account that keeps their rankings. */
   openSignUp: () => void;
 }
@@ -30,6 +31,7 @@ interface ShellContext {
 export const useShell = () => useOutletContext<ShellContext>();
 
 export function AppShell() {
+  const [pasted, setPasted] = useState<string>();
   const [importing, setImporting] = useState(false);
   const [signingUp, setSigningUp] = useState(false);
   const openSignUp = () => setSigningUp(true);
@@ -50,7 +52,8 @@ export function AppShell() {
     const timer = setTimeout(preloadDuel, 1000);
     return () => clearTimeout(timer);
   }, []);
-  const openImport = () => {
+  const openImport = (pasted?: string) => {
+    setPasted(pasted);
     setOpenings((n) => n + 1);
     setImporting(true);
   };
@@ -83,7 +86,7 @@ export function AppShell() {
             <NavLink to="/music" className={navClass}>
               <LibraryIcon className="size-5" aria-hidden /> Your music
             </NavLink>
-            <Button variant="ghost" size="icon-sm" onClick={openImport} aria-label="Import music" className="absolute top-1/2 right-1 -translate-y-1/2">
+            <Button variant="ghost" size="icon-sm" onClick={() => openImport()} aria-label="Import music" className="absolute top-1/2 right-1 -translate-y-1/2">
               <PlusIcon />
             </Button>
           </div>
@@ -100,7 +103,7 @@ export function AppShell() {
           <Link to="/music" aria-label="Your music" className={buttonVariants({ variant: "ghost", size: "icon" })}>
             <LibraryIcon />
           </Link>
-          <Link to="/albums" aria-label="Search albums" className={buttonVariants({ variant: "ghost", size: "icon" })}>
+          <Link to="/albums" aria-label="Search" className={buttonVariants({ variant: "ghost", size: "icon" })}>
             <SearchIcon />
           </Link>
           {me && <UserMenu user={me} onSignUp={openSignUp} compact />}
@@ -114,7 +117,7 @@ export function AppShell() {
         </main>
       </div>
 
-      <ImportDialog key={openings} open={importing} onOpenChange={setImporting} />
+      <ImportDialog key={openings} pasted={pasted} open={importing} onOpenChange={setImporting} />
       {/* Not only for a guest: the account exists before its last question. */}
       <CreateAccountDialog open={signingUp} onOpenChange={setSigningUp} onSignedIn={() => void navigate("/")} />
       <ScrollRestoration />
