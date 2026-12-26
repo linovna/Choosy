@@ -65,7 +65,7 @@ class Feats:
     favourites_in_common: int = 0
     # With how many different friends.
     friends_alike: int = 0
-    # The most friends who rank the same music, as far.
+    # The most friends in one ranking of "Friends", which this person is in.
     friends_on_one: int = 0
     friends: int = 0
     has_final: bool = False
@@ -100,7 +100,7 @@ SKINS: dict[str, Skin] = {
     "dahlia": Skin("Earn gold on an album where every song wins a duel", lambda f: f.has_all_winners),
     "ghost": Skin("Earn gold on 20 tracks or more", lambda f: f.most_tracks >= 20),
     "glass": Skin("Earn a platinum record", lambda f: f.platinum >= 1),
-    "cherries": Skin("Earn gold on something a friend ranks too", lambda f: f.gold_with_friends >= 1),
+    "cherries": Skin("Earn gold on something you rank with a friend", lambda f: f.gold_with_friends >= 1),
     "owl": Skin("Play between 2 and 6 in the morning", lambda f: f.played_at_night),
     "flame": Skin("Play 100 duels in a day", lambda f: f.duels_in_a_day >= 100),
     "crown": Skin(f"Have a song win {UNBEATEN} duels without losing one", lambda f: f.has_unbeaten),
@@ -112,7 +112,7 @@ SKINS: dict[str, Skin] = {
     "cat": Skin("Earn gold with 5 artists", lambda f: f.artists >= 5),
     "tarot": Skin("Have the same favourite as a friend on a gold record", lambda f: f.has_shared_favourite),
     "wave": Skin("Answer “Much better” 100 times", lambda f: f.much_better >= 100),
-    "disco": Skin("Rank something that 3 friends rank too", lambda f: f.friends_on_one >= 3),
+    "disco": Skin("Make a “Friends” ranking with 5 friends", lambda f: f.friends_on_one >= 5),
     "cup": Skin("Finish your final", lambda f: f.has_final),
     "saturn": Skin("Earn 3 diamond records", lambda f: f.diamond >= 3),
     "jellyfish": Skin("Make 5 friends", lambda f: f.friends >= 5),

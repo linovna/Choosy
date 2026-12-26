@@ -173,7 +173,7 @@ def test_an_upset(client, auth, playlist_id, session_factory, result, gap, is_up
 
 
 def test_what_friends_rank_too_counts(client, auth, playlist_id, session_factory):
-    people = {name: sign_up(client, name) for name in ("max", "zoe", "tom")}
+    people = {name: sign_up(client, name) for name in ("max", "zoe", "tom", "ana", "leo")}
     play_all(session_factory, playlist_id, 5)
     for who in people.values():
         theirs = import_playlist(client, who).json()["playlist"]["playlist_id"]
@@ -183,8 +183,10 @@ def test_what_friends_rank_too_counts(client, auth, playlist_id, session_factory
     for who in (auth, people["max"]):
         found = owned(client, who)
         assert "heart" in found and "cherries" in found and "disco" not in found
-    for name in ("zoe", "tom"):
+    for name in ("zoe", "tom", "ana"):
         befriend(client, auth, people[name])
+    assert "disco" not in owned(client, auth), "with 4 friends"
+    befriend(client, auth, people["leo"])
     assert "disco" in owned(client, auth)
 
 

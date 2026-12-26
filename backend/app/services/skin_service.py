@@ -221,7 +221,9 @@ class SkinService:
             platinum=len(platinum),
             diamond=len(diamond),
             gold_with_friends=sum(with_friends[p.kind, p.deezer_id] > 0 for p in gold),
-            friends_on_one=max((with_friends[p.kind, p.deezer_id] for p in playlists), default=0),
+            friends_on_one=max(
+                (with_friends[p.kind, p.deezer_id] for p in playlists if p.placement_progress >= PODIUM_FROM), default=0
+            ),
             albums=len(albums),
             artists=len(artists),
             same_artist=max(artists.values(), default=0),
