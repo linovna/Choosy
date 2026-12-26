@@ -10,7 +10,7 @@ must never be lost is the duel itself, with its author, its date and its two tra
 | Reading of the same duels | Duels used | Added to the calculation |
 | --- | --- | --- |
 | My rating | Mine, in this playlist | Nothing |
-| Our rating | Those of the members of a shared playlist | A personal distance per member |
+| Our rating | Those of the people who rank it | A personal distance per member |
 | The rating of an album | Those of everyone who ranked it, each on their side | The same, on a larger scale |
 | The general ranking | All of them, linked by the playlists that mix albums | A level per album |
 
@@ -204,7 +204,7 @@ Fixing `s_p` by hand moves from one to the other (40 draws, by script, `voices(.
 A stricter balance between people who disagree means raising it towards 300. That is a product choice, no longer a
 statistical one.
 
-The threshold of strong choices becomes personal too: it belongs to the member, not to the playlist.
+The threshold of strong choices becomes personal too: it belongs to the person, not to the ranking.
 
 ### An album ranked by thousands of people, once each
 

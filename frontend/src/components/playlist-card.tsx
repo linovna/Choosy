@@ -17,7 +17,7 @@ export const CARD_TITLE =
 
 interface PlaylistCardProps {
   playlist: Playlist | ProfilePlaylist;
-  /** The line under the title, after the sign of a shared playlist. */
+  /** The line under the title. */
   detail: ReactNode;
   /** False on someone else's profile: the cover opens the ranking too. */
   canRank?: boolean;

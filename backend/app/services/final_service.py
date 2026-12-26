@@ -196,8 +196,7 @@ class FinalService:
     def _contenders(db: Session, *, user_id: int, known: Collection[int]) -> list[Contender]:
         """The first tracks of each ranking, enough to fill a profile, and those ``known`` from the final.
 
-        Only the rankings that the profile shows and that this person made alone: the favourites are shown to everyone
-        who sees the profile, and the order of a shared ranking is the taste of a group.
+        Only the rankings that the profile shows: the favourites are shown to everyone who sees it.
         """
         of_ranking = {"partition_by": PlaylistTrack.playlist_id}
         rating, doubt = PlaylistTrack.elo_rating, PlaylistTrack.doubt

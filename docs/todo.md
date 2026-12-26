@@ -20,8 +20,6 @@ Sur iPhone d'abord, puis sur Android : le [plan](mobile-plan.md), étape par ét
 
 Ce qui existe est dans [`social-rules.md`](social-rules.md). La suite, à cadrer :
 
-- **Le goût de chacun dans une playlist partagée.** Le calcul le trouve déjà
-  (`rating_service.py`), mais ne garde que le classement commun.
 - **Des groupes ?** Le classement commun compte tous les amis de celui qui regarde : il diffère donc d'une personne à l'autre. À se
   redemander à l'usage : des groupes aux membres choisis (« Les colocs »), avec le même résultat pour tous, seraient-ils utiles ?
 

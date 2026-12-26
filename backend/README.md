@@ -12,7 +12,6 @@ this diagram in the same commit.
 ```mermaid
 erDiagram
     app_user ||--o{ playlist : owns
-    app_user ||--o{ playlist_member : "joins as"
     app_user |o--o{ comparison : plays
     app_user ||--o{ friendship : "is in"
     app_user ||--o{ block : "blocks, is blocked"
@@ -24,7 +23,6 @@ erDiagram
     album |o--o{ playlist : "is ranked in"
     album |o--o{ track : contains
     album ||--o| album_ranking : "is ranked by all"
-    playlist ||--o{ playlist_member : "is shared with"
     playlist ||--o| playlist_cover : "may have"
     playlist ||--o{ invite : "is sent with"
     invite ||--o{ invite_answer : "is answered by"
@@ -236,11 +234,6 @@ erDiagram
         timestamptz taken_back_at "by the sender"
         timestamptz put_away_at "by the friend"
     }
-    playlist_member {
-        int playlist_id PK, FK
-        int user_id PK, FK
-        timestamptz joined_at
-    }
     playlist_track {
         int playlist_id PK, FK
         bigint track_id PK, FK
@@ -293,7 +286,7 @@ With the development stack running, all routes are on <http://localhost:8000/doc
 
 - An error is `{"detail": "..."}`, a message the interface can show. A `422` also has an `errors` list.
 - A playlist the user does not rank answers `404`, as if it did not exist, except to look at one its owner shows them.
-  A member who tries what is reserved for the owner gets `403` ([social rules](../docs/social-rules.md)).
+  What only its owner may do answers `404` to anyone else, a visitor included ([social rules](../docs/social-rules.md)).
 - The `/playlists` and `/matchups` routes also serve albums. A `deezer_id` means nothing without its `kind`: an album and
   a playlist can have the same number.
 - `/i/{token}` is outside `/api`: it is the page that messaging apps read to draw a link ([ADR-011](../docs/adr/011-link-previews.md)).

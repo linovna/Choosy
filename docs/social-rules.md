@@ -56,46 +56,27 @@ Those who run Choosy, named in the settings of the server: nothing in the app gi
   a day, with the first device they open. Only these totals are kept, for a year: not who they are, nor their address, their city or what their browser
   says, and a country is never put together with a device, which could point at someone.
 
-## Sharing a playlist
+## One ranking each
 
-A playlist has one owner, who can add friends as members. There is still one ranking, where each person has
-[one voice](ranking-rules.md#several-people), however many duels they play.
-
-| | Owner | Member |
-|---|---|---|
-| See, play duels | yes | yes |
-| See what each person thinks | yes | yes |
-| [Send a link](#inviting-by-link) to compare with one's own ranking | yes | yes |
-| Update from Deezer, remove a track | yes | no |
-| Rename, change the cover, hide, start over, delete | yes | no |
-| Add a friend, take someone out | yes | no |
-| Leave | no | yes |
-
-- Those who rank it see the [ranking of each](ranking-rules.md#several-people) of them, a closed profile included. A visitor sees only
-  the common one, and someone who left is no longer shown apart.
-- Only a friend can be added, without a second confirmation. Ending the friendship does not end the sharing.
-- The duels of someone who leaves stay, and so do those of a deleted account, without a name.
-- Deleting one's account deletes the playlists one owns, for everyone who ranks them, with all their duels.
-- Starting over erases everyone's duels and keeps the members.
-- Someone can also have their own copy of the same music: the two rankings are separate.
+Everyone has their own ranking of a music, with its record and its progress. Nobody plays in the ranking of someone else, renames it or
+erases it: what friends think [together](#the-ranking-friends-make-together) is computed from the rankings of each. A friend comes to a music by
+a [link](#inviting-by-link) or because they were [asked](#asking-a-friend), and gets a ranking of their own.
 
 ## Inviting by link
 
-Whoever ranks a music, as its owner or as a member, can send a link to anyone, on any network. Whoever opens it ranks the same music on their own, then sees
+Whoever ranks a music can send a link to anyone, on any network. Whoever opens it ranks the same music on their own, then sees
 how [compatible](#compatibility) they are on it. It is the way in for people who do not know Choosy.
 
 - The sender has an account, and has played enough for there to be something to compare: half a [dose](ranking-rules.md#dose).
-- In a ranking made together, each person has their own link, under their own name, and both the comparison and the duels it takes
-  are those of [this person alone](ranking-rules.md#several-people), never the mean of the group. Comparing shows nothing of the others.
 - Someone who only looks at a ranking cannot send it: it is not theirs. They send their own, once they have one.
-- Whoever opens it, signed out, plays at once as a [guest](#guests). The music becomes their own ranking, not a shared one.
+- Whoever opens it, signed out, plays at once as a [guest](#guests). They get a ranking of their own.
 - The comparison comes once both have played enough. It shows the compatibility on this music, both top
   threes, and the songs that bring them together or divide them.
 - Sending the link is agreeing to this, even with a hidden ranking or a closed profile: the link opens only this, not the profile.
-- The sender chooses whether the link offers their friendship. If it does, anyone with an account who opens it can become their
+- The link offers the friendship of the sender, unless they choose otherwise. If it does, anyone with an account who opens it can become their
   friend at once, without a request. A guest creates an account first.
-- A person always has the same link for a ranking and each of these two choices. It cannot be turned off; it ends with the ranking,
-  the account, or when the person leaves a ranking made together.
+- A person always has the same link for a ranking and each of these two choices. It cannot be turned off; it ends with the ranking
+  or the account.
 - Answering is agreeing to be compared, with the sender and with everyone who answers the same person about the same ranking. It is a social
   network, and sharing is what it is for: nothing warns of it. Someone who had ranked this music already agrees with a button. Until then, nobody is told anything.
 - Once someone has seen their result, the sender is told, and the others can see them too: their name, their picture, and how much
@@ -106,15 +87,15 @@ how [compatible](#compatibility) they are on it. It is the way in for people who
 
 ## Asking a friend
 
-In the app, a friend is asked to rank an album with one button. It is the [link](#inviting-by-link) of the sender without the sending: the friend answers, and both compare, as with
-it. In a playlist, a friend is [added](#sharing-a-playlist) instead.
+In the app, a friend is asked to rank an album or a playlist with one button. It is the [link](#inviting-by-link) of the sender without the sending: the friend answers, and both compare, as with
+it.
 
 - Only between friends. Ending the friendship, or blocking, erases what each asked the other; starting the ranking over does not.
-- A friend whose ranking of the album one already sees is not asked: theirs opens. When they keep it hidden, asking works as for anyone,
+- A friend whose ranking of the music one already sees is not asked: theirs opens. When they keep it hidden, asking works as for anyone,
   so that nothing tells that it exists.
-- One ask for an album and a friend. It can be taken back; asking again shows it again, without a second notice.
+- One ask for a music and a friend. It can be taken back; asking again shows it again, without a second notice.
 - The friend can put it away for good. The sender is not told, and still sees "Asked".
-- Three albums at most wait for the same friend, twenty for all of them: it is a question, not a campaign. Those put away count, or the
+- Three rankings at most wait for the same friend, twenty for all of them: it is a question, not a campaign. Those put away count, or the
   sender would find out.
 
 ## What a phone is told
@@ -165,27 +146,25 @@ One choice for the whole account:
 | `friends` | friends |
 | `private` | nobody else |
 
-- A playlist can be **hidden**: it leaves the profile, and only the people who rank it can open it.
+- A playlist can be **hidden**: it leaves the profile, and only its owner can open it.
 - To the others, a closed profile is a name, a picture and a button to ask for friendship. Nothing else shows, not even by a
   direct link to a playlist.
-- A visitor sees the ranking and plays the previews, and can import the same music to rank it. The duels, their history, the list
-  of members and the ranking of each are for those who rank it.
-- People who already rank a shared playlist stay in it, whatever its owner chooses.
+- A visitor sees the ranking and plays the previews, and can import the same music to rank it. The duels and
+  their history are for their owner only.
 
 ## What a profile shows
 
 - Where to find the person on other networks (Instagram, TikTok, Snapchat), if they gave it: the app has no messages, and two people
   with the same taste may want to talk. Whoever may see the profile sees them, nobody else. No phone number, so no
   WhatsApp: it is too personal to be kept.
-- It lists what the person owns: a shared playlist is on its owner's profile only.
 - The Deezer profile someone imports from is for them only: it shows nowhere, not even to friends.
 - The number of duels includes those of hidden playlists, without naming them.
 - Favourites are the first five of the person's [final](ranking-rules.md#the-final), or a guess before it. They are the same
-  for everyone who sees the profile: nothing comes from a hidden ranking, nor from a shared one, the taste of a group.
+  for everyone who sees the profile: nothing comes from a hidden ranking.
 
 ## Compatibility
 
-The chance that two people prefer the same of two songs, from the music each ranked **alone**: 50% is no link between their tastes.
+The chance that two people prefer the same of two songs, from the music both ranked: 50% is no link between their tastes.
 It compares how far each song is from the mean of each one's ranking, not its place, and trusts a ranking as far as its duels
 allow ([the maths](ranking/compatibility.md)). Songs with too few duels do not count, and there is no score without enough songs in
 common (`COMPARABLE_FROM`, `MIN_TRACKS`). A hidden playlist of the other person is left out of the score and of everything
@@ -195,7 +174,7 @@ compared, or it would be revealed. Whoever sees a profile can compare themselves
 
 Everyone as a dot, close to those whose taste is close ([how](ranking/vectors.md)).
 
-- It counts what each person ranks alone, whatever their profile shows: the more people, the more reliable it is. The settings say so to
+- It counts what each person ranks, whatever their profile shows: the more people, the more reliable it is. The settings say so to
   those who close their profile.
 - A hidden ranking stays out. Someone who hides one leaves the map at once, and comes back without it at their next visit or the next day.
 - A dot has a name only for those who may [see the profile](#who-sees-a-profile) behind it. Without a name, it says nothing more, and a friend whose
@@ -203,14 +182,13 @@ Everyone as a dot, close to those whose taste is close ([how](ranking/vectors.md
 - Friends see how niche each other's tastes are, when the profile is open to them: from the same rankings as the dot, without the hidden ones.
 - It names nobody by another way either: someone with a closed profile is never suggested for their taste.
 - Limit: where nearly everyone is public, the few dots without a name stand out, and a place tells the kind of music. It does not tell who.
-- My own place counts all I rank alone, hidden rankings included: nobody else sees it there.
+- My own place counts all I rank, hidden rankings included: nobody else sees it there.
 - An artist is named only when enough people rank them.
 - Guests do not see it and are not on it.
 
 ## Common ranking of an album
 
-- It counts the rankings anyone may see: album not hidden, on a `public` profile. Those shared with members are left out,
-  since they are the taste of a group.
+- It counts the rankings anyone may see: album not hidden, on a `public` profile.
 - An album that many people rank has its ranking [renewed every hour](ranking/everyone.md#with-many-people).
 - It shows how many people, never who. Friends are named [apart](#friends-who-rank-the-same-music).
 - An album that nobody ranks in public, nor any friend, is not found on Choosy: its presence would reveal that someone hides a ranking.
@@ -222,16 +200,20 @@ An album or a playlist shows which of one's friends rank it too, and leads to th
 
 - From the first duel, whether the ranking counts for everyone or not.
 - Only what their profile already shows: not a hidden ranking, nor anything of a `private` profile.
-- Rankings shared with members are left out, since they are the taste of a group.
 
 ## The ranking friends make together
 
-An album that friends rank too has a ranking of ours, without anyone being asked: they [already show me](#friends-who-rank-the-same-music) theirs. The mobile app shows it.
+An album or a playlist that friends rank too has a ranking of ours, "Friends", without anyone being asked: they [already show me](#friends-who-rank-the-same-music) theirs.
 
-- It counts my duels and those of the friends above, once each of us has played enough for a top three (`PODIUM_FROM`), from two people on. It says whose duels count.
-- Its chart goes from the first of these duels to now. It tells neither when they were played, nor by whom: friends never agreed to show when they play.
+- It counts my duels and those of the friends above, [one voice each](ranking-rules.md#several-people), once each of us has played enough for a top three (`PODIUM_FROM`), from
+  two people on. A duel that I play counts for me and for "Friends".
+- It differs with who looks: it is about my friends, not about a group. So it always says whose duels count, with their faces and their names.
+- A playlist is the same one when it comes from the same playlist of Deezer. Each of us took it on a day of their own: only the songs that all of us have are
+  ranked, and a friend who lacks more than a quarter of those of mine (`MOST_MISSING`) is left out, or theirs would take too many away.
+- Its chart goes from the first of these duels to now, in the app. It tells neither when they were played, nor by whom: friends never agreed to show when they play.
 - A friend who answered [my link](#inviting-by-link) only counts once I have seen how much we agree, or the ranking would tell part of it before.
-- Each one keeps their own ranking, record and progress. My ranking may be hidden: only I see that it counts, and my friends make theirs without it.
+- My ranking may be hidden: only I see that it counts, and my friends make theirs without it. One that a friend hides, or on a `private` profile, never counts for me.
+- Nothing remains in it of someone who is no longer a friend, deletes their ranking or their account.
 
 ## What friends ranked lately
 

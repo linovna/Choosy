@@ -152,7 +152,7 @@ export function HowItWorksPage() {
               when someone likes all the songs about the same, higher when their tastes are clear-cut.
             </p>
             <p>From gold to diamond, the order gains a little, and the ratings come about twice as close to the real ones. Even a diamond is not perfect.</p>
-            <p>A song added to a playlist takes the record back until it has caught up. In a shared ranking, the duels of everyone count.</p>
+            <p>A song added to a playlist takes the record back until it has caught up.</p>
           </Details>
         </Section>
 
@@ -180,8 +180,9 @@ export function HowItWorksPage() {
 
         <Section id="friends">
           <p>
-            <Term>Ranking together.</Term> One person, one voice. Each has their own rating of each song, and the ranking shows the average. Playing
-            ten times more does not weigh ten times more. You can also look at the ranking of each person, made from their duels only.
+            <Term>The ranking of friends.</Term> Everyone has their own ranking. When friends and you have played enough on the same album or playlist,
+            “Friends” puts all your duels together, and says who counts. One person, one voice: playing ten times more does not weigh ten times more.
+            Of a playlist, only the songs that all of you have are ranked. A hidden ranking or a private profile never counts for the others.
           </p>
           <p>
             <Term>Compatibility.</Term> The chance that you and someone else would pick the same of two songs. At 50%, your tastes have nothing to do

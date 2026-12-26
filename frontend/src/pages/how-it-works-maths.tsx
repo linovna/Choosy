@@ -430,14 +430,14 @@ export function HowItWorksMathsPage() {
 
         <Section id="groups">
           <P>
-            Several friends on one ranking. If each duel counted the same, whoever plays most would decide. If each person's ratings were averaged,
+            Several friends who rank the same music, each on their side. If each duel counted the same, whoever plays most would decide. If each person's ratings were averaged,
             someone with three duels would weigh as much as someone with two hundred. The answer is a model with two levels. For person{" "}
             <M t="u" /> and song <M t="i" />:
           </P>
           <Formula t={tex`r_{ui} = ${RULES.START_RATING} + g_i + \delta_{ui}, \qquad \delta_{ui} \sim \mathcal{N}(0, s_p^2)`} />
           <P>
             <M t="g_i" /> is what the group shares, <M t="\delta_{ui}" /> what this person thinks apart. Every <M t="g" /> and <M t="\delta" /> is
-            fitted at once on everyone's duels, and the ranking shows the mean of the personal ratings.
+            fitted at once on everyone's duels, and the ranking of “Friends” shows the mean of the personal ratings.
           </P>
           <P>
             What do the duels of one person bring to <M t="g_i" />? If their curvatures add up to <M t="c" />, they weigh, once their own taste has

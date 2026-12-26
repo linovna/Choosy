@@ -42,8 +42,8 @@ Ranking is done alone in a few minutes; comparing is what makes it worth talking
 - **Discover someone's taste.** A profile shows what a person ranks and their favourite songs, chosen in a final between the
   best of all their rankings. Friends of friends are
   suggested.
-- **Rank together.** Friends can share one ranking: everyone's duels move the same ratings, and the result is the
-  taste of the group.
+- **What we think together.** Friends who rank the same music get a common ranking from all their duels, without
+  asking for it. Each keeps their own.
 
 Three principles hold whatever is added:
 

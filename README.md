@@ -8,7 +8,7 @@ least favourite.
 - **Import** any album or public playlist from Deezer, or pick among those of your own Deezer profile. Tracks that cannot be imported are listed with the reason.
 - **Albums first**: everyone ranks the same ones, so friends can compare. Playlists work the same way.
 - **Update** a playlist when it changes on Deezer, without losing its ranking.
-- **Rank together**: add friends and share an album or a playlist with them; everyone's duels move the same ranking.
+- **Friends**: when friends rank the same album or playlist as you, a common ranking made from all your duels appears by itself. Each keeps their own.
 - **Play the final**: the songs that stand out most in all your rankings meet, and your five favourites go on your profile.
 - **Share** a ranking by link: your friend ranks the same music at once, without an account, then you see how compatible you are.
 - **Compare**: profiles show the albums and playlists people rank, and how compatible you are with them.
@@ -20,7 +20,7 @@ least favourite.
 ## How the ranking works
 
 The ratings are those that best explain all the answers at once, "much better" counting for more than "better", and each
-comes with its margin of error. When friends rank together, each person has one voice, however much they play. The next
+comes with its margin of error. In the ranking of several friends, each person has one voice, however much they play. The next
 pair is chosen to teach as much as possible. The rules are in
 [`docs/ranking-rules.md`](docs/ranking-rules.md).
 

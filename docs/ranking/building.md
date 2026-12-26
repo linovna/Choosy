@@ -47,15 +47,14 @@ What a person waits for is the whole request that saves an answer, here with a P
 | 200 tracks, 5 people, every answer | 118 | about 50 | 78 |
 | 1,000 tracks, 5 people, every answer | 553 | about 190 | 416 |
 
-So albums gain nothing one can feel. Long shared playlists do, at each answer, and the others wait less for the lock. The rest is the
+So albums gain nothing one can feel. Long playlists ranked by several people do. The rest is the
 database, 14 to 18 statements, and the objects that SQLAlchemy builds for every track.
 
 ## One answer, one call
 
 One call stores the answer, refits its two tracks and returns the next duel with the figures of the playlist: at most 14
 statements, whatever the history. Once per round it also reads the count per pair and kind of answer of the whole
-playlist, instead of that of the two tracks, and refits everything. In a shared playlist it does so at every answer:
-the rating of the group depends on the duels of each person, and nothing has to be repaired when someone undoes one.
+playlist, instead of that of the two tracks, and refits everything.
 
 - **Choosing the duel** takes one pass over the tracks and three numbers for each: rating, number of duels, and past
   meetings with the least played one. Titles, artists and covers are only read for the two tracks shown.

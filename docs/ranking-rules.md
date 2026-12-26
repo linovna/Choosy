@@ -51,11 +51,8 @@ with its lead and how rare it is. It waits until every track is placed.
 shows the mean. Someone who plays ten times more does not weigh ten times more, and a newcomer moves the ranking little
 by little. Every rating moves at each answer.
 
-The ranking of one person of the group is computed when it is looked at, from all their duels in it and nothing else, as if they
-ranked alone. It is therefore not the rating that the mean takes, which stays near the common one.
-
-The [ranking that friends make together](social-rules.md#the-ranking-friends-make-together) on an album is computed in the same way, from all the duels each one played alone
-(`services/together_service.py`). Nothing is stored. Its chart computes it again at sixty moments at most: 0.2 s for twenty friends who played 150 duels each on thirty songs.
+This is how the [ranking that friends make together](social-rules.md#the-ranking-friends-make-together) is computed, from all the duels each one played in their own
+ranking (`services/together_service.py`). Nothing is stored. Its chart computes it again at sixty moments at most: 0.2 s for twenty friends who played 150 duels each on thirty songs.
 
 ### Over the years
 
@@ -88,7 +85,7 @@ What everyone thinks of the tracks of an album, computed each time it is read (`
 
 ## The mix
 
-Duels drawn from everything one ranks, rankings shared with friends included (`services/mix_service.py`). Its goal is a
+Duels drawn from everything one ranks (`services/mix_service.py`). Its goal is a
 balance: rankings that move towards their next record, without hearing the same one for long.
 
 - **Both tracks of a duel come from the same ranking**, chosen [as usual](#matchmaking), and the answer counts there as any
@@ -115,25 +112,25 @@ figures: [the study](ranking/final.md).
 - **Who enters**: the tracks least likely to be that far ahead of the rest of their ranking (`standout_chance`). A wide lead
   counts most, against the spread of the others and the doubt on the ratings. A long ranking helps, without deciding. At most
   `FINALISTS` tracks, `FINALISTS_PER_RANKING` of each ranking, and one version of a song.
-- **From which rankings**: one's own, not hidden, not shared, and far enough to have a podium (`PODIUM_FROM`). The
+- **From which rankings**: not hidden, and far enough to have a podium (`PODIUM_FROM`). The
   final opens with `MIN_FINALISTS` tracks, which takes three rankings.
 - **Its end**: every finalist has played `FINAL_DUELS` duels of it. One can go on, to be more precise.
 - **Challengers**: once it is over, a track that stands out more than a finalist takes its place and has to play its own
   duels. The first five only lose their place in a duel, and the profile keeps showing them meanwhile.
 - The duels of the final change no other rating. Only they are saved: the rest is computed from them and from the rankings.
-- A ranking that is hidden, shared or deleted takes its tracks out of the final; they come back as they were.
+- A ranking that is hidden or deleted takes its tracks out of the final; they come back as they were.
 - Before a final is over, the favourites are a guess: the track that stands out most in each ranking, then the second of each.
 
 ## Undo
 
-Someone can undo their last duel in a playlist, then the one before, and so on, whatever the others played since. The duel
+Someone can undo their last duel in a playlist, then the one before, and so on. The duel
 leaves the history and the ratings are computed again without it. They come back close to what they were, not always to
 the point: in between, the other tracks may have been brought up to date. A duel put away with its period stays.
 
 ## Placement
 
 A track is **provisional** during its first duels, then **stable**. This only serves the choice of the duels and the
-progress shown. In a shared playlist, everyone's duels count together for the placement.
+progress shown.
 
 ## Records
 
@@ -155,9 +152,8 @@ Records can change their look, and so can the eyes of the app. Each skin of the 
   the clock of the person, which the browser tells.
 - A feat is told before it is done; what it gives shows only as an outline.
 - A skin is earned for good, even if the record or the ranking behind it goes. A better record counts for the lower ones.
-- Shared rankings count for each person who ranks them.
 - The skin worn dresses all one's records. One record can wear another skin found, for everyone who sees it, until the choice is taken
-  back; on a shared ranking, the person who made it chooses.
+  back.
 - "One of each", worn instead of a skin, gives each record a different one among those found, for everyone who sees them. Each skin serves
   once before any comes back, and two neighbours on a profile differ. A record keeps its own for good: only a skin just found takes the
   place of a repeated one. One with a skin chosen for it keeps that one. It takes two skins to mix.
@@ -207,6 +203,6 @@ Ranking must not feel repetitive, above all with a short album. So each person r
   duels are dearer: before the 4th and the 5th of the session, it must stay away for several duels, longer for the 5th
   (`WAIT_BEFORE_DUEL`). In a new or half-ranked playlist, the limit stays at two.
 - A session is the duels of one person in one playlist without a break of more than an hour. Leaving the page does not
-  end it, and the duels of the others in a shared playlist do not count.
+  end it.
 
 A dose is about one duel per track: 12 for an album of 12 tracks.

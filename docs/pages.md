@@ -151,12 +151,12 @@ What should please ([what it may reveal](social-rules.md#suggested-albums)):
 
 ## Your music
 
-Everything one ranks, shared playlists included, with its figures: as much as possible on one screen.
+Everything one ranks, with its figures: as much as possible on one screen.
 
 - Two tabs: albums, where it opens, and playlists. They are never mixed, and someone who has only one kind sees no tab. A line gives the cover, title, artist and year of an album or Deezer creator of
   a playlist, how far the ranking is, then the tracks, the duels and the last one. Narrow screens keep the first ones.
 - The menu edits (title, cover: an image to send, or the one of
-  Deezer), hides from the profile or deletes; a member can only leave. A small sign says what is shared or hidden.
+  Deezer), hides from the profile or deletes. A small sign says what is hidden.
 - Covers instead of lines, for who prefers them: the choice is remembered on this device.
 - Filters: the search, and a menu for those not started, in progress or ranked (with a record). Each
   choice and each tab counts what it would show. On a phone, one button opens this menu and the order together.
@@ -252,24 +252,17 @@ The rating of each track along the duels: the ratings the ranking showed at the 
   share menu of the phone, or a copied link on a computer, with a switch to offer one's friendship. Too early to compare, it says
   how many duels are missing. A guest is invited to create an account instead.
 - Once copied or sent, the button says it itself: its icon turns into a tick being drawn, and a wave leaves it. No message elsewhere.
-- Sending the link is the only thing this window asks. Quiet rows under it lead further: who answered, once someone did; "Make a [story](#stories)", for a guest too;
-  and "Rank together", a second view with the people who
-  rank the playlist, with the duels each played. The owner adds friends there and takes people out; a member does not have this row.
+- Sending the link is the only thing this window asks. Quiet rows under it lead further: who answered, once someone did; "Make a [story](#stories)", for a guest too.
 - On the ranking of someone else, "Share" sends one's own, and says so; without one, there is only "Rank it too".
-- Deleting or starting over a shared playlist says that everyone loses it.
 - "Hidden" follows the figures when the owner keeps it off their profile.
-- A ranking made together opens under a banner: "David's shared ranking", or "Your shared ranking", and one line that says what it is.
-  On it, "Together" and each person, "You" first. Up to four people on a large screen, their names are on the banner; with more, or on a
-  smaller screen, one button with a few faces opens the list, so that they stay on one row. Choosing one shows [their own ranking](ranking-rules.md#several-people), in the
-  list and in "Track by track", and the banner takes their colours. The history and "Everyone" are
-  not of one person: they go back to "Together". The choice is in the address.
-- Two rankings are compared without asking for it: that of someone else is next to mine, and mine next to "Together". The list stays that of the
-  person shown, and a column says how many places each track is above or below where the other ranking has it, as in the charts (under the rank on
-  a phone). The line of the banner says so, "Compared with you", and opens the choice: another person, or nobody, and it then says how many
-  duels the ranking rests on. The choice is in the address and stays from one person to the next. A track without any duel in one of the two
-  has no place there: it has a dash. "Together" is alone, until one chooses.
+- "Friends", between "History" and "Everyone", is the [ranking friends make together](social-rules.md#the-ranking-friends-make-together) of an album or a playlist. The tab is there by
+  itself once there is one. Above the list, the faces and the names of those whose duels count, "Emma, Chloe, 2 others and you", and how many duels it rests on.
+- Two rankings are compared without asking for it: that of someone else, and that of "Friends", are next to mine. The list stays that of the page, and a
+  column says how many places each track is above or below where I have it, as in the charts (under the rank on
+  a phone). "Compared with you" says so, and a touch on it stops it. The choice is in the address. A track without any duel in one of the two
+  has no place there: it has a dash.
 - The ranking of someone else opens under a banner with their picture, its colours and "max's ranking"; the name and the picture lead to their
-  profile, here as on a shared ranking. It unfolds while the list comes in from the right; the cover and the title stay, since the music is the same. "Back to
+  profile, as the faces of "Friends" do. It unfolds while the list comes in from the right; the cover and the title stay, since the music is the same. "Back to
   mine" leads to one's own ranking, which comes in from the left ("Mine" on a phone), and the list is compared with it in the same way. Without one, the main button is "Rank it too".
 - The main button, "Rank", hides the eyes: when the mouse is close, they come up halfway over its top edge, follow it, and go down when it leaves. Not on small screens, where the logo is close.
 - The [friends who rank it too](social-rules.md#friends-who-rank-the-same-music), as overlapping faces, those with the most
@@ -480,8 +473,7 @@ Readable with two playlists as with two hundred: the first page gives an overvie
   page, in words: a cover there would compete with the picture of the person. It has no line of its own, except on a phone: the person starts at the top.
 - Name, since when they are on Choosy, records (those of the rankings the visitor may see), duels played, friends, friends in common, names on other
   networks, and the button that remains to be friends: ask, take the request back, accept. A sign on the picture says who is a friend.
-  What is rare is behind three dots, level with the name, on the profile of anyone else: remove a friend (the playlists already shared stay
-  shared), [block, report](social-rules.md#blocking-and-reporting). Each asks before acting; a report can block too.
+  What is rare is behind three dots, level with the name, on the profile of anyone else: remove a friend, [block, report](social-rules.md#blocking-and-reporting). Each asks before acting; a report can block too.
 - On a wide screen, at the right and on every tab: the [compatibility](ranking/compatibility.md), what it feels like in a few words,
   what it predicts, and whether it is still an early guess. It leads to the whole comparison. Without it, the duels and friends take
   this place. On a phone, it is on the overview instead, and at the top of its own tab.
