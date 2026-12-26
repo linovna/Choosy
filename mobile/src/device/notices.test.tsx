@@ -40,6 +40,28 @@ test("a friend who ranked the same album leads to their ranking next to mine", (
   expect(screenAt("/playlists/7?with=3")).toBe("/ranking/7?with=3");
 });
 
+describe("the number on the icon", () => {
+  const waits = (received: number) => jest.spyOn(api, "friends").mockResolvedValue({ friends: [], received: Array.from({ length: received }, (_, i) => ({ user_id: i })), sent: [] } as never);
+  beforeEach(() => {
+    jest.mocked(Notifications.useLastNotificationResponse).mockReturnValue(null);
+    jest.mocked(Notifications.setBadgeCountAsync).mockClear();
+    jest.spyOn(api, "inviteNews").mockResolvedValue([{ people: [{}, {}] }] as never);
+    jest.spyOn(api, "asks").mockResolvedValue({ received: [{}], sent: [] } as never);
+    noticeSwitches.set({ friends: true });
+  });
+  afterEach(() => queries.clear());
+
+  test("it adds up what waits, and goes with the switch of the friends", async () => {
+    waits(1);
+    await inApp(<Notices />);
+    await waitFor(() => expect(Notifications.setBadgeCountAsync).toHaveBeenCalledWith(4));
+    // Never something else before it is known.
+    expect(Notifications.setBadgeCountAsync).toHaveBeenCalledTimes(1);
+    await act(async () => noticeSwitches.set({ friends: false }));
+    expect(Notifications.setBadgeCountAsync).toHaveBeenLastCalledWith(0);
+  });
+});
+
 describe("what my own music says", () => {
   const near = { playlist_id: 7, deezer_id: 1, kind: "album", title: "AM", artist: "Arctic Monkeys", role: "owner", nb_members: 0, nb_tracks: 10, nb_comparisons: 20, nb_rounds: 4, record_progress: 0.9 };
   let change: (state: string) => void;

@@ -1,4 +1,4 @@
-import { useMe } from "@choosy/shared/queries";
+import { useMe, useWaiting } from "@choosy/shared/queries";
 import { useIsFocused } from "expo-router";
 import { createContext, startTransition, use, useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type NamedExoticComponent } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -6,6 +6,7 @@ import PagerView, { type PagerViewOnPageScrollEventData } from "react-native-pag
 import Animated, { useAnimatedStyle, useEvent, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useInRoom, useRoom } from "@/design/room";
+import { Badge } from "@/design/badge";
 import { Face } from "@/design/face";
 import { Glass } from "@/design/glass";
 import { Icon, type IconName } from "@/design/icon";
@@ -18,6 +19,8 @@ export interface PageOf {
   name: string;
   /** Null: my face. */
   icon: IconName | null;
+  /** Where one finds those who wait for me: its icon has their number. */
+  waits?: "answers" | "people";
   Page: ComponentType | NamedExoticComponent;
 }
 
@@ -118,20 +121,27 @@ const INNER = 4;
 function PagesBar({ pages, current, place, onOpen }: PagesBarProps) {
   const width = useRoom();
   const { marginLeft } = useInRoom();
+  const waiting = useWaiting();
   const { bottom } = useSafeAreaInsets();
   const each = (width - 2 * (BAR.side + INNER)) / pages.length;
   const light = useAnimatedStyle(() => ({ transform: [{ translateX: place.value * each }] }));
   return (
     <Glass style={[styles.bar, { width: width - 2 * BAR.side, marginLeft: marginLeft + BAR.side, bottom: Math.max(BAR.bottom, bottom - 12) }]}>
       <Animated.View style={[styles.light, { width: each }, light]} />
-      {pages.map(({ name, icon }, i) => (
-        <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name} accessibilityState={{ selected: i === current }} onPress={() => onOpen(i)} style={styles.tab}>
-          {icon ? <Icon name={icon} /> : <MyFace />}
-          <Words maxFontSizeMultiplier={1} style={styles.name}>
-            {name}
-          </Words>
-        </Pressable>
-      ))}
+      {pages.map(({ name, icon, waits }, i) => {
+        const count = (waits && waiting?.[waits]) ?? 0;
+        return (
+          <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name} accessibilityState={{ selected: i === current }} accessibilityValue={count > 0 ? { text: `${count} new` } : undefined} onPress={() => onOpen(i)} style={styles.tab}>
+            <View>
+              {icon ? <Icon name={icon} /> : <MyFace />}
+              <Badge count={count} />
+            </View>
+            <Words maxFontSizeMultiplier={1} style={styles.name}>
+              {name}
+            </Words>
+          </Pressable>
+        );
+      })}
     </Glass>
   );
 }

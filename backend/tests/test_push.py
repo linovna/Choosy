@@ -152,6 +152,25 @@ def test_more_requests_change_the_notice_without_a_sound(client, auth, apple):
     ]
     assert {request.headers["apns-collapse-id"] for request in apple.heard} == {"friends"}
     assert ["sound" in json.loads(request.content)["aps"] for request in apple.heard] == [True, False, False]
+    assert badges(apple) == [1, 2, 3]
+
+
+def badges(apple) -> list[int]:
+    return [json.loads(request.content)["aps"]["badge"] for request in apple.heard]
+
+
+def test_the_icon_counts_what_the_app_shows(client, auth, token, apple, session_factory):  # noqa: F811
+    remember(client, auth)
+    max_ = sign_up(client, "max")
+    ask(client, max_, "lea")
+    guest, album = open_as_guest(client, token)
+    rate(session_factory, album, {i: 1000 - 100 * i for i in TRACKS})
+    call_me(client, guest, token, "Sofia")
+    comparison(client, guest, token)
+    assert badges(apple) == [1, 2], "a request, then an answer"
+    ask(client, auth, "max")
+    ask(client, sign_up(client, "zoe"), "lea")
+    assert badges(apple)[-1] == 2, "that of max was accepted"
 
 
 def test_nothing_rings_at_night(client, auth, apple, monkeypatch):

@@ -120,13 +120,17 @@ it. In a playlist, a friend is [added](#sharing-a-playlist) instead.
 ## What a phone is told
 
 A notice is worth something only if it is rare. It says one thing that is true, new and about this person, and opens exactly that. No streak, no reproach, no
-false hurry, no number on the icon, and nothing that the app would like rather than the person.
+false hurry, and nothing that the app would like rather than the person.
 
 **My friends**, told by the server at once:
 
 - Someone asks to be friends, [asks to rank an album](#asking-a-friend), or answers a link. The notice names them, and does not give away how much you agree.
 - A friend wins the first record of an album that one ranks too, and whose ranking one may see: "Paul ranked AM too. Do you agree?". It waits for nothing, so it
   is told alone, never within a day of another notice, once every three days at most, and no longer after three without opening the app.
+
+**A red number** says how much waits for me: friend requests and albums that friends ask for on People, answers to my links on Home, and their sum on the icon of
+the app, as long as "My friends" is on in the settings. It goes as each one is answered or seen, never by itself. A friend who ranked the same album, or anything about my own music, waits for
+nothing and has no number: red only means that someone is there.
 
 **My music**, planned by the phone itself when the app is left, cancelled when it is opened:
 

@@ -123,12 +123,14 @@ What a borrowing is worth is not that Instagram has it, but what one would do if
 - **Two levels at most** under each place. Beyond, it is a sheet over what one was looking at, so that one never wonders how to come back.
 - **Whose ranking it is replaces the tabs of a ranking**: mine, a friend's, ours, everyone's. That is what people compare. The charts are one level deeper.
 
+A red number on Home or on People says that [someone waits for me](social-rules.md#what-a-phone-is-told) there; the icon of the app has their sum. Nothing else is ever red with a number.
+
 The duel has no place at the bottom: it takes the whole screen, over any of the five, and gives back the page it came from.
 
 ## What changes the most
 
 **Home.** The rings of the rankings begun stay at the very top, as stories do. Right under them, the final, when there is something to play: the first one, one left halfway, or new songs that want a place in the five. It is rare, so it goes before the rest: the covers of its songs, one question, one button. Otherwise it is not there, and I play it again from my page. Then someone who answered me, to reveal. Then a friend who [asks me to rank an album](social-rules.md#asking-a-friend): the cover, our two faces, "Rank it" and "Not now"; one at a time, the others are in People. Then, large, the album of the week: the same for everyone, a rendezvous rather than a suggestion. It says which friends ranked it; once mine is
-ranked, it puts my favourite next to everyone's and leads to what everyone thinks. Under it, "Your next duel" on the music closest to its next record, or on one that waits for its first duel when nothing is under way: the same card in small, still square, with how far the record is beside it. The first answer counts, and the rest goes on over the whole screen. Then the [mixes](#what-changes-the-most), what friends just ranked, albums that I might like and a favourite that stands out. A part with nothing to say is not there. Without any music, a way to pick some comes after the album of the week. Until
+ranked, it puts my favourite next to everyone's and leads to what everyone thinks. Under it, "Your next duel" on the music closest to its next record, or on one that waits for its first duel when nothing is under way: the same card in small, still square, with how far the record is beside it. The first answer counts, and the rest goes on over the whole screen. Then the [mixes](#what-changes-the-most), what friends just ranked, albums that I might like and a favourite that stands out. A part with nothing to say is not there. At the very end, the eyes that I wear: they say that the page is over, and each touch plays another of their moods, all of them before one comes back. Nothing explains it, it is there to be found. Without any music, a way to pick some comes after the album of the week. Until
 the first record, what was picked waits in the rings, next to what is begun, and the duel comes right under them, before the rest: see [the first minute](#what-changes-the-most). To
 decide: an album of the day instead, drawn as a case of its own. Earlier directions, [a poster, a
 shelf and a page of the day](mobile/home.html), were set aside.
@@ -148,8 +150,8 @@ Lino's rule: a touch plays, a swipe chooses.
 | touch a cover | plays it, or stops it; never chooses |
 | swipe towards a song | the seam follows the finger, the other song goes dark; let go past "This one", or with a quick flick, it is chosen |
 | swipe further, or touch the chosen cover while the result shows | much better |
-| move up or down | nothing in the duel; scrolls Home |
-| pull the top strip down, or its arrow | leaves |
+| move up | nothing in the duel; scrolls Home |
+| pull down from anywhere, or the arrow | leaves: the screen follows the finger and shows the page it came from. The same for a record won, a pause and the end of a mix |
 
 On Home, the small card is swiped in the same way; a swipe anywhere else on the page still goes to the next one. With VoiceOver, a cover offers "Play" and "Choose" apart.
 

@@ -137,10 +137,14 @@ class PushService:
             way = self._way(db, user_id=user_id, notice=notice, now=now) if devices else None
             if not way:
                 return
+            # They tell what they do, and so read this module first.
+            from app.services.waiting_service import nb_waiting
+
+            badge = nb_waiting(db, user=db.get(AppUser, user_id))
             gone = [
                 device.token
                 for device in devices
-                if not self._reaches(device, notice, "quietly" if is_night(now, device.utc_offset) else way)
+                if not self._reaches(device, notice, "quietly" if is_night(now, device.utc_offset) else way, badge)
             ]
             if gone:
                 db.execute(delete(Device).where(Device.token.in_(gone)))
@@ -164,8 +168,8 @@ class PushService:
         return way
 
     @staticmethod
-    def _reaches(device: Device, notice: Notice, way: Way) -> bool:
-        """False once the app is no longer on this phone, or may no longer say anything there."""
+    def _reaches(device: Device, notice: Notice, way: Way, badge: int) -> bool:
+        """``badge``: the number on the icon of the app. False once the app is no longer on this phone, or may no longer say anything there."""
         host = "api.sandbox.push.apple.com" if device.is_test else "api.push.apple.com"
         try:
             answer = _http.post(
@@ -180,6 +184,7 @@ class PushService:
                 content=json.dumps(
                     {
                         "aps": {
+                            "badge": badge,
                             "alert": {"title": notice.title, "body": notice.text},
                             **({"sound": "default"} if way == "aloud" else {"interruption-level": "passive"}),
                         },

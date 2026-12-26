@@ -7,12 +7,14 @@ import { useRouter, type Href } from "expo-router";
 import { useEffect } from "react";
 import { Linking } from "react-native";
 import { screenAt } from "@/device/addresses";
+import { useIconBadge } from "@/device/icon-badge";
 import { forgetOwnNotices, noticeSwitches, noticeTouched, useNoticeSwitches, useOwnNotices } from "@/device/own-notices";
 import { queries } from "@/device/queries";
 
 // The app is open: the notice shows all the same, over the screen.
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
+  // The number on the icon follows what the app shows: useIconBadge.
 });
 
 /** "unasked" until the question of the system, which it only asks once. */
@@ -65,8 +67,7 @@ export function useNotices() {
         void Linking.openSettings();
         return false;
       }
-      // No number on the icon: it would be a debt, and nothing here is.
-      const { granted } = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false } });
+      const { granted } = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: true } });
       queries.setQueryData(permissionQuery.queryKey, granted ? "yes" : "no");
       return granted;
     },
@@ -81,6 +82,7 @@ export function Notices() {
   const { data: permission } = useQuery({ ...permissionQuery, enabled: isSignedIn });
   const { friends } = useNoticeSwitches();
   useOwnNotices();
+  useIconBadge(isSignedIn);
   // A guest has no friend and sends no link.
   const id = permission === "yes" && me?.is_guest === false ? me.user_id : undefined;
   useEffect(() => {

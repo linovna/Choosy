@@ -123,6 +123,18 @@ export function useAsks() {
   return useQuery({ ...asksQuery, enabled: me !== undefined && !me.is_guest }).data;
 }
 
+/** How much waits for me: the people who answered my links, then friend requests and albums that friends ask me to rank. Undefined until it is known. */
+export function useWaiting(): { answers: number; people: number } | undefined {
+  const { data: me } = useMe();
+  const isKnown = me !== undefined && !me.is_guest;
+  const { data: news } = useQuery({ ...inviteNewsQuery, enabled: isKnown });
+  const { data: friends } = useQuery({ ...friendsQuery, enabled: isKnown });
+  const asks = useAsks();
+  if (me?.is_guest) return { answers: 0, people: 0 };
+  if (!me || !news || !friends || !asks) return undefined;
+  return { answers: news.reduce((sum, { people }) => sum + people.length, 0), people: friends.received.length + asks.received.length };
+}
+
 /** Each change answers with the new lists. */
 export function useAsksMutation<TVariables>(mutationFn: (variables: TVariables) => Promise<InviteAsks>) {
   const client = useQueryClient();

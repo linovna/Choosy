@@ -9,10 +9,10 @@ import { Search } from "@/pages/search";
 
 // Going from one to the next draws none of them again.
 const PAGES: PageOf[] = [
-  { name: "Home", icon: "home", Page: memo(Home) },
+  { name: "Home", icon: "home", waits: "answers", Page: memo(Home) },
   { name: "Music", icon: "music", Page: memo(Music) },
   { name: "Search", icon: "search", Page: memo(Search) },
-  { name: "People", icon: "people", Page: memo(People) },
+  { name: "People", icon: "people", waits: "people", Page: memo(People) },
   { name: "Me", icon: null, Page: memo(Me) },
 ];
 

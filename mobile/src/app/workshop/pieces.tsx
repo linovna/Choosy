@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { ask } from "@/design/ask";
+import { Badge } from "@/design/badge";
 import { Bars } from "@/design/bars";
 import { Button, LittleButton } from "@/design/button";
 import { Cover } from "@/design/cover";
@@ -117,6 +118,10 @@ export default function Pieces() {
       <View style={styles.across}>
         <Eyes height={44} life="asked" />
         <Bars />
+        <View>
+          <Icon name="people" />
+          <Badge count={2} />
+        </View>
         <GlassButtons buttons={[{ icon: "plus", label: "Add", onPress: nothing }]} />
         <Menu
           label="Order"

@@ -55,6 +55,7 @@ jest.mock("expo-notifications", () => ({
   scheduleNotificationAsync: jest.fn(async () => "id"),
   cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
   getPresentedNotificationsAsync: jest.fn(async () => []),
+  setBadgeCountAsync: jest.fn(async () => true),
   dismissNotificationAsync: jest.fn(async () => undefined),
 }));
 // A phone without Apple, unless a test says otherwise.

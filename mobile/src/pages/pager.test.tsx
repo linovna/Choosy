@@ -1,4 +1,5 @@
-import { screen, userEvent } from "@testing-library/react-native";
+import { api, session } from "@choosy/shared/api";
+import { screen, userEvent, waitFor } from "@testing-library/react-native";
 import { use, useImperativeHandle } from "react";
 import { Words } from "@/design/words";
 import { PageScroll } from "@/pages/page-scroll";
@@ -30,4 +31,17 @@ test("the bar opens a page; a second touch on its name goes back to its top", as
 
   await user.press(screen.getByRole("tab", { name: "Second" }));
   expect(toTop).toHaveBeenCalledTimes(1);
+});
+
+test("a red number says where someone waits for me", async () => {
+  session.set("a-token");
+  const person = { user_id: 2, username: "Lina" };
+  jest.spyOn(api, "me").mockResolvedValue({ user_id: 1, is_guest: false } as never);
+  jest.spyOn(api, "inviteNews").mockResolvedValue([{ people: [person, { user_id: 3 }] }] as never);
+  jest.spyOn(api, "friends").mockResolvedValue({ friends: [], received: [person], sent: [] } as never);
+  jest.spyOn(api, "asks").mockResolvedValue({ received: [], sent: [person] } as never);
+  await inApp(<Pager pages={[{ ...PAGES[0]!, waits: "answers" }, { ...PAGES[1]!, waits: "people" }]} />);
+  await waitFor(() => expect(screen.getByRole("tab", { name: "First" })).toHaveAccessibilityValue({ text: "2 new" }));
+  expect(screen.getByRole("tab", { name: "Second" })).toHaveAccessibilityValue({ text: "1 new" });
+  expect(screen.getByText("2")).toBeOnTheScreen();
 });
