@@ -100,10 +100,10 @@ function leave() {
   });
 }
 
-/** Before someone else comes: neither the plans, nor the habits, nor the choices of this one. */
-export function forgetOwnNotices() {
+/** Before someone else comes: neither the plans nor the habits of this one, and their choices only when they do not stay. */
+export function forgetOwnNotices({ keepsChoices }: { keepsChoices: boolean }) {
   remember(NOTHING);
-  noticeSwitches.set(ON);
+  if (!keepsChoices) noticeSwitches.set(ON);
   void takeAway();
 }
 

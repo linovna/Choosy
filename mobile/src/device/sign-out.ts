@@ -18,7 +18,7 @@ export function signOut() {
 export function enter(token: string) {
   player.stop();
   outbox.clear();
-  silence();
+  silence({ keepsChoices: true });
   forgetRecent();
   willCome([]);
   session.set(token);

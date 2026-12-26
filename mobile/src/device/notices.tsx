@@ -49,10 +49,10 @@ function unregister() {
   mine = undefined;
 }
 
-/** Before signing out: the next one here is not told what is for someone else. */
-export function silence() {
+/** Before signing out: the next one here is not told what is for someone else. A guest who signs in keeps what they chose. */
+export function silence({ keepsChoices = false } = {}) {
   unregister();
-  forgetOwnNotices();
+  forgetOwnNotices({ keepsChoices });
 }
 
 export function useNotices() {
