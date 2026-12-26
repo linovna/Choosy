@@ -123,7 +123,7 @@ What a borrowing is worth is not that Instagram has it, but what one would do if
 - **Two levels at most** under each place. Beyond, it is a sheet over what one was looking at, so that one never wonders how to come back.
 - **Whose ranking it is replaces the tabs of a ranking**: mine, a friend's, ours, everyone's. That is what people compare. The charts are one level deeper.
 
-A red number on Home or on People says that [someone waits for me](social-rules.md#what-a-phone-is-told) there; the icon of the app has their sum. Nothing else is ever red with a number.
+A red dot on Home or on People, with a number from two on, says that [someone waits for me](social-rules.md#what-a-phone-is-told) there; the icon of the app has their sum. Nothing else is ever a red dot or a red number.
 
 The duel has no place at the bottom: it takes the whole screen, over any of the five, and gives back the page it came from.
 

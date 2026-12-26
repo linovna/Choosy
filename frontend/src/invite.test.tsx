@@ -195,6 +195,8 @@ describe("everyone who answered", () => {
     fakeApi({
       "GET /users/me": () => account,
       "GET /playlists": () => [mine],
+      "GET /invites": () => [],
+      "GET /friends": () => ({ friends: [], received: [], sent: [] }),
       "GET /invites/asks": asks,
       "DELETE /invites/abc/ask": () => {
         isAway = true;
@@ -203,7 +205,12 @@ describe("everyone who answered", () => {
     });
     renderApp("/");
     expect(await screen.findByRole("link", { name: /lea asks you to rank ?Discovery, Daft Punk/ })).toHaveAttribute("href", "/i/abc");
-    await userEvent.click(screen.getByRole("button", { name: "Not now, Discovery" }));
+    // On a phone, the account button says it, and its menu says what: a dot without a number, for only one.
+    expect(await screen.findByLabelText("1 waiting for you")).toBeEmptyDOMElement();
+    await userEvent.click(screen.getAllByRole("button", { name: /Your account/ }).at(-1)!);
+    expect(await screen.findByRole("menuitem", { name: /^lea asks you to rank/ })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(await screen.findByRole("button", { name: "Not now, Discovery" }));
     await waitFor(() => expect(screen.queryByRole("link", { name: /asks you to rank/ })).not.toBeInTheDocument());
   });
 

@@ -109,9 +109,9 @@ false hurry, and nothing that the app would like rather than the person.
 - A friend wins the first record of an album that one ranks too, and whose ranking one may see: "Paul ranked AM too. Do you agree?". It waits for nothing, so it
   is told alone, never within a day of another notice, once every three days at most, and no longer after three without opening the app.
 
-**A red number** says how much waits for me: friend requests and albums that friends ask for on People, answers to my links on Home, and their sum on the icon of
-the app, as long as "My friends" is on in the settings. It goes as each one is answered or seen, never by itself. A friend who ranked the same album, or anything about my own music, waits for
-nothing and has no number: red only means that someone is there.
+**A red dot**, with a number from two on, says how much waits for me: friend requests and albums that friends ask for on People, answers to my links on Home, and their sum on the icon of
+the app, where the system always writes the number, as long as "My friends" is on in the settings. It goes as each one is answered or seen, never by itself. A friend who ranked the same album, or anything about my own music, waits for
+nothing and has none: red only means that someone is there.
 
 **My music**, planned by the phone itself when the app is left, cancelled when it is opened:
 

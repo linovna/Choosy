@@ -29,7 +29,8 @@ What the [app](mobile-design.md) has, the site has too, in its own way, except w
 Signed out, every other path leads to the landing page. On large screens, a side bar gives access to the
 search, [all one's music](#your-music), the albums, the playlists, the friends, the collection, the import and the account; on small ones, a top bar, which leaves as the page goes down and comes back as soon
 as it goes up. The account menu has the profile, the settings and signing out, and what the top bar has no room for: friends and
-collection. A red number shows next to Friends while friend requests wait for an answer, or on the account button of small screens, then on Friends in its menu.
+collection. A red dot, with a number from two on, says that someone waits for me: next to Home and to Friends on
+large screens; on small ones, in one place, the account button, whose menu then begins with who answered me or asks me something, and has a dot on Friends for the requests.
 
 In the side bar, the pages are written in white, larger than the music under them. One's music is recognised by its covers, which are large; the title is small and white, with the artist, or the
 creator of a playlist, under it.
@@ -109,7 +110,7 @@ What to do now, in few covers: everything one has is in [Your music](#your-music
 invitation, one or two next to it, and three rows at most. The logo, top left, is lively here as on the landing page, unless bigger eyes are there (below).
 
 - **At the top, one piece of news**, only when there is one. First, a friend who [ranked what one sent them](#invitation), until one
-  looks: it names them and the music, not the score, which is for the page it leads to. A red number next to "Home", or next to the logo on a phone, says it from
+  looks: it names them and the music, not the score, which is for the page it leads to. A [red dot](#ui-specifications) says it from
   the other pages. Then a friend who [asks to rank an album](social-rules.md#asking-a-friend): it opens the page of their link, or is put away. Asking is
   done from the app only. Otherwise the skins just earned, until the [collection](#collection) is opened; the end of a dose names them too.
 - **Large, the first thing to do**, with the only purple button of the page: the [mix](#mix). A [final](#final) never played, or left halfway,
@@ -443,7 +444,7 @@ and a press anywhere opens their profile. On a smaller one, it leads to the prof
 - "Your friends": each card has the compatibility, and the most compatible come first. They can also be sorted by the newest friendship or by name, and found by name once
   there are several. The first one is shown until another is chosen. No button on the cards: removing a friend is rare, and
   is done on their [profile](#profile). Without anyone yet, the eyes, what friends are for, and a button to the other tab.
-- "Add friends", with the number of requests that wait for an answer:
+- "Add friends", with a red dot while requests wait for an answer:
   - A search of people by name. While typing, those with a close name take the place of what follows, and the closest one is
     shown. Only the button "Add" asks for friendship.
   - The requests, to accept or decline; "Suggestions", all together, where each card says why: the number of friends in common first, then the compatibility,

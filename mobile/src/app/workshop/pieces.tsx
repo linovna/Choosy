@@ -122,6 +122,10 @@ export default function Pieces() {
           <Icon name="people" />
           <Badge count={2} />
         </View>
+        <View>
+          <Icon name="home" />
+          <Badge count={1} />
+        </View>
         <GlassButtons buttons={[{ icon: "plus", label: "Add", onPress: nothing }]} />
         <Menu
           label="Order"
