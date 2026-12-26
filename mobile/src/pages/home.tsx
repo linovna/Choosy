@@ -71,7 +71,7 @@ export function Home() {
   const hasRings = begun.length + waiting.length + coming.length + mixed.length > 0;
   const duel = next && <NextDuel key={next.playlist_id} playlist={next} isFirst={!hasBegun} />;
   return (
-    <Page onRefresh={refresh} isRefreshing={isRefreshing} end={playlists && ((isSeen) => <TheEnd isSeen={isSeen} />)}>
+    <Page onRefresh={refresh} isRefreshing={isRefreshing} end={playlists && TheEnd}>
       {hasRings && <Rings begun={begun.slice(0, MAX_RINGS)} waiting={waiting.slice(0, MAX_RINGS)} coming={coming} mixed={mixed} />}
       <View style={hasRings ? styles.afterRings : styles.first}>
         {isNew && duel}

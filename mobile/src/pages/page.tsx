@@ -1,4 +1,4 @@
-import { use, useImperativeHandle, useState, type ComponentProps, type ReactElement, type ReactNode } from "react";
+import { use, useImperativeHandle, useState, type ComponentProps, type ComponentType, type ReactElement, type ReactNode } from "react";
 import { RefreshControl, StyleSheet, useWindowDimensions, View, type RefreshControlProps } from "react-native";
 import Animated, { scrollTo, type AnimatedRef, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -24,8 +24,18 @@ interface PageProps {
   head?: ReactNode;
   /** What it shows, or a list that takes these props, when it may be long. */
   children?: ReactNode | ((list: ListProps) => ReactNode);
-  /** After everything else, told whether one has come down to it. */
-  end?: (isSeen: boolean) => ReactNode;
+  /** After everything else. */
+  end?: ComponentType<PageEnd>;
+}
+
+export interface PageEnd {
+  /** One has come down to it. */
+  isSeen: boolean;
+  /** How far the page is pulled beyond its end, in points, and whether a finger does it. */
+  beyond: SharedValue<number>;
+  isHeld: SharedValue<boolean>;
+  /** Shows the end again, after it has grown. */
+  toEnd: () => void;
 }
 
 type ListProps = Pick<ComponentProps<typeof Animated.ScrollView>, "onScroll" | "scrollEventThrottle" | "showsVerticalScrollIndicator" | "contentContainerStyle" | "keyboardDismissMode" | "keyboardShouldPersistTaps"> & {
@@ -34,25 +44,36 @@ type ListProps = Pick<ComponentProps<typeof Animated.ScrollView>, "onScroll" | "
 };
 
 /** One of the five pages: its title goes as one reads down, and comes back as soon as one goes up. */
-export function Page({ title, buttons = [], onRefresh, isRefreshing = false, head: instead, children, end }: PageProps) {
+export function Page({ title, buttons = [], onRefresh, isRefreshing = false, head: instead, children, end: EndOf }: PageProps) {
   const { top } = useSafeAreaInsets();
   const inRoom = useInRoom();
   const above = top + (title === undefined && instead === undefined ? 8 : HEAD);
   const list = useAnimatedRef<Animated.ScrollView>();
   const last = useSharedValue(0);
   const at = useSharedValue(0);
+  const beyond = useSharedValue(0);
+  const isHeld = useSharedValue(false);
   const away = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler(({ contentOffset: { y }, contentSize, layoutMeasurement }) => {
-    at.value = y;
-    const bottom = contentSize.height - layoutMeasurement.height;
-    // Beyond both ends, it is the spring of the list that moves, not the finger.
-    if (y < 0 || y > bottom) {
-      if (y < 0) away.value = withTiming(0, { duration: 200 });
-      return;
-    }
-    if (Math.abs(y - last.value) < HESITATES) return;
-    away.value = withTiming(y > last.value && y > HEAD ? 1 : 0, { duration: 280, easing: soft });
-    last.value = y;
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: ({ contentOffset: { y }, contentSize, layoutMeasurement }) => {
+      at.value = y;
+      const bottom = Math.max(0, contentSize.height - layoutMeasurement.height);
+      beyond.value = Math.max(0, y - bottom);
+      // Beyond both ends, it is the spring of the list that moves, not the finger.
+      if (y < 0 || y > bottom) {
+        if (y < 0) away.value = withTiming(0, { duration: 200 });
+        return;
+      }
+      if (Math.abs(y - last.value) < HESITATES) return;
+      away.value = withTiming(y > last.value && y > HEAD ? 1 : 0, { duration: 280, easing: soft });
+      last.value = y;
+    },
+    onBeginDrag: () => {
+      isHeld.value = true;
+    },
+    onEndDrag: () => {
+      isHeld.value = false;
+    },
   });
   const stays = instead !== undefined;
   const head = useAnimatedStyle(() => ({ transform: [{ translateY: stays ? 0 : -HEAD * away.value }] }));
@@ -86,7 +107,7 @@ export function Page({ title, buttons = [], onRefresh, isRefreshing = false, hea
       ) : (
         <Animated.ScrollView ref={list} {...scrolls}>
           {children}
-          {end && <End at={at}>{end}</End>}
+          {EndOf && <End of={EndOf} at={at} beyond={beyond} isHeld={isHeld} toEnd={() => list.current?.scrollToEnd()} />}
         </Animated.ScrollView>
       )}
       {above > top + 8 && <Animated.View style={[styles.head, inRoom, { height: top + HEAD, paddingTop: top }, head]}>
@@ -106,7 +127,7 @@ export function Page({ title, buttons = [], onRefresh, isRefreshing = false, hea
 }
 
 /** `at`: how far down the page is. */
-function End({ at, children }: { at: SharedValue<number>; children: (isSeen: boolean) => ReactNode }) {
+function End({ of: Of, at, ...page }: Omit<PageEnd, "isSeen"> & { of: ComponentType<PageEnd>; at: SharedValue<number> }) {
   const { height } = useWindowDimensions();
   const from = useSharedValue(Infinity);
   const [isSeen, setSeen] = useState(false);
@@ -116,7 +137,7 @@ function End({ at, children }: { at: SharedValue<number>; children: (isSeen: boo
       if (now !== before) scheduleOnRN(setSeen, now);
     },
   );
-  return <View onLayout={({ nativeEvent }) => from.set(nativeEvent.layout.y)}>{children(isSeen)}</View>;
+  return <View onLayout={({ nativeEvent }) => from.set(nativeEvent.layout.y)}><Of isSeen={isSeen} {...page} /></View>;
 }
 
 const styles = StyleSheet.create({
