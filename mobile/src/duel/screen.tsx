@@ -20,8 +20,11 @@ import { Deck } from "@/duel/deck";
 import { GOAL_HEIGHT } from "@/duel/goal";
 import { useMusic } from "@/duel/music";
 
-/** A swipe down on the top of this many points leaves. */
+/** Pulled down by this many points, or this fast, in points a second, the screen leaves. */
 const LEAVES = 90;
+const FAST = 900;
+/** Further than a card needs to follow a finger to the side: what goes down on a card is not a choice that starts badly. */
+const PULLS = 16;
 
 const HEAD = 56;
 /** What is touched at the top of the duels goes on above its words. */
@@ -66,12 +69,13 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, over 
   useMusic(line, isFocused && !over);
 
   const pulled = useSharedValue(0);
+  // From anywhere: the very top of the phone belongs to the notices of the system.
   const pull = Gesture.Pan()
-    .activeOffsetY(8)
-    .failOffsetX([-20, 20])
-    .onUpdate(({ translationY }) => pulled.set(Math.max(0, translationY)))
+    .activeOffsetY(PULLS)
+    .failOffsetX([-PULLS, PULLS])
+    .onUpdate(({ translationY }) => pulled.set(Math.max(0, translationY - PULLS)))
     .onEnd(({ translationY, velocityY }) => {
-      if (translationY > LEAVES || velocityY > 900) scheduleOnRN(router.back);
+      if (translationY > LEAVES || velocityY > FAST) scheduleOnRN(router.back);
       else pulled.set(withSpring(0, spring));
     });
   const place = useAnimatedStyle(() => ({ transform: [{ translateY: pulled.value }] }));
@@ -79,54 +83,54 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, over 
   const waits = !duel && !error;
   const second = knows ? about : "Tap to listen, swipe to choose";
   return (
-    <Animated.View style={[styles.all, place]}>
-      <Haze url={cover} />
-      <View pointerEvents="box-none" style={[styles.free, { left: insets.left, right: insets.right }]}>
-      <View style={[styles.deck, { top, width: size, height: size, marginLeft: -size / 2 }]}>
-        <Deck
-          size={size}
-          line={line}
-          isEmpty={isPaused && !!over}
-          hasArtists={hasArtists}
-          isHint={!knows}
-          onChoose={choose}
-          onInsist={insist}
-        />
-        {waits && <ActivityIndicator size="large" style={StyleSheet.absoluteFill} />}
-        {error && !duel && (
-          <View style={[StyleSheet.absoluteFill, styles.error]}>
-            <Words style={styles.center}>{error.message}</Words>
-            <Button title="Try again" kind="calm" onPress={line.tryAgain} />
-          </View>
-        )}
-      </View>
-      <View style={[styles.under, { top: top + size + 18, width: size, marginLeft: -size / 2 }]} pointerEvents="none">
-        {duel && under(outcome)}
-      </View>
-      <Low bottom={Math.max(insets.bottom - 4, 16)}>
-        <Round icon="undo" name="Undo" isOff={answers.length === 0} isDim={answers.length === 0} onPress={() => (feel.touch(), line.undo())} />
-        <Round icon="equal" name="Equal" isOff={!duel || !!outcome} isDim={!duel} onPress={() => (feel.touch(), line.decide("D"))} />
-        <Round icon="skip" name="Skip" isOff={!duel || !!outcome} isDim={!duel} onPress={() => (feel.touch(), line.decide("S"))} />
-      </Low>
-      <GestureDetector gesture={pull}>
-        <View style={[styles.strip, { height: insets.top + HEAD, paddingTop: insets.top }]}>
-          <GlassButtons buttons={[{ icon: "down", label: "Back", onPress: router.back }]} />
-          <View style={styles.names}>
-            {title}
-            {typeof second === "string" ? (
-              <Words kind="small" quiet numberOfLines={1}>
-                {second}
-              </Words>
-            ) : (
-              second
+    <GestureDetector gesture={pull}>
+      <Animated.View style={[styles.all, place]}>
+        <Haze url={cover} />
+        <View pointerEvents="box-none" style={[styles.free, { left: insets.left, right: insets.right }]}>
+          <View style={[styles.deck, { top, width: size, height: size, marginLeft: -size / 2 }]}>
+            <Deck
+              size={size}
+              line={line}
+              isEmpty={isPaused && !!over}
+              hasArtists={hasArtists}
+              isHint={!knows}
+              onChoose={choose}
+              onInsist={insist}
+            />
+            {waits && <ActivityIndicator size="large" style={StyleSheet.absoluteFill} />}
+            {error && !duel && (
+              <View style={[StyleSheet.absoluteFill, styles.error]}>
+                <Words style={styles.center}>{error.message}</Words>
+                <Button title="Try again" kind="calm" onPress={line.tryAgain} />
+              </View>
             )}
           </View>
-          <View style={styles.balance} />
+          <View style={[styles.under, { top: top + size + 18, width: size, marginLeft: -size / 2 }]} pointerEvents="none">
+            {duel && under(outcome)}
+          </View>
+          <Low bottom={Math.max(insets.bottom - 4, 16)}>
+            <Round icon="undo" name="Undo" isOff={answers.length === 0} isDim={answers.length === 0} onPress={() => (feel.touch(), line.undo())} />
+            <Round icon="equal" name="Equal" isOff={!duel || !!outcome} isDim={!duel} onPress={() => (feel.touch(), line.decide("D"))} />
+            <Round icon="skip" name="Skip" isOff={!duel || !!outcome} isDim={!duel} onPress={() => (feel.touch(), line.decide("S"))} />
+          </Low>
+          <View style={[styles.strip, { height: insets.top + HEAD, paddingTop: insets.top }]}>
+            <GlassButtons buttons={[{ icon: "down", label: "Back", onPress: router.back }]} />
+            <View style={styles.names}>
+              {title}
+              {typeof second === "string" ? (
+                <Words kind="small" quiet numberOfLines={1}>
+                  {second}
+                </Words>
+              ) : (
+                second
+              )}
+            </View>
+            <View style={styles.balance} />
+          </View>
         </View>
-      </GestureDetector>
-      </View>
-      {over}
-    </Animated.View>
+        {over}
+      </Animated.View>
+    </GestureDetector>
   );
 }
 
