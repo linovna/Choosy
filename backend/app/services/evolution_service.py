@@ -59,8 +59,10 @@ class EvolutionService:
 
 
 def _in_utc(db: Session, moment: InstrumentedAttribute) -> ColumnElement:
+    if db.get_bind().dialect.name == "sqlite":
+        return func.date(moment)
     # Written in the query: as a parameter, PostgreSQL would not see that it groups by what it selects.
-    return func.date(moment) if db.get_bind().dialect.name == "sqlite" else cast(func.timezone(literal_column("'UTC'"), moment), Date)
+    return cast(func.timezone(literal_column("'UTC'"), moment), Date)
 
 
 def _read(db: Session, query: Select) -> Counts:
