@@ -1,6 +1,7 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { Maximize2Icon, Minimize2Icon } from "lucide-react";
-import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { Equalizer } from "@/components/media";
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,8 @@ import type { RankedTrack, RatingHistory } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { exact, formatDay } from "@choosy/shared/format";
 import { player, usePlayingTrackId } from "@/lib/player";
-import { closestMoment, closestTrack, curvePath, duelTicks, leaderAt, spread, toggleDrawn, type Drawn } from "@choosy/shared/rating-history";
+import { usePreference } from "@/lib/preferences";
+import { closestMoment, closestTrack, curvePath, duelTicks, leaderAt, orderAt, spread, toggleDrawn, type Drawn } from "@choosy/shared/rating-history";
 import { ratingScale } from "@choosy/shared/rating-scale";
 
 const COLOURS = ["text-line-1", "text-line-2", "text-line-3", "text-line-4", "text-line-5", "text-line-6"];
@@ -22,6 +24,8 @@ const TITLE_GAP = 0.055;
 /** The same in full screen, where the height depends on the window: in pixels, then what is around the chart. */
 const TITLE_HEIGHT = 19;
 const AROUND_FULL = 200;
+/** Up to this many songs, each one slides to its new place in the list. */
+const MOST_MOVING = 60;
 
 const onResize = (listener: () => void) => {
   window.addEventListener("resize", listener);
@@ -48,7 +52,7 @@ interface RatingHistoryChartProps {
 
 /** The ratings duel after duel: the favourites in colour, all the others behind them. */
 export function RatingHistoryChart({ title, history, tracks, corner }: RatingHistoryChartProps) {
-  const rows = tracks.filter(({ track }) => history.ratings[track.track_id]);
+  const rows = useMemo(() => tracks.filter(({ track }) => history.ratings[track.track_id]), [tracks, history]);
   const [drawn, setDrawn] = useState<Drawn>(() => new Map(rows.slice(0, DRAWN_AT_FIRST).map(({ track }, i) => [track.track_id, i])));
   const [full, setFull] = useState(false);
   const shared = { history, rows, drawn, setDrawn };
@@ -141,6 +145,12 @@ function Chart({ history: { duels, dates, ratings }, rows, drawn, setDrawn, full
     if (reading) return () => player.stop();
   }, [reading]);
 
+  const showRatings = usePreference("showRatings");
+  // The list follows the pointer, a little behind it. It is as it is now at the last duel.
+  const then = useDeferredValue(moment);
+  const isPast = then !== null && then < duels.length - 1;
+  const order = useMemo(() => (isPast ? orderAt(rows, ratings, then) : rows), [isPast, rows, ratings, then]);
+
   const total = duels.at(-1) ?? 0;
   const { place, at, ticks, behind } = useMemo(() => {
     const scale = ratingScale(Object.values(ratings).flatMap((curve) => curve));
@@ -184,7 +194,7 @@ function Chart({ history: { duels, dates, ratings }, rows, drawn, setDrawn, full
     >
       <div className={cn(full && "flex min-h-0 flex-1 flex-col")}>
         <p className="mb-3 text-xs text-muted-foreground" aria-hidden>
-          Rating
+          {showRatings ? "Rating" : "The higher, the better loved"}
         </p>
         <div className={cn("pr-2 pl-11 sm:pr-44", full && "flex min-h-0 flex-1 flex-col")}>
           <div
@@ -204,7 +214,7 @@ function Chart({ history: { duels, dates, ratings }, rows, drawn, setDrawn, full
           >
             {ticks.map((tick) => (
               <div key={tick} className="absolute inset-x-0 border-t border-foreground/8" style={{ bottom: `${place(tick) * 100}%` }}>
-                <span className="absolute right-full mr-3 -translate-y-1/2 text-xs text-muted-foreground tabular-nums">{tick}</span>
+                <span className="absolute right-full mr-3 -translate-y-1/2 text-xs text-muted-foreground tabular-nums">{showRatings && tick}</span>
               </div>
             ))}
             <Behind path={behind} total={total} />
@@ -253,13 +263,17 @@ function Chart({ history: { duels, dates, ratings }, rows, drawn, setDrawn, full
         </div>
       </div>
 
-      <Tracks rows={rows} drawn={drawn} toggle={toggle} point={setPointedId} full={full} />
+      <Tracks rows={order} ratings={showRatings ? ratings : undefined} moment={isPast ? then : null} drawn={drawn} toggle={toggle} point={setPointedId} full={full} />
     </section>
   );
 }
 
 interface TracksProps {
+  /** In their order at that moment; null, as they are now. */
   rows: RankedTrack[];
+  moment: number | null;
+  /** Unless they are hidden. */
+  ratings: RatingHistory["ratings"] | undefined;
   drawn: Drawn;
   toggle: (id: number) => void;
   point: (id: number | null) => void;
@@ -267,8 +281,9 @@ interface TracksProps {
 }
 
 /** Every track, to choose those in colour. Apart: there may be hundreds, and the chart is drawn again at each move of the pointer. */
-const Tracks = memo(function Tracks({ rows, drawn, toggle, point, full }: TracksProps) {
+const Tracks = memo(function Tracks({ rows, moment, ratings, drawn, toggle, point, full }: TracksProps) {
   const playingId = usePlayingTrackId();
+  const moves = !useReducedMotion() && rows.length <= MOST_MOVING;
   return (
     <ul
       aria-label="Tracks to draw"
@@ -284,8 +299,10 @@ const Tracks = memo(function Tracks({ rows, drawn, toggle, point, full }: Tracks
         const colour = drawn.get(id);
         const playing = id === playingId;
         return (
-          <li
+          <motion.li
             key={id}
+            layout={moves && "position"}
+            transition={{ duration: 0.25 }}
             onPointerEnter={(event) => event.pointerType === "mouse" && point(id)}
             className={cn(
               "flex break-inside-avoid items-center rounded-xl text-sm text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground",
@@ -321,9 +338,9 @@ const Tracks = memo(function Tracks({ rows, drawn, toggle, point, full }: Tracks
               <span className={cn("min-w-0 flex-1 truncate", playing && "text-primary-text")} data-tip={track.title}>
                 {track.title}
               </span>
-              <span className="font-semibold tabular-nums">{Math.round(elo_rating)}</span>
+              {ratings && <span className="font-semibold tabular-nums">{Math.round(moment === null ? elo_rating : (ratings[id]?.[moment] ?? elo_rating))}</span>}
             </button>
-          </li>
+          </motion.li>
         );
       })}
     </ul>
@@ -385,6 +402,7 @@ interface ReadoutProps {
 
 /** The curves in colour at one moment, best first. */
 function Readout({ x, title, curves, moment, pointedId, leaderId, place }: ReadoutProps) {
+  const showRatings = usePreference("showRatings");
   const values = curves
     .flatMap(({ row, ratings, colour }) => {
       const rating = ratings[moment];
@@ -410,7 +428,7 @@ function Readout({ x, title, curves, moment, pointedId, leaderId, place }: Reado
             <span className={cn("grid w-4 shrink-0 place-items-center", colour)}>
               {track.track_id === leaderId ? <Equalizer className="h-3" /> : <span className="h-1 w-3 rounded-full bg-current" />}
             </span>
-            <span className="font-semibold tabular-nums">{rating}</span>
+            {showRatings && <span className="font-semibold tabular-nums">{rating}</span>}
             <span className={cn("truncate text-muted-foreground", track.track_id === pointedId && "text-foreground")}>{track.title}</span>
           </p>
         ))}

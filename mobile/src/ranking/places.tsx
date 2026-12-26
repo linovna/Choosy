@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { colors } from "@/design/theme";
 import { Words } from "@/design/words";
 import { useNumbers } from "@/device/numbers";
-import { placesOf, songsQuery, useVersions, type Song } from "@/ranking/versions";
+import { placesOf, songsQuery, useVersions, type Song } from "@choosy/shared/versions";
 import { Whose } from "@/ranking/whose";
 
 /** Each ranking is one request, unless it was already looked at. */

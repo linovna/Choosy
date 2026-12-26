@@ -6,7 +6,7 @@ import { Icon } from "@/design/icon";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
-import type { Version } from "@/ranking/versions";
+import type { Version } from "@choosy/shared/versions";
 
 /** Who made a ranking: a face, two when it is made together, a globe for everyone. */
 export function Whose({ people, size }: { people: Person[]; size: number }) {

@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import type { Person, Playlist } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { profilePath } from "@choosy/shared/profile-path";
+import { keyOf } from "@choosy/shared/versions";
 import { useSameSection } from "@/lib/use-section";
 
 const SPRING = { type: "spring", stiffness: 260, damping: 24 } as const;
@@ -58,6 +59,8 @@ export function RankingBanner({ person, title, detail, children }: { person: Per
 /** Says whose ranking this is, and leads back to mine: in white, which goes with all the colours. */
 export function WhoseRanking({ playlist, playlist: { owner }, mine }: { playlist: Playlist; mine: Playlist | undefined }) {
   const to = useSameSection();
+  // Only a list has a column for it.
+  const { pathname } = useLocation();
   return (
     <RankingBanner
       person={owner}
@@ -66,7 +69,7 @@ export function WhoseRanking({ playlist, playlist: { owner }, mine }: { playlist
           <Link to={profilePath(owner)} className="hover:underline">{owner.username}</Link>’s ranking
         </>
       }
-      detail={<ComparedWith playlist={playlist} />}
+      detail={!pathname.split("/")[3] && playlist.nb_comparisons > 0 && <ComparedWith subject={{ music: playlist, mine, theirs: playlist }} shown={keyOf(owner.user_id)} />}
     >
       {mine && (
         <Link to={to(mine.playlist_id)} state={BACK} aria-label="Back to mine" className={cn(buttonVariants({ variant: "light" }), "max-sm:px-4")}>

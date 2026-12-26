@@ -20,6 +20,7 @@ import { signOut } from "@/lib/sign-out";
 
 export function SettingsPage() {
   const { data: me } = useMe();
+  const showRatings = usePreference("showRatings");
   const showMargins = usePreference("showMargins");
   const { openSignUp } = useShell();
 
@@ -64,11 +65,19 @@ export function SettingsPage() {
         )}
         <Section title="Rankings">
           <SwitchField
-            label="Show the margin of each rating"
-            description="1240 ±90: the real rating is almost surely within 90 points. It shrinks as you play."
-            checked={showMargins}
-            onCheckedChange={(showMargins) => preferences.set({ showMargins })}
+            label="Show the ratings"
+            description="The rating of each song, and what each duel changes. Without them, only the order is left."
+            checked={showRatings}
+            onCheckedChange={(showRatings) => preferences.set({ showRatings })}
           />
+          {showRatings && (
+            <SwitchField
+              label="Show the margin of each rating"
+              description="1240 ±90: the real rating is almost surely within 90 points. It shrinks as you play."
+              checked={showMargins}
+              onCheckedChange={(showMargins) => preferences.set({ showMargins })}
+            />
+          )}
         </Section>
         {/* Last and apart: nobody comes for it often, nor should press it by mistake. */}
         {me && !me.is_guest && (

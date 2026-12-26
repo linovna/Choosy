@@ -149,10 +149,10 @@ export const createRoutes = (): RouteObject[] => [
         children: [
           { path: "/", element: <HomePage /> },
           { path: "/music", element: <MusicPage /> },
-          { path: "/playlists/:playlistId", element: <PlaylistPage />, children: [{ path: "chart" }, { path: "history" }, { path: "friends/:as?" }, { path: "everyone" }] },
+          { path: "/playlists/:playlistId", element: <PlaylistPage />, children: [{ path: "chart" }, { path: "history" }, { path: "friends/:as?" }, { path: "everyone/chart?" }] },
           { path: "/import", element: <DeezerProfilePage /> },
           { path: "/albums", element: <SearchPage /> },
-          { path: "/albums/:albumId", element: <AlbumPage /> },
+          { path: "/albums/:albumId", element: <AlbumPage />, children: [{ path: "chart" }, { path: "friends/:as?" }] },
           {
             path: "/friends",
             element: <FriendsPage />,

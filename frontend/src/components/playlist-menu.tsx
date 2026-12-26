@@ -1,5 +1,6 @@
-import { EllipsisIcon, ExternalLinkIcon, EyeIcon, EyeOffIcon, PaletteIcon, PencilIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
+import { EllipsisIcon, ExternalLinkIcon, EyeIcon, EyeOffIcon, PaletteIcon, PencilIcon, RefreshCwIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Cover } from "@/components/cover";
 import { RecordSkinDialog } from "@/components/record-skin-dialog";
@@ -57,7 +58,7 @@ const Listen = ({ kind, deezer_id }: Music) => (
 
 /** `canHide`: a guest has no profile to hide it from. */
 function OwnerMenu({ playlist, onGone, canHide }: PlaylistMenuProps & { canHide: boolean }) {
-  const [dialog, setDialog] = useState<"edit" | "delete" | "skin" | null>(null);
+  const [dialog, setDialog] = useState<"edit" | "delete" | "restart" | "skin" | null>(null);
   // A new dialog each time: it must not keep what was typed and left without saving.
   const [openings, setOpenings] = useState(0);
   const edit = () => {
@@ -66,6 +67,8 @@ function OwnerMenu({ playlist, onGone, canHide }: PlaylistMenuProps & { canHide:
   };
   const sync = useSync(playlist.playlist_id);
   const hide = usePlaylistMutation((is_hidden: boolean) => api.updatePlaylist(playlist.playlist_id, { is_hidden }), keep.playlist);
+  const navigate = useNavigate();
+  const startOver = usePlaylistMutation(() => api.importPlaylist(deezerLink(playlist.kind, playlist.deezer_id), true));
   const remove = usePlaylistMutation(
     () => api.deletePlaylist(playlist.playlist_id),
     (client) => keep.gone(client, playlist.playlist_id),
@@ -103,6 +106,11 @@ function OwnerMenu({ playlist, onGone, canHide }: PlaylistMenuProps & { canHide:
               {playlist.is_hidden ? <EyeIcon /> : <EyeOffIcon />} {playlist.is_hidden ? "Show on profile" : "Hide from profile"}
             </MenuItem>
           )}
+          {playlist.nb_comparisons > 0 && (
+            <MenuItem onClick={() => setDialog("restart")}>
+              <RotateCcwIcon /> Start over
+            </MenuItem>
+          )}
           <MenuItem destructive onClick={() => setDialog("delete")}>
             <Trash2Icon /> Delete
           </MenuItem>
@@ -116,6 +124,16 @@ function OwnerMenu({ playlist, onGone, canHide }: PlaylistMenuProps & { canHide:
         playlist={playlist}
         open={dialog === "edit"}
         onOpenChange={(open) => setDialog(open ? "edit" : null)}
+      />
+      <ConfirmDialog
+        open={dialog === "restart"}
+        onOpenChange={(open) => setDialog(open ? "restart" : null)}
+        title={`Start ${playlist.title} over?`}
+        description={`Its ranking and ${plural(playlist.nb_comparisons, "duel", "duels", exact)} will be forgotten. This cannot be undone.`}
+        confirmLabel="Start over"
+        busy={startOver.isPending}
+        error={startOver.error?.message}
+        onConfirm={() => startOver.mutate(undefined, { onSuccess: ({ playlist: fresh }) => void navigate(`/playlists/${fresh.playlist_id}`, { replace: true }) })}
       />
       <ConfirmDialog
         open={dialog === "delete"}

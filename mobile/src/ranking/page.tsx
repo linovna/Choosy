@@ -26,7 +26,7 @@ import { Over, OVER_HEAD } from "@/pages/over";
 import { FIVE, OverTime } from "@/ranking/over-time";
 import { SongRow } from "@/ranking/song-row";
 import { TrackByTrack } from "@/ranking/track-by-track";
-import { historyOf, placesOf, ratingOf, useSongs, type Song, type Version } from "@/ranking/versions";
+import { historyOf, placesOf, ratingOf, useSongs, type Song, type Version } from "@choosy/shared/versions";
 import { FacesRow } from "@/ranking/whose";
 
 const CHARTS = { time: "Over time", tracks: "Track by track" };

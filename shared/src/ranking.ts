@@ -1,4 +1,5 @@
 import type { Playlist, RankedTrack, RecordName } from "./api";
+import { plural } from "./format";
 
 /** Duels a track needs to find its level. */
 export const PLACEMENT_MATCHES = 5;
@@ -15,9 +16,11 @@ export interface Move {
   up: number;
 }
 
+type Placed = Pick<RankedTrack, "track" | "matches_played">;
+
 /** From one ranking of the same music to another, by track id. Nothing for a track that one of them has not ranked yet. */
-export function movesFrom(other: RankedTrack[], here: RankedTrack[]): Map<number, Move> {
-  const placesIn = (tracks: RankedTrack[]) => new Map(tracks.flatMap((t, i) => (t.matches_played > 0 ? [[t.track.track_id, i + 1] as const] : [])));
+export function movesFrom(other: Placed[], here: Placed[]): Map<number, Move> {
+  const placesIn = (tracks: Placed[]) => new Map(tracks.flatMap((t, i) => (t.matches_played > 0 ? [[t.track.track_id, i + 1] as const] : [])));
   const places = placesIn(other);
   return new Map(
     [...placesIn(here)].flatMap(([id, at]) => {
@@ -86,3 +89,19 @@ export function tiesOf(rows: { tie_group: number | null }[]) {
 
 /** The most advanced first: it says the most of me, and theirs has something to be compared with. */
 export const further = (a: Playlist, b: Playlist) => b.nb_rounds - a.nb_rounds || b.placement_progress - a.placement_progress || b.nb_comparisons - a.nb_comparisons;
+
+/** What its duels say of a song of my ranking, and which one next to it is not told apart yet. */
+export function duelsOf(row: RankedTrack, tracks: RankedTrack[]): string {
+  const at = tracks.indexOf(row);
+  const rival = row.tie_group === null ? undefined : [tracks[at - 1], tracks[at + 1]].find((t) => t?.tie_group === row.tie_group && t.matches_played > 0);
+  return told(row.matches_played, row.wins, row.draws) + (rival ? ` Too close to ${rival.track.title} to be sure: a few more duels will tell.` : "");
+}
+
+function told(played: number, wins: number, draws: number): string {
+  if (played === 0) return "Not in a duel yet.";
+  if (played === 1) return wins ? "Won its only duel." : draws ? "Level in its only duel." : "Lost its only duel.";
+  const level = draws > 0 ? `, ${draws} level` : "";
+  if (wins === played) return `Won its ${played} duels.`;
+  if (wins === 0 && draws === 0) return `Lost its ${played} duels.`;
+  return `Won ${wins} of its ${plural(played, "duel")}${level}.`;
+}

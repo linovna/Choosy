@@ -13,7 +13,7 @@ import { Over } from "@/pages/over";
 import { useRankingChoices } from "@/ranking/choices";
 import { RankingHeader } from "@/ranking/header";
 import { RankingPage } from "@/ranking/page";
-import { keyOf, useVersions } from "@/ranking/versions";
+import { keyOf, useVersions } from "@choosy/shared/versions";
 
 /** Once the page has arrived, in ms: making covers ready would hold it on its way. */
 const ARRIVED = 700;

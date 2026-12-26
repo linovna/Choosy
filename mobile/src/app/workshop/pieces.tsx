@@ -35,7 +35,7 @@ import { Eyes } from "@/mascot/eyes";
 import { Entry } from "@/music/entry";
 import { Over } from "@/pages/over";
 import { ComparedSong } from "@/ranking/compared-song";
-import { useVersions } from "@/ranking/versions";
+import { useVersions } from "@choosy/shared/versions";
 import { FacesRow } from "@/ranking/whose";
 
 const nothing = () => undefined;

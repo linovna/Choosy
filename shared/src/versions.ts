@@ -1,7 +1,7 @@
-import type { AlbumRanking, Person, Playlist, RankedTrack, TogetherRanking } from "@choosy/shared/api";
-import { allOf, percent, plural } from "@choosy/shared/format";
-import { albumQuery, friendRankingsQuery, historyQuery, inviteNewsQuery, togetherHistoryQuery, togetherQuery, tracksQuery, useMe } from "@choosy/shared/queries";
-import { formatMark, popularityOf } from "@choosy/shared/ranking";
+import type { AlbumRanking, Person, Playlist, RankedTrack, TogetherRanking } from "./api";
+import { allOf, percent, plural } from "./format";
+import { albumQuery, friendRankingsQuery, historyQuery, inviteNewsQuery, togetherHistoryQuery, togetherQuery, tracksQuery, useMe } from "./queries";
+import { formatMark, PLACEMENT_MATCHES, popularityOf } from "./ranking";
 import { useQuery, type QueryKey } from "@tanstack/react-query";
 import { useMemo } from "react";
 
@@ -36,13 +36,12 @@ export interface Version {
 export const keyOf = (userId: number) => `person ${userId}` as const;
 const belongingTo = (name: string) => `${name}${name.endsWith("s") ? "’" : "’s"} ranking`;
 
-/** The same figure as on the site. */
 export const ratingOf = (rating: number) => String(Math.round(rating));
 const ranked = (tracks: RankedTrack[]): Song[] => tracks.map((row) => ({ ...row, isAhead: row.one_in !== null, figure: ratingOf(row.elo_rating) }));
 const ofUs = ({ tracks }: TogetherRanking) => ranked(tracks);
-const ofEveryone = ({ tracks, nb_favourites }: AlbumRanking): Song[] =>
-  // A share of preferences, on the scale of the ratings: only the order and the gaps count.
-  tracks.map(({ track, position, score }, i) => ({ track, position, elo_rating: (score ?? 0) * 1000, matches_played: score === null ? 0 : 1, isAhead: i === 0 && nb_favourites === 1, figure: formatMark(popularityOf(score ?? 0)) }));
+/** How popular each song is, out of a thousand: about the scale of the ratings, for the charts. */
+export const ofEveryone = ({ tracks, nb_favourites }: AlbumRanking): Song[] =>
+  tracks.map(({ track, position, score }, i) => ({ track, position, elo_rating: popularityOf(score ?? 0) * 100, matches_played: score === null ? 0 : PLACEMENT_MATCHES, isAhead: i === 0 && nb_favourites === 1, figure: formatMark(popularityOf(score ?? 0)) }));
 
 const inOrder = (songs: Song[]) => songs.map((song) => ({ ...song, matches_played: 0, isAhead: false })).sort((a, b) => a.position - b.position);
 const unranked = (tracks: RankedTrack[]) => inOrder(ranked(tracks));
@@ -98,7 +97,7 @@ export function useVersions(music: Pick<Playlist, "kind" | "deezer_id"> | undefi
   const { data: friends } = useQuery({ ...friendRankingsQuery(music?.kind ?? "album", album), enabled: isMember && music !== undefined });
   const { data: together } = useQuery({ ...togetherQuery(music?.kind ?? "album", album), enabled: isMember && music !== undefined });
   const { data: everyone } = useQuery({ ...albumQuery(album), enabled: isAlbum, retry: false });
-  const { data: news } = useQuery({ ...inviteNewsQuery, enabled: isMember && mine !== undefined });
+  const { data: news } = useQuery({ ...inviteNewsQuery, enabled: isMember && music !== undefined && mine !== undefined });
 
   return useMemo(() => {
     if (!me || !music) return [];

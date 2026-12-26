@@ -2,10 +2,10 @@ import { ChevronRightIcon, XIcon } from "lucide-react";
 import { Link } from "react-router";
 import { Avatar } from "@/components/avatar";
 import { Cover } from "@/components/cover";
-import { api, type AskReceived, type InviteNews } from "@choosy/shared/api";
+import { api, type AskReceived, type InviteNews, type Playlist } from "@choosy/shared/api";
 import { namesOf } from "@choosy/shared/format";
 import { groupPath, invitePath } from "@/lib/invites";
-import { useAsksMutation } from "@choosy/shared/queries";
+import { useAsks, useAsksMutation } from "@choosy/shared/queries";
 
 /** Friends ranked what I sent them: leads to how much we agree, until I look. The score is for that page to tell. */
 export function NewAnswers({ latest: { people, token, title, picture_med } }: { latest: InviteNews }) {
@@ -27,6 +27,12 @@ export function NewAnswers({ latest: { people, token, title, picture_med } }: { 
       <ChevronRightIcon className="size-5 shrink-0 text-foreground/75" aria-hidden />
     </Link>
   );
+}
+
+/** On the page of a music that a friend asks me to rank. */
+export function AskedHere({ music: { kind, deezer_id } }: { music: Pick<Playlist, "kind" | "deezer_id"> }) {
+  const ask = useAsks()?.received.find((a) => a.kind === kind && a.deezer_id === deezer_id);
+  return ask ? <div className="mb-5"><NewAsk latest={ask} /></div> : null;
 }
 
 /** A friend asks me to rank an album: their link answers. Putting it away tells them nothing. */

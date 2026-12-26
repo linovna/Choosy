@@ -15,7 +15,7 @@ import { Over } from "@/pages/over";
 import { listenOnDeezer } from "@/ranking/choices";
 import { COVER, TopOf } from "@/ranking/header";
 import { RankingPage } from "@/ranking/page";
-import { useVersions } from "@/ranking/versions";
+import { useVersions } from "@choosy/shared/versions";
 
 /** An album I may not have: its songs, and how my friends and everyone rank them, for who wants to see it. */
 export default function AlbumByEveryone() {

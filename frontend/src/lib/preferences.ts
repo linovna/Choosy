@@ -7,6 +7,8 @@ export interface Preferences {
   volumeBeforeMute: number;
   /** In a duel, start one of the two previews at random, then the other each time one ends. */
   autoplay: boolean;
+  /** The rating of each song, and what each duel changes. */
+  showRatings: boolean;
   /** Show how precise each rating is. */
   showMargins: boolean;
   /** "Your music" as lines with every figure, or as a wall of covers. */
@@ -14,7 +16,7 @@ export interface Preferences {
 }
 
 const KEY = "choosy_settings";
-const DEFAULTS: Preferences = { volume: 0.6, volumeBeforeMute: 0.6, autoplay: true, showMargins: false, musicView: "list" };
+const DEFAULTS: Preferences = { volume: 0.6, volumeBeforeMute: 0.6, autoplay: true, showRatings: true, showMargins: false, musicView: "list" };
 
 function read(): Preferences {
   try {
