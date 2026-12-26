@@ -31,7 +31,7 @@ export default function AlbumByEveryone() {
   const versions = useVersions(music, mine);
   const add = useAdd(({ playlist_id }) => router.push({ pathname: "/duel/[id]", params: { id: playlist_id } }));
 
-  const ask = useAsks()?.received.find((a) => a.deezer_id === id);
+  const ask = useAsks()?.received.find((a) => a.kind === "album" && a.deezer_id === id);
   const reply = useAnswer(ask);
 
   const name = album?.title ?? title;

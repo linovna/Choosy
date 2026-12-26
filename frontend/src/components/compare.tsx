@@ -1,84 +1,50 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon } from "lucide-react";
-import type { ReactNode } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { Menu, MenuChoice, MenuContent, MenuRadioGroup, MenuTrigger } from "@/components/ui/menu";
-import type { Member, Playlist } from "@choosy/shared/api";
+import type { Playlist } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { plural } from "@choosy/shared/format";
-import { membersQuery, memberTracksQuery, playlistsQuery, tracksQuery, useMe } from "@choosy/shared/queries";
+import { playlistsQuery, tracksQuery } from "@choosy/shared/queries";
 import type { Move } from "@choosy/shared/ranking";
-
-const isShared = ({ role, nb_members }: Playlist) => role !== "viewer" && nb_members > 0;
 
 /** My own ranking of the music on the page, when the page shows that of someone else. */
 export function useMine({ kind, deezer_id, role }: Playlist) {
   const { data } = useQuery(playlistsQuery);
-  if (role !== "viewer") return undefined;
-  const same = data?.filter((p) => p.kind === kind && p.deezer_id === deezer_id) ?? [];
-  return same.find((p) => p.role === "owner") ?? same[0];
+  return role === "viewer" ? data?.find((p) => p.kind === kind && p.deezer_id === deezer_id) : undefined;
 }
 
-/** The people who rank it together, and the one whose own ranking is on the page: in the address, so that it can be left with Back. */
-export function useTogether(playlist: Playlist) {
-  const by = Number(useSearchParams()[0].get("by"));
-  const { data: members } = useQuery({ ...membersQuery(playlist.playlist_id), enabled: isShared(playlist) });
-  return { members, chosen: isShared(playlist) ? members?.find((m) => m.user_id === by) : undefined };
-}
-
-/** In the address, in place of a person. */
-const TOGETHER = "all";
-const MINE = "mine";
+/** In the address, for a list alone. */
 const NOBODY = "none";
 
 /**
- * The other ranking that the list is compared with. The ranking of someone else is compared with mine, and mine with the one we make
- * together, without asking for it: `with`, in the address, only holds another choice.
+ * My ranking, next to that of someone else or, `ofFriends`, to the one we make together. Without asking for it: `with`, in the
+ * address, only says that it is not wanted.
  */
-export function useRival(playlist: Playlist) {
-  const asked = useSearchParams()[0].get("with");
+export function useRival(playlist: Playlist, ofFriends = false) {
+  const isWanted = useSearchParams()[0].get("with") !== NOBODY;
   const { pathname } = useLocation();
-  const { data: me } = useMe();
-  const { members, chosen } = useTogether(playlist);
-  const mine = useMine(playlist);
-  const id = playlist.playlist_id;
-  // Without any duel, there is nothing to compare. Only the list has a column for it.
-  const canCompare = !pathname.split("/")[3] && playlist.nb_comparisons > 0 && chosen?.nb_comparisons !== 0;
-  const isMe = (m: Member) => m.user_id === me?.user_id;
-  const others = members?.filter((m) => m !== chosen && m.nb_comparisons > 0) ?? [];
-  const choices = !canCompare
-    ? []
-    : [
-        ...(mine && mine.nb_comparisons > 0 ? [{ key: MINE, name: "You", who: "you", whose: "your", duels: mine.nb_comparisons, tracks: tracksQuery(mine.playlist_id) }] : []),
-        ...(chosen ? [{ key: TOGETHER, name: "Together", who: "the average", whose: "the shared", duels: playlist.nb_comparisons, tracks: tracksQuery(id) }] : []),
-        ...[...others.filter(isMe), ...others.filter((m) => !isMe(m))].map((m) => ({
-          key: String(m.user_id),
-          name: isMe(m) ? "You" : m.username,
-          who: isMe(m) ? "you" : m.username,
-          whose: isMe(m) ? "your" : `${m.username}’s`,
-          duels: m.nb_comparisons,
-          tracks: memberTracksQuery(id, m.user_id),
-        })),
-      ];
-  const usual = playlist.role === "viewer" || (chosen && !isMe(chosen)) ? choices.find((c) => c.who === "you") : chosen && choices.find((c) => c.key === TOGETHER);
-  const found = asked === NOBODY ? undefined : (choices.find((c) => c.key === asked) ?? usual);
-  const { data, isError } = useQuery({ ...(found?.tracks ?? tracksQuery(id)), enabled: found !== undefined });
+  const theirs = useMine(playlist);
+  const mine = playlist.role === "viewer" ? theirs : playlist;
+  // Without any duel, there is nothing to compare. Only a list has a column for it.
+  const canCompare = (mine?.nb_comparisons ?? 0) > 0 && (ofFriends || (playlist.role === "viewer" && !pathname.split("/")[3] && playlist.nb_comparisons > 0));
+  const { data, isError } = useQuery({ ...tracksQuery(mine?.playlist_id ?? 0), enabled: canCompare && isWanted });
   // An extra: without it, the list is what it was.
-  const rival = found && !(isError && !data) ? { ...found, tracks: data } : undefined;
-  return { rival, choices, usual };
+  const rival = canCompare && isWanted && !(isError && !data) ? { whose: "your", tracks: data } : undefined;
+  return { rival, canCompare, duels: mine?.nb_comparisons ?? 0 };
 }
 
 export type Rival = NonNullable<ReturnType<typeof useRival>["rival"]>;
 
-/** The line of the banner that says what the list is compared with, and changes it. `children`: what it says without a comparison. */
-export function ComparedWith({ playlist, children }: { playlist: Playlist; children?: ReactNode }) {
+/** Says that a list is compared with my ranking, and stops it. */
+export function ComparedWith({ playlist, ofFriends }: { playlist: Playlist; ofFriends?: boolean }) {
   const [params, setParams] = useSearchParams();
-  const { rival, choices, usual } = useRival(playlist);
-  if (!rival && !(usual && params.has("with"))) return children;
+  const { rival, canCompare, duels } = useRival(playlist, ofFriends);
+  if (!canCompare) return null;
   const choose = (key: string) => {
     const next = new URLSearchParams(params);
-    if (key === usual?.key) next.delete("with");
-    else next.set("with", key);
+    if (key === NOBODY) next.set("with", key);
+    else next.delete("with");
     setParams(next, { replace: true, preventScrollReset: true });
   };
   return (
@@ -87,21 +53,19 @@ export function ComparedWith({ playlist, children }: { playlist: Playlist; child
         <span className="min-w-0">
           {rival ? (
             <>
-              Compared with <span className="font-semibold wrap-break-word text-foreground">{rival.who}</span>
+              Compared with <span className="font-semibold text-foreground">you</span>
             </>
           ) : (
-            (children ?? "Not compared")
+            "Not compared"
           )}
         </span>
         <ChevronDownIcon className="size-4 shrink-0" aria-hidden />
       </MenuTrigger>
-      <MenuContent align="start" className="max-h-[min(24rem,55dvh)] w-60 overflow-y-auto">
-        <MenuRadioGroup value={rival?.key ?? NOBODY} onValueChange={(key) => choose(key as string)}>
-          {choices.map((c) => (
-            <MenuChoice key={c.key} value={c.key} detail={plural(c.duels, "duel")}>
-              {c.name}
-            </MenuChoice>
-          ))}
+      <MenuContent align="start" className="w-60">
+        <MenuRadioGroup value={rival ? "me" : NOBODY} onValueChange={(key) => choose(key as string)}>
+          <MenuChoice value="me" detail={plural(duels, "duel")}>
+            You
+          </MenuChoice>
           <MenuChoice value={NOBODY} detail="Only the ranking">
             Nobody
           </MenuChoice>

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, LayoutGridIcon, ListFilterIcon, ListIcon, MusicIcon, PlusIcon, UsersIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, LayoutGridIcon, ListFilterIcon, ListIcon, MusicIcon, PlusIcon } from "lucide-react";
 import { memo, useDeferredValue, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useShell } from "@/components/app-shell";
@@ -266,7 +266,6 @@ const Row = memo(function Row({ playlist: p }: { playlist: Playlist }) {
             {p.title}
           </Link>
           <p className="truncate text-sm leading-snug text-muted-foreground">
-            {p.nb_members > 0 && <UsersIcon className="mr-1.5 inline size-3.5 align-[-0.125em]" aria-label="Shared" />}
             {p.is_hidden && <HiddenSign iconOnly className="mr-1.5" />}
             {authorOf(p)}
             {p.release_date && <span className="tabular-nums">, {p.release_date.slice(0, 4)}</span>}

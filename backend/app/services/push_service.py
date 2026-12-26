@@ -73,7 +73,7 @@ def asked_to_rank(name: str, *, title: str, token: str, by: int, nb: int) -> Not
     """``nb``: how many albums they wait for, this one included."""
     return Notice(
         title=name,
-        text=f"asks you to rank {title}" if nb < 2 else f"asks you to rank {nb} albums",
+        text=f"asks you to rank {title}" if nb < 2 else f"asks you for {nb} rankings",
         path=f"/i/{token}" if nb < 2 else "/friends",
         key=f"ask-{token}",
         thread=f"asks-{by}",

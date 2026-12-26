@@ -62,20 +62,12 @@ test("the figure comes with the songs that say why, and becoming friends is offe
   expect(accept).toHaveBeenCalledWith("abc");
 });
 
-test("a playlist of mine is ranked with a friend at one touch, and asked to rank an album", async () => {
+test.each(["album", "playlist"])("a friend is asked to rank it too: %s", async (kind) => {
   session.set("a-token");
   jest.spyOn(api, "me").mockResolvedValue({ ...ALICE, is_guest: false } as never);
   jest.spyOn(api, "friends").mockResolvedValue({ friends: [BOB], received: [], sent: [] } as never);
   jest.spyOn(api, "createInvite").mockResolvedValue({ token: "abc", answers: [] });
-  const add = jest.spyOn(api, "addMember").mockResolvedValue([] as never);
-  const music = { playlist_id: 7, title: "Mine", kind: "playlist", role: "owner", nb_members: 0 };
-  jest.spyOn(api, "playlist").mockResolvedValue(music as never);
-  const { unmount } = await inApp(<ToInvite />);
-  await waitFor(() => expect(screen.getByRole("button", { name: "Rank it with Bob" })).toBeOnTheScreen());
-  await userEvent.press(screen.getByRole("button", { name: "Rank it with Bob" }));
-  await waitFor(() => expect(add).toHaveBeenCalledWith(7, 2));
-  await unmount();
-  jest.spyOn(api, "playlist").mockResolvedValue({ ...music, kind: "album", deezer_id: 302127 } as never);
+  jest.spyOn(api, "playlist").mockResolvedValue({ playlist_id: 7, title: "Mine", kind, role: "owner", deezer_id: 302127 } as never);
   const sent = (...ids: number[]) => ({ received: [], sent: ids.map((user_id) => ({ user_id, playlist_id: 7 })) });
   jest.spyOn(api, "asks").mockResolvedValue(sent());
   const ask = jest.spyOn(api, "askToRank").mockResolvedValue(sent(2));
@@ -85,7 +77,6 @@ test("a playlist of mine is ranked with a friend at one touch, and asked to rank
   jest.spyOn(api, "friendRankings").mockResolvedValue([{ ...zoe, playlist_id: 12 }] as never);
   await inApp(<ToInvite />);
   await waitFor(() => expect(screen.getByRole("button", { name: "Send the link" })).toBeOnTheScreen());
-  expect(screen.queryByRole("button", { name: "Rank it with Bob" })).toBeNull();
   await userEvent.press(await screen.findByRole("button", { name: "Ask Bob to rank Mine" }));
   expect(ask).toHaveBeenCalledWith(7, 2);
   await userEvent.press(await screen.findByRole("button", { name: "Take back what you asked Bob" }));
@@ -96,7 +87,7 @@ test("a playlist of mine is ranked with a friend at one touch, and asked to rank
 });
 
 describe("what a friend asks me to rank", () => {
-  const ask = { token: "abc", sender: ALICE, deezer_id: 302127, title: "Discovery", artist: "Daft Punk", picture_med: null, playlist_id: null, is_ready: false } as AskReceived;
+  const ask = { token: "abc", sender: ALICE, kind: "album", deezer_id: 302127, title: "Discovery", artist: "Daft Punk", picture_med: null, playlist_id: null, is_ready: false } as AskReceived;
   const start = () => jest.spyOn(api, "startInvite").mockResolvedValue({ playlist_id: 9 });
   beforeEach(() => session.set("a-token"));
 

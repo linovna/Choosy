@@ -52,7 +52,7 @@ export default function Reveal() {
     if (myId) pendingInvite.forget(myId);
     void client.invalidateQueries({ queryKey: inviteNewsQuery.queryKey });
     void client.invalidateQueries({ queryKey: asksQuery.queryKey });
-    void client.invalidateQueries({ queryKey: ["albums"], predicate: ({ queryKey }) => queryKey[2] === "together" });
+    void client.invalidateQueries({ queryKey: ["together"] });
   }, [isSeen, myId, client]);
 
   const befriend = useMutation({

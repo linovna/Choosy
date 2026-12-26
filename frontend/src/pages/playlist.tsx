@@ -6,10 +6,11 @@ import { toast } from "sonner";
 import { AlbumChart } from "@/components/album-chart";
 import { useShell } from "@/components/app-shell";
 import { CommonRanking } from "@/components/common-ranking";
-import { Moved, type Rival, useMine, useRival, useTogether } from "@/components/compare";
+import { Moved, type Rival, useMine, useRival } from "@/components/compare";
 import { Count } from "@/components/count";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { FriendFaces } from "@/components/friend-faces";
+import { useTogether, WhoCounts } from "@/components/friends-together";
 import { HowLink, HowWord, MATHS_PATH } from "@/components/how-link";
 import { Halo } from "@/components/halo";
 import { Cover } from "@/components/cover";
@@ -18,7 +19,6 @@ import { PlaylistMenu } from "@/components/playlist-menu";
 import { RatingHistoryChart } from "@/components/rating-history";
 import { ShareButton } from "@/components/share-button";
 import { RecordSkinDialog } from "@/components/record-skin-dialog";
-import { SharedRanking } from "@/components/shared-ranking";
 import { RankCover } from "@/components/rank-cover";
 import { RANK_BUTTON, RankEyes } from "@/components/rank-button";
 import { COVER_NOTCH, NOTCH_BADGE, RankingBadge } from "@/components/ranking-badge";
@@ -39,8 +39,8 @@ import { compact, exact, formatPlaylistDuration, formatTrackDuration, normalize,
 import { authorOf } from "@choosy/shared/kinds";
 import { usePlayingTrackId, usePreviewStatus } from "@/lib/player";
 import { usePreference } from "@/lib/preferences";
-import { albumQuery, historyQuery, keep, memberTracksQuery, tracksQuery, usePlaylist, usePlaylistMutation } from "@choosy/shared/queries";
-import { PLACEMENT_MATCHES, placementOf, PODIUM_FROM, rarityOf, recordOf, type Move, movesFrom, tiesOf } from "@choosy/shared/ranking";
+import { albumQuery, historyQuery, keep, tracksQuery, usePlaylist, usePlaylistMutation } from "@choosy/shared/queries";
+import { PLACEMENT_MATCHES, PODIUM_FROM, rarityOf, recordOf, type Move, movesFrom, tiesOf } from "@choosy/shared/ranking";
 import { useStartRanking } from "@/lib/use-my-album";
 
 export function PlaylistPage() {
@@ -66,37 +66,34 @@ export function PlaylistPage() {
 }
 
 /** The ranking, and the other ways to look at it. */
-function Views({ playlist, tracks: all }: { playlist: Playlist; tracks: RankedTrack[] | undefined }) {
+function Views({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[] | undefined }) {
   const { playlist_id: id, deezer_id: deezerId, kind, role, nb_comparisons } = playlist;
-  const { chosen } = useTogether(playlist);
-  const own = useQuery({ ...memberTracksQuery(id, chosen?.user_id ?? 0), enabled: chosen !== undefined });
-  const tracks = chosen ? own.data : all;
-  const placement = chosen ? placementOf(own.data ?? []) : playlist.placement_progress;
-  const by = chosen ? `?by=${chosen.user_id}` : "";
-  const { rival } = useRival(playlist);
+  const together = useTogether(playlist);
   const client = useQueryClient();
   const [search, setSearch] = useState("");
   const [corner, setCorner] = useState<HTMLElement | null>(null);
   const view = useLocation().pathname.split("/")[3];
-  const hasPodium = placement >= PODIUM_FROM && tracks !== undefined && tracks.length >= 3;
+  const hasPodium = playlist.placement_progress >= PODIUM_FROM && tracks !== undefined && tracks.length >= 3;
   const hasChart = hasPodium && kind === "album";
   // The duels are shown to those who play them only.
   const hasHistory = nb_comparisons > 0 && role !== "viewer";
   const hasEveryone = kind === "album";
-  const shown =
-    hasChart && view === "chart" ? "chart" : hasHistory && view === "history" ? "history" : hasEveryone && view === "everyone" ? "everyone" : "ranking";
+  const views = { chart: hasChart, history: hasHistory, friends: together !== undefined, everyone: hasEveryone };
+  const shown = view !== undefined && view in views && views[view as keyof typeof views] ? (view as keyof typeof views) : "ranking";
+  const { rival } = useRival(playlist, shown === "friends");
   return (
     <>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
-        {(hasEveryone || hasHistory) && (
+        {Object.values(views).some(Boolean) && (
           <Tabs label="Views" className="mb-0">
-            <Tab to={`/playlists/${id}${by}`} active={shown === "ranking"}>Ranking</Tab>
-            {hasChart && <Tab to={`/playlists/${id}/chart${by}`} active={shown === "chart"}>Track by track</Tab>}
+            <Tab to={`/playlists/${id}`} active={shown === "ranking"}>Ranking</Tab>
+            {hasChart && <Tab to={`/playlists/${id}/chart`} active={shown === "chart"}>Track by track</Tab>}
             {hasHistory && (
               <Tab to={`/playlists/${id}/history`} active={shown === "history"} load={() => void client.prefetchQuery(historyQuery(id))}>
                 History
               </Tab>
             )}
+            {together && <Tab to={`/playlists/${id}/friends`} active={shown === "friends"}>Friends</Tab>}
             {hasEveryone && (
               <Tab to={`/playlists/${id}/everyone`} active={shown === "everyone"} load={() => void client.prefetchQuery(albumQuery(deezerId))}>
                 Everyone
@@ -104,7 +101,7 @@ function Views({ playlist, tracks: all }: { playlist: Playlist; tracks: RankedTr
             )}
           </Tabs>
         )}
-        {shown === "ranking" && (
+        {(shown === "ranking" || shown === "friends") && (
           <SearchField
             label={`Search in this ${kind}`}
             placeholder={`Search in this ${kind}`}
@@ -115,22 +112,23 @@ function Views({ playlist, tracks: all }: { playlist: Playlist; tracks: RankedTr
         )}
         <div ref={setCorner} className="empty:hidden max-sm:w-full" />
       </div>
-      {chosen && own.error && !tracks ? (
-        <ErrorState error={own.error} onRetry={() => void own.refetch()} />
-      ) : !tracks ? (
+      {!tracks ? (
         <TracksSkeleton />
-      ) : chosen?.nb_comparisons === 0 && shown === "ranking" ? (
-        <p className="py-12 text-center text-muted-foreground">No duel here yet.</p>
       ) : shown === "chart" ? (
         <AlbumChart tracks={tracks} />
       ) : shown === "history" ? (
         <HistoryView playlist={playlist} tracks={tracks} corner={corner} />
       ) : shown === "everyone" ? (
         <EveryoneView albumId={deezerId} />
+      ) : shown === "friends" && together ? (
+        <>
+          <WhoCounts playlist={playlist} together={together} />
+          <TrackList playlist={playlist} tracks={together.tracks} search={search} hasPodium canRemove={false} rival={rival} />
+        </>
       ) : (
         <>
           <Standout kind={kind} tracks={tracks} />
-          <TrackList playlist={playlist} tracks={tracks} search={search} hasPodium={hasPodium} canRemove={role === "owner" && !chosen && !rival} rival={rival} />
+          <TrackList playlist={playlist} tracks={tracks} search={search} hasPodium={hasPodium} canRemove={role === "owner"} rival={rival} />
         </>
       )}
     </>
@@ -190,7 +188,6 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
         <Halo src={thumbnail(playing?.track.cover_url ?? playlist.picture_med)} opacity={0.25} className="scale-150 saturate-150" />
       </div>
       {role === "viewer" && <WhoseRanking key={playlist.playlist_id} playlist={playlist} mine={mine} />}
-      <SharedRanking key={`shared-${playlist.playlist_id}`} playlist={playlist} />
       {/* The title is level with the top of the cover, what is under it with the bottom. */}
       <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-5 sm:grid-rows-[1fr_auto] sm:gap-x-7 sm:gap-y-3 xl:grid-cols-[auto_minmax(0,1fr)_auto]">
         <Tooltip

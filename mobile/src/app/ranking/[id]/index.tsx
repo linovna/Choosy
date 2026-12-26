@@ -39,7 +39,7 @@ export default function Ranking() {
     else router.push(duels);
   };
   const add = useAdd(({ playlist_id }) => rank(playlist_id));
-  const ask = useAsks()?.received.find((a) => opened?.kind === "album" && a.deezer_id === opened.deezer_id);
+  const ask = useAsks()?.received.find((a) => a.kind === opened?.kind && a.deezer_id === opened.deezer_id);
   const reply = useAnswer(ask);
 
   // Its duels are one touch away: the first one is there before it.

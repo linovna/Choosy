@@ -13,7 +13,7 @@ const ALIKE = 0.6;
 export function FromFriends({ lately, playlists }: { lately: FriendActivity[]; playlists: Playlist[] }) {
   const router = useRouter();
   const lines = lately.flatMap((news) => {
-    const mine = playlists.find((p) => p.kind === news.kind && p.deezer_id === news.deezer_id && p.nb_members === 0);
+    const mine = playlists.find((p) => p.kind === news.kind && p.deezer_id === news.deezer_id);
     const [friend] = news.friends;
     return mine && friend ? [{ news, mine, friend }] : [];
   });

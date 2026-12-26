@@ -6,7 +6,7 @@ import { feel } from "@/device/feel";
 
 const failed = { onError: ({ message }: Error) => say(message) };
 
-/** Asks a friend to rank an album of mine. Touched again, it takes it back. */
+/** Asks a friend to rank a music of mine. Touched again, it takes it back. */
 export function AskToRank({ friend, id, title, onAsked }: { friend: Person; /** My ranking. */ id: number; title: string; onAsked?: () => void }) {
   const asks = useAsks();
   const ask = useAsksMutation((userId: number) => api.askToRank(id, userId));

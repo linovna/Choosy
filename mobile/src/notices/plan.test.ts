@@ -69,12 +69,12 @@ test("a moment in another app is not another opening", () => {
 
 describe("what my music has to say", () => {
   const album = (playlist_id: number, more: Partial<Playlist> = {}) =>
-    ({ playlist_id, deezer_id: -playlist_id, kind: "album", title: `Album ${playlist_id}`, artist: "Someone", role: "owner", nb_members: 0, nb_tracks: 10, nb_comparisons: 20, nb_rounds: 4, record_progress: 0.9, ...more }) as Playlist;
+    ({ playlist_id, deezer_id: -playlist_id, kind: "album", title: `Album ${playlist_id}`, artist: "Someone", role: "owner", nb_tracks: 10, nb_comparisons: 20, nb_rounds: 4, record_progress: 0.9, ...more }) as Playlist;
   const said = (playlists: Playlist[], more: { final?: Final; friends?: FriendActivity[] } = {}) => newsOf({ playlists, ...more }, NOW);
   const week = albumOfTheWeek(NOW);
 
   test("a record a few duels away, as it was left", () => {
-    const [first, ...others] = said([album(1, { record_progress: 0.7 }), album(2), album(3, { record_progress: 0.1 }), album(4, { nb_members: 2 })]);
+    const [first, ...others] = said([album(1, { record_progress: 0.7 }), album(2), album(3, { record_progress: 0.1 })]);
     expect(first).toMatchObject({ key: "record-2-gold", path: "/playlists/2/duel", ways: [{ title: "2 duels to gold", body: "That is where you left Album 2." }, expect.anything(), expect.anything()] });
     expect(others.map((n) => n.key)).toEqual(["record-1-gold"]);
   });

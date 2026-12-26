@@ -1,5 +1,4 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { UsersIcon } from "lucide-react";
 import { memo, type ReactNode } from "react";
 import { Link } from "react-router";
 import { RankCover } from "@/components/rank-cover";
@@ -51,7 +50,6 @@ export const PlaylistCard = memo(function PlaylistCard({ playlist, detail, canRa
             {playlist.title}
           </Link>
           <p className="truncate text-sm text-muted-foreground">
-            {playlist.nb_members > 0 && <UsersIcon className="mr-1.5 inline size-3.5 align-[-0.125em]" aria-label="Shared" />}
             {detail}
           </p>
         </div>

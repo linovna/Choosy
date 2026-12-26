@@ -139,7 +139,6 @@ const MusicList = memo(function MusicList({ playlists = [] }: { playlists?: Play
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[0.8125rem] font-semibold">{p.title}</span>
               <span className="block truncate text-xs text-muted-foreground">
-                {p.nb_members > 0 && <UsersIcon className="mr-1.5 inline size-3.5 align-[-0.125em]" aria-label="Shared" />}
                 {authorOf(p)}
               </span>
             </span>

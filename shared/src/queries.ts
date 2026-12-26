@@ -1,6 +1,6 @@
 import { QueryClient, queryOptions, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
-import { api, ApiError, session, type AdminDays, type AdminFigureName, type Comparison, type Friends, type HiddenProfile, type InviteAsks, type Member, type Playlist, type Profile, type ProfilePlaylist, type RankedTrack, type User } from "./api";
+import { api, ApiError, session, type AdminDays, type AdminFigureName, type Comparison, type Friends, type HiddenProfile, type InviteAsks, type Playlist, type Profile, type ProfilePlaylist, type RankedTrack, type User } from "./api";
 
 /**
  * `gcTime`: how long what no page shows is kept. By default, longer than a long run of duels, which no list outlives on
@@ -29,13 +29,6 @@ export const tracksQuery = (id: number) =>
   queryOptions({ queryKey: ["playlists", id, "tracks"], queryFn: () => api.playlistTracks(id) });
 export const historyQuery = (id: number) =>
   queryOptions({ queryKey: ["playlists", id, "history"], queryFn: () => api.history(id) });
-export const myHistoryQuery = (id: number) =>
-  queryOptions({ queryKey: ["playlists", id, "history", "mine"], queryFn: () => api.myHistory(id) });
-export const membersQuery = (id: number) =>
-  queryOptions({ queryKey: ["playlists", id, "members"], queryFn: () => api.members(id) });
-/** Under the tracks: what puts the ranking of all out of date does the same to that of each. */
-export const memberTracksQuery = (id: number, userId: number) =>
-  queryOptions({ queryKey: ["playlists", id, "tracks", userId], queryFn: () => api.memberTracks(id, userId) });
 export const albumSearchQuery = (q: string) =>
   queryOptions({ queryKey: ["albums", "search", q], queryFn: () => api.searchAlbums(q) });
 export const deezerSearchQuery = (q: string) =>
@@ -49,9 +42,10 @@ export const toRankQuery = queryOptions({ queryKey: ["playlists", "to-rank"], qu
 export const moreFromArtistQuery = queryOptions({ queryKey: ["more-from-artist"], queryFn: () => api.moreFromArtist(), staleTime: 60 * 60_000, retry: false });
 export const albumQuery = (id: number) => queryOptions({ queryKey: ["albums", id], queryFn: () => api.album(id) });
 /** Of my friends and me. My next duel changes it, and so may one of theirs at any time. */
-export const togetherQuery = (albumId: number) => queryOptions({ queryKey: ["albums", albumId, "together"], queryFn: () => api.together(albumId), staleTime: 0 });
-export const togetherHistoryQuery = (albumId: number) =>
-  queryOptions({ queryKey: ["albums", albumId, "together", "history"], queryFn: () => api.togetherHistory(albumId), staleTime: 0 });
+export const togetherQuery = (kind: Playlist["kind"], deezerId: number) =>
+  queryOptions({ queryKey: ["together", kind, deezerId], queryFn: () => api.together(kind, deezerId), staleTime: 0 });
+export const togetherHistoryQuery = (kind: Playlist["kind"], deezerId: number) =>
+  queryOptions({ queryKey: ["together", kind, deezerId, "history"], queryFn: () => api.togetherHistory(kind, deezerId), staleTime: 0 });
 export const friendsQuery = queryOptions({ queryKey: ["friends"], queryFn: () => api.friends() });
 export const blockedQuery = queryOptions({ queryKey: ["blocked"], queryFn: () => api.blocked() });
 export const adminOverviewQuery = (days: AdminDays) => queryOptions({ queryKey: ["admin", "overview", days], queryFn: () => api.adminOverview(days) });
@@ -213,15 +207,6 @@ export const keep = {
       put(client, playlistQuery(playlist.playlist_id).queryKey, () => playlist),
       putInList(client, (list) => list.map((p) => (p.playlist_id === playlist.playlist_id ? playlist : p))),
     ]),
-  members: (client: QueryClient, id: number, members: Member[]) => {
-    // The owner does not count.
-    const change = (playlist: Playlist) => ({ ...playlist, nb_members: members.length - 1 });
-    return Promise.all([
-      put(client, membersQuery(id).queryKey, () => members),
-      patch(client, playlistQuery(id).queryKey, change),
-      putInList(client, (list) => list.map((p) => (p.playlist_id === id ? change(p) : p))),
-    ]);
-  },
   withoutTrack: (client: QueryClient, playlist: Playlist, trackId: number) =>
     Promise.all([
       patch<RankedTrack[]>(client, tracksQuery(playlist.playlist_id).queryKey, (rows) => rows.filter((r) => r.track.track_id !== trackId)),
@@ -301,6 +286,7 @@ export function useFriendsMutation<TVariables>(mutationFn: (variables: TVariable
       void client.invalidateQueries({ queryKey: toRankQuery.queryKey });
       void client.invalidateQueries({ queryKey: ["similar-people"] });
       void client.invalidateQueries({ queryKey: ["friend-rankings"] });
+      void client.invalidateQueries({ queryKey: ["together"] });
       void client.invalidateQueries({ queryKey: asksQuery.queryKey });
       void client.invalidateQueries({ queryKey: friendActivityQuery.queryKey });
       void client.invalidateQueries({ queryKey: friendTastesQuery.queryKey });

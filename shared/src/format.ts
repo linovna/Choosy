@@ -95,3 +95,12 @@ export function namesOf([first, second, ...others]: string[]): string {
   if (!second) return first ?? "";
   return others.length === 0 ? `${first} and ${second}` : `${first} and ${others.length + 1} others`;
 }
+
+/**
+ * Whose rankings are put together: "Ana and me", "Ana, Ben and me", "Ana, Ben, 3 others and me". `self`: how I am called, when I count.
+ */
+export function allOf(names: string[], self?: string): string {
+  const shown = names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} others`] : names;
+  const all = self ? [...shown, self] : shown;
+  return all.length < 2 ? (all[0] ?? "") : `${all.slice(0, -1).join(", ")} and ${all.at(-1)}`;
+}

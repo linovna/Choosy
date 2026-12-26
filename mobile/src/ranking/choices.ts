@@ -31,29 +31,11 @@ export function useRankingChoices(playlist: Playlist | undefined, onGone: () => 
     () => api.deletePlaylist(id),
     (client) => keep.gone(client, id),
   );
-  const leave = usePlaylistMutation(
-    () => api.removeMember(id, me?.user_id ?? 0),
-    (client) => keep.gone(client, id),
-  );
   if (!playlist || !me) return [];
 
-  const { title, kind, role, nb_members, nb_comparisons, is_hidden } = playlist;
+  const { title, kind, role, nb_comparisons, is_hidden } = playlist;
   const listen = listenOnDeezer(playlist);
   if (role === "viewer") return [listen];
-  if (role === "member") {
-    return [
-      listen,
-      {
-        title: "Leave",
-        symbol: "rectangle.portrait.and.arrow.right",
-        isDangerous: true,
-        isApart: true,
-        onPress: () =>
-          ask({ title: `Leave ${title}?`, detail: `Your duels stay in the ranking. Only ${playlist.owner.username} can add you again.`, yes: "Leave" }, () => leave.mutate(undefined, { ...failed, onSuccess: onGone })),
-      },
-    ];
-  }
-  const everyone = nb_members > 0 ? " of everyone" : "";
   const duels = plural(nb_comparisons, "duel", "duels", exact);
   return [
     listen,
@@ -91,7 +73,7 @@ export function useRankingChoices(playlist: Playlist | undefined, onGone: () => 
             isDangerous: true,
             isApart: true,
             onPress: () =>
-              ask({ title: `Start ${title} over?`, detail: `Its ranking and the ${duels}${everyone} will be forgotten. This cannot be undone.`, yes: "Start over" }, () =>
+              ask({ title: `Start ${title} over?`, detail: `Its ranking and the ${duels} will be forgotten. This cannot be undone.`, yes: "Start over" }, () =>
                 startOver.mutate(deezerLink(kind, playlist.deezer_id), {
                   ...failed,
                   onSuccess: ({ playlist: fresh }) => router.replace({ pathname: "/ranking/[id]", params: { id: fresh.playlist_id } }),
@@ -106,7 +88,7 @@ export function useRankingChoices(playlist: Playlist | undefined, onGone: () => 
       isDangerous: true,
       isApart: nb_comparisons === 0,
       onPress: () =>
-        ask({ title: `Remove ${title}?`, detail: `${nb_comparisons > 0 ? `Its ranking and the ${duels}${everyone} will be lost. ` : ""}Nothing changes on Deezer.`, yes: "Remove" }, () => {
+        ask({ title: `Remove ${title}?`, detail: `${nb_comparisons > 0 ? `Its ranking and the ${duels} will be lost. ` : ""}Nothing changes on Deezer.`, yes: "Remove" }, () => {
           remove.mutate(undefined, {
             ...failed,
             onSuccess: () => {

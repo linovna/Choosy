@@ -1,25 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
-import { ImageIcon, LinkIcon, MessageCircleHeartIcon, PlusIcon, ShareIcon, UsersIcon, XIcon } from "lucide-react";
+import { ImageIcon, LinkIcon, MessageCircleHeartIcon, ShareIcon } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router";
-import { toast } from "sonner";
-import { Count } from "@/components/count";
 import { Cover } from "@/components/cover";
 import { Skeleton } from "@/components/feedback";
-import { PersonRow } from "@/components/person-row";
 import { QuietRow } from "@/components/quiet-row";
 import { SendButton } from "@/components/send-button";
 import { storiesOf } from "@choosy/shared/ranking-stories";
 import { StoryView } from "@/components/story-dialog";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Dialog, ErrorText } from "@/components/ui/dialog";
 import { SwitchField } from "@/components/ui/switch";
-import { api, type Playlist } from "@choosy/shared/api";
+import type { Playlist } from "@choosy/shared/api";
 import { plural } from "@choosy/shared/format";
 import { groupPath, hasShareMenu, inviteUrl } from "@/lib/invites";
 import { authorOf } from "@choosy/shared/kinds";
 import { dressOf } from "@choosy/shared/trophies/skins";
-import { friendsQuery, inviteLinkQuery, keep, membersQuery, tracksQuery, useMe, usePlaylistMutation } from "@choosy/shared/queries";
+import { inviteLinkQuery, tracksQuery, useMe } from "@choosy/shared/queries";
 import { useStoryLink } from "@/lib/ranking-stories";
 
 interface ShareButtonProps {
@@ -30,7 +26,7 @@ interface ShareButtonProps {
   onSignUp: () => void;
 }
 
-/** Sends my ranking to a friend. Its owner can also rank it with them. */
+/** Sends my ranking to a friend. */
 export function ShareButton({ playlist, title = "Share", onSignUp }: ShareButtonProps) {
   const [open, setOpen] = useState(false);
   const { data: me } = useMe();
@@ -98,26 +94,14 @@ interface ShareDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-/** One thing to do, send the link. Ranking together is rarer and takes choosing people: it has a view of its own, for the owner, who chooses them. */
+/** One thing to do, send the link. */
 export function ShareDialog({ playlist, title = "Share", open, onOpenChange }: ShareDialogProps) {
-  const [view, setView] = useState<"link" | "people" | "story">("link");
+  const [view, setView] = useState<"link" | "story">("link");
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) setView("link");
   }
-  if (view === "people")
-    return (
-      <Dialog
-        open={open}
-        onOpenChange={onOpenChange}
-        title="Rank together"
-        description="One ranking for all of you: its ratings are the average of everyone’s. Add friends to rank it with you."
-        onBack={() => setView("link")}
-      >
-        <People playlist={playlist} />
-      </Dialog>
-    );
   if (view === "story")
     return (
       <Dialog open={open} onOpenChange={onOpenChange} title="Your story" onBack={() => setView("link")}>
@@ -130,7 +114,6 @@ export function ShareDialog({ playlist, title = "Share", open, onOpenChange }: S
       <div className="-mb-3 border-t pt-3">
         <AnswersRow playlist={playlist} />
         <QuietRow onClick={() => setView("story")} icon={<ImageIcon />} title="Make a story" detail="Your top as an image" />
-        {playlist.role === "owner" && <TogetherRow playlist={playlist} onClick={() => setView("people")} />}
       </div>
     </Dialog>
   );
@@ -148,7 +131,7 @@ function SendLink({ playlist }: { playlist: Playlist }) {
         <Cover src={playlist.picture_med} className="w-24 shrink-0 sm:w-28" />
         <div className="min-w-0">
           <p className="font-display text-2xl leading-tight font-extrabold tracking-tight">Would they agree?</p>
-          <p className="mt-1.5 text-sm text-muted-foreground">{error ? `${error.message}.` : `Your friend ranks it too, no account needed. Then you compare${playlist.nb_members > 0 ? ", from your own duels only" : ""}.`}</p>
+          <p className="mt-1.5 text-sm text-muted-foreground">{error ? `${error.message}.` : "Your friend ranks it too, no account needed. Then you compare."}</p>
         </div>
       </div>
       {!error && (
@@ -167,23 +150,6 @@ function SendLink({ playlist }: { playlist: Playlist }) {
         </>
       )}
     </>
-  );
-}
-
-/** Those who rank it already, or friends who could. */
-function TogetherRow({ playlist, onClick }: { playlist: Playlist; onClick: () => void }) {
-  const shared = playlist.nb_members > 0;
-  const { data: members } = useQuery({ ...membersQuery(playlist.playlist_id), enabled: shared });
-  const { data: friends } = useQuery(friendsQuery);
-  const faces = (shared ? members : friends?.friends)?.slice(0, 3) ?? [];
-  return (
-    <QuietRow
-      onClick={onClick}
-      icon={<UsersIcon />}
-      people={faces}
-      title="Rank together"
-      detail={shared ? plural(playlist.nb_members + 1, "person", "people") : "One shared ranking"}
-    />
   );
 }
 
@@ -213,82 +179,4 @@ function RankingStory({ playlist }: { playlist: Playlist }) {
   const stories = storiesOf(playlist, tracks, dressOf(playlist, me?.record_skin));
   if (stories.length === 0) return <p className="text-muted-foreground">Play a few duels first, so that there is something to show.</p>;
   return <StoryView stories={stories} url={url} />;
-}
-
-/** Mounted with the dialog only, so that friends are not loaded for nothing. */
-function People({ playlist }: { playlist: Playlist }) {
-  const id = playlist.playlist_id;
-  const members = useQuery(membersQuery(id));
-  const friends = useQuery(friendsQuery);
-  const add = usePlaylistMutation(
-    (userId: number) => api.addMember(id, userId),
-    (client, all) => keep.members(client, id, all),
-  );
-  const remove = usePlaylistMutation((userId: number) => api.removeMember(id, userId));
-  const busy = add.isPending || remove.isPending;
-  const error = members.error ?? friends.error;
-
-  if (error) return <ErrorText>{error.message}</ErrorText>;
-  if (!members.data || !friends.data) return <Skeleton className="h-14" />;
-
-  const inside = new Set(members.data.map((m) => m.user_id));
-  const others = friends.data.friends.filter((f) => !inside.has(f.user_id));
-  const onError = (e: Error) => toast.error(e.message);
-
-  return (
-    <>
-      <ul aria-label="In this playlist">
-        {members.data.map((m) => (
-          <PersonRow
-            key={m.user_id}
-            person={m}
-            detail={
-              <>
-                {m.is_owner && "Owner, "}
-                <Count n={m.nb_comparisons} one="duel" />
-              </>
-            }
-          >
-            {!m.is_owner && (
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                disabled={busy}
-                onClick={() => remove.mutate(m.user_id, { onError })}
-                aria-label={`Take ${m.username} out`}
-              >
-                <XIcon />
-              </Button>
-            )}
-          </PersonRow>
-        ))}
-      </ul>
-      {(others.length > 0 || friends.data.friends.length === 0) && (
-        <section className="border-t pt-5">
-          <h3 className="mb-3 font-sans text-sm font-semibold tracking-normal">Your friends</h3>
-          {others.length > 0 ? (
-            <ul>
-              {others.map((f) => (
-                <PersonRow key={f.user_id} person={f}>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => add.mutate(f.user_id, { onError })}
-                    aria-label={`Add ${f.username}`}
-                  >
-                    <PlusIcon /> Add
-                  </Button>
-                </PersonRow>
-              ))}
-            </ul>
-          ) : (
-            <Link to="/friends/add" className={buttonVariants({ variant: "secondary", size: "sm" })}>
-              Find friends
-            </Link>
-          )}
-        </section>
-      )}
-    </>
-  );
 }

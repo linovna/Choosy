@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { session, type Comparison, type Friends, type HiddenProfile, type Member, type Person, type Profile, type ProfilePlaylist } from "@choosy/shared/api";
+import { session, type Comparison, type Friends, type HiddenProfile, type Person, type Profile, type ProfilePlaylist } from "@choosy/shared/api";
 import { profilePath } from "@choosy/shared/profile-path";
 import { fakeApi, playlist, renderApp, track } from "@/test/render";
 
@@ -498,7 +498,7 @@ test("a visitor only looks at a playlist, and can rank it on their side", async 
     "GET /users/me": () => lea,
     "GET /playlists": () => [],
     "GET /friends": () => ({ friends: [], received: [], sent: [] }),
-    "GET /playlists/1": () => playlist({ owner: max, role: "viewer", nb_members: 1, nb_comparisons: 8 }),
+    "GET /playlists/1": () => playlist({ owner: max, role: "viewer", nb_comparisons: 8 }),
     "GET /playlists/1/tracks": () => [{ track: track(1), elo_rating: 800, matches_played: 0, wins: 0, losses: 0, draws: 0 }],
     "POST /playlists/import": () => ({ status: "imported", playlist: playlist({ playlist_id: 2 }), skipped: [], without_preview: [] }),
     "GET /playlists/2": () => playlist({ playlist_id: 2 }),
@@ -513,7 +513,6 @@ test("a visitor only looks at a playlist, and can rank it on their side", async 
   expect(await screen.findAllByRole("menuitem")).toHaveLength(1);
   expect(screen.getByRole("menuitem", { name: "Listen on Deezer" })).toHaveAttribute("href", "https://www.deezer.com/playlist/99");
   await userEvent.keyboard("{Escape}");
-  expect(calls.some((c) => c.key.endsWith("/members"))).toBe(false);
   await userEvent.click(screen.getByRole("button", { name: "Rank it too" }));
   await waitFor(() => expect(router.state.location.pathname).toBe("/playlists/2"));
   expect(calls.find((c) => c.key === "POST /playlists/import")?.body).toEqual({ link: "https://www.deezer.com/playlist/99", overwrite: false });
@@ -769,153 +768,6 @@ describe("name and email", () => {
   });
 });
 
-describe("shared playlist", () => {
-  function setup({ owner = person(1, "lea"), others = [] as Person[] } = {}) {
-    const members: Member[] = [owner, ...others].map((p) => ({ ...p, is_owner: p === owner, nb_comparisons: 5 }));
-    const current = () => playlist({ owner, nb_members: members.length - 1, role: owner.user_id === lea.user_id ? "owner" : "member" });
-    const calls = fakeApi({
-      "GET /users/me": () => lea,
-      "GET /friends": () => ({ friends: [max, zoe], received: [], sent: [] }),
-      "GET /playlists": () => [current()],
-      "GET /playlists/1": current,
-      "GET /playlists/1/tracks": () => [{ track: track(1), elo_rating: 800, matches_played: 0, wins: 0, losses: 0, draws: 0 }],
-      "GET /playlists/1/members": () => members,
-      [`GET /playlists/1/members/${max.user_id}/tracks`]: () => [{ track: track(2), elo_rating: 900, matches_played: 5, wins: 5, losses: 0, draws: 0 }],
-      "GET /playlists/1/members/1/tracks": () => [],
-      "POST /playlists/1/members": (body) => {
-        members.push({ ...[max, zoe].find((p) => p.user_id === (body as { user_id: number }).user_id)!, is_owner: false, nb_comparisons: 0 });
-        return members;
-      },
-      "DELETE /playlists/1/members/1": () => ({ ok: true }),
-      "POST /playlists/1/invites": () => ({ token: "mine", answers: [] }),
-    });
-    return { calls, router: renderApp("/playlists/1") };
-  }
-
-  test("the owner adds a friend", async () => {
-    setup();
-    await userEvent.click(await screen.findByRole("button", { name: "Share" }));
-    await userEvent.click(await screen.findByRole("button", { name: /Rank together/ }));
-    await userEvent.click(await screen.findByRole("button", { name: "Add max" }));
-    expect(screen.getByRole("button", { name: "Remove Song 1", hidden: true })).toBeInTheDocument();
-    const inside = screen.getByRole("list", { name: "In this playlist" });
-    expect(await within(inside).findByText("max")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Add max" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add zoe" })).toBeInTheDocument();
-  });
-
-  test("each person has a ranking of their own", async () => {
-    const { calls, router } = setup({ owner: max, others: [person(1, "lea")] });
-    const choose = async (name: RegExp) => {
-      await userEvent.click(await screen.findByRole("button", { name: "Choose whose ranking to see" }));
-      const people = within(await screen.findByRole("navigation", { name: "Whose ranking" }));
-      await userEvent.click(people.getByRole("link", { name }));
-      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    };
-    expect(await screen.findByText(/shared ranking/)).toHaveTextContent("max’s shared ranking");
-    expect(screen.getByText("Average of 2 people")).toBeInTheDocument();
-    await choose(/^max/);
-    expect(await screen.findByText("Song 2")).toBeInTheDocument();
-    expect(screen.queryByText("Song 1")).not.toBeInTheDocument();
-    expect(screen.getByText(/own ranking/)).toHaveTextContent("max’s own ranking");
-    expect(screen.getByText("From their 5 duels only")).toBeInTheDocument();
-    expect(router.state.location.search).toBe(`?by=${max.user_id}`);
-    expect(calls.some((c) => c.key === `GET /playlists/1/members/${max.user_id}/tracks`)).toBe(true);
-    await choose(/Together/);
-    expect(await screen.findByText("Song 1")).toBeInTheDocument();
-  });
-
-  test("the ranking of a person is compared with mine, or with another one", async () => {
-    const rows = (...ids: number[]) => ids.map((id) => ({ track: track(id), elo_rating: 900, matches_played: 5, wins: 5, losses: 0, draws: 0 }));
-    const members = [{ ...lea, is_owner: true, nb_comparisons: 5 }, { ...max, is_owner: false, nb_comparisons: 5 }, { ...zoe, is_owner: false, nb_comparisons: 0 }];
-    const shared = playlist({ owner: person(1, "lea"), nb_members: 2, role: "owner", nb_comparisons: 10 });
-    fakeApi({
-      "GET /users/me": () => lea,
-      "GET /friends": () => ({ friends: [max, zoe], received: [], sent: [] }),
-      "GET /playlists": () => [shared],
-      "GET /playlists/1": () => shared,
-      "GET /playlists/1/tracks": () => rows(1, 2, 3),
-      "GET /playlists/1/members": () => members,
-      "GET /playlists/1/members/1/tracks": () => rows(3, 1, 2),
-      [`GET /playlists/1/members/${max.user_id}/tracks`]: () => rows(1, 2),
-    });
-    const router = renderApp("/playlists/1");
-    const row = async (name: string) => (await screen.findByText(name)).closest("li")!;
-    const show = async (name: RegExp) => {
-      await userEvent.click(await screen.findByRole("button", { name: "Choose whose ranking to see" }));
-      await userEvent.click(within(await screen.findByRole("dialog")).getByRole("link", { name }));
-      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    };
-    const compareWith = async (name: RegExp) => {
-      await userEvent.click(await screen.findByRole("button", { name: /^Compared with|duels only$/ }));
-      await userEvent.click(await screen.findByRole("menuitemradio", { name }));
-      await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
-    };
-
-    // The ranking of all is alone.
-    expect(await screen.findByText("Average of 3 people")).toBeInTheDocument();
-    expect(await row("Song 1")).not.toHaveTextContent("place");
-
-    // The one of someone is next to mine at once, and mine next to the one of all.
-    await show(/max/);
-    expect(await screen.findByRole("button", { name: "Compared with you" })).toBeInTheDocument();
-    await waitFor(async () => expect(await row("Song 1")).toHaveTextContent("1 place higher than in your ranking"));
-    expect(router.state.location.search).toBe(`?by=${max.user_id}`);
-    await show(/You/);
-    expect(await screen.findByRole("button", { name: "Compared with the average" })).toBeInTheDocument();
-    await waitFor(async () => expect(await row("Song 3")).toHaveTextContent("2 places higher than in the shared ranking"));
-
-    // Another choice stays from one person to the next.
-    await compareWith(/max/);
-    await waitFor(async () => expect(await row("Song 1")).toHaveTextContent("1 place lower than in max’s ranking"));
-    expect(await row("Song 3")).toHaveTextContent("No place in max’s ranking yet");
-    await show(/Together/);
-    expect(router.state.location.search).toBe(`?with=${max.user_id}`);
-    await waitFor(async () => expect(await row("Song 1")).toHaveTextContent("The same place as in max’s ranking"));
-
-    // Nobody: the ranking alone, until one asks again.
-    await show(/You/);
-    await compareWith(/Nobody/);
-    expect(await screen.findByRole("button", { name: "From your 5 duels only" })).toBeInTheDocument();
-    expect(await row("Song 1")).not.toHaveTextContent("place");
-    await compareWith(/Together/);
-    expect(router.state.location.search).toBe("?by=1");
-  });
-
-  test("a member sends their own ranking, but does not choose who ranks it", async () => {
-    setup({ owner: max, others: [person(1, "lea")] });
-    await userEvent.click(await screen.findByRole("button", { name: "Share" }));
-    expect(await screen.findByText(/from your own duels only/)).toBeInTheDocument();
-    expect(await screen.findByRole("button", { name: "Copy the link" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Rank together/ })).not.toBeInTheDocument();
-  });
-
-  test("a member can only leave", async () => {
-    const { calls, router } = setup({ owner: max, others: [person(1, "lea")] });
-    expect(await screen.findByText("Song 1")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Remove Song 1" })).not.toBeInTheDocument();
-    await userEvent.click(await screen.findByRole("button", { name: "Options for Road trip" }));
-    expect(screen.queryByRole("menuitem", { name: "Update from Deezer" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: "Delete" })).not.toBeInTheDocument();
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Leave" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Leave" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
-    expect(calls.some((c) => c.key === "DELETE /playlists/1/members/1")).toBe(true);
-  });
-
-  test("guests have no friends", async () => {
-    fakeApi({
-      "GET /users/me": () => ({ ...lea, is_guest: true }),
-      "GET /playlists": () => [playlist()],
-      "GET /playlists/1": () => playlist(),
-      "GET /playlists/1/tracks": () => [],
-    });
-    renderApp("/playlists/1");
-    expect(await screen.findByRole("button", { name: "Options for Road trip" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Friends/ })).not.toBeInTheDocument();
-  });
-});
-
 describe("friends who rank the same music", () => {
   const ranking = (id: number, name: string) => ({ ...person(id, name), playlist_id: id * 10, nb_comparisons: 12, placement_progress: 0.8 });
   const setup = (rankings: unknown[], me: object = lea) =>
@@ -958,6 +810,42 @@ describe("friends who rank the same music", () => {
     expect(await screen.findByRole("button", { name: "Compared with you" })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByText("Song 1").closest("li")).toHaveTextContent("2 places higher than in your ranking"));
     expect(screen.getByText("Song 2").closest("li")).toHaveTextContent("The same place as in your ranking");
+  });
+
+  test.each(["playlist", "album"] as const)("the ranking we make together of a %s is there by itself, next to mine", async (kind) => {
+    const rows = (...ids: number[]) => ids.map((id) => ({ track: track(id), elo_rating: 900, matches_played: 4, wins: 4, losses: 0, draws: 0 }));
+    const mine = playlist({ kind, nb_comparisons: 5, placement_progress: 0.9 });
+    const calls = fakeApi({
+      "GET /users/me": () => lea,
+      "GET /friends": () => ({ friends: [max, zoe], received: [], sent: [] }),
+      "GET /playlists": () => [mine],
+      "GET /playlists/1": () => mine,
+      "GET /playlists/1/tracks": () => rows(3, 2, 1),
+      "GET /friends/rankings": () => [ranking(2, "max"), ranking(3, "zoe")],
+      "GET /friends/together": () => ({ people: [lea, max, zoe], tracks: rows(1, 2, 3) }),
+    });
+    renderApp("/playlists/1");
+    await userEvent.click(await within(await screen.findByRole("navigation", { name: "Views" })).findByRole("link", { name: "Friends" }));
+    // Who is counted is always said.
+    expect(await screen.findByText("max, zoe and you")).toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "Whose duels count" })).getAllByRole("link")).toHaveLength(3);
+    expect(screen.getByText(/6 duels together/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("Song 1").closest("li")).toHaveTextContent("2 places higher than in your ranking"));
+    // It is not a list of mine: nothing is removed from there.
+    expect(screen.queryByRole("button", { name: /^Remove/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Compared with you" }));
+    await userEvent.click(await screen.findByRole("menuitemradio", { name: /Nobody/ }));
+    await waitFor(() => expect(screen.getByText("Song 1").closest("li")).not.toHaveTextContent("place"));
+    expect(calls.filter((c) => c.key === "GET /friends/together")).toHaveLength(1);
+  });
+
+  test("too few rankings that are far enough make none together, and it is not asked for", async () => {
+    const calls = setup([ranking(2, "max")]);
+    renderApp("/playlists/20");
+    await screen.findByRole("heading", { name: "Road trip" });
+    await screen.findByRole("button", { name: "Rank it too" });
+    expect(screen.queryByRole("navigation", { name: "Views" })).not.toBeInTheDocument();
+    expect(calls.map((c) => c.key)).not.toContain("GET /friends/together");
   });
 
   test("nothing without any, and guests are not asked", async () => {

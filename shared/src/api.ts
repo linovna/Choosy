@@ -164,11 +164,6 @@ export interface Friends {
   sent: Person[];
 }
 
-export interface Member extends Person {
-  is_owner: boolean;
-  nb_comparisons: number;
-}
-
 /** An album or a playlist that friends ranked lately. */
 export interface FriendActivity extends Pick<Playlist, "kind" | "deezer_id" | "title" | "artist" | "picture_med" | "picture_big"> {
   /** The ranking of the first of them, which I may open. */
@@ -281,7 +276,6 @@ export interface ProfilePlaylist
     | "record_skin"
     | "mixed_skin"
     | "nb_tracks"
-    | "nb_members"
     | "nb_comparisons"
     | "placement_progress"
     | "nb_rounds"
@@ -393,10 +387,10 @@ export interface InviteNews extends Pick<Playlist, "kind" | "title" | "picture_m
 }
 
 /** A friend asks me to rank an album: the token is that of their link, which answers. */
-export interface AskReceived extends Pick<Playlist, "title" | "artist" | "picture_med" | "deezer_id"> {
+export interface AskReceived extends Pick<Playlist, "kind" | "title" | "artist" | "picture_med" | "deezer_id"> {
   token: string;
   sender: Person;
-  /** My ranking of this album, if there is one. */
+  /** My ranking of this music, if there is one. */
   playlist_id: number | null;
   /** I have played enough duels on it: only my agreement is missing. */
   is_ready: boolean;
@@ -474,15 +468,13 @@ export interface Playlist {
   own_picture_big: string | null;
   owner: Person;
   /** What I am in it; a viewer only looks. */
-  role: "owner" | "member" | "viewer";
+  role: "owner" | "viewer";
   /** Left out of its owner's profile. */
   is_hidden: boolean;
   /** Of its record, chosen by its owner, for everyone; null: the one its owner wears. */
   record_skin: string | null;
   /** Of its record, when its owner wears `ONE_OF_EACH`. Null before its first duel. */
   mixed_skin: string | null;
-  /** People who rank it with the owner; 0 for a personal playlist. */
-  nb_members: number;
   /** Last time the tracks were taken from Deezer. */
   synced_at: string;
   nb_comparisons: number;
@@ -589,7 +581,7 @@ export interface AlbumRanking extends Album {
   tracks: { track: Track; /** Its place on the album, from 1. */ position: number; score: number | null; tie_group: number | null }[];
 }
 
-/** One ranking of an album from all my duels and those of my friends. */
+/** One ranking of an album or a playlist from all my duels and those of my friends. */
 export interface TogetherRanking {
   /** Whose duels count, me first if mine do. Empty with fewer than two, like the tracks. */
   people: Person[];
@@ -916,21 +908,12 @@ export const api = {
   /** Among all those of Deezer, whose quota is shared by everyone: once the typing stops, not at each letter. */
   searchDeezer: (q: string) => request<Album[]>("GET", `/albums/deezer?q=${encodeURIComponent(q)}`),
   album: (id: number) => request<AlbumRanking>("GET", `/albums/${id}`),
-  together: (albumId: number) => request<TogetherRanking>("GET", `/albums/${albumId}/together`),
-  togetherHistory: (albumId: number) => request<Pick<RatingHistory, "duels" | "ratings">>("GET", `/albums/${albumId}/together/history`),
 
   toRank: () => request<Suggestions>("GET", "/suggestions"),
   /** May ask Deezer. Null when there is nothing to show. */
   moreFromArtist: () => request<ArtistSuggestion | null>("GET", "/suggestions/artist"),
 
-  /** In a playlist ranked together, from my duels only. */
-  myHistory: (id: number) => request<Pick<RatingHistory, "duels" | "ratings">>("GET", `/playlists/${id}/history/mine`),
   history: (id: number) => request<RatingHistory>("GET", `/playlists/${id}/history`),
-  members: (id: number) => request<Member[]>("GET", `/playlists/${id}/members`),
-  /** The ranking from the duels of one of them only. */
-  memberTracks: (id: number, userId: number) => request<RankedTrack[]>("GET", `/playlists/${id}/members/${userId}/tracks`),
-  addMember: (id: number, userId: number) => request<Member[]>("POST", `/playlists/${id}/members`, { user_id: userId }),
-  removeMember: (id: number, userId: number) => request<{ ok: true }>("DELETE", `/playlists/${id}/members/${userId}`),
 
   /** The link to send: always the same one for a ranking and a choice. */
   createInvite: (id: number, befriends: boolean) => request<{ token: string; answers: Person[] }>("POST", `/playlists/${id}/invites`, { befriends }),
@@ -973,6 +956,9 @@ export const api = {
   friendActivityInMine: () => request<FriendActivity[]>("GET", "/friends/activity?mine=true"),
   friendRankings: (kind: Playlist["kind"], deezerId: number) =>
     request<FriendRanking[]>("GET", `/friends/rankings?kind=${kind}&deezer_id=${deezerId}`),
+  together: (kind: Playlist["kind"], deezerId: number) => request<TogetherRanking>("GET", `/friends/together?kind=${kind}&deezer_id=${deezerId}`),
+  togetherHistory: (kind: Playlist["kind"], deezerId: number) =>
+    request<Pick<RatingHistory, "duels" | "ratings">>("GET", `/friends/together/history?kind=${kind}&deezer_id=${deezerId}`),
   /** The whole collection; those just earned are given by this request. Some are earned at night: it tells what time it is here. */
   skins: () => request<Skin[]>("GET", `/skins?zone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`),
   markSkinsSeen: (kind: "records" | "eyes") => request<null>("POST", `/skins/seen?kind=${kind}`),

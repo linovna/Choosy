@@ -18,7 +18,7 @@ jest.mock("@/design/held", () => ({ Held: ({ children }: { children: unknown }) 
 
 const lina = { user_id: 2, username: "Lina", avatar_url: null, avatar_design: null, code: "lina", record_skin: null };
 const album = (playlist_id: number, over: Partial<Playlist> = {}) =>
-  ({ playlist_id, deezer_id: playlist_id, kind: "album", title: `Album ${playlist_id}`, artist: "Someone", role: "owner", nb_members: 0, nb_tracks: 10, nb_comparisons: 0, placement_progress: 0, nb_rounds: 0, record_progress: 0, last_duel_at: null, picture_med: null, picture_big: null, ...over }) as unknown as Playlist;
+  ({ playlist_id, deezer_id: playlist_id, kind: "album", title: `Album ${playlist_id}`, artist: "Someone", role: "owner", nb_tracks: 10, nb_comparisons: 0, placement_progress: 0, nb_rounds: 0, record_progress: 0, last_duel_at: null, picture_med: null, picture_big: null, ...over }) as unknown as Playlist;
 
 beforeEach(() => {
   session.set("a-token");

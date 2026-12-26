@@ -244,7 +244,6 @@ describe("sharing", () => {
       "GET /playlists": () => [mine],
       "GET /playlists/7": () => mine,
       "GET /playlists/7/tracks": () => [],
-      "GET /playlists/7/members": () => [],
       "GET /friends": () => ({ friends: [], received: [], sent: [] }),
       "POST /playlists/7/invites": (body) => ({ token: (body as { befriends: boolean }).befriends ? "friend" : "plain", answers: [] }),
       ...over,
@@ -274,16 +273,14 @@ describe("sharing", () => {
     expect(await screen.findByText("Play 2 more duels first.")).toBeInTheDocument();
   });
 
-  test("ranking together is a second view, and the window opens again on the link", async () => {
+  test("the window opens again on the link", async () => {
     const user = userEvent.setup();
-    setup({ "GET /friends": () => ({ friends: [lea], received: [], sent: [] }), "GET /playlists/7/members": () => [{ ...account, is_owner: true, nb_comparisons: 8 }] });
+    setup();
     await user.click(await screen.findByRole("button", { name: "Share" }));
-    await user.click(await screen.findByRole("button", { name: /Rank together/ }));
-    expect(await screen.findByRole("button", { name: "Add lea" })).toBeInTheDocument();
+    // Nobody is added to a ranking: there is only a link to send, or an image.
+    expect(screen.queryByRole("button", { name: /Rank together/ })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: /Make a story/ }));
     expect(screen.queryByRole("button", { name: "Copy the link" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Back" }));
-    expect(await screen.findByRole("button", { name: "Copy the link" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Rank together/ }));
     await user.keyboard("{Escape}");
     await user.click(await screen.findByRole("button", { name: "Share" }));
     expect(await screen.findByRole("button", { name: "Copy the link" })).toBeInTheDocument();

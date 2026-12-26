@@ -1,4 +1,4 @@
-import { EllipsisIcon, ExternalLinkIcon, EyeIcon, EyeOffIcon, LogOutIcon, PaletteIcon, PencilIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
+import { EllipsisIcon, ExternalLinkIcon, EyeIcon, EyeOffIcon, PaletteIcon, PencilIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Cover } from "@/components/cover";
@@ -16,16 +16,15 @@ import { recordOf } from "@choosy/shared/ranking";
 
 interface PlaylistMenuProps {
   playlist: Playlist;
-  /** The playlist is no longer theirs to see: deleted or left. */
+  /** The playlist was deleted. */
   onGone?: () => void;
 }
 
-/** "…" button of a playlist: everyone opens it in Deezer, its owner edits, updates or deletes it, a member leaves it. */
+/** "…" button of a playlist: everyone opens it in Deezer, its owner edits, updates or deletes it. */
 export function PlaylistMenu(props: PlaylistMenuProps) {
   const { data: me } = useMe();
   if (!me) return null;
-  if (props.playlist.role === "viewer") return <ListenMenu {...props.playlist} />;
-  return props.playlist.role === "owner" ? <OwnerMenu {...props} canHide={!me.is_guest} /> : <MemberMenu {...props} userId={me.user_id} />;
+  return props.playlist.role === "viewer" ? <ListenMenu {...props.playlist} /> : <OwnerMenu {...props} canHide={!me.is_guest} />;
 }
 
 function OptionsTrigger({ title }: { title: string }) {
@@ -55,37 +54,6 @@ const Listen = ({ kind, deezer_id }: Music) => (
     <ExternalLinkIcon /> Listen on Deezer
   </MenuItem>
 );
-
-function MemberMenu({ playlist, onGone, userId }: PlaylistMenuProps & { userId: number }) {
-  const [leaving, setLeaving] = useState(false);
-  const leave = usePlaylistMutation(
-    () => api.removeMember(playlist.playlist_id, userId),
-    (client) => keep.gone(client, playlist.playlist_id),
-  );
-  return (
-    <>
-      <Menu>
-        <OptionsTrigger title={playlist.title} />
-        <MenuContent>
-          <Listen {...playlist} />
-          <MenuItem destructive onClick={() => setLeaving(true)}>
-            <LogOutIcon /> Leave
-          </MenuItem>
-        </MenuContent>
-      </Menu>
-      <ConfirmDialog
-        open={leaving}
-        onOpenChange={setLeaving}
-        title={`Leave ${playlist.title}?`}
-        description={`Your duels stay in the ranking. Only ${playlist.owner.username} can add you again.`}
-        confirmLabel="Leave"
-        busy={leave.isPending}
-        error={leave.error?.message}
-        onConfirm={() => leave.mutate(undefined, { onSuccess: onGone })}
-      />
-    </>
-  );
-}
 
 /** `canHide`: a guest has no profile to hide it from. */
 function OwnerMenu({ playlist, onGone, canHide }: PlaylistMenuProps & { canHide: boolean }) {
@@ -153,7 +121,7 @@ function OwnerMenu({ playlist, onGone, canHide }: PlaylistMenuProps & { canHide:
         open={dialog === "delete"}
         onOpenChange={(open) => setDialog(open ? "delete" : null)}
         title={`Delete ${playlist.title}?`}
-        description={`Its ranking and ${plural(playlist.nb_comparisons, "duel", "duels", exact)} will be lost${playlist.nb_members > 0 ? " for everyone" : ""}. The ${playlist.kind} on Deezer is not touched.`}
+        description={`Its ranking and ${plural(playlist.nb_comparisons, "duel", "duels", exact)} will be lost. The ${playlist.kind} on Deezer is not touched.`}
         confirmLabel="Delete"
         busy={remove.isPending}
         error={remove.error?.message}

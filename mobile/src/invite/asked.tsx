@@ -105,7 +105,7 @@ export function AskedRow({ ask }: { ask: AskReceived }) {
   );
 }
 
-/** On the page of the album: why it is worth ranking now. Its main button answers. */
+/** On the page of the music: why it is worth ranking now. Its main button answers. */
 export function AskedLine({ ask: { sender } }: { ask: AskReceived }) {
   return (
     <View style={styles.line} accessible>

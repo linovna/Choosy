@@ -63,7 +63,7 @@ describe("the number on the icon", () => {
 });
 
 describe("what my own music says", () => {
-  const near = { playlist_id: 7, deezer_id: 1, kind: "album", title: "AM", artist: "Arctic Monkeys", role: "owner", nb_members: 0, nb_tracks: 10, nb_comparisons: 20, nb_rounds: 4, record_progress: 0.9 };
+  const near = { playlist_id: 7, deezer_id: 1, kind: "album", title: "AM", artist: "Arctic Monkeys", role: "owner", nb_tracks: 10, nb_comparisons: 20, nb_rounds: 4, record_progress: 0.9 };
   let change: (state: string) => void;
   const go = async (state: "background" | "active") => {
     Object.defineProperty(AppState, "currentState", { value: state, configurable: true });

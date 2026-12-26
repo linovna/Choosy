@@ -17,7 +17,7 @@ jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }), useIsF
 jest.mock("@/design/held", () => ({ Held: ({ children }: { children: unknown }) => children }));
 
 const ME = { user_id: 1, username: "Me", is_guest: false } as never;
-const ALBUM = { playlist_id: 1, deezer_id: 1, kind: "album", title: "Blue Room", artist: "Someone", role: "owner", nb_members: 0, nb_tracks: 10, nb_comparisons: 5, placement_progress: 0.2, nb_rounds: 0, record_progress: 0, last_duel_at: null, picture_med: null, picture_big: null } as unknown as Playlist;
+const ALBUM = { playlist_id: 1, deezer_id: 1, kind: "album", title: "Blue Room", artist: "Someone", role: "owner", nb_tracks: 10, nb_comparisons: 5, placement_progress: 0.2, nb_rounds: 0, record_progress: 0, last_duel_at: null, picture_med: null, picture_big: null } as unknown as Playlist;
 
 /** The app, closed then opened again: nothing is left in memory. */
 const opened = () => {
