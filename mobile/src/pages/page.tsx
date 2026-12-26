@@ -1,8 +1,8 @@
-import { use, useImperativeHandle, type ComponentProps, type ReactElement, type ReactNode } from "react";
-import { RefreshControl, StyleSheet, View, type RefreshControlProps } from "react-native";
-import Animated, { scrollTo, type AnimatedRef, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { use, useImperativeHandle, useState, type ComponentProps, type ReactElement, type ReactNode } from "react";
+import { RefreshControl, StyleSheet, useWindowDimensions, View, type RefreshControlProps } from "react-native";
+import Animated, { scrollTo, type AnimatedRef, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { scheduleOnUI } from "react-native-worklets";
+import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { useInRoom } from "@/design/room";
 import { GlassButtons, type GlassButton } from "@/design/glass";
 import { colors, SIDE, soft, UNDER_BAR } from "@/design/theme";
@@ -24,6 +24,8 @@ interface PageProps {
   head?: ReactNode;
   /** What it shows, or a list that takes these props, when it may be long. */
   children?: ReactNode | ((list: ListProps) => ReactNode);
+  /** After everything else, told whether one has come down to it. */
+  end?: (isSeen: boolean) => ReactNode;
 }
 
 type ListProps = Pick<ComponentProps<typeof Animated.ScrollView>, "onScroll" | "scrollEventThrottle" | "showsVerticalScrollIndicator" | "contentContainerStyle" | "keyboardDismissMode" | "keyboardShouldPersistTaps"> & {
@@ -32,17 +34,19 @@ type ListProps = Pick<ComponentProps<typeof Animated.ScrollView>, "onScroll" | "
 };
 
 /** One of the five pages: its title goes as one reads down, and comes back as soon as one goes up. */
-export function Page({ title, buttons = [], onRefresh, isRefreshing = false, head: instead, children }: PageProps) {
+export function Page({ title, buttons = [], onRefresh, isRefreshing = false, head: instead, children, end }: PageProps) {
   const { top } = useSafeAreaInsets();
   const inRoom = useInRoom();
   const above = top + (title === undefined && instead === undefined ? 8 : HEAD);
   const list = useAnimatedRef<Animated.ScrollView>();
   const last = useSharedValue(0);
+  const at = useSharedValue(0);
   const away = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler(({ contentOffset: { y }, contentSize, layoutMeasurement }) => {
-    const end = contentSize.height - layoutMeasurement.height;
+    at.value = y;
+    const bottom = contentSize.height - layoutMeasurement.height;
     // Beyond both ends, it is the spring of the list that moves, not the finger.
-    if (y < 0 || y > end) {
+    if (y < 0 || y > bottom) {
       if (y < 0) away.value = withTiming(0, { duration: 200 });
       return;
     }
@@ -82,6 +86,7 @@ export function Page({ title, buttons = [], onRefresh, isRefreshing = false, hea
       ) : (
         <Animated.ScrollView ref={list} {...scrolls}>
           {children}
+          {end && <End at={at}>{end}</End>}
         </Animated.ScrollView>
       )}
       {above > top + 8 && <Animated.View style={[styles.head, inRoom, { height: top + HEAD, paddingTop: top }, head]}>
@@ -98,6 +103,20 @@ export function Page({ title, buttons = [], onRefresh, isRefreshing = false, hea
       <View style={[styles.clock, { height: top }]} />
     </View>
   );
+}
+
+/** `at`: how far down the page is. */
+function End({ at, children }: { at: SharedValue<number>; children: (isSeen: boolean) => ReactNode }) {
+  const { height } = useWindowDimensions();
+  const from = useSharedValue(Infinity);
+  const [isSeen, setSeen] = useState(false);
+  useAnimatedReaction(
+    () => at.value + height > from.value,
+    (now, before) => {
+      if (now !== before) scheduleOnRN(setSeen, now);
+    },
+  );
+  return <View onLayout={({ nativeEvent }) => from.set(nativeEvent.layout.y)}>{children(isSeen)}</View>;
 }
 
 const styles = StyleSheet.create({

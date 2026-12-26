@@ -6,6 +6,7 @@ import { came, willCome } from "@/music/coming";
 import { Home } from "@/pages/home";
 
 jest.mock("@/records/record", () => ({ Record: () => null }));
+jest.mock("@/mascot/eyes", () => ({ Eyes: () => null }));
 jest.mock("@/duel/deck", () => ({ Deck: () => null }));
 jest.mock("@/duel/picture", () => ({ cornerOf: () => 18 }));
 jest.mock("@/duel/covers", () => ({ coverImage: async () => null }));

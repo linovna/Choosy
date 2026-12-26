@@ -27,6 +27,10 @@ interface EyesProps {
   life?: "still" | "asked" | "calm" | "lively";
   /** Not touched: they are inside something that answers, or only beside words. */
   isOnlySeen?: boolean;
+  /** Out of sight for now, such as further down the page: they cost nothing. */
+  isAway?: boolean;
+  /** What a touch does, instead of a jump. */
+  onTouch?: () => void;
   style?: StyleProp<ViewStyle>;
   ref?: Ref<EyesHandle>;
 }
@@ -115,9 +119,9 @@ class Scene {
 }
 
 /** The eyes of Choosy. A touch makes them jump, or now and then play another mood. They stay at rest with "reduce motion". */
-export function Eyes({ height, skin, life = "lively", isOnlySeen = false, style, ref }: EyesProps) {
+export function Eyes({ height, skin, life = "lively", isOnlySeen = false, isAway = false, onTouch, style, ref }: EyesProps) {
   const isReduced = useReducedMotion();
-  const isSeen = useIsFocused();
+  const isSeen = useIsFocused() && !isAway;
   const picture = useSharedValue<SkPicture | null>(null);
   const mascot = useRef<Mascot | null>(null);
   const name = eyesOf(skin);
@@ -150,7 +154,7 @@ export function Eyes({ height, skin, life = "lively", isOnlySeen = false, style,
       accessible={!isOnlySeen}
       accessibilityLabel="The eyes of Choosy"
       disabled={isOnlySeen}
-      onPress={() => void mascot.current?.poke()}
+      onPress={onTouch ?? (() => void mascot.current?.poke())}
       style={[{ width: VIEW.width * scale, height }, style]}
     >
       <Drawing picture={picture} scale={scale} />
