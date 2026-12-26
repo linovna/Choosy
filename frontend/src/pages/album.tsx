@@ -7,16 +7,16 @@ import { EmptyState, ErrorState, Skeleton } from "@/components/feedback";
 import { FriendFaces } from "@/components/friend-faces";
 import { Halo } from "@/components/halo";
 import { Cover } from "@/components/cover";
+import { DeezerButton } from "@/components/deezer-button";
 import { CommonRanking } from "@/components/common-ranking";
 import { useRival } from "@/components/compare";
-import { FriendsTogether, useTogether } from "@/components/friends-together";
+import { GroupTogether, Together, useTogether } from "@/components/friends-together";
 import { AskedHere } from "@/components/new-answers";
-import { ListenMenu } from "@/components/playlist-menu";
 import { TrackList } from "@/components/track-list";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Tab, Tabs } from "@/components/ui/tabs";
 import { ApiError, type AlbumRanking } from "@choosy/shared/api";
-import { albumQuery } from "@choosy/shared/queries";
+import { albumQuery, groupsAboutQuery } from "@choosy/shared/queries";
 import { useMyAlbum } from "@/lib/use-my-album";
 
 /** How everyone ranks the tracks of an album. */
@@ -27,7 +27,10 @@ export function AlbumPage() {
   const music = useMemo(() => ({ kind: "album" as const, deezer_id: id }), [id]);
   const subject = { music, mine };
   const together = useTogether(subject);
-  const isFriends = useLocation().pathname.split("/")[3] === "friends" && together !== undefined;
+  const { data: groups } = useQuery(groupsAboutQuery("album", id));
+  const [, , , view, code] = useLocation().pathname.split("/");
+  const isFriends = view === "friends" && together !== undefined;
+  const group = view === "groups" ? groups?.find((g) => g.code === code) : undefined;
   const rival = useRival(subject, "us");
   const [corner, setCorner] = useState<HTMLElement | null>(null);
 
@@ -53,19 +56,26 @@ export function AlbumPage() {
     <>
       <title>{`${album.title}, by everyone · Choosy`}</title>
       <Header album={album} />
-      {together && (
+      {(together || (groups?.length ?? 0) > 0) && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
           <Tabs label="Views" className="mb-0">
-            <Tab to={`/albums/${id}`} active={!isFriends}>Everyone</Tab>
-            <Tab to={`/albums/${id}/friends`} active={isFriends}>Friends</Tab>
+            <Tab to={`/albums/${id}`} active={!isFriends && !group}>Everyone</Tab>
+            {together && <Tab to={`/albums/${id}/friends`} active={isFriends}>Friends</Tab>}
+            {groups?.map((g) => (
+              <Tab key={g.code} to={`/albums/${id}/groups/${g.code}`} active={g === group}>
+                <span className="block max-w-40 truncate">{g.name}</span>
+              </Tab>
+            ))}
           </Tabs>
           <div ref={setCorner} className="empty:hidden max-sm:w-full" />
         </div>
       )}
       {isFriends ? (
-        <FriendsTogether subject={subject} title={album.title} base={`/albums/${id}`} together={together} corner={corner}>
+        <Together subject={subject} title={album.title} path={`/albums/${id}/friends`} together={together} corner={corner}>
           <TrackList subject={subject} tracks={together.tracks} search="" hasPodium rival={rival} />
-        </FriendsTogether>
+        </Together>
+      ) : group ? (
+        <GroupTogether key={group.code} code={group.code} name={group.name} subject={subject} title={album.title} path={`/albums/${id}/groups/${group.code}`} corner={corner} />
       ) : (
         <CommonRanking album={album} subject={subject} base={`/albums/${id}`} />
       )}
@@ -100,7 +110,7 @@ function Header({ album }: { album: AlbumRanking }) {
                 <DuelIcon className="size-7" /> Rank this album
               </Button>
             )}
-            <ListenMenu title={album.title} kind="album" deezer_id={album.album_id} />
+            <DeezerButton kind="album" deezer_id={album.album_id} />
           </div>
         </div>
       </div>

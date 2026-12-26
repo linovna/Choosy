@@ -1,0 +1,56 @@
+import { ArrowUpRightIcon } from "lucide-react";
+import { useEffect, useState } from "react";
+import { buttonVariants } from "@/components/ui/button";
+import type { Playlist } from "@choosy/shared/api";
+import { deezerLink } from "@choosy/shared/kinds";
+import { goesToDeezer } from "@choosy/shared/queries";
+
+const KEY = "choosy_deezer_told";
+/** The page first settles. */
+const TOLD_AFTER = 900;
+
+/** Opens the music of the page in Deezer. The first time someone sees it, a bubble says what it does. */
+export function DeezerButton({ kind, deezer_id }: Pick<Playlist, "kind" | "deezer_id">) {
+  const [telling, setTelling] = useState(false);
+  useEffect(() => {
+    if (localStorage.getItem(KEY)) return;
+    const timer = setTimeout(() => {
+      localStorage.setItem(KEY, "yes");
+      setTelling(true);
+    }, TOLD_AFTER);
+    return () => clearTimeout(timer);
+  }, []);
+  // Anywhere: it must not be in the way.
+  useEffect(() => {
+    if (!telling) return;
+    const close = () => setTelling(false);
+    window.addEventListener("pointerdown", close);
+    window.addEventListener("keydown", close);
+    return () => {
+      window.removeEventListener("pointerdown", close);
+      window.removeEventListener("keydown", close);
+    };
+  }, [telling]);
+  return (
+    <div className="relative">
+      <a
+        href={deezerLink(kind, deezer_id)}
+        target="_blank"
+        rel="noreferrer"
+        onClick={() => goesToDeezer(kind)}
+        aria-label="Listen on Deezer"
+        className={buttonVariants({ variant: "secondary", size: "lg", className: "px-5" })}
+      >
+        Deezer <ArrowUpRightIcon />
+      </a>
+      {telling && (
+        <p
+          role="status"
+          className="absolute top-full right-0 z-30 mt-3 w-60 animate-in rounded-2xl bg-foreground px-4 py-3 text-left text-sm font-medium text-page shadow-2xl duration-300 ease-out-soft fade-in slide-in-from-top-2 after:absolute after:right-10 after:bottom-full after:border-8 after:border-transparent after:border-b-foreground"
+        >
+          Want to hear the whole {kind}? This opens it on Deezer.
+        </p>
+      )}
+    </div>
+  );
+}

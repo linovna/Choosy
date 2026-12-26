@@ -11,6 +11,7 @@ import { Count } from "@/components/count";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { Cover } from "@/components/cover";
 import { EditableAvatar } from "@/components/edit-account";
+import { GroupList } from "@/components/groups";
 import { FinalInvitation } from "@/components/final-invitation";
 import { PlayableCover } from "@/components/media";
 import { NetworkLinks } from "@/components/networks";
@@ -389,6 +390,11 @@ export function ProfileSections({ profile }: { profile: Profile }) {
           seeAll={`${profilePath(profile.user)}/collection`}
         >
           <SkinCase profile={profile} />
+        </Section>
+      )}
+      {profile.groups.length > 0 && (
+        <Section title="Groups">
+          <GroupList label="Groups" groups={profile.groups} />
         </Section>
       )}
       {KINDS.map(({ path, title }) => {

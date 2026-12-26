@@ -2,7 +2,7 @@ import { ArrowDownRightIcon, ArrowUpRightIcon } from "lucide-react";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { PlotFrame } from "@/components/plot";
 import { daysNamed, scaleOf } from "@/lib/admin";
-import type { AdminDayFigure, AdminFigure } from "@choosy/shared/api";
+import type { AdminDayFigure, AdminDeezer, AdminFigure } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { compact, exact, formatShortDay, percent } from "@choosy/shared/format";
 
@@ -143,6 +143,78 @@ export function DayColumns({ title, unit, days, isShare = false, className }: Da
               <tr key={day}>
                 <th scope="row">{formatShortDay(day)}</th>
                 <td>{isShare ? inFull(value) : (value ?? "–")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Panel>
+  );
+}
+
+/** Always in this order and in these colours. */
+const LISTENED = [
+  { kind: "album", name: "Albums", fill: "bg-line-1" },
+  { kind: "playlist", name: "Playlists", fill: "bg-line-2" },
+  { kind: "track", name: "Songs", fill: "bg-line-3" },
+] as const;
+
+/** Where people went on Deezer each day, one kind on top of the other. */
+export function DeezerColumns({ days }: { days: AdminDeezer["days"] }) {
+  const [pointed, setPointed] = useState<number | null>(null);
+  const sum = (day: AdminDeezer["days"][number]) => LISTENED.reduce((total, { kind }) => total + day[kind], 0);
+  const ticks = scaleOf(Math.max(...days.map(sum)));
+  const top = ticks.at(-1) ?? 1;
+  const read = pointed === null ? undefined : days[pointed];
+  // Over a day, its figures; otherwise those of the period.
+  const figureOf = (kind: (typeof LISTENED)[number]["kind"]) => (read ? read[kind] : days.reduce((total, day) => total + day[kind], 0));
+  return (
+    <Panel title="Opened on Deezer, day by day" aside={read ? formatShortDay(read.day) : "The whole period"}>
+      <ul className="mb-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+        {LISTENED.map(({ kind, name, fill }) => (
+          <li key={kind} className="flex items-center gap-2 text-muted-foreground">
+            <span className={cn("size-3 rounded-sm", fill)} aria-hidden />
+            {name} <span className="font-semibold text-foreground tabular-nums">{exact(figureOf(kind))}</span>
+          </li>
+        ))}
+      </ul>
+      <PlotFrame
+        x={{ title: "Day", from: 0, to: days.length, ticks: daysNamed(days.length).map((n) => n + 0.5), format: (at) => formatShortDay(days[Math.floor(at)]?.day ?? "") }}
+        y={{ title: "Openings", from: 0, to: top, ticks, format: compact }}
+        label="Openings of Deezer, day by day"
+        onPoint={(at) => setPointed(at === null ? null : Math.min(Math.floor(at), days.length - 1))}
+      >
+        <div className="pointer-events-none absolute inset-0 flex items-end">
+          {days.map((day, i) => (
+            <div key={day.day} className={cn("flex h-full min-w-0 flex-1 items-end pr-px", days.length <= 30 && "pl-px")}>
+              <div
+                className={cn("mx-auto flex w-full max-w-6 flex-col-reverse gap-0.5 overflow-hidden rounded-t-sm transition-opacity", pointed !== null && pointed !== i && "opacity-45")}
+                style={{ height: `${(sum(day) / top) * 100}%` }}
+              >
+                {LISTENED.map(({ kind, fill }) => day[kind] > 0 && <div key={kind} className={cn("min-h-px basis-0", fill)} style={{ flexGrow: day[kind] }} />)}
+              </div>
+            </div>
+          ))}
+        </div>
+      </PlotFrame>
+      <div className="sr-only">
+        <table>
+          <caption>Openings of Deezer</caption>
+          <thead>
+            <tr>
+              <th scope="col">Day</th>
+              {LISTENED.map(({ kind, name }) => (
+                <th key={kind} scope="col">{name}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {days.map((day) => (
+              <tr key={day.day}>
+                <th scope="row">{formatShortDay(day.day)}</th>
+                {LISTENED.map(({ kind }) => (
+                  <td key={kind}>{day[kind]}</td>
+                ))}
               </tr>
             ))}
           </tbody>

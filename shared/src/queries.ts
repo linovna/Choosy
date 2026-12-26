@@ -1,6 +1,6 @@
 import { keepPreviousData, QueryClient, queryOptions, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
-import { api, ApiError, session, type AdminDays, type AdminFigureName, type Comparison, type Friends, type HiddenProfile, type InviteAsks, type Playlist, type Profile, type ProfilePlaylist, type RankedTrack, type User } from "./api";
+import { api, ApiError, session, type DeezerKind, type GroupPage, type AdminDays, type AdminFigureName, type Comparison, type Friends, type HiddenProfile, type InviteAsks, type Playlist, type Profile, type ProfilePlaylist, type RankedTrack, type User } from "./api";
 
 /**
  * `gcTime`: how long what no page shows is kept. By default, longer than a long run of duels, which no list outlives on
@@ -49,11 +49,24 @@ export const togetherQuery = (kind: Playlist["kind"], deezerId: number) =>
   queryOptions({ queryKey: ["together", kind, deezerId], queryFn: () => api.together(kind, deezerId), staleTime: 0 });
 export const togetherHistoryQuery = (kind: Playlist["kind"], deezerId: number) =>
   queryOptions({ queryKey: ["together", kind, deezerId, "history"], queryFn: () => api.togetherHistory(kind, deezerId), staleTime: 0 });
+export const groupsQuery = queryOptions({ queryKey: ["groups"], queryFn: () => api.groups() });
+export const groupQuery = (code: string) => queryOptions({ queryKey: ["groups", "page", code], queryFn: () => api.group(code) });
+export const groupSearchQuery = (q: string) => queryOptions({ queryKey: ["groups", "search", q], queryFn: () => api.searchGroups(q) });
+export const groupPreviewQuery = (code: string) => queryOptions({ queryKey: ["groups", "preview", code], queryFn: () => api.groupPreview(code) });
+export const groupsAboutQuery = (kind: Playlist["kind"], deezerId: number) =>
+  queryOptions({ queryKey: ["groups", "about", kind, deezerId], queryFn: () => api.groupsAbout(kind, deezerId) });
+/** The next duel of any member changes it. */
+export const groupRankingQuery = (code: string, kind: Playlist["kind"], deezerId: number) =>
+  queryOptions({ queryKey: ["groups", "ranking", code, kind, deezerId], queryFn: () => api.groupRanking(code, kind, deezerId), staleTime: 0 });
+export const groupHistoryQuery = (code: string, kind: Playlist["kind"], deezerId: number) =>
+  queryOptions({ queryKey: ["groups", "ranking", code, kind, deezerId, "history"], queryFn: () => api.groupHistory(code, kind, deezerId), staleTime: 0 });
+export const albumPeopleQuery = (id: number) => queryOptions({ queryKey: ["albums", id, "people"], queryFn: () => api.albumPeople(id) });
 export const friendsQuery = queryOptions({ queryKey: ["friends"], queryFn: () => api.friends() });
 export const blockedQuery = queryOptions({ queryKey: ["blocked"], queryFn: () => api.blocked() });
 export const adminOverviewQuery = (days: AdminDays) => queryOptions({ queryKey: ["admin", "overview", days], queryFn: () => api.adminOverview(days) });
 export const adminGrowthQuery = (days: AdminDays) => queryOptions({ queryKey: ["admin", "growth", days], queryFn: () => api.adminGrowth(days) });
 export const adminMusicQuery = (days: AdminDays) => queryOptions({ queryKey: ["admin", "music", days], queryFn: () => api.adminMusic(days) });
+export const adminDeezerQuery = (days: AdminDays) => queryOptions({ queryKey: ["admin", "deezer", days], queryFn: () => api.adminDeezer(days) });
 export const adminVisitsQuery = (days: AdminDays) => queryOptions({ queryKey: ["admin", "visits", days], queryFn: () => api.adminVisits(days) });
 export const adminOriginsQuery = (days: AdminDays) => queryOptions({ queryKey: ["admin", "origins", days], queryFn: () => api.adminOrigins(days) });
 export const adminEvolutionQuery = (figure: AdminFigureName, days: AdminDays) => queryOptions({ queryKey: ["admin", "evolution", figure, days], queryFn: () => api.adminEvolution(figure, days) });
@@ -272,6 +285,24 @@ export function useProfileMutation<TVariables = void>(mutationFn: (variables: TV
       void client.invalidateQueries({ predicate: ({ queryKey }) => queryKey[0] === "profile" || queryKey[0] === "playlists" || queryKey[0] === "friends" });
     },
   });
+}
+
+/** A change of a group: who is in it, its name, or the group itself. Null: I am no longer in it, or it ended. */
+export function useGroupMutation<TVariables = void>(mutationFn: (variables: TVariables) => Promise<GroupPage | null>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: (group) => {
+      if (group) client.setQueryData(groupQuery(group.code).queryKey, group);
+      void client.invalidateQueries({ queryKey: ["groups"], predicate: ({ queryKey }) => queryKey[2] !== group?.code || queryKey[1] !== "page" });
+      void client.invalidateQueries({ queryKey: ["profile"] });
+    },
+  });
+}
+
+/** Someone goes to Deezer to listen. Never in the way: at worst, it is not counted. */
+export function goesToDeezer(kind: DeezerKind) {
+  if (session.get() !== null) api.openedDeezer(kind).catch(() => {});
 }
 
 /** A change among friends: each one answers with the new lists. */

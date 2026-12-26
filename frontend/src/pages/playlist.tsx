@@ -6,9 +6,10 @@ import { useShell } from "@/components/app-shell";
 import { CommonRanking } from "@/components/common-ranking";
 import { ComparedWith, type Subject, useHasOthers, useMine, useRival } from "@/components/compare";
 import { Count } from "@/components/count";
+import { DeezerButton } from "@/components/deezer-button";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { FriendFaces } from "@/components/friend-faces";
-import { FriendsTogether, useTogether } from "@/components/friends-together";
+import { GroupTogether, Together, useTogether } from "@/components/friends-together";
 import { HowWord, MATHS_PATH } from "@/components/how-link";
 import { Halo } from "@/components/halo";
 import { Cover } from "@/components/cover";
@@ -34,7 +35,7 @@ import { thumbnail } from "@choosy/shared/cover-size";
 import { formatPlaylistDuration, percent } from "@choosy/shared/format";
 import { authorOf } from "@choosy/shared/kinds";
 import { usePlayingTrackId } from "@/lib/player";
-import { albumQuery, historyQuery, tracksQuery, usePlaylist } from "@choosy/shared/queries";
+import { albumQuery, groupsAboutQuery, historyQuery, tracksQuery, usePlaylist } from "@choosy/shared/queries";
 import { PODIUM_FROM, rarityOf, recordOf } from "@choosy/shared/ranking";
 import { keyOf, useSongs } from "@choosy/shared/versions";
 import { useStartRanking } from "@/lib/use-my-album";
@@ -74,10 +75,11 @@ function Views({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[]
   const [, , , view, way] = useLocation().pathname.split("/");
   const hasPodium = playlist.placement_progress >= PODIUM_FROM && tracks !== undefined && tracks.length >= 3;
   const hasChart = hasPodium && kind === "album";
-  // The duels are shown to those who play them only.
-  const hasHistory = nb_comparisons > 0 && role !== "viewer";
+  const { data: groups } = useQuery(groupsAboutQuery(kind, deezerId));
+  const group = view === "groups" ? groups?.find((g) => g.code === way) : undefined;
+  const hasHistory = nb_comparisons > 0;
   const hasEveryone = kind === "album";
-  const views = { chart: hasChart, history: hasHistory, friends: together !== undefined, everyone: hasEveryone };
+  const views = { chart: hasChart, history: hasHistory, friends: together !== undefined, groups: group !== undefined, everyone: hasEveryone };
   const shown = view !== undefined && view in views && views[view as keyof typeof views] ? (view as keyof typeof views) : "ranking";
   const whose = shown === "friends" ? "us" : isMine ? "me" : keyOf(playlist.owner.user_id);
   const rival = useRival(subject, whose);
@@ -96,6 +98,11 @@ function Views({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[]
               </Tab>
             )}
             {together && <Tab to={`/playlists/${id}/friends`} active={shown === "friends"}>Friends</Tab>}
+            {groups?.map(({ code, name }) => (
+              <Tab key={code} to={`/playlists/${id}/groups/${code}`} active={group?.code === code}>
+                <span className="block max-w-40 truncate">{name}</span>
+              </Tab>
+            ))}
             {hasEveryone && (
               <Tab to={`/playlists/${id}/everyone`} active={shown === "everyone"} load={() => void client.prefetchQuery(albumQuery(deezerId))}>
                 Everyone
@@ -123,9 +130,11 @@ function Views({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[]
       ) : shown === "everyone" ? (
         <EveryoneView subject={subject} base={`/playlists/${id}/everyone`} />
       ) : shown === "friends" && together ? (
-        <FriendsTogether subject={subject} title={playlist.title} base={`/playlists/${id}`} together={together} corner={corner}>
+        <Together subject={subject} title={playlist.title} path={`/playlists/${id}/friends`} together={together} corner={corner}>
           <TrackList subject={subject} tracks={together.tracks} search={search} hasPodium rival={rival} />
-        </FriendsTogether>
+        </Together>
+      ) : group ? (
+        <GroupTogether key={group.code} code={group.code} name={group.name} subject={subject} title={playlist.title} path={`/playlists/${id}/groups/${group.code}`} corner={corner} />
       ) : (
         <>
           <Standout kind={kind} tracks={tracks} />
@@ -242,7 +251,8 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
             ) : (
               mine && <ShareButton key={`share-${mine.playlist_id}`} playlist={mine} title="Share your ranking" onSignUp={openSignUp} />
             )}
-            <PlaylistMenu key={`menu-${playlist.playlist_id}`} playlist={playlist} onGone={() => void navigate("/")} />
+            <DeezerButton kind={playlist.kind} deezer_id={playlist.deezer_id} />
+            <PlaylistMenu key={`menu-${playlist.playlist_id}`} playlist={playlist} onGone={() => void navigate("/")} isOnPage />
           </div>
           <FriendFaces key={playlist.playlist_id} kind={playlist.kind} deezerId={playlist.deezer_id} except={playlist.playlist_id} />
         </div>

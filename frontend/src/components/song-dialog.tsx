@@ -1,3 +1,4 @@
+import { goesToDeezer } from "@choosy/shared/queries";
 import { useQueries } from "@tanstack/react-query";
 import { ExternalLinkIcon, UsersIcon } from "lucide-react";
 import { Avatar } from "@/components/avatar";
@@ -38,7 +39,7 @@ export function SongDialog({ subject, row, told, onClose }: SongDialogProps) {
             {told && <p className="text-sm text-muted-foreground">{told}</p>}
           </div>
           <Places subject={subject} trackId={row.track.track_id} />
-          <a href={`https://www.deezer.com/track/${row.track.track_id}`} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "secondary" })}>
+          <a href={`https://www.deezer.com/track/${row.track.track_id}`} target="_blank" rel="noreferrer" onClick={() => goesToDeezer("track")} className={buttonVariants({ variant: "secondary" })}>
             <ExternalLinkIcon /> Listen on Deezer
           </a>
         </>

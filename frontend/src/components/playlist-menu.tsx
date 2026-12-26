@@ -11,7 +11,7 @@ import { Field } from "@/components/ui/field";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { api, type Playlist } from "@choosy/shared/api";
 import { exact, formatDaysAgo, plural } from "@choosy/shared/format";
-import { keep, useMe, usePlaylistMutation } from "@choosy/shared/queries";
+import { goesToDeezer, keep, useMe, usePlaylistMutation } from "@choosy/shared/queries";
 import { deezerLink } from "@choosy/shared/kinds";
 import { recordOf } from "@choosy/shared/ranking";
 
@@ -19,13 +19,16 @@ interface PlaylistMenuProps {
   playlist: Playlist;
   /** The playlist was deleted. */
   onGone?: () => void;
+  /** Its page has a button for Deezer already. */
+  isOnPage?: boolean;
 }
 
 /** "…" button of a playlist: everyone opens it in Deezer, its owner edits, updates or deletes it. */
 export function PlaylistMenu(props: PlaylistMenuProps) {
   const { data: me } = useMe();
   if (!me) return null;
-  return props.playlist.role === "viewer" ? <ListenMenu {...props.playlist} /> : <OwnerMenu {...props} canHide={!me.is_guest} />;
+  if (props.playlist.role === "viewer") return props.isOnPage ? null : <ListenMenu {...props.playlist} />;
+  return <OwnerMenu {...props} canHide={!me.is_guest} />;
 }
 
 function OptionsTrigger({ title }: { title: string }) {
@@ -39,7 +42,7 @@ function OptionsTrigger({ title }: { title: string }) {
 type Music = Pick<Playlist, "title" | "kind" | "deezer_id">;
 
 /** The "…" button of music that is not one's own. */
-export function ListenMenu(music: Music) {
+function ListenMenu(music: Music) {
   return (
     <Menu>
       <OptionsTrigger title={music.title} />
@@ -51,13 +54,13 @@ export function ListenMenu(music: Music) {
 }
 
 const Listen = ({ kind, deezer_id }: Music) => (
-  <MenuItem render={<a href={deezerLink(kind, deezer_id)} target="_blank" rel="noreferrer" />}>
+  <MenuItem render={<a href={deezerLink(kind, deezer_id)} target="_blank" rel="noreferrer" />} onClick={() => goesToDeezer(kind)}>
     <ExternalLinkIcon /> Listen on Deezer
   </MenuItem>
 );
 
 /** `canHide`: a guest has no profile to hide it from. */
-function OwnerMenu({ playlist, onGone, canHide }: PlaylistMenuProps & { canHide: boolean }) {
+function OwnerMenu({ playlist, onGone, isOnPage, canHide }: PlaylistMenuProps & { canHide: boolean }) {
   const [dialog, setDialog] = useState<"edit" | "delete" | "restart" | "skin" | null>(null);
   // A new dialog each time: it must not keep what was typed and left without saving.
   const [openings, setOpenings] = useState(0);
@@ -79,7 +82,7 @@ function OwnerMenu({ playlist, onGone, canHide }: PlaylistMenuProps & { canHide:
       <Menu>
         <OptionsTrigger title={playlist.title} />
         <MenuContent>
-          <Listen {...playlist} />
+          {!isOnPage && <Listen {...playlist} />}
           {/* The title and the cover of an album are the same for everyone. */}
           {playlist.kind === "playlist" && (
             <MenuItem onClick={edit}>

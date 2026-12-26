@@ -19,6 +19,7 @@ import { useWideScreen } from "@/lib/wide-screen";
 
 const ADD = "/friends/add";
 const MAP = "/friends/map";
+const GROUPS = "/friends/groups";
 
 /** One's friends on one side, meeting people on the other. */
 export function FriendsPage() {
@@ -32,6 +33,7 @@ export function FriendsPage() {
       <PageHead title="Friends" />
       <Tabs label="Friends" className={pathname === MAP ? "mb-3" : undefined}>
         <Tab to="/friends" active={pathname === "/friends"}>Your friends</Tab>
+        <Tab to={GROUPS} active={pathname === GROUPS}>Groups</Tab>
         <Tab to={ADD} active={pathname === ADD}>
           Add friends
           <WaitingAtFriends className="ml-2 inline-grid align-middle" />

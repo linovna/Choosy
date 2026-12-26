@@ -1,15 +1,19 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { toast } from "sonner";
 import { SignInForm, SignUpSteps } from "@/components/account-form";
 import type { Credentials } from "@choosy/shared/account";
 import { Logo } from "@/components/brand";
 import { Cover } from "@/components/cover";
+import type { MascotHandle } from "@/components/mascot";
+import { NUMBERS, NumbersQuestion } from "@/components/numbers-question";
+import { Perched } from "@/components/perched";
 import { SampleDuel } from "@/components/sample-duel";
 import { Button } from "@/components/ui/button";
 import { api, session } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { demoQuery } from "@choosy/shared/queries";
+import { useCompany } from "@/lib/eyes-company";
 import { loadApp } from "@/lib/load-app";
 import { SONGS, useSampleDuels, type Duels } from "@/lib/sample-duels";
 import { coverUrl } from "@choosy/shared/cover-size";
@@ -88,13 +92,7 @@ export function LandingPage() {
 
           <section aria-label={open === "sign-in" ? "Sign in" : "Sign up"} className="mt-auto pt-6">
             {open === "sign-up" ? (
-              <SignUpSteps
-                {...form}
-                create={async (credentials) => (await api.register(credentials)).access_token}
-                onDone={(token) => session.set(token)}
-                onSignIn={() => setOpen("sign-in")}
-                autoFocus
-              />
+              <SignUp form={form} onSignIn={() => setOpen("sign-in")} />
             ) : open === "sign-in" ? (
               <SignInForm {...form} />
             ) : (
@@ -106,6 +104,42 @@ export function LandingPage() {
         </div>
       </main>
     </div>
+  );
+}
+
+/** The questions, in the company of the eyes: the first real meeting with them. */
+function SignUp({ form, onSignIn }: { form: Pick<ComponentProps<typeof SignUpSteps>, "draft" | "onDraftChange" | "onLeave" | "buttons">; onSignIn: () => void }) {
+  const eyes = useRef<MascotHandle>(null);
+  const { onDone, ...company } = useCompany(eyes);
+  // The app opens once the last question is answered.
+  const [made, setMade] = useState<{ token: string; name: string } | null>(null);
+  return (
+    <>
+      <Perched eyes={eyes} className="h-14 lg:h-16" />
+      <div className="border-t border-foreground/20 pt-5">
+        {made ? (
+          <div className="animate-in duration-300 ease-out-soft fade-in slide-in-from-right-6">
+            <h2 className="text-2xl leading-tight wrap-break-word">
+              Nice to meet you, <span className="text-primary-text">{made.name}</span>
+            </h2>
+            <p className="mt-2 text-muted-foreground">{NUMBERS}</p>
+            <NumbersQuestion onAnswer={() => session.set(made.token)} className="mt-6" />
+          </div>
+        ) : (
+          <SignUpSteps
+            {...form}
+            {...company}
+            create={async (credentials) => (await api.register(credentials)).access_token}
+            onDone={(token, user) => {
+              setMade({ token, name: user.username });
+              onDone();
+            }}
+            onSignIn={onSignIn}
+            autoFocus
+          />
+        )}
+      </div>
+    </>
   );
 }
 

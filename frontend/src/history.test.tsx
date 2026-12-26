@@ -52,8 +52,13 @@ test("a track of the list is played and drawn, in full screen too", async () => 
   play.mockRestore();
 });
 
-test.each([{ nb_comparisons: 0 }, { nb_comparisons: 9, role: "viewer" as const }])("is not there with %o", async (over) => {
-  open("/playlists/1/history", over);
+test("is not there before any duel", async () => {
+  open("/playlists/1/history", { nb_comparisons: 0 });
   await screen.findByRole("region", { name: "Tracks" });
   expect(screen.queryByRole("link", { name: "History" })).not.toBeInTheDocument();
+});
+
+test("someone else's ranking has its history too", async () => {
+  open("/playlists/1/history", { nb_comparisons: 9, role: "viewer" });
+  expect(await screen.findByRole("list", { name: "Tracks to draw" })).toBeInTheDocument();
 });

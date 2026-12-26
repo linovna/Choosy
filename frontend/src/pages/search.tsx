@@ -6,6 +6,7 @@ import { useShell } from "@/components/app-shell";
 import { Count } from "@/components/count";
 import { Cover } from "@/components/cover";
 import { ErrorState, Skeleton } from "@/components/feedback";
+import { GroupList } from "@/components/groups";
 import { PageHead } from "@/components/page-head";
 import { PersonRow } from "@/components/person-row";
 import { SearchField } from "@/components/ui/search-field";
@@ -15,7 +16,7 @@ import { remember, useRecent } from "@/lib/recent";
 import { thumbnail } from "@choosy/shared/cover-size";
 import { authorOf, deezerLinkIn, inviteIn } from "@choosy/shared/kinds";
 import { searched } from "@choosy/shared/music-list";
-import { albumSearchQuery, deezerSearchQuery, peopleSearchQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
+import { albumSearchQuery, deezerSearchQuery, groupSearchQuery, peopleSearchQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 
 const GRID = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 md:grid-cols-4 xl:grid-cols-6";
 const TYPING_PAUSE = 250;
@@ -29,6 +30,7 @@ export function SearchPage() {
   // In the address, so that Back finds the results again.
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
+  const only = scopeOf(params.get("only"));
   const [typed, setTyped] = useState(q);
   /** The last search sent to Deezer. */
   const [asked, setAsked] = useState(q);
@@ -38,7 +40,7 @@ export function SearchPage() {
 
   const show = (next: string) => {
     shown.current = next;
-    setParams(next ? { q: next } : {}, { replace: true, preventScrollReset: true });
+    setParams({ ...(next && { q: next }), ...(only !== "all" && { only }) }, { replace: true, preventScrollReset: true });
   };
   const type = (value: string) => {
     // A link needs no search: it says what it leads to.
@@ -97,8 +99,23 @@ export function SearchPage() {
         />
       </form>
 
-      {q === "" ? <Lately /> : <Known q={q} />}
-      {here.error && !here.data ? (
+      {q !== "" && (
+        <div role="group" aria-label="Show" className="-mx-4 -mt-3 mb-7 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          {SCOPES.filter(({ scope }) => scope !== "people" || me?.is_guest === false).map(({ scope, name }) => (
+            <button
+              key={scope}
+              type="button"
+              aria-pressed={scope === only}
+              onClick={() => setParams({ q, ...(scope !== "all" && { only: scope }) }, { replace: true, preventScrollReset: true })}
+              className="shrink-0 cursor-pointer rounded-full bg-foreground/8 px-4 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground aria-pressed:bg-foreground aria-pressed:text-page"
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
+      {q === "" ? <Lately /> : only !== "albums" && <Known q={q} only={only} />}
+      {q !== "" && only !== "all" && only !== "albums" ? null : here.error && !here.data ? (
         <ErrorState error={here.error} onRetry={() => void here.refetch()} />
       ) : !here.data ? (
         <Loading />
@@ -120,16 +137,33 @@ export function SearchPage() {
   );
 }
 
-/** Of my own music, and of the people: the albums are what most come for. */
+const SCOPES = [
+  { scope: "all", name: "All" },
+  { scope: "albums", name: "Albums" },
+  { scope: "mine", name: "Your music" },
+  { scope: "people", name: "People" },
+  { scope: "groups", name: "Groups" },
+] as const;
+type Scope = (typeof SCOPES)[number]["scope"];
+const scopeOf = (asked: string | null): Scope => SCOPES.find(({ scope }) => scope === asked)?.scope ?? "all";
+
+/** Of my own music, of the people and of the groups, next to the albums: the albums are what most come for. */
 const FEW = 3;
 
-/** What I already have by that name, and who has it. */
-function Known({ q }: { q: string }) {
+/** What I already have by that name, and who has it. Alone, each of them is there in full. */
+function Known({ q, only }: { q: string; only: Scope }) {
   const { data: me } = useMe();
   const { data: playlists } = useQuery(playlistsQuery);
-  const { data: people } = useQuery({ ...peopleSearchQuery(q), enabled: me?.is_guest === false, placeholderData: keepPreviousData });
-  const mine = searched(playlists ?? [], [], q).slice(0, FEW);
-  if (mine.length + (people?.length ?? 0) === 0) return null;
+  const { data: foundPeople, isPending: findingPeople } = useQuery({ ...peopleSearchQuery(q), enabled: me?.is_guest === false && (only === "all" || only === "people"), placeholderData: keepPreviousData });
+  const { data: foundGroups, isPending: findingGroups } = useQuery({ ...groupSearchQuery(q), enabled: only === "all" || only === "groups", placeholderData: keepPreviousData });
+  const shown = <T,>(scope: Scope, found: T[] | undefined): T[] => (only === "all" ? (found ?? []).slice(0, FEW) : only === scope ? (found ?? []) : []);
+  const mine = shown("mine", searched(playlists ?? [], [], q));
+  const people = shown("people", foundPeople);
+  const groups = shown("groups", foundGroups);
+  if (mine.length + people.length + groups.length === 0) {
+    if (only === "all" || (only === "people" && findingPeople) || (only === "groups" && findingGroups)) return null;
+    return <p className="text-muted-foreground">{{ mine: "Nothing in your music", people: "Nobody", groups: "No group", albums: "" }[only]} matches “{q}”.</p>;
+  }
   return (
     <div className="mb-10 grid gap-x-10 gap-y-8 md:grid-cols-2">
       {mine.length > 0 && (
@@ -150,11 +184,17 @@ function Known({ q }: { q: string }) {
           </ul>
         </section>
       )}
-      {people && people.length > 0 && (
+      {groups.length > 0 && (
+        <section aria-label="Groups" className="order-last">
+          <h2 className="mb-2 text-2xl">Groups</h2>
+          <GroupList label="Groups found" groups={groups} />
+        </section>
+      )}
+      {people.length > 0 && (
         <section aria-label="People">
           <h2 className="mb-2 text-2xl">People</h2>
           <ul>
-            {people.slice(0, FEW).map((person) => (
+            {people.map((person) => (
               <PersonRow key={person.code} person={person} onOpen={() => remember({ person })} />
             ))}
           </ul>

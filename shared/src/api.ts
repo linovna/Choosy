@@ -11,6 +11,7 @@ export interface Socials {
 
 /** Characters in the name of a person, as in backend/app/schemas/text.py. */
 export const MAX_NAME_LENGTH = 20;
+export const MAX_GROUP_NAME_LENGTH = 40;
 
 export interface User extends Socials {
   user_id: number;
@@ -106,6 +107,14 @@ export interface AdminMusic {
   top: { album_id: number; title: string; artist: string; cover_url: string | null; nb_new: number; nb_people: number }[];
 }
 
+/** How many times people went from here to Deezer to listen. */
+export interface AdminDeezer {
+  all: AdminFigure;
+  days: ({ day: string } & Record<DeezerKind, number>)[];
+}
+
+export type DeezerKind = "album" | "playlist" | "track";
+
 export interface AdminVisitShare {
   name: string;
   visitors: number;
@@ -176,6 +185,50 @@ export interface FriendActivity extends Pick<Playlist, "kind" | "deezer_id" | "t
 }
 
 /** A friend who ranks the same album or playlist, on their side. */
+/** What a group is about, when it is about one album or playlist only. */
+export interface GroupMusic {
+  kind: Playlist["kind"];
+  deezer_id: number;
+  title: string;
+  artist: string | null;
+  picture_med: string | null;
+  picture_big: string | null;
+}
+
+/** People, friends or not, whose rankings of the same music make one. */
+export interface GroupCard {
+  /** The end of its address, which is also the link that invites. */
+  code: string;
+  name: string;
+  /** Anyone finds it and joins. Otherwise the link is needed. */
+  is_open: boolean;
+  music: GroupMusic | null;
+  /** A few of those I may see. */
+  people: Person[];
+  nb_people: number;
+}
+
+export interface GroupPreview extends GroupCard {
+  is_full: boolean;
+}
+
+/** A guest has no profile, and is called "Guest". */
+export type Member = Person & { is_owner: boolean; is_guest: boolean };
+
+export interface GroupPage extends GroupPreview {
+  /** Null for someone who only looks. */
+  role: "owner" | "member" | null;
+  /** The oldest first. Those with a closed profile are shown to members only. */
+  members: Member[];
+  /** What at least two of them rank, the most shared first. Empty for a group about one music. */
+  rankings: (GroupMusic & { nb_people: number })[];
+}
+
+export interface GroupRanking extends TogetherRanking {
+  /** All those whose duels count, even those I may not see. */
+  nb_people: number;
+}
+
 export interface FriendRanking extends Person {
   /** Their ranking, which I may open. */
   playlist_id: number;
@@ -443,6 +496,8 @@ export interface Profile {
   favourites: Track[];
   /** By their final; otherwise guessed from their rankings. */
   favourites_are_chosen: boolean;
+  /** Those they are in, without the ones that only a link opens. */
+  groups: GroupCard[];
   /** Null on my own profile, and without enough in common. */
   compatibility: Compatibility | null;
 }
@@ -960,6 +1015,29 @@ export const api = {
   together: (kind: Playlist["kind"], deezerId: number) => request<TogetherRanking>("GET", `/friends/together?kind=${kind}&deezer_id=${deezerId}`),
   togetherHistory: (kind: Playlist["kind"], deezerId: number) =>
     request<RatingHistory>("GET", `/friends/together/history?kind=${kind}&deezer_id=${deezerId}`),
+  /** Who ranks an album in public, friends or not, the most duels first. */
+  albumPeople: (id: number) => request<FriendRanking[]>("GET", `/albums/${id}/people`),
+  /** Those I am in, the latest first. */
+  groups: () => request<GroupCard[]>("GET", "/groups"),
+  searchGroups: (q: string) => request<GroupCard[]>("GET", `/groups/search?q=${encodeURIComponent(q)}`),
+  /** Those I am in where this music has a ranking. */
+  groupsAbout: (kind: Playlist["kind"], deezerId: number) => request<GroupCard[]>("GET", `/groups/about?kind=${kind}&deezer_id=${deezerId}`),
+  createGroup: (body: { name: string; is_open: boolean; playlist_id?: number }) => request<GroupPage>("POST", "/groups", body),
+  group: (code: string) => request<GroupPage>("GET", `/groups/${code}`),
+  /** Without a session. */
+  groupPreview: (code: string) => request<GroupPreview>("GET", `/groups/${code}/preview`),
+  updateGroup: (code: string, body: { name?: string; is_open?: boolean }) => request<GroupPage>("PATCH", `/groups/${code}`, body),
+  /** For everyone. */
+  endGroup: (code: string) => request<null>("DELETE", `/groups/${code}`),
+  joinGroup: (code: string) => request<{ playlist_id: number | null }>("POST", `/groups/${code}/join`),
+  /** Signed out: a guest account comes with it. */
+  joinGroupAsGuest: (code: string) => request<{ playlist_id: number | null; access_token: string }>("POST", `/groups/${code}/guest`),
+  leaveGroup: (code: string) => request<null>("POST", `/groups/${code}/leave`),
+  removeMember: (code: string, userId: number) => request<GroupPage>("DELETE", `/groups/${code}/members/${userId}`),
+  groupRanking: (code: string, kind: Playlist["kind"], deezerId: number) =>
+    request<GroupRanking>("GET", `/groups/${code}/ranking?kind=${kind}&deezer_id=${deezerId}`),
+  groupHistory: (code: string, kind: Playlist["kind"], deezerId: number) =>
+    request<RatingHistory>("GET", `/groups/${code}/ranking/history?kind=${kind}&deezer_id=${deezerId}`),
   /** The whole collection; those just earned are given by this request. Some are earned at night: it tells what time it is here. */
   skins: () => request<Skin[]>("GET", `/skins?zone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`),
   markSkinsSeen: (kind: "records" | "eyes") => request<null>("POST", `/skins/seen?kind=${kind}`),
@@ -981,6 +1059,7 @@ export const api = {
   adminOverview: (days: AdminDays) => request<AdminOverview>("GET", `/admin/overview?days=${days}`),
   adminGrowth: (days: AdminDays) => request<AdminGrowth>("GET", `/admin/growth?days=${days}`),
   adminMusic: (days: AdminDays) => request<AdminMusic>("GET", `/admin/music?days=${days}`),
+  adminDeezer: (days: AdminDays) => request<AdminDeezer>("GET", `/admin/deezer?days=${days}`),
   adminVisits: (days: AdminDays) => request<AdminVisits>("GET", `/admin/visits?days=${days}`),
   adminOrigins: (days: AdminDays) => request<AdminOrigins>("GET", `/admin/origins?days=${days}`),
   adminEvolution: (figure: AdminFigureName, days: AdminDays) => request<AdminDayFigure[]>("GET", `/admin/evolution?figure=${figure}&days=${days}`),
@@ -992,6 +1071,8 @@ export const api = {
   restore: (code: string) => request<null>("DELETE", `/admin/suspended/${encodeURIComponent(code)}`),
 
   trackPreview: (trackId: number) => request<{ preview_url: string }>("GET", `/tracks/${trackId}/preview`),
+  /** I go to Deezer to listen: only counted, neither who nor what. */
+  openedDeezer: (kind: DeezerKind) => request<null>("POST", `/tracks/deezer/${kind}`),
   /** `waiting`: the duels already on the device, as "12-31", oldest first. This one comes after them. */
   nextMatchup: (id: number, waiting: string[] = []) => request<Matchup>("GET", `/matchups/next?${ahead({ playlist_id: String(id) }, waiting)}`),
   /** `after`: the playlist of the duel on screen, to have the next one ready. `waiting`: as above, with their ranking first, as "7-12-31". */

@@ -3,7 +3,7 @@ import { ChartColumnIcon, ChevronDownIcon } from "lucide-react";
 import { useState } from "react";
 import { Link, Navigate, Outlet, useLocation } from "react-router";
 import { Answer } from "@/components/admin-answer";
-import { Bars, DayColumns, Panel, Tile, tileOf, Tiles } from "@/components/admin-charts";
+import { Bars, DayColumns, DeezerColumns, Panel, Tile, tileOf, Tiles } from "@/components/admin-charts";
 import { Evolution, Figures, FigureTile, OneFigure, useFigure } from "@/components/admin-evolution";
 import { AdminReports } from "@/components/admin-reports";
 import { Cover } from "@/components/cover";
@@ -16,7 +16,7 @@ import { PERIODS, periodName, usePeriod } from "@/lib/admin";
 import type { AdminCohort, AdminFigureName, AdminGrowth as Growth, AdminPeopleShare, AdminVisitShare } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { exact, formatDaysAgo, formatShortDay, percent, plural } from "@choosy/shared/format";
-import { adminGrowthQuery, adminMusicQuery, adminOriginsQuery, adminOverviewQuery, adminReportsQuery, adminSystemQuery, adminVisitsQuery, useMe } from "@choosy/shared/queries";
+import { adminDeezerQuery, adminGrowthQuery, adminMusicQuery, adminOriginsQuery, adminOverviewQuery, adminReportsQuery, adminSystemQuery, adminVisitsQuery, useMe } from "@choosy/shared/queries";
 
 const TABS = { "": "Overview", growth: "Growth", music: "Music", visits: "Visits", reports: "Reports", system: "System" };
 /** These say how things are now. */
@@ -199,6 +199,8 @@ function Cohorts({ cohorts }: { cohorts: AdminCohort[] }) {
 export function AdminMusic() {
   const [days] = usePeriod();
   return (
+    <div className="flex flex-col gap-3 sm:gap-4">
+    <ToDeezer />
     <Answer query={adminMusicQuery(days)}>
       {(data) => (
         <>
@@ -229,6 +231,24 @@ export function AdminMusic() {
             </ol>
           </Panel>
         </>
+      )}
+    </Answer>
+    </div>
+  );
+}
+
+/** What Choosy brings to Deezer. */
+function ToDeezer() {
+  const [days] = usePeriod();
+  return (
+    <Answer query={adminDeezerQuery(days)}>
+      {(data) => (
+        <div className="grid gap-3 sm:gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
+          <dl className="grid">
+            <Tile label="Opened on Deezer" {...tileOf(data.all)} />
+          </dl>
+          <DeezerColumns days={data.days} />
+        </div>
       )}
     </Answer>
   );

@@ -946,6 +946,10 @@ describe("session", () => {
     expect(session.get()).toBeNull();
 
     await userEvent.keyboard("lea{Enter}");
+    // One last question, and the answer opens the app.
+    expect(await screen.findByRole("heading", { name: /^Nice to meet you/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Show me the numbers" }));
+    expect(preferences.get().showRatings).toBe(true);
     expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument();
     expect(calls.filter((c) => c.key === "PATCH /users/me").at(-1)?.body).toEqual({ username: "lea" });
     expect(session.get()).toBe("mine");
@@ -975,8 +979,10 @@ describe("session", () => {
     expect(await screen.findByLabelText("Your name")).toHaveFocus();
     await userEvent.keyboard("lea{Enter}");
     expect(await screen.findByRole("dialog", { name: "Nice to meet you, lea" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Keep ranking" }));
+    await userEvent.click(screen.getByRole("button", { name: "Just the music" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(preferences.get().showRatings).toBe(false);
+    preferences.set({ showRatings: true });
     expect(screen.getAllByText("lea@example.com")[0]).toBeInTheDocument();
     expect(session.get()).toBe("mine");
     expect(calls.find((c) => c.key === "POST /auth/convert")?.body).toEqual({ email: "lea@example.com", password: "password123" });

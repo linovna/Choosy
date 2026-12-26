@@ -3,15 +3,17 @@ import type { ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { AlbumChart } from "@/components/album-chart";
 import { Avatar } from "@/components/avatar";
-import { ComparedWith, type Subject } from "@/components/compare";
+import { ComparedWith, type Subject, useRival } from "@/components/compare";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { RatingHistoryChart } from "@/components/rating-history";
+import { TrackList } from "@/components/track-list";
 import { Ways } from "@/components/ways";
-import type { TogetherRanking } from "@choosy/shared/api";
+import type { RatingHistory, TogetherRanking } from "@choosy/shared/api";
 import { allOf, plural } from "@choosy/shared/format";
 import { profilePath } from "@choosy/shared/profile-path";
-import { friendRankingsQuery, friendsQuery, togetherHistoryQuery, togetherQuery, useMe } from "@choosy/shared/queries";
+import { friendRankingsQuery, friendsQuery, groupHistoryQuery, groupRankingQuery, togetherHistoryQuery, togetherQuery, useMe } from "@choosy/shared/queries";
 import { PODIUM_FROM } from "@choosy/shared/ranking";
+import { keyOfGroup, type Version } from "@choosy/shared/versions";
 
 const FACES = 5;
 
@@ -27,11 +29,11 @@ export function useTogether({ music: { kind, deezer_id }, mine }: Subject) {
   return data && data.people.length > 0 ? data : undefined;
 }
 
-interface FriendsTogetherProps {
+interface TogetherProps {
   subject: Subject;
   title: string;
-  /** The address of the page: this ranking is at `/friends` under it. */
-  base: string;
+  /** Its address. The other ways to look at it are under it. */
+  path: string;
   together: TogetherRanking;
   /** Where the button of the full screen goes. */
   corner: HTMLElement | null;
@@ -39,33 +41,48 @@ interface FriendsTogetherProps {
   children: ReactNode;
 }
 
-/** That ranking, and the same other ways to look at it as mine has. */
-export function FriendsTogether({ subject, title, base, together, corner, children }: FriendsTogetherProps) {
+/** The ranking of a group, in the same ways as that of my friends and me. */
+export function GroupTogether({ code, name, subject, title, path, corner }: Omit<TogetherProps, "together" | "children"> & { code: string; name: string }) {
+  const { kind, deezer_id } = subject.music;
+  const { data, error, refetch } = useQuery(groupRankingQuery(code, kind, deezer_id));
+  const rival = useRival(subject, keyOfGroup(code));
+  if (error && !data) return <ErrorState error={error} onRetry={() => void refetch()} />;
+  if (!data) return <Skeleton className="h-72" />;
+  if (data.tracks.length === 0) return <p className="max-w-md py-6 text-muted-foreground">The ranking of the group appears once two members have played enough duels.</p>;
+  return (
+    <Together subject={subject} title={title} path={path} together={data} corner={corner} group={{ code, name }}>
+      <TrackList subject={subject} tracks={data.tracks} search="" hasPodium rival={rival} />
+    </Together>
+  );
+}
+
+/** A ranking made together, and the same other ways to look at it as mine has. */
+export function Together({ subject, title, path, together, corner, group, children }: TogetherProps & { group?: { code: string; name: string } }) {
   const client = useQueryClient();
   const { as } = useParams();
   const { kind, deezer_id } = subject.music;
   const shown = as === "history" || (as === "chart" && kind === "album") ? as : "ranking";
-  const path = `${base}/friends`;
+  const past = group ? groupHistoryQuery(group.code, kind, deezer_id) : togetherHistoryQuery(kind, deezer_id);
   return (
     <>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <WhoCounts subject={subject} together={together} isList={shown === "ranking"} />
+        <WhoCounts subject={subject} together={together} isList={shown === "ranking"} shown={group ? keyOfGroup(group.code) : "us"} />
         <Ways
-          label="Views of our ranking"
+          label={group ? `Views of the ranking of ${group.name}` : "Views of our ranking"}
           ways={[
             { to: path, name: "Ranking", active: shown === "ranking" },
             ...(kind === "album" ? [{ to: `${path}/chart`, name: "Track by track", active: shown === "chart" }] : []),
-            { to: `${path}/history`, name: "History", active: shown === "history", load: () => void client.prefetchQuery(togetherHistoryQuery(kind, deezer_id)) },
+            { to: `${path}/history`, name: "History", active: shown === "history", load: () => void client.prefetchQuery(past) },
           ]}
         />
       </div>
-      {shown === "chart" ? <AlbumChart tracks={together.tracks} /> : shown === "history" ? <OurHistory title={title} subject={subject} together={together} corner={corner} /> : children}
+      {shown === "chart" ? <AlbumChart tracks={together.tracks} /> : shown === "history" ? <OurHistory title={title} past={past} together={together} corner={corner} /> : children}
     </>
   );
 }
 
-function OurHistory({ title, subject: { music: { kind, deezer_id } }, together, corner }: Omit<FriendsTogetherProps, "children" | "base">) {
-  const { data, error, refetch } = useQuery(togetherHistoryQuery(kind, deezer_id));
+function OurHistory({ title, past, together, corner }: Pick<TogetherProps, "title" | "together" | "corner"> & { past: ReturnType<typeof groupHistoryQuery> | ReturnType<typeof togetherHistoryQuery> }) {
+  const { data, error, refetch } = useQuery<RatingHistory>({ queryKey: past.queryKey, queryFn: past.queryFn as () => Promise<RatingHistory>, staleTime: 0 });
   if (data) return <RatingHistoryChart title={title} history={data} tracks={together.tracks} corner={corner} />;
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
   return (
@@ -76,7 +93,7 @@ function OurHistory({ title, subject: { music: { kind, deezer_id } }, together, 
 }
 
 /** Whose duels it is made of. It differs with who looks. */
-function WhoCounts({ subject, together: { people, tracks }, isList }: { subject: Subject; together: TogetherRanking; isList: boolean }) {
+function WhoCounts({ subject, together: { people, tracks, nb_people = people.length }, isList, shown }: { subject: Subject; together: TogetherRanking & { nb_people?: number }; isList: boolean; shown: Version["key"] }) {
   const { data: me } = useMe();
   const others = people.filter((p) => p.user_id !== me?.user_id);
   // Each duel is told by both of its tracks.
@@ -94,11 +111,11 @@ function WhoCounts({ subject, together: { people, tracks }, isList }: { subject:
       </ul>
       <div className="min-w-0">
         <p className="font-semibold wrap-break-word" data-tip={others.length > 3 ? allOf(others.map((p) => p.username).slice(0, 20)) : undefined}>
-          {allOf(others.map((p) => p.username), others.length < people.length ? "you" : undefined)}
+          {nb_people > people.length ? plural(nb_people, "person", "people") : allOf(others.map((p) => p.username), others.length < people.length ? "you" : undefined)}
         </p>
         <div className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
           {plural(duels, "duel")} together
-          {isList && <ComparedWith subject={subject} shown="us" />}
+          {isList && <ComparedWith subject={subject} shown={shown} />}
         </div>
       </div>
     </div>

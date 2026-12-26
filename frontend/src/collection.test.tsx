@@ -238,7 +238,7 @@ test("a profile shows the skins of its owner, who alone can change them", async 
   const profile = {
     hidden: false, user: { ...lea, record_skin: "heart" }, relation: "none", socials: { instagram: null, tiktok: null, snapchat: null }, member_since: "2026-01-01T00:00:00Z", nb_friends: 0, nb_comparisons: 10, nb_albums: 0,
     nb_playlists: 0, records: { gold: 1, platinum: 2, diamond: 0 }, skins: ["heart", "gem", "unknown"], mutual_friends: [], albums: [], playlists: [], favourites: [],
-    favourites_are_chosen: false, compatibility: null,
+    favourites_are_chosen: false, groups: [], compatibility: null,
   };
   const lists = [[playlist({ playlist_id: 4, title: "SOS", placement_progress: 1, nb_rounds: 12, record_progress: 0.2 })], [playlist({ playlist_id: 5, title: "Mix", placement_progress: 0.5 })]];
   fakeApi({ "GET /users/me": () => ({ ...lea, user_id: 2 }), "GET /playlists": () => [], "GET /profiles": () => profile,

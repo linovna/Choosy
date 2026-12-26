@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { ImageIcon, LinkIcon, MessageCircleHeartIcon, ShareIcon } from "lucide-react";
+import { ImageIcon, LinkIcon, MessageCircleHeartIcon, ShareIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 import { AskFriends } from "@/components/ask-friend";
 import { Cover } from "@/components/cover";
+import { GroupDialog } from "@/components/groups";
 import { Skeleton } from "@/components/feedback";
 import { QuietRow } from "@/components/quiet-row";
 import { SendButton } from "@/components/send-button";
@@ -97,6 +98,11 @@ interface ShareDialogProps {
 /** Send the link to anyone, or ask a friend. */
 export function ShareDialog({ playlist, title = "Share", open, onOpenChange }: ShareDialogProps) {
   const [view, setView] = useState<"link" | "story">("link");
+  const [grouping, setGrouping] = useState(false);
+  const onGroup = () => {
+    onOpenChange(false);
+    setGrouping(true);
+  };
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
@@ -109,14 +115,18 @@ export function ShareDialog({ playlist, title = "Share", open, onOpenChange }: S
       </Dialog>
     );
   return (
+    <>
+    <GroupDialog open={grouping} onOpenChange={setGrouping} about={playlist} />
     <Dialog open={open} onOpenChange={onOpenChange} title={title}>
       <SendLink playlist={playlist} />
       <AskFriends playlist={playlist} onLeave={() => onOpenChange(false)} />
       <div className="-mb-3 border-t pt-3">
         <AnswersRow playlist={playlist} />
+        <QuietRow onClick={onGroup} icon={<UsersIcon />} title="Rank it as a group" detail="All your duels make one ranking" />
         <QuietRow onClick={() => setView("story")} icon={<ImageIcon />} title="Make a story" detail="Your top as an image" />
       </div>
     </Dialog>
+    </>
   );
 }
 

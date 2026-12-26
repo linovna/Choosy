@@ -151,6 +151,8 @@ def test_a_group_about_one_music(client, three):
     assert theirs != mine
     tracks = client.get(f"{API}/playlists/{theirs}/tracks", headers=max_).json()
     assert len(tracks) == 6
+    assert ask(client, max_, "GET", "/about", params=MUSIC) == []
+    rank(client, max_, [2, 1, 3, 4, 5, 6])
     assert [g["code"] for g in ask(client, max_, "GET", "/about", params=MUSIC)] == [code]
 
 

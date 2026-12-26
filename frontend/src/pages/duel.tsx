@@ -95,6 +95,7 @@ function PlaylistDuel({ playlistId }: { playlistId: number }) {
         )
       }
       pause={(keepGoing) => (invite ? <Navigate to={invitePath(invite)} replace /> : <DoseDone playlistId={playlistId} onKeepGoing={keepGoing} />)}
+      titleTo={playlist && `/playlists/${playlistId}`}
       header={
         playlist && (
           // To its ranking, which a cover does not open: the way there for someone who came by a cover.
@@ -119,6 +120,8 @@ interface DuelScreenProps {
   back: string;
   /** What is being ranked, and how far it is. A function is told whether an answer is on its way. */
   header: ReactNode | ((isAnswering: boolean) => ReactNode);
+  /** Where the header leads, if it is a link. */
+  titleTo?: string;
   /** One line under the question, about this pair, and over the ranking, about the last one. */
   caption?: (duel: Duel) => ReactNode;
   /** One line under the question, when this pair matters more than another. */
@@ -130,13 +133,15 @@ interface DuelScreenProps {
 }
 
 /** Two covers over the whole window, whatever they are chosen for. */
-export function DuelScreen({ source, title, back, header, caption, stake, interlude, pause }: DuelScreenProps) {
+export function DuelScreen({ source, title, back, header, titleTo, caption, stake, interlude, pause }: DuelScreenProps) {
   const { matchup, paused, keepGoing, outcome, decide: answer, insist, moved, undo, canUndo, undoing, error, retry } =
     useDuel(source, duelTools);
   /** The pair one hears and answers: none behind an interlude. */
   const heard = interlude ? undefined : matchup;
   const dragControls = useDragControls();
   const from = (useLocation().state as { from?: string } | null)?.from ?? back;
+  // The title leads there already: an arrow next to it would say the same thing twice.
+  const isSame = titleTo !== undefined && from.split(/[?#]/)[0] === titleTo;
   // How far the pair is dragged; shared with the backdrop, which follows it.
   const x = useMotionValue(0);
   const lean = useTransform(x, [-STRONG_LEAN, -FULL_LEAN, 0, FULL_LEAN, STRONG_LEAN], [-2, -1, 0, 1, 2]);
@@ -202,9 +207,11 @@ export function DuelScreen({ source, title, back, header, caption, stake, interl
       </AnimatePresence>
 
       <header className="flex items-center gap-3 p-3 sm:p-5">
-        <Link to={from} viewTransition aria-label="Back" className={buttonVariants({ variant: "ghost", size: "icon" })}>
-          <ArrowLeftIcon />
-        </Link>
+        {!isSame && (
+          <Link to={from} viewTransition aria-label="Back" className={buttonVariants({ variant: "ghost", size: "icon" })}>
+            <ArrowLeftIcon />
+          </Link>
+        )}
         <div className="min-w-0 flex-1 sm:max-w-56">
           {typeof header === "function" ? header(outcome !== null || undoing) : header}
         </div>

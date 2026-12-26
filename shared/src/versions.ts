@@ -1,6 +1,6 @@
 import type { AlbumRanking, Person, Playlist, RankedTrack, TogetherRanking } from "./api";
 import { allOf, percent, plural } from "./format";
-import { albumQuery, friendRankingsQuery, historyQuery, inviteNewsQuery, togetherHistoryQuery, togetherQuery, tracksQuery, useMe } from "./queries";
+import { albumQuery, friendRankingsQuery, groupHistoryQuery, groupRankingQuery, groupsAboutQuery, historyQuery, inviteNewsQuery, togetherHistoryQuery, togetherQuery, tracksQuery, useMe } from "./queries";
 import { formatMark, PLACEMENT_MATCHES, popularityOf } from "./ranking";
 import { useQuery, type QueryKey } from "@tanstack/react-query";
 import { useMemo } from "react";
@@ -13,9 +13,9 @@ export interface Song extends Pick<RankedTrack, "track" | "position" | "elo_rati
   figure: string;
 }
 
-/** One of the rankings of the same music: mine, the one my friends and I make together, that of a friend, that of everyone. */
+/** One of the rankings of the same music: mine, the one my friends and I make together, that of a group, that of someone, that of everyone. */
 export interface Version {
-  key: "me" | "us" | "everyone" | `person ${number}`;
+  key: "me" | "us" | "everyone" | `person ${number}` | `group ${string}`;
   /** Under the face. */
   name: string;
   /** After "Compared with". */
@@ -30,10 +30,15 @@ export interface Version {
   isUnranked?: boolean;
   /** Someone whose answer I have not seen yet: the link they answered. Their ranking waits. */
   toReveal?: string;
-  source: { from: "playlist"; id: number } | { from: "together"; kind: Playlist["kind"]; deezerId: number } | { from: "everyone"; album: number };
+  source:
+    | { from: "playlist"; id: number }
+    | { from: "together"; kind: Playlist["kind"]; deezerId: number }
+    | { from: "group"; code: string; kind: Playlist["kind"]; deezerId: number }
+    | { from: "everyone"; album: number };
 }
 
 export const keyOf = (userId: number) => `person ${userId}` as const;
+export const keyOfGroup = (code: string) => `group ${code}` as const;
 const belongingTo = (name: string) => `${name}${name.endsWith("s") ? "’" : "’s"} ranking`;
 
 export const ratingOf = (rating: number) => String(Math.round(rating));
@@ -68,6 +73,8 @@ export function songsQuery({ source, isUnranked = false }: Pick<Version, "source
         return { ...tracksQuery(source.id), select: isUnranked ? unranked : ranked } as SongsQuery;
       case "together":
         return { ...togetherQuery(source.kind, source.deezerId), select: ofUs } as SongsQuery;
+      case "group":
+        return { ...groupRankingQuery(source.code, source.kind, source.deezerId), select: ofUs } as SongsQuery;
       case "everyone":
         return { ...albumQuery(source.album), select: isUnranked ? unrankedAlbum : ofEveryone } as SongsQuery;
     }
@@ -78,11 +85,12 @@ export function songsQuery({ source, isUnranked = false }: Pick<Version, "source
 export const useSongs = (version: Pick<Version, "source" | "isUnranked"> | undefined) =>
   useQuery<unknown, Error, Song[]>({ ...songsQuery(version ?? { source: { from: "playlist", id: 0 } }), enabled: version !== undefined });
 
-/** How it moved, along its duels: mine and ours only. Nobody sees the duels of someone else alone. */
-export function historyOf({ key, source, isUnranked }: Version) {
-  if (isUnranked) return undefined;
+/** How it moved, along its duels. That of everyone has none: too many duels. */
+export function historyOf({ source, isUnranked, toReveal }: Version) {
+  if (isUnranked || toReveal) return undefined;
+  if (source.from === "group") return groupHistoryQuery(source.code, source.kind, source.deezerId);
   if (source.from === "together") return togetherHistoryQuery(source.kind, source.deezerId);
-  return key === "me" && source.from === "playlist" ? historyQuery(source.id) : undefined;
+  return source.from === "playlist" ? historyQuery(source.id) : undefined;
 }
 
 /**
@@ -96,6 +104,7 @@ export function useVersions(music: Pick<Playlist, "kind" | "deezer_id"> | undefi
   const album = music?.deezer_id ?? 0;
   const { data: friends } = useQuery({ ...friendRankingsQuery(music?.kind ?? "album", album), enabled: isMember && music !== undefined });
   const { data: together } = useQuery({ ...togetherQuery(music?.kind ?? "album", album), enabled: isMember && music !== undefined });
+  const { data: groups } = useQuery({ ...groupsAboutQuery(music?.kind ?? "album", album), enabled: me !== undefined && music !== undefined });
   const { data: everyone } = useQuery({ ...albumQuery(album), enabled: isAlbum, retry: false });
   const { data: news } = useQuery({ ...inviteNewsQuery, enabled: isMember && music !== undefined && mine !== undefined });
 
@@ -133,6 +142,18 @@ export function useVersions(music: Pick<Playlist, "kind" | "deezer_id"> | undefi
         source: { from: "together", kind: music.kind, deezerId: album },
       });
     }
+    for (const { code, name, people, nb_people } of groups ?? []) {
+      const others = people.filter((p) => p.user_id !== me.user_id);
+      versions.push({
+        key: keyOfGroup(code),
+        name,
+        of: name,
+        title: name,
+        people: (others.length > 1 ? others : people).slice(0, 2),
+        told: plural(nb_people, "member"),
+        source: { from: "group", code, kind: music.kind, deezerId: album },
+      });
+    }
     // The closest taste first; then those of whom it is not known yet, the most duels first.
     for (const friend of [...(friends ?? [])].sort((a, b) => (b.compatibility ?? -1) - (a.compatibility ?? -1)))
       versions.push({
@@ -159,5 +180,5 @@ export function useVersions(music: Pick<Playlist, "kind" | "deezer_id"> | undefi
     if (everyone?.tracks.some((t) => t.score !== null))
       versions.push({ key: "everyone", name: "Everyone", of: "everyone", title: "Everyone’s ranking", people: [], told: `By ${plural(everyone.nb_people, "person", "people")}`, source: { from: "everyone", album } });
     return versions;
-  }, [me, music, mine, friends, together, everyone, news, album, isAlbum, theirs]);
+  }, [me, music, mine, friends, together, groups, everyone, news, album, isAlbum, theirs]);
 }

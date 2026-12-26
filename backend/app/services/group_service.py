@@ -101,7 +101,7 @@ class GroupService:
         return self._cards(db, viewer, [by_id[i] for i in best if i in by_id])
 
     def list_about(self, db: Session, *, user: AppUser, kind: Kind, deezer_id: int) -> list[GroupCard]:
-        """The groups someone is in that have a ranking of this music, or are about it."""
+        """The groups someone is in where enough people rank this music."""
         groups = db.scalars(select(Group).where(member_of(user.user_id)).order_by(Group.group_id.desc())).all()
         counts = {
             group_id: nb_people
@@ -124,7 +124,7 @@ class GroupService:
             [
                 g
                 for g in groups
-                if (g.kind, g.deezer_id) == (kind, deezer_id) or (not g.kind and counts.get(g.group_id, 0) >= FROM)
+                if counts.get(g.group_id, 0) >= FROM and (not g.kind or (g.kind, g.deezer_id) == (kind, deezer_id))
             ],
         )
 
