@@ -3,7 +3,7 @@ import { coverUrl } from "@choosy/shared/cover-size";
 import { FIRST_ALBUMS } from "@choosy/shared/first-albums";
 import { plural } from "@choosy/shared/format";
 import { searched } from "@choosy/shared/music-list";
-import { albumSearchQuery, deezerSearchQuery, peopleSearchQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
+import { albumSearchQuery, deezerSearchQuery, groupSearchQuery, peopleSearchQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 import { useDebounced } from "@choosy/shared/use-debounced";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
@@ -11,6 +11,7 @@ import { memo, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useRoom } from "@/design/room";
+import { Chips } from "@/design/chips";
 import { Cover } from "@/design/cover";
 import { Face } from "@/design/face";
 import { GlassButtons } from "@/design/glass";
@@ -23,6 +24,7 @@ import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { ahead } from "@/device/ahead";
 import { remember, useRecent, type Recent } from "@/device/recent";
+import { GroupRow } from "@/groups/group-row";
 import { useAdd } from "@/music/bring";
 import { Entry, useEntryChoices } from "@/music/entry";
 import { Page } from "@/pages/page";
@@ -46,6 +48,7 @@ const useHint = () => (useMe().data?.is_guest ? "Album, artist" : "Album, artist
 export function Search() {
   /** What is typed; null when the wall shows. */
   const [typed, setTyped] = useState<string | null>(null);
+  const [only, setOnly] = useState<Scope>("All");
   const hint = useHint();
   return (
     <Page
@@ -64,7 +67,7 @@ export function Search() {
           <Wall list={list} onSearch={() => setTyped("")} />
         ) : (
           <Animated.ScrollView {...list} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
-            {!typed.trim() ? <Before /> : isLink(typed) ? <FromLink key={typed.trim()} link={typed.trim()} /> : <Results text={typed.trim()} />}
+            {!typed.trim() ? <Before /> : isLink(typed) ? <FromLink key={typed.trim()} link={typed.trim()} /> : <Results text={typed.trim()} only={only} onOnly={setOnly} />}
           </Animated.ScrollView>
         )
       }
@@ -104,31 +107,48 @@ const Side = ({ icon }: { icon: "music" }) => (
   </View>
 );
 
-function Results({ text }: { text: string }) {
+const SCOPES = ["All", "Albums", "My music", "People", "Groups"] as const;
+type Scope = (typeof SCOPES)[number];
+
+/** `only`: one kind of result, in full. */
+function Results({ text, only, onOnly }: { text: string; only: Scope; onOnly: (only: Scope) => void }) {
+  const has = (scope: Scope) => only === "All" || only === scope;
+  const few = <T,>(scope: Scope, found: T[] | undefined): T[] => (only === "All" ? (found ?? []).slice(0, FEW) : only === scope ? (found ?? []) : []);
   const { data: me } = useMe();
   const asked = useDebounced(text, 250);
   const askedDeezer = useDebounced(text, DEEZER_PAUSE);
   const { data: playlists = [] } = useQuery(playlistsQuery);
-  const here = useQuery({ ...albumSearchQuery(asked), placeholderData: keepPreviousData });
-  const people = useQuery({ ...peopleSearchQuery(asked), enabled: me?.is_guest === false, placeholderData: keepPreviousData });
-  const deezer = useQuery({ ...deezerSearchQuery(askedDeezer), enabled: askedDeezer.length >= DEEZER_FROM });
+  const here = useQuery({ ...albumSearchQuery(asked), enabled: has("Albums"), placeholderData: keepPreviousData });
+  const canSeePeople = me?.is_guest === false;
+  const foundPeople = useQuery({ ...peopleSearchQuery(asked), enabled: canSeePeople && has("People"), placeholderData: keepPreviousData });
+  const foundGroups = useQuery({ ...groupSearchQuery(asked), enabled: has("Groups"), placeholderData: keepPreviousData });
+  const deezer = useQuery({ ...deezerSearchQuery(askedDeezer), enabled: has("Albums") && askedDeezer.length >= DEEZER_FROM });
 
-  const mine = searched(playlists, [], text).slice(0, FEW);
-  const seen = new Set(playlists.filter((p) => p.kind === "album" && p.role === "owner").map((p) => p.deezer_id));
-  const albums = (here.data ?? []).filter((album) => !seen.has(album.album_id));
+  const mine = few("My music", searched(playlists, [], text));
+  const people = few("People", foundPeople.data);
+  const groups = few("Groups", foundGroups.data);
+  // Mine are above, unless only the others were asked for.
+  const seen = new Set((only === "Albums" ? [] : playlists).filter((p) => p.kind === "album" && p.role === "owner").map((p) => p.deezer_id));
+  const albums = (has("Albums") ? (here.data ?? []) : []).filter((album) => !seen.has(album.album_id));
   albums.forEach((album) => seen.add(album.album_id));
   const isAsked = askedDeezer === text;
-  const others = isAsked ? (deezer.data ?? []).filter((album) => !seen.has(album.album_id)) : [];
-  const isComing = asked !== text || here.isFetching || (text.length >= DEEZER_FROM && (!isAsked || deezer.isFetching));
-  const isEmpty = mine.length + albums.length + others.length + (people.data?.length ?? 0) === 0;
-  const error = here.error ?? (isAsked ? deezer.error : null);
+  const others = isAsked && has("Albums") ? (deezer.data ?? []).filter((album) => !seen.has(album.album_id)) : [];
+  const isComing = asked !== text || here.isFetching || foundPeople.isFetching || foundGroups.isFetching || (has("Albums") && text.length >= DEEZER_FROM && (!isAsked || deezer.isFetching));
+  const isEmpty = mine.length + albums.length + others.length + people.length + groups.length === 0;
+  const error = here.error ?? foundPeople.error ?? foundGroups.error ?? (isAsked ? deezer.error : null);
   return (
     <>
+      <View style={styles.scopes}>
+        <Chips among={canSeePeople ? SCOPES : SCOPES.filter((scope) => scope !== "People")} value={only} onChange={onOnly} />
+      </View>
       {mine.map(({ playlist }) => (
         <Entry key={playlist.playlist_id} playlist={playlist} />
       ))}
-      {people.data?.slice(0, FEW).map((person) => (
+      {people.map((person) => (
         <Someone key={person.code} person={person} />
+      ))}
+      {groups.map((group) => (
+        <GroupRow key={group.code} group={group} />
       ))}
       {[...albums, ...others].map((album) => (
         <AlbumFound key={album.album_id} album={album} nbPeople={album.nb_people} />
@@ -267,6 +287,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   part: { paddingTop: 20, paddingBottom: 6, paddingHorizontal: SIDE, fontSize: 15, fontWeight: "600", color: colors.quiet },
   side: { width: 50, height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center", backgroundColor: colors.raised },
+  scopes: { paddingTop: 4, paddingBottom: 10 },
   message: { padding: 30, textAlign: "center" },
   row: { flexDirection: "row", gap: GAP, paddingBottom: GAP },
   pair: { gap: GAP },

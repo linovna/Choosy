@@ -23,7 +23,7 @@ const taste = (user_id: number, compatibility: number, both_love: string) =>
   ({ user_id, compatibility, friends_since: "2026-01-01T00:00:00Z", nb_in_common: 1, records: { gold: 0, platinum: 0, diamond: 0 }, best_record: null, both_love, divides: null }) as FriendTaste;
 const compared = (track_id: number, title: string, my_place: number, their_place: number) => ({ track: { track_id, title, artist: "Someone", preview_url: null, cover_url: null }, my_place, their_place });
 const PROFILE = {
-  user: BOB, hidden: false, relation: "friends", mutual_friends: [], favourites: [], skins: [], socials: {}, compatibility: null,
+  user: BOB, hidden: false, relation: "friends", mutual_friends: [], favourites: [], groups: [], skins: [], socials: {}, compatibility: null,
 } as unknown as Profile;
 
 let circle: Friends;
@@ -38,6 +38,7 @@ beforeEach(() => {
   jest.spyOn(api, "suggestions").mockResolvedValue([]);
   jest.spyOn(api, "inviteNews").mockResolvedValue([]);
   jest.spyOn(api, "asks").mockResolvedValue({ received: [], sent: [] });
+  jest.spyOn(api, "groups").mockResolvedValue([]);
   jest.spyOn(api, "playlists").mockResolvedValue([]);
   jest.spyOn(api, "profilePlaylists").mockResolvedValue([]);
   jest.spyOn(api, "tasteMap").mockResolvedValue({ crowd: [], friends: [], landmarks: [], me: null } as never);
@@ -113,4 +114,12 @@ test("blocking someone asks first", async () => {
   expect(block).not.toHaveBeenCalled();
   await act(async () => asked.mock.calls[0]![2]!.find(({ text }) => text === "Block")!.onPress!());
   await waitFor(() => expect(block.mock.calls[0]![0]).toBe("bob"));
+});
+
+test("their groups are on their page", async () => {
+  const group = { code: "g", name: "Flatmates", is_open: true, music: null, people: [BOB], nb_people: 4 };
+  jest.spyOn(api, "profile").mockResolvedValue({ ...PROFILE, groups: [group] } as never);
+  await inApp(<PersonPage />);
+  await userEvent.press(await screen.findByRole("button", { name: /^Flatmates/ }));
+  expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/group/[code]", params: { code: "g" } });
 });

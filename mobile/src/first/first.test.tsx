@@ -2,9 +2,10 @@ import { api, session, type Playlist } from "@choosy/shared/api";
 import { FIRST_ALBUMS } from "@choosy/shared/first-albums";
 import { playlistsQuery } from "@choosy/shared/queries";
 import { act, screen, userEvent, waitFor } from "@testing-library/react-native";
+import kept from "expo-sqlite/kv-store";
 import { inApp } from "@/test/in-app";
 import Account from "@/app/account";
-import AlbumByEveryone from "@/app/album/[id]";
+import AlbumByEveryone from "@/app/album/[id]/index";
 import ByHeart from "@/app/by-heart";
 import SignIn from "@/app/sign-in";
 import { outbox } from "@/device/outbox";
@@ -12,6 +13,7 @@ import { queries } from "@/device/queries";
 import { Search } from "@/pages/search";
 import { FirstLine } from "@/first/first-line";
 
+jest.mock("@/mascot/eyes", () => ({ Eyes: () => null }));
 jest.mock("@/design/menu", () => ({ Menu: require("@/test/no-native").OpenMenu }));
 jest.mock("@/design/held", () => ({ Held: ({ children }: { children: unknown }) => children }));
 jest.mock("@/records/record", () => ({ Record: () => null }));
@@ -35,6 +37,8 @@ beforeEach(() => {
   mockParams = {};
   jest.spyOn(api, "playlists").mockResolvedValue([]);
   jest.spyOn(api, "searchAlbums").mockResolvedValue([]);
+  jest.spyOn(api, "searchGroups").mockResolvedValue([]);
+  jest.spyOn(api, "groupsAbout").mockResolvedValue([]);
 });
 // Else what it keeps for a week holds Jest.
 afterEach(() => queries.clear());
@@ -91,6 +95,13 @@ test("one field finds my music, the people, then the albums, each only once", as
   expect(screen.getAllByText("Album 1")).toHaveLength(1);
   expect(screen.getAllByText("Album 2")).toHaveLength(1);
   expect(screen.getByText("Albumine")).toBeOnTheScreen();
+  // One kind only: what is mine is then among the others.
+  await userEvent.press(screen.getByRole("tab", { name: "Albums" }));
+  await waitFor(() => expect(screen.queryByText("Albumine")).toBeNull());
+  expect(screen.getAllByText("Album 1")).toHaveLength(1);
+  await userEvent.press(screen.getByRole("tab", { name: "People" }));
+  await waitFor(() => expect(screen.getByText("Albumine")).toBeOnTheScreen());
+  expect(screen.queryByText("Album 2")).toBeNull();
 });
 
 test("a link pasted in the search opens what it leads to", async () => {
@@ -136,7 +147,9 @@ test("an account asks one thing at a time, and exists before the name", async ()
   expect(session.get()).toBe("account");
   await userEvent.type(screen.getByLabelText("Your name"), "Nova");
   await userEvent.press(screen.getByRole("button", { name: "Done" }));
+  await userEvent.press(await screen.findByRole("button", { name: "Show me the numbers" }));
   await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
+  expect(kept.getItemSync("shows-numbers")).toBe("yes");
   expect(name).toHaveBeenCalledWith("Nova", "account");
   await act(async () => undefined);
 });

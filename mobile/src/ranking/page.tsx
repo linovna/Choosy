@@ -1,9 +1,9 @@
 import type { Playlist } from "@choosy/shared/api";
 import { normalize, nth, plural } from "@choosy/shared/format";
-import { historyQuery } from "@choosy/shared/queries";
+import { historyQuery, useMe } from "@choosy/shared/queries";
 import { orderAt } from "@choosy/shared/rating-history";
 import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
+import { useRouter, type Href } from "expo-router";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import Animated, { Easing, FadeIn, LinearTransition, useAnimatedRef, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
@@ -49,16 +49,19 @@ interface RankingPageProps {
   /** On a song of mine or of ours. */
   onMore?: (row: Pick<Song, "track">) => void;
   onInvite?: () => void;
+  /** The page of a group: no need of a way to it. */
+  isOfGroup?: boolean;
   /** Instead of the reason why there is no song. */
   none?: string;
   foot: ReactNode;
 }
 
 /** The songs of an album or of a playlist, as I rank them, as we do, as a friend or everyone does. */
-export function RankingPage({ title, kind, picture, header, versions, startsOn = "me", choices, onMore, onInvite, none, foot }: RankingPageProps) {
+export function RankingPage({ title, kind, picture, header, versions, startsOn = "me", choices, onMore, onInvite, isOfGroup = false, none, foot }: RankingPageProps) {
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
   const inRoom = useInRoom();
+  const { data: me } = useMe();
   const [asked, setAsked] = useState<Version["key"]>(startsOn);
   const [shown, setShown] = useState<Version["key"]>("me");
   /** What to compare with. Undefined: the usual one. Null: nothing. It stays from one face to the next. */
@@ -153,6 +156,15 @@ export function RankingPage({ title, kind, picture, header, versions, startsOn =
     if (to.toReveal) return router.push({ pathname: "/reveal/[token]", params: { token: to.toReveal, person: Number(to.key.split(" ")[1]) } });
     setAsked(to.key);
   };
+
+  // Behind a group or everyone, there are people.
+  const source = version?.source;
+  const who: { label: string; href: Href } | undefined =
+    source?.from === "group" && !isOfGroup
+      ? { label: `See the group ${version!.name}`, href: { pathname: "/group/[code]", params: { code: source.code } } }
+      : source?.from === "everyone" && version!.key === "everyone" && me?.is_guest === false
+        ? { label: "See who ranks it", href: { pathname: "/album/[id]/people", params: { id: source.album } } }
+        : undefined;
 
   const under = chart === "tracks" ? disc[stop ?? -1] : undefined;
   const told = under
@@ -262,6 +274,11 @@ export function RankingPage({ title, kind, picture, header, versions, startsOn =
                       line
                     )}
                   </View>
+                  {who && (
+                    <Pressable accessibilityRole="button" accessibilityLabel={who.label} onPress={() => router.push(who.href)} style={styles.chart}>
+                      <Icon name="people" />
+                    </Pressable>
+                  )}
                   {(hasTime || hasTracks) && (
                     <Pressable accessibilityRole="button" accessibilityLabel={isCharted ? "Hide the chart" : "Show the chart"} accessibilityState={{ expanded: isCharted }} onPress={showChart} style={styles.chart}>
                       <Icon name="chart" color={isCharted ? colors.lilac : colors.text} />

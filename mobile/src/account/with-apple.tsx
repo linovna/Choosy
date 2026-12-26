@@ -17,22 +17,29 @@ import { enter } from "@/device/sign-out";
 import { goHome } from "@/pages/go-home";
 import { Over } from "@/pages/over";
 
-/** What follows once an account that existed is open. `invite`: the link that brought here, which opens again. */
-export function useArrival(invite?: string) {
+/** The link that brought to the screen to sign in, which opens again after: an invitation to compare, or a group. */
+export interface CameBy {
+  invite?: string;
+  group?: string;
+}
+
+/** What follows once an account that existed is open. */
+export function useArrival({ invite, group }: CameBy) {
   const router = useRouter();
   return ({ access_token, guest_came_along }: SignedIn) => {
     enter(access_token);
     if (guest_came_along === false) say(LEFT_BEHIND);
     goHome(router);
     if (invite) router.push({ pathname: "/i/[token]", params: { token: invite } });
+    if (group) router.push({ pathname: "/group/[code]", params: { code: group } });
   };
 }
 
 /** Signs in, or creates an account: the person does not have to know which. `onNew`: the account is there, only its name is missing. */
-export function useApple({ onNew, invite }: { onNew: (name: string) => void; invite?: string }) {
+export function useApple({ onNew, ...cameBy }: { onNew: (name: string) => void } & CameBy) {
   const isThere = useHasApple();
   const client = useQueryClient();
-  const arrive = useArrival(invite);
+  const arrive = useArrival(cameBy);
   // Kept while the password is asked: Apple is not asked twice.
   const [given, setGiven] = useState<FromApple | null>(null);
   const opening = useMutation({

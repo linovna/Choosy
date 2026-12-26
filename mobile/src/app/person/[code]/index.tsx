@@ -26,6 +26,7 @@ import { Words } from "@/design/words";
 import { seenAs } from "@/device/ahead";
 import { feel } from "@/device/feel";
 import { player, useSound, usePreviewStatus } from "@/device/player";
+import { GroupRow } from "@/groups/group-row";
 import { AskThem } from "@/people/ask-them";
 import { useAdd } from "@/music/bring";
 import { Over, OVER_HEAD } from "@/pages/over";
@@ -104,6 +105,13 @@ export default function PersonPage() {
             {profile && <Favourites title={`${belongs(user.username)} favourites`} songs={profile.favourites} />}
             {profile && music && <Records person={user} music={music} />}
             {profile && !isMe && <Skins person={user} skins={profile.skins} />}
+            {profile && profile.groups.length > 0 && (
+              <Part title={`${belongs(user.username)} groups`}>
+                {profile.groups.map((group) => (
+                  <GroupRow key={group.code} group={group} />
+                ))}
+              </Part>
+            )}
             {music?.length === 0 && <Words quiet style={styles.nothing}>{user.username} has not ranked anything yet</Words>}
             {music && music.length > 0 && <Part title={`${belongs(user.username)} music`}>{null}</Part>}
           </>

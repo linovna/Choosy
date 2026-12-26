@@ -1,12 +1,18 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { BigMascot, type MascotHandle } from "@/components/mascot";
 import { cn } from "@/lib/cn";
-import { CLIMB } from "@/lib/eyes-company";
+import { CLIMB } from "@choosy/shared/sign-up";
 import { BACK_OUT, reducedMotion } from "@/lib/motion";
 
 /** The eyes come up from behind an edge and stand on it, like those of the visits. */
-export function Perched({ eyes, className }: { eyes: RefObject<MascotHandle | null>; className?: string }) {
+export function Perched({ eyes, onPoint, className }: { eyes: RefObject<MascotHandle | null>; /** The pointer, which they follow, moved. */ onPoint: () => void; className?: string }) {
   const body = useRef<HTMLDivElement>(null);
+  const point = useRef(onPoint);
+  useEffect(() => {
+    const move = () => point.current();
+    window.addEventListener("pointermove", move);
+    return () => window.removeEventListener("pointermove", move);
+  }, []);
   useEffect(() => {
     if (reducedMotion()) return;
     const y = (percent: number) => `translateY(${percent}%)`;

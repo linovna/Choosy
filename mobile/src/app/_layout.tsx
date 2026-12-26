@@ -82,7 +82,12 @@ export default function Layout() {
               <Stack.Screen name="ranking/[id]/invite" options={SHEET} />
               <Stack.Screen name="reveal/[token]" options={{ presentation: "fullScreenModal", animation: "fade" }} />
               <Stack.Screen name="answers/[token]" />
-              <Stack.Screen name="album/[id]" />
+              <Stack.Screen name="album/[id]/index" />
+              <Stack.Screen name="album/[id]/people" />
+              <Stack.Screen name="group/new" options={SHEET} />
+              <Stack.Screen name="group/[code]/index" />
+              <Stack.Screen name="group/[code]/edit" options={SHEET} />
+              <Stack.Screen name="group/[code]/[kind]/[id]" />
               <Stack.Screen name="deezer" />
               <Stack.Screen name="friends" />
               <Stack.Screen name="find" options={CARD} />
@@ -111,6 +116,7 @@ export default function Layout() {
             {/* On both sides: one becomes someone while they are open. */}
             <Stack.Screen name="by-heart" />
             <Stack.Screen name="i/[token]" options={{ animation: "fade" }} />
+            <Stack.Screen name="g/[code]" options={{ animation: "fade" }} />
             <Stack.Screen name="shared" options={{ animation: "fade" }} />
             <Stack.Screen name="sign-in" options={CARD} />
             <Stack.Screen name="account" options={CARD} />

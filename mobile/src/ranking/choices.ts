@@ -3,20 +3,20 @@ import { exact, formatDaysAgo, plural } from "@choosy/shared/format";
 import { deezerLink } from "@choosy/shared/kinds";
 import { keep, useMe, usePlaylistMutation } from "@choosy/shared/queries";
 import { useRouter } from "expo-router";
-import { Linking } from "react-native";
 import { ask } from "@/design/ask";
 import type { Choice } from "@/design/menu";
 import { say } from "@/design/message";
+import { openDeezer } from "@/device/deezer";
 
 export const listenOnDeezer = ({ kind, deezer_id }: Pick<Playlist, "kind" | "deezer_id">): Choice => ({
   title: "Listen on Deezer",
   symbol: "arrow.up.forward.app",
-  onPress: () => void Linking.openURL(deezerLink(kind, deezer_id)),
+  onPress: () => openDeezer(kind, deezer_id),
 });
 
 const failed = { onError: (error: Error) => say(error.message) };
 
-/** All that can be done with a ranking besides ranking it, according to what I am in it. `onGone`: it is no longer mine to see. */
+/** All that can be done with a ranking besides ranking it and listening to it on Deezer, according to what I am in it. `onGone`: it is no longer mine to see. */
 export function useRankingChoices(playlist: Playlist | undefined, onGone: () => void): Choice[] {
   const router = useRouter();
   const { data: me } = useMe();
@@ -34,11 +34,9 @@ export function useRankingChoices(playlist: Playlist | undefined, onGone: () => 
   if (!playlist || !me) return [];
 
   const { title, kind, role, nb_comparisons, is_hidden } = playlist;
-  const listen = listenOnDeezer(playlist);
-  if (role === "viewer") return [listen];
+  if (role === "viewer") return [];
   const duels = plural(nb_comparisons, "duel", "duels", exact);
   return [
-    listen,
     // The songs of an album do not change, and its name and its cover are the same for everyone.
     ...(kind === "playlist"
       ? ([

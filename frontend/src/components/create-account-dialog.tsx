@@ -2,16 +2,16 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { useQueryClient } from "@tanstack/react-query";
 import { XIcon } from "lucide-react";
 import { useRef, useState } from "react";
-import { SignInForm, SignUpSteps, STEPS, type Step } from "@/components/account-form";
+import { NUMBERS, SIGN_UP_STEPS as STEPS, useCompany, type SignUpStep as Step } from "@choosy/shared/sign-up";
+import { SignInForm, SignUpSteps } from "@/components/account-form";
 import { COMES_ALONG, type Credentials } from "@choosy/shared/account";
 import type { MascotHandle } from "@/components/mascot";
-import { NumbersQuestion, NUMBERS } from "@/components/numbers-question";
+import { NumbersQuestion } from "@/components/numbers-question";
 import { Perched } from "@/components/perched";
 import { Button } from "@/components/ui/button";
 import { DialogBackdrop } from "@/components/ui/dialog";
 import { api, session } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { useCompany } from "@/lib/eyes-company";
 import { meQuery } from "@choosy/shared/queries";
 
 interface CreateAccountDialogProps {
@@ -61,13 +61,13 @@ function Conversation({ draft, onDraftChange, onClose, onCreated, onSignedIn }: 
   const [step, setStep] = useState<Step>("email");
   const [name, setName] = useState<string | null>(null);
   const [isKnown, setKnown] = useState(false);
-  const { onStep, onType, onRefused, onDone } = useCompany(eyes);
+  const { onPoint, onStep, onType, onRefused, onDone } = useCompany(eyes);
 
-  const words = isKnown ? WELCOME_BACK : name === null ? WORDS[step] : { title: "Nice to meet you,", text: NUMBERS };
+  const words = isKnown ? WELCOME_BACK : name === null ? WORDS[step] : { title: "Nice to meet you,", text: NUMBERS.question };
 
   return (
     <>
-      <Perched eyes={eyes} className="sm:h-28 sm:short:h-18" />
+      <Perched eyes={eyes} onPoint={onPoint} className="sm:h-28 sm:short:h-18" />
       <div className="relative min-h-0 overflow-y-auto rounded-3xl bg-popover p-6 text-center shadow-2xl ring-1 ring-foreground/10 sm:px-8 sm:pt-8">
         {name === null && !isKnown && <Progress step={step} />}
         <div key={isKnown ? "known" : (name ?? step)} className="animate-in duration-300 ease-out-soft fade-in slide-in-from-bottom-2">

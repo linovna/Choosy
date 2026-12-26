@@ -1,10 +1,9 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { preferences } from "@/lib/preferences";
+import { NUMBERS } from "@choosy/shared/sign-up";
 
-/** Asked once, right after the account is made. */
-export const NUMBERS = "One last thing: do you like figures? Every song has a rating, and each duel moves it.";
-
+/** The two answers to the question of `NUMBERS`. */
 export function NumbersQuestion({ onAnswer, className }: { onAnswer: () => void; className?: string }) {
   const answer = (showRatings: boolean) => {
     preferences.set({ showRatings });
@@ -13,12 +12,12 @@ export function NumbersQuestion({ onAnswer, className }: { onAnswer: () => void;
   return (
     <div className={cn("flex flex-col gap-2", className)}>
       <Button size="lg" onClick={() => answer(true)} autoFocus>
-        Show me the numbers
+        {NUMBERS.yes}
       </Button>
       <Button size="lg" variant="secondary" onClick={() => answer(false)}>
-        Just the music
+        {NUMBERS.no}
       </Button>
-      <p className="mt-1 text-center text-sm text-muted-foreground">You can change your mind in the settings.</p>
+      <p className="mt-1 text-center text-sm text-muted-foreground">{NUMBERS.later}</p>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import type { Playlist } from "@choosy/shared/api";
 import { useLine, type DuelLine, type LineAnswer } from "@choosy/shared/duel-line";
-import { useIsFocused, useRouter } from "expo-router";
-import { useEffect, type ReactNode } from "react";
+import { useIsFocused, useNavigation, useRouter } from "expo-router";
+import { useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
@@ -50,12 +50,14 @@ interface ScreenProps {
   hasArtists: boolean;
   /** Behind everything. */
   cover: string | null | undefined;
+  /** A touch on the title goes back where the arrow would: it is not drawn. */
+  isTitleBack?: boolean;
   /** What takes the place of the duels for a while: a pause, a record. */
   over?: ReactNode;
 }
 
 /** The duels over the whole screen, wherever they come from. */
-export function DuelScreen({ line, title, about, under, hasArtists, cover, over }: ScreenProps) {
+export function DuelScreen({ line, title, about, under, hasArtists, cover, isTitleBack = false, over }: ScreenProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { size, top } = useCardSize();
@@ -114,7 +116,7 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, over 
             <Round icon="skip" name="Skip" isOff={!duel || !!outcome} isDim={!duel} onPress={() => (feel.touch(), line.decide("S"))} />
           </Low>
           <View style={[styles.strip, { height: insets.top + HEAD, paddingTop: insets.top }]}>
-            <GlassButtons buttons={[{ icon: "down", label: "Back", onPress: router.back }]} />
+            {isTitleBack ? <View style={styles.balance} /> : <GlassButtons buttons={[{ icon: "down", label: "Back", onPress: router.back }]} />}
             <View style={styles.names}>
               {title}
               {typeof second === "string" ? (
@@ -134,15 +136,24 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, over 
   );
 }
 
-/** The name of what a duel comes from: a touch opens its ranking, and one comes back to the same duel. `isUnder`: another button. */
-export function RankingName({ playlist: { playlist_id: id, title }, isUnder = false }: { playlist: Pick<Playlist, "playlist_id" | "title">; isUnder?: boolean }) {
+/** Whether the page of this ranking is right under the duels. */
+export function useIsOverRanking(id: number) {
+  const { getState } = useNavigation();
+  return useState(() => {
+    const under = getState()?.routes.at(-2);
+    return under?.name === "ranking/[id]/index" && Number((under.params as { id?: string } | undefined)?.id) === id;
+  })[0];
+}
+
+/** The name of what a duel comes from: a touch leaves the duels for the page of its ranking. `isUnder`: another button. `isBack`: this page is right under. */
+export function RankingName({ playlist: { playlist_id: id, title }, isUnder = false, isBack = false }: { playlist: Pick<Playlist, "playlist_id" | "title">; isUnder?: boolean; isBack?: boolean }) {
   const router = useRouter();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityHint="Opens its ranking"
-      onPress={() => router.push({ pathname: "/ranking/[id]", params: { id } })}
+      onPress={() => (isBack ? router.back() : router.replace({ pathname: "/ranking/[id]", params: { id } }))}
       style={({ pressed }) => [styles.opens, isUnder ? styles.lower : styles.upper, pressed && styles.dim]}
     >
       <Words kind={isUnder ? "small" : "strong"} quiet={isUnder} numberOfLines={1} style={styles.shrinks}>

@@ -8,6 +8,7 @@ import { Cover } from "@/design/cover";
 import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { Badge } from "@/records/badge";
+import { DeezerPill } from "@/ranking/deezer-pill";
 import { nameOf, stateOf } from "@/records/names";
 
 /** A long word must fit beside the cover, and a long title in three lines. */
@@ -53,6 +54,7 @@ export function RankingHeader({ playlist, isMine }: { playlist: Playlist; isMine
         {record && <Words kind="strong">{isMine ? `My ${record} record` : `${nameOf(record)} record`}</Words>}
         {!next && <Words quiet>The highest one</Words>}
         {!isStarted && playlist.kind === "album" && <Words quiet>{plural(playlist.nb_tracks, "song")}</Words>}
+        <DeezerPill kind={playlist.kind} id={playlist.deezer_id} />
     </TopOf>
   );
 }
@@ -75,7 +77,7 @@ export function TopOf({ title, by, sleeve, children }: { title: string; by: stri
 }
 
 const styles = StyleSheet.create({
-  album: { flexDirection: "row", alignItems: "center", gap: 20, paddingTop: 12, paddingHorizontal: SIDE, paddingBottom: 26 },
+  album: { flexDirection: "row", alignItems: "center", gap: 20, paddingTop: 12, paddingHorizontal: SIDE, paddingBottom: 26, zIndex: 1 },
   words: { flex: 1, minWidth: 0, gap: 4 },
   by: { paddingTop: 2 },
 });

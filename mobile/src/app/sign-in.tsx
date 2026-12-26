@@ -16,8 +16,7 @@ import { Over } from "@/pages/over";
 /** Apple first, in one touch. Then both fields at once: the phone fills them together. */
 export default function SignIn() {
   const router = useRouter();
-  /** The link that brought here: it opens again after. */
-  const { invite } = useLocalSearchParams<{ invite?: string }>();
+  const cameBy = useLocalSearchParams<{ invite?: string; group?: string }>();
   const { data: demo } = useQuery(demoQuery);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -28,10 +27,10 @@ export default function SignIn() {
       await outbox.emptied();
       return open();
     },
-    onSuccess: useArrival(invite),
+    onSuccess: useArrival(cameBy),
   });
   const { error } = opening;
-  const apple = useApple({ invite, onNew: (name) => router.replace({ pathname: "/account", params: { name } }) });
+  const apple = useApple({ ...cameBy, onNew: (name) => router.replace({ pathname: "/account", params: { name } }) });
   const submit = () => opening.mutate(() => api.login({ email: email.trim(), password }));
   const edit = (change: (text: string) => void) => (text: string) => {
     if (error) opening.reset();

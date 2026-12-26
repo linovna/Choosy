@@ -1,6 +1,7 @@
 import { api, session, type Playlist, type RankedTrack } from "@choosy/shared/api";
 import { act, screen, userEvent, waitFor } from "@testing-library/react-native";
-import { Alert } from "react-native";
+import kept from "expo-sqlite/kv-store";
+import { Alert, Linking } from "react-native";
 import { inApp } from "@/test/in-app";
 import { showNumbers } from "@/device/numbers";
 import Ranking from "@/app/ranking/[id]/index";
@@ -13,8 +14,7 @@ jest.mock("@/ranking/track-by-track", () => ({ TrackByTrack: () => null }));
 jest.mock("@/device/player", () => ({ player: { toggle: jest.fn() }, usePlayingTrackId: () => null, usePreviewStatus: () => "idle", useSound: jest.fn() }));
 jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn() } }));
 const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() };
-let mockRoutes: { name: string; params?: object }[] = [];
-jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({ id: "7", track: "2" }), useNavigation: () => ({ getState: () => ({ routes: mockRoutes }) }) }));
+jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({ id: "7", track: "2" }) }));
 
 const song = (track_id: number, matches_played: number, more = {}) =>
   ({ track: { track_id, title: `Song ${track_id}`, artist: "Someone", preview_url: null, cover_url: null }, position: track_id, elo_rating: 1000 - track_id, matches_played, wins: 2, draws: 0, tie_group: null, one_in: null, ...more }) as unknown as RankedTrack;
@@ -36,6 +36,7 @@ beforeEach(() => {
   jest.spyOn(api, "together").mockResolvedValue({ people: [], tracks: [] } as never);
   jest.spyOn(api, "album").mockRejectedValue(new Error("Nobody ranked it"));
   jest.spyOn(api, "inviteNews").mockResolvedValue([]);
+  jest.spyOn(api, "groupsAbout").mockResolvedValue([]);
 });
 
 test("the songs in my order, those without a duel apart, and the duels one touch away", async () => {
@@ -48,15 +49,29 @@ test("the songs in my order, those without a duel apart, and the duels one touch
   expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/duel/[id]", params: { id: 7 } });
 });
 
-test("opened from its duels, it goes back to them", async () => {
-  mockRoutes = [{ name: "index" }, { name: "duel/[id]", params: { id: "7" } }, { name: "ranking/[id]/index" }];
-  mockRouter.push.mockClear();
+test("Deezer is one touch away, and counted; a bubble says it once", async () => {
+  jest.useFakeTimers();
+  const opened = jest.spyOn(Linking, "openURL").mockResolvedValue();
+  const counted = jest.spyOn(api, "openedDeezer").mockResolvedValue(null);
   await show({}, [song(1, 3)]);
-  await waitFor(() => expect(screen.getByRole("button", { name: "Keep ranking" })).toBeOnTheScreen());
-  await userEvent.press(screen.getByRole("button", { name: "Keep ranking" }));
-  expect(mockRouter.dismissTo).toHaveBeenCalledWith({ pathname: "/duel/[id]", params: { id: 7 } });
-  expect(mockRouter.push).not.toHaveBeenCalled();
-  mockRoutes = [];
+  const link = await screen.findByRole("link", { name: "Listen on Deezer" });
+  await act(async () => void jest.advanceTimersByTime(1000));
+  expect(screen.getByText(/^Want to hear the whole/)).toBeOnTheScreen();
+  jest.useRealTimers();
+  await userEvent.press(link);
+  expect(opened).toHaveBeenCalledWith("https://www.deezer.com/album/70");
+  expect(counted).toHaveBeenCalledWith("album");
+  expect(kept.getItemSync("deezer-told")).toBe("yes");
+});
+
+test("a group has its place among the rankings, and leads to its page", async () => {
+  jest.spyOn(api, "groupsAbout").mockResolvedValue([{ code: "g", name: "Flatmates", is_open: true, music: null, people: [CHLOE], nb_people: 4 }] as never);
+  jest.spyOn(api, "groupRanking").mockResolvedValue({ people: [CHLOE], nb_people: 4, tracks: [song(3, 4), song(1, 4)] } as never);
+  await show({}, [song(1, 3), song(3, 3)]);
+  await userEvent.press(await screen.findByRole("button", { name: "Flatmates" }));
+  await waitFor(() => expect(screen.getByRole("button", { name: /^1\. Song 3/ })).toBeOnTheScreen());
+  await userEvent.press(screen.getByRole("button", { name: "See the group Flatmates" }));
+  expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/group/[code]", params: { code: "g" } });
 });
 
 test("the ratings are only there for who asks for them", async () => {

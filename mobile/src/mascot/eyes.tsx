@@ -14,7 +14,10 @@ import { Part, pathOf, read } from "@/mascot/drawing";
 /** What a screen holds to direct the eyes: a mood, a direction kept until `null`, what a touch does. */
 export interface EyesHandle {
   play: (mood: Mood) => void;
-  hold: (gaze: Gaze | null) => void;
+  /** `now` cuts the mood in progress. */
+  hold: (gaze: Gaze | null, now?: boolean) => void;
+  /** Down and shut, not to look. */
+  shut: (closed: boolean) => void;
   poke: () => void;
 }
 
@@ -143,7 +146,8 @@ export function Eyes({ height, skin, life = "lively", isOnlySeen = false, isAway
     ref,
     () => ({
       play: (mood) => void mascot.current?.play(mood),
-      hold: (gaze) => mascot.current?.hold(gaze),
+      hold: (gaze, now) => mascot.current?.hold(gaze, now),
+      shut: (closed) => mascot.current?.shut(closed),
       poke: () => void mascot.current?.poke(),
     }),
     [],

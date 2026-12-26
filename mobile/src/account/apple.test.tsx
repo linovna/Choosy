@@ -8,6 +8,7 @@ import Password from "@/app/settings/password";
 import SignIn from "@/app/sign-in";
 import { queries } from "@/device/queries";
 
+jest.mock("@/mascot/eyes", () => ({ Eyes: () => null }));
 jest.mock("@/device/player", () => ({ player: { stop: jest.fn() } }));
 const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() };
 let mockParams: Record<string, string> = {};

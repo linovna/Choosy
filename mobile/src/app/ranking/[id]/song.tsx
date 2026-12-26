@@ -3,7 +3,7 @@ import { keep, tracksQuery, usePlaylist, usePlaylistMutation } from "@choosy/sha
 import { duelsOf } from "@choosy/shared/ranking";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Linking, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { ask } from "@/design/ask";
 import { Bars } from "@/design/bars";
 import { Cover } from "@/design/cover";
@@ -12,6 +12,7 @@ import { Missing } from "@/design/missing";
 import { say } from "@/design/message";
 import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
+import { openDeezer } from "@/device/deezer";
 import { feel } from "@/device/feel";
 import { player, usePreviewStatus } from "@/device/player";
 import { Places } from "@/ranking/places";
@@ -66,7 +67,7 @@ export default function Song() {
         {duelsOf(row, tracks)}
       </Words>
       <View>
-        <Deed icon="out" title="Listen on Deezer" onPress={() => void Linking.openURL(`https://www.deezer.com/track/${trackId}`)} />
+        <Deed icon="out" title="Listen on Deezer" onPress={() => openDeezer("track", trackId)} />
         {playlist.role === "owner" && (
           <Deed
             icon="bin"

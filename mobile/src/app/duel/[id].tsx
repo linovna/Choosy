@@ -14,7 +14,7 @@ import { RecordWon } from "@/duel/record-won";
 import { pendingInvite } from "@/invite/pending";
 import { nameOf } from "@/records/names";
 import { Rest } from "@/duel/rest";
-import { DuelScreen, RankingName } from "@/duel/screen";
+import { DuelScreen, RankingName, useIsOverRanking } from "@/duel/screen";
 import { plural } from "@choosy/shared/format";
 import { ready } from "@/widget/ready";
 import { pairText } from "@/widget/shown";
@@ -37,6 +37,7 @@ function DuelOf({ id, pair }: { id: number; pair: string | undefined }) {
   const { data: rows } = useQuery(tracksQuery(id));
   const [hasWon, setHasWon] = useState(false);
   const [invite] = useState(() => pendingInvite.of(id));
+  const isOverRanking = useIsOverRanking(id);
   const eyes = useEyesWon(hasWon && !won);
 
   // A record is near: the pause would only delay it.
@@ -64,7 +65,8 @@ function DuelOf({ id, pair }: { id: number; pair: string | undefined }) {
   return (
     <DuelScreen
       line={line}
-      title={playlist && <RankingName playlist={playlist} />}
+      title={playlist && <RankingName playlist={playlist} isBack={isOverRanking} />}
+      isTitleBack={isOverRanking}
       about={duel && playlist && rows && stakesOf(playlist, rows, duel)}
       under={(answer) => playlist && <Under playlist={playlist} answer={answer} />}
       hasArtists={playlist?.kind !== "album"}

@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Field } from "@/components/ui/field";
 import { emailError, isStatus, LEFT_BEHIND, PASSWORD_HINT, passwordProblem, type Credentials } from "@choosy/shared/account";
 import { api, MAX_NAME_LENGTH, session, type User } from "@choosy/shared/api";
+import { SIGN_UP_STEPS as STEPS, type SignUpStep as Step } from "@choosy/shared/sign-up";
 import { cn } from "@/lib/cn";
 
 interface FormProps {
@@ -14,8 +15,6 @@ interface FormProps {
   buttons: (state: { label: string; busy: boolean; back: (() => void) | null }) => ReactNode;
 }
 
-export type Step = "email" | "password" | "name";
-export const STEPS: Step[] = ["email", "password", "name"];
 /** The questions, then the same as plain labels, for a page that asks them in its own words. */
 const QUESTIONS: Record<Step, string> = { email: "What's your email?", password: "Choose a password", name: "What's your name?" };
 const LABELS: Record<Step, string> = { email: "Your email", password: "Your password", name: "Your name" };

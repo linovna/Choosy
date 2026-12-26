@@ -19,8 +19,9 @@ jest.mock("@/device/player", () => ({
 jest.mock("@/story/draw", () => ({ drawChallenge: async () => "file:///record.jpg" }));
 jest.mock("@/device/deezer-preview", () => ({ previewFromDeezer: async () => null }));
 jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn(), choice: jest.fn(), win: jest.fn() } }));
+let mockRoutes: { name: string; params?: object }[] = [];
 const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn() };
-jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({ id: "7" }), useIsFocused: () => true }));
+jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({ id: "7" }), useIsFocused: () => true, useNavigation: () => ({ getState: () => ({ routes: mockRoutes }) }) }));
 
 const song = (track_id: number) => ({ track: { track_id, title: `Song ${track_id}`, artist: "Someone", preview_url: "https://p.test", cover: null }, elo_rating: 1000, matches_played: 1 }) as unknown as RankedTrack;
 const pair = (a: number, b: number) => ({ track_a: song(a), track_b: song(b) }) as unknown as Pair;
@@ -63,11 +64,22 @@ test("a song chosen leaves for the server, the next duel comes, and the pause su
   await act(async () => undefined);
 });
 
-test("the name of the album opens its ranking", async () => {
+test("the name of the album goes back to its page when it is right under, and there is then no other way out", async () => {
+  mockRoutes = [{ name: "index" }, { name: "ranking/[id]/index", params: { id: "7" } }, { name: "duel/[id]", params: { id: "7" } }];
+  await inApp(<Duel />);
+  await userEvent.press(await screen.findByRole("button", { name: "An album" }));
+  expect(mockRouter.back).toHaveBeenCalled();
+  expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+  mockRoutes = [];
+  await act(async () => undefined);
+});
+
+test("the name of the album leaves the duels for its page", async () => {
   await inApp(<Duel />);
   await waitFor(() => expect(screen.getByRole("button", { name: "An album" })).toBeOnTheScreen());
   await userEvent.press(screen.getByRole("button", { name: "An album" }));
-  expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/ranking/[id]", params: { id: 7 } });
+  expect(mockRouter.replace).toHaveBeenCalledWith({ pathname: "/ranking/[id]", params: { id: 7 } });
+  expect(screen.getByRole("button", { name: "Back" })).toBeOnTheScreen();
   await act(async () => undefined);
 });
 

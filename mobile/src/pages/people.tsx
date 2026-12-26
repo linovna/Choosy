@@ -1,11 +1,12 @@
 import { api, type Person } from "@choosy/shared/api";
-import { friendsQuery, friendTastesQuery, useAsks, useFriendsMutation, useMe } from "@choosy/shared/queries";
+import { friendsQuery, friendTastesQuery, groupsQuery, useAsks, useFriendsMutation, useMe } from "@choosy/shared/queries";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Button, LittleButton } from "@/design/button";
 import { Face } from "@/design/face";
+import { Icon } from "@/design/icon";
 import { Missing } from "@/design/missing";
 import { say } from "@/design/message";
 import { Part } from "@/design/part";
@@ -13,6 +14,7 @@ import { Row } from "@/design/row";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { ahead } from "@/device/ahead";
+import { GroupRow } from "@/groups/group-row";
 import { AskedRow } from "@/invite/asked";
 import { Eyes } from "@/mascot/eyes";
 import { Page } from "@/pages/page";
@@ -47,6 +49,7 @@ export function People() {
     return (
       <Page title="People">
         <Alone isGuest />
+        <Groups />
       </Page>
     );
   }
@@ -69,8 +72,35 @@ export function People() {
           </Part>
         </>
       )}
+      <Groups canMake />
       <Meetings />
     </Page>
+  );
+}
+
+/** Those I am in. `canMake`: a guest only joins. */
+function Groups({ canMake = false }: { canMake?: boolean }) {
+  const router = useRouter();
+  const { data: groups } = useQuery(groupsQuery);
+  if (!groups || (groups.length === 0 && !canMake)) return null;
+  return (
+    <Part title="My groups">
+      {groups.map((group) => (
+        <GroupRow key={group.code} group={group} />
+      ))}
+      {canMake && (
+        <Row
+          before={
+            <View style={styles.plus}>
+              <Icon name="plus" />
+            </View>
+          }
+          title="New group"
+          detail={groups.length === 0 ? "Friends or not, your duels make one ranking" : undefined}
+          onPress={() => router.push("/group/new")}
+        />
+      )}
+    </Part>
   );
 }
 
@@ -117,6 +147,7 @@ const styles = StyleSheet.create({
   request: { marginTop: 4, marginBottom: 18, marginHorizontal: 16, paddingTop: 6, paddingBottom: 16, borderRadius: 26, backgroundColor: colors.card, overflow: "hidden" },
   answers: { flexDirection: "row", gap: 10, paddingHorizontal: 18, paddingTop: 4 },
   answer: { flex: 1, minHeight: 44, borderRadius: 22 },
+  plus: { width: 54, height: 54, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: colors.raised },
   alone: { alignItems: "center", gap: 26, paddingTop: 64, paddingHorizontal: SIDE },
   words: { gap: 12 },
   question: { fontSize: 34, lineHeight: 37, textAlign: "center" },

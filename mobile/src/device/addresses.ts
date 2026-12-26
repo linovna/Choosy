@@ -6,10 +6,12 @@ const SCREENS: [RegExp, (part: string) => string][] = [
   [/^\/i\/([\w-]+)(?:\/open)?$/, (token) => `/i/${token}`],
   [/^\/u\/([^/]+)\/collection$/, (person) => `/person/${codeIn(person)}/skins`],
   [/^\/u\/([^/]+)(?:\/\w+)?$/, (person) => `/person/${codeIn(person)}`],
-  [/^\/albums\/(\d+)$/, (id) => `/album/${id}`],
+  [/^\/albums\/(\d+)(?:\/[\w-]+)*$/, (id) => `/album/${id}`],
   [/^\/albums$/, () => "/?page=Search"],
   [/^\/playlists\/(\d+)\/duel$/, (id) => `/duel/${id}`],
-  [/^\/playlists\/(\d+)(?:\/\w+)?$/, (id) => `/ranking/${id}`],
+  [/^\/groups\/([\w-]+)(?:\/\w+)?$/, (code) => `/group/${code}`],
+  [/^\/friends\/groups$/, () => "/?page=People"],
+  [/^\/playlists\/(\d+)(?:\/[\w-]+)*$/, (id) => `/ranking/${id}`],
   [/^\/music$/, () => "/?page=Music"],
   [/^\/import$/, () => "/deezer"],
   [/^\/friends$/, () => "/?page=People"],
@@ -30,6 +32,8 @@ export function screenAt(address: string): string {
   // Someone who answered: straight to what we have in common.
   const [, token, person] = /^\/i\/([\w-]+)\/everyone\?person=(\d+)$/.exec(path) ?? [];
   if (token) return `/reveal/${token}?person=${person}`;
+  const [, code, kind, music] = /^\/groups\/([\w-]+)\/(album|playlist)\/(\d+)(?:\/\w+)?$/.exec(bare) ?? [];
+  if (code) return `/group/${code}/${kind}/${music}`;
   // My ranking, next to that of a friend.
   const [, ranking, friend] = /^\/playlists\/(\d+)\?with=(\d+)$/.exec(path) ?? [];
   if (ranking) return `/ranking/${ranking}?with=${friend}`;

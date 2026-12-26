@@ -104,6 +104,7 @@ function ToInvite({ id }: { id: number }) {
       {(link?.answers.length ?? 0) > 0 && (
         <Deed icon="people" title={`${plural(link!.answers.length, "person", "people")} answered`} onPress={() => { router.back(); router.push({ pathname: "/answers/[token]", params: { token: link!.token } }); }} />
       )}
+      <Deed icon="people" title="Rank it as a group" onPress={() => { router.back(); router.push({ pathname: "/group/new", params: { playlist: id } }); }} />
       <MakeStory playlist={playlist} />
     </View>
   );

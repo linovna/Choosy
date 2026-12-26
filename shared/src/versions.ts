@@ -1,4 +1,4 @@
-import type { AlbumRanking, Person, Playlist, RankedTrack, TogetherRanking } from "./api";
+import type { AlbumRanking, GroupCard, Person, Playlist, RankedTrack, TogetherRanking } from "./api";
 import { allOf, percent, plural } from "./format";
 import { albumQuery, friendRankingsQuery, groupHistoryQuery, groupRankingQuery, groupsAboutQuery, historyQuery, inviteNewsQuery, togetherHistoryQuery, togetherQuery, tracksQuery, useMe } from "./queries";
 import { formatMark, PLACEMENT_MATCHES, popularityOf } from "./ranking";
@@ -93,6 +93,20 @@ export function historyOf({ source, isUnranked, toReveal }: Version) {
   return source.from === "playlist" ? historyQuery(source.id) : undefined;
 }
 
+/** The ranking that a group makes of a music. */
+export function versionOfGroup({ code, name, people, nb_people }: GroupCard, music: Pick<Playlist, "kind" | "deezer_id">, myId: number): Version {
+  const others = people.filter((p) => p.user_id !== myId);
+  return {
+    key: keyOfGroup(code),
+    name,
+    of: name,
+    title: name,
+    people: (others.length > 1 ? others : people).slice(0, 2),
+    told: plural(nb_people, "member"),
+    source: { from: "group", code, kind: music.kind, deezerId: music.deezer_id },
+  };
+}
+
 /**
  * Whose rankings of this music I may see, from me to the whole world. Until I rank it, its songs in their order stand for me.
  * `theirs`: the ranking of someone else it was opened on.
@@ -142,18 +156,7 @@ export function useVersions(music: Pick<Playlist, "kind" | "deezer_id"> | undefi
         source: { from: "together", kind: music.kind, deezerId: album },
       });
     }
-    for (const { code, name, people, nb_people } of groups ?? []) {
-      const others = people.filter((p) => p.user_id !== me.user_id);
-      versions.push({
-        key: keyOfGroup(code),
-        name,
-        of: name,
-        title: name,
-        people: (others.length > 1 ? others : people).slice(0, 2),
-        told: plural(nb_people, "member"),
-        source: { from: "group", code, kind: music.kind, deezerId: album },
-      });
-    }
+    versions.push(...(groups ?? []).map((group) => versionOfGroup(group, music, me.user_id)));
     // The closest taste first; then those of whom it is not known yet, the most duels first.
     for (const friend of [...(friends ?? [])].sort((a, b) => (b.compatibility ?? -1) - (a.compatibility ?? -1)))
       versions.push({
