@@ -74,7 +74,7 @@ test("the ratings are only there for who asks for them", async () => {
 test("before the first duel, no place is given", async () => {
   await show({ nb_comparisons: 0 }, [song(1, 0), song(2, 0)]);
   await waitFor(() => expect(screen.getByText("Not ranked yet")).toBeOnTheScreen());
-  expect(screen.getByRole("button", { name: "Song 1" })).toBeOnTheScreen();
+  expect(await screen.findByRole("button", { name: "Song 1" })).toBeOnTheScreen();
   expect(screen.queryByText("Not in a duel yet")).toBeNull();
   expect(screen.getByRole("button", { name: "Rank it" })).toBeOnTheScreen();
   expect(screen.queryByRole("menuitem", { name: "Start over" })).toBeNull();
@@ -123,6 +123,15 @@ test("the ranking of a friend shows next to mine, with what moves", async () => 
   expect(screen.getByRole("button", { name: "2. Song 1 1 place lower" })).toBeOnTheScreen();
   // It is hers: nothing to change in it.
   expect(screen.queryByRole("button", { name: "More on Song 1" })).toBeNull();
+});
+
+test.each(["album", "playlist"] as const)("the ranking we make together of a %s says who is counted", async (kind) => {
+  const [alice, bob, chloe] = ["Alice", "Bob", "Chloé"].map((username, i) => ({ user_id: i + 1, username, code: username, avatar_url: null, avatar_design: null, record_skin: null }));
+  const together = jest.spyOn(api, "together").mockResolvedValue({ people: [alice, bob, chloe], tracks: [song(3, 4), song(1, 4)] } as never);
+  await show({ kind }, [song(1, 3), song(3, 3)]);
+  await userEvent.press(await screen.findByRole("button", { name: "Bob, Chloé and me" }));
+  expect(await screen.findByText("4 duels together", { exact: false })).toBeOnTheScreen();
+  expect(together).toHaveBeenCalledWith(kind, 70);
 });
 
 test("an answer to discover is not told by its face", async () => {

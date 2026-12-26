@@ -35,7 +35,7 @@ export function WhoCounts({ playlist, together: { people, tracks } }: { playlist
     <div className="mb-5 flex items-center gap-3">
       <ul className="flex shrink-0 -space-x-2" aria-label="Whose duels count">
         {people.slice(0, FACES).map((p) => (
-          <li key={p.user_id}>
+          <li key={p.user_id} className="max-sm:nth-[n+4]:hidden">
             <Link to={profilePath(p)} aria-label={`Profile of ${p.username}`} data-tip={p.username} className="relative block rounded-full ring-2 ring-page transition-transform hover:z-10 hover:-translate-y-0.5 focus-visible:z-10 motion-reduce:transition-none">
               <Avatar person={p} />
             </Link>
