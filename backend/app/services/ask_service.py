@@ -1,10 +1,10 @@
-"""Asking a friend, inside the app, to rank an album. It goes by the link of the sender: what the friend does with it,
-and what both then see, is in `invite_service`. The rules: docs/social-rules.md."""
+"""Asking a friend, inside the app, to rank an album or a playlist. It goes by the link of the sender: what the friend
+does with it, and what both then see, is in `invite_service`. The rules: docs/social-rules.md."""
 
 from datetime import UTC, datetime
 
 from fastapi import HTTPException, status
-from sqlalchemy import ColumnElement, and_, func, select
+from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased, contains_eager
 
@@ -20,7 +20,7 @@ from app.schemas.social import UserSummary
 from app.services.access import opened_by_link, ranked_by_friends
 from app.services.friend_service import FriendService, friends_of
 from app.services.invite_service import InviteService, Side
-from app.services.playlist_service import PlaylistService
+from app.services.playlist_service import PlaylistService, same_music
 from app.services.push_service import Tell, asked_to_rank, ranked_too, tell_nobody
 
 # Asks without an answer that one person may have around, and those for the same friend.
@@ -66,16 +66,14 @@ class AskService:
         )
 
     def ask(self, db: Session, *, user: AppUser, playlist_id: int, friend_id: int, tell: Tell = tell_nobody) -> None:
-        playlist = PlaylistService().get_playlist(db, user_id=user.user_id, playlist_id=playlist_id)
-        if playlist.album_id is None:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="A playlist is ranked together instead")
+        playlist = PlaylistService().get_owned_playlist(db, user_id=user.user_id, playlist_id=playlist_id)
         friend = db.get(AppUser, friend_id)
         if not friend or not friend.is_active or not FriendService().are_friends(db, user.user_id, friend_id):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You can only ask your friends")
         link = InviteService().link(db, user=user, playlist_id=playlist_id, befriends=False)
         # Only what the sender already sees: a ranking that the friend hides must not be guessed from a refusal.
         theirs = select(Playlist.playlist_id).where(
-            Playlist.user_id == friend_id, Playlist.album_id == playlist.album_id, ranked_by_friends(user)
+            Playlist.user_id == friend_id, same_music(playlist.kind, playlist.deezer_id), ranked_by_friends(user)
         )
         if any(a.user_id == friend_id for a in link.answers) or db.scalar(theirs):
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=f"{friend.username} already ranks it")
@@ -139,7 +137,6 @@ class AskService:
                 Playlist.user_id.in_(friends_of(user.user_id)),
                 Playlist.album_id == mine.album_id,
                 Playlist.placement_progress >= PODIUM_FROM,
-                ~Playlist.members.any(),
                 AppUser.is_active,
                 AppUser.user_id.in_(select(Device.user_id)),
                 ~answered,
@@ -170,9 +167,9 @@ class AskService:
         )
         detail = None
         if by_friend.get(friend.user_id, 0) >= MOST_FOR_ONE:
-            detail = f"You already asked {friend.username} for {MOST_FOR_ONE} albums. Wait for an answer first"
+            detail = f"You already asked {friend.username} for {MOST_FOR_ONE} rankings. Wait for an answer first"
         elif sum(by_friend.values()) >= MOST_OPEN:
-            detail = f"{MOST_OPEN} albums are waiting for your friends. Wait for some answers first"
+            detail = f"{MOST_OPEN} rankings are waiting for your friends. Wait for some answers first"
         if detail:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
 
@@ -197,25 +194,27 @@ class AskService:
         if not asks:
             return []
         mine = {
-            p.album_id: p
+            (p.kind, p.deezer_id): p
             for p in db.scalars(
                 select(Playlist).where(
-                    Playlist.user_id == user.user_id, Playlist.album_id.in_([a.invite.playlist.album_id for a in asks])
+                    Playlist.user_id == user.user_id,
+                    or_(*(same_music(a.invite.playlist.kind, a.invite.playlist.deezer_id) for a in asks)),
                 )
             )
         }
         received = []
         for ask in asks:
-            album = ask.invite.playlist
-            own = mine.get(album.album_id)
+            music = ask.invite.playlist
+            own = mine.get((music.kind, music.deezer_id))
             received.append(
                 AskReceived(
                     token=ask.token,
                     sender=UserSummary.model_validate(ask.invite.user),
-                    deezer_id=album.deezer_id,
-                    title=album.title,
-                    artist=album.artist,
-                    picture_med=album.picture_med,
+                    kind=music.kind,
+                    deezer_id=music.deezer_id,
+                    title=music.title,
+                    artist=music.artist,
+                    picture_med=music.picture_med,
                     playlist_id=own.playlist_id if own else None,
                     is_ready=own is not None
                     and own.nb_comparisons > 0

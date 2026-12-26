@@ -13,12 +13,14 @@ from app.services.rating_service import Ranking, TrackRating
 from app.services.together_service import history_of
 
 ALBUM_ID = 12345
+# The same number as the album, on purpose: the kind tells them apart.
+LINK, LINK_ID = f"https://www.deezer.com/playlist/{ALBUM_ID}", ALBUM_ID
 TRACKS = range(1, 7)
 
 
-def rank(client, headers, best_first, rounds=3) -> int:
+def rank(client, headers, best_first, rounds=3, ref=ALBUM) -> int:
     """Every pair, ``rounds`` times, always answered by the order of ``best_first``."""
-    playlist_id = import_playlist(client, headers, ref=ALBUM).json()["playlist"]["playlist_id"]
+    playlist_id = import_playlist(client, headers, ref=ref).json()["playlist"]["playlist_id"]
     for _ in range(rounds):
         for i, better in enumerate(best_first):
             for worse in best_first[i + 1 :]:
@@ -27,14 +29,15 @@ def rank(client, headers, best_first, rounds=3) -> int:
     return playlist_id
 
 
-def together(client, headers, more=""):
-    res = client.get(f"{API}/albums/{ALBUM_ID}/together{more}", headers=headers)
+def together(client, headers, more="", kind="album", deezer_id=ALBUM_ID):
+    params = {"kind": kind, "deezer_id": deezer_id}
+    res = client.get(f"{API}/friends/together{more}", params=params, headers=headers)
     assert res.status_code == 200, res.text
     return res.json()
 
 
-def names(client, headers) -> list[str]:
-    return [p["username"] for p in together(client, headers)["people"]]
+def names(client, headers, **music) -> list[str]:
+    return [p["username"] for p in together(client, headers, **music)["people"]]
 
 
 @pytest.fixture
@@ -89,7 +92,9 @@ def test_only_what_friends_already_show(client, pair):
     zoe = sign_up(client, "zoe")
     rank(client, zoe, [6, 5, 4, 3, 2, 1])
     assert names(client, lea) == ["lea", "max"]
-    assert names(client, zoe) == names(client, guest(client)) == []
+    assert names(client, zoe) == []
+    params = {"kind": "album", "deezer_id": ALBUM_ID}
+    assert client.get(f"{API}/friends/together", params=params, headers=guest(client)).status_code == 403
     # Two friends are enough, even for someone who does not rank it.
     tom = sign_up(client, "tom")
     befriend(client, tom, maxime)
@@ -119,18 +124,45 @@ def test_an_answer_to_reveal_waits(client, pair):
     assert client.get(f"{API}/invites", headers=lea).json() == []
 
 
-def test_in_a_shared_playlist_my_chart_has_my_duels_only(client, pair):
+# --- a playlist, whose songs change ---
+
+
+def test_friends_with_other_versions_of_a_playlist(client, pair, deezer):
+    """Lea took it with songs 1 to 8. Max has all but one of them, and one of his own; Zoe lacks three."""
     lea, maxime = pair
-    playlist_id = rank(client, lea, [1, 2, 3, 4, 5, 6], rounds=1)
-    res = client.post(f"{API}/playlists/{playlist_id}/members", json={"user_id": my_id(client, maxime)}, headers=lea)
-    assert res.status_code == 200
-    body = {"playlist_id": playlist_id, "track_a_id": 6, "track_b_id": 1, "result": "A"}
-    client.post(f"{API}/matchups/result", json=body, headers=maxime)
-    theirs = client.get(f"{API}/playlists/{playlist_id}/history/mine", headers=maxime).json()
-    assert theirs["duels"] == [0, 1] and theirs["ratings"]["6"][-1] > theirs["ratings"]["1"][-1]
-    mine = client.get(f"{API}/playlists/{playlist_id}/history/mine", headers=lea).json()
-    assert mine["duels"][-1] == 15 and mine["ratings"]["1"][-1] > mine["ratings"]["6"][-1]
-    assert client.get(f"{API}/playlists/{playlist_id}/history/mine", headers=sign_up(client, "zoe")).status_code == 404
+    zoe = sign_up(client, "zoe")
+    befriend(client, lea, zoe)
+    versions = {"lea": [*range(1, 9)], "max": [9, *range(1, 8)], "zoe": [*range(1, 6)]}
+    for name, who in (("lea", lea), ("max", maxime), ("zoe", zoe)):
+        deezer.tracks = [deezer_track(i) for i in versions[name]]
+        rank(client, who, versions[name], ref=LINK)
+    seen = {"kind": "playlist", "deezer_id": LINK_ID}
+    assert names(client, lea, **seen) == ["lea", "max"], "too many songs are missing from that of Zoe"
+    ours = together(client, lea, **seen)
+    order = [t["track"]["track_id"] for t in ours["tracks"]]
+    assert order == [1, 2, 3, 4, 5, 6, 7], "neither the eighth, that Max lacks, nor the ninth, that only he has"
+    assert [t["position"] for t in ours["tracks"]] == order
+    assert ours["tracks"][0]["matches_played"] == 2 * 3 * 6, "the duels between these songs only"
+    history = together(client, lea, "/history", **seen)
+    assert history["ratings"].keys() == {str(i) for i in order} and history["duels"][-1] == 2 * 3 * 21
+    # Zoe has fewer songs: from hers, Lea and Max lack nothing.
+    befriend(client, zoe, maxime)
+    assert sorted(names(client, zoe, **seen)) == ["lea", "max", "zoe"]
+    assert len(together(client, zoe, **seen)["tracks"]) == 5
+
+
+def test_a_playlist_seen_without_ranking_it(client, pair):
+    lea, maxime = pair
+    tom = sign_up(client, "tom")
+    for who in pair:
+        rank(client, who, [1, 2, 3, 4, 5, 6], ref=LINK)
+        befriend(client, tom, who)
+    seen = {"kind": "playlist", "deezer_id": LINK_ID}
+    assert sorted(names(client, tom, **seen)) == ["lea", "max"]
+    # Nor does it change with one that was only imported.
+    import_playlist(client, tom, ref=LINK)
+    assert sorted(names(client, tom, **seen)) == ["lea", "max"]
+    assert len(together(client, tom, **seen)["tracks"]) == 6
 
 
 def test_a_long_chart_keeps_few_moments():

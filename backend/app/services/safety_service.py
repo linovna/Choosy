@@ -1,7 +1,7 @@
 """Keeping someone away, and telling us about them. The rules are in docs/social-rules.md."""
 
 from fastapi import HTTPException, status
-from sqlalchemy import and_, delete, or_, select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -10,14 +10,10 @@ from app.models.block import Block
 from app.models.friendship import Friendship
 from app.models.invite import Invite
 from app.models.invite_answer import InviteAnswer
-from app.models.playlist import Playlist
-from app.models.playlist_member import PlaylistMember
 from app.models.report import Report
 from app.schemas.safety import ReportReason
 from app.schemas.social import UserSummary
-from app.services import figures_service
 from app.services.friend_service import blocked_with, forget_asks
-from app.services.playlist_service import PlaylistService
 
 
 class SafetyService:
@@ -37,7 +33,6 @@ class SafetyService:
         db.add(Block(user_id=user_id, blocked_id=other_id))
         low, high = sorted((user_id, other_id))
         db.execute(delete(Friendship).where(Friendship.user_low_id == low, Friendship.user_high_id == high))
-        self._stop_sharing(db, user_id, other_id)
         forget_asks(db, user_id, other_id)
         # Each answered the links of the other: they no longer compare.
         for sender_id, answered_by in ((user_id, other_id), (other_id, user_id)):
@@ -79,23 +74,3 @@ class SafetyService:
         if other_id == user_id:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="That's you")
         return other_id
-
-    @staticmethod
-    def _stop_sharing(db: Session, user_id: int, other_id: int) -> None:
-        """Each leaves the playlists of the other. Not those of someone else, which are not theirs to break."""
-        shared = db.scalars(
-            select(PlaylistMember)
-            .join(Playlist, Playlist.playlist_id == PlaylistMember.playlist_id)
-            .where(
-                or_(
-                    and_(Playlist.user_id == user_id, PlaylistMember.user_id == other_id),
-                    and_(Playlist.user_id == other_id, PlaylistMember.user_id == user_id),
-                )
-            )
-            .order_by(PlaylistMember.playlist_id)
-        ).all()
-        for member in shared:
-            PlaylistService.lock(db, member.playlist_id)
-            db.delete(member)
-        if shared:
-            figures_service.recount(db, Playlist.playlist_id.in_([m.playlist_id for m in shared]))

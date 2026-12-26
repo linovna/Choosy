@@ -218,7 +218,6 @@ class FinalService:
             .where(
                 Playlist.user_id == user_id,
                 Playlist.is_hidden.is_(False),
-                Playlist.nb_members == 0,
                 Playlist.placement_progress >= PODIUM_FROM,
                 PlaylistTrack.hidden.is_(None),
             )

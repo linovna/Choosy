@@ -56,6 +56,3 @@ def test_a_visitor_does_not_see_the_duels(client, auth, playlist_id):
     befriend(client, auth, max_)
     assert client.get(f"{API}/playlists/{playlist_id}/tracks", headers=max_).status_code == 200
     assert client.get(f"{API}/playlists/{playlist_id}/history", headers=max_).status_code == 404
-    member = {"user_id": client.get(f"{API}/users/me", headers=max_).json()["user_id"]}
-    assert client.post(f"{API}/playlists/{playlist_id}/members", json=member, headers=auth).status_code == 200
-    assert history(client, max_, playlist_id)["duels"] == []

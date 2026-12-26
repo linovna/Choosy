@@ -2,7 +2,7 @@ import pytest
 from conftest import code_of, deezer_track, refresh_figures, sign_up
 from sqlalchemy import update
 from test_api import API, guest, import_playlist, play
-from test_social import add, ask, my_id
+from test_social import ask, my_id
 
 from app.models import AppUser, PlaylistTrack
 
@@ -73,13 +73,11 @@ def test_who_can_look(client, auth, people, playlist_id, visibility, readers, is
         assert client.get(f"{url}/tracks", headers=who).status_code == expected, name
         assert client.get(f"{API}/playlists", headers=who).json() == [] or name == "guest"
         # Looking is all they can do.
-        assert client.get(f"{url}/members", headers=who).status_code == 404
         assert client.get(f"{API}/matchups/next?playlist_id={playlist_id}", headers=who).status_code == 404
         assert client.post(f"{url}/sync", headers=who).status_code == 404
         assert client.patch(url, json={"is_hidden": False}, headers=who).status_code == 404
         assert client.delete(url, headers=who).status_code == 404
         assert client.delete(f"{url}/tracks/101", headers=who).status_code == 404
-        assert client.post(f"{url}/members", json={"user_id": 1}, headers=who).status_code == 404
         vote = {"playlist_id": playlist_id, "track_a_id": 101, "track_b_id": 102, "result": "A"}
         assert client.post(f"{API}/matchups/result", json=vote, headers=who).status_code == 404
         if name == "guest":
@@ -107,11 +105,8 @@ def test_who_can_look(client, auth, people, playlist_id, visibility, readers, is
 
 
 def test_roles(client, auth, people, playlist_id):  # noqa: F811
-    add(client, auth, playlist_id, my_id(client, people["max"]))
-    roles = {"lea": "owner", "max": "member", "tom": "viewer"}
-    for name, role in roles.items():
+    for name, role in {"lea": "owner", "tom": "viewer"}.items():
         assert client.get(f"{API}/playlists/{playlist_id}", headers=people[name]).json()["role"] == role
-    assert [p["role"] for p in client.get(f"{API}/playlists", headers=people["max"]).json()] == ["member"]
 
 
 def test_everything_is_public_until_told_otherwise(client, auth, playlist_id):  # noqa: F811
@@ -162,8 +157,6 @@ def test_profile(client, auth, people, playlist_id, session_factory):  # noqa: F
     assert [t["track_id"] for t in profile(client, people["zoe"], "lea")["favourites"]] == [102, 101, 104, 103]
     [shown] = profile(client, people["zoe"], "lea")["playlists"]
     assert [t["track_id"] for t in shown["podium"]] == [102, 101, 104]
-    add(client, auth, playlist_id, my_id(client, people["max"]))
-    assert profile(client, people["zoe"], "lea")["favourites"] == [], "the ratings of a group"
 
 
 def test_relations(client, auth, people):
@@ -198,13 +191,6 @@ def test_accepting_a_request_opens_a_profile_for_friends(client, auth, people):
     assert profile(client, people["tom"], "lea")["relation"] == "sent"
     ask(client, auth, "tom")
     assert profile(client, people["tom"], "lea")["hidden"] is False
-
-
-def test_a_private_owner_keeps_the_members_of_a_playlist(client, auth, people, playlist_id):  # noqa: F811
-    add(client, auth, playlist_id, my_id(client, people["max"]))
-    show_to(client, auth, "private")
-    play(client, people["max"], playlist_id)
-    assert client.get(f"{API}/playlists/{playlist_id}", headers=people["max"]).json()["role"] == "member"
 
 
 def test_a_full_profile(client, auth, people, deezer):

@@ -31,7 +31,6 @@ class ProfilePlaylist(BaseModel):
     mixed_skin: str | None = Field(default=None, description="Of its record, when its owner wears `mixed`: one of each")
     created_at: datetime
     nb_tracks: int
-    nb_members: int
     nb_comparisons: int
     placement_progress: float
     nb_rounds: int

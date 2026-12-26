@@ -7,7 +7,7 @@ from sqlalchemy import Integer, Row, and_, delete, exists, extract, func, or_, s
 from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.orm import Session
 
-from app.core.ranking import RECORDS
+from app.core.ranking import PODIUM_FROM, RECORDS
 from app.core.skins import (
     CLASSIC,
     CLASSIC_EYES,
@@ -211,6 +211,7 @@ class SkinService:
         diamond = [p for p in platinum if p.nb_rounds >= RECORDS["diamond"]]
         user = db.get_one(AppUser, user_id)
         in_common = SkinService._favourites_in_common(db, user, gold, songs)
+        with_friends = SkinService._friends_by_music(db, user)
         return Feats(
             **told._mapping,
             duels=by_day.total(),
@@ -219,8 +220,8 @@ class SkinService:
             gold=len(gold),
             platinum=len(platinum),
             diamond=len(diamond),
-            shared=sum(p.nb_members > 0 for p in gold),
-            partners=max((p.nb_members for p in playlists), default=0),
+            gold_with_friends=sum(with_friends[p.kind, p.deezer_id] > 0 for p in gold),
+            friends_on_one=max((with_friends[p.kind, p.deezer_id] for p in playlists), default=0),
             albums=len(albums),
             artists=len(artists),
             same_artist=max(artists.values(), default=0),
@@ -258,6 +259,17 @@ class SkinService:
         for row in rows:
             songs[row.playlist_id].append(row)
         return songs
+
+    @staticmethod
+    def _friends_by_music(db: Session, user: AppUser) -> Counter[tuple[str, int]]:
+        """How many friends rank each music, far enough to have a top three, as far as this person may see."""
+        music = Playlist.album_id, Playlist.deezer_playlist_id
+        rows = db.execute(
+            select(*music, func.count())
+            .where(ranked_by_friends(user), Playlist.placement_progress >= PODIUM_FROM)
+            .group_by(*music)
+        )
+        return Counter({("playlist", deezer) if album is None else ("album", album): nb for album, deezer, nb in rows})
 
     @staticmethod
     def _favourites_in_common(

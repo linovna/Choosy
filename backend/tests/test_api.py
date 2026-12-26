@@ -489,7 +489,6 @@ def test_a_skipped_duel_changes_nothing_and_its_pair_waits(client, auth, playlis
     assert res["rating_a_after"] == res["rating_a_before"]
     assert ranking(client, auth, playlist_id) == before
     assert client.get(f"{API}/playlists/{playlist_id}", headers=auth).json()["nb_comparisons"] == 0
-    assert client.get(f"{API}/playlists/{playlist_id}/members", headers=auth).json()[0]["nb_comparisons"] == 0
     skipped = {pair[side]["track"]["track_id"] for side in ("track_a", "track_b")}
     for _ in range(20):
         duel = next_duel(client, auth, playlist_id)

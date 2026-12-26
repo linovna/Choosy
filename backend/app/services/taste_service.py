@@ -68,7 +68,7 @@ class InCommon:
 class TasteService:
     def in_common(self, db: Session, *, viewer: AppUser, playlists: Iterable[Playlist]) -> InCommon | None:
         """`playlists`: of the other person, those the viewer may see. A hidden one must not show through the score."""
-        theirs = {(p.kind, p.deezer_id): p for p in playlists if p.nb_members == 0}
+        theirs = {(p.kind, p.deezer_id): p for p in playlists}
         mine = {
             (p.kind, p.deezer_id): p
             for p in db.scalars(
@@ -78,7 +78,6 @@ class TasteService:
                         Playlist.album_id.in_([i for kind, i in theirs if kind == "album"]),
                         Playlist.deezer_playlist_id.in_([i for kind, i in theirs if kind == "playlist"]),
                     ),
-                    ~Playlist.members.any(),
                 )
             )
         }
@@ -113,7 +112,6 @@ class TasteService:
             Playlist.user_id.in_(select(AppUser.user_id).where(is_stranger)),
             Playlist.is_hidden.is_(False),
             Playlist.nb_comparisons > 0,
-            ~Playlist.members.any(),
             self._same_music(mine),
         )
         spaces = TasteSpaceService()
@@ -233,12 +231,12 @@ class TasteService:
 
     @staticmethod
     def _mine(db: Session, viewer: AppUser) -> dict[Music, int]:
-        """The rankings the viewer made alone."""
+        """The rankings of the viewer."""
         return {
             (album, deezer): playlist_id
             for playlist_id, album, deezer in db.execute(
                 select(Playlist.playlist_id, Playlist.album_id, Playlist.deezer_playlist_id).where(
-                    Playlist.user_id == viewer.user_id, Playlist.nb_comparisons > 0, ~Playlist.members.any()
+                    Playlist.user_id == viewer.user_id, Playlist.nb_comparisons > 0
                 )
             )
         }

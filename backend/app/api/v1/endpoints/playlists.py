@@ -6,9 +6,6 @@ from sqlalchemy.orm import Session
 from app.core.dependencies import get_current_user, limit_by_user
 from app.db.session import get_db
 from app.models.app_user import AppUser
-from app.models.playlist import Playlist
-from app.models.playlist_track import PlaylistTrack
-from app.schemas.albums import TogetherHistory
 from app.schemas.playlists import (
     DeezerLinkPublic,
     DeezerLinkRequest,
@@ -17,20 +14,16 @@ from app.schemas.playlists import (
     PlaylistHistory,
     PlaylistPublic,
     PlaylistUpdateRequest,
-    Role,
     SongFound,
     SyncPlaylistResponse,
 )
-from app.schemas.social import AddMemberRequest, PlaylistMemberPublic
 from app.schemas.tracks import PlaylistTrackPublic, TrackPublic
 from app.services.cover_service import CoverService
 from app.services.deezer_service import DeezerService
 from app.services.demo_service import DemoDeezer
 from app.services.history_service import HistoryService
-from app.services.playlist_service import PlaylistService, precision_of
-from app.services.sharing_service import PersonalTrack, SharingService
+from app.services.playlist_service import PlaylistService, RankedRow, precision_of
 from app.services.skin_service import SkinService
-from app.services.together_service import TogetherService
 
 router = APIRouter()
 
@@ -41,16 +34,9 @@ limit_links = limit_by_user("link", 20)
 
 
 @router.get("", response_model=list[PlaylistPublic])
-def list_playlists(
-    db: Session = Depends(get_db),
-    current_user: AppUser = Depends(get_current_user),
-) -> list[PlaylistPublic]:
-    """The playlists the user ranks: their own, and those shared with them."""
-    user_id = current_user.user_id
-    return [
-        _public(p, "owner" if p.user_id == user_id else "member")
-        for p in PlaylistService().list_playlists(db, user_id=user_id)
-    ]
+def list_playlists(db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)):
+    """All that the user ranks."""
+    return PlaylistService().list_playlists(db, user_id=current_user.user_id)
 
 
 @router.get("/songs", response_model=list[SongFound])
@@ -63,17 +49,14 @@ def search_songs(
     return PlaylistService().search_songs(db, user_id=current_user.user_id, text=q)
 
 
-def _public(playlist: Playlist, role: Role) -> PlaylistPublic:
-    return PlaylistPublic.model_validate(playlist).model_copy(update={"role": role})
-
-
 @router.get("/{playlist_id}", response_model=PlaylistPublic)
 def get_playlist(
     playlist_id: int = Path(..., gt=0),
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
 ):
-    return _public(*PlaylistService().get_visible_playlist(db, user=current_user, playlist_id=playlist_id))
+    playlist, role = PlaylistService().get_visible_playlist(db, user=current_user, playlist_id=playlist_id)
+    return PlaylistPublic.model_validate(playlist).model_copy(update={"role": role})
 
 
 @router.patch("/{playlist_id}", response_model=PlaylistPublic)
@@ -163,7 +146,7 @@ def list_playlist_tracks(
     )
 
 
-def ranked_public(rows: Sequence[PlaylistTrack | PersonalTrack]) -> list[PlaylistTrackPublic]:
+def ranked_public(rows: Sequence[RankedRow]) -> list[PlaylistTrackPublic]:
     ties, one_in = precision_of(rows)
     return [
         PlaylistTrackPublic(
@@ -190,60 +173,3 @@ def get_history(
 ):
     """The ratings along the duels. The titles are those of the list of tracks."""
     return HistoryService().get_history(db, user_id=current_user.user_id, playlist_id=playlist_id)
-
-
-@router.get("/{playlist_id}/history/mine", response_model=TogetherHistory)
-def get_my_history(
-    playlist_id: int = Path(..., gt=0),
-    db: Session = Depends(get_db),
-    current_user: AppUser = Depends(get_current_user),
-):
-    """In a playlist ranked together, from the duels of the current user only."""
-    return TogetherService().history_of_mine(db, viewer=current_user, playlist_id=playlist_id)
-
-
-@router.get("/{playlist_id}/members", response_model=list[PlaylistMemberPublic])
-def list_members(
-    playlist_id: int = Path(..., gt=0),
-    db: Session = Depends(get_db),
-    current_user: AppUser = Depends(get_current_user),
-) -> list[PlaylistMemberPublic]:
-    return SharingService().list_members(db, user_id=current_user.user_id, playlist_id=playlist_id)
-
-
-@router.get("/{playlist_id}/members/{member_id}/tracks", response_model=list[PlaylistTrackPublic])
-def list_member_tracks(
-    playlist_id: int = Path(..., gt=0),
-    member_id: int = Path(..., gt=0),
-    db: Session = Depends(get_db),
-    current_user: AppUser = Depends(get_current_user),
-) -> list[PlaylistTrackPublic]:
-    """The ranking from the duels of one of the people who rank it, for those who rank it too."""
-    return ranked_public(
-        SharingService().ranking_of(db, user_id=current_user.user_id, playlist_id=playlist_id, member_id=member_id)
-    )
-
-
-@router.post("/{playlist_id}/members", response_model=list[PlaylistMemberPublic])
-def add_member(
-    payload: AddMemberRequest,
-    playlist_id: int = Path(..., gt=0),
-    db: Session = Depends(get_db),
-    current_user: AppUser = Depends(get_current_user),
-) -> list[PlaylistMemberPublic]:
-    """Shares the playlist with a friend: their duels then move the same ratings."""
-    user_id = current_user.user_id
-    SharingService().add_member(db, user_id=user_id, playlist_id=playlist_id, member_id=payload.user_id)
-    return SharingService().list_members(db, user_id=user_id, playlist_id=playlist_id)
-
-
-@router.delete("/{playlist_id}/members/{member_id}")
-def remove_member(
-    playlist_id: int = Path(..., gt=0),
-    member_id: int = Path(..., gt=0),
-    db: Session = Depends(get_db),
-    current_user: AppUser = Depends(get_current_user),
-) -> dict:
-    """The owner takes someone out, or a member leaves with their own id. Their duels stay."""
-    SharingService().remove_member(db, user_id=current_user.user_id, playlist_id=playlist_id, member_id=member_id)
-    return {"ok": True}

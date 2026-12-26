@@ -1,11 +1,11 @@
-"""What someone and their friends think of an album together: one ranking from all their duels, as if they shared it.
-Nothing is stored: it follows each duel. The rules are in docs/social-rules.md and docs/ranking-rules.md."""
+"""What someone and their friends think of an album or a playlist together: one ranking from all their duels, one voice
+each. Nothing is stored: it follows each duel. The rules are in docs/social-rules.md and docs/ranking-rules.md."""
 
 from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
-from sqlalchemy import Select, and_, or_, select
+from sqlalchemy import ColumnElement, Select, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.ranking import PODIUM_FROM
@@ -17,12 +17,12 @@ from app.models.invite_answer import InviteAnswer
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
+from app.schemas.playlists import Kind
 from app.schemas.social import UserSummary
 from app.services.access import ranked_by_friends
 from app.services.matchup_service import ANSWERS, SKIPPED, UNDO_SWEEPS
-from app.services.playlist_service import PlaylistService
+from app.services.playlist_service import same_music
 from app.services.rating_service import Ranking, Tally, TrackRating, refit
-from app.services.sharing_service import PersonalTrack
 
 # Alone, there is nothing to put together.
 FROM = 2
@@ -32,16 +32,36 @@ MOST_PEOPLE = 50
 MOST_MOMENTS = 60
 # From one moment to the next, the ratings move little: they start from the former ones.
 MOMENT_SWEEPS = 5
+# Two copies of a playlist can be of different days. A friend who lacks more of mine than this share is left out: only
+# the songs that everyone has are ranked, and theirs would take too many away.
+MOST_MISSING = 1 / 4
+# Fewer make no duel.
+MIN_SONGS = 2
 
 # Who, the two tracks and what they answered.
 Duel = tuple[int, int, int, int]
+
+
+@dataclass
+class CommonTrack:
+    """A track as several people rank it, with the columns of ``PlaylistTrack`` that a ranking shows."""
+
+    track: Track
+    track_id: int
+    position: int
+    elo_rating: float
+    doubt: float
+    matches_played: int = 0
+    wins: int = 0
+    losses: int = 0
+    draws: int = 0
 
 
 @dataclass(frozen=True)
 class Together:
     people: list[UserSummary]
     """Whose duels count, the current user first if theirs do. Empty with too few of them, like the tracks."""
-    tracks: list[PersonalTrack]
+    tracks: list[CommonTrack]
 
 
 @dataclass(frozen=True)
@@ -51,20 +71,19 @@ class TogetherHistory:
 
 
 class TogetherService:
-    def get(self, db: Session, *, viewer: AppUser, album_id: int) -> Together:
-        rankings = self._rankings(db, viewer, album_id)
-        if len(rankings) < FROM:
+    def get(self, db: Session, *, viewer: AppUser, kind: Kind, deezer_id: int) -> Together:
+        rankings, songs = self._gather(db, viewer, kind, deezer_id)
+        if not rankings:
             return Together([], [])
-        album = db.get_one(Album, album_id)
-        duels = self._duels(db, rankings)
-        ranking = _start(album.tracks)
+        duels = self._duels(db, rankings, songs)
+        ranking = _start(songs)
         refit(ranking, _tallies(duels), sweeps=UNDO_SWEEPS)
         played = Counter[tuple[int, int]]()
         for _, first, second, answer in duels:
             for track_id, side in ((first, answer), (second, -answer)):
                 played[track_id, (side > 0) - (side < 0)] += 1
         tracks = [
-            PersonalTrack(
+            CommonTrack(
                 track=track,
                 track_id=track.track_id,
                 position=position,
@@ -75,58 +94,79 @@ class TogetherService:
                 losses=played[track.track_id, -1],
                 draws=played[track.track_id, 0],
             )
-            for position, track in enumerate(album.tracks, start=1)
+            for position, track in enumerate(songs, start=1)
         ]
         return Together(
             people=[UserSummary.model_validate(p.owner) for p in rankings],
             tracks=sorted(tracks, key=lambda t: -t.elo_rating),
         )
 
-    def history(self, db: Session, *, viewer: AppUser, album_id: int) -> TogetherHistory:
+    def history(self, db: Session, *, viewer: AppUser, kind: Kind, deezer_id: int) -> TogetherHistory:
         """The ratings along all the duels, in the order they were played. Neither when, nor by whom."""
-        rankings = self._rankings(db, viewer, album_id)
+        rankings, songs = self._gather(db, viewer, kind, deezer_id)
+        return history_of(self._duels(db, rankings, songs), _start(songs)) if rankings else TogetherHistory([], {})
+
+    def _gather(self, db: Session, viewer: AppUser, kind: Kind, deezer_id: int) -> tuple[list[Playlist], list[Track]]:
+        """The rankings that count, mine first, and the songs they are about. Nothing with too few of either."""
+        rankings = list(
+            db.scalars(
+                select(Playlist)
+                .where(
+                    same_music(kind, deezer_id),
+                    Playlist.placement_progress >= PODIUM_FROM,
+                    or_(
+                        Playlist.user_id == viewer.user_id,
+                        ranked_by_friends(viewer)
+                        & Playlist.user_id.not_in(self._to_reveal(viewer, same_music(kind, deezer_id))),
+                    ),
+                )
+                .order_by(
+                    (Playlist.user_id == viewer.user_id).desc(), Playlist.last_duel_at.desc(), Playlist.playlist_id
+                )
+                .limit(MOST_PEOPLE)
+            )
+        )
         if len(rankings) < FROM:
-            return TogetherHistory([], {})
-        album = db.get_one(Album, album_id)
-        return history_of(self._duels(db, rankings), _start(album.tracks))
-
-    def history_of_mine(self, db: Session, *, viewer: AppUser, playlist_id: int) -> TogetherHistory:
-        """In a playlist ranked together, how my own ranking moved, from my duels only."""
-        PlaylistService().get_playlist(db, user_id=viewer.user_id, playlist_id=playlist_id)
-        track_ids = db.scalars(select(PlaylistTrack.track_id).where(PlaylistTrack.playlist_id == playlist_id))
-        rows = db.execute(
-            select(Comparison.track_a_id, Comparison.track_b_id, Comparison.result)
-            .where(
-                Comparison.playlist_id == playlist_id,
-                Comparison.user_id == viewer.user_id,
-                Comparison.result != SKIPPED,
-            )
-            .order_by(Comparison.comparison_id)
-        )
-        duels = [(viewer.user_id, first, second, ANSWERS[result]) for first, second, result in rows]
-        if not duels:
-            return TogetherHistory([], {})
-        return history_of(duels, Ranking(tracks={track_id: TrackRating() for track_id in track_ids}))
-
-    def _rankings(self, db: Session, viewer: AppUser, album_id: int) -> list[Playlist]:
-        """Those that count: far enough to say something, mine first."""
-        rankings = db.scalars(
-            select(Playlist)
-            .where(
-                Playlist.album_id == album_id,
-                Playlist.placement_progress >= PODIUM_FROM,
-                or_(
-                    and_(Playlist.user_id == viewer.user_id, ~Playlist.members.any()),
-                    and_(ranked_by_friends(viewer), Playlist.user_id.not_in(self._to_reveal(viewer, album_id))),
-                ),
-            )
-            .order_by((Playlist.user_id == viewer.user_id).desc(), Playlist.last_duel_at.desc(), Playlist.playlist_id)
-            .limit(MOST_PEOPLE)
-        )
-        return list(rankings)
+            return [], []
+        if kind == "album":
+            return rankings, list(db.get_one(Album, deezer_id).tracks)
+        rankings, songs = self._same_version(db, viewer, deezer_id, rankings)
+        return (rankings, songs) if len(rankings) >= FROM and len(songs) >= MIN_SONGS else ([], [])
 
     @staticmethod
-    def _to_reveal(viewer: AppUser, album_id: int) -> Select[tuple[int]]:
+    def _same_version(
+        db: Session, viewer: AppUser, deezer_id: int, rankings: list[Playlist]
+    ) -> tuple[list[Playlist], list[Track]]:
+        """
+        Of a playlist, everyone has the songs of the day they took it. Those who have nearly all of mine, and the songs
+        that all of them have, in my order. Without a copy of mine, that of the last friend who played stands for it.
+        """
+        mine = db.scalar(
+            select(Playlist.playlist_id).where(
+                Playlist.user_id == viewer.user_id, same_music("playlist", deezer_id), Playlist.nb_tracks > 0
+            )
+        )
+        ids = {mine or rankings[0].playlist_id, *(p.playlist_id for p in rankings)}
+        songs: dict[int, dict[int, int]] = {playlist_id: {} for playlist_id in ids}
+        for playlist_id, track_id, position in db.execute(
+            select(PlaylistTrack.playlist_id, PlaylistTrack.track_id, PlaylistTrack.position).where(
+                PlaylistTrack.playlist_id.in_(ids), PlaylistTrack.hidden.is_(None)
+            )
+        ):
+            songs[playlist_id][track_id] = position
+        # One that was never opened has no songs yet.
+        version = songs.get(mine) or songs[rankings[0].playlist_id]
+        kept = [
+            p
+            for p in rankings
+            if p.playlist_id == mine or len(version.keys() - songs[p.playlist_id].keys()) <= MOST_MISSING * len(version)
+        ]
+        common = set(version).intersection(*(songs[p.playlist_id] for p in kept))
+        tracks = db.scalars(select(Track).where(Track.track_id.in_(common)))
+        return kept, sorted(tracks, key=lambda t: (version[t.track_id], t.track_id))
+
+    @staticmethod
+    def _to_reveal(viewer: AppUser, music: ColumnElement[bool]) -> Select[tuple[int]]:
         """Those who answered a link of mine and whose ranking I have not seen yet: it would tell part of it before."""
         return (
             select(InviteAnswer.user_id)
@@ -134,25 +174,25 @@ class TogetherService:
             .join(Invite.playlist)
             .where(
                 Invite.user_id == viewer.user_id,
-                Playlist.album_id == album_id,
+                music,
                 InviteAnswer.answered_at.is_not(None),
                 InviteAnswer.seen_at.is_(None),
             )
         )
 
     @staticmethod
-    def _duels(db: Session, rankings: Sequence[Playlist]) -> list[Duel]:
+    def _duels(db: Session, rankings: Sequence[Playlist], songs: Iterable[Track]) -> list[Duel]:
+        """Those between two of the songs: the others left the album since, or are not in the version of everyone."""
+        known = {song.track_id for song in songs}
         rows = db.execute(
             select(Comparison.playlist_id, Comparison.track_a_id, Comparison.track_b_id, Comparison.result)
             .where(Comparison.playlist_id.in_([p.playlist_id for p in rankings]), Comparison.result != SKIPPED)
             .order_by(Comparison.comparison_id)
         )
-        return [(who, first, second, ANSWERS[result]) for who, first, second, result in rows]
+        return [(who, *pair, ANSWERS[result]) for who, *pair, result in rows if known.issuperset(pair)]
 
 
 def history_of(duels: Sequence[Duel], ranking: Ranking) -> TogetherHistory:
-    # A track that left the album since is no longer in it.
-    duels = [duel for duel in duels if duel[1] in ranking.tracks and duel[2] in ranking.tracks]
     step = max(1, -(-len(duels) // (MOST_MOMENTS - 1)))
     moments = [*range(0, len(duels), step), len(duels)]
     ratings: dict[int, list[int]] = {track_id: [round(t.rating)] for track_id, t in ranking.tracks.items()}

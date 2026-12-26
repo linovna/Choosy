@@ -41,8 +41,8 @@ class History:
 
 class HistoryService:
     def get_history(self, db: Session, *, user_id: int, playlist_id: int) -> History:
-        """For those who rank the playlist: its duels are not shown to a visitor."""
-        PlaylistService().get_playlist(db, user_id=user_id, playlist_id=playlist_id)
+        """For the person who ranks it: its duels are not shown to a visitor."""
+        PlaylistService().get_owned_playlist(db, user_id=user_id, playlist_id=playlist_id)
         numbered = (
             select(
                 Comparison,

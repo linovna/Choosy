@@ -6,8 +6,7 @@ from conftest import deezer_track, preview_url, refresh_figures, sign_up
 from sqlalchemy import update
 from test_albums import ALBUM, PLAYLIST
 from test_api import API, expire_previews, guest, import_playlist
-from test_profiles import befriend, hide, rate, show_to
-from test_social import add, my_id
+from test_profiles import hide, rate, show_to
 
 from app.core.config import get_settings
 from app.models import AppUser
@@ -171,14 +170,11 @@ def test_the_number_of_people_is_a_setting(client, fans, monkeypatch):
         get_settings.cache_clear()
 
 
-@pytest.mark.parametrize("case", ["hidden", "friends", "private", "shared", "inactive", "barely started"])
+@pytest.mark.parametrize("case", ["hidden", "friends", "private", "inactive", "barely started"])
 def test_who_does_not_count(client, fans, session_factory, case):
     headers, playlist_id = fans[0]
     if case == "hidden":
         hide(client, headers, playlist_id)
-    elif case == "shared":
-        befriend(client, headers, fans[1][0])
-        assert add(client, headers, playlist_id, my_id(client, fans[1][0])).status_code == 200
     elif case == "inactive":
         with session_factory() as db:
             db.execute(update(AppUser).where(AppUser.username == "fan0").values(is_active=False))

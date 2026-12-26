@@ -169,7 +169,8 @@ class PushService:
 
     @staticmethod
     def _reaches(device: Device, notice: Notice, way: Way, badge: int) -> bool:
-        """``badge``: the number on the icon of the app. False once the app is no longer on this phone, or may no longer say anything there."""
+        """``badge``: the number on the icon of the app. False once the app is no longer on this phone, or may no longer
+        say anything there."""
         host = "api.sandbox.push.apple.com" if device.is_test else "api.push.apple.com"
         try:
             answer = _http.post(

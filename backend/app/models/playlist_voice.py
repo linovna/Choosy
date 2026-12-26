@@ -6,10 +6,7 @@ from app.db.base import Base
 
 
 class PlaylistVoice(Base):
-    """Someone who has played duels in a playlist, owner or not: each counts as one voice in its ratings.
-
-    It stays after the person leaves, or deletes their account, like their duels.
-    """
+    """How the person behind a ranking answers. It comes with their first duel there."""
 
     __tablename__ = "playlist_voice"
     __table_args__ = (UniqueConstraint("playlist_id", "user_id", name="uq_playlist_voice_user"),)

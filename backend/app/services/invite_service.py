@@ -35,10 +35,9 @@ from app.services.compatibility_service import MIN_TRACKS, Compatibility, Opinio
 from app.services.demo_service import INVITED_GUEST_TTL, clean_up, new_guest
 from app.services.friend_service import FriendService, blocked_with
 from app.services.playlist_service import PlaylistService
-from app.services.profile_service import PODIUM, ProfileService
+from app.services.profile_service import ProfileService
 from app.services.push_service import Tell, answered, tell_nobody
 from app.services.rating_service import TrackRating
-from app.services.sharing_service import SharingService
 from app.services.taste_service import InCommon, comparable_ratings
 
 # Of those who answered, the latest: each is compared with all the others.
@@ -55,30 +54,14 @@ def duels_needed(nb_tracks: int) -> int:
 
 
 class Side:
-    """
-    The ranking of one person on this music. In a playlist ranked together, it comes from their own duels only: the mean
-    is the taste of a group.
-    """
+    """The ranking of one person on this music."""
 
     def __init__(self, db: Session, *, user_id: int, playlist: Playlist) -> None:
         self.user_id, self.playlist = user_id, playlist
-        self.own = None
-        nb_duels = playlist.nb_comparisons
-        if playlist.nb_members:
-            self.own = SharingService().ranking_of(
-                db, user_id=user_id, playlist_id=playlist.playlist_id, member_id=user_id
-            )
-            # Each duel has two tracks. Those with a track hidden since do not help to compare.
-            nb_duels = sum(t.matches_played for t in self.own) // 2
-        self.missing = max(0, duels_needed(playlist.nb_tracks) - nb_duels)
-
-    def rated(self, at_least: int) -> dict[int, TrackRating]:
-        return {t.track_id: TrackRating(t.elo_rating, t.doubt) for t in self.own or [] if t.matches_played >= at_least}
+        self.missing = max(0, duels_needed(playlist.nb_tracks) - playlist.nb_comparisons)
 
     def top(self, db: Session) -> list[PodiumTrack]:
-        if self.own is None:
-            return ProfileService().top_tracks(db, [self.playlist])[self.playlist.playlist_id]
-        return [PodiumTrack.model_validate(t.track) for t in self.own[:PODIUM]]
+        return ProfileService().top_tracks(db, [self.playlist])[self.playlist.playlist_id]
 
 
 class Table:
@@ -86,17 +69,12 @@ class Table:
 
     def __init__(self, db: Session, sides: Iterable[Side]) -> None:
         self.sides = {side.user_id: side for side in sides}
-        alone = [side.playlist.playlist_id for side in self.sides.values() if side.own is None]
+        rankings = [side.playlist.playlist_id for side in self.sides.values()]
         # In a long playlist, most tracks have played a single duel by then: a first idea is better than no answer.
         self._ratings: list[dict[int, dict[int, TrackRating]]] = []
         for at_least in (COMPARABLE_FROM, 1):
-            stored = comparable_ratings(db, alone, at_least=at_least)
-            self._ratings.append(
-                {
-                    side.user_id: stored[side.playlist.playlist_id] if side.own is None else side.rated(at_least)
-                    for side in self.sides.values()
-                }
-            )
+            stored = comparable_ratings(db, rankings, at_least=at_least)
+            self._ratings.append({i: stored[side.playlist.playlist_id] for i, side in self.sides.items()})
 
     def compare(self, mine: int, theirs: int) -> Compatibility | None:
         me, them = self.sides[mine].playlist, self.sides[theirs].playlist
@@ -120,7 +98,7 @@ class Table:
 class InviteService:
     def link(self, db: Session, *, user: AppUser, playlist_id: int, befriends: bool) -> InviteLink:
         """Always the same one for a person, a ranking and a choice: sending it again does not make another."""
-        playlist = PlaylistService().get_playlist(db, user_id=user.user_id, playlist_id=playlist_id)
+        playlist = PlaylistService().get_owned_playlist(db, user_id=user.user_id, playlist_id=playlist_id)
         if missing := Side(db, user_id=user.user_id, playlist=playlist).missing:
             duels = "1 more duel" if missing == 1 else f"{missing} more duels"
             raise HTTPException(

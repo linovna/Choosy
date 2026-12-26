@@ -53,7 +53,7 @@ class FriendTaste(BaseModel):
         description="The score shown on their profile, 0 to 1. Null without enough music in common"
     )
     friends_since: datetime
-    nb_in_common: int = Field(description="Albums and playlists that both ranked alone")
+    nb_in_common: int = Field(description="Albums and playlists that both ranked")
     records: Records = Field(description="Of the rankings the current user may see on their profile")
     best_record: str | None = Field(description="What earned their best record, the latest one: its title")
     both_love: str | None = Field(description="The title of the song that both love for sure, the surest first")
@@ -62,15 +62,6 @@ class FriendTaste(BaseModel):
 
 class FriendRequest(BaseModel):
     code: str
-
-
-class AddMemberRequest(BaseModel):
-    user_id: int = Field(..., gt=0)
-
-
-class PlaylistMemberPublic(UserSummary):
-    is_owner: bool
-    nb_comparisons: int = Field(description="Duels this person played in the playlist")
 
 
 class FriendActivity(BaseModel):

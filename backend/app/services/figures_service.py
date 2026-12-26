@@ -1,7 +1,7 @@
 """The figures kept on the rankings and on the albums, so that no page counts them again over everyone.
 
 They are saved along with what changes them, in the same transaction: a figure late by a minute would show a ranking
-that was just hidden. Whoever changes the tracks of a ranking, who ranks it, or who sees it, calls one of these.
+that was just hidden. Whoever changes the tracks of a ranking, or who sees it, calls one of these.
 Each test ends by comparing the figures with a full count (`tests/conftest.py`).
 
 Locks are always taken in the same order, the ranking, its owner, then the album: two changes at once wait for each
@@ -79,13 +79,13 @@ def _record_progress(played: ColumnElement[int]) -> ColumnElement[float]:
 
 
 def should_count() -> ColumnElement[bool]:
-    """The rule behind `Playlist.is_counted`: an album ranked by one person, far enough, that anyone with an account may
-    see. Guests see the common ratings but do not count in them."""
+    """The rule behind `Playlist.is_counted`: an album ranked far enough, that anyone with an account may see.
+    Guests see the common ratings but do not count in them."""
     return Playlist.album_id.is_not(None) & shown_to_everyone() & (Playlist.placement_progress >= PODIUM_FROM)
 
 
 def recount(db: Session, *which: ColumnElement[bool]) -> None:
-    """Who counts for everyone, among these rankings: after what they show, to whom or with whom has changed."""
+    """Who counts for everyone, among these rankings: after what they show, or to whom, has changed."""
     db.flush()
     owners = select(Playlist.user_id).where(*which)
     # Someone closing their profile right now goes first, or waits.

@@ -6,7 +6,7 @@ from sqlalchemy import select
 from test_api import API, guest
 from test_invites import group, group_of, ranked, token  # noqa: F401
 from test_profiles import befriend
-from test_social import add, ask, my_id, names
+from test_social import ask, my_id, names
 
 from app.models import Report
 from app.services.moderation_service import ModerationService
@@ -59,16 +59,6 @@ def test_unblocking_brings_back_nothing_but_the_way(client, auth, max_):
     assert client.delete(f"{API}/blocks/{my_id(client, max_)}", headers=auth).status_code == 204
     assert blocked(client, auth) == [] == names(client, auth)["friends"]
     assert ask(client, max_, "lea").status_code == 200
-
-
-@pytest.mark.parametrize("by_owner", [True, False])
-def test_blocking_ends_the_sharing(client, auth, max_, playlist_id, by_owner):
-    befriend(client, auth, max_)
-    assert add(client, auth, playlist_id, my_id(client, max_)).status_code == 200
-    blocker, other = (auth, "max") if by_owner else (max_, "lea")
-    assert block(client, blocker, other) == 204
-    assert client.get(f"{API}/playlists/{playlist_id}", headers=max_).status_code == 404
-    assert client.get(f"{API}/playlists/{playlist_id}", headers=auth).json()["nb_members"] == 0
 
 
 def test_blocking_closes_the_links(client, auth, token, group):  # noqa: F811

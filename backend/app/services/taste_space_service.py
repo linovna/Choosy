@@ -135,12 +135,12 @@ class TasteSpaceService:
         return space
 
     def find(self, db: Session, space: TasteSpace, *, viewer: AppUser) -> Floats | None:
-        """The taste of the viewer, from all they ranked alone up to now. None when that is too little.
+        """The taste of the viewer, from all they ranked up to now. None when that is too little.
 
         What the others may find is written down on the way: without what the viewer hides.
         """
         rows = db.execute(
-            _rankings(Playlist.user_id == viewer.user_id, ~Playlist.members.any())
+            _rankings(Playlist.user_id == viewer.user_id)
             .add_columns(TasteTrack.taste, case((drawn_without_a_name(), 1), else_=0))
             # A track that nobody had ranked when the space was learned has no place in it yet.
             .join(TasteTrack, TasteTrack.track_id == PlaylistTrack.track_id)
@@ -239,7 +239,6 @@ class TasteSpaceService:
             .join(Playlist)
             .where(
                 Playlist.user_id == viewer.user_id,
-                ~Playlist.members.any(),
                 PlaylistTrack.hidden.is_(None),
                 PlaylistTrack.matches_played >= COMPARABLE_FROM,
             )

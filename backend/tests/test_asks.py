@@ -94,9 +94,13 @@ def test_only_friends_and_only_what_they_do_not_rank(client, auth, max_, ranked,
     assert asks(client, max_)["received"][0]["is_ready"]
 
 
-def test_a_playlist_is_not_asked_for(client, auth, max_, playlist_id, session_factory):
+def test_a_playlist_is_asked_for_like_an_album(client, auth, max_, playlist_id, session_factory):
     rate(session_factory, playlist_id, {i: 1000 - 100 * i for i in (101, 102, 103, 104)})
-    assert ask(client, auth, playlist_id, my_id(client, max_)).status_code == 400
+    assert ask(client, auth, playlist_id, my_id(client, max_)).status_code == 200
+    [asked] = asks(client, max_)["received"]
+    assert (asked["kind"], asked["deezer_id"], asked["playlist_id"]) == ("playlist", 12345, None)
+    theirs = import_playlist(client, max_).json()["playlist"]["playlist_id"]
+    assert asks(client, max_)["received"][0]["playlist_id"] == theirs
 
 
 def test_an_ask_ends_with_the_friendship(client, auth, max_, ranked):  # noqa: F811

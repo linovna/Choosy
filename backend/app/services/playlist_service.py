@@ -22,7 +22,6 @@ from app.models.invite import Invite
 from app.models.invite_answer import InviteAnswer
 from app.models.invite_ask import InviteAsk
 from app.models.playlist import Playlist
-from app.models.playlist_member import PlaylistMember
 from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
 from app.models.taste import TastePerson
 from app.models.track import Track
@@ -68,6 +67,10 @@ class SyncResult:
     added: list[Track]
     returned: list[Track]
     gone: list[Track]
+
+
+def same_music(kind: Kind, deezer_id: int) -> ColumnElement[bool]:
+    return (Playlist.album_id if kind == "album" else Playlist.deezer_playlist_id) == deezer_id
 
 
 def _creator(info: dict[str, Any]) -> str | None:
@@ -127,10 +130,9 @@ class PlaylistService:
 
     def list_friend_rankings(self, db: Session, *, viewer: AppUser, kind: Kind, deezer_id: int) -> list[FriendRanking]:
         """The friends who rank the same music on their side, most duels first."""
-        source = Playlist.album_id if kind == "album" else Playlist.deezer_playlist_id
         rankings = db.scalars(
             select(Playlist)
-            .where(source == deezer_id, ranked_by_friends(viewer))
+            .where(same_music(kind, deezer_id), ranked_by_friends(viewer))
             .order_by(Playlist.nb_comparisons.desc(), Playlist.playlist_id)
         )
         return [
@@ -184,29 +186,18 @@ class PlaylistService:
             for latest, *others in list(by_music.values())[:MAX_ACTIVITY]
         ]
 
-    def get_playlist(self, db: Session, *, user_id: int, playlist_id: int) -> Playlist:
+    def get_owned_playlist(self, db: Session, *, user_id: int, playlist_id: int) -> Playlist:
         playlist = db.scalar(select(Playlist).where(accessible_to(user_id), Playlist.playlist_id == playlist_id))
         if not playlist:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Playlist not found")
         return playlist
 
     def get_visible_playlist(self, db: Session, *, user: AppUser, playlist_id: int) -> tuple[Playlist, Role]:
-        """To look at only. Anything else goes through get_playlist or get_owned_playlist."""
-        row = db.execute(
-            select(Playlist, accessible_to(user.user_id)).where(visible_to(user), Playlist.playlist_id == playlist_id)
-        ).one_or_none()
-        if not row:
+        """To look at only. Anything else goes through get_owned_playlist."""
+        playlist = db.scalar(select(Playlist).where(visible_to(user), Playlist.playlist_id == playlist_id))
+        if not playlist:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Playlist not found")
-        playlist, ranks_it = row
-        if playlist.user_id == user.user_id:
-            return playlist, "owner"
-        return playlist, "member" if ranks_it else "viewer"
-
-    def get_owned_playlist(self, db: Session, *, user_id: int, playlist_id: int) -> Playlist:
-        playlist = self.get_playlist(db, user_id=user_id, playlist_id=playlist_id)
-        if playlist.user_id != user_id:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the owner can do this")
-        return playlist
+        return playlist, "owner" if playlist.user_id == user.user_id else "viewer"
 
     def update_playlist(
         self,
@@ -256,8 +247,7 @@ class PlaylistService:
         deezer: DeezerService,
     ) -> ImportResult:
         kind, deezer_id = deezer.parse_link(link)
-        source = Playlist.album_id if kind == "album" else Playlist.deezer_playlist_id
-        same = select(Playlist).where(Playlist.user_id == user_id, source == deezer_id)
+        same = select(Playlist).where(Playlist.user_id == user_id, same_music(kind, deezer_id))
         existing = db.scalar(same)
         if existing and not overwrite:
             return ImportResult(status="exists", playlist=existing)
@@ -282,10 +272,8 @@ class PlaylistService:
 
         try:
             existing = db.scalar(same) if overwrite else None
-            # Starting over erases the duels of everyone, but those who share the playlist stay in it.
             is_hidden = existing.is_hidden if existing else False
-            member_ids = [m.user_id for m in existing.members] if existing else []
-            # Nor do the links already sent stop working, or forget who was asked and who answered.
+            # The links already sent still work, and remember who was asked and who answered.
             links, answers, asks = self._links(db, existing.playlist_id) if existing else ([], [], [])
             if existing:
                 db.delete(existing)
@@ -307,7 +295,6 @@ class PlaylistService:
                 PlaylistTrack(playlist_id=playlist.playlist_id, track_id=track_id, position=position)
                 for position, track_id in enumerate(durations, start=1)
             )
-            db.add_all(PlaylistMember(playlist_id=playlist.playlist_id, user_id=member_id) for member_id in member_ids)
             db.add_all(Invite(playlist_id=playlist.playlist_id, **link) for link in links)
             db.flush()
             db.add_all(InviteAnswer(**answer) for answer in answers)
@@ -354,12 +341,7 @@ class PlaylistService:
 
     def same_for(self, db: Session, *, source: Playlist, user_id: int) -> Playlist:
         """Someone's own ranking of the same music, not started yet, or the one they have. Deezer is not asked."""
-        same = select(Playlist).where(
-            Playlist.user_id == user_id,
-            Playlist.album_id == source.album_id
-            if source.album_id is not None
-            else Playlist.deezer_playlist_id == source.deezer_playlist_id,
-        )
+        same = select(Playlist).where(Playlist.user_id == user_id, same_music(source.kind, source.deezer_id))
         if existing := db.scalar(same):
             return existing
         columns = (
@@ -564,7 +546,7 @@ class PlaylistService:
 
 
 class RankedRow(Protocol):
-    """A track in a ranking: that of a playlist, or of one of the people who rank it together."""
+    """A track in a ranking: that of a playlist, or the one that friends make together."""
 
     track_id: Any
     elo_rating: Any

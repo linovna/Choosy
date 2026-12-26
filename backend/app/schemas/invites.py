@@ -37,15 +37,16 @@ class AskRequest(BaseModel):
 
 
 class AskReceived(BaseModel):
-    """A friend asks to rank an album. The token is that of their link, which answers."""
+    """A friend asks to rank an album or a playlist. The token is that of their link, which answers."""
 
     token: str
     sender: UserSummary
-    deezer_id: int = Field(description="Of the album")
+    kind: Kind
+    deezer_id: int = Field(description="Of the album or of the playlist")
     title: str
     artist: str | None = None
     picture_med: str | None = None
-    playlist_id: int | None = Field(description="The current user's ranking of this album, if there is one")
+    playlist_id: int | None = Field(description="The current user's ranking of this music, if there is one")
     is_ready: bool = Field(description="They have played enough duels on it: only their agreement is missing")
 
 

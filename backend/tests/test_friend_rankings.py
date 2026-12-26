@@ -7,7 +7,7 @@ from test_albums import ALBUM, PLAYLIST
 from test_api import API, guest, import_playlist, play
 from test_common_ranking import album, search
 from test_profiles import befriend, hide, rate, show_to
-from test_social import add, ask, my_id
+from test_social import ask, my_id
 
 from app.models import Comparison
 
@@ -68,23 +68,15 @@ def test_the_most_duels_come_first_and_the_number_alone_is_not_enough(client, fr
     assert [(a["album_id"], a["nb_friends"]) for a in search(client, lea).json()] == [(12345, 3)]
 
 
-@pytest.mark.parametrize("case", ["hidden", "private", "shared", "shared with me, then hidden", "ended"])
+@pytest.mark.parametrize("case", ["hidden", "private", "ended"])
 def test_who_does_not_show(client, friends, case):
     lea, maxime, playlist_id = friends
     if case == "hidden":
         hide(client, maxime, playlist_id)
     elif case == "private":
         show_to(client, maxime, "private")
-    elif case == "ended":
-        client.delete(f"{API}/friends/{my_id(client, maxime)}", headers=lea)
     else:
-        someone = lea
-        if case == "shared":
-            someone = sign_up(client, "zoe")
-            befriend(client, maxime, someone)
-        add(client, maxime, playlist_id, my_id(client, someone))
-        if case != "shared":
-            hide(client, maxime, playlist_id)
+        client.delete(f"{API}/friends/{my_id(client, maxime)}", headers=lea)
     assert names(client, lea) == []
     assert [a["nb_friends"] for a in search(client, lea, "discovery").json()] == []
 

@@ -79,11 +79,10 @@ def test_the_test_accounts_have_people_to_meet(client, deezer, test_mode):
         assert [p["username"] for p in get(f"/friends/search?q={text}")] == found
     assert get("/albums/6575789")["nb_people"] >= 5, "enough for the common scores"
     assert get("/albums/1262014")["nb_people"] < 5, "not enough"
-    shared = [p for p in get("/playlists") if p["nb_members"]]
-    assert len(shared) == 1
-    members = get(f"/playlists/{shared[0]['playlist_id']}/members")
-    assert [m["username"] for m in members] == ["David", "Alice", "Bob"]
-    assert all(m["nb_comparisons"] for m in members)
+    ours = get("/friends/together?kind=album&deezer_id=7654077")
+    assert ours["people"] == [], "only one of her friends ranks Illmatic"
+    ours = get("/friends/together?kind=album&deezer_id=182811182")
+    assert [p["username"] for p in ours["people"]][0] == "Alice" and len(ours["people"]) == 3
 
 
 def test_alice_has_every_record_and_bob_a_collection_to_open(client, deezer, test_mode):
@@ -134,7 +133,6 @@ def test_a_test_account_is_created_once_and_again_when_deleted(client, deezer, t
     headers = headers_of(client, "Alice")
     assert ids()["Bob"] == before["Bob"]
     assert len(client.get(f"{API}/friends", headers=headers).json()["friends"]) == 12
-    assert any(p["nb_members"] for p in client.get(f"{API}/playlists", headers=headers).json()), "shared again"
 
 
 def test_a_test_account_that_changed_its_address_leaves_room_for_another(client, deezer, test_mode):

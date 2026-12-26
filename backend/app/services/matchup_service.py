@@ -32,7 +32,6 @@ from app.services.rating_service import (
     Tally,
     TrackRating,
     Voice,
-    keep_direction,
     refit,
     refit_pair,
     start_period,
@@ -146,7 +145,7 @@ class MatchupService:
         candidates = [replace(c, matches_played=matches_played[c.track_id]) for c in candidates]
 
         def meetings_of(track_id: int) -> dict[int, int]:
-            """With each other track, since the beginning and whoever played."""
+            """With each other track, since the beginning."""
             other = case((Comparison.track_a_id == track_id, Comparison.track_b_id), else_=Comparison.track_a_id)
             met = select(other, func.count()).where(
                 Comparison.playlist_id == playlist_id,
@@ -180,7 +179,7 @@ class MatchupService:
         waiting: Sequence[PairKey] = (),
     ) -> NextDuel:
         """The next duel, with previews that play now: it may wait for Deezer. ``waiting``: see `_current_session`."""
-        playlist = PlaylistService().get_playlist(db, user_id=user_id, playlist_id=playlist_id)
+        playlist = PlaylistService().get_owned_playlist(db, user_id=user_id, playlist_id=playlist_id)
         candidates = self._candidates(db, playlist_id=playlist_id)
         if not candidates and playlist.nb_tracks:
             # Never opened: its tracks come from the copy of the demo, unlike previews, which must be fresh.
@@ -351,8 +350,7 @@ class MatchupService:
         now = datetime.now(UTC)
         self._close_period(db, playlist, pts, voices, now)
         playlist.period_started_at = playlist.period_started_at or now
-        whole = len(voices) > 1 or self._ends_round(playlist)
-        tallies = self._tallies(db, playlist, None if whole else pair)
+        tallies = self._tallies(db, playlist, None if self._ends_round(playlist) else pair)
         return self._add(playlist, pts, voices, Tally(voice_id, *pair, ANSWERS[result]), tallies, now)
 
     @staticmethod
@@ -370,23 +368,17 @@ class MatchupService:
         now: datetime,
     ) -> list[float]:
         """``tallies``: the duels before this one, which joins them: at least those of its two tracks, or all of them
-        when several people rank or a round ends."""
+        when a round ends."""
         pair, answer = (duel.first, duel.second), duel.answer
-        before = [pts[track_id].elo_rating for track_id in pair]
         self._count([pts[track_id] for track_id in pair], answer, 1)
-        shared, round_over = len(voices) > 1, self._ends_round(playlist)
+        round_over = self._ends_round(playlist)
         playlist.since_refit += 1
         tallies.append(duel)
         ranking = self._ranking(playlist, pts, voices, now)
-        if shared:
-            refit(ranking, tallies)
-            keep_direction(ranking, pair, answer, before)
-        else:
-            refit_pair(ranking, pair, answer, [t for t in tallies if {t.first, t.second} & {*pair}])
+        refit_pair(ranking, pair, answer, [t for t in tallies if {t.first, t.second} & {*pair}])
         after = [ranking.tracks[track_id].rating for track_id in pair]
         if round_over:
-            if not shared:
-                refit(ranking, tallies)
+            refit(ranking, tallies)
             playlist.since_refit = 0
         self._save(ranking, playlist, pts, voices)
         return after
@@ -500,7 +492,7 @@ class MatchupService:
     def _lock_tracks(db: Session, *, user_id: int, playlist_id: int) -> tuple[Playlist, dict[int, PlaylistTrack]]:
         """A playlist this person ranks, locked until the commit, and all its ratings.
 
-        An answer sent at the same time, from another tab or by a friend, waits, then starts from the new ratings.
+        An answer sent at the same time, from another tab, waits, then starts from the new ratings.
         Hidden tracks come too: their duels still teach something about the others.
         """
         playlist = db.scalar(

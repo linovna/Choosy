@@ -9,7 +9,7 @@ from app.schemas.text import MaybeSameTitle
 
 Kind = Literal["playlist", "album"]
 LinkKind = Literal["playlist", "album", "profile"]
-Role = Literal["owner", "member", "viewer"]
+Role = Literal["owner", "viewer"]
 
 
 def _deezer_image(url: str) -> str:
@@ -44,13 +44,12 @@ class PlaylistPublic(BaseModel):
     is_hidden: bool = Field(description="Left out of the profile of its owner")
     record_skin: str | None = Field(default=None, description="Of its record, for all; null: the one its owner wears")
     mixed_skin: str | None = Field(default=None, description="Of its record, when its owner wears `mixed`: one of each")
-    nb_members: int = Field(default=0, description="People who rank it with the owner; 0 for a personal playlist")
     synced_at: datetime = Field(description="Last time the tracks were taken from Deezer")
     nb_comparisons: int = 0
     placement_progress: float = Field(default=0, description="Share of the placement matches played, 0 to 1")
     nb_rounds: int = Field(default=0, description="Duels played by the track that played least; they give the record")
     record_progress: float = Field(default=0, description="From the last record to the next one, 0 to 1")
-    last_duel_at: datetime | None = Field(default=None, description="Of anyone who ranks it; null without any duel")
+    last_duel_at: datetime | None = Field(default=None, description="Null without any duel")
 
     model_config = {"from_attributes": True}
 

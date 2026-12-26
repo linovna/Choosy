@@ -37,7 +37,6 @@ class Comparison(Base):
     playlist_id: Mapped[int] = mapped_column(
         ForeignKey("playlist.playlist_id", ondelete="CASCADE", name="fk_comparison_playlist"), nullable=False
     )
-    # The ratings count one voice per person, even once their account is deleted and `user_id` is null.
     voice_id: Mapped[int] = mapped_column(
         ForeignKey("playlist_voice.voice_id", ondelete="CASCADE", name="fk_comparison_voice"), nullable=False
     )

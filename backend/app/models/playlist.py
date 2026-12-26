@@ -25,7 +25,6 @@ from app.models.album import Album
 if TYPE_CHECKING:
     from app.models.app_user import AppUser
     from app.models.comparison import Comparison
-    from app.models.playlist_member import PlaylistMember
     from app.models.playlist_track import PlaylistTrack
 
 
@@ -61,7 +60,7 @@ class Playlist(Base):
     own_picture_big: Mapped[str | None] = mapped_column("picture_big", Text, nullable=True)
     # Chosen by the owner over the pictures: another image of Deezer, or the address of the one in `playlist_cover`.
     cover_url: Mapped[str | None] = mapped_column(Text, nullable=True)
-    # Left out of the profile: only the people who rank it can open it.
+    # Left out of the profile: only its owner can open it.
     is_hidden: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
     # The skin of its record, chosen by the owner among those they earned; without one, the skin they wear.
     record_skin: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -99,10 +98,6 @@ class Playlist(Base):
 
     user: Mapped["AppUser"] = relationship("AppUser", back_populates="playlists", lazy="joined", innerjoin=True)
     album: Mapped[Album | None] = relationship(lazy="joined")
-    # The people who rank it along with the owner; none for a personal playlist.
-    members: Mapped[list["PlaylistMember"]] = relationship(
-        "PlaylistMember", back_populates="playlist", cascade="all, delete-orphan"
-    )
     playlist_tracks: Mapped[list["PlaylistTrack"]] = relationship(
         "PlaylistTrack", back_populates="playlist", cascade="all, delete-orphan", passive_deletes=True
     )

@@ -172,16 +172,20 @@ def test_an_upset(client, auth, playlist_id, session_factory, result, gap, is_up
     assert (told.has_upset, told.much_better) == (is_upset, int("+" in result))
 
 
-def test_friends_and_shared_rankings_count_for_both(client, auth, playlist_id, session_factory):
-    max_ = sign_up(client, "max")
-    befriend(client, auth, max_)
-    assert "heart" in owned(client, max_)
-    user_id = client.get(f"{API}/users/me", headers=max_).json()["user_id"]
-    res = client.post(f"{API}/playlists/{playlist_id}/members", json={"user_id": user_id}, headers=auth)
-    assert res.status_code == 200, res.text
+def test_what_friends_rank_too_counts(client, auth, playlist_id, session_factory):
+    people = {name: sign_up(client, name) for name in ("max", "zoe", "tom")}
     play_all(session_factory, playlist_id, 5)
-    for who in (auth, max_):
-        assert "cherries" in owned(client, who)
+    for who in people.values():
+        theirs = import_playlist(client, who).json()["playlist"]["playlist_id"]
+        play_all(session_factory, theirs, 5)
+    assert not {"cherries", "disco"} & owned(client, auth), "strangers"
+    befriend(client, auth, people["max"])
+    for who in (auth, people["max"]):
+        found = owned(client, who)
+        assert "heart" in found and "cherries" in found and "disco" not in found
+    for name in ("zoe", "tom"):
+        befriend(client, auth, people[name])
+    assert "disco" in owned(client, auth)
 
 
 def test_a_skin_is_new_until_the_collection_is_opened(client, auth, playlist_id, session_factory):

@@ -14,7 +14,6 @@ from app.models.invite_answer import InviteAnswer
 from app.models.invite_ask import InviteAsk
 from app.models.playlist import Playlist
 from app.models.playlist_cover import PlaylistCover
-from app.models.playlist_member import PlaylistMember
 from app.models.playlist_track import PlaylistTrack
 from app.models.playlist_voice import PlaylistVoice
 from app.models.rate_limit import RateLimit
@@ -43,7 +42,6 @@ __all__ = [
     "PastDay",
     "Playlist",
     "PlaylistCover",
-    "PlaylistMember",
     "PlaylistTrack",
     "PlaylistVoice",
     "RateLimit",
