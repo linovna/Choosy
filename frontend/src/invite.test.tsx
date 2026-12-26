@@ -208,7 +208,7 @@ describe("everyone who answered", () => {
     // On a phone, the account button says it, and its menu says what: a dot without a number, for only one.
     expect(await screen.findByLabelText("1 waiting for you")).toBeEmptyDOMElement();
     await userEvent.click(screen.getAllByRole("button", { name: /Your account/ }).at(-1)!);
-    expect(await screen.findByRole("menuitem", { name: /^lea asks you to rank/ })).toBeInTheDocument();
+    expect(within(await screen.findByRole("menuitem", { name: /^Friends/ })).getByLabelText("1 from your friends")).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
     await userEvent.click(await screen.findByRole("button", { name: "Not now, Discovery" }));
     await waitFor(() => expect(screen.queryByRole("link", { name: /asks you to rank/ })).not.toBeInTheDocument());

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ImageIcon, LinkIcon, MessageCircleHeartIcon, ShareIcon } from "lucide-react";
 import { useState } from "react";
+import { AskFriends } from "@/components/ask-friend";
 import { Cover } from "@/components/cover";
 import { Skeleton } from "@/components/feedback";
 import { QuietRow } from "@/components/quiet-row";
@@ -12,8 +13,7 @@ import { Dialog, ErrorText } from "@/components/ui/dialog";
 import { SwitchField } from "@/components/ui/switch";
 import type { Playlist } from "@choosy/shared/api";
 import { plural } from "@choosy/shared/format";
-import { groupPath, hasShareMenu, inviteUrl } from "@/lib/invites";
-import { authorOf } from "@choosy/shared/kinds";
+import { groupPath, hasShareMenu, inviteText, inviteUrl } from "@/lib/invites";
 import { dressOf } from "@choosy/shared/trophies/skins";
 import { inviteLinkQuery, tracksQuery, useMe } from "@choosy/shared/queries";
 import { useStoryLink } from "@/lib/ranking-stories";
@@ -94,7 +94,7 @@ interface ShareDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-/** One thing to do, send the link. */
+/** Send the link to anyone, or ask a friend. */
 export function ShareDialog({ playlist, title = "Share", open, onOpenChange }: ShareDialogProps) {
   const [view, setView] = useState<"link" | "story">("link");
   const [wasOpen, setWasOpen] = useState(open);
@@ -111,6 +111,7 @@ export function ShareDialog({ playlist, title = "Share", open, onOpenChange }: S
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={title}>
       <SendLink playlist={playlist} />
+      <AskFriends playlist={playlist} onLeave={() => onOpenChange(false)} />
       <div className="-mb-3 border-t pt-3">
         <AnswersRow playlist={playlist} />
         <QuietRow onClick={() => setView("story")} icon={<ImageIcon />} title="Make a story" detail="Your top as an image" />
@@ -123,8 +124,6 @@ export function ShareDialog({ playlist, title = "Share", open, onOpenChange }: S
 function SendLink({ playlist }: { playlist: Playlist }) {
   const [befriends, setBefriends] = useState(true);
   const { data: link, error } = useQuery(inviteLinkQuery(playlist.playlist_id, befriends));
-  const by = authorOf(playlist);
-  const text = `I ranked ${playlist.title}${playlist.kind === "album" && by ? ` by ${by}` : ""}. Would you agree?`;
   return (
     <>
       <div className="flex items-center gap-4">
@@ -143,7 +142,7 @@ function SendLink({ playlist }: { playlist: Playlist }) {
             size="lg"
             copied="Link copied"
             icon={hasShareMenu() ? <ShareIcon /> : <LinkIcon />}
-            message={link ? { text, url: inviteUrl(link.token) } : null}
+            message={link ? { text: inviteText(playlist), url: inviteUrl(link.token) } : null}
           >
             {hasShareMenu() ? "Send to a friend" : "Copy the link"}
           </SendButton>

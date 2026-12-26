@@ -1,5 +1,6 @@
-import type { FriendTaste, Person, RecordName } from "./api";
+import type { FriendTaste, InviteAsks, Person, Playlist, ProfilePlaylist, RecordName } from "./api";
 import { compareNames, formatMonth, plural } from "./format";
+import { further, PODIUM_FROM } from "./ranking";
 
 export interface Friend extends Person {
   /** Missing until it is known. */
@@ -76,4 +77,12 @@ export function inOrder(friends: Friend[], name: FriendOrderName, now?: number):
   const sorted = [...friends].sort((a, b) => first(b) - first(a) || first(a) * (since(b) - since(a)) || compare(a, b) || compareNames(a.username, b.username));
   const lines = tells ? sorted.map(({ taste }) => (taste ? tells(taste) : "")) : friendLines(sorted, now);
   return sorted.map((friend, i) => ({ friend, line: lines[i]! }));
+}
+
+/** What to ask a friend for: the album I ranked best among those they do not rank, or the one I already asked them for. `theirs`: what they show me. */
+export function albumToAsk(friend: Person, theirs: Pick<ProfilePlaylist, "kind" | "deezer_id">[], mine: Playlist[], sent: InviteAsks["sent"]): Playlist | undefined {
+  const ranked = new Set(theirs.filter((p) => p.kind === "album").map((p) => p.deezer_id));
+  const asked = new Set(sent.filter((a) => a.user_id === friend.user_id).map((a) => a.playlist_id));
+  const albums = mine.filter((p) => p.kind === "album" && p.role === "owner" && p.placement_progress >= PODIUM_FROM && !ranked.has(p.deezer_id)).sort(further);
+  return albums.find((p) => asked.has(p.playlist_id)) ?? albums[0];
 }

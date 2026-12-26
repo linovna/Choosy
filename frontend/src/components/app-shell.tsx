@@ -7,7 +7,7 @@ import { Logo } from "@/components/brand";
 import { CreateAccountDialog } from "@/components/create-account-dialog";
 import { ImportDialog } from "@/components/import-dialog";
 import { RankCover } from "@/components/rank-cover";
-import { AllWaiting, PendingRequests, WaitingAtHome, WaitingRows } from "@/components/waiting";
+import { AllWaiting, WaitingAtFriends, WaitingAtHome, WaitingRows } from "@/components/waiting";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import type { Playlist, User } from "@choosy/shared/api";
@@ -73,7 +73,7 @@ export function AppShell() {
           {me && !me.is_guest && (
             <NavLink to="/friends" className={navClass}>
               <UsersIcon className="size-5" aria-hidden /> Friends
-              <PendingRequests className="ml-auto" />
+              <WaitingAtFriends className="ml-auto" />
             </NavLink>
           )}
           <NavLink to="/collection" className={navClass}>
@@ -229,7 +229,7 @@ function UserMenu({ user, onSignUp, compact, side }: { user: User; onSignUp: () 
         {compact && !user.is_guest && (
           <MenuItem onClick={() => void navigate("/friends")}>
             <UsersIcon /> Friends
-            <PendingRequests className="ml-auto" />
+            <WaitingAtFriends className="ml-auto" />
           </MenuItem>
         )}
         {compact && (

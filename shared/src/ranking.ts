@@ -83,3 +83,6 @@ export function tiesOf(rows: { tie_group: number | null }[]) {
   const tied = (i: number, j: number) => rows[i]?.tie_group != null && rows[i].tie_group === rows[j]?.tie_group;
   return rows.map((_, i) => ({ tiedAbove: tied(i, i - 1), tiedBelow: tied(i, i + 1) }));
 }
+
+/** The most advanced first: it says the most of me, and theirs has something to be compared with. */
+export const further = (a: Playlist, b: Playlist) => b.nb_rounds - a.nb_rounds || b.placement_progress - a.placement_progress || b.nb_comparisons - a.nb_comparisons;

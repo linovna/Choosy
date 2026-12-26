@@ -3,13 +3,15 @@ import { CheckIcon, UserPlusIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { toast } from "sonner";
+import { Challenge } from "@/components/challenge";
 import { ErrorState } from "@/components/feedback";
+import { NewAsk } from "@/components/new-answers";
 import { NoOne, PEOPLE_AND_PREVIEW, PeopleLoading, PersonCard, PersonCards, PersonPreview } from "@/components/people";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 import { api, type Person, type SimilarPerson, type Suggestion } from "@choosy/shared/api";
 import { percent, plural } from "@choosy/shared/format";
-import { friendsQuery, peopleSearchQuery, relationIn, similarPeopleQuery, suggestionsQuery, useFriendsMutation } from "@choosy/shared/queries";
+import { friendsQuery, peopleSearchQuery, relationIn, similarPeopleQuery, suggestionsQuery, useAsks, useFriendsMutation } from "@choosy/shared/queries";
 import { useWideScreen } from "@/lib/wide-screen";
 
 const TYPING_PAUSE = 250;
@@ -80,7 +82,12 @@ function FoundPeople({ q, chosen, choose }: { q: string; chosen: string | null; 
   if (!data) return <PeopleLoading />;
   // The closest name, until another is chosen.
   const shown = data.find((p) => p.code === chosen) ?? data[0];
-  if (!shown) return <p className="text-muted-foreground">Nobody has a name close to “{q}”.</p>;
+  if (!shown) return (
+      <div className="flex flex-col items-start gap-5">
+        <p className="text-muted-foreground">Nobody has a name close to “{q}”.</p>
+        <Challenge variant="secondary" />
+      </div>
+    );
   return (
     <div className={PEOPLE_AND_PREVIEW}>
       <PersonCards label="People found">
@@ -109,12 +116,30 @@ function PeopleToMeet() {
   const { data: mutual = [], isPending: suggesting } = useQuery(suggestionsQuery);
   const { data: similar = [], isPending: comparing } = useQuery(similarPeopleQuery);
   const { askButton, acceptButton, declineButton } = useFriendButtons();
+  const asks = useAsks();
   if (error && !data) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (!data || suggesting || comparing) return <PeopleLoading />;
-  if (data.received.length + data.sent.length + mutual.length + similar.length === 0)
-    return <NoOne title="Nobody to suggest yet">Rank a few albums to meet people with the same taste, or find someone by name.</NoOne>;
+  if ((asks?.received.length ?? 0) + data.received.length + data.sent.length + mutual.length + similar.length === 0)
+    return (
+      <NoOne title="Nobody to suggest yet">
+        <p>Rank a few albums to meet people with the same taste, or find someone by name.</p>
+        <Challenge size="lg" className="mt-6" />
+      </NoOne>
+    );
   return (
     <div className="flex flex-col gap-8">
+      {asks && asks.received.length > 0 && (
+        <section aria-label="They ask you to rank">
+          <h2 className="mb-4 text-2xl">They ask you to rank</h2>
+          <ul className="grid gap-3 lg:grid-cols-2">
+            {asks.received.map((ask) => (
+              <li key={ask.token} className="min-w-0">
+                <NewAsk latest={ask} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <Cards title="Requests" people={data.received} detail={() => "Wants to be friends"}>
         {(p) => (
           <>

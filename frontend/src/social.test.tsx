@@ -19,6 +19,8 @@ describe("friends", () => {
       "GET /users/me": () => lea,
       "GET /playlists": () => [],
       "GET /friends": () => lists,
+      "GET /invites": () => [],
+      "GET /invites/asks": () => ({ received: [], sent: [] }),
       "GET /friends/search": () => [max],
       "POST /friends": () => (lists = { ...lists, sent: [max] }),
       "POST /friends/2/accept": () => (lists = { ...lists, received: [], friends: [max] }),
@@ -64,9 +66,9 @@ describe("friends", () => {
 
   test("accepting a request clears the badge", async () => {
     setup({ received: [max] });
-    expect((await screen.findAllByLabelText("1 friend request")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByLabelText("1 from your friends")).length).toBeGreaterThan(0);
     await userEvent.click(await screen.findByRole("button", { name: "Accept max" }));
-    await waitFor(() => expect(screen.queryByLabelText("1 friend request")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByLabelText("1 from your friends")).not.toBeInTheDocument());
     await userEvent.click(screen.getByRole("link", { name: "Your friends" }));
     expect(within(await screen.findByRole("list", { name: "Your friends" })).getByText("max")).toBeInTheDocument();
   });
@@ -190,15 +192,16 @@ test("the most compatible friends come first, and they are sorted or found other
     "GET /playlists": () => [],
     "GET /friends": () => ({ friends, received: [], sent: [] }),
     "GET /friends/tastes": () =>
-      friends.map(({ user_id }, i) => ({ user_id, compatibility: i === 0 ? null : ([0, 0.4, 0.84][i] ?? 0.1), friends_since: `2026-12-0${i + 1}T12:00:00Z` })),
+      friends.map(({ user_id }, i) => ({ user_id, compatibility: i === 0 ? null : ([0, 0.4, 0.84][i] ?? 0.1), friends_since: `2020-12-0${i + 1}T12:00:00Z`, nb_in_common: i, records: { gold: 0, platinum: 0, diamond: 0 }, best_record: null, both_love: null, divides: null })),
   });
   const router = renderApp("/friends");
   const list = within(await screen.findByRole("list", { name: "Your friends" }));
   const names = () => list.getAllByRole("link").map((a) => a.textContent);
   expect(names()).toEqual(["cleo", "ben", "dan", "élise", "finn", "gus", "hal", "ana"]);
   expect(list.getByText("84%")).toBeInTheDocument();
-  expect(list.getByText("Not compared yet")).toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: /Most compatible/ }));
+  expect(list.getByText("Rank something in common")).toBeInTheDocument();
+  expect(list.getByText("2 rankings in common")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: /Closest taste/ }));
   await userEvent.click(await screen.findByRole("menuitem", { name: "Newest friends" }));
   expect(names()[0]).toBe("hal");
   expect(router.state.location.search).toBe("?sort=newest");

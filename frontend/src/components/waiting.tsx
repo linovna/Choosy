@@ -1,11 +1,10 @@
 import { useLocation, useNavigate } from "react-router";
-import type { Person } from "@choosy/shared/api";
 import { namesOf, plural } from "@choosy/shared/format";
-import { useAsks, useInviteNews, usePendingRequests, useWaiting } from "@choosy/shared/queries";
+import { useInviteNews, useWaiting } from "@choosy/shared/queries";
 import { Avatar } from "@/components/avatar";
 import { MenuItem } from "@/components/ui/menu";
 import { cn } from "@/lib/cn";
-import { groupPath, invitePath } from "@/lib/invites";
+import { groupPath } from "@/lib/invites";
 
 /** Someone waits for me: a red dot, with how many from two on. Nothing at zero. */
 function Waiting({ count, label, className }: { count: number; label: string; className?: string }) {
@@ -31,37 +30,32 @@ export function AllWaiting({ className }: { className?: string }) {
   return <Waiting count={answers + people} label={`${answers + people} waiting for you`} className={className} />;
 }
 
-/** On large screens, next to the way to Home, which shows who answered my links and what friends ask me. On Home itself, they are in sight. */
+/** On large screens, next to the way to Home, which shows who answered my links. On Home itself, they are in sight. */
 export function WaitingAtHome({ className }: { className?: string }) {
-  const answers = useInviteNews().reduce((sum, { people }) => sum + people.length, 0);
-  const asks = useAsks()?.received.length ?? 0;
+  const { answers } = useWaiting() ?? { answers: 0 };
   const { pathname } = useLocation();
-  if (pathname === "/") return null;
-  const label = [answers > 0 && plural(answers, "new answer"), asks > 0 && plural(asks, "album to rank for a friend", "albums to rank for friends")];
-  return <Waiting count={answers + asks} label={label.filter(Boolean).join(", ")} className={className} />;
+  return <Waiting count={pathname === "/" ? 0 : answers} label={plural(answers, "new answer")} className={className} />;
 }
 
-/** Next to the way to the friend requests. */
-export function PendingRequests({ className }: { className?: string }) {
-  const count = usePendingRequests();
-  return <Waiting count={count} label={plural(count, "friend request")} className={className} />;
+/** Next to the way to my friends: their requests, and the albums they ask me to rank. */
+export function WaitingAtFriends({ className }: { className?: string }) {
+  const { people } = useWaiting() ?? { people: 0 };
+  return <Waiting count={people} label={`${people} from your friends`} className={className} />;
 }
 
 /** More would push the rest of the menu away: the next ones come as these are seen. */
 const ROWS = 3;
 
-/** First in the account menu: what Home shows too, each leading straight to it. */
+/** First in the account menu: who answered my links, each leading straight to how much we agree. */
 export function WaitingRows() {
   const navigate = useNavigate();
-  const answers = useInviteNews().map(({ token, people }) => ({ to: groupPath(token), people, says: "answered you" }));
-  const asks = (useAsks()?.received ?? []).map(({ token, sender }) => ({ to: invitePath(token), people: [sender] as Person[], says: "asks you to rank" }));
-  return [...answers, ...asks].slice(0, ROWS).map(({ to, people, says }) => (
-    <MenuItem key={to} onClick={() => void navigate(to)}>
-      <Avatar person={people[0]!} className="size-4 shrink-0" />
-      <span className="max-w-52 truncate">
-        {namesOf(people.map(({ username }) => username))} {says}
-      </span>
-      <Waiting count={people.length} label="New" className="ml-auto" />
-    </MenuItem>
-  ));
+  return useInviteNews()
+    .slice(0, ROWS)
+    .map(({ token, people }) => (
+      <MenuItem key={token} onClick={() => void navigate(groupPath(token))}>
+        <Avatar person={people[0]!} className="size-4 shrink-0" />
+        <span className="max-w-52 truncate">{namesOf(people.map(({ username }) => username))} answered you</span>
+        <Waiting count={people.length} label="New" className="ml-auto" />
+      </MenuItem>
+    ));
 }

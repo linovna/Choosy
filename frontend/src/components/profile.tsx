@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { CheckIcon, ChevronRightIcon, LockIcon, UserCheckIcon, UserPlusIcon, XIcon } from "lucide-react";
+import { CheckIcon, ChevronRightIcon, LinkIcon, LockIcon, ShareIcon, UserCheckIcon, UserPlusIcon, XIcon } from "lucide-react";
 import { memo, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import privateProfile from "@/assets/illustrations/private-profile.svg";
+import { AskThem } from "@/components/ask-friend";
 import { Avatar } from "@/components/avatar";
 import { CompatibilityCard, CompatibilityPanel, FewSongs } from "@/components/comparison";
 import { Count } from "@/components/count";
@@ -17,6 +18,7 @@ import { PersonRow } from "@/components/person-row";
 import { PlaylistCard } from "@/components/playlist-card";
 import { ProfileMenu } from "@/components/profile-menu";
 import { RecordShelf } from "@/components/ranking-badge";
+import { SendButton } from "@/components/send-button";
 import { SkinCase } from "@/components/skin-case";
 import { StoryDialog } from "@/components/story-dialog";
 import { Button } from "@/components/ui/button";
@@ -24,6 +26,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { HiddenSign } from "@/components/visibility";
 import { api, type HiddenProfile, type Person, type Profile, type ProfilePlaylist, type Track } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
+import { hasShareMenu } from "@/lib/invites";
 import { thumbnail } from "@choosy/shared/cover-size";
 import { compact, exact, formatMonth, percent } from "@choosy/shared/format";
 import { authorOf } from "@choosy/shared/kinds";
@@ -116,6 +119,16 @@ export function ProfileHeader({ profile }: { profile: Profile | HiddenProfile })
           {!profile.hidden && <NetworkLinks socials={profile.socials} name={user.username} className="col-span-2 sm:mt-4" />}
           <div className="col-span-2 flex empty:hidden max-sm:[&>[data-slot=button]]:flex-1 sm:mt-5">
             <FriendButton profile={profile} />
+            {relation === "self" && (
+              <SendButton
+                variant="secondary"
+                icon={hasShareMenu() ? <ShareIcon /> : <LinkIcon />}
+                copied="Link copied"
+                message={{ text: "My music on Choosy:", url: window.location.origin + profilePath(user) }}
+              >
+                Send my page
+              </SendButton>
+            )}
           </div>
         </div>
       </div>
@@ -341,6 +354,7 @@ export function ProfileSections({ profile }: { profile: Profile }) {
         <StoryDialog open={making} onOpenChange={setMaking} url={window.location.origin} stories={[favouritesStory({ tracks: profile.favourites })]} />
       )}
       <CompatibilityPanel profile={profile} />
+      {profile.relation === "friends" && <AskThem person={profile.user} />}
       {profile.relation === "self" && <FinalInvitation from={profilePath(profile.user)} explain />}
       {profile.favourites.length > 0 && (
         <Section
