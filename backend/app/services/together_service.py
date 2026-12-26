@@ -176,7 +176,8 @@ class TogetherService:
     def _same_version(db: Session, rankings: list[Playlist], *, mine: int | None) -> tuple[list[Playlist], list[Track]]:
         """
         Of a playlist, everyone has the songs of the day they took it. Those who have nearly all of mine, and the songs
-        that all of them have, in my order. Without a copy of mine, the first of the rankings stands for it.
+        that all of them have, in my order. Without a copy of mine, the version closest to the most rankings stands for
+        it, the latest first.
         """
         ids = {mine or rankings[0].playlist_id, *(p.playlist_id for p in rankings)}
         songs: dict[int, dict[int, int]] = {playlist_id: {} for playlist_id in ids}
@@ -187,12 +188,14 @@ class TogetherService:
         ):
             songs[playlist_id][track_id] = position
         # One that was never opened has no songs yet.
-        version = songs.get(mine) or songs[rankings[0].playlist_id]
-        kept = [
-            p
-            for p in rankings
-            if p.playlist_id == mine or len(version.keys() - songs[p.playlist_id].keys()) <= MOST_MISSING * len(version)
+        close = [
+            (version, [p for p in rankings if p.playlist_id == of or _is_near(version, songs[p.playlist_id])])
+            for of in ([mine] if mine and songs[mine] else [p.playlist_id for p in rankings])
+            if (version := songs[of])
         ]
+        if not close:
+            return [], []
+        version, kept = max(close, key=lambda found: len(found[1]))
         common = set(version).intersection(*(songs[p.playlist_id] for p in kept))
         tracks = db.scalars(select(Track).where(Track.track_id.in_(common)))
         return kept, sorted(tracks, key=lambda t: (version[t.track_id], t.track_id))
@@ -249,3 +252,8 @@ def _tallies(duels: Iterable[Duel]) -> list[Tally]:
 def _of(counts: Counter[Duel]) -> list[Tally]:
     # In the same order whatever that of the duels: the last figures of a calculation depend on it.
     return [Tally(*duel, count) for duel, count in sorted(counts.items())]
+
+
+def _is_near(version: dict[int, int], songs: dict[int, int]) -> bool:
+    """Whether a copy of a playlist has nearly all the songs of a version of it."""
+    return len(version.keys() - songs.keys()) <= MOST_MISSING * len(version)

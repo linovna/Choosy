@@ -48,7 +48,7 @@ export function GroupTogether({ code, name, subject, title, path, corner }: Omit
   const rival = useRival(subject, keyOfGroup(code));
   if (error && !data) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (!data) return <Skeleton className="h-72" />;
-  if (data.tracks.length === 0) return <p className="max-w-md py-6 text-muted-foreground">The ranking of the group appears once two members have played enough duels.</p>;
+  if (data.tracks.length === 0) return <p className="max-w-md py-6 text-muted-foreground">The ranking of the group appears once two members have ranked enough of the same songs.</p>;
   return (
     <Together subject={subject} title={title} path={path} together={data} corner={corner} group={{ code, name }}>
       <TrackList subject={subject} tracks={data.tracks} search="" hasPodium rival={rival} />

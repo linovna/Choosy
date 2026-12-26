@@ -10,7 +10,7 @@ const KEY = "choosy_deezer_told";
 const TOLD_AFTER = 900;
 
 /** Opens the music of the page in Deezer. The first time someone sees it, a bubble says what it does. */
-export function DeezerButton({ kind, deezer_id }: Pick<Playlist, "kind" | "deezer_id">) {
+export function DeezerButton({ kind, deezer_id, size = "lg" }: Pick<Playlist, "kind" | "deezer_id"> & { size?: "md" | "lg" }) {
   const [telling, setTelling] = useState(false);
   useEffect(() => {
     if (localStorage.getItem(KEY)) return;
@@ -39,7 +39,7 @@ export function DeezerButton({ kind, deezer_id }: Pick<Playlist, "kind" | "deeze
         rel="noreferrer"
         onClick={() => goesToDeezer(kind)}
         aria-label="Listen on Deezer"
-        className={buttonVariants({ variant: "secondary", size: "lg", className: "px-5" })}
+        className={buttonVariants({ variant: "secondary", size, className: "px-4 sm:px-5" })}
       >
         Deezer <ArrowUpRightIcon />
       </a>

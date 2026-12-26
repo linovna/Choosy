@@ -160,7 +160,7 @@ const LISTENED = [
 ] as const;
 
 /** Where people went on Deezer each day, one kind on top of the other. */
-export function DeezerColumns({ days }: { days: AdminDeezer["days"] }) {
+export function DeezerColumns({ all, days }: AdminDeezer) {
   const [pointed, setPointed] = useState<number | null>(null);
   const sum = (day: AdminDeezer["days"][number]) => LISTENED.reduce((total, { kind }) => total + day[kind], 0);
   const ticks = scaleOf(Math.max(...days.map(sum)));
@@ -169,7 +169,11 @@ export function DeezerColumns({ days }: { days: AdminDeezer["days"] }) {
   // Over a day, its figures; otherwise those of the period.
   const figureOf = (kind: (typeof LISTENED)[number]["kind"]) => (read ? read[kind] : days.reduce((total, day) => total + day[kind], 0));
   return (
-    <Panel title="Opened on Deezer, day by day" aside={read ? formatShortDay(read.day) : "The whole period"}>
+    <Panel title="Opened on Deezer" aside={read ? formatShortDay(read.day) : "The whole period"}>
+      <p className="mb-4 text-sm text-muted-foreground">
+        <span className="mr-3 font-display text-4xl font-extrabold text-foreground tabular-nums">{exact(read ? sum(read) : (all.now ?? 0))}</span>
+        {!read && <Change now={all.now} before={all.before} isShare={false} />}
+      </p>
       <ul className="mb-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
         {LISTENED.map(({ kind, name, fill }) => (
           <li key={kind} className="flex items-center gap-2 text-muted-foreground">

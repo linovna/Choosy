@@ -240,18 +240,7 @@ export function AdminMusic() {
 /** What Choosy brings to Deezer. */
 function ToDeezer() {
   const [days] = usePeriod();
-  return (
-    <Answer query={adminDeezerQuery(days)}>
-      {(data) => (
-        <div className="grid gap-3 sm:gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
-          <dl className="grid">
-            <Tile label="Opened on Deezer" {...tileOf(data.all)} />
-          </dl>
-          <DeezerColumns days={data.days} />
-        </div>
-      )}
-    </Answer>
-  );
+  return <Answer query={adminDeezerQuery(days)}>{(data) => <DeezerColumns {...data} />}</Answer>;
 }
 
 const countries = new Intl.DisplayNames("en", { type: "region", fallback: "code" });

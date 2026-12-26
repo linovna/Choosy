@@ -78,6 +78,17 @@ def test_a_playlist_together(client, three):
     assert [t["track"]["track_id"] for t in found["tracks"]] == [1, 2, 3, 4, 5, 6]
 
 
+def test_a_playlist_that_changed_follows_the_most_members(client, three, deezer):
+    lea, max_, zoe = three
+    code = create(client, lea)
+    for who, songs in ((lea, [1, 2, 3, 4]), (max_, [4, 3, 2, 1]), (zoe, [5, 6, 7, 8])):
+        deezer.tracks = [deezer_track(i) for i in songs]
+        rank(client, who, songs, ref=LINK)
+        join(client, who, code)
+    found = ask(client, zoe, "GET", f"/{code}/ranking", params={**MUSIC, "kind": "playlist"})
+    assert names(found["people"]) == ["lea", "max"], "the latest copy, that of Zoe, has none of their songs"
+
+
 def test_a_closed_profile_counts_and_is_named_to_members_only(client, three):
     lea, max_, zoe = three
     rank(client, lea, [1, 2, 3, 4, 5, 6])
