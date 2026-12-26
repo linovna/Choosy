@@ -245,7 +245,7 @@ export function RankingPage({ title, kind, picture, header, versions, startsOn =
               {search === null ? (
                 <View style={styles.heading}>
                   <View style={styles.told}>
-                    <Words kind="heading" numberOfLines={1}>{version?.title ?? " "}</Words>
+                    <Words kind="heading" numberOfLines={version?.key === "us" ? 2 : 1}>{version?.title ?? " "}</Words>
                     {nextError && nextError !== error ? (
                       <Words kind="small" quiet>{nextError.message}</Words>
                     ) : canCompare && !told ? (
