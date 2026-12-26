@@ -230,7 +230,7 @@ function Chart({ history: { duels, dates, ratings }, rows, drawn, setDrawn, full
             {moment !== null && (
               <Readout
                 x={duels[moment]! / total}
-                title={`${exact(duels[moment]!)} ${duels[moment] === 1 ? "duel" : "duels"}, ${formatDay(dates[moment]!)}`}
+                title={`${exact(duels[moment]!)} ${duels[moment] === 1 ? "duel" : "duels"}${dates ? `, ${formatDay(dates[moment]!)}` : ""}`}
                 curves={curves}
                 moment={moment}
                 pointedId={pointedId}

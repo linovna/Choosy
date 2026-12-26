@@ -528,7 +528,8 @@ export interface SongFound {
 export interface RatingHistory {
   /** Duels played at each moment. */
   duels: number[];
-  dates: string[];
+  /** Not told of the duels of friends: they never agreed to show when they play. */
+  dates?: string[];
   /** By track id, the rating at each moment, from before any duel to now. */
   ratings: Record<string, number[]>;
 }
@@ -958,7 +959,7 @@ export const api = {
     request<FriendRanking[]>("GET", `/friends/rankings?kind=${kind}&deezer_id=${deezerId}`),
   together: (kind: Playlist["kind"], deezerId: number) => request<TogetherRanking>("GET", `/friends/together?kind=${kind}&deezer_id=${deezerId}`),
   togetherHistory: (kind: Playlist["kind"], deezerId: number) =>
-    request<Pick<RatingHistory, "duels" | "ratings">>("GET", `/friends/together/history?kind=${kind}&deezer_id=${deezerId}`),
+    request<RatingHistory>("GET", `/friends/together/history?kind=${kind}&deezer_id=${deezerId}`),
   /** The whole collection; those just earned are given by this request. Some are earned at night: it tells what time it is here. */
   skins: () => request<Skin[]>("GET", `/skins?zone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`),
   markSkinsSeen: (kind: "records" | "eyes") => request<null>("POST", `/skins/seen?kind=${kind}`),

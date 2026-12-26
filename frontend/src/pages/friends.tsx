@@ -5,7 +5,7 @@ import { Link, Navigate, Outlet, useLocation, useSearchParams } from "react-rout
 import { ErrorState } from "@/components/feedback";
 import { PageHead } from "@/components/page-head";
 import { NoOne, PEOPLE_AND_PREVIEW, PeopleLoading, PersonCard, PersonCards, PersonPreview } from "@/components/people";
-import { PendingRequests } from "@/components/pending-requests";
+import { PendingRequests } from "@/components/waiting";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { SearchField } from "@/components/ui/search-field";
@@ -33,7 +33,7 @@ export function FriendsPage() {
         <Tab to="/friends" active={pathname === "/friends"}>Your friends</Tab>
         <Tab to={ADD} active={pathname === ADD}>
           Add friends
-          <PendingRequests className="mb-2 ml-1.5 inline-block" />
+          <PendingRequests className="ml-2 inline-grid align-middle" />
         </Tab>
         <Tab to={MAP} active={pathname === MAP}>Taste map</Tab>
       </Tabs>

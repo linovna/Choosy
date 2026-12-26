@@ -7,8 +7,7 @@ import { Logo } from "@/components/brand";
 import { CreateAccountDialog } from "@/components/create-account-dialog";
 import { ImportDialog } from "@/components/import-dialog";
 import { RankCover } from "@/components/rank-cover";
-import { NewAnswersDot } from "@/components/new-answers";
-import { PendingRequests } from "@/components/pending-requests";
+import { PendingRequests, WaitingAtHome } from "@/components/waiting";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import type { Playlist, User } from "@choosy/shared/api";
@@ -66,7 +65,7 @@ export function AppShell() {
         <nav className="flex min-h-0 flex-1 flex-col gap-1" aria-label="Main">
           <NavLink to="/" end className={navClass}>
             <HouseIcon className="size-5" aria-hidden /> Home
-            <NewAnswersDot className="ml-auto" />
+            <WaitingAtHome className="ml-auto" />
           </NavLink>
           <NavLink to="/albums" className={navClass}>
             <SearchIcon className="size-5" aria-hidden /> Search
@@ -96,7 +95,7 @@ export function AppShell() {
       <header ref={useScrollAway(playlists?.length !== 0 && pathname !== "/import")} className="sticky top-0 z-30 flex items-center justify-between bg-page/95 px-4 py-3 lg:hidden">
         <Link to="/" className="relative">
           <Logo life={lively ? "lively" : "calm"} follow />
-          <NewAnswersDot className="absolute top-0 -right-3" />
+          <WaitingAtHome className="absolute -top-1.5 -right-5" />
         </Link>
         <div className="flex items-center gap-2">
           <Link to="/music" aria-label="Your music" className={buttonVariants({ variant: "ghost", size: "icon" })}>
@@ -209,7 +208,7 @@ function UserMenu({ user, onSignUp, compact, side }: { user: User; onSignUp: () 
         <span className="relative">
           <Avatar person={user} />
           {/* The menu is the only way to the requests on small screens. */}
-          {compact && <PendingRequests className="absolute -top-0.5 -right-0.5 size-3 ring-2 ring-page" />}
+          {compact && <PendingRequests className="absolute -top-1 -right-1.5 ring-2 ring-page" />}
         </span>
         {!compact && (
           <>
@@ -231,6 +230,7 @@ function UserMenu({ user, onSignUp, compact, side }: { user: User; onSignUp: () 
         {compact && !user.is_guest && (
           <MenuItem onClick={() => void navigate("/friends")}>
             <UsersIcon /> Friends
+            <PendingRequests className="ml-auto" />
           </MenuItem>
         )}
         {compact && (

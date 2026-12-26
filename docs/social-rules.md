@@ -210,7 +210,7 @@ An album or a playlist that friends rank too has a ranking of ours, "Friends", w
 - It differs with who looks: it is about my friends, not about a group. So it always says whose duels count, with their faces and their names.
 - A playlist is the same one when it comes from the same playlist of Deezer. Each of us took it on a day of their own: only the songs that all of us have are
   ranked, and a friend who lacks more than a quarter of those of mine (`MOST_MISSING`) is left out, or theirs would take too many away.
-- Its chart goes from the first of these duels to now, in the app. It tells neither when they were played, nor by whom: friends never agreed to show when they play.
+- Its chart goes from the first of these duels to now. It tells neither when they were played, nor by whom: friends never agreed to show when they play.
 - A friend who answered [my link](#inviting-by-link) only counts once I have seen how much we agree, or the ranking would tell part of it before.
 - My ranking may be hidden: only I see that it counts, and my friends make theirs without it. One that a friend hides, or on a `private` profile, never counts for me.
 - Nothing remains in it of someone who is no longer a friend, deletes their ranking or their account.

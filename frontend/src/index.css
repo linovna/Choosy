@@ -56,6 +56,8 @@
   --color-line-6: #338ced;
 
   --color-destructive: #ff8f8f;
+  /* Someone waits for me: a number on it, and nothing else. */
+  --color-waits: #e5252a;
   --color-success: #6fd7a7;
   --color-gold: #f2b93b;
   --color-platinum: #a7b1bf;

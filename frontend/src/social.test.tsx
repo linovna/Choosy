@@ -823,6 +823,7 @@ describe("friends who rank the same music", () => {
       "GET /playlists/1/tracks": () => rows(3, 2, 1),
       "GET /friends/rankings": () => [ranking(2, "max"), ranking(3, "zoe")],
       "GET /friends/together": () => ({ people: [lea, max, zoe], tracks: rows(1, 2, 3) }),
+      "GET /friends/together/history": () => ({ duels: [0, 3, 6], ratings: { 1: [800, 850, 900], 2: [800, 820, 830], 3: [800, 790, 700] } }),
     });
     renderApp("/playlists/1");
     await userEvent.click(await within(await screen.findByRole("navigation", { name: "Views" })).findByRole("link", { name: "Friends" }));
@@ -837,6 +838,12 @@ describe("friends who rank the same music", () => {
     await userEvent.click(await screen.findByRole("menuitemradio", { name: /Nobody/ }));
     await waitFor(() => expect(screen.getByText("Song 1").closest("li")).not.toHaveTextContent("place"));
     expect(calls.filter((c) => c.key === "GET /friends/together")).toHaveLength(1);
+    // The same ways to look at it as mine, without the day of a duel: friends never agreed to show when they play.
+    const ways = within(screen.getByRole("navigation", { name: "Views of our ranking" }));
+    expect(ways.queryAllByRole("link", { name: "Track by track" })).toHaveLength(kind === "album" ? 1 : 0);
+    await userEvent.click(ways.getByRole("link", { name: "History" }));
+    expect(await screen.findByRole("region", { name: "History" })).toBeInTheDocument();
+    expect(screen.getByText("max, zoe and you")).toBeInTheDocument();
   });
 
   test("too few rankings that are far enough make none together, and it is not asked for", async () => {

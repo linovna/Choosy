@@ -10,7 +10,7 @@ import { Moved, type Rival, useMine, useRival } from "@/components/compare";
 import { Count } from "@/components/count";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { FriendFaces } from "@/components/friend-faces";
-import { useTogether, WhoCounts } from "@/components/friends-together";
+import { FriendsTogether, useTogether } from "@/components/friends-together";
 import { HowLink, HowWord, MATHS_PATH } from "@/components/how-link";
 import { Halo } from "@/components/halo";
 import { Cover } from "@/components/cover";
@@ -72,7 +72,7 @@ function Views({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[]
   const client = useQueryClient();
   const [search, setSearch] = useState("");
   const [corner, setCorner] = useState<HTMLElement | null>(null);
-  const view = useLocation().pathname.split("/")[3];
+  const [, , , view, way] = useLocation().pathname.split("/");
   const hasPodium = playlist.placement_progress >= PODIUM_FROM && tracks !== undefined && tracks.length >= 3;
   const hasChart = hasPodium && kind === "album";
   // The duels are shown to those who play them only.
@@ -101,7 +101,7 @@ function Views({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[]
             )}
           </Tabs>
         )}
-        {(shown === "ranking" || shown === "friends") && (
+        {(shown === "ranking" || (shown === "friends" && !way)) && (
           <SearchField
             label={`Search in this ${kind}`}
             placeholder={`Search in this ${kind}`}
@@ -121,10 +121,9 @@ function Views({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[]
       ) : shown === "everyone" ? (
         <EveryoneView albumId={deezerId} />
       ) : shown === "friends" && together ? (
-        <>
-          <WhoCounts playlist={playlist} together={together} />
+        <FriendsTogether playlist={playlist} together={together} corner={corner}>
           <TrackList playlist={playlist} tracks={together.tracks} search={search} hasPodium canRemove={false} rival={rival} />
-        </>
+        </FriendsTogether>
       ) : (
         <>
           <Standout kind={kind} tracks={tracks} />

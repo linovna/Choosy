@@ -3,10 +3,9 @@ import { Link } from "react-router";
 import { Avatar } from "@/components/avatar";
 import { Cover } from "@/components/cover";
 import { api, type AskReceived, type InviteNews } from "@choosy/shared/api";
-import { cn } from "@/lib/cn";
 import { namesOf } from "@choosy/shared/format";
 import { groupPath, invitePath } from "@/lib/invites";
-import { useAsks, useAsksMutation, useInviteNews } from "@choosy/shared/queries";
+import { useAsksMutation } from "@choosy/shared/queries";
 
 /** Friends ranked what I sent them: leads to how much we agree, until I look. The score is for that page to tell. */
 export function NewAnswers({ latest: { people, token, title, picture_med } }: { latest: InviteNews }) {
@@ -54,12 +53,4 @@ export function NewAsk({ latest: { sender, token, title, artist, picture_med } }
       </button>
     </div>
   );
-}
-
-/** Next to the way to Home, where these are. */
-export function NewAnswersDot({ className }: { className?: string }) {
-  const news = useInviteNews();
-  const asks = useAsks();
-  if (news.length === 0 && !asks?.received.length) return null;
-  return <span role="img" aria-label={news.length > 0 ? "New answers" : "A friend asks you something"} className={cn("size-2 shrink-0 rounded-full bg-primary", className)} />;
 }

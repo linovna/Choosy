@@ -3,6 +3,9 @@
 What each page shows and does. The look is in [`design-system.md`](design-system.md); who may do or see what is in
 [`social-rules.md`](social-rules.md). A button someone may not use is not shown.
 
+What the [app](mobile-design.md) has, the site has too, in its own way, except what only a phone can do. What is still missing is in the
+[to-do](todo.md#ce-que-lapp-a-et-pas-encore-le-site).
+
 | Page | Path |
 |---|---|
 | Landing | `/`, signed out |
@@ -26,7 +29,7 @@ What each page shows and does. The look is in [`design-system.md`](design-system
 Signed out, every other path leads to the landing page. On large screens, a side bar gives access to the
 search, [all one's music](#your-music), the albums, the playlists, the friends, the collection, the import and the account; on small ones, a top bar, which leaves as the page goes down and comes back as soon
 as it goes up. The account menu has the profile, the settings and signing out, and what the top bar has no room for: friends and
-collection. A dot shows next to Friends while a friend request waits for an answer, or on the account button of small screens.
+collection. A red number shows next to Friends while friend requests wait for an answer, or on the account button of small screens, then on Friends in its menu.
 
 In the side bar, the pages are written in white, larger than the music under them. One's music is recognised by its covers, which are large; the title is small and white, with the artist, or the
 creator of a playlist, under it.
@@ -106,7 +109,7 @@ What to do now, in few covers: everything one has is in [Your music](#your-music
 invitation, one or two next to it, and three rows at most. The logo, top left, is lively here as on the landing page, unless bigger eyes are there (below).
 
 - **At the top, one piece of news**, only when there is one. First, a friend who [ranked what one sent them](#invitation), until one
-  looks: it names them and the music, not the score, which is for the page it leads to. A dot next to "Home", or next to the logo on a phone, says it from
+  looks: it names them and the music, not the score, which is for the page it leads to. A red number next to "Home", or next to the logo on a phone, says it from
   the other pages. Then a friend who [asks to rank an album](social-rules.md#asking-a-friend): it opens the page of their link, or is put away. Asking is
   done from the app only. Otherwise the skins just earned, until the [collection](#collection) is opened; the end of a dose names them too.
 - **Large, the first thing to do**, with the only purple button of the page: the [mix](#mix). A [final](#final) never played, or left halfway,
@@ -256,7 +259,8 @@ The rating of each track along the duels: the ratings the ranking showed at the 
 - On the ranking of someone else, "Share" sends one's own, and says so; without one, there is only "Rank it too".
 - "Hidden" follows the figures when the owner keeps it off their profile.
 - "Friends", between "History" and "Everyone", is the [ranking friends make together](social-rules.md#the-ranking-friends-make-together) of an album or a playlist. The tab is there by
-  itself once there is one. Above the list, the faces and the names of those whose duels count, "Emma, Chloe, 2 others and you", and how many duels it rests on.
+  itself once there is one. Above the list, the faces and the names of those whose duels count, "Emma, Chloe, 2 others and you", and how many duels it rests on. It has the same views as mine, on
+  the same row: the list, "Track by track" for an album, and "History", which says neither the day of a duel nor who played it.
 - Two rankings are compared without asking for it: that of someone else, and that of "Friends", are next to mine. The list stays that of the page, and a
   column says how many places each track is above or below where I have it, as in the charts (under the rank on
   a phone). "Compared with you" says so, and a touch on it stops it. The choice is in the address. A track without any duel in one of the two
@@ -439,7 +443,7 @@ and a press anywhere opens their profile. On a smaller one, it leads to the prof
 - "Your friends": each card has the compatibility, and the most compatible come first. They can also be sorted by the newest friendship or by name, and found by name once
   there are several. The first one is shown until another is chosen. No button on the cards: removing a friend is rare, and
   is done on their [profile](#profile). Without anyone yet, the eyes, what friends are for, and a button to the other tab.
-- "Add friends", with a dot while a request waits for an answer:
+- "Add friends", with the number of requests that wait for an answer:
   - A search of people by name. While typing, those with a close name take the place of what follows, and the closest one is
     shown. Only the button "Add" asks for friendship.
   - The requests, to accept or decline; "Suggestions", all together, where each card says why: the number of friends in common first, then the compatibility,

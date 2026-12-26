@@ -16,6 +16,25 @@ quand ce cap sera cadré.
 
 Sur iPhone d'abord, puis sur Android : le [plan](mobile-plan.md), étape par étape.
 
+### Ce que l'app a, et pas encore le site
+
+Du plus utile au moins utile :
+
+- demander à un ami de classer un album ou une playlist, et voir toutes les demandes reçues, pas seulement la dernière ;
+- comparer deux classements au choix : un ami, « Friends », tout le monde ;
+- la fiche d'une chanson : la place que chacun lui donne, et l'écouter sur Deezer ;
+- chercher une chanson dans toute sa musique, avec sa place ;
+- la liste des amis : trier par goûts les plus différents, musique en commun ou plus beaux records, et une phrase sur chacun ;
+- le classement « Friends » d'un album que l'on ne classe pas ;
+- défier depuis la page des amis quelqu'un qui n'est pas sur Choosy ;
+- une seule recherche pour les albums, les personnes et sa musique, avec les dernières recherches ;
+- voir la liste entière se réordonner en remontant le temps ;
+- « Your clearest favourite » sur l'accueil, son favori à côté de celui de tous sur l'album de la semaine ;
+- mon classement en pointillés sur la courbe « Track by track » d'un ami, et cette courbe pour tout le monde ;
+- filtrer sa musique par record, recommencer un classement de zéro, cacher les notes, envoyer sa page, « First place at stake »
+  pendant un duel, les skins d'un ami que l'on n'a pas en premier ;
+- se connecter avec Apple, une fois la clé créée chez Apple.
+
 ## Dimension sociale
 
 Ce qui existe est dans [`social-rules.md`](social-rules.md). La suite, à cadrer :
