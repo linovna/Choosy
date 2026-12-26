@@ -16,7 +16,7 @@ What the [app](mobile-design.md) has, the site has too, in its own way, except w
 | Mix | `/mix` |
 | Final | `/final` |
 | Search | `/albums` |
-| Album, by everyone | `/albums/:id`, its id on Deezer |
+| Album | `/albums/:id`, its id on Deezer; `/albums/:id/friends` |
 | Friends | `/friends`, `/friends/add`, `/friends/map` |
 | Profile | `/u/:profile`, `/u/:profile/playlists`, `/u/:profile/albums` |
 | Collection | `/collection`, `/collection/records` |
@@ -30,7 +30,7 @@ Signed out, every other path leads to the landing page. On large screens, a side
 search, [all one's music](#your-music), the albums, the playlists, the friends, the collection, the import and the account; on small ones, a top bar, which leaves as the page goes down and comes back as soon
 as it goes up. The account menu has the profile, the settings and signing out, and what the top bar has no room for: friends and
 collection. A red dot, with a number from two on, says that someone waits for me: next to Home and to Friends on
-large screens; on small ones, in one place, the account button, whose menu then begins with who answered me or asks me something, and has a dot on Friends for the requests.
+large screens; on small ones, in one place, the account button, whose menu then begins with who answered me, and has a dot on Friends for the requests and for what friends ask me to rank.
 
 In the side bar, the pages are written in white, larger than the music under them. One's music is recognised by its covers, which are large; the title is small and white, with the artist, or the
 creator of a playlist, under it.
@@ -111,14 +111,14 @@ invitation, one or two next to it, and three rows at most. The logo, top left, i
 
 - **At the top, one piece of news**, only when there is one. First, a friend who [ranked what one sent them](#invitation), until one
   looks: it names them and the music, not the score, which is for the page it leads to. A [red dot](#ui-specifications) says it from
-  the other pages. Then a friend who [asks to rank an album](social-rules.md#asking-a-friend): it opens the page of their link, or is put away. Asking is
-  done from the app only. Otherwise the skins just earned, until the [collection](#collection) is opened; the end of a dose names them too.
+  the other pages. Then a friend who [asks to rank an album](social-rules.md#asking-a-friend): it opens the page of their link, or is put away.
+  Otherwise the skins just earned, until the [collection](#collection) is opened; the end of a dose names them too.
 - **Large, the first thing to do**, with the only purple button of the page: the [mix](#mix). A [final](#final) never played, or left halfway,
   takes its place, and the mix goes next to it. With a single thing to rank, there is nothing to mix: it is that one.
 - **Next to it**, on a phone below:
   - the new challengers of a final already played;
   - always, the album of the week: the same for everyone, from Monday to Sunday. It names the friends who ranked it lately. One button ranks it; once it is half
-    ranked, it leads to what everyone thinks.
+    ranked, it says my favourite and that of everyone, and leads to what everyone thinks.
 - **The rows**, each only when it has something to show:
   - "Keep ranking": what is under way, each with the duels left before its next [record](ranking-rules.md#records). Those ten duels away or fewer come
     first and say so, then those without a record, then those close to the next one and played lately; one whose dose was just done waits. When all had
@@ -128,6 +128,7 @@ invitation, one or two next to it, and three rows at most. The logo, top left, i
   - "Something new": up to four things imported and never played, then albums one does not have, each with the reason, one per artist. What the
     page already shows is left out. "Import" is here.
   - "More from" an artist one ranks a lot, another each day among the first three. Only when friends did nothing lately, and from four albums on, so that the row is never almost empty.
+- **Last, "Your clearest favourite"**: the song that is the furthest ahead of the others of its ranking. Each of them is a point on a line, and it is alone at its end.
 
 What should please ([what it may reveal](social-rules.md#suggested-albums)):
 
@@ -162,7 +163,8 @@ Everything one ranks, with its figures: as much as possible on one screen.
 - The menu edits (title, cover: an image to send, or the one of
   Deezer), hides from the profile or deletes. A small sign says what is hidden.
 - Covers instead of lines, for who prefers them: the choice is remembered on this device.
-- Filters: the search, and a menu for those not started, in progress or ranked (with a record). Each
+- The search also finds the songs, with the place of each one in its ranking.
+- Filters: the search, and a menu for those not started, in progress, ranked (with a record), or with a given record. Each
   choice and each tab counts what it would show. On a phone, one button opens this menu and the order together.
 - Sorted by the last duel at first. Progress goes on past the first record: gold comes after a ranking without one, and before
   platinum. The header of the list sorts it, or a menu where there is none. Choosing the same order again reverses it.
@@ -216,7 +218,8 @@ From top to bottom: what it is and what the others think of it, the actions, the
 - The rows of an album are those of a playlist, with the cover on each, without the column of the album.
 - A bracket joins the tracks [tied for now](ranking-rules.md#tied-for-now), with one line under the list to say what it means.
 - A [favourite that stands out](ranking-rules.md#a-favourite-that-stands-out) is announced above the list, with its lead and how rare it is.
-- The margin of each rating, under it, for those who turned it on in the settings.
+- The margin of each rating, under it, for those who turned it on in the settings, where the ratings can also be hidden: only the order is left, here, on the charts and in the duels.
+- A touch on the name of a song opens what there is to say of it: the place that I, "Friends", each friend and everyone give it, how its duels went when the ranking is mine, and "Listen on Deezer".
 - A visitor only looks and listens. One button imports the same playlist for them to rank.
 - Removing a track always asks for confirmation.
 
@@ -229,6 +232,7 @@ A chart with one point per track, in the order of the album, higher when the rat
 - It always fits the width of the page. When there is no room for the titles, the numbers of the tracks replace them.
 - Pointing at a track shows its title and rating; a click or a tap also plays it. The highest and the lowest always show
   their rating. A track still being placed is hollow; one without any duel has no point, and the line stops there.
+- On the ranking of a friend and on that of everyone, mine is dotted behind, on its own scale: only its shape is compared. The points of everyone are marks out of ten.
 
 ### History
 
@@ -240,7 +244,7 @@ The rating of each track along the duels: the ratings the ranking showed at the 
   without a sound or takes it off. Six at most, so that the colours stay
   apart: the next one takes the place of the oldest.
 - Pointing at the chart gives the date and the ratings at that moment. With a mouse, the closest curve lights up with its title, and
-  a click keeps it in colour. A finger only reads.
+  a click keeps it in colour. A finger only reads. The list takes the order of that moment, each song sliding to its place, and comes back to that of today after.
 - The best rated track of the moment under the pointer, or the finger, is heard: going along the chart replays the successive favourites.
   It stops when the pointer leaves. Crossing the chart quickly starts nothing.
 - The chart goes from the first duel to now. Every track starts at the same rating, keeps it until its first duel, then goes its way. The ratings
@@ -252,11 +256,13 @@ The rating of each track along the duels: the ratings the ranking showed at the 
 
 - "Update from Deezer", in the menu, also in Your music, takes the latest tracks and keeps the ranking. It then lists the new tracks,
   those that are back with their rating, and those that left. The menu of a playlist says when it was last done.
+- "Start over", in the menu, forgets the ranking and its duels, once confirmed.
 - "Share", only the icon everyone knows, opens a window. First the link to [send to a friend](social-rules.md#inviting-by-link): the
   share menu of the phone, or a copied link on a computer, with a switch to offer one's friendship. Too early to compare, it says
   how many duels are missing. A guest is invited to create an account instead.
 - Once copied or sent, the button says it itself: its icon turns into a tick being drawn, and a wave leaves it. No message elsewhere.
-- Sending the link is the only thing this window asks. Quiet rows under it lead further: who answered, once someone did; "Make a [story](#stories)", for a guest too.
+- Under the link, [my friends to ask](social-rules.md#asking-a-friend), one button each, which takes it back when pressed again. Those who already rank it are last, and "See" opens their ranking.
+- Quiet rows under them lead further: who answered, once someone did; "Make a [story](#stories)", for a guest too.
 - On the ranking of someone else, "Share" sends one's own, and says so; without one, there is only "Rank it too".
 - "Hidden" follows the figures when the owner keeps it off their profile.
 - "Friends", between "History" and "Everyone", is the [ranking friends make together](social-rules.md#the-ranking-friends-make-together) of an album or a playlist. The tab is there by
@@ -264,7 +270,7 @@ The rating of each track along the duels: the ratings the ranking showed at the 
   the same row: the list, "Track by track" for an album, and "History", which says neither the day of a duel nor who played it.
 - Two rankings are compared without asking for it: that of someone else, and that of "Friends", are next to mine. The list stays that of the page, and a
   column says how many places each track is above or below where I have it, as in the charts (under the rank on
-  a phone). "Compared with you" says so, and a touch on it stops it. The choice is in the address. A track without any duel in one of the two
+  a phone). "Compared with you" says so, and a touch on it chooses another ranking, that of a friend, of "Friends" or of everyone, or none. Mine is compared with one of them on demand. The choice is in the address. A track without any duel in one of the two
   has no place there: it has a dash.
 - The ranking of someone else opens under a banner with their picture, its colours and "max's ranking"; the name and the picture lead to their
   profile, as the faces of "Friends" do. It unfolds while the list comes in from the right; the cover and the title stay, since the music is the same. "Back to
@@ -296,9 +302,10 @@ Where the tracks that stand out most in all one's rankings meet ([rules](ranking
 
 ## Search
 
-Finds an album, to see how everyone ranks it or to be the first. On small screens, the magnifier of the top bar opens it.
+One field for everything: an album, to see how everyone ranks it or to be the first, a person, or one's own music. On small screens, the magnifier of the top bar opens it.
 
-- Before typing: the most ranked albums. While typing: those ranked on Choosy whose title or artist has every word.
+- A link of Deezer pasted there opens the import with it, and the link of an invitation opens that invitation.
+- Before typing: what was opened from here lately, forgotten when signing out, then the most ranked albums. While typing: up to three of one's own rankings and three people, then the albums ranked on Choosy whose title or artist has every word.
 - All the other albums follow by themselves once the typing stops, or at once with Enter. They come from Deezer, which the
   page does not mention: where an album comes from is not the visitor's concern. Never at each letter, since the quota is
   shared by everyone.
@@ -320,6 +327,9 @@ The tracks of an album as [everyone ranks them](ranking-rules.md#common-ranking-
 - Three dots beside the button to rank it, with "Listen on Deezer".
 - While too few people rank it, the tracks are in the order of the album, without any score, and a line says how many
   people it takes.
+- As a list, compared with mine, or [track by track](#track-by-track).
+- "Friends", when there is one: [the ranking they make together](#around-the-ranking), even of an album that I do not rank.
+- A friend who [asks me to rank it](social-rules.md#asking-a-friend) is named at the top.
 - The faces of the friends who rank it, as on a [playlist](#playlist).
 - One button: "Rank this album", which opens the first duel, or "Your ranking".
 
@@ -339,6 +349,8 @@ come in from both sides; the same way back.
 | Play at twice the speed, to reach the good part | none | hold Space |
 | Undo the last choice | button at the top | Backspace |
 | Leave, back to where one came from | back button | Escape, unless it closes an open window or menu first |
+
+Under the question, a line says when a duel matters more: "First place at stake", "Two of your favourites". Never which of the two is ahead, which would weigh on the choice.
 
 - Z Q S D do what the arrows do. Keys are read by their place on the keyboard, so they are W A S D on a
   QWERTY layout.
@@ -441,10 +453,12 @@ Three tabs under the title: one's friends, meeting people, and the map of tastes
 a friend or on someone found shows them beside the cards, where they stay in sight: compatibility, favourites to listen to, two songs both love, two that divide,
 and a press anywhere opens their profile. On a smaller one, it leads to the profile.
 
-- "Your friends": each card has the compatibility, and the most compatible come first. They can also be sorted by the newest friendship or by name, and found by name once
-  there are several. The first one is shown until another is chosen. No button on the cards: removing a friend is rare, and
+- "Your friends": each card has the compatibility and one line about the friend, which goes with the order: closest or most different taste, music in common, best records, newest, name
+  ([`friends.ts`](../shared/src/friends.ts)). They are found by name once there are several. The first one is shown until another is chosen. Under them, a link to challenge someone who is not on
+  Choosy: it leads to the music I ranked best. No button on the cards: removing a friend is rare, and
   is done on their [profile](#profile). Without anyone yet, the eyes, what friends are for, and a button to the other tab.
-- "Add friends", with a red dot while requests wait for an answer:
+- "Add friends", with a red dot while someone waits for an answer:
+  - What friends [ask me to rank](social-rules.md#asking-a-friend), all of it: each one opens, or is put away.
   - A search of people by name. While typing, those with a close name take the place of what follows, and the closest one is
     shown. Only the button "Add" asks for friendship.
   - The requests, to accept or decline; "Suggestions", all together, where each card says why: the number of friends in common first, then the compatibility,
@@ -484,6 +498,8 @@ Readable with two playlists as with two hundred: the first page gives an overvie
   this place. On a phone, it is on the overview instead, and at the top of its own tab.
 - On a phone, the picture and the name make one line, and the rest takes the whole width under them, each figure in its box.
 - Tabs: Overview, Compatibility (with enough in common), Albums and Playlists with their count.
+- On the page of a friend, "Would Ines agree?" asks them to rank what I ranked best and they do not rank.
+- On one's own, "Send my page" gives its link.
 - Overview:
   - It is about the person: what is in common has its own tab. Without enough in common, what they ranked most comes first, to rank
     it too.
@@ -493,7 +509,7 @@ Readable with two playlists as with two hundred: the first page gives an overvie
     there is nothing in it.
   - The five most ranked albums, then playlists, with "See all" when there are more. On a phone, rows scroll sideways.
 - Collection, in the order of the [Collection page](#collection): the skins this person found, with the feat behind each one, those of the
-  eyes if they have any, then their records on the wall. On one's own profile, a link leads to change skin.
+  eyes if they have any, then their records on the wall. Those that I do not have yet come first and say so. On one's own profile, a link leads to change skin.
 - Compatibility, song by song:
   - what both love and what they disagree on, side by side in one card. Two dots on a line show by how much: a place would not;
   - a map: each song in common, by how much each one loves it. Pointing at a dot shows the song beside it, pressing it plays it;
@@ -567,7 +583,7 @@ From top to bottom:
   it, the cross removes it. The others are buttons to add them. One types a name or pastes the address of the page. On the
   [profile](#profile), each is a label with its logo, which opens the page.
 - Privacy: who can see my profile (public, friends, private); be suggested to other people; the people blocked, if any, with a button to unblock.
-- Rankings: margin of each rating. Kept in the browser.
+- Rankings: show the ratings, and the margin of each one. Kept in the browser.
 - "Delete account", alone at the end. It asks for the password, and says what is lost, for the person and for those they share
   playlists with. It is immediate and for good.
 

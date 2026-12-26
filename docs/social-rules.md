@@ -87,7 +87,7 @@ how [compatible](#compatibility) they are on it. It is the way in for people who
 
 ## Asking a friend
 
-In the app, a friend is asked to rank an album or a playlist with one button. It is the [link](#inviting-by-link) of the sender without the sending: the friend answers, and both compare, as with
+A friend is asked to rank an album or a playlist with one button. It is the [link](#inviting-by-link) of the sender without the sending: the friend answers, and both compare, as with
 it.
 
 - Only between friends. Ending the friendship, or blocking, erases what each asked the other; starting the ranking over does not.
