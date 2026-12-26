@@ -1,4 +1,5 @@
 const http = require("node:http");
+const path = require("node:path");
 const { getDefaultConfig } = require("expo/metro-config");
 
 const config = getDefaultConfig(__dirname);
@@ -24,5 +25,9 @@ config.server = {
 
 // A module runs when something first uses it, not when the app opens: the records, the map or the story are not paid by those who open Home.
 config.transformer.getTransformOptions = async () => ({ transform: { inlineRequires: true, experimentalImportSupport: true } });
+
+const sqlite = path.join(__dirname, "src/device/sqlite-module.ts");
+config.resolver.resolveRequest = (context, name, platform) =>
+  name === "./ExpoSQLite" && context.originModulePath.includes("/expo-sqlite/build/") ? { type: "sourceFile", filePath: sqlite } : context.resolveRequest(context, name, platform);
 
 module.exports = config;

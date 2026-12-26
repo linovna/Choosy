@@ -23,12 +23,23 @@ export function coverImage(url: string): Promise<SkImage | null> {
   return image;
 }
 
+/** In ms: a cover that somebody waits for does not wait longer than this for the thread to be free. */
+const PATIENCE = 150;
+let last: Promise<unknown> = Promise.resolve();
+/** One at a time, and between two a finger is answered: those of two duels in a row held the app for a quarter of a second. */
+function inTurn<T>(work: () => T): Promise<T> {
+  const turn = last.then(() => new Promise<void>((resolve) => requestIdleCallback(() => resolve(), { timeout: PATIENCE })));
+  last = turn;
+  return turn.then(work);
+}
+
 async function read(address: string): Promise<SkImage | null> {
   await Image.prefetch(address, "disk");
   const path = await Image.getCachePathAsync(address);
   if (!path) return null;
   // Decoded now, not while the card moves.
-  return Skia.Image.MakeImageFromEncoded(await Skia.Data.fromURI(`file://${path}`))?.makeNonTextureImage() ?? null;
+  const data = await Skia.Data.fromURI(`file://${path}`);
+  return inTurn(() => Skia.Image.MakeImageFromEncoded(data)?.makeNonTextureImage() ?? null);
 }
 
 async function load(url: string): Promise<SkImage | null> {
