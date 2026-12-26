@@ -110,12 +110,12 @@ const CHLOE = { user_id: 3, username: "Chloe", avatar_url: null, avatar_design: 
 /** Mine is 1, 2, 3; Chloe's is 3, 1, 2. */
 async function showWithChloe() {
   jest.spyOn(api, "friendRankings").mockResolvedValue([{ ...CHLOE, playlist_id: 8, nb_comparisons: 9, compatibility: 0.62 }] as never);
-  await show({}, []);
+  jest.spyOn(api, "playlist").mockResolvedValue(ALBUM);
   jest.spyOn(api, "playlistTracks").mockImplementation(async (id) => (id === 8 ? [song(3, 3), song(1, 3), song(2, 3)] : [song(1, 3), song(2, 3), song(3, 3)]));
+  await inApp(<Ranking />);
 }
 
 test("the ranking of a friend shows next to mine, with what moves", async () => {
-  jest.spyOn(api, "playlistTracks").mockResolvedValue([]);
   await showWithChloe();
   await waitFor(() => expect(screen.getByRole("button", { name: "Chloe’s ranking" })).toBeOnTheScreen());
   await userEvent.press(screen.getByRole("button", { name: "Chloe’s ranking" }));
