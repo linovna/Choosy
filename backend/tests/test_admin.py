@@ -14,7 +14,7 @@ from test_queries import statements  # noqa: F401  (a fixture)
 
 from app.core import config
 from app.core.devices import device_of_site, family_and_model
-from app.models import Activity, Album, AppUser, Origin, PastDay, Playlist
+from app.models import Activity, Album, AppUser, DeezerOpening, Origin, PastDay, Playlist
 from app.services import activity_service, visits_service
 from app.services.user_service import delete_users
 
@@ -73,6 +73,7 @@ def live(session_factory, name, *days_ago, joined=None) -> None:
         ("GET", "visits"),
         ("GET", "origins"),
         ("GET", "evolution?figure=visits"),
+        ("GET", "deezer"),
         ("GET", "system"),
         ("GET", "reports"),
         ("DELETE", "reports/{code}"),
@@ -211,6 +212,20 @@ def test_music(client, auth, admin, deezer, session_factory):
         db.execute(update(Album).values(nb_people=0))
         db.commit()
     assert read(client, admin, "music")["top"] == [], "a hidden ranking is not told, even here"
+
+
+def test_openings_of_deezer(client, auth, admin, session_factory):
+    with session_factory() as db:
+        db.add(DeezerOpening(day=TODAY - 7 * DAY, kind="track", times=4))
+        db.add(DeezerOpening(day=TODAY - 20 * DAY, kind="track", times=9))
+        db.commit()
+    for kind in ("album", "album", "track"):
+        assert client.post(f"{API}/tracks/deezer/{kind}", headers=auth).status_code == 204
+    assert client.post(f"{API}/tracks/deezer/artist", headers=auth).status_code == 422
+    shown = read(client, admin, "deezer", days=7)
+    assert shown["all"] == {"now": 3, "before": 4} and len(shown["days"]) == 7
+    assert shown["days"][-1] == {"day": str(TODAY), "album": 2, "playlist": 0, "track": 1}
+    assert shown["days"][0] == {"day": str(TODAY - 6 * DAY), "album": 0, "playlist": 0, "track": 0}
 
 
 def test_system(client, admin, playlist_id, auth):

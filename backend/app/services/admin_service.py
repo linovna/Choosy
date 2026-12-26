@@ -13,7 +13,7 @@ from sqlalchemy.orm.attributes import InstrumentedAttribute
 
 from app.core.config import get_settings
 from app.core.devices import family_and_model
-from app.models.activity import Activity, Origin, PastDay
+from app.models.activity import Activity, DeezerOpening, Origin, PastDay
 from app.models.album import Album
 from app.models.app_user import AppUser
 from app.models.friendship import Friendship
@@ -24,6 +24,8 @@ from app.models.taste import TasteSpace
 from app.schemas.admin import (
     Cohort,
     Day,
+    DeezerDay,
+    DeezerOpenings,
     DeviceFamily,
     Figure,
     Growth,
@@ -83,6 +85,25 @@ def _shares(counts: Counter[str]) -> list[PeopleShare]:
 
 
 class AdminService:
+    def deezer(self, db: Session, *, days: int) -> DeezerOpenings:
+        last = today()
+        first = last - timedelta(days=days - 1)
+        before = 0
+        by_day: dict[date, dict[str, int]] = {first + timedelta(days=n): {} for n in range(days)}
+        for day, kind, times in db.execute(
+            select(DeezerOpening.day, DeezerOpening.kind, DeezerOpening.times).where(
+                DeezerOpening.day >= first - timedelta(days=days)
+            )
+        ):
+            if day < first:
+                before += times
+            elif day in by_day:
+                by_day[day][kind] = times
+        shown = [DeezerDay(day=day, **times) for day, times in by_day.items()]
+        return DeezerOpenings(
+            all=Figure(now=sum(d.album + d.playlist + d.track for d in shown), before=before), days=shown
+        )
+
     def overview(self, db: Session, *, days: int) -> Overview:
         last = today()
         first = last - timedelta(days=days - 1)

@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.orm import Session
 
-from app.models.activity import Activity, Origin, PastDay
+from app.models.activity import Activity, DeezerOpening, Origin, PastDay
 from app.models.app_user import AppUser
 from app.models.invite_answer import InviteAnswer
 
@@ -75,6 +75,19 @@ def played(db: Session, *, user_id: int, duels: int = 1, day: date | None = None
         row.on_conflict_do_update(index_elements=[Activity.user_id, Activity.day], set_={"nb_duels": changed}),
         execution_options={"synchronize_session": False},
     )
+
+
+def opened_deezer(db: Session, *, kind: str) -> None:
+    """Someone goes to Deezer to listen to an album, a playlist or a track. Commits."""
+    db.execute(
+        _insert(db, DeezerOpening)
+        .values(day=today(), kind=kind, times=1)
+        .on_conflict_do_update(
+            index_elements=[DeezerOpening.day, DeezerOpening.kind], set_={"times": DeezerOpening.times + 1}
+        ),
+        execution_options={"synchronize_session": False},
+    )
+    db.commit()
 
 
 def leaving(db: Session, user_ids: Sequence[int]) -> None:

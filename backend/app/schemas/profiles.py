@@ -3,6 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.schemas.groups import GroupCard
 from app.schemas.playlists import Kind
 from app.schemas.social import Records, Relation, UserSummary
 from app.schemas.tracks import TrackPublic
@@ -118,6 +119,7 @@ class ProfileResponse(BaseModel):
     playlists: list[ProfilePlaylist]
     favourites: list[TrackPublic] = Field(description="Best first, from what the profile shows to everyone")
     favourites_are_chosen: bool = Field(description="By the final of this person; otherwise guessed from the rankings")
+    groups: list[GroupCard] = Field(description="Those they are in, without the ones that only a link opens")
     compatibility: CompatibilityPublic | None = Field(
         default=None, description="Null on one's own profile, and without enough in common"
     )

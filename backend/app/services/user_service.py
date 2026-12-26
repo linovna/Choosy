@@ -9,6 +9,7 @@ from sqlalchemy.orm.exc import ObjectDeletedError
 from app.core.moderation import why_not_named
 from app.core.security import verify_password
 from app.models.app_user import AppUser
+from app.models.group import Group, GroupMember
 from app.models.playlist import Playlist
 from app.schemas.auth import AppleProof
 from app.services import activity_service, figures_service
@@ -21,7 +22,22 @@ def delete_users(db: Session, user_ids: Sequence[int]) -> None:
     # Before the accounts: otherwise each duel is first rewritten without its author, then deleted.
     albums = db.scalars(delete(Playlist).where(Playlist.user_id.in_(user_ids)).returning(Playlist.album_id)).all()
     figures_service.recount_albums(db, albums)
+    groups = db.scalars(select(GroupMember.group_id).where(GroupMember.user_id.in_(user_ids))).all()
     db.execute(delete(AppUser).where(AppUser.user_id.in_(user_ids)))
+    end_empty_groups(db, groups)
+
+
+def end_empty_groups(db: Session, group_ids: Sequence[int]) -> None:
+    """A group ends with its last member. The caller commits."""
+    if group_ids:
+        db.execute(
+            delete(Group).where(
+                Group.group_id.in_(group_ids),
+                ~select(GroupMember.user_id)
+                .where(GroupMember.group_id == Group.group_id, GroupMember.removed_at.is_(None))
+                .exists(),
+            )
+        )
 
 
 class UserService:

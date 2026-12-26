@@ -8,7 +8,18 @@ from sqlalchemy.orm import Session
 from app.core.dependencies import get_admin
 from app.db.session import get_db
 from app.models.app_user import AppUser
-from app.schemas.admin import DayFigure, FigureName, Growth, Music, Origins, Overview, ReportedPerson, System, Visits
+from app.schemas.admin import (
+    DayFigure,
+    DeezerOpenings,
+    FigureName,
+    Growth,
+    Music,
+    Origins,
+    Overview,
+    ReportedPerson,
+    System,
+    Visits,
+)
 from app.services.admin_service import AdminService
 from app.services.evolution_service import EvolutionService
 from app.services.moderation_service import ModerationService
@@ -32,6 +43,12 @@ def growth(days: Days = "30", db: Session = Depends(get_db)) -> Growth:
 @router.get("/music", response_model=Music)
 def music(days: Days = "30", db: Session = Depends(get_db)) -> Music:
     return AdminService().music(db, days=int(days))
+
+
+@router.get("/deezer", response_model=DeezerOpenings)
+def deezer(days: Days = "30", db: Session = Depends(get_db)) -> DeezerOpenings:
+    """How many times people went from here to Deezer."""
+    return AdminService().deezer(db, days=int(days))
 
 
 @router.get("/visits", response_model=Visits)

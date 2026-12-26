@@ -95,6 +95,20 @@ class Music(BaseModel):
     top: list[PopularAlbum]
 
 
+class DeezerDay(BaseModel):
+    """How many times Deezer was opened from here, for each kind of thing to listen to."""
+
+    day: date
+    album: int = 0
+    playlist: int = 0
+    track: int = 0
+
+
+class DeezerOpenings(BaseModel):
+    all: Figure
+    days: list[DeezerDay]
+
+
 class ReportDetail(BaseModel):
     reporter: UserSummary
     reason: ReportReason

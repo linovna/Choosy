@@ -6,6 +6,7 @@ from sqlalchemy import ColumnElement, and_, false, or_, select
 from sqlalchemy.orm import InstrumentedAttribute
 
 from app.models.app_user import AppUser
+from app.models.group import Group, GroupMember
 from app.models.invite import Invite
 from app.models.invite_ask import InviteAsk
 from app.models.playlist import Playlist
@@ -102,4 +103,42 @@ def ranked_by_friends(viewer: AppUser) -> ColumnElement[bool]:
         Playlist.user.has(open_to(viewer)),
         Playlist.is_hidden.is_(False),
         Playlist.nb_comparisons > 0,
+    )
+
+
+def member_of(user_id: int) -> ColumnElement[bool]:
+    """The groups someone is in."""
+    return Group.group_id.in_(
+        select(GroupMember.group_id).where(GroupMember.user_id == user_id, GroupMember.removed_at.is_(None))
+    )
+
+
+def group_listed_to(viewer: AppUser) -> ColumnElement[bool]:
+    """The groups someone may come across: the open ones, and theirs. Having the link of another one opens it too."""
+    return or_(Group.is_open, member_of(viewer.user_id))
+
+
+def played_in_groups_of(viewer: AppUser) -> ColumnElement[bool]:
+    """The rankings behind those of the groups someone is in, to listen to their songs."""
+    mine = select(GroupMember.group_id).where(GroupMember.user_id == viewer.user_id, GroupMember.removed_at.is_(None))
+    return and_(
+        Playlist.is_hidden.is_(False),
+        Playlist.user_id.in_(
+            select(GroupMember.user_id).where(GroupMember.group_id.in_(mine), GroupMember.removed_at.is_(None))
+        ),
+    )
+
+
+def counted_in_group(group_id: int) -> ColumnElement[bool]:
+    """
+    The rankings that a group puts together, the same whoever looks. Joining is agreeing to it, whatever the profile
+    shows; a hidden ranking still stays out.
+    """
+    return and_(
+        Playlist.is_hidden.is_(False),
+        Playlist.user_id.in_(
+            select(GroupMember.user_id)
+            .join(AppUser, AppUser.user_id == GroupMember.user_id)
+            .where(GroupMember.group_id == group_id, GroupMember.removed_at.is_(None), AppUser.is_active)
+        ),
     )

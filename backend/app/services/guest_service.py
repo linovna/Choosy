@@ -12,6 +12,7 @@ from app.core.security import decode_access_token, is_current
 from app.models.app_user import AppUser
 from app.models.comparison import Comparison
 from app.models.final_comparison import FinalComparison
+from app.models.group import GroupMember
 from app.models.invite import Invite
 from app.models.invite_answer import InviteAnswer
 from app.models.playlist import Playlist
@@ -90,6 +91,14 @@ class GuestService:
         user.eyes_skin = user.eyes_skin or guest.eyes_skin
         user.deezer_profile_id = user.deezer_profile_id or guest.deezer_profile_id
         self._give_answers(db, guest_id=guest_id, user_id=user_id)
+        # Someone the owner removed does not come back this way.
+        in_already = select(GroupMember.group_id).where(GroupMember.user_id == user_id)
+        db.execute(
+            update(GroupMember)
+            .where(GroupMember.user_id == guest_id, GroupMember.group_id.not_in(in_already))
+            .values(user_id=user_id),
+            execution_options=UNSYNCED,
+        )
 
         db.flush()
         db.expire_all()

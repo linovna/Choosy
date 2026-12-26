@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from itertools import chain
@@ -28,7 +28,7 @@ from app.models.track import Track
 from app.schemas.playlists import Kind, Role, SongFound
 from app.schemas.social import FriendActivity, FriendRanking, UserSummary
 from app.services import figures_service
-from app.services.access import accessible_to, ranked_by_friends, visible_to
+from app.services.access import accessible_to, open_to, ranked_by_friends, visible_to
 from app.services.catalog_service import (
     ImportIssue,
     ImportIssues,
@@ -49,6 +49,8 @@ LATELY = timedelta(days=30)
 MAX_LATELY = 60
 MAX_ACTIVITY = 12
 MAX_FACES = 3
+# Of those who rank an album in public.
+MAX_PEOPLE = 100
 # Songs found in one's own music.
 MAX_SONGS = 30
 
@@ -135,6 +137,26 @@ class PlaylistService:
             .where(same_music(kind, deezer_id), ranked_by_friends(viewer))
             .order_by(Playlist.nb_comparisons.desc(), Playlist.playlist_id)
         )
+        return self._rankings_of(rankings)
+
+    def list_public_rankings(self, db: Session, *, viewer: AppUser, kind: Kind, deezer_id: int) -> list[FriendRanking]:
+        """The others who rank this music on a profile that the viewer may see, most duels first."""
+        rankings = db.scalars(
+            select(Playlist)
+            .where(
+                same_music(kind, deezer_id),
+                Playlist.user_id != viewer.user_id,
+                Playlist.is_hidden.is_(False),
+                Playlist.nb_comparisons > 0,
+                Playlist.user.has(open_to(viewer) & AppUser.is_active),
+            )
+            .order_by(Playlist.nb_comparisons.desc(), Playlist.playlist_id)
+            .limit(MAX_PEOPLE)
+        )
+        return self._rankings_of(rankings)
+
+    @staticmethod
+    def _rankings_of(rankings: Iterable[Playlist]) -> list[FriendRanking]:
         return [
             FriendRanking(
                 **UserSummary.model_validate(p.owner).model_dump(),

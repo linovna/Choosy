@@ -57,3 +57,14 @@ class PastDay(Base):
     # Links to compare that were opened that day, then those of them that got an answer.
     links_opened: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     links_answered: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+
+
+class DeezerOpening(Base):
+    """How many times Deezer was opened from here on a day, to listen. Totals only: neither who nor what."""
+
+    __tablename__ = "deezer_opening"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    # "album", "playlist" or "track".
+    kind: Mapped[str] = mapped_column(String(8), primary_key=True)
+    times: Mapped[int] = mapped_column(Integer, nullable=False)

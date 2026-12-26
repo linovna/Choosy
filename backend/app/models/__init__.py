@@ -1,5 +1,5 @@
 from app.models import playlist_stats  # noqa: E402, F401, I001  (adds computed columns to Playlist)
-from app.models.activity import Activity, Origin, PastDay
+from app.models.activity import Activity, DeezerOpening, Origin, PastDay
 from app.models.album import Album
 from app.models.album_ranking import AlbumRanking
 from app.models.app_user import AppUser
@@ -9,6 +9,7 @@ from app.models.comparison import Comparison
 from app.models.device import Device
 from app.models.final_comparison import FinalComparison
 from app.models.friendship import Friendship
+from app.models.group import Group, GroupMember
 from app.models.invite import Invite
 from app.models.invite_answer import InviteAnswer
 from app.models.invite_ask import InviteAsk
@@ -32,9 +33,12 @@ __all__ = [
     "AppleAccount",
     "Block",
     "Comparison",
+    "DeezerOpening",
     "Device",
     "FinalComparison",
     "Friendship",
+    "Group",
+    "GroupMember",
     "Invite",
     "InviteAnswer",
     "InviteAsk",

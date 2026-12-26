@@ -1,0 +1,209 @@
+"""Groups: people, friends or not, whose rankings of the same music make one."""
+
+import pytest
+from conftest import code_of, deezer_track, sign_up
+from test_api import API, guest
+from test_profiles import hide, show_to
+from test_social import my_id
+from test_together import ALBUM_ID, LINK, TRACKS, rank
+
+MUSIC = {"kind": "album", "deezer_id": ALBUM_ID}
+
+
+def ask(client, who, method, path, expected=200, **more):
+    res = client.request(method, f"{API}/groups{path}", headers=who, **more)
+    assert res.status_code == expected, res.text
+    return res.json() if res.content else None
+
+
+def create(client, who, name="Les colocs", **more) -> str:
+    return ask(client, who, "POST", "", json={"name": name, **more})["code"]
+
+
+def join(client, who, code, expected=200):
+    return ask(client, who, "POST", f"/{code}/join", expected)
+
+
+def page(client, who, code):
+    return ask(client, who, "GET", f"/{code}")
+
+
+def names(people) -> list[str]:
+    return [p["username"] for p in people]
+
+
+@pytest.fixture
+def three(client, auth, deezer, monkeypatch):
+    """Strangers to each other."""
+    monkeypatch.setattr("app.services.rate_limit_service.RateLimitService.hit", lambda *_, **__: None)
+    deezer.tracks = [deezer_track(i) for i in TRACKS]
+    return auth, sign_up(client, "max"), sign_up(client, "zoe")
+
+
+def test_strangers_make_one_ranking(client, three):
+    lea, max_, zoe = three
+    rank(client, lea, [1, 2, 3, 4, 5, 6])
+    rank(client, max_, [2, 1, 3, 4, 5, 6])
+    code = create(client, lea)
+    alone = ask(client, lea, "GET", f"/{code}/ranking", params=MUSIC)
+    assert alone == {"people": [], "nb_people": 0, "tracks": []}
+    assert join(client, max_, code) == {"playlist_id": None, "access_token": None}
+    join(client, max_, code)  # twice changes nothing
+
+    mine, theirs, outside = (ask(client, w, "GET", f"/{code}/ranking", params=MUSIC) for w in three)
+    assert mine == theirs == outside
+    assert mine["nb_people"] == 2 and names(mine["people"]) == ["lea", "max"]
+    assert {t["track"]["track_id"] for t in mine["tracks"][:2]} == {1, 2}
+    curve = ask(client, zoe, "GET", f"/{code}/ranking/history", params=MUSIC)
+    assert curve["duels"][-1] == sum(t["matches_played"] for t in mine["tracks"]) / 2
+
+    shown = page(client, lea, code)
+    assert [page(client, who, code)["role"] for who in three] == ["owner", "member", None]
+    assert [(r["title"], r["nb_people"]) for r in shown["rankings"]] == [(shown["rankings"][0]["title"], 2)]
+    assert [g["code"] for g in ask(client, max_, "GET", "/about", params=MUSIC)] == [code]
+    assert ask(client, max_, "GET", "/about", params={**MUSIC, "kind": "playlist"}) == []
+
+    # Someone who leaves takes their duels with them.
+    ask(client, max_, "POST", f"/{code}/leave", 204)
+    assert ask(client, lea, "GET", f"/{code}/ranking", params=MUSIC)["tracks"] == []
+
+
+def test_a_playlist_together(client, three):
+    lea, max_, _ = three
+    rank(client, lea, [1, 2, 3, 4, 5, 6], ref=LINK)
+    rank(client, max_, [1, 2, 3, 4, 5, 6], ref=LINK)
+    code = create(client, lea)
+    join(client, max_, code)
+    found = ask(client, max_, "GET", f"/{code}/ranking", params={**MUSIC, "kind": "playlist"})
+    assert [t["track"]["track_id"] for t in found["tracks"]] == [1, 2, 3, 4, 5, 6]
+
+
+def test_a_closed_profile_counts_and_is_named_to_members_only(client, three):
+    lea, max_, zoe = three
+    rank(client, lea, [1, 2, 3, 4, 5, 6])
+    theirs = rank(client, max_, [2, 1, 3, 4, 5, 6])
+    code = create(client, lea)
+    join(client, max_, code)
+    show_to(client, max_, "private")
+    assert names(page(client, lea, code)["members"]) == ["lea", "max"]
+    outside = page(client, zoe, code)
+    assert names(outside["members"]) == names(outside["people"]) == ["lea"] and outside["nb_people"] == 2
+    found = ask(client, zoe, "GET", f"/{code}/ranking", params=MUSIC)
+    assert found["nb_people"] == 2 and names(found["people"]) == ["lea"]
+    assert names(client.get(f"{API}/groups/{code}/preview").json()["people"]) == ["lea"]
+
+    hide(client, max_, theirs)
+    assert ask(client, lea, "GET", f"/{code}/ranking", params=MUSIC)["nb_people"] == 0
+
+
+def test_an_open_group_is_found_and_the_others_need_the_link(client, three):
+    lea, max_, _ = three
+    code = create(client, lea, "Été à Lyon")
+    assert [g["code"] for g in ask(client, max_, "GET", "/search?q=ete")] == [code]
+    profile = {"code": code_of("lea")}
+    assert names_of_groups(client.get(f"{API}/profiles", params=profile, headers=max_)) == ["Été à Lyon"]
+
+    changed = ask(client, lea, "PATCH", f"/{code}", json={"is_open": False, "name": "Hiver"})
+    assert (changed["is_open"], changed["name"]) == (False, "Hiver")
+    assert ask(client, max_, "GET", "/search?q=hiver") == []
+    assert names_of_groups(client.get(f"{API}/profiles", params=profile, headers=max_)) == []
+    assert page(client, max_, code)["name"] == "Hiver"
+    join(client, max_, code)
+    assert [g["code"] for g in ask(client, max_, "GET", "/search?q=hiver")] == [code]
+    assert [g["code"] for g in ask(client, max_, "GET", "")] == [code]
+
+
+def names_of_groups(res) -> list[str]:
+    return [g["name"] for g in res.json()["groups"]]
+
+
+def test_who_looks_after_it(client, three):
+    lea, max_, zoe = three
+    code = create(client, lea)
+    join(client, max_, code)
+    join(client, zoe, code)
+    for method, path, body in (("PATCH", "", {"name": "Mine"}), ("DELETE", "", None), ("DELETE", "/members/1", None)):
+        ask(client, max_, method, f"/{code}{path}", 403, json=body)
+    ask(client, lea, "DELETE", f"/{code}/members/{my_id(client, lea)}", 400)
+    left = ask(client, lea, "DELETE", f"/{code}/members/{my_id(client, zoe)}")
+    assert names(left["members"]) == ["lea", "max"]
+    join(client, zoe, code, 403)
+
+    ask(client, lea, "POST", f"/{code}/leave", 204)
+    assert page(client, max_, code)["role"] == "owner"
+    ask(client, max_, "POST", f"/{code}/leave", 204)
+    ask(client, max_, "GET", f"/{code}", 404)
+
+    other = create(client, lea)
+    join(client, max_, other)
+    ask(client, lea, "DELETE", f"/{other}", 204)
+    ask(client, max_, "GET", f"/{other}", 404)
+
+
+def test_a_group_about_one_music(client, three):
+    lea, max_, _ = three
+    mine = rank(client, lea, [1, 2, 3, 4, 5, 6])
+    code = create(client, lea, playlist_id=mine)
+    ask(client, max_, "POST", "", 404, json={"name": "Theirs", "playlist_id": mine})
+    seen = client.get(f"{API}/groups/{code}/preview").json()
+    assert seen["music"]["deezer_id"] == ALBUM_ID and seen["nb_people"] == 1 and not seen["is_full"]
+    theirs = join(client, max_, code)["playlist_id"]
+    assert theirs != mine
+    tracks = client.get(f"{API}/playlists/{theirs}/tracks", headers=max_).json()
+    assert len(tracks) == 6
+    assert [g["code"] for g in ask(client, max_, "GET", "/about", params=MUSIC)] == [code]
+
+
+def test_a_guest_joins_then_creates_an_account(client, three):
+    lea, *_ = three
+    mine = rank(client, lea, [1, 2, 3, 4, 5, 6])
+    code = create(client, lea, playlist_id=mine)
+    joined = ask(client, None, "POST", f"/{code}/guest", 201)
+    someone = {"Authorization": f"Bearer {joined['access_token']}"}
+    rank(client, someone, [6, 5, 4, 3, 2, 1])
+    assert ask(client, lea, "GET", f"/{code}/ranking", params=MUSIC)["nb_people"] == 2
+    assert names(page(client, lea, code)["members"]) == ["lea", "Guest"]
+
+    # They sign in to an account they had: it takes their place in the group.
+    sign_up(client, "tom")
+    credentials = {"email": "tom@example.com", "password": "password123", "guest": joined["access_token"]}
+    assert client.post(f"{API}/auth/login", json=credentials).json()["guest_came_along"] is True
+    assert names(page(client, lea, code)["members"]) == ["lea", "tom"]
+
+
+def test_limits(client, three, monkeypatch):
+    lea, max_, _ = three
+    monkeypatch.setattr("app.services.group_service.MOST_PEOPLE", 1)
+    code = create(client, lea)
+    join(client, max_, code, 409)
+    ask(client, lea, "POST", "", 422, json={"name": "Choosy team"})
+    ask(client, guest(client), "POST", "", 403, json={"name": "Us"})
+
+
+def test_the_last_account_takes_the_group_with_it(client, three):
+    lea, max_, _ = three
+    code = create(client, lea)
+    body = {"current_password": "password123"}
+    assert client.request("DELETE", f"{API}/users/me", json=body, headers=lea).status_code in (200, 204)
+    ask(client, max_, "GET", f"/{code}", 404)
+
+
+def test_blocked_people_do_not_see_each_other(client, three):
+    lea, max_, _ = three
+    code = create(client, lea)
+    join(client, max_, code)
+    res = client.post(f"{API}/blocks", json={"code": code_of("max")}, headers=lea)
+    assert res.status_code < 300, res.text
+    shown = page(client, lea, code)
+    assert names(shown["members"]) == ["lea"] and shown["nb_people"] == 2
+
+
+def test_who_ranks_an_album_in_public(client, three):
+    lea, max_, zoe = three
+    theirs = rank(client, max_, [2, 1, 3, 4, 5, 6])
+    hidden = rank(client, zoe, [2, 1, 3, 4, 5, 6])
+    hide(client, zoe, hidden)
+    people = client.get(f"{API}/albums/{ALBUM_ID}/people", headers=lea).json()
+    assert [(p["username"], p["playlist_id"]) for p in people] == [("max", theirs)]
+    show_to(client, max_, "friends")
+    assert client.get(f"{API}/albums/{ALBUM_ID}/people", headers=lea).json() == []

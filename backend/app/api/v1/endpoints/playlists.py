@@ -172,4 +172,4 @@ def get_history(
     current_user: AppUser = Depends(get_current_user),
 ):
     """The ratings along the duels. The titles are those of the list of tracks."""
-    return HistoryService().get_history(db, user_id=current_user.user_id, playlist_id=playlist_id)
+    return HistoryService().get_history(db, user=current_user, playlist_id=playlist_id)

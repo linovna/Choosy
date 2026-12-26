@@ -2,7 +2,7 @@
 
 from conftest import sign_up
 from test_api import API, answer, undo
-from test_profiles import befriend
+from test_profiles import hide
 
 from app.services import history_service
 from app.services.history_service import Stay, curve
@@ -51,8 +51,9 @@ def test_a_long_history_keeps_few_moments(client, auth, playlist_id, monkeypatch
     assert {len(ratings) for ratings in shown["ratings"].values()} == {4}
 
 
-def test_a_visitor_does_not_see_the_duels(client, auth, playlist_id):
+def test_whoever_sees_the_ranking_sees_how_it_moved(client, auth, playlist_id):
     max_ = sign_up(client, "max")
-    befriend(client, auth, max_)
-    assert client.get(f"{API}/playlists/{playlist_id}/tracks", headers=max_).status_code == 200
+    answer(client, auth, playlist_id, 101, 102, "A")
+    assert history(client, max_, playlist_id) == history(client, auth, playlist_id)
+    hide(client, auth, playlist_id)
     assert client.get(f"{API}/playlists/{playlist_id}/history", headers=max_).status_code == 404

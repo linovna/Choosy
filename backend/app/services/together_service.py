@@ -1,5 +1,5 @@
-"""What someone and their friends think of an album or a playlist together: one ranking from all their duels, one voice
-each. Nothing is stored: it follows each duel. The rules are in docs/social-rules.md and docs/ranking-rules.md."""
+"""What someone and their friends, or a group, think of an album or a playlist together: one ranking from all their
+duels, one voice each. Nothing is stored: it follows each duel. See docs/social-rules.md, docs/ranking-rules.md."""
 
 from collections import Counter
 from collections.abc import Iterable, Sequence
@@ -19,7 +19,7 @@ from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
 from app.schemas.playlists import Kind
 from app.schemas.social import UserSummary
-from app.services.access import ranked_by_friends
+from app.services.access import counted_in_group, ranked_by_friends
 from app.services.matchup_service import ANSWERS, SKIPPED, UNDO_SWEEPS
 from app.services.playlist_service import same_music
 from app.services.rating_service import Ranking, Tally, TrackRating, refit
@@ -72,7 +72,12 @@ class TogetherHistory:
 
 class TogetherService:
     def get(self, db: Session, *, viewer: AppUser, kind: Kind, deezer_id: int) -> Together:
-        rankings, songs = self._gather(db, viewer, kind, deezer_id)
+        return self._rank(db, *self._of_friends(db, viewer, kind, deezer_id))
+
+    def get_of_group(self, db: Session, *, group_id: int, kind: Kind, deezer_id: int) -> Together:
+        return self._rank(db, *self._of_group(db, group_id, kind, deezer_id))
+
+    def _rank(self, db: Session, rankings: list[Playlist], songs: list[Track]) -> Together:
         if not rankings:
             return Together([], [])
         duels = self._duels(db, rankings, songs)
@@ -103,10 +108,31 @@ class TogetherService:
 
     def history(self, db: Session, *, viewer: AppUser, kind: Kind, deezer_id: int) -> TogetherHistory:
         """The ratings along all the duels, in the order they were played. Neither when, nor by whom."""
-        rankings, songs = self._gather(db, viewer, kind, deezer_id)
+        return self._move(db, *self._of_friends(db, viewer, kind, deezer_id))
+
+    def history_of_group(self, db: Session, *, group_id: int, kind: Kind, deezer_id: int) -> TogetherHistory:
+        return self._move(db, *self._of_group(db, group_id, kind, deezer_id))
+
+    def _move(self, db: Session, rankings: list[Playlist], songs: list[Track]) -> TogetherHistory:
         return history_of(self._duels(db, rankings, songs), _start(songs)) if rankings else TogetherHistory([], {})
 
-    def _gather(self, db: Session, viewer: AppUser, kind: Kind, deezer_id: int) -> tuple[list[Playlist], list[Track]]:
+    def _of_group(self, db: Session, group_id: int, kind: Kind, deezer_id: int) -> tuple[list[Playlist], list[Track]]:
+        """In an order that does not depend on who looks. Of a playlist, the latest copy that one of them took."""
+        rankings = list(
+            db.scalars(
+                select(Playlist)
+                .where(
+                    same_music(kind, deezer_id), Playlist.placement_progress >= PODIUM_FROM, counted_in_group(group_id)
+                )
+                .order_by(Playlist.synced_at.desc(), Playlist.playlist_id)
+                .limit(MOST_PEOPLE)
+            )
+        )
+        return self._with_songs(db, rankings, kind, deezer_id, mine=None)
+
+    def _of_friends(
+        self, db: Session, viewer: AppUser, kind: Kind, deezer_id: int
+    ) -> tuple[list[Playlist], list[Track]]:
         """The rankings that count, mine first, and the songs they are about. Nothing with too few of either."""
         rankings = list(
             db.scalars(
@@ -126,26 +152,32 @@ class TogetherService:
                 .limit(MOST_PEOPLE)
             )
         )
+        # Of a playlist, my copy says which songs, even when I have not played enough for it to count.
+        mine = None
+        if kind == "playlist" and len(rankings) >= FROM:
+            mine = db.scalar(
+                select(Playlist.playlist_id).where(
+                    Playlist.user_id == viewer.user_id, same_music(kind, deezer_id), Playlist.nb_tracks > 0
+                )
+            )
+        return self._with_songs(db, rankings, kind, deezer_id, mine=mine)
+
+    def _with_songs(
+        self, db: Session, rankings: list[Playlist], kind: Kind, deezer_id: int, *, mine: int | None
+    ) -> tuple[list[Playlist], list[Track]]:
         if len(rankings) < FROM:
             return [], []
         if kind == "album":
             return rankings, list(db.get_one(Album, deezer_id).tracks)
-        rankings, songs = self._same_version(db, viewer, deezer_id, rankings)
+        rankings, songs = self._same_version(db, rankings, mine=mine)
         return (rankings, songs) if len(rankings) >= FROM and len(songs) >= MIN_SONGS else ([], [])
 
     @staticmethod
-    def _same_version(
-        db: Session, viewer: AppUser, deezer_id: int, rankings: list[Playlist]
-    ) -> tuple[list[Playlist], list[Track]]:
+    def _same_version(db: Session, rankings: list[Playlist], *, mine: int | None) -> tuple[list[Playlist], list[Track]]:
         """
         Of a playlist, everyone has the songs of the day they took it. Those who have nearly all of mine, and the songs
-        that all of them have, in my order. Without a copy of mine, that of the last friend who played stands for it.
+        that all of them have, in my order. Without a copy of mine, the first of the rankings stands for it.
         """
-        mine = db.scalar(
-            select(Playlist.playlist_id).where(
-                Playlist.user_id == viewer.user_id, same_music("playlist", deezer_id), Playlist.nb_tracks > 0
-            )
-        )
         ids = {mine or rankings[0].playlist_id, *(p.playlist_id for p in rankings)}
         songs: dict[int, dict[int, int]] = {playlist_id: {} for playlist_id in ids}
         for playlist_id, track_id, position in db.execute(

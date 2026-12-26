@@ -10,6 +10,7 @@ from app.core.moderation import why_not_named
 
 # Short enough to fit wherever a name is written. Also in shared/src/api.ts.
 MAX_NAME_LENGTH = 20
+MAX_GROUP_NAME_LENGTH = 40
 
 
 def _one_line(text: str, name: str, max_length: int) -> str:
@@ -25,6 +26,13 @@ def _one_line(text: str, name: str, max_length: int) -> str:
 def clean_username(username: str) -> str:
     """In ordinary letters, as people look for them: "ｌｅａ" is "lea"."""
     return _one_line(unicodedata.normalize("NFKC", username), "name", MAX_NAME_LENGTH)
+
+
+def clean_group_name(name: str) -> str:
+    name = _one_line(name, "name", MAX_GROUP_NAME_LENGTH)
+    if refusal := why_not_named(name):
+        raise ValueError(refusal)
+    return name
 
 
 def _allowed(username: str) -> str:
