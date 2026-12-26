@@ -65,7 +65,7 @@ function setup(over: Record<string, () => unknown> = {}) {
 }
 
 /** The figure of a tile, with what is under it. */
-const tile = (label: string) => screen.getByText(label, { selector: "dt" }).nextElementSibling;
+const tile = (label: string) => screen.getByText(label, { selector: "dt, dt button" }).closest("dt")!.nextElementSibling;
 
 test("only those who run Choosy find the pages", async () => {
   const calls = setup({ "GET /users/me": () => ({ ...lea, is_admin: false }) });
@@ -89,6 +89,32 @@ test("the menu leads to the figures, each with the period before", async () => {
   expect(tile("Came back within a week")).toHaveTextContent("50%+10 points, 40% before");
   const day = within(screen.getByRole("table", { name: "Duels" })).getByRole("row", { name: "Dec 24 90" });
   expect(day).toBeInTheDocument();
+});
+
+test("a figure shows its days with a touch, and puts them away with another", async () => {
+  const days = [
+    { day: "2026-12-24", value: 30 },
+    { day: "2026-12-25", value: 42 },
+  ];
+  const calls = setup({ "GET /admin/origins": () => ({ ...nobody, people: { now: 72, before: 0 }, by_app: 72 }), "GET /admin/evolution": () => days, "GET /admin/visits": () => ({ is_connected: false, days: [], sources: [], countries: [], devices: [], pages: [] }) });
+  renderApp("/admin/visits");
+  const visits = await screen.findByRole("button", { name: "Visits" });
+  expect(calls.some(({ key }) => key.includes("evolution"))).toBe(false);
+  await userEvent.click(visits);
+  expect(within(await screen.findByRole("table", { name: "Visits" })).getByRole("row", { name: "Dec 24 30" })).toBeInTheDocument();
+  expect(visits).toHaveAttribute("aria-pressed", "true");
+  await userEvent.click(visits);
+  expect(screen.queryByRole("table", { name: "Visits" })).toBeNull();
+});
+
+test("the share of those who came back takes the place of the first chart", async () => {
+  setup({ "GET /admin/evolution": () => [{ day: "2026-12-24", value: null }, { day: "2026-12-25", value: 0.5 }] });
+  renderApp("/admin");
+  await userEvent.click(await screen.findByRole("button", { name: "Came back within a week" }));
+  const table = await screen.findByRole("table", { name: "Came back within a week" });
+  expect(within(table).getByRole("row", { name: "Dec 24 –" })).toBeInTheDocument();
+  expect(within(table).getByRole("row", { name: "Dec 25 50%" })).toBeInTheDocument();
+  expect(screen.getByRole("table", { name: "Active people" })).toBeInTheDocument();
 });
 
 test("the period stays from one tab to the next", async () => {

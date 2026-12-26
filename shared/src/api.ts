@@ -55,6 +55,20 @@ export interface AdminFigure {
   before: number | null;
 }
 
+/** The figures that have a past: how many guests there are now, for instance, is not kept. */
+export type AdminFigureName =
+  | "active" | "accounts" | "duels" | "came_back"
+  | "guests" | "guests_playing" | "guests_joining" | "direct_accounts" | "links_sent" | "links_opened" | "links_answered" | "links_joining" | "friendships"
+  | "nb_albums" | "nb_playlists" | "nb_finished"
+  | "visits" | "by_app" | "by_site"
+  | "all_duels";
+
+/** Null: nobody to measure it on. */
+export interface AdminDayFigure {
+  day: string;
+  value: number | null;
+}
+
 export interface AdminOverview {
   active: AdminFigure;
   accounts: AdminFigure;
@@ -982,6 +996,7 @@ export const api = {
   adminMusic: (days: AdminDays) => request<AdminMusic>("GET", `/admin/music?days=${days}`),
   adminVisits: (days: AdminDays) => request<AdminVisits>("GET", `/admin/visits?days=${days}`),
   adminOrigins: (days: AdminDays) => request<AdminOrigins>("GET", `/admin/origins?days=${days}`),
+  adminEvolution: (figure: AdminFigureName, days: AdminDays) => request<AdminDayFigure[]>("GET", `/admin/evolution?figure=${figure}&days=${days}`),
   adminSystem: () => request<AdminSystem>("GET", "/admin/system"),
   adminReports: () => request<ReportedPerson[]>("GET", "/admin/reports"),
   /** Handled: erases what was said of this person. */

@@ -599,7 +599,10 @@ Choosing a drawing deletes the photo. A guest has a drawing, and changes it once
 For the [administrators](social-rules.md#administrators); anyone else is sent home. One period for all the tabs, chosen at the top (7, 30 or 90 days up to
 today, 30 at first), and each figure next to the one of the same number of days before.
 
-- **Overview**: active people, new accounts, duels, and the share of the new accounts that came again within a week; then the first three day by day.
+A touch on a figure shows it day by day over the period, right under; another touch puts it away. All of them can, except those that have no past: the
+guests there are now, the people on the taste map, the size of the database. Countries, devices and albums are lists, not figures.
+
+- **Overview**: active people, new accounts, duels, and the share of the new accounts that came again within a week. The first three are always there day by day, and the one that is touched is the large chart.
   Someone is active when they open the app, even without a duel. Pointing at a day gives its figure; the last one is today, not over yet.
 - **Growth**: guests, those who play, those who create an account; links to compare, from their creation to the accounts they bring; and who comes
   back, for the accounts of each of the last eight weeks. A week shows there once everyone has had it in full.

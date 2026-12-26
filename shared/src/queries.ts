@@ -1,6 +1,6 @@
 import { QueryClient, queryOptions, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
-import { api, ApiError, session, type AdminDays, type Comparison, type Friends, type HiddenProfile, type InviteAsks, type Member, type Playlist, type Profile, type ProfilePlaylist, type RankedTrack, type User } from "./api";
+import { api, ApiError, session, type AdminDays, type AdminFigureName, type Comparison, type Friends, type HiddenProfile, type InviteAsks, type Member, type Playlist, type Profile, type ProfilePlaylist, type RankedTrack, type User } from "./api";
 
 /**
  * `gcTime`: how long what no page shows is kept. By default, longer than a long run of duels, which no list outlives on
@@ -59,6 +59,7 @@ export const adminGrowthQuery = (days: AdminDays) => queryOptions({ queryKey: ["
 export const adminMusicQuery = (days: AdminDays) => queryOptions({ queryKey: ["admin", "music", days], queryFn: () => api.adminMusic(days) });
 export const adminVisitsQuery = (days: AdminDays) => queryOptions({ queryKey: ["admin", "visits", days], queryFn: () => api.adminVisits(days) });
 export const adminOriginsQuery = (days: AdminDays) => queryOptions({ queryKey: ["admin", "origins", days], queryFn: () => api.adminOrigins(days) });
+export const adminEvolutionQuery = (figure: AdminFigureName, days: AdminDays) => queryOptions({ queryKey: ["admin", "evolution", figure, days], queryFn: () => api.adminEvolution(figure, days) });
 export const adminSystemQuery = queryOptions({ queryKey: ["admin", "system"], queryFn: () => api.adminSystem() });
 export const adminReportsQuery = queryOptions({ queryKey: ["admin", "reports"], queryFn: () => api.adminReports() });
 /** Any duel may change it. */

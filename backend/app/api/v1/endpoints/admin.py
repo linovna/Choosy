@@ -8,8 +8,9 @@ from sqlalchemy.orm import Session
 from app.core.dependencies import get_admin
 from app.db.session import get_db
 from app.models.app_user import AppUser
-from app.schemas.admin import Growth, Music, Origins, Overview, ReportedPerson, System, Visits
+from app.schemas.admin import DayFigure, FigureName, Growth, Music, Origins, Overview, ReportedPerson, System, Visits
 from app.services.admin_service import AdminService
+from app.services.evolution_service import EvolutionService
 from app.services.moderation_service import ModerationService
 from app.services.visits_service import VisitsService
 
@@ -43,6 +44,13 @@ def visits(days: Days = "30") -> Visits:
 def origins(days: Days = "30", db: Session = Depends(get_db)) -> Origins:
     """Countries and devices of those who opened the app or the site, as counted here."""
     return AdminService().origins(db, days=int(days))
+
+
+@router.get("/evolution", response_model=list[DayFigure])
+def evolution(figure: FigureName, days: Days = "30", db: Session = Depends(get_db)) -> list[DayFigure]:
+    """One figure of these pages, day by day. "came_back": of the accounts of seven days, those that came again within
+    the seven next ones. "all_duels": since the beginning, up to that day."""
+    return EvolutionService().of(db, figure=figure, days=int(days))
 
 
 @router.get("/system", response_model=System)

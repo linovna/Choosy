@@ -72,6 +72,7 @@ def live(session_factory, name, *days_ago, joined=None) -> None:
         ("GET", "music"),
         ("GET", "visits"),
         ("GET", "origins"),
+        ("GET", "evolution?figure=visits"),
         ("GET", "system"),
         ("GET", "reports"),
         ("DELETE", "reports/{code}"),
@@ -406,6 +407,56 @@ def test_countries_and_devices(client, admin, session_factory):
     ]
 
 
+def evolution(client, admin, figure, days=30) -> list:
+    res = client.get(f"{API}/admin/evolution", params={"figure": figure, "days": days}, headers=admin)
+    assert res.status_code == 200, res.text
+    assert [row["day"] for row in res.json()] == [str(TODAY - n * DAY) for n in reversed(range(days))]
+    return [row["value"] for row in res.json()]
+
+
+def test_each_figure_day_by_day_adds_up_to_it(client, auth, admin, deezer, session_factory):
+    album = import_playlist(client, auth, ref="https://www.deezer.com/album/302127").json()["playlist"]["playlist_id"]
+    answer(client, auth, album, 101, 102, "A")
+    gone = guest(client)
+    answer(client, gone, import_playlist(client, gone).json()["playlist"]["playlist_id"], 101, 102, "A")
+    befriend(client, auth, admin)
+    with session_factory() as db:
+        guest_id = db.scalar(select(AppUser.user_id).where(AppUser.is_guest))
+        delete_users(db, [guest_id])
+        db.add(PastDay(day=TODAY - 40 * DAY, duels=7))
+        db.add(Origin(day=TODAY - 3 * DAY, kind="country", name="FR", people=5))
+        db.add(Origin(day=TODAY - 3 * DAY, kind="app", name="iPhone19,3", people=5))
+        db.commit()
+    pages = {
+        "overview": ["accounts", "duels"],
+        "growth": ["guests", "guests_playing", "guests_joining", "direct_accounts", "links_sent", "links_opened"]
+        + ["links_answered", "links_joining", "friendships"],
+        "music": ["nb_albums", "nb_playlists", "nb_finished"],
+        "origins": ["by_app", "by_site"],
+    }
+    for name, figures in pages.items():
+        page = read(client, admin, name)
+        for figure in figures:
+            whole = page[figure]["now"] if isinstance(page[figure], dict) else page[figure]
+            assert sum(evolution(client, admin, figure)) == whole, figure
+    assert sum(evolution(client, admin, "visits")) == read(client, admin, "origins")["people"]["now"]
+    assert evolution(client, admin, "visits", days=7)[3] == 5
+    assert evolution(client, admin, "active", days=7)[-1] == 2
+    assert evolution(client, admin, "all_duels", days=7) == [7] * 6 + [9], "with those of who left, and of before"
+    assert evolution(client, admin, "duels")[-1] == 2
+
+
+def test_the_share_that_came_back_is_that_of_a_week(client, admin, deezer, session_factory):
+    sign_up(client, "max")
+    sign_up(client, "zoe")
+    live(session_factory, "admin", 0, joined=60)
+    live(session_factory, "max", 10, 8, joined=10)
+    live(session_factory, "zoe", 9, joined=9)
+    shares = evolution(client, admin, "came_back", days=7)
+    # Their week was over three and two days ago.
+    assert shares == [None, None, None, 1, 0.5, 0.5, 0.5]
+
+
 def test_origins_are_kept_for_a_year(client, session_factory):
     with session_factory() as db:
         db.add_all(Origin(day=TODAY - n * DAY, kind="country", name=str(n), people=1) for n in (0, 365, 366))
@@ -422,3 +473,4 @@ def test_pages_take_few_statements(client, admin, statements):  # noqa: F811
     assert statements("GET", "/admin/music", admin) <= 3
     assert statements("GET", "/admin/reports", admin) <= 3
     assert statements("GET", "/admin/origins", admin) <= 2
+    assert statements("GET", "/admin/evolution?figure=links_opened", admin) <= 3

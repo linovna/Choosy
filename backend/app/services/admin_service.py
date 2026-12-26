@@ -46,7 +46,7 @@ TABLES_SHOWN = 6
 HAS_ACCOUNT = AppUser.is_guest.is_(False)
 
 
-def _start(day: date) -> datetime:
+def start_of(day: date) -> datetime:
     return datetime.combine(day, time(), UTC)
 
 
@@ -54,6 +54,23 @@ def _days_after(db: Session, later: InstrumentedAttribute, earlier: Instrumented
     if db.get_bind().dialect.name == "sqlite":
         return cast(func.julianday(later) - func.julianday(earlier), Integer)
     return cast(later - earlier, Integer)
+
+
+def came_back(db: Session) -> ColumnElement[bool]:
+    """This account came another day within a week."""
+    return (
+        select(Activity.user_id)
+        .where(
+            Activity.user_id == AppUser.user_id,
+            Activity.day > AppUser.joined_on,
+            _days_after(db, Activity.day, AppUser.joined_on) <= WEEK.days,
+        )
+        .exists()
+    )
+
+
+def has_played() -> ColumnElement[bool]:
+    return select(Activity.user_id).where(Activity.user_id == AppUser.user_id, Activity.nb_duels > 0).exists()
 
 
 def _past(db: Session, column: InstrumentedAttribute, first: date, last: date) -> int:
@@ -123,27 +140,17 @@ class AdminService:
     @staticmethod
     def _came_back(db: Session, first: date, last: date) -> float | None:
         """Of the accounts created between these days, the share that came another day within a week."""
-        again = (
-            select(Activity.user_id)
-            .where(
-                Activity.user_id == AppUser.user_id,
-                Activity.day > AppUser.joined_on,
-                _days_after(db, Activity.day, AppUser.joined_on) <= WEEK.days,
-            )
-            .exists()
-        )
         people, back = db.execute(
-            select(func.count(), func.count().filter(again)).where(AppUser.joined_on.between(first, last))
+            select(func.count(), func.count().filter(came_back(db))).where(AppUser.joined_on.between(first, last))
         ).one()
         return back / people if people else None
 
     def growth(self, db: Session, *, days: int) -> Growth:
         last = today()
         first = last - timedelta(days=days - 1)
-        since = _start(first)
-        has_played = select(Activity.user_id).where(Activity.user_id == AppUser.user_id, Activity.nb_duels > 0).exists()
+        since = start_of(first)
         guests, playing, joining = db.execute(
-            select(func.count(), func.count().filter(has_played), func.count().filter(AppUser.was_guest)).where(
+            select(func.count(), func.count().filter(has_played()), func.count().filter(AppUser.was_guest)).where(
                 AppUser.created_at >= since, AppUser.is_guest | AppUser.was_guest
             )
         ).one()
@@ -209,7 +216,7 @@ class AdminService:
 
     def music(self, db: Session, *, days: int) -> Music:
         first = today() - timedelta(days=days - 1)
-        since, before = _start(first), _start(first - timedelta(days=days))
+        since, before = start_of(first), start_of(first - timedelta(days=days))
         in_period, is_album = Playlist.created_at >= since, Playlist.album_id.is_not(None)
         is_finished = Playlist.placement_progress >= 1
         counts = db.execute(

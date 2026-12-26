@@ -1,6 +1,7 @@
 """What the people who run Choosy see. Totals only, except for those who were reported."""
 
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -11,6 +12,36 @@ from app.schemas.social import UserSummary
 class Figure(BaseModel):
     now: float | None = Field(description="Over the period; null when there is nobody to measure it on")
     before: float | None = Field(description="Over the same number of days just before")
+
+
+# Those that have a past. How many guests there are now, or how large the database is, is not kept.
+FigureName = Literal[
+    "active",
+    "accounts",
+    "duels",
+    "came_back",
+    "guests",
+    "guests_playing",
+    "guests_joining",
+    "direct_accounts",
+    "links_sent",
+    "links_opened",
+    "links_answered",
+    "links_joining",
+    "friendships",
+    "nb_albums",
+    "nb_playlists",
+    "nb_finished",
+    "visits",
+    "by_app",
+    "by_site",
+    "all_duels",
+]
+
+
+class DayFigure(BaseModel):
+    day: date
+    value: float | None = Field(description="Null when there is nobody to measure it on")
 
 
 class Day(BaseModel):
