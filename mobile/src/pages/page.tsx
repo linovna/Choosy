@@ -1,14 +1,16 @@
 import { use, useImperativeHandle, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { scrollTo, type AnimatedRef, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { useInRoom } from "@/design/room";
 import { GlassButtons, type GlassButton } from "@/design/glass";
+import { Late, TURNING } from "@/design/late";
 import { colors, SIDE, soft, UNDER_BAR } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
 import { PageScroll } from "@/pages/page-scroll";
+import { useIsCurrent } from "@/pages/pager";
 
 /** The height of the title and its buttons, under the clock. */
 const HEAD = 56;
@@ -16,6 +18,10 @@ const HEAD = 56;
 const HESITATES = 6;
 /** Pulled down by this many points, the page asks for what is new. */
 const PULLED = 70;
+/** How much lower it stays meanwhile, for its wheel. */
+const LOWER = 54;
+/** In ms: quicker, the wheel would only blink. */
+const TURNS = 600;
 
 interface PageProps {
   /** Without one, it begins right under the clock. */
@@ -41,7 +47,7 @@ export interface PageEnd {
   toEnd: () => void;
 }
 
-type ListProps = Pick<ComponentProps<typeof Animated.ScrollView>, "onScroll" | "scrollEventThrottle" | "showsVerticalScrollIndicator" | "contentContainerStyle" | "keyboardDismissMode" | "keyboardShouldPersistTaps"> & {
+type ListProps = Pick<ComponentProps<typeof Animated.ScrollView>, "onScroll" | "scrollEventThrottle" | "showsVerticalScrollIndicator" | "contentContainerStyle" | "keyboardDismissMode" | "keyboardShouldPersistTaps" | "scrollsToTop"> & {
   ref: AnimatedRef<never>;
 };
 
@@ -56,10 +62,17 @@ export function Page({ title, buttons = [], onRefresh, head: instead, children, 
   const beyond = useSharedValue(0);
   const isHeld = useSharedValue(false);
   const away = useSharedValue(0);
-  const refresh = () => {
-    if (!onRefresh) return;
+  const isCurrent = useIsCurrent();
+  const canRefresh = onRefresh !== undefined;
+  const [isPulled, setPulled] = useState(false);
+  /** From 0 to 1: the page is lowered, and its wheel turns. */
+  const turning = useSharedValue(0);
+  const refresh = async () => {
     feel.touch();
-    void onRefresh().catch(() => undefined);
+    setPulled(true);
+    await Promise.allSettled([onRefresh?.(), new Promise((resolve) => setTimeout(resolve, TURNS))]);
+    setPulled(false);
+    turning.value = withTiming(0, { duration: 260, easing: soft });
   };
   const onScroll = useAnimatedScrollHandler({
     onScroll: ({ contentOffset: { y }, contentSize, layoutMeasurement }) => {
@@ -80,8 +93,16 @@ export function Page({ title, buttons = [], onRefresh, head: instead, children, 
     },
     onEndDrag: ({ contentOffset: { y } }) => {
       isHeld.value = false;
-      if (y < -PULLED) scheduleOnRN(refresh);
+      if (!canRefresh || y > -PULLED || turning.value > 0) return;
+      turning.value = withTiming(1, { duration: 260, easing: soft });
+      scheduleOnRN(refresh);
     },
+  });
+  // Not `RefreshControl`: with this version of React Native, it does not show.
+  const lowered = useAnimatedStyle(() => ({ transform: [{ translateY: LOWER * turning.value }] }));
+  const wheel = useAnimatedStyle(() => {
+    const pulled = Math.min(1, Math.max(0, -at.value / PULLED));
+    return { opacity: Math.max(turning.value, pulled * pulled), transform: [{ translateY: -Math.max(0, at.value) }, { rotate: `${(1 - turning.value) * pulled * 180}deg` }] };
   });
   const stays = instead !== undefined;
   const head = useAnimatedStyle(() => ({ transform: [{ translateY: stays ? 0 : -HEAD * away.value }] }));
@@ -103,20 +124,29 @@ export function Page({ title, buttons = [], onRefresh, head: instead, children, 
     showsVerticalScrollIndicator: false,
     keyboardDismissMode: "on-drag",
     keyboardShouldPersistTaps: "handled",
+    // The clock goes back to the top of the only list that lets it.
+    scrollsToTop: isCurrent,
     contentContainerStyle: [inRoom, { paddingTop: above, paddingBottom: UNDER_BAR }],
   } as const;
   return (
     <View style={styles.all}>
-      {typeof children === "function" ? (
-        // Only handed to the list: nothing reads it here.
-        // eslint-disable-next-line react-hooks/refs
-        children({ ...scrolls, ref: list as never })
-      ) : (
-        <Animated.ScrollView ref={list} {...scrolls}>
-          {children}
-          {EndOf && <End of={EndOf} at={at} beyond={beyond} isHeld={isHeld} toEnd={() => list.current?.scrollToEnd()} />}
-        </Animated.ScrollView>
+      {canRefresh && (
+        <Animated.View style={[styles.wheel, { top: above }, wheel]} accessible={isPulled} accessibilityLabel="Updating" accessibilityElementsHidden={!isPulled}>
+          <ActivityIndicator color={colors.text} animating={isPulled} hidesWhenStopped={false} />
+        </Animated.View>
       )}
+      <Animated.View style={[styles.list, lowered]}>
+        {typeof children === "function" ? (
+          // Only handed to the list: nothing reads it here.
+          // eslint-disable-next-line react-hooks/refs
+          children({ ...scrolls, ref: list as never })
+        ) : (
+          <Animated.ScrollView ref={list} {...scrolls}>
+            {children}
+            {EndOf && <End of={EndOf} at={at} beyond={beyond} isHeld={isHeld} toEnd={() => list.current?.scrollToEnd()} />}
+          </Animated.ScrollView>
+        )}
+      </Animated.View>
       {above > top + 8 && <Animated.View style={[styles.head, inRoom, { height: top + HEAD, paddingTop: top }, head]}>
         {instead ?? (
           <>
@@ -127,6 +157,8 @@ export function Page({ title, buttons = [], onRefresh, head: instead, children, 
           </>
         )}
       </Animated.View>}
+      {/* On the line of the title, between it and the buttons; under what takes the whole line. */}
+      {isCurrent && !isPulled && <Late top={title === undefined ? above + 4 : top + (HEAD - TURNING) / 2} />}
       {/* The clock is always read on the ground of the page. */}
       <View style={[styles.clock, { height: top }]} />
     </View>
@@ -149,6 +181,8 @@ function End({ of: Of, at, ...page }: Omit<PageEnd, "isSeen"> & { of: ComponentT
 
 const styles = StyleSheet.create({
   all: { flex: 1, backgroundColor: colors.page },
+  list: { flex: 1 },
+  wheel: { position: "absolute", alignSelf: "center", height: LOWER, justifyContent: "center" },
   head: { position: "absolute", top: 0, paddingLeft: SIDE, paddingRight: 12, flexDirection: "row", alignItems: "center", backgroundColor: colors.page },
   title: { flex: 1 },
   clock: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: colors.page },

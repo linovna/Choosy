@@ -28,7 +28,7 @@ from app.models.track import Track
 from app.schemas.playlists import Kind, Role, SongFound
 from app.schemas.social import FriendActivity, FriendRanking, UserSummary
 from app.services import figures_service
-from app.services.access import accessible_to, open_to, ranked_by_friends, visible_to
+from app.services.access import accessible_to, ranked_by_friends, visible_to
 from app.services.catalog_service import (
     ImportIssue,
     ImportIssues,
@@ -49,8 +49,6 @@ LATELY = timedelta(days=30)
 MAX_LATELY = 60
 MAX_ACTIVITY = 12
 MAX_FACES = 3
-# Of those who rank an album in public.
-MAX_PEOPLE = 100
 # Songs found in one's own music.
 MAX_SONGS = 30
 
@@ -136,22 +134,6 @@ class PlaylistService:
             select(Playlist)
             .where(same_music(kind, deezer_id), ranked_by_friends(viewer))
             .order_by(Playlist.nb_comparisons.desc(), Playlist.playlist_id)
-        )
-        return self._rankings_of(rankings)
-
-    def list_public_rankings(self, db: Session, *, viewer: AppUser, kind: Kind, deezer_id: int) -> list[FriendRanking]:
-        """The others who rank this music on a profile that the viewer may see, most duels first."""
-        rankings = db.scalars(
-            select(Playlist)
-            .where(
-                same_music(kind, deezer_id),
-                Playlist.user_id != viewer.user_id,
-                Playlist.is_hidden.is_(False),
-                Playlist.nb_comparisons > 0,
-                Playlist.user.has(open_to(viewer) & AppUser.is_active),
-            )
-            .order_by(Playlist.nb_comparisons.desc(), Playlist.playlist_id)
-            .limit(MAX_PEOPLE)
         )
         return self._rankings_of(rankings)
 
@@ -254,9 +236,9 @@ class PlaylistService:
 
     def delete_playlist(self, db: Session, *, user_id: int, playlist_id: int) -> None:
         playlist = self.get_owned_playlist(db, user_id=user_id, playlist_id=playlist_id)
-        album_id = playlist.album_id
+        music = playlist.album_id, playlist.deezer_playlist_id
         db.delete(playlist)
-        figures_service.recount_albums(db, [album_id])
+        figures_service.recount_people(db, [music])
         db.commit()
 
     def import_from_deezer(
@@ -299,7 +281,7 @@ class PlaylistService:
             links, answers, asks = self._links(db, existing.playlist_id) if existing else ([], [], [])
             if existing:
                 db.delete(existing)
-                figures_service.recount_albums(db, [existing.album_id])
+                figures_service.recount_people(db, [(existing.album_id, existing.deezer_playlist_id)])
                 db.flush()
 
             playlist = Playlist(

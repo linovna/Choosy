@@ -36,7 +36,7 @@ import { formatPlaylistDuration, percent } from "@choosy/shared/format";
 import { authorOf } from "@choosy/shared/kinds";
 import { usePlayingTrackId } from "@/lib/player";
 import { albumQuery, groupsAboutQuery, historyQuery, tracksQuery, usePlaylist } from "@choosy/shared/queries";
-import { PODIUM_FROM, rarityOf, recordOf } from "@choosy/shared/ranking";
+import { PODIUM_FROM, rankedBy, rarityOf, recordOf } from "@choosy/shared/ranking";
 import { keyOf, useSongs } from "@choosy/shared/versions";
 import { useStartRanking } from "@/lib/use-my-album";
 
@@ -234,6 +234,7 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
             <Count n={nb_tracks} one="track" />, {formatPlaylistDuration(playlist.duration_sec)}
             {role === "owner" && playlist.is_hidden && <HiddenSign className="ml-2" />}
           </p>
+          <p className="mt-0.5 text-sm text-muted-foreground">{rankedBy(playlist.nb_people)}</p>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 max-sm:col-span-2 xl:row-span-2 xl:flex-col xl:flex-nowrap xl:items-end">
           <div className="flex items-center gap-2 max-sm:w-full xl:flex-row-reverse">

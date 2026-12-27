@@ -1,9 +1,9 @@
 import type { Playlist } from "@choosy/shared/api";
 import { normalize, nth, plural } from "@choosy/shared/format";
-import { groupRankingQuery, historyQuery, useMe } from "@choosy/shared/queries";
+import { groupRankingQuery, historyQuery } from "@choosy/shared/queries";
 import { orderAt } from "@choosy/shared/rating-history";
 import { useQuery } from "@tanstack/react-query";
-import { useRouter, type Href } from "expo-router";
+import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import Animated, { Easing, FadeIn, LinearTransition, useAnimatedRef, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useInRoom } from "@/design/room";
 import { Fade } from "@/design/fade";
 import { FOOT } from "@/design/foot";
-import type { GlassButton } from "@/design/glass";
+import { middleOf, type GlassButton } from "@/design/glass";
 import { Halves } from "@/design/halves";
 import { Haze } from "@/design/haze";
 import { Icon } from "@/design/icon";
@@ -22,7 +22,8 @@ import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
 import { useNumbers } from "@/device/numbers";
 import { useSound, usePlayingTrackId } from "@/device/player";
-import { Over, OVER_HEAD } from "@/pages/over";
+import { Over, OVER_HEAD, OVER_SIDE } from "@/pages/over";
+import { Bubble, useListen } from "@/ranking/listen";
 import { FIVE, OverTime } from "@/ranking/over-time";
 import { SongRow } from "@/ranking/song-row";
 import { TrackByTrack } from "@/ranking/track-by-track";
@@ -39,6 +40,8 @@ type Line = Song | typeof APART;
 interface RankingPageProps {
   title: string;
   kind: Playlist["kind"];
+  /** On Deezer. */
+  id: number;
   picture: string | null;
   header: ReactNode;
   /** From `useVersions`. */
@@ -57,11 +60,10 @@ interface RankingPageProps {
 }
 
 /** The songs of an album or of a playlist, as I rank them, as we do, as a friend or everyone does. */
-export function RankingPage({ title, kind, picture, header, versions, startsOn = "me", choices, onMore, onInvite, isOfGroup = false, none, foot }: RankingPageProps) {
+export function RankingPage({ title, kind, id, picture, header, versions, startsOn = "me", choices, onMore, onInvite, isOfGroup = false, none, foot }: RankingPageProps) {
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
   const inRoom = useInRoom();
-  const { data: me } = useMe();
   const [asked, setAsked] = useState<Version["key"]>(startsOn);
   const [shown, setShown] = useState<Version["key"]>("me");
   /** What to compare with. Undefined: the usual one. Null: nothing. It stays from one face to the next. */
@@ -74,6 +76,7 @@ export function RankingPage({ title, kind, picture, header, versions, startsOn =
   const [headingAt, setHeadingAt] = useState(0);
   const heardId = usePlayingTrackId();
   const hasNumbers = useNumbers();
+  const listen = useListen(kind, id);
   const scrolled = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler(({ contentOffset }) => scrolled.set(contentOffset.y));
   const list = useAnimatedRef<Animated.FlatList<Line>>();
@@ -157,14 +160,9 @@ export function RankingPage({ title, kind, picture, header, versions, startsOn =
     setAsked(to.key);
   };
 
-  // Behind a group or everyone, there are people.
+  // Behind a group, there are people.
   const source = version?.source;
-  const who: { label: string; href: Href } | undefined =
-    source?.from === "group" && !isOfGroup
-      ? { label: `See the group ${version!.name}`, href: { pathname: "/group/[code]", params: { code: source.code } } }
-      : source?.from === "everyone" && version!.key === "everyone" && me?.is_guest === false
-        ? { label: "See who ranks it", href: { pathname: "/album/[id]/people", params: { id: source.album } } }
-        : undefined;
+  const group = source?.from === "group" && !isOfGroup ? { label: `See the group ${version!.name}`, code: source.code } : undefined;
 
   // Of a group, not everyone ranks this music.
   const { data: counted } = useQuery({
@@ -186,6 +184,7 @@ export function RankingPage({ title, kind, picture, header, versions, startsOn =
   const compared = rival && !told && (version?.key === "us" || version?.key === "me" ? `${version.told}, compared with` : "Compared with");
 
   const buttons: GlassButton[] = [
+    listen.button,
     ...(kind === "playlist" && search === null ? [{ icon: "search", label: "Search in this playlist", onPress: () => { setSearch(""); setCharted(false); } } as const] : []),
     ...(choices.length > 0 ? [{ icon: "more", label: "More", choices } as const] : []),
   ];
@@ -283,8 +282,8 @@ export function RankingPage({ title, kind, picture, header, versions, startsOn =
                       line
                     )}
                   </View>
-                  {who && (
-                    <Pressable accessibilityRole="button" accessibilityLabel={who.label} onPress={() => router.push(who.href)} style={styles.chart}>
+                  {group && (
+                    <Pressable accessibilityRole="button" accessibilityLabel={group.label} onPress={() => router.push({ pathname: "/group/[code]", params: { code: group.code } })} style={styles.chart}>
                       <Icon name="people" />
                     </Pressable>
                   )}
@@ -323,6 +322,7 @@ export function RankingPage({ title, kind, picture, header, versions, startsOn =
         }
       />
       {foot}
+      {listen.told && <Bubble words={listen.told} top={top + OVER_HEAD + 4} right={OVER_SIDE + middleOf(0, buttons.length)} onClose={listen.close} />}
     </Over>
   );
 }

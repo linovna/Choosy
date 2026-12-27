@@ -23,6 +23,7 @@ erDiagram
     album |o--o{ playlist : "is ranked in"
     album |o--o{ track : contains
     album ||--o| album_ranking : "is ranked by all"
+    deezer_playlist |o--o{ playlist : "is ranked in"
     playlist ||--o| playlist_cover : "may have"
     playlist ||--o{ invite : "is sent with"
     invite ||--o{ invite_answer : "is answered by"
@@ -146,6 +147,10 @@ erDiagram
         text plain_artist "for the search"
         int nb_people "whose ranking is counted"
     }
+    deezer_playlist {
+        bigint deezer_playlist_id PK "Deezer id"
+        int nb_people "whose ranking is counted"
+    }
     track {
         bigint track_id PK "Deezer id"
         text title
@@ -262,11 +267,11 @@ erDiagram
 
 - `album` and `track` are shared by everyone, under their Deezer id. They hold no rating.
 - `playlist` is someone's ranking, of an album or of a Deezer playlist. `creator` is who made the playlist on
-  Deezer, not its owner here.
+  Deezer, not its owner here. `deezer_playlist` only says how many people rank the same one.
 - `playlist_track` holds the rating: the same song has independent ratings in two playlists. A track out of the ranking
   is hidden, not deleted: every query on a ranking must leave hidden tracks out. `position` is the place on Deezer, which
   orders the tracks whose ratings are equal.
-- The figures of a `playlist` and of an `album` (duels played, progress, people who count) are stored, in the same transaction as what changes them:
+- The figures of a `playlist`, of an `album` and of a `deezer_playlist` (duels played, progress, people who count) are stored, in the same transaction as what changes them:
   whatever changes a ranking calls `figures_service.py` ([ADR-016](../docs/adr/016-stored-figures.md)). No page counts them again, nor goes through
   the rankings of everyone.
 - `activity` has one row for each person and each day they came, with their duels: the admin pages count these instead of the duels. Whatever

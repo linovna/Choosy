@@ -74,7 +74,7 @@ def counted_for_everyone() -> ColumnElement[bool]:
     The rankings of albums that make the common ratings, the same whoever looks. Kept on each ranking, for a page to
     find them without reading those of everyone: the rule is `figures_service.should_count`.
     """
-    return Playlist.is_counted
+    return and_(Playlist.is_counted, Playlist.album_id.is_not(None))
 
 
 def shown_to_everyone() -> ColumnElement[bool]:

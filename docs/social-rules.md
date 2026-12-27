@@ -193,7 +193,7 @@ Everyone as a dot, close to those whose taste is close ([how](ranking/vectors.md
 
 - It counts the rankings anyone may see: album not hidden, on a `public` profile.
 - An album that many people rank has its ranking [renewed every hour](ranking/everyone.md#with-many-people).
-- It says who: anyone with an account opens the list of these people, and the ranking of each. Friends are also [apart](#friends-who-rank-the-same-music).
+- It says how many people rank it, never who: only [friends](#friends-who-rank-the-same-music) are named. A playlist says how many too, counted the same way.
 - An album that nobody ranks in public, nor any friend, is not found on Choosy: its presence would reveal that someone hides a ranking.
 - Guests see it but do not count. Their duels count, past ones included, once they create an account.
 

@@ -19,7 +19,7 @@ from sqlalchemy.pool import StaticPool
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
-from app.models import Album, AppUser, Playlist
+from app.models import Album, AppUser, DeezerPlaylist, Playlist
 from app.services import demo_service, figures_service, preview_service
 from app.services.deezer_service import DeezerService
 
@@ -194,12 +194,17 @@ def assert_figures_are_right(db) -> None:
     people = select(func.count()).where(Playlist.album_id == Album.album_id, Playlist.is_counted).correlate(Album)
     for album_id, saved, counted in db.execute(select(Album.album_id, Album.nb_people, people.scalar_subquery())):
         assert saved == counted, f"album {album_id}"
+    of_deezer = Playlist.deezer_playlist_id
+    counted = select(of_deezer, func.count()).where(Playlist.is_counted, of_deezer.is_not(None)).group_by(of_deezer)
+    people = {i: n for i, n in db.execute(counted)}
+    saved = db.execute(select(DeezerPlaylist.deezer_playlist_id, DeezerPlaylist.nb_people))
+    assert {i: n for i, n in saved if n > 0} == people
 
 
 def refresh_figures(db) -> None:
     """For a test that writes duels in the database by itself."""
     figures_service.tracks_changed(db, Playlist.playlist_id > 0)
-    figures_service.recount_albums(db, db.scalars(select(Album.album_id)).all())
+    figures_service.recount_people(db, db.execute(select(*figures_service.MUSIC)).all())
 
 
 @pytest.fixture

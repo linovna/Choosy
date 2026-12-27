@@ -51,7 +51,7 @@ A screen that looks like its web page, only narrower, has not been thought: star
 | What follows the finger | 60 images a second at least, 120 where the screen can |
 | Opening the app, until something useful shows | under a second, with what was there last time |
 | Going to a screen already seen | at once, with what is known; it is refreshed behind |
-| Pulling a page down | it springs back at once and asks for what is new; nothing moves for it. Beyond a second and a half, a small sign turns above the bar |
+| Pulling a page down | a wheel turns at the top at once, and stays until what is new is there. A page that refreshes by itself only shows it beyond a second and a half |
 | The next duel, after the result | already there: never a wait |
 
 - **The network never holds the finger.** The app shows the result of an action, sends it behind, and says so only if it failed. On 2026-12-24, the site
@@ -218,7 +218,7 @@ a presence that must never be in the way; the site has room for that at all time
 never starts nor stops dead, two are never heard together, and it stops when headphones are unplugged, when a call comes and when one leaves the screen. A duel must be as good without any sound: the title, then the cover, are enough to remember a song one loves.
 
 **Show the ratings.** The app shows no rating, since the order says enough. For those who like figures, a switch in the settings, off at first, adds them: the rating at the right of each song in every ranking, that of the moment under the finger on the chart, and under each place in the sheet of a song.
-For everyone, whose ranking has no rating, it is how popular the song is out of ten, as on the site. After an answer, the line of the winner says how many places it went up and how many points it won: "↑ 2 +14", or "=" when it stays where it was. Never on the two cards before the choice. It is kept on the phone, not in the account. It is also asked once, [right after an account is made](pages.md#the-numbers).
+For everyone, whose ranking has no rating, it is how popular the song is out of ten, as on the site. After an answer, the line of the winner says each change beside what it changed: the places it went up next to its place, the points it won next to its rating. Never on the two cards before the choice. It is kept on the phone, not in the account. It is also asked once, [right after an account is made](pages.md#the-numbers).
 
 **A ranking**, the page of an album or a playlist. The cover at the top left with the ring of the progress and the record on its corner, its name large beside it, then in words what I have and what comes next. A touch takes [the record in the hand](#what-changes-the-most). "Keep ranking"
 stays at the bottom, under the thumb.
@@ -231,7 +231,8 @@ stays at the bottom, under the thumb.
 - **The songs**: rows of one size, whatever the place, since the order says enough, and the numbers of the first three are only bolder. A playlist shows the cover and the artist of each song; an album, whose songs share one cover, only their titles. No other column, unless two rankings are compared or [the numbers](#what-changes-the-most) are shown. A favourite that stands out
   says "Far ahead of the others" under its name. The songs that no duel has met yet are at the end, without a number.
 - **A group that ranks it** is a face too, after "Friends", with [its picture](pages.md#group). "Rank it as a group" is in the sheet that invites.
-- **"Deezer"** is under the name, always in sight: one touch opens the whole album or playlist there. The first time, a bubble says so, and any touch puts it away.
+- **How many people rank it** is under the name, on every album and playlist: the number, never the list.
+- **The headphones** at the top open the whole album or playlist where it can be heard: an icon rather than the name of a service, so that another one can join Deezer. The first time, a bubble says so, and any touch puts it away.
 - **The three dots of a song**: the place each of us gives it, the duels it won, and whether it is too close to another to be sure. The site joins the [tied songs](ranking-rules.md#tied-for-now) with a bracket; here it is a sentence, since the sign had to be explained.
 - **The chart** opens over the list, with the button beside the title, and the list follows the finger. "Over time" takes the ranking back to any moment, from the first duel; let go, it is today again. "Track by track" has the songs in the order of the album, with my ranking dotted behind that of someone else.
 - **Not ranked yet**: the songs in the order of the album, without numbers, and "Rank it". The opinion of the others is a touch away, never shown first.
@@ -259,7 +260,7 @@ it. A touch plays it; "More songs" opens the others in place. When we hardly agr
 
 Then their favourites, their records, their skins, and all their music in covers, with the record they have on each. Those I ranked too come first and say how much we agree on them; a cover opens the ranking of this person, next to mine.
 
-- To a friend, one album to [ask for](social-rules.md#asking-a-friend): the one I ranked best among those they do not rank, "Would Ines agree?".
+- Right under it, one music each. For me, what this person went the furthest on among what I have not begun: a touch opens their ranking, where it can be heard, and "Rank it" starts mine. For a friend, what I ranked best and they do not rank, to [ask for](social-rules.md#asking-a-friend). The title follows our tastes: "Your next love in common?", "Your next disagreement?", or "Do you hear the same thing?" when nothing compares us yet.
 - Their records: as on my own page, each in their skin and hung on its cover, but one row only, the rarest three, then "See all 8". A touch takes one in the hand, and leads to their ranking.
 - Their skins: one card, with those I don't have yet in front and how many they are. It opens the list of what they found, each with the feat that earns it: first "You don't have these yet", then "You both have these". Someone else's skin is a reason to play, once one knows how to get it.
 
@@ -319,7 +320,7 @@ account is only offered when there is something to keep: on the first record, on
 
 **Groups.** "My groups" is on People, after the friends, the latest five with the way to all of them, and a way to make one: a name, one music or all, open or by invitation. [Its page](pages.md#group) has the look of a ranking: its picture and its name at the top left, what the members rank, who they are, and one button at the bottom, "Join" or "Invite with a link". The same is in the menu of each of its rankings. A person shows theirs on their page.
 
-**The settings.** Name and email, password, who sees my page, the networks, the [notifications](social-rules.md#what-a-phone-is-told) on their own page, with a switch for each kind ("My friends", "My music"; a guest only has the second), the people blocked, signing out, and deleting the account, which asks for the password, or for Apple when there is [none](social-rules.md#signing-in-with-apple). [Show the ratings](#what-changes-the-most) is there too, for guests as well. The margin of the ratings is a setting of the site only.
+**The settings.** My account, with a page of its own: the picture, the name, the email and the password, each changed on its own sheet. Then [Show the ratings](#what-changes-the-most), for guests as well, who sees my page, the networks, the [notifications](social-rules.md#what-a-phone-is-told) on their own page, with a switch for each kind ("My friends", "My music"; a guest only has the second), the people blocked, signing out, and deleting the account, which asks for the password, or for Apple when there is [none](social-rules.md#signing-in-with-apple). The margin of the ratings is a setting of the site only.
 
 ## What stays on the site
 

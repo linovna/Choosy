@@ -1,13 +1,13 @@
 import { api, type Person, type Profile, type Track } from "@choosy/shared/api";
 import { percent, plural } from "@choosy/shared/format";
 import { NETWORKS } from "@choosy/shared/networks";
-import { friendsQuery, playlistQuery, playlistsQuery, profileQuery, relationIn, useFriendsMutation, useMe } from "@choosy/shared/queries";
+import { friendsQuery, profileQuery, relationIn, useFriendsMutation, useMe } from "@choosy/shared/queries";
 import { recordOf } from "@choosy/shared/ranking";
 import { dressOf } from "@choosy/shared/trophies/skins";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo } from "react";
-import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from "react-native";
+import { Linking, Pressable, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useInRoom, useRoom } from "@/design/room";
@@ -20,19 +20,17 @@ import type { Choice } from "@/design/menu";
 import { LargeName } from "@/design/large-name";
 import { Missing } from "@/design/missing";
 import { say } from "@/design/message";
-import { Pair } from "@/design/pair";
-import { Part, Pill, Shelf, Tile } from "@/design/part";
+import { Part, Pill, Shelf } from "@/design/part";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { seenAs } from "@/device/ahead";
 import { feel } from "@/device/feel";
 import { player, useSound, usePreviewStatus } from "@/device/player";
 import { GroupRow } from "@/groups/group-row";
-import { AskThem } from "@/people/ask-them";
-import { useAdd } from "@/music/bring";
 import { Over, OVER_HEAD } from "@/pages/over";
 import { LargeAskButton } from "@/people/ask";
 import { useBlock } from "@/people/block";
+import { Exchange } from "@/people/exchange";
 import { useTheirMusic, type Theirs } from "@/people/their-music";
 import { Together } from "@/people/together";
 import { recordsAmong, Wall } from "@/records/hung";
@@ -99,8 +97,8 @@ export default function PersonPage() {
                 <LargeAskButton person={user} />
               </View>
             )}
-            {profile && !isMe && (profile.compatibility ? <Together person={user} compatibility={profile.compatibility} /> : music && <RankToo person={user} music={music} />)}
-            {profile && music && relation === "friends" && <AskThem person={user} music={music} />}
+            {profile?.compatibility && !isMe && <Together person={user} compatibility={profile.compatibility} />}
+            {profile && music && !isMe && <Exchange person={user} music={music} score={profile.compatibility?.score ?? null} isFriend={relation === "friends"} />}
             {profile && <Favourites title={`${belongs(user.username)} favourites`} songs={profile.favourites} />}
             {profile && music && <Records person={user} music={music} />}
             {profile && !isMe && <Skins person={user} skins={profile.skins} />}
@@ -151,46 +149,6 @@ function useButtons(person: Person | undefined, profile: Profile | undefined): G
     { title: "Report", symbol: "flag", isDangerous: true, onPress: () => router.push({ pathname: "/person/[code]/report", params: { code } }) },
   ];
   return [...(talk.length > 0 ? [{ icon: "talk", label: `Write to ${username}`, choices: talk } as const] : []), { icon: "more", label: "More", choices: more }];
-}
-
-/** Nothing compares us yet: one thing of theirs to rank too. */
-function RankToo({ person, music }: { person: Person; music: Theirs[] }) {
-  const router = useRouter();
-  const client = useQueryClient();
-  const { data: me } = useMe();
-  const { data: mine } = useQuery(playlistsQuery);
-  const add = useAdd(({ playlist_id }) => router.push({ pathname: "/duel/[id]", params: { id: playlist_id } }));
-  // An album first: anyone may know it, while a playlist is often theirs alone.
-  const first = music.find((p) => p.kind === "album") ?? music[0];
-  if (!first || !me || !mine) return null;
-  const start = async () => {
-    try {
-      const { kind, deezer_id, title } = await client.fetchQuery(playlistQuery(first.playlist_id));
-      const own = mine.find((p) => p.kind === kind && p.deezer_id === deezer_id && p.role === "owner");
-      if (own) router.push({ pathname: "/duel/[id]", params: { id: own.playlist_id } });
-      else add.mutate({ kind, id: deezer_id, title });
-    } catch (error) {
-      say((error as Error).message);
-    }
-  };
-  return (
-    <View style={styles.rankToo}>
-      <Tile url={first.picture_med} accessibilityLabel={`Do you hear the same thing? Rank ${first.title} too`} disabled={add.isPending} onPress={() => void start()} style={styles.tile}>
-        <View style={styles.of}>
-          <Cover url={first.picture_med} size={112} corner={6} />
-          <View style={styles.pair}>
-            <Pair people={[person, me]} size={44} />
-          </View>
-        </View>
-        <View style={styles.beside}>
-          <Words kind="strong" style={styles.question}>
-            Do you hear the same thing?
-          </Words>
-          {add.isPending ? <ActivityIndicator color={colors.text} style={styles.adding} /> : <Pill title="Rank it too" />}
-        </View>
-      </Tile>
-    </View>
-  );
 }
 
 const FAVOURITE = 200;
@@ -309,13 +267,7 @@ const styles = StyleSheet.create({
   who: { flexDirection: "row", alignItems: "center", gap: 16, paddingTop: 10, paddingHorizontal: SIDE },
   name: { flex: 1, minWidth: 0, gap: 4 },
   ask: { paddingTop: 22, paddingHorizontal: 16 },
-  rankToo: { paddingTop: 22 },
-  tile: { flexDirection: "row", alignItems: "center", gap: 20, padding: 20 },
-  of: { width: 112, paddingBottom: 18 },
-  pair: { position: "absolute", bottom: 0, alignSelf: "center" },
   beside: { flex: 1, gap: 14 },
-  question: { fontSize: 20, lineHeight: 25 },
-  adding: { alignSelf: "flex-start", height: 42 },
   favourite: { width: FAVOURITE },
   heard: { position: "absolute", top: FAVOURITE - 40, right: 10, padding: 8, borderRadius: 12, backgroundColor: "rgba(15, 13, 19, 0.7)" },
   song: { fontSize: 18, paddingTop: 9 },

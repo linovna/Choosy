@@ -56,6 +56,7 @@ export const playlist = (over: Partial<Playlist> = {}): Playlist => ({
   creator: null,
   release_date: null,
   description: null,
+  nb_people: 0,
   nb_tracks: 4,
   duration_sec: 800,
   picture_med: null,

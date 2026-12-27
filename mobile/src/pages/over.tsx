@@ -25,6 +25,8 @@ interface OverProps {
 
 /** The height of the buttons, under the clock. */
 export const OVER_HEAD = 56;
+/** Between the buttons and the edge. */
+export const OVER_SIDE = 12;
 
 /** A screen over the five pages: its way back at the top left, and a swipe from anywhere does the same. */
 export function Over({ title, buttons = [], scrolled, titleLeaves = 44, onBack, isCard = false, children }: OverProps) {
@@ -69,7 +71,7 @@ export function Over({ title, buttons = [], scrolled, titleLeaves = 44, onBack, 
 const styles = StyleSheet.create({
   all: { flex: 1, backgroundColor: colors.page },
   ground: { position: "absolute", top: 0, left: 0, right: 0 },
-  head: { position: "absolute", paddingHorizontal: 12, height: OVER_HEAD, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  head: { position: "absolute", paddingHorizontal: OVER_SIDE, height: OVER_HEAD, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   name: { flex: 1, alignItems: "center" },
   nothing: { width: 44 },
   title: { paddingHorizontal: SIDE, paddingTop: 8, paddingBottom: 12 },

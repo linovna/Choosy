@@ -43,7 +43,6 @@ import { Entry } from "@/music/entry";
 import { Over } from "@/pages/over";
 import { ComparedSong } from "@/ranking/compared-song";
 import { useVersions } from "@choosy/shared/versions";
-import { DeezerPill } from "@/ranking/deezer-pill";
 import { FacesRow } from "@/ranking/whose";
 
 const nothing = () => undefined;
@@ -113,7 +112,7 @@ export default function Pieces() {
         <View style={{ paddingHorizontal: SIDE, gap: 8, minHeight: 170 }}>
           <LargeName name="Alice" />
           <LargeName name="Roaming Troubadour" />
-          <Turning bottom={0} />
+          <Turning top={0} />
         </View>
       </Part>
       <Part title="A part" note="With a note">
@@ -144,7 +143,7 @@ export default function Pieces() {
           <Badge count={1} />
         </View>
         <GlassButtons buttons={[{ icon: "plus", label: "Add", onPress: nothing }]} />
-        <DeezerPill kind="album" id={302127} />
+        <GlassButtons buttons={[{ icon: "headphones", label: "Listen", onPress: nothing }, { icon: "more", label: "More", onPress: nothing }]} />
         <Menu
           label="Order"
           choices={[

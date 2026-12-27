@@ -108,23 +108,22 @@ function Place({ place, title, isUp, from, rating, changed }: { place: number; t
       <Words maxFontSizeMultiplier={1.2} style={[styles.number, { color }]}>
         {place}
       </Words>
+      {/* Each change is beside what it changed: the place here, the rating at the end. */}
+      {changed && changed.up !== 0 && (
+        <View style={styles.by}>
+          <Icon name={changed.up > 0 ? "rose" : "fell"} size={13} width={3.6} color={changed.up > 0 ? ROSE : FELL} />
+          <Words maxFontSizeMultiplier={1.2} style={[styles.figure, { color: changed.up > 0 ? ROSE : FELL }]}>
+            {Math.abs(changed.up)}
+          </Words>
+        </View>
+      )}
       <Words maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.title, { color, fontWeight: isUp ? "600" : "400" }]}>
         {title}
       </Words>
       {changed && (
-        <>
-          {changed.up !== 0 && (
-            <View style={styles.by}>
-              <Icon name={changed.up > 0 ? "rose" : "fell"} size={13} width={3.6} color={changed.up > 0 ? ROSE : FELL} />
-              <Words maxFontSizeMultiplier={1.2} style={[styles.figure, { color: changed.up > 0 ? ROSE : FELL }]}>
-                {Math.abs(changed.up)}
-              </Words>
-            </View>
-          )}
-          <Words maxFontSizeMultiplier={1.2} style={[styles.figure, { color: changed.points > 0 ? ROSE : changed.points < 0 ? FELL : FAINT }]}>
-            {signed(changed.points)}
-          </Words>
-        </>
+        <Words maxFontSizeMultiplier={1.2} style={[styles.figure, { color: changed.points > 0 ? ROSE : changed.points < 0 ? FELL : FAINT }]}>
+          {signed(changed.points)}
+        </Words>
       )}
       {rating !== undefined && <Rating value={rating} from={rating - (changed?.points ?? 0)} color={color} />}
     </Animated.View>
@@ -169,7 +168,7 @@ const styles = StyleSheet.create({
   up: { zIndex: 1, backgroundColor: colors.text },
   number: { width: 24, fontWeight: "700", fontVariant: ["tabular-nums"] },
   title: { flex: 1 },
-  by: { flexDirection: "row", alignItems: "center", gap: 2 },
+  by: { flexDirection: "row", alignItems: "center", gap: 2, marginLeft: -8 },
   figure: { fontSize: 16, fontWeight: "700", fontVariant: ["tabular-nums"] },
   rating: { minWidth: 42, textAlign: "right" },
 });

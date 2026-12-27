@@ -4,13 +4,13 @@ import { memo, useState, type CSSProperties, type MouseEvent, type ReactNode } f
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import privateProfile from "@/assets/illustrations/private-profile.svg";
-import { AskThem } from "@/components/ask-friend";
 import { Avatar } from "@/components/avatar";
 import { CompatibilityCard, CompatibilityPanel, FewSongs } from "@/components/comparison";
 import { Count } from "@/components/count";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { Cover } from "@/components/cover";
 import { EditableAvatar } from "@/components/edit-account";
+import { Exchange } from "@/components/exchange";
 import { GroupList } from "@/components/groups";
 import { FinalInvitation } from "@/components/final-invitation";
 import { PlayableCover } from "@/components/media";
@@ -355,7 +355,7 @@ export function ProfileSections({ profile }: { profile: Profile }) {
         <StoryDialog open={making} onOpenChange={setMaking} url={window.location.origin} stories={[favouritesStory({ tracks: profile.favourites })]} />
       )}
       <CompatibilityPanel profile={profile} />
-      {profile.relation === "friends" && <AskThem person={profile.user} />}
+      {profile.relation !== "self" && <Exchange profile={profile} />}
       {profile.relation === "self" && <FinalInvitation from={profilePath(profile.user)} explain />}
       {profile.favourites.length > 0 && (
         <Section

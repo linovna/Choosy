@@ -79,6 +79,18 @@ export function inOrder(friends: Friend[], name: FriendOrderName, now?: number):
   return sorted.map((friend, i) => ({ friend, line: lines[i]! }));
 }
 
+/** Something of theirs to rank too: the furthest they went on what I have not begun. */
+export function musicToTry<T extends ProfilePlaylist>(theirs: T[], mine: Playlist[]): T | undefined {
+  const begun = new Set(mine.filter((p) => p.nb_comparisons > 0).map((p) => `${p.kind} ${p.deezer_id}`));
+  return theirs.filter((p) => p.placement_progress >= PODIUM_FROM && !begun.has(`${p.kind} ${p.deezer_id}`)).sort(further)[0];
+}
+
+/** Over what we could both rank. `score`: how alike we are; null until something compares us. */
+export function exchangeTitle(score: number | null): string {
+  if (score === null) return "Do you hear the same thing?";
+  return score >= HARDLY ? "Your next love in common?" : "Your next disagreement?";
+}
+
 /** What to ask a friend for: the album I ranked best among those they do not rank, or the one I already asked them for. `theirs`: what they show me. */
 export function albumToAsk(friend: Person, theirs: Pick<ProfilePlaylist, "kind" | "deezer_id">[], mine: Playlist[], sent: InviteAsks["sent"]): Playlist | undefined {
   const ranked = new Set(theirs.filter((p) => p.kind === "album").map((p) => p.deezer_id));

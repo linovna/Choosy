@@ -54,14 +54,14 @@ test("Deezer is one touch away, and counted; a bubble says it once", async () =>
   const opened = jest.spyOn(Linking, "openURL").mockResolvedValue();
   const counted = jest.spyOn(api, "openedDeezer").mockResolvedValue(null);
   await show({}, [song(1, 3)]);
-  const link = await screen.findByRole("link", { name: "Listen on Deezer" });
+  const link = await screen.findByRole("button", { name: "Listen on Deezer" });
   await act(async () => void jest.advanceTimersByTime(1000));
   expect(screen.getByText(/^Want to hear the whole/)).toBeOnTheScreen();
   jest.useRealTimers();
   await userEvent.press(link);
   expect(opened).toHaveBeenCalledWith("https://www.deezer.com/album/70");
   expect(counted).toHaveBeenCalledWith("album");
-  expect(kept.getItemSync("deezer-told")).toBe("yes");
+  expect(kept.getItemSync("listen-told")).toBe("yes");
 });
 
 test("a group has its place among the rankings, and leads to its page", async () => {

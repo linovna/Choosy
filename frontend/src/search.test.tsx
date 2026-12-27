@@ -173,12 +173,3 @@ test("the search shows one kind of result only, kept in the address", async () =
   expect(screen.getByText("Nothing in your music matches “max”.")).toBeInTheDocument();
   expect(calls.length).toBeGreaterThan(0);
 });
-
-test("everyone's ranking says who ranks it, each with a way to theirs", async () => {
-  const max = { user_id: 2, code: "maxcode", username: "max", avatar_url: null, avatar_design: null, record_skin: null, playlist_id: 8, nb_comparisons: 30, placement_progress: 1, compatibility: null };
-  fakeApi({ ...base, "GET /albums/302127": () => ranking(), "GET /albums/302127/people": () => [max] });
-  renderApp("/albums/302127");
-  await userEvent.click(await screen.findByRole("button", { name: "Ranked by 12 people" }));
-  const dialog = within(await screen.findByRole("dialog", { name: "Who ranks it" }));
-  expect(await dialog.findByRole("link", { name: /max/ })).toHaveAttribute("href", "/playlists/8");
-});

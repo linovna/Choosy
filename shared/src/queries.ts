@@ -60,7 +60,6 @@ export const groupRankingQuery = (code: string, kind: Playlist["kind"], deezerId
   queryOptions({ queryKey: ["groups", "ranking", code, kind, deezerId], queryFn: () => api.groupRanking(code, kind, deezerId), staleTime: 0 });
 export const groupHistoryQuery = (code: string, kind: Playlist["kind"], deezerId: number) =>
   queryOptions({ queryKey: ["groups", "ranking", code, kind, deezerId, "history"], queryFn: () => api.groupHistory(code, kind, deezerId), staleTime: 0 });
-export const albumPeopleQuery = (id: number) => queryOptions({ queryKey: ["albums", id, "people"], queryFn: () => api.albumPeople(id) });
 export const friendsQuery = queryOptions({ queryKey: ["friends"], queryFn: () => api.friends() });
 export const blockedQuery = queryOptions({ queryKey: ["blocked"], queryFn: () => api.blocked() });
 export const adminOverviewQuery = (days: AdminDays) => queryOptions({ queryKey: ["admin", "overview", days], queryFn: () => api.adminOverview(days) });

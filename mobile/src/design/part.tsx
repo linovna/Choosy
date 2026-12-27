@@ -50,7 +50,7 @@ export function Part({ title, note, more, children }: PartProps) {
 /** Things that go on to the side: always more than the screen holds. */
 export function Shelf({ gap = 14, children }: { gap?: number; children: ReactNode }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.shelf, { gap }]}>
+    <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.shelf, { gap }]}>
       {children}
     </ScrollView>
   );

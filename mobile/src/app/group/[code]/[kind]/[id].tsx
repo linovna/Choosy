@@ -11,7 +11,6 @@ import { Missing } from "@/design/missing";
 import { inviteTo } from "@/groups/links";
 import { useAdd } from "@/music/bring";
 import { Over } from "@/pages/over";
-import { DeezerPill } from "@/ranking/deezer-pill";
 import { COVER, TopOf } from "@/ranking/header";
 import { RankingPage } from "@/ranking/page";
 
@@ -39,11 +38,10 @@ export default function GroupRanking() {
     <RankingPage
       title={title}
       kind={kind}
+      id={id}
       picture={shown.picture_med}
       header={
-        <TopOf title={title} by={artist} sleeve={<Cover url={picture} size={COVER} corner={6} />}>
-          <DeezerPill kind={kind} id={id} />
-        </TopOf>
+        <TopOf title={title} by={artist} sleeve={<Cover url={picture} size={COVER} corner={6} />} />
       }
       versions={versions}
       startsOn={keyOfGroup(code)}

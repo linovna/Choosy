@@ -55,6 +55,9 @@ export function duelsLeft(playlist: Progress & Pick<Playlist, "nb_tracks">) {
   return Math.max(1, Math.round(((1 - progress) * (next.rounds - since) * playlist.nb_tracks) / 2));
 }
 
+/** On the page of an album or of a playlist, always. */
+export const rankedBy = (people: number) => (people > 0 ? `Ranked by ${plural(people, "person", "people")}` : "No public ranking yet");
+
 /** The server does not count further: beyond, the figure would mean nothing. */
 const MOST_RARE = 1000;
 
@@ -87,8 +90,9 @@ export function tiesOf(rows: { tie_group: number | null }[]) {
   return rows.map((_, i) => ({ tiedAbove: tied(i, i - 1), tiedBelow: tied(i, i + 1) }));
 }
 
-/** The most advanced first: it says the most of me, and theirs has something to be compared with. */
-export const further = (a: Playlist, b: Playlist) => b.nb_rounds - a.nb_rounds || b.placement_progress - a.placement_progress || b.nb_comparisons - a.nb_comparisons;
+type Advanced = Pick<Playlist, "nb_rounds" | "placement_progress" | "nb_comparisons">;
+/** The most advanced first: it says the most of whoever ranked it, and there is something to compare with. */
+export const further = (a: Advanced, b: Advanced) => b.nb_rounds - a.nb_rounds || b.placement_progress - a.placement_progress || b.nb_comparisons - a.nb_comparisons;
 
 /** What its duels say of a song of my ranking, and which one next to it is not told apart yet. */
 export function duelsOf(row: RankedTrack, tracks: RankedTrack[]): string {

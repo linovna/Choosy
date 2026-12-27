@@ -31,18 +31,6 @@ jest.mock("expo-sqlite", () => {
     },
   };
 });
-jest.mock("react-native-pager-view", () => {
-  const React = require("react");
-  const { View } = require("react-native");
-  return {
-    __esModule: true,
-    default: class Pager extends React.Component<{ onPageSelected: (event: { nativeEvent: { position: number } }) => void }> {
-      setPage = (position: number) => this.props.onPageSelected({ nativeEvent: { position } });
-      setPageWithoutAnimation = this.setPage;
-      render = () => React.createElement(View, this.props);
-    },
-  };
-});
 jest.mock("expo-notifications", () => ({
   setNotificationHandler: jest.fn(),
   getPermissionsAsync: jest.fn(async () => ({ granted: false, canAskAgain: true })),

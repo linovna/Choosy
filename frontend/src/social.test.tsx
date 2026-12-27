@@ -396,10 +396,14 @@ describe("profile", () => {
     expect(playlists.queryByText("See all")).not.toBeInTheDocument();
   });
 
-  test("without enough in common, says how to be compared", async () => {
-    setup(profile({ nb_albums: 1, albums: [card(8, { kind: "album", title: "Discovery", artist: "Daft Punk" })] }));
-    const panel = within(await screen.findByRole("region", { name: "Compatibility" }));
-    expect(panel.getByRole("link", { name: "See Discovery" })).toHaveAttribute("href", "/playlists/8");
+  test("without enough in common, proposes what they rank the most, to rank it too", async () => {
+    const album = card(8, { kind: "album", title: "Discovery", artist: "Daft Punk", placement_progress: 1, nb_rounds: 5, nb_comparisons: 40 });
+    setup(profile({ nb_albums: 1, albums: [album] }), [album]);
+    const next = within(await screen.findByRole("region", { name: "Do you hear the same thing?" }));
+    expect(next.getByRole("link", { name: /^For you\s*Discovery/ })).toHaveAttribute("href", "/playlists/8");
+    expect(next.getByRole("button", { name: "Rank Discovery too" })).toBeInTheDocument();
+    // Only a friend can be asked for something.
+    expect(next.queryByText(/^For max/)).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Compatibility" })).not.toBeInTheDocument();
   });
 

@@ -17,6 +17,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Tab, Tabs } from "@/components/ui/tabs";
 import { ApiError, type AlbumRanking } from "@choosy/shared/api";
 import { albumQuery, groupsAboutQuery } from "@choosy/shared/queries";
+import { rankedBy } from "@choosy/shared/ranking";
 import { useMyAlbum } from "@/lib/use-my-album";
 
 /** How everyone ranks the tracks of an album. */
@@ -98,7 +99,7 @@ function Header({ album }: { album: AlbumRanking }) {
           <p className="mt-2 text-xl font-semibold wrap-break-word text-muted-foreground">
             {[album.artist, album.release_date?.slice(0, 4)].filter(Boolean).join(", ")}
           </p>
-          {album.nb_people === 0 && <p className="mt-3 text-muted-foreground">No public ranking yet</p>}
+          <p className="mt-3 text-muted-foreground">{rankedBy(album.nb_people)}</p>
           <FriendFaces kind="album" deezerId={album.album_id} className="mt-4 justify-center sm:justify-start" />
           <div className="mt-6 flex items-center justify-center gap-2 sm:justify-start">
             {mine ? (

@@ -1,16 +1,15 @@
 import { useMe, useWaiting } from "@choosy/shared/queries";
 import { useIsFocused } from "expo-router";
-import { createContext, startTransition, use, useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type NamedExoticComponent } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-import PagerView, { type PagerViewOnPageScrollEventData } from "react-native-pager-view";
-import Animated, { useAnimatedStyle, useEvent, useSharedValue, type SharedValue } from "react-native-reanimated";
+import { createContext, startTransition, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type NamedExoticComponent } from "react";
+import { Pressable, StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import Animated, { useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { scheduleOnRN } from "react-native-worklets";
 import { useInRoom, useRoom } from "@/design/room";
 import { Badge } from "@/design/badge";
 import { Face } from "@/design/face";
 import { Glass } from "@/design/glass";
 import { Icon, type IconName } from "@/design/icon";
-import { Late } from "@/design/late";
 import { BAR, colors } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
@@ -30,29 +29,33 @@ export const OpenPage = createContext<(name: string) => void>(() => undefined);
 
 /** Whether the page this is in is the one on screen. */
 const IsCurrent = createContext(true);
+export const useIsCurrent = () => use(IsCurrent);
 /** The page is on screen, and no other screen is over it. */
 export function useIsShown() {
   const isFocused = useIsFocused();
-  return use(IsCurrent) && isFocused;
+  return useIsCurrent() && isFocused;
 }
-
-const Sliding = Animated.createAnimatedComponent(PagerView);
 
 /** The pages side by side. A swipe goes from one to the next, each keeps its place, and the bar follows the finger. */
 export function Pager({ pages, first }: { pages: PageOf[]; /** The one to open on, by its name: the first one without it. */ first?: string }) {
-  const pager = useRef<PagerView>(null);
+  const { width } = useWindowDimensions();
+  const pager = useAnimatedRef<Animated.ScrollView>();
   const [opening] = useState(() => Math.max(0, pages.findIndex(({ name }) => name === first)));
   const [current, setCurrent] = useState(opening);
   const [drawn, draw] = useDrawn(pages.length, opening);
   // Between two pages while the finger moves: 1.5 is halfway from the second to the third.
   const place = useSharedValue(opening);
-  const follow = useEvent<PagerViewOnPageScrollEventData>(
-    ({ position, offset }) => {
-      "worklet";
-      place.value = position + offset;
+  const follow = useAnimatedScrollHandler(({ contentOffset: { x } }) => {
+    place.value = x / width;
+  });
+  useAnimatedReaction(
+    () => Math.round(place.value),
+    (now, before) => {
+      if (before !== null && now !== before) scheduleOnRN(setCurrent, now);
     },
-    ["onPageScroll"],
   );
+  /** A page touched in the bar, then held back by a finger on its way, is not the one it stops on. */
+  const stop = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => setCurrent(Math.round(nativeEvent.contentOffset.x / width));
   const toTop = useMemo(() => pages.map(() => ({ current: null as ScrollToTop | null })), [pages]);
 
   const open = useCallback(
@@ -61,31 +64,48 @@ export function Pager({ pages, first }: { pages: PageOf[]; /** The one to open o
       draw(index);
       if (index === current) toTop[index]!.current?.();
       // Next to this one, it slides; further, the pages between would only pass by.
-      else if (Math.abs(index - current) === 1) pager.current?.setPage(index);
-      else pager.current?.setPageWithoutAnimation(index);
+      else pager.current?.scrollTo({ x: index * width, animated: Math.abs(index - current) === 1 });
+      setCurrent(index);
     },
-    [current, toTop, draw],
+    [current, toTop, draw, pager, width],
   );
+
+  // A phone that unfolds: the same page stays in front.
+  const before = useRef(width);
+  useLayoutEffect(() => {
+    if (before.current !== width) pager.current?.scrollTo({ x: current * width, animated: false });
+    before.current = width;
+  }, [width, current, pager]);
 
   const openNamed = useCallback((name: string) => open(pages.findIndex((page) => page.name === name)), [open, pages]);
 
   return (
     <OpenPage value={openNamed}>
     <View style={styles.all}>
-      <Sliding ref={pager} style={styles.all} initialPage={opening} offscreenPageLimit={pages.length} // Reanimated gives the event unwrapped: the types of the pager do not know it.
-        onPageScroll={follow as never} onPageSelected={({ nativeEvent }) => setCurrent(nativeEvent.position)}
-        onPageScrollStateChanged={({ nativeEvent }) => {
-          if (nativeEvent.pageScrollState === "dragging") [current - 1, current + 1].forEach(draw);
-        }}>
+      {/* All of them stay in it. A pager made of native pages (`react-native-pager-view` 9) sometimes lost one, which stayed black. */}
+      <Animated.ScrollView
+        ref={pager}
+        horizontal
+        pagingEnabled
+        bounces={false}
+        showsHorizontalScrollIndicator={false}
+        scrollsToTop={false}
+        keyboardShouldPersistTaps="handled"
+        contentOffset={{ x: opening * width, y: 0 }}
+        scrollEventThrottle={16}
+        onScroll={follow}
+        onScrollBeginDrag={() => [current - 1, current + 1].forEach(draw)}
+        onMomentumScrollEnd={stop}
+        style={styles.all}
+      >
         {pages.map(({ name, Page }, i) => (
-          <View key={name} collapsable={false} accessibilityElementsHidden={i !== current} importantForAccessibility={i === current ? "auto" : "no-hide-descendants"}>
+          <View key={name} style={{ width }} accessibilityElementsHidden={i !== current} importantForAccessibility={i === current ? "auto" : "no-hide-descendants"}>
             <PageScroll value={toTop[i]!}>
               <IsCurrent value={i === current}>{drawn.includes(i) && <Page />}</IsCurrent>
             </PageScroll>
           </View>
         ))}
-      </Sliding>
-      <Late />
+      </Animated.ScrollView>
       <PagesBar pages={pages} current={current} place={place} onOpen={open} />
     </View>
     </OpenPage>

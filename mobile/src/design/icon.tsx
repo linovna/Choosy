@@ -38,6 +38,7 @@ const ICONS = {
   skip: ["m6 6 7 6-7 6zM17.500 6v12"],
   add: [{ circle: [9, 8.5, 3.5] }, "M2.500 20c.4-4 2.900-6 6.500-6s6.100 2 6.500 6M19 6v6M16 9h6"],
   talk: ["M5 5h14v11h-7l-4.500 3.500V16H5z"],
+  headphones: ["M4 15v-2.500a8 8 0 0 1 16 0V15", { rect: [3.5, 14, 4.2, 6.5, 1.8] }, { rect: [16.3, 14, 4.2, 6.5, 1.8] }],
   more: [{ thick: "M6 12h.01M12 12h.01M18 12h.01" }],
 } satisfies Record<string, Shape[]>;
 export type IconName = keyof typeof ICONS;

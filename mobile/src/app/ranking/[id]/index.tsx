@@ -56,6 +56,7 @@ export default function Ranking() {
     <RankingPage
       title={title}
       kind={kind}
+      id={deezer_id}
       picture={opened.picture_med}
       header={
         <>

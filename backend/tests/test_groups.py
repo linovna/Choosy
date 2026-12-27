@@ -254,17 +254,6 @@ def test_blocked_people_do_not_see_each_other(client, three):
     assert names(shown["members"]) == ["lea"] and shown["nb_people"] == 2
 
 
-def test_who_ranks_an_album_in_public(client, three):
-    lea, max_, zoe = three
-    theirs = rank(client, max_, [2, 1, 3, 4, 5, 6])
-    hidden = rank(client, zoe, [2, 1, 3, 4, 5, 6])
-    hide(client, zoe, hidden)
-    people = client.get(f"{API}/albums/{ALBUM_ID}/people", headers=lea).json()
-    assert [(p["username"], p["playlist_id"]) for p in people] == [("max", theirs)]
-    show_to(client, max_, "friends")
-    assert client.get(f"{API}/albums/{ALBUM_ID}/people", headers=lea).json() == []
-
-
 def test_messaging_apps_draw_its_link(client, three):
     lea, *_ = three
     code = create(client, lea, name="Les <colocs>")

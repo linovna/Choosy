@@ -170,3 +170,22 @@ def test_a_long_chart_keeps_few_moments():
     duels = [(rng.choice(range(5)), *rng.sample(range(9), 2), 1) for _ in range(1000)]
     history = history_of(duels, Ranking(tracks={t: TrackRating() for t in range(9)}))
     assert len(history.duels) <= 60 and history.duels[-1] == 1000
+
+
+def test_how_many_people_rank_a_playlist(client, pair):
+    """Copies of one playlist of Deezer: the number is the same on each, for its owner and for whoever looks."""
+    lea, maxime = pair
+
+    def seen_by(headers, playlist_id) -> int:
+        return client.get(f"{API}/playlists/{playlist_id}", headers=headers).json()["nb_people"]
+
+    mine = import_playlist(client, lea, ref=LINK).json()["playlist"]
+    assert mine["nb_people"] == 0
+    mine = rank(client, lea, TRACKS, ref=LINK)
+    assert seen_by(lea, mine) == 1
+    theirs = rank(client, maxime, TRACKS, ref=LINK)
+    assert seen_by(lea, mine) == seen_by(maxime, mine) == seen_by(maxime, theirs) == 2
+    hide(client, maxime, theirs)
+    assert seen_by(lea, mine) == 1
+    assert client.delete(f"{API}/playlists/{mine}", headers=lea).status_code == 200
+    assert seen_by(maxime, theirs) == 0

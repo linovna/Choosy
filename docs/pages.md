@@ -205,7 +205,8 @@ From top to bottom: what it is and what the others think of it, the actions, the
 - Cover, title, who made it on Deezer, number of tracks, length. The title is level with the top of the cover, which
   starts a duel as everywhere, unless the ranking is someone else's. On its corner, how far the ranking is, then its [record](ranking-rules.md#records), as on
   the home page, but in a slightly thicker ring.
-- The header stays low: on a laptop, a chart shows whole under it without scrolling.
+- Under the name, how many people rank it: the number, [never who](social-rules.md#common-ranking-of-an-album).
+- The header stays low
 - The halo behind the header takes the colours of the track being heard, then those of the playlist again.
 - Actions, level with the title: the duel, which is the main one and the only filled button, then sharing. Everything rarer is in the menu.
 - "Deezer", next to them, opens the album or the playlist there, on the ranking of someone else too. The first time someone sees this button, a bubble says what it
@@ -334,7 +335,6 @@ The tracks of an album as [everyone ranks them](ranking-rules.md#common-ranking-
   from a model, not from the albums of the app.
 - The bracket of the ties.
 - "Deezer" beside the button to rank it, as on a [playlist](#playlist).
-- The number of people opens the list of who ranks it, the most duels first; each one leads to their ranking.
 - While too few people rank it, the tracks are in the order of the album, without any score, and a line says how many
   people it takes.
 - As a list, compared with mine, or [track by track](#track-by-track).
@@ -521,7 +521,7 @@ Readable with two playlists as with two hundred: the first page gives an overvie
   this place. On a phone, it is on the overview instead, and at the top of its own tab.
 - On a phone, the picture and the name make one line, and the rest takes the whole width under them, each figure in its box.
 - Tabs: Overview, Compatibility (with enough in common), Albums and Playlists with their count.
-- On the page of a friend, "Would Ines agree?" asks them to rank what I ranked best and they do not rank.
+- On the page of someone else, one music each: what they went the furthest on and I have not begun, to rank too, and, for a friend, what I ranked best and they do not rank, to [ask for](social-rules.md#asking-a-friend).
 - On one's own, "Send my page" gives its link.
 - Overview:
   - It is about the person: what is in common has its own tab. Without enough in common, what they ranked most comes first, to rank

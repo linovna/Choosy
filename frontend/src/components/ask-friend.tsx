@@ -2,15 +2,13 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { Avatar } from "@/components/avatar";
-import { Cover } from "@/components/cover";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { api, type Person, type Playlist } from "@choosy/shared/api";
-import { albumToAsk } from "@choosy/shared/friends";
 import { invitePath } from "@/lib/invites";
-import { friendRankingsQuery, friendsQuery, inviteLinkQuery, playlistsQuery, profilePlaylistsQuery, useAsks, useAsksMutation } from "@choosy/shared/queries";
+import { friendRankingsQuery, friendsQuery, inviteLinkQuery, useAsks, useAsksMutation } from "@choosy/shared/queries";
 
 /** Asks a friend to rank a music of mine. Pressed again, it takes it back. */
-function AskToRank({ friend, playlist: { playlist_id, title } }: { friend: Person; playlist: Playlist }) {
+export function AskToRank({ friend, playlist: { playlist_id, title } }: { friend: Person; playlist: Playlist }) {
   const onError = (error: Error) => toast.error(error.message);
   const asks = useAsks();
   const ask = useAsksMutation((userId: number) => api.askToRank(playlist_id, userId));
@@ -68,25 +66,6 @@ export function AskFriends({ playlist, onLeave }: { playlist: Playlist; /** One 
           </li>
         ))}
       </ul>
-    </section>
-  );
-}
-
-/** On the profile of a friend: what I ranked best and they do not rank. */
-export function AskThem({ person }: { person: Person }) {
-  const { data: mine } = useQuery(playlistsQuery);
-  const { data: theirs } = useQuery(profilePlaylistsQuery(person.code, "album"));
-  const asks = useAsks();
-  const album = mine && theirs && asks && albumToAsk(person, theirs, mine, asks.sent);
-  if (!album) return null;
-  return (
-    <section aria-label="Ask them" className="flex items-center gap-4 rounded-3xl bg-card p-4">
-      <Cover src={album.picture_med} className="size-14 shrink-0" />
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold">Would {person.username} agree?</p>
-        <p className="truncate text-sm text-muted-foreground">You ranked {album.title}</p>
-      </div>
-      <AskToRank friend={person} playlist={album} />
     </section>
   );
 }

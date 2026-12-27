@@ -95,6 +95,19 @@ test("a friend is asked for the album I ranked best among those they do not rank
   expect(await screen.findByRole("button", { name: "Take back what you asked Bob" })).toBeOnTheScreen();
 });
 
+test("what a person went the furthest on is mine to rank too, friend or not", async () => {
+  circle = { friends: [], received: [], sent: [] } as unknown as Friends;
+  const theirs = { playlist_id: 7, deezer_id: 70, kind: "album", title: "Illmatic", placement_progress: 1, nb_rounds: 5, nb_comparisons: 40, picture_med: null };
+  jest.spyOn(api, "profile").mockResolvedValue({ ...PROFILE, relation: "none" } as never);
+  jest.spyOn(api, "profilePlaylists").mockImplementation(async (_, kind) => (kind === "album" ? [theirs] : []) as never);
+  const bring = jest.spyOn(api, "importPlaylist").mockResolvedValue({ status: "imported", playlist: { ...theirs, playlist_id: 9 }, skipped: [] } as never);
+  await inApp(<PersonPage />);
+  expect(await screen.findByText("Do you hear the same thing?")).toBeOnTheScreen();
+  await userEvent.press(screen.getByRole("button", { name: "Rank Illmatic too" }));
+  expect(bring).toHaveBeenCalled();
+  await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/duel/[id]", params: { id: 9 } }));
+});
+
 test("a private profile can only be asked", async () => {
   circle = { friends: [], received: [], sent: [] } as unknown as Friends;
   jest.spyOn(api, "profile").mockResolvedValue({ user: BOB, hidden: true, relation: "none" } as never);

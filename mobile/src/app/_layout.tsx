@@ -83,7 +83,6 @@ export default function Layout() {
               <Stack.Screen name="reveal/[token]" options={{ presentation: "fullScreenModal", animation: "fade" }} />
               <Stack.Screen name="answers/[token]" />
               <Stack.Screen name="album/[id]/index" />
-              <Stack.Screen name="album/[id]/people" />
               <Stack.Screen name="groups" />
               <Stack.Screen name="group/new" options={SHEET} />
               <Stack.Screen name="group/[code]/index" />
@@ -106,7 +105,9 @@ export default function Layout() {
               <Stack.Screen name="settings/index" />
               <Stack.Screen name="settings/notifications" />
               <Stack.Screen name="settings/picture" options={SHEET} />
-              <Stack.Screen name="settings/account" options={SHEET} />
+              <Stack.Screen name="settings/account" />
+              <Stack.Screen name="settings/name" options={SHEET} />
+              <Stack.Screen name="settings/email" options={SHEET} />
               <Stack.Screen name="settings/password" options={SHEET} />
               <Stack.Screen name="settings/network" options={SHEET} />
               <Stack.Screen name="settings/delete" options={SHEET} />

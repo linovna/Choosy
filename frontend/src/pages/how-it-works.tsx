@@ -173,7 +173,7 @@ export function HowItWorksPage() {
               {RULES.COMPARABLE_FROM} duels. A song has no mark until enough people have ranked it.
             </p>
             <p>
-              Only public profiles count. Hidden rankings and those of guests are left out. The page says who ranks it.
+              Only public profiles count. Hidden rankings and those of guests are left out. The page says how many people rank it.
             </p>
           </Details>
         </Section>

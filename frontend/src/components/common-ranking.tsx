@@ -1,25 +1,18 @@
-import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { useLocation } from "react-router";
 import { AlbumChart } from "@/components/album-chart";
 import { ComparedWith, Moved, type Subject, useRival } from "@/components/compare";
-import { Count } from "@/components/count";
 import { Cover } from "@/components/cover";
-import { Skeleton } from "@/components/feedback";
 import { Favourites } from "@/components/favourites";
 import { HowLink } from "@/components/how-link";
 import { Equalizer, PreviewButton } from "@/components/media";
-import { PersonRow } from "@/components/person-row";
 import { PopularityDots } from "@/components/popularity";
 import { SongDialog } from "@/components/song-dialog";
 import { TieBracket, TieLegend } from "@/components/ties";
-import { Dialog } from "@/components/ui/dialog";
 import { Ways } from "@/components/ways";
 import type { AlbumRanking, Track } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@choosy/shared/cover-size";
-import { plural } from "@choosy/shared/format";
-import { albumPeopleQuery, useMe } from "@choosy/shared/queries";
 import { TOP_THREE } from "@/lib/top-three";
 import { usePreview } from "@/lib/player";
 import { formatMark, movesFrom, popularityOf, tiesOf } from "@choosy/shared/ranking";
@@ -49,9 +42,6 @@ export function CommonRanking({ album, subject, base }: CommonRankingProps) {
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div>
-          {album.nb_people > 0 && (
-            <WhoRanks album={album} />
-          )}
           {isRated && !isChart && (
             <div className="flex text-sm text-muted-foreground">
               <ComparedWith subject={subject} shown="everyone" />
@@ -113,36 +103,6 @@ export function CommonRanking({ album, subject, base }: CommonRankingProps) {
         </>
       )}
       <SongDialog subject={subject} row={opened && { track: opened }} onClose={() => setOpened(null)} />
-    </>
-  );
-}
-
-/** How many people, and who. */
-function WhoRanks({ album: { album_id, nb_people } }: { album: AlbumRanking }) {
-  const [open, setOpen] = useState(false);
-  const { data: me } = useMe();
-  const { data: people } = useQuery({ ...albumPeopleQuery(album_id), enabled: open });
-  const count = <Count n={nb_people} one="person" many="people" />;
-  // A guest has no profile, and sees none.
-  if (!me || me.is_guest) return <p className="font-semibold">Ranked by {count}</p>;
-  return (
-    <>
-      <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="cursor-pointer rounded-lg font-semibold underline-offset-4 hover:underline">
-        Ranked by {count}
-      </button>
-      <Dialog open={open} onOpenChange={setOpen} title="Who ranks it">
-        {!people ? (
-          <Skeleton className="h-40" />
-        ) : people.length === 0 ? (
-          <p className="text-muted-foreground">Nobody else yet.</p>
-        ) : (
-          <ul className="-mx-3 max-h-96 overflow-y-auto px-3">
-            {people.map((person) => (
-              <PersonRow key={person.user_id} person={person} to={`/playlists/${person.playlist_id}`} detail={plural(person.nb_comparisons, "duel")} onOpen={() => setOpen(false)} />
-            ))}
-          </ul>
-        )}
-      </Dialog>
     </>
   );
 }

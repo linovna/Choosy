@@ -1,28 +1,33 @@
-"""The figures kept on the rankings and on the albums, so that no page counts them again over everyone.
+"""The figures kept on the rankings, the albums and the playlists of Deezer, so that no page counts them again over all.
 
 They are saved along with what changes them, in the same transaction: a figure late by a minute would show a ranking
 that was just hidden. Whoever changes the tracks of a ranking, or who sees it, calls one of these.
 Each test ends by comparing the figures with a full count (`tests/conftest.py`).
 
-Locks are always taken in the same order, the ranking, its owner, then the album: two changes at once wait for each
+Locks are always taken in the same order, the ranking, its owner, then the music: two changes at once wait for each
 other instead of missing each other.
 """
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable
+from collections.abc import Collection, Iterable, Sequence
 
 from sqlalchemy import ColumnElement, Float, ScalarSelect, case, cast, func, select, update
+from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.orm import Session
 
 from app.core.ranking import PLACEMENT_MATCH_THRESHOLD, PODIUM_FROM, RECORDS, record_progress
 from app.models.album import Album
 from app.models.app_user import AppUser
+from app.models.deezer_playlist import DeezerPlaylist
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
 from app.services.access import shown_to_everyone
 
 UNSYNCED = {"synchronize_session": False}
+
+# What a ranking is of, to find it again once it is deleted.
+MUSIC = (Playlist.album_id, Playlist.deezer_playlist_id)
 
 
 def duels_played(db: Session, playlist: Playlist, tracks: Iterable[PlaylistTrack]) -> None:
@@ -79,9 +84,9 @@ def _record_progress(played: ColumnElement[int]) -> ColumnElement[float]:
 
 
 def should_count() -> ColumnElement[bool]:
-    """The rule behind `Playlist.is_counted`: an album ranked far enough, that anyone with an account may see.
+    """The rule behind `Playlist.is_counted`: a music ranked far enough, that anyone with an account may see.
     Guests see the common ratings but do not count in them."""
-    return Playlist.album_id.is_not(None) & shown_to_everyone() & (Playlist.placement_progress >= PODIUM_FROM)
+    return shown_to_everyone() & (Playlist.placement_progress >= PODIUM_FROM)
 
 
 def recount(db: Session, *which: ColumnElement[bool]) -> None:
@@ -90,28 +95,50 @@ def recount(db: Session, *which: ColumnElement[bool]) -> None:
     owners = select(Playlist.user_id).where(*which)
     # Someone closing their profile right now goes first, or waits.
     db.execute(select(AppUser.user_id).where(AppUser.user_id.in_(owners)).with_for_update(read=True))
-    changed = db.scalars(
+    changed = db.execute(
         update(Playlist)
         .where(*which, Playlist.is_counted != should_count())
         .values(is_counted=~Playlist.is_counted)
-        .returning(Playlist.album_id),
+        .returning(*MUSIC),
         execution_options=UNSYNCED,
     ).all()
-    recount_albums(db, changed)
+    recount_people(db, changed)
 
 
-def recount_albums(db: Session, album_ids: Collection[int | None]) -> None:
-    """How many people count on each album. After `recount`, or once some of their rankings are deleted."""
-    album_ids = {i for i in album_ids if i is not None}
-    if not album_ids:
-        return
+def recount_people(db: Session, music: Iterable[Sequence[int | None]]) -> None:
+    """How many people count on each `MUSIC`. After `recount`, or once some of their rankings are deleted."""
+    music = list(music)
     db.flush()
+    if album_ids := {album_id for album_id, _ in music if album_id is not None}:
+        _recount_albums(db, album_ids)
+    if deezer_ids := {deezer_id for _, deezer_id in music if deezer_id is not None}:
+        _recount_playlists(db, deezer_ids)
+
+
+def _recount_albums(db: Session, album_ids: Collection[int]) -> None:
     # One at a time on an album, then counted by a second statement, which sees what the others saved meanwhile.
     here = Album.album_id.in_(album_ids)
     db.execute(select(Album.album_id).where(here).order_by(Album.album_id).with_for_update(key_share=True))
     people = select(func.count()).where(Playlist.album_id == Album.album_id, Playlist.is_counted)
     db.execute(
         update(Album).where(here).values(nb_people=people.correlate(Album).scalar_subquery()),
+        execution_options=UNSYNCED,
+    )
+
+
+def _recount_playlists(db: Session, deezer_ids: Collection[int]) -> None:
+    dialect = sqlite if db.get_bind().dialect.name == "sqlite" else postgresql
+    rows = [{"deezer_playlist_id": i} for i in sorted(deezer_ids)]
+    db.execute(dialect.insert(DeezerPlaylist.__table__).on_conflict_do_nothing(), rows)
+    # As above.
+    here = DeezerPlaylist.deezer_playlist_id.in_(deezer_ids)
+    locked = select(DeezerPlaylist.deezer_playlist_id).where(here).order_by(DeezerPlaylist.deezer_playlist_id)
+    db.execute(locked.with_for_update(key_share=True))
+    people = select(func.count()).where(
+        Playlist.deezer_playlist_id == DeezerPlaylist.deezer_playlist_id, Playlist.is_counted
+    )
+    db.execute(
+        update(DeezerPlaylist).where(here).values(nb_people=people.correlate(DeezerPlaylist).scalar_subquery()),
         execution_options=UNSYNCED,
     )
 

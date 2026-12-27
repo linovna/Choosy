@@ -22,12 +22,12 @@ const THEIRS = "bg-line-2";
 const REACH = 2.5;
 
 /**
- * Where the header has no room for the score: the score, and the way to the rest. Or, on any screen, what it takes to have one.
+ * Where the header has no room for the score: the score, and the way to the rest.
  * The comparison is a tab of this page, which Back does not go through.
  */
 export function CompatibilityPanel({ profile }: { profile: Profile }) {
   const { compatibility, user } = profile;
-  if (!compatibility) return <NotYet profile={profile} />;
+  if (!compatibility) return null;
   return (
     <section
       aria-label="Compatibility"
@@ -79,25 +79,6 @@ export function CompatibilityCard({ compatibility, person }: { compatibility: Co
       <p className="mt-1.5 text-sm text-balance text-muted-foreground">
         {prediction(score)} {is_sure ? "From" : "An early guess, from"} <InCommon count={nb_tracks} />.
       </p>
-    </section>
-  );
-}
-
-function NotYet({ profile }: { profile: Profile }) {
-  const first = profile.albums[0] ?? profile.playlists[0];
-  if (!first || profile.relation === "self") return null;
-  return (
-    <section aria-label="Compatibility" className="flex flex-col items-center gap-5 rounded-3xl bg-card p-6 text-center sm:flex-row sm:p-8 sm:text-left">
-      <Cover src={first.picture_med} className="size-20 shrink-0 rounded-xl" />
-      <div className="min-w-0 flex-1">
-        <h2 className="text-2xl">How compatible are you?</h2>
-        <p className="mt-1 text-muted-foreground">
-          Rank {first.title}, or anything else {profile.user.username} ranks, to find out.
-        </p>
-      </div>
-      <Link to={`/playlists/${first.playlist_id}`} className={buttonVariants({ variant: "secondary" })}>
-        See {first.title.length > 20 ? `the ${first.kind}` : first.title}
-      </Link>
     </section>
   );
 }

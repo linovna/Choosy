@@ -1,6 +1,6 @@
 import type { Playlist } from "@choosy/shared/api";
 import { plural } from "@choosy/shared/format";
-import { recordOf } from "@choosy/shared/ranking";
+import { rankedBy, recordOf } from "@choosy/shared/ranking";
 import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -8,7 +8,6 @@ import { Cover } from "@/design/cover";
 import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { Badge } from "@/records/badge";
-import { DeezerPill } from "@/ranking/deezer-pill";
 import { nameOf, stateOf } from "@/records/names";
 
 /** A long word must fit beside the cover, and a long title in three lines. */
@@ -19,10 +18,10 @@ export function titleSize(title: string, most: number, room: number) {
 
 export const COVER = 128;
 
-/** What is ranked, and the record it has. */
+/** What is ranked, and the record it has, which its cover shows. */
 export function RankingHeader({ playlist, isMine }: { playlist: Playlist; isMine: boolean }) {
   const router = useRouter();
-  const { record, next } = recordOf(playlist);
+  const { record } = recordOf(playlist);
   const isStarted = playlist.nb_comparisons > 0;
   const sleeve = (
     <>
@@ -33,7 +32,7 @@ export function RankingHeader({ playlist, isMine }: { playlist: Playlist; isMine
   return (
     <TopOf
       title={playlist.title}
-      by={playlist.kind === "album" ? playlist.artist : plural(playlist.nb_tracks, "song")}
+      by={playlist.kind === "album" ? [playlist.artist, playlist.release_date?.slice(0, 4)].filter(Boolean).join(", ") : plural(playlist.nb_tracks, "song")}
       sleeve={
         record && isMine ? (
         <Pressable
@@ -51,10 +50,7 @@ export function RankingHeader({ playlist, isMine }: { playlist: Playlist; isMine
         )
       }
     >
-        {record && <Words kind="strong">{isMine ? `My ${record} record` : `${nameOf(record)} record`}</Words>}
-        {!next && <Words quiet>The highest one</Words>}
-        {!isStarted && playlist.kind === "album" && <Words quiet>{plural(playlist.nb_tracks, "song")}</Words>}
-        <DeezerPill kind={playlist.kind} id={playlist.deezer_id} />
+      <Words quiet>{rankedBy(playlist.nb_people)}</Words>
     </TopOf>
   );
 }

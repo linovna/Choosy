@@ -92,7 +92,8 @@ export const CoverEntry = memo(function CoverEntry({ playlist, size }: { playlis
 const styles = StyleSheet.create({
   entry: { flexDirection: "row", alignItems: "center" },
   row: { flex: 1, minWidth: 0 },
-  dots: { width: 56, height: 50, alignItems: "center", justifyContent: "center" },
+  // Over the end of the line, which is left empty for it.
+  dots: { width: 48, height: 50, marginLeft: -20, alignItems: "center", justifyContent: "center" },
   pressed: { opacity: 0.6 },
   cover: { borderRadius: 6, overflow: "hidden" },
   shade: { opacity: 0.75 },

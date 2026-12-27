@@ -533,6 +533,8 @@ export interface Playlist {
   mixed_skin: string | null;
   /** Last time the tracks were taken from Deezer. */
   synced_at: string;
+  /** Whose ranking of this music counts for everyone. */
+  nb_people: number;
   nb_comparisons: number;
   /** Share of the placement duels played, 0 to 1: the ranking is meaningful at 1. */
   placement_progress: number;
@@ -1017,7 +1019,6 @@ export const api = {
   togetherHistory: (kind: Playlist["kind"], deezerId: number) =>
     request<RatingHistory>("GET", `/friends/together/history?kind=${kind}&deezer_id=${deezerId}`),
   /** Who ranks an album in public, friends or not, the most duels first. */
-  albumPeople: (id: number) => request<FriendRanking[]>("GET", `/albums/${id}/people`),
   /** Those I am in, the latest first. */
   groups: () => request<GroupCard[]>("GET", "/groups"),
   searchGroups: (q: string) => request<GroupCard[]>("GET", `/groups/search?q=${encodeURIComponent(q)}`),

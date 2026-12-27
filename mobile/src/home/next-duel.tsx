@@ -7,7 +7,6 @@ import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Cover } from "@/design/cover";
 import { Part, Tile } from "@/design/part";
-import { Bar } from "@/design/progress";
 import { Words } from "@/design/words";
 import { useSound } from "@/device/player";
 import { useAnswers } from "@/duel/answers";
@@ -15,6 +14,7 @@ import { Deck } from "@/duel/deck";
 import { lineOf } from "@/duel/lines";
 import { cornerOf } from "@/duel/picture";
 import { useIsShown } from "@/pages/pager";
+import { RingedRecord } from "@/records/badge";
 
 const SIZE = 212;
 
@@ -37,7 +37,7 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
     if (isAnswered) router.push({ pathname: "/duel/[id]", params: { id } });
   }, [isAnswered, router, id]);
 
-  const { record, next, progress } = recordOf(playlist);
+  const { next } = recordOf(playlist);
   if (error && !duel) return null;
   return (
     <Part title={playlist.nb_comparisons === 0 && isFirst ? "Your first duel" : "Your next duel"}>
@@ -53,12 +53,14 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
           <Words kind="strong" numberOfLines={4} maxFontSizeMultiplier={1.2}>
             {playlist.title}
           </Words>
-          {next && (
-            <Words kind="small" quiet maxFontSizeMultiplier={1.2} style={styles.left}>
-              {plural(duelsLeft(playlist), "duel")} to {next.name}
-            </Words>
-          )}
-          <Bar record={record} done={Math.max(0.03, progress)} />
+          <View style={styles.record}>
+            <RingedRecord playlist={playlist} size={54} />
+            {next && (
+              <Words kind="small" quiet maxFontSizeMultiplier={1.2}>
+                {plural(duelsLeft(playlist), "duel")} to {next.name}
+              </Words>
+            )}
+          </View>
         </Pressable>
       </Tile>
     </Part>
@@ -68,6 +70,6 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
 const styles = StyleSheet.create({
   tile: { flexDirection: "row", alignItems: "center", gap: 16, padding: 12 },
   deck: { width: SIZE, height: SIZE },
-  beside: { flex: 1, minWidth: 0, minHeight: SIZE, justifyContent: "center", paddingRight: 4 },
-  left: { marginTop: 5, marginBottom: 12 },
+  beside: { flex: 1, minWidth: 0, minHeight: SIZE, justifyContent: "space-between", gap: 12, paddingVertical: 8, paddingRight: 4 },
+  record: { gap: 8 },
 });

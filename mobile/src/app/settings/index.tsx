@@ -35,7 +35,6 @@ const next = <Icon name="next" size={20} color={colors.quiet} />;
 
 export default function Settings() {
   const router = useRouter();
-  const hasNumbers = useNumbers();
   const asked = useMe();
   const me = asked.data;
   const { data: playlists } = useQuery(playlistsQuery);
@@ -54,7 +53,7 @@ export default function Settings() {
       ) : (
         <>
           <Row before={<Face person={me} size={58} />} title={me.username} detail={me.email} after={next} onPress={() => router.push("/settings/account")} />
-          <Row title="Password" detail={me.has_password === false ? "None: you sign in with Apple" : undefined} after={next} onPress={() => router.push("/settings/password")} />
+          <Ratings />
           <Part title="Who sees my page">
             <Privacy me={me} />
           </Part>
@@ -76,10 +75,10 @@ export default function Settings() {
           </Part>
         </>
       )}
+      {me.is_guest && <Ratings />}
       <Notified />
       {!me.is_guest && <Blocked />}
       <View style={styles.part}>
-        <OnOff title="Show the ratings" detail="The rating of each song, and what each duel changes." value={hasNumbers} onChange={showNumbers} />
         <Row title="How it works" detail="Where the ratings and the records come from" after={next} onPress={() => router.push("/how-it-works")} />
         <Row title="Privacy" detail="What Choosy keeps, and for how long" after={next} onPress={() => void Linking.openURL(`${SITE}/privacy`)} />
         {CONTACT !== "" && <Row title="Write to us" detail={CONTACT} after={next} onPress={() => void Linking.openURL(`mailto:${CONTACT}`)} />}
@@ -103,6 +102,14 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
         {title}
       </Words>
       {children}
+    </View>
+  );
+}
+
+function Ratings() {
+  return (
+    <View style={styles.part}>
+      <OnOff title="Show the ratings" detail="The rating of each song, and what each duel changes." value={useNumbers()} onChange={showNumbers} />
     </View>
   );
 }
