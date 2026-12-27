@@ -1,6 +1,7 @@
 import { ArrowUpRightIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/cn";
 import type { Playlist } from "@choosy/shared/api";
 import { deezerLink } from "@choosy/shared/kinds";
 import { goesToDeezer } from "@choosy/shared/queries";
@@ -39,7 +40,7 @@ export function DeezerButton({ kind, deezer_id, size = "lg" }: Pick<Playlist, "k
         rel="noreferrer"
         onClick={() => goesToDeezer(kind)}
         aria-label="Listen on Deezer"
-        className={buttonVariants({ variant: "secondary", size, className: "px-4 sm:px-5" })}
+        className={cn(buttonVariants({ variant: "secondary", size }), "px-4 sm:px-5")}
       >
         Deezer <ArrowUpRightIcon />
       </a>
