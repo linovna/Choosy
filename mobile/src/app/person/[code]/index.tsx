@@ -46,7 +46,7 @@ const BADGE = 30;
 
 /** Someone: do we hear the same thing, what they love, what they won, and all their music. */
 export default function PersonPage() {
-  const { code } = useLocalSearchParams<"/person/[code]">();
+  const { code } = useLocalSearchParams<{ code: string }>();
   const { top, bottom } = useSafeAreaInsets();
   const width = useRoom();
   const inRoom = useInRoom();

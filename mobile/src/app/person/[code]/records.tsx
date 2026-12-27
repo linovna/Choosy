@@ -9,7 +9,7 @@ import { recordsAmong, Walls, type Ranked } from "@/records/hung";
 
 /** All the records of someone, the rarest first. */
 export default function TheirRecords() {
-  const { code } = useLocalSearchParams<"/person/[code]/records">();
+  const { code } = useLocalSearchParams<{ code: string }>();
   const router = useRouter();
   const asked = useQuery(profileQuery(code));
   const profile = asked.data;

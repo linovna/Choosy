@@ -8,7 +8,7 @@ import { SkinRow, useTheirSkins } from "@/records/skins";
 
 /** The skins that someone found, each with its feat: a reason to play, once one knows how to get it. */
 export default function TheirSkins() {
-  const { code } = useLocalSearchParams<"/person/[code]/skins">();
+  const { code } = useLocalSearchParams<{ code: string }>();
   const asked = useQuery(profileQuery(code));
   const profile = asked.data;
   const theirs = useTheirSkins(profile?.hidden === false ? profile.skins : []);

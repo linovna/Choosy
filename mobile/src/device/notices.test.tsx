@@ -64,10 +64,11 @@ describe("the number on the icon", () => {
 
 describe("what my own music says", () => {
   const near = { playlist_id: 7, deezer_id: 1, kind: "album", title: "AM", artist: "Arctic Monkeys", role: "owner", nb_tracks: 10, nb_comparisons: 20, nb_rounds: 4, record_progress: 0.9 };
-  let change: (state: string) => void;
+  // The number on the icon listens too, again each time it changes.
+  const listeners = new Set<(state: string) => void>();
   const go = async (state: "background" | "active") => {
     Object.defineProperty(AppState, "currentState", { value: state, configurable: true });
-    await act(async () => change(state));
+    await act(async () => listeners.forEach((listener) => listener(state)));
   };
   beforeEach(() => {
     jest.mocked(Notifications.useLastNotificationResponse).mockReturnValue(null);
@@ -75,8 +76,8 @@ describe("what my own music says", () => {
     jest.mocked(Notifications.scheduleNotificationAsync).mockClear();
     jest.mocked(Notifications.cancelAllScheduledNotificationsAsync).mockClear();
     jest.spyOn(AppState, "addEventListener").mockImplementation((_, listener) => {
-      change = listener as never;
-      return { remove: jest.fn() } as never;
+      listeners.add(listener as never);
+      return { remove: () => listeners.delete(listener as never) } as never;
     });
     queries.setQueryData(playlistsQuery.queryKey, [near] as never);
     noticeSwitches.set({ friends: true, music: true });

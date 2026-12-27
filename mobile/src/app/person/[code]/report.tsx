@@ -16,7 +16,7 @@ import { Words } from "@/design/words";
 import { useBlock } from "@/people/block";
 
 export default function Report() {
-  const { code } = useLocalSearchParams<"/person/[code]/report">();
+  const { code } = useLocalSearchParams<{ code: string }>();
   const { data: profile } = useQuery(profileQuery(code));
   return profile ? <ReportForm person={profile.user} /> : null;
 }
