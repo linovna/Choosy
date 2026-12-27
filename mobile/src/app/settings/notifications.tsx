@@ -23,8 +23,8 @@ export default function NotificationSettings() {
       )}
       {permission === "yes" && (
         <>
-          {me?.is_guest === false && <OnOff title="My friends" detail="A request, an answer, or a friend who ranks an album of yours" value={friends} onChange={(on) => noticeSwitches.set({ friends: on })} />}
-          <OnOff title="My music" detail="A record almost won, your final to play, or the album of the week. At most one every three days." value={music} onChange={(on) => noticeSwitches.set({ music: on })} />
+          {me?.is_guest === false && <OnOff title="My friends" detail="Requests, answers, new rankings" value={friends} onChange={(on) => noticeSwitches.set({ friends: on })} />}
+          <OnOff title="My music" detail="Records, final, album of the week" value={music} onChange={(on) => noticeSwitches.set({ music: on })} />
         </>
       )}
     </Over>
