@@ -16,24 +16,24 @@ jest.mock("@/mascot/eyes", () => ({ Eyes: () => null }));
 jest.mock("@/people/tint", () => ({ useTint: () => "#123456" }));
 jest.mock("@/device/player", () => ({ player: { toggle: jest.fn(), stop: jest.fn() }, usePlayingTrackId: () => null, usePreviewStatus: () => "idle", useSound: jest.fn() }));
 jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn() } }));
-const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() };
+const mockRouter = { canGoBack: () => true, back: jest.fn(), push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() };
 let mockParams: Record<string, string> = {};
 jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => mockParams, Redirect: () => null }));
 
 const person = (user_id: number, username: string) => ({ user_id, username, code: username.toLowerCase(), avatar_url: null, avatar_design: null, record_skin: null });
 const ALICE = person(1, "Alice");
-const member = (user_id: number, username: string, more = {}) => ({ ...person(user_id, username), is_owner: false, is_guest: false, ...more });
+const member = (user_id: number, username: string, more = {}) => ({ ...person(user_id, username), is_manager: false, is_guest: false, ...more });
 const ALBUM = { kind: "album", deezer_id: 70, title: "An album", artist: "Someone", picture_med: null, picture_big: null };
 const GROUP = {
-  code: "g", name: "Flatmates", is_open: true, is_full: false, role: "owner", music: null, nb_people: 3, people: [ALICE],
-  members: [member(1, "Alice", { is_owner: true }), member(2, "Bob"), member(3, "Guest", { is_guest: true })],
+  code: "g", name: "Flatmates", is_open: true, is_full: false, role: "manager", music: null, nb_people: 3, people: [ALICE],
+  members: [member(1, "Alice", { is_manager: true }), member(2, "Bob"), member(3, "Guest", { is_guest: true })],
   rankings: [{ ...ALBUM, nb_people: 2 }],
 } as unknown as GroupPage;
 const yes = async (alert: jest.SpyInstance, answer: string) => act(async () => alert.mock.calls.at(-1)![2]!.find(({ text }: { text: string }) => text === answer)!.onPress!());
 
 beforeEach(() => {
   jest.restoreAllMocks();
-  Object.values(mockRouter).forEach((f) => f.mockClear());
+  jest.clearAllMocks();
   mockParams = { code: "g" };
   session.set("a-token");
   jest.spyOn(api, "me").mockResolvedValue({ ...ALICE, is_guest: false } as never);
@@ -46,7 +46,7 @@ beforeEach(() => {
 });
 afterEach(() => queries.clear());
 
-test("whoever looks after a group invites, removes someone and ends it", async () => {
+test("a manager invites, removes someone and ends it", async () => {
   jest.spyOn(api, "group").mockResolvedValue(GROUP);
   const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction", activityType: undefined });
   const remove = jest.spyOn(api, "removeMember").mockResolvedValue({ ...GROUP, nb_people: 2, members: GROUP.members.filter(({ user_id }) => user_id !== 2) });
@@ -57,7 +57,7 @@ test("whoever looks after a group invites, removes someone and ends it", async (
   expect(share).toHaveBeenCalledWith({ message: expect.stringContaining("/g/g") });
   await userEvent.press(screen.getByRole("button", { name: "An album, by 2 members" }));
   expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/group/[code]/[kind]/[id]", params: { code: "g", kind: "album", id: 70 } });
-  await userEvent.press(screen.getByRole("button", { name: "Remove Bob" }));
+  await userEvent.press(screen.getAllByRole("menuitem", { name: "Remove" })[0]!);
   expect(remove).not.toHaveBeenCalled();
   await yes(alert, "Remove");
   await waitFor(() => expect(screen.queryByText("Bob")).toBeNull());
@@ -66,6 +66,18 @@ test("whoever looks after a group invites, removes someone and ends it", async (
   await yes(alert, "Delete");
   await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
   expect(end).toHaveBeenCalledWith("g");
+});
+
+test("a manager names another one, and only then may stop", async () => {
+  jest.spyOn(api, "group").mockResolvedValue(GROUP);
+  const name = jest.spyOn(api, "setManager").mockResolvedValue({ ...GROUP, members: GROUP.members.map((m) => ({ ...m, is_manager: !m.is_guest })) });
+  await inApp(<Group />);
+  expect(await screen.findByText("You, manager")).toBeOnTheScreen();
+  expect(screen.queryByRole("menuitem", { name: "Stop managing" })).toBeNull();
+  // Not for a guest: only Bob has an account.
+  await userEvent.press(screen.getByRole("menuitem", { name: "Make manager" }));
+  await waitFor(() => expect(screen.getByRole("menuitem", { name: "Stop managing" })).toBeOnTheScreen());
+  expect(name).toHaveBeenCalledWith("g", 2, true);
 });
 
 test("anyone looks at an open group, and joins it", async () => {
@@ -77,7 +89,7 @@ test("anyone looks at an open group, and joins it", async () => {
   expect(join).toHaveBeenCalledWith("g");
   expect(screen.getByRole("menuitem", { name: "Leave" })).toBeOnTheScreen();
   expect(screen.queryByRole("menuitem", { name: "Delete" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "Remove Bob" })).toBeNull();
+  expect(screen.queryByRole("menuitem", { name: "Remove" })).toBeNull();
 });
 
 test("a group starts with a name", async () => {

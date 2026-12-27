@@ -1,4 +1,3 @@
-import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
@@ -8,6 +7,7 @@ import { Fade } from "@/design/fade";
 import { GlassButtons, type GlassButton } from "@/design/glass";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
+import { useGoBack } from "@/pages/go-home";
 
 interface OverProps {
   title?: string;
@@ -28,7 +28,7 @@ export const OVER_HEAD = 56;
 
 /** A screen over the five pages: its way back at the top left, and a swipe from anywhere does the same. */
 export function Over({ title, buttons = [], scrolled, titleLeaves = 44, onBack, isCard = false, children }: OverProps) {
-  const router = useRouter();
+  const goBack = useGoBack();
   const { top, bottom } = useSafeAreaInsets();
   const inRoom = useInRoom();
   const own = useSharedValue(0);
@@ -54,7 +54,7 @@ export function Over({ title, buttons = [], scrolled, titleLeaves = 44, onBack, 
         <Fade from={0.82} to={1} />
       </Animated.View>
       <View pointerEvents="box-none" style={[styles.head, inRoom, { top }]}>
-        <GlassButtons buttons={[{ icon: isCard ? "cross" : "back", label: isCard ? "Close" : "Back", onPress: onBack ?? router.back }]} />
+        <GlassButtons buttons={[{ icon: isCard ? "cross" : "back", label: isCard ? "Close" : "Back", onPress: onBack ?? goBack }]} />
         <Animated.View style={[styles.name, name]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Words kind="strong" numberOfLines={1} maxFontSizeMultiplier={1.2}>
             {title}

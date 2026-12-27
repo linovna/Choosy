@@ -1,5 +1,6 @@
 import { api, type GroupMusic, type GroupPage, type Member } from "@choosy/shared/api";
 import { plural } from "@choosy/shared/format";
+import { leavingText, powersOver, roleText } from "@choosy/shared/groups";
 import { groupQuery, useGroupMutation, useMe } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -15,7 +16,7 @@ import { Foot, FOOT } from "@/design/foot";
 import type { GlassButton } from "@/design/glass";
 import { Haze } from "@/design/haze";
 import { Icon } from "@/design/icon";
-import type { Choice } from "@/design/menu";
+import { Menu, type Choice } from "@/design/menu";
 import { say } from "@/design/message";
 import { Missing } from "@/design/missing";
 import { Part, Pill, Tile } from "@/design/part";
@@ -26,6 +27,7 @@ import { Words } from "@/design/words";
 import { ahead } from "@/device/ahead";
 import { GroupPicture } from "@/groups/group-row";
 import { inviteTo } from "@/groups/links";
+import { goBack } from "@/pages/go-home";
 import { Over, OVER_HEAD } from "@/pages/over";
 import { COVER, TopOf } from "@/ranking/header";
 
@@ -79,21 +81,21 @@ function useButtons(group: GroupPage | undefined): GlassButton[] {
   if (!group?.role) return [];
   const { code, name, role, nb_people } = group;
   const isLast = nb_people === 1;
-  const away = { ...failed, onSuccess: () => router.back() };
+  const away = { ...failed, onSuccess: () => goBack(router) };
   const choices: Choice[] = [
-    ...(role === "owner" ? [{ title: "Edit", symbol: "pencil", onPress: () => router.push({ pathname: "/group/[code]/edit", params: { code } }) } satisfies Choice] : []),
+    ...(role === "manager" ? [{ title: "Edit", symbol: "pencil", onPress: () => router.push({ pathname: "/group/[code]/edit", params: { code } }) } satisfies Choice] : []),
     ...(isLast
       ? []
       : [
           {
             title: "Leave",
             symbol: "rectangle.portrait.and.arrow.right",
-            isApart: role === "owner",
+            isApart: role === "manager",
             isDangerous: true,
-            onPress: () => ask({ title: `Leave ${name}?`, detail: "Your duels leave its rankings too, their past included. You keep your own.", yes: "Leave" }, () => leave.mutate(undefined, away)),
+            onPress: () => ask({ title: `Leave ${name}?`, detail: leavingText(group), yes: "Leave" }, () => leave.mutate(undefined, away)),
           } satisfies Choice,
         ]),
-    ...(role === "owner"
+    ...(role === "manager"
       ? [
           {
             title: "Delete",
@@ -156,6 +158,7 @@ function Members({ group }: { group: GroupPage }) {
   const router = useRouter();
   const { data: me } = useMe();
   const remove = useGroupMutation((userId: number) => api.removeMember(group.code, userId));
+  const setManager = useGroupMutation((member: Member) => api.setManager(group.code, member.user_id, !member.is_manager));
   const hidden = group.nb_people - group.members.length;
   const out = ({ user_id, username }: Member) =>
     ask({ title: `Remove ${username}?`, detail: "Their duels no longer count, and the link won’t let them in again. They are not told.", yes: "Remove" }, () => remove.mutate(user_id, failed));
@@ -164,20 +167,29 @@ function Members({ group }: { group: GroupPage }) {
       {group.members.map((member) => {
         const { user_id, username, code } = member;
         const isMe = user_id === me?.user_id;
+        const { canName, canUnname, canRemove } = powersOver(group, member, isMe);
+        const manage = () => setManager.mutate(member, failed);
+        const choices: Choice[] = [
+          ...(canName ? [{ title: "Make manager", detail: "Can edit and delete the group", symbol: "shield", onPress: manage } satisfies Choice] : []),
+          ...(canUnname ? [{ title: isMe ? "Stop managing" : "No longer a manager", symbol: "shield.slash", onPress: manage } satisfies Choice] : []),
+          ...(canRemove ? [{ title: "Remove", symbol: "person.badge.minus", isDangerous: true, isApart: canName || canUnname, onPress: () => out(member) } satisfies Choice] : []),
+        ];
         return (
           <Row
             key={user_id}
             before={<Face person={member} size={46} />}
             title={username}
-            detail={isMe ? "You" : member.is_owner ? "Looks after the group" : undefined}
+            detail={roleText(member, isMe)}
             onPressIn={member.is_guest || isMe ? undefined : () => ahead.person(member)}
             // A guest has no page.
             onPress={member.is_guest || isMe ? undefined : () => router.push({ pathname: "/person/[code]", params: { code } })}
-            after={
-              group.role === "owner" && !isMe ? (
-                <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${username}`} hitSlop={10} onPress={() => out(member)}>
-                  <Icon name="cross" size={20} color={colors.quiet} />
-                </Pressable>
+            aside={
+              choices.length > 0 ? (
+                <Menu label={`Options for ${username}`} choices={choices}>
+                  <View style={styles.more}>
+                    <Icon name="more" size={22} color={colors.quiet} />
+                  </View>
+                </Menu>
               ) : undefined
             }
           />
@@ -197,4 +209,6 @@ const styles = StyleSheet.create({
   title: { paddingTop: 8 },
   pressed: { opacity: 0.6 },
   none: { paddingHorizontal: SIDE, paddingTop: 6 },
+  // As large as a finger, without moving the dots from the edge.
+  more: { width: 44, height: 44, marginRight: -10, alignItems: "center", justifyContent: "center" },
 });

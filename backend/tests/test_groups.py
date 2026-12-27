@@ -58,7 +58,7 @@ def test_strangers_make_one_ranking(client, three):
     assert curve["duels"][-1] == sum(t["matches_played"] for t in mine["tracks"]) / 2
 
     shown = page(client, lea, code)
-    assert [page(client, who, code)["role"] for who in three] == ["owner", "member", None]
+    assert [page(client, who, code)["role"] for who in three] == ["manager", "member", None]
     assert [(r["title"], r["nb_people"]) for r in shown["rankings"]] == [(shown["rankings"][0]["title"], 2)]
     assert [g["code"] for g in ask(client, max_, "GET", "/about", params=MUSIC)] == [code]
     assert ask(client, max_, "GET", "/about", params={**MUSIC, "kind": "playlist"}) == []
@@ -128,7 +128,7 @@ def names_of_groups(res) -> list[str]:
     return [g["name"] for g in res.json()["groups"]]
 
 
-def test_who_looks_after_it(client, three):
+def test_its_manager(client, three):
     lea, max_, zoe = three
     code = create(client, lea)
     join(client, max_, code)
@@ -141,7 +141,7 @@ def test_who_looks_after_it(client, three):
     join(client, zoe, code, 403)
 
     ask(client, lea, "POST", f"/{code}/leave", 204)
-    assert page(client, max_, code)["role"] == "owner"
+    assert page(client, max_, code)["role"] == "manager"
     ask(client, max_, "POST", f"/{code}/leave", 204)
     ask(client, max_, "GET", f"/{code}", 404)
 
@@ -149,6 +149,37 @@ def test_who_looks_after_it(client, three):
     join(client, max_, other)
     ask(client, lea, "DELETE", f"/{other}", 204)
     ask(client, max_, "GET", f"/{other}", 404)
+
+
+def test_several_managers(client, three):
+    lea, max_, zoe = three
+    code = create(client, lea)
+    join(client, max_, code)
+    join(client, zoe, code)
+    ids = {who: my_id(client, headers) for who, headers in (("lea", lea), ("max", max_), ("zoe", zoe))}
+
+    def managers(seen):
+        return [m["username"] for m in seen["members"] if m["is_manager"]]
+
+    def manager(who, method, whom, expected=200):
+        return ask(client, who, method, f"/{code}/managers/{ids[whom]}", expected)
+
+    manager(max_, "PUT", "max", 403)
+    manager(lea, "DELETE", "lea", 400)
+    assert managers(manager(lea, "PUT", "zoe")) == ["lea", "zoe"]
+    ask(client, zoe, "PATCH", f"/{code}", json={"name": "Ours"})
+    assert managers(manager(zoe, "DELETE", "lea")) == ["zoe"]
+    manager(lea, "PUT", "lea", 403)
+
+    # The last one leaves: the oldest member takes over, and stays a manager once another one is named.
+    ask(client, zoe, "POST", f"/{code}/leave", 204)
+    assert page(client, lea, code)["role"] == "manager"
+    assert managers(manager(lea, "PUT", "max")) == ["lea", "max"]
+    ask(client, max_, "DELETE", f"/{code}/members/{ids['lea']}")
+    assert managers(page(client, max_, code)) == ["max"]
+
+    someone = {"Authorization": f"Bearer {ask(client, None, 'POST', f'/{code}/guest', 201)['access_token']}"}
+    ask(client, max_, "PUT", f"/{code}/managers/{my_id(client, someone)}", 404)
 
 
 def test_a_group_about_one_music(client, three):

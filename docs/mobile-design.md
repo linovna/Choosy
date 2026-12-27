@@ -216,7 +216,7 @@ a presence that must never be in the way; the site has room for that at all time
 **The sound.** On a phone it is never sure. Opening the app cuts nothing: the music of another app stops with the first duel, or the first preview touched, once, and comes back when one leaves. In silent mode, what starts by itself says nothing, and a preview that is touched is heard. A song
 never starts nor stops dead, two are never heard together, and it stops when headphones are unplugged, when a call comes and when one leaves the screen. A duel must be as good without any sound: the title, then the cover, are enough to remember a song one loves.
 
-**Show the numbers.** The app shows no rating, since the order says enough. For those who like figures, a switch in the settings, off at first, adds them: the rating at the right of each song in every ranking, that of the moment under the finger on the chart, and under each place in the sheet of a song.
+**Show the ratings.** The app shows no rating, since the order says enough. For those who like figures, a switch in the settings, off at first, adds them: the rating at the right of each song in every ranking, that of the moment under the finger on the chart, and under each place in the sheet of a song.
 For everyone, whose ranking has no rating, it is how popular the song is out of ten, as on the site. After an answer, the line of the winner says how many places it went up and how many points it won: "↑ 2 +14", or "=" when it stays where it was. Never on the two cards before the choice. It is kept on the phone, not in the account. It is also asked once, [right after an account is made](pages.md#the-numbers).
 
 **A ranking**, the page of an album or a playlist. The cover at the top left with the ring of the progress and the record on its corner, its name large beside it, then in words what I have and what comes next. A touch takes [the record in the hand](#what-changes-the-most). "Keep ranking"
@@ -308,17 +308,17 @@ the site](pages.md#mix). It ends on what it moved: how far each ranking is from 
 from Deezer arrives in the same way when there was none before; for whoever already has some, the first duel of what was added opens. The
 account is only offered when there is something to keep: on the first record, on Me, and in the settings. The first duels are only a taste: nothing keeps them, except the albums of the songs preferred, which come first on the wall.
 
-**Creating an account.** The first real meeting with the eyes: large, in the middle, they stand on the edge of the page and [keep company](brand/mascot.md#creating-an-account). They become smaller when the keyboard comes, so that the question, its field and its button all stay in sight.
+**Creating an account, and signing in.** The first real meeting with the eyes: large, in the middle, they stand on the edge of a panel and [keep company](brand/mascot.md#creating-an-account). The panel is at the bottom, under the thumb, as high as what it holds. The keyboard lifts it, and the eyes take the size that the room left allows: the question, its field and its button always stay in sight.
 
-- Under them, everything is centred, one question to a page, with one large field and one button, which turns purple once there is something to send.
-- First, what an account is for, then the button of Apple, drawn by the phone, here and where one signs in: then only the name is missing, already filled with the one that Apple gives. Then the email. "I have an account" is at the bottom of the page.
-- Then the password, then the name, with dots that count them. The account exists once the password is given, so that closing the last question loses nothing. The end asks about [the numbers](pages.md#the-numbers).
-- An address already taken offers "Sign in instead", right under the button.
+- One thing at a time, centred: never two fields, nor a field beside other ways in. One large field and one button, which turns purple once there is something to send.
+- The first page has no field: what an account is for, the button of Apple, "Continue with email", and the way to the other page, "I have an account" or "Create an account". With Apple, only the name is missing, already filled with the one that Apple gives. Apple draws the words of its button, in a button of our size: they are as large as those of the others.
+- Then the email, which says whether there is an account: its password is asked if so, whichever page one came from. Someone who came to sign in with an unknown address is told, and may create an account with it.
+- For a new account, the password, then the name, with dots that count them. The account exists once the password is given, so that closing the last question loses nothing. The end asks about [the numbers](pages.md#the-numbers).
 - Signing in from a guest's phone says in one sentence that what the guest ranked [comes along](social-rules.md#guests).
 
 **Groups.** "My groups" is on People, after the friends, with a way to make one: a name, one music or all, open or by invitation. [Its page](pages.md#group) has the look of a ranking: its picture and its name at the top left, what the members rank, who they are, and one button at the bottom, "Join" or "Invite". A person shows theirs on their page.
 
-**The settings.** Name and email, password, who sees my page, the networks, the [notifications](social-rules.md#what-a-phone-is-told) in two switches ("My friends", "My music"; a guest only has the second), the people blocked, signing out, and deleting the account, which asks for the password, or for Apple when there is [none](social-rules.md#signing-in-with-apple). [Show the numbers](#what-changes-the-most) is there too, for guests as well. The margin of the ratings is a setting of the site only.
+**The settings.** Name and email, password, who sees my page, the networks, the [notifications](social-rules.md#what-a-phone-is-told) in two switches ("My friends", "My music"; a guest only has the second), the people blocked, signing out, and deleting the account, which asks for the password, or for Apple when there is [none](social-rules.md#signing-in-with-apple). [Show the ratings](#what-changes-the-most) is there too, for guests as well. The margin of the ratings is a setting of the site only.
 
 ## What stays on the site
 

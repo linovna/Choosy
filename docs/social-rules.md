@@ -231,7 +231,9 @@ about all music: it then has a ranking of everything that at least two of its me
   [blocked](#blocking-and-reporting) each other do not see each other there, and both still count.
 - It is computed as the ranking of [friends](#the-ranking-friends-make-together): one voice each, from a top three on, from two people on, with a chart that names nobody. Of a playlist that changed on
   Deezer, the version closest to those of the most members is ranked.
-- The oldest member with an account looks after the group: they change its name and who may find it, remove someone, or end it. When they leave, the next one does.
+- Its managers change its name and who may find it, remove someone, or end it. Whoever makes the group is the first, and a manager names others, among the members with an account.
+- Managers are equal: each may take it back from another one, or stop managing. There is always at least one: the last cannot stop, and when they leave, the oldest member with an account
+  takes over.
 - Someone who leaves or is removed leaves the ranking too, its past included. Someone removed is not told, and the link no longer lets them in.
 - Fifty members at most (`MOST_PEOPLE`): beyond, the common ranking says as much. A group without anyone left is erased.
 - It tells nothing to the phone of its members.

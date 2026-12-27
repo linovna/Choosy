@@ -8,6 +8,7 @@ import { Field } from "@/design/field";
 import { OnOff } from "@/design/on-off";
 import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
+import { goBack } from "@/pages/go-home";
 
 /** Makes a group, or changes one. `about`: a ranking of mine, for a group about this music only. */
 export function GroupForm({ group, about }: { group?: GroupPage; about?: Playlist }) {
@@ -22,7 +23,7 @@ export function GroupForm({ group, about }: { group?: GroupPage; about?: Playlis
     name.trim() &&
     save.mutate(undefined, {
       onSuccess: (saved) => {
-        router.back();
+        goBack(router);
         if (!group && saved) router.push({ pathname: "/group/[code]", params: { code: saved.code } });
       },
     });

@@ -6,10 +6,16 @@ export const SIGN_UP_STEPS: SignUpStep[] = ["email", "password", "name"];
 
 /** Asked once, right after the account is made. */
 export const NUMBERS = {
-  question: "One last thing: do you like figures? Every duel moves a song’s rating.",
-  yes: "Show me the numbers",
-  no: "Just the music",
-  later: "You can change your mind in the settings.",
+  question: "Do you want to see the rating of each song in your rankings?",
+  /** What it looks like: titles, best first, with their ratings. */
+  example: [
+    ["Billie Jean", 1124],
+    ["Beat It", 1087],
+    ["Thriller", 1012],
+  ] as const,
+  yes: "Show the ratings",
+  no: "Just the order",
+  later: "You can change this in the settings.",
 };
 
 /** What directs the eyes, on the site and in the app. */

@@ -11,6 +11,8 @@ interface RowProps {
   /** Under the detail: a bar. */
   under?: ReactNode;
   after?: ReactNode;
+  /** At the end of the line, what has its own touch: a menu. */
+  aside?: ReactNode;
   /** Said after the title and the detail, for what only shows: a bar, a record. */
   state?: string;
   /** In a long list. */
@@ -22,7 +24,7 @@ interface RowProps {
 }
 
 /** A line of a list: the whole of it answers. */
-export function Row({ before, title, detail, under, after, state, isTight = false, onPress, onPressIn, onLongPress }: RowProps) {
+export function Row({ before, title, detail, under, after, aside, state, isTight = false, onPress, onPressIn, onLongPress }: RowProps) {
   const inside = (
     <>
       {before}
@@ -40,6 +42,16 @@ export function Row({ before, title, detail, under, after, state, isTight = fals
       {after}
     </>
   );
+  if (aside) {
+    return (
+      <View style={styles.beside}>
+        <View style={styles.words}>
+          <Row {...{ before, title, detail, under, after, state, isTight, onPress, onPressIn, onLongPress }} />
+        </View>
+        <View style={styles.aside}>{aside}</View>
+      </View>
+    );
+  }
   // Without anything to do, it is only read: a button that does not answer would be told as one that is off.
   if (!onPress && !onLongPress) {
     return (
@@ -61,4 +73,6 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: colors.card },
   words: { flex: 1, minWidth: 0 },
   under: { marginTop: 6 },
+  beside: { flexDirection: "row", alignItems: "center" },
+  aside: { paddingRight: SIDE },
 });

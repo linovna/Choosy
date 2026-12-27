@@ -948,7 +948,7 @@ describe("session", () => {
     await userEvent.keyboard("lea{Enter}");
     // One last question, and the answer opens the app.
     expect(await screen.findByRole("heading", { name: /^Nice to meet you/ })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Show me the numbers" }));
+    await userEvent.click(screen.getByRole("button", { name: "Show the ratings" }));
     expect(preferences.get().showRatings).toBe(true);
     expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument();
     expect(calls.filter((c) => c.key === "PATCH /users/me").at(-1)?.body).toEqual({ username: "lea" });
@@ -979,7 +979,7 @@ describe("session", () => {
     expect(await screen.findByLabelText("Your name")).toHaveFocus();
     await userEvent.keyboard("lea{Enter}");
     expect(await screen.findByRole("dialog", { name: "Nice to meet you, lea" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Just the music" }));
+    await userEvent.click(screen.getByRole("button", { name: "Just the order" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(preferences.get().showRatings).toBe(false);
     preferences.set({ showRatings: true });

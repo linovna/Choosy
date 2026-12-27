@@ -1,4 +1,4 @@
-import { api, session, type Playlist } from "@choosy/shared/api";
+import { api, ApiError, session, type Playlist } from "@choosy/shared/api";
 import { FIRST_ALBUMS } from "@choosy/shared/first-albums";
 import { playlistsQuery } from "@choosy/shared/queries";
 import { act, screen, userEvent, waitFor } from "@testing-library/react-native";
@@ -23,7 +23,7 @@ jest.mock("@/duel/covers", () => ({ coverImage: async () => null }));
 jest.mock("@/device/deezer-preview", () => ({ previewFromDeezer: async () => null }));
 jest.mock("@/device/player", () => ({ player: { toggle: jest.fn(), stop: jest.fn(), getPlayingTrackId: () => null }, usePlayingTrackId: () => null, usePreviewStatus: () => "idle", useSound: jest.fn() }));
 jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn() } }));
-const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn() };
+const mockRouter = { canGoBack: () => true, back: jest.fn(), push: jest.fn(), replace: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn() };
 let mockParams: Record<string, string> = {};
 jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => mockParams }));
 
@@ -138,6 +138,7 @@ test("an account asks one thing at a time, and exists before the name", async ()
   jest.spyOn(api, "convertGuest").mockResolvedValue({ access_token: "account" } as never);
   const name = jest.spyOn(api, "chooseName").mockResolvedValue({ is_guest: false, user_id: 1, username: "Nova" } as never);
   await inApp(<Account />);
+  await userEvent.press(screen.getByRole("button", { name: "Continue with email" }));
   await userEvent.type(screen.getByLabelText("Your email"), "nova@example.com");
   await userEvent.press(screen.getByRole("button", { name: "Continue" }));
   await waitFor(() => expect(screen.getByLabelText("Your password")).toBeOnTheScreen());
@@ -147,7 +148,7 @@ test("an account asks one thing at a time, and exists before the name", async ()
   expect(session.get()).toBe("account");
   await userEvent.type(screen.getByLabelText("Your name"), "Nova");
   await userEvent.press(screen.getByRole("button", { name: "Done" }));
-  await userEvent.press(await screen.findByRole("button", { name: "Show me the numbers" }));
+  await userEvent.press(await screen.findByRole("button", { name: "Show the ratings" }));
   await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
   expect(kept.getItemSync("shows-numbers")).toBe("yes");
   expect(name).toHaveBeenCalledWith("Nova", "account");
@@ -165,8 +166,17 @@ test("a guest signs in with what they ranked, once their last answer is saved", 
   outbox.add({ to: { playlist_id: 1 }, track_a_id: 1, track_b_id: 2, result: "A" });
   await inApp(<SignIn />);
   await waitFor(() => expect(screen.getByText("What you ranked here comes with you.")).toBeOnTheScreen());
-  await userEvent.type(screen.getByLabelText("Email"), "nova@example.com");
-  await userEvent.type(screen.getByLabelText("Password"), "long enough");
+  const known = jest.spyOn(api, "checkEmail").mockResolvedValueOnce(null as never).mockRejectedValue(new ApiError("Taken", 409));
+  await userEvent.press(screen.getByRole("button", { name: "Continue with email" }));
+  // One question at a time.
+  expect(screen.queryByLabelText("Your password")).toBeNull();
+  await userEvent.type(screen.getByLabelText("Your email"), "nova@example.co");
+  await userEvent.press(screen.getByRole("button", { name: "Continue" }));
+  expect(await screen.findByText("No account has this email.")).toBeOnTheScreen();
+  await userEvent.type(screen.getByLabelText("Your email"), "m");
+  await userEvent.press(screen.getByRole("button", { name: "Continue" }));
+  await userEvent.type(await screen.findByLabelText("Your password"), "long enough");
+  expect(known).toHaveBeenLastCalledWith("nova@example.com");
   await userEvent.press(screen.getByRole("button", { name: "Sign in" }));
   expect(login).not.toHaveBeenCalled();
   await act(async () => save());

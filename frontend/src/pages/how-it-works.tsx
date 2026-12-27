@@ -186,7 +186,8 @@ export function HowItWorksPage() {
           </p>
           <p>
             <Term>Groups.</Term> A group does the same with people of your choice, friends or not: flatmates, a team, a class. Its ranking is the same for whoever
-            looks. Joining is agreeing to count in it, even with a private profile, whose name only the members see. Someone who leaves no longer counts.
+            looks. Joining is agreeing to count in it, even with a private profile, whose name only the members see. Someone who leaves no longer counts. Whoever makes a group manages it, and can name other
+            managers.
           </p>
           <p>
             <Term>Compatibility.</Term> The chance that you and someone else would pick the same of two songs. At 50%, your tastes have nothing to do

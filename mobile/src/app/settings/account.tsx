@@ -7,6 +7,7 @@ import { Button } from "@/design/button";
 import { Field } from "@/design/field";
 import { FormSheet } from "@/design/form-sheet";
 import { Words } from "@/design/words";
+import { goBack } from "@/pages/go-home";
 
 export default function EditAccount() {
   const { data: me } = useMe();
@@ -30,7 +31,7 @@ function NameAndEmail({ me }: { me: User }) {
         </Words>
       )}
       {isNewEmail && <Field label="Current password, to confirm" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" />}
-      <Button title="Save" isBusy={save.isPending} isOff={!username.trim() || !email.trim() || (isNewEmail && !password)} onPress={() => save.mutate(undefined, { onSuccess: () => router.back() })} />
+      <Button title="Save" isBusy={save.isPending} isOff={!username.trim() || !email.trim() || (isNewEmail && !password)} onPress={() => save.mutate(undefined, { onSuccess: () => goBack(router) })} />
     </FormSheet>
   );
 }

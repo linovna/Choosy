@@ -10,6 +10,7 @@ import { FormSheet } from "@/design/form-sheet";
 import { say } from "@/design/message";
 import { Words } from "@/design/words";
 import { askApple } from "@/device/apple";
+import { goBack } from "@/pages/go-home";
 
 export default function Password() {
   const { data: me } = useMe();
@@ -29,7 +30,7 @@ function First() {
       const given = await askApple();
       if (!given) return;
       session.set((await api.changePassword({ apple: given.proof, new_password: chosen })).access_token);
-      router.back();
+      goBack(router);
       say("Password saved. Apple still opens your account");
       void client.invalidateQueries({ queryKey: meQuery.queryKey });
     },
@@ -55,7 +56,7 @@ function Another() {
       session.set((await api.changePassword({ current_password: current, new_password: chosen })).access_token);
     },
     onSuccess: () => {
-      router.back();
+      goBack(router);
       say("Password changed. Your other devices are signed out");
     },
   });

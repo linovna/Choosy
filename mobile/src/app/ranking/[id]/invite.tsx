@@ -15,6 +15,7 @@ import { Words } from "@/design/words";
 import { useNotices } from "@/device/notices";
 import { AskToRank } from "@/invite/ask-friend";
 import { sendInvite } from "@/invite/link";
+import { goBack } from "@/pages/go-home";
 import { useRankingStories } from "@/story/ranking";
 
 /** Everything that brings someone to this ranking: a friend, who is asked to rank it too, and a link for anyone else. */
@@ -30,7 +31,7 @@ export default function Invite() {
         <Words kind="heading" style={styles.side}>Rank it with a friend</Words>
         <Words quiet style={styles.side}>They rank the same songs, then you see how much you agree. It takes an account, so that your ranking is still there when they answer.</Words>
         <View style={styles.side}>
-          <Button title="Create an account" onPress={() => { router.back(); router.push("/account"); }} />
+          <Button title="Create an account" onPress={() => { goBack(router); router.push("/account"); }} />
         </View>
         <MakeStory playlist={playlist} />
       </View>
@@ -56,7 +57,7 @@ function ToInvite({ id }: { id: number }) {
   // Those who already rank it are last: there is only to look at theirs.
   const toAsk = link && theirs ? [...(friends?.friends ?? [])].sort((a, b) => Number(ranks(a)) - Number(ranks(b))) : [];
   const see = (friend: Person) => {
-    router.back();
+    goBack(router);
     if (answered.has(friend.user_id)) router.push({ pathname: "/reveal/[token]", params: { token: link!.token, person: friend.user_id } });
     else router.push({ pathname: "/ranking/[id]", params: { id, with: friend.user_id } });
   };
@@ -95,16 +96,16 @@ function ToInvite({ id }: { id: number }) {
       {!error && <OnOff title="Become friends too" value={befriends} onChange={setBefriends} />}
       <View style={styles.side}>
         {error ? (
-          <Button title="Keep ranking" onPress={() => { router.back(); router.push({ pathname: "/duel/[id]", params: { id } }); }} />
+          <Button title="Keep ranking" onPress={() => { goBack(router); router.push({ pathname: "/duel/[id]", params: { id } }); }} />
         ) : (
           <Button title="Send the link" isBusy={!link} onPress={() => link && void sendInvite(link.token, playlist).then(setSent)} />
         )}
       </View>
       {(isSent || hasAsked) && permission === "unasked" && <Deed icon="bell" title="Tell me when they answer" onPress={() => void askNotices().then((agreed) => agreed && say("You will know at once. The rest is in the settings"))} />}
       {(link?.answers.length ?? 0) > 0 && (
-        <Deed icon="people" title={`${plural(link!.answers.length, "person", "people")} answered`} onPress={() => { router.back(); router.push({ pathname: "/answers/[token]", params: { token: link!.token } }); }} />
+        <Deed icon="people" title={`${plural(link!.answers.length, "person", "people")} answered`} onPress={() => { goBack(router); router.push({ pathname: "/answers/[token]", params: { token: link!.token } }); }} />
       )}
-      <Deed icon="people" title="Rank it as a group" onPress={() => { router.back(); router.push({ pathname: "/group/new", params: { playlist: id } }); }} />
+      <Deed icon="people" title="Rank it as a group" onPress={() => { goBack(router); router.push({ pathname: "/group/new", params: { playlist: id } }); }} />
       <MakeStory playlist={playlist} />
     </View>
   );
@@ -114,7 +115,7 @@ function ToInvite({ id }: { id: number }) {
 function MakeStory({ playlist }: { playlist: Playlist }) {
   const router = useRouter();
   const show = useRankingStories(playlist);
-  return show && <Deed icon="story" title="Make a story" onPress={() => { router.back(); show(); }} />;
+  return show && <Deed icon="story" title="Make a story" onPress={() => { goBack(router); show(); }} />;
 }
 
 const styles = StyleSheet.create({

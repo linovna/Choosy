@@ -20,6 +20,7 @@ import { useAnswers } from "@/duel/answers";
 import { Deck } from "@/duel/deck";
 import { GOAL_HEIGHT } from "@/duel/goal";
 import { useMusic } from "@/duel/music";
+import { goBack, useGoBack } from "@/pages/go-home";
 
 /** Pulled down by this many points, or this fast, in points a second, the screen leaves. */
 const LEAVES = 90;
@@ -71,6 +72,7 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, isTit
   useEffect(() => (isFocused ? line.open() : undefined), [isFocused, line]);
   useMusic(line, isFocused && !over);
 
+  const leave = useGoBack();
   const pulled = useSharedValue(0);
   // From anywhere: the very top of the phone belongs to the notices of the system.
   const pull = Gesture.Pan()
@@ -78,7 +80,7 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, isTit
     .failOffsetX([-PULLS, PULLS])
     .onUpdate(({ translationY }) => pulled.set(Math.max(0, translationY - PULLS)))
     .onEnd(({ translationY, velocityY }) => {
-      if (translationY > LEAVES || velocityY > FAST) scheduleOnRN(router.back);
+      if (translationY > LEAVES || velocityY > FAST) scheduleOnRN(leave);
       else pulled.set(withSpring(0, spring));
     });
   const place = useAnimatedStyle(() => ({ transform: [{ translateY: pulled.value }] }));
@@ -117,7 +119,7 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, isTit
             <Round icon="skip" name="Skip" isOff={!duel || !!outcome} isDim={!duel} onPress={() => (feel.touch(), line.decide("S"))} />
           </Low>
           <View style={[styles.strip, { height: insets.top + HEAD, paddingTop: insets.top }]}>
-            {isTitleBack ? <View style={styles.balance} /> : <GlassButtons buttons={[{ icon: "down", label: "Back", onPress: router.back }]} />}
+            {isTitleBack ? <View style={styles.balance} /> : <GlassButtons buttons={[{ icon: "down", label: "Back", onPress: () => goBack(router) }]} />}
             <View style={styles.names}>
               {title}
               {typeof second === "string" ? (
@@ -153,7 +155,7 @@ export function RankingName({ playlist: { playlist_id: id, title }, isUnder = fa
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityHint="Opens its ranking"
-      onPress={() => (isBack ? router.back() : router.replace({ pathname: "/ranking/[id]", params: { id } }))}
+      onPress={() => (isBack ? goBack(router) : router.replace({ pathname: "/ranking/[id]", params: { id } }))}
       style={({ pressed }) => [styles.opens, isUnder ? styles.lower : styles.upper, pressed && styles.dim]}
     >
       <Words kind={isUnder ? "small" : "strong"} quiet={isUnder} numberOfLines={1} style={styles.shrinks}>

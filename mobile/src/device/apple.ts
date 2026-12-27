@@ -1,16 +1,10 @@
 import type { AppleProof } from "@choosy/shared/api";
-import { AppleAuthenticationScope, isAvailableAsync, signInAsync } from "expo-apple-authentication";
+import { AppleAuthenticationScope, signInAsync } from "expo-apple-authentication";
 import { CryptoDigestAlgorithm, digestStringAsync, randomUUID } from "expo-crypto";
-import { useEffect, useState } from "react";
+import { Platform } from "react-native";
 
-/** Whether this phone can sign in with Apple. */
-export function useHasApple() {
-  const [hasApple, setHasApple] = useState(false);
-  useEffect(() => {
-    void isAvailableAsync().then(setHasApple, () => undefined);
-  }, []);
-  return hasApple;
-}
+/** Whether this phone can sign in with Apple: every iPhone. Known at once, for its button not to push the others away. */
+export const hasApple = () => Platform.OS === "ios";
 
 export interface FromApple {
   proof: AppleProof;

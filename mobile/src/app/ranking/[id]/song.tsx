@@ -15,6 +15,7 @@ import { Words } from "@/design/words";
 import { openDeezer } from "@/device/deezer";
 import { feel } from "@/device/feel";
 import { player, usePreviewStatus } from "@/device/player";
+import { goBack } from "@/pages/go-home";
 import { Places } from "@/ranking/places";
 
 /** One song of my ranking: what its duels say, and what can be done with it. */
@@ -76,7 +77,7 @@ export default function Song() {
               ask({ title: `Take ${track.title} out?`, detail: playlist.kind === "playlist" ? "An update from Deezer brings it back, with its duels." : "Its duels are kept, but it is no longer ranked.", yes: "Take it out" }, () => {
                 remove.mutate(undefined, {
                   onSuccess: () => {
-                    router.back();
+                    goBack(router);
                     say(`${track.title} is out of the ranking`);
                   },
                   onError: (error) => say(error.message),

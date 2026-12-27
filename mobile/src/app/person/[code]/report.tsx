@@ -13,6 +13,7 @@ import { say } from "@/design/message";
 import { OnOff } from "@/design/on-off";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
+import { goBack } from "@/pages/go-home";
 import { useBlock } from "@/people/block";
 
 export default function Report() {
@@ -32,7 +33,7 @@ function ReportForm({ person }: { person: Person }) {
     mutationFn: (reason: ReportReason) => api.report({ code: person.code, reason, details: details.trim() }),
     onSuccess: async () => {
       if (blocksToo) return block(person);
-      router.back();
+      goBack(router);
       say("Thank you, we will look into it");
     },
   });

@@ -24,7 +24,7 @@ import { Stage } from "@/duel/stage";
 import { Eyes, type EyesHandle } from "@/mascot/eyes";
 import { Five } from "@/me/favourites";
 import { SITE } from "@/device/site";
-import { goHome } from "@/pages/go-home";
+import { goBack, goHome } from "@/pages/go-home";
 import { useShowStory } from "@/story/show";
 
 /** The songs that stand out most in all my rankings meet here, and the first five are my favourites. */
@@ -35,14 +35,14 @@ export default function Final() {
   const [hasStarted, setStarted] = useState(false);
   if (!final) {
     return (
-      <Stage actions={<Button title="Back" kind="plain" onPress={router.back} />}>
+      <Stage actions={<Button title="Back" kind="plain" onPress={() => goBack(router)} />}>
         <Missing of={[asked]} />
       </Stage>
     );
   }
   if (final.rankings_needed > 0) {
     return (
-      <Stage actions={<Button title="Back" onPress={router.back} />}>
+      <Stage actions={<Button title="Back" onPress={() => goBack(router)} />}>
         <Words kind="title" style={styles.center}>
           Your final is not open yet
         </Words>
@@ -72,7 +72,7 @@ function Opening({ final, onStart }: { final: FinalOf; onStart: () => void }) {
       actions={
         <>
           <Button title="Start" kind="white" onPress={onStart} />
-          <Button title="Later" kind="plain" onPress={router.back} />
+          <Button title="Later" kind="plain" onPress={() => goBack(router)} />
         </>
       }
     >

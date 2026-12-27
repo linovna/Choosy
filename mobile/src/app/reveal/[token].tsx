@@ -17,7 +17,7 @@ import { feel } from "@/device/feel";
 import { useSound } from "@/device/player";
 import { Stage } from "@/duel/stage";
 import { pendingInvite } from "@/invite/pending";
-import { goHome } from "@/pages/go-home";
+import { goBack, goHome } from "@/pages/go-home";
 import { ComparedSong } from "@/ranking/compared-song";
 import { useShowStory } from "@/story/show";
 import { linkTo } from "@/invite/link";
@@ -79,7 +79,7 @@ export default function Reveal() {
     goHome(router);
     if (myId) router.push({ pathname: "/ranking/[id]", params: relation === "friends" ? { id: myId, with: other.user_id } : { id: myId } });
   };
-  const done = () => (router.canGoBack() ? router.back() : goHome(router));
+  const done = () => goBack(router);
   const others = !is_brief && comparison.nb_people > 2;
   // The link of the image is the one that brought us here, without the friendship that it may offer.
   const tell = () => show([compatibilityStory({ me, person: other, score: compatibility.score, title: invite.title, cover: invite.picture_big ?? invite.picture_med, disagreement: disagreements[0] })], myId ?? linkTo(token));

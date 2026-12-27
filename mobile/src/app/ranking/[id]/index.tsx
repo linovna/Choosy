@@ -9,6 +9,7 @@ import { Missing } from "@/design/missing";
 import { ahead } from "@/device/ahead";
 import { AskedLine, useAnswer } from "@/invite/asked";
 import { useAdd } from "@/music/bring";
+import { goBack } from "@/pages/go-home";
 import { Over } from "@/pages/over";
 import { useRankingChoices } from "@/ranking/choices";
 import { RankingHeader } from "@/ranking/header";
@@ -29,7 +30,7 @@ export default function Ranking() {
   const mine = isMine ? opened : playlists?.find((p) => p.kind === opened?.kind && p.deezer_id === opened.deezer_id && p.role === "owner");
   const theirs = isMine ? undefined : opened;
   const versions = useVersions(opened, mine, theirs);
-  const choices = useRankingChoices(mine ?? opened, router.back);
+  const choices = useRankingChoices(mine ?? opened, () => goBack(router));
   const rank = (id: number) => router.push({ pathname: "/duel/[id]", params: { id } });
   const add = useAdd(({ playlist_id }) => rank(playlist_id));
   const ask = useAsks()?.received.find((a) => a.kind === opened?.kind && a.deezer_id === opened.deezer_id);

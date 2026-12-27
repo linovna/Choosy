@@ -17,6 +17,7 @@ import { say } from "@/design/message";
 import { colors, metals, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
+import { goBack } from "@/pages/go-home";
 import { nameOf, stateOf } from "@/records/names";
 import { Record } from "@/records/record";
 import { RecordInHand } from "@/records/record-in-hand";
@@ -37,7 +38,7 @@ export default function RecordHeld() {
   const { record } = playlist ? recordOf(playlist) : {};
   const close = (
     <View pointerEvents="box-none" style={[styles.close, inRoom, { top: top + 6 }]}>
-      <GlassButtons buttons={[{ icon: "cross", label: "Close", onPress: isDressing ? () => setDressing(false) : router.back }]} />
+      <GlassButtons buttons={[{ icon: "cross", label: "Close", onPress: isDressing ? () => setDressing(false) : () => goBack(router) }]} />
     </View>
   );
   if (!playlist || !record) {
@@ -53,7 +54,7 @@ export default function RecordHeld() {
   return (
     <View style={styles.all}>
       <Haze url={playlist.picture_med} />
-      <Pressable accessible={false} onPress={() => router.back()} style={StyleSheet.absoluteFill} />
+      <Pressable accessible={false} onPress={() => goBack(router)} style={StyleSheet.absoluteFill} />
       <View style={[styles.middle, inRoom]} pointerEvents="box-none">
         <RecordInHand record={record} skin={dressOf(playlist, worn)} ranking={playlist.playlist_id} size={Math.min(290, width * 0.72)} />
         <View style={styles.words} pointerEvents="none">

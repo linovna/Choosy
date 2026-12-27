@@ -13,6 +13,7 @@ import { Row } from "@/design/row";
 import { Seek } from "@/design/seek";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
+import { goBack } from "@/pages/go-home";
 import { useChallenge } from "@/people/challenge";
 import { PersonRow, useMeetings } from "@/people/meetings";
 
@@ -27,7 +28,7 @@ export default function Find() {
     <View style={[styles.all, { paddingTop: top }]}>
       <View style={[styles.search, inRoom]}>
         <Seek value={typed} onChange={setTyped} hint="Name of a friend" label="Find someone by name" opensKeyboard style={styles.field} />
-        <GlassButtons buttons={[{ icon: "cross", label: "Close", onPress: router.back }]} />
+        <GlassButtons buttons={[{ icon: "cross", label: "Close", onPress: () => goBack(router) }]} />
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={{ ...inRoom, paddingTop: 8, paddingBottom: bottom + 24 }}>
         {text ? <Found text={text} /> : <Before />}

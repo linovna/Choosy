@@ -34,7 +34,7 @@ def list_groups(db: Session = Depends(get_db), current_user: AppUser = Depends(g
 def create_group(
     payload: GroupRequest,
     db: Session = Depends(get_db),
-    # A guest disappears, and nobody would look after the group.
+    # A guest disappears, and nobody would manage the group.
     current_user: AppUser = Depends(get_registered_user),
 ) -> GroupPage:
     return GroupService().create(db, user=current_user, wanted=payload)
@@ -126,6 +126,26 @@ def remove_member(
     current_user: AppUser = Depends(get_registered_user),
 ) -> GroupPage:
     return GroupService().remove(db, user=current_user, code=code, member_id=user_id)
+
+
+@router.put("/{code}/managers/{user_id}", response_model=GroupPage)
+def name_manager(
+    code: str = Code,
+    user_id: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_registered_user),
+) -> GroupPage:
+    return GroupService().set_manager(db, user=current_user, code=code, member_id=user_id, is_manager=True)
+
+
+@router.delete("/{code}/managers/{user_id}", response_model=GroupPage)
+def unname_manager(
+    code: str = Code,
+    user_id: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_registered_user),
+) -> GroupPage:
+    return GroupService().set_manager(db, user=current_user, code=code, member_id=user_id, is_manager=False)
 
 
 @router.get("/{code}/ranking", response_model=GroupRanking)

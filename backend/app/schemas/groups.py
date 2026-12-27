@@ -48,7 +48,7 @@ class GroupPreview(GroupCard):
 
 
 class Member(UserSummary):
-    is_owner: bool
+    is_manager: bool
     is_guest: bool = Field(description='Without a profile, called "Guest"')
 
 
@@ -57,7 +57,7 @@ class GroupRanked(GroupMusic):
 
 
 class GroupPage(GroupCard):
-    role: Literal["owner", "member"] | None = Field(description="None for someone who only looks")
+    role: Literal["manager", "member"] | None = Field(description="None for someone who only looks")
     is_full: bool
     members: list[Member] = Field(
         description="The oldest first. To someone who only looks, without those who have a closed profile"

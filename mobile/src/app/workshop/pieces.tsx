@@ -4,6 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { useSharedValue } from "react-native-reanimated";
+import { AppleButton } from "@/account/apple-button";
+import { NumbersQuestion } from "@/account/numbers";
 import { ask } from "@/design/ask";
 import { Badge } from "@/design/badge";
 import { Bars } from "@/design/bars";
@@ -57,6 +60,7 @@ export default function Pieces() {
   const [isOn, setOn] = useState(true);
   const [text, setText] = useState("");
   const eyes = useRef<EyesHandle>(null);
+  const room = useSharedValue(300);
   const versions = useVersions(playlists[0], playlists[0]);
   const { data: tracks = [] } = useQuery({ ...tracksQuery(playlists[0]?.playlist_id ?? 0), enabled: playlists.length > 0 });
   return (
@@ -102,7 +106,7 @@ export default function Pieces() {
       <FacesRow versions={versions} shown="me" onShow={nothing} onInvite={nothing} />
       <FacesRow versions={[]} shown="me" onShow={nothing} onInvite={nothing} />
       <View style={styles.part}>{tracks[0] && <ComparedSong song={{ track: tracks[0].track, my_place: 1, their_place: 7 }} name="Sofia" />}</View>
-      <Row before={<Cover url={cover} size={50} corner={4} />} title="A row" detail="With its detail" under={<Bar record="gold" done={0.4} width={128} />} after={<Icon name="more" size={22} />} onPress={nothing} />
+      <Row before={<Cover url={cover} size={50} corner={4} />} title="A row" detail="With its detail" under={<Bar record="gold" done={0.4} width={128} />} aside={<Icon name="more" size={22} />} onPress={nothing} />
       <Part title="A part" note="With a note">
         <Tile url={cover} onPress={nothing} style={styles.tile}>
           <Four music={playlists} size={114} isSpread />
@@ -147,15 +151,19 @@ export default function Pieces() {
         </Menu>
       </View>
       <GroupRow group={{ code: "", name: "Les colocs", is_open: true, music: null, people: PEOPLE.map((p) => ({ ...p, username: "Someone", code: "", record_skin: null })), nb_people: 12 }} />
-      <Perched eyes={eyes} />
+      <Perched eyes={eyes} room={room} />
       <View style={styles.part}>
         <Field isAlone label="A field alone, whose label is only read aloud" placeholder="Alone" value={text} onChangeText={setText} />
+        <AppleButton isBusy={false} onPress={nothing} />
         <Button title="Main" onPress={() => say("A message, which goes by itself")} />
         <Button title="A sheet" kind="calm" onPress={() => router.push("/workshop/sheet")} />
         <Button title="Busy" kind="calm" isBusy onPress={nothing} />
         <Button title="Vibrate: touch" kind="plain" onPress={feel.touch} />
         <Button title="Vibrate: choice" kind="plain" onPress={feel.choice} />
         <Button title="Vibrate: win" kind="plain" onPress={feel.win} />
+      </View>
+      <View style={styles.part}>
+        <NumbersQuestion onAnswer={nothing} />
       </View>
       <View style={styles.foot}>
         <Foot>

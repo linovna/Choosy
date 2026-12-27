@@ -76,7 +76,7 @@ by the browser bars; it only scrolls when zoomed in a lot.
 - Signing up asks one thing at a time above that button, which does not move on large screens: email, password,
   name. The account exists once the password is given; someone who leaves before the name keeps a random one,
   changed in the settings. The eyes [keep company](brand/mascot.md#creating-an-account) here too, and the numbers are [asked about](#the-numbers) at the end. A guest gets the same questions in [a window of their own](#creating-an-account-as-a-guest).
-- "Sign in", in the corner, opens both fields at once. Leaving a form keeps the email and the password typed.
+- "Sign in", in the corner, opens both fields at once, which a browser fills together. Leaving a form keeps the email and the password typed.
 - An address that is not valid, or that already has an account, is refused before the password is asked.
 - What the server refuses is said under the field concerned. An address already taken offers to sign in.
 - "Try it without an account", the quietest button, when the demo is enabled.
@@ -107,8 +107,8 @@ like joining someone: the eyes stand on its top edge and keep company ([how](bra
 
 ### The numbers
 
-Right after any new account, one question: do you like figures? "Show me the numbers" or "Just the music" sets what the settings call "Show the numbers",
-and one line says that it can change there. Asked once, it never comes back.
+Right after any new account, one question: do you want to see the rating of each song in your rankings? Three songs with their ratings show what it means.
+"Show the ratings" or "Just the order" sets "Show the ratings" of the settings, and one line says that it can change there. Asked once, it never comes back.
 
 ## Home
 
@@ -502,7 +502,8 @@ What [people rank together](social-rules.md#groups), friends or not.
 - Its page: the cover of its music, or its own picture, its name, how many members; then one button, "Join" for a visitor, "Invite" for a member, which sends the link.
 - About one music, the ranking is there, with the same views and the same comparison with mine as that of ["Friends"](#around-the-ranking), and the way to my own duels. About all music, a
   wall of what at least two members rank, the most shared first; each cover opens that ranking.
-- The members, beside it or under it, each leading to their profile. Whoever looks after the group removes someone there. Editing, leaving and ending it are behind three dots.
+- The members, beside it or under it, each leading to their profile. A [manager](social-rules.md#groups) is called so under their name, and has three dots on each line: "Make manager", "No longer a manager" ("Stop managing" for
+  oneself, once there is another one), "Remove". Editing, leaving and ending the group are behind the three dots at the top.
 - Its link, signed out: the cover, the faces, what one joins, and "Start", without an account. In a message, it shows the name of the group and the cover.
 
 ## Profile

@@ -20,7 +20,7 @@ jest.mock("@/story/draw", () => ({ drawChallenge: async () => "file:///record.jp
 jest.mock("@/device/deezer-preview", () => ({ previewFromDeezer: async () => null }));
 jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn(), choice: jest.fn(), win: jest.fn() } }));
 let mockRoutes: { name: string; params?: object }[] = [];
-const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn() };
+const mockRouter = { canGoBack: () => true, back: jest.fn(), push: jest.fn(), replace: jest.fn() };
 jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({ id: "7" }), useIsFocused: () => true }));
 jest.mock("expo-router/react-navigation", () => ({ useNavigationState: (select: (state: object) => unknown) => select({ routes: mockRoutes }) }));
 

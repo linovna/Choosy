@@ -21,7 +21,7 @@ jest.mock("@/device/player", () => ({ player: { toggle: jest.fn() }, usePlayingT
 jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn(), win: jest.fn() } }));
 const mockCopied = jest.fn().mockResolvedValue(true);
 jest.mock("expo-clipboard", () => ({ setStringAsync: (text: string) => mockCopied(text) }));
-const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() };
+const mockRouter = { canGoBack: () => true, back: jest.fn(), push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() };
 jest.mock("expo-router", () => ({ useRouter: () => mockRouter, Redirect: () => null }));
 
 const ALICE = { user_id: 1, username: "Alice", code: "alice", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false };

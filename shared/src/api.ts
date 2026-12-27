@@ -213,11 +213,11 @@ export interface GroupPreview extends GroupCard {
 }
 
 /** A guest has no profile, and is called "Guest". */
-export type Member = Person & { is_owner: boolean; is_guest: boolean };
+export type Member = Person & { is_manager: boolean; is_guest: boolean };
 
 export interface GroupPage extends GroupPreview {
   /** Null for someone who only looks. */
-  role: "owner" | "member" | null;
+  role: "manager" | "member" | null;
   /** The oldest first. Those with a closed profile are shown to members only. */
   members: Member[];
   /** What at least two of them rank, the most shared first. Empty for a group about one music. */
@@ -1034,6 +1034,8 @@ export const api = {
   joinGroupAsGuest: (code: string) => request<{ playlist_id: number | null; access_token: string }>("POST", `/groups/${code}/guest`),
   leaveGroup: (code: string) => request<null>("POST", `/groups/${code}/leave`),
   removeMember: (code: string, userId: number) => request<GroupPage>("DELETE", `/groups/${code}/members/${userId}`),
+  /** Whether a member manages the group: refused for the last one who does. */
+  setManager: (code: string, userId: number, isManager: boolean) => request<GroupPage>(isManager ? "PUT" : "DELETE", `/groups/${code}/managers/${userId}`),
   groupRanking: (code: string, kind: Playlist["kind"], deezerId: number) =>
     request<GroupRanking>("GET", `/groups/${code}/ranking?kind=${kind}&deezer_id=${deezerId}`),
   groupHistory: (code: string, kind: Playlist["kind"], deezerId: number) =>

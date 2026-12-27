@@ -9,7 +9,7 @@ const max = person(2, "max");
 const discovery = { kind: "album" as const, deezer_id: 302127, title: "Discovery", artist: "Daft Punk", picture_med: null, picture_big: null };
 const group = (over: Partial<GroupPage> = {}): GroupPage => ({
   code: "coloc", name: "Les colocs", is_open: true, music: null, people: [max], nb_people: 3, is_full: false, role: "member",
-  members: [{ ...max, is_owner: true, is_guest: false }, { ...lea, is_owner: false, is_guest: false }], rankings: [{ ...discovery, nb_people: 2 }], ...over,
+  members: [{ ...max, is_manager: true, is_guest: false }, { ...lea, is_manager: false, is_guest: false }], rankings: [{ ...discovery, nb_people: 2 }], ...over,
 });
 const base = {
   "GET /users/me": () => lea,
@@ -39,9 +39,9 @@ test("a group says who is in it, and leads to each ranking they have in common",
   const router = renderApp("/groups/coloc");
   expect(await screen.findByRole("heading", { name: "Les colocs" })).toBeInTheDocument();
   const members = within(screen.getByRole("region", { name: "Members" }));
-  expect(members.getByText("Looks after the group")).toBeInTheDocument();
+  expect(members.getByText("Manager")).toBeInTheDocument();
   expect(members.getByText("And 1 other")).toBeInTheDocument();
-  expect(members.queryByRole("button", { name: /^Remove/ })).not.toBeInTheDocument();
+  expect(members.queryByRole("button", { name: /^Options/ })).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("link", { name: "Discovery" }));
   await waitFor(() => expect(router.state.location.pathname).toBe("/groups/coloc/album/302127"));
   expect(await screen.findByText("Song 1")).toBeInTheDocument();
@@ -56,12 +56,31 @@ test("someone who only looks joins with one button", async () => {
   expect(screen.queryByRole("button", { name: "Join" })).not.toBeInTheDocument();
 });
 
-test("the one who looks after the group removes someone", async () => {
-  const calls = fakeApi({ ...base, "GET /groups/coloc": () => group({ role: "owner" }), "DELETE /groups/coloc/members/2": () => ({ ok: true }) });
+test("a manager removes someone", async () => {
+  const calls = fakeApi({ ...base, "GET /groups/coloc": () => group({ role: "manager" }), "DELETE /groups/coloc/members/2": () => ({ ok: true }) });
   renderApp("/groups/coloc");
-  await userEvent.click(await screen.findByRole("button", { name: "Remove max" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Options for max" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: "Remove" }));
   await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Remove" }));
   await waitFor(() => expect(calls.some((c) => c.key === "DELETE /groups/coloc/members/2")).toBe(true));
+});
+
+test("a manager names another one, and only then may stop", async () => {
+  let members = [{ ...lea, is_guest: false, is_manager: true }, { ...max, is_guest: false, is_manager: false }];
+  const calls = fakeApi({
+    ...base,
+    "GET /groups/coloc": () => group({ role: "manager", members }),
+    "PUT /groups/coloc/managers/2": () => group({ role: "manager", members: (members = members.map((m) => ({ ...m, is_manager: true }))) }),
+  });
+  renderApp("/groups/coloc");
+  const list = within(await screen.findByRole("region", { name: "Members" }));
+  await waitFor(() => expect(list.getByText("You, manager")).toBeInTheDocument());
+  expect(list.queryByRole("button", { name: "Options for lea" })).not.toBeInTheDocument();
+  await userEvent.click(list.getByRole("button", { name: "Options for max" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: /^Make manager/ }));
+  await userEvent.click(await list.findByRole("button", { name: "Options for lea" }));
+  expect(await screen.findByRole("menuitem", { name: "Stop managing" })).toBeInTheDocument();
+  expect(calls.some((c) => c.key === "PUT /groups/coloc/managers/2")).toBe(true);
 });
 
 test("the link lets someone without an account in, straight to the duels", async () => {

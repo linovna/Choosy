@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeftIcon, EllipsisIcon, LinkIcon, LogOutIcon, PencilIcon, PlusIcon, ShareIcon, Trash2Icon, UsersIcon, XIcon } from "lucide-react";
+import { ArrowLeftIcon, EllipsisIcon, LinkIcon, LogOutIcon, PencilIcon, PlusIcon, ShareIcon, ShieldIcon, ShieldOffIcon, Trash2Icon, UsersIcon, XIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
@@ -22,6 +22,7 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { api, ApiError, session, type GroupMusic, type GroupPage as Group, type Member, type Playlist } from "@choosy/shared/api";
 import { thumbnail } from "@choosy/shared/cover-size";
 import { plural } from "@choosy/shared/format";
+import { leavingText, MANAGING, powersOver, roleText } from "@choosy/shared/groups";
 import { groupPreviewQuery, groupQuery, groupsQuery, playlistsQuery, useGroupMutation, useIsSignedIn, useMe } from "@choosy/shared/queries";
 import { groupMusicPath, groupPagePath, joinText, joinUrl } from "@/lib/groups";
 import { hasShareMenu } from "@/lib/invites";
@@ -128,7 +129,7 @@ function Head({ group }: { group: Group }) {
 function GroupMenu({ group }: { group: Group }) {
   const navigate = useNavigate();
   const [dialog, setDialog] = useState<"edit" | "leave" | "end" | null>(null);
-  const isOwner = group.role === "owner";
+  const isManager = group.role === "manager";
   const isLast = group.nb_people === 1;
   const leave = useGroupMutation(() => api.leaveGroup(group.code));
   const end = useGroupMutation(() => api.endGroup(group.code));
@@ -140,7 +141,7 @@ function GroupMenu({ group }: { group: Group }) {
           <EllipsisIcon />
         </MenuTrigger>
         <MenuContent>
-          {isOwner && (
+          {isManager && (
             <MenuItem onClick={() => setDialog("edit")}>
               <PencilIcon /> Edit
             </MenuItem>
@@ -150,7 +151,7 @@ function GroupMenu({ group }: { group: Group }) {
               <LogOutIcon /> Leave
             </MenuItem>
           )}
-          {isOwner && (
+          {isManager && (
             <MenuItem destructive onClick={() => setDialog("end")}>
               <Trash2Icon /> Delete
             </MenuItem>
@@ -162,7 +163,7 @@ function GroupMenu({ group }: { group: Group }) {
         open={dialog === "leave"}
         onOpenChange={(open) => setDialog(open ? "leave" : null)}
         title={`Leave ${group.name}?`}
-        description="Your duels leave its rankings too, their past included. You keep your own."
+        description={leavingText(group)}
         confirmLabel="Leave"
         busy={leave.isPending}
         error={leave.error?.message}
@@ -186,27 +187,54 @@ function Members({ group }: { group: Group }) {
   const { data: me } = useMe();
   const [leaving, setLeaving] = useState<Member | null>(null);
   const remove = useGroupMutation((userId: number) => api.removeMember(group.code, userId));
+  const setManager = useGroupMutation((member: Member) => api.setManager(group.code, member.user_id, !member.is_manager));
   const hidden = group.nb_people - group.members.length;
   return (
     <section aria-label="Members">
       <h2 className="mb-3 text-2xl">Members</h2>
       <ul>
         {group.members.map((member) => {
-          const detail = member.user_id === me?.user_id ? "You" : member.is_owner ? "Looks after the group" : undefined;
-          const out = group.role === "owner" && member.user_id !== me?.user_id && (
-            <Button variant="ghost" size="icon-sm" aria-label={`Remove ${member.username}`} data-tip="Remove" onClick={() => setLeaving(member)}>
-              <XIcon />
-            </Button>
+          const isMe = member.user_id === me?.user_id;
+          const detail = roleText(member, isMe);
+          const { canName, canUnname, canRemove } = powersOver(group, member, isMe);
+          const manage = () => setManager.mutate(member, { onError: (error) => toast.error(error.message) });
+          const more = (canName || canUnname || canRemove) && (
+            <Menu>
+              <MenuTrigger render={<Button variant="ghost" size="icon-sm" busy={setManager.isPending && setManager.variables?.user_id === member.user_id} />} aria-label={`Options for ${member.username}`}>
+                <EllipsisIcon />
+              </MenuTrigger>
+              <MenuContent className="max-w-72">
+                {canName && (
+                  <MenuItem onClick={manage} className="items-start">
+                    <ShieldIcon className="mt-0.5 shrink-0" />
+                    <span>
+                      Make manager
+                      <span className="block text-xs font-normal text-muted-foreground">{MANAGING}</span>
+                    </span>
+                  </MenuItem>
+                )}
+                {canUnname && (
+                  <MenuItem onClick={manage}>
+                    <ShieldOffIcon /> {isMe ? "Stop managing" : "No longer a manager"}
+                  </MenuItem>
+                )}
+                {canRemove && (
+                  <MenuItem destructive onClick={() => setLeaving(member)}>
+                    <XIcon /> Remove
+                  </MenuItem>
+                )}
+              </MenuContent>
+            </Menu>
           );
           return member.is_guest ? (
             <li key={member.user_id} className="flex items-center gap-3 py-2">
               <Avatar person={member} className="size-10" />
               <span className="min-w-0 flex-1 truncate font-medium text-muted-foreground">{detail ?? member.username}</span>
-              {out}
+              {more}
             </li>
           ) : (
             <PersonRow key={member.user_id} person={member} detail={detail}>
-              {out}
+              {more}
             </PersonRow>
           );
         })}

@@ -49,6 +49,14 @@ class Seen:
 
     everyone: list[AppUser]
     shown: list[AppUser]
+    named: set[int]
+    """Those whom a manager made one, and whoever made the group."""
+
+    @property
+    def managers(self) -> set[int]:
+        """Never empty while someone has an account there: the oldest one manages the group when nobody named does."""
+        members = [p.user_id for p in self.everyone if not p.is_guest]
+        return self.named.intersection(members) or set(members[:1])
 
 
 class GroupService:
@@ -62,7 +70,7 @@ class GroupService:
                 setattr(group, column, value)
         db.add(group)
         db.flush()
-        db.add(GroupMember(group_id=group.group_id, user_id=user.user_id, joined_at=datetime.now(UTC)))
+        db.add(GroupMember(group_id=group.group_id, user_id=user.user_id, joined_at=datetime.now(UTC), is_manager=True))
         db.commit()
         return self.page(db, viewer=user, code=group.code)
 
@@ -137,20 +145,23 @@ class GroupService:
     def page(self, db: Session, *, viewer: AppUser, code: str) -> GroupPage:
         group = self.read(db, code=code)
         people = self._people(db, viewer, [group])[group.group_id]
-        owner = _owner(people.everyone)
+        managers = people.managers
         role = None
         if any(p.user_id == viewer.user_id for p in people.everyone):
-            role = "owner" if owner and owner.user_id == viewer.user_id else "member"
+            role = "manager" if viewer.user_id in managers else "member"
         return GroupPage(
             **_card(group, people).model_dump(),
             role=role,
             is_full=len(people.everyone) >= MOST_PEOPLE,
-            members=[Member(**_named(p).model_dump(), is_owner=p is owner, is_guest=p.is_guest) for p in people.shown],
+            members=[
+                Member(**_named(p).model_dump(), is_manager=p.user_id in managers, is_guest=p.is_guest)
+                for p in people.shown
+            ],
             rankings=[] if group.kind else self._rankings(db, group),
         )
 
     def update(self, db: Session, *, user: AppUser, code: str, wanted: GroupUpdate) -> GroupPage:
-        group = self._owned(db, user=user, code=code)
+        group, _ = self._managed(db, user=user, code=code)
         if wanted.name is not None:
             group.name, group.plain_name = wanted.name, plain(wanted.name)
         if wanted.is_open is not None:
@@ -159,7 +170,7 @@ class GroupService:
         return self.page(db, viewer=user, code=code)
 
     def end(self, db: Session, *, user: AppUser, code: str) -> None:
-        db.delete(self._owned(db, user=user, code=code))
+        db.delete(self._managed(db, user=user, code=code)[0])
         db.commit()
 
     def join(self, db: Session, *, user: AppUser, code: str) -> GroupJoined:
@@ -203,12 +214,29 @@ class GroupService:
 
     def remove(self, db: Session, *, user: AppUser, code: str, member_id: int) -> GroupPage:
         """They are not told, and the link no longer lets them in."""
-        group = self._owned(db, user=user, code=code)
+        group, _ = self._managed(db, user=user, code=code)
         if member_id == user.user_id:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Leave the group instead")
         if member := db.get(GroupMember, (group.group_id, member_id)):
             member.removed_at = datetime.now(UTC)
+            member.is_manager = False
             db.commit()
+        return self.page(db, viewer=user, code=code)
+
+    def set_manager(self, db: Session, *, user: AppUser, code: str, member_id: int, is_manager: bool) -> GroupPage:
+        """Managers are equal: each may name another one, or take it back, from themselves too."""
+        group, people = self._managed(db, user=user, code=code)
+        if not any(p.user_id == member_id and not p.is_guest for p in people.everyone):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Only a member with an account can do this"
+            )
+        managers = people.managers | {member_id} if is_manager else people.managers - {member_id}
+        if not managers:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="A group needs at least one manager")
+        # All of them: the oldest member may have managed it without being named.
+        for member in db.scalars(select(GroupMember).where(GroupMember.group_id == group.group_id)):
+            member.is_manager = member.user_id in managers
+        db.commit()
         return self.page(db, viewer=user, code=code)
 
     def ranking(
@@ -225,14 +253,12 @@ class GroupService:
         group = self.read(db, code=code)
         return TogetherService().history_of_group(db, group_id=group.group_id, kind=kind, deezer_id=deezer_id)
 
-    def _owned(self, db: Session, *, user: AppUser, code: str) -> Group:
+    def _managed(self, db: Session, *, user: AppUser, code: str) -> tuple[Group, Seen]:
         group = self.read(db, code=code)
-        owner = _owner(self._people(db, user, [group])[group.group_id].everyone)
-        if not owner or owner.user_id != user.user_id:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN, detail="Only the person who looks after the group can do this"
-            )
-        return group
+        people = self._people(db, user, [group])[group.group_id]
+        if user.user_id not in people.managers:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only a manager of the group can do this")
+        return group, people
 
     @staticmethod
     def _give_music(db: Session, *, user: AppUser, group: Group) -> int | None:
@@ -277,28 +303,26 @@ class GroupService:
         A member knows the others. To anyone else, those with a closed profile are only a number, and so are guests.
         Nobody ever sees someone they blocked, or who blocked them.
         """
-        people: dict[int, Seen] = defaultdict(lambda: Seen([], []))
+        people: dict[int, Seen] = defaultdict(lambda: Seen([], [], set()))
         ids = [g.group_id for g in groups]
         if not ids:
             return people
         may_see = open_to(viewer) if viewer else (AppUser.visibility == "public") & AppUser.is_guest.is_(False)
         blocked = AppUser.user_id.in_(blocked_with(viewer.user_id)) if viewer else false()
         rows = db.execute(
-            select(GroupMember.group_id, AppUser, may_see, blocked)
+            select(GroupMember.group_id, AppUser, may_see, blocked, GroupMember.is_manager)
             .join(AppUser, AppUser.user_id == GroupMember.user_id)
             .where(GroupMember.group_id.in_(ids), GroupMember.removed_at.is_(None), AppUser.is_active)
             .order_by(GroupMember.joined_at, GroupMember.user_id)
         ).all()
         mine = {group_id for group_id, person, *_ in rows if viewer and person.user_id == viewer.user_id}
-        for group_id, person, is_open, is_blocked in rows:
+        for group_id, person, is_open, is_blocked, is_manager in rows:
             people[group_id].everyone.append(person)
+            if is_manager:
+                people[group_id].named.add(person.user_id)
             if (is_open or group_id in mine) and not is_blocked:
                 people[group_id].shown.append(person)
         return people
-
-
-def _owner(everyone: Sequence[AppUser]) -> AppUser | None:
-    return next((p for p in everyone if not p.is_guest), None)
 
 
 def _named(person: AppUser) -> UserSummary:

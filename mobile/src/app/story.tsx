@@ -14,6 +14,7 @@ import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { SITE } from "@/device/site";
 import { linkTo } from "@/invite/link";
+import { goBack } from "@/pages/go-home";
 import { drawStory } from "@/story/draw";
 import { storyShown } from "@/story/show";
 
@@ -46,7 +47,7 @@ export default function StoryScreen() {
     <View style={styles.all}>
     <View style={[styles.inside, inRoom, { paddingTop: top + 6, paddingBottom: Math.max(bottom, 16) }]}>
       <View style={styles.head}>
-        <GlassButtons buttons={[{ icon: "cross", label: "Close", onPress: router.back }]} />
+        <GlassButtons buttons={[{ icon: "cross", label: "Close", onPress: () => goBack(router) }]} />
         <Words kind="strong" accessibilityRole="header" style={styles.title}>
           Your story
         </Words>

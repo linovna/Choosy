@@ -1,6 +1,18 @@
 from datetime import datetime
 
-from sqlalchemy import BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Index, String, Text, func, true
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    Text,
+    false,
+    func,
+    true,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -37,7 +49,7 @@ class Group(Base):
 
 
 class GroupMember(Base):
-    """The oldest one with an account looks after the group: whoever made it, as long as they stay."""
+    """Someone in a group, who may manage it: see `GroupService`."""
 
     __tablename__ = "people_group_member"
     __table_args__ = (Index("idx_people_group_member_user_id", "user_id"),)
@@ -51,7 +63,8 @@ class GroupMember(Base):
     joined_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.current_timestamp()
     )
-    # By the one who looks after the group. The row stays: the link does not bring them back.
+    is_manager: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
+    # By a manager. The row stays: the link does not bring them back.
     removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     user: Mapped[AppUser] = relationship()

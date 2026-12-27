@@ -9,6 +9,7 @@ import { Cover } from "@/design/cover";
 import { Field } from "@/design/field";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
+import { goBack } from "@/pages/go-home";
 
 export default function Edit() {
   const { data: playlist } = usePlaylist(Number(useLocalSearchParams<"/ranking/[id]/edit">().id));
@@ -56,7 +57,7 @@ function NameAndCover({ playlist }: { playlist: Playlist }) {
       </View>
       <Field label="Name" value={title} onChangeText={setTitle} maxLength={200} returnKeyType="done" clearButtonMode="while-editing" />
       {save.error && <Words style={styles.error}>{save.error.message}</Words>}
-      <Button title="Save" isBusy={save.isPending} isOff={!title.trim()} onPress={() => save.mutate(undefined, { onSuccess: () => router.back() })} />
+      <Button title="Save" isBusy={save.isPending} isOff={!title.trim()} onPress={() => save.mutate(undefined, { onSuccess: () => goBack(router) })} />
     </View>
   );
 }

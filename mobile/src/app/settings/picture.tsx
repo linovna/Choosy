@@ -12,6 +12,7 @@ import { FormSheet } from "@/design/form-sheet";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
+import { goBack } from "@/pages/go-home";
 
 export default function Picture() {
   const { data: me } = useMe();
@@ -73,7 +74,7 @@ function Draw({ me }: { me: User }) {
         ))}
       </View>
       {save.error && <Words style={styles.error}>{save.error.message}</Words>}
-      <Button title="Save" isBusy={save.isPending} isOff={chosen === "none"} onPress={() => save.mutate(undefined, { onSuccess: () => router.back() })} />
+      <Button title="Save" isBusy={save.isPending} isOff={chosen === "none"} onPress={() => save.mutate(undefined, { onSuccess: () => goBack(router) })} />
     </FormSheet>
   );
 }

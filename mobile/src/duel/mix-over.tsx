@@ -13,6 +13,7 @@ import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { Stage } from "@/duel/stage";
 import { Eyes } from "@/mascot/eyes";
+import { goBack } from "@/pages/go-home";
 
 const SHOWN = 4;
 
@@ -26,7 +27,7 @@ export function MixOver({ answers, onAnother }: { answers: MixAnswer[]; onAnothe
       actions={
         <>
           <Button title="Another mix" onPress={onAnother} />
-          <Button title="Done" kind="plain" onPress={router.back} />
+          <Button title="Done" kind="plain" onPress={() => goBack(router)} />
         </>
       }
     >

@@ -79,7 +79,7 @@ export default function Settings() {
       <Notified isGuest={me.is_guest} />
       {!me.is_guest && <Blocked />}
       <View style={styles.part}>
-        <OnOff title="Show the numbers" detail="The rating of each song, and what each duel changes." value={hasNumbers} onChange={showNumbers} />
+        <OnOff title="Show the ratings" detail="The rating of each song, and what each duel changes." value={hasNumbers} onChange={showNumbers} />
         <Row title="How it works" detail="Where the ratings and the records come from" after={next} onPress={() => router.push("/how-it-works")} />
         <Row title="Privacy" detail="What Choosy keeps, and for how long" after={next} onPress={() => void Linking.openURL(`${SITE}/privacy`)} />
         {CONTACT !== "" && <Row title="Write to us" detail={CONTACT} after={next} onPress={() => void Linking.openURL(`mailto:${CONTACT}`)} />}
