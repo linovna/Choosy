@@ -6,7 +6,7 @@ export const SIGN_UP_STEPS: SignUpStep[] = ["email", "password", "name"];
 
 /** Asked once, right after the account is made. */
 export const NUMBERS = {
-  question: "One last thing: do you like figures? Every song has a rating, and each duel moves it.",
+  question: "One last thing: do you like figures? Every duel moves a song’s rating.",
   yes: "Show me the numbers",
   no: "Just the music",
   later: "You can change your mind in the settings.",

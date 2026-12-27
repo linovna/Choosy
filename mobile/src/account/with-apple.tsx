@@ -91,9 +91,13 @@ export function AppleFirst({ apple }: { apple: Apple }) {
         <AppleAuthenticationButton buttonType={AppleAuthenticationButtonType.CONTINUE} buttonStyle={AppleAuthenticationButtonStyle.WHITE} cornerRadius={28} style={styles.button} onPress={apple.start} />
       )}
       {apple.error && <Words style={styles.error}>{apple.error.message}</Words>}
-      <Words quiet style={styles.or}>
-        or with your email
-      </Words>
+      <View style={styles.or}>
+        <View style={styles.line} />
+        <Words kind="small" quiet>
+          or with your email
+        </Words>
+        <View style={styles.line} />
+      </View>
     </>
   );
 }
@@ -142,6 +146,7 @@ export function ComesAlong() {
 const styles = StyleSheet.create({
   form: { gap: 14, paddingHorizontal: SIDE, paddingBottom: 24 },
   button: { height: 56 },
-  or: { textAlign: "center" },
+  or: { flexDirection: "row", alignItems: "center", gap: 12 },
+  line: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.empty },
   error: { color: colors.danger, textAlign: "center" },
 });
