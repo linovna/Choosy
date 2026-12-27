@@ -21,7 +21,8 @@ jest.mock("@/device/deezer-preview", () => ({ previewFromDeezer: async () => nul
 jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn(), choice: jest.fn(), win: jest.fn() } }));
 let mockRoutes: { name: string; params?: object }[] = [];
 const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn() };
-jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({ id: "7" }), useIsFocused: () => true, useNavigation: () => ({ getState: () => ({ routes: mockRoutes }) }) }));
+jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({ id: "7" }), useIsFocused: () => true }));
+jest.mock("expo-router/react-navigation", () => ({ useNavigationState: (select: (state: object) => unknown) => select({ routes: mockRoutes }) }));
 
 const song = (track_id: number) => ({ track: { track_id, title: `Song ${track_id}`, artist: "Someone", preview_url: "https://p.test", cover: null }, elo_rating: 1000, matches_played: 1 }) as unknown as RankedTrack;
 const pair = (a: number, b: number) => ({ track_a: song(a), track_b: song(b) }) as unknown as Pair;

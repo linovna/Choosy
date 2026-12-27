@@ -18,13 +18,13 @@ export function GroupPicture({ music, size }: { music: GroupCard["music"]; size:
   );
 }
 
-/** A group in a list. */
-export function GroupRow({ group }: { group: GroupCard }) {
+/** A group in a list. `size`: of the pictures around it. */
+export function GroupRow({ group, size = 54 }: { group: GroupCard; size?: number }) {
   const router = useRouter();
   const { code, name, music, people, nb_people } = group;
   return (
     <Row
-      before={<GroupPicture music={music} size={54} />}
+      before={<GroupPicture music={music} size={size} />}
       title={name}
       detail={[plural(nb_people, "member"), music?.title].filter(Boolean).join(", ")}
       after={<Faces people={people.slice(0, 3)} size={30} />}

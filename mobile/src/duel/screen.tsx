@@ -1,7 +1,8 @@
 import type { Playlist } from "@choosy/shared/api";
 import { useLine, type DuelLine, type LineAnswer } from "@choosy/shared/duel-line";
-import { useIsFocused, useNavigation, useRouter } from "expo-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useIsFocused, useRouter } from "expo-router";
+import { useNavigationState } from "expo-router/react-navigation";
+import { useEffect, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
@@ -138,11 +139,10 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, isTit
 
 /** Whether the page of this ranking is right under the duels. */
 export function useIsOverRanking(id: number) {
-  const { getState } = useNavigation();
-  return useState(() => {
-    const under = getState()?.routes.at(-2);
+  return useNavigationState(({ routes }) => {
+    const under = routes[routes.map(({ name }) => name).lastIndexOf("duel/[id]") - 1];
     return under?.name === "ranking/[id]/index" && Number((under.params as { id?: string } | undefined)?.id) === id;
-  })[0];
+  });
 }
 
 /** The name of what a duel comes from: a touch leaves the duels for the page of its ranking. `isUnder`: another button. `isBack`: this page is right under. */

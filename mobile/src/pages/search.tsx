@@ -148,7 +148,7 @@ function Results({ text, only, onOnly }: { text: string; only: Scope; onOnly: (o
         <Someone key={person.code} person={person} />
       ))}
       {groups.map((group) => (
-        <GroupRow key={group.code} group={group} />
+        <GroupRow key={group.code} group={group} size={50} />
       ))}
       {[...albums, ...others].map((album) => (
         <AlbumFound key={album.album_id} album={album} nbPeople={album.nb_people} />
