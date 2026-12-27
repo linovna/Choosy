@@ -272,12 +272,13 @@ erDiagram
 - `activity` has one row for each person and each day they came, with their duels: the admin pages count these instead of the duels. Whatever
   adds or takes back a duel calls `activity_service.py`. `past_day` keeps the totals of the people deleted since, added by
   `user_service.delete_users`: delete accounts through it only ([ADR-017](../docs/adr/017-activity-by-day.md)). `origin` has the countries and the
-  devices of a day, as totals from the start.
+  devices of a day, as totals from the start, and `deezer_opening` how many times Deezer was opened from here.
 - A guest's `playlist` is created without its `playlist_track` rows, so that the demo opens quickly. They come the first
   time someone opens it or plays a duel: `nb_tracks` above zero without any row means "not loaded yet".
 - A track or an album that no playlist uses any more is deleted, like the guests of the day before (a month for those who answered a link): a few at a time, when a
   new guest arrives (`cleanup_service.py`). Without the demo, nothing is cleaned.
 - `comparison` is one duel, with both ratings before and after: the ratings can be rebuilt from the history.
+- `people_group` and `people_group_member` hold only who is in what: the rankings of a group are computed from those of its members, and nothing of them is stored.
 - `final_comparison` is one duel of the [final](../docs/ranking-rules.md#the-final). Neither its ratings nor its finalists are saved.
 
 ## API conventions

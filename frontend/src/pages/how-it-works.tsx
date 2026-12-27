@@ -173,7 +173,7 @@ export function HowItWorksPage() {
               {RULES.COMPARABLE_FROM} duels. A song has no mark until enough people have ranked it.
             </p>
             <p>
-              Only public profiles count. Hidden rankings, shared ones and those of guests are left out. The page says how many people, never who.
+              Only public profiles count. Hidden rankings and those of guests are left out. The page says who ranks it.
             </p>
           </Details>
         </Section>
@@ -183,6 +183,10 @@ export function HowItWorksPage() {
             <Term>The ranking of friends.</Term> Everyone has their own ranking. When friends and you have played enough on the same album or playlist,
             “Friends” puts all your duels together, and says who counts. One person, one voice: playing ten times more does not weigh ten times more.
             Of a playlist, only the songs that all of you have are ranked. A hidden ranking or a private profile never counts for the others.
+          </p>
+          <p>
+            <Term>Groups.</Term> A group does the same with people of your choice, friends or not: flatmates, a team, a class. Its ranking is the same for whoever
+            looks. Joining is agreeing to count in it, even with a private profile, whose name only the members see. Someone who leaves no longer counts.
           </p>
           <p>
             <Term>Compatibility.</Term> The chance that you and someone else would pick the same of two songs. At 50%, your tastes have nothing to do

@@ -51,7 +51,7 @@ with its lead and how rare it is. It waits until every track is placed.
 shows the mean. Someone who plays ten times more does not weigh ten times more, and a newcomer moves the ranking little
 by little. Every rating moves at each answer.
 
-This is how the [ranking that friends make together](social-rules.md#the-ranking-friends-make-together) is computed, from all the duels each one played in their own
+This is how the [ranking that friends make together](social-rules.md#the-ranking-friends-make-together) and that of a [group](social-rules.md#groups) are computed, from all the duels each one played in their own
 ranking (`services/together_service.py`). Nothing is stored. Its chart computes it again at sixty moments at most: 0.2 s for twenty friends who played 150 duels each on thirty songs.
 
 ### Over the years

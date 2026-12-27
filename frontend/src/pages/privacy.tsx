@@ -18,19 +18,21 @@ export function PrivacyPage() {
             <li>Your email address and your password, scrambled so that nobody can read it. Without an account, neither.</li>
             <li>If you sign in with Apple, the number that Apple gives you for Choosy, and the address you choose to share, which may be a hidden one. No password then.</li>
             <li>Your name, your picture without the place where it was taken, and the networks you choose to give.</li>
-            <li>Your albums and playlists, each of your duels, and your friends.</li>
+            <li>Your albums and playlists, each of your duels, your friends and your groups.</li>
             <li>The days when you came. If you link your Deezer profile, its number.</li>
             <li>If you allow notifications, the address that Apple gives to your phone for them, its time difference, so that nothing rings at night, and for two months what you were told, so that nothing is told twice.</li>
           </List>
           <p>
-            To know who Choosy is for, we also count how many people come each day from each country, and with which phone or computer. These are only totals, erased after a year: nothing says that you are
-            among them.
+            To know who Choosy is for, we also count how many people come each day from each country, and with which phone or computer. These totals are erased after a year. We count how many times
+            Deezer is opened from here too. Nothing says that you are among them.
           </p>
           <p>Your IP address is not kept: a code made from it stays for a day, to stop those who try passwords.</p>
         </Section>
         <Section title="What others see">
-          <p>Your name and your picture. In the settings, you choose who sees your page: everyone, your friends or nobody. Any ranking can be hidden on its own. Nobody ever sees your email address.</p>
-          <p>Your rankings also count in the ranking of everyone and on the map of tastes, without your name for those who may not see your page.</p>
+          <p>
+            Choosy is made to show your taste: by default, anyone with an account sees your page, your rankings, how they changed, and your groups. In the settings, you choose who sees your page: everyone, your friends or nobody. Any ranking can be hidden on its own. Nobody ever sees your email address.
+          </p>
+          <p>Your rankings also count in the ranking of everyone and on the map of tastes, without your name for those who may not see your page. In a group, the members see your name, even if your page is closed.</p>
         </Section>
         <Section title="Who else is involved">
           <List>
@@ -55,7 +57,7 @@ export function PrivacyPage() {
             </p>
           </Section>
         )}
-        <p className="text-sm text-muted-foreground">Last changed on December 26, 2026.</p>
+        <p className="text-sm text-muted-foreground">Last changed on December 27, 2026.</p>
       </div>
     </div>
   );

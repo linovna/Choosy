@@ -2,6 +2,9 @@
 
 Who may do and see what. "Playlist" also means album.
 
+Choosy is a public social network, made to show one's taste and to compare it. Everything is open by default; only a closed account and a hidden ranking are
+special. A rule that hides anything else needs a reason of its own.
+
 ## Friends
 
 - People are found by a name close to what is typed, accents, capitals and one mistake aside. They show their name and picture;
@@ -44,7 +47,7 @@ From the three dots of the [profile](pages.md#profile) of anyone, friend or not.
 
 Those who run Choosy, named in the settings of the server: nothing in the app gives this right.
 
-- They see totals: how many people came, joined, played and came back, and the albums ranked most in public rankings. Never what someone in
+- They see totals: how many people came, joined, played and came back, the albums ranked most in public rankings, and how many times Deezer was opened from here. Never what someone in
   particular does, nor their email address, nor a ranking they keep for themselves.
 - The only names they see are those of people who were reported, and of who reported them.
 - **Suspending** an account closes it without deleting anything: the person can no longer sign in, nobody finds them, and their rankings no
@@ -149,8 +152,8 @@ One choice for the whole account:
 - A playlist can be **hidden**: it leaves the profile, and only its owner can open it.
 - To the others, a closed profile is a name, a picture and a button to ask for friendship. Nothing else shows, not even by a
   direct link to a playlist.
-- A visitor sees the ranking and plays the previews, and can import the same music to rank it. The duels and
-  their history are for their owner only.
+- A visitor sees the ranking with its [history](pages.md#history), its progress and the [groups](#groups) of the person, plays the previews, and can import the
+  same music to rank it. The duels themselves, one by one, are for their owner only.
 
 ## What a profile shows
 
@@ -190,7 +193,7 @@ Everyone as a dot, close to those whose taste is close ([how](ranking/vectors.md
 
 - It counts the rankings anyone may see: album not hidden, on a `public` profile.
 - An album that many people rank has its ranking [renewed every hour](ranking/everyone.md#with-many-people).
-- It shows how many people, never who. Friends are named [apart](#friends-who-rank-the-same-music).
+- It says who: anyone with an account opens the list of these people, and the ranking of each. Friends are also [apart](#friends-who-rank-the-same-music).
 - An album that nobody ranks in public, nor any friend, is not found on Choosy: its presence would reveal that someone hides a ranking.
 - Guests see it but do not count. Their duels count, past ones included, once they create an account.
 
@@ -210,10 +213,28 @@ An album or a playlist that friends rank too has a ranking of ours, "Friends", w
 - It differs with who looks: it is about my friends, not about a group. So it always says whose duels count, with their faces and their names.
 - A playlist is the same one when it comes from the same playlist of Deezer. Each of us took it on a day of their own: only the songs that all of us have are
   ranked, and a friend who lacks more than a quarter of those of mine (`MOST_MISSING`) is left out, or theirs would take too many away.
-- Its chart goes from the first of these duels to now. It tells neither when they were played, nor by whom: friends never agreed to show when they play.
+- Its chart goes from the first of these duels to now. It tells neither when they were played, nor by whom.
 - A friend who answered [my link](#inviting-by-link) only counts once I have seen how much we agree, or the ranking would tell part of it before.
 - My ranking may be hidden: only I see that it counts, and my friends make theirs without it. One that a friend hides, or on a `private` profile, never counts for me.
 - Nothing remains in it of someone who is no longer a friend, deletes their ranking or their account.
+
+## Groups
+
+People, friends or not, whose rankings of the same music make one, the same for whoever looks: flatmates, a team, a class. A group is about one album or playlist, or
+about all music: it then has a ranking of everything that at least two of its members rank.
+
+- Anyone with an account makes one. **Open to everyone**, as it is at first, it is found by its name, shows on the profiles of its members, and anyone joins it. **By
+  invitation**, it shows to its members only, and its link opens it. Whoever sees a group sees its rankings.
+- Every member may send the link. Someone without an account joins as a [guest](#guests), and plays at once when the group is about one music.
+- Joining is agreeing to count: a closed profile counts too. A hidden ranking never does.
+- The members know each other by name. To the others, a closed profile is only a number, and so is a guest, whom the members see as "Guest". Two people who
+  [blocked](#blocking-and-reporting) each other do not see each other there, and both still count.
+- It is computed as the ranking of [friends](#the-ranking-friends-make-together): one voice each, from a top three on, from two people on, with a chart that names nobody. Of a playlist that changed on
+  Deezer, the version closest to those of the most members is ranked.
+- The oldest member with an account looks after the group: they change its name and who may find it, remove someone, or end it. When they leave, the next one does.
+- Someone who leaves or is removed leaves the ranking too, its past included. Someone removed is not told, and the link no longer lets them in.
+- Fifty members at most (`MOST_PEOPLE`): beyond, the common ranking says as much. A group without anyone left is erased.
+- It tells nothing to the phone of its members.
 
 ## What friends ranked lately
 
@@ -227,12 +248,12 @@ once they have a top three to look at (`PODIUM_FROM`): mine appears to my friend
 ## Suggested albums
 
 The home page suggests albums from what others rank, and shows no more than the search does: the rankings that
-[count for everyone](#common-ranking-of-an-album), without any name, and those of [friends](#friends-who-rank-the-same-music), who are named.
+[count for everyone](#common-ranking-of-an-album), and those of [friends](#friends-who-rank-the-same-music), who are named.
 
 ## Guests
 
 A guest has no friends, shares nothing, sees no profile and has none. They only compare with someone whose
-[link](#inviting-by-link) they opened, and with the others who answered it. They are deleted after a day, or after thirty if they came by a link: the
+[link](#inviting-by-link) they opened, with the others who answered it, and with a [group](#groups) they joined by its link. They are deleted after a day, or after thirty if they came by a link: the
 sender would otherwise lose them at once. A guest of the mobile app is kept as long as they come back, and sixty days after: a phone is only theirs, and nobody
 expects an app to forget what they did. Once they create an account, they keep
 their rankings and become someone like the others.

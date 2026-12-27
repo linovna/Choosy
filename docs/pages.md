@@ -17,7 +17,8 @@ What the [app](mobile-design.md) has, the site has too, in its own way, except w
 | Final | `/final` |
 | Search | `/albums` |
 | Album | `/albums/:id`, its id on Deezer; `/albums/:id/friends` |
-| Friends | `/friends`, `/friends/add`, `/friends/map` |
+| Friends | `/friends`, `/friends/add`, `/friends/groups`, `/friends/map` |
+| Group | `/groups/:code`; `/groups/:code/:kind/:id` for one of its rankings; its link is `/g/:code`, signed in or not |
 | Profile | `/u/:profile`, `/u/:profile/playlists`, `/u/:profile/albums` |
 | Collection | `/collection`, `/collection/records` |
 | Settings | `/settings`, from the account menu |
@@ -74,7 +75,7 @@ by the browser bars; it only scrolls when zoomed in a lot.
   is a list on large screens, a row of covers on small ones; it leaves its space to the forms when the window is low.
 - Signing up asks one thing at a time above that button, which does not move on large screens: email, password,
   name. The account exists once the password is given; someone who leaves before the name keeps a random one,
-  changed in the settings. A guest gets the same questions in [a window of their own](#creating-an-account-as-a-guest).
+  changed in the settings. The eyes [keep company](brand/mascot.md#creating-an-account) here too, and the numbers are [asked about](#the-numbers) at the end. A guest gets the same questions in [a window of their own](#creating-an-account-as-a-guest).
 - "Sign in", in the corner, opens both fields at once. Leaving a form keeps the email and the password typed.
 - An address that is not valid, or that already has an account, is refused before the password is asked.
 - What the server refuses is said under the field concerned. An address already taken offers to sign in.
@@ -103,6 +104,11 @@ like joining someone: the eyes stand on its top edge and keep company ([how](bra
 - An address that already has an account offers to sign in, in the same window: what the guest ranked [comes along](social-rules.md#guests), and Home opens.
 - What was typed is kept when the window closes.
 - The end greets the person by their name; they stay on the page where they were.
+
+### The numbers
+
+Right after any new account, one question: do you like figures? "Show me the numbers" or "Just the music" sets what the settings call "Show the numbers",
+and one line says that it can change there. Asked once, it never comes back.
 
 ## Home
 
@@ -201,12 +207,13 @@ From top to bottom: what it is and what the others think of it, the actions, the
   the home page, but in a slightly thicker ring.
 - The header stays low: on a laptop, a chart shows whole under it without scrolling.
 - The halo behind the header takes the colours of the track being heard, then those of the playlist again.
-- Actions, level with the title: the duel, which is the main one and the only filled button, then sharing. Everything rarer is in the menu,
-  which starts with "Listen on Deezer", on the ranking of someone else too.
+- Actions, level with the title: the duel, which is the main one and the only filled button, then sharing. Everything rarer is in the menu.
+- "Deezer", next to them, opens the album or the playlist there, on the ranking of someone else too. The first time someone sees this button, a bubble says what it
+  does; it goes at the first touch, anywhere, and never comes back.
 - Views, as tabs, with the search of the ranking on the same line:
   - "Ranking", always;
   - "Track by track", on an album, once each track has played two duels on average;
-  - "[History](#history)", from the first duel. Not for a visitor, who does not see the duels;
+  - "[History](#history)", from the first duel, on the ranking of someone else too;
   - "Everyone", on an album: [its common ranking](#album-by-everyone), without leaving one's own.
 - From one ranking to another of the same music, by a face or by "Back to mine", the view stays the same. If the other ranking does not have
   it, its list is shown.
@@ -264,6 +271,7 @@ The rating of each track along the duels: the ratings the ranking showed at the 
 - Under the link, [my friends to ask](social-rules.md#asking-a-friend), one button each, which takes it back when pressed again. Those who already rank it are last, and "See" opens their ranking.
 - Quiet rows under them lead further: who answered, once someone did; "Make a [story](#stories)", for a guest too.
 - On the ranking of someone else, "Share" sends one's own, and says so; without one, there is only "Rank it too".
+- After "Friends", each of my [groups](#group) that ranks this music has a tab with its name, and the same views.
 - "Hidden" follows the figures when the owner keeps it off their profile.
 - "Friends", between "History" and "Everyone", is the [ranking friends make together](social-rules.md#the-ranking-friends-make-together) of an album or a playlist. The tab is there by
   itself once there is one. Above the list, the faces and the names of those whose duels count, "Emma, Chloe, 2 others and you", and how many duels it rests on. It has the same views as mine, on
@@ -309,6 +317,7 @@ One field for everything: an album, to see how everyone ranks it or to be the fi
 - All the other albums follow by themselves once the typing stops, or at once with Enter. They come from Deezer, which the
   page does not mention: where an album comes from is not the visitor's concern. Never at each letter, since the quota is
   shared by everyone.
+- "All", "Albums", "My music", "People" and "Groups", above what is found, keep one kind only, and show more of it.
 - A ranked album says by how many people, or friends when it does not count for everyone yet, and its text opens its common ranking. Any other says "Not ranked yet".
 - The search is in the address, so that Back finds it again.
 
@@ -324,7 +333,8 @@ The tracks of an album as [everyone ranks them](ranking-rules.md#common-ranking-
   sign says so under the mouse, and always on a touch screen. An album without any has no banner. No figure says how rare it is: it would come
   from a model, not from the albums of the app.
 - The bracket of the ties.
-- Three dots beside the button to rank it, with "Listen on Deezer".
+- "Deezer" beside the button to rank it, as on a [playlist](#playlist).
+- The number of people opens the list of who ranks it, the most duels first; each one leads to their ranking.
 - While too few people rank it, the tracks are in the order of the album, without any score, and a line says how many
   people it takes.
 - As a list, compared with mine, or [track by track](#track-by-track).
@@ -397,7 +407,7 @@ Under the question, a line says when a duel matters more: "First place at stake"
 - Undo brings the last pair back, to choose again, then the one before, up to the first duel of this visit. The button
   is at the top, away from the pair, and shows only when there is something to undo. It also clears the ranking at the bottom. What it erases is in the
   [ranking rules](ranking-rules.md#undo).
-- Back returns to the page the visitor came from.
+- Back returns to the page the visitor came from. The title leads to the page of the album or of the playlist: when it is the one the visitor came from, there is no button to go back beside it, which would do the same.
 - Once the [dose](ranking-rules.md#dose) is done, or every 20 duels in a long playlist, the eyes of the mascot take the place of the pair, in silence, and look
   at up to three other albums or playlists of the visitor: one to finish, one never started (both of the same kind if
   possible), and any other. All are drawn at random at each pause, and so is their order; a place that nothing fits goes to
@@ -449,7 +459,7 @@ these apps cover. The browser or the phone draws them, from the same code (`shar
 
 ## Friends
 
-Three tabs under the title: one's friends, meeting people, and the map of tastes. People are cards with their picture. On a large screen, a press on
+Four tabs under the title: one's friends, meeting people, one's [groups](#group), and the map of tastes. People are cards with their picture. On a large screen, a press on
 a friend or on someone found shows them beside the cards, where they stay in sight: compatibility, favourites to listen to, two songs both love, two that divide,
 and a press anywhere opens their profile. On a smaller one, it leads to the profile.
 
@@ -483,6 +493,17 @@ and a press anywhere opens their profile. On a smaller one, it leads to the prof
 - The search and the person chosen are in the address, so that Back finds them again.
 - Asking a person who already asked makes you friends at once.
 - Guests do not have this page.
+
+## Group
+
+What [people rank together](social-rules.md#groups), friends or not.
+
+- "New group", in the tab of the groups or "Rank it as a group" in the window that shares a ranking: a name, one music or all, and open to everyone or by invitation.
+- Its page: the cover of its music, or its own picture, its name, how many members; then one button, "Join" for a visitor, "Invite" for a member, which sends the link.
+- About one music, the ranking is there, with the same views and the same comparison with mine as that of ["Friends"](#around-the-ranking), and the way to my own duels. About all music, a
+  wall of what at least two members rank, the most shared first; each cover opens that ranking.
+- The members, beside it or under it, each leading to their profile. Whoever looks after the group removes someone there. Editing, leaving and ending it are behind three dots.
+- Its link, signed out: the cover, the faces, what one joins, and "Start", without an account. In a message, it shows the name of the group and the cover.
 
 ## Profile
 
@@ -619,7 +640,7 @@ guests there are now, the people on the taste map, the size of the database. Cou
   Someone is active when they open the app, even without a duel. Pointing at a day gives its figure; the last one is today, not over yet.
 - **Growth**: guests, those who play, those who create an account; links to compare, from their creation to the accounts they bring; and who comes
   back, for the accounts of each of the last eight weeks. A week shows there once everyone has had it in full.
-- **Music**: rankings started and finished, and the albums ranked most, public rankings only.
+- **Music**: rankings started and finished, how many times Deezer was opened from here to listen, day by day, with albums, playlists and songs on top of each other, then the albums ranked most, public rankings only.
 - **Visits**: first, those of the app and of the site, as [counted here](social-rules.md#administrators): how many on each, countries, and devices with
   their models, each with its share. An iPhone has its model on the app only, an Android phone when its browser tells it; a model that
   `backend/app/core/devices.py` does not know yet shows as Apple numbers it. Under them, everyone who saw the site, even without starting, as Vercel counts

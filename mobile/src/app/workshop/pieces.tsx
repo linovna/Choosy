@@ -2,7 +2,7 @@ import type { Person } from "@choosy/shared/api";
 import { playlistsQuery, tracksQuery } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { ask } from "@/design/ask";
 import { Badge } from "@/design/badge";
@@ -31,11 +31,14 @@ import { OnOff } from "@/design/on-off";
 import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
-import { Eyes } from "@/mascot/eyes";
+import { GroupRow } from "@/groups/group-row";
+import { Eyes, type EyesHandle } from "@/mascot/eyes";
+import { Perched } from "@/mascot/perched";
 import { Entry } from "@/music/entry";
 import { Over } from "@/pages/over";
 import { ComparedSong } from "@/ranking/compared-song";
 import { useVersions } from "@choosy/shared/versions";
+import { DeezerPill } from "@/ranking/deezer-pill";
 import { FacesRow } from "@/ranking/whose";
 
 const nothing = () => undefined;
@@ -53,6 +56,7 @@ export default function Pieces() {
   const [kind, setKind] = useState(KINDS[0]!);
   const [isOn, setOn] = useState(true);
   const [text, setText] = useState("");
+  const eyes = useRef<EyesHandle>(null);
   const versions = useVersions(playlists[0], playlists[0]);
   const { data: tracks = [] } = useQuery({ ...tracksQuery(playlists[0]?.playlist_id ?? 0), enabled: playlists.length > 0 });
   return (
@@ -127,6 +131,7 @@ export default function Pieces() {
           <Badge count={1} />
         </View>
         <GlassButtons buttons={[{ icon: "plus", label: "Add", onPress: nothing }]} />
+        <DeezerPill kind="album" id={302127} />
         <Menu
           label="Order"
           choices={[
@@ -141,7 +146,10 @@ export default function Pieces() {
           </View>
         </Menu>
       </View>
+      <GroupRow group={{ code: "", name: "Les colocs", is_open: true, music: null, people: PEOPLE.map((p) => ({ ...p, username: "Someone", code: "", record_skin: null })), nb_people: 12 }} />
+      <Perched eyes={eyes} />
       <View style={styles.part}>
+        <Field isAlone label="A field alone, whose label is only read aloud" placeholder="Alone" value={text} onChangeText={setText} />
         <Button title="Main" onPress={() => say("A message, which goes by itself")} />
         <Button title="A sheet" kind="calm" onPress={() => router.push("/workshop/sheet")} />
         <Button title="Busy" kind="calm" isBusy onPress={nothing} />

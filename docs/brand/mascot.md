@@ -159,16 +159,16 @@ A mood lasts from under a second (`wink`) to about five (`doze`) and ends at res
 | `peek` | One of two shut eyes opens a little, looks, and shuts at once | "I saw nothing." | never: the password of a new account asks for it |
 
 The logo plays them alone or on a click; the duel page directs them in the visits below, and once the
-[dose](../ranking-rules.md#dose) is done; the window that creates an account directs them too.
+[dose](../ranking-rules.md#dose) is done; creating an account directs them too.
 
 ### Creating an account
 
-The first real meeting with the mascot: the eyes climb on the edge of the window and want the person to stay.
-`components/create-account-dialog.tsx` directs them.
+The first real meeting with the mascot, wherever an account is made: on the landing page, in the window over a page, and in the app. The eyes climb on
+the edge of what asks and want the person to stay. `shared/src/sign-up.ts` directs them.
 
 | Moment | The eyes |
 |---|---|
-| The window opens | Peep over the edge, climb on it, look at the person and `plead` |
+| The first question | Peep over the edge, climb on it, look at the person and `plead` |
 | The pointer moves | [Follow it](#motion), like all the large eyes |
 | Something is typed | Read it, from left to right. Typing cuts any mood |
 | Nothing is typed for a while, and the pointer is still | `eager`, then `plead`, in turn |

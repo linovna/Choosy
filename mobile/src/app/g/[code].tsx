@@ -59,7 +59,7 @@ export default function JoinGroup() {
         <Faces people={people} size={36} />
       </View>
       <Words kind="title" style={styles.center}>{music ? `Rank ${music.title} with ${name}` : `Join ${name}`}</Words>
-      <Words quiet style={styles.center}>{plural(nb_people, "member")}. Pick your favourites two songs at a time, and your duels count in the ranking of the group.</Words>
+      <Words quiet style={[styles.center, styles.said]}>{plural(nb_people, "member")}. Pick your favourites two songs at a time, and your duels count in the ranking of the group.</Words>
     </Stage>
   );
 }
@@ -69,4 +69,6 @@ const styles = StyleSheet.create({
   // They stand on the cover: 8% is the margin under them in their drawing.
   eyes: { marginBottom: -14.5 },
   people: { paddingTop: 14 },
+  // Three even lines.
+  said: { paddingHorizontal: 24 },
 });

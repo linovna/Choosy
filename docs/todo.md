@@ -24,8 +24,7 @@ Sur iPhone d'abord, puis sur Android : le [plan](mobile-plan.md), étape par ét
 
 Ce qui existe est dans [`social-rules.md`](social-rules.md). La suite, à cadrer :
 
-- **Des groupes ?** Le classement commun compte tous les amis de celui qui regarde : il diffère donc d'une personne à l'autre. À se
-  redemander à l'usage : des groupes aux membres choisis (« Les colocs »), avec le même résultat pour tous, seraient-ils utiles ?
+- **Prévenir un groupe** : rien n'est dit aux membres quand quelqu'un arrive ou que le classement change. À voir à l'usage, sans multiplier les notifications.
 
 ## Donner envie de revenir
 
