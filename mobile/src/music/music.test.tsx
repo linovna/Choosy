@@ -10,6 +10,7 @@ jest.mock("@/design/menu", () => ({ Menu: require("@/test/no-native").OpenMenu }
 jest.mock("@/design/held", () => ({ Held: ({ children }: { children: unknown }) => children }));
 jest.mock("@/records/record", () => ({ Record: () => null }));
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }) }));
+jest.mock("@/mascot/eyes", () => ({ Eyes: () => null }));
 
 const music = (playlist_id: number, title: string, more: Partial<Playlist> = {}) =>
   ({ playlist_id, title, kind: "album", artist: "Someone", creator: null, nb_tracks: 10, nb_comparisons: 0, placement_progress: 0, nb_rounds: 0, record_progress: 0, picture_med: null, picture_big: null, last_duel_at: null, ...more }) as Playlist;

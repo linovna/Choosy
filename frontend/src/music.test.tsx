@@ -15,6 +15,7 @@ const trip = playlist({ playlist_id: 4, title: "Road trip", creator: "lea", nb_c
 const person = { user_id: 2, code: "maxcode", username: "max", avatar_url: null, avatar_design: null, record_skin: null };
 const suggested: Suggestions = {
   to_start: [],
+  mixes: [],
   albums: [{ album_id: 50, title: "Ctrl", artist: "SZA", picture_med: null, picture_big: null, nb_people: 0, nb_friends: 1, reason: { kind: "friends", title: null, friends: [person], nb_friends: 1 } }],
 };
 
@@ -31,6 +32,7 @@ function open(path: string, over: Parameters<typeof fakeApi>[0] = {}) {
     "GET /put-away": () => [],
     "GET /suggestions": () => suggested,
     "GET /suggestions/artist": () => ({ artist: "Frank Ocean", albums: frank }),
+    "GET /home/today": () => ({ duel: null, song: null }),
     ...over,
   });
   return { calls, router: renderApp(path) };

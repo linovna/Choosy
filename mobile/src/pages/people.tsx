@@ -1,5 +1,5 @@
 import type { AskReceived, Person } from "@choosy/shared/api";
-import { namesOf, tn } from "@choosy/shared/format";
+import { namesOf } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
 import { friendsQuery, groupsQuery, useAsks, useMe } from "@choosy/shared/queries";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -21,7 +21,7 @@ import { useChallenge } from "@/people/challenge";
 import { FriendRow } from "@/people/friend-row";
 import { MapCard } from "@/people/map-card";
 import { Meetings } from "@/people/meetings";
-import { Others, RequestCard } from "@/people/request";
+import { RequestCard, Several } from "@/people/request";
 
 /** Of my friends, the closest ones only, and the latest of my groups, so that the page has an end. One more is simply shown: the way to it would take as much room. */
 const CLOSEST = 5;
@@ -98,18 +98,24 @@ function Groups({ canMake = false }: { canMake?: boolean }) {
   );
 }
 
-/** What waits for my answer. Of each kind, the latest one, then the way to the others. */
-function Waiting({ requests: [person, ...people], asks: [ask, ...asks] }: { requests: Person[]; asks: AskReceived[] }) {
+/** What waits for my answer. Of each kind, one is answered here; several are one line, which opens them all. */
+function Waiting({ requests, asks }: { requests: Person[]; asks: AskReceived[] }) {
   const router = useRouter();
   const senders = [...new Map(asks.map(({ sender }) => [sender.user_id, sender])).values()];
+  const [person] = requests;
+  const [ask] = asks;
   return (
     <>
-      {person && <RequestCard key={person.user_id} person={person} />}
-      {people.length > 0 && (
-        <Others people={people} title={tn(people.length, "{n} more request", "{n} more requests")} detail={namesOf(people.map((p) => p.username))} onPress={() => router.push("/requests")} />
+      {requests.length > 1 ? (
+        <Several people={requests} title={t("{n} friend requests", { n: requests.length })} detail={namesOf(requests.map((p) => p.username))} onPress={() => router.push("/requests")} />
+      ) : (
+        person && <RequestCard key={person.user_id} person={person} />
       )}
-      {ask && <AskedCard key={ask.token} ask={ask} />}
-      {asks.length > 0 && <Others people={senders} title={t("{n} more to rank", { n: asks.length })} detail={namesOf(senders.map((p) => p.username))} onPress={() => router.push("/asks")} />}
+      {asks.length > 1 ? (
+        <Several people={senders} title={t("{n} to rank for your friends", { n: asks.length })} detail={namesOf(senders.map((p) => p.username))} onPress={() => router.push("/asks")} />
+      ) : (
+        ask && <AskedCard key={ask.token} ask={ask} />
+      )}
     </>
   );
 }

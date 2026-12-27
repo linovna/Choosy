@@ -1,4 +1,4 @@
-import type { Reason } from "@choosy/shared/api";
+import type { Album, Reason } from "@choosy/shared/api";
 import type { Pick } from "@choosy/shared/for-you";
 import { tn } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
@@ -21,14 +21,15 @@ export function MightLike({ picks, onPutAway }: { picks: Pick[]; onPutAway: (pic
     <Part title={t("You might like")}>
       <Shelf>
         {picks.map((pick) => (
-          <Album key={pick.album_id} pick={pick} onPutAway={() => onPutAway(pick)} />
+          <Suggested key={pick.album_id} album={pick} onPutAway={() => onPutAway(pick)} />
         ))}
       </Shelf>
     </Part>
   );
 }
 
-function Album({ pick: { album_id: id, title, artist, picture_big, picture_med, reason }, onPutAway }: { pick: Pick; onPutAway: () => void }) {
+/** One of a shelf. A touch opens it. */
+export function Suggested({ album: { album_id: id, title, artist, picture_big, picture_med, reason }, onPutAway }: { album: Album & { reason: Reason | null }; onPutAway: () => void }) {
   return (
     <Held href={{ pathname: "/album/[id]", params: { id, title, artist, cover: picture_big ?? undefined } }} choices={[notInterested(onPutAway)]} title={`${title}, ${artist}`} style={styles.album}>
       <Pressable accessibilityRole="button" style={({ pressed }) => pressed && styles.pressed}>

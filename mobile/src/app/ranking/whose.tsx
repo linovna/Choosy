@@ -36,7 +36,7 @@ export default function WhoseRanking() {
           <Row
             key={version.key}
             isTight
-            before={<Whose people={version.people} size={FACE} />}
+            before={<Whose of={version} size={FACE} />}
             title={version.name}
             // An answer still to discover is not told here.
             detail={version.toReveal ? t("Answered you") : version.told}

@@ -1,4 +1,4 @@
-import { exact } from "@choosy/shared/format";
+import { compact } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
 import { tasteMapQuery, useMe } from "@choosy/shared/queries";
 import { tasteStory } from "@choosy/shared/story";
@@ -33,7 +33,7 @@ export default function Map() {
             <>
               <Words kind="title">{t("The map needs a crowd")}</Words>
               <Words quiet>
-                {t("It opens once {needed} people have ranked something. There are {people} so far.", { needed: exact(map.people_needed), people: exact(map.nb_people) })}
+                {t("It opens once {needed} people have ranked something. There are {people} so far.", { needed: compact(map.people_needed), people: compact(map.nb_people) })}
               </Words>
             </>
           ) : (

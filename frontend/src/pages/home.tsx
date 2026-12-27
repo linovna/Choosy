@@ -15,9 +15,10 @@ import { useEyesWon } from "@/lib/eyes-won";
 import { homeRows, type HomeRow } from "@/lib/home-rows";
 import { orReload } from "@/lib/load-app";
 import { useDismiss } from "@/lib/put-away";
+import { songToShow } from "@choosy/shared/home-today";
 import { t } from "@choosy/shared/i18n";
 import { nextUp } from "@choosy/shared/next-up";
-import { playlistsQuery, toRankQuery, useFriendActivity, useInviteNews } from "@choosy/shared/queries";
+import { homeTodayQuery, playlistsQuery, toRankQuery, useFriendActivity, useInviteNews } from "@choosy/shared/queries";
 
 // With its long list of albums, only for those who have none. Imported from here, it shares the code already loaded.
 const FirstAlbums = lazy(async () => ({ default: (await orReload(import("@/components/first-albums"))).FirstAlbums }));
@@ -26,6 +27,9 @@ const EyesWon = lazy(async () => ({ default: (await orReload(import("@/component
 // The same list, for another use: nothing above waits for it.
 const SomethingNew = lazy(async () => ({ default: (await orReload(import("@/components/for-you"))).SomethingNew }));
 const MoreFromArtist = lazy(async () => ({ default: (await orReload(import("@/components/for-you"))).MoreFromArtist }));
+
+const Split = lazy(async () => ({ default: (await orReload(import("@/components/home-today"))).Split }));
+const Loves = lazy(async () => ({ default: (await orReload(import("@/components/home-today"))).Loves }));
 
 /** What to do now, in few covers. Everything one has is in `MusicPage`. */
 export function HomePage() {
@@ -59,7 +63,7 @@ export function HomePage() {
         <HomeSkeleton />
       ) : (
         // Without the suggestions of the server, the page does with what it knows.
-        <Suggested playlists={playlists} toRank={toRank ?? { to_start: [], albums: [] }} />
+        <Suggested playlists={playlists} toRank={toRank ?? { to_start: [], albums: [], mixes: [] }} />
       )}
     </>
   );
@@ -69,9 +73,15 @@ function Suggested({ playlists, toRank }: { playlists: Playlist[]; toRank: Sugge
   const { openImport } = useShell();
   const news = useInviteNews();
   const activity = useFriendActivity();
+  const { data: today, isPending: isChoosing } = useQuery(homeTodayQuery());
   const { isAway, isKnown, dismiss } = useDismiss();
+  const split = today?.duel;
+  const splitOn = split && playlists.find((p) => p.playlist_id === split.playlist_id);
+  const song = isKnown ? songToShow(today, playlists, isAway) : null;
   const isMine = ({ kind, deezer_id }: FriendActivity) => playlists.some((p) => p.kind === kind && p.deezer_id === deezer_id);
-  const friends = isKnown ? activity?.filter((music) => isMine(music) || !isAway(music.kind, music.deezer_id)) : undefined;
+  // Not twice on the page.
+  const isSong = (music: FriendActivity) => music.kind === song?.kind && music.deezer_id === song.deezer_id;
+  const friends = isKnown && !isChoosing ? activity?.filter((music) => (isMine(music) || !isAway(music.kind, music.deezer_id)) && !isSong(music)) : undefined;
   const next = nextUp(playlists, toRank.to_start, doses.isResting);
   // Shown large: nowhere else.
   const single = playlists.filter((p) => p.nb_tracks >= 2).length === 1 ? (next.started[0] ?? next.untouched[0]) : undefined;
@@ -88,7 +98,13 @@ function Suggested({ playlists, toRank }: { playlists: Playlist[]; toRank: Sugge
       {/* One piece of news at a time, the friends first: the others wait. */}
       <div className="mb-4 empty:hidden">{news.length > 0 ? <NewAnswers latest={news[0]!} /> : <NewSkins />}</div>
       <HomeLead started={started} playlists={playlists} single={single} friends={activity} />
-      {/* The rows depend on what friends did: they come together rather than move. */}
+      {/* What follows depends on what friends did: it comes together rather than moves. */}
+      {friends && (
+        <Suspense>
+          {split && splitOn && <Split duel={split} playlist={splitOn} />}
+          {song && <Loves song={song} onPutAway={() => dismiss(song.kind, song.deezer_id)} />}
+        </Suspense>
+      )}
       {friends && homeRows(started, friends, doses.isResting).map((row) => <Suspense key={row}>{rows[row]()}</Suspense>)}
       {friends && playlists.some((p) => p.nb_comparisons > 0) && <Clearest />}
     </div>

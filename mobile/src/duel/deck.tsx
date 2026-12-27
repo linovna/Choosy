@@ -21,6 +21,8 @@ const LEAVES = 380;
 
 interface DeckProps {
   size: number;
+  /** When it is not square. */
+  height?: number;
   line: Answerable;
   /** Nothing on screen for now, such as during a pause. */
   isEmpty?: boolean;
@@ -45,7 +47,7 @@ function wayOut(outcome: LineAnswer | null): Place {
 }
 
 /** The pile of cards: the duel, the next one behind, and the last one as it leaves. */
-export function Deck({ size, line, isEmpty = false, isAlone = false, hasArtists, isHint, onChoose }: DeckProps) {
+export function Deck({ size, height = size, line, isEmpty = false, isAlone = false, hasArtists, isHint, onChoose }: DeckProps) {
   const { duel, behind, outcome } = { ...useLine(line), ...(isEmpty && { duel: undefined, behind: undefined }) };
   const drag = useSharedValue(0);
   const spot = useSharedValue({ x: 0.5, y: 0.5 });
@@ -112,7 +114,7 @@ export function Deck({ size, line, isEmpty = false, isAlone = false, hasArtists,
       })
       .onEnd(({ translationX: x, velocityX, x: atX, y: atY }) => {
         const isFlick = Math.abs(x) > FLICK && Math.abs(velocityX) > FAST && Math.sign(velocityX) === Math.sign(x);
-        spot.set({ x: Math.max(0, Math.min(1, atX / size)), y: Math.max(0, Math.min(1, atY / size)) });
+        spot.set({ x: Math.max(0, Math.min(1, atX / size)), y: Math.max(0, Math.min(1, atY / height)) });
         if (Math.abs(x) > CHOOSE || isFlick) scheduleOnRN(choose, x > 0 ? 1 : 0, Math.abs(x) > STRONG);
         else drag.set(withSpring(0, { stiffness: 260, damping: 18 }));
       })
@@ -125,23 +127,24 @@ export function Deck({ size, line, isEmpty = false, isAlone = false, hasArtists,
       .maxDuration(600)
       .maxDistance(HESITATES)
       .onEnd(({ x, y }) => {
-        spot.set({ x: x / size, y: y / size });
+        spot.set({ x: x / size, y: y / height });
         scheduleOnRN(touch, x > size / 2 ? 1 : 0);
       });
     return Gesture.Race(swipe, tap);
-  }, [size, line, listen, onChoose, drag, spot, step]);
+  }, [size, height, line, listen, onChoose, drag, spot, step]);
 
   const cards = [...(behind && !isAlone ? [{ duel: behind, place: "behind" as Place, outcome: null }] : []), ...(duel ? [{ duel, place: "now" as Place, outcome }] : []), ...leaving];
   const { verdict } = outcome ?? {};
   const isStrong = verdict?.endsWith("+") || told === 2;
   return (
     <GestureDetector gesture={gesture}>
-      <View style={{ width: size, height: size }}>
+      <View style={{ width: size, height }}>
         {cards.map((card) => (
           <DuelCard
             key={card.duel.id}
             {...card}
             size={size}
+            height={height}
             drag={drag}
             spot={spot}
             hasArtists={hasArtists}

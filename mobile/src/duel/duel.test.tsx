@@ -128,11 +128,11 @@ test("in French, what is left before the record, the answers, and what the last 
   });
 });
 
-test("what a title ends with in brackets has its own line, and a screen reader hears the whole", async () => {
+test("a title keeps only the brackets that help to choose, on their own line, and a screen reader hears the whole", async () => {
   const titled = pair(1, 2);
-  titled.track_a.track.title = "Heroes (Remastered 2009)";
+  titled.track_a.track.title = "Heroes (Live) (Remastered 2009)";
   await inApp(<DuelCard duel={{ ...titled, id: 1, to: { playlist_id: 7 }, isPause: false, starts: 0, isAudible: false }} size={382} place="now" outcome={null} drag={makeMutable(0)} spot={makeMutable({ x: 0, y: 0 })} hasArtists onListen={jest.fn()} onChoose={jest.fn()} />);
-  expect(screen.getByRole("button", { name: "Heroes (Remastered 2009), Someone" })).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "Heroes (Live) (Remastered 2009), Someone" })).toBeOnTheScreen();
   expect(screen.getByText("Heroes", { includeHiddenElements: true })).toBeOnTheScreen();
-  expect(screen.getByText("(Remastered 2009)", { includeHiddenElements: true })).toBeOnTheScreen();
+  expect(screen.getByText("(Live)", { includeHiddenElements: true })).toBeOnTheScreen();
 });

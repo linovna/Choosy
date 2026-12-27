@@ -102,7 +102,7 @@ function Head({ group }: { group: Group }) {
         <Halo src={thumbnail(music?.picture_med ?? null)} opacity={0.25} className="scale-150 saturate-150" />
       </div>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-5">
-        {music ? <Cover src={music.picture_big ?? music.picture_med} className="w-28 sm:w-36" /> : <GroupPicture music={null} className="size-20 sm:size-28" />}
+        {music ? <Cover src={music.picture_big ?? music.picture_med} className="w-28 sm:w-36" /> : <GroupPicture group={group} className="size-20 sm:size-28" />}
         <div className="min-w-0 flex-1 basis-60">
           <h1 className="text-3xl leading-[1.1] wrap-break-word sm:text-4xl xl:text-[2.75rem]">{name}</h1>
           {music && <p className="mt-2 font-semibold wrap-break-word">{[music.title, music.artist].filter(Boolean).join(", ")}</p>}
@@ -388,7 +388,7 @@ export function JoinPage() {
     <InviteFrame cover={music?.picture_med}>
       <title>{t("{page} · Choosy", { page: name })}</title>
       <div className="flex w-full max-w-md animate-in flex-col items-center text-center duration-500 ease-out-soft fade-in slide-in-from-bottom-4">
-        {music ? <Cover src={music.picture_big ?? music.picture_med} className="w-44 shadow-2xl sm:w-56" /> : <GroupPicture music={null} className="size-28" />}
+        {music ? <Cover src={music.picture_big ?? music.picture_med} className="w-44 shadow-2xl sm:w-56" /> : <GroupPicture group={group} className="size-28" />}
         <ul className="mt-6 flex -space-x-2" aria-label={t("Members")}>
           {people.map((person) => (
             <li key={person.user_id} className="rounded-full ring-2 ring-page">

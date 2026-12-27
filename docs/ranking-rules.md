@@ -85,22 +85,43 @@ What everyone thinks of the tracks of an album, computed each time it is read (`
 
 ## The mix
 
-Duels drawn from everything one ranks (`services/mix_service.py`). Its goal is a
-balance: rankings that move towards their next record, without hearing the same one for long.
+Duels drawn from everything one ranks (`services/mix_service.py`). Its goal is
+comfort: what one plays these days, moving towards its next record, without hearing the same one for long.
 
 - **Both tracks of a duel come from the same ranking**, chosen [as usual](#matchmaking), and the answer counts there as any
   other. No duel crosses two rankings: no rating would know what to do with it.
-- The ranking changes at each duel, drawn at random. Its chances grow as its next record gets closer and with the time since one's last
-  duel there. One that has every record keeps a few.
+- The ranking changes at each duel, drawn at random. Its chances are the best when one played it lately, and better still when its
+  next record is close. One left alone keeps a few.
 - The more rankings the session has met, the more the mix goes back to them (`MIX_VARIETY`): about eleven in thirty duels,
   so that each moves forward. The same one never comes twice in a row, waits a few duels to fully count again, and steps
   back as its [dose](#dose) runs out. The artist just heard seldom comes next (`MIX_SAME_ARTIST`).
 - One never started comes now and then (`MIX_NEW_CHANCE`), and as much as the others with fewer than four rankings under way.
-- Three other kinds keep to a part of the rankings: started and close to a record; without a duel of this person for
-  `MIX_FORGOTTEN_DAYS`; without any duel before this session. Each needs two rankings.
+- Three other kinds keep to a part of the rankings. Each ranking has a score from 0 to 1 for each kind, and is one of it from a half on:
+  - **close to a record**: a half at 15 duels from it;
+  - **forgotten**: a half once this person has been away from it for `MIX_FORGOTTEN_VISITS` times the usual time between two days they play,
+    and never sooner than 5 days nor later than 60. Their rhythm is the median of their last days played, so a long break does not change it;
+  - **new**: 1 without a duel, 0 once its songs have played one each on average. So 10 duels leave a playlist of 200 songs new, not an album of 8.
+    One just added has better chances.
+- What is new counts less as close or forgotten, so no ranking is both new and forgotten. In every kind, the chances follow the cube
+  of the score: the accent is on the first ones.
+- A kind exists with two rankings. With nothing but new music, the first mix is enough. What is played in the session changes neither what is new nor
+  what is forgotten. When the records of a mix are won on the way, it goes on with the next closest ones.
+- The apps ask which mixes there are, and which covers show them (`GET /suggestions`): the rules are only on the server.
 - The next duel is found while one listens to this one: it comes from another ranking, whatever the answer. The phone has
   [several ready](#duels-ready-ahead).
 - What was played comes from the saved duels, as for a dose: a session ends with an hour without any, in any ranking.
+
+## The duel that divides
+
+Once a day, Home asks the duel of one of my rankings that divides people most (`division_service.py`, `home_service.py`):
+
+- **Two camps**: the friends who placed both songs and clearly prefer one, their gap being larger than their [doubts](#ratings) together. At least one friend on each side. The smaller camp as large as
+  possible comes first, then two camps as equal as possible, then the duel I hesitate most about.
+- **Still useful**: neither a duel that I played in the last seven days (`RESTS`), nor one that my ranking has already settled.
+- **Without friends to divide, everyone**: on an album, with at least twenty people who clearly prefer one of the two (`ENOUGH_PEOPLE`) and 45% of them on the smaller side (`EVEN_FROM`). Else there is none.
+- The five best take turns, day after day. The choice of the day is kept, so that it is the same after a reload and on every device.
+
+My answer is an ordinary one: it goes to the ranking, and is undone, as any other.
 
 ## The final
 

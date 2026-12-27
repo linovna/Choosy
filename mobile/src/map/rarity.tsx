@@ -1,5 +1,5 @@
 import type { FriendOnMap, TasteMap, User } from "@choosy/shared/api";
-import { exact, tn } from "@choosy/shared/format";
+import { tn } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
 import { rarityVerdict } from "@choosy/shared/rarity";
 import { alongLine, spread } from "@choosy/shared/taste-map";
@@ -27,7 +27,7 @@ export function Rarity({ map: { me, friends, nb_people }, user, width, onFriend 
         {rarityVerdict(me.rarity)}
       </Words>
       <Words quiet>
-        {me.is_sure ? tn(nb_people, "Among {n} person", "Among {n} people", {}, exact) : tn(nb_people, "An early guess, among {n} person", "An early guess, among {n} people", {}, exact)}
+        {me.is_sure ? tn(nb_people, "Among {n} person", "Among {n} people") : tn(nb_people, "An early guess, among {n} person", "An early guess, among {n} people")}
       </Words>
       <View style={styles.line}>
         {placed.map(({ friend, at }) =>

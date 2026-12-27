@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { api, type ImportIssue, type ImportReport } from "@choosy/shared/api";
-import { exact, tn } from "@choosy/shared/format";
+import { tn } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
 import { deezerLink } from "@choosy/shared/kinds";
 import { deezerProfileQuery, keep, meQuery, usePlaylistMutation, useMe } from "@choosy/shared/queries";
@@ -120,7 +120,7 @@ export function ImportDialog({ open, onOpenChange, pasted = "" }: ImportDialogPr
 
   if (report) {
     return (
-      <Dialog {...common} title={t("{title} is ready", { title: report.playlist.title })} description={tn(report.playlist.nb_tracks, "{n} track imported.", "{n} tracks imported.", {}, exact)}>
+      <Dialog {...common} title={t("{title} is ready", { title: report.playlist.title })} description={tn(report.playlist.nb_tracks, "{n} track imported.", "{n} tracks imported.")}>
         <IssueList title={t("Left out")} issues={report.skipped} />
         <IssueList title={t("Imported without a preview")} issues={report.without_preview} />
         <DialogFooter>

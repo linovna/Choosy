@@ -58,7 +58,7 @@ test("what a friend went the furthest on, among what I have not begun", () => {
   expect(musicToTry(theirs, mine)).toBe(theirs[2]);
   expect(musicToTry(theirs.slice(0, 2), mine)?.kind).toBe("playlist");
   expect(musicToTry([theirs[0]!, theirs[3]!], mine)).toBeUndefined();
-  expect([null, 0.95, 0.2].map(exchangeTitle)).toEqual(["Do you hear the same thing?", "Your next love in common?", "Your next disagreement?"]);
+  expect([null, 0.95, 0.2].map(exchangeTitle)).toEqual(["Get to know each other", "Made for you both", "Change each other’s mind"]);
 });
 
 test("what is put away leaves its place to the next one, for me and for each friend apart", () => {

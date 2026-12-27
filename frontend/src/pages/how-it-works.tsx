@@ -120,7 +120,7 @@ export function HowItWorksPage() {
           <p>{t("<b>The ranking of friends.</b> Everyone has their own ranking. When friends and you have played enough on the same album or playlist, “Friends” puts all your duels together, and says who counts. One person, one voice: playing ten times more does not weigh ten times more. Of a playlist, only the songs that all of you have are ranked. A hidden ranking or a private profile never counts for the others.", { b: term })}</p>
           <p>{t("<b>Groups.</b> A group does the same with people of your choice, friends or not: flatmates, a team, a class. Its ranking is the same for whoever looks. Joining is agreeing to count in it, even with a private profile, whose name only the members see. Someone who leaves no longer counts. Whoever makes a group manages it, and can name other managers.", { b: term })}</p>
           <p>{t("<b>Compatibility.</b> The chance that you and someone else would pick the same of two songs. At 50%, your tastes have nothing to do with each other.", { b: term })}</p>
-          <p>{t("<b>What friends rank.</b> Your friends see on their home page what you ranked lately, unless you hid it or your profile is private.", { b: term })}</p>
+          <p>{t("<b>What friends rank.</b> Your friends see on their home page what you ranked lately and which songs you prefer, unless you hid it or your profile is private.", { b: term })}</p>
           <Details maths="groups">
             <p>{t("Compatibility uses the albums and playlists you both ranked, each on your own, with at least {songs} songs in common that both of you have played enough.", { songs: RULES.MIN_TRACKS })}</p>
             <p>{t("It does not compare places, but how far each song is from the average of your own ranking. A song you both love, or both leave behind, brings you closer; one that divides you does the opposite; one you both find ordinary hardly counts.")}</p>
@@ -132,9 +132,9 @@ export function HowItWorksPage() {
         <Section id="mix">
           <p>{t("A mix draws its duels from everything you rank. Both songs of a duel always come from the same album or playlist, and the next duel comes from another one. Each answer counts in that ranking, as if you had opened it.")}</p>
           <Details>
-            <p>{t("Each ranking has its chances: more when its next record is close, or when you have not played it for long. After a few, the mix comes back to those it has met, so that they move forward: about ten rankings in {duels} duels.", { duels: MIX_DUELS })}</p>
+            <p>{t("Each ranking has its chances: more when you played it lately, and when its next record is close. After a few, the mix comes back to those it has met, so that they move forward: about ten rankings in {duels} duels.", { duels: MIX_DUELS })}</p>
             <p>{t("Never the same ranking twice in a row, seldom the same artist. Now and then, one you never started. A ranking you have heard enough of leaves its place to the others.")}</p>
-            <p>{t("The other mixes keep to one kind of ranking: the closest to a record, those without a duel for {days} days, or those you never started.", { days: RULES.MIX_FORGOTTEN_DAYS })}</p>
+            <p>{t("The other mixes keep to one kind of ranking: the closest to a record, those you left alone, or those you hardly ranked. Left alone means about {visits} times as long as you usually stay away: a few days if you play every day, weeks if you come now and then.", { visits: RULES.MIX_FORGOTTEN_VISITS })}</p>
           </Details>
         </Section>
 

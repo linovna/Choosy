@@ -27,7 +27,7 @@ import { blurredCover } from "@/lib/cover-blur";
 import { invitePath, pendingInvite } from "@/lib/invites";
 import { player, usePreviewStatus } from "@/lib/player";
 import { preferences, usePreference } from "@/lib/preferences";
-import { partsOf } from "@choosy/shared/duel-title";
+import { partsOfDuel, type TitleParts } from "@choosy/shared/duel-title";
 import { t } from "@choosy/shared/i18n";
 import { stakesQuery, usePlaylist } from "@choosy/shared/queries";
 import { PODIUM_FROM, RECORD_NAMES, recordOf, stakesOf } from "@choosy/shared/ranking";
@@ -480,6 +480,7 @@ function Arena({ ref, matchup, outcome, x, lean, onDecide, dragControls }: Arena
   const key = `${matchup.track_a.track.track_id}-${matchup.track_b.track.track_id}`;
   const twins = haveSameCover(matchup);
   const [a, b] = [matchup.track_a.track, matchup.track_b.track];
+  const titles = partsOfDuel([a.title, b.title]);
   // As in an album: written once for both.
   const oneArtist = twins && a.artist === b.artist;
 
@@ -511,6 +512,7 @@ function Arena({ ref, matchup, outcome, x, lean, onDecide, dragControls }: Arena
             <ContenderCard
               side={side}
               contender={side === "A" ? matchup.track_a : matchup.track_b}
+              title={titles[side === "A" ? 0 : 1]}
               twin={twins ? (side === "A" ? b : a) : undefined}
               lean={lean}
               fate={fateOf(outcome, side)}
@@ -529,6 +531,7 @@ function Arena({ ref, matchup, outcome, x, lean, onDecide, dragControls }: Arena
 interface ContenderCardProps {
   side: Side;
   contender: Contender;
+  title: TitleParts;
   /** The other track, when it has the same cover. */
   twin: Track | undefined;
   lean: MotionValue<number>;
@@ -546,9 +549,8 @@ const placeOf = (event: MouseEvent): Point | undefined => (event.detail > 0 ? { 
 const MUCH_BETTER =
   "pointer-events-none absolute inset-0 m-auto flex size-fit items-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-semibold whitespace-nowrap shadow-2xl sm:px-6 sm:py-3.5 sm:text-lg";
 
-function ContenderCard({ side, contender, twin, lean, fate, strong, withArtist, onPick }: ContenderCardProps) {
+function ContenderCard({ side, contender, title: { name, more }, twin, lean, fate, strong, withArtist, onPick }: ContenderCardProps) {
   const { track } = contender;
-  const { name, more } = partsOf(track.title);
   const towards = useTransform(lean, (v) => (side === "A" ? -v : v));
   const scale = useTransform(towards, [-1, 0, 1], [0.94, 1, 1.05]);
   const opacity = useTransform(towards, [-1, 0, 1], [0.45, 1, 1]);

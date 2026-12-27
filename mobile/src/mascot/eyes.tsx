@@ -22,6 +22,14 @@ export interface EyesHandle {
   poke: () => void;
 }
 
+/** What moves them from the thread that draws, such as a finger: the shares of an eye that are shut, and how much they stretch. */
+export interface Lids {
+  top: number;
+  bottom: number;
+  across: number;
+  high: number;
+}
+
 interface EyesProps {
   /** Height, in points: they are nearly twice as wide. */
   height: number;
@@ -35,6 +43,8 @@ interface EyesProps {
   isAway?: boolean;
   /** What a touch does, instead of a jump. */
   onTouch?: () => void;
+  /** Over what they do by themselves. */
+  lids?: SharedValue<Lids>;
   style?: StyleProp<ViewStyle>;
   ref?: Ref<EyesHandle>;
 }
@@ -123,7 +133,7 @@ class Scene {
 }
 
 /** The eyes of Choosy. A touch makes them jump, or now and then play another mood. They stay at rest with "reduce motion". */
-export function Eyes({ height, skin, life = "lively", isOnlySeen = false, isAway = false, onTouch, style, ref }: EyesProps) {
+export function Eyes({ height, skin, life = "lively", isOnlySeen = false, isAway = false, onTouch, lids, style, ref }: EyesProps) {
   const isReduced = useReducedMotion();
   const isSeen = useIsFocused() && !isAway;
   const picture = useSharedValue<SkPicture | null>(null);
@@ -162,18 +172,26 @@ export function Eyes({ height, skin, life = "lively", isOnlySeen = false, isAway
       onPress={onTouch ?? (() => void mascot.current?.poke())}
       style={[{ width: VIEW.width * scale, height }, style]}
     >
-      <Drawing picture={picture} scale={scale} />
+      <Drawing picture={picture} scale={scale} lids={lids} />
     </Pressable>
   );
 }
 
-function Drawing({ picture, scale }: { picture: SharedValue<SkPicture | null>; scale: number }) {
+/** What the lids leave when open, from the middle: a little more than an eye, which moves. */
+const OPEN = R * 1.1;
+
+function Drawing({ picture, scale, lids }: { picture: SharedValue<SkPicture | null>; scale: number; lids?: SharedValue<Lids> }) {
   const [x, top, bottom] = [AROUND.x * scale, AROUND.top * scale, AROUND.bottom * scale];
-  const transform = [{ translateX: x + (VIEW.width * scale) / 2 }, { translateY: top + VIEW.middle * scale }, { scale }];
+  const [middleX, middleY] = [x + (VIEW.width * scale) / 2, top + VIEW.middle * scale];
+  const transform = useDerivedValue(() => [{ translateX: middleX }, { translateY: middleY }, { scaleX: scale * (lids?.value.across ?? 1) }, { scaleY: scale * (lids?.value.high ?? 1) }]);
+  const seen = useDerivedValue(() => {
+    const { top: shut, bottom: raised } = lids?.value ?? { top: 0, bottom: 0 };
+    return { x: -VIEW.width, y: OPEN * (2 * shut - 1), width: 2 * VIEW.width, height: 2 * OPEN * (1 - shut - raised) };
+  });
   const shown = useDerivedValue(() => picture.value ?? createPicture(() => undefined));
   return (
     <Canvas style={{ position: "absolute", left: -x, right: -x, top: -top, bottom: -bottom }} pointerEvents="none">
-      <Group transform={transform}>
+      <Group transform={transform} clip={lids && seen}>
         <Picture picture={shown} />
       </Group>
     </Canvas>

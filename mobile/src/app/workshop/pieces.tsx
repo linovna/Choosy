@@ -3,8 +3,8 @@ import { playlistsQuery, tracksQuery } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
-import { StyleSheet, View } from "react-native";
-import { useSharedValue } from "react-native-reanimated";
+import { Pressable, StyleSheet, View } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { AppleButton } from "@/account/apple-button";
 import { NumbersQuestion } from "@/account/numbers";
 import { ask } from "@/design/ask";
@@ -13,7 +13,7 @@ import { Bars } from "@/design/bars";
 import { Button, LittleButton } from "@/design/button";
 import { Cover } from "@/design/cover";
 import { Deed } from "@/design/deed";
-import { Face, Faces } from "@/design/face";
+import { Circle, Face, Faces } from "@/design/face";
 import { Field } from "@/design/field";
 import { Four } from "@/design/four";
 import { Foot, FOOT } from "@/design/foot";
@@ -25,6 +25,7 @@ import { Menu } from "@/design/menu";
 import { say } from "@/design/message";
 import { Pair } from "@/design/pair";
 import { Part, Pill, Tile } from "@/design/part";
+import { Planet } from "@/design/planet";
 import { Bar, Ring } from "@/design/progress";
 import { Cross, Round } from "@/design/round";
 import { Row } from "@/design/row";
@@ -34,12 +35,13 @@ import { Missing } from "@/design/missing";
 import { LargeName } from "@/design/large-name";
 import { Turning } from "@/design/late";
 import { OnOff } from "@/design/on-off";
-import { SIDE } from "@/design/theme";
+import { colors, SIDE } from "@/design/theme";
 import { offerUndo } from "@/design/undone";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
 import { GroupRow } from "@/groups/group-row";
 import { Eyes, type EyesHandle } from "@/mascot/eyes";
+import { GLAD, Looking, LOOKS, LOWER, PULLED } from "@/mascot/looking";
 import { Perched } from "@/mascot/perched";
 import { Entry } from "@/music/entry";
 import { Over } from "@/pages/over";
@@ -95,6 +97,8 @@ export default function Pieces() {
           <Face key={person.user_id} person={person} size={44} />
         ))}
         <Faces people={PEOPLE.slice(0, 3)} size={32} />
+        <Circle people={PEOPLE} size={44} />
+        <Planet size={44} />
       </View>
       <View style={styles.across}>
         <Pair people={[PEOPLE[0]!, PEOPLE[1]!]} size={72} />
@@ -122,7 +126,7 @@ export default function Pieces() {
       </Part>
       <Part title="A part" note="With a note">
         <Tile url={cover} onPress={nothing} style={styles.tile}>
-          <Four music={playlists} size={114} isSpread />
+          <Four music={playlists} size={114} />
           <Pill title="A pill" />
         </Tile>
       </Part>
@@ -163,6 +167,13 @@ export default function Pieces() {
           </View>
         </Menu>
       </View>
+      <Part title="A page pulled down" note="Touch to let go">
+        <View style={styles.across}>
+          <Pulled by={PULLED * 0.6} lasts={LOOKS} />
+          <Pulled by={PULLED} lasts={LOOKS} />
+          <Pulled by={PULLED} lasts={5000} />
+        </View>
+      </Part>
       <GroupRow group={{ code: "", name: "Les colocs", is_open: true, music: null, people: PEOPLE.map((p) => ({ ...p, username: "Someone", code: "", record_skin: null })), nb_people: 12 }} />
       <Perched eyes={eyes} room={room} />
       <View style={styles.part}>
@@ -187,7 +198,44 @@ export default function Pieces() {
   );
 }
 
+/** What a page does under a finger, on its own: pulled `by` so many points, and let go by a touch. */
+function Pulled({ by, lasts }: { by: number; lasts: number }) {
+  const at = useSharedValue(-by);
+  const isHeld = useSharedValue(true);
+  const isReady = useSharedValue(by >= PULLED);
+  const lowered = useSharedValue(0);
+  const [isBusy, setBusy] = useState(false);
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  const letGo = async () => {
+    if (!isHeld.get()) return;
+    isHeld.set(false);
+    isReady.set(false);
+    at.set(withTiming(0, { duration: 260 }));
+    if (by >= PULLED) {
+      lowered.set(withTiming(1, { duration: 260 }));
+      setBusy(true);
+      await wait(lasts);
+      setBusy(false);
+      lowered.set(withDelay(GLAD, withTiming(0, { duration: 340 })));
+    }
+    await wait(1200);
+    isHeld.set(true);
+    at.set(withTiming(-by, { duration: 900 }, (isDone) => {
+      if (isDone) isReady.value = by >= PULLED;
+    }));
+  };
+  const page = useAnimatedStyle(() => ({ transform: [{ translateY: Math.max(0, -at.value) + LOWER * lowered.value }] }));
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="Let go" onPress={() => void letGo()} style={styles.pulled}>
+      <Looking at={at} isHeld={isHeld} isReady={isReady} lowered={lowered} isBusy={isBusy} top={0} />
+      <Animated.View style={[styles.under, page]} />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  pulled: { flex: 1, height: 120, overflow: "hidden" },
+  under: { height: 120, borderRadius: 16, backgroundColor: colors.raised },
   tile: { flexDirection: "row", alignItems: "center", gap: 20, padding: 18 },
   foot: { height: FOOT + 40 },
   haze: { height: 120 },

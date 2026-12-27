@@ -647,12 +647,14 @@ export interface Suggestions {
   to_start: { playlist_id: number; reason: Reason | null }[];
   /** Albums I do not have. Without a reason: only popular. */
   albums: (Album & { reason: Reason | null })[];
+  mixes: MixSummary[];
 }
 
 /** Albums I do not have, by an artist I rank a lot. */
 export interface ArtistSuggestion {
   artist: string;
-  albums: Album[];
+  /** With a reason when friends rank it. */
+  albums: (Album & { reason: Reason | null })[];
 }
 
 export interface AlbumRanking extends Album {
@@ -690,8 +692,46 @@ export interface Matchup extends Pair {
   dose_done: boolean;
 }
 
+/** A duel of one of my rankings on which people are divided: my friends, or else everyone. */
+export interface DividingDuel extends Pair {
+  playlist_id: number;
+  /** Who prefers the first track, the closest taste first. */
+  friends_a: Person[];
+  friends_b: Person[];
+  /** Of everyone, how many prefer the first track, 0 to 1. Null when it is about my friends. */
+  share_a: number | null;
+  /** What I answered today. */
+  chosen: "A" | "B" | null;
+  /** My answer, as long as it can be undone. */
+  comparison_id: number | null;
+}
+
+/** What a friend puts first in a ranking that I do not have. */
+export interface LovedSong {
+  friend: Person;
+  track: Track;
+  /** The ranking of this friend, which I may open. */
+  playlist_id: number;
+  kind: Playlist["kind"];
+  deezer_id: number;
+  /** Of the album or the playlist. */
+  title: string;
+}
+
+/** The same all day long. */
+export interface HomeToday {
+  duel: DividingDuel | null;
+  song: LovedSong | null;
+}
+
 /** Which of my rankings a mix draws its duels from. */
 export type MixKind = "classic" | "records" | "forgotten" | "new";
+
+/** A mix I have enough music for. `playlist_ids`: a few of its rankings, those that say best what it is first. */
+export interface MixSummary {
+  kind: MixKind;
+  playlist_ids: number[];
+}
 
 /** `kinds`: the mixes I have enough music for. */
 export type MixMatchup = Matchup & { kinds: MixKind[] };
@@ -995,6 +1035,7 @@ export const api = {
   album: (id: number) => request<AlbumRanking>("GET", `/albums/${id}`),
 
   toRank: () => request<Suggestions>("GET", "/suggestions"),
+  homeToday: () => request<HomeToday>("GET", "/home/today"),
   /** May ask Deezer. Null when there is nothing to show. */
   moreFromArtist: () => request<ArtistSuggestion | null>("GET", "/suggestions/artist"),
 

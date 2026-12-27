@@ -1,5 +1,5 @@
 import type { FriendOnMap, TasteMap, User } from "@choosy/shared/api";
-import { exact, tn } from "@choosy/shared/format";
+import { tn } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
 import { frame, nearest, readable, type Someone, type Spot } from "@choosy/shared/taste-map";
 import { centred, moved, room, within, WHOLE, zoomed, type Camera } from "@choosy/shared/taste-map-camera";
@@ -183,7 +183,7 @@ export function MapView({ map, user }: { map: TasteMap; user: User }) {
   return (
     <>
       <GestureDetector gesture={hand}>
-        <View style={styles.all} accessibilityLabel={tn(map.nb_people, "{n} person, placed by taste", "{n} people, placed by taste", {}, exact)}>
+        <View style={styles.all} accessibilityLabel={tn(map.nb_people, "{n} person, placed by taste", "{n} people, placed by taste")}>
           {ground && (
             <Animated.View entering={FadeIn.duration(700)} style={styles.all}>
               <MapCanvas ground={ground} framed={framed} width={width} height={height} squares={squares} camera={camera} />

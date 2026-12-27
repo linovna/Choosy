@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { drawTitles, heightOf, partsOf } from "./duel-title";
+import { drawTitles, heightOf, partsOf, partsOfDuel } from "./duel-title";
 
 test.each([
   ["Heroes (Remastered 2009)", "Heroes", "(Remastered 2009)"],
@@ -15,6 +15,23 @@ test.each([
   ["Voyager", "Voyager", null],
 ])("%s", (title, name, more) => {
   expect(partsOf(title)).toEqual({ name, more });
+});
+
+test.each([
+  // An aside goes, another way to hear the song stays, and so does what belongs to its name.
+  ["Get Lucky (feat. Pharrell Williams)", "Heroes (Remastered 2009)", "Get Lucky", "Heroes"],
+  ["Say Say Say (with Paul McCartney)", "Shallow (From \"A Star Is Born\" Soundtrack)", "Say Say Say", "Shallow"],
+  ["Angie (Single Version)", "Rain (Stereo Single Version/ Remastered)", "Angie", "Rain"],
+  ["Stan (feat. Dido) (Live)", "Creep (Acoustic)", "Stan (Live)", "Creep (Acoustic)"],
+  ["Help (Live / Remastered 2009)", "P.Y.T. (Pretty Young Thing)", "Help (Live / Remastered 2009)", "P.Y.T. (Pretty Young Thing)"],
+  ["Stay (With Me)", "Down (From the Start)", "Stay (With Me)", "Down (From the Start)"],
+  // Both have it: it tells nothing.
+  ["22 (Taylor's Version)", "Red (Taylor's Version)", "22", "Red"],
+  // It is all that tells them apart.
+  ["Hurt (Remastered 1999)", "Hurt (Remastered 2009)", "Hurt (Remastered 1999)", "Hurt (Remastered 2009)"],
+  ["Hurt (Remastered 1999)", "Hurt", "Hurt (Remastered 1999)", "Hurt"],
+])("%s against %s", (a, b, shortA, shortB) => {
+  expect(partsOfDuel([a, b]).map(({ name, more }) => [name, more].filter(Boolean).join(" "))).toEqual([shortA, shortB]);
 });
 
 const TITLES = [
@@ -40,7 +57,7 @@ test.each([212, 232, 331, 382, 560])("two titles never meet on a card of %i, nor
 });
 
 test("a short name is as large as ever, whatever is in brackets after it", () => {
-  const [plain, long] = drawTitles(["Heroes", "Heroes (Remastered 2009)"], 382, 86);
+  const [plain, long] = drawTitles(["Heroes", "Heroes (Live in Berlin)"], 382, 86);
   expect(long.size).toBe(plain.size);
   expect(long.size).toBeGreaterThan(40);
   expect(long).toMatchObject({ lines: 1, moreSize: 22, moreLines: 1 });

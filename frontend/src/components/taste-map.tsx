@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import type { FriendOnMap, TasteMap } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { exact, tn } from "@choosy/shared/format";
+import { tn } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
 import { profilePath } from "@choosy/shared/profile-path";
 import { useMe } from "@choosy/shared/queries";
@@ -258,7 +258,7 @@ export function TasteMapView({ map, full = false, corner, title }: TasteMapViewP
             setPointed(event.buttons === 0 && !isOnFace ? under(event, REACH.mouse) : null);
           }}
         >
-          <canvas ref={canvas} className={cn("absolute inset-0 size-full", pictures ? "animate-in fade-in duration-1000" : "opacity-0")} role="img" aria-label={tn(map.nb_people, "{n} person, placed by taste", "{n} people, placed by taste", {}, exact)} />
+          <canvas ref={canvas} className={cn("absolute inset-0 size-full", pictures ? "animate-in fade-in duration-1000" : "opacity-0")} role="img" aria-label={tn(map.nb_people, "{n} person, placed by taste", "{n} people, placed by taste")} />
           {named.map((landmark) => (
             <span key={landmark.name} {...pin(landmark)} className="pointer-events-none absolute top-0 left-0 will-change-transform">
               <span className="block w-max max-w-32 animate-in text-center font-display text-xs leading-tight font-bold text-foreground fade-in duration-500 [text-shadow:0_0_6px_var(--color-page),0_0_3px_var(--color-page),0_0_2px_var(--color-page)] sm:text-sm">

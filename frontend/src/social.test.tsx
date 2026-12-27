@@ -270,7 +270,7 @@ test("the map says how rare my taste is, and leads to my friends", async () => {
   });
   renderApp("/friends/map");
   expect(await screen.findByRole("heading", { name: "One of a kind: few people share your taste" })).toBeInTheDocument();
-  expect(screen.getByRole("region", { name: "How rare my taste is" })).toHaveTextContent("Among 1,500 people.");
+  expect(screen.getByRole("region", { name: "How rare my taste is" })).toHaveTextContent("Among 1.5K people.");
   expect(within(screen.getByRole("list", { name: "Your friends, from mainstream to niche" })).getByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max-maxcode");
   expect(within(screen.getByRole("list", { name: "Your friends on the map" })).getByRole("link", { name: "max" })).toHaveAttribute("href", "/u/max-maxcode");
 });
@@ -417,7 +417,7 @@ describe("profile", () => {
   test("without enough in common, proposes what they rank the most, to rank it too", async () => {
     const album = card(8, { kind: "album", title: "Discovery", artist: "Daft Punk", placement_progress: 1, nb_rounds: 5, nb_comparisons: 40 });
     setup(profile({ nb_albums: 1, albums: [album] }), [album]);
-    const next = within(await screen.findByRole("region", { name: "Do you hear the same thing?" }));
+    const next = within(await screen.findByRole("region", { name: "Get to know each other" }));
     expect(next.getByRole("link", { name: /^For you\s*Discovery/ })).toHaveAttribute("href", "/playlists/8");
     expect(next.getByRole("button", { name: "Rank Discovery too" })).toBeInTheDocument();
     // Only a friend can be asked for something.

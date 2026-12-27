@@ -9,6 +9,7 @@ from app.api.v1.endpoints.feedback import router as feedback_router
 from app.api.v1.endpoints.final import router as final_router
 from app.api.v1.endpoints.friends import router as friends_router
 from app.api.v1.endpoints.groups import router as groups_router
+from app.api.v1.endpoints.home import router as home_router
 from app.api.v1.endpoints.invites import router as invites_router
 from app.api.v1.endpoints.matchups import router as matchups_router
 from app.api.v1.endpoints.playlists import router as playlists_router
@@ -30,6 +31,7 @@ router.include_router(avatars_router, tags=["avatars"])
 router.include_router(skins_router, tags=["skins"])
 router.include_router(matchups_router, prefix="/matchups", tags=["matchups"])
 router.include_router(final_router, prefix="/final", tags=["final"])
+router.include_router(home_router, prefix="/home", tags=["home"])
 router.include_router(suggestions_router, prefix="/suggestions", tags=["suggestions"])
 router.include_router(taste_router, prefix="/taste", tags=["taste"])
 router.include_router(tracks_router, prefix="/tracks", tags=["tracks"])

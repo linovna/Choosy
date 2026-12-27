@@ -30,9 +30,9 @@ export function Places({ playlist, trackId }: { playlist: Playlist; trackId: num
     // In a view of its own: the sheet of the system takes a scroll view among its first ones for its whole content.
     <View collapsable={false}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.line}>
-        {known.map(({ key, name, title, people, place, figure }) => (
+        {known.map(({ key, name, title, place, figure, ...version }) => (
           <View key={key} accessible accessibilityLabel={hasNumbers ? t("{ranking}: {place}, rating: {rating}", { ranking: title, place: nth(place), rating: figure }) : t("{ranking}: {place}", { ranking: title, place: nth(place) })} style={styles.one}>
-            <Whose people={people} size={44} />
+            <Whose of={version} size={44} />
             <Words kind="strong">{nth(place)}</Words>
             {hasNumbers && (
               <Words maxFontSizeMultiplier={1.2} style={styles.figure}>

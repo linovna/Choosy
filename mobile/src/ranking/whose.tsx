@@ -1,25 +1,20 @@
-import type { Person } from "@choosy/shared/api";
 import { t } from "@choosy/shared/i18n";
 import { facesOf, type Version } from "@choosy/shared/versions";
 import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Face } from "@/design/face";
+import { Circle, Face } from "@/design/face";
 import { Icon } from "@/design/icon";
+import { Planet } from "@/design/planet";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
 import { useListWhose } from "@/ranking/whose-list";
 
-/** Who made a ranking: a face, two when it is made together, a globe for everyone. */
-export function Whose({ people, size }: { people: Person[]; size: number }) {
+/** Who made a ranking: a face, two when my friends make it, those of a group in one circle, a planet for everyone. */
+export function Whose({ of: { source, people }, size }: { of: Pick<Version, "source" | "people">; size: number }) {
   const [first, second] = people;
-  if (!first) {
-    return (
-      <View style={[styles.world, { width: size, height: size, borderRadius: size / 2 }]}>
-        <Icon name="world" size={size * 0.54} />
-      </View>
-    );
-  }
+  if (source.from === "group") return <Circle people={people} size={size} />;
+  if (!first) return <Planet size={size} />;
   if (!second) return <Face person={first} size={size} />;
   const one = size * 0.67;
   return (
@@ -85,7 +80,7 @@ export function FacesRow({ versions, shown, onShow, onInvite }: FacesRowProps) {
             onShow(version);
           }}
         >
-          <Whose people={version.people} size={FACE} />
+          <Whose of={version} size={FACE} />
         </Place>
       ))}
       {left.length > 0 ? (

@@ -264,6 +264,19 @@ once they have a top three to look at (`PODIUM_FROM`): mine appears to my friend
 - When I rank the music too, it says how alike both rankings are.
 - What I [put away](#suggestions-put-away) leaves it, whoever ranks it.
 
+## The duel that divides friends
+
+The home page asks one of the duels of my rankings on which friends who rank the same music are [divided](ranking-rules.md#the-duel-that-divides), and says who is with me once I have answered, never before.
+
+- The rankings are those [above](#friends-who-rank-the-same-music), never a hidden one. Only what a friend clearly prefers counts, not a guess.
+- Someone whose answer to my link still waits to be revealed is left out of that music: it would be told before.
+- Without friends to divide, it is everyone, by the rankings that [count for everyone](#common-ranking-of-an-album): a share, and no name.
+
+## The favourite of a friend
+
+The home page plays the first song of a ranking of a friend, when I do not have this music and did not [put it away](#suggestions-put-away). It must be far ahead of the
+others, as a [favourite that stands out](ranking-rules.md#a-favourite-that-stands-out). The friends whose taste is the closest to mine take turns, one a day. The same rankings as above, never a hidden one.
+
 ## Suggested albums
 
 The home page suggests albums from what others rank, and shows no more than the search does: the rankings that
@@ -273,8 +286,8 @@ The home page suggests albums from what others rank, and shows no more than the 
 
 An album, a playlist or a person that is offered to me can be put away, and does not come back. Nobody is told, and it can be brought back.
 
-- An album leaves the suggested albums, those by an artist one likes, and what friends ranked lately. Another edition of it is not suggested instead.
-- A playlist leaves what friends ranked lately. A person is no longer suggested, but still found by their name, and may ask to be friends.
+- An album leaves the suggested albums, those by an artist one likes, the favourite of a friend, and what friends ranked lately. Another edition of it is not suggested instead.
+- A playlist leaves what friends ranked lately, and the favourite of a friend. A person is no longer suggested, but still found by their name, and may ask to be friends.
 - "Not with this friend" is something else: only [asking this friend](#asking-a-friend) for this music is no longer offered.
 - The latest five hundred are kept (`MOST_KEPT`): beyond, the oldest may be offered again.
 

@@ -21,11 +21,18 @@ from app.models.album import Album
 from app.models.app_user import AppUser
 from app.models.playlist import Playlist
 from app.models.track import Track
-from app.schemas.albums import AlbumPublic
 from app.schemas.social import UserSummary
-from app.schemas.suggestions import AlbumSuggestion, ArtistSuggestion, Reason, StartSuggestion, SuggestionsResponse
+from app.schemas.suggestions import (
+    AlbumSuggestion,
+    ArtistSuggestion,
+    MixSummary,
+    Reason,
+    StartSuggestion,
+    SuggestionsResponse,
+)
 from app.services.access import accessible_to, counted_for_everyone, ranked_by_friends
 from app.services.deezer_service import DeezerService
+from app.services.mix_service import MixService
 from app.services.put_away_service import put_away
 from app.services.taste_service import comparable_ratings
 
@@ -188,7 +195,9 @@ class SuggestionService:
                 nb_friends=len(fans),
             )
 
+        mixes = MixService.load(db, user_id=viewer.user_id).shown
         return SuggestionsResponse(
+            mixes=[MixSummary(kind=kind, playlist_ids=ids) for kind, ids in mixes.items()],
             to_start=[
                 StartSuggestion(playlist_id=p.playlist_id, reason=reason(score, p.album_id))
                 for p, score in sorted(untouched, key=lambda found: (-found[1].total, -found[0].playlist_id))
@@ -220,20 +229,44 @@ class SuggestionService:
         db.commit()  # gives the connection back while Deezer answers
         found = self._albums_of(names[artist], deezer)
         owned |= {same_album(str(a.get("title") or ""), names[artist]) for a in found if a["id"] in away}
-        albums: dict[tuple[str, str], AlbumPublic] = {}
+        albums: dict[tuple[str, str], dict[str, Any]] = {}
         for a in found:
             key = same_album(str(a.get("title") or ""), names[artist])
             if key not in owned and key not in albums:
-                albums[key] = AlbumPublic(
+                albums[key] = a
+        if not albums:
+            return None
+        shown = list(albums.values())[:MAX_ALBUMS]
+        friends = self._friends_who_rank(db, viewer, [a["id"] for a in shown])
+        return ArtistSuggestion(
+            artist=names[artist],
+            albums=[
+                AlbumSuggestion(
                     album_id=a["id"],
                     title=str(a.get("title") or "Untitled"),
                     artist=names[artist],
                     picture_med=a.get("cover_medium"),
                     picture_big=a.get("cover_big"),
                     nb_people=0,
-                    nb_friends=0,
+                    nb_friends=len(fans := friends.get(a["id"], [])),
+                    reason=Reason(kind="friends", friends=fans[:FRIENDS_SHOWN], nb_friends=len(fans)) if fans else None,
                 )
-        return ArtistSuggestion(artist=names[artist], albums=list(albums.values())[:MAX_ALBUMS]) if albums else None
+                for a in shown
+            ],
+        )
+
+    @staticmethod
+    def _friends_who_rank(db: Session, viewer: AppUser, album_ids: list[int]) -> dict[int, list[UserSummary]]:
+        """Of each album, those who played it most first."""
+        friends: dict[int, list[UserSummary]] = defaultdict(list)
+        for album_id, friend in db.execute(
+            select(Playlist.album_id, AppUser)
+            .join(AppUser, AppUser.user_id == Playlist.user_id)
+            .where(Playlist.album_id.in_(album_ids), ranked_by_friends(viewer))
+            .order_by(Playlist.nb_comparisons.desc(), Playlist.playlist_id)
+        ):
+            friends[album_id].append(UserSummary.model_validate(friend))
+        return friends
 
     @staticmethod
     def _candidates(

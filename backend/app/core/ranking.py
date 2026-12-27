@@ -88,8 +88,8 @@ MIX_VARIETY = 3
 MIX_NEW_CHANCE = 0.2
 # What is left of the chances of an album by the artist just heard.
 MIX_SAME_ARTIST = 0.3
-# From then on, without a duel, a ranking left alone is one to come back to.
-MIX_FORGOTTEN_DAYS = 14
+# How many of the usual visits of a person a ranking misses before it is one to come back to.
+MIX_FORGOTTEN_VISITS = 3
 
 # The final: the tracks that stand out most of all one's rankings meet, whatever the ranking they come from. Why these
 # figures: docs/ranking/final.md.

@@ -94,7 +94,7 @@ The heart, and what decides whether the app is worth it.
 
 ## Step 5: Home
 
-- [x] The rings, the album of the week, the next duel, the mixes, "New from your friends", "You might like", the clearest favourite, in the [retained order](mobile-design.md#what-changes-the-most).
+- [x] The rings, the album of the week, the next duel, the mixes, "From your friends", "You might like", the clearest favourite, in the [retained order](mobile-design.md#what-changes-the-most).
 - [x] A part whose screen comes later, such as the final or an answer to reveal, joins Home with it.
 - [x] Server: what my friends ranked lately among my music, and my favourite that stands out most, with its album.
 - [x] Each part alone, then with nothing to say: a new person, someone without friends, someone back after a month.

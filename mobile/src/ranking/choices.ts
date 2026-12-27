@@ -1,5 +1,5 @@
 import { api, type Playlist } from "@choosy/shared/api";
-import { exact, formatDaysAgo, plural, tn } from "@choosy/shared/format";
+import { formatDaysAgo, plural, tn } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
 import { deezerLink } from "@choosy/shared/kinds";
 import { keep, useMe, usePlaylistMutation } from "@choosy/shared/queries";
@@ -36,7 +36,7 @@ export function useRankingChoices(playlist: Playlist | undefined, onGone: () => 
 
   const { title, kind, role, nb_comparisons, is_hidden } = playlist;
   if (role === "viewer") return [];
-  const duels = plural(nb_comparisons, "duel", "duels", exact);
+  const duels = plural(nb_comparisons, "duel");
   return [
     // The songs of an album do not change, and its name and its cover are the same for everyone.
     ...(kind === "playlist"

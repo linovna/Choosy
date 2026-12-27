@@ -126,6 +126,9 @@ invitation, one or two next to it, and three rows at most. The logo, top left, i
   - the new challengers of a final already played;
   - always, the album of the week: the same for everyone, from Monday to Sunday. It names the friends who ranked it lately. One button ranks it; once it is half
     ranked, it says my favourite and that of everyone, and leads to what everyone thinks.
+- **"Your friends are split"**, or "The one that divides us" without friends to divide: [one duel a day](ranking-rules.md#the-duel-that-divides), the same all day. It is answered here and
+  counts as any duel of its ranking. Then the page says who is with me, or how many agree with me, until the next day, with "Undo" as long as no other duel was played there.
+- **"Chloe loves this one"**: [the favourite song of a friend](social-rules.md#the-favourite-of-a-friend), in music that I do not have, one a day too. It is heard here, and leads to its album or playlist. "Not interested" puts the album or the playlist away.
 - **The rows**, each only when it has something to show:
   - "Keep ranking": what is under way, each with the duels left before its next [record](ranking-rules.md#records). Those ten duels away or fewer come
     first and say so, then those without a record, then those close to the next one and played lately; one whose dose was just done waits. When all had
@@ -135,7 +138,7 @@ invitation, one or two next to it, and three rows at most. The logo, top left, i
     What one does not rank says "New to you"; on the rest, how much one agrees with the friend, when it is worth saying.
   - "Something new": up to four things imported and never played, then albums one does not have, each with the reason, one per artist. What the
     page already shows is left out. "Import" is here.
-  - "More from" an artist one ranks a lot, another each day among the first three. Only when friends did nothing lately, and from four albums on, so that the row is never almost empty.
+  - "More from" an artist one ranks a lot, another each day among the first three, with the friends who rank each album. Only when friends did nothing lately, and from four albums on, so that the row is never almost empty.
 - Under the three dots of an album that is only suggested, "Not interested": another takes its place, and it is suggested nowhere any more. No question first, but "Undo" for a few seconds.
 - **Last, "Your clearest favourite"**: the song that is the furthest ahead of the others of its ranking. Each of them is a point on a line, and it is alone at its end.
 
@@ -296,7 +299,8 @@ The rating of each track along the duels: the ratings the ranking showed at the 
 Duels from everything one ranks ([rules](ranking-rules.md#the-mix)), on the [duel page](#duel).
 
 - A line under the question names the album or the playlist of the pair: it changes each time. Records are celebrated as they come.
-- At the top, the name of the mix opens the other kinds: "Your mix", "Almost a record", "Forgotten", "Something new". One without enough music
+- At the top, the name of the mix opens the other kinds: "Your mix", mostly what one ranks these days; "Almost a record"; "Forgotten", what was
+  left alone for long, given how often one comes; "Something new", what is hardly ranked or never was. One without enough music
   says so. Changing goes on with the same session.
 - A session is 30 duels (`MIX_DUELS`), counted at the top; a skipped one does not count. It is only kept while the page is open.
 - It ends on what it changed: the rankings it went through, those with a new record first, then the three songs that rose most. "Another mix"
@@ -376,7 +380,7 @@ Under the question, a line says when a duel matters more: "First place at stake"
   changes meanwhile. A paused preview starts again. The play button shows ×2.
 - The covers are what one looks at: they take all the height that the ranking at the bottom leaves, and the buttons under them stay small and quiet.
 - The titles are written large on the covers, with the artist under each of them; once for both when the cover and the artist
-  are the same, as in an album. What a title ends with in brackets, "(Remastered 2009)", has its own line under it, smaller: the name stays large.
+  are the same, as in an album. What a title ends with in brackets has its own line under it, smaller, or is gone when it [does not help to choose](mobile-design.md#what-changes-the-most); the whole title is on hover.
 - Only what answers the question is around the pair. The keys are listed behind the keyboard button, at the top, and the sound
   button next to it opens the volume and the autoplay.
 - On a touch screen, one headphones button turns the autoplay on and off instead. No volume there: a phone has its own

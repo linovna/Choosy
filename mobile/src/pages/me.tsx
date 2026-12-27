@@ -1,5 +1,5 @@
 import type { Playlist, User } from "@choosy/shared/api";
-import { exact, formatSince, plural } from "@choosy/shared/format";
+import { formatSince, plural } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
 import { profilePath } from "@choosy/shared/profile-path";
 import { playlistsQuery, profileQuery, skinsQuery, useMe } from "@choosy/shared/queries";
@@ -43,7 +43,7 @@ export function Me() {
   const refresh = () => client.refetchQueries({ type: "active" });
   // Whoever has no account has no page, only rankings.
   const duels = me?.is_guest ? playlists?.reduce((sum, p) => sum + p.nb_comparisons, 0) : profile?.nb_comparisons;
-  const played = plural(duels ?? 0, "duel", "duels", exact);
+  const played = plural(duels ?? 0, "duel");
   const show = useShowStory();
   const favourites = profile?.favourites ?? [];
   const ways = me && favourites.length > 0 && [

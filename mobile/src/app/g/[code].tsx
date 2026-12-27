@@ -55,7 +55,7 @@ export default function JoinGroup() {
       }
     >
       <Eyes height={56} style={music ? styles.eyes : undefined} />
-      {music && <GroupPicture music={music} size={220} />}
+      {music && <GroupPicture group={group} size={220} />}
       <View style={styles.people}>
         <Faces people={people} size={36} />
       </View>

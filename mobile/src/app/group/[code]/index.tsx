@@ -58,7 +58,7 @@ export default function Group() {
           <Haze url={(music ?? group.rankings[0])?.picture_med} />
           <Fade from={1} to={0.45} />
         </View>
-        <TopOf title={name} by={plural(group.nb_people, "member")} sleeve={<GroupPicture music={music} size={music ? COVER : 96} />}>
+        <TopOf title={name} by={plural(group.nb_people, "member")} sleeve={<GroupPicture group={group} size={music ? COVER : 96} />}>
           <Words quiet>{group.is_open ? t("Open to everyone") : t("By invitation")}</Words>
         </TopOf>
         {music ? <TheRanking code={code} music={music} /> : <Rankings group={group} />}

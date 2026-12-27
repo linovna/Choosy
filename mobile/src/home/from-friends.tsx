@@ -36,7 +36,7 @@ export const newsAmong = (lately: FriendActivity[], playlists: Playlist[], isAwa
 export function FromFriends({ lately, onPutAway }: { lately: News[]; onPutAway: (news: FriendActivity) => void }) {
   if (lately.length === 0) return null;
   return (
-    <Part title={t("New from your friends")}>
+    <Part title={t("From your friends")}>
       {lately.map(({ news, mine }) => (mine ? <OnMine key={news.playlist_id} news={news} mine={mine} /> : <ToDiscover key={news.playlist_id} news={news} onPutAway={() => onPutAway(news)} />))}
     </Part>
   );

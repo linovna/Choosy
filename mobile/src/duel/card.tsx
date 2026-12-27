@@ -40,6 +40,8 @@ const FORWARD = { stiffness: 210, damping: 19, mass: 0.9 } as const;
 interface CardProps {
   duel: LineDuel;
   size: number;
+  /** When it is not square. */
+  height?: number;
   place: Place;
   /** The answer given to it, while it shows its result. */
   outcome: LineAnswer | null;
@@ -55,13 +57,13 @@ interface CardProps {
   onChoose: (side: Side, isStrong: boolean) => void;
 }
 
-export function DuelCard({ duel, size, place, outcome, drag, spot, hasArtists, isHint = false, onListen, onChoose }: CardProps) {
+export function DuelCard({ duel, size, height = size, place, outcome, drag, spot, hasArtists, isHint = false, onListen, onChoose }: CardProps) {
   const sides = [duel.track_a, duel.track_b] as const;
   const covers: [ReturnType<typeof useCoverImage>, ReturnType<typeof useCoverImage>] = [useCoverImage(sides[0].track.cover_url), useCoverImage(sides[1].track.cover_url)];
   const heard = [usePreviewStatus(sides[0].track.track_id), usePreviewStatus(sides[1].track.track_id)].map((status) => status === "playing" || status === "loading");
   const [titleA, titleB] = [sides[0].track.title, sides[1].track.title];
   // Only one song is heard at a time.
-  const taken = 2 * HIGH + NOTE + GAP + APART + (hasArtists ? 2 * (GAP + ARTIST.line * ARTIST.grows) : 0);
+  const taken = size - height + 2 * HIGH + NOTE + GAP + APART + (hasArtists ? 2 * (GAP + ARTIST.line * ARTIST.grows) : 0);
   const titles = useMemo(() => drawTitles([titleA, titleB], size, taken), [titleA, titleB, size, taken]);
   const isFlipped = duel.id % 2 === 1;
   const isStill = useReducedMotion();
@@ -184,12 +186,12 @@ export function DuelCard({ duel, size, place, outcome, drag, spot, hasArtists, i
 
   return (
     <Animated.View
-      style={[styles.card, { width: size, height: size, borderRadius: cornerOf(size) }, moved]}
+      style={[styles.card, { width: size, height, borderRadius: cornerOf(height) }, moved]}
       pointerEvents="none"
       accessibilityElementsHidden={place !== "now" || outcome !== null}
       importantForAccessibility={place === "now" && !outcome ? "auto" : "no-hide-descendants"}
     >
-      <CardPicture size={size} covers={covers} isFlipped={isFlipped} look={{ seam, slip, light, colour, zoom, ring, spot }} />
+      <CardPicture size={size} height={height} covers={covers} isFlipped={isFlipped} look={{ seam, slip, light, colour, zoom, ring, spot }} />
       <Animated.View style={[StyleSheet.absoluteFill, words]}>
         {sides.map(({ track }, i) => (
           <Title
@@ -222,7 +224,7 @@ export function DuelCard({ duel, size, place, outcome, drag, spot, hasArtists, i
           />
         ))}
       </Animated.View>
-      <Animated.View style={[StyleSheet.absoluteFill, styles.shade, { borderRadius: cornerOf(size) }, shade]} />
+      <Animated.View style={[StyleSheet.absoluteFill, styles.shade, { borderRadius: cornerOf(height) }, shade]} />
     </Animated.View>
   );
 }

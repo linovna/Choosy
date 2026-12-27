@@ -41,7 +41,7 @@ test("Home opens on what it showed last time, before the server says anything", 
   const last = opened();
   last.setQueryData(meQuery.queryKey, ME);
   last.setQueryData(playlistsQuery.queryKey, [ALBUM]);
-  last.setQueryData(toRankQuery.queryKey, { to_start: [], albums: [] });
+  last.setQueryData(toRankQuery.queryKey, { to_start: [], albums: [], mixes: [] });
 
   await inApp(<Home />, opened());
   // No waiting: it is there from the first drawing.
@@ -51,7 +51,7 @@ test("Home opens on what it showed last time, before the server says anything", 
   await waitFor(() => expect(asked).toContain("/playlists"));
   expect(asked).toHaveLength(new Set(asked).size);
   // The server is far: each one more is paid at each opening.
-  expect(asked.length).toBeLessThanOrEqual(10);
+  expect(asked.length).toBeLessThanOrEqual(11);
 });
 
 test("nobody sees what was there before them", async () => {

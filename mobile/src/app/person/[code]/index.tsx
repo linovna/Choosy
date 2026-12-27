@@ -39,8 +39,6 @@ import { recordsAmong, Wall } from "@/records/hung";
 import { Record } from "@/records/record";
 import { Fan, useTheirSkins } from "@/records/skins";
 
-/** In a sentence about what is theirs: "Ana’s", in French "d’Ana". */
-const whose = (name: string) => t(name.endsWith("s") ? "{name}’" : "{name}’s", { name });
 /** Their records on this page: the page is about the two of us, and their music comes after. */
 const ON_PAGE = 3;
 const GAP = 8;
@@ -102,18 +100,18 @@ export default function PersonPage() {
             )}
             {profile?.compatibility && !isMe && <Together person={user} compatibility={profile.compatibility} />}
             {profile && music && !isMe && <Exchange person={user} music={music} score={profile.compatibility?.score ?? null} isFriend={relation === "friends"} />}
-            {profile && <Favourites title={t("{whose} favourites", { whose: whose(user.username) })} songs={profile.favourites} />}
+            {profile && <Favourites songs={profile.favourites} />}
             {profile && music && <Records person={user} music={music} />}
             {profile && !isMe && <Skins person={user} skins={profile.skins} />}
             {profile && profile.groups.length > 0 && (
-              <Part title={t("{whose} groups", { whose: whose(user.username) })}>
+              <Part title={t("Groups")}>
                 {profile.groups.map((group) => (
                   <GroupRow key={group.code} group={group} />
                 ))}
               </Part>
             )}
             {music?.length === 0 && <Words quiet style={styles.nothing}>{t("{name} has not ranked anything yet", { name: user.username })}</Words>}
-            {music && music.length > 0 && <Part title={t("{whose} music", { whose: whose(user.username) })}>{null}</Part>}
+            {music && music.length > 0 && <Part title={t("Music")}>{null}</Part>}
           </>
         }
         renderItem={({ item }) => <Ranked item={item} size={size} skin={user.record_skin} name={user.username} />}
@@ -156,10 +154,10 @@ function useButtons(person: Person | undefined, profile: Profile | undefined): G
 
 const FAVOURITE = 200;
 
-function Favourites({ title, songs }: { title: string; songs: Track[] }) {
+function Favourites({ songs }: { songs: Track[] }) {
   if (songs.length === 0) return null;
   return (
-    <Part title={title}>
+    <Part title={t("Favourites")}>
       <Shelf>
         {songs.map((track) => (
           <Favourite key={track.track_id} track={track} />
@@ -206,7 +204,7 @@ function Records({ person, music }: { person: Person; music: Theirs[] }) {
   if (all.length === 0) return null;
   const more = all.length > ON_PAGE ? { title: t("See all {n}", { n: all.length }), onPress: () => router.push({ pathname: "/person/[code]/records", params: { code: person.code } }) } : undefined;
   return (
-    <Part title={t("{whose} records", { whose: whose(person.username) })} more={more}>
+    <Part title={t("Records")} more={more}>
       <Wall all={all.slice(0, ON_PAGE)} skin={person.record_skin} onOpen={({ playlist_id: id }) => router.push({ pathname: "/record/[id]", params: { id } })} />
     </Part>
   );
@@ -218,7 +216,7 @@ function Skins({ person, skins }: { person: Person; skins: string[] }) {
   if (!theirs || theirs.missing.length + theirs.both.length === 0) return null;
   const { missing, both } = theirs;
   return (
-    <Part title={t("{whose} skins", { whose: whose(person.username) })}>
+    <Part title={t("Skins")}>
       <Pressable
         accessibilityRole="button"
         onPress={() => router.push({ pathname: "/person/[code]/skins", params: { code: person.code } })}

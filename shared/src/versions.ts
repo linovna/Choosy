@@ -122,7 +122,8 @@ export function versionOfGroup({ code, name, people, nb_people }: GroupCard, mus
     name,
     of: name,
     title: name,
-    people: (others.length > 1 ? others : people).slice(0, 2),
+    // I am the last one to be drawn.
+    people: [...others, ...people.filter((p) => p.user_id === myId)].slice(0, 4),
     told: plural(nb_people, "member"),
     source: { from: "group", code, kind: music.kind, deezerId: music.deezer_id },
   };

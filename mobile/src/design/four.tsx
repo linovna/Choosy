@@ -7,17 +7,16 @@ interface FourProps {
   music: Playlist[];
   size: number;
   corner?: number;
-  /** Taken from the whole list, not only from its beginning. */
-  isSpread?: boolean;
 }
 
 /** Four covers in the place of one: a mix. With fewer, they come back. */
-export function Four({ music, size, corner = 8, isSpread = false }: FourProps) {
-  const step = isSpread ? Math.max(1, Math.floor(music.length / 4)) : 1;
+export function Four({ music, size, corner = 8 }: FourProps) {
+  // Two face each other from corner to corner, rather than one above itself.
+  const order = music.length === 2 ? [0, 1, 1, 0] : [0, 1, 2, 3];
   return (
     <View style={[styles.all, { width: size, height: size, borderRadius: corner }]}>
-      {[0, 1, 2, 3].map((n) => (
-        <Cover key={n} url={music[(n * step) % music.length]?.picture_med ?? null} size={size / 2} corner={0} />
+      {order.map((n, i) => (
+        <Cover key={i} url={music[n % music.length]?.picture_med ?? null} size={size / 2} corner={0} />
       ))}
     </View>
   );

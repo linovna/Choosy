@@ -20,6 +20,8 @@ export function createQueryClient(gcTime = 60 * 60_000) {
   });
 }
 
+export const HOME_TODAY = ["home-today"] as const;
+
 export const meQuery = queryOptions({ queryKey: ["me"], queryFn: () => api.me(), staleTime: Infinity });
 export const playlistsQuery = queryOptions({ queryKey: ["playlists"], queryFn: () => api.playlists() });
 /** Under the playlists: a duel changes the places. */
@@ -43,6 +45,8 @@ export const deezerProfileQuery = queryOptions({ queryKey: ["deezer-profile"], q
 /** Under the playlists, which any duel and any import put out of date: both change what to rank next. */
 export const toRankQuery = queryOptions({ queryKey: ["playlists", "to-rank"], queryFn: () => api.toRank() });
 /** Another artist each day: no need to ask again before. */
+/** Under its day, that of the server: what was chosen the day before never shows first. */
+export const homeTodayQuery = (day = new Date().toISOString().slice(0, 10)) => queryOptions({ queryKey: [...HOME_TODAY, day], queryFn: () => api.homeToday() });
 export const moreFromArtistQuery = queryOptions({ queryKey: ["more-from-artist"], queryFn: () => api.moreFromArtist(), staleTime: 60 * 60_000, retry: false });
 export const albumQuery = (id: number) => queryOptions({ queryKey: ["albums", id], queryFn: () => api.album(id) });
 /** Of my friends and me. My next duel changes it, and so may one of theirs at any time. */
@@ -198,7 +202,7 @@ export function usePutAway(onError?: (error: Error) => void) {
       if (!isLast()) return;
       if (error) void client.invalidateQueries({ queryKey });
       // What the server suggests in its place.
-      for (const { queryKey } of [suggestionsQuery, similarPeopleQuery, friendActivityQuery, toRankQuery]) void client.invalidateQueries({ queryKey });
+      for (const { queryKey } of [suggestionsQuery, similarPeopleQuery, friendActivityQuery, toRankQuery, { queryKey: HOME_TODAY }]) void client.invalidateQueries({ queryKey });
     },
   });
   return {
@@ -342,6 +346,7 @@ export function useGroupMutation<TVariables = void>(mutationFn: (variables: TVar
       if (group) client.setQueryData(groupQuery(group.code).queryKey, group);
       // Whoever joins a group about one music has it to rank.
       void client.invalidateQueries({ queryKey: playlistsQuery.queryKey, exact: true });
+      void client.invalidateQueries({ queryKey: toRankQuery.queryKey });
       void client.invalidateQueries({ queryKey: ["groups"], predicate: ({ queryKey }) => queryKey[2] !== group?.code || queryKey[1] !== "page" });
       void client.invalidateQueries({ queryKey: ["profile"] });
     },
@@ -367,6 +372,7 @@ export function useFriendsMutation<TVariables>(mutationFn: (variables: TVariable
       void client.invalidateQueries({ queryKey: ["suggestions"] });
       void client.invalidateQueries({ queryKey: toRankQuery.queryKey });
       void client.invalidateQueries({ queryKey: ["similar-people"] });
+      void client.invalidateQueries({ queryKey: HOME_TODAY });
       void client.invalidateQueries({ queryKey: ["friend-rankings"] });
       void client.invalidateQueries({ queryKey: ["together"] });
       void client.invalidateQueries({ queryKey: asksQuery.queryKey });

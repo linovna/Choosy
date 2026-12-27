@@ -4,7 +4,7 @@ import { api, ApiError, type Change, type FinalResult, type MatchupResult, type 
 import { t } from "./i18n";
 import type { Destination, Outbox } from "./outbox";
 import { withPreviews } from "./previews";
-import { finalQuery, playlistQuery, playlistsQuery, tracksQuery } from "./queries";
+import { finalQuery, HOME_TODAY, playlistQuery, playlistsQuery, tracksQuery } from "./queries";
 import { duelsLeft, RECORD_NAMES, recordOf } from "./ranking";
 import { prepareCovers, type DuelTools } from "./use-duel";
 
@@ -345,8 +345,8 @@ export class DuelLine {
       client.setQueryData(finalQuery.queryKey, (final) => final && { ...final, progress });
       if (answer) this.replace(key, { change });
     }
-    // Another answer waits: what comes with it is chosen later, so better.
-    const following = next && this.tools.outbox.isEmpty && !this.isAsking && this.source.following?.(result);
+    // Another answer waits: what comes with it is chosen later, so better. Of another screen, it says nothing of this line.
+    const following = next && answer && this.tools.outbox.isEmpty && !this.isAsking && this.source.following?.(result);
     const isKnown = following && this.duels.some((duel) => asText(duel) === asText(following));
     if (following && !isKnown && this.duels.length <= READY + (this.state.outcome ? 1 : 0)) this.add(following);
     void this.fill();
@@ -387,9 +387,9 @@ function showRatings(client: QueryClient, duel: LineDuel, change: Change, when: 
 }
 
 /** What any duel puts out of date. The pages behind stay on screen: they ask again once, when the last answer has arrived. */
-const CHANGED: QueryKey[] = [["playlists"], ["profile"], finalQuery.queryKey, ["friend-tastes"], ["taste-map"], ["skins"], ["suggestions"]];
+const CHANGED: QueryKey[] = [["playlists"], ["profile"], finalQuery.queryKey, ["friend-tastes"], ["taste-map"], ["skins"], ["suggestions"], HOME_TODAY];
 
-function refreshOnceSaved({ client, outbox }: LineTools) {
+export function refreshOnceSaved({ client, outbox }: Pick<LineTools, "client" | "outbox">) {
   const refresh = () => {
     if (!outbox.isEmpty) return;
     end();

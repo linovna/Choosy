@@ -68,6 +68,8 @@ PHOTO = Limit("photo", person={MINUTE: 20, DAY: 100})
 COVER = Limit("cover", person={MINUTE: 20, DAY: 100})
 # An image drawn for messaging apps, which keep it.
 INVITE_CARD = Limit("invite-card", address={MINUTE: 120})
+# Asked when the home page opens: it compares many rankings the first time of the day.
+HOME = Limit("home", person={MINUTE: 30})
 PUT_AWAY = Limit("put-away", person={MINUTE: 60})
 # More is a machine, which would spoil the figure.
 OPENED_DEEZER = Limit("deezer", person={HOUR: 60})

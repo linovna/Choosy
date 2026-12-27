@@ -25,6 +25,36 @@ export function partsOf(title: string): { name: string; more: string | null } {
   return { name, more: whole.slice(name.length).trim() || null };
 }
 
+export type TitleParts = ReturnType<typeof partsOf>;
+
+/** Another way to hear the song: it always counts. */
+const HEARD = /\b(live|acoustic|acoustique|unplugged|remix|demo|instrumental|orchestral|a cappella)\b/i;
+/** Who else sings, and which edition of the record it is: nothing that helps to choose. */
+const ASIDE = [/^(feat|ft|featuring)\b/i, /^(with|avec) (?!or\b|you\b|me\b)/, /remaster/i, /^from\b.*(["“«]|soundtrack|score|motion picture)/i, /^(explicit|clean|mono|stereo|bonus track|((radio|single|album|original|edited|soundtrack|stereo|mono|explicit|\d+"|\/| )+(version|edit|mix)?|edit))$/i];
+const isAside = (bracket: string) => !HEARD.test(bracket) && ASIDE.some((said) => said.test(bracket.slice(1, -1).trim()));
+
+/** "(Live) [Remastered]" → "(Live)", "[Remastered]" */
+function bracketsOf(more: string | null): string[] {
+  if (!more) return [];
+  const start = lastBracket(more);
+  return [...bracketsOf(more.slice(0, start).trim() || null), more.slice(start)];
+}
+
+/**
+ * The two titles of a duel, without the brackets that do not help to choose: an aside, or one that both songs have, "(Taylor's Version)".
+ * Whole when nothing else would tell them apart.
+ */
+export function partsOfDuel(titles: [string, string]): [TitleParts, TitleParts] {
+  const whole = titles.map(partsOf) as [TitleParts, TitleParts];
+  const brackets = whole.map(({ more }) => bracketsOf(more)) as [string[], string[]];
+  const short = whole.map(({ name }, i) => {
+    const others = brackets[1 - i]!.map((other) => other.toLowerCase());
+    return { name, more: brackets[i]!.filter((one) => !isAside(one) && !others.includes(one.toLowerCase())).join(" ") || null };
+  }) as [TitleParts, TitleParts];
+  const written = ({ name, more }: TitleParts) => `${name} ${more ?? ""}`.toLowerCase();
+  return written(short[0]) === written(short[1]) ? whole : short;
+}
+
 /** In letters of an ordinary width. Generous: a word that does not fit is cut, one that has room to spare is not noticed. */
 const lengthOf = (word: string) => [...word].reduce((sum, letter) => sum + (/[MW]/.test(letter) ? 1.7 : /[mw]/.test(letter) ? 1.6 : /[ijl.,'’!]/.test(letter) ? 0.55 : /[frt]/.test(letter) ? 0.75 : letter === letter.toLowerCase() ? 1.05 : 1.35), 0);
 const SPACE = 0.5;
@@ -83,14 +113,13 @@ export function drawTitles(titles: [string, string], card: number, taken: number
     while (more && moreSize > MORE.least && linesOf(more, across(moreSize)) > moreMost) moreSize = Math.max(MORE.least, moreSize - 1);
     return { name, more, size, moreSize, lines: Math.min(MOST_LINES.name, linesOf(name, across(size))), moreLines: more ? Math.min(moreMost, linesOf(more, across(moreSize))) : 0 };
   };
-  const first = (title: string) => {
-    const parts = partsOf(title);
+  const first = (parts: TitleParts) => {
     const most = lettersOf(parts.name, TITLE_ROOM) * card;
     let size = most;
     while (size > most * 0.6 && linesOf(parts.name, across(size)) > MOST_LINES.name) size -= 1;
     return draw(parts, size);
   };
-  const drawn: [TitleDrawn, TitleDrawn] = [first(titles[0]), first(titles[1])];
+  const drawn: [TitleDrawn, TitleDrawn] = partsOfDuel(titles).map(first) as [TitleDrawn, TitleDrawn];
   const whole = drawn.map(({ size }) => size);
   // The taller one gives way: smaller letters first, then less of what is in brackets, then less of the name.
   while (heightOf(drawn[0]) + heightOf(drawn[1]) > card - taken) {

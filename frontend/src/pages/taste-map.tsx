@@ -11,7 +11,7 @@ import { TasteMapView } from "@/components/taste-map";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { FullScreen } from "@/components/ui/full-screen";
 import type { FriendOnMap, TasteMap, TastePlace } from "@choosy/shared/api";
-import { exact, tn } from "@choosy/shared/format";
+import { compact, tn } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
 import { profilePath } from "@choosy/shared/profile-path";
 import { tasteMapQuery, useMe } from "@choosy/shared/queries";
@@ -33,7 +33,7 @@ export function TasteMapPage() {
   if (data.crowd.length === 0)
     return (
       <NoOne title={t("The map needs a crowd")}>
-        {t("It opens once {needed} people have ranked something. There are {people} so far.", { needed: exact(data.people_needed), people: exact(data.nb_people) })}
+        {t("It opens once {needed} people have ranked something. There are {people} so far.", { needed: compact(data.people_needed), people: compact(data.nb_people) })}
       </NoOne>
     );
   const { me } = data;
@@ -43,7 +43,7 @@ export function TasteMapPage() {
     ? () => (
         <>
           <p className="font-display text-2xl font-extrabold">{rarityVerdict(me.rarity)}</p>
-          <p className="mt-1 text-sm text-muted-foreground">{tn(data.nb_people, "Among {n} person", "Among {n} people", {}, exact)}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{tn(data.nb_people, "Among {n} person", "Among {n} people")}</p>
         </>
       )
     : undefined;
@@ -112,7 +112,7 @@ function Rarity({ me, map, onFriend }: RarityProps) {
       <div className="shrink-0">
         <h2 className="max-w-md text-2xl text-balance sm:text-3xl">{rarityVerdict(me.rarity)}</h2>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
-          {me.is_sure ? tn(map.nb_people, "Among {n} person.", "Among {n} people.", {}, exact) : tn(map.nb_people, "An early guess, among {n} person.", "An early guess, among {n} people.", {}, exact)}
+          {me.is_sure ? tn(map.nb_people, "Among {n} person.", "Among {n} people.") : tn(map.nb_people, "An early guess, among {n} person.", "An early guess, among {n} people.")}
         </p>
       </div>
       {/* Side by side, the line is level with the title, and the words of its ends with the sentence. */}

@@ -1,7 +1,6 @@
-import { UsersIcon } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
-import { AvatarStack } from "@/components/avatar";
+import { AvatarCircle, AvatarStack } from "@/components/avatar";
 import { Cover } from "@/components/cover";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
@@ -18,28 +17,26 @@ import { groupPagePath } from "@/lib/groups";
 export function GroupRow({ group, onOpen }: { group: GroupCard; onOpen?: () => void }) {
   return (
     <li className="relative -mx-3 flex items-center gap-3 rounded-2xl px-3 py-2 transition-colors hover:bg-foreground/10">
-      <GroupPicture music={group.music} className="size-12" />
+      <GroupPicture group={group} className="size-12" />
       <div className="min-w-0 flex-1">
         <Link to={groupPagePath(group.code)} onClick={onOpen} className="block truncate font-medium after:absolute after:inset-0 after:rounded-2xl">
           {group.name}
         </Link>
         <p className="truncate text-sm text-muted-foreground">{[plural(group.nb_people, "member"), group.music?.title].filter(Boolean).join(", ")}</p>
       </div>
-      <span aria-hidden>
-        <AvatarStack people={group.people.slice(0, 3)} />
-      </span>
+      {group.music && (
+        <span aria-hidden>
+          <AvatarStack people={group.people.slice(0, 3)} />
+        </span>
+      )}
     </li>
   );
 }
 
-/** The cover of the music it is about; for a group about all music, people. */
-export function GroupPicture({ music, className }: { music: GroupCard["music"]; className?: string }) {
+/** The cover of the music it is about; for a group about all music, its faces. */
+export function GroupPicture({ group: { music, people }, className }: { group: Pick<GroupCard, "music" | "people">; className?: string }) {
   if (music) return <Cover src={thumbnail(music.picture_med)} className={`${className ?? ""} rounded-lg`} />;
-  return (
-    <span className={`${className ?? ""} grid shrink-0 place-items-center rounded-lg bg-elevated text-muted-foreground`} aria-hidden>
-      <UsersIcon className="size-1/2" />
-    </span>
-  );
+  return <AvatarCircle people={people} className={className} />;
 }
 
 interface GroupDialogProps {

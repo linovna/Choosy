@@ -12,6 +12,7 @@ from app.models.feedback import Feedback
 from app.models.final_comparison import FinalComparison
 from app.models.friendship import Friendship
 from app.models.group import Group, GroupMember
+from app.models.home_day import HomeDay
 from app.models.invite import Invite
 from app.models.invite_answer import InviteAnswer
 from app.models.invite_ask import InviteAsk
@@ -44,6 +45,7 @@ __all__ = [
     "Friendship",
     "Group",
     "GroupMember",
+    "HomeDay",
     "Invite",
     "InviteAnswer",
     "InviteAsk",

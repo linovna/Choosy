@@ -241,7 +241,7 @@ function Chart({ history: { duels, dates, ratings }, rows, drawn, setDrawn, full
             {moment !== null && (
               <Readout
                 x={duels[moment]! / total}
-                title={[plural(duels[moment]!, "duel", "duels", exact), dates && formatDay(dates[moment]!)].filter(Boolean).join(", ")}
+                title={[plural(duels[moment]!, "duel"), dates && formatDay(dates[moment]!)].filter(Boolean).join(", ")}
                 curves={curves}
                 moment={moment}
                 pointedId={pointedId}

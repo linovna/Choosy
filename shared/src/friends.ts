@@ -100,8 +100,8 @@ export function musicToTry<T extends ProfilePlaylist>(theirs: T[], mine: Playlis
 
 /** Over what we could both rank. `score`: how alike we are; null until something compares us. */
 export function exchangeTitle(score: number | null): string {
-  if (score === null) return t("Do you hear the same thing?");
-  return score >= HARDLY ? t("Your next love in common?") : t("Your next disagreement?");
+  if (score === null) return t("Get to know each other");
+  return score >= HARDLY ? t("Made for you both") : t("Change each other’s mind");
 }
 
 /** Why it is offered, on one line beside its cover: what they won on it, or what I did. */

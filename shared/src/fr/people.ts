@@ -82,7 +82,7 @@ export const people: French = {
   // Asking someone, and answering.
   "Friend requests": "Demandes d'amis",
   Requests: "Demandes",
-  "{n} more requests": ["{n} autre demande", "{n} autres demandes"],
+  "{n} friend requests": "{n} demandes d'amis",
   "Wants to be your friend": "Veut t'ajouter",
   "Wants to be friends": "Veut t'ajouter",
   Accept: "Accepter",
@@ -98,7 +98,7 @@ export const people: French = {
   "Your friend": "Dans tes amis",
   Friend: "Dans tes amis",
   "They ask you to rank": "On te demande de classer",
-  "{n} more to rank": "Encore {n} à classer",
+  "{n} to rank for your friends": "{n} à classer pour tes amis",
   "All answered": "Plus rien en attente",
 
   // Someone's page.
@@ -113,13 +113,6 @@ export const people: French = {
   "See all {title}": "Tout voir : {title}",
   "Your final": "Ta finale",
   "Top 3": "Top 3",
-  "{name}’s": "de {name}",
-  "{name}’": "de {name}",
-  "{whose} favourites": "Les préférés {whose}",
-  "{whose} groups": "Les groupes {whose}",
-  "{whose} music": "La musique {whose}",
-  "{whose} records": "Les disques {whose}",
-  "{whose} skins": "Les skins {whose}",
   "Records of {name}": "Disques de {name}",
   "{name} has not ranked anything yet": "{name} n'a encore rien classé",
   "ranked by {name}": "classé par {name}",
@@ -136,8 +129,9 @@ export const people: French = {
   "Nothing matches “{search}”.": "Rien ne correspond à « {search} ».",
 
   // One music each.
-  "Your next love in common?": "Votre prochain coup de cœur ?",
-  "Your next disagreement?": "Votre prochain désaccord ?",
+  "Get to know each other": "Faites connaissance",
+  "Made for you both": "Faits pour vous deux",
+  "Change each other’s mind": "Faites-vous changer d'avis",
   "For you": "Pour toi",
   "For {name}": "Pour {name}",
   "You ranked it": "Dans tes classements",

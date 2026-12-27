@@ -5,7 +5,7 @@ from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
-from sqlalchemy import ColumnElement, Select, or_, select
+from sqlalchemy import Select, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.ranking import PODIUM_FROM
@@ -68,6 +68,21 @@ class Together:
 class TogetherHistory:
     duels: list[int]
     ratings: dict[int, list[int]]
+
+
+def to_reveal(viewer: AppUser) -> Select[tuple[int, int]]:
+    """Those who answered a link of mine and whose ranking I have not seen yet, each with the ranking of the link: what
+    is said of them there would tell part of it before."""
+    return (
+        select(InviteAnswer.user_id, Invite.playlist_id)
+        .join(InviteAnswer.invite)
+        .join(Invite.playlist)
+        .where(
+            Invite.user_id == viewer.user_id,
+            InviteAnswer.answered_at.is_not(None),
+            InviteAnswer.seen_at.is_(None),
+        )
+    )
 
 
 class TogetherService:
@@ -147,7 +162,9 @@ class TogetherService:
                     or_(
                         Playlist.user_id == viewer.user_id,
                         ranked_by_friends(viewer)
-                        & Playlist.user_id.not_in(self._to_reveal(viewer, same_music(kind, deezer_id))),
+                        & Playlist.user_id.not_in(
+                            to_reveal(viewer).where(same_music(kind, deezer_id)).with_only_columns(InviteAnswer.user_id)
+                        ),
                     ),
                 )
                 .order_by(
@@ -203,21 +220,6 @@ class TogetherService:
         common = set(version).intersection(*(songs[p.playlist_id] for p in kept))
         tracks = db.scalars(select(Track).where(Track.track_id.in_(common)))
         return kept, sorted(tracks, key=lambda t: (version[t.track_id], t.track_id))
-
-    @staticmethod
-    def _to_reveal(viewer: AppUser, music: ColumnElement[bool]) -> Select[tuple[int]]:
-        """Those who answered a link of mine and whose ranking I have not seen yet: it would tell part of it before."""
-        return (
-            select(InviteAnswer.user_id)
-            .join(InviteAnswer.invite)
-            .join(Invite.playlist)
-            .where(
-                Invite.user_id == viewer.user_id,
-                music,
-                InviteAnswer.answered_at.is_not(None),
-                InviteAnswer.seen_at.is_(None),
-            )
-        )
 
     @staticmethod
     def _duels(db: Session, rankings: Sequence[Playlist], songs: Iterable[Track]) -> list[Duel]:

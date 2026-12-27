@@ -10,7 +10,7 @@ import { ConfirmDialog, Dialog, DialogFooter, ErrorText } from "@/components/ui/
 import { Field } from "@/components/ui/field";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { api, type Playlist } from "@choosy/shared/api";
-import { exact, formatDaysAgo, plural } from "@choosy/shared/format";
+import { formatDaysAgo, plural } from "@choosy/shared/format";
 import { t } from "@choosy/shared/i18n";
 import { goesToDeezer, keep, useMe, usePlaylistMutation } from "@choosy/shared/queries";
 import { deezerLink } from "@choosy/shared/kinds";
@@ -78,7 +78,7 @@ function OwnerMenu({ playlist, onGone, isOnPage, canHide }: PlaylistMenuProps & 
     (client) => keep.gone(client, playlist.playlist_id),
   );
 
-  const duels = plural(playlist.nb_comparisons, "duel", "duels", exact);
+  const duels = plural(playlist.nb_comparisons, "duel");
 
   return (
     <>

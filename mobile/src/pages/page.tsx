@@ -1,7 +1,6 @@
-import { t } from "@choosy/shared/i18n";
 import { use, useImperativeHandle, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
-import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from "react-native";
-import Animated, { scrollTo, type AnimatedRef, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
+import Animated, { Easing, scrollTo, type AnimatedRef, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { useInRoom } from "@/design/room";
@@ -10,6 +9,7 @@ import { Late, TURNING } from "@/design/late";
 import { colors, SIDE, soft, UNDER_BAR } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
+import { GLAD, Looking, LOOKS, LOWER, PULLED } from "@/mascot/looking";
 import { PageScroll } from "@/pages/page-scroll";
 import { useIsCurrent } from "@/pages/pager";
 
@@ -17,12 +17,10 @@ import { useIsCurrent } from "@/pages/pager";
 const HEAD = 56;
 /** A finger that moves less than this, in points, hesitates. */
 const HESITATES = 6;
-/** Pulled down by this many points, the page asks for what is new. */
-const PULLED = 70;
-/** How much lower it stays meanwhile, for its wheel. */
-const LOWER = 54;
-/** In ms: quicker, the wheel would only blink. */
-const TURNS = 600;
+/** Once pulled enough, a finger that trembles does not change it, in points. */
+const TREMBLES = 8;
+/** Slowly at first, to see the eyes go. */
+const LEAVES = { duration: 340, easing: Easing.bezier(0.5, 0, 0.2, 1) };
 
 interface PageProps {
   /** Without one, it begins right under the clock. */
@@ -66,18 +64,24 @@ export function Page({ title, buttons = [], onRefresh, head: instead, children, 
   const isCurrent = useIsCurrent();
   const canRefresh = onRefresh !== undefined;
   const [isPulled, setPulled] = useState(false);
-  /** From 0 to 1: the page is lowered, and its wheel turns. */
-  const turning = useSharedValue(0);
+  /** The finger has pulled enough: letting go refreshes. */
+  const isReady = useSharedValue(false);
+  /** From 0 to 1: the page stays lower, and the eyes look for what is new. */
+  const lowered = useSharedValue(0);
   const refresh = async () => {
-    feel.touch();
     setPulled(true);
-    await Promise.allSettled([onRefresh?.(), new Promise((resolve) => setTimeout(resolve, TURNS))]);
+    await Promise.allSettled([onRefresh?.(), new Promise((resolve) => setTimeout(resolve, LOOKS))]);
     setPulled(false);
-    turning.value = withTiming(0, { duration: 260, easing: soft });
+    lowered.value = withDelay(GLAD, withTiming(0, LEAVES));
   };
   const onScroll = useAnimatedScrollHandler({
     onScroll: ({ contentOffset: { y }, contentSize, layoutMeasurement }) => {
       at.value = y;
+      if (canRefresh && isHeld.value && lowered.value === 0) {
+        const isEnough = y <= (isReady.value ? TREMBLES : 0) - PULLED;
+        if (isEnough && !isReady.value) scheduleOnRN(feel.touch);
+        isReady.value = isEnough;
+      }
       const bottom = Math.max(0, contentSize.height - layoutMeasurement.height);
       beyond.value = Math.max(0, y - bottom);
       // Beyond both ends, it is the spring of the list that moves, not the finger.
@@ -92,19 +96,16 @@ export function Page({ title, buttons = [], onRefresh, head: instead, children, 
     onBeginDrag: () => {
       isHeld.value = true;
     },
-    onEndDrag: ({ contentOffset: { y } }) => {
+    onEndDrag: () => {
       isHeld.value = false;
-      if (!canRefresh || y > -PULLED || turning.value > 0) return;
-      turning.value = withTiming(1, { duration: 260, easing: soft });
+      if (!isReady.value) return;
+      isReady.value = false;
+      lowered.value = withTiming(1, { duration: 260, easing: soft });
       scheduleOnRN(refresh);
     },
   });
   // Not `RefreshControl`: with this version of React Native, it does not show.
-  const lowered = useAnimatedStyle(() => ({ transform: [{ translateY: LOWER * turning.value }] }));
-  const wheel = useAnimatedStyle(() => {
-    const pulled = Math.min(1, Math.max(0, -at.value / PULLED));
-    return { opacity: Math.max(turning.value, pulled * pulled), transform: [{ translateY: -Math.max(0, at.value) }, { rotate: `${(1 - turning.value) * pulled * 180}deg` }] };
-  });
+  const lower = useAnimatedStyle(() => ({ transform: [{ translateY: LOWER * lowered.value }] }));
   const stays = instead !== undefined;
   const head = useAnimatedStyle(() => ({ transform: [{ translateY: stays ? 0 : -HEAD * away.value }] }));
   const inHead = useAnimatedStyle(() => ({ opacity: 1 - away.value }));
@@ -131,12 +132,8 @@ export function Page({ title, buttons = [], onRefresh, head: instead, children, 
   } as const;
   return (
     <View style={styles.all}>
-      {canRefresh && (
-        <Animated.View style={[styles.wheel, { top: above }, wheel]} accessible={isPulled} accessibilityLabel={t("Updating")} accessibilityElementsHidden={!isPulled}>
-          <ActivityIndicator color={colors.text} animating={isPulled} hidesWhenStopped={false} />
-        </Animated.View>
-      )}
-      <Animated.View style={[styles.list, lowered]}>
+      {canRefresh && <Looking at={at} isHeld={isHeld} isReady={isReady} lowered={lowered} isBusy={isPulled} top={above} />}
+      <Animated.View style={[styles.list, lower]}>
         {typeof children === "function" ? (
           // Only handed to the list: nothing reads it here.
           // eslint-disable-next-line react-hooks/refs
@@ -183,7 +180,6 @@ function End({ of: Of, at, ...page }: Omit<PageEnd, "isSeen"> & { of: ComponentT
 const styles = StyleSheet.create({
   all: { flex: 1, backgroundColor: colors.page },
   list: { flex: 1 },
-  wheel: { position: "absolute", alignSelf: "center", height: LOWER, justifyContent: "center" },
   head: { position: "absolute", top: 0, paddingLeft: SIDE, paddingRight: 12, flexDirection: "row", alignItems: "center", backgroundColor: colors.page },
   title: { flex: 1 },
   clock: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: colors.page },

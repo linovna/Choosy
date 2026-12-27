@@ -27,7 +27,7 @@ function useRequest(person: Person) {
   };
 }
 
-/** The latest one, above my friends. */
+/** The only one, above my friends. */
 export function RequestCard({ person }: { person: Person }) {
   const { accept, decline, row } = useRequest(person);
   return (
@@ -55,11 +55,11 @@ export function RequestRow({ person }: { person: Person }) {
   );
 }
 
-/** The others that wait, in one line under the latest one: however many they are, my friends stay in sight. */
-export function Others({ people, title, detail, onPress }: { people: Person[]; title: string; detail: string; onPress: () => void }) {
+/** Several that wait, in one line: however many they are, my friends stay in sight. */
+export function Several({ people, title, detail, onPress }: { people: Person[]; title: string; detail: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${detail}`} onPress={onPress} style={({ pressed }) => [styles.card, styles.others, pressed && styles.pressed]}>
-      <Faces people={people.slice(0, 3)} size={36} around={colors.card} />
+    <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${detail}`} onPress={onPress} style={({ pressed }) => [styles.several, pressed && styles.pressed]}>
+      <Faces people={people.slice(0, 3)} size={40} around={colors.card} />
       <View style={styles.grows}>
         <Words kind="strong" numberOfLines={1}>
           {title}
@@ -77,8 +77,7 @@ const styles = StyleSheet.create({
   card: { marginTop: 4, marginBottom: 18, marginHorizontal: 16, paddingTop: 6, paddingBottom: 16, borderRadius: 26, backgroundColor: colors.card, overflow: "hidden" },
   answers: { flexDirection: "row", gap: 10, paddingHorizontal: 18, paddingTop: 4 },
   answer: { flex: 1, minHeight: 44, borderRadius: 22 },
-  // Closer to the card it goes on from.
-  others: { marginTop: -8, flexDirection: "row", alignItems: "center", gap: 14, minHeight: 64, paddingVertical: 12, paddingLeft: 18, paddingRight: 16 },
+  several: { marginTop: 4, marginBottom: 12, marginHorizontal: 16, borderRadius: 26, backgroundColor: colors.card, flexDirection: "row", alignItems: "center", gap: 14, minHeight: 72, paddingVertical: 14, paddingLeft: 18, paddingRight: 16 },
   pressed: { opacity: 0.6 },
   beside: { flexDirection: "row", alignItems: "center", gap: 8, paddingRight: 16 },
   grows: { flex: 1, minWidth: 0 },

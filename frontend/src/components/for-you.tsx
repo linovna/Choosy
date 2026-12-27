@@ -12,6 +12,7 @@ import type { FriendActivity, Playlist, Reason, Suggestions } from "@choosy/shar
 import { FIRST_ALBUMS } from "@choosy/shared/first-albums";
 import { forYou } from "@choosy/shared/for-you";
 import { tn } from "@choosy/shared/format";
+import { albumsToShow } from "@choosy/shared/home-today";
 import { t } from "@choosy/shared/i18n";
 import { authorOf } from "@choosy/shared/kinds";
 import { moreFromArtistQuery } from "@choosy/shared/queries";
@@ -81,13 +82,18 @@ export function SomethingNew({ playlists, untouched, found, friends, onImport }:
 export function MoreFromArtist({ playlists }: { playlists: Playlist[] }) {
   const { data: more } = useQuery(moreFromArtistQuery);
   const { isAway, dismiss } = useDismiss();
-  const mine = new Set(playlists.filter((p) => p.kind === "album").map((p) => p.deezer_id));
-  const albums = more?.albums.filter((a) => !mine.has(a.album_id) && !isAway("album", a.album_id)) ?? [];
-  if (!more || albums.length < MIN_BY_ARTIST) return null;
+  const albums = albumsToShow(more, playlists, isAway, MIN_BY_ARTIST);
+  if (!more || albums.length === 0) return null;
   return (
     <Shelf title={t("More from {artist}", { artist: more.artist })}>
       {albums.map((album) => (
-        <AlbumCard key={album.album_id} album={album} action={<NotInterested title={album.title} onPutAway={() => dismiss("album", album.album_id)} />} className={SHELF_ITEM} />
+        <AlbumCard
+          key={album.album_id}
+          album={album}
+          detail={album.reason && <Why reason={album.reason} />}
+          action={<NotInterested title={album.title} onPutAway={() => dismiss("album", album.album_id)} />}
+          className={SHELF_ITEM}
+        />
       ))}
     </Shelf>
   );

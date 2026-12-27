@@ -16,7 +16,7 @@ import { Tab, Tabs } from "@/components/ui/tabs";
 import { PERIODS, periodName, usePeriod } from "@/lib/admin";
 import type { AdminCohort, AdminFigureName, AdminGrowth as Growth, AdminPeopleShare, AdminVisitShare } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { exact, formatDaysAgo, formatShortDay, percent, plural } from "@choosy/shared/format";
+import { compact, exact, formatDaysAgo, formatShortDay, percent, plural } from "@choosy/shared/format";
 import { adminDeezerQuery, adminFeedbackQuery, adminGrowthQuery, adminMusicQuery, adminOriginsQuery, adminOverviewQuery, adminReportsQuery, adminSystemQuery, adminVisitsQuery, useMe } from "@choosy/shared/queries";
 
 const TABS = { "": "Overview", growth: "Growth", music: "Music", visits: "Visits", reports: "Reports", feedback: "Feedback", system: "System" };
@@ -179,7 +179,7 @@ function Cohorts({ cohorts }: { cohorts: AdminCohort[] }) {
           {cohorts.map(({ week, people, active }) => (
             <tr key={week}>
               <th scope="row" className="h-9 pr-3 text-left font-normal whitespace-nowrap">{formatShortDay(week)}</th>
-              <td className="pr-3 text-right text-muted-foreground">{exact(people)}</td>
+              <td className="pr-3 text-right text-muted-foreground">{compact(people)}</td>
               {Array.from({ length: weeks }, (_, i) => {
                 const came = active[i];
                 if (came === undefined) return <td key={i} />;
@@ -225,7 +225,7 @@ export function AdminMusic() {
                     <span className="block truncate text-sm text-muted-foreground">{album.artist}</span>
                   </Link>
                   <span className="text-right text-sm tabular-nums">
-                    <span className="block font-semibold">+{exact(album.nb_new)}</span>
+                    <span className="block font-semibold">+{compact(album.nb_new)}</span>
                     <span className="block text-muted-foreground">{plural(album.nb_people, "person", "people")}</span>
                   </span>
                 </li>
