@@ -9,6 +9,7 @@ from sqlalchemy.orm.exc import ObjectDeletedError
 from app.core.moderation import why_not_named
 from app.core.security import verify_password
 from app.models.app_user import AppUser
+from app.models.feedback import Feedback
 from app.models.group import Group, GroupMember
 from app.models.playlist import Playlist
 from app.schemas.auth import AppleProof
@@ -117,6 +118,7 @@ class UserService:
         """Once the person is `confirmed`. Gives what Apple must be told to forget: see `AppleService.forget`."""
         user_id = user.user_id
         tokens = AppleService.tokens_of(db, user_id)
+        db.execute(delete(Feedback).where(Feedback.user_id == user_id))
         delete_users(db, [user_id])
         db.commit()
         return tokens

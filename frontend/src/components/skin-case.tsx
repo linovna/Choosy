@@ -3,10 +3,11 @@ import { MascotSymbol, type MascotHandle } from "@/components/mascot";
 import { RecordDisc } from "@/components/ranking-badge";
 import type { Profile } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { EYES, type EyesName } from "@choosy/shared/eyes/names";
+import { titleOfEyes, type EyesName } from "@choosy/shared/eyes/names";
+import { t } from "@choosy/shared/i18n";
 import { RECORD_NAMES } from "@choosy/shared/ranking";
 import { EACH_ITS_OWN } from "@choosy/shared/wardrobe";
-import { isKnown, ONE_OF_EACH, skinNamed, someOf, titleOfWorn, wornOf, type SkinName } from "@choosy/shared/trophies/skins";
+import { isKnown, ONE_OF_EACH, someOf, titleOfWorn, wornOf, type SkinName } from "@choosy/shared/trophies/skins";
 
 /** The skins someone has found, each in the best metal they own. The one they wear is framed. */
 export function SkinCase({ profile }: { profile: Profile }) {
@@ -15,7 +16,7 @@ export function SkinCase({ profile }: { profile: Profile }) {
   return (
     <ul className="flex flex-wrap gap-2 sm:gap-3">
       {["classic", ...profile.skins].filter(isKnown).map((name) => {
-        const { title } = skinNamed(name);
+        const title = titleOfWorn(name);
         return (
           <li key={name} data-tip={title} className={cn("group rounded-2xl bg-card p-3 transition-colors hover:bg-elevated", name === worn && "ring-2 ring-primary")}>
             <span className="sr-only">{title}</span>
@@ -53,7 +54,7 @@ export function MixedDetails({ found }: { found: readonly string[] }) {
           <RecordDisc key={record} record={record} skin={some[i]} delay={i * 80} className="size-10 sm:size-11" />
         ))}
       </span>
-      <Feat title={titleOfWorn(ONE_OF_EACH)} how={EACH_ITS_OWN} isFirst={false} />
+      <Feat title={titleOfWorn(ONE_OF_EACH)} how={t(EACH_ITS_OWN)} isFirst={false} />
     </>
   );
 }
@@ -63,7 +64,7 @@ export function SkinDetails({ name, how, isMissing }: { name: SkinName; how: str
   return (
     <>
       <Trio skin={name} />
-      <Feat title={skinNamed(name).title} how={how} isFirst={name === "classic"} isMissing={isMissing} />
+      <Feat title={titleOfWorn(name)} how={how} isFirst={name === "classic"} isMissing={isMissing} />
     </>
   );
 }
@@ -73,8 +74,8 @@ function Feat({ title, how, isFirst, isMissing }: { title: string; how: string |
   return (
     <span className="text-center">
       <span className="block text-sm font-semibold">{title}</span>
-      <span className="mt-0.5 block text-xs text-balance text-muted-foreground">{how ?? (isFirst && "There from the start")}</span>
-      {isMissing && <span className="mt-1.5 inline-block rounded-full bg-primary/20 px-2 py-0.5 text-xs font-semibold text-primary-text">You don’t have it yet</span>}
+      <span className="mt-0.5 block text-xs text-balance text-muted-foreground">{how ?? (isFirst && t("There from the start"))}</span>
+      {isMissing && <span className="mt-1.5 inline-block rounded-full bg-primary/20 px-2 py-0.5 text-xs font-semibold text-primary-text">{t("You don’t have it yet")}</span>}
     </span>
   );
 }
@@ -95,7 +96,7 @@ export function EyesDetails({ name, how, isMissing }: { name: EyesName; how: str
       <span ref={place} aria-hidden className="pointer-events-none">
         <MascotSymbol ref={eyes} skin={name} life="asked" className="h-16 sm:h-24" />
       </span>
-      <Feat title={EYES[name]} how={how} isFirst={name === "eyes"} isMissing={isMissing} />
+      <Feat title={titleOfEyes(name)} how={how} isFirst={name === "eyes"} isMissing={isMissing} />
     </>
   );
 }

@@ -1,5 +1,7 @@
 import { api } from "@choosy/shared/api";
 import { verdict } from "@choosy/shared/compatibility";
+import { tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { compatibilityStory } from "@choosy/shared/story";
 import { asksQuery, friendActivityQuery, inviteComparisonQuery, inviteNewsQuery, inviteQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -58,7 +60,7 @@ export default function Reveal() {
   const befriend = useMutation({
     mutationFn: () => api.acceptInviteFriend(token),
     onSuccess: () => {
-      say(`You and ${comparison?.person.username} are friends`);
+      say(t("You and {name} are friends", { name: comparison?.person.username ?? "" }));
       for (const key of ["invites", "friends", "profile", "suggestions", "similar-people", "friend-rankings", friendActivityQuery.queryKey[0]]) void client.invalidateQueries({ queryKey: [key] });
     },
     onError: (failure) => say(failure.message),
@@ -66,8 +68,8 @@ export default function Reveal() {
 
   if (!comparison || !invite || !me || !compatibility || score === undefined) {
     return (
-      <Stage actions={<Button title="Done" kind="plain" onPress={() => goHome(router)} />}>
-        {comparison && !compatibility ? <Words style={styles.center}>It is too early to compare: a few more duels are needed.</Words> : <Missing of={[asked, about, mine]} />}
+      <Stage actions={<Button title={t("Done")} kind="plain" onPress={() => goHome(router)} />}>
+        {comparison && !compatibility ? <Words style={styles.center}>{t("It is too early to compare: a few more duels are needed.")}</Words> : <Missing of={[asked, about, mine]} />}
       </Stage>
     );
   }
@@ -87,36 +89,38 @@ export default function Reveal() {
   return (
     <Stage
       cover={invite.picture_med}
-      button={isTold ? { icon: "send", label: "Make a story", onPress: tell } : undefined}
+      button={isTold ? { icon: "send", label: t("Make a story"), onPress: tell } : undefined}
       actions={
         <>
           {is_brief ? (
-            <Button title="See everything" onPress={() => router.push("/account")} />
+            <Button title={t("See everything")} onPress={() => router.push("/account")} />
           ) : canBefriend ? (
-            <Button title={`Be friends with ${other.username}`} isBusy={befriend.isPending} onPress={() => befriend.mutate()} />
+            <Button title={t("Be friends with {name}", { name: other.username })} isBusy={befriend.isPending} onPress={() => befriend.mutate()} />
           ) : (
-            isMineKnown && <Button title={relation === "friends" ? "Compare our rankings" : "See my ranking"} onPress={see} />
+            isMineKnown && <Button title={relation === "friends" ? t("Compare our rankings") : t("See my ranking")} onPress={see} />
           )}
-          {others && <Button title={`See all ${comparison.nb_people}`} kind="calm" onPress={() => router.push({ pathname: "/answers/[token]", params: { token } })} />}
-          <Button title={is_brief ? "Not now" : "Done"} kind="plain" onPress={done} />
+          {others && <Button title={t("See all {n}", { n: comparison.nb_people })} kind="calm" onPress={() => router.push({ pathname: "/answers/[token]", params: { token } })} />}
+          <Button title={is_brief ? t("Not now") : t("Done")} kind="plain" onPress={done} />
         </>
       }
     >
       <Pair people={[other, me]} size={104} />
       <View style={styles.score}>
         <Score to={score} onThere={() => setTold(true)} />
-        <Words style={styles.center}>the same, on {invite.title}</Words>
+        <Words style={styles.center}>{t("the same, on {title}", { title: invite.title })}</Words>
       </View>
       {isTold && (
         <Animated.View entering={FadeInDown.duration(420).easing(soft)} style={styles.after}>
           <Words kind="heading" style={styles.center}>
             {verdict(compatibility.score)}
           </Words>
-          {both_love[0] && <Told title="You both love"><ComparedSong song={both_love[0]} name={other.username} /></Told>}
-          {disagreements[0] && <Told title="You disagree on"><ComparedSong song={disagreements[0]} name={other.username} /></Told>}
+          {both_love[0] && <Told title={t("You both love")}><ComparedSong song={both_love[0]} name={other.username} /></Told>}
+          {disagreements[0] && <Told title={t("You disagree on")}><ComparedSong song={disagreements[0]} name={other.username} /></Told>}
           {is_brief && (
             <Words kind="small" quiet style={styles.center}>
-              {comparison.nb_people > 2 ? `${comparison.nb_people} people ranked it. ` : ""}A free account shows every song, and keeps your ranking.
+              {comparison.nb_people > 2
+                ? tn(comparison.nb_people, "{n} person ranked it. A free account shows every song, and keeps your ranking.", "{n} people ranked it. A free account shows every song, and keeps your ranking.")
+                : t("A free account shows every song, and keeps your ranking.")}
             </Words>
           )}
         </Animated.View>
@@ -145,7 +149,7 @@ function Score({ to, onThere }: { to: number; onThere: () => void }) {
     let timer: ReturnType<typeof setTimeout>;
     const end = () => {
       feel.win();
-      AccessibilityInfo.announceForAccessibility(`${to}% the same`);
+      AccessibilityInfo.announceForAccessibility(t("{n}% the same", { n: to }));
       onThere();
     };
     const climb = () => {
@@ -160,8 +164,8 @@ function Score({ to, onThere }: { to: number; onThere: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [to]);
   return (
-    <Words maxFontSizeMultiplier={1} accessibilityLabel={`${to}%`} style={styles.figure}>
-      {shown === undefined ? "?" : `${shown}%`}
+    <Words maxFontSizeMultiplier={1} accessibilityLabel={t("{n}%", { n: to })} style={styles.figure}>
+      {shown === undefined ? "?" : t("{n}%", { n: shown })}
     </Words>
   );
 }

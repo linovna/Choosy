@@ -1,3 +1,4 @@
+import { t } from "@choosy/shared/i18n";
 import Constants from "expo-constants";
 import { Linking } from "react-native";
 import { Button } from "@/design/button";
@@ -9,10 +10,10 @@ import { Stage } from "@/duel/stage";
 export function Update({ store = Constants.expoConfig?.ios?.appStoreUrl }: { /** Its page in the App Store. */ store?: string }) {
   if (!useIsOutdated()) return null;
   return (
-    <Stage actions={store && <Button title="Update" kind="white" onPress={() => void Linking.openURL(store)} />}>
-      <Words kind="title">Time to update</Words>
+    <Stage actions={store && <Button title={t("Update")} kind="white" onPress={() => void Linking.openURL(store)} />}>
+      <Words kind="title">{t("Time to update")}</Words>
       <Words quiet style={{ textAlign: "center" }}>
-        This version of Choosy is too old to go on. Your rankings are safe: you find them in the new one.
+        {t("This version of Choosy is too old to go on. Your rankings are safe: you find them in the new one.")}
       </Words>
     </Stage>
   );

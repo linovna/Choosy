@@ -1,3 +1,4 @@
+import { t } from "@choosy/shared/i18n";
 import { inviteLinkQuery, useMe } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
@@ -47,16 +48,16 @@ export default function StoryScreen() {
     <View style={styles.all}>
     <View style={[styles.inside, inRoom, { paddingTop: top + 6, paddingBottom: Math.max(bottom, 16) }]}>
       <View style={styles.head}>
-        <GlassButtons buttons={[{ icon: "cross", label: "Close", onPress: () => goBack(router) }]} />
+        <GlassButtons buttons={[{ icon: "cross", label: t("Close"), onPress: () => goBack(router) }]} />
         <Words kind="strong" accessibilityRole="header" style={styles.title}>
-          Your story
+          {t("Your story")}
         </Words>
         <View style={styles.balance} />
       </View>
       {shown.stories.length > 1 && <Halves among={Object.fromEntries(shown.stories.map((s) => [s.name, s.label]))} value={story.name} onChange={setName} />}
       <View style={styles.middle}>
         {error ? (
-          <Words style={styles.center}>This image could not be drawn.</Words>
+          <Words style={styles.center}>{t("This image could not be drawn.")}</Words>
         ) : image ? (
           <Image source={image} cachePolicy="none" accessible accessibilityLabel={story.alt} transition={180} style={styles.image} />
         ) : (
@@ -67,9 +68,9 @@ export default function StoryScreen() {
       </View>
       <View style={styles.low}>
         <Words kind="small" quiet style={styles.center}>
-          {isCopied ? "Your link is copied. On Instagram, paste it in a Link sticker." : "Your link is copied along, to paste in a Link sticker on Instagram."}
+          {isCopied ? t("Your link is copied. On Instagram, paste it in a Link sticker.") : t("Your link is copied along, to paste in a Link sticker on Instagram.")}
         </Words>
-        <Button title="Share the image" isOff={!image || !link} onPress={() => void share()} />
+        <Button title={t("Share the image")} isOff={!image || !link} onPress={() => void share()} />
       </View>
     </View>
     </View>

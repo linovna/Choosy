@@ -30,6 +30,7 @@ import { cn } from "@/lib/cn";
 import { hasShareMenu } from "@/lib/invites";
 import { thumbnail } from "@choosy/shared/cover-size";
 import { compact, exact, formatMonth, percent } from "@choosy/shared/format";
+import { phrase, t } from "@choosy/shared/i18n";
 import { authorOf } from "@choosy/shared/kinds";
 import { profilePath } from "@choosy/shared/profile-path";
 import { profileQuery, useFriendsMutation, useMe } from "@choosy/shared/queries";
@@ -37,8 +38,8 @@ import { favouritesStory } from "@choosy/shared/story";
 
 /** Albums first, as everywhere (ADR-008). */
 export const KINDS = [
-  { path: "albums", kind: "album", title: "Albums" },
-  { path: "playlists", kind: "playlist", title: "Playlists" },
+  { path: "albums", kind: "album", title: phrase("Albums") },
+  { path: "playlists", kind: "playlist", title: phrase("Playlists") },
 ] as const;
 
 /** Beyond, a name is written smaller: it keeps to two lines. */
@@ -105,14 +106,14 @@ export function ProfileHeader({ profile }: { profile: Profile | HiddenProfile })
                 </span>
               )}
             </div>
-            {!profile.hidden && <p className="mt-1 text-muted-foreground max-sm:text-sm sm:mt-2">On Choosy since {formatMonth(profile.member_since)}</p>}
+            {!profile.hidden && <p className="mt-1 text-muted-foreground max-sm:text-sm sm:mt-2">{t("On Choosy since {month}", { month: formatMonth(profile.member_since) })}</p>}
             {!profile.hidden && <RecordShelf records={profile.records} found={profile.skins} toCollection={relation === "self"} className="mt-2 sm:mt-3" />}
           </div>
           {!profile.hidden && (
             <div className={cn("col-span-2 flex gap-2 sm:mt-5 sm:gap-8", !compared && "xl:col-span-1 xl:mt-0 xl:gap-12")}>
               <dl className="contents">
-                <Stat label="Duels" value={profile.nb_comparisons} />
-                <Stat label="Friends" value={profile.nb_friends} />
+                <Stat label={t("Duels")} value={profile.nb_comparisons} />
+                <Stat label={t("Friends")} value={profile.nb_friends} />
               </dl>
               {profile.mutual_friends.length > 0 && <MutualFriends people={profile.mutual_friends} />}
             </div>
@@ -124,10 +125,10 @@ export function ProfileHeader({ profile }: { profile: Profile | HiddenProfile })
               <SendButton
                 variant="secondary"
                 icon={hasShareMenu() ? <ShareIcon /> : <LinkIcon />}
-                copied="Link copied"
-                message={{ text: "My music on Choosy:", url: window.location.origin + profilePath(user) }}
+                copied={t("Link copied")}
+                message={{ text: t("My music on Choosy:"), url: window.location.origin + profilePath(user) }}
               >
-                Send my page
+                {t("Send my page")}
               </SendButton>
             )}
           </div>
@@ -143,8 +144,8 @@ function FriendSign() {
   return (
     <span
       role="img"
-      aria-label="Your friend"
-      data-tip="Your friend"
+      aria-label={t("Your friend")}
+      data-tip={t("Your friend")}
       className="absolute right-0 bottom-0 grid size-[28%] min-h-7 min-w-7 place-items-center rounded-full bg-primary text-primary-foreground ring-4 ring-page"
     >
       <UserCheckIcon className="size-1/2" aria-hidden />
@@ -167,7 +168,7 @@ export function PocketProfile({ code, songs = false, className }: { code: string
     );
   if (!profile)
     return (
-      <div className={cn("flex items-center gap-4", className)} aria-label="Loading">
+      <div className={cn("flex items-center gap-4", className)} aria-label={t("Loading")}>
         <Skeleton className="size-16 rounded-full" />
         <Skeleton className="h-6 w-1/2 rounded-full" />
       </div>
@@ -185,7 +186,7 @@ export function PocketProfile({ code, songs = false, className }: { code: string
         <Avatar person={user} className="size-16" />
         <div className="min-w-0">
           <h3 className="text-xl leading-tight wrap-break-word">
-            <Link to={profilePath(user)} data-tip="See profile" className="rounded-md">
+            <Link to={profilePath(user)} data-tip={t("See profile")} className="rounded-md">
               {user.username}
               <ChevronRightIcon className="ml-1 inline size-5 text-muted-foreground transition group-hover/preview:translate-x-1 group-hover/preview:text-foreground" aria-hidden />
             </Link>
@@ -195,14 +196,17 @@ export function PocketProfile({ code, songs = false, className }: { code: string
           ) : (
             profile.compatibility && (
               <p className="mt-1 text-sm text-muted-foreground">
-                <span className="font-display text-lg font-extrabold text-primary-text tabular-nums">{percent(profile.compatibility.score)}</span> compatible
+                {t("<b>{share}</b> compatible", {
+                  share: percent(profile.compatibility.score),
+                  b: (words) => <span className="font-display text-lg font-extrabold text-primary-text tabular-nums">{words}</span>,
+                })}
               </p>
             )
           )}
         </div>
       </div>
       {!profile.hidden && profile.favourites.length > 0 && (
-        <ul aria-label="Favourites" className="grid grid-cols-4 gap-2">
+        <ul aria-label={t("Favourites")} className="grid grid-cols-4 gap-2">
           {profile.favourites.slice(0, 4).map((track) => (
             <li key={track.track_id} data-tip={`${track.title}, ${track.artist}`}>
               <PlayableCover track={track} />
@@ -223,8 +227,8 @@ export function ClosedProfile({ person }: { person: Person }) {
   return (
     <div className="flex min-h-[calc(100dvh-24rem)] flex-col items-center justify-center py-8 text-center">
       <img src={privateProfile} alt="" width={240} height={240} className="size-44 sm:size-60" />
-      <h2 className="mt-6 text-2xl sm:text-3xl">Private profile</h2>
-      <p className="mt-2 max-w-md text-balance wrap-break-word text-muted-foreground">{person.username} chooses who sees their rankings.</p>
+      <h2 className="mt-6 text-2xl sm:text-3xl">{t("Private profile")}</h2>
+      <p className="mt-2 max-w-md text-balance wrap-break-word text-muted-foreground">{t("{name} chooses who sees their rankings.", { name: person.username })}</p>
     </div>
   );
 }
@@ -233,7 +237,7 @@ function PrivateSign() {
   return (
     <p className="mt-2 text-muted-foreground">
       <LockIcon className="mr-1.5 inline size-4 align-[-0.125em]" aria-hidden />
-      Private profile
+      {t("Private profile")}
     </p>
   );
 }
@@ -263,19 +267,19 @@ function FriendButton({ profile: { user, relation } }: { profile: Profile | Hidd
     case "none":
       return (
         <Button busy={add.isPending} onClick={() => add.mutate(user.code, { onError })}>
-          <UserPlusIcon /> Add friend
+          <UserPlusIcon /> {t("Add friend")}
         </Button>
       );
     case "received":
       return (
         <Button busy={accept.isPending} onClick={() => accept.mutate(user.user_id, { onError })}>
-          <CheckIcon /> Accept
+          <CheckIcon /> {t("Accept")}
         </Button>
       );
     case "sent":
       return (
         <Button variant="secondary" busy={cancel.isPending} onClick={() => cancel.mutate(user.user_id, { onError })}>
-          <XIcon /> Cancel request
+          <XIcon /> {t("Cancel request")}
         </Button>
       );
   }
@@ -296,9 +300,9 @@ function MutualFriends({ people }: { people: Person[] }) {
             <Avatar key={p.user_id} person={p} className="size-7 ring-2 ring-card sm:ring-page" />
           ))}
         </span>
-        <span className="text-muted-foreground transition-colors group-hover:text-foreground">{people.length} in common</span>
+        <span className="text-muted-foreground transition-colors group-hover:text-foreground">{t("{n} in common", { n: people.length })}</span>
       </button>
-      <Dialog open={open} onOpenChange={setOpen} title="Friends in common">
+      <Dialog open={open} onOpenChange={setOpen} title={t("Friends in common")}>
         <ul className="-mx-3 max-h-80 overflow-y-auto px-3">
           {people.map((p) => (
             <PersonRow key={p.user_id} person={p} onOpen={() => setOpen(false)} />
@@ -322,8 +326,8 @@ function Section({ title, seeAll, action, children }: { title: string; seeAll?: 
         <h2 className="text-2xl">{title}</h2>
         {action}
         {seeAll && (
-          <Link to={seeAll} replace preventScrollReset aria-label={`See all ${title.toLowerCase()}`} className={SECTION_LINK}>
-            See all
+          <Link to={seeAll} replace preventScrollReset aria-label={t("See all {title}", { title: title.toLowerCase() })} className={SECTION_LINK}>
+            {t("See all")}
           </Link>
         )}
       </div>
@@ -359,17 +363,17 @@ export function ProfileSections({ profile }: { profile: Profile }) {
       {profile.relation === "self" && <FinalInvitation from={profilePath(profile.user)} explain />}
       {profile.favourites.length > 0 && (
         <Section
-          title="Favourites"
+          title={t("Favourites")}
           action={
             profile.relation === "self" && (
               <div className="flex gap-5">
                 {profile.favourites_are_chosen && (
                   <Link to="/final" state={{ from: profilePath(profile.user) }} className={SECTION_LINK}>
-                    Your final
+                    {t("Your final")}
                   </Link>
                 )}
                 <button type="button" onClick={() => setMaking(true)} className={SECTION_LINK}>
-                  Make a story
+                  {t("Make a story")}
                 </button>
               </div>
             )
@@ -386,22 +390,22 @@ export function ProfileSections({ profile }: { profile: Profile }) {
       )}
       {hasCollection(profile) && (
         <Section
-          title="Collection"
+          title={t("Collection")}
           seeAll={`${profilePath(profile.user)}/collection`}
         >
           <SkinCase profile={profile} />
         </Section>
       )}
       {profile.groups.length > 0 && (
-        <Section title="Groups">
-          <GroupList label="Groups" groups={profile.groups} />
+        <Section title={t("Groups")}>
+          <GroupList label={t("Groups")} groups={profile.groups} />
         </Section>
       )}
       {KINDS.map(({ path, title }) => {
         const items = profile[path];
         return (
           items.length > 0 && (
-            <Section key={path} title={title} seeAll={profile[`nb_${path}`] > items.length ? `${profilePath(profile.user)}/${path}` : undefined}>
+            <Section key={path} title={t(title)} seeAll={profile[`nb_${path}`] > items.length ? `${profilePath(profile.user)}/${path}` : undefined}>
               <Row>
                 {items.map((playlist) => (
                   <ProfileCard key={playlist.playlist_id} playlist={playlist} isMine={profile.relation === "self"} className={ROW_ITEM} />
@@ -440,7 +444,7 @@ export const ProfileCard = memo(function ProfileCard({ playlist, isMine, classNa
       }
       overlay={
         podium.length > 0 && (
-          <ol className="pointer-events-none absolute bottom-2 left-2 flex -space-x-2" aria-label="Top 3">
+          <ol className="pointer-events-none absolute bottom-2 left-2 flex -space-x-2" aria-label={t("Top 3")}>
             {podium.map((track, i) => (
               <li key={track.track_id} className="rounded-lg shadow-lg ring-2 ring-page" style={{ zIndex: podium.length - i }} data-tip={`${i + 1}. ${track.title}`}>
                 <Cover src={thumbnail(track.cover_url)} className="size-9 rounded-lg" />
@@ -456,7 +460,7 @@ export const ProfileCard = memo(function ProfileCard({ playlist, isMine, classNa
 
 export function ProfileSkeleton() {
   return (
-    <div className="flex items-center gap-5 pt-4 sm:gap-8 sm:pt-6" aria-label="Loading">
+    <div className="flex items-center gap-5 pt-4 sm:gap-8 sm:pt-6" aria-label={t("Loading")}>
       <Skeleton className="size-24 rounded-full sm:size-40" />
       <div className="w-full flex-1 space-y-4">
         <Skeleton className="h-12 w-1/2 rounded-2xl" />

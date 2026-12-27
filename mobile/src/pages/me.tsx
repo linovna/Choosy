@@ -1,5 +1,6 @@
 import type { Playlist, User } from "@choosy/shared/api";
 import { exact, formatSince, plural } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { profilePath } from "@choosy/shared/profile-path";
 import { playlistsQuery, profileQuery, skinsQuery, useMe } from "@choosy/shared/queries";
 import { favouritesStory } from "@choosy/shared/story";
@@ -42,17 +43,17 @@ export function Me() {
   const refresh = () => client.refetchQueries({ type: "active" });
   // Whoever has no account has no page, only rankings.
   const duels = me?.is_guest ? playlists?.reduce((sum, p) => sum + p.nb_comparisons, 0) : profile?.nb_comparisons;
-  const since = profile && ` since ${formatSince(profile.member_since)}`;
+  const played = plural(duels ?? 0, "duel", "duels", exact);
   const show = useShowStory();
   const favourites = profile?.favourites ?? [];
   const ways = me && favourites.length > 0 && [
-    { title: "Send my page", symbol: "paperplane", onPress: () => sharePage(me) } as const,
-    { title: "Make a story of my favourites", symbol: "photo", onPress: () => show([favouritesStory({ tracks: favourites })], SITE + profilePath(me)) } as const,
+    { title: t("Send my page"), symbol: "paperplane", onPress: () => sharePage(me) } as const,
+    { title: t("Make a story of my favourites"), symbol: "photo", onPress: () => show([favouritesStory({ tracks: favourites })], SITE + profilePath(me)) } as const,
   ];
   const buttons: GlassButton[] = [
-    ...(__DEV__ ? [{ icon: "covers", label: "Workshop", onPress: () => router.push("/workshop") } as const] : []),
-    ...(me && !me.is_guest ? [{ icon: "send", label: "Share my page", ...(ways ? { choices: ways } : { onPress: () => sharePage(me) }) } as const] : []),
-    { icon: "gear", label: "Settings", onPress: () => router.push("/settings") },
+    ...(__DEV__ ? [{ icon: "covers", label: "Workshop", onPress: () => router.push("/workshop") } as const] : []), // not shown
+    ...(me && !me.is_guest ? [{ icon: "send", label: t("Share my page"), ...(ways ? { choices: ways } : { onPress: () => sharePage(me) }) } as const] : []),
+    { icon: "gear", label: t("Settings"), onPress: () => router.push("/settings") },
   ];
   return (
     <Page title="" buttons={buttons} onRefresh={refresh}>
@@ -60,8 +61,8 @@ export function Me() {
         <View style={styles.who}>
           <Picture me={me} />
           <View style={styles.name}>
-            <LargeName name={me.is_guest ? "You" : me.username} />
-            {duels !== undefined && <Words quiet>{duels === 0 ? "No duel yet" : `${plural(duels, "duel", "duels", exact)}${since ?? " so far"}`}</Words>}
+            <LargeName name={me.is_guest ? t("You") : me.username} />
+            {duels !== undefined && <Words quiet>{duels === 0 ? t("No duel yet") : profile ? t("{duels} since {month}", { duels: played, month: formatSince(profile.member_since) }) : t("{duels} so far", { duels: played })}</Words>}
           </View>
         </View>
       )}
@@ -69,7 +70,7 @@ export function Me() {
       {/* Only once there is something to keep. */}
       {me?.is_guest && duels !== undefined && duels > 0 && (
         <View style={styles.keep}>
-          <Button title="Create an account to keep it all" onPress={() => router.push("/account")} />
+          <Button title={t("Create an account to keep it all")} onPress={() => router.push("/account")} />
         </View>
       )}
       {playlists && records.length === 0 && <FirstRecord playlists={playlists} />}
@@ -91,7 +92,7 @@ function Picture({ me }: { me: User }) {
   const router = useRouter();
   if (me.is_guest) return <Face person={me} size={84} />;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Change my picture" onPress={() => router.push("/settings/picture")} style={({ pressed }) => pressed && styles.pressed}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t("Change my picture")} onPress={() => router.push("/settings/picture")} style={({ pressed }) => pressed && styles.pressed}>
       <Face person={me} size={84} />
       <View style={styles.pencil}>
         <Icon name="pencil" size={16} />
@@ -102,9 +103,9 @@ function Picture({ me }: { me: User }) {
 
 function Records({ all, skin }: { all: Playlist[]; skin: string | null | undefined }) {
   const router = useRouter();
-  const more = all.length > ON_PAGE ? { title: `See all ${all.length}`, onPress: () => router.push("/records") } : undefined;
+  const more = all.length > ON_PAGE ? { title: t("See all {n}", { n: all.length }), onPress: () => router.push("/records") } : undefined;
   return (
-    <Part title="My records" more={more}>
+    <Part title={t("My records")} more={more}>
       <Wall all={all.slice(0, ON_PAGE)} skin={skin} onOpen={({ playlist_id: id }) => router.push({ pathname: "/record/[id]", params: { id } })} />
     </Part>
   );
@@ -120,12 +121,12 @@ function Skins() {
   // With nothing found yet, what there is to find.
   const shown = mine.length >= 3 ? mine : [...mine, ...skins.filter((skin) => !skin.is_earned && isKnown(skin.name))];
   return (
-    <Part title="My skins">
+    <Part title={t("My skins")}>
       <Pressable accessibilityRole="button" onPress={() => router.push("/skins")} style={({ pressed }) => [styles.skins, pressed && styles.shrunk]}>
         <Fan names={shown.map(({ name }) => name)} />
         <View style={styles.beside}>
-          <Words>{isNew ? "You found new ones" : "Give your records another look"}</Words>
-          <Pill title="See my skins" />
+          <Words>{isNew ? t("You found new ones") : t("Give your records another look")}</Words>
+          <Pill title={t("See my skins")} />
         </View>
       </Pressable>
     </Part>

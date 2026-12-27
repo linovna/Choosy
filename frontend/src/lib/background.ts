@@ -15,7 +15,7 @@ export async function inBackground<Name extends keyof Jobs>(name: Name, ...args:
 
 function beside<T>(name: string, args: unknown[]): Promise<T> {
   // `OffscreenCanvas`: the map is also painted there.
-  if (typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined") return Promise.reject(new Error("Not supported"));
+  if (typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined") return Promise.reject(new Error("Not supported")); // not shown
   const worker = new Worker(new URL("./background.worker.ts", import.meta.url), { type: "module" });
   return new Promise<T>((resolve, reject) => {
     worker.onmessage = ({ data }: MessageEvent<T>) => resolve(data);

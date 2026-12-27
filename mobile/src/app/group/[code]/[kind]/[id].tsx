@@ -1,4 +1,5 @@
 import type { Playlist } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { groupQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 import { keyOfGroup, useVersions, versionOfGroup } from "@choosy/shared/versions";
 import { useQuery } from "@tanstack/react-query";
@@ -31,7 +32,7 @@ export default function GroupRanking() {
   const duels = (playlistId: number) => router.push({ pathname: "/duel/[id]", params: { id: playlistId } });
   const add = useAdd(({ playlist_id }) => duels(playlist_id));
   const shown = group && (group.music ?? group.rankings.find((m) => m.kind === kind && m.deezer_id === id));
-  if (!group || !shown || !me) return <Over><Missing of={[known]} message="This group is gone. It ended, or the link is wrong." none="The group does not rank this any more" /></Over>;
+  if (!group || !shown || !me) return <Over><Missing of={[known]} message={t("This group is gone. It ended, or the link is wrong.")} none={t("The group does not rank this any more")} /></Over>;
   const { title, artist } = shown;
   const picture = shown.picture_big ?? shown.picture_med;
   return (
@@ -46,11 +47,11 @@ export default function GroupRanking() {
       versions={versions}
       startsOn={keyOfGroup(code)}
       isOfGroup
-      choices={group.role && !group.is_full ? [{ title: "Invite with a link", symbol: "person.badge.plus", onPress: () => void inviteTo(group) }] : []}
-      none="Two members have to rank enough of the same songs first"
+      choices={group.role && !group.is_full ? [{ title: t("Invite with a link"), symbol: "person.badge.plus", onPress: () => void inviteTo(group) }] : []}
+      none={t("Two members have to rank enough of the same songs first")}
       foot={
         <Foot>
-          {mine ? <Button title={mine.nb_comparisons > 0 ? "Keep ranking" : "Rank it"} onPress={() => duels(mine.playlist_id)} /> : <Button title="Rank it too" isBusy={add.isPending} onPress={() => add.mutate({ kind, id, title })} />}
+          {mine ? <Button title={mine.nb_comparisons > 0 ? t("Keep ranking") : t("Rank it")} onPress={() => duels(mine.playlist_id)} /> : <Button title={t("Rank it too")} isBusy={add.isPending} onPress={() => add.mutate({ kind, id, title })} />}
         </Foot>
       }
     />

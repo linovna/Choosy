@@ -12,6 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, contains_eager
 
+from app.core.language import Said
 from app.core.ranking import COMPARABLE_FROM, DUELS_BEFORE_PAUSE
 from app.models.app_user import AppUser
 from app.models.invite import Invite
@@ -100,10 +101,11 @@ class InviteService:
         """Always the same one for a person, a ranking and a choice: sending it again does not make another."""
         playlist = PlaylistService().get_owned_playlist(db, user_id=user.user_id, playlist_id=playlist_id)
         if missing := Side(db, user_id=user.user_id, playlist=playlist).missing:
-            duels = "1 more duel" if missing == 1 else f"{missing} more duels"
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail=f"Play {duels} first, so that there is something to compare",
+                detail=Said("Play {n} more duels first, so that there is something to compare", n=missing)
+                if missing > 1
+                else "Play 1 more duel first, so that there is something to compare",
             )
         invite = self._link(db, user_id=user.user_id, playlist_id=playlist_id, befriends=befriends)
         return InviteLink(token=invite.token, answers=[_named(a) for a in self._answers(db, invite, viewer=user)])

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { api } from "./api";
 import { areEyes, eyesOf } from "./eyes/names";
+import { phrase } from "./i18n";
 import { meQuery, skinsQuery, useMe, useProfileMutation } from "./queries";
 import { isKnown, wornOf } from "./trophies/skins";
 
@@ -11,7 +12,7 @@ const WORN = { records: "record_skin", eyes: "eyes_skin" } as const;
 const isOf = { records: isKnown, eyes: areEyes };
 
 /** What "One of each" says of itself, where a skin says the feat that earned it. */
-export const EACH_ITS_OWN = "A different skin on each record";
+export const EACH_ITS_OWN = phrase("A different skin on each record");
 
 /** What is worn, and how to wear another one: at once, since a choice is tried on as much as made. */
 export function useWorn(kind: SkinKind, onError: (message: string) => void) {

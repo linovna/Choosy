@@ -1,7 +1,9 @@
-import { api, type User, type Visibility } from "@choosy/shared/api";
-import { CONTACT } from "@choosy/shared/contact";
+import { api, type User } from "@choosy/shared/api";
+import { FEEDBACK } from "@choosy/shared/feedback";
+import { LANGUAGES, t, useLanguage } from "@choosy/shared/i18n";
 import { NETWORKS } from "@choosy/shared/networks";
 import { blockedQuery, meQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
+import { VISIBILITIES } from "@choosy/shared/visibility";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
@@ -18,6 +20,7 @@ import { OnOff } from "@/design/on-off";
 import { Row } from "@/design/row";
 import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
+import { chooseLanguage } from "@/device/language";
 import { useNotices } from "@/device/notices";
 import { showNumbers, useNumbers } from "@/device/numbers";
 import { useNoticeSwitches } from "@/device/own-notices";
@@ -25,12 +28,6 @@ import { signOut } from "@/device/sign-out";
 import { SITE } from "@/device/site";
 import { Over } from "@/pages/over";
 
-const WHO: Record<Visibility, string> = { public: "Everyone", friends: "Friends", private: "Nobody" };
-const SEEN: Record<Visibility, string> = {
-  public: "Your name, your favourites and your rankings, except those you hide.",
-  friends: "Your friends see your favourites and your rankings, except those you hide. On the map of tastes, the others see a dot without a name.",
-  private: "Even your friends only see your name. On the map of tastes, you are a dot without a name.",
-};
 const next = <Icon name="next" size={20} color={colors.quiet} />;
 
 export default function Settings() {
@@ -38,26 +35,26 @@ export default function Settings() {
   const asked = useMe();
   const me = asked.data;
   const { data: playlists } = useQuery(playlistsQuery);
-  if (!me) return <Over title="Settings"><Missing of={[asked]} /></Over>;
+  if (!me) return <Over title={t("Settings")}><Missing of={[asked]} /></Over>;
   const leave = () =>
-    me.is_guest && playlists?.length ? ask({ title: "Lose your rankings?", detail: "Without an account, nothing can bring them back.", yes: "Sign out" }, signOut) : signOut();
+    me.is_guest && playlists?.length ? ask({ title: t("Lose your rankings?"), detail: t("Without an account, nothing can bring them back."), yes: t("Sign out") }, signOut) : signOut();
   return (
-    <Over title="Settings">
+    <Over title={t("Settings")}>
       {me.is_guest ? (
         <View style={styles.keep}>
-          <Words kind="heading">Keep what you rank</Words>
-          <Words quiet>With an account, you find it on any phone and on the site, and your friends can compare with you.</Words>
-          <Button title="Create an account" onPress={() => router.push("/account")} />
-          <Button title="I already have one" kind="calm" onPress={() => router.push("/sign-in")} />
+          <Words kind="heading">{t("Keep what you rank")}</Words>
+          <Words quiet>{t("With an account, you find it on any phone and on the site, and your friends can compare with you.")}</Words>
+          <Button title={t("Create an account")} onPress={() => router.push("/account")} />
+          <Button title={t("I already have one")} kind="calm" onPress={() => router.push("/sign-in")} />
         </View>
       ) : (
         <>
           <Row before={<Face person={me} size={58} />} title={me.username} detail={me.email} after={next} onPress={() => router.push("/settings/account")} />
           <Ratings />
-          <Part title="Who sees my page">
+          <Part title={t("Who sees my page")}>
             <Privacy me={me} />
           </Part>
-          <Part title="Where to write to me">
+          <Part title={t("Where to write to me")}>
             {NETWORKS.map(({ key, label, logo }) => (
               <Row
                 key={key}
@@ -67,7 +64,7 @@ export default function Settings() {
                   </Svg>
                 }
                 title={me[key] ?? label}
-                detail={me[key] ? label : "Not given"}
+                detail={me[key] ? label : t("Not given")}
                 after={next}
                 onPress={() => router.push({ pathname: "/settings/network", params: { key } })}
               />
@@ -78,16 +75,21 @@ export default function Settings() {
       {me.is_guest && <Ratings />}
       <Notified />
       {!me.is_guest && <Blocked />}
+      <Spoken />
+      <Part title={t("Ideas and help")}>
+        {(["idea", "problem"] as const).map((kind) => (
+          <Row key={kind} title={t(FEEDBACK[kind].title)} detail={t(FEEDBACK[kind].ask)} after={next} onPress={() => router.push({ pathname: "/settings/feedback", params: { kind } })} />
+        ))}
+      </Part>
       <View style={styles.part}>
-        <Row title="How it works" detail="Where the ratings and the records come from" after={next} onPress={() => router.push("/how-it-works")} />
-        <Row title="Privacy" detail="What Choosy keeps, and for how long" after={next} onPress={() => void Linking.openURL(`${SITE}/privacy`)} />
-        {CONTACT !== "" && <Row title="Write to us" detail={CONTACT} after={next} onPress={() => void Linking.openURL(`mailto:${CONTACT}`)} />}
+        <Row title={t("How it works")} detail={t("Where the ratings and the records come from")} after={next} onPress={() => router.push("/how-it-works")} />
+        <Row title={t("Privacy")} detail={t("What Choosy keeps, and for how long")} after={next} onPress={() => void Linking.openURL(`${SITE}/privacy`)} />
       </View>
       <View style={styles.end}>
-        <Button title="Sign out" kind="calm" onPress={leave} />
+        <Button title={t("Sign out")} kind="calm" onPress={leave} />
         {!me.is_guest && (
           <Pressable accessibilityRole="button" onPress={() => router.push("/settings/delete")} style={({ pressed }) => [styles.delete, pressed && styles.pressed]}>
-            <Words style={styles.danger}>Delete my account</Words>
+            <Words style={styles.danger}>{t("Delete my account")}</Words>
           </Pressable>
         )}
       </View>
@@ -109,7 +111,7 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
 function Ratings() {
   return (
     <View style={styles.part}>
-      <OnOff title="Show the ratings" detail="The rating of each song, and what each duel changes." value={useNumbers()} onChange={showNumbers} />
+      <OnOff title={t("Show the ratings")} detail={t("The rating of each song, and what each duel changes.")} value={useNumbers()} onChange={showNumbers} />
     </View>
   );
 }
@@ -130,16 +132,24 @@ function Privacy({ me }: { me: User }) {
   });
   return (
     <>
-      <Halves among={WHO} value={me.visibility} onChange={(visibility) => save.mutate({ visibility })} />
+      <Halves among={{ public: t(VISIBILITIES.public.name), friends: t(VISIBILITIES.friends.name), private: t(VISIBILITIES.private.name) }} value={me.visibility} onChange={(visibility) => save.mutate({ visibility })} />
       <Words kind="small" quiet style={styles.said}>
-        {SEEN[me.visibility]}
+        {t(VISIBILITIES[me.visibility].about)}
       </Words>
       {me.visibility !== "private" && (
         <View style={styles.suggested}>
-          <OnOff title="Suggest me to other people" value={me.is_suggested} onChange={(is_suggested) => save.mutate({ is_suggested })} />
+          <OnOff title={t("Suggest me to other people")} value={me.is_suggested} onChange={(is_suggested) => save.mutate({ is_suggested })} />
         </View>
       )}
     </>
+  );
+}
+
+function Spoken() {
+  return (
+    <Part title={t("Language")}>
+      <Halves among={LANGUAGES} value={useLanguage()} onChange={chooseLanguage} />
+    </Part>
   );
 }
 
@@ -149,10 +159,10 @@ function Notified() {
   const { permission } = useNotices();
   const { friends, music } = useNoticeSwitches();
   if (!permission) return null;
-  const state = permission === "yes" && (friends || music) ? "On" : "Off";
+  const state = permission === "yes" && (friends || music) ? t("On // the notifications") : t("Off // the notifications");
   return (
     <View style={styles.part}>
-      <Row title="Notifications" state={state} after={<View style={styles.state}><Words quiet>{state}</Words>{next}</View>} onPress={() => router.push("/settings/notifications")} />
+      <Row title={t("Notifications")} state={state} after={<View style={styles.state}><Words quiet>{state}</Words>{next}</View>} onPress={() => router.push("/settings/notifications")} />
     </View>
   );
 }
@@ -167,15 +177,15 @@ function Blocked() {
   });
   if (!people?.length) return null;
   return (
-    <Part title="Blocked">
+    <Part title={t("Blocked")}>
       {people.map((person) => (
         <Row
           key={person.user_id}
           before={<Face person={person} size={44} />}
           title={person.username}
           after={
-            <Pressable accessibilityRole="button" accessibilityLabel={`Unblock ${person.username}`} onPress={() => unblock.mutate(person.user_id)} style={styles.unblock}>
-              <Words kind="strong">Unblock</Words>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("Unblock {name}", { name: person.username })} onPress={() => unblock.mutate(person.user_id)} style={styles.unblock}>
+              <Words kind="strong">{t("Unblock")}</Words>
             </Pressable>
           }
         />

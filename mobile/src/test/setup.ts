@@ -46,6 +46,8 @@ jest.mock("expo-notifications", () => ({
   setBadgeCountAsync: jest.fn(async () => true),
   dismissNotificationAsync: jest.fn(async () => undefined),
 }));
+// A phone in English.
+jest.mock("react-native/Libraries/Settings/Settings", () => ({ __esModule: true, default: { get: () => ["en-GB"], set: () => undefined } }));
 // A phone without Apple, unless a test says otherwise.
 jest.mock("expo-apple-authentication", () => ({
   isAvailableAsync: jest.fn(async () => false),

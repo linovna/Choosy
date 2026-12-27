@@ -5,7 +5,8 @@ import { MascotSymbol, type MascotHandle } from "@/components/mascot";
 import { Burst } from "@/components/record-won";
 import { Button } from "@/components/ui/button";
 import { api } from "@choosy/shared/api";
-import { EYES, type EyesName } from "@choosy/shared/eyes/names";
+import { titleOfEyes, type EyesName } from "@choosy/shared/eyes/names";
+import { t } from "@choosy/shared/i18n";
 import { useProfileMutation } from "@choosy/shared/queries";
 import { LILAC, PURPLE } from "@choosy/shared/trophies/draw";
 
@@ -26,7 +27,7 @@ export function EyesWon({ eyes, how, onClose }: EyesWonProps) {
   const look = useRef<MascotHandle>(null);
   const wearButton = useRef<HTMLButtonElement>(null);
   const { mutate: wear, isPending } = useProfileMutation(api.chooseSkin);
-  const title = EYES[eyes];
+  const title = titleOfEyes(eyes);
 
   useEffect(() => {
     if (reduced) return;
@@ -85,7 +86,7 @@ export function EyesWon({ eyes, how, onClose }: EyesWonProps) {
           </div>
           <div className="relative flex flex-col items-center gap-3">
             <motion.p {...appears(TEXT_AT)} className="rounded-full border border-primary/50 bg-primary/25 px-4 py-1 text-sm font-semibold text-primary-text">
-              New eyes
+              {t("New eyes")}
             </motion.p>
             <motion.div {...appears(TEXT_AT + 0.1)}>
               <Dialog.Title className="font-display text-5xl leading-none font-extrabold sm:text-7xl">{title}</Dialog.Title>
@@ -98,10 +99,10 @@ export function EyesWon({ eyes, how, onClose }: EyesWonProps) {
           </div>
           <motion.div {...appears(TEXT_AT + 0.4)} className="relative flex flex-wrap items-center justify-center gap-3">
             <Button ref={wearButton} size="lg" busy={isPending} onClick={() => wear(eyes, { onSuccess: onClose })}>
-              Wear them
+              {t("Wear them")}
             </Button>
             <Button variant="secondary" size="lg" onClick={onClose}>
-              Not now
+              {t("Not now")}
             </Button>
           </motion.div>
         </Dialog.Popup>

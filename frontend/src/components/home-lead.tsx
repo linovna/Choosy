@@ -10,6 +10,7 @@ import { buttonVariants } from "@/components/ui/button";
 import type { FriendActivity, Playlist } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { describe, invitationTo, isWaiting } from "@choosy/shared/final";
+import { t } from "@choosy/shared/i18n";
 import { orReload } from "@/lib/load-app";
 import { finalQuery } from "@choosy/shared/queries";
 
@@ -45,7 +46,7 @@ export function HomeLead({ started, playlists, single, friends }: HomeLeadProps)
   return (
     <div className="mb-9 grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       {isFinalFirst ? (
-        <Lead title="The final" detail={describe(waiting)} covers={different(waiting.finalists.map((f) => f.track.cover_url))}>
+        <Lead title={t("The final")} detail={describe(waiting)} covers={different(waiting.finalists.map((f) => f.track.cover_url))}>
           <Link to="/final" state={{ from: "/" }} className={LEAD_BUTTON}>
             <DuelIcon className="size-6" /> {invitationTo(waiting)}
           </Link>
@@ -53,9 +54,9 @@ export function HomeLead({ started, playlists, single, friends }: HomeLeadProps)
       ) : single ? (
         <FirstRanking playlist={single} />
       ) : (
-        <Lead title="Your mix" detail="Duels from all your music" covers={mix}>
-          <Link to="/mix" viewTransition state={{ from: "/" }} aria-label="Start your mix" className={LEAD_BUTTON}>
-            <DuelIcon className="size-6" /> Start
+        <Lead title={t("Your mix")} detail={t("Duels from all your music")} covers={mix}>
+          <Link to="/mix" viewTransition state={{ from: "/" }} aria-label={t("Start your mix")} className={LEAD_BUTTON}>
+            <DuelIcon className="size-6" /> {t("Start")}
           </Link>
         </Lead>
       )}

@@ -1,5 +1,7 @@
 import type { Profile, Track } from "@choosy/shared/api";
-import { isWaiting, toOpen } from "@choosy/shared/final";
+import { isWaiting } from "@choosy/shared/final";
+import { tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { finalQuery } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
@@ -20,26 +22,26 @@ export function MyFavourites({ songs }: { songs: Profile["favourites"] }) {
   const router = useRouter();
   const { data: final } = useQuery(finalQuery);
   if (songs.length === 0) return null;
-  const more = final && final.rankings_needed === 0 ? { title: isWaiting(final) ? "Play the final" : "Replay the final", onPress: () => router.push("/final") } : undefined;
+  const more = final && final.rankings_needed === 0 ? { title: isWaiting(final) ? t("Play the final") : t("Replay the final"), onPress: () => router.push("/final") } : undefined;
   return (
-    <Part title="My favourites" more={more}>
+    <Part title={t("My favourites")} more={more}>
       <Five songs={songs} />
       {final && final.rankings_needed > 0 && (
         <Words kind="small" quiet style={styles.closed}>
-          Rank {toOpen(final)} to choose them in a final.
+          {tn(final.rankings_needed, "Rank one more album to choose them in a final.", "Rank {n} more albums to choose them in a final.")}
         </Words>
       )}
     </Part>
   );
 }
 
-export function Five({ songs: [first, ...others], whose = "My" }: { songs: Track[]; whose?: "My" | "Your" }) {
+export function Five({ songs: [first, ...others], isMine = true }: { songs: Track[]; isMine?: boolean }) {
   const width = useRoom();
   const size = Math.floor((width - 2 * SIDE - 3 * GAP) / 4);
   if (!first) return null;
   return (
     <>
-      <First track={first} whose={whose} />
+      <First track={first} isMine={isMine} />
       <View style={styles.others}>
         {others.slice(0, 4).map((track, i) => (
           <Other key={track.track_id} track={track} place={i + 2} size={size} />
@@ -56,20 +58,20 @@ function useHeard({ track_id, preview_url }: Track) {
     feel.touch();
     player.toggle(track_id, preview_url);
   };
-  return { isHeard, toggle, hint: isHeard ? "Stops it" : "Plays it" };
+  return { isHeard, toggle, hint: isHeard ? t("Stops it") : t("Plays it") };
 }
 
-function First({ track, whose }: { track: Track; whose: string }) {
+function First({ track, isMine }: { track: Track; isMine: boolean }) {
   const { isHeard, toggle, hint } = useHeard(track);
   return (
-    <Tile url={track.cover_url} accessibilityLabel={`${whose} number one: ${track.title}, ${track.artist}`} accessibilityHint={hint} onPress={toggle} style={styles.first}>
+    <Tile url={track.cover_url} accessibilityLabel={t(isMine ? "My number one: {title}, {artist}" : "Your number one: {title}, {artist}", { title: track.title, artist: track.artist })} accessibilityHint={hint} onPress={toggle} style={styles.first}>
       <View>
         <Cover url={track.cover_url} size={128} corner={6} />
         {isHeard && <Heard />}
       </View>
       <View style={styles.words}>
         <Words kind="small" quiet>
-          {whose} number one
+          {isMine ? t("My number one") : t("Your number one")}
         </Words>
         <Words kind="heading" numberOfLines={3} style={styles.large}>
           {track.title}

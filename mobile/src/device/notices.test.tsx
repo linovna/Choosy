@@ -1,5 +1,6 @@
 import "@/device/connect";
 import { api, session } from "@choosy/shared/api";
+import { speak } from "@choosy/shared/i18n";
 import { act, waitFor } from "@testing-library/react-native";
 import * as Notifications from "expo-notifications";
 import { AppState } from "react-native";
@@ -25,7 +26,10 @@ beforeEach(() => {
 test("the server learns where this phone is once the system said yes, and forgets it before signing out", async () => {
   jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue({ granted: true, canAskAgain: true } as never);
   await inApp(<Notices />);
-  await waitFor(() => expect(api.rememberDevice).toHaveBeenCalledWith({ token: "a".repeat(64), is_test: expect.any(Boolean), utc_offset: expect.any(Number) }));
+  await waitFor(() => expect(api.rememberDevice).toHaveBeenCalledWith({ token: "a".repeat(64), is_test: expect.any(Boolean), utc_offset: expect.any(Number), language: "en" }));
+  await act(async () => speak("fr"));
+  expect(api.rememberDevice).toHaveBeenLastCalledWith(expect.objectContaining({ language: "fr" }));
+  await act(async () => speak("en"));
   await act(async () => signOut());
   expect(api.forgetDevice).toHaveBeenCalledWith("a".repeat(64));
 });

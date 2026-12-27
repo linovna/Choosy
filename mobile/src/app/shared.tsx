@@ -8,6 +8,7 @@ import { Stage } from "@/duel/stage";
 import { beSomeone } from "@/music/bring";
 import { goHome } from "@/pages/go-home";
 import { isLink, useOpenLink } from "@/pages/from-link";
+import { t } from "@choosy/shared/i18n";
 
 /** What the share menu of another app sent: an album or a playlist of Deezer arrives ready to rank. */
 export default function Shared() {
@@ -19,17 +20,17 @@ export default function Shared() {
     // The server only opens a link for someone.
     if (link) void beSomeone().then(() => mutate(link), () => mutate(link));
   }, [link, mutate]);
-  const back = <Button title="Back to Choosy" onPress={() => goHome(router)} />;
+  const back = <Button title={t("Back to Choosy")} onPress={() => goHome(router)} />;
   if (!link) {
     return (
       <Stage actions={back}>
-        <Words kind="title" style={styles.center}>Nothing to rank there</Words>
-        <Words quiet style={styles.center}>Choosy opens the albums and the playlists of Deezer.</Words>
+        <Words kind="title" style={styles.center}>{t("Nothing to rank there")}</Words>
+        <Words quiet style={styles.center}>{t("Choosy opens the albums and the playlists of Deezer.")}</Words>
       </Stage>
     );
   }
   return (
-    <Stage actions={error ? <><Button title="Try again" onPress={() => mutate(link)} />{back}</> : null}>
+    <Stage actions={error ? <><Button title={t("Try again")} onPress={() => mutate(link)} />{back}</> : null}>
       {error ? <Words style={styles.center}>{error.message}</Words> : <ActivityIndicator size="large" />}
     </Stage>
   );

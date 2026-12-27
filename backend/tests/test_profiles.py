@@ -406,6 +406,9 @@ def test_who_is_not_suggested(client, auth, people, session_factory):
     assert res.json()["is_suggested"] is False
     assert suggested(client, auth) == {}
     client.patch(f"{API}/users/me", json={"is_suggested": True}, headers=people["zoe"])
+    for visibility, expected in (("private", {}), ("friends", {"zoe": 1}), ("public", {"zoe": 1})):
+        show_to(client, people["zoe"], visibility)
+        assert suggested(client, auth) == expected, visibility
     with session_factory() as db:
         db.execute(update(AppUser).where(AppUser.username == "zoe").values(is_active=False))
         db.commit()

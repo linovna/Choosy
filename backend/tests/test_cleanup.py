@@ -96,9 +96,9 @@ def test_a_guest_arrives_in_few_statements(client, deezer, demo_albums, session_
     statements = []
     event.listen(session_factory.kw["bind"], "before_cursor_execute", lambda *args: statements.append(args[2]))
     guest(client)
-    # The limit on new accounts, the expired guests, the cleanup of the catalog, the albums, their tracks, the account
-    # and its playlists, one by one on SQLite.
-    assert len(statements) <= 8
+    # The two limits on new accounts, the expired guests, the cleanup of the catalog, the albums, their tracks, the
+    # account and its playlists, one by one on SQLite.
+    assert len(statements) <= 9
 
 
 def test_the_catalog_is_looked_at_once_in_a_while(client, auth, playlist_id, session_factory, monkeypatch):

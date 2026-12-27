@@ -5,6 +5,7 @@ import { Avatar } from "@/components/avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { api, type Person, type Playlist } from "@choosy/shared/api";
 import { invitePath } from "@/lib/invites";
+import { t } from "@choosy/shared/i18n";
 import { friendRankingsQuery, friendsQuery, inviteLinkQuery, useAsks, useAsksMutation } from "@choosy/shared/queries";
 
 /** Asks a friend to rank a music of mine. Pressed again, it takes it back. */
@@ -21,16 +22,16 @@ export function AskToRank({ friend, playlist: { playlist_id, title } }: { friend
       variant={isAsked ? "ghost" : "secondary"}
       size="sm"
       disabled={!asks}
-      aria-label={isAsked ? `Take back what you asked ${friend.username}` : `Ask ${friend.username} to rank ${title}`}
-      data-tip={isAsked ? "Take it back" : undefined}
-      className="w-18 shrink-0"
+      aria-label={isAsked ? t("Take back what you asked {name}", { name: friend.username }) : t("Ask {name} to rank {title}", { name: friend.username, title })}
+      data-tip={isAsked ? t("Take it back") : undefined}
+      className="min-w-18 shrink-0"
       onClick={() => {
         if (ask.isPending || takeBack.isPending) return;
         if (isAsked) takeBack.mutate(friend.user_id, { onError });
         else ask.mutate(friend.user_id, { onError });
       }}
     >
-      {isAsked ? "Asked" : "Ask"}
+      {isAsked ? t("Asked") : t("Ask")}
     </Button>
   );
 }
@@ -48,8 +49,8 @@ export function AskFriends({ playlist, onLeave }: { playlist: Playlist; /** One 
   };
   const people = friends.friends.map((friend) => ({ friend, to: pathTo(friend) })).toSorted((a, b) => Number(!!a.to) - Number(!!b.to));
   return (
-    <section aria-label="Ask a friend">
-      <h3 className="font-sans text-sm font-semibold tracking-normal">Ask a friend</h3>
+    <section aria-label={t("Ask a friend")}>
+      <h3 className="font-sans text-sm font-semibold tracking-normal">{t("Ask a friend")}</h3>
       {/* The last one is cut: it says that the list goes on. */}
       <ul className="-mx-3 mt-1 max-h-60 overflow-y-auto px-3">
         {people.map(({ friend, to }) => (
@@ -57,8 +58,8 @@ export function AskFriends({ playlist, onLeave }: { playlist: Playlist; /** One 
             <Avatar person={friend} />
             <span className="min-w-0 flex-1 truncate text-sm font-medium">{friend.username}</span>
             {to ? (
-              <Link to={to} onClick={onLeave} aria-label={`See how ${friend.username} ranks it`} className={buttonVariants({ variant: "ghost", size: "sm", className: "w-18" })}>
-                See
+              <Link to={to} onClick={onLeave} aria-label={t("See how {name} ranks it", { name: friend.username })} className={buttonVariants({ variant: "ghost", size: "sm", className: "min-w-18" })}>
+                {t("See")}
               </Link>
             ) : (
               <AskToRank friend={friend} playlist={playlist} />

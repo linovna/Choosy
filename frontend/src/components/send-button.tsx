@@ -3,6 +3,7 @@ import { useEffect, useState, type ComponentProps, type ReactNode } from "react"
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { sendLink } from "@/lib/invites";
+import { t } from "@choosy/shared/i18n";
 
 const DONE_MS = 2400;
 
@@ -31,7 +32,7 @@ export function SendButton({ icon, children, copied, message, className, ...prop
     const how = await sendLink(message.text, message.url);
     if (how) setDone((before) => ({ how, count: (before?.count ?? 0) + 1 }));
   };
-  const said = done?.how === "sent" ? "Sent" : copied;
+  const said = done?.how === "sent" ? t("Sent") : copied;
   const swap = "col-start-1 row-start-1 transition duration-300 ease-out-soft motion-reduce:transition-none";
 
   return (

@@ -8,6 +8,7 @@ from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased, contains_eager
 
+from app.core.language import Said
 from app.core.ranking import PODIUM_FROM
 from app.models.app_user import AppUser
 from app.models.device import Device
@@ -76,7 +77,9 @@ class AskService:
             Playlist.user_id == friend_id, same_music(playlist.kind, playlist.deezer_id), ranked_by_friends(user)
         )
         if any(a.user_id == friend_id for a in link.answers) or db.scalar(theirs):
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=f"{friend.username} already ranks it")
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT, detail=Said("{name} already ranks it", name=friend.username)
+            )
         found = db.get(InviteAsk, (link.token, friend_id))
         if found and not found.taken_back_at:
             return
@@ -167,9 +170,13 @@ class AskService:
         )
         detail = None
         if by_friend.get(friend.user_id, 0) >= MOST_FOR_ONE:
-            detail = f"You already asked {friend.username} for {MOST_FOR_ONE} rankings. Wait for an answer first"
+            detail = Said(
+                "You already asked {name} for {n} rankings. Wait for an answer first",
+                name=friend.username,
+                n=MOST_FOR_ONE,
+            )
         elif sum(by_friend.values()) >= MOST_OPEN:
-            detail = f"{MOST_OPEN} rankings are waiting for your friends. Wait for some answers first"
+            detail = Said("{n} rankings are waiting for your friends. Wait for some answers first", n=MOST_OPEN)
         if detail:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
 

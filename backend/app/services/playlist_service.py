@@ -1,14 +1,14 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from itertools import chain
 from typing import Any, Protocol
 
 from fastapi import HTTPException, status
-from sqlalchemy import ColumnElement, delete, func, or_, select, true
+from sqlalchemy import ColumnElement, delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
@@ -39,6 +39,7 @@ from app.services.catalog_service import (
     save_tracks,
 )
 from app.services.deezer_service import DeezerService
+from app.services.put_away_service import not_put_away
 from app.services.rating_service import TrackRating, standout_one_in, tie_groups
 
 logger = logging.getLogger(__name__)
@@ -149,11 +150,8 @@ class PlaylistService:
             for p in rankings
         ]
 
-    def list_friend_activity(
-        self, db: Session, *, viewer: AppUser, among: ColumnElement[bool] | None = None
-    ) -> list[FriendActivity]:
-        """What friends ranked lately, far enough to have a top three: the latest first, each music once.
-        ``among``: only the rankings that meet this condition."""
+    def list_friend_activity(self, db: Session, *, viewer: AppUser) -> list[FriendActivity]:
+        """What friends ranked lately, far enough to have a top three: the latest first, each music once."""
         # Not `last_duel_at`: skipping a duel says nothing new about the ranking.
         last_answer = (
             select(func.max(Comparison.created_at))
@@ -167,7 +165,7 @@ class PlaylistService:
                 ranked_by_friends(viewer),
                 Playlist.placement_progress >= PODIUM_FROM,
                 last_answer > datetime.now(UTC) - LATELY,
-                true() if among is None else among,
+                not_put_away(viewer.user_id),
             )
             .order_by(last_answer.desc(), Playlist.playlist_id.desc())
             .limit(MAX_LATELY)
@@ -249,7 +247,9 @@ class PlaylistService:
         link: str,
         overwrite: bool,
         deezer: DeezerService,
+        count_songs: Callable[[int], None] = lambda _songs: None,
     ) -> ImportResult:
+        """``count_songs``: told how many a playlist brings, before they are saved. Raises when it is too many."""
         kind, deezer_id = deezer.parse_link(link)
         same = select(Playlist).where(Playlist.user_id == user_id, same_music(kind, deezer_id))
         existing = db.scalar(same)
@@ -271,6 +271,7 @@ class PlaylistService:
         else:
             info = deezer.get_playlist(deezer_id)
             rows = catalog_tracks(deezer.get_playlist_tracks(deezer_id), issues)
+            count_songs(len(rows))
             durations = {track_id: duration_of(t) for track_id, t in rows.items()}
             values = _deezer_values(deezer_id, info)
 

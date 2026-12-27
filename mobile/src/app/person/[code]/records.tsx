@@ -1,3 +1,4 @@
+import { t } from "@choosy/shared/i18n";
 import { profileQuery } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -18,5 +19,5 @@ export default function TheirRecords() {
   const open = useCallback(({ playlist_id: id }: Pick<Ranked, "playlist_id">) => router.push({ pathname: "/record/[id]", params: { id } }), [router]);
   if (!profile || !music) return <Over><Missing of={[asked]} /></Over>;
   const { username, record_skin } = profile.user;
-  return <Walls title={`${username}${username.endsWith("s") ? "’" : "’s"} records`} all={all} skin={record_skin} onOpen={open} />;
+  return <Walls title={t(username.endsWith("s") ? "{name}’ records" : "{name}’s records", { name: username })} all={all} skin={record_skin} onOpen={open} />;
 }

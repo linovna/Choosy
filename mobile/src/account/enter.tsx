@@ -1,5 +1,6 @@
-import { COMES_ALONG, createAccount, emailError, isStatus, LEFT_BEHIND, PASSWORD_HINT, passwordProblem } from "@choosy/shared/account";
+import { COMES_ALONG, createAccount, emailError, isStatus, LEFT_BEHIND, passwordHint, passwordProblem } from "@choosy/shared/account";
 import { api, MAX_NAME_LENGTH, session, type SignedIn } from "@choosy/shared/api";
+import { phrase, t, type Phrase } from "@choosy/shared/i18n";
 import { demoQuery, meQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 import { NUMBERS, SIGN_UP_STEPS, useCompany, type SignUpStep } from "@choosy/shared/sign-up";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -29,9 +30,9 @@ interface CameBy {
 /** `start`: Apple or the email. Then one question at a time, and `numbers` once the account is made. */
 type Step = "start" | SignUpStep | "numbers";
 
-const UNKNOWN = "No account has this email.";
+const UNKNOWN = phrase("No account has this email.");
 
-const LABELS: Record<SignUpStep, string> = { email: "Your email", password: "Your password", name: "Your name" };
+const LABELS: Record<SignUpStep, Phrase> = { email: phrase("Your email"), password: phrase("Your password"), name: phrase("Your name") };
 
 /**
  * Signs in, or creates an account: `isNew` is what one comes for, and the address says which it is. The account exists once its password is
@@ -58,7 +59,7 @@ export function Enter({ isNew: comesForNew, ...cameBy }: { isNew: boolean } & Ca
   };
   const arrive = ({ access_token, guest_came_along }: SignedIn) => {
     enter(access_token);
-    if (guest_came_along === false) say(LEFT_BEHIND);
+    if (guest_came_along === false) say(t(LEFT_BEHIND));
     goHome(router);
     follow();
   };
@@ -100,7 +101,7 @@ export function Enter({ isNew: comesForNew, ...cameBy }: { isNew: boolean } & Ca
     const playlists = await client.ensureQueryData(playlistsQuery).catch(() => []);
     // What was ranked before is there, and one goes on from where one was.
     if (playlists.length > 0) {
-      say("Your account is ready");
+      say(t("Your account is ready"));
       return goBack(router);
     }
     goHome(router);
@@ -135,7 +136,7 @@ export function Enter({ isNew: comesForNew, ...cameBy }: { isNew: boolean } & Ca
           },
         );
         // Whoever comes to sign in mistyped it, more often than not: they say so before anything is created.
-        if (!isKnown && !isNew) throw new Error(UNKNOWN);
+        if (!isKnown && !isNew) throw new Error(t(UNKNOWN));
         setNew(!isKnown);
         return go("password");
       }
@@ -161,7 +162,7 @@ export function Enter({ isNew: comesForNew, ...cameBy }: { isNew: boolean } & Ca
   const isWelcomed = isLinking || (isKnown && cameForNew);
   const isBusy = next.isPending || signIn.isPending || apple.isPending;
   const error = isLinking ? (isStatus(apple.error, 409) ? null : apple.error) : (next.error ?? signIn.error);
-  const isUnknown = next.error?.message === UNKNOWN;
+  const isUnknown = next.error?.message === t(UNKNOWN);
   const forget = () => {
     next.reset();
     signIn.reset();
@@ -199,39 +200,39 @@ export function Enter({ isNew: comesForNew, ...cameBy }: { isNew: boolean } & Ca
   if (isStatus(apple.error, 409) && apple.error!.message !== reason) setReason(apple.error!.message);
 
   const words: Record<Step, [title: string, detail: string]> = {
-    start: isNew ? ["Create an account", "Keep your rankings, and compare them with your friends."] : ["Welcome back", comesAlong ? COMES_ALONG : "Your rankings are waiting for you."],
-    email: ["What’s your email?", isNew ? "You sign in with it. Nobody else sees it." : "The email of your account."],
+    start: isNew ? [t("Create an account"), t("Keep your rankings, and compare them with your friends.")] : [t("Welcome back"), comesAlong ? t(COMES_ALONG) : t("Your rankings are waiting for you.")],
+    email: [t("What’s your email?"), t(isNew ? "You sign in with it. Nobody else sees it." : "The email of your account.")],
     password: isWelcomed
-      ? ["Welcome back", isLinking ? `${reason}. Type its password once: after that, Apple is enough.` : "This email already has an account."]
-      : [isNew ? "Choose a password" : "Your password", "Go ahead, nobody’s looking."],
-    name: ["What’s your name?", "Your friends find you with it."],
-    numbers: [`Nice to meet you, ${typed.name.trim()}`, NUMBERS.question],
+      ? [t("Welcome back"), isLinking ? t("{reason}. Type its password once: after that, Apple is enough.", { reason }) : t("This email already has an account.")]
+      : [t(isNew ? "Choose a password" : "Your password"), t("Go ahead, nobody’s looking.")],
+    name: [t("What’s your name?"), t("Your friends find you with it.")],
+    numbers: [t("Nice to meet you, {name}", { name: typed.name.trim() }), t(NUMBERS.question)],
   };
   const [title, detail] = words[isLinking ? "password" : step];
   const asked: SignUpStep | null = isLinking ? "password" : step === "start" || step === "numbers" ? null : step;
   const inputs: Record<SignUpStep, TextInputProps> = {
-    email: { keyboardType: "email-address", autoCapitalize: "none", autoCorrect: false, autoComplete: isNew ? "email" : "username", textContentType: "username", placeholder: "you@example.com", returnKeyType: "next" },
+    email: { keyboardType: "email-address", autoCapitalize: "none", autoCorrect: false, autoComplete: isNew ? "email" : "username", textContentType: "username", placeholder: t("you@example.com"), returnKeyType: "next" },
     password: {
       secureTextEntry: true,
       maxLength: 128,
       ...(isNew && !isLinking
-        ? { autoComplete: "new-password", textContentType: "newPassword", placeholder: PASSWORD_HINT, returnKeyType: "next" }
-        : { autoComplete: "current-password", textContentType: "password", placeholder: "Password", returnKeyType: "go" }),
+        ? { autoComplete: "new-password", textContentType: "newPassword", placeholder: passwordHint(), returnKeyType: "next" }
+        : { autoComplete: "current-password", textContentType: "password", placeholder: t("Password"), returnKeyType: "go" }),
     },
-    name: { placeholder: "Your name", autoComplete: "nickname", textContentType: "nickname", autoCorrect: false, maxLength: MAX_NAME_LENGTH, returnKeyType: "done" },
+    name: { placeholder: t("Your name"), autoComplete: "nickname", textContentType: "nickname", autoCorrect: false, maxLength: MAX_NAME_LENGTH, returnKeyType: "done" },
   };
 
   return (
-    <Doorstep eyes={eyes} step={isLinking ? "linking" : step === "start" ? `start ${isNew}` : step} title={title} detail={detail} isBack={isBack} onBack={leave} isFirst={!isLinking && step !== "email" && step !== "password"}>
+    <Doorstep eyes={eyes} step={isLinking ? "linking" : step === "start" && isNew ? "start-new" : step} title={title} detail={detail} isBack={isBack} onBack={leave} isFirst={!isLinking && step !== "email" && step !== "password"}>
       {asked === null ? (
         step === "numbers" ? (
           <NumbersQuestion onAnswer={() => void finish()} />
         ) : (
           <>
             {apple.isThere && <AppleButton isBusy={apple.isPending} onPress={apple.start} />}
-            <Button title="Continue with email" kind={apple.isThere ? "calm" : "main"} isOff={isBusy} onPress={() => go("email")} />
+            <Button title={t("Continue with email")} kind={apple.isThere ? "calm" : "main"} isOff={isBusy} onPress={() => go("email")} />
             {(apple.error ?? signIn.error) && <Words style={styles.error}>{(apple.error ?? signIn.error)!.message}</Words>}
-            <Button title={isNew ? "I have an account" : "Create an account"} kind="plain" onPress={turn} />
+            <Button title={t(isNew ? "I have an account" : "Create an account")} kind="plain" onPress={turn} />
             {!isNew && demo?.test_accounts && (
               <View style={styles.tests}>
                 {demo.test_accounts.map((name) => (
@@ -244,11 +245,11 @@ export function Enter({ isNew: comesForNew, ...cameBy }: { isNew: boolean } & Ca
       ) : (
         <>
           {/* The phone keeps the address with the password. */}
-          {step === "password" && <Field isAlone label="Your email" value={typed.email.trim()} editable={false} textContentType="username" autoComplete="username" style={styles.fixed} />}
+          {step === "password" && <Field isAlone label={t("Your email")} value={typed.email.trim()} editable={false} textContentType="username" autoComplete="username" style={styles.fixed} />}
           <Field
             {...inputs[asked]}
             isAlone
-            label={LABELS[asked]}
+            label={t(LABELS[asked])}
             value={typed[asked]}
             autoFocus
             submitBehavior="submit"
@@ -260,13 +261,13 @@ export function Enter({ isNew: comesForNew, ...cameBy }: { isNew: boolean } & Ca
               company.onType(text.length);
             }}
             onSubmitEditing={() => typed[asked].trim() && !isBusy && submit()}
-            error={error ? (isKnown && isStatus(error, 401) ? "Wrong password." : ((asked === "email" ? emailError(error) : null) ?? error.message)) : undefined}
+            error={error ? (isKnown && isStatus(error, 401) ? t("Wrong password.") : ((asked === "email" ? emailError(error) : null) ?? error.message)) : undefined}
             style={styles.field}
           />
-          <Button title={asked === "name" ? "Done" : isLinking || isKnown ? "Sign in" : "Continue"} kind={typed[asked].trim() ? "main" : "calm"} isBusy={isBusy} isOff={!typed[asked].trim()} onPress={submit} />
+          <Button title={t(asked === "name" ? "Done" : isLinking || isKnown ? "Sign in" : "Continue")} kind={typed[asked].trim() ? "main" : "calm"} isBusy={isBusy} isOff={!typed[asked].trim()} onPress={submit} />
           {isUnknown && (
             <Button
-              title="Create an account with it"
+              title={t("Create an account with it")}
               kind="plain"
               onPress={() => {
                 forget();
@@ -276,7 +277,7 @@ export function Enter({ isNew: comesForNew, ...cameBy }: { isNew: boolean } & Ca
             />
           )}
           {isNew && !isLinking && (
-            <View style={styles.dots} accessible accessibilityLabel={`Step ${SIGN_UP_STEPS.indexOf(asked) + 1} of ${SIGN_UP_STEPS.length}`}>
+            <View style={styles.dots} accessible accessibilityLabel={t("Step {step} of {all}", { step: SIGN_UP_STEPS.indexOf(asked) + 1, all: SIGN_UP_STEPS.length })}>
               {SIGN_UP_STEPS.map((s) => (
                 <View key={s} style={[styles.dot, s === asked && styles.now]} />
               ))}

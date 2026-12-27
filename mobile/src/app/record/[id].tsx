@@ -1,8 +1,10 @@
 import { api, type Playlist, type RecordName } from "@choosy/shared/api";
 import { plural } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { keep, skinsQuery, useMe, usePlaylist, usePlaylistMutation } from "@choosy/shared/queries";
 import { recordOf } from "@choosy/shared/ranking";
-import { dressOf, isKnown, skinNamed, skinOf, titleOfNone } from "@choosy/shared/trophies/skins";
+import { nameOf } from "@choosy/shared/record-names";
+import { dressOf, isKnown, skinOf, titleOfNone, titleOfWorn } from "@choosy/shared/trophies/skins";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
@@ -18,7 +20,7 @@ import { colors, metals, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
 import { goBack } from "@/pages/go-home";
-import { nameOf, stateOf } from "@/records/names";
+import { stateOf } from "@/records/names";
 import { Record } from "@/records/record";
 import { RecordInHand } from "@/records/record-in-hand";
 import { useRankingStories } from "@/story/ranking";
@@ -38,13 +40,13 @@ export default function RecordHeld() {
   const { record } = playlist ? recordOf(playlist) : {};
   const close = (
     <View pointerEvents="box-none" style={[styles.close, inRoom, { top: top + 6 }]}>
-      <GlassButtons buttons={[{ icon: "cross", label: "Close", onPress: isDressing ? () => setDressing(false) : () => goBack(router) }]} />
+      <GlassButtons buttons={[{ icon: "cross", label: t("Close"), onPress: isDressing ? () => setDressing(false) : () => goBack(router) }]} />
     </View>
   );
   if (!playlist || !record) {
     return (
       <View style={[styles.all, styles.middle]}>
-        {playlist ? <Words quiet>No record on it yet</Words> : <Missing of={[asked]} />}
+        {playlist ? <Words quiet>{t("No record on it yet")}</Words> : <Missing of={[asked]} />}
         {close}
       </View>
     );
@@ -64,26 +66,26 @@ export default function RecordHeld() {
           <Words kind="strong" style={styles.center}>
             {playlist.title}
           </Words>
-          <Words quiet>{isDressing ? (playlist.record_skin ? skinNamed(skinOf(playlist.record_skin)).title : titleOfNone(worn)) : isTheirs ? `Won by ${playlist.owner.username}` : record === "diamond" ? `In ${plural(playlist.nb_comparisons, "duel")}` : stateOf(playlist)}</Words>
+          <Words quiet>{isDressing ? (playlist.record_skin ? titleOfWorn(skinOf(playlist.record_skin)) : titleOfNone(worn)) : isTheirs ? t("Won by {name}", { name: playlist.owner.username }) : record === "diamond" ? t("In {duels}", { duels: plural(playlist.nb_comparisons, "duel") }) : stateOf(playlist)}</Words>
         </View>
       </View>
       <View style={[styles.low, inRoom, { paddingBottom: bottom + 16 }]}>
         {isDressing ? (
           <>
             <Dress playlist={playlist} record={record} worn={worn} />
-            <Button title="Done" kind="white" onPress={() => setDressing(false)} />
+            <Button title={t("Done")} kind="white" onPress={() => setDressing(false)} />
           </>
         ) : (
           <>
-            {from !== "ranking" && <Button title="See the ranking" kind="white" onPress={() => router.replace({ pathname: "/ranking/[id]", params: { id } })} />}
-            {playlist.role === "owner" && <Button title="Change its skin" kind="calm" onPress={() => setDressing(true)} />}
+            {from !== "ranking" && <Button title={t("See the ranking")} kind="white" onPress={() => router.replace({ pathname: "/ranking/[id]", params: { id } })} />}
+            {playlist.role === "owner" && <Button title={t("Change its skin")} kind="calm" onPress={() => setDressing(true)} />}
           </>
         )}
       </View>
       {close}
       {show && !isDressing && (
         <View pointerEvents="box-none" style={[styles.share, inRoom, { top: top + 6 }]}>
-          <GlassButtons buttons={[{ icon: "send", label: "Make a story", onPress: show }]} />
+          <GlassButtons buttons={[{ icon: "send", label: t("Make a story"), onPress: show }]} />
         </View>
       )}
     </View>
@@ -104,12 +106,12 @@ function Dress({ playlist, record, worn }: { playlist: Playlist; record: RecordN
     dress.mutate(name, { onError: ({ message }) => say(message) });
   };
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel="Skin of this record" style={styles.wall} contentContainerStyle={styles.skins}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel={t("Skin of this record")} style={styles.wall} contentContainerStyle={styles.skins}>
       {[null, ...found].map((name) => (
         <Pressable
           key={name ?? "worn"}
           accessibilityRole="radio"
-          accessibilityLabel={name ? skinNamed(name).title : titleOfNone(worn)}
+          accessibilityLabel={name ? titleOfWorn(name) : titleOfNone(worn)}
           accessibilityState={{ checked: name === chosen }}
           onPress={() => choose(name)}
           style={[styles.one, name === chosen && styles.on]}

@@ -1,3 +1,4 @@
+import { t } from "@choosy/shared/i18n";
 import { ArrowLeftIcon } from "lucide-react";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
@@ -19,7 +20,7 @@ export function BackButton({ labelled = false }: { labelled?: boolean }) {
   const back = () => void navigate(-1);
   if (!before)
     return (
-      <Button variant="ghost" size="icon" onClick={back} aria-label="Back" data-tip="Back" className="-ml-2.5">
+      <Button variant="ghost" size="icon" onClick={back} aria-label={t("Back")} data-tip={t("Back")} className="-ml-2.5">
         <ArrowLeftIcon />
       </Button>
     );
@@ -27,15 +28,13 @@ export function BackButton({ labelled = false }: { labelled?: boolean }) {
     <button
       type="button"
       onClick={back}
+      aria-label={t("Back to {page}", { page: before })}
       className="group -ml-2.5 flex h-10 max-w-80 min-w-0 items-center gap-1 rounded-full pr-4 text-sm font-semibold text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
     >
       <span className="grid size-10 shrink-0 place-items-center transition-transform group-hover:-translate-x-0.5" aria-hidden>
         <ArrowLeftIcon className="size-5" />
       </span>
-      <span className="truncate">
-        <span className="sr-only">Back to </span>
-        {before}
-      </span>
+      <span aria-hidden className="truncate">{before}</span>
     </button>
   );
 }

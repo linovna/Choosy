@@ -2,6 +2,7 @@ import { INK, PURPLE } from "@choosy/shared/trophies/draw";
 import { EYE_SKINS } from "@choosy/shared/eyes/index";
 import { R } from "@choosy/shared/eyes/draw";
 import { eyesOf, type EyesName } from "@choosy/shared/eyes/names";
+import { t } from "@choosy/shared/i18n";
 import { CALM, LIVELY, Mascot, SHINE, STAR, type EyeParts, type Gaze, type Mood } from "@choosy/shared/mascot";
 import { Canvas, ClipOp, createPicture, Group, Picture, type SkCanvas, type SkPicture } from "@shopify/react-native-skia";
 import { useIsFocused } from "expo-router";
@@ -156,7 +157,7 @@ export function Eyes({ height, skin, life = "lively", isOnlySeen = false, isAway
   return (
     <Pressable
       accessible={!isOnlySeen}
-      accessibilityLabel="The eyes of Choosy"
+      accessibilityLabel={t("The eyes of Choosy")}
       disabled={isOnlySeen}
       onPress={onTouch ?? (() => void mascot.current?.poke())}
       style={[{ width: VIEW.width * scale, height }, style]}

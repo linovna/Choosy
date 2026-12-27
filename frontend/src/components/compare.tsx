@@ -4,7 +4,8 @@ import { useSearchParams } from "react-router";
 import { Menu, MenuChoice, MenuContent, MenuRadioGroup, MenuTrigger } from "@/components/ui/menu";
 import type { Playlist } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { plural } from "@choosy/shared/format";
+import { tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { friendRankingsQuery, groupsAboutQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 import type { Move } from "@choosy/shared/ranking";
 import { useSongs, useVersions, type Version } from "@choosy/shared/versions";
@@ -29,7 +30,9 @@ const NOBODY = "none";
 const FRIENDS = "friends";
 
 const paramOf = (key: Version["key"]) => (key === "us" ? FRIENDS : key.replace("person ", ""));
-const whoseOf = ({ key, name }: Version) => (key === "me" ? "your" : key === "us" ? "your friends’" : key === "everyone" ? "everyone’s" : `${name}’s`);
+/** In the middle of a sentence. */
+const rankingOf = ({ key, name }: Pick<Version, "key" | "name">) =>
+  key === "me" ? t("your ranking") : key === "us" ? t("your friends’ ranking") : key === "everyone" ? t("everyone’s ranking") : t("{name}’s ranking // in a sentence", { name });
 
 /**
  * The ranking that a list is compared with. By itself: mine, next to that of anyone else. `with`, in the address, says another one,
@@ -41,11 +44,11 @@ export function useRival({ music, mine, theirs }: Subject, shown: Version["key"]
   // The others are only asked for once one of them is wanted.
   const versions = useVersions(asked !== null && asked !== NOBODY ? music : undefined, mine, theirs);
   const other = versions.find((v) => paramOf(v.key) === asked && v.key !== shown && !v.isUnranked && !v.toReveal);
-  const usual = isUsual ? { key: "me" as const, whose: "your", of: "you", source: { from: "playlist" as const, id: mine!.playlist_id } } : undefined;
-  const version = asked === NOBODY ? undefined : other ? { ...other, whose: whoseOf(other), of: other.key === "us" ? "your friends" : other.key === "me" ? "you" : other.of } : usual;
+  const usual = isUsual ? { key: "me" as const, ranking: t("your ranking"), of: t("you"), source: { from: "playlist" as const, id: mine!.playlist_id } } : undefined;
+  const version = asked === NOBODY ? undefined : other ? { ...other, ranking: rankingOf(other), of: other.key === "us" ? t("your friends") : other.key === "me" ? t("you") : other.of } : usual;
   const { data, isError } = useSongs(version);
   // An extra: without it, the list is what it was.
-  return version && !(isError && !data) ? { key: version.key, whose: version.whose, of: version.of, tracks: data } : undefined;
+  return version && !(isError && !data) ? { key: version.key, ranking: version.ranking, of: version.of, tracks: data } : undefined;
 }
 
 export type Rival = NonNullable<ReturnType<typeof useRival>>;
@@ -64,13 +67,11 @@ export function ComparedWith({ subject, shown }: { subject: Subject; shown: Vers
       <MenuTrigger className="-mx-1.5 -my-1 flex cursor-pointer items-center gap-1 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-foreground/15">
         <span className="min-w-0">
           {rival ? (
-            <>
-              Compared with <span className="font-semibold text-foreground">{rival.of}</span>
-            </>
+            t("Compared with <b>{name}</b>", { name: rival.of, b: (words) => <span className="font-semibold text-foreground">{words}</span> })
           ) : shown === "me" ? (
-            "Compare"
+            t("Compare")
           ) : (
-            "Not compared"
+            t("Not compared")
           )}
         </span>
         <ChevronDownIcon className="size-4 shrink-0" aria-hidden />
@@ -78,8 +79,8 @@ export function ComparedWith({ subject, shown }: { subject: Subject; shown: Vers
       <MenuContent align="start" className="max-h-80 w-60 overflow-y-auto">
         <MenuRadioGroup value={rival ? paramOf(rival.key) : NOBODY} onValueChange={(key) => choose(key as string)}>
           <Others subject={subject} shown={shown} />
-          <MenuChoice value={NOBODY} detail="Only the ranking">
-            Nobody
+          <MenuChoice value={NOBODY} detail={t("Only the ranking")}>
+            {t("Nobody")}
           </MenuChoice>
         </MenuRadioGroup>
       </MenuContent>
@@ -106,22 +107,29 @@ export function useHasOthers({ kind, deezer_id }: Subject["music"]) {
   return kind === "album" || (friends?.length ?? 0) > 0 || (groups?.length ?? 0) > 0;
 }
 
-/** How many places a track is above or below where the other ranking has it. */
-export function Moved({ move, whose }: { move: Move | undefined; whose: string }) {
-  if (!move)
+/** How many places a track is above or below where the other ranking has it. `ranking`: "your ranking", as in the middle of a sentence. */
+export function Moved({ move, ranking }: { move: Move | undefined; ranking: string }) {
+  if (!move) {
+    const none = t("No place in {ranking} yet", { ranking });
     return (
-      <span className="text-muted-foreground" data-tip={`No place in ${whose} ranking yet`}>
+      <span className="text-muted-foreground" data-tip={none}>
         <span aria-hidden>–</span>
-        <span className="sr-only">No place in {whose} ranking yet</span>
+        <span className="sr-only">{none}</span>
       </span>
     );
+  }
   const { place, up } = move;
-  const words = up === 0 ? `The same place as in ${whose} ranking` : `${plural(Math.abs(up), "place")} ${up > 0 ? "higher" : "lower"} than in ${whose} ranking`;
+  const words =
+    up === 0
+      ? t("The same place as in {ranking}", { ranking })
+      : up > 0
+        ? tn(up, "{n} place higher than in {ranking}", "{n} places higher than in {ranking}", { ranking })
+        : tn(-up, "{n} place lower than in {ranking}", "{n} places lower than in {ranking}", { ranking });
   const Arrow = up > 0 ? ArrowUpIcon : ArrowDownIcon;
   return (
     <span
       className={cn("flex items-center justify-center gap-0.5 font-semibold", up > 0 ? "text-success" : up < 0 ? "text-destructive" : "text-muted-foreground")}
-      data-tip={up === 0 ? words : `${words}, where it is number ${place}`}
+      data-tip={up === 0 ? words : t("{move}, where it is number {place}", { move: words, place })}
     >
       {up === 0 ? (
         <span aria-hidden>=</span>

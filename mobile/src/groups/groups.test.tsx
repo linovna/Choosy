@@ -1,4 +1,6 @@
 import { api, session, type GroupPage } from "@choosy/shared/api";
+import { FRENCH } from "@choosy/shared/fr/french";
+import { speak } from "@choosy/shared/i18n";
 import { act, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { Alert, Share } from "react-native";
 import JoinGroup from "@/app/g/[code]";
@@ -45,7 +47,10 @@ beforeEach(() => {
   jest.spyOn(api, "together").mockResolvedValue({ people: [], tracks: [] } as never);
   jest.spyOn(api, "album").mockRejectedValue(new Error("Nobody ranked it"));
 });
-afterEach(() => queries.clear());
+afterEach(() => {
+  speak("en");
+  queries.clear();
+});
 
 test("a manager invites, removes someone and ends it", async () => {
   jest.spyOn(api, "group").mockResolvedValue(GROUP);
@@ -138,4 +143,17 @@ test("the ranking of a group opens for someone who is not in it", async () => {
   await inApp(<GroupRanking />);
   await waitFor(() => expect(screen.getByRole("button", { name: /^1\. Song 2/ })).toBeOnTheScreen());
   expect(screen.getByRole("button", { name: "Rank it too" })).toBeOnTheScreen();
+});
+
+test("in French, a group counts its members and says what leaving means", async () => {
+  speak("fr", FRENCH);
+  jest.spyOn(api, "group").mockResolvedValue({ ...GROUP, name: "Amis", nb_people: 4 });
+  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+  await inApp(<Group />);
+  expect(await screen.findByText("4 membres")).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "An album, par 2 membres" })).toBeOnTheScreen();
+  expect(screen.getByText("Toi, responsable")).toBeOnTheScreen();
+  expect(screen.getByText("Et 1 autre")).toBeOnTheScreen();
+  await userEvent.press(screen.getByRole("menuitem", { name: "Quitter" }));
+  expect(alert.mock.calls[0]!.slice(0, 2)).toEqual(["Quitter Amis\u202f?", expect.stringMatching(/Le plus ancien membre deviendra responsable\.$/)]);
 });

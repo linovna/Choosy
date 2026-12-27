@@ -49,6 +49,9 @@ Hébergée sur Vercel et Neon ([ADR-009](adr/009-vercel-and-neon.md)). Il reste 
 - **sauvegarder la base**
 - lancer les tests PostgreSQL dans la CI
 
+- **face aux robots** : les [limites](../backend/app/core/limits.py) arrêtent une personne ou une adresse, pas un réseau de milliers d'adresses. Avant d'ouvrir à
+  beaucoup de monde : une règle au pare-feu de Vercel, qui arrête avant le serveur, et une alerte quand les comptes, les imports ou la base grossissent d'un coup
+
 Restes de l'audit du 15 décembre 2026 :
 
 - choisir comme couverture celle d'un des titres : l'API l'accepte, pas l'interface

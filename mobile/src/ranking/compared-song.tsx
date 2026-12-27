@@ -1,5 +1,6 @@
 import type { ComparedTrack } from "@choosy/shared/api";
 import { nth } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Bars } from "@/design/bars";
 import { Cover } from "@/design/cover";
@@ -11,12 +12,12 @@ import { player, usePreviewStatus } from "@/device/player";
 export function ComparedSong({ song: { track, my_place, their_place }, name }: { song: Pick<ComparedTrack, "track" | "my_place" | "their_place">; name: string }) {
   const status = usePreviewStatus(track.track_id);
   const isHeard = status === "playing" || status === "loading";
-  const places = `${nth(my_place)} for you, ${nth(their_place)} for ${name}`;
+  const places = t("{mine} for you, {theirs} for {name}", { mine: nth(my_place), theirs: nth(their_place), name });
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${track.title}, ${places}`}
-      accessibilityHint={isHeard ? "Stops it" : "Plays it"}
+      accessibilityHint={t(isHeard ? "Stops it" : "Plays it")}
       onPress={() => {
         feel.touch();
         player.toggle(track.track_id, track.preview_url);

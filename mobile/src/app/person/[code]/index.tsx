@@ -1,8 +1,10 @@
 import { api, type Person, type Profile, type Track } from "@choosy/shared/api";
 import { percent, plural } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { NETWORKS } from "@choosy/shared/networks";
 import { friendsQuery, profileQuery, relationIn, useFriendsMutation, useMe } from "@choosy/shared/queries";
 import { recordOf } from "@choosy/shared/ranking";
+import { metalOf } from "@choosy/shared/record-names";
 import { dressOf } from "@choosy/shared/trophies/skins";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -37,7 +39,8 @@ import { recordsAmong, Wall } from "@/records/hung";
 import { Record } from "@/records/record";
 import { Fan, useTheirSkins } from "@/records/skins";
 
-const belongs = (name: string) => `${name}${name.endsWith("s") ? "’" : "’s"}`;
+/** In a sentence about what is theirs: "Ana’s", in French "d’Ana". */
+const whose = (name: string) => t(name.endsWith("s") ? "{name}’" : "{name}’s", { name });
 /** Their records on this page: the page is about the two of us, and their music comes after. */
 const ON_PAGE = 3;
 const GAP = 8;
@@ -70,7 +73,7 @@ export default function PersonPage() {
   const relation = found?.relation;
   const isStranger = found !== undefined && !isMe && relation !== "friends";
   const shared = profile?.mutual_friends.length ?? 0;
-  const about = found?.hidden ? "Private profile" : relation === "received" ? "Wants to be your friend" : isStranger && shared > 0 ? `${plural(shared, "friend")} in common` : undefined;
+  const about = found?.hidden ? t("Private profile") : relation === "received" ? t("Wants to be your friend") : isStranger && shared > 0 ? t("{friends} in common", { friends: plural(shared, "friend") }) : undefined;
   const size = Math.floor((width - 2 * SIDE - 2 * GAP) / 3);
   return (
     <Over title={user.username} scrolled={scrolled} titleLeaves={84} buttons={isMe ? [] : buttons}>
@@ -99,18 +102,18 @@ export default function PersonPage() {
             )}
             {profile?.compatibility && !isMe && <Together person={user} compatibility={profile.compatibility} />}
             {profile && music && !isMe && <Exchange person={user} music={music} score={profile.compatibility?.score ?? null} isFriend={relation === "friends"} />}
-            {profile && <Favourites title={`${belongs(user.username)} favourites`} songs={profile.favourites} />}
+            {profile && <Favourites title={t("{whose} favourites", { whose: whose(user.username) })} songs={profile.favourites} />}
             {profile && music && <Records person={user} music={music} />}
             {profile && !isMe && <Skins person={user} skins={profile.skins} />}
             {profile && profile.groups.length > 0 && (
-              <Part title={`${belongs(user.username)} groups`}>
+              <Part title={t("{whose} groups", { whose: whose(user.username) })}>
                 {profile.groups.map((group) => (
                   <GroupRow key={group.code} group={group} />
                 ))}
               </Part>
             )}
-            {music?.length === 0 && <Words quiet style={styles.nothing}>{user.username} has not ranked anything yet</Words>}
-            {music && music.length > 0 && <Part title={`${belongs(user.username)} music`}>{null}</Part>}
+            {music?.length === 0 && <Words quiet style={styles.nothing}>{t("{name} has not ranked anything yet", { name: user.username })}</Words>}
+            {music && music.length > 0 && <Part title={t("{whose} music", { whose: whose(user.username) })}>{null}</Part>}
           </>
         }
         renderItem={({ item }) => <Ranked item={item} size={size} skin={user.record_skin} name={user.username} />}
@@ -136,19 +139,19 @@ function useButtons(person: Person | undefined, profile: Profile | undefined): G
     ...(isFriend
       ? [
           {
-            title: "Remove from my friends",
+            title: t("Remove from my friends"),
             symbol: "person.badge.minus",
             onPress: () =>
-              ask({ title: `Remove ${username}?`, detail: "The rankings you already share stay shared.", yes: "Remove" }, () =>
-                remove.mutate(user_id, { onSuccess: () => say(`${username} is no longer your friend`), onError: ({ message }) => say(message) }),
+              ask({ title: t("Remove {name}?", { name: username }), detail: t("The rankings you already share stay shared."), yes: t("Remove") }, () =>
+                remove.mutate(user_id, { onSuccess: () => say(t("{name} is no longer your friend", { name: username })), onError: ({ message }) => say(message) }),
               ),
           } satisfies Choice,
         ]
       : []),
-    { title: "Block", symbol: "hand.raised", isDangerous: true, isApart: isFriend, onPress: () => block.ask(person, isFriend) },
-    { title: "Report", symbol: "flag", isDangerous: true, onPress: () => router.push({ pathname: "/person/[code]/report", params: { code } }) },
+    { title: t("Block"), symbol: "hand.raised", isDangerous: true, isApart: isFriend, onPress: () => block.ask(person, isFriend) },
+    { title: t("Report"), symbol: "flag", isDangerous: true, onPress: () => router.push({ pathname: "/person/[code]/report", params: { code } }) },
   ];
-  return [...(talk.length > 0 ? [{ icon: "talk", label: `Write to ${username}`, choices: talk } as const] : []), { icon: "more", label: "More", choices: more }];
+  return [...(talk.length > 0 ? [{ icon: "talk", label: t("Write to {name}", { name: username }), choices: talk } as const] : []), { icon: "more", label: t("More"), choices: more }];
 }
 
 const FAVOURITE = 200;
@@ -174,7 +177,7 @@ function Favourite({ track }: { track: Track }) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${track.title}, ${track.artist}`}
-      accessibilityHint={isHeard ? "Stops it" : "Plays it"}
+      accessibilityHint={isHeard ? t("Stops it") : t("Plays it")}
       onPress={() => {
         feel.touch();
         player.toggle(track.track_id, track.preview_url);
@@ -201,9 +204,9 @@ function Records({ person, music }: { person: Person; music: Theirs[] }) {
   const router = useRouter();
   const all = useMemo(() => recordsAmong(music), [music]);
   if (all.length === 0) return null;
-  const more = all.length > ON_PAGE ? { title: `See all ${all.length}`, onPress: () => router.push({ pathname: "/person/[code]/records", params: { code: person.code } }) } : undefined;
+  const more = all.length > ON_PAGE ? { title: t("See all {n}", { n: all.length }), onPress: () => router.push({ pathname: "/person/[code]/records", params: { code: person.code } }) } : undefined;
   return (
-    <Part title={`${belongs(person.username)} records`} more={more}>
+    <Part title={t("{whose} records", { whose: whose(person.username) })} more={more}>
       <Wall all={all.slice(0, ON_PAGE)} skin={person.record_skin} onOpen={({ playlist_id: id }) => router.push({ pathname: "/record/[id]", params: { id } })} />
     </Part>
   );
@@ -215,7 +218,7 @@ function Skins({ person, skins }: { person: Person; skins: string[] }) {
   if (!theirs || theirs.missing.length + theirs.both.length === 0) return null;
   const { missing, both } = theirs;
   return (
-    <Part title={`${belongs(person.username)} skins`}>
+    <Part title={t("{whose} skins", { whose: whose(person.username) })}>
       <Pressable
         accessibilityRole="button"
         onPress={() => router.push({ pathname: "/person/[code]/skins", params: { code: person.code } })}
@@ -223,8 +226,8 @@ function Skins({ person, skins }: { person: Person; skins: string[] }) {
       >
         <Fan names={[...missing, ...both].map(({ name }) => name)} />
         <View style={styles.beside}>
-          <Words>{missing.length > 0 ? `${missing.length} you don’t have yet` : "You have them all too"}</Words>
-          <Pill title={missing.length > 0 ? "How to get them" : "See all"} />
+          <Words>{missing.length > 0 ? t("{n} you don’t have yet", { n: missing.length }) : t("You have them all too")}</Words>
+          <Pill title={missing.length > 0 ? t("How to get them") : t("See all")} />
         </View>
       </Pressable>
     </Part>
@@ -235,11 +238,11 @@ function Skins({ person, skins }: { person: Person; skins: string[] }) {
 function Ranked({ item, size, skin, name }: { item: Theirs; size: number; skin: string | null; name: string }) {
   const router = useRouter();
   const { record } = recordOf(item);
-  const under = item.alike === undefined ? (item.kind === "playlist" ? "Playlist" : (item.artist ?? "")) : `${percent(item.alike)} alike`;
+  const under = item.alike === undefined ? (item.kind === "playlist" ? t("Playlist") : (item.artist ?? "")) : t("{share} alike", { share: percent(item.alike) });
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[item.title, `ranked by ${name}`, record, under].filter(Boolean).join(", ")}
+      accessibilityLabel={[item.title, t("ranked by {name}", { name }), record && metalOf(record), under].filter(Boolean).join(", ")}
       onPress={() => router.push({ pathname: "/ranking/[id]", params: { id: item.playlist_id } })}
       style={({ pressed }) => [{ width: size }, pressed && styles.pressed]}
     >

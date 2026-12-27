@@ -1,6 +1,8 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { session, type InviteComparison } from "@choosy/shared/api";
+import { FRENCH } from "@choosy/shared/fr/french";
+import { speak } from "@choosy/shared/i18n";
 import { pendingInvite } from "@/lib/invites";
 import { contender, fakeApi, playlist, renderApp, track } from "@/test/render";
 
@@ -26,7 +28,10 @@ const comparison = (over: Partial<InviteComparison> = {}): InviteComparison => (
 const mine = playlist({ playlist_id: 7, kind: "album", title: "Discovery", artist: "Daft Punk", nb_comparisons: 8 });
 
 beforeEach(() => localStorage.clear());
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  speak("en");
+  vi.unstubAllGlobals();
+});
 
 test("a new visitor plays at once, sees the agreement at the first pause, and the others with an account", async () => {
   // As on the server: nothing to compare before the first duels.
@@ -203,7 +208,7 @@ describe("everyone who answered", () => {
         return asks();
       },
     });
-    renderApp("/");
+    renderApp("/friends/add");
     expect(await screen.findByRole("link", { name: /lea asks you to rank ?Discovery, Daft Punk/ })).toHaveAttribute("href", "/i/abc");
     // On a phone, the account button says it, and its menu says what: a dot without a number, for only one.
     expect(await screen.findByLabelText("1 waiting for you")).toBeEmptyDOMElement();
@@ -332,4 +337,22 @@ test("the names on other networks are saved from the settings", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Remove Instagram" }));
   expect(await screen.findByRole("button", { name: "Add Instagram" })).toBeInTheDocument();
   expect(calls.filter((c) => c.key === "PATCH /users/me").at(-1)?.body).toEqual({ instagram: "" });
+});
+
+test("in French, how much we agree is said with the names and the numbers", async () => {
+  speak("fr", FRENCH);
+  session.set("token");
+  fakeApi({
+    "GET /invites/abc": () => invite,
+    "GET /invites/abc/comparison": () => comparison({ person: { ...lea, username: "Ana", record_skin: null } }),
+    "GET /invites/abc/group": () => ({ token: "abc", people: [], favourite: null, divides: null, closest: null }),
+    "GET /users/me": () => account,
+    "GET /playlists": () => [mine],
+    "GET /playlists/7": () => mine,
+  });
+  renderApp("/i/abc");
+  expect(await screen.findByText("Avec Ana, sur Discovery. Sur 10 duels, vous choisiriez le même titre environ 8 fois.")).toBeInTheDocument();
+  expect(screen.getByRole("region", { name: "Le top 3 d’Ana" })).toBeInTheDocument();
+  expect(screen.getByText("Toi n° 1, Ana n° 8 sur 8")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Ajouter Ana" })).toBeInTheDocument();
 });

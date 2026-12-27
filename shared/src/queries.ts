@@ -1,6 +1,7 @@
 import { keepPreviousData, QueryClient, queryOptions, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
-import { useSyncExternalStore } from "react";
-import { api, ApiError, session, type DeezerKind, type GroupPage, type AdminDays, type AdminFigureName, type Comparison, type Friends, type HiddenProfile, type InviteAsks, type Playlist, type Profile, type ProfilePlaylist, type RankedTrack, type User } from "./api";
+import { useMemo, useSyncExternalStore } from "react";
+import { api, ApiError, session, type DeezerKind, type GroupPage, type AdminDays, type AdminFigureName, type Comparison, type Friends, type HiddenProfile, type InviteAsks, type Playlist, type Profile, type ProfilePlaylist, type PutAway, type RankedTrack, type User } from "./api";
+import type { IsAway } from "./friends";
 
 /**
  * `gcTime`: how long what no page shows is kept. By default, longer than a long run of duels, which no list outlives on
@@ -70,6 +71,7 @@ export const adminVisitsQuery = (days: AdminDays) => queryOptions({ queryKey: ["
 export const adminOriginsQuery = (days: AdminDays) => queryOptions({ queryKey: ["admin", "origins", days], queryFn: () => api.adminOrigins(days) });
 export const adminEvolutionQuery = (figure: AdminFigureName, days: AdminDays) => queryOptions({ queryKey: ["admin", "evolution", figure, days], queryFn: () => api.adminEvolution(figure, days) });
 export const adminSystemQuery = queryOptions({ queryKey: ["admin", "system"], queryFn: () => api.adminSystem() });
+export const adminFeedbackQuery = queryOptions({ queryKey: ["admin", "feedback"], queryFn: () => api.adminFeedback() });
 export const adminReportsQuery = queryOptions({ queryKey: ["admin", "reports"], queryFn: () => api.adminReports() });
 /** Any duel may change it. */
 export const friendTastesQuery = queryOptions({ queryKey: ["friend-tastes"], queryFn: () => api.friendTastes(), staleTime: 0 });
@@ -86,7 +88,7 @@ export const asksQuery = queryOptions({ queryKey: ["asks"], queryFn: () => api.a
 export const friendRankingsQuery = (kind: Playlist["kind"], deezerId: number) =>
   queryOptions({ queryKey: ["friend-rankings", kind, deezerId], queryFn: () => api.friendRankings(kind, deezerId) });
 export const friendActivityQuery = queryOptions({ queryKey: ["friend-activity"], queryFn: () => api.friendActivity() });
-export const friendActivityInMineQuery = queryOptions({ queryKey: ["friend-activity", "mine"], queryFn: () => api.friendActivityInMine() });
+export const putAwayQuery = queryOptions({ queryKey: ["put-away"], queryFn: () => api.putAway() });
 export const peopleSearchQuery = (q: string) => queryOptions({ queryKey: ["people", q], queryFn: () => api.searchPeople(q) });
 export const similarPeopleQuery = queryOptions({ queryKey: ["similar-people"], queryFn: () => api.similarPeople() });
 /** Any duel may move me on it. */
@@ -160,6 +162,51 @@ export function useFriendActivity() {
   const { data: me } = useMe();
   const { data, isError } = useQuery({ ...friendActivityQuery, enabled: me !== undefined && !me.is_guest });
   return me?.is_guest || isError ? [] : data;
+}
+
+const keyOfAway = ({ kind, target_id, friend_id }: PutAway) => `${kind} ${target_id} ${friend_id}`;
+
+/**
+ * What I no longer want to be suggested: gone at once wherever it shows, and back as fast. `isKnown`: before, something put away could show
+ * for an instant. Once it failed, everything shows.
+ */
+export function usePutAway(onError?: (error: Error) => void) {
+  const client = useQueryClient();
+  const { queryKey } = putAwayQuery;
+  const { data, isFetched } = useQuery({ ...putAwayQuery, enabled: useIsSignedIn() });
+  const isAway = useMemo((): IsAway => {
+    const away = new Set(data?.map(keyOfAway));
+    return (kind, target_id, friend_id = 0) => away.has(keyOfAway({ kind, target_id, friend_id }));
+  }, [data]);
+  const change = (what: PutAway, isBack: boolean) =>
+    put<PutAway[]>(client, queryKey, (old = []) => [...old.filter((one) => keyOfAway(one) !== keyOfAway(what)), ...(isBack ? [] : [what])]);
+  // The answer to one of several quick touches knows nothing of the next ones.
+  const isLast = () => client.isMutating({ mutationKey: queryKey }) === 1;
+  const { mutate } = useMutation({
+    mutationKey: queryKey,
+    scope: { id: "put-away" },
+    mutationFn: ({ what, isBack }: { what: PutAway; isBack: boolean }) => (isBack ? api.removePutAway(what) : api.addPutAway(what)),
+    onMutate: ({ what, isBack }) => change(what, isBack),
+    onSuccess: async (list) => {
+      if (isLast()) await put(client, queryKey, () => list);
+    },
+    onError: async (error, { what, isBack }) => {
+      await change(what, !isBack);
+      onError?.(error);
+    },
+    onSettled: (_list, error) => {
+      if (!isLast()) return;
+      if (error) void client.invalidateQueries({ queryKey });
+      // What the server suggests in its place.
+      for (const { queryKey } of [suggestionsQuery, similarPeopleQuery, friendActivityQuery, toRankQuery]) void client.invalidateQueries({ queryKey });
+    },
+  });
+  return {
+    isAway,
+    isKnown: data !== undefined || isFetched,
+    putAway: (what: PutAway) => mutate({ what, isBack: false }),
+    bringBack: (what: PutAway) => mutate({ what, isBack: true }),
+  };
 }
 
 /** Friend requests waiting for an answer. */

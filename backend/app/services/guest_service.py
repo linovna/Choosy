@@ -11,6 +11,7 @@ from app.core.config import get_settings
 from app.core.security import decode_access_token, is_current
 from app.models.app_user import AppUser
 from app.models.comparison import Comparison
+from app.models.feedback import Feedback
 from app.models.final_comparison import FinalComparison
 from app.models.group import GroupMember
 from app.models.invite import Invite
@@ -22,6 +23,7 @@ from app.models.user_skin import UserSkin
 from app.services import figures_service
 from app.services.friend_service import blocked_with
 from app.services.matchup_service import MatchupService
+from app.services.put_away_service import PutAwayService
 from app.services.user_service import delete_users
 
 logger = logging.getLogger(__name__)
@@ -91,6 +93,10 @@ class GuestService:
         user.eyes_skin = user.eyes_skin or guest.eyes_skin
         user.deezer_profile_id = user.deezer_profile_id or guest.deezer_profile_id
         self._give_answers(db, guest_id=guest_id, user_id=user_id)
+        PutAwayService().give(db, guest_id=guest_id, user_id=user_id)
+        db.execute(
+            update(Feedback).where(Feedback.user_id == guest_id).values(user_id=user_id), execution_options=UNSYNCED
+        )
         # Someone the owner removed does not come back this way.
         in_already = select(GroupMember.group_id).where(GroupMember.user_id == user_id)
         db.execute(

@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { api, type ImportIssue, type ImportReport } from "@choosy/shared/api";
-import { exact, plural } from "@choosy/shared/format";
+import { exact, tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { deezerLink } from "@choosy/shared/kinds";
 import { deezerProfileQuery, keep, meQuery, usePlaylistMutation, useMe } from "@choosy/shared/queries";
 
@@ -53,7 +54,7 @@ export function ImportDialog({ open, onOpenChange, pasted = "" }: ImportDialogPr
     run.mutate({ link, overwrite }, {
       onSuccess: (result) => {
         if (result.status === "imported" && result.skipped.length + result.without_preview.length === 0) {
-          toast.success(`${result.playlist.title} is ready to rank`);
+          toast.success(t("{title} is ready to rank", { title: result.playlist.title }));
           openPlaylist(result.playlist.playlist_id);
         } else {
           setReport(result);
@@ -88,24 +89,29 @@ export function ImportDialog({ open, onOpenChange, pasted = "" }: ImportDialogPr
 
   if (report?.status === "exists") {
     const { playlist } = report;
+    const isAlbum = playlist.kind === "album";
     return (
-      <Dialog {...common} title={`You already have this ${playlist.kind}`} description={`Starting over erases its ranking.${playlist.kind === "playlist" ? " To get the latest tracks and keep it, open it and update." : ""}`}>
+      <Dialog
+        {...common}
+        title={isAlbum ? t("You already have this album") : t("You already have this playlist")}
+        description={isAlbum ? t("Starting over erases its ranking.") : t("Starting over erases its ranking. To get the latest tracks and keep it, open it and update.")}
+      >
         <div className="flex items-center gap-4 rounded-2xl bg-foreground/5 p-3">
           <Cover src={playlist.picture_med} className="size-16" />
           <div className="min-w-0">
             <p className="truncate font-semibold">{playlist.title}</p>
             <p className="text-sm text-muted-foreground">
-              <Count n={playlist.nb_tracks} one="track" />, <Count n={playlist.nb_comparisons} one="duel" /> played
+              {t("{tracks}, {duels} played", { tracks: <Count n={playlist.nb_tracks} one="track" />, duels: <Count n={playlist.nb_comparisons} one="duel" /> })}
             </p>
           </div>
         </div>
         {run.error && <ErrorText>{run.error.message}</ErrorText>}
         <DialogFooter>
           <Button variant="destructive" onClick={() => submit(target, true)} busy={run.isPending}>
-            Start over
+            {t("Start over")}
           </Button>
           <Button onClick={() => openPlaylist(playlist.playlist_id)} disabled={run.isPending}>
-            Open it
+            {t("Open it")}
           </Button>
         </DialogFooter>
       </Dialog>
@@ -114,25 +120,25 @@ export function ImportDialog({ open, onOpenChange, pasted = "" }: ImportDialogPr
 
   if (report) {
     return (
-      <Dialog {...common} title={`${report.playlist.title} is ready`} description={`${plural(report.playlist.nb_tracks, "track", "tracks", exact)} imported.`}>
-        <IssueList title="Left out" issues={report.skipped} />
-        <IssueList title="Imported without a preview" issues={report.without_preview} />
+      <Dialog {...common} title={t("{title} is ready", { title: report.playlist.title })} description={tn(report.playlist.nb_tracks, "{n} track imported.", "{n} tracks imported.", {}, exact)}>
+        <IssueList title={t("Left out")} issues={report.skipped} />
+        <IssueList title={t("Imported without a preview")} issues={report.without_preview} />
         <DialogFooter>
-          <Button onClick={() => openPlaylist(report.playlist.playlist_id)}>Open the {report.playlist.kind}</Button>
+          <Button onClick={() => openPlaylist(report.playlist.playlist_id)}>{report.playlist.kind === "album" ? t("Open the album") : t("Open the playlist")}</Button>
         </DialogFooter>
       </Dialog>
     );
   }
 
   return (
-    <Dialog {...common} title="Import from Deezer" description="Paste the link of your profile to pick among your albums and playlists, or the link of one album or public playlist.">
+    <Dialog {...common} title={t("Import from Deezer")} description={t("Paste the link of your profile to pick among your albums and playlists, or the link of one album or public playlist.")}>
       <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-5">
         <Field
-          label="Deezer link"
+          label={t("Deezer link")}
           name="link"
           value={link}
           onChange={(e) => setLink(e.target.value)}
-          placeholder="https://www.deezer.com/profile/…"
+          placeholder="https://www.deezer.com/profile/…" // not shown
           error={refusal ?? run.error?.message}
           autoComplete="off"
           autoFocus
@@ -141,11 +147,11 @@ export function ImportDialog({ open, onOpenChange, pasted = "" }: ImportDialogPr
         <DialogFooter>
           {me?.deezer_profile_id != null && (
             <Button variant="secondary" onClick={openProfile} disabled={isOpening || run.isPending}>
-              Pick from my profile
+              {t("Pick from my profile")}
             </Button>
           )}
           <Button type="submit" busy={isOpening || run.isPending} disabled={!link.trim()}>
-            Import
+            {t("Import")}
           </Button>
         </DialogFooter>
       </form>

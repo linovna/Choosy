@@ -1,5 +1,7 @@
 import type { Playlist, RecordName } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { inviteLinkQuery, tracksQuery, useMe } from "@choosy/shared/queries";
+import { nameOf, recordTitle } from "@choosy/shared/record-names";
 import { dressOf } from "@choosy/shared/trophies/skins";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
@@ -13,7 +15,6 @@ import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
 import { Stage } from "@/duel/stage";
 import { sendInvite } from "@/invite/link";
-import { nameOf } from "@/records/names";
 import { RecordInHand } from "@/records/record-in-hand";
 import { drawChallenge } from "@/story/draw";
 
@@ -39,7 +40,7 @@ export function RecordWon({ playlist, record, onKeepGoing }: { playlist: Playlis
   useEffect(() => {
     turn.set(withDelay(TURNS_AT, withTiming(180, { duration: TURN, easing: Easing.bezier(0.5, 0, 0.2, 1.25) })));
     const there = setTimeout(feel.win, isStill ? 0 : TURNS_AT + TURN / 2);
-    AccessibilityInfo.announceForAccessibility(`${nameOf(record)} record on ${playlist.title}`);
+    AccessibilityInfo.announceForAccessibility(t("{record} on {title}", { record: recordTitle(record), title: playlist.title }));
     return () => clearTimeout(there);
   }, [turn, isStill, record, playlist.title]);
   const front = useAnimatedStyle(() => ({ opacity: turn.value < 90 ? 1 : 0, transform: [{ perspective: 900 }, { rotateY: `${turn.value}deg` }] }));
@@ -53,11 +54,11 @@ export function RecordWon({ playlist, record, onKeepGoing }: { playlist: Playlis
       cover={cover}
       actions={
         <>
-          <Button title="See my ranking" onPress={() => router.replace({ pathname: "/ranking/[id]", params: { id } })} />
-          {me?.is_guest === false && <Button title="Challenge a friend" kind="calm" isOff={!link} onPress={() => link && sendInvite(link.token, playlist, record, picture)} />}
+          <Button title={t("See my ranking")} onPress={() => router.replace({ pathname: "/ranking/[id]", params: { id } })} />
+          {me?.is_guest === false && <Button title={t("Challenge a friend")} kind="calm" isOff={!link} onPress={() => link && sendInvite(link.token, playlist, record, picture)} />}
           {/* Something worth keeping, for the first time. */}
-          {me?.is_guest && <Button title="Create an account to keep it" kind="calm" onPress={() => router.push("/account")} />}
-          <Button title="Keep going" kind="plain" onPress={onKeepGoing} />
+          {me?.is_guest && <Button title={t("Create an account to keep it")} kind="calm" onPress={() => router.push("/account")} />}
+          <Button title={t("Keep going")} kind="plain" onPress={onKeepGoing} />
         </>
       }
     >
@@ -80,7 +81,7 @@ export function RecordWon({ playlist, record, onKeepGoing }: { playlist: Playlis
         </Words>
         {rows?.[0] && (
           <Words quiet style={styles.words}>
-            Your number one: {rows[0].track.title}
+            {t("Your number one: {title}", { title: rows[0].track.title })}
           </Words>
         )}
       </Animated.View>

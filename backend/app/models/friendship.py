@@ -30,6 +30,10 @@ class Friendship(Base):
         DateTime(timezone=True), nullable=False, server_default=func.current_timestamp()
     )
     accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Declined. The row stays, and still waits for the one who asked: they cannot ask, and tell, again and again.
+    put_away_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Taken back by the one who asked. The row stays too: asking again brings it back without telling a second time.
+    taken_back_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     user_low: Mapped[AppUser] = relationship(foreign_keys=[user_low_id])
     user_high: Mapped[AppUser] = relationship(foreign_keys=[user_high_id])

@@ -1,4 +1,5 @@
 import type { RankedTrack, RatingHistory } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { curvePath } from "@choosy/shared/rating-history";
 import { ratingScale } from "@choosy/shared/rating-scale";
 import { Group, Path, processTransform2d, Skia, type SkPath } from "@shopify/react-native-skia";
@@ -42,7 +43,7 @@ export function OverTime({ tracks, history, heardId, onStop }: OverTimeProps) {
   const heard = heardId === null ? undefined : curves.get(heardId);
   return (
     <>
-      <Plot label="How the ranking moved, from the first duel to today" stops={stops} onStop={onStop}>
+      <Plot label={t("How the ranking moved, from the first duel to today")} stops={stops} onStop={onStop}>
         <Group>
           <Path path={others} {...line} strokeWidth={1.5} color="rgba(255, 255, 255, 0.17)" />
           {tracks
@@ -55,10 +56,10 @@ export function OverTime({ tracks, history, heardId, onStop }: OverTimeProps) {
       </Plot>
       <View style={styles.axis}>
         <Words style={styles.small} quiet>
-          First duel
+          {t("First duel")}
         </Words>
         <Words style={styles.small} quiet>
-          Today
+          {t("Today")}
         </Words>
       </View>
     </>

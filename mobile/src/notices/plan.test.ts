@@ -1,5 +1,7 @@
 import { FIRST_ALBUMS } from "@choosy/shared/first-albums";
 import type { Final, FriendActivity, Playlist } from "@choosy/shared/api";
+import { FRENCH } from "@choosy/shared/fr/french";
+import { speak } from "@choosy/shared/i18n";
 import { albumOfTheWeek } from "@choosy/shared/weekly-album";
 import { newsOf } from "@/notices/news";
 import { type Memory, type News, NOTHING, opened, planOf, usualTime } from "@/notices/plan";
@@ -88,6 +90,19 @@ describe("what my music has to say", () => {
     // That of the day when it is told.
     const later = new Date(2026, 3, 6, 18);
     expect(newsOf({ playlists: [], friends: FIRST_ALBUMS.map(({ id }) => ({ ...friend, deezer_id: id })) }, later)[0]!.key).toBe(`week-${albumOfTheWeek(later).id}`);
+  });
+
+  test("in French", () => {
+    speak("fr", FRENCH);
+    const friend = { kind: "album", deezer_id: week.id, nb_friends: 1 } as FriendActivity;
+    const [record, ofTheWeek] = said([album(2)], { friends: [friend] }).map((n) => n.ways);
+    speak("en");
+    expect(record).toEqual([
+      { title: "2 duels avant l’or", body: "C’est là que tu as laissé Album 2." },
+      { title: "Bientôt l’or pour Album 2", body: "Il ne reste que 2 duels." },
+      { title: "Deux titres. Un choix.", body: "Encore 2 duels avant l’or pour Album 2." },
+    ]);
+    expect(ofTheWeek![0]).toEqual({ title: `Album de la semaine\u202f: ${week.title}`, body: "Quelqu’un parmi tes amis l’a classé. Et toi\u202f?" });
   });
 
   test("the final, when there is something to play", () => {

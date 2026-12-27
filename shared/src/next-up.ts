@@ -1,11 +1,20 @@
 import type { Playlist, Suggestions } from "./api";
+import { plural } from "./format";
+import { t } from "./i18n";
 import { duelsLeft, recordOf } from "./ranking";
+import { goalOf } from "./record-names";
 
 const DAY_MS = 86_400_000;
 /** One row. */
 const STARTED = 12;
 /** So few duels that the record can be won at once. */
 const NEARLY = 10;
+
+/** "13 duels to gold". Nothing after the last record. */
+export function duelsToNext(playlist: Parameters<typeof duelsLeft>[0]): string {
+  const { next } = recordOf(playlist);
+  return next ? t("{duels} to {record}", { duels: plural(duelsLeft(playlist), "duel"), record: goalOf(next.name) }) : "";
+}
 
 /** Whether the next record of a ranking is a few duels away. */
 export const isNearlyThere = (p: Playlist) => p.nb_comparisons > 0 && recordOf(p).next !== undefined && duelsLeft(p) <= NEARLY;

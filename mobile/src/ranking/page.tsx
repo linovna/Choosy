@@ -1,5 +1,6 @@
 import type { Playlist } from "@choosy/shared/api";
 import { normalize, nth, plural } from "@choosy/shared/format";
+import { phrase, t } from "@choosy/shared/i18n";
 import { groupRankingQuery, historyQuery } from "@choosy/shared/queries";
 import { orderAt } from "@choosy/shared/rating-history";
 import { useQuery } from "@tanstack/react-query";
@@ -23,19 +24,16 @@ import { feel } from "@/device/feel";
 import { useNumbers } from "@/device/numbers";
 import { useSound, usePlayingTrackId } from "@/device/player";
 import { Over, OVER_HEAD, OVER_SIDE } from "@/pages/over";
-import { Bubble, useListen } from "@/ranking/listen";
+import { WithBubbles } from "@/ranking/bubble";
+import { ListenBubble, listenTo } from "@/ranking/listen";
 import { FIVE, OverTime } from "@/ranking/over-time";
 import { SongRow } from "@/ranking/song-row";
 import { TrackByTrack } from "@/ranking/track-by-track";
 import { historyOf, placesOf, ratingOf, useSongs, type Song, type Version } from "@choosy/shared/versions";
 import { FacesRow } from "@/ranking/whose";
 
-const CHARTS = { time: "Over time", tracks: "Track by track" };
+const CHARTS = { time: phrase("Over time"), tracks: phrase("Track by track") };
 type Chart = keyof typeof CHARTS;
-
-/** The songs without a duel, after the others: a line says so between them. */
-const APART = "apart";
-type Line = Song | typeof APART;
 
 interface RankingPageProps {
   title: string;
@@ -76,10 +74,9 @@ export function RankingPage({ title, kind, id, picture, header, versions, starts
   const [headingAt, setHeadingAt] = useState(0);
   const heardId = usePlayingTrackId();
   const hasNumbers = useNumbers();
-  const listen = useListen(kind, id);
   const scrolled = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler(({ contentOffset }) => scrolled.set(contentOffset.y));
-  const list = useAnimatedRef<Animated.FlatList<Line>>();
+  const list = useAnimatedRef<Animated.FlatList<Song>>();
   useSound();
 
   // A ranking still to discover is not shown here.
@@ -120,20 +117,20 @@ export function RankingPage({ title, kind, id, picture, header, versions, starts
   const hasTracks = kind === "album" && waiting.length === 0 && ranked.length > 1;
   const chart = !isCharted ? null : hasTracks && (chosen === "tracks" || !hasTime) ? "tracks" : hasTime ? "time" : null;
 
-  const lines = useMemo<Line[]>(() => {
+  const lines = useMemo<Song[]>(() => {
     if (search?.trim()) {
       const needle = normalize(search);
       return [...ranked, ...waiting].filter(({ track }) => normalize(`${track.title} ${track.artist}`).includes(needle));
     }
     if (chart === "tracks") return disc;
     if (chart === "time" && stop !== null && history && stop < history.duels.length - 1) return orderAt([...ranked, ...waiting], history.ratings, stop);
-    return ranked.length > 0 && waiting.length > 0 ? [...ranked, APART, ...waiting] : [...ranked, ...waiting];
+    return [...ranked, ...waiting];
   }, [search, chart, disc, ranked, waiting, stop, history]);
   const isInOrder = !search?.trim() && chart !== "tracks";
   const isAtMoment = chart === "time" && stop !== null;
 
   // One vibration when the first songs change, not at each duel: there may be hundreds.
-  const leaders = isAtMoment ? lines.slice(0, 5).map((l) => (l === APART ? "" : l.track.track_id)).join() : null;
+  const leaders = isAtMoment ? lines.slice(0, 5).map((l) => l.track.track_id).join() : null;
   useEffect(() => {
     if (leaders !== null) feel.touch();
   }, [leaders]);
@@ -162,7 +159,7 @@ export function RankingPage({ title, kind, id, picture, header, versions, starts
 
   // Behind a group, there are people.
   const source = version?.source;
-  const group = source?.from === "group" && !isOfGroup ? { label: `See the group ${version!.name}`, code: source.code } : undefined;
+  const group = source?.from === "group" && !isOfGroup ? { label: t("See the group {name}", { name: version!.name }), code: source.code } : undefined;
 
   // Of a group, not everyone ranks this music.
   const { data: counted } = useQuery({
@@ -171,38 +168,34 @@ export function RankingPage({ title, kind, id, picture, header, versions, starts
     select: ({ nb_people }) => nb_people,
   });
   const members = version?.told;
-  const about = counted !== undefined && members && !members.startsWith(`${counted} `) ? `${counted} of ${members}` : members;
+  const about = counted !== undefined && members && !members.startsWith(`${counted} `) ? t("{n} of {members}", { n: counted, members }) : members;
 
   const under = chart === "tracks" ? disc[stop ?? -1] : undefined;
   const told = under
     ? `${under.track.title}, ${nth(places.get(under.track.track_id)!)}${hasNumbers ? `, ${under.figure}` : ""}`
     : isAtMoment && history && stop < history.duels.length - 1
-      ? stop === 0 ? "Before the first duel" : `After ${plural(history.duels[stop]!, "duel")}`
+      ? stop === 0 ? t("Before the first duel") : t("After {duels}", { duels: plural(history.duels[stop]!, "duel") })
       : undefined;
   // Once arrows were asked for or taken away, the line stays a button: it is where they come back from.
   const canCompare = rivals.length > 0 && (rival !== undefined || against !== undefined);
-  const compared = rival && !told && (version?.key === "us" || version?.key === "me" ? `${version.told}, compared with` : "Compared with");
+  const b = (words: ReactNode) => <Words kind="small" style={styles.of}>{words}</Words>;
+  const compared = rival && !told && (version?.key === "us" || version?.key === "me" ? t("{told}, compared with <b>{name}</b>", { told: version.told, name: rival.of, b }) : t("Compared with <b>{name}</b>", { name: rival.of, b }));
 
   const buttons: GlassButton[] = [
-    listen.button,
-    ...(kind === "playlist" && search === null ? [{ icon: "search", label: "Search in this playlist", onPress: () => { setSearch(""); setCharted(false); } } as const] : []),
-    ...(choices.length > 0 ? [{ icon: "more", label: "More", choices } as const] : []),
+    listenTo(kind, id),
+    ...(kind === "playlist" && search === null ? [{ icon: "search", label: t("Search in this playlist"), onPress: () => { setSearch(""); setCharted(false); } } as const] : []),
+    ...(choices.length > 0 ? [{ icon: "more", label: t("More"), choices } as const] : []),
   ];
   const line = (
     <View style={styles.line}>
       <Words kind="small" quiet numberOfLines={1} style={styles.count}>
-        {compared ? (
-          <>
-            {compared} <Words kind="small" style={styles.of}>{rival!.of}</Words>
-          </>
-        ) : (told ?? about ?? " ")}
+        {compared || (told ?? about ?? " ")}
       </Words>
       {canCompare && !told && <Icon name="down" size={17} color={colors.quiet} />}
     </View>
   );
 
-  const renderLine = ({ item, index }: { item: Line; index: number }) => {
-    if (item === APART) return <Words style={styles.apart}>{version?.key === "everyone" ? "Too few people ranked them yet" : "Not in a duel yet"}</Words>;
+  const renderLine = ({ item, index }: { item: Song; index: number }) => {
     const { track_id } = item.track;
     const place = isAtMoment ? (item.matches_played > 0 ? index + 1 : null) : (places.get(track_id) ?? null);
     const theirs = rivalPlaces?.get(track_id);
@@ -212,6 +205,8 @@ export function RankingPage({ title, kind, id, picture, header, versions, starts
       <SongRow
         row={item}
         place={isRanked ? place : undefined}
+        whyNone={version?.key === "everyone" ? t("Too few people ranked it yet") : undefined}
+        isApart={isRanked && !isAtMoment && index > 0 && item === waiting[0]}
         up={!rivalPlaces || !isRanked ? undefined : theirs === undefined || place === null ? null : theirs - place}
         color={colorOf.get(track_id)}
         isMixed={kind === "playlist"}
@@ -224,106 +219,108 @@ export function RankingPage({ title, kind, id, picture, header, versions, starts
   };
 
   return (
-    <Over title={title} buttons={buttons} scrolled={scrolled} titleLeaves={100}>
-      <Animated.FlatList
-        ref={list}
-        data={lines}
-        keyExtractor={(line) => (line === APART ? APART : String(line.track.track_id))}
-        renderItem={renderLine}
-        itemLayoutAnimation={LinearTransition.duration(isAtMoment ? 260 : 620).easing(Easing.bezier(0.22, 1, 0.36, 1))}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        initialNumToRender={14}
-        windowSize={7}
-        showsVerticalScrollIndicator={false}
-        keyboardDismissMode="on-drag"
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[inRoom, { paddingBottom: FOOT + bottom }]}
-        ListEmptyComponent={
-          songs || error ? <Words quiet style={styles.none}>{search ? "No song by that name here" : (none ?? error?.message ?? "No song here")}</Words> : <ActivityIndicator color={colors.text} style={styles.loading} />
-        }
-        ListFooterComponent={
-          <>
-            {isRanked && !search && (
-              <Pressable accessibilityRole="button" onPress={() => router.push("/how-it-works")} style={({ pressed }) => [styles.how, pressed && styles.dim]}>
-                <Words kind="small" quiet>
-                  How it works
-                </Words>
-              </Pressable>
-            )}
-          </>
-        }
-        ListHeaderComponent={
-          <View style={{ paddingTop: top + OVER_HEAD }}>
-            <View style={styles.haze} pointerEvents="none">
-              <Haze url={picture} />
-              <Fade from={1} to={0.45} />
-            </View>
-            {header}
-            <FacesRow versions={versions} shown={next?.key ?? "me"} onShow={show} onInvite={onInvite} />
-            <View onLayout={({ nativeEvent }) => setHeadingAt(nativeEvent.layout.y)}>
-              {search === null ? (
-                <View style={styles.heading}>
-                  <View style={styles.told}>
-                    <Words kind="heading" numberOfLines={version?.key === "us" ? 2 : 1}>{version?.title ?? " "}</Words>
-                    {nextError && nextError !== error ? (
-                      <Words kind="small" quiet>{nextError.message}</Words>
-                    ) : canCompare && !told ? (
-                      <Menu
-                        label={rival ? `Compared with ${rival.of}` : "Compare"}
-                        choices={[
-                          ...rivals.map((v) => ({ title: v.key === "me" ? "Me" : v.key === "us" ? v.title : v.name, symbol: v === rival ? ("checkmark" as const) : undefined, onPress: () => setAgainst(v.key) })),
-                          { title: "Nobody", symbol: rival ? undefined : ("checkmark" as const), isApart: true, onPress: () => setAgainst(null) },
-                        ]}
-                      >
-                        {line}
-                      </Menu>
-                    ) : (
-                      line
+    <WithBubbles>
+      <Over title={title} buttons={buttons} scrolled={scrolled} titleLeaves={100}>
+        <Animated.FlatList
+          ref={list}
+          data={lines}
+          keyExtractor={({ track }) => String(track.track_id)}
+          renderItem={renderLine}
+          itemLayoutAnimation={LinearTransition.duration(isAtMoment ? 260 : 620).easing(Easing.bezier(0.22, 1, 0.36, 1))}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          initialNumToRender={14}
+          windowSize={7}
+          showsVerticalScrollIndicator={false}
+          keyboardDismissMode="on-drag"
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[inRoom, { paddingBottom: FOOT + bottom }]}
+          ListEmptyComponent={
+            songs || error ? <Words quiet style={styles.none}>{search ? t("No song by that name here") : (none ?? error?.message ?? t("No song here"))}</Words> : <ActivityIndicator color={colors.text} style={styles.loading} />
+          }
+          ListFooterComponent={
+            <>
+              {isRanked && !search && (
+                <Pressable accessibilityRole="button" onPress={() => router.push("/how-it-works")} style={({ pressed }) => [styles.how, pressed && styles.dim]}>
+                  <Words kind="small" quiet>
+                    {t("How it works")}
+                  </Words>
+                </Pressable>
+              )}
+            </>
+          }
+          ListHeaderComponent={
+            <View style={{ paddingTop: top + OVER_HEAD }}>
+              <View style={styles.haze} pointerEvents="none">
+                <Haze url={picture} />
+                <Fade from={1} to={0.45} />
+              </View>
+              {header}
+              <FacesRow versions={versions} shown={next?.key ?? "me"} onShow={show} onInvite={onInvite} />
+              <View onLayout={({ nativeEvent }) => setHeadingAt(nativeEvent.layout.y)}>
+                {search === null ? (
+                  <View style={styles.heading}>
+                    <View style={styles.told}>
+                      <Words kind="heading" numberOfLines={version?.key === "us" ? 2 : 1}>{version?.title ?? " "}</Words>
+                      {nextError && nextError !== error ? (
+                        <Words kind="small" quiet>{nextError.message}</Words>
+                      ) : canCompare && !told ? (
+                        <Menu
+                          label={rival ? t("Compared with {name}", { name: rival.of }) : t("Compare")}
+                          choices={[
+                            ...rivals.map((v) => ({ title: v.key === "me" ? t("Me") : v.key === "us" ? v.title : v.name, symbol: v === rival ? ("checkmark" as const) : undefined, onPress: () => setAgainst(v.key) })),
+                            { title: t("Nobody"), symbol: rival ? undefined : ("checkmark" as const), isApart: true, onPress: () => setAgainst(null) },
+                          ]}
+                        >
+                          {line}
+                        </Menu>
+                      ) : (
+                        line
+                      )}
+                    </View>
+                    {group && (
+                      <Pressable accessibilityRole="button" accessibilityLabel={group.label} onPress={() => router.push({ pathname: "/group/[code]", params: { code: group.code } })} style={styles.chart}>
+                        <Icon name="people" />
+                      </Pressable>
+                    )}
+                    {(hasTime || hasTracks) && (
+                      <Pressable accessibilityRole="button" accessibilityLabel={t(isCharted ? "Hide the chart" : "Show the chart")} accessibilityState={{ expanded: isCharted }} onPress={showChart} style={styles.chart}>
+                        <Icon name="chart" color={isCharted ? colors.lilac : colors.text} />
+                      </Pressable>
                     )}
                   </View>
-                  {group && (
-                    <Pressable accessibilityRole="button" accessibilityLabel={group.label} onPress={() => router.push({ pathname: "/group/[code]", params: { code: group.code } })} style={styles.chart}>
-                      <Icon name="people" />
+                ) : (
+                  <View style={styles.search}>
+                    <Seek value={search} onChange={setSearch} hint={t("Title or artist")} label={t("Search in this playlist")} opensKeyboard style={styles.field} />
+                    <Pressable accessibilityRole="button" onPress={() => setSearch(null)} style={styles.cancel}>
+                      <Words>{t("Cancel")}</Words>
                     </Pressable>
-                  )}
-                  {(hasTime || hasTracks) && (
-                    <Pressable accessibilityRole="button" accessibilityLabel={isCharted ? "Hide the chart" : "Show the chart"} accessibilityState={{ expanded: isCharted }} onPress={showChart} style={styles.chart}>
-                      <Icon name="chart" color={isCharted ? colors.lilac : colors.text} />
-                    </Pressable>
-                  )}
-                </View>
-              ) : (
-                <View style={styles.search}>
-                  <Seek value={search} onChange={setSearch} hint="Title or artist" label="Search in this playlist" opensKeyboard style={styles.field} />
-                  <Pressable accessibilityRole="button" onPress={() => setSearch(null)} style={styles.cancel}>
-                    <Words>Cancel</Words>
-                  </Pressable>
-                </View>
-              )}
-            </View>
-            {chart && (
-              <Animated.View entering={FadeIn.duration(250)}>
-                {hasTime && hasTracks && (
-                  <View style={styles.halves}>
-                    <Halves among={CHARTS} value={chart} onChange={(to) => { setStop(null); setChosen(to); }} />
                   </View>
                 )}
-                {chart === "tracks" ? (
-                  <TrackByTrack songs={heights} litId={under?.track.track_id ?? heardId} onStop={onSong} />
-                ) : history && history.duels.length > 1 ? (
-                  <OverTime tracks={ranked} history={history} heardId={heardId} onStop={onStop} />
-                ) : (
-                  <ActivityIndicator color={colors.text} style={styles.drawing} />
-                )}
-              </Animated.View>
-            )}
-          </View>
-        }
-      />
-      {foot}
-      {listen.told && <Bubble words={listen.told} top={top + OVER_HEAD + 4} right={OVER_SIDE + middleOf(0, buttons.length)} onClose={listen.close} />}
-    </Over>
+              </View>
+              {chart && (
+                <Animated.View entering={FadeIn.duration(250)}>
+                  {hasTime && hasTracks && (
+                    <View style={styles.halves}>
+                      <Halves among={{ time: t(CHARTS.time), tracks: t(CHARTS.tracks) }} value={chart} onChange={(to) => { setStop(null); setChosen(to); }} />
+                    </View>
+                  )}
+                  {chart === "tracks" ? (
+                    <TrackByTrack songs={heights} litId={under?.track.track_id ?? heardId} onStop={onSong} />
+                  ) : history && history.duels.length > 1 ? (
+                    <OverTime tracks={ranked} history={history} heardId={heardId} onStop={onStop} />
+                  ) : (
+                    <ActivityIndicator color={colors.text} style={styles.drawing} />
+                  )}
+                </Animated.View>
+              )}
+            </View>
+          }
+        />
+        {foot}
+        <ListenBubble kind={kind} top={top + OVER_HEAD + 4} right={OVER_SIDE + middleOf(0, buttons.length)} />
+      </Over>
+    </WithBubbles>
   );
 }
 
@@ -341,7 +338,6 @@ const styles = StyleSheet.create({
   search: { flexDirection: "row", alignItems: "center", paddingVertical: 14, paddingLeft: SIDE },
   field: { flex: 1 },
   cancel: { height: 46, paddingHorizontal: 16, justifyContent: "center" },
-  apart: { paddingTop: 22, paddingBottom: 6, paddingHorizontal: SIDE, fontSize: 15, fontWeight: "600", color: colors.quiet },
   none: { padding: SIDE },
   how: { alignSelf: "center", minHeight: 44, marginTop: 14, paddingHorizontal: SIDE, justifyContent: "center" },
   dim: { opacity: 0.6 },

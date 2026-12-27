@@ -1,4 +1,5 @@
 import type { MixKind, Playlist } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { MIX_KINDS, MIXES, musicOf } from "@choosy/shared/mix";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -23,13 +24,13 @@ export function Mixes({ playlists }: { playlists: Playlist[] }) {
   if (!first) return null;
   const play = (kind: MixKind) => router.push({ pathname: "/mix", params: { kind } });
   return (
-    <Part title="Mix">
+    <Part title={t("Mix")}>
       {mixes.length === 1 ? (
         <Tile url={first.music[0]?.picture_med} onPress={() => play(first.kind)} style={styles.tile}>
           <Four music={first.music} size={114} isSpread />
           <View style={styles.beside}>
-            <Words>Duels from all your music, one after the other</Words>
-            <Pill title="Start" />
+            <Words>{t("Duels from all your music, one after the other")}</Words>
+            <Pill title={t("Start")} />
           </View>
         </Tile>
       ) : (
@@ -43,10 +44,10 @@ export function Mixes({ playlists }: { playlists: Playlist[] }) {
                 </View>
               </View>
               <Words kind="strong" style={styles.name}>
-                {MIXES[kind].name}
+                {t(MIXES[kind].name)}
               </Words>
               <Words kind="small" quiet>
-                {MIXES[kind].about}
+                {t(MIXES[kind].about)}
               </Words>
             </Pressable>
           ))}

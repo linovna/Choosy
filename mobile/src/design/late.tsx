@@ -1,3 +1,4 @@
+import { t } from "@choosy/shared/i18n";
 import { useIsFetching } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet } from "react-native";
@@ -30,7 +31,7 @@ export const Late = ({ top }: { top: number }) => useIsLate() && <Turning top={t
 
 export function Turning({ top }: { top: number }) {
   return (
-    <Animated.View entering={FadeIn.duration(250)} exiting={FadeOut.duration(250)} pointerEvents="none" accessible accessibilityLabel="Updating" style={[styles.round, { top }]}>
+    <Animated.View entering={FadeIn.duration(250)} exiting={FadeOut.duration(250)} pointerEvents="none" accessible accessibilityLabel={t("Updating")} style={[styles.round, { top }]}>
       <ActivityIndicator size="small" color={colors.text} />
     </Animated.View>
   );

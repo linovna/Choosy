@@ -20,6 +20,7 @@ from app.services.access import open_to, ranked_by_friends
 from app.services.compatibility_service import Compatibility, compare
 from app.services.friend_service import friends_of, friends_of_friends, linked_to
 from app.services.playlist_service import PlaylistService
+from app.services.put_away_service import put_away
 from app.services.rating_service import TrackRating
 from app.services.taste_space_service import TasteSpaceService
 
@@ -104,6 +105,7 @@ class TasteService:
             AppUser.user_id != viewer.user_id,
             AppUser.user_id.not_in(linked_to(viewer.user_id)),
             AppUser.user_id.not_in(select(friends_of_friends(viewer.user_id).c.person_id)),
+            AppUser.user_id.not_in(put_away(viewer.user_id, "person")),
             AppUser.is_active,
             AppUser.is_suggested,
             open_to(viewer),
@@ -200,20 +202,17 @@ class TasteService:
         return records, {user_id: playlist_id for user_id, (_, playlist_id) in best.items()}
 
     def friend_activity(self, db: Session, *, viewer: AppUser) -> list[FriendActivity]:
-        """What friends ranked lately among the music of the viewer, with how alike the viewer and the latest
-        of them are there."""
-        mine = self._mine(db, viewer)
-        if not mine:
-            return []
-        # By their number: with everything at once, the database reads all the rankings from end to end.
-        theirs = self._playlists_of(db, and_(ranked_by_friends(viewer), self._same_music(mine)))
-        among = Playlist.playlist_id.in_([i for rankings in theirs.values() for i in rankings.values()])
-        found = PlaylistService().list_friend_activity(db, viewer=viewer, among=among)
-        same = {a.playlist_id: mine[(a.deezer_id, None) if a.kind == "album" else (None, a.deezer_id)] for a in found}
+        """What friends ranked lately, with how alike the viewer and the latest of them are on the music both rank."""
+        found = PlaylistService().list_friend_activity(db, viewer=viewer)
+        mine = self._mine(db, viewer) if found else {}
+        music = {a.playlist_id: (a.deezer_id, None) if a.kind == "album" else (None, a.deezer_id) for a in found}
+        same = {ranking: mine[key] for ranking, key in music.items() if key in mine}
+        if not same:
+            return found
         ratings = comparable_ratings(db, [*same, *same.values()])
         for activity in found:
             ranking = activity.playlist_id
-            if score := compare([(ranking, ratings[same[ranking]], ratings[ranking])]):
+            if ranking in same and (score := compare([(ranking, ratings[same[ranking]], ratings[ranking])])):
                 activity.compatibility = score.score
         return found
 

@@ -1,9 +1,14 @@
 import { api, session, type MatchupResult, type Pair, type Playlist, type RankedTrack } from "@choosy/shared/api";
 import { act, fireEvent, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { rankingLine } from "@choosy/shared/duel-line";
+import { FRENCH } from "@choosy/shared/fr/french";
+import { speak } from "@choosy/shared/i18n";
+import { makeMutable } from "react-native-reanimated";
 import { inApp } from "@/test/in-app";
 import { lineOf } from "@/duel/lines";
 import { showNumbers } from "@/device/numbers";
+import { DuelCard } from "@/duel/card";
+import { Climb } from "@/duel/goal";
 import Duel from "@/app/duel/[id]";
 
 // Drawn by the graphics card, or heard.
@@ -100,4 +105,34 @@ test("for who likes figures, the climb says the places and the points", async ()
   await act(async () => showNumbers(false));
   expect(screen.queryByText("+15")).toBeNull();
   await act(async () => undefined);
+});
+
+test("in French, what is left before the record, the answers, and what the last one changed", async () => {
+  const change = (up: number, points: number) => ({ up, points, winner: 1, rose: Math.max(0, up), rows: [{ ...song(1), place: 2, place_before: 2 + up, rating_before: 1000 }] });
+  speak("fr", FRENCH);
+  await act(async () => showNumbers(true));
+  await inApp(
+    <>
+      <Duel />
+      <Climb {...change(1, 15)} />
+      <Climb {...change(-2, -1)} />
+    </>,
+  );
+  await waitFor(() => expect(screen.getByText("16 duels avant l’or")).toBeOnTheScreen());
+  for (const name of ["Annuler", "Égalité", "Passer"]) expect(screen.getByRole("button", { name })).toBeOnTheScreen();
+  expect(screen.getByLabelText("Song 1 est maintenant numéro 2. 1 place gagnée, 15 points de plus")).toBeOnTheScreen();
+  expect(screen.getByLabelText("Song 1 est maintenant numéro 2. 2 places perdues, 1 point de moins")).toBeOnTheScreen();
+  await act(async () => {
+    showNumbers(false);
+    speak("en");
+  });
+});
+
+test("what a title ends with in brackets has its own line, and a screen reader hears the whole", async () => {
+  const titled = pair(1, 2);
+  titled.track_a.track.title = "Heroes (Remastered 2009)";
+  await inApp(<DuelCard duel={{ ...titled, id: 1, to: { playlist_id: 7 }, isPause: false, starts: 0, isAudible: false }} size={382} place="now" outcome={null} drag={makeMutable(0)} spot={makeMutable({ x: 0, y: 0 })} hasArtists onListen={jest.fn()} onChoose={jest.fn()} />);
+  expect(screen.getByRole("button", { name: "Heroes (Remastered 2009), Someone" })).toBeOnTheScreen();
+  expect(screen.getByText("Heroes", { includeHiddenElements: true })).toBeOnTheScreen();
+  expect(screen.getByText("(Remastered 2009)", { includeHiddenElements: true })).toBeOnTheScreen();
 });

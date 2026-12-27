@@ -2,8 +2,9 @@ import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Field } from "@/components/ui/field";
-import { emailError, isStatus, LEFT_BEHIND, PASSWORD_HINT, passwordProblem, type Credentials } from "@choosy/shared/account";
+import { emailError, isStatus, LEFT_BEHIND, passwordHint, passwordProblem, type Credentials } from "@choosy/shared/account";
 import { api, MAX_NAME_LENGTH, session, type User } from "@choosy/shared/api";
+import { phrase, t, type Phrase } from "@choosy/shared/i18n";
 import { SIGN_UP_STEPS as STEPS, type SignUpStep as Step } from "@choosy/shared/sign-up";
 import { cn } from "@/lib/cn";
 
@@ -16,8 +17,9 @@ interface FormProps {
 }
 
 /** The questions, then the same as plain labels, for a page that asks them in its own words. */
-const QUESTIONS: Record<Step, string> = { email: "What's your email?", password: "Choose a password", name: "What's your name?" };
-const LABELS: Record<Step, string> = { email: "Your email", password: "Your password", name: "Your name" };
+const QUESTIONS: Record<Step, Phrase> = { email: phrase("What's your email?"), password: phrase("Choose a password"), name: phrase("What's your name?") };
+const LABELS: Record<Step, Phrase> = { email: phrase("Your email"), password: phrase("Your password"), name: phrase("Your name") };
+const NAMELESS = phrase("Type a name.");
 
 interface SignUpStepsProps extends FormProps {
   /** Creates the account and gives its token. */
@@ -67,7 +69,7 @@ export function SignUpSteps({ draft, onDraftChange, create, onDone, onLeave, onS
         go("name");
         return;
       }
-      if (!name.trim()) throw new Error("Type a name.");
+      if (!name.trim()) throw new Error(t(NAMELESS));
       await onDone(token, await api.chooseName(name.trim(), token));
     },
     onError: (error) => {
@@ -91,7 +93,7 @@ export function SignUpSteps({ draft, onDraftChange, create, onDone, onLeave, onS
 
   const common = {
     large: !bare,
-    label: (bare ? LABELS : QUESTIONS)[step],
+    label: t((bare ? LABELS : QUESTIONS)[step]),
     autoFocus: autoFocus || moved !== null,
     required: true,
     className: cn("animate-in duration-300 ease-out-soft fade-in", moved === "back" ? "slide-in-from-left-6" : "slide-in-from-right-6"),
@@ -102,7 +104,7 @@ export function SignUpSteps({ draft, onDraftChange, create, onDone, onLeave, onS
     <form onSubmit={onSubmit} className="relative">
       {!bare && (
         <p className="absolute top-1 right-0 text-sm text-muted-foreground tabular-nums">
-          {STEPS.indexOf(step) + 1} of {STEPS.length}
+          {t("{step} of {all}", { step: STEPS.indexOf(step) + 1, all: STEPS.length })}
         </p>
       )}
       {step === "email" && (
@@ -112,7 +114,7 @@ export function SignUpSteps({ draft, onDraftChange, create, onDone, onLeave, onS
           name="email"
           type="email"
           autoComplete="email"
-          placeholder="you@example.com"
+          placeholder={t("you@example.com")}
           value={draft.email}
           // What is being checked is what the account will have.
           readOnly={submit.isPending}
@@ -123,7 +125,7 @@ export function SignUpSteps({ draft, onDraftChange, create, onDone, onLeave, onS
                 {emailError(submit.error) ?? submit.error.message}{" "}
                 {onSignIn && isStatus(submit.error, 409) && (
                   <button type="button" onClick={onSignIn} className="rounded font-semibold text-foreground underline underline-offset-4">
-                    Sign in
+                    {t("Sign in")}
                   </button>
                 )}
               </>
@@ -141,7 +143,7 @@ export function SignUpSteps({ draft, onDraftChange, create, onDone, onLeave, onS
             name="password"
             type="password"
             autoComplete="new-password"
-            placeholder={PASSWORD_HINT}
+            placeholder={passwordHint()}
             maxLength={128}
             value={draft.password}
             onChange={(e) => type(e.target.value, () => onDraftChange({ ...draft, password: e.target.value }))}
@@ -155,14 +157,14 @@ export function SignUpSteps({ draft, onDraftChange, create, onDone, onLeave, onS
           key={step}
           name="name"
           autoComplete="nickname"
-          placeholder={bare ? undefined : "Your friends find you with it"}
+          placeholder={bare ? undefined : t("Your friends find you with it")}
           maxLength={MAX_NAME_LENGTH}
           value={name}
           onChange={(e) => type(e.target.value, () => setName(e.target.value))}
           error={submit.error?.message}
         />
       )}
-      {buttons({ label: step === "name" ? "Start ranking" : "Continue", busy: submit.isPending, back })}
+      {buttons({ label: t(step === "name" ? "Start ranking" : "Continue"), busy: submit.isPending, back })}
     </form>
   );
 }
@@ -173,7 +175,7 @@ export function SignInForm({ draft, onDraftChange, onLeave, onDone, buttons }: F
     mutationFn: () => api.login({ ...draft, email: draft.email.trim() }),
     onSuccess: ({ access_token, guest_came_along }) => {
       session.set(access_token);
-      if (guest_came_along === false) toast.error(LEFT_BEHIND);
+      if (guest_came_along === false) toast.error(t(LEFT_BEHIND));
       return onDone?.();
     },
   });
@@ -191,7 +193,7 @@ export function SignInForm({ draft, onDraftChange, onLeave, onDone, buttons }: F
     >
       <div className="flex animate-in flex-col gap-4 duration-300 ease-out-soft fade-in slide-in-from-right-6">
         <Field
-          label="Email"
+          label={t("Email")}
           name="email"
           type="email"
           autoComplete="username"
@@ -202,7 +204,7 @@ export function SignInForm({ draft, onDraftChange, onLeave, onDone, buttons }: F
           required
         />
         <Field
-          label="Password"
+          label={t("Password")}
           name="password"
           type="password"
           autoComplete="current-password"
@@ -210,11 +212,11 @@ export function SignInForm({ draft, onDraftChange, onLeave, onDone, buttons }: F
           maxLength={128}
           value={draft.password}
           onChange={(e) => edit({ password: e.target.value })}
-          error={isStatus(submit.error, 401) ? "Wrong email or password." : !isStatus(submit.error, 422) && submit.error?.message}
+          error={isStatus(submit.error, 401) ? t("Wrong email or password.") : !isStatus(submit.error, 422) && submit.error?.message}
           required
         />
       </div>
-      {buttons({ label: "Sign in", busy: submit.isPending, back: onLeave })}
+      {buttons({ label: t("Sign in"), busy: submit.isPending, back: onLeave })}
     </form>
   );
 }

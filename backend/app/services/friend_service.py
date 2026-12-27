@@ -1,10 +1,11 @@
 from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException, status
-from sqlalchemy import CompoundSelect, Subquery, delete, func, or_, select, union, union_all
+from sqlalchemy import ColumnElement, CompoundSelect, Subquery, and_, delete, func, or_, select, union, union_all
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
+from app.core.language import Said
 from app.core.names import closeness, plain
 from app.models.app_user import AppUser
 from app.models.block import Block
@@ -13,9 +14,12 @@ from app.models.invite import Invite
 from app.models.invite_ask import InviteAsk
 from app.schemas.social import FriendsResponse, Relation, SuggestedFriend, UserSummary
 from app.services.push_service import Tell, asked, tell_nobody
+from app.services.put_away_service import put_away
 
 SUGGESTIONS = 4
 SEARCH_RESULTS = 10
+# Requests without an answer that one person may have around.
+MOST_WAITING = 50
 
 
 def friends_of(user_id: int) -> CompoundSelect:
@@ -31,11 +35,39 @@ def friends_of(user_id: int) -> CompoundSelect:
 LATELY = timedelta(days=7)
 
 
+def _is_in(user_id: int) -> ColumnElement[bool]:
+    return or_(Friendship.user_low_id == user_id, Friendship.user_high_id == user_id)
+
+
+def asked_by(user_id: int) -> ColumnElement[bool]:
+    """The requests that someone still waits for. One that was declined counts, or they would find out."""
+    return and_(
+        Friendship.requested_by_id == user_id, Friendship.accepted_at.is_(None), Friendship.taken_back_at.is_(None)
+    )
+
+
+def waiting_for(user_id: int) -> ColumnElement[bool]:
+    """The requests that someone has to answer."""
+    return and_(
+        _is_in(user_id),
+        Friendship.requested_by_id != user_id,
+        Friendship.accepted_at.is_(None),
+        Friendship.taken_back_at.is_(None),
+        Friendship.put_away_at.is_(None),
+    )
+
+
 def linked_to(user_id: int) -> CompoundSelect:
-    """Ids of someone's friends, and of those with a request waiting on either side."""
+    """Ids of those who are not to be suggested to someone: their friends, those with a request waiting on either side,
+    and those whose request they declined."""
+    is_linked = or_(
+        Friendship.accepted_at.is_not(None),
+        Friendship.taken_back_at.is_(None),
+        and_(Friendship.put_away_at.is_not(None), Friendship.requested_by_id != user_id),
+    )
     return union(
-        select(Friendship.user_high_id).where(Friendship.user_low_id == user_id),
-        select(Friendship.user_low_id).where(Friendship.user_high_id == user_id),
+        select(Friendship.user_high_id).where(Friendship.user_low_id == user_id, is_linked),
+        select(Friendship.user_low_id).where(Friendship.user_high_id == user_id, is_linked),
     )
 
 
@@ -66,26 +98,40 @@ def forget_asks(db: Session, user_id: int, other_id: int) -> None:
         db.execute(delete(InviteAsk).where(InviteAsk.user_id == friend_id, InviteAsk.token.in_(links)))
 
 
+def _seen_by(link: Friendship, user_id: int) -> Relation:
+    """What this person knows of it: the one who asked never learns that they were declined."""
+    if link.accepted_at:
+        return "friends"
+    if link.taken_back_at:
+        return "none"
+    if link.requested_by_id == user_id:
+        return "sent"
+    return "none" if link.put_away_at else "received"
+
+
 class FriendService:
     def list_friends(self, db: Session, *, user_id: int) -> FriendsResponse:
         links = db.scalars(
             select(Friendship)
-            .where(or_(Friendship.user_low_id == user_id, Friendship.user_high_id == user_id))
+            .where(_is_in(user_id))
             .options(joinedload(Friendship.user_low), joinedload(Friendship.user_high))
+            .order_by(Friendship.created_at.desc(), Friendship.user_low_id, Friendship.user_high_id)
         )
         answer = FriendsResponse(friends=[], received=[], sent=[])
         for link in links:
-            if link.accepted_at:
-                group = answer.friends
-            else:
-                group = answer.sent if link.requested_by_id == user_id else answer.received
-            group.append(UserSummary.model_validate(link.other(user_id)))
-        for group in (answer.friends, answer.received, answer.sent):
+            seen = _seen_by(link, user_id)
+            if seen != "none":
+                getattr(answer, seen).append(UserSummary.model_validate(link.other(user_id)))
+        # The requests to answer stay as they came, the latest first.
+        for group in (answer.friends, answer.sent):
             group.sort(key=lambda u: u.username.lower())
         return answer
 
     def request(self, db: Session, *, user: AppUser, code: str, tell: Tell = tell_nobody) -> None:
-        """Asks someone to be friends, or accepts if they asked first."""
+        """
+        Asks someone to be friends, or accepts if they asked first, even when their request was declined. Asking again
+        says nothing: nobody is told, nor learns that they were declined.
+        """
         user_id = user.user_id
         target = db.scalar(
             select(AppUser).where(
@@ -100,21 +146,43 @@ class FriendService:
 
         link = self._link(db, user_id, other_id)
         if not link:
+            self._check_room(db, user_id)
             low, high = sorted((user_id, other_id))
-            db.add(Friendship(user_low_id=low, user_high_id=high, requested_by_id=user_id))
-            try:
+            link = Friendship(user_low_id=low, user_high_id=high)
+            db.add(link)
+        elif link.accepted_at:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="You are already friends")
+        elif link.requested_by_id == user_id:
+            if link.taken_back_at:
+                self._check_room(db, user_id)
+                link.taken_back_at = None
                 db.commit()
-                tell(other_id, asked(user.username, by=user_id, nb=self._asking(db, other_id)))
-                return
-            except IntegrityError:
-                # Both asked at the same moment: the other request won.
-                db.rollback()
-                link = self._link(db, user_id, other_id)
-        if link and not link.accepted_at and link.requested_by_id == other_id:
+            return
+        elif not link.taken_back_at:
             self._accept(db, link)
             return
-        already = "You are already friends" if link and link.accepted_at else "You already sent this request"
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=already)
+        else:
+            self._check_room(db, user_id)
+        # A new request, or one that takes the place of the one the other person took back.
+        link.requested_by_id, link.created_at = user_id, datetime.now(UTC)
+        link.put_away_at = link.taken_back_at = None
+        try:
+            db.commit()
+        except IntegrityError:
+            # Both asked at the same moment, or one of them twice.
+            db.rollback()
+            if (link := self._link(db, user_id, other_id)) and link.requested_by_id == other_id:
+                self._accept(db, link)
+            return
+        tell(other_id, asked(user.username, by=user_id, nb=self._asking(db, other_id)))
+
+    @staticmethod
+    def _check_room(db: Session, user_id: int) -> None:
+        if db.scalar(select(func.count()).select_from(Friendship).where(asked_by(user_id))) >= MOST_WAITING:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=Said("{n} people have not answered you yet. Wait, or take a request back", n=MOST_WAITING),
+            )
 
     @staticmethod
     def _asking(db: Session, user_id: int) -> int:
@@ -122,17 +190,12 @@ class FriendService:
         return db.scalar(
             select(func.count())
             .select_from(Friendship)
-            .where(
-                or_(Friendship.user_low_id == user_id, Friendship.user_high_id == user_id),
-                Friendship.requested_by_id != user_id,
-                Friendship.accepted_at.is_(None),
-                Friendship.created_at > datetime.now(UTC) - LATELY,
-            )
+            .where(waiting_for(user_id), Friendship.created_at > datetime.now(UTC) - LATELY)
         )
 
     def accept(self, db: Session, *, user_id: int, other_id: int) -> None:
         link = self._link(db, user_id, other_id)
-        if not link or link.accepted_at or link.requested_by_id == user_id:
+        if not link or link.accepted_at or link.requested_by_id == user_id or link.taken_back_at:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Friend request not found")
         self._accept(db, link)
 
@@ -154,12 +217,18 @@ class FriendService:
                 self._accept(db, link)
 
     def remove(self, db: Session, *, user_id: int, other_id: int) -> None:
-        """Ends a friendship, declines a request or takes one back."""
+        """Ends a friendship, declines a request or takes one back. A request stays, out of sight: see `Friendship`."""
         link = self._link(db, user_id, other_id)
-        if not link:
+        seen = _seen_by(link, user_id) if link else "none"
+        if seen == "friends":
+            db.delete(link)
+            forget_asks(db, user_id, other_id)
+        elif seen == "received":
+            link.put_away_at = datetime.now(UTC)
+        elif seen == "sent":
+            link.taken_back_at = datetime.now(UTC)
+        else:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Friend not found")
-        db.delete(link)
-        forget_asks(db, user_id, other_id)
         db.commit()
 
     def suggestions(self, db: Session, *, user_id: int) -> list[SuggestedFriend]:
@@ -173,8 +242,10 @@ class FriendService:
                 AppUser.user_id != user_id,
                 AppUser.user_id.not_in(linked_to(user_id)),
                 AppUser.user_id.not_in(blocked_with(user_id)),
+                AppUser.user_id.not_in(put_away(user_id, "person")),
                 AppUser.is_active,
                 AppUser.is_suggested,
+                AppUser.visibility != "private",
                 AppUser.is_guest.is_(False),
             )
             .group_by(AppUser.user_id)
@@ -232,11 +303,7 @@ class FriendService:
         if user_id == other_id:
             return "self"
         link = self._link(db, user_id, other_id)
-        if not link:
-            return "none"
-        if link.accepted_at:
-            return "friends"
-        return "sent" if link.requested_by_id == user_id else "received"
+        return _seen_by(link, user_id) if link else "none"
 
     def are_friends(self, db: Session, user_id: int, other_id: int) -> bool:
         link = self._link(db, user_id, other_id)
@@ -249,4 +316,5 @@ class FriendService:
     @staticmethod
     def _accept(db: Session, link: Friendship) -> None:
         link.accepted_at = datetime.now(UTC)
+        link.put_away_at = link.taken_back_at = None
         db.commit()

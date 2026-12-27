@@ -1,6 +1,11 @@
-import { expect, test } from "vitest";
+import { afterEach, expect, test } from "vitest";
 import type { FriendTaste, Playlist, ProfilePlaylist } from "./api";
-import { exchangeTitle, friendLines, inOrder, musicToTry, type Friend } from "./friends";
+import { albumToAsk, alikeOn, exchangeReason, exchangeTitle, friendLines, inOrder, musicToTry, type Friend, type IsAway } from "./friends";
+import { prediction, verdict } from "./compatibility";
+import { FRENCH } from "./fr/french";
+import { speak } from "./i18n";
+
+afterEach(() => speak("en"));
 
 const NOW = new Date("2026-12-25T12:00:00Z").getTime();
 let id = 0;
@@ -54,4 +59,32 @@ test("what a friend went the furthest on, among what I have not begun", () => {
   expect(musicToTry(theirs.slice(0, 2), mine)?.kind).toBe("playlist");
   expect(musicToTry([theirs[0]!, theirs[3]!], mine)).toBeUndefined();
   expect([null, 0.95, 0.2].map(exchangeTitle)).toEqual(["Do you hear the same thing?", "Your next love in common?", "Your next disagreement?"]);
+});
+
+test("what is put away leaves its place to the next one, for me and for each friend apart", () => {
+  const ranking = (deezer_id: number, nb_rounds: number) => ({ playlist_id: deezer_id, kind: "album", role: "owner", deezer_id, nb_rounds, placement_progress: 1, nb_comparisons: 50 }) as Playlist & ProfilePlaylist;
+  const [best, next] = [ranking(1, 30), ranking(2, 5)];
+  const [ana, ben] = [friend("Ana"), friend("Ben")];
+  const isAway: IsAway = (kind, id, friendId = 0) => kind === "album" && id === 1 && (friendId === 0 || friendId === ana.user_id);
+  expect(musicToTry([best, next], [], isAway)).toBe(next);
+  // Even once asked: it would stay there until they rank it.
+  expect(albumToAsk(ana, [], [best, next], [{ user_id: ana.user_id, playlist_id: 1 }], isAway)).toBe(next);
+  expect(albumToAsk(ben, [], [best, next], [], isAway)).toBe(best);
+});
+
+test("why it is offered fits beside its cover, and the figure of an agreement is only said when it is one", () => {
+  const said = [0, 10].flatMap((nb_rounds) => [true, false].map((isMine) => exchangeReason({ nb_rounds, record_progress: 0 }, isMine)));
+  expect(said).toEqual(["You ranked it", "They ranked it", "Your platinum record", "Platinum record"]);
+  expect([0.834, 0.59, null].map((compatibility) => alikeOn({ compatibility }))).toEqual(["83% alike on it", undefined, undefined]);
+});
+
+test("in French, what is said of a friend has its plural and its elisions", () => {
+  speak("fr", FRENCH);
+  const line = (taste: Partial<FriendTaste>, order: Parameters<typeof inOrder>[1] = "closest") => inOrder([friend("Ana", taste)], order, NOW)[0]!.line;
+  expect([line({ both_love: "Creep" }), line(diamond), line({ nb_in_common: 1 }), line({}), line(diamond, "records"), line({}, "newest")]).toEqual([
+    "Vous adorez Creep", "Un disque de diamant sur Brol", "1 classement en commun", "2 classements en commun", "1 de diamant, 3 d’or", "Depuis mars 2026",
+  ]);
+  expect(exchangeReason({ nb_rounds: 5, record_progress: 0 }, true)).toBe("Tu as l’or");
+  expect(alikeOn({ compatibility: 0.83 })).toBe("D’accord à 83\u202f%");
+  expect([verdict(0.95), prediction(0.7)]).toEqual(["À quand le mariage\u202f?", "Sur 10 duels, vous choisiriez le même titre environ 7 fois."]);
 });

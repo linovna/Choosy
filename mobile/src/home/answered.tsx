@@ -1,4 +1,5 @@
 import type { InviteNews, User } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { Cover } from "@/design/cover";
@@ -12,10 +13,10 @@ export function Answered({ news: [latest], me }: { news: InviteNews[]; me: User 
   const person = latest?.people[0];
   if (!latest || !person) return null;
   return (
-    <Part title={`${person.username} answered you`}>
+    <Part title={t("{name} answered you", { name: person.username })}>
       <Tile
         url={latest.picture_med}
-        accessibilityLabel={`Do you hear the same thing on ${latest.title}? Reveal`}
+        accessibilityLabel={t("Do you hear the same thing on {title}? Reveal", { title: latest.title })}
         onPress={() => router.push({ pathname: "/reveal/[token]", params: { token: latest.token, person: person.user_id } })}
         style={styles.tile}
       >
@@ -27,9 +28,9 @@ export function Answered({ news: [latest], me }: { news: InviteNews[]; me: User 
         </View>
         <View style={styles.words}>
           <Words kind="strong" style={styles.question}>
-            Do you hear the same thing?
+            {t("Do you hear the same thing?")}
           </Words>
-          <Pill title="Reveal" />
+          <Pill title={t("Reveal")} />
         </View>
       </Tile>
     </Part>

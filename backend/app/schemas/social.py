@@ -23,8 +23,8 @@ class UserSummary(BaseModel):
 
 class FriendsResponse(BaseModel):
     friends: list[UserSummary]
-    received: list[UserSummary] = Field(description="People waiting for the current user's answer")
-    sent: list[UserSummary] = Field(description="People who have not answered the current user yet")
+    received: list[UserSummary] = Field(description="People waiting for the current user's answer, the latest first")
+    sent: list[UserSummary] = Field(description="People who have not answered the current user yet, or who declined")
 
 
 class SuggestedFriend(UserSummary):
@@ -77,7 +77,9 @@ class FriendActivity(BaseModel):
     friends: list[UserSummary] = Field(description="A few of them, the latest first")
     nb_friends: int
     compatibility: float | None = Field(
-        None, description="With the first of them, on this music alone. Only among the music of the current user"
+        default=None,
+        description="With the first of them, on this music alone, 0 to 1. Null when the current user does not rank it, "
+        "or when either of the two ranked too little of it",
     )
 
 

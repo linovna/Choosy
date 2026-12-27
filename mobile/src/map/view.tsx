@@ -1,4 +1,6 @@
 import type { FriendOnMap, TasteMap, User } from "@choosy/shared/api";
+import { exact, tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { frame, nearest, readable, type Someone, type Spot } from "@choosy/shared/taste-map";
 import { centred, moved, room, within, WHOLE, zoomed, type Camera } from "@choosy/shared/taste-map-camera";
 import { closestOf, dotsShown, useSquares } from "@choosy/shared/taste-squares";
@@ -181,7 +183,7 @@ export function MapView({ map, user }: { map: TasteMap; user: User }) {
   return (
     <>
       <GestureDetector gesture={hand}>
-        <View style={styles.all} accessibilityLabel={`${map.nb_people} people, placed by taste`}>
+        <View style={styles.all} accessibilityLabel={tn(map.nb_people, "{n} person, placed by taste", "{n} people, placed by taste", {}, exact)}>
           {ground && (
             <Animated.View entering={FadeIn.duration(700)} style={styles.all}>
               <MapCanvas ground={ground} framed={framed} width={width} height={height} squares={squares} camera={camera} />
@@ -207,7 +209,7 @@ export function MapView({ map, user }: { map: TasteMap; user: User }) {
         <View pointerEvents="none" style={[styles.said, { paddingTop: top + OVER_HEAD + 12 }]}>
           <Fade from={0.72} to={1} />
           <Words kind="heading" style={styles.none}>
-            Rank an album or two to find your place among them
+            {t("Rank an album or two to find your place among them")}
           </Words>
         </View>
       )}
@@ -215,7 +217,7 @@ export function MapView({ map, user }: { map: TasteMap; user: User }) {
         <Animated.View entering={FadeIn} exiting={FadeOut} style={[styles.find, { left: inRoom.marginLeft + 16, bottom: chosen ? tall + 14 : bottom + 16 }]}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Find me"
+            accessibilityLabel={t("Find me")}
             onPress={() => {
               setChosen(null);
               setNameless(null);
@@ -225,7 +227,7 @@ export function MapView({ map, user }: { map: TasteMap; user: User }) {
           >
             <Glass style={styles.finds}>
               <Face person={user} size={28} />
-              <Words kind="strong">Find me</Words>
+              <Words kind="strong">{t("Find me")}</Words>
             </Glass>
           </Pressable>
         </Animated.View>

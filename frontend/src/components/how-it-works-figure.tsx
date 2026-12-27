@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { Slider } from "@/components/ui/slider";
+import { decimal, plural } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 
 /** What the figures of "How it works" share: their frame, their settings, their results. */
 export function Figure({ title, children, note }: { title: string; children: ReactNode; note?: ReactNode }) {
@@ -12,8 +14,12 @@ export function Figure({ title, children, note }: { title: string; children: Rea
   );
 }
 
-export const rounded = (share: number) => `${Math.round(share * 100)}%`;
-export const apart = (gap: number) => `${Math.round(gap)} points`;
+/** 45 → "45%", in French "45 %". */
+export const hundredths = (n: number | string) => t("{n}%", { n });
+export const rounded = (share: number) => hundredths(Math.round(share * 100));
+export const apart = (gap: number) => plural(Math.round(gap), "point", "points", String);
+/** 0.5 → "0.5", in French "0,5". */
+export const asTick = (n: number) => decimal(n, Number.isInteger(n) ? 0 : 1);
 export const PURPLE = { line: "stroke-line-1", fill: "bg-line-1" };
 export const ORANGE = { line: "stroke-line-2", fill: "bg-line-2" };
 export const GREEN = { line: "stroke-line-3", fill: "bg-line-3" };
@@ -76,6 +82,6 @@ export function Result({ name, children }: { name: string; children: ReactNode }
 /** While its figures are worked out, as tall as what comes. `className`: its height. */
 export const Pending = ({ title, className }: { title: string; className: string }) => (
   <Figure title={title}>
-    <div className={className} role="status" aria-label="Working it out" />
+    <div className={className} role="status" aria-label={t("Working it out")} />
   </Figure>
 );

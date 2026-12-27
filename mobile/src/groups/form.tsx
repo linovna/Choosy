@@ -1,4 +1,5 @@
 import { api, MAX_GROUP_NAME_LENGTH, type GroupPage, type Playlist } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { useGroupMutation } from "@choosy/shared/queries";
 import { useRouter } from "expo-router";
 import { useState } from "react";
@@ -30,10 +31,10 @@ export function GroupForm({ group, about }: { group?: GroupPage; about?: Playlis
   return (
     <View style={styles.sheet}>
       <View style={styles.side}>
-        <Words kind="heading">{group ? "Edit the group" : "New group"}</Words>
-        {!group && <Words quiet>{about ? `Everyone ranks ${about.title}, and your duels make one ranking.` : "Everyone ranks on their side, and what you have in common makes one ranking."}</Words>}
+        <Words kind="heading">{group ? t("Edit the group") : t("New group")}</Words>
+        {!group && <Words quiet>{about ? t("Everyone ranks {title}, and your duels make one ranking.", { title: about.title }) : t("Everyone ranks on their side, and what you have in common makes one ranking.")}</Words>}
         <Field
-          label="Name"
+          label={t("Name")}
           value={name}
           onChangeText={(text) => {
             if (save.error) save.reset();
@@ -47,9 +48,9 @@ export function GroupForm({ group, about }: { group?: GroupPage; about?: Playlis
           error={save.error?.message}
         />
       </View>
-      <OnOff title="Open to everyone" detail={isOpen ? "Anyone finds it and joins." : "Only people with the link join."} value={isOpen} onChange={setOpen} />
+      <OnOff title={t("Open to everyone")} detail={isOpen ? t("Anyone finds it and joins.") : t("Only people with the link join.")} value={isOpen} onChange={setOpen} />
       <View style={styles.side}>
-        <Button title={group ? "Save" : "Create the group"} isOff={!name.trim()} isBusy={save.isPending} onPress={submit} />
+        <Button title={group ? t("Save") : t("Create the group")} isOff={!name.trim()} isBusy={save.isPending} onPress={submit} />
       </View>
     </View>
   );

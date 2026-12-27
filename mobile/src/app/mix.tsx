@@ -1,5 +1,6 @@
 import type { MixKind } from "@choosy/shared/api";
 import { mixLine, useLine, type DuelLine } from "@choosy/shared/duel-line";
+import { t } from "@choosy/shared/i18n";
 import { MIX_DUELS, MIX_KINDS, MIXES, type MixAnswer } from "@choosy/shared/mix";
 import { playlistQuery, usePlaylist } from "@choosy/shared/queries";
 import { useQueryClient } from "@tanstack/react-query";
@@ -76,10 +77,10 @@ export default function Mix() {
       title={
         <View style={styles.menu}>
           <Menu
-            label={`Change mix: ${MIXES[kind].name}`}
+            label={t("Change mix: {name}", { name: t(MIXES[kind].name) })}
             choices={MIX_KINDS.map((name) => ({
-              title: MIXES[name].name,
-              detail: name === kind || known.includes(name) ? MIXES[name].about : "Not enough music for it now",
+              title: t(MIXES[name].name),
+              detail: name === kind || known.includes(name) ? t(MIXES[name].about) : t("Not enough music for it now"),
               symbol: name === kind ? "checkmark" : undefined,
               isOff: name !== kind && !known.includes(name),
               onPress: () => setKind(name),
@@ -87,7 +88,7 @@ export default function Mix() {
           >
             <View style={styles.title}>
               <Words kind="strong" numberOfLines={1}>
-                {MIXES[kind].name}
+                {t(MIXES[kind].name)}
               </Words>
               <Icon name="down" size={16} width={2.4} />
             </View>
@@ -95,7 +96,7 @@ export default function Mix() {
         </View>
       }
       about={playlist && <RankingName playlist={playlist} isUnder />}
-      under={<Goal words={`${count} of ${MIX_DUELS}`} done={Math.min(1, count / MIX_DUELS)} />}
+      under={<Goal words={t("{n} of {total}", { n: count, total: MIX_DUELS })} done={Math.min(1, count / MIX_DUELS)} />}
       hasArtists={playlist?.kind !== "album"}
       cover={playlist?.picture_med}
       over={over}

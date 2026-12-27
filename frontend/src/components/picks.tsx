@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/dialog";
 import { api, type Playlist } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
+import { tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { deezerLink } from "@choosy/shared/kinds";
 import { finalQuery, playlistQuery, playlistsQuery } from "@choosy/shared/queries";
 
@@ -53,7 +55,7 @@ export function useImportPicks(onLeave?: () => void) {
     mutationFn: (picks: Pick[]) => importAll(picks, setDone),
     // Here and not next to `mutate`: the list of playlists is no longer empty, which can take this page away first.
     onSuccess: async ({ first, missing }) => {
-      if (missing.length > 0) toast.error(`Not imported: ${missing.map((p) => p.title).join(", ")}. Try again later.`);
+      if (missing.length > 0) toast.error(t("Not imported: {titles}. Try again later.", { titles: missing.map((p) => p.title).join(", ") }));
       // The duel page starts with it. The list, where the others are, is loaded again.
       client.setQueryData(playlistQuery(first.playlist_id).queryKey, first);
       onLeave?.();
@@ -95,7 +97,7 @@ export function WallBadges({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       role="group"
-      aria-label="Categories"
+      aria-label={t("Categories")}
       className={cn(
         "sticky top-16 z-10 -mx-4 flex gap-2 overflow-x-auto bg-linear-to-b from-page from-75% to-transparent px-4 pt-3 pb-5 [scrollbar-width:none] sm:-mx-8 sm:flex-wrap sm:px-8 lg:top-0",
         className,
@@ -125,7 +127,7 @@ export function PickTile({ title, author, note, cover, picked, locked, faded, on
       type="button"
       aria-pressed={picked}
       aria-disabled={locked}
-      aria-label={(author ? `${title} by ${author}` : title) + (note ? `, ${note}` : "")}
+      aria-label={(author ? t("{title} by {author}", { title, author }) : title) + (note ? `, ${note}` : "")}
       onClick={() => !locked && onToggle()}
       className={cn(
         "group relative block w-full rounded-cover text-left transition duration-200 ease-out-soft focus-visible:outline-offset-4 active:not-aria-disabled:scale-[0.97]",
@@ -167,14 +169,14 @@ export function PicksBar({ count, full, start, onStart, children }: PicksBarProp
     <div className="sticky bottom-0 z-20 -mx-4 mt-2 -mb-16 flex flex-col items-center gap-3 bg-linear-to-t from-page from-[calc(100%-2.5rem)] to-transparent px-4 pt-12 pb-5 sm:-mx-8">
       {/* The limit is only told to those who reach it: shown before, it would look like a number to reach. */}
       <p role="status" className="text-sm font-medium empty:hidden">
-        {start.isPending ? count > 1 && `Importing ${start.done + 1} of ${count}` : full && !start.error && "That's plenty to start with."}
+        {start.isPending ? count > 1 && t("Importing {done} of {all}", { done: start.done + 1, all: count }) : full && !start.error && t("That's plenty to start with.")}
       </p>
       {start.error && <ErrorText>{start.error.message}</ErrorText>}
       <div className="flex items-center gap-2 sm:gap-3">
         <Button size="lg" onClick={onStart} busy={start.isPending} disabled={count === 0} className="max-sm:px-4 max-sm:text-sm">
-          Start ranking
+          {t("Start ranking // what was picked")}
           {count > 0 && (
-            <span className="tabular-nums opacity-75" aria-label={`${count} picked`}>
+            <span className="tabular-nums opacity-75" aria-label={tn(count, "{n} picked", "{n} picked")}>
               {count}
             </span>
           )}

@@ -93,7 +93,7 @@ describe("what a friend asks me to rank", () => {
 
   test("one touch starts the duels, whose first pause gives the result", async () => {
     const started = start();
-    await inApp(<AskedCard asks={[ask]} me={BOB as never} />);
+    await inApp(<AskedCard ask={ask} />);
     await userEvent.press(screen.getByRole("button", { name: "Rank it, Discovery" }));
     expect(started).toHaveBeenCalledWith("abc");
     await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/duel/[id]", params: { id: 9 } }));
@@ -102,7 +102,7 @@ describe("what a friend asks me to rank", () => {
 
   test("once enough duels are played, it leads to the result", async () => {
     const started = start();
-    await inApp(<AskedCard asks={[{ ...ask, playlist_id: 9, is_ready: true }]} me={BOB as never} />);
+    await inApp(<AskedCard ask={{ ...ask, playlist_id: 9, is_ready: true }} />);
     await userEvent.press(screen.getByRole("button", { name: "Compare, Discovery" }));
     expect(started).not.toHaveBeenCalled();
     expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/i/[token]", params: { token: "abc" } });
@@ -110,7 +110,7 @@ describe("what a friend asks me to rank", () => {
 
   test("it can be put away", async () => {
     const away = jest.spyOn(api, "putAskAway").mockResolvedValue({ received: [], sent: [] });
-    await inApp(<AskedCard asks={[ask]} me={BOB as never} />);
+    await inApp(<AskedCard ask={ask} />);
     await userEvent.press(screen.getByRole("button", { name: "Not now, Discovery" }));
     expect(away.mock.calls[0]![0]).toBe("abc");
   });

@@ -1,4 +1,6 @@
 import { api, session, type Playlist } from "@choosy/shared/api";
+import { tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { deezerLink } from "@choosy/shared/kinds";
 import { finalQuery, keep, playlistsQuery, playlistQuery } from "@choosy/shared/queries";
 import { useMutation } from "@tanstack/react-query";
@@ -47,7 +49,7 @@ async function bringRest(picks: Pick[]) {
     came(pick);
     if (session.get() === null) return;
   }
-  if (missing.length > 0) say(`Not added: ${missing.join(", ")}. Try again later.`);
+  if (missing.length > 0) say(t("Not added: {titles}. Try again later.", { titles: missing.join(", ") }));
 }
 
 /**
@@ -92,7 +94,7 @@ export function useAdd(open: (playlist: Playlist) => void) {
       reload();
       open(playlist);
       const [first] = skipped;
-      if (status === "imported" && first) say(skipped.length === 1 ? `Left out: ${first.title}. ${first.reason}` : `${skipped.length} songs were left out. ${first.reason}`);
+      if (status === "imported" && first) say(skipped.length === 1 ? t("Left out: {title}. {reason}", { title: first.title, reason: first.reason }) : tn(skipped.length, "{n} song was left out. {reason}", "{n} songs were left out. {reason}", { reason: first.reason }));
     },
     onError: (error) => say(error.message),
   });

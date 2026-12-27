@@ -8,6 +8,7 @@ from fastapi import HTTPException
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 from sqlalchemy.orm import Session
 
+from app.core.language import Language, say
 from app.services.cover_service import COVERS_PATH, CoverService
 from app.services.deezer_service import DeezerService
 
@@ -39,13 +40,13 @@ def _font(size: int) -> ImageFont.FreeTypeFont:
 
 
 class InviteCard:
-    def draw(self, db: Session, *, picture: str | None) -> bytes:
+    def draw(self, db: Session, *, picture: str | None, language: Language = "en") -> bytes:
         """Without any name: they are in the title of the link, and may need letters that the font lacks."""
         cover = self._cover(db, picture)
         card = self._ground(cover)
         top = (CARD_SIZE[1] - COVER) // 2
         draw = ImageDraw.Draw(card)
-        question, font = "Do we hear\nthe same\nthing?", _font(88)
+        question, font = say("Do we hear\nthe same\nthing?", language), _font(88)
         if cover:
             card.paste(cover, (MARGIN, top), self._rounded())
             left = MARGIN + COVER + 68

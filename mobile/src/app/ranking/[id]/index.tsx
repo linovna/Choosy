@@ -1,4 +1,5 @@
 import type { Track } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { playlistsQuery, useAsks, usePlaylist } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -77,12 +78,12 @@ export default function Ranking() {
         ) : mine ? (
           mine.nb_tracks > 1 && (
             <Foot>
-              <Button title={mine.nb_comparisons > 0 ? "Keep ranking" : "Rank it"} onPress={() => rank(mine.playlist_id)} />
+              <Button title={t(mine.nb_comparisons > 0 ? "Keep ranking" : "Rank it")} onPress={() => rank(mine.playlist_id)} />
             </Foot>
           )
         ) : (
           <Foot>
-            <Button title="Rank it too" isBusy={add.isPending} onPress={() => add.mutate({ kind, id: deezer_id, title })} />
+            <Button title={t("Rank it too")} isBusy={add.isPending} onPress={() => add.mutate({ kind, id: deezer_id, title })} />
           </Foot>
         )
       }

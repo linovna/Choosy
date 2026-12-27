@@ -3,7 +3,8 @@ import { Link } from "react-router";
 import { Avatar } from "@/components/avatar";
 import { Cover } from "@/components/cover";
 import { api, type AskReceived, type InviteNews, type Playlist } from "@choosy/shared/api";
-import { namesOf } from "@choosy/shared/format";
+import { namesOf, tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { groupPath, invitePath } from "@/lib/invites";
 import { useAsks, useAsksMutation } from "@choosy/shared/queries";
 
@@ -20,8 +21,8 @@ export function NewAnswers({ latest: { people, token, title, picture_med } }: { 
         ))}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-semibold">{namesOf(people.map((p) => p.username))} answered you</span>
-        <span className="block truncate text-sm text-foreground/75">Do you agree on {title}?</span>
+        <span className="block truncate font-semibold">{tn(people.length, "{names} answered you", "{names} answered you", { names: namesOf(people.map((p) => p.username)) })}</span>
+        <span className="block truncate text-sm text-foreground/75">{t("Do you agree on {title}?", { title })}</span>
       </span>
       <Cover src={picture_med} className="size-10 rounded-lg" />
       <ChevronRightIcon className="size-5 shrink-0 text-foreground/75" aria-hidden />
@@ -43,14 +44,14 @@ export function NewAsk({ latest: { sender, token, title, artist, picture_med } }
       <Link to={invitePath(token)} className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl p-3 sm:gap-4 sm:pl-4">
         <Avatar person={sender} className="size-10 shrink-0" />
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-semibold">{sender.username} asks you to rank</span>
+          <span className="block truncate font-semibold">{t("{name} asks you to rank", { name: sender.username })}</span>
           <span className="block truncate text-sm text-foreground/75">{artist ? `${title}, ${artist}` : title}</span>
         </span>
         <Cover src={picture_med} className="size-10 rounded-lg" />
       </Link>
       <button
         type="button"
-        aria-label={`Not now, ${title}`}
+        aria-label={t("Not now, {title}", { title })}
         disabled={away.isPending}
         onClick={() => away.mutate(token)}
         className="mr-1 grid size-10 shrink-0 place-items-center rounded-full text-foreground/75 hover:text-foreground sm:mr-2"

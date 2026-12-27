@@ -20,6 +20,7 @@ import type { Playlist, SongFound } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { compact, exact, formatDaysAgo, nth, percent } from "@choosy/shared/format";
 import { onIntent } from "@/lib/intent";
+import { phrase, t } from "@choosy/shared/i18n";
 import { authorOf, byKind } from "@choosy/shared/kinds";
 import { found, sorted, SORTS, STATUSES, type Sort, type Status } from "@choosy/shared/music-list";
 import { readFilters, writeFilters, type Filters } from "@/lib/music-filters";
@@ -28,15 +29,16 @@ import { thumbnail } from "@choosy/shared/cover-size";
 import { useDebounced } from "@choosy/shared/use-debounced";
 import { playlistsQuery, prefetchPlaylist, songSearchQuery } from "@choosy/shared/queries";
 import { recordOf } from "@choosy/shared/ranking";
+import { metalOf } from "@choosy/shared/record-names";
 
 /** Everything one ranks, with its figures: to look over, to sort, and to find something in. */
 export function MusicPage() {
   const { data: playlists, error, refetch } = useQuery(playlistsQuery);
   return (
     <>
-      <title>Your music · Choosy</title>
+      <title>{t("{page} · Choosy", { page: t("Your music") })}</title>
       {!playlists?.length && (
-        <PageHead title="Your music">
+        <PageHead title={t("Your music")}>
           <ImportButton />
         </PageHead>
       )}
@@ -45,8 +47,8 @@ export function MusicPage() {
       ) : !playlists ? (
         <MusicSkeleton />
       ) : playlists.length === 0 ? (
-        <EmptyState icon={<MusicIcon />} title="Nothing here yet" action={<Link to="/" className={buttonVariants({ variant: "secondary" })}>Pick albums</Link>}>
-          The albums and playlists you rank will be here.
+        <EmptyState icon={<MusicIcon />} title={t("Nothing here yet")} action={<Link to="/" className={buttonVariants({ variant: "secondary" })}>{t("Pick albums")}</Link>}>
+          {t("The albums and playlists you rank will be here.")}
         </EmptyState>
       ) : (
         <Music playlists={playlists} />
@@ -59,12 +61,12 @@ function ImportButton() {
   const { openImport } = useShell();
   return (
     <Button variant="secondary" onClick={() => openImport()}>
-      <PlusIcon /> Import
+      <PlusIcon /> {t("Import")}
     </Button>
   );
 }
 
-const ANY_STATUS = "Any progress";
+const ANY_STATUS = phrase("Any progress");
 
 function Music({ playlists }: { playlists: Playlist[] }) {
   const [params, setParams] = useSearchParams();
@@ -90,23 +92,23 @@ function Music({ playlists }: { playlists: Playlist[] }) {
 
   const statusItems = [null, ...(Object.keys(STATUSES) as Status[])].map((value) => (
     <MenuItem key={value} onClick={() => show({ status: value })} className={cn("justify-between gap-6", value === status && "bg-foreground/8")}>
-      {value ? STATUSES[value].label : ANY_STATUS}
+      {t(value ? STATUSES[value].label : ANY_STATUS)}
       <span className="text-muted-foreground tabular-nums">{compact(value ? ofKind.filter(STATUSES[value].has).length : ofKind.length)}</span>
     </MenuItem>
   ));
   const sortItems = (Object.keys(SORTS) as Sort[]).map((s) => (
     // Open after a choice: the same one again turns the list round.
     <MenuItem key={s} closeOnClick={s !== filters.sort} onClick={() => sortBy(s)} className={cn("justify-between", s === filters.sort && "bg-foreground/8")}>
-      {SORTS[s].label} {s === filters.sort && <Arrow {...filters} />}
+      {t(SORTS[s].label)} {s === filters.sort && <Arrow {...filters} />}
     </MenuItem>
   ));
 
   return (
     <>
-      <PageHead title="Your music">
+      <PageHead title={t("Your music")}>
         <SearchField
-          label="Search your music"
-          placeholder="Title, artist or song"
+          label={t("Search your music")}
+          placeholder={t("Title, artist or song")}
           value={typed}
           onChange={(search) => {
             setTyped(search);
@@ -118,7 +120,7 @@ function Music({ playlists }: { playlists: Playlist[] }) {
       </PageHead>
       <div className={cn("mb-4 flex items-center gap-4", view === "list" && "md:mb-1")}>
         {kinds.length > 1 && (
-          <Tabs label="Kind" className="mb-0 min-w-0">
+          <Tabs label={t("Kind")} className="mb-0 min-w-0">
             {kinds.map(({ value, title }) => (
               <Tab key={title} to={{ search: String(new URLSearchParams(writeFilters({ ...filters, search: typed, kind: value }))) }} active={kind === value}>
                 {title}{" "}
@@ -132,7 +134,7 @@ function Music({ playlists }: { playlists: Playlist[] }) {
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <Menu>
             <MenuTrigger render={<Button variant="ghost" size="sm" className="max-md:hidden" />}>
-              {status ? STATUSES[status].label : ANY_STATUS} <ChevronDownIcon />
+              {t(status ? STATUSES[status].label : ANY_STATUS)} <ChevronDownIcon />
             </MenuTrigger>
             <MenuContent>{statusItems}</MenuContent>
           </Menu>
@@ -140,14 +142,14 @@ function Music({ playlists }: { playlists: Playlist[] }) {
           {view === "covers" && (
             <Menu>
               <MenuTrigger render={<Button variant="ghost" size="sm" className="max-md:hidden" />}>
-                <span className="sr-only">Sort by</span> {SORTS[filters.sort].label} <Arrow {...filters} />
+                <span className="sr-only">{t("Sort by")}</span> {t(SORTS[filters.sort].label)} <Arrow {...filters} />
               </MenuTrigger>
               <MenuContent>{sortItems}</MenuContent>
             </Menu>
           )}
           {/* Both in one where there is no room, nor a header. */}
           <Menu>
-            <MenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Filter and sort" className="relative md:hidden" />}>
+            <MenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("Filter and sort")} className="relative md:hidden" />}>
               <ListFilterIcon />
               {status && <span className="absolute top-1 right-1 size-2 rounded-full bg-primary" />}
             </MenuTrigger>
@@ -157,16 +159,16 @@ function Music({ playlists }: { playlists: Playlist[] }) {
               {sortItems}
             </MenuContent>
           </Menu>
-          <ViewButton view="list" current={view} label="List">
+          <ViewButton view="list" current={view} label={t("List")}>
             <ListIcon />
           </ViewButton>
-          <ViewButton view="covers" current={view} label="Covers">
+          <ViewButton view="covers" current={view} label={t("Covers")}>
             <LayoutGridIcon />
           </ViewButton>
         </div>
       </div>
 
-      {shown.length === 0 && heard.length === 0 && <p className="py-12 text-center text-muted-foreground">{typed ? `Nothing matches “${typed}”.` : "Nothing here."}</p>}
+      {shown.length === 0 && heard.length === 0 && <p className="py-12 text-center text-muted-foreground">{typed ? t("Nothing matches “{text}”.", { text: typed }) : t("Nothing here.")}</p>}
       {shown.length > 0 && (
         <section aria-label={byKind(shown)[0]!.title} className="mb-8">
           {view === "covers" ? (
@@ -191,8 +193,8 @@ function Music({ playlists }: { playlists: Playlist[] }) {
 /** The songs of that name, each with its place where it is ranked. */
 function Songs({ songs, playlists }: { songs: SongFound[]; playlists: Playlist[] }) {
   return (
-    <section aria-label="Songs" className="mb-8">
-      <h2 className="mb-3 text-xl">Songs</h2>
+    <section aria-label={t("Songs")} className="mb-8">
+      <h2 className="mb-3 text-xl">{t("Songs")}</h2>
       <ul>
         {songs.map((song) => {
           const playlist = playlists.find((p) => p.playlist_id === song.playlist_id);
@@ -205,10 +207,10 @@ function Songs({ songs, playlists }: { songs: SongFound[]; playlists: Playlist[]
                     {song.title}
                   </Link>
                   <p className="truncate text-sm leading-snug text-muted-foreground">
-                    {song.artist}, in {playlist.title}
+                    {t("{artist}, in {title}", { artist: song.artist, title: playlist.title })}
                   </p>
                 </div>
-                <span className="shrink-0 text-sm font-semibold tabular-nums">{song.place ? nth(song.place) : <span className="font-normal text-muted-foreground">Not ranked yet</span>}</span>
+                <span className="shrink-0 text-sm font-semibold tabular-nums">{song.place ? nth(song.place) : <span className="font-normal text-muted-foreground">{t("Not ranked yet")}</span>}</span>
               </li>
             )
           );
@@ -221,7 +223,7 @@ function Songs({ songs, playlists }: { songs: SongFound[]; playlists: Playlist[]
 const COVERS = "grid grid-cols-3 gap-x-3 gap-y-5 pt-1 sm:grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] sm:gap-x-4";
 
 const Arrow = ({ sort, reversed }: Pick<Filters, "sort" | "reversed">) =>
-  SORTS[sort].down !== reversed ? <ArrowDownIcon aria-label="descending" /> : <ArrowUpIcon aria-label="ascending" />;
+  SORTS[sort].down !== reversed ? <ArrowDownIcon aria-label={t("descending")} /> : <ArrowUpIcon aria-label={t("ascending")} />;
 
 type View = "list" | "covers";
 function ViewButton({ view, current, label, children }: { view: View; current: View; label: string; children: ReactNode }) {
@@ -252,7 +254,7 @@ function Header({ sort, reversed, onSort }: Pick<Filters, "sort" | "reversed"> &
       aria-pressed={by === sort}
       className={cn("flex items-center gap-1 rounded whitespace-nowrap transition-colors hover:text-foreground aria-pressed:text-foreground [&_svg]:size-3", className)}
     >
-      {SORTS[by].label} {by === sort && <Arrow sort={sort} reversed={reversed} />}
+      {t(SORTS[by].label)} {by === sort && <Arrow sort={sort} reversed={reversed} />}
     </button>
   );
   return (
@@ -328,13 +330,13 @@ function Progress({ playlist }: { playlist: Playlist }) {
   return (
     <>
       <RankingBadge playlist={playlist} className="relative size-8 sm:size-9 md:hidden" />
-      <div className="flex items-center gap-3 max-md:hidden" data-tip={next && `Next: ${next.name}`}>
+      <div className="flex items-center gap-3 max-md:hidden" data-tip={next && t("Next: {record}", { record: metalOf(next.name) })}>
         <RankingProgress value={progress} towards={next?.name ?? "diamond"} className="flex-1" />
         <span className="flex w-22 shrink-0 items-center gap-1.5 text-sm text-muted-foreground tabular-nums">
           {record ? (
             <>
               <RecordDisc record={record} of={playlist} ranking={playlist.playlist_id} cover={playlist.picture_med} className="size-5 shrink-0" />
-              <span className="first-letter:uppercase">{record}</span>
+              <span className="first-letter:uppercase">{metalOf(record)}</span>
             </>
           ) : (
             percent(progress)
@@ -347,7 +349,7 @@ function Progress({ playlist }: { playlist: Playlist }) {
 
 function MusicSkeleton() {
   return (
-    <div aria-label="Loading">
+    <div aria-label={t("Loading")}>
       <Skeleton className="mb-5 h-10 rounded-full" />
       {Array.from({ length: 10 }, (_, i) => (
         <Skeleton key={i} className="mb-2 h-11" />

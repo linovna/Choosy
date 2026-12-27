@@ -1,5 +1,6 @@
 import type { AlbumRanking, GroupCard, Person, Playlist, RankedTrack, TogetherRanking } from "./api";
-import { allOf, percent, plural } from "./format";
+import { allOf, compact, percent, plural, tn } from "./format";
+import { t } from "./i18n";
 import { albumQuery, friendRankingsQuery, groupHistoryQuery, groupRankingQuery, groupsAboutQuery, historyQuery, inviteNewsQuery, togetherHistoryQuery, togetherQuery, tracksQuery, useMe } from "./queries";
 import { formatMark, PLACEMENT_MATCHES, popularityOf } from "./ranking";
 import { useQuery, type QueryKey } from "@tanstack/react-query";
@@ -37,9 +38,10 @@ export interface Version {
     | { from: "everyone"; album: number };
 }
 
-export const keyOf = (userId: number) => `person ${userId}` as const;
-export const keyOfGroup = (code: string) => `group ${code}` as const;
-const belongingTo = (name: string) => `${name}${name.endsWith("s") ? "’" : "’s"} ranking`;
+export const keyOf = (userId: number) => `person ${userId}` as const; // not shown
+export const keyOfGroup = (code: string) => `group ${code}` as const; // not shown
+const belongingTo = (name: string) => t(name.endsWith("s") ? "{name}’ ranking" : "{name}’s ranking", { name });
+const inOrderOf = (kind: Playlist["kind"]) => t(kind === "album" ? "The songs are in the order of the album" : "The songs are in the order of the playlist");
 
 export const ratingOf = (rating: number) => String(Math.round(rating));
 const ranked = (tracks: RankedTrack[]): Song[] => tracks.map((row) => ({ ...row, isAhead: row.one_in !== null, figure: ratingOf(row.elo_rating) }));
@@ -51,6 +53,25 @@ export const ofEveryone = ({ tracks, nb_favourites }: AlbumRanking): Song[] =>
 const inOrder = (songs: Song[]) => songs.map((song) => ({ ...song, matches_played: 0, isAhead: false })).sort((a, b) => a.position - b.position);
 const unranked = (tracks: RankedTrack[]) => inOrder(ranked(tracks));
 const unrankedAlbum = (album: AlbumRanking) => inOrder(ofEveryone(album));
+
+/** How many people rank a music, said in words where only the number shows. */
+export const peopleRank = (people: number, kind: Playlist["kind"], format = compact) =>
+  kind === "album" ? tn(people, "{n} person ranks this album", "{n} people rank this album", {}, format) : tn(people, "{n} person ranks this playlist", "{n} people rank this playlist", {}, format);
+
+/** What a row of faces holds, its last place included: one more ranking, someone to invite, or how many are left. */
+const PLACES = 5;
+
+/**
+ * The versions whose faces show, and how many are left for the list. `canInvite`: that takes the last place, until a list is needed.
+ * `beyond`: one of those left that was asked for, which then takes the last face.
+ */
+export function facesOf(versions: Version[], canInvite: boolean, beyond?: Version["key"]) {
+  if (versions.length + (canInvite ? 1 : 0) <= PLACES) return { faces: versions, left: [] };
+  const first = versions.slice(0, PLACES - 1);
+  const asked = versions.slice(PLACES - 1).find((v) => v.key === beyond);
+  const faces = asked ? [...first.slice(0, -1), asked] : first;
+  return { faces, left: versions.filter((v) => !faces.includes(v)) };
+}
 
 /** The place of each song, among those that have one. */
 export const placesOf = (songs: Song[]) => new Map(songs.filter((t) => t.matches_played > 0).map((t, i) => [t.track.track_id, i + 1]));
@@ -129,17 +150,17 @@ export function useVersions(music: Pick<Playlist, "kind" | "deezer_id"> | undefi
     if (mine) {
       versions.push({
         key: "me",
-        name: "You",
-        of: "me",
-        title: mine.nb_comparisons > 0 ? "My ranking" : "Not ranked yet",
+        name: t("You"),
+        of: t("me"),
+        title: t(mine.nb_comparisons > 0 ? "My ranking" : "Not ranked yet"),
         people: [me],
-        told: mine.nb_comparisons > 0 ? plural(mine.nb_comparisons, "duel") : `The songs are in the order of the ${mine.kind}`,
+        told: mine.nb_comparisons > 0 ? plural(mine.nb_comparisons, "duel") : inOrderOf(mine.kind),
         isUnranked: mine.nb_comparisons === 0,
         source: { from: "playlist", id },
       });
     } else {
       const source = isAlbum ? ({ from: "everyone", album } as const) : theirs && ({ from: "playlist", id: theirs.playlist_id } as const);
-      if (source) versions.push({ key: "me", name: "You", of: "me", title: "Not ranked yet", people: [me], told: `The songs are in the order of the ${music.kind}`, isUnranked: true, source });
+      if (source) versions.push({ key: "me", name: t("You"), of: t("me"), title: t("Not ranked yet"), people: [me], told: inOrderOf(music.kind), isUnranked: true, source });
     }
     const answers = new Map(news?.filter((n) => n.playlist_id === id).flatMap((n) => n.people.map((person) => [person.user_id, { person, token: n.token }] as const)));
     const circle = together?.people.filter((p) => p.user_id !== me.user_id) ?? [];
@@ -147,12 +168,12 @@ export function useVersions(music: Pick<Playlist, "kind" | "deezer_id"> | undefi
       const counts = circle.length < together!.people.length;
       versions.push({
         key: "us",
-        name: "Friends",
-        of: counts ? "all of us" : "my friends",
+        name: t("Friends"),
+        of: t(counts ? "all of us" : "my friends"),
         // Who is counted is always said: it differs with who looks.
-        title: allOf(circle.map((p) => p.username), counts ? "me" : undefined),
+        title: allOf(circle.map((p) => p.username), counts ? t("me") : undefined),
         people: counts ? [circle[0]!, me] : circle.slice(0, 2),
-        told: `${plural(Math.round(together!.tracks.reduce((sum, t) => sum + t.matches_played, 0) / 2), "duel")} together`,
+        told: t("{duels} together", { duels: plural(Math.round(together!.tracks.reduce((sum, row) => sum + row.matches_played, 0) / 2), "duel") }),
         source: { from: "together", kind: music.kind, deezerId: album },
       });
     }
@@ -165,7 +186,7 @@ export function useVersions(music: Pick<Playlist, "kind" | "deezer_id"> | undefi
         of: friend.username,
         title: belongingTo(friend.username),
         people: [friend],
-        told: friend.compatibility === null ? plural(friend.nb_comparisons, "duel") : `${percent(friend.compatibility)} like mine`,
+        told: friend.compatibility === null ? plural(friend.nb_comparisons, "duel") : t("{share} like mine", { share: percent(friend.compatibility) }),
         toReveal: answers.get(friend.user_id)?.token,
         source: { from: "playlist", id: friend.playlist_id },
       });
@@ -181,7 +202,7 @@ export function useVersions(music: Pick<Playlist, "kind" | "deezer_id"> | undefi
       versions.splice(first < 0 ? versions.length : first, 0, { ...version, toReveal: token });
     }
     if (everyone?.tracks.some((t) => t.score !== null))
-      versions.push({ key: "everyone", name: "Everyone", of: "everyone", title: "Everyone’s ranking", people: [], told: `By ${plural(everyone.nb_people, "person", "people")}`, source: { from: "everyone", album } });
+      versions.push({ key: "everyone", name: t("Everyone"), of: t("everyone"), title: t("Everyone’s ranking"), people: [], told: t("By {people}", { people: plural(everyone.nb_people, "person", "people") }), source: { from: "everyone", album } });
     return versions;
   }, [me, music, mine, friends, together, groups, everyone, news, album, isAlbum, theirs]);
 }

@@ -1,4 +1,5 @@
 import { createContext, use, type ReactNode } from "react";
+import { t } from "@choosy/shared/i18n";
 
 type Contents = readonly (readonly [id: string, title: string])[];
 
@@ -9,11 +10,11 @@ export function Article({ title, intro, sections, children }: { title: string; i
   return (
     <Sections value={sections}>
       <div className="xl:grid xl:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] xl:gap-14">
-        <title>{`${title} · Choosy`}</title>
+        <title>{t("{page} · Choosy", { page: title })}</title>
         <header className="pb-12 xl:col-start-1">
           <p className="text-lg leading-relaxed text-muted-foreground">{intro}</p>
         </header>
-        <nav aria-label="On this page" className="mb-14 self-start text-sm xl:sticky xl:top-8 xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:mb-0">
+        <nav aria-label={t("On this page")} className="mb-14 self-start text-sm xl:sticky xl:top-8 xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:mb-0">
           <ol className="grid gap-x-6 sm:grid-cols-2 xl:grid-cols-1">
             {sections.map(([id, name], i) => (
               <li key={id}>

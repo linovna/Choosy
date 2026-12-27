@@ -1,5 +1,6 @@
 import type { Person } from "@choosy/shared/api";
 import { FRIEND_ORDERS, inOrder, type Friend, type FriendOrderName } from "@choosy/shared/friends";
+import { t } from "@choosy/shared/i18n";
 import { friendsQuery, friendTastesQuery, useInviteNews, useMe } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
@@ -26,7 +27,7 @@ export function useFriendLines(order: FriendOrderName = "closest"): FriendLine[]
     if (!data || isPending) return undefined;
     const answers = new Map<number, FriendLine>();
     for (const { people, token, title } of news)
-      for (const person of people) if (!answers.has(person.user_id)) answers.set(person.user_id, { person, line: `Answered you on ${title}`, score: null, toReveal: token });
+      for (const person of people) if (!answers.has(person.user_id)) answers.set(person.user_id, { person, line: t("Answered you on {title}", { title }), score: null, toReveal: token });
     const tasteOf = new Map(tastes?.map((taste) => [taste.user_id, taste]));
     const friends = data.friends.filter((p) => !answers.has(p.user_id)).map((person): Friend => ({ ...person, taste: tasteOf.get(person.user_id) }));
     return [...answers.values(), ...inOrder(friends, order).map(({ friend, line }) => ({ person: friend, line, score: friend.taste?.compatibility ?? null }))];

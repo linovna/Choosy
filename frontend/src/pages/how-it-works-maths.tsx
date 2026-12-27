@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Article, Aside, H3, P, References, Section, Table } from "@/components/how-it-works-article";
 import { AnswersFigure, HoldFigure, InformationFigure, ListenerFigure, RarityFigure, VoicesFigure } from "@/components/how-it-works-figures";
 import {
@@ -13,12 +14,18 @@ import {
   SeatsFigure,
   TiesFigure,
 } from "@/components/how-it-works-diagrams";
+import { MATHS, tex } from "@/components/how-it-works-formulas";
+import { MATHS_REFERENCES } from "@/components/how-it-works-references";
 import { Formula, M } from "@/components/tex";
+import { language } from "@choosy/shared/i18n";
 import { AS_GOOD_AS_ALWAYS } from "@choosy/shared/ranking";
 import { RULES } from "@choosy/shared/rules";
+import { orReload } from "@/lib/load-app";
 
-/** TeX with figures of the server in it. */
-const tex = String.raw;
+/** Written whole in each language, so that whoever does not read these formulas never loads their text with the French of the site. */
+const InFrench = lazy(() => orReload(import("@/pages/how-it-works-maths-french")));
+
+export const HowItWorksMathsPage = () => (language() === "fr" ? <Suspense><InFrench /></Suspense> : <InEnglish />);
 
 const SECTIONS = [
   ["model", "A hidden number for each song"],
@@ -44,7 +51,7 @@ const SECTIONS = [
  * The science of the app, formula by formula, as the server calculates. The models are in `backend/app/services/`, the studies
  * in docs/ranking/: a change there changes this page too.
  */
-export function HowItWorksMathsPage() {
+function InEnglish() {
   return (
     <Article
       title="The maths"
@@ -60,12 +67,12 @@ export function HowItWorksMathsPage() {
             Suppose that each song <M t="i" /> has a hidden rating <M t="r_i" />: how much you like it. In front of two songs, you do not read these
             ratings. You feel the gap between them, blurred by the moment, the mood, the part of the song you just heard:
           </P>
-          <Formula t={tex`u = r_i - r_j + \varepsilon, \qquad \varepsilon \sim \text{Logistic}\!\left(0, \tfrac{1}{\beta}\right), \qquad \beta = \frac{\ln 10}{400}`} />
+          <Formula t={MATHS.felt} />
           <P>
             You prefer <M t="i" /> when <M t="u > 0" />. The logistic law of the noise gives the chance of that in closed form, with{" "}
             <M t="\sigma(x) = 1/(1+e^{-x})" />:
           </P>
-          <Formula t={tex`P(i \succ j) = \sigma\big(\beta\,(r_i - r_j)\big) = \frac{1}{1 + 10^{-(r_i - r_j)/400}}`} />
+          <Formula t={MATHS.chanceToWin} />
           <GapFeltFigure />
           <P>
             This is the model of Bradley and Terry (1952), and also the expected score in the Elo rating of chess. The two differ in what they do with
@@ -95,7 +102,7 @@ export function HowItWorksMathsPage() {
           <P>
             For an answer between <M t="a" /> and <M t="b" />, with <M t="d = r_i - r_j" />:
           </P>
-          <Formula t={tex`P(a < u < b) = \sigma\big(\beta(d - a)\big) - \sigma\big(\beta(d - b)\big)`} />
+          <Formula t={MATHS.chanceBetween} />
           <AnswersFigure />
           <P>
             This is an ordered response model, close to those of Tutz (1986) and Agresti (1992), with the draws of Rao and Kupper (1967). One formula
@@ -108,7 +115,7 @@ export function HowItWorksMathsPage() {
             moves the rating without knowing how far. So <M t="\tau" /> is learned for each person, with the ratings. It starts near{" "}
             {RULES.STRONG_GAP} points, with a very open mind:
           </P>
-          <Formula t={tex`\ln \tau \sim \mathcal{N}\big(\ln ${RULES.STRONG_GAP},\; ${RULES.STRONG_GAP_DOUBT}^2\big)`} />
+          <Formula t={MATHS.threshold} />
           <P>
             After 50 answers, simulated listeners whose real thresholds are 150, 400 and 900 points are read at 187, 439 and 929. Someone who says
             “much better” every time gets a threshold near zero, and their “much better” is then worth an ordinary win. That is why the app does not
@@ -119,7 +126,7 @@ export function HowItWorksMathsPage() {
             <M t="P(\text{draw}) = \tanh(\beta m / 2)" />. The duels are nearly even, since they are chosen so; hence, with a share <M t="q" /> of
             draws:
           </P>
-          <Formula t={tex`m = \frac{2}{\beta}\,\operatorname{artanh}(q), \qquad q = \frac{\text{draws}}{\text{answers} + ${RULES.DRAW_WEIGHT}}`} />
+          <Formula t={MATHS.drawMargin} />
           <P>
             The {RULES.DRAW_WEIGHT} imaginary answers keep one early draw from looking like a habit, and <M t="m" /> never exceeds{" "}
             <M t="\tau/2" />.
@@ -129,7 +136,7 @@ export function HowItWorksMathsPage() {
             On a short album, pairs come back. If you hesitate, each answer is a new clue. If you always answer the same, the second one says nothing
             that the first had not. So the <M t="k" /> duels of a pair weigh together
           </P>
-          <Formula t={tex`\frac{k}{1 + (k - 1)\,\rho}`} />
+          <Formula t={MATHS.repeated} />
           <P>
             duels: all of them when <M t="\rho = 0" />, only one when <M t="\rho = 1" />. Your <M t="\rho" /> is learned. With <M t="p" /> the chance of
             the favourite, two answers to a pair agree by luck with a chance <M t="p^2 + (1-p)^2" />; agreeing more often than that is repeating
@@ -146,7 +153,7 @@ export function HowItWorksMathsPage() {
             How much does an answer tell about a gap? Fisher's information measures it: the steeper the chances change with the gap, the more the
             answer says. With only a winner, and <M t="p" /> the chance of the favourite:
           </P>
-          <Formula t={tex`I(d) = \beta^2\, p\,(1 - p)`} />
+          <Formula t={MATHS.information} />
           <P>
             It is largest when <M t="p = \tfrac12" />. A duel whose result is known in advance teaches nothing, which is why the app looks for close
             ones. “Much better” changes the picture: “does it win?” was obvious, “does it win by a lot?” is not.
@@ -162,7 +169,7 @@ export function HowItWorksMathsPage() {
             The bound of Cramér and Rao turns information into a limit. After <M t="n" /> even duels with a winner, against opponents whose ratings
             are known, no unbiased method can do better than:
           </P>
-          <Formula t={tex`\text{error} \;\ge\; \frac{2}{\beta \sqrt{n}} \approx \frac{347}{\sqrt{n}} \text{ points}`} />
+          <Formula t={MATHS.bestError} />
           <Table head={["Duels per song", "5", "10", "20", "40"]} rows={[["Smallest error", "155", "110", "78", "55"]]} />
           <P>
             Twice as precise costs four times the duels. Two songs 10 points apart cannot be told apart in a reasonable time by anyone, however clever
@@ -178,12 +185,12 @@ export function HowItWorksMathsPage() {
           <P>
             The first versions of Choosy used the Elo of chess. After each duel, with <M t="p" /> the chance that was given to the winner:
           </P>
-          <Formula t={tex`r_{\text{winner}} \mathrel{+}= K\,(1 - p), \qquad r_{\text{loser}} \mathrel{-}= K\,(1 - p)`} />
+          <Formula t={MATHS.elo} />
           <P>
             A surprise moves the ratings a lot, an expected result hardly. This rule is more than a recipe: the slope of the log-likelihood of the
             duel is
           </P>
-          <Formula t={tex`\frac{\partial}{\partial r_{\text{winner}}} \ln \sigma\big(\beta(r_{\text{winner}} - r_{\text{loser}})\big) = \beta\,(1 - p)`} />
+          <Formula t={MATHS.eloSlope} />
           <P>
             So Elo takes <em>one step uphill</em>, of fixed length, on the likelihood of the last duel only, then forgets it. It is perfect for chess,
             where players change and tournaments never end. For a person who sorts an album in fifty answers, it has two flaws.
@@ -196,7 +203,7 @@ export function HowItWorksMathsPage() {
             <strong>It never settles.</strong> Even when every rating is right, each duel still moves them. The noise that remains has a standard
             deviation of
           </P>
-          <Formula t={tex`\sqrt{\frac{K}{2\beta}} \approx 53 \text{ points for } K = 32`} />
+          <Formula t={MATHS.eloNoise} />
           <P>
             whatever the number of duels. A smaller <M t="K" /> calms the noise and slows the start by as much. No constant gives both.
           </P>
@@ -229,9 +236,7 @@ export function HowItWorksMathsPage() {
           <P>
             With <M t={tex`\mu_i = r_i - ${RULES.START_RATING}`} />, the app maximises the likelihood of the answers times this belief:
           </P>
-          <Formula
-            t={tex`\hat{\mu} = \arg\max_{\mu} \; \sum_{\text{duels}} \ln P(\text{answer} \mid \mu) \;-\; \sum_i \frac{\nu + 1}{2} \ln\!\left(1 + \frac{\mu_i^2}{\nu s^2}\right), \qquad \nu = ${RULES.TAIL_DEGREES}`}
-          />
+          <Formula t={MATHS.fit} />
           <P>
             The second sum is a Student law with {RULES.TAIL_DEGREES} degrees of freedom. A normal law would be the usual choice, and is the wrong one
             here: it pulls a song back in proportion to its lead, so it shaves the one that really stands out. The tail of Student is heavier. It
@@ -250,9 +255,7 @@ export function HowItWorksMathsPage() {
             two equal songs. At the start, the scale of the ratings comes from what was assumed, not from the answers.
           </P>
           <P>So it is estimated with the ratings, at each pass:</P>
-          <Formula
-            t={tex`s^2 \leftarrow \frac{${RULES.SPREAD_WEIGHT} \times ${RULES.SPREAD}^2 + \sum_i w_i\,(\mu_i^2 + \sigma_i^2)}{${RULES.SPREAD_WEIGHT} + n}, \qquad w_i = \frac{\nu + 1}{\nu + \mu_i^2 / s^2}`}
-          />
+          <Formula t={MATHS.spread} />
           <P>
             This is a step of expectation–maximisation. The weights <M t="w_i" /> are those of the Student law: a song far from the others counts less
             in the spread, so one favourite does not make the whole album look contrasted. The doubt <M t="\sigma_i^2" /> is there because a rating
@@ -267,14 +270,12 @@ export function HowItWorksMathsPage() {
             <M t="i" />, each of its duels gives a slope and a curvature. With <M t="A = \sigma(\beta(d-a))" /> and{" "}
             <M t="B = \sigma(\beta(d-b))" />:
           </P>
-          <Formula t={tex`g = \beta\,(1 - A - B), \qquad c = \beta^2 \big[A(1-A) + B(1-B)\big]`} />
+          <Formula t={MATHS.slope} />
           <P>
             For a plain win, <M t="a = 0" /> and <M t="b = \infty" />, so <M t="g = \beta(1-p)" />: the correction of Elo, again. The song then makes
             a step of Newton, where <M t="h_i = w_i / s^2" /> is the hold of the belief:
           </P>
-          <Formula
-            t={tex`\mu_i \leftarrow \mu_i + \frac{\sum g - h_i\,\mu_i}{\sum c + h_i}, \qquad \sigma_i^2 = \frac{1}{\sum c + h_i}`}
-          />
+          <Formula t={MATHS.step} />
           <P>
             A step never exceeds <M t="1/\beta \approx 174" /> points, so that the climb cannot overshoot. One pass over the songs, then one step for
             the spread and one for <M t="\tau" />; {RULES.FULL_SWEEPS} passes make a refit. It starts from the ratings already there, so it only has a
@@ -313,7 +314,7 @@ export function HowItWorksMathsPage() {
             perfect.
           </P>
           <P>Two songs are told apart when their gap exceeds twice its own doubt:</P>
-          <Formula t={tex`|r_i - r_j| > 2\sqrt{\sigma_i^2 + \sigma_j^2}`} />
+          <Formula t={MATHS.toldApart} />
           <P>
             On simulated lists of 50 songs, 36 to 60% of the pairs are told apart after 10 duels per song, and 98 to 99.9% of those are in the right
             order. “This one is above that one” is much safer to say than “by so many points”, without ever being certain: on a
@@ -323,7 +324,7 @@ export function HowItWorksMathsPage() {
             Not being sure is not a tie. Just under that limit, the first song is really above the other about 98 times out of 100. Songs are only tied for
             now when their order is a toss-up, right 52 times out of 100 at best. Their gap is then under a twentieth of its own doubt:
           </P>
-          <Formula t={tex`|r_i - r_j| \le ${RULES.TIED_WITHIN}\,\sqrt{\sigma_i^2 + \sigma_j^2}`} />
+          <Formula t={MATHS.tied} />
           <TiesFigure />
           <P>
             Being tied is not transitive: A can be tied with B, and B with C, while A is above C. Linking neighbours would tie the whole list
@@ -343,9 +344,7 @@ export function HowItWorksMathsPage() {
             Which duel next? The first song is the one that has played least, where the best {RULES.FAVOURITE_SHARE * 100}% are allowed{" "}
             {RULES.FAVOURITE_BOOST} times as many duels. The second is the closest one, with a price on the pairs that have already met:
           </P>
-          <Formula
-            t={tex`i = \arg\min_i \frac{n_i}{f_i}, \qquad f_i \in \{1, ${RULES.FAVOURITE_BOOST}\} \qquad j = \arg\min_{j \ne i} \; |r_i - r_j| + ${RULES.MEETING_COST}\,k_{ij}`}
-          />
+          <Formula t={MATHS.nextDuel} />
           <NextDuelFigure />
           <P>
             where <M t="n_i" /> counts the duels of a song and <M t="k_{ij}" /> the past meetings of a pair. It may look crude next to what
@@ -392,7 +391,7 @@ export function HowItWorksMathsPage() {
             Choosy works by periods of a year instead. When one ends, the ratings found become the new starting points, each with its own doubt. That
             doubt then grows with the months <M t="t" />, up to the one of a song that has never played:
           </P>
-          <Formula t={tex`\mu_i \sim \mathcal{N}\!\left(\mu_i^{\text{old}},\; \min\big(\sigma_i^2 + ${RULES.DRIFT}^2\,t,\; s^2\big)\right)`} />
+          <Formula t={MATHS.drift} />
           <DriftFigure />
           <P>
             It is a random walk: each month adds an independent drift of {RULES.DRIFT} points, and variances add up. The Glicko system of chess has
@@ -415,7 +414,7 @@ export function HowItWorksMathsPage() {
             The test is the one of Grubbs (1969) for outliers. Leave the first song out, and take the mean <M t="m" /> and the variance{" "}
             <M t="v" /> of the <M t="n - 1" /> others, so that it cannot hide its own lead. Then:
           </P>
-          <Formula t={tex`t = \frac{r_1 - m}{\sqrt{v\left(1 + \frac{1}{n-1}\right) + \sigma_1^2}}, \qquad p = P(T_{n-2} > t), \qquad \text{rarity} = 1 - (1 - p)^n`} />
+          <Formula t={MATHS.rarity} />
           <P>
             <M t="T_{n-2}" /> follows a Student law, because the spread is itself estimated on few songs. <M t="\sigma_1" /> makes a lead that is not
             established less surprising. And the power <M t="n" /> is the heart of it: the first is the best of <M t="n" /> draws, not a song chosen
@@ -434,7 +433,7 @@ export function HowItWorksMathsPage() {
             someone with three duels would weigh as much as someone with two hundred. The answer is a model with two levels. For person{" "}
             <M t="u" /> and song <M t="i" />:
           </P>
-          <Formula t={tex`r_{ui} = ${RULES.START_RATING} + g_i + \delta_{ui}, \qquad \delta_{ui} \sim \mathcal{N}(0, s_p^2)`} />
+          <Formula t={MATHS.friends} />
           <P>
             <M t="g_i" /> is what the group shares, <M t="\delta_{ui}" /> what this person thinks apart. Every <M t="g" /> and <M t="\delta" /> is
             fitted at once on everyone's duels, and the ranking of “Friends” shows the mean of the personal ratings.
@@ -443,7 +442,7 @@ export function HowItWorksMathsPage() {
             What do the duels of one person bring to <M t="g_i" />? If their curvatures add up to <M t="c" />, they weigh, once their own taste has
             been allowed for:
           </P>
-          <Formula t={tex`\frac{1}{\frac{1}{c} + s_p^2} \;\le\; \frac{1}{s_p^2}`} />
+          <Formula t={MATHS.voice} />
           <P>
             It has a ceiling. A handful of duels counts almost fully. Hundreds make your own rating precise, but say nothing more of what the others
             think.
@@ -461,7 +460,7 @@ export function HowItWorksMathsPage() {
             problem when it combines clinical trials of unequal size, and solves it with a meta-analysis with random effects (DerSimonian and Laird,
             1986). The rating that person <M t="u" /> gives to song <M t="i" /> is read as:
           </P>
-          <Formula t={tex`y_{ui} = g_i + a_u + \delta_{ui} + e_{ui}, \qquad \delta_{ui} \sim \mathcal{N}(0, \tau^2), \qquad e_{ui} \sim \mathcal{N}(0, v_{ui})`} />
+          <Formula t={MATHS.everyone} />
           <P>
             The common taste <M t="g_i" />; the level <M t="a_u" /> of the person, which means nothing and is free; what they really think apart; and
             the error left by their duels. (This <M t="\tau" /> is a spread between people, not the threshold of “much better”.)
@@ -472,10 +471,10 @@ export function HowItWorksMathsPage() {
             times the same caution, and a flat album. But that hold <M t="h" /> is known, so it can be removed, to find what the duels say by
             themselves:
           </P>
-          <Formula t={tex`\frac{1}{v_{ui}} = \frac{1}{\sigma_{ui}^2} - h_{ui}, \qquad y_{ui} = \mu_{ui}\,\frac{v_{ui}}{\sigma_{ui}^2}`} />
+          <Formula t={MATHS.withoutCaution} />
           <CautionFigure />
           <P>Each opinion then weighs according to its precision, with the same ceiling as among friends:</P>
-          <Formula t={tex`\omega_{ui} = \frac{1}{v_{ui} + \tau^2}, \qquad g_i = \frac{\sum_u \omega_{ui}\,(y_{ui} - a_u)}{\sum_u \omega_{ui} + h_i}`} />
+          <Formula t={MATHS.consensus} />
           <P>
             The levels, the common ratings, <M t="\tau" /> and the spread of the album depend on each other, so they are updated in turn, 30 times.
           </P>
@@ -485,9 +484,7 @@ export function HowItWorksMathsPage() {
             same common ratings in mind may still disagree, which brings every chance closer to 50%. Averaging a logistic curve over a normal law has
             no exact formula, but a very good approximation (MacKay, 1992):
           </P>
-          <Formula
-            t={tex`S_i = \frac{1}{n-1} \sum_{j \ne i} \sigma\big(\kappa\,\beta\,(g_i - g_j)\big), \qquad \kappa = \frac{1}{\sqrt{1 + \frac{\pi}{8}\,2\tau^2\beta^2}}`}
-          />
+          <Formula t={MATHS.score} />
           <P>
             Nothing replaces people. With five of them, simulated scores are still wrong by 8 to 10 points of percentage; with a hundred, by 2 to 3.
             And one thing this score cannot say: a song that everyone finds average and one that half of the people love and the other half hates both
@@ -497,7 +494,7 @@ export function HowItWorksMathsPage() {
             The app shows it out of ten. Read as it is, almost nothing would ever reach 10: there is always someone to prefer another song. So being
             preferred {AS_GOOD_AS_ALWAYS * 100}% of the time counts as always, {Math.round((1 - AS_GOOD_AS_ALWAYS) * 100)}% as never, and the marks are spread evenly in between:
           </P>
-          <Formula t={tex`\text{popularity}_i = 5 + 5\,\frac{S_i - 0.5}{${AS_GOOD_AS_ALWAYS} - 0.5}, \quad \text{kept between 0 and 10}`} />
+          <Formula t={MATHS.popularity} />
           <H3>One favourite, or several</H3>
           <P>
             An album may have two or three songs far above the rest. The test of <a href="#standout">the favourite that stands out</a> would miss
@@ -508,7 +505,7 @@ export function HowItWorksMathsPage() {
             So the test is repeated, in the spirit of Rosner (1983): the first song against all the others, the second without the first, the third
             without the first two. With <M t="p_k" /> the rarity of the lead of song <M t="k" /> over those below it:
           </P>
-          <Formula t={tex`K = \arg\min_{k \le ${RULES.MOST_FAVOURITES}} p_k \quad \text{if} \quad p_K < ${RULES.FAVOURITES_BELOW}`} />
+          <Formula t={MATHS.favourites} />
           <P>
             The first <M t="K" /> songs are everyone's favourites. A <M t="k" /> whose song is not told apart from the next one is not considered. On simulated albums of 11
             to 18 songs with precise ratings, when one, two or three songs are 400 points ahead, the right number is found about nine times out of ten.
@@ -522,7 +519,7 @@ export function HowItWorksMathsPage() {
             between the 4th and the 8th there is sometimes nothing, sometimes a gulf. So each opinion is measured inside its own ranking, on the
             songs that both have rated:
           </P>
-          <Formula t={tex`z_i = \frac{r_i - \bar{r}}{\sqrt{\operatorname{Var}(r) + \overline{\sigma^2}}}`} />
+          <Formula t={MATHS.opinion} />
           <P>
             +1 is a song you clearly love, 0 an ordinary one, −1 one you leave behind. The doubts are part of the spread: an album barely ranked has
             ratings still close together, and would otherwise look full of strong opinions.
@@ -530,9 +527,7 @@ export function HowItWorksMathsPage() {
           <P>
             With <M t="z" /> for you and <M t="z'" /> for the other person, over every album and playlist <M t="R" /> in common:
           </P>
-          <Formula
-            t={tex`\rho = \frac{\sum_R \sum_{i \in R} z_i z'_i}{\sum_R W_R + ${RULES.PRIOR_TRACKS}}, \qquad W_R = (n_R - 1)\,V_R\,V'_R, \qquad V_R = \frac{1}{n_R - 1}\sum_{i \in R} z_i^2`}
-          />
+          <Formula t={MATHS.correlation} />
           <P>
             The numerator grows when you both love, or both leave, the same songs. <M t="V_R" /> is the part of your taste that the duels have
             already shown, from 0 to 1. Dividing by it repairs a known bias: noise in two measures always makes them look less correlated than they
@@ -543,7 +538,7 @@ export function HowItWorksMathsPage() {
             A correlation speaks to few people. A theorem of Sheppard (1899) turns it into a chance: for two normal tastes with correlation{" "}
             <M t="\rho" />, the probability to put two songs in the same order is
           </P>
-          <Formula t={tex`C = \frac12 + \frac{\arcsin \rho}{\pi}`} />
+          <Formula t={MATHS.compatibility} />
           <CompatibilityFigure />
           <Table head={["Correlation", "−0.5", "0", "0.3", "0.5", "0.8", "1"]} rows={[["Compatibility", "33%", "50%", "60%", "67%", "80%", "100%"]]} />
           <P>
@@ -567,7 +562,7 @@ export function HowItWorksMathsPage() {
             Who plays it? The songs that stand out most, by the same test as above, with two changes. The doubts on the other songs widen the spread,
             and the power is a square root:
           </P>
-          <Formula t={tex`v = \operatorname{Var}(r_{\text{others}}) + \overline{\sigma^2_{\text{others}}}, \qquad \text{chance} = 1 - (1 - p)^{\sqrt{n}}`} />
+          <Formula t={MATHS.finalChance} />
           <SeatsFigure />
           <P>
             With a power of 1, the first of a list of 100 nearly always passes before the first of 12, and long playlists take half of the seats. With{" "}
@@ -615,24 +610,8 @@ export function HowItWorksMathsPage() {
         </Section>
 
         <Section id="references">
-          <References list={REFERENCES} />
+          <References list={MATHS_REFERENCES} />
         </Section>
     </Article>
   );
 }
-
-const REFERENCES = [
-  ["Bradley, Terry (1952)", "Rank analysis of incomplete block designs: I. The method of paired comparisons", "Biometrika 39"],
-  ["Elo (1978)", "The Rating of Chessplayers, Past and Present", "Arco"],
-  ["Rao, Kupper (1967)", "Ties in paired-comparison experiments: a generalization of the Bradley-Terry model", "JASA 62"],
-  ["Tutz (1986)", "Bradley-Terry-Luce models with an ordered response", "Journal of Mathematical Psychology 30"],
-  ["Agresti (1992)", "Analysis of ordinal paired comparison data", "Applied Statistics 41"],
-  ["Glickman (1999)", "Parameter estimation in large dynamic paired comparison experiments", "Applied Statistics 48"],
-  ["Cortez, Tossounian (2024)", "Convergence and stationary distribution of Elo rating systems", "arXiv:2410.09180"],
-  ["Maystre, Grossglauser (2017)", "Just sort it! A simple and effective approach to active preference learning", "ICML"],
-  ["Grubbs (1969)", "Procedures for detecting outlying observations in samples", "Technometrics 11"],
-  ["Rosner (1983)", "Percentage points for a generalized ESD many-outlier procedure", "Technometrics 25"],
-  ["DerSimonian, Laird (1986)", "Meta-analysis in clinical trials", "Controlled Clinical Trials 7"],
-  ["MacKay (1992)", "The evidence framework applied to classification networks", "Neural Computation 4"],
-  ["Sheppard (1899)", "On the application of the theory of error to cases of normal distribution and normal correlation", "Philosophical Transactions of the Royal Society A 192"],
-] as const;

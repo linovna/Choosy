@@ -16,7 +16,7 @@ const base = {
   "GET /friends": () => ({ friends: [], received: [], sent: [] }),
   "GET /playlists": () => [],
   "GET /groups/coloc": () => group(),
-  "GET /groups/coloc/ranking": () => ({ people: [lea, max], nb_people: 3, tracks: [1, 2].map((id) => ({ track: track(id), score: 1 - id / 4, tie_group: null })) }),
+  "GET /groups/coloc/ranking": () => ({ people: [lea, max], nb_people: 3, tracks: [1, 2].map((id) => ({ track: track(id), score: 1 - id / 4, matches_played: 4, tie_group: null })) }),
 };
 
 beforeEach(() => session.set("token"));

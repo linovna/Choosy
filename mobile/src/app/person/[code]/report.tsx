@@ -1,4 +1,5 @@
 import { api, type Person, type ReportReason } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { profileQuery } from "@choosy/shared/queries";
 import { REPORT_REASONS } from "@choosy/shared/report";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -34,12 +35,12 @@ function ReportForm({ person }: { person: Person }) {
     onSuccess: async () => {
       if (blocksToo) return block(person);
       goBack(router);
-      say("Thank you, we will look into it");
+      say(t("Thank you, we will look into it"));
     },
   });
   return (
-    <FormSheet title={`Report ${person.username}`}>
-      <Words quiet>{reason ? "They will not know." : "They will not know. What is wrong?"}</Words>
+    <FormSheet title={t("Report {name}", { name: person.username })}>
+      <Words quiet>{reason ? t("They will not know.") : t("They will not know. What is wrong?")}</Words>
       <View accessibilityRole="radiogroup">
         {(Object.keys(REPORT_REASONS) as ReportReason[])
           .filter((value) => reason === null || value === reason)
@@ -51,19 +52,19 @@ function ReportForm({ person }: { person: Person }) {
               onPress={() => setReason(value === reason ? null : value)}
               style={({ pressed }) => [styles.reason, pressed && styles.pressed]}
             >
-              <Words style={styles.what}>{REPORT_REASONS[value]}</Words>
+              <Words style={styles.what}>{t(REPORT_REASONS[value])}</Words>
               <Icon name={value === reason ? "check" : "next"} size={20} color={value === reason ? colors.lilac : colors.quiet} />
             </Pressable>
           ))}
       </View>
       {reason && (
         <>
-          <Field label="Details, if they help" value={details} onChangeText={setDetails} maxLength={500} returnKeyType="done" />
+          <Field label={t("Details, if they help")} value={details} onChangeText={setDetails} maxLength={500} returnKeyType="done" />
           <View style={styles.wide}>
-            <OnOff title={`Block ${person.username} too`} value={blocksToo} onChange={setBlocksToo} />
+            <OnOff title={t("Block {name} too", { name: person.username })} value={blocksToo} onChange={setBlocksToo} />
           </View>
           {send.error && <Words style={styles.error}>{send.error.message}</Words>}
-          <Button title="Send" isBusy={send.isPending || isBlocking} onPress={() => send.mutate(reason)} />
+          <Button title={t("Send")} isBusy={send.isPending || isBlocking} onPress={() => send.mutate(reason)} />
         </>
       )}
     </FormSheet>

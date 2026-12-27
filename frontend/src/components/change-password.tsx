@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
 import { Field, FIELD_BOX } from "@/components/ui/field";
 import { api, session } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { cn } from "@/lib/cn";
 
 /** Looks like the fields around it, and opens a dialog. */
@@ -15,10 +16,10 @@ export function ChangePasswordField() {
   return (
     <>
       <div className="flex flex-col gap-1.5">
-        <p className="text-sm font-medium">Password</p>
+        <p className="text-sm font-medium">{t("Password")}</p>
         <button
           type="button"
-          aria-label="Change password"
+          aria-label={t("Change password")}
           onClick={() => {
             setOpenings((n) => n + 1);
             setOpen(true);
@@ -26,7 +27,7 @@ export function ChangePasswordField() {
           className={cn(FIELD_BOX, "flex items-center justify-between")}
         >
           <span aria-hidden>••••••••</span>
-          <span className="font-semibold text-primary-text">Change</span>
+          <span className="font-semibold text-primary-text">{t("Change")}</span>
         </button>
       </div>
       <ChangePasswordDialog key={openings} open={open} onOpenChange={setOpen} />
@@ -40,7 +41,7 @@ function ChangePasswordDialog(dialog: { open: boolean; onOpenChange: (open: bool
     // Here and not in `mutate`: the old token is dead, even if the dialog was closed or replaced meanwhile.
     onSuccess: (token) => {
       session.set(token.access_token);
-      toast.success("Password changed");
+      toast.success(t("Password changed"));
     },
   });
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -54,14 +55,14 @@ function ChangePasswordDialog(dialog: { open: boolean; onOpenChange: (open: bool
     );
   };
   return (
-    <Dialog {...dialog} title="Change your password" description="Your other devices will be signed out.">
+    <Dialog {...dialog} title={t("Change your password")} description={t("Your other devices will be signed out.")}>
       <form onSubmit={onSubmit} className="flex flex-col gap-5">
-        <Field label="Current password" name="current_password" type="password" autoComplete="current-password" required />
-        <Field label="New password (8 characters or more)" name="new_password" type="password" autoComplete="new-password" minLength={8} required />
+        <Field label={t("Current password")} name="current_password" type="password" autoComplete="current-password" required />
+        <Field label={t("New password (8 characters or more)")} name="new_password" type="password" autoComplete="new-password" minLength={8} required />
         {save.error && <ErrorText>{save.error.message}</ErrorText>}
         <DialogFooter>
           <Button type="submit" busy={save.isPending}>
-            Change password
+            {t("Change password")}
           </Button>
         </DialogFooter>
       </form>

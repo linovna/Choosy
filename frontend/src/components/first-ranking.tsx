@@ -6,15 +6,17 @@ import { RankCover } from "@/components/rank-cover";
 import { buttonVariants } from "@/components/ui/button";
 import type { Playlist } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { percent, plural } from "@choosy/shared/format";
+import { percent } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { authorOf } from "@choosy/shared/kinds";
-import { duelsLeft, recordOf } from "@choosy/shared/ranking";
+import { duelsToNext } from "@choosy/shared/next-up";
+import { recordOf } from "@choosy/shared/ranking";
 
 /** The ranking to go on with, or to start, in the colours of its cover. */
 export function FirstRanking({ playlist }: { playlist: Playlist }) {
   const { record, next, progress } = recordOf(playlist);
   const isNew = playlist.nb_comparisons === 0;
-  const left = `about ${plural(duelsLeft(playlist), "duel")} to ${next?.name ?? ""}`;
+  const duels = duelsToNext(playlist);
   return (
     <article className="relative isolate flex items-center gap-4 overflow-hidden rounded-3xl bg-card p-4 sm:gap-6 sm:p-5 xl:min-h-80">
       <div className="absolute inset-0 -z-10 overflow-hidden" aria-hidden>
@@ -35,17 +37,18 @@ export function FirstRanking({ playlist }: { playlist: Playlist }) {
         </div>
         {!isNew && <RankingProgress value={progress} towards={next?.name} className="mt-3 h-1.5 max-w-72 sm:mt-4" />}
         <p className={cn("mt-2 truncate text-sm text-foreground/75 first-letter:uppercase", isNew && "sm:mt-3")}>
-          {!isNew && !record && <span className="max-sm:hidden">{percent(progress)} ranked, </span>}
-          {left}
+          {isNew || record
+            ? t("about {duels}", { duels })
+            : t("<wide>{percent} ranked, </wide>about {duels}", { wide: (words) => <span className="max-sm:hidden">{words}</span>, percent: percent(progress), duels })}
         </p>
         <Link
           to={`/playlists/${playlist.playlist_id}/duel`}
           viewTransition
           state={{ from: "/" }}
-          aria-label={`Rank ${playlist.title}`}
+          aria-label={t("Rank {title}", { title: playlist.title })}
           className={cn(buttonVariants(), "mt-3 sm:mt-4")}
         >
-          <DuelIcon className="size-6" /> {isNew ? "Start ranking" : "Keep ranking"}
+          <DuelIcon className="size-6" /> {isNew ? t("Start ranking") : t("Keep ranking")}
         </Link>
       </div>
     </article>

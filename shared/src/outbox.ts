@@ -1,4 +1,5 @@
 import { api, ApiError, session, type FinalResult, type MatchupResult, type Verdict } from "./api";
+import { t } from "./i18n";
 
 /** Where an answer goes: one of my rankings, or my final. */
 export type Destination = { playlist_id: number } | "final";
@@ -219,7 +220,7 @@ const isFinal = (status: number) => status >= 400 && status < 500 && status !== 
 
 function inTime<T>(promise: Promise<T>): Promise<T> {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new ApiError("The server takes too long.", 0)), TIMEOUT);
+    const timer = setTimeout(() => reject(new ApiError(t("The server takes too long."), 0)), TIMEOUT);
     promise.then(resolve, reject).finally(() => clearTimeout(timer));
   });
 }

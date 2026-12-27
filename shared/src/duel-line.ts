@@ -1,6 +1,7 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
 import { api, ApiError, type Change, type FinalResult, type MatchupResult, type MixKind, type Pair, type Playlist, type RankedTrack, type RecordName, type Verdict } from "./api";
+import { t } from "./i18n";
 import type { Destination, Outbox } from "./outbox";
 import { withPreviews } from "./previews";
 import { finalQuery, playlistQuery, playlistsQuery, tracksQuery } from "./queries";
@@ -221,7 +222,7 @@ export class DuelLine {
       if (this.isOpen) this.add(duel);
     } catch (error) {
       const isFinal = error instanceof ApiError && error.status >= 400 && error.status < 500;
-      if (this.duels.length === 0) this.set({ error: error instanceof Error ? error : new Error("No duel") });
+      if (this.duels.length === 0) this.set({ error: error instanceof Error ? error : new Error(t("No duel")) });
       if (!isFinal && this.isOpen) this.retry = setTimeout(() => void this.fill(), 3000);
       return;
     } finally {

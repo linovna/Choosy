@@ -5,8 +5,8 @@ import WidgetKit
 struct ChoosyWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "NextDuel", provider: Moments()) { Look(scene: $0.scene) }
-      .configurationDisplayName("Next duel")
-      .description("Two songs of your music. Which one do you prefer?")
+      .configurationDisplayName(Alone.name)
+      .description(Alone.about)
       .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular])
       .contentMarginsDisabled()
   }
@@ -43,7 +43,7 @@ private struct Small: View {
       }
       .overlay(alignment: .bottomLeading) {
         VStack(alignment: .leading, spacing: 2) {
-          Note("Album of the week")
+          Note(week.heading)
           Title(week.title, size: 19).lineLimit(2)
         }
         .padding(14)
@@ -54,7 +54,7 @@ private struct Small: View {
       VStack(alignment: .leading, spacing: 0) {
         Eyes(height: 34)
         Spacer(minLength: 6)
-        Title("Which one do you prefer?", size: 20).lineLimit(3)
+        Title(Alone.question, size: 20).lineLimit(3)
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       .padding(16)
@@ -74,7 +74,7 @@ private struct Wide: View {
         HStack(spacing: 16) {
           Card(duel: duel, isFlipped: isFlipped).clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
           VStack(alignment: .leading, spacing: 0) {
-            Title("Which one do you prefer?", size: 20).lineLimit(3)
+            Title(duel.question, size: 20).lineLimit(3)
             Spacer(minLength: 6)
             Text(goal.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(Colours.text).lineLimit(1)
             Note(goal.words).padding(.top, 1)
@@ -89,11 +89,11 @@ private struct Wide: View {
           }
           .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
           VStack(alignment: .leading, spacing: 0) {
-            Note("Album of the week")
+            Note(week.heading)
             Title(week.title, size: 22).lineLimit(2).padding(.top, 3)
             Note(week.artist).padding(.top, 2)
             Spacer(minLength: 6)
-            Pill("Rank it")
+            Pill(week.action)
           }
           .padding(.vertical, 3)
         }
@@ -102,9 +102,9 @@ private struct Wide: View {
           Eyes(height: 38)
           Spacer(minLength: 6)
           HStack(alignment: .bottom) {
-            Title("Which one do you prefer?", size: 22).lineLimit(2)
+            Title(Alone.question, size: 22).lineLimit(2)
             Spacer(minLength: 12)
-            Pill("Start")
+            Pill(Alone.start)
           }
         }
         .padding(4)
@@ -129,7 +129,7 @@ private struct Round: View {
           .widgetAccentable()
         VStack(spacing: -2) {
           Text("\(goal.left)").font(.system(size: 21, weight: .bold, design: .rounded)).minimumScaleFactor(0.6)
-          Text(goal.left == 1 ? "duel" : "duels").font(.system(size: 10, weight: .semibold))
+          Text(goal.unit).font(.system(size: 10, weight: .semibold))
         }
         .padding(.horizontal, 10)
         .accessibilityElement(children: .ignore)
@@ -169,7 +169,7 @@ private struct Card: View {
       }
     }
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("Which one do you prefer? " + duel.songs.map(\.title).joined(separator: ", or "))
+    .accessibilityLabel(duel.label)
   }
 }
 

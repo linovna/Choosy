@@ -1,6 +1,7 @@
 import { api, type GroupMusic, type GroupPage, type Member } from "@choosy/shared/api";
 import { plural } from "@choosy/shared/format";
 import { leavingText, powersOver, roleText } from "@choosy/shared/groups";
+import { t } from "@choosy/shared/i18n";
 import { groupQuery, useGroupMutation, useMe } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -48,7 +49,7 @@ export default function Group() {
   });
   const scrolled = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler(({ contentOffset }) => scrolled.set(contentOffset.y));
-  if (!group) return <Over><Missing of={[asked]} message="This group is gone. It ended, or the link is wrong." /></Over>;
+  if (!group) return <Over><Missing of={[asked]} message={t("This group is gone. It ended, or the link is wrong.")} /></Over>;
   const { music, name, role, is_full: isFull } = group;
   return (
     <Over title={name} buttons={buttons} scrolled={scrolled} titleLeaves={100}>
@@ -58,16 +59,16 @@ export default function Group() {
           <Fade from={1} to={0.45} />
         </View>
         <TopOf title={name} by={plural(group.nb_people, "member")} sleeve={<GroupPicture music={music} size={music ? COVER : 96} />}>
-          <Words quiet>{group.is_open ? "Open to everyone" : "By invitation"}</Words>
+          <Words quiet>{group.is_open ? t("Open to everyone") : t("By invitation")}</Words>
         </TopOf>
         {music ? <TheRanking code={code} music={music} /> : <Rankings group={group} />}
         <Members group={group} />
       </Animated.ScrollView>
       <Foot>
         {role === null ? (
-          <Button title={isFull ? "This group is full" : "Join"} isOff={isFull} isBusy={join.isPending} onPress={() => join.mutate(undefined, failed)} />
+          <Button title={isFull ? t("This group is full") : t("Join")} isOff={isFull} isBusy={join.isPending} onPress={() => join.mutate(undefined, failed)} />
         ) : (
-          !isFull && <Button title="Invite with a link" onPress={() => void inviteTo(group)} />
+          !isFull && <Button title={t("Invite with a link")} onPress={() => void inviteTo(group)} />
         )}
       </Foot>
     </Over>
@@ -83,32 +84,32 @@ function useButtons(group: GroupPage | undefined): GlassButton[] {
   const isLast = nb_people === 1;
   const away = { ...failed, onSuccess: () => goBack(router) };
   const choices: Choice[] = [
-    ...(role === "manager" ? [{ title: "Edit", symbol: "pencil", onPress: () => router.push({ pathname: "/group/[code]/edit", params: { code } }) } satisfies Choice] : []),
+    ...(role === "manager" ? [{ title: t("Edit"), symbol: "pencil", onPress: () => router.push({ pathname: "/group/[code]/edit", params: { code } }) } satisfies Choice] : []),
     // A guest left alone deletes nothing: they leave, and the group ends.
     ...(isLast && role === "manager"
       ? []
       : [
           {
-            title: "Leave",
+            title: t("Leave"),
             symbol: "rectangle.portrait.and.arrow.right",
             isApart: role === "manager",
             isDangerous: true,
-            onPress: () => ask({ title: `Leave ${name}?`, detail: leavingText(group), yes: "Leave" }, () => leave.mutate(undefined, away)),
+            onPress: () => ask({ title: t("Leave {name}?", { name }), detail: leavingText(group), yes: t("Leave") }, () => leave.mutate(undefined, away)),
           } satisfies Choice,
         ]),
     ...(role === "manager"
       ? [
           {
-            title: "Delete",
+            title: t("Delete"),
             symbol: "trash",
             isApart: isLast,
             isDangerous: true,
-            onPress: () => ask({ title: `Delete ${name}?`, detail: "The group ends for everyone. Each of you keeps your own rankings.", yes: "Delete" }, () => end.mutate(undefined, away)),
+            onPress: () => ask({ title: t("Delete {title}?", { title: name }), detail: t("The group ends for everyone. Each of you keeps your own rankings."), yes: t("Delete") }, () => end.mutate(undefined, away)),
           } satisfies Choice,
         ]
       : []),
   ];
-  return [{ icon: "more", label: "More", choices }];
+  return [{ icon: "more", label: t("More"), choices }];
 }
 
 /** Of a group about one music. */
@@ -116,12 +117,12 @@ function TheRanking({ code, music }: { code: string; music: GroupMusic }) {
   const router = useRouter();
   const { kind, deezer_id: id, title } = music;
   return (
-    <Tile url={music.picture_med} accessibilityLabel={`The ranking of ${title}`} onPress={() => router.push({ pathname: "/group/[code]/[kind]/[id]", params: { code, kind, id } })} style={styles.tile}>
+    <Tile url={music.picture_med} accessibilityLabel={t("The ranking of {title}", { title })} onPress={() => router.push({ pathname: "/group/[code]/[kind]/[id]", params: { code, kind, id } })} style={styles.tile}>
       <View style={styles.names}>
         <Words kind="strong" style={styles.large}>{title}</Words>
         {music.artist && <Words quiet>{music.artist}</Words>}
       </View>
-      <Pill title="See the ranking" />
+      <Pill title={t("See the ranking")} />
     </Tile>
   );
 }
@@ -131,22 +132,22 @@ function Rankings({ group: { code, rankings } }: { group: GroupPage }) {
   const router = useRouter();
   const size = Math.floor((useRoom() - 2 * SIDE - GAP) / 2);
   return (
-    <Part title="Rankings">
+    <Part title={t("Rankings")}>
       {rankings.length === 0 ? (
-        <Words quiet style={styles.none}>Nothing in common yet. As soon as two members rank the same album or playlist, its ranking is here.</Words>
+        <Words quiet style={styles.none}>{t("Nothing in common yet. As soon as two members rank the same album or playlist, its ranking is here.")}</Words>
       ) : (
         <View style={styles.wall}>
           {rankings.map(({ kind, deezer_id: id, title, picture_big, picture_med, nb_people }) => (
             <Pressable
               key={`${kind} ${id}`}
               accessibilityRole="button"
-              accessibilityLabel={`${title}, by ${plural(nb_people, "member")}`}
+              accessibilityLabel={t("{title}, by {name}", { title, name: plural(nb_people, "member") })}
               onPress={() => router.push({ pathname: "/group/[code]/[kind]/[id]", params: { code, kind, id } })}
               style={({ pressed }) => [{ width: size }, pressed && styles.pressed]}
             >
               <Cover url={picture_big ?? picture_med} size={size} corner={6} />
               <Words kind="strong" numberOfLines={1} style={styles.title}>{title}</Words>
-              <Words kind="small" quiet>By {plural(nb_people, "member")}</Words>
+              <Words kind="small" quiet>{t("By {members}", { members: plural(nb_people, "member") })}</Words>
             </Pressable>
           ))}
         </View>
@@ -162,9 +163,9 @@ function Members({ group }: { group: GroupPage }) {
   const setManager = useGroupMutation((member: Member) => api.setManager(group.code, member.user_id, !member.is_manager));
   const hidden = group.nb_people - group.members.length;
   const out = ({ user_id, username }: Member) =>
-    ask({ title: `Remove ${username}?`, detail: "Their duels no longer count, and the link won’t let them in again. They are not told.", yes: "Remove" }, () => remove.mutate(user_id, failed));
+    ask({ title: t("Remove {name}?", { name: username }), detail: t("Their duels no longer count, and the link won’t let them in again. They are not told."), yes: t("Remove") }, () => remove.mutate(user_id, failed));
   return (
-    <Part title="Members">
+    <Part title={t("Members")}>
       {group.members.map((member) => {
         const { user_id, username, code } = member;
         const isMe = user_id === me?.user_id;
@@ -173,9 +174,9 @@ function Members({ group }: { group: GroupPage }) {
         const hasPage = !member.is_guest && !isMe && me?.is_guest === false;
         const manage = () => setManager.mutate(member, failed);
         const choices: Choice[] = [
-          ...(canName ? [{ title: "Make manager", detail: "Can edit and delete the group", symbol: "shield", onPress: manage } satisfies Choice] : []),
-          ...(canUnname ? [{ title: isMe ? "Stop managing" : "No longer a manager", symbol: "shield.slash", onPress: manage } satisfies Choice] : []),
-          ...(canRemove ? [{ title: "Remove", symbol: "person.badge.minus", isDangerous: true, isApart: canName || canUnname, onPress: () => out(member) } satisfies Choice] : []),
+          ...(canName ? [{ title: t("Make manager"), detail: t("Can edit and delete the group"), symbol: "shield", onPress: manage } satisfies Choice] : []),
+          ...(canUnname ? [{ title: isMe ? t("Stop managing") : t("No longer a manager"), symbol: "shield.slash", onPress: manage } satisfies Choice] : []),
+          ...(canRemove ? [{ title: t("Remove"), symbol: "person.badge.minus", isDangerous: true, isApart: canName || canUnname, onPress: () => out(member) } satisfies Choice] : []),
         ];
         return (
           <Row
@@ -187,7 +188,7 @@ function Members({ group }: { group: GroupPage }) {
             onPress={!hasPage ? undefined : () => router.push({ pathname: "/person/[code]", params: { code } })}
             aside={
               choices.length > 0 ? (
-                <Menu label={`Options for ${username}`} choices={choices}>
+                <Menu label={t("Options for {name}", { name: username })} choices={choices}>
                   <View style={styles.more}>
                     <Icon name="more" size={22} color={colors.quiet} />
                   </View>
@@ -197,7 +198,7 @@ function Members({ group }: { group: GroupPage }) {
           />
         );
       })}
-      {hidden > 0 && <Words quiet style={styles.none}>And {plural(hidden, group.role === null ? "private member" : "other")}</Words>}
+      {hidden > 0 && <Words quiet style={styles.none}>{t("And {others}", { others: plural(hidden, group.role === null ? "private member" : "other") })}</Words>}
     </Part>
   );
 }

@@ -1,3 +1,4 @@
+import { t } from "@choosy/shared/i18n";
 import { useMe } from "@choosy/shared/queries";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -17,16 +18,16 @@ export default function Account() {
   if (!me) return null;
   const picture = () => router.push("/settings/picture");
   return (
-    <Over title="My account">
+    <Over title={t("My account")}>
       <View style={styles.picture}>
         <Pressable accessibilityElementsHidden importantForAccessibility="no" onPress={picture}>
           <Face person={me} size={112} />
         </Pressable>
-        <LittleButton title="Change my picture" kind="calm" onPress={picture} />
+        <LittleButton title={t("Change my picture")} kind="calm" onPress={picture} />
       </View>
-      <Row title="Name" detail={me.username} after={next} onPress={() => router.push("/settings/name")} />
-      <Row title="Email" detail={me.email} after={next} onPress={() => router.push("/settings/email")} />
-      <Row title="Password" detail={me.has_password === false ? "None: you sign in with Apple" : "Change it"} after={next} onPress={() => router.push("/settings/password")} />
+      <Row title={t("Name")} detail={me.username} after={next} onPress={() => router.push("/settings/name")} />
+      <Row title={t("Email")} detail={me.email} after={next} onPress={() => router.push("/settings/email")} />
+      <Row title={t("Password")} detail={t(me.has_password === false ? "None: you sign in with Apple" : "Change it")} after={next} onPress={() => router.push("/settings/password")} />
     </Over>
   );
 }

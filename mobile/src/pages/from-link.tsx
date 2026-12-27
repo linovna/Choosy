@@ -1,4 +1,5 @@
 import { api } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { deezerLinkIn } from "@choosy/shared/kinds";
 import { deezerProfileQuery, meQuery } from "@choosy/shared/queries";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -47,8 +48,8 @@ export function FromLink({ link }: { link: string }) {
   return (
     <View style={styles.all}>
       {isPending && <ActivityIndicator color={colors.text} />}
-      <Words style={styles.center}>{error ? error.message : isPending ? "Opening the link" : "It is open"}</Words>
-      {!isPending && <Button title={error ? "Try again" : "Open it again"} kind="calm" onPress={() => mutate(link)} />}
+      <Words style={styles.center}>{error ? error.message : isPending ? t("Opening the link") : t("It is open")}</Words>
+      {!isPending && <Button title={error ? t("Try again") : t("Open it again")} kind="calm" onPress={() => mutate(link)} />}
     </View>
   );
 }

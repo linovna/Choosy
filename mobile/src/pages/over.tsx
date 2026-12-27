@@ -1,3 +1,4 @@
+import { t } from "@choosy/shared/i18n";
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
@@ -56,7 +57,7 @@ export function Over({ title, buttons = [], scrolled, titleLeaves = 44, onBack, 
         <Fade from={0.82} to={1} />
       </Animated.View>
       <View pointerEvents="box-none" style={[styles.head, inRoom, { top }]}>
-        <GlassButtons buttons={[{ icon: isCard ? "cross" : "back", label: isCard ? "Close" : "Back", onPress: onBack ?? goBack }]} />
+        <GlassButtons buttons={[{ icon: isCard ? "cross" : "back", label: isCard ? t("Close") : t("Back"), onPress: onBack ?? goBack }]} />
         <Animated.View style={[styles.name, name]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Words kind="strong" numberOfLines={1} maxFontSizeMultiplier={1.2}>
             {title}

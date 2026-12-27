@@ -1,8 +1,11 @@
 import { api, session, type FriendTaste, type Friends, type Person, type Profile } from "@choosy/shared/api";
 import { act, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { Alert } from "react-native";
+import Asks from "@/app/asks";
 import AllFriends from "@/app/friends";
 import PersonPage from "@/app/person/[code]/index";
+import Requests from "@/app/requests";
+import { Undoing } from "@/design/undone";
 import { queries } from "@/device/queries";
 import { People } from "@/pages/people";
 import { inApp } from "@/test/in-app";
@@ -38,6 +41,7 @@ beforeEach(() => {
   jest.spyOn(api, "suggestions").mockResolvedValue([]);
   jest.spyOn(api, "inviteNews").mockResolvedValue([]);
   jest.spyOn(api, "asks").mockResolvedValue({ received: [], sent: [] });
+  jest.spyOn(api, "putAway").mockResolvedValue([]);
   jest.spyOn(api, "groups").mockResolvedValue([]);
   jest.spyOn(api, "playlists").mockResolvedValue([]);
   jest.spyOn(api, "profilePlaylists").mockResolvedValue([]);
@@ -52,6 +56,49 @@ test("my friends say what is worth saying, and a request is answered in place", 
   await userEvent.press(screen.getByRole("button", { name: "Accept Paola" }));
   expect(accept.mock.calls[0]![0]).toBe(3);
   await waitFor(() => expect(screen.queryByRole("button", { name: "Accept Paola" })).toBeNull());
+});
+
+test("however many wait, only the latest of each kind is on the page, and the others behind one line", async () => {
+  const people = ["Paola", "Quentin", "Ines"].map((name, i) => person(3 + i, name));
+  circle = { friends: [BOB], received: people, sent: [] } as unknown as Friends;
+  const ask = (i: number) => ({ token: `t${i}`, sender: BOB, kind: "album", deezer_id: i, title: `Album ${i}`, artist: "Someone", picture_med: null, playlist_id: null, is_ready: false });
+  jest.spyOn(api, "asks").mockResolvedValue({ received: [ask(1), ask(2)], sent: [] } as never);
+  await inApp(<People />);
+  await userEvent.press(await screen.findByRole("button", { name: "2 more requests, Quentin and Ines" }));
+  expect(mockRouter.push).toHaveBeenCalledWith("/requests");
+  expect(screen.getAllByRole("button", { name: /^Accept/ })).toHaveLength(1);
+  await userEvent.press(await screen.findByRole("button", { name: "1 more to rank, Bob" }));
+  expect(mockRouter.push).toHaveBeenCalledWith("/asks");
+  expect(screen.getAllByRole("button", { name: /^Rank it/ })).toHaveLength(1);
+});
+
+test("all the requests are answered from their page, each with one touch", async () => {
+  const decline = jest.spyOn(api, "removeFriend").mockImplementation(async () => (circle = { ...circle, received: [] }) as never);
+  await inApp(<Requests />);
+  expect(await screen.findByRole("button", { name: "Accept Paola" })).toBeOnTheScreen();
+  await userEvent.press(screen.getByRole("button", { name: "Decline Paola" }));
+  expect(decline.mock.calls[0]![0]).toBe(3);
+  expect(await screen.findByText("All answered")).toBeOnTheScreen();
+});
+
+test("all that friends ask me to rank is put away or begun from its page", async () => {
+  jest.spyOn(api, "asks").mockResolvedValue({ received: [{ token: "abc", sender: BOB, kind: "album", deezer_id: 1, title: "Discovery", artist: null, picture_med: null, playlist_id: null, is_ready: false }], sent: [] });
+  const away = jest.spyOn(api, "putAskAway").mockResolvedValue({ received: [], sent: [] });
+  await inApp(<Asks />);
+  expect(await screen.findByRole("button", { name: "Rank it, Discovery" })).toBeOnTheScreen();
+  await userEvent.press(screen.getByRole("button", { name: "Not now, Discovery" }));
+  expect(away.mock.calls[0]![0]).toBe("abc");
+  expect(await screen.findByText("All answered")).toBeOnTheScreen();
+});
+
+test("someone I could get along with is put away in one touch", async () => {
+  jest.spyOn(api, "suggestions").mockResolvedValue([{ ...person(8, "Tom"), nb_mutual_friends: 2 }, { ...person(9, "Zoe"), nb_mutual_friends: 1 }]);
+  const add = jest.spyOn(api, "addPutAway").mockImplementation(async (what) => [what]);
+  await inApp(<People />);
+  await userEvent.press(await screen.findByRole("button", { name: "Don’t suggest Tom" }));
+  expect(add.mock.calls[0]![0]).toEqual({ kind: "person", target_id: 8, friend_id: 0 });
+  await waitFor(() => expect(screen.queryByText("Tom")).toBeNull());
+  expect(screen.getByText("Zoe")).toBeOnTheScreen();
 });
 
 test("without a friend, one thing to do", async () => {
@@ -89,7 +136,14 @@ test("a friend is asked for the album I ranked best among those they do not rank
   jest.spyOn(api, "playlists").mockResolvedValue([album(1, { nb_rounds: 20 }), album(2, {}), album(3, { nb_rounds: 9 }), album(4, { placement_progress: 0.1, nb_rounds: 0 })] as never);
   jest.spyOn(api, "profilePlaylists").mockResolvedValue([album(1, {})] as never);
   const ask = jest.spyOn(api, "askToRank").mockResolvedValue({ received: [], sent: [{ user_id: 2, playlist_id: 3 }] });
-  await inApp(<PersonPage />);
+  await inApp(<><PersonPage /><Undoing /></>);
+  jest.spyOn(api, "addPutAway").mockImplementation(async (what) => [what]);
+  // Not that one for him: the next one takes its place.
+  await userEvent.press(await screen.findByRole("button", { name: "Not Album 3 for Bob" }));
+  expect(api.addPutAway).toHaveBeenCalledWith({ kind: "album", target_id: 3, friend_id: 2 });
+  await screen.findByRole("button", { name: "Ask Bob to rank Album 2" });
+  jest.spyOn(api, "removePutAway").mockResolvedValue([]);
+  await userEvent.press(screen.getByRole("button", { name: "Undo" }));
   await userEvent.press(await screen.findByRole("button", { name: "Ask Bob to rank Album 3" }));
   expect(ask).toHaveBeenCalledWith(3, 2);
   expect(await screen.findByRole("button", { name: "Take back what you asked Bob" })).toBeOnTheScreen();

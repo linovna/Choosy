@@ -21,6 +21,8 @@ class Device(Base):
     is_test: Mapped[bool] = mapped_column(Boolean, nullable=False)
     # Minutes its clock is ahead of UTC, for what must not ring at night. Null: an app that does not say it.
     utc_offset: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    # What its app speaks, for what is told there. Null: English, as for an app that does not say it.
+    language: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.current_timestamp()
     )

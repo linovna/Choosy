@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.devices import country_of, device_of_app, device_of_site
+from app.core.limits import Limit
 from app.core.security import decode_access_token, is_current, is_old
 from app.db.session import get_db
 from app.models.app_user import AppUser
@@ -78,21 +79,24 @@ def coming(
     return None if device is None else Coming(country, "site", device)
 
 
-def limit_by_visitor(action: str, limit: int, seconds: int = 60) -> Callable[..., None]:
-    """For what anyone can ask: counted by address."""
-
-    def check(request: Request, db: Session = Depends(get_db)) -> None:
-        address = request.client.host if request.client else ""
-        if get_settings().app_env == "production":
-            # Written by Vercel, whatever the visitor sends. Elsewhere, anyone could write it.
-            address = request.headers.get("x-real-ip", address)
-        RateLimitService().hit(db, key=f"{action}:{visitor_key(address)}", limit=limit, seconds=seconds)
-
-    return check
+def visitor(request: Request) -> str:
+    """Where a request comes from, hashed."""
+    address = request.client.host if request.client else ""
+    if get_settings().app_env == "production":
+        # Written by Vercel, whatever the visitor sends. Elsewhere, anyone could write it.
+        address = request.headers.get("x-real-ip", address)
+    return visitor_key(address)
 
 
-def limit_by_user(action: str, limit: int, seconds: int = 60) -> Callable[..., None]:
-    def check(db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)) -> None:
-        RateLimitService().hit(db, key=f"{action}:user:{current_user.user_id}", limit=limit, seconds=seconds)
+def limited(limit: Limit) -> Callable[..., None]:
+    """Counts each request, and refuses those beyond the limit. Signed out too when nothing is counted by person."""
 
-    return check
+    def check(
+        address: str = Depends(visitor), db: Session = Depends(get_db), user: AppUser = Depends(get_current_user)
+    ) -> None:
+        RateLimitService().count(db, limit, user=user, address=address)
+
+    def check_signed_out(address: str = Depends(visitor), db: Session = Depends(get_db)) -> None:
+        RateLimitService().count(db, limit, address=address)
+
+    return check if limit.person else check_signed_out

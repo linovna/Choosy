@@ -1,4 +1,5 @@
 import { api } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { NETWORKS } from "@choosy/shared/networks";
 import { useMe, useProfileMutation } from "@choosy/shared/queries";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -20,9 +21,9 @@ export default function EditNetwork() {
   const put = (handle: string) => save.mutate(handle, { onSuccess: () => goBack(router) });
   return (
     <FormSheet title={network.label}>
-      <Field label="My name there, or the address of my page" value={name} onChangeText={setName} autoCapitalize="none" autoCorrect={false} autoFocus={!known} clearButtonMode="while-editing" error={save.error?.message} />
-      <Button title="Save" isBusy={save.isPending} isOff={name.trim() === known} onPress={() => put(name.trim())} />
-      {known !== "" && <Button title={`See ${known} on ${network.label}`} kind="plain" onPress={() => void Linking.openURL(network.url(known))} />}
+      <Field label={t("My name there, or the address of my page")} value={name} onChangeText={setName} autoCapitalize="none" autoCorrect={false} autoFocus={!known} clearButtonMode="while-editing" error={save.error?.message} />
+      <Button title={t("Save")} isBusy={save.isPending} isOff={name.trim() === known} onPress={() => put(name.trim())} />
+      {known !== "" && <Button title={t("See {name} on {network}", { name: known, network: network.label })} kind="plain" onPress={() => void Linking.openURL(network.url(known))} />}
     </FormSheet>
   );
 }

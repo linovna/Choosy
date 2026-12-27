@@ -1,5 +1,7 @@
 import "@/device/connect";
 import { api, session, type Final as FinalOf, type Playlist, type Profile } from "@choosy/shared/api";
+import { FRENCH } from "@choosy/shared/fr/french";
+import { speak } from "@choosy/shared/i18n";
 import type { Story } from "@choosy/shared/story";
 import { screen, userEvent, waitFor } from "@testing-library/react-native";
 import { Share } from "react-native";
@@ -42,7 +44,10 @@ beforeEach(() => {
   jest.spyOn(api, "nextFinalDuel").mockImplementation(() => new Promise(() => undefined));
   jest.spyOn(api, "final").mockResolvedValue(FINAL);
 });
-afterEach(() => queries.clear());
+afterEach(() => {
+  queries.clear();
+  speak("en");
+});
 
 test("my page has my favourites, my records and the way to share both", async () => {
   await inApp(<Me />);
@@ -67,6 +72,16 @@ test("a guest has something to keep only after a duel, and no page to share", as
   await inApp(<Me />);
   await waitFor(() => expect(screen.getByRole("button", { name: "Create an account to keep it all" })).toBeOnTheScreen());
   expect(screen.getByText("120 duels so far")).toBeOnTheScreen();
+});
+
+test("my page speaks French", async () => {
+  speak("fr", FRENCH);
+  jest.spyOn(api, "final").mockResolvedValue({ ...FINAL, rankings_needed: 1 });
+  await inApp(<Me />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Mon numéro un\u202f: Airbag, Someone" })).toBeOnTheScreen());
+  expect(screen.getByText("120 duels depuis janvier 2026")).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "OK Computer, diamant" })).toBeOnTheScreen();
+  expect(screen.getByText("Classe encore un album pour les choisir en finale.")).toBeOnTheScreen();
 });
 
 test("a final says who plays before its first duel, and one left halfway goes on at once", async () => {

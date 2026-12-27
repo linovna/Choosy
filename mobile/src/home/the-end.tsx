@@ -1,3 +1,4 @@
+import { t } from "@choosy/shared/i18n";
 import { MOODS, type Mood } from "@choosy/shared/mascot";
 import { useMe } from "@choosy/shared/queries";
 import { useEffect, useRef, useState } from "react";
@@ -124,7 +125,7 @@ export function TheEnd({ isSeen, beyond, isHeld, toEnd }: PageEnd) {
       <Animated.View pointerEvents={isFound ? "auto" : "none"} style={[styles.end, come]}>
         <Eyes ref={eyes} height={48} skin={me?.eyes_skin} life="calm" isAway={!isSeen} onTouch={play} />
         <Words kind="small" quiet>
-          That’s all for now
+          {t("That’s all for now")}
         </Words>
       </Animated.View>
     </Animated.View>

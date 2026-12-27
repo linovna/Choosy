@@ -12,16 +12,22 @@ special. A rule that hides anything else needs a reason of its own.
 - Several people may have the same name: their pictures and their profiles tell them apart. The address of a profile stays the same when its owner
   changes name ([ADR-014](adr/014-free-names.md)).
 - Looking someone up asks nothing of them: their profile opens to whoever may see it, friend or not.
-- A friendship starts with a request that the other person accepts. Asking someone who already asked accepts.
+- A friendship starts with a request that the other person accepts. Asking someone who already asked accepts. The requests to answer come the latest first.
+- A request can be **declined** for good. The one who asked is not told: they still see "Request sent", and asking again changes nothing. The one who
+  declined no longer sees it, and may change their mind: asking in turn makes both friends.
+- It can be **taken back**: it leaves both sides. Asking again shows it again, without a second notice, unless it was declined.
+- Fifty requests at most wait for an answer (`MOST_WAITING`). Those declined count, or the one who asked would find out. Thirty an hour and sixty a day at
+  most: enough for a whole class, not for writing to everyone.
+- Ending a friendship leaves nothing of it: either may ask again.
 - Two kinds of people are suggested, a few of each:
   - friends of friends, those with the most friends in common first;
   - strangers with nearly the same taste, by their [compatibility](#compatibility) with us. Only what they show to everyone
     counts. They are [looked for among everyone](ranking/vectors.md); once there are enough people, someone without any music in common
     can be suggested too, without a figure.
 - Anyone can opt out of being suggested ("Suggest me to other people"). They, and those whose profile is `private`, are then
-  found by their exact name only, except by their friends.
-
-- Thirty requests an hour at most: beyond, it is a machine or a nuisance.
+  found by their exact name only, except by their friends. Someone whose profile is `private` is never suggested, whatever this setting says. With `friends`, one can
+  still be suggested to the friends of one's friends, with a name and a picture only.
+- Nor is anyone suggested whose request one declined, or whom one [put away](#suggestions-put-away).
 
 ## Blocking and reporting
 
@@ -31,7 +37,7 @@ From the three dots of the [profile](pages.md#profile) of anyone, friend or not.
   It ends their friendship, takes each out of the playlists of the other, and erases the answers to each other's links. In a playlist that
   belongs to a third person, both stay: it is not theirs. Common rankings and dots without a name still count everyone.
 - Nobody is told that they are blocked: the profile answers as if it did not exist. The one who blocked finds the list in their settings, and
-  unblocking gives nothing back: they ask for friendship again.
+  unblocking gives nothing back: they ask for friendship again. A request that was declined, or still waited for the one who blocked, stays declined.
 - A name or a title is refused when it is typed if it holds a slur, a call to hatred or to death, praise of nazism, terrorism or mass killers, or
   sexual violence, in French or in English above all, even disguised (`backend/app/core/hurtful_words.py`). Coarse words are not: songs are full of
   them. Nor are the words people use of themselves, unless hatred is beside them. The title of a playlist brought from Deezer is taken as it is. What
@@ -49,7 +55,7 @@ Those who run Choosy, named in the settings of the server: nothing in the app gi
 
 - They see totals: how many people came, joined, played and came back, the albums ranked most in public rankings, and how many times Deezer was opened from here. Never what someone in
   particular does, nor their email address, nor a ranking they keep for themselves.
-- The only names they see are those of people who were reported, and of who reported them.
+- The only names they see are those of people who were reported, of who reported them, and of who [wrote to us](#writing-to-us).
 - **Suspending** an account closes it without deleting anything: the person can no longer sign in, nobody finds them, and their rankings no
   longer count. Restoring it brings everything back. An administrator cannot be suspended.
 - **Closing** the reports on someone erases them.
@@ -58,6 +64,16 @@ Those who run Choosy, named in the settings of the server: nothing in the app gi
 - It also counts how many people come each day from each country, and with each model of phone or kind of computer, by the app or the site. Someone counts once
   a day, with the first device they open. Only these totals are kept, for a year: not who they are, nor their address, their city or what their browser
   says, and a country is never put together with a device, which could point at someone.
+
+## Writing to us
+
+Anyone, a guest too, can write an idea or a problem from the settings, in two thousand characters at most.
+
+- We keep the words, the account, and from the app its version and the model of the phone, which often explain a problem. Nothing else is joined to it.
+- Only the [administrators](#administrators) read it. Nothing in Choosy lets them answer.
+- It is erased once handled, or with the account. That of a guest stays without a name when the guest is erased, since they go after a day; it follows them if they sign in
+  to an account.
+- Ten an hour and twenty a day at most.
 
 ## One ranking each
 
@@ -104,7 +120,7 @@ it.
 ## What a phone is told
 
 A notice is worth something only if it is rare. It says one thing that is true, new and about this person, and opens exactly that. No streak, no reproach, no
-false hurry, and nothing that the app would like rather than the person.
+false hurry, and nothing that the app would like rather than the person. It speaks the language of the app on this phone.
 
 **My friends**, told by the server at once:
 
@@ -177,8 +193,8 @@ compared, or it would be revealed. Whoever sees a profile can compare themselves
 
 Everyone as a dot, close to those whose taste is close ([how](ranking/vectors.md)).
 
-- It counts what each person ranks, whatever their profile shows: the more people, the more reliable it is. The settings say so to
-  those who close their profile.
+- It counts what each person ranks, whatever their profile shows: the more people, the more reliable it is. The privacy
+  page says so.
 - A hidden ranking stays out. Someone who hides one leaves the map at once, and comes back without it at their next visit or the next day.
 - A dot has a name only for those who may [see the profile](#who-sees-a-profile) behind it. Without a name, it says nothing more, and a friend whose
   profile is `private` is a dot like any other. Someone who opted out of being suggested is named to their friends only.
@@ -245,12 +261,22 @@ once they have a top three to look at (`PODIUM_FROM`): mine appears to my friend
 
 - The latest first: each answer in a ranking puts it back at the top, a skipped duel does not. The order says who played last, the page never says when.
 - A ranking leaves thirty days after its last answer. A music that several friends rank is there once, under the name of the last one who played.
-- The mobile app keeps to the music that one ranks too, and says how alike both rankings are.
+- When I rank the music too, it says how alike both rankings are.
+- What I [put away](#suggestions-put-away) leaves it, whoever ranks it.
 
 ## Suggested albums
 
 The home page suggests albums from what others rank, and shows no more than the search does: the rankings that
 [count for everyone](#common-ranking-of-an-album), and those of [friends](#friends-who-rank-the-same-music), who are named.
+
+## Suggestions put away
+
+An album, a playlist or a person that is offered to me can be put away, and does not come back. Nobody is told, and it can be brought back.
+
+- An album leaves the suggested albums, those by an artist one likes, and what friends ranked lately. Another edition of it is not suggested instead.
+- A playlist leaves what friends ranked lately. A person is no longer suggested, but still found by their name, and may ask to be friends.
+- "Not with this friend" is something else: only [asking this friend](#asking-a-friend) for this music is no longer offered.
+- The latest five hundred are kept (`MOST_KEPT`): beyond, the oldest may be offered again.
 
 ## Guests
 
@@ -266,6 +292,7 @@ A guest who signs in to an account they already had brings it what they did, and
   ranking, its name, its cover and who sees it. Only the duels of a track that this ranking never had are left out.
 - The final of the account stays; that of the guest follows if there was none. So do the skins earned.
 - The links they answered are answered by the account, except its own, those it had answered, and those of someone blocked since.
+- What they put away, and what they wrote to us, become those of the account.
 - On the site, music given to every guest only follows once played.
 - Only the phone or browser of the guest can do it, once. If it fails, one is signed in all the same, and told.
 

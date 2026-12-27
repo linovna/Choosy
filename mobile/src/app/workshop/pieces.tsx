@@ -26,6 +26,7 @@ import { say } from "@/design/message";
 import { Pair } from "@/design/pair";
 import { Part, Pill, Tile } from "@/design/part";
 import { Bar, Ring } from "@/design/progress";
+import { Cross, Round } from "@/design/round";
 import { Row } from "@/design/row";
 import { Seek } from "@/design/seek";
 import { Chips } from "@/design/chips";
@@ -34,6 +35,7 @@ import { LargeName } from "@/design/large-name";
 import { Turning } from "@/design/late";
 import { OnOff } from "@/design/on-off";
 import { SIDE } from "@/design/theme";
+import { offerUndo } from "@/design/undone";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
 import { GroupRow } from "@/groups/group-row";
@@ -103,6 +105,9 @@ export default function Pieces() {
       <View style={styles.across}>
         <LittleButton title="Add" kind="calm" onPress={nothing} />
         <LittleButton title="Sent" kind="calm" isQuiet onPress={nothing} />
+        <Round icon="cross" label="No" onPress={nothing} />
+        <Round icon="check" label="Yes" kind="main" onPress={nothing} />
+        <Cross label="Put away" onPress={() => offerUndo("Something just done", nothing)} />
       </View>
       <FacesRow versions={versions} shown="me" onShow={nothing} onInvite={nothing} />
       <FacesRow versions={[]} shown="me" onShow={nothing} onInvite={nothing} />
@@ -143,7 +148,7 @@ export default function Pieces() {
           <Badge count={1} />
         </View>
         <GlassButtons buttons={[{ icon: "plus", label: "Add", onPress: nothing }]} />
-        <GlassButtons buttons={[{ icon: "headphones", label: "Listen", onPress: nothing }, { icon: "more", label: "More", onPress: nothing }]} />
+        <GlassButtons buttons={[{ icon: "deezer", label: "Listen", onPress: nothing }, { icon: "more", label: "More", onPress: nothing }]} />
         <Menu
           label="Order"
           choices={[

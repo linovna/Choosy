@@ -7,6 +7,7 @@ from sqlalchemy import Integer, Row, and_, delete, exists, extract, func, or_, s
 from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.orm import Session
 
+from app.core.language import say, spoken
 from app.core.ranking import PODIUM_FROM, RECORDS
 from app.core.skins import (
     CLASSIC,
@@ -50,7 +51,9 @@ class SkinService:
             for public in (
                 SkinPublic(name=classic, is_earned=True),
                 *(
-                    SkinPublic(name=name, how=skin.how, is_earned=name in seen, is_new=seen.get(name) is False)
+                    SkinPublic(
+                        name=name, how=say(skin.how, spoken()), is_earned=name in seen, is_new=seen.get(name) is False
+                    )
                     for name, skin in skins.items()
                 ),
             )

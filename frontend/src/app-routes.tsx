@@ -1,3 +1,4 @@
+import { t } from "@choosy/shared/i18n";
 import { CompassIcon } from "lucide-react";
 import { usePrefetchQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useState, type ReactNode } from "react";
@@ -104,10 +105,10 @@ function NotFound() {
   return (
     <EmptyState
       icon={<CompassIcon />}
-      title="This page doesn't exist"
+      title={t("This page doesn't exist")}
       action={
         <Link to="/" className={buttonVariants()}>
-          Go to your playlists
+          {t("Go to your playlists")}
         </Link>
       }
     />
@@ -116,7 +117,7 @@ function NotFound() {
 
 /** Crash while drawing a page, or its code failed to load even after `orReload`. */
 function Crash() {
-  return <ErrorState error={new Error("This page stopped working. Reloading usually fixes it.")} onRetry={() => window.location.reload()} />;
+  return <ErrorState error={new Error(t("This page stopped working. Reloading usually fixes it."))} onRetry={() => window.location.reload()} />;
 }
 
 /** A function: the router keeps its own state in the route objects. */
@@ -222,6 +223,7 @@ export const createRoutes = (): RouteObject[] => [
               { path: "music", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminMusic } },
               { path: "visits", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminVisits } },
               { path: "reports", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminReports } },
+              { path: "feedback", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminFeedback } },
               { path: "system", lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminSystem } },
             ],
           },

@@ -1,6 +1,7 @@
 import type { PlacedTrack, RecordName } from "@choosy/shared/api";
 import type { LineAnswer } from "@choosy/shared/duel-line";
-import { plural } from "@choosy/shared/format";
+import { tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { Easing, FadeInDown, FadeOut, FadeOutUp, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
@@ -86,7 +87,7 @@ export function Climb({ rows, winner, rose, up, points }: ClimbOf) {
   const by = Math.min(3, rose);
   const { track, place } = rows.find((row) => row.track.track_id === winner)!;
   return (
-    <Animated.View entering={FadeInDown.duration(300).easing(soft)} exiting={FadeOut.duration(200)} style={[styles.box, styles.climb]} accessible accessibilityLabel={`${track.title} is now number ${place}${hasNumbers ? `. ${inWords({ up, points })}` : ""}`}>
+    <Animated.View entering={FadeInDown.duration(300).easing(soft)} exiting={FadeOut.duration(200)} style={[styles.box, styles.climb]} accessible accessibilityLabel={t("{title} is now number {place}", { title: track.title, place }) + (hasNumbers ? `. ${inWords({ up, points })}` : "")}>
       {rows.map((row) => (
         <Place key={row.track.track_id} place={row.place} title={row.track.title} isUp={row.place === place} rating={hasNumbers && row.matches_played > 0 ? row.elo_rating : undefined} changed={hasNumbers && row.place === place ? { up, points } : undefined} from={row.place === place ? by * ROW : by && row.place > place ? -ROW : 0} />
       ))}
@@ -95,7 +96,9 @@ export function Climb({ rows, winner, rose, up, points }: ClimbOf) {
 }
 
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "=");
-const inWords = ({ up, points }: Changed) => `${up === 0 ? "Same place" : `${plural(Math.abs(up), "place")} ${up > 0 ? "up" : "down"}`}, ${plural(Math.abs(points), "point")} ${points < 0 ? "less" : "more"}`;
+const placesIn = (up: number) => (up === 0 ? t("Same place") : up > 0 ? tn(up, "{n} place up", "{n} places up") : tn(-up, "{n} place down", "{n} places down"));
+const pointsIn = (points: number) => (points < 0 ? tn(-points, "{n} point less", "{n} points less") : tn(points, "{n} point more", "{n} points more"));
+const inWords = ({ up, points }: Changed) => `${placesIn(up)}, ${pointsIn(points)}`;
 
 function Place({ place, title, isUp, from, rating, changed }: { place: number; title: string; isUp: boolean; from: number; rating?: number; changed?: Changed }) {
   const isStill = useReducedMotion();

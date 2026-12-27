@@ -1,4 +1,5 @@
 import { api } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { useMe } from "@choosy/shared/queries";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
@@ -28,21 +29,21 @@ function Confirm({ withApple }: { withApple: boolean }) {
         await api.deleteAccount({ apple: given.proof });
       }
       signOut();
-      say("Account deleted");
+      say(t("Account deleted"));
     },
   });
   return (
-    <FormSheet title="Delete my account?">
-      <Words quiet>Your rankings, playlists and friends are erased for good. The playlists you share disappear for the others too.</Words>
+    <FormSheet title={t("Delete my account?")}>
+      <Words quiet>{t("Your rankings, playlists and friends are erased for good. The playlists you share disappear for the others too.")}</Words>
       {withApple ? (
         <>
-          <Words quiet>Apple asks you to confirm that it is you.</Words>
+          <Words quiet>{t("Apple asks you to confirm that it is you.")}</Words>
           {remove.error && <Words style={{ color: colors.danger }}>{remove.error.message}</Words>}
         </>
       ) : (
-        <Field label="Current password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" autoFocus error={remove.error?.message} />
+        <Field label={t("Current password")} value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" autoFocus error={remove.error?.message} />
       )}
-      <Button title="Delete for good" kind="danger" isBusy={remove.isPending} isOff={!withApple && !password} onPress={() => remove.mutate()} />
+      <Button title={t("Delete for good")} kind="danger" isBusy={remove.isPending} isOff={!withApple && !password} onPress={() => remove.mutate()} />
     </FormSheet>
   );
 }

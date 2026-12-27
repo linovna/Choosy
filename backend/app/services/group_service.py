@@ -11,6 +11,7 @@ from sqlalchemy import false, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.language import say, spoken
 from app.core.names import closeness, plain
 from app.core.ranking import PODIUM_FROM
 from app.models.app_user import AppUser
@@ -348,7 +349,7 @@ class GroupService:
 
 def _named(person: AppUser) -> UserSummary:
     summary = UserSummary.model_validate(person)
-    return summary.model_copy(update={"username": "Guest"}) if person.is_guest else summary
+    return summary.model_copy(update={"username": say("Guest", spoken())}) if person.is_guest else summary
 
 
 def _is_about(group: Group, kind: Kind, deezer_id: int) -> bool:

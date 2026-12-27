@@ -11,6 +11,8 @@ import { cn } from "@/lib/cn";
 import { thumbnail } from "@choosy/shared/cover-size";
 import { challengersOf, describe, invitationTo } from "@choosy/shared/final";
 import { coverUrl } from "@choosy/shared/cover-size";
+import { tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { useMyAlbum } from "@/lib/use-my-album";
 import { albumQuery, tracksQuery } from "@choosy/shared/queries";
 import { albumOfTheWeek } from "@choosy/shared/weekly-album";
@@ -78,14 +80,14 @@ function Challengers({ final }: { final: Final }) {
   const covers = challengersOf(final).map((f) => f.track.cover_url);
   return (
     <Highlight
-      label="The final"
-      title={covers.length === 1 ? "A new challenger" : "New challengers"}
+      label={t("The final")}
+      title={covers.length === 1 ? t("A new challenger") : t("New challengers")}
       picture={thumbnail(covers[0] ?? null)}
       art={<Pile covers={covers} />}
       detail={describe(final)}
       action={
         <Link to="/final" state={{ from: "/" }} aria-label={invitationTo(final)} className={buttonVariants({ variant: "light" })}>
-          <DuelIcon className="size-6" /> Play
+          <DuelIcon className="size-6" /> {t("Play // the final")}
         </Link>
       }
     />
@@ -95,19 +97,21 @@ function Challengers({ final }: { final: Final }) {
 function SmallMix({ covers }: { covers: string[] }) {
   return (
     <Highlight
-      label="Your mix"
-      title="Your mix"
+      label={t("Your mix")}
+      title={t("Your mix")}
       picture={thumbnail(covers[0] ?? null)}
       art={<Pile covers={covers} />}
-      detail="Duels from all your music"
+      detail={t("Duels from all your music")}
       action={
-        <Link to="/mix" viewTransition state={{ from: "/" }} aria-label="Start your mix" className={buttonVariants({ variant: "light" })}>
-          <DuelIcon className="size-6" /> Start
+        <Link to="/mix" viewTransition state={{ from: "/" }} aria-label={t("Start your mix")} className={buttonVariants({ variant: "light" })}>
+          <DuelIcon className="size-6" /> {t("Start")}
         </Link>
       }
     />
   );
 }
+
+const strong = (title: ReactNode) => <span className="font-semibold text-foreground">{title}</span>;
 
 /** A rendezvous: everyone ranks the same album, then looks at what the others think. */
 function WeeklyAlbum({ friends, isAlone }: { friends: FriendActivity[] | undefined; isAlone: boolean }) {
@@ -121,32 +125,32 @@ function WeeklyAlbum({ friends, isAlone }: { friends: FriendActivity[] | undefin
   const ranked = friends?.find((f) => f.kind === "album" && f.deezer_id === album.id);
   return (
     <Highlight
-      label="Album of the week"
+      label={t("Album of the week")}
       title={album.title}
       picture={coverUrl(album, 250)}
       art={<Cover src={coverUrl(album, 500)} className={cn("size-24 shadow-2xl sm:size-28", isAlone && "xl:size-44")} />}
       detail={
         isRanked && favourite && theirs ? (
           <>
-            <span className="block truncate">Your favourite: <span className="font-semibold text-foreground">{favourite}</span></span>
-            <span className="block truncate">Everyone’s: <span className="font-semibold text-foreground">{theirs}</span></span>
+            <span className="block truncate">{t("Your favourite: <b>{title}</b>", { title: favourite, b: strong })}</span>
+            <span className="block truncate">{t("Everyone’s: <b>{title}</b>", { title: theirs, b: strong })}</span>
           </>
         ) : ranked ? (
-          <Faces people={ranked.friends}>{ranked.nb_friends === 1 ? `${ranked.friends[0]!.username} ranked it` : `${ranked.nb_friends} friends ranked it`}</Faces>
+          <Faces people={ranked.friends}>{ranked.nb_friends === 1 ? t("{name} ranked it", { name: ranked.friends[0]!.username }) : tn(ranked.nb_friends, "{n} friend ranked it", "{n} friends ranked it")}</Faces>
         ) : isRanked ? (
-          "A new one comes on Monday."
+          t("A new one comes on Monday.")
         ) : (
-          `${album.artist}, until Sunday`
+          t("{artist}, until Sunday", { artist: album.artist })
         )
       }
       action={
         isRanked ? (
           <Link to={`/albums/${album.id}`} className={buttonVariants({ variant: "secondary" })}>
-            What everyone thinks
+            {t("What everyone thinks")}
           </Link>
         ) : (
           <Button variant="light" busy={isStarting} onClick={start}>
-            {!isStarting && <DuelIcon className="size-6" />} {mine && mine.nb_comparisons > 0 ? "Keep ranking" : "Rank it"}
+            {!isStarting && <DuelIcon className="size-6" />} {mine && mine.nb_comparisons > 0 ? t("Keep ranking") : t("Rank it")}
           </Button>
         )
       }

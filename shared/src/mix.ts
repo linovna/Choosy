@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { api, type Change, type MixKind, type MixMatchup, type Pair, type Playlist, type RecordName, type Track } from "./api";
+import { phrase, type Phrase } from "./i18n";
 import { playlistQuery } from "./queries";
 import { duelsLeft, RECORD_NAMES, recordOf } from "./ranking";
 import { prepareCovers, showProgress, undoInPlaylist, type DuelSource, type DuelTools } from "./use-duel";
@@ -7,11 +8,11 @@ import { prepareCovers, showProgress, undoInPlaylist, type DuelSource, type Duel
 /** Duels before the recap. */
 export const MIX_DUELS = 30;
 
-export const MIXES: Record<MixKind, { name: string; about: string }> = {
-  classic: { name: "Your mix", about: "A bit of everything you rank" },
-  records: { name: "Almost a record", about: "Those closest to their next record" },
-  forgotten: { name: "Forgotten", about: "Left alone for two weeks or more" },
-  new: { name: "Something new", about: "Music you never ranked" },
+export const MIXES: Record<MixKind, { name: Phrase; about: Phrase }> = {
+  classic: { name: phrase("Your mix"), about: phrase("A bit of everything you rank") },
+  records: { name: phrase("Almost a record"), about: phrase("Those closest to their next record") },
+  forgotten: { name: phrase("Forgotten"), about: phrase("Left alone for two weeks or more") },
+  new: { name: phrase("Something new"), about: phrase("Music you never ranked") },
 };
 export const MIX_KINDS = Object.keys(MIXES) as MixKind[];
 

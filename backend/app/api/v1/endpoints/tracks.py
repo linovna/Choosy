@@ -3,7 +3,8 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Path, status
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_current_user, limit_by_user
+from app.core.dependencies import get_current_user, limited
+from app.core.limits import OPENED_DEEZER, PREVIEW
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.schemas.tracks import TrackPreview
@@ -15,7 +16,7 @@ from app.services.track_service import TrackService
 router = APIRouter()
 
 
-@router.get("/{track_id}/preview", response_model=TrackPreview)
+@router.get("/{track_id}/preview", response_model=TrackPreview, dependencies=[Depends(limited(PREVIEW))])
 def get_track_preview(
     track_id: int = Path(..., gt=0),
     db: Session = Depends(get_db),
@@ -32,8 +33,7 @@ def get_track_preview(
 @router.post(
     "/deezer/{kind}",
     status_code=status.HTTP_204_NO_CONTENT,
-    # More is a machine, which would spoil the figure.
-    dependencies=[Depends(limit_by_user("deezer", 60, seconds=60 * 60))],
+    dependencies=[Depends(limited(OPENED_DEEZER))],
 )
 def open_deezer(kind: Literal["album", "playlist", "track"], db: Session = Depends(get_db)) -> None:
     """The current user goes to Deezer to listen to something. Only counted: neither who nor what is kept."""

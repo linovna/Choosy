@@ -1,3 +1,4 @@
+import { t } from "@choosy/shared/i18n";
 import { AppleAuthenticationButton, AppleAuthenticationButtonStyle, AppleAuthenticationButtonType } from "expo-apple-authentication";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { colors } from "@/design/theme";
@@ -8,7 +9,7 @@ const DRAWN = 47;
 /** The words and the sign are drawn by Apple, as it asks, in a button of our size. */
 export function AppleButton({ isBusy, onPress }: { isBusy: boolean; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Continue with Apple" accessibilityState={{ busy: isBusy }} disabled={isBusy} onPress={onPress} style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t("Continue with Apple")} accessibilityState={{ busy: isBusy }} disabled={isBusy} onPress={onPress} style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
       {isBusy ? (
         <ActivityIndicator color={colors.page} />
       ) : (

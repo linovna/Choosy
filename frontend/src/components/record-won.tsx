@@ -12,9 +12,11 @@ import { RecordDisc } from "@/components/ranking-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { Playlist, RecordName } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
+import { t } from "@choosy/shared/i18n";
 import { RECORDS } from "@choosy/shared/ranking";
 import { hasShareMenu, inviteUrl, sendLink } from "@/lib/invites";
 import { inviteLinkQuery, useMe } from "@choosy/shared/queries";
+import { goalOf, metalOf } from "@choosy/shared/record-names";
 import { drawChallenge } from "@/lib/story";
 import { grain, PURPLE, RAMPS } from "@choosy/shared/trophies/draw";
 import { dressOf } from "@choosy/shared/trophies/skins";
@@ -100,21 +102,21 @@ export function RecordWon({ playlist, record, onClose }: RecordWonProps) {
           </div>
           <div className="relative flex flex-col items-center gap-3">
             <motion.div {...appears(TEXT_AT)}>
-              <Dialog.Title className={cn("font-display text-5xl leading-none font-extrabold first-letter:uppercase sm:text-7xl", text)}>{record} record</Dialog.Title>
+              <Dialog.Title className={cn("font-display text-5xl leading-none font-extrabold first-letter:uppercase sm:text-7xl", text)}>{t("{record} record", { record: metalOf(record) })}</Dialog.Title>
             </motion.div>
             <motion.div {...appears(TEXT_AT + 0.15)}>
               <p className="line-clamp-2 max-w-xl text-xl font-semibold sm:text-2xl">{playlist.title}</p>
-              <Dialog.Description className="mt-1 text-muted-foreground">Every track has played {rounds} duels.</Dialog.Description>
+              <Dialog.Description className="mt-1 text-muted-foreground">{t("Every track has played {n} duels.", { n: rounds })}</Dialog.Description>
             </motion.div>
             <NewSkins className="mt-1" />
           </div>
           {/* Over the record, which stays behind for after. */}
           <motion.div {...appears(TEXT_AT + 0.35)} className="relative flex flex-wrap items-center justify-center gap-3">
             <Button ref={keepGoing} size="lg" onClick={onClose}>
-              Keep going
+              {t("Keep going")}
             </Button>
             <Link to={`/playlists/${playlist.playlist_id}`} className={buttonVariants({ variant: "secondary", size: "lg" })}>
-              See the ranking
+              {t("See the ranking")}
             </Link>
             <Challenge playlist={playlist} record={record} />
           </motion.div>
@@ -143,7 +145,8 @@ function Challenge({ playlist, record }: { playlist: Playlist; record: RecordNam
   });
   // A guest sends no link.
   if (me?.is_guest !== false) return null;
-  const text = `${record[0]!.toUpperCase()}${record.slice(1)} on ${playlist.title}. Would you agree with my ranking?`;
+  const said = t("{record} on {title}. Would you agree with my ranking?", { record: goalOf(record), title: playlist.title });
+  const text = said[0]!.toUpperCase() + said.slice(1);
   const send = async () => {
     if (!link) return;
     const url = inviteUrl(link.token);
@@ -156,11 +159,11 @@ function Challenge({ playlist, record }: { playlist: Playlist; record: RecordNam
         if (error instanceof DOMException && error.name === "AbortError") return;
       }
     }
-    if ((await sendLink(text, url)) === "copied") toast.success("Link copied");
+    if ((await sendLink(text, url)) === "copied") toast.success(t("Link copied"));
   };
   return (
     <Button variant="secondary" size="lg" disabled={!link} onClick={() => void send()}>
-      <SwordsIcon /> Challenge a friend
+      <SwordsIcon /> {t("Challenge a friend")}
     </Button>
   );
 }

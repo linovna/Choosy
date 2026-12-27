@@ -1,6 +1,8 @@
 import type { Playlist } from "@choosy/shared/api";
 import { plural } from "@choosy/shared/format";
-import { rankedBy, recordOf } from "@choosy/shared/ranking";
+import { t } from "@choosy/shared/i18n";
+import { recordOf } from "@choosy/shared/ranking";
+import { recordTitle } from "@choosy/shared/record-names";
 import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -8,7 +10,8 @@ import { Cover } from "@/design/cover";
 import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { Badge } from "@/records/badge";
-import { nameOf, stateOf } from "@/records/names";
+import { HowMany } from "@/ranking/how-many";
+import { stateOf } from "@/records/names";
 
 /** A long word must fit beside the cover, and a long title in three lines. */
 export function titleSize(title: string, most: number, room: number) {
@@ -37,8 +40,8 @@ export function RankingHeader({ playlist, isMine }: { playlist: Playlist; isMine
         record && isMine ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${nameOf(record)} record, ${stateOf(playlist)}`}
-          accessibilityHint="Takes it in the hand"
+          accessibilityLabel={`${recordTitle(record)}, ${stateOf(playlist)}`}
+          accessibilityHint={t("Takes it in the hand")}
           onPress={() => router.push({ pathname: "/record/[id]", params: { id: playlist.playlist_id, from: "ranking" } })}
         >
           {sleeve}
@@ -50,7 +53,7 @@ export function RankingHeader({ playlist, isMine }: { playlist: Playlist; isMine
         )
       }
     >
-      <Words quiet>{rankedBy(playlist.nb_people)}</Words>
+      <HowMany people={playlist.nb_people} kind={playlist.kind} />
     </TopOf>
   );
 }

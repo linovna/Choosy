@@ -18,6 +18,7 @@ import { thumbnail } from "@choosy/shared/cover-size";
 import { describe, FAVOURITES, isWaiting, playersOf, titleOf, toOpen } from "@choosy/shared/final";
 import { finalDuels } from "@/lib/final";
 import { player } from "@/lib/player";
+import { t } from "@choosy/shared/i18n";
 import { profilePath } from "@choosy/shared/profile-path";
 import { finalQuery, useMe } from "@choosy/shared/queries";
 import { favouritesStory } from "@choosy/shared/story";
@@ -48,12 +49,12 @@ export function FinalPage() {
   return (
     <DuelScreen
       source={source}
-      title="The final"
+      title={t("The final")}
       back="/"
       pause={(keepGoing) => <Result final={final} onKeepGoing={keepGoing} />}
       header={
         <>
-          <p className="truncate text-sm font-semibold">The final</p>
+          <p className="truncate text-sm font-semibold">{t("The final")}</p>
           <RankingProgress value={final.progress} className="mt-1.5" />
         </>
       }
@@ -66,10 +67,10 @@ function Frame({ cover, children }: { cover?: string | null; children: ReactNode
   const from = (useLocation().state as { from?: string } | null)?.from ?? "/";
   return (
     <div className="relative isolate flex min-h-dvh flex-col overflow-hidden">
-      <title>The final · Choosy</title>
+      <title>{t("The final · Choosy")}</title>
       <Glow cover={cover} />
       <header className="p-3 sm:p-5">
-        <Link to={from} aria-label="Back" className={buttonVariants({ variant: "ghost", size: "icon" })}>
+        <Link to={from} aria-label={t("Back")} className={buttonVariants({ variant: "ghost", size: "icon" })}>
           <ArrowLeftIcon />
         </Link>
       </header>
@@ -91,10 +92,13 @@ function Closed({ final }: { final: Final }) {
   return (
     <EmptyState
       icon={<TrophyIcon />}
-      title="Your final is not open yet"
-      action={<Link to="/music" className={buttonVariants()}>Your music</Link>}
+      title={t("Your final is not open yet")}
+      action={<Link to="/music" className={buttonVariants()}>{t("Your music")}</Link>}
     >
-      Rank {toOpen(final)}: the songs that <HowWord to={`${HOW_PATH}#final`}>stand out most</HowWord> will meet here.
+      {t("Rank {albums}: the songs that <how>stand out most</how> will meet here.", {
+        albums: toOpen(final),
+        how: (words) => <HowWord to={`${HOW_PATH}#final`}>{words}</HowWord>,
+      })}
     </EmptyState>
   );
 }
@@ -109,14 +113,14 @@ function Opening({ final, onStart }: { final: Final; onStart: () => void }) {
       </div>
       <ul className="flex flex-wrap justify-center gap-2.5 sm:gap-4">
         {playersOf(final).map(({ track, playlist_title }) => (
-          <li key={track.track_id} data-tip={`${track.title}, from ${playlist_title}`} className="w-[calc((100%-1.875rem)/4)] sm:w-[calc((100%-5rem)/6)]">
+          <li key={track.track_id} data-tip={t("{title}, from {playlist}", { title: track.title, playlist: playlist_title })} className="w-[calc((100%-1.875rem)/4)] sm:w-[calc((100%-5rem)/6)]">
             <Cover src={thumbnail(track.cover_url)} className="w-full shadow-xl" />
             <p className="mt-1.5 truncate text-xs font-medium sm:text-sm">{track.title}</p>
           </li>
         ))}
       </ul>
       <Button size="lg" onClick={onStart}>
-        <DuelIcon className="size-6" /> Start
+        <DuelIcon className="size-6" /> {t("Start")}
       </Button>
     </div>
   );
@@ -139,7 +143,7 @@ function Result({ final, onKeepGoing }: { final: Final; onKeepGoing: () => void 
       <Glow cover={first?.cover_url} />
       <div className="flex flex-col items-center gap-4 text-center">
         <BigMascot ref={eyes} className="h-12 sm:h-16" />
-        <h1 className="text-3xl sm:text-5xl">Your five favourites</h1>
+        <h1 className="text-3xl sm:text-5xl">{t("Your five favourites")}</h1>
       </div>
       {first ? (
         <ol className="grid w-full grid-cols-2 gap-3 sm:w-auto sm:grid-cols-[18rem_11rem_11rem] sm:gap-5">
@@ -162,19 +166,19 @@ function Result({ final, onKeepGoing }: { final: Final; onKeepGoing: () => void 
       <div className="flex flex-wrap justify-center gap-3">
         {me && !me.is_guest ? (
           <Link to={profilePath(me)} className={buttonVariants({ size: "lg" })}>
-            See your profile
+            {t("See your profile")}
           </Link>
         ) : (
           <Link to="/music" className={buttonVariants({ size: "lg" })}>
-            Your music
+            {t("Your music")}
           </Link>
         )}
         <Button variant="secondary" size="lg" onClick={onKeepGoing}>
-          Keep going
+          {t("Keep going")}
         </Button>
         {first && (
           <Button variant="secondary" size="lg" onClick={() => setMaking(true)}>
-            <ImageIcon /> Make a story
+            <ImageIcon /> {t("Make a story")}
           </Button>
         )}
       </div>

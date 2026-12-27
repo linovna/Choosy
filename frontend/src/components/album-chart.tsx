@@ -3,6 +3,7 @@ import type { RankedTrack } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { player, usePlayingTrackId } from "@/lib/player";
 import { usePreference } from "@/lib/preferences";
+import { t } from "@choosy/shared/i18n";
 import { formatMark, PLACEMENT_MATCHES } from "@choosy/shared/ranking";
 import { ratingScale } from "@choosy/shared/rating-scale";
 
@@ -56,7 +57,7 @@ export function AlbumChart({ tracks, mine, isPopularity = false }: AlbumChartPro
   const ownLine = own.size > 1 && ownLineOf(rows, own);
 
   return (
-    <section aria-label="Track by track" className="mb-10">
+    <section aria-label={t("Track by track")} className="mb-10">
       <p role="status" className="flex min-h-5 min-w-0 gap-2 text-sm">
         {shown && (
           <>
@@ -98,7 +99,7 @@ export function AlbumChart({ tracks, mine, isPopularity = false }: AlbumChartPro
           </ol>
         </div>
       </div>
-      {ownLine && <p className="mt-4 text-center text-xs text-muted-foreground">Dotted: your ranking</p>}
+      {ownLine && <p className="mt-4 text-center text-xs text-muted-foreground">{t("Dotted: your ranking")}</p>}
     </section>
   );
 }
@@ -122,11 +123,12 @@ const Point = memo(function Point({ row, number, count, height, rating, active, 
   const { track, matches_played } = row;
   const ranked = matches_played > 0;
   const placing = matches_played < PLACEMENT_MATCHES;
+  const { title } = track;
   return (
     <li className="@container min-w-0 flex-1">
       <button
         type="button"
-        aria-label={`Play ${track.title}, ${ranked ? (rating ? `rated ${rating}` : "ranked") : "not ranked yet"}`}
+        aria-label={!ranked ? t("Play {title}, not ranked yet", { title }) : rating ? t("Play {title}, rated {rating}", { title, rating }) : t("Play {title}, ranked", { title })}
         onClick={() => {
           onPoint(track.track_id);
           player.toggle(track.track_id);

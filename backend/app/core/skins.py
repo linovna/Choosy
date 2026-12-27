@@ -8,6 +8,8 @@ from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
+from app.core.language import Said
+
 # The one everybody has, and the only one that is not earned.
 CLASSIC = "classic"
 # The same for the eyes, whose skins all start with this: both kinds share one table and one route.
@@ -96,16 +98,16 @@ SKINS: dict[str, Skin] = {
     "heart": Skin("Make a friend", lambda f: f.friends >= 1),
     "coin": Skin("Answer “Can't choose” 10 times", lambda f: f.undecided >= 10),
     "summer": Skin("Earn gold on an album released in summer", lambda f: f.has_summer),
-    "turntable": Skin(f"Earn gold on an album from before {OLD}", lambda f: f.has_old),
+    "turntable": Skin(Said("Earn gold on an album from before {year}", year=OLD), lambda f: f.has_old),
     "dahlia": Skin("Earn gold on an album where every song wins a duel", lambda f: f.has_all_winners),
     "ghost": Skin("Earn gold on 20 tracks or more", lambda f: f.most_tracks >= 20),
     "glass": Skin("Earn a platinum record", lambda f: f.platinum >= 1),
     "cherries": Skin("Earn gold on something you rank with a friend", lambda f: f.gold_with_friends >= 1),
     "owl": Skin("Play between 2 and 6 in the morning", lambda f: f.played_at_night),
     "flame": Skin("Play 100 duels in a day", lambda f: f.duels_in_a_day >= 100),
-    "crown": Skin(f"Have a song win {UNBEATEN} duels without losing one", lambda f: f.has_unbeaten),
+    "crown": Skin(Said("Have a song win {n} duels without losing one", n=UNBEATEN), lambda f: f.has_unbeaten),
     "gem": Skin("Earn a diamond record", lambda f: f.diamond >= 1),
-    "eclipse": Skin(f"Have a song beat one rated {UPSET} points higher", lambda f: f.has_upset),
+    "eclipse": Skin(Said("Have a song beat one rated {n} points higher", n=UPSET), lambda f: f.has_upset),
     "ticket": Skin("Earn gold on 3 albums by one artist", lambda f: f.same_artist >= 3),
     "globe": Skin("Earn gold on 3 albums of the same year", lambda f: f.same_year >= 3),
     "pick": Skin("Earn gold in 4 decades", lambda f: f.decades >= 4),

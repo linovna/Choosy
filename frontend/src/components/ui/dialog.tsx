@@ -1,3 +1,4 @@
+import { t } from "@choosy/shared/i18n";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { ChevronLeftIcon, XIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
@@ -47,7 +48,7 @@ export function Dialog({ open, onOpenChange, title, description, children, onBac
           <div className="flex flex-col gap-2 pr-8">
             <div className="flex items-center gap-1">
               {onBack && (
-                <Button variant="ghost" size="icon-sm" className="-my-1.5 -ml-2" onClick={onBack} aria-label="Back" autoFocus>
+                <Button variant="ghost" size="icon-sm" className="-my-1.5 -ml-2" onClick={onBack} aria-label={t("Back")} autoFocus>
                   <ChevronLeftIcon />
                 </Button>
               )}
@@ -64,7 +65,7 @@ export function Dialog({ open, onOpenChange, title, description, children, onBac
           {!alert && (
             <DialogPrimitive.Close
               render={<Button variant="ghost" size="icon-sm" className="absolute top-4 right-4" />}
-              aria-label="Close"
+              aria-label={t("Close")}
             >
               <XIcon />
             </DialogPrimitive.Close>
@@ -95,7 +96,7 @@ export function ConfirmDialog({ confirmLabel, onConfirm, busy, error, children, 
       {error && <ErrorText>{error}</ErrorText>}
       <DialogFooter>
         <Button variant="secondary" onClick={() => props.onOpenChange(false)} disabled={busy}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button variant="destructive" onClick={onConfirm} busy={busy}>
           {confirmLabel}

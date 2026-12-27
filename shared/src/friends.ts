@@ -1,6 +1,8 @@
-import type { FriendTaste, InviteAsks, Person, Playlist, ProfilePlaylist, RecordName } from "./api";
-import { compareNames, formatMonth, plural } from "./format";
-import { further, PODIUM_FROM } from "./ranking";
+import type { FriendActivity, FriendTaste, InviteAsks, Person, Playlist, ProfilePlaylist, PutAway, RecordName } from "./api";
+import { compareNames, formatMonth, tn } from "./format";
+import { phrase, t, type Phrase } from "./i18n";
+import { further, PODIUM_FROM, recordOf } from "./ranking";
+import { goalOf, metalOf, recordTitle } from "./record-names";
 
 export interface Friend extends Person {
   /** Missing until it is known. */
@@ -20,22 +22,22 @@ export const isNewFriend = ({ taste }: Friend, now = Date.now()) =>
 function sayings(friend: Friend, now?: number): [kind: string, words: string][] {
   const { taste } = friend;
   if (!taste) return [];
-  if (isNewFriend(friend, now)) return [["new", "New friend"]];
+  if (isNewFriend(friend, now)) return [["new", t("New friend")]];
   const best = RAREST_FIRST.find((name) => taste.records[name] > 0);
-  const love: [string, string] | null = taste.both_love ? ["love", `You both love ${taste.both_love}`] : null;
-  const divides: [string, string] | null = taste.divides ? ["divides", `You disagree on ${taste.divides}`] : null;
-  const record: [string, string] | null = best && taste.best_record ? ["record", `A ${best} on ${taste.best_record}`] : null;
+  const love: [string, string] | null = taste.both_love ? ["love", t("You both love {title}", { title: taste.both_love })] : null;
+  const divides: [string, string] | null = taste.divides ? ["divides", t("You disagree on {title}", { title: taste.divides })] : null;
+  const record: [string, string] | null = best && taste.best_record ? ["record", t("A {metal} on {title}", { metal: metalOf(best), title: taste.best_record })] : null;
   const isClose = (taste.compatibility ?? 1) >= HARDLY;
   const told = (isClose ? [love, record, divides] : [divides, record, love]).filter((x) => x !== null);
-  if (taste.nb_in_common === 0) return [...told, ["nothing", "Rank something in common"]];
+  if (taste.nb_in_common === 0) return [...told, ["nothing", t("Rank something in common")]];
   return told.length > 0 ? told : [["common", inCommon(taste)]];
 }
 
-const inCommon = (taste: FriendTaste) => (taste.nb_in_common > 0 ? `${plural(taste.nb_in_common, "ranking")} in common` : "Rank something in common");
+const inCommon = (taste: FriendTaste) => (taste.nb_in_common > 0 ? tn(taste.nb_in_common, "{n} ranking in common", "{n} rankings in common") : t("Rank something in common"));
 const recordsOf = (taste: FriendTaste) =>
   RAREST_FIRST.filter((name) => taste.records[name] > 0)
-    .map((name) => `${taste.records[name]} ${name}`)
-    .join(", ") || "No record yet";
+    .map((name) => t("{n} {metal}", { n: taste.records[name], metal: metalOf(name) }))
+    .join(", ") || t("No record yet");
 
 /** The line under each name: two that follow each other are of the same kind only when there is nothing else to say. */
 export function friendLines(friends: Friend[], now?: number): string[] {
@@ -53,19 +55,19 @@ const closeness = ({ taste }: Friend, without: number) => taste?.compatibility ?
 const since = ({ taste }: Friend) => (taste ? new Date(taste.friends_since).getTime() : 0);
 
 interface FriendOrder {
-  label: string;
+  label: Phrase;
   compare: (a: Friend, b: Friend) => number;
   /** What the order looks at. Without it, the most telling thing about each. */
   tells?: (taste: FriendTaste) => string;
 }
 
 export const FRIEND_ORDERS = {
-  closest: { label: "Closest taste", compare: (a, b) => closeness(b, -1) - closeness(a, -1) },
-  different: { label: "Most different", compare: (a, b) => closeness(a, 2) - closeness(b, 2) },
-  common: { label: "Most music in common", compare: (a, b) => (b.taste?.nb_in_common ?? 0) - (a.taste?.nb_in_common ?? 0), tells: inCommon },
-  records: { label: "Best records", compare: (a, b) => worth(b) - worth(a), tells: recordsOf },
-  newest: { label: "Newest friends", compare: (a, b) => since(b) - since(a), tells: ({ friends_since }) => `Friends since ${formatMonth(friends_since)}` },
-  name: { label: "Name", compare: () => 0 },
+  closest: { label: phrase("Closest taste"), compare: (a, b) => closeness(b, -1) - closeness(a, -1) },
+  different: { label: phrase("Most different"), compare: (a, b) => closeness(a, 2) - closeness(b, 2) },
+  common: { label: phrase("Most music in common"), compare: (a, b) => (b.taste?.nb_in_common ?? 0) - (a.taste?.nb_in_common ?? 0), tells: inCommon },
+  records: { label: phrase("Best records"), compare: (a, b) => worth(b) - worth(a), tells: recordsOf },
+  newest: { label: phrase("Newest friends"), compare: (a, b) => since(b) - since(a), tells: ({ friends_since }) => t("Friends since {month}", { month: formatMonth(friends_since) }) },
+  name: { label: phrase("Name"), compare: () => 0 },
 } satisfies Record<string, FriendOrder>;
 
 export type FriendOrderName = keyof typeof FRIEND_ORDERS;
@@ -79,22 +81,40 @@ export function inOrder(friends: Friend[], name: FriendOrderName, now?: number):
   return sorted.map((friend, i) => ({ friend, line: lines[i]! }));
 }
 
+/** Two people who answer at random agree at a half: below, the figure is no news. */
+const ALIKE = 0.6;
+
+/** What a friend just ranked and I rank too: how much we agree on it, when it is worth saying. */
+export const alikeOn = ({ compatibility }: Pick<FriendActivity, "compatibility">): string | undefined =>
+  compatibility !== null && compatibility >= ALIKE ? t("{n}% alike on it", { n: Math.round(compatibility * 100) }) : undefined;
+
+/** Whether I no longer want this to be suggested. `friendId`: to that friend, rather than to me. */
+export type IsAway = (kind: PutAway["kind"], targetId: number, friendId?: number) => boolean;
+const nothingAway: IsAway = () => false;
+
 /** Something of theirs to rank too: the furthest they went on what I have not begun. */
-export function musicToTry<T extends ProfilePlaylist>(theirs: T[], mine: Playlist[]): T | undefined {
+export function musicToTry<T extends ProfilePlaylist>(theirs: T[], mine: Playlist[], isAway = nothingAway): T | undefined {
   const begun = new Set(mine.filter((p) => p.nb_comparisons > 0).map((p) => `${p.kind} ${p.deezer_id}`));
-  return theirs.filter((p) => p.placement_progress >= PODIUM_FROM && !begun.has(`${p.kind} ${p.deezer_id}`)).sort(further)[0];
+  return theirs.filter((p) => p.placement_progress >= PODIUM_FROM && !begun.has(`${p.kind} ${p.deezer_id}`) && !isAway(p.kind, p.deezer_id)).sort(further)[0];
 }
 
 /** Over what we could both rank. `score`: how alike we are; null until something compares us. */
 export function exchangeTitle(score: number | null): string {
-  if (score === null) return "Do you hear the same thing?";
-  return score >= HARDLY ? "Your next love in common?" : "Your next disagreement?";
+  if (score === null) return t("Do you hear the same thing?");
+  return score >= HARDLY ? t("Your next love in common?") : t("Your next disagreement?");
+}
+
+/** Why it is offered, on one line beside its cover: what they won on it, or what I did. */
+export function exchangeReason(ranking: Parameters<typeof recordOf>[0], isMine: boolean): string {
+  const { record } = recordOf(ranking);
+  if (!record) return isMine ? t("You ranked it") : t("They ranked it");
+  return isMine ? t("Your {metal} record", { metal: goalOf(record) }) : recordTitle(record);
 }
 
 /** What to ask a friend for: the album I ranked best among those they do not rank, or the one I already asked them for. `theirs`: what they show me. */
-export function albumToAsk(friend: Person, theirs: Pick<ProfilePlaylist, "kind" | "deezer_id">[], mine: Playlist[], sent: InviteAsks["sent"]): Playlist | undefined {
+export function albumToAsk(friend: Person, theirs: Pick<ProfilePlaylist, "kind" | "deezer_id">[], mine: Playlist[], sent: InviteAsks["sent"], isAway = nothingAway): Playlist | undefined {
   const ranked = new Set(theirs.filter((p) => p.kind === "album").map((p) => p.deezer_id));
   const asked = new Set(sent.filter((a) => a.user_id === friend.user_id).map((a) => a.playlist_id));
-  const albums = mine.filter((p) => p.kind === "album" && p.role === "owner" && p.placement_progress >= PODIUM_FROM && !ranked.has(p.deezer_id)).sort(further);
+  const albums = mine.filter((p) => p.kind === "album" && p.role === "owner" && p.placement_progress >= PODIUM_FROM && !ranked.has(p.deezer_id) && !isAway("album", p.deezer_id, friend.user_id)).sort(further);
   return albums.find((p) => asked.has(p.playlist_id)) ?? albums[0];
 }

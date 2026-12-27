@@ -1,5 +1,6 @@
 import { api, type Playlist } from "@choosy/shared/api";
-import { exact, formatDaysAgo, plural } from "@choosy/shared/format";
+import { exact, formatDaysAgo, plural, tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { deezerLink } from "@choosy/shared/kinds";
 import { keep, useMe, usePlaylistMutation } from "@choosy/shared/queries";
 import { useRouter } from "expo-router";
@@ -9,7 +10,7 @@ import { say } from "@/design/message";
 import { openDeezer } from "@/device/deezer";
 
 export const listenOnDeezer = ({ kind, deezer_id }: Pick<Playlist, "kind" | "deezer_id">): Choice => ({
-  title: "Listen on Deezer",
+  title: t("Listen on Deezer"),
   symbol: "arrow.up.forward.app",
   onPress: () => openDeezer(kind, deezer_id),
 });
@@ -41,16 +42,16 @@ export function useRankingChoices(playlist: Playlist | undefined, onGone: () => 
     ...(kind === "playlist"
       ? ([
           {
-            title: "Update from Deezer",
-            detail: `Last time: ${formatDaysAgo(playlist.synced_at)}`,
+            title: t("Update from Deezer"),
+            detail: t("Last time: {when}", { when: formatDaysAgo(playlist.synced_at) }),
             symbol: "arrow.clockwise",
             isOff: update.isPending,
             onPress: () => {
-              say("Updating from Deezer…");
+              say(t("Updating from Deezer…"));
               update.mutate(undefined, { ...failed, onSuccess: ({ added, returned, gone }) => say(changes(added.length + returned.length, gone.length)) });
             },
           },
-          { title: "Name and cover", symbol: "pencil", onPress: () => router.push({ pathname: "/ranking/[id]/edit", params: { id } }) },
+          { title: t("Name and cover"), symbol: "pencil", onPress: () => router.push({ pathname: "/ranking/[id]/edit", params: { id } }) },
         ] satisfies Choice[])
       : []),
     // A guest has no page to hide it from.
@@ -58,20 +59,20 @@ export function useRankingChoices(playlist: Playlist | undefined, onGone: () => 
       ? []
       : ([
           {
-            title: is_hidden ? "Show it on my page" : "Hide it from my page",
+            title: t(is_hidden ? "Show it on my page" : "Hide it from my page"),
             symbol: is_hidden ? "eye" : "eye.slash",
-            onPress: () => hide.mutate(!is_hidden, { ...failed, onSuccess: () => say(is_hidden ? "On your page again" : "Only you see it now") }),
+            onPress: () => hide.mutate(!is_hidden, { ...failed, onSuccess: () => say(t(is_hidden ? "On your page again" : "Only you see it now")) }),
           },
         ] satisfies Choice[])),
     ...(nb_comparisons > 0
       ? ([
           {
-            title: "Start over",
+            title: t("Start over"),
             symbol: "arrow.counterclockwise",
             isDangerous: true,
             isApart: true,
             onPress: () =>
-              ask({ title: `Start ${title} over?`, detail: `Its ranking and the ${duels} will be forgotten. This cannot be undone.`, yes: "Start over" }, () =>
+              ask({ title: t("Start {title} over?", { title }), detail: t("Its ranking and the {duels} will be forgotten. This cannot be undone.", { duels }), yes: t("Start over") }, () =>
                 startOver.mutate(deezerLink(kind, playlist.deezer_id), {
                   ...failed,
                   onSuccess: ({ playlist: fresh }) => router.replace({ pathname: "/ranking/[id]", params: { id: fresh.playlist_id } }),
@@ -81,16 +82,16 @@ export function useRankingChoices(playlist: Playlist | undefined, onGone: () => 
         ] satisfies Choice[])
       : []),
     {
-      title: "Remove from my music",
+      title: t("Remove from my music"),
       symbol: "trash",
       isDangerous: true,
       isApart: nb_comparisons === 0,
       onPress: () =>
-        ask({ title: `Remove ${title}?`, detail: `${nb_comparisons > 0 ? `Its ranking and the ${duels} will be lost. ` : ""}Nothing changes on Deezer.`, yes: "Remove" }, () => {
+        ask({ title: t("Remove {name}?", { name: title }), detail: nb_comparisons > 0 ? t("Its ranking and the {duels} will be lost. Nothing changes on Deezer.", { duels }) : t("Nothing changes on Deezer."), yes: t("Remove") }, () => {
           remove.mutate(undefined, {
             ...failed,
             onSuccess: () => {
-              say(`${title} is removed`);
+              say(t("{title} is removed", { title }));
               onGone();
             },
           });
@@ -101,6 +102,6 @@ export function useRankingChoices(playlist: Playlist | undefined, onGone: () => 
 
 /** What an update from Deezer brought. */
 export function changes(came: number, gone: number): string {
-  if (came + gone === 0) return "Already up to date";
-  return [came > 0 && `${plural(came, "new song")}`, gone > 0 && `${plural(gone, "song")} no longer on Deezer`].filter(Boolean).join(", ");
+  if (came + gone === 0) return t("Already up to date");
+  return [came > 0 && plural(came, "new song"), gone > 0 && tn(gone, "{n} song no longer on Deezer", "{n} songs no longer on Deezer")].filter(Boolean).join(", ");
 }

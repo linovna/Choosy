@@ -5,10 +5,12 @@
 import type { ComparedTrack, Person, RecordName, Track } from "./api";
 import { verdict } from "./compatibility";
 import { percent } from "./format";
+import { language, t } from "./i18n";
 import { SHINE, restPose } from "./mascot";
 import { designOf, PALETTES, pathsOf, SIDE } from "./pixel-avatar";
 import { alongLine } from "./taste-map";
 import { rarityInMyWords } from "./rarity";
+import { recordTitle } from "./record-names";
 import { skinOf, type SkinName } from "./trophies/skins";
 import { dice } from "./eyes/draw";
 import { INK, LILAC, PLUM, PURPLE, RAMPS, TURN } from "./trophies/draw";
@@ -105,20 +107,22 @@ export interface Story {
   question: string;
 }
 
-const story = (name: string, label: string, alt: string, data: unknown, draw: Story["draw"], question = "Would you agree?"): Story => ({ question, name, label, alt, key: JSON.stringify(data), draw });
+const story = (name: string, label: string, alt: string, data: unknown, draw: Story["draw"], question = t("Would you agree?")): Story => ({ question, name, label, alt, key: JSON.stringify([language(), data]), draw });
+
+const titlesOf = (songs: Song[]) => songs.map(({ title }) => title).join(", ");
 
 /** How much I agree with someone on an album or a playlist. */
 export function compatibilityStory(data: { me: Someone; person: Someone; score: number; title: string; cover: string | null; disagreement?: ComparedTrack }): Story {
   const { me, person, score, title, cover, disagreement } = data;
-  return story("compatibility", "You two", `${percent(score)} compatible with ${person.username} on ${title}`, data, async (sheet) => {
+  return story("compatibility", t("You two"), t("{score} compatible with {name} on {title}", { score: percent(score), name: person.username, title }), data, async (sheet) => {
     await sheet.background(cover);
     await Promise.all([sheet.avatar(me, MIDDLE - 118, 470, 290), sheet.avatar(person, MIDDLE + 118, 470, 290)]);
     sheet.text(percent(score), { y: 1000, size: 380, colour: LILAC, glow: true });
-    sheet.text(verdict(score), { y: 1128, size: 92, lines: 2 });
-    sheet.text(`with ${person.username}, on ${title}`, { y: sheet.last + 76, size: 46, letters: "plain", colour: GREY, lines: 2 });
+    sheet.text(verdict(score), { y: 1128, size: 92, lines: 2, whole: true });
+    sheet.text(t("with {name}, on {title}", { name: person.username, title }), { y: sheet.last + 76, size: 46, letters: "plain", colour: GREY, lines: 2 });
     if (disagreement) {
       const top = Math.max(sheet.last + 70, 1360);
-      await sheet.tile(top, 200, disagreement.track.cover_url ?? cover, "We will never agree on", short(disagreement.track.title));
+      await sheet.tile(top, 200, disagreement.track.cover_url ?? cover, t("We will never agree on"), short(disagreement.track.title));
     }
   });
 }
@@ -133,15 +137,15 @@ interface Earned {
 /** The first tracks of a ranking. */
 export function topStory(data: { title: string; by: string | null; cover: string | null; tracks: Song[]; ofTheWeek: boolean; earned?: Earned }): Story {
   const { title, by, cover, tracks, ofTheWeek, earned } = data;
-  return story("top", "Your top", `My top ${tracks.length} of ${title}: ${tracks.map((t) => t.title).join(", ")}`, data, async (sheet) => {
+  return story("top", t("Your top"), t("My top {n} of {title}: {songs}", { n: tracks.length, title, songs: titlesOf(tracks) }), data, async (sheet) => {
     await sheet.background(cover);
     const many = tracks.length > 3;
     const size = many ? 380 : 460;
     const y = ofTheWeek ? TOP + 90 : TOP + 40;
-    if (ofTheWeek) sheet.badge("Album of the week", TOP + 26);
+    if (ofTheWeek) sheet.badge(t("Album of the week"), TOP + 26);
     await sheet.cover(cover, MIDDLE - size / 2, y, size);
     if (earned) await sheet.record(earned.record, earned.skin, earned.ranking, MIDDLE + size / 2 - 10, y + size - 40, 140);
-    sheet.text(`My top ${tracks.length}`, { y: y + size + 140, size: 120 });
+    sheet.text(t("My top {n}", { n: tracks.length }), { y: y + size + 140, size: 120 });
     sheet.text(by ? `${title} · ${by}` : title, { y: sheet.last + 70, size: 44, letters: "plain", colour: GREY, lines: 2 });
     sheet.songs(tracks, sheet.last + 60, BOTTOM);
   });
@@ -150,11 +154,11 @@ export function topStory(data: { title: string; by: string | null; cover: string
 /** My two favourites, without saying which comes first: those who see it answer. */
 export function duelStory(data: { title: string; isAlbum: boolean; cover: string | null; pair: [Song, Song] }): Story {
   const { title, isAlbum, cover, pair } = data;
-  return story("duel", "A duel", `Which would you pick: ${pair[0].title} or ${pair[1].title}?`, data, async (sheet) => {
+  return story("duel", t("A duel"), t("Which would you pick: {first} or {second}?", { first: pair[0].title, second: pair[1].title }), data, async (sheet) => {
     await sheet.background(cover);
     await sheet.cover(cover, MIDDLE - 200, TOP + 30, 400);
-    sheet.text("Which would you pick?", { y: TOP + 590, size: 112, lines: 2 });
-    sheet.text(`My two favourites of ${title}`, { y: sheet.last + 76, size: 44, letters: "plain", colour: GREY, lines: 2 });
+    sheet.text(t("Which would you pick?"), { y: TOP + 590, size: 112, lines: 2 });
+    sheet.text(t("My two favourites of {title}", { title }), { y: sheet.last + 76, size: 44, letters: "plain", colour: GREY, lines: 2 });
     // Always in the same order for the same two, which does not tell mine.
     const sides = [...pair].sort((a, b) => a.track_id - b.track_id);
     const height = 190;
@@ -163,7 +167,7 @@ export function duelStory(data: { title: string; isAlbum: boolean; cover: string
       // In an album, both have the same cover: a letter tells them apart.
       await sheet.choice(top + i * (height + 60), height, short(song.title), isAlbum || !song.cover_url ? "AB"[i]! : song.cover_url, [PURPLE, ORANGE][i]!);
     }
-    sheet.disc(MIDDLE, top + height + 30, 62, "or");
+    sheet.disc(MIDDLE, top + height + 30, 62, t("or // between two songs"));
   });
 }
 
@@ -172,13 +176,13 @@ export function favouritesStory(data: { tracks: (Song & Pick<Track, "artist">)[]
   const tracks = data.tracks.slice(0, 5);
   return story(
     "favourites",
-    "Favourites",
-    `My favourite songs: ${tracks.map((t) => t.title).join(", ")}`,
+    t("Favourites"),
+    t("My favourite songs: {songs}", { songs: titlesOf(tracks) }),
     data,
     async (sheet) => {
       const [first, ...others] = tracks;
       await sheet.background(first!.cover_url);
-      sheet.text(tracks.length === 5 ? "My five favourites" : "My favourites", { y: TOP + 110, size: 104 });
+      sheet.text(tracks.length === 5 ? t("My five favourites") : t("My favourites"), { y: TOP + 110, size: 104 });
       await sheet.cover(first!.cover_url, MIDDLE - 250, TOP + 180, 500);
       sheet.number(1, MIDDLE - 250 + 44, TOP + 180 + 500 - 44);
       sheet.text(short(first!.title), { y: TOP + 790, size: 76 });
@@ -195,7 +199,7 @@ export function favouritesStory(data: { tracks: (Song & Pick<Track, "artist">)[]
         }),
       );
     },
-    "What about you?",
+    t("What about you?"),
   );
 }
 
@@ -204,22 +208,22 @@ export function tasteStory(data: { me: Someone; rarity: number }): Story {
   const { me, rarity } = data;
   return story(
     "taste",
-    "Your taste",
+    t("Your taste"),
     rarityInMyWords(rarity),
     data,
     async (sheet) => {
       await sheet.background(null);
-      sheet.text("My taste in music", { y: 560, size: 52, letters: "plain", colour: GREY });
-      sheet.text(rarityInMyWords(rarity), { y: 720, size: 150, lines: 3, colour: WHITE });
+      sheet.text(t("My taste in music"), { y: 560, size: 52, letters: "plain", colour: GREY });
+      sheet.text(rarityInMyWords(rarity), { y: 720, size: 150, lines: 3, whole: true });
       const y = Math.max(sheet.last + 330, 1130);
       const [left, right] = [SIDES + 70, WIDTH - SIDES - 70];
       const x = left + (right - left) * alongLine(rarity);
       sheet.crowd(left, right, y, x);
       await sheet.avatar(me, x, y, 200);
-      sheet.text("Mainstream", { x: SIDES, y: y + 200, size: 42, letters: "plain", colour: GREY, align: "left" });
-      sheet.text("Niche", { x: WIDTH - SIDES, y: y + 200, size: 42, letters: "plain", colour: GREY, align: "right" });
+      sheet.text(t("Mainstream"), { x: SIDES, y: y + 200, size: 42, letters: "plain", colour: GREY, align: "left" });
+      sheet.text(t("Niche"), { x: WIDTH - SIDES, y: y + 200, size: 42, letters: "plain", colour: GREY, align: "right" });
     },
-    "What about you?",
+    t("What about you?"),
   );
 }
 
@@ -227,10 +231,10 @@ export function tasteStory(data: { me: Someone; rarity: number }): Story {
 export function groupStory(data: { title: string; cover: string | null; people: (Someone & { compatibility: number })[]; divides: string | null }): Story {
   const { title, cover, divides } = data;
   const people = data.people.slice(0, 5);
-  return story("group", "The group", `Who agrees with me on ${title}: ${people.map((p) => `${p.username} ${percent(p.compatibility)}`).join(", ")}`, data, async (sheet) => {
+  return story("group", t("The group"), t("Who agrees with me on {title}: {people}", { title, people: people.map((p) => `${p.username} ${percent(p.compatibility)}`).join(", ") }), data, async (sheet) => {
     await sheet.background(cover);
-    sheet.text("Who agrees with me?", { y: TOP + 150, size: 104, lines: 2 });
-    sheet.text(`On ${title}`, { y: sheet.last + 76, size: 44, letters: "plain", colour: GREY, lines: 2 });
+    sheet.text(t("Who agrees with me?"), { y: TOP + 150, size: 104, lines: 2 });
+    sheet.text(t("On {title}", { title }), { y: sheet.last + 76, size: 44, letters: "plain", colour: GREY, lines: 2 });
     const from = sheet.last + 70;
     const to = divides ? BOTTOM - 230 : BOTTOM;
     const row = Math.min(176, (to - from) / people.length);
@@ -244,7 +248,7 @@ export function groupStory(data: { title: string; cover: string | null; people: 
         sheet.text(percent(person.compatibility), { x: WIDTH - SIDES - 36, y: y + 28, size: 80, align: "right", colour: i === 0 ? LILAC : WHITE });
       }),
     );
-    if (divides) await sheet.tile(BOTTOM - 200, 200, cover, "What divides us", short(divides));
+    if (divides) await sheet.tile(BOTTOM - 200, 200, cover, t("What divides us"), short(divides));
   });
 }
 
@@ -254,9 +258,9 @@ export async function paintChallenge(pen: Pen, tools: StoryTools, { record, skin
   await sheet.background(cover);
   sheet.rays(MIDDLE, 392, 640, RAMPS[record][2]);
   await sheet.record(record, skin, ranking, MIDDLE, 392, 470);
-  sheet.text(`${record[0]!.toUpperCase()}${record.slice(1)} record`, { y: 754, size: 112, colour: RAMPS[record][3], glow: true });
+  sheet.text(recordTitle(record), { y: 754, size: 112, colour: RAMPS[record][3], glow: true });
   await sheet.wonOn(804, 176, cover, title);
-  sheet.text("Would you agree with my ranking?", { y: 1036, size: 42, letters: "plain", colour: GREY });
+  sheet.text(t("Would you agree with my ranking?"), { y: 1036, size: 42, letters: "plain", colour: GREY });
   sheet.grain();
   sheet.logo(MIDDLE, 104, 50);
 }
@@ -285,6 +289,8 @@ interface TextOptions {
   lines?: number;
   /** Smaller when it does not fit; otherwise cut at once, for a column of names of one size. */
   shrink?: boolean;
+  /** Never cut, however small: for our own words, whatever the language. */
+  whole?: boolean;
   /** A halo of its own colour, for the figure that tells everything. */
   glow?: boolean;
 }
@@ -300,7 +306,7 @@ class Sheet {
   }
 
   /** The size and the lines that fit, with the pen ready to write them. */
-  private fit(text: string, { size, letters, width, lines, shrink }: Required<Pick<TextOptions, "size" | "letters" | "width" | "lines" | "shrink">>) {
+  private fit(text: string, { size, letters, width, lines, shrink, whole = false }: Required<Pick<TextOptions, "size" | "letters" | "width" | "lines" | "shrink">> & Pick<TextOptions, "whole">) {
     const { ctx, tools } = this;
     const measure = (part: string) => ctx.measureText(part).width;
     for (let scale = size; ; scale -= 4) {
@@ -317,13 +323,13 @@ class Sheet {
         }
         return { scale, fitted };
       }
-      if (!shrink || scale <= (size * 2) / 3) return { scale, fitted: [...fitted.slice(0, lines - 1), cut(fitted.slice(lines - 1).join(" "), width, measure)] };
+      if (!shrink || (!whole && scale <= (size * 2) / 3)) return { scale, fitted: [...fitted.slice(0, lines - 1), cut(fitted.slice(lines - 1).join(" "), width, measure)] };
     }
   }
 
-  text(text: string, { y: at, isCentred = false, x = MIDDLE, size, letters = "display", colour = WHITE, align = "center", width = ROOM, lines = 1, shrink = true, glow = false }: TextOptions) {
+  text(text: string, { y: at, isCentred = false, x = MIDDLE, size, letters = "display", colour = WHITE, align = "center", width = ROOM, lines = 1, shrink = true, whole = false, glow = false }: TextOptions) {
     const { ctx, tools } = this;
-    const { scale, fitted } = this.fit(text, { size, letters, width, lines, shrink });
+    const { scale, fitted } = this.fit(text, { size, letters, width, lines, shrink, whole });
     // The middle of a capital is a third of its size above the baseline.
     const y = isCentred ? at + scale * 0.35 - ((fitted.length - 1) * scale * 1.08) / 2 : at;
     ctx.fillStyle = colour;
@@ -717,10 +723,10 @@ class Sheet {
   }
 }
 
-/** Words on as few lines as possible. A word longer than a line has one of its own. */
+/** Words on as few lines as possible. A word longer than a line has one of its own. French ties "?" and "%" to what is before with a space that no line breaks. */
 export function wrapped(text: string, width: number, measure: (text: string) => number): string[] {
   const lines: string[] = [];
-  for (const word of text.split(/\s+/).filter(Boolean)) {
+  for (const word of text.split(/[^\S\u00a0\u202f]+/).filter(Boolean)) {
     const longer = lines.length > 0 ? `${lines.at(-1)} ${word}` : word;
     if (lines.length > 0 && measure(longer) <= width) lines[lines.length - 1] = longer;
     else lines.push(word);

@@ -1,8 +1,10 @@
 import type { Final, FriendActivity, Playlist } from "@choosy/shared/api";
 import { challengersOf, describe, isWaiting } from "@choosy/shared/final";
-import { plural } from "@choosy/shared/format";
-import { isNearlyThere } from "@choosy/shared/next-up";
+import { plural, tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
+import { duelsToNext, isNearlyThere } from "@choosy/shared/next-up";
 import { duelsLeft, recordOf } from "@choosy/shared/ranking";
+import { goalOf } from "@choosy/shared/record-names";
 import { albumOfTheWeek } from "@choosy/shared/weekly-album";
 import type { News } from "@/notices/plan";
 
@@ -23,7 +25,7 @@ export function newsOf({ playlists, final, friends = [] }: Mine, day: Date): New
     news.push({
       key: newcomers.length > 0 ? `final-${newcomers.map((f) => f.track.track_id).sort((a, b) => a - b).join("-")}` : "final",
       kind: "final",
-      ways: isBegun ? [{ title: "Your final is not over", body: "Your five favourites are still to find." }] : [{ title: newcomers.length > 0 ? "New challengers" : "Your final is ready", body: describe(final) }],
+      ways: isBegun ? [{ title: t("Your final is not over"), body: t("Your five favourites are still to find.") }] : [{ title: newcomers.length > 0 ? t("New challengers") : t("Your final is ready"), body: describe(final) }],
       path: "/final",
     });
   }
@@ -32,15 +34,16 @@ export function newsOf({ playlists, final, friends = [] }: Mine, day: Date): New
   const near = playlists.filter((p) => p.role === "owner" && p.nb_tracks >= 2 && isNearlyThere(p)).sort((a, b) => duelsLeft(a) - duelsLeft(b));
   for (const playlist of near) {
     const { title, playlist_id } = playlist;
-    const record = recordOf(playlist).next!.name;
+    const next = recordOf(playlist).next!.name;
+    const record = goalOf(next);
     const duels = plural(duelsLeft(playlist), "duel");
     news.push({
-      key: `record-${playlist_id}-${record}`,
+      key: `record-${playlist_id}-${next}`,
       kind: "record",
       ways: [
-        { title: `${duels} to ${record}`, body: `That is where you left ${title}.` },
-        { title: `${title} is close to ${record}`, body: `You left it ${duels} away.` },
-        { title: "Two songs. One choice.", body: `You left ${title} ${duels} from ${record}.` },
+        { title: duelsToNext(playlist), body: t("That is where you left {title}.", { title }) },
+        { title: t("{title} is close to {record}", { title, record }), body: t("You left it {duels} away.", { duels }) },
+        { title: t("Two songs. One choice."), body: t("You left {title} {duels} from {record}.", { title, duels, record }) },
       ],
       path: `/playlists/${playlist_id}/duel`,
     });
@@ -51,14 +54,18 @@ export function newsOf({ playlists, final, friends = [] }: Mine, day: Date): New
   if (!mine.some((p) => p.deezer_id === album.id && p.nb_comparisons > 0)) {
     const friend = friends.find((f) => f.kind === "album" && f.deezer_id === album.id);
     const isKnown = mine.some((p) => p.artist === album.artist && p.nb_comparisons > 0);
-    const why = friend ? (friend.nb_friends > 1 ? `${friend.nb_friends} of your friends ranked it.` : "One of your friends ranked it.") : isKnown ? `You already ranked ${album.artist}.` : undefined;
+    const why = friend
+      ? tn(friend.nb_friends, "One of your friends ranked it.", "{n} of your friends ranked it.")
+      : isKnown
+        ? t("You already ranked {artist}.", { artist: album.artist })
+        : undefined;
     if (why) {
       news.push({
         key: `week-${album.id}`,
         kind: "week",
         ways: [
-          { title: `Album of the week: ${album.title}`, body: `${why} How would you?` },
-          { title: `This week, ${album.title}`, body: `${why} Your turn?` },
+          { title: t("Album of the week: {title}", { title: album.title }), body: t("{why} How would you?", { why }) },
+          { title: t("This week, {title}", { title: album.title }), body: t("{why} Your turn?", { why }) },
         ],
         path: `/albums/${album.id}`,
       });

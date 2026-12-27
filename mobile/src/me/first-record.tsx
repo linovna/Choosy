@@ -1,5 +1,6 @@
 import type { Playlist } from "@choosy/shared/api";
 import { coverUrl } from "@choosy/shared/cover-size";
+import { t } from "@choosy/shared/i18n";
 import { duelsLeft } from "@choosy/shared/ranking";
 import { albumOfTheWeek } from "@choosy/shared/weekly-album";
 import { useRouter } from "expo-router";
@@ -21,10 +22,10 @@ export function FirstRecord({ playlists }: { playlists: Playlist[] }) {
   const { title, cover } = next ? { title: next.title, cover: next.picture_big ?? next.picture_med } : { title: album.title, cover: coverUrl(album, 500) };
   const hasBegun = next !== undefined && next.nb_comparisons > 0;
   return (
-    <Part title="Your first record">
+    <Part title={t("Your first record")}>
       <Tile
         url={cover}
-        accessibilityLabel={`${title}. ${hasBegun ? `${stateOf(next)}. Keep ranking` : "Rank it to win gold"}`}
+        accessibilityLabel={hasBegun ? t("{title}. {state}. Keep ranking", { title, state: stateOf(next) }) : t("{title}. Rank it to win gold", { title })}
         disabled={add.isPending}
         onPress={() => (next ? toDuel(next.playlist_id) : add.mutate({ kind: "album", id: album.id, title }))}
         style={styles.tile}
@@ -34,8 +35,8 @@ export function FirstRecord({ playlists }: { playlists: Playlist[] }) {
           <Words kind="strong" numberOfLines={2} style={styles.title}>
             {title}
           </Words>
-          <Words kind="small">{hasBegun ? stateOf(next) : "Rank it to win gold"}</Words>
-          {add.isPending ? <ActivityIndicator color={colors.text} style={styles.adding} /> : <Pill title={hasBegun ? "Keep ranking" : "Rank it"} />}
+          <Words kind="small">{hasBegun ? stateOf(next) : t("Rank it to win gold")}</Words>
+          {add.isPending ? <ActivityIndicator color={colors.text} style={styles.adding} /> : <Pill title={hasBegun ? t("Keep ranking // a small button") : t("Rank it")} />}
         </View>
       </Tile>
     </Part>

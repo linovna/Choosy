@@ -26,6 +26,7 @@ from app.schemas.social import UserSummary
 from app.schemas.suggestions import AlbumSuggestion, ArtistSuggestion, Reason, StartSuggestion, SuggestionsResponse
 from app.services.access import accessible_to, counted_for_everyone, ranked_by_friends
 from app.services.deezer_service import DeezerService
+from app.services.put_away_service import put_away
 from app.services.taste_service import comparable_ratings
 
 MAX_ALBUMS = 12
@@ -148,9 +149,19 @@ class SuggestionService:
             for p in mine.values()
             if not p.nb_comparisons
         ]
-        candidates = self._candidates(db, taste, friends=friends, mine=mine)
+        away = {
+            album_id: (title, artist)
+            for album_id, title, artist in db.execute(
+                select(Album.album_id, Album.title, Album.artist).where(
+                    Album.album_id.in_(put_away(viewer.user_id, "album"))
+                )
+            )
+        }
+        candidates = self._candidates(db, taste, friends=friends, left_out=mine.keys() | away.keys())
         scores = {a.album_id: scored(a.album_id, a.plain_artist, a.nb_people) for a in candidates}
         owned = {same_album(p.title, p.artist or "") for p in mine.values()}
+        # Another edition would be the same suggestion.
+        owned |= {same_album(title, artist) for title, artist in away.values()}
         best = []
         for album in sorted(candidates, key=lambda a: (-scores[a.album_id].total, a.album_id)):
             if len(best) == MAX_ALBUMS:
@@ -205,9 +216,12 @@ class SuggestionService:
         if artist is None:
             return None
         owned = {same_album(p.title, p.artist or "") for p in music if p.album_id is not None}
+        away = set(db.scalars(put_away(viewer.user_id, "album")))
         db.commit()  # gives the connection back while Deezer answers
+        found = self._albums_of(names[artist], deezer)
+        owned |= {same_album(str(a.get("title") or ""), names[artist]) for a in found if a["id"] in away}
         albums: dict[tuple[str, str], AlbumPublic] = {}
-        for a in self._albums_of(names[artist], deezer):
+        for a in found:
             key = same_album(str(a.get("title") or ""), names[artist])
             if key not in owned and key not in albums:
                 albums[key] = AlbumPublic(
@@ -223,7 +237,7 @@ class SuggestionService:
 
     @staticmethod
     def _candidates(
-        db: Session, taste: Taste, *, friends: Collection[int], mine: Collection[int]
+        db: Session, taste: Taste, *, friends: Collection[int], left_out: Collection[int]
     ) -> Sequence[Row[tuple[int, str, str, str, str | None, str | None, int]]]:
         """The albums that have a reason to be shown, and the most ranked ones for those who have too few of them. As in
         the search, an album that is only in hidden rankings must not show."""
@@ -235,7 +249,7 @@ class SuggestionService:
             Album.cover_med,
             Album.cover_big,
             Album.nb_people,
-        ).where(Album.album_id.not_in(mine))
+        ).where(Album.album_id.not_in(left_out))
         counted = Album.nb_people > 0
         near = or_(Album.album_id.in_(taste.closeness), Album.plain_artist.in_(taste.artists))
         # Some of them are other editions of one's own albums, left out later.
@@ -243,7 +257,7 @@ class SuggestionService:
         rows = [
             *db.execute(columns.where(Album.album_id.in_(friends))),
             *db.execute(columns.where(counted, near)),
-            *db.execute(popular.limit(MAX_ALBUMS + 2 * len(mine))),
+            *db.execute(popular.limit(MAX_ALBUMS + 2 * len(left_out))),
         ]
         return list({row.album_id: row for row in rows}.values())
 

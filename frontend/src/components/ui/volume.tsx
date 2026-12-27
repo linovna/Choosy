@@ -1,6 +1,7 @@
 import { Volume1Icon, Volume2Icon, VolumeXIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
+import { t } from "@choosy/shared/i18n";
 import { cn } from "@/lib/cn";
 import { preferences, usePreference } from "@/lib/preferences";
 
@@ -14,10 +15,10 @@ export function Volume({ className }: { className?: string }) {
 
   return (
     <div className={cn("flex items-center gap-1 pointer-coarse:hidden", className)}>
-      <Button variant="ghost" size="icon" onClick={toggleMute} aria-label={volume === 0 ? "Unmute" : "Mute"}>
+      <Button variant="ghost" size="icon" onClick={toggleMute} aria-label={volume === 0 ? t("Unmute") : t("Mute")}>
         <Icon />
       </Button>
-      <Slider label="Volume" value={Math.round(volume * 100)} onChange={(value) => preferences.set({ volume: value / 100 })} className="min-w-24 flex-1" />
+      <Slider label={t("Volume")} value={Math.round(volume * 100)} onChange={(value) => preferences.set({ volume: value / 100 })} className="min-w-24 flex-1" />
     </div>
   );
 }

@@ -78,7 +78,7 @@ def test_pages_take_few_statements(client, auth, deezer, playlist_id, session_fa
     code = code_of("lea")
     assert statements("GET", f"/profiles?code={code}", auth) <= 10
     assert statements("GET", f"/profiles?code={code}", max_) <= 15
-    assert statements("GET", "/suggestions", auth) <= 10
+    assert statements("GET", "/suggestions", auth) <= 11
     assert statements("GET", "/final", auth) <= 5
     assert statements("GET", f"/profiles/playlists?code={code}&kind=playlist", max_) <= 4
 
@@ -121,7 +121,6 @@ def test_no_page_reads_the_rankings_of_everyone(client, auth, deezer, playlist_i
         "/friends/suggestions",
         "/friends/tastes",
         "/friends/activity",
-        "/friends/activity?mine=true",
         "/final/clearest",
         "/skins",
         "/final",

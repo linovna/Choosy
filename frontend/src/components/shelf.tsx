@@ -1,3 +1,4 @@
+import { t } from "@choosy/shared/i18n";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -40,10 +41,10 @@ export function Shelf({ title, action, children }: ShelfProps) {
           {action}
           {(more.before || more.after) && (
             <div className="flex pointer-coarse:hidden">
-              <Button variant="ghost" size="icon-sm" aria-label="Previous" disabled={!more.before} onClick={() => turn(-1)}>
+              <Button variant="ghost" size="icon-sm" aria-label={t("Previous")} disabled={!more.before} onClick={() => turn(-1)}>
                 <ChevronLeftIcon />
               </Button>
-              <Button variant="ghost" size="icon-sm" aria-label="Next" disabled={!more.after} onClick={() => turn(1)}>
+              <Button variant="ghost" size="icon-sm" aria-label={t("Next")} disabled={!more.after} onClick={() => turn(1)}>
                 <ChevronRightIcon />
               </Button>
             </div>

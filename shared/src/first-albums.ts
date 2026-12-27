@@ -3,6 +3,8 @@
  * the number of fans on Deezer as a guide. They are written here, so that showing them asks nothing of Deezer.
  */
 
+import { phrase, type Phrase } from "./i18n";
+
 export type Style = "pop" | "rap" | "rock" | "soul" | "electronic" | "french" | "latin";
 
 export interface FirstAlbum {
@@ -21,7 +23,7 @@ export interface FirstAlbum {
 const styled = (style: Style) => (album: FirstAlbum) => album.styles.includes(style);
 
 export interface Category {
-  name: string;
+  name: Phrase;
   has: (album: FirstAlbum) => boolean;
   /** Waits behind "More": useful to fewer people. */
   extra?: boolean;
@@ -29,16 +31,16 @@ export interface Category {
 
 /** An album can be in several. */
 export const CATEGORIES: Category[] = [
-  { name: "All", has: () => true },
-  { name: "Timeless", has: ({ year }) => year < 2010 },
-  { name: "French", has: styled("french") },
-  { name: "Pop", has: styled("pop") },
-  { name: "Rap", has: styled("rap") },
-  { name: "Rock", has: styled("rock") },
-  { name: "Soul and R&B", has: styled("soul") },
-  { name: "Recent", has: ({ year }) => year >= 2022, extra: true },
-  { name: "Electronic", has: styled("electronic"), extra: true },
-  { name: "Latin", has: styled("latin"), extra: true },
+  { name: phrase("All"), has: () => true },
+  { name: phrase("Timeless"), has: ({ year }) => year < 2010 },
+  { name: phrase("French"), has: styled("french") },
+  { name: phrase("Pop"), has: styled("pop") },
+  { name: phrase("Rap"), has: styled("rap") },
+  { name: phrase("Rock"), has: styled("rock") },
+  { name: phrase("Soul and R&B"), has: styled("soul") },
+  { name: phrase("Recent"), has: ({ year }) => year >= 2022, extra: true },
+  { name: phrase("Electronic"), has: styled("electronic"), extra: true },
+  { name: phrase("Latin"), has: styled("latin"), extra: true },
 ];
 
 /** Enough to start, quick to import, and well under the number of imports the server allows in a minute. */

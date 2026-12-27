@@ -1,5 +1,6 @@
 import { api, type DeezerProfile } from "@choosy/shared/api";
 import { normalize } from "@choosy/shared/format";
+import { phrase, t } from "@choosy/shared/i18n";
 import { deezerProfileQuery, meQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useMemo, useState } from "react";
@@ -23,6 +24,8 @@ const MOST = 20;
 /** Up to there, the whole wall is seen at a glance. */
 const SEARCH_FROM = 13;
 
+const PARTS = { albums: phrase("Albums"), playlists: phrase("Playlists"), followed: phrase("Followed playlists") };
+
 /** What someone has on Deezer, to pick what they want to rank. */
 export default function FromDeezer() {
   const { data: me } = useMe();
@@ -36,8 +39,8 @@ export default function FromDeezer() {
       {error ? (
         <View style={styles.form}>
           <Words>{error.message}</Words>
-          <Button title="Try again" onPress={() => void refetch()} />
-          <Button title="Another profile" kind="calm" onPress={() => setChanging(true)} />
+          <Button title={t("Try again")} onPress={() => void refetch()} />
+          <Button title={t("Another profile")} kind="calm" onPress={() => setChanging(true)} />
         </View>
       ) : (
         <ActivityIndicator color={colors.text} style={styles.wait} />
@@ -52,17 +55,17 @@ function WhoAmI({ onDone, onBack }: { onDone: () => void; onBack?: () => void })
   const open = useOpenLink();
   const submit = () => open.mutate(link, { onSuccess: onDone });
   return (
-    <Over title="From Deezer" onBack={onBack}>
+    <Over title={t("From Deezer")} onBack={onBack}>
       <View style={styles.form}>
-        <Words quiet>In the Deezer app, open your profile, touch the share button and copy the link. Then paste it here.</Words>
+        <Words quiet>{t("In the Deezer app, open your profile, touch the share button and copy the link. Then paste it here.")}</Words>
         <Field
-          label="Link of my profile"
+          label={t("Link of my profile")}
           value={link}
           onChangeText={(text) => {
             if (open.error) open.reset();
             setLink(text);
           }}
-          placeholder="https://www.deezer.com/profile/…"
+          placeholder="https://www.deezer.com/profile/…" // not shown
           keyboardType="url"
           autoCapitalize="none"
           autoCorrect={false}
@@ -71,9 +74,9 @@ function WhoAmI({ onDone, onBack }: { onDone: () => void; onBack?: () => void })
           onSubmitEditing={() => link.trim() && submit()}
           error={open.error?.message}
         />
-        <Button title="See my music" isBusy={open.isPending} isOff={!link.trim()} onPress={submit} />
+        <Button title={t("See my music")} isBusy={open.isPending} isOff={!link.trim()} onPress={submit} />
         <Words kind="small" quiet>
-          A link of one album or one playlist works too. Only what is public on Deezer can be seen.
+          {t("A link of one album or one playlist works too. Only what is public on Deezer can be seen.")}
         </Words>
       </View>
     </Over>
@@ -90,15 +93,16 @@ function Everything({ profile, onChange }: { profile: DeezerProfile; onChange: (
     const pickable = (list: DeezerProfile["albums"]): Pickable[] =>
       list.map((l) => ({ kind: l.kind, id: l.deezer_id, title: l.title, author: l.author, cover: l.picture_big ?? l.picture_med, isMine: mine.has(`${l.kind}/${l.deezer_id}`) }));
     return [
-      { name: "Albums", items: pickable(profile.albums) },
-      { name: "Playlists", items: pickable(profile.playlists.filter((p) => !p.is_followed)) },
-      { name: "Followed playlists", items: pickable(profile.playlists.filter((p) => p.is_followed)) },
+      { part: "albums" as const, items: pickable(profile.albums) },
+      { part: "playlists" as const, items: pickable(profile.playlists.filter((p) => !p.is_followed)) },
+      { part: "followed" as const, items: pickable(profile.playlists.filter((p) => p.is_followed)) },
     ].filter(({ items }) => items.length > 0);
   }, [profile, playlists]);
-  const [shown, setShown] = useState(groups[0]?.name ?? "");
+  const [shown, setShown] = useState(groups[0]?.part);
+  const names = groups.map(({ part }) => t(PARTS[part]));
   const [search, setSearch] = useState("");
   const needle = normalize(useDeferredValue(search));
-  const items = (groups.find(({ name }) => name === shown)?.items ?? []).filter((l) => normalize(`${l.title} ${l.author ?? ""}`).includes(needle));
+  const items = (groups.find(({ part }) => part === shown)?.items ?? []).filter((l) => normalize(`${l.title} ${l.author ?? ""}`).includes(needle));
   const forget = useMutation({
     mutationFn: api.forgetDeezerProfile,
     onSuccess: () => {
@@ -113,10 +117,10 @@ function Everything({ profile, onChange }: { profile: DeezerProfile; onChange: (
       buttons={[
         {
           icon: "more",
-          label: "More",
+          label: t("More"),
           choices: [
-            { title: "Another profile", symbol: "person.crop.circle", onPress: onChange },
-            { title: "Forget this profile", symbol: "trash", isDangerous: true, onPress: () => ask({ title: "Forget this profile?", detail: "What you already ranked stays.", yes: "Forget" }, () => forget.mutate()) },
+            { title: t("Another profile"), symbol: "person.crop.circle", onPress: onChange },
+            { title: t("Forget this profile"), symbol: "trash", isDangerous: true, onPress: () => ask({ title: t("Forget this profile?"), detail: t("What you already ranked stays."), yes: t("Forget") }, () => forget.mutate()) },
           ],
         },
       ]}
@@ -125,15 +129,15 @@ function Everything({ profile, onChange }: { profile: DeezerProfile; onChange: (
         items={items}
         most={MOST}
         hasNames
-        empty={<Words style={styles.none}>{groups.length === 0 ? "This profile has no favourite album nor public playlist" : `Nothing matches “${search.trim()}” here`}</Words>}
+        empty={<Words style={styles.none}>{groups.length === 0 ? t("This profile has no favourite album nor public playlist") : t("Nothing matches “{text}” here", { text: search.trim() })}</Words>}
         header={
           <View style={[styles.head, { paddingTop: top + OVER_HEAD + 8 }]}>
             <View style={styles.title}>
-              <Words kind="title">What do you want to rank?</Words>
-              <Words quiet>From {profile.name} on Deezer</Words>
+              <Words kind="title">{t("What do you want to rank?")}</Words>
+              <Words quiet>{t("From {name} on Deezer", { name: profile.name })}</Words>
             </View>
-            {profile.albums.length + profile.playlists.length >= SEARCH_FROM && <Seek value={search} onChange={setSearch} hint="Title or artist" label="Search in this profile" style={styles.seek} />}
-            {groups.length > 1 && <Chips among={groups.map(({ name }) => name)} value={shown} onChange={setShown} />}
+            {profile.albums.length + profile.playlists.length >= SEARCH_FROM && <Seek value={search} onChange={setSearch} hint={t("Title or artist")} label={t("Search in this profile")} style={styles.seek} />}
+            {groups.length > 1 && <Chips among={names} value={shown ? t(PARTS[shown]) : ""} onChange={(name) => setShown(groups[names.indexOf(name)]?.part)} />}
           </View>
         }
       />

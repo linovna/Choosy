@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_current_user
+from app.core.limits import SKIPPED_DUEL
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.models.playlist_track import PlaylistTrack
@@ -19,10 +20,11 @@ from app.schemas.matchups import (
 from app.schemas.tracks import TrackPublic
 from app.services.ask_service import AskService
 from app.services.deezer_service import DeezerService
-from app.services.matchup_service import MatchupService, NextDuel
+from app.services.matchup_service import SKIPPED, MatchupService, NextDuel
 from app.services.mix_service import MixKind
 from app.services.preview_service import DEEZER_TIMEOUT_SECONDS
 from app.services.push_service import Tell, get_tell
+from app.services.rate_limit_service import RateLimitService
 
 router = APIRouter()
 
@@ -92,6 +94,8 @@ def submit_matchup_result(
     tell: Tell = Depends(get_tell),
 ) -> SubmitMatchupResultResponse:
     """Saves the answer, then gives the next duel in the same trip."""
+    if payload.result == SKIPPED:
+        RateLimitService().count(db, SKIPPED_DUEL, user=current_user)
     # Read once: the commit would have the user loaded again.
     user_id, playlist_id = current_user.user_id, payload.playlist_id
     service = MatchupService()

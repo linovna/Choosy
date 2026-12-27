@@ -1,51 +1,60 @@
 import type { Reason } from "@choosy/shared/api";
 import type { Pick } from "@choosy/shared/for-you";
-import { useRouter } from "expo-router";
+import { tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Cover } from "@/design/cover";
 import { Faces } from "@/design/face";
+import { Held } from "@/design/held";
 import { Part, Shelf } from "@/design/part";
 import { Words } from "@/design/words";
-import { ahead } from "@/device/ahead";
+import { notInterested } from "@/home/from-friends";
 import { SHELF_COVER } from "@/home/mixes";
 
 /** Fewer would leave most of the line empty. */
 const ENOUGH = 3;
 
 /** Albums I do not have, each with why it is there. */
-export function MightLike({ picks }: { picks: Pick[] }) {
-  const router = useRouter();
+export function MightLike({ picks, onPutAway }: { picks: Pick[]; onPutAway: (pick: Pick) => void }) {
   if (picks.length < ENOUGH) return null;
   return (
-    <Part title="You might like">
+    <Part title={t("You might like")}>
       <Shelf>
-        {picks.map(({ album_id, title, artist, picture_big, picture_med, reason }) => (
-          <Pressable
-            key={album_id}
-            accessibilityRole="button"
-            onPressIn={() => ahead.to({ pathname: "/album/[id]", params: { id: album_id } })}
-            onPress={() => router.push({ pathname: "/album/[id]", params: { id: album_id, title, artist, cover: picture_big ?? undefined } })}
-            style={({ pressed }) => [styles.album, pressed && styles.pressed]}
-          >
-            <Cover url={picture_big ?? picture_med} size={SHELF_COVER} corner={8} />
-            <Words kind="strong" numberOfLines={1} style={styles.title}>
-              {title}
-            </Words>
-            <Why reason={reason} artist={artist} />
-          </Pressable>
+        {picks.map((pick) => (
+          <Album key={pick.album_id} pick={pick} onPutAway={() => onPutAway(pick)} />
         ))}
       </Shelf>
     </Part>
   );
 }
 
+function Album({ pick: { album_id: id, title, artist, picture_big, picture_med, reason }, onPutAway }: { pick: Pick; onPutAway: () => void }) {
+  return (
+    <Held href={{ pathname: "/album/[id]", params: { id, title, artist, cover: picture_big ?? undefined } }} choices={[notInterested(onPutAway)]} title={`${title}, ${artist}`} style={styles.album}>
+      <Pressable accessibilityRole="button" style={({ pressed }) => pressed && styles.pressed}>
+        <Cover url={picture_big ?? picture_med} size={SHELF_COVER} corner={8} />
+        <Words kind="strong" numberOfLines={1} style={styles.title}>
+          {title}
+        </Words>
+        <Why reason={reason} artist={artist} />
+      </Pressable>
+    </Held>
+  );
+}
+
+function whyOf(reason: Reason, artist: string): string {
+  if (reason.kind === "taste") return t("Goes with {title}", { title: reason.title! });
+  if (reason.kind === "artist") return t("You rank {artist}", { artist });
+  if (reason.nb_friends > 1) return tn(reason.nb_friends, "{n} friend ranks it", "{n} friends rank it");
+  return t("{name} ranks it", { name: reason.friends[0]!.username });
+}
+
 function Why({ reason, artist }: { reason: Reason | null; artist: string }) {
-  const words = !reason ? artist : reason.kind === "taste" ? `Goes with ${reason.title}` : reason.kind === "artist" ? `You rank ${artist}` : reason.nb_friends > 1 ? `${reason.nb_friends} friends rank it` : `${reason.friends[0]?.username} ranks it`;
   return (
     <View style={styles.why}>
       {reason?.kind === "friends" && <Faces people={reason.friends.slice(0, 2)} size={20} />}
       <Words kind="small" quiet numberOfLines={1} style={styles.words}>
-        {words}
+        {reason ? whyOf(reason, artist) : artist}
       </Words>
     </View>
   );

@@ -1,6 +1,6 @@
 import { AT_REST, posed, staged, type Pose } from "@choosy/shared/trophies/moment";
 import { MOTIONS } from "@choosy/shared/trophies/motions";
-import { nextAct, SKINS, svgOf, trophyStage } from "@choosy/shared/trophies/skins";
+import { nextAct, svgOf, titleOfWorn, trophyStage } from "@choosy/shared/trophies/skins";
 import { Canvas, ColorMatrix, createPicture, Group, Image, LinearGradient, Paint, Picture, Rect, vec, type SkPicture } from "@shopify/react-native-skia";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -145,7 +145,7 @@ export function RecordInHand({ size, record, skin, ranking, tint, isOnShow = fal
 
   return (
     <GestureDetector gesture={gesture}>
-      <Canvas style={{ width: whole, height: whole, margin: -corner }} accessible accessibilityRole="image" accessibilityLabel={SKINS[skin].title}>
+      <Canvas style={{ width: whole, height: whole, margin: -corner }} accessible accessibilityRole="image" accessibilityLabel={titleOfWorn(skin)}>
         <Group origin={middle} transform={transform}>
           <Group layer>
             <Group transform={moved} opacity={seen} layer={<Paint><ColorMatrix matrix={lit} /></Paint>}>

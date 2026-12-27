@@ -1,4 +1,6 @@
+import { COLOURINGS, MOTIFS } from "@choosy/shared/account-picture";
 import { api, type User } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { designOf, MOTIF_NAMES, PALETTE_NAMES, PALETTES, randomDesign, writeDesign, type Design } from "@choosy/shared/pixel-avatar";
 import { useMe, useProfileMutation } from "@choosy/shared/queries";
 import { launchImageLibraryAsync } from "expo-image-picker";
@@ -47,24 +49,24 @@ function Draw({ me }: { me: User }) {
   const pattern = Math.min(sized(PATTERNS), 72);
   const colour = Math.min(sized(COLOURS), 48);
   return (
-    <FormSheet title="My picture">
+    <FormSheet title={t("My picture")}>
       <View style={styles.now}>
         <Face person={shown} size={148} />
         <View style={styles.does}>
-          <LittleButton title="Surprise me" kind="calm" onPress={() => draw(randomDesign())} />
-          <LittleButton title={typeof chosen === "object" ? "Another photo" : "Choose a photo"} kind="calm" onPress={() => void choosePhoto()} />
+          <LittleButton title={t("Surprise me")} kind="calm" onPress={() => draw(randomDesign())} />
+          <LittleButton title={t(typeof chosen === "object" ? "Another photo" : "Choose a photo")} kind="calm" onPress={() => void choosePhoto()} />
         </View>
       </View>
-      <View accessibilityRole="radiogroup" accessibilityLabel="Pattern" style={styles.choices}>
+      <View accessibilityRole="radiogroup" accessibilityLabel={t("Pattern")} style={styles.choices}>
         {MOTIF_NAMES.map((motif) => (
-          <Choice key={motif} label={motif} size={pattern} isOn={isDrawing && design.motif === motif} onPress={() => draw({ motif })}>
+          <Choice key={motif} label={t(MOTIFS[motif])} size={pattern} isOn={isDrawing && design.motif === motif} onPress={() => draw({ motif })}>
             <Face person={{ ...drawn, avatar_design: writeDesign({ ...design, motif }) }} size={pattern - 10} />
           </Choice>
         ))}
       </View>
-      <View accessibilityRole="radiogroup" accessibilityLabel="Colours" style={styles.choices}>
+      <View accessibilityRole="radiogroup" accessibilityLabel={t("Colours")} style={styles.choices}>
         {PALETTE_NAMES.map((palette) => (
-          <Choice key={palette} label={palette} size={colour} isOn={isDrawing && design.palette === palette} onPress={() => draw({ palette })}>
+          <Choice key={palette} label={t(COLOURINGS[palette])} size={colour} isOn={isDrawing && design.palette === palette} onPress={() => draw({ palette })}>
             <View style={[styles.stripes, { width: colour - 10, height: colour - 10 }]}>
               {PALETTES[palette].map((one) => (
                 <View key={one} style={{ flex: 1, backgroundColor: one }} />
@@ -74,7 +76,7 @@ function Draw({ me }: { me: User }) {
         ))}
       </View>
       {save.error && <Words style={styles.error}>{save.error.message}</Words>}
-      <Button title="Save" isBusy={save.isPending} isOff={chosen === "none"} onPress={() => save.mutate(undefined, { onSuccess: () => goBack(router) })} />
+      <Button title={t("Save")} isBusy={save.isPending} isOff={chosen === "none"} onPress={() => save.mutate(undefined, { onSuccess: () => goBack(router) })} />
     </FormSheet>
   );
 }

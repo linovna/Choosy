@@ -1,3 +1,4 @@
+import { t } from "@choosy/shared/i18n";
 import { groupsQuery, useMe } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
@@ -19,13 +20,13 @@ export default function Groups() {
   const canMake = me?.is_guest === false;
   const make = () => router.push("/group/new");
   return (
-    <Over title="My groups" buttons={canMake ? [{ icon: "plus", label: "New group", onPress: make }] : []}>
+    <Over title={t("My groups")} buttons={canMake ? [{ icon: "plus", label: t("New group"), onPress: make }] : []}>
       {!groups ? (
         <Missing of={[known]} />
       ) : groups.length === 0 ? (
         <View style={styles.none}>
-          <Words quiet>You are not in a group yet. Friends or not, your duels make one ranking there.</Words>
-          {canMake && <Button title="New group" onPress={make} />}
+          <Words quiet>{t("You are not in a group yet. Friends or not, your duels make one ranking there.")}</Words>
+          {canMake && <Button title={t("New group")} onPress={make} />}
         </View>
       ) : (
         groups.map((group) => <GroupRow key={group.code} group={group} />)

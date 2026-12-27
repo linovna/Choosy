@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import type { FriendOnMap, TasteMap } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { exact } from "@choosy/shared/format";
+import { exact, tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { profilePath } from "@choosy/shared/profile-path";
 import { useMe } from "@choosy/shared/queries";
 import { frame, nearest, readable, type Someone, type Spot } from "@choosy/shared/taste-map";
@@ -229,7 +230,7 @@ export function TasteMapView({ map, full = false, corner, title }: TasteMapViewP
           ref={box}
           role="group"
           tabIndex={0}
-          aria-label="Map of tastes. Arrows move it, plus and minus zoom, Enter shows who is in the middle."
+          aria-label={t("Map of tastes. Arrows move it, plus and minus zoom, Enter shows who is in the middle.")}
           className={cn(
             "absolute inset-0 cursor-grab overflow-clip select-none active:cursor-grabbing",
             full ? "touch-none" : "touch-pan-y rounded-3xl",
@@ -257,7 +258,7 @@ export function TasteMapView({ map, full = false, corner, title }: TasteMapViewP
             setPointed(event.buttons === 0 && !isOnFace ? under(event, REACH.mouse) : null);
           }}
         >
-          <canvas ref={canvas} className={cn("absolute inset-0 size-full", pictures ? "animate-in fade-in duration-1000" : "opacity-0")} role="img" aria-label={`${exact(map.nb_people)} people, placed by taste`} />
+          <canvas ref={canvas} className={cn("absolute inset-0 size-full", pictures ? "animate-in fade-in duration-1000" : "opacity-0")} role="img" aria-label={tn(map.nb_people, "{n} person, placed by taste", "{n} people, placed by taste", {}, exact)} />
           {named.map((landmark) => (
             <span key={landmark.name} {...pin(landmark)} className="pointer-events-none absolute top-0 left-0 will-change-transform">
               <span className="block w-max max-w-32 animate-in text-center font-display text-xs leading-tight font-bold text-foreground fade-in duration-500 [text-shadow:0_0_6px_var(--color-page),0_0_3px_var(--color-page),0_0_2px_var(--color-page)] sm:text-sm">
@@ -267,7 +268,7 @@ export function TasteMapView({ map, full = false, corner, title }: TasteMapViewP
           ))}
           <Friends friends={friends} chosen={chosen?.person.code} />
           {me && user && (
-            <div {...pin(me)} className="pointer-events-none absolute top-0 left-0 z-10 will-change-transform" role="img" aria-label="You">
+            <div {...pin(me)} className="pointer-events-none absolute top-0 left-0 z-10 will-change-transform" role="img" aria-label={t("You")}>
               <Avatar person={user} className="size-9 ring-3 ring-foreground" />
             </div>
           )}
@@ -279,7 +280,7 @@ export function TasteMapView({ map, full = false, corner, title }: TasteMapViewP
                   <span className="block rounded-full ring-2 ring-foreground" style={{ width: ringOf(someone), height: ringOf(someone) }} />
                   {someone === pointed && (
                     <span className="absolute bottom-full left-1/2 mb-2 -translate-x-1/2 rounded-lg bg-foreground px-2.5 py-1 text-[0.8125rem] font-medium whitespace-nowrap text-page">
-                      {someone.person?.username ?? "Private profile"}
+                      {someone.person?.username ?? t("Private profile")}
                     </span>
                   )}
                 </div>
@@ -291,20 +292,20 @@ export function TasteMapView({ map, full = false, corner, title }: TasteMapViewP
           <ZoomLine ref={zoomLine} closest={size.closest} onStep={zoom} onZoom={(to) => look(zoomed(target.current, to / target.current.zoom, { x: width / 2, y: height / 2 }, size), true)} />
           {me && user && (
             <Button variant="secondary" className="bg-elevated pl-2 hover:bg-muted" onClick={() => find(me)}>
-              <Avatar person={user} className="size-6" /> Find me
+              <Avatar person={user} className="size-6" /> {t("Find me")}
             </Button>
           )}
         </div>
         {chosen && (
           <aside
-            aria-label={`Preview of ${chosen.person.username}`}
+            aria-label={t("Preview of {name}", { name: chosen.person.username })}
             className={cn(
               "fixed inset-x-2 bottom-2 z-30 max-h-[60dvh] animate-in overflow-y-auto rounded-3xl bg-popover shadow-2xl ring-1 ring-foreground/10 duration-200 fade-in slide-in-from-bottom-2 sm:absolute sm:inset-x-auto sm:right-4 sm:bottom-auto sm:w-88",
               full ? "sm:top-32 sm:max-h-[calc(100%-9rem)]" : "sm:top-24 sm:max-h-[calc(100%-6rem)]",
             )}
           >
             <PocketProfile key={chosen.person.code} code={chosen.person.code} className="p-5" />
-            <Button variant="ghost" size="icon-sm" className="absolute top-3 right-3" aria-label="Close" onClick={() => setChosen(null)}>
+            <Button variant="ghost" size="icon-sm" className="absolute top-3 right-3" aria-label={t("Close")} onClick={() => setChosen(null)}>
               <XIcon />
             </Button>
           </aside>
@@ -317,7 +318,7 @@ export function TasteMapView({ map, full = false, corner, title }: TasteMapViewP
 /** Apart, so that a zoom does not draw all these faces again. */
 const Friends = memo(function Friends({ friends, chosen }: { friends: TasteMap["friends"]; chosen?: string }) {
   return (
-    <ul aria-label="Your friends on the map">
+    <ul aria-label={t("Your friends on the map")}>
       {friends.map((friend) => (
         <li key={friend.user_id} {...pin(friend)} data-code={friend.code} className={cn("absolute top-0 left-0 will-change-transform hover:z-10", friend.code === chosen && "z-10")}>
           <Link
@@ -361,9 +362,9 @@ function ZoomLine({ ref, closest, onZoom, onStep }: ZoomLineProps) {
   useImperativeHandle(ref, () => (zoom) => setValue(Math.round((100 * Math.log(zoom)) / Math.log(closest))), [closest]);
   return (
     <div className="flex h-10 items-center gap-2 rounded-full bg-elevated px-1">
-      <Button variant="ghost" size="icon-sm" aria-label="Zoom out" onClick={() => onStep(1 / STEP)}><MinusIcon /></Button>
-      <Slider label="Zoom" value={value} onChange={(to) => onZoom(closest ** (to / 100))} className="w-24" />
-      <Button variant="ghost" size="icon-sm" aria-label="Zoom in" onClick={() => onStep(STEP)}><PlusIcon /></Button>
+      <Button variant="ghost" size="icon-sm" aria-label={t("Zoom out")} onClick={() => onStep(1 / STEP)}><MinusIcon /></Button>
+      <Slider label={t("Zoom")} value={value} onChange={(to) => onZoom(closest ** (to / 100))} className="w-24" />
+      <Button variant="ghost" size="icon-sm" aria-label={t("Zoom in")} onClick={() => onStep(STEP)}><PlusIcon /></Button>
     </div>
   );
 }

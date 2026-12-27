@@ -12,6 +12,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import type { Playlist, User } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
+import { t } from "@choosy/shared/i18n";
 import { authorOf, byKind } from "@choosy/shared/kinds";
 import { onIntent } from "@/lib/intent";
 import { preloadDuel } from "@/lib/load-app";
@@ -66,33 +67,33 @@ export function AppShell() {
         <Link to="/" className="px-2 pt-2">
           <Logo life={lively ? "lively" : "calm"} follow />
         </Link>
-        <nav className="flex min-h-0 flex-1 flex-col gap-1" aria-label="Main">
+        <nav className="flex min-h-0 flex-1 flex-col gap-1" aria-label={t("Main // the pages")}>
           <NavLink to="/" end className={navClass}>
-            <HouseIcon className="size-5" aria-hidden /> Home
+            <HouseIcon className="size-5" aria-hidden /> {t("Home")}
             <WaitingAtHome className="ml-auto" />
           </NavLink>
           <NavLink to="/albums" className={navClass}>
-            <SearchIcon className="size-5" aria-hidden /> Search
+            <SearchIcon className="size-5" aria-hidden /> {t("Search // a page")}
           </NavLink>
           {me && !me.is_guest && (
             <NavLink to="/friends" className={navClass}>
-              <UsersIcon className="size-5" aria-hidden /> Friends
+              <UsersIcon className="size-5" aria-hidden /> {t("Friends")}
               <WaitingAtFriends className="ml-auto" />
             </NavLink>
           )}
           {isGrouped && (
             <NavLink to="/friends/groups" className={navClass}>
-              <UsersIcon className="size-5" aria-hidden /> Groups
+              <UsersIcon className="size-5" aria-hidden /> {t("Groups")}
             </NavLink>
           )}
           <NavLink to="/collection" className={navClass}>
-            <Disc3Icon className="size-5" aria-hidden /> Collection
+            <Disc3Icon className="size-5" aria-hidden /> {t("Collection")}
           </NavLink>
           <div className="relative mt-6">
             <NavLink to="/music" className={navClass}>
-              <LibraryIcon className="size-5" aria-hidden /> Your music
+              <LibraryIcon className="size-5" aria-hidden /> {t("Your music")}
             </NavLink>
-            <Button variant="ghost" size="icon-sm" onClick={() => openImport()} aria-label="Import music" className="absolute top-1/2 right-1 -translate-y-1/2">
+            <Button variant="ghost" size="icon-sm" onClick={() => openImport()} aria-label={t("Import music")} className="absolute top-1/2 right-1 -translate-y-1/2">
               <PlusIcon />
             </Button>
           </div>
@@ -106,10 +107,10 @@ export function AppShell() {
           <Logo life={lively ? "lively" : "calm"} follow />
         </Link>
         <div className="flex items-center gap-2">
-          <Link to="/music" aria-label="Your music" className={buttonVariants({ variant: "ghost", size: "icon" })}>
+          <Link to="/music" aria-label={t("Your music")} className={buttonVariants({ variant: "ghost", size: "icon" })}>
             <LibraryIcon />
           </Link>
-          <Link to="/albums" aria-label="Search" className={buttonVariants({ variant: "ghost", size: "icon" })}>
+          <Link to="/albums" aria-label={t("Search // a page")} className={buttonVariants({ variant: "ghost", size: "icon" })}>
             <SearchIcon />
           </Link>
           {me && <UserMenu user={me} onSignUp={openSignUp} compact />}
@@ -213,12 +214,12 @@ function useIsGroupedGuest() {
 
 function UserMenu({ user, onSignUp, compact, side }: { user: User; onSignUp: () => void; compact?: boolean; side?: "top" }) {
   const navigate = useNavigate();
-  const name = user.is_guest ? "Guest" : user.username;
+  const name = user.is_guest ? t("Guest") : user.username;
   const isGrouped = useIsGroupedGuest();
   return (
     <Menu>
       <MenuTrigger
-        aria-label="Your account"
+        aria-label={t("Your account")}
         className="flex items-center gap-3 rounded-2xl p-1 text-left transition-colors hover:bg-foreground/5 data-popup-open:bg-foreground/10 lg:p-2"
       >
         <span className="relative">
@@ -229,7 +230,7 @@ function UserMenu({ user, onSignUp, compact, side }: { user: User; onSignUp: () 
           <>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold">{name}</span>
-              <span className="block truncate text-xs text-muted-foreground">{user.is_guest ? "No account yet" : user.email}</span>
+              <span className="block truncate text-xs text-muted-foreground">{user.is_guest ? t("No account yet") : user.email}</span>
             </span>
             <ChevronsUpDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           </>
@@ -239,41 +240,41 @@ function UserMenu({ user, onSignUp, compact, side }: { user: User; onSignUp: () 
         {compact && <WaitingRows />}
         {!user.is_guest && (
           <MenuItem onClick={() => void navigate(profilePath(user))}>
-            <UserIcon /> Your profile
+            <UserIcon /> {t("Your profile")}
           </MenuItem>
         )}
         {/* On large screens, they are in the side bar. */}
         {compact && !user.is_guest && (
           <MenuItem onClick={() => void navigate("/friends")}>
-            <UsersIcon /> Friends
+            <UsersIcon /> {t("Friends")}
             <WaitingAtFriends className="ml-auto" />
           </MenuItem>
         )}
         {compact && isGrouped && (
           <MenuItem onClick={() => void navigate("/friends/groups")}>
-            <UsersIcon /> Groups
+            <UsersIcon /> {t("Groups")}
           </MenuItem>
         )}
         {compact && (
           <MenuItem onClick={() => void navigate("/collection")}>
-            <Disc3Icon /> Collection
+            <Disc3Icon /> {t("Collection")}
           </MenuItem>
         )}
         {user.is_guest && (
           <MenuItem onClick={onSignUp}>
-            <UserPlusIcon /> Create an account
+            <UserPlusIcon /> {t("Create an account")}
           </MenuItem>
         )}
         <MenuItem onClick={() => void navigate("/settings")}>
-          <SettingsIcon /> Settings
+          <SettingsIcon /> {t("Settings")}
         </MenuItem>
         {user.is_admin && (
           <MenuItem onClick={() => void navigate("/admin")}>
-            <ChartColumnIcon /> Admin
+            <ChartColumnIcon /> {t("Admin")}
           </MenuItem>
         )}
         <MenuItem onClick={signOut}>
-          <LogOutIcon /> Sign out
+          <LogOutIcon /> {t("Sign out")}
         </MenuItem>
       </MenuContent>
     </Menu>

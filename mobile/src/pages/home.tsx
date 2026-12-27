@@ -1,9 +1,10 @@
 import { doses } from "@choosy/shared/doses";
 import { FIRST_ALBUMS } from "@choosy/shared/first-albums";
 import { forYou } from "@choosy/shared/for-you";
+import { t } from "@choosy/shared/i18n";
 import { musicOf } from "@choosy/shared/mix";
 import { begunOf, nextUp } from "@choosy/shared/next-up";
-import { clearestQuery, finalQuery, friendActivityInMineQuery, inviteNewsQuery, playlistsQuery, toRankQuery, useAsks, useMe } from "@choosy/shared/queries";
+import { clearestQuery, finalQuery, friendActivityQuery, inviteNewsQuery, playlistsQuery, toRankQuery, useMe } from "@choosy/shared/queries";
 import { recordOf } from "@choosy/shared/ranking";
 import { albumOfTheWeek } from "@choosy/shared/weekly-album";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -17,17 +18,17 @@ import { Words } from "@/design/words";
 import { Answered } from "@/home/answered";
 import { Clearest } from "@/home/clearest";
 import { FinalDoor } from "@/home/final";
-import { FromFriends } from "@/home/from-friends";
+import { FromFriends, newsAmong } from "@/home/from-friends";
 import { MightLike } from "@/home/might-like";
 import { Mixes } from "@/home/mixes";
 import { NextDuel } from "@/home/next-duel";
 import { Rings } from "@/home/rings";
 import { TheEnd } from "@/home/the-end";
 import { Weekly } from "@/home/weekly";
-import { AskedCard } from "@/invite/asked";
 import { useComing } from "@/music/coming";
 import { Page } from "@/pages/page";
 import { useIsShown } from "@/pages/pager";
+import { useDismiss } from "@/people/put-away";
 
 const MAX_RINGS = 10;
 
@@ -41,9 +42,8 @@ export function Home() {
   const { data: playlists } = useQuery(playlistsQuery);
   const hasBegun = playlists?.some((p) => p.nb_comparisons > 0) ?? false;
   const { data: found } = useQuery(toRankQuery);
-  const { data: lately = [] } = useQuery({ ...friendActivityInMineQuery, enabled: isKnown && hasBegun });
+  const { data: lately = [] } = useQuery({ ...friendActivityQuery, enabled: isKnown });
   const { data: news = [] } = useQuery({ ...inviteNewsQuery, enabled: isKnown });
-  const asks = useAsks();
   const { data: clearest } = useQuery({ ...clearestQuery, enabled: hasBegun });
   const { data: final } = useQuery({ ...finalQuery, enabled: hasBegun });
   const refresh = () => client.refetchQueries({ type: "active" });
@@ -61,7 +61,15 @@ export function Home() {
   const waiting = isNew ? playlists.filter((p) => p.nb_comparisons === 0 && p.nb_tracks >= 2).sort((a, b) => a.playlist_id - b.playlist_id) : [];
   const coming = useComing();
   const next = isNew ? (begun.find((p) => !doses.isResting(p.playlist_id)) ?? waiting[0]) : others;
-  const picks = useMemo(() => forYou(playlists ?? [], found?.albums ?? [], FIRST_ALBUMS).filter((p) => p.album_id !== album.id), [playlists, found, album]);
+  const { isAway, isKnown: knowsAway, dismiss } = useDismiss();
+  const fromFriends = newsAmong(lately.filter((news) => news.kind !== "album" || news.deezer_id !== album.id), playlists ?? [], isAway);
+  // What is put away leaves its place to another.
+  const picks = useMemo(
+    () => forYou(playlists ?? [], found?.albums.filter((a) => !isAway("album", a.album_id)) ?? [], FIRST_ALBUMS.filter((a) => !isAway("album", a.id))),
+    [playlists, found, isAway],
+  );
+  // Not twice on the page.
+  const isShownAbove = (id: number) => id === album.id || fromFriends.some(({ news }) => news.kind === "album" && news.deezer_id === id);
   const mixed = isNew && !hasBegun ? [] : musicOf("classic", playlists ?? []);
   const hasRings = begun.length + waiting.length + coming.length + mixed.length > 0;
   const duel = next && <NextDuel key={next.playlist_id} playlist={next} isFirst={!hasBegun} />;
@@ -72,21 +80,24 @@ export function Home() {
         {isNew && duel}
         {final && <FinalDoor final={final} />}
         {me && <Answered news={news} me={me} />}
-        {me && asks && <AskedCard asks={asks.received} me={me} />}
         <Weekly album={album} mine={ofTheWeek} />
       </View>
       {playlists?.length === 0 && (
-        <Part title="Albums you know by heart">
+        <Part title={t("Albums you know by heart")}>
           <View style={styles.start}>
-            <Words quiet>Pick some, and find out which song you really prefer.</Words>
-            <Button title="Pick albums" onPress={() => router.push("/by-heart")} />
+            <Words quiet>{t("Pick some, and find out which song you really prefer.")}</Words>
+            <Button title={t("Pick albums")} onPress={() => router.push("/by-heart")} />
           </View>
         </Part>
       )}
       {!isNew && duel}
       <Mixes playlists={playlists ?? []} />
-      <FromFriends lately={lately.filter((news) => news.kind !== "album" || news.deezer_id !== album.id)} playlists={playlists ?? []} />
-      {playlists && <MightLike picks={picks} />}
+      {playlists && knowsAway && (
+        <>
+          <FromFriends lately={fromFriends} onPutAway={({ kind, deezer_id }) => dismiss(kind, deezer_id)} />
+          <MightLike picks={picks.filter(({ album_id }) => !isShownAbove(album_id))} onPutAway={({ album_id }) => dismiss("album", album_id)} />
+        </>
+      )}
       {clearest && <Clearest {...clearest} />}
     </Page>
   );

@@ -1,9 +1,10 @@
+import { DEEZER_LOGO } from "@choosy/shared/deezer-logo";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { colors } from "@/design/theme";
 
-type Shape = string | { circle: [x: number, y: number, r: number] } | { rect: [x: number, y: number, width: number, height: number, round: number] } | { thick: string };
+type Shape = string | { circle: [x: number, y: number, r: number] } | { rect: [x: number, y: number, width: number, height: number, round: number] } | { thick: string } | { filled: string };
 
-/** Drawn on 24 by 24, in one line. */
+/** Drawn on 24 by 24, in one line, except a logo. */
 const ICONS = {
   home: ["M4 11.5 12 4l8 7.500V20h-5.500v-5h-5v5H4z"],
   music: ["M5 4v16M10 4v16M14.500 4.600l4.700 15"],
@@ -38,7 +39,7 @@ const ICONS = {
   skip: ["m6 6 7 6-7 6zM17.500 6v12"],
   add: [{ circle: [9, 8.5, 3.5] }, "M2.500 20c.4-4 2.900-6 6.500-6s6.100 2 6.500 6M19 6v6M16 9h6"],
   talk: ["M5 5h14v11h-7l-4.500 3.500V16H5z"],
-  headphones: ["M4 15v-2.500a8 8 0 0 1 16 0V15", { rect: [3.5, 14, 4.2, 6.5, 1.8] }, { rect: [16.3, 14, 4.2, 6.5, 1.8] }],
+  deezer: [{ filled: DEEZER_LOGO }],
   more: [{ thick: "M6 12h.01M12 12h.01M18 12h.01" }],
 } satisfies Record<string, Shape[]>;
 export type IconName = keyof typeof ICONS;
@@ -49,6 +50,7 @@ export function Icon({ name, size = 25, color = colors.text, width = 1.9 }: { na
       {(ICONS[name] as Shape[]).map((shape, i) => {
         if (typeof shape === "string") return <Path key={i} d={shape} />;
         if ("thick" in shape) return <Path key={i} d={shape.thick} strokeWidth={3} />;
+        if ("filled" in shape) return <Path key={i} d={shape.filled} fill={color} stroke="none" />;
         if ("circle" in shape) return <Circle key={i} cx={shape.circle[0]} cy={shape.circle[1]} r={shape.circle[2]} />;
         const [x, y, w, h, round] = shape.rect;
         return <Rect key={i} x={x} y={y} width={w} height={h} rx={round} />;

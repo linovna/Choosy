@@ -7,13 +7,14 @@ import { GroupDialog } from "@/components/groups";
 import { Skeleton } from "@/components/feedback";
 import { QuietRow } from "@/components/quiet-row";
 import { SendButton } from "@/components/send-button";
+import { t } from "@choosy/shared/i18n";
 import { storiesOf } from "@choosy/shared/ranking-stories";
 import { StoryView } from "@/components/story-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, ErrorText } from "@/components/ui/dialog";
 import { SwitchField } from "@/components/ui/switch";
 import type { Playlist } from "@choosy/shared/api";
-import { plural } from "@choosy/shared/format";
+import { tn } from "@choosy/shared/format";
 import { groupPath, hasShareMenu, inviteText, inviteUrl } from "@/lib/invites";
 import { dressOf } from "@choosy/shared/trophies/skins";
 import { inviteLinkQuery, tracksQuery, useMe } from "@choosy/shared/queries";
@@ -28,7 +29,7 @@ interface ShareButtonProps {
 }
 
 /** Sends my ranking to a friend. */
-export function ShareButton({ playlist, title = "Share", onSignUp }: ShareButtonProps) {
+export function ShareButton({ playlist, title = t("Share"), onSignUp }: ShareButtonProps) {
   const [open, setOpen] = useState(false);
   const { data: me } = useMe();
   if (!me) return null;
@@ -36,7 +37,7 @@ export function ShareButton({ playlist, title = "Share", onSignUp }: ShareButton
   return (
     <>
       {/* The icon alone: everyone knows it, and "Rank" is what matters there. */}
-      <Button variant="secondary" size="lg" aria-label="Share" data-tip="Share" onClick={() => setOpen(true)} className="w-12 px-0">
+      <Button variant="secondary" size="lg" aria-label={t("Share")} data-tip={t("Share")} onClick={() => setOpen(true)} className="w-12 px-0">
         <ShareIcon />
       </Button>
       {me.is_guest ? (
@@ -57,12 +58,12 @@ function GuestDialog({ playlist, title, open, onOpenChange, onSignUp }: ShareDia
   };
   if (making)
     return (
-      <Dialog open={open} onOpenChange={change} title="Your story" onBack={() => setMaking(false)}>
+      <Dialog open={open} onOpenChange={change} title={t("Your story")} onBack={() => setMaking(false)}>
         <RankingStory playlist={playlist} />
       </Dialog>
     );
   return (
-    <Dialog open={open} onOpenChange={change} title={title ?? "Share"} description="Your friends rank the same music, then you see how much you agree. It takes an account, so that your ranking is still there when they answer.">
+    <Dialog open={open} onOpenChange={change} title={title ?? t("Share")} description={t("Your friends rank the same music, then you see how much you agree. It takes an account, so that your ranking is still there when they answer.")}>
       <Button
         size="lg"
         onClick={() => {
@@ -70,10 +71,10 @@ function GuestDialog({ playlist, title, open, onOpenChange, onSignUp }: ShareDia
           onSignUp();
         }}
       >
-        Create an account
+        {t("Create an account")}
       </Button>
       <div className="-mb-3 border-t pt-3">
-        <QuietRow onClick={() => setMaking(true)} icon={<ImageIcon />} title="Make a story" detail="Your top as an image" />
+        <QuietRow onClick={() => setMaking(true)} icon={<ImageIcon />} title={t("Make a story")} detail={t("Your top as an image")} />
       </div>
     </Dialog>
   );
@@ -83,7 +84,7 @@ function GuestDialog({ playlist, title, open, onOpenChange, onSignUp }: ShareDia
 export function OpenShare({ onClick }: { onClick: () => void }) {
   return (
     <Button variant="secondary" size="lg" onClick={onClick} className="max-sm:w-12 max-sm:px-0">
-      <ShareIcon /> <span className="max-sm:sr-only">Share</span>
+      <ShareIcon /> <span className="max-sm:sr-only">{t("Share")}</span>
     </Button>
   );
 }
@@ -96,7 +97,7 @@ interface ShareDialogProps {
 }
 
 /** Send the link to anyone, or ask a friend. */
-export function ShareDialog({ playlist, title = "Share", open, onOpenChange }: ShareDialogProps) {
+export function ShareDialog({ playlist, title = t("Share"), open, onOpenChange }: ShareDialogProps) {
   const [view, setView] = useState<"link" | "story">("link");
   const [grouping, setGrouping] = useState(false);
   const onGroup = () => {
@@ -110,7 +111,7 @@ export function ShareDialog({ playlist, title = "Share", open, onOpenChange }: S
   }
   if (view === "story")
     return (
-      <Dialog open={open} onOpenChange={onOpenChange} title="Your story" onBack={() => setView("link")}>
+      <Dialog open={open} onOpenChange={onOpenChange} title={t("Your story")} onBack={() => setView("link")}>
         <RankingStory playlist={playlist} />
       </Dialog>
     );
@@ -122,8 +123,8 @@ export function ShareDialog({ playlist, title = "Share", open, onOpenChange }: S
       <AskFriends playlist={playlist} onLeave={() => onOpenChange(false)} />
       <div className="-mb-3 border-t pt-3">
         <AnswersRow playlist={playlist} />
-        <QuietRow onClick={onGroup} icon={<UsersIcon />} title="Rank it as a group" detail="All your duels make one ranking" />
-        <QuietRow onClick={() => setView("story")} icon={<ImageIcon />} title="Make a story" detail="Your top as an image" />
+        <QuietRow onClick={onGroup} icon={<UsersIcon />} title={t("Rank it as a group")} detail={t("All your duels make one ranking")} />
+        <QuietRow onClick={() => setView("story")} icon={<ImageIcon />} title={t("Make a story")} detail={t("Your top as an image")} />
       </div>
     </Dialog>
     </>
@@ -139,22 +140,22 @@ function SendLink({ playlist }: { playlist: Playlist }) {
       <div className="flex items-center gap-4">
         <Cover src={playlist.picture_med} className="w-24 shrink-0 sm:w-28" />
         <div className="min-w-0">
-          <p className="font-display text-2xl leading-tight font-extrabold tracking-tight">Would they agree?</p>
-          <p className="mt-1.5 text-sm text-muted-foreground">{error ? `${error.message}.` : "Your friend ranks it too, no account needed. Then you compare."}</p>
+          <p className="font-display text-2xl leading-tight font-extrabold tracking-tight">{t("Would they agree?")}</p>
+          <p className="mt-1.5 text-sm text-muted-foreground">{error ? `${error.message}.` : t("Your friend ranks it too, no account needed. Then you compare.")}</p>
         </div>
       </div>
       {!error && (
         <>
-          <SwitchField label="Offer to be friends" checked={befriends} onCheckedChange={setBefriends} />
+          <SwitchField label={t("Offer to be friends")} checked={befriends} onCheckedChange={setBefriends} />
           {/* Another link for another choice: the one copied before is no longer the right one. */}
           <SendButton
             key={String(befriends)}
             size="lg"
-            copied="Link copied"
+            copied={t("Link copied")}
             icon={hasShareMenu() ? <ShareIcon /> : <LinkIcon />}
             message={link ? { text: inviteText(playlist), url: inviteUrl(link.token) } : null}
           >
-            {hasShareMenu() ? "Send to a friend" : "Copy the link"}
+            {hasShareMenu() ? t("Send to a friend") : t("Copy the link")}
           </SendButton>
         </>
       )}
@@ -172,8 +173,8 @@ function AnswersRow({ playlist }: { playlist: Playlist }) {
       to={groupPath(token)}
       icon={<MessageCircleHeartIcon />}
       people={answers}
-      title={answers.length === 1 ? `${answers[0]!.username} answered` : `${plural(answers.length, "friend")} answered`}
-      detail="Who agrees with you?"
+      title={answers.length === 1 ? t("{name} answered", { name: answers[0]!.username }) : tn(answers.length, "{n} friend answered", "{n} friends answered")}
+      detail={t("Who agrees with you?")}
     />
   );
 }
@@ -186,6 +187,6 @@ function RankingStory({ playlist }: { playlist: Playlist }) {
   if (error) return <ErrorText>{error.message}</ErrorText>;
   if (!tracks || !url) return <Skeleton className="mx-auto aspect-9/16 h-[min(52dvh,30rem)] rounded-2xl" />;
   const stories = storiesOf(playlist, tracks, dressOf(playlist, me?.record_skin));
-  if (stories.length === 0) return <p className="text-muted-foreground">Play a few duels first, so that there is something to show.</p>;
+  if (stories.length === 0) return <p className="text-muted-foreground">{t("Play a few duels first, so that there is something to show.")}</p>;
   return <StoryView stories={stories} url={url} />;
 }

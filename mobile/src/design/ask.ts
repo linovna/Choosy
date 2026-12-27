@@ -1,3 +1,4 @@
+import { t } from "@choosy/shared/i18n";
 import { Alert } from "react-native";
 
 interface Question {
@@ -11,7 +12,7 @@ interface Question {
 /** Asks before what cannot be undone, as the system does. */
 export function ask({ title, detail, yes }: Question, onYes: () => void) {
   Alert.alert(title, detail, [
-    { text: "Cancel", style: "cancel" },
+    { text: t("Cancel"), style: "cancel" },
     { text: yes, style: "destructive", onPress: onYes },
   ]);
 }

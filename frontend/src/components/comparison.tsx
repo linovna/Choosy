@@ -10,8 +10,9 @@ import type { ComparedTrack, Comparison, Compatibility, Person, Profile } from "
 import { cn } from "@/lib/cn";
 import { prediction, verdict } from "@choosy/shared/compatibility";
 import { thumbnail } from "@choosy/shared/cover-size";
-import { percent, plural } from "@choosy/shared/format";
+import { percent, tn } from "@choosy/shared/format";
 import { player } from "@/lib/player";
+import { t } from "@choosy/shared/i18n";
 import { profilePath } from "@choosy/shared/profile-path";
 import { useMe } from "@choosy/shared/queries";
 
@@ -30,15 +31,15 @@ export function CompatibilityPanel({ profile }: { profile: Profile }) {
   if (!compatibility) return null;
   return (
     <section
-      aria-label="Compatibility"
+      aria-label={t("Compatibility")}
       className="flex flex-col items-center justify-between gap-x-6 gap-y-5 rounded-3xl bg-card p-6 text-center sm:p-8 @lg:flex-row @lg:text-left @4xl/profile:hidden"
     >
       <div className="min-w-0 @lg:flex @lg:flex-wrap @lg:items-baseline @lg:gap-x-4">
         <p className="font-display text-7xl font-extrabold text-primary-text tabular-nums">{percent(compatibility.score)}</p>
-        <p className="min-w-0 wrap-break-word text-muted-foreground">compatible with {user.username}</p>
+        <p className="min-w-0 wrap-break-word text-muted-foreground">{t("compatible with {name}", { name: user.username })}</p>
       </div>
       <Link to={`${profilePath(user)}/compatibility`} replace preventScrollReset className={buttonVariants({ variant: "secondary" })}>
-        Compare everything
+        {t("Compare everything")}
       </Link>
     </section>
   );
@@ -48,8 +49,8 @@ export function CompatibilityPanel({ profile }: { profile: Profile }) {
 export function FewSongs({ compatibility: { both_love, disagreements }, name }: { compatibility: Compatibility; name: string }) {
   return (
     <>
-      {both_love.length > 0 && <Songs title="You both love" songs={both_love.slice(0, 2)} name={name} />}
-      {disagreements.length > 0 && <Songs title="You disagree on" songs={disagreements.slice(0, 2)} name={name} />}
+      {both_love.length > 0 && <Songs title={t("You both love")} songs={both_love.slice(0, 2)} name={name} />}
+      {disagreements.length > 0 && <Songs title={t("You disagree on")} songs={disagreements.slice(0, 2)} name={name} />}
     </>
   );
 }
@@ -60,7 +61,7 @@ export function CompatibilityCard({ compatibility, person }: { compatibility: Co
   const { score, is_sure, nb_tracks } = compatibility;
   return (
     <section
-      aria-label="Score"
+      aria-label={t("Score")}
       className="group relative hidden w-[25rem] shrink-0 rounded-3xl bg-card p-8 transition-colors hover:bg-elevated @4xl/profile:block @5xl/profile:w-[28rem]"
     >
       <div className="flex items-center justify-between gap-4">
@@ -71,13 +72,13 @@ export function CompatibilityCard({ compatibility, person }: { compatibility: Co
         </div>
       </div>
       <h2 className="mt-4 text-2xl">
-        <Link to={`${profilePath(person)}/compatibility`} replace preventScrollReset data-tip="Compare everything" className="after:absolute after:inset-0 after:rounded-3xl">
+        <Link to={`${profilePath(person)}/compatibility`} replace preventScrollReset data-tip={t("Compare everything")} className="after:absolute after:inset-0 after:rounded-3xl">
           {verdict(score)}
           <ChevronRightIcon className="ml-1 inline size-5 text-muted-foreground transition group-hover:translate-x-1 group-hover:text-foreground" aria-hidden />
         </Link>
       </h2>
       <p className="mt-1.5 text-sm text-balance text-muted-foreground">
-        {prediction(score)} {is_sure ? "From" : "An early guess, from"} <InCommon count={nb_tracks} />.
+        {prediction(score)} <From count={nb_tracks} isSure={is_sure} />
       </p>
     </section>
   );
@@ -87,19 +88,19 @@ export function CompatibilityCard({ compatibility, person }: { compatibility: Co
 export function ComparisonView({ comparison, person }: { comparison: Comparison; person: Person }) {
   const { tracks, rankings } = comparison;
   const name = person.username;
-  const byId = new Map(tracks.map((t) => [t.track.track_id, t]));
+  const byId = new Map(tracks.map((song) => [song.track.track_id, song]));
   const songs = (ids: number[]) => ids.flatMap((id) => byId.get(id) ?? []);
   const lists = [
-    { title: "You both love", songs: songs(comparison.both_love) },
-    { title: "You disagree on", songs: songs(comparison.disagreements) },
+    { title: t("You both love"), songs: songs(comparison.both_love) },
+    { title: t("You disagree on"), songs: songs(comparison.disagreements) },
   ].filter((list) => list.songs.length > 0);
   const start = lists[0]?.songs[0] ?? tracks[0];
   return (
     <div className="@container flex flex-col gap-14">
       <Score comparison={comparison} person={person} />
       {lists.length > 0 && (
-        <section aria-label="Song by song">
-          <Heading title="Song by song">
+        <section aria-label={t("Song by song")}>
+          <Heading title={t("Song by song")}>
             <Legend name={name} />
           </Heading>
           {/* Alone, a list takes the whole width. */}
@@ -127,17 +128,22 @@ function Heading({ title, children }: { title: string; children?: ReactNode }) {
 }
 
 /** What the score comes from. Above the link of the whole card, where there is one. */
-const InCommon = ({ count }: { count: number }) => (
-  <span className="relative">
-    <HowWord to={`${HOW_PATH}#friends`}>{plural(count, "song")} in common</HowWord>
-  </span>
-);
+function From({ count, isSure }: { count: number; isSure: boolean }) {
+  const how = (words: ReactNode) => (
+    <span className="relative">
+      <HowWord to={`${HOW_PATH}#friends`}>{words}</HowWord>
+    </span>
+  );
+  return isSure
+    ? tn(count, "From <how>{n} song in common</how>.", "From <how>{n} songs in common</how>.", { how })
+    : tn(count, "An early guess, from <how>{n} song in common</how>.", "An early guess, from <how>{n} songs in common</how>.", { how });
+}
 
 /** Where the header has no room for the score. */
 function Score({ comparison: { score, is_sure, tracks }, person }: { comparison: Comparison; person: Person }) {
   const { data: me } = useMe();
   return (
-    <section aria-label="Score" className="flex flex-col items-center text-center @4xl/profile:hidden">
+    <section aria-label={t("Score")} className="flex flex-col items-center text-center @4xl/profile:hidden">
       <div className="flex -space-x-5">
         {me && <Avatar person={me} className="size-20 ring-4 ring-page sm:size-24" />}
         <Avatar person={person} className="size-20 ring-4 ring-page sm:size-24" />
@@ -145,7 +151,7 @@ function Score({ comparison: { score, is_sure, tracks }, person }: { comparison:
       <p className="mt-4 font-display text-8xl font-extrabold text-primary-text tabular-nums sm:text-9xl">{percent(score)}</p>
       <h2 className="mt-1 text-3xl">{verdict(score)}</h2>
       <p className="mt-3 text-balance text-muted-foreground">
-        {prediction(score)} {is_sure ? "From" : "An early guess, from"} <InCommon count={tracks.length} />.
+        {prediction(score)} <From count={tracks.length} isSure={is_sure} />
       </p>
     </section>
   );
@@ -178,7 +184,7 @@ export function Songs({ title, songs, name, limit = songs.length }: { title: str
           aria-expanded={all}
           className="mt-4 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
         >
-          {all ? "Show less" : `Show all ${songs.length}`}
+          {all ? t("Show less") : t("Show all {n}", { n: songs.length })}
         </button>
       )}
     </section>
@@ -187,11 +193,10 @@ export function Songs({ title, songs, name, limit = songs.length }: { title: str
 
 /** Whoever places it higher comes first, to see at once who loves it more. */
 function Places({ song, name }: { song: ComparedTrack; name: string }) {
-  const mine = `You #${song.my_place}`;
-  const theirs = `${name} #${song.their_place}`;
+  const places = { name, mine: song.my_place, theirs: song.their_place, n: song.nb_compared };
   return (
     <p className="truncate text-sm text-muted-foreground">
-      {song.their_place < song.my_place ? `${theirs}, ${mine}` : `${mine}, ${theirs}`} of {song.nb_compared}
+      {song.their_place < song.my_place ? t("{name} #{theirs}, You #{mine} of {n}", places) : t("You #{mine}, {name} #{theirs} of {n}", places)}
     </p>
   );
 }
@@ -217,7 +222,7 @@ function Legend({ name }: { name: string }) {
   return (
     <p className="flex items-center gap-4 text-sm text-muted-foreground">
       {[
-        { who: "You", colour: MINE },
+        { who: t("You"), colour: MINE },
         { who: name, colour: THEIRS },
       ].map(({ who, colour }) => (
         <span key={who} className="flex items-center gap-2">
@@ -235,20 +240,20 @@ function Legend({ name }: { name: string }) {
 function TasteMap({ tracks, start, name }: { tracks: ComparedTrack[]; start: ComparedTrack; name: string }) {
   const [pointed, setPointed] = useState(start);
   // Everything fits, with room for the words in the corners, and zero stays in the middle.
-  const reach = 1.25 * Math.max(1.5, ...tracks.flatMap((t) => [Math.abs(t.my_love), Math.abs(t.their_love)]));
+  const reach = 1.25 * Math.max(1.5, ...tracks.flatMap((song) => [Math.abs(song.my_love), Math.abs(song.their_love)]));
   const at = (love: number) => 50 + (50 * love) / reach;
 
   const nearest = (event: PointerEvent<HTMLElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
     const x = (100 * (event.clientX - box.left)) / box.width;
     const y = (100 * (box.bottom - event.clientY)) / box.height;
-    const distance = (t: ComparedTrack) => Math.hypot(at(t.my_love) - x, at(t.their_love) - y);
+    const distance = (song: ComparedTrack) => Math.hypot(at(song.my_love) - x, at(song.their_love) - y);
     return tracks.reduce((a, b) => (distance(b) < distance(a) ? b : a));
   };
   return (
-    <section aria-label="Map of your tastes">
-      <Heading title="Map of your tastes">
-        <p className="text-sm text-balance text-muted-foreground">Each dot is a song. The closer to the dashed line, the more you agree on it.</p>
+    <section aria-label={t("Map of your tastes")}>
+      <Heading title={t("Map of your tastes")}>
+        <p className="text-sm text-balance text-muted-foreground">{t("Each dot is a song. The closer to the dashed line, the more you agree on it.")}</p>
       </Heading>
       {/* With these shares, the cover of the song makes its card about as high as the map. */}
       <div className="grid grid-cols-1 gap-6 @2xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
@@ -263,23 +268,23 @@ function TasteMap({ tracks, start, name }: { tracks: ComparedTrack[]; start: Com
               <path d="M50 0V100M0 50H100" vectorEffect="non-scaling-stroke" className="stroke-foreground/15" />
               <path d="M0 100L100 0" vectorEffect="non-scaling-stroke" strokeDasharray="4 5" className="stroke-foreground/25" />
             </svg>
-            <Corner className="top-3 right-3 text-right">You both love</Corner>
-            <Corner className="top-3 left-3">{name} loves</Corner>
-            <Corner className="right-3 bottom-3 text-right">You love</Corner>
-            <Corner className="bottom-3 left-3">Neither of you</Corner>
-            {tracks.map((t) => (
+            <Corner className="top-3 right-3 text-right">{t("You both love // in a corner")}</Corner>
+            <Corner className="top-3 left-3">{t("{name} loves", { name })}</Corner>
+            <Corner className="right-3 bottom-3 text-right">{t("You love")}</Corner>
+            <Corner className="bottom-3 left-3">{t("Neither of you")}</Corner>
+            {tracks.map((song) => (
               <span
-                key={t.track.track_id}
+                key={song.track.track_id}
                 className={cn(
                   "absolute size-2.5 -translate-x-1/2 translate-y-1/2 rounded-full ring-2 ring-card transition-transform",
-                  t === pointed ? "z-10 scale-175 bg-foreground" : t.my_love - t.their_love > 1 ? MINE : t.their_love - t.my_love > 1 ? THEIRS : "bg-muted-foreground",
+                  song === pointed ? "z-10 scale-175 bg-foreground" : song.my_love - song.their_love > 1 ? MINE : song.their_love - song.my_love > 1 ? THEIRS : "bg-muted-foreground",
                 )}
-                style={{ left: `${at(t.my_love)}%`, bottom: `${at(t.their_love)}%` }}
+                style={{ left: `${at(song.my_love)}%`, bottom: `${at(song.their_love)}%` }}
               />
             ))}
-            <p className="absolute inset-x-0 top-full mt-2 text-center text-sm text-muted-foreground">How much you love it →</p>
+            <p className="absolute inset-x-0 top-full mt-2 text-center text-sm text-muted-foreground">{t("How much you love it →")}</p>
             <p className="absolute top-0 right-full mr-2 flex h-full rotate-180 items-center justify-center overflow-hidden text-sm whitespace-nowrap text-muted-foreground [writing-mode:vertical-rl]">
-              How much {name} loves it →
+              {t("How much {name} loves it →", { name })}
             </p>
           </div>
         </div>
@@ -307,10 +312,12 @@ function Corner({ className, children }: { className: string; children: ReactNod
 function Rankings({ rankings, name }: { rankings: Comparison["rankings"]; name: string }) {
   const albums = rankings.some((r) => r.kind === "album");
   return (
-    <section aria-label="Album by album">
-      <Heading title={albums ? "Album by album" : "Playlist by playlist"}>
+    <section aria-label={t("Album by album")}>
+      <Heading title={albums ? t("Album by album") : t("Playlist by playlist")}>
         <p className="text-sm text-balance text-muted-foreground">
-          How close your two rankings of each {albums ? "album" : "playlist"} are, and the song each of you put first.
+          {albums
+            ? t("How close your two rankings of each album are, and the song each of you put first.")
+            : t("How close your two rankings of each playlist are, and the song each of you put first.")}
         </p>
       </Heading>
       <ul className={cn("grid grid-cols-1 gap-3", rankings.length > 1 && "@3xl:grid-cols-2")}>
@@ -322,12 +329,12 @@ function Rankings({ rankings, name }: { rankings: Comparison["rankings"]; name: 
                 {r.title}
               </Link>
               {r.my_first.track_id === r.their_first.track_id ? (
-                <p className="truncate text-sm text-muted-foreground">#1 for both of you: {r.my_first.title}</p>
+                <p className="truncate text-sm text-muted-foreground">{t("#1 for both of you: {title}", { title: r.my_first.title })}</p>
               ) : (
                 <>
-                  <Favourite colour={MINE}>Your #1: {r.my_first.title}</Favourite>
+                  <Favourite colour={MINE}>{t("Your #1: {title}", { title: r.my_first.title })}</Favourite>
                   <Favourite colour={THEIRS}>
-                    {name}’s #1: {r.their_first.title}
+                    {t("{name}’s #1: {title}", { name, title: r.their_first.title })}
                   </Favourite>
                 </>
               )}

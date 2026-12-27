@@ -6,7 +6,7 @@ export type Recent = { album: Album } | { person: Person };
 
 const KEY = "choosy_recent";
 const MOST = 6;
-const idOf = (recent: Recent) => ("album" in recent ? `album ${recent.album.album_id}` : `person ${recent.person.code}`);
+const idOf = (recent: Recent) => ("album" in recent ? `album ${recent.album.album_id}` : `person ${recent.person.code}`); // not shown
 
 function read(): Recent[] {
   try {

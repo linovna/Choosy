@@ -1,4 +1,5 @@
 import { api, session } from "@choosy/shared/api";
+import { phrase } from "@choosy/shared/i18n";
 import { screen, userEvent, waitFor } from "@testing-library/react-native";
 import { use, useImperativeHandle } from "react";
 import { Words } from "@/design/words";
@@ -12,8 +13,8 @@ function Second() {
   return <Words>The second page</Words>;
 }
 const PAGES: PageOf[] = [
-  { name: "First", icon: "home", Page: () => <Words>The first page</Words> },
-  { name: "Second", icon: "music", Page: Second },
+  { id: "First", title: phrase("First"), icon: "home", Page: () => <Words>The first page</Words> },
+  { id: "Second", title: phrase("Second"), icon: "music", Page: Second },
 ];
 
 test("the bar opens a page; a second touch on its name goes back to its top", async () => {

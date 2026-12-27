@@ -1,5 +1,6 @@
 import type { FriendOnMap, TasteMap, User } from "@choosy/shared/api";
-import { exact } from "@choosy/shared/format";
+import { exact, tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { rarityVerdict } from "@choosy/shared/rarity";
 import { alongLine, spread } from "@choosy/shared/taste-map";
 import { useMemo } from "react";
@@ -26,7 +27,7 @@ export function Rarity({ map: { me, friends, nb_people }, user, width, onFriend 
         {rarityVerdict(me.rarity)}
       </Words>
       <Words quiet>
-        {me.is_sure ? "Among" : "An early guess, among"} {exact(nb_people)} people
+        {me.is_sure ? tn(nb_people, "Among {n} person", "Among {n} people", {}, exact) : tn(nb_people, "An early guess, among {n} person", "An early guess, among {n} people", {}, exact)}
       </Words>
       <View style={styles.line}>
         {placed.map(({ friend, at }) =>
@@ -35,7 +36,7 @@ export function Rarity({ map: { me, friends, nb_people }, user, width, onFriend 
               key={friend.user_id}
               accessibilityRole="button"
               accessibilityLabel={friend.username}
-              accessibilityHint="Shows them on the map"
+              accessibilityHint={t("Shows them on the map")}
               hitSlop={{ top: 10, bottom: 10 }}
               onPress={() => onFriend(friend)}
               style={[styles.face, { left: (MINE - THEIRS) / 2 + at * long }]}
@@ -43,7 +44,7 @@ export function Rarity({ map: { me, friends, nb_people }, user, width, onFriend 
               <Face person={friend} size={THEIRS} />
             </Pressable>
           ) : (
-            <View key="me" accessible accessibilityLabel="You" style={[styles.face, styles.me, { left: at * long }]}>
+            <View key="me" accessible accessibilityLabel={t("You")} style={[styles.face, styles.me, { left: at * long }]}>
               <Face person={user} size={MINE} />
             </View>
           ),
@@ -51,10 +52,10 @@ export function Rarity({ map: { me, friends, nb_people }, user, width, onFriend 
       </View>
       <View style={styles.ends} accessible={false}>
         <Words kind="small" quiet>
-          Mainstream
+          {t("Mainstream")}
         </Words>
         <Words kind="small" quiet>
-          Niche
+          {t("Niche")}
         </Words>
       </View>
     </View>

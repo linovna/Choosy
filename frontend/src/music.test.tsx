@@ -28,6 +28,7 @@ function open(path: string, over: Parameters<typeof fakeApi>[0] = {}) {
     "GET /skins": () => [],
     "GET /final": () => ({ rankings_needed: 3, is_decided: false, is_over: false, progress: 0, finalists: [] }),
     "GET /friends/activity": () => [],
+    "GET /put-away": () => [],
     "GET /suggestions": () => suggested,
     "GET /suggestions/artist": () => ({ artist: "Frank Ocean", albums: frank }),
     ...over,
@@ -83,13 +84,41 @@ test("what friends ranked takes the place of the artist, and is not suggested tw
   const friends = await region("From your friends");
   expect(friends.getByRole("link", { name: "Ctrl" })).toHaveAttribute("href", "/playlists/77");
   expect(friends.getByText("max")).toBeInTheDocument();
+  expect(friends.getByText("New to you")).toBeInTheDocument();
   expect((await region("Something new")).queryByText("Ctrl")).not.toBeInTheDocument();
   expect(calls.some((c) => c.key === "GET /suggestions/artist")).toBe(false);
 });
 
+test("of a music that I rank too, how much we agree, and nothing to put away", async () => {
+  const activity = { kind: "album", deezer_id: 1, title: "Blonde", artist: "Frank Ocean", picture_med: null, picture_big: null, playlist_id: 77, friends: [person], nb_friends: 1, compatibility: 0.834 };
+  open("/", { "GET /friends/activity": () => [activity] });
+  const friends = await region("From your friends");
+  expect(friends.getByText("83% alike on it")).toBeInTheDocument();
+  expect(friends.queryByText("New to you")).not.toBeInTheDocument();
+  expect(friends.queryByRole("button", { name: "Options for Blonde" })).not.toBeInTheDocument();
+});
+
+test("a suggestion is put away without a question, and comes back with one press", async () => {
+  let away: object[] = [];
+  const { calls } = open("/", {
+    "GET /suggestions": () => ({ to_start: [], albums: [{ ...suggested.albums[0]!, title: "Rare one" }] }),
+    "GET /put-away": () => away,
+    "POST /put-away": (what) => (away = [what as object]),
+    "DELETE /put-away/album/50": () => (away = []),
+  });
+  const news = await region("Something new");
+  await userEvent.click(await news.findByRole("button", { name: "Options for Rare one" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: "Not interested" }));
+  await waitFor(() => expect(news.queryByText("Rare one")).not.toBeInTheDocument());
+  expect(calls.find((c) => c.key === "POST /put-away")?.body).toEqual({ kind: "album", target_id: 50, friend_id: 0 });
+  await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
+  expect(await news.findByText("Rare one")).toBeInTheDocument();
+  await waitFor(() => expect(calls.some((c) => c.key === "DELETE /put-away/album/50")).toBe(true));
+});
+
 test("home still works without the suggestions, the final and the friends", async () => {
   const refused = () => Response.json({ detail: "No" }, { status: 400 });
-  open("/", { "GET /suggestions": refused, "GET /suggestions/artist": refused, "GET /final": refused, "GET /friends/activity": refused });
+  open("/", { "GET /suggestions": refused, "GET /suggestions/artist": refused, "GET /final": refused, "GET /friends/activity": refused, "GET /put-away": refused });
   expect(await region("Your mix")).toBeDefined();
   expect((await region("Something new")).getByRole("link", { name: "SOS" })).toBeInTheDocument();
 });

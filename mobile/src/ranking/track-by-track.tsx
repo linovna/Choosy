@@ -1,3 +1,4 @@
+import { t } from "@choosy/shared/i18n";
 import { ratingScale } from "@choosy/shared/rating-scale";
 import { Circle, DashPathEffect, Group, Path, Skia } from "@shopify/react-native-skia";
 import { useMemo } from "react";
@@ -45,7 +46,7 @@ export function TrackByTrack({ songs, litId, onStop }: TrackByTrackProps) {
   const every = Math.ceil(songs.length / ALL_NUMBERS);
   return (
     <>
-      <Plot label="Each song in the order of the album, higher when it is ranked higher" stops={stops} onStop={onStop}>
+      <Plot label={t("Each song in the order of the album, higher when it is ranked higher")} stops={stops} onStop={onStop}>
         {mine && (
           <Path path={mine} style="stroke" strokeWidth={2} strokeCap="round" color="rgba(255, 255, 255, 0.4)">
             <DashPathEffect intervals={[2, 5]} />
@@ -68,7 +69,7 @@ export function TrackByTrack({ songs, litId, onStop }: TrackByTrackProps) {
       </View>
       {mine && (
         <Words kind="small" quiet style={styles.dotted}>
-          Dotted: my ranking
+          {t("Dotted: my ranking")}
         </Words>
       )}
     </>

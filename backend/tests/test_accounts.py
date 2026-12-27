@@ -114,7 +114,7 @@ def test_an_address_is_checked_before_the_password(client, auth):
     assert check("nina@example.com") == 204
     assert check("Lea@Example.com") == 409, "taken, whatever its case"
     assert check("nina@example") == 422
-    assert [check("nina@example.com") for _ in range(28)][-1] == 429
+    assert [check("nina@example.com") for _ in range(58)][-1] == 429
 
 
 def test_attempts_to_sign_in_are_limited(client, auth, session_factory):

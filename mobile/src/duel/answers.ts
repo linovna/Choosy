@@ -1,4 +1,5 @@
 import { useLine, type Answerable } from "@choosy/shared/duel-line";
+import { t } from "@choosy/shared/i18n";
 import kept from "expo-sqlite/kv-store";
 import { useCallback, useEffect, useState } from "react";
 import { AccessibilityInfo } from "react-native";
@@ -37,7 +38,7 @@ export function useAnswers(line: Answerable) {
       }
       const { duel } = line.get();
       const chosen = duel && [duel.track_a, duel.track_b][side]!.track.title;
-      if (chosen) AccessibilityInfo.announceForAccessibility(isStrong ? `${chosen}, much better` : chosen);
+      if (chosen) AccessibilityInfo.announceForAccessibility(isStrong ? t("{title}, much better", { title: chosen }) : chosen);
       line.decide(side ? (isStrong ? "B+" : "B") : isStrong ? "A+" : "A");
     },
     [line],

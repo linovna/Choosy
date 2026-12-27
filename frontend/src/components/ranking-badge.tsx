@@ -4,8 +4,10 @@ import { Glint, shine, Sparks } from "@/components/brilliance";
 import { cn } from "@/lib/cn";
 import type { Playlist, RecordName } from "@choosy/shared/api";
 import { useCoverTint } from "@/lib/cover-tint";
-import { compact, percent, plural } from "@choosy/shared/format";
+import { compact, percent, tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { RECORD_NAMES, recordOf } from "@choosy/shared/ranking";
+import { metalOf } from "@choosy/shared/record-names";
 import { dressOf, nextAct, ONE_OF_EACH, skinNamed, skinOf, someOf, trophyFacets, trophyScene, trophyUrl, type Dressed } from "@choosy/shared/trophies/skins";
 import { fitted } from "@choosy/shared/trophies/fits";
 import { isMoving, play, stop } from "@/lib/play-motion";
@@ -148,7 +150,7 @@ export function RankingBadge({ playlist, skin: given, isMain = false, className,
   const worn = use(WornSkin);
   const skin = dressOf(playlist, given === undefined ? worn : given);
   const { record, next, progress } = recordOf(playlist);
-  const label = record ? `${record} record` : progress > 0 ? `${percent(progress)} ranked` : "Not ranked yet";
+  const label = record ? t("{record} record", { record: metalOf(record) }) : progress > 0 ? t("{share} ranked", { share: percent(progress) }) : t("Not ranked yet");
   const width = isMain ? MAIN_RING_WIDTH : RING_WIDTH;
   const ring = RING_EDGE - width / 2;
   return (
@@ -199,10 +201,10 @@ export function RecordShelf({ records, found, toCollection = false, className }:
   // Disc after disc, whatever their metal.
   const mixed = worn === ONE_OF_EACH ? someOf(found, owned.length * MOST_DISCS) : null;
   const shelf = (
-    <ul aria-label="Records" className={cn("flex flex-wrap items-center gap-x-4 gap-y-2", !toCollection && className)}>
+    <ul aria-label={t("Records")} className={cn("flex flex-wrap items-center gap-x-4 gap-y-2", !toCollection && className)}>
       {owned.map((name, row) => {
         const n = records[name];
-        const label = plural(n, `${name} record`);
+        const label = tn(n, "{n} {record} record", "{n} {record} records", { record: metalOf(name) });
         return (
           <li key={name} data-tip={label} className="group flex items-center">
             <span className="sr-only">{label}</span>
@@ -234,7 +236,7 @@ export function RecordShelf({ records, found, toCollection = false, className }:
   );
   if (!toCollection) return shelf;
   return (
-    <Link to="/collection/records" data-tip="Your collection" className={cn("-m-1.5 block w-fit rounded-full p-1.5 transition-colors hover:bg-foreground/10", className)}>
+    <Link to="/collection/records" data-tip={t("Your collection")} className={cn("-m-1.5 block w-fit rounded-full p-1.5 transition-colors hover:bg-foreground/10", className)}>
       {shelf}
     </Link>
   );

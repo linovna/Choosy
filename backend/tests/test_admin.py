@@ -77,6 +77,8 @@ def live(session_factory, name, *days_ago, joined=None) -> None:
         ("GET", "system"),
         ("GET", "reports"),
         ("DELETE", "reports/{code}"),
+        ("GET", "feedback"),
+        ("DELETE", "feedback/1"),
         ("PUT", "suspended/{code}"),
         ("DELETE", "suspended/{code}"),
     ],

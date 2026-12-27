@@ -27,6 +27,8 @@ import { blurredCover } from "@/lib/cover-blur";
 import { invitePath, pendingInvite } from "@/lib/invites";
 import { player, usePreviewStatus } from "@/lib/player";
 import { preferences, usePreference } from "@/lib/preferences";
+import { partsOf } from "@choosy/shared/duel-title";
+import { t } from "@choosy/shared/i18n";
 import { stakesQuery, usePlaylist } from "@choosy/shared/queries";
 import { PODIUM_FROM, RECORD_NAMES, recordOf, stakesOf } from "@choosy/shared/ranking";
 import { useSpaceToggle } from "@/lib/space";
@@ -197,7 +199,7 @@ export function DuelScreen({ source, title, back, header, titleTo, caption, stak
       // A clicked button keeps the focus, and Space would then press it instead of pausing the preview.
       onPointerUp={() => (document.activeElement as HTMLElement | null)?.blur()}
     >
-      <title>{`Which do you prefer? · ${title}`}</title>
+      <title>{`${t("Which do you prefer?")} · ${title}`}</title>
       {!outcome && interlude}
       <Backdrop matchup={matchup} lean={lean} />
       <AnimatePresence>
@@ -208,7 +210,7 @@ export function DuelScreen({ source, title, back, header, titleTo, caption, stak
 
       <header className="flex items-center gap-3 p-3 sm:p-5">
         {!isSame && (
-          <Link to={from} viewTransition aria-label="Back" className={buttonVariants({ variant: "ghost", size: "icon" })}>
+          <Link to={from} viewTransition aria-label={t("Back")} className={buttonVariants({ variant: "ghost", size: "icon" })}>
             <ArrowLeftIcon />
           </Link>
         )}
@@ -230,7 +232,7 @@ export function DuelScreen({ source, title, back, header, titleTo, caption, stak
       >
         {!paused && (
           <div className="max-w-full text-center">
-            <h1 className="text-3xl sm:text-5xl">Which do you prefer?</h1>
+            <h1 className="text-3xl sm:text-5xl">{t("Which do you prefer?")}</h1>
             {stake && <p className="mt-1 h-6 truncate font-semibold text-primary-text sm:mt-2">{matchup && stake(matchup)}</p>}
             {caption && <p className="mt-1 h-6 truncate text-muted-foreground sm:mt-2">{matchup && caption(matchup)}</p>}
           </div>
@@ -241,7 +243,7 @@ export function DuelScreen({ source, title, back, header, titleTo, caption, stak
           <ErrorState error={error} onRetry={retry} />
         ) : !matchup ? (
           // Only for those who wait: most of the time the pair is there before.
-          <div className={cn(ARENA, ARENA_WIDTH, "animate-in fill-mode-backwards delay-500 duration-300 fade-in")} aria-label="Loading">
+          <div className={cn(ARENA, ARENA_WIDTH, "animate-in fill-mode-backwards delay-500 duration-300 fade-in")} aria-label={t("Loading")}>
             <Skeleton className={COVER_SHAPE} />
             <Skeleton className={COVER_SHAPE} />
           </div>
@@ -281,10 +283,10 @@ function Answers({ onDecide, disabled }: AnswersProps) {
       data-strong={side}
       onClick={() => onDecide(`${side}+`)}
       aria-disabled={disabled}
-      aria-label={side === "A" ? "Left one is much better" : "Right one is much better"}
+      aria-label={side === "A" ? t("Left one is much better") : t("Right one is much better")}
       className={cn(ANSWER, "pointer-fine:hover:bg-primary pointer-fine:hover:text-primary-foreground")}
     >
-      <ChevronsUpIcon /> Much better
+      <ChevronsUpIcon /> {t("Much better")}
     </Button>
   );
   return (
@@ -300,7 +302,7 @@ function Answers({ onDecide, disabled }: AnswersProps) {
           aria-disabled={disabled}
           className={cn(ANSWER, "col-span-2", LOW_LINE, "@max-[34rem]:mt-1 @min-[34rem]:absolute @min-[34rem]:left-1/2 @min-[34rem]:-translate-x-1/2")}
         >
-          <EqualIcon /> Can't choose
+          <EqualIcon /> {t("Can't choose // a button")}
         </Button>
         <Button
           variant="ghost"
@@ -309,7 +311,7 @@ function Answers({ onDecide, disabled }: AnswersProps) {
           aria-disabled={disabled}
           className={cn("col-span-2 self-center font-medium text-muted-foreground max-sm:px-1 pointer-coarse:h-10", LOW_LINE)}
         >
-          Don't know one? Skip
+          {t("Don't know one? Skip")}
         </Button>
       </div>
     </div>
@@ -318,11 +320,11 @@ function Answers({ onDecide, disabled }: AnswersProps) {
 
 function UndoButton({ onUndo, busy, disabled }: { onUndo: () => Promise<void>; busy: boolean; disabled: boolean }) {
   return (
-    <Tooltip content="Undo your last choice">
+    <Tooltip content={t("Undo your last choice")}>
       <Button
         variant="ghost"
         size="icon"
-        aria-label="Undo your last choice"
+        aria-label={t("Undo your last choice")}
         onClick={() => void onUndo()}
         aria-disabled={disabled}
         busy={busy}
@@ -344,16 +346,16 @@ function SoundButton() {
         variant="ghost"
         size="icon"
         aria-pressed={autoplay}
-        aria-label="Autoplay previews"
+        aria-label={t("Autoplay previews")}
         onClick={() => preferences.set({ autoplay: !autoplay })}
         className={cn("pointer-fine:hidden", autoplay && "bg-primary/25 text-primary-text hover:bg-primary/35 hover:text-primary-text")}
       >
         <HeadphonesIcon />
       </Button>
       <Popover
-        label="Sound"
+        label={t("Sound")}
         trigger={
-          <Button variant="ghost" size="icon" aria-label="Sound" className="pointer-coarse:hidden">
+          <Button variant="ghost" size="icon" aria-label={t("Sound")} className="pointer-coarse:hidden">
             <Icon />
           </Button>
         }
@@ -361,8 +363,8 @@ function SoundButton() {
         <Volume className="-mt-1 -ml-2.5" />
         <div className="mt-4">
           <SwitchField
-            label="Autoplay"
-            description="Previews play on their own."
+            label={t("Autoplay")}
+            description={t("Previews play on their own.")}
             checked={autoplay}
             onCheckedChange={(checked) => preferences.set({ autoplay: checked })}
           />
@@ -372,28 +374,28 @@ function SoundButton() {
   );
 }
 
-const SHORTCUTS = [
-  ["← →", "Choose"],
-  ["Shift + ← →", "Much better"],
-  ["↓", "Can't choose"],
-  ["↑", "Other preview"],
-  ["Space", "Pause, hold for ×2"],
-  ["Backspace", "Undo"],
-  ["Escape", "Leave"],
+const shortcuts = () => [
+  ["← →", t("Choose")],
+  [t("Shift + ← →"), t("Much better")],
+  ["↓", t("Can't choose // a button")],
+  ["↑", t("Other preview")],
+  [t("Space"), t("Pause, hold for ×2")],
+  [t("Backspace"), t("Undo")],
+  [t("Escape"), t("Leave")],
 ];
 
 function KeyboardButton() {
   return (
     <Popover
-      label="Keyboard shortcuts"
+      label={t("Keyboard shortcuts")}
       trigger={
-        <Button variant="ghost" size="icon" aria-label="Keyboard shortcuts" className="pointer-coarse:hidden">
+        <Button variant="ghost" size="icon" aria-label={t("Keyboard shortcuts")} className="pointer-coarse:hidden">
           <KeyboardIcon />
         </Button>
       }
     >
       <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 text-sm">
-        {SHORTCUTS.map(([keys, action]) => (
+        {shortcuts().map(([keys, action]) => (
           <div key={keys} className="contents">
             <dt>
               <kbd className="rounded-md bg-foreground/10 px-2 py-0.5 font-sans text-xs font-semibold">{keys}</kbd>
@@ -418,6 +420,9 @@ const ARTIST = "h-5 truncate px-1 text-center text-sm text-muted-foreground sm:h
 function haveSameCover({ track_a, track_b }: Pair) {
   return track_a.track.cover_url !== null && track_a.track.cover_url === track_b.track.cover_url;
 }
+
+/** What a title ends with in brackets has its own line under it. */
+const MORE = "mt-0.5 text-sm leading-tight sm:mt-1 sm:text-xl";
 
 /** As large as the cover allows, without cutting a word on a phone. */
 function titleSize(title: string) {
@@ -543,6 +548,7 @@ const MUCH_BETTER =
 
 function ContenderCard({ side, contender, twin, lean, fate, strong, withArtist, onPick }: ContenderCardProps) {
   const { track } = contender;
+  const { name, more } = partsOf(track.title);
   const towards = useTransform(lean, (v) => (side === "A" ? -v : v));
   const scale = useTransform(towards, [-1, 0, 1], [0.94, 1, 1.05]);
   const opacity = useTransform(towards, [-1, 0, 1], [0.45, 1, 1]);
@@ -568,7 +574,7 @@ function ContenderCard({ side, contender, twin, lean, fate, strong, withArtist, 
           type="button"
           data-cover={side}
           onClick={(event) => onPick(placeOf(event))}
-          aria-label={fate === "won" ? `${track.title} is much better` : `Prefer ${track.title} by ${track.artist}`}
+          aria-label={fate === "won" ? t("{title} is much better", { title: track.title }) : t("Prefer {title} by {artist}", { title: track.title, artist: track.artist })}
           className="block w-full touch-manipulation rounded-cover transition-transform duration-300 ease-out-soft focus-visible:outline-offset-4 pointer-fine:hover:scale-[1.02]"
         >
           <Cover
@@ -582,13 +588,10 @@ function ContenderCard({ side, contender, twin, lean, fate, strong, withArtist, 
           <span className="absolute inset-0 flex flex-col justify-end rounded-cover bg-linear-to-t from-page/95 via-page/60 via-35% to-transparent to-70% p-3 text-left sm:p-5">
             <span
               data-tip={track.title}
-              className={cn(
-                "line-clamp-3 font-display leading-[1.05] font-extrabold tracking-tight wrap-break-word transition-colors duration-500",
-                titleSize(track.title),
-                shaded && "text-foreground/70",
-              )}
+              className={cn("font-display font-extrabold tracking-tight wrap-break-word transition-colors duration-500", shaded && "text-foreground/70")}
             >
-              {track.title}
+              <span className={cn("line-clamp-3 leading-[1.05]", titleSize(name))}>{name}</span>
+              {more && <span className={cn("line-clamp-1 sm:line-clamp-2", MORE)}>{more}</span>}
             </span>
           </span>
           <motion.span
@@ -615,7 +618,7 @@ function ContenderCard({ side, contender, twin, lean, fate, strong, withArtist, 
             className={cn(MUCH_BETTER, "bg-primary text-primary-foreground transition-transform duration-200 ease-out-soft", strong && "scale-110")}
             aria-hidden
           >
-            <ChevronsUpIcon className="size-[1.2em]" /> Much better
+            <ChevronsUpIcon className="size-[1.2em]" /> {t("Much better")}
           </motion.span>
         </button>
         {track.preview_url ? (
@@ -628,7 +631,7 @@ function ContenderCard({ side, contender, twin, lean, fate, strong, withArtist, 
           />
         ) : (
           <span className="absolute top-2.5 right-2.5 rounded-full bg-page/80 px-3 py-1.5 text-xs font-medium sm:top-4 sm:right-4">
-            No preview
+            {t("No preview")}
           </span>
         )}
       </div>

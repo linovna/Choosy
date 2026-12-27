@@ -14,6 +14,7 @@ import { Tab, Tabs } from "@/components/ui/tabs";
 import { cn } from "@/lib/cn";
 import { normalize, percent } from "@choosy/shared/format";
 import { FRIEND_ORDERS, inOrder, type FriendOrderName } from "@choosy/shared/friends";
+import { t } from "@choosy/shared/i18n";
 import { friendsQuery, friendTastesQuery, useMe } from "@choosy/shared/queries";
 import { useWideScreen } from "@/lib/wide-screen";
 
@@ -31,24 +32,24 @@ export function FriendsPage() {
     if (pathname !== GROUPS) return <Navigate to="/" replace />;
     return (
       <>
-        <title>Groups · Choosy</title>
-        <PageHead title="Groups" />
+        <title>{t("{page} · Choosy", { page: t("Groups") })}</title>
+        <PageHead title={t("Groups")} />
         <Outlet />
       </>
     );
   }
   return (
     <>
-      <title>Friends · Choosy</title>
-      <PageHead title="Friends" />
-      <Tabs label="Friends" className={pathname === MAP ? "mb-3" : undefined}>
-        <Tab to="/friends" active={pathname === "/friends"}>Your friends</Tab>
-        <Tab to={GROUPS} active={pathname === GROUPS}>Groups</Tab>
+      <title>{t("{page} · Choosy", { page: t("Friends") })}</title>
+      <PageHead title={t("Friends")} />
+      <Tabs label={t("Friends")} className={pathname === MAP ? "mb-3" : undefined}>
+        <Tab to="/friends" active={pathname === "/friends"}>{t("Your friends")}</Tab>
+        <Tab to={GROUPS} active={pathname === GROUPS}>{t("Groups")}</Tab>
         <Tab to={ADD} active={pathname === ADD}>
-          Add friends
+          {t("Add friends // a tab")}
           <WaitingAtFriends className="ml-2 inline-grid align-middle" />
         </Tab>
-        <Tab to={MAP} active={pathname === MAP}>Taste map</Tab>
+        <Tab to={MAP} active={pathname === MAP}>{t("Taste map")}</Tab>
       </Tabs>
       <Outlet />
     </>
@@ -71,10 +72,10 @@ export function FriendList() {
   if (!data || comparing) return <PeopleLoading />;
   if (data.friends.length === 0)
     return (
-      <NoOne title="Rank with your friends">
-        <p>See how compatible you are, the songs you both love, and those that divide you.</p>
+      <NoOne title={t("Rank with your friends")}>
+        <p>{t("See how compatible you are, the songs you both love, and those that divide you.")}</p>
         <Link to={ADD} className={buttonVariants({ className: "mt-6" })}>
-          <UserPlusIcon /> Add friends
+          <UserPlusIcon /> {t("Add friends")}
         </Link>
         <Challenge variant="ghost" className="mt-2" />
       </NoOne>
@@ -93,23 +94,23 @@ export function FriendList() {
       <div>
         <div className="mb-5 flex items-center justify-between gap-3">
           {data.friends.length >= SEARCHED_FROM && (
-            <SearchField label="Find a friend" placeholder="Find a friend" value={typed} onChange={setTyped} maxLength={50} autoComplete="off" className="min-w-0 flex-1 sm:max-w-72" />
+            <SearchField label={t("Find a friend")} placeholder={t("Find a friend")} value={typed} onChange={setTyped} maxLength={50} autoComplete="off" className="min-w-0 flex-1 sm:max-w-72" />
           )}
           <Menu>
             <MenuTrigger render={<Button variant="ghost" size="sm" className="ml-auto" />}>
-              <span className="sr-only">Sort by</span> {FRIEND_ORDERS[order].label} <ChevronDownIcon />
+              <span className="sr-only">{t("Sort by")}</span> {t(FRIEND_ORDERS[order].label)} <ChevronDownIcon />
             </MenuTrigger>
             <MenuContent>
               {(Object.keys(FRIEND_ORDERS) as FriendOrderName[]).map((by) => (
                 <MenuItem key={by} onClick={() => show({ sort: by })} className={cn(by === order && "bg-foreground/8")}>
-                  {FRIEND_ORDERS[by].label}
+                  {t(FRIEND_ORDERS[by].label)}
                 </MenuItem>
               ))}
             </MenuContent>
           </Menu>
         </div>
-        {friends.length === 0 && <p className="text-muted-foreground">None of your friends has a name like “{typed.trim()}”.</p>}
-        <PersonCards label="Your friends">
+        {friends.length === 0 && <p className="text-muted-foreground">{t("None of your friends has a name like “{name}”.", { name: typed.trim() })}</p>}
+        <PersonCards label={t("Your friends")}>
           {lines.map(({ friend: f, line }) => (
             <PersonCard
               key={f.user_id}
@@ -122,7 +123,7 @@ export function FriendList() {
           ))}
         </PersonCards>
         <div className="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-3xl bg-card p-5">
-          <p className="max-w-md text-sm text-muted-foreground">Someone who is not on Choosy? They rank the same music, without an account, then you compare.</p>
+          <p className="max-w-md text-sm text-muted-foreground">{t("Someone who is not on Choosy? They rank the same music, without an account, then you compare.")}</p>
           <Challenge variant="secondary" />
         </div>
       </div>
@@ -134,9 +135,5 @@ export function FriendList() {
 function Compatible({ score }: { score: number | null }) {
   // What is said of them tells why.
   if (score === null) return null;
-  return (
-    <>
-      <span className="font-semibold text-primary-text tabular-nums">{percent(score)}</span> compatible
-    </>
-  );
+  return t("<b>{share}</b> compatible", { share: percent(score), b: (words) => <span className="font-semibold text-primary-text tabular-nums">{words}</span> });
 }

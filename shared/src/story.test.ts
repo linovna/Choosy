@@ -1,4 +1,8 @@
-import { cut, paintChallenge, short, wrapped, type Pen, type StoryTools } from "./story";
+import { FRENCH } from "./fr/french";
+import { speak } from "./i18n";
+import { cut, duelStory, paintChallenge, short, wrapped, type Pen, type StoryTools } from "./story";
+
+afterEach(() => speak("en"));
 
 const measure = (text: string) => text.length;
 
@@ -6,6 +10,19 @@ test("words go on as few lines as they can", () => {
   expect(wrapped("harder better faster stronger", 13, measure)).toEqual(["harder better", "faster", "stronger"]);
   expect(wrapped("  one   more time ", 20, measure)).toEqual(["one more time"]);
   expect(wrapped("supercalifragilistic day", 5, measure)).toEqual(["supercalifragilistic", "day"]);
+});
+
+test("in French, a question mark never goes alone on its line", () => {
+  expect(wrapped("Tu choisirais lequel\u202f?", 13, measure)).toEqual(["Tu choisirais", "lequel\u202f?"]);
+});
+
+test("an image is drawn again in another language", () => {
+  const song = (track_id: number, title: string) => ({ track_id, title, cover_url: null });
+  const image = () => duelStory({ title: "Discovery", isAlbum: true, cover: null, pair: [song(1, "Aerodynamic"), song(2, "Voyager")] });
+  const english = image();
+  speak("fr", FRENCH);
+  expect(image().key).not.toBe(english.key);
+  expect(image().alt).toBe("Tu choisirais lequel\u202f: Aerodynamic ou Voyager\u202f?");
 });
 
 test("a title too long ends with an ellipsis, without cutting a symbol in two", () => {
@@ -52,6 +69,12 @@ describe("the picture of a challenge", () => {
   test("a long title takes two lines rather than being cut", async () => {
     const { written } = await draw("Random Access Memories, the Anniversary Edition");
     expect(written.join(" ")).toContain("Random Access Memories, the Anniversary Edition");
+  });
+
+  test("it speaks French, with nothing cut", async () => {
+    speak("fr", FRENCH);
+    const { written } = await draw("Brol");
+    expect(written).toEqual(["Disque de platine", "Brol", "Tu serais d’accord avec mon classement\u202f?"]);
   });
 
   test("the record is never behind the cover, nor beside it", async () => {

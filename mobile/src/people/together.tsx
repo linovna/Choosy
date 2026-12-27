@@ -1,6 +1,7 @@
 import type { ComparedTrack, Compatibility, Person } from "@choosy/shared/api";
 import { verdict } from "@choosy/shared/compatibility";
 import { percent } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { useMe } from "@choosy/shared/queries";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -22,15 +23,15 @@ export function Together({ person, compatibility: { score, both_love, disagreeme
   const { data: me } = useMe();
   const [mine, theirs] = [useTint(me), useTint(person)];
   const parts = [
-    { title: "You both love", songs: both_love },
-    { title: "You disagree on", songs: disagreements },
+    { title: t("You both love"), songs: both_love },
+    { title: t("You disagree on"), songs: disagreements },
   ].filter(({ songs }) => songs.length > 0);
   if (score < HARDLY) parts.reverse();
   const hasMore = parts.some(({ songs }) => songs.length > 1);
   return (
-    <Animated.View layout={LinearTransition.duration(260)} style={styles.card} accessibilityLabel={`You and ${person.username}`}>
+    <Animated.View layout={LinearTransition.duration(260)} style={styles.card} accessibilityLabel={t("You and {name}", { name: person.username })}>
       <View style={[StyleSheet.absoluteFill, styles.colours, { experimental_backgroundImage: `linear-gradient(120deg, ${mine}, ${theirs})` }]} />
-      <View style={styles.much} accessible accessibilityLabel={`${percent(score)} the same taste. ${verdict(score)}`}>
+      <View style={styles.much} accessible accessibilityLabel={`${t("{share} the same taste", { share: percent(score) })}. ${verdict(score)}`}>
         <Words kind="title" maxFontSizeMultiplier={1.1} style={styles.figure}>
           {percent(score)}
         </Words>
@@ -43,7 +44,7 @@ export function Together({ person, compatibility: { score, both_love, disagreeme
       ))}
       {hasMore ? (
         <Pressable accessibilityRole="button" onPress={() => setLong(!isLong)} style={({ pressed }) => [styles.rest, pressed && styles.pressed]}>
-          <Words style={styles.restWords}>{isLong ? "Fewer songs" : "More songs"}</Words>
+          <Words style={styles.restWords}>{isLong ? t("Fewer songs") : t("More songs")}</Words>
           <View style={isLong && styles.turned}>
             <Icon name="down" size={20} />
           </View>

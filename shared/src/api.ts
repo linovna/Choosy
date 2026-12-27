@@ -1,6 +1,7 @@
 /** Typed client for the REST API, for every app. Types mirror backend/app/schemas. */
 
 import { device } from "./device";
+import { language, t, type Language } from "./i18n";
 
 /** Usernames on other networks. */
 export interface Socials {
@@ -46,6 +47,30 @@ export type Person = Pick<User, "user_id" | "code" | "username" | "avatar_url" |
 
 /** What is wrong with someone. */
 export type ReportReason = "content" | "impersonation" | "harassment" | "spam" | "other";
+
+/** What people write to those who run Choosy. */
+export type FeedbackKind = "idea" | "problem";
+export const MAX_FEEDBACK = 2000;
+
+export interface Feedback {
+  feedback_id: number;
+  kind: FeedbackKind;
+  words: string;
+  /** Its version and the model of the phone. Null from the site. */
+  app: string | null;
+  /** Null for a guest, who has no name. */
+  author: Person | null;
+  created_at: string;
+}
+
+/** What I no longer want to be suggested. */
+export interface PutAway {
+  kind: "album" | "playlist" | "person";
+  /** On Deezer for a music, ours for a person. */
+  target_id: number;
+  /** The friend I no longer want to ask to rank it. 0: it was offered to me. */
+  friend_id: number;
+}
 
 /** Up to today. */
 export type AdminDays = 7 | 30 | 90;
@@ -180,8 +205,8 @@ export interface FriendActivity extends Pick<Playlist, "kind" | "deezer_id" | "t
   /** A few of them, the latest first. */
   friends: Person[];
   nb_friends: number;
-  /** With the first of them, 0 to 1, on this music alone: only asked for among mine. */
-  compatibility?: number | null;
+  /** With the first of them, 0 to 1, on this music alone. Null when I do not rank it, or not enough. */
+  compatibility: number | null;
 }
 
 /** A friend who ranks the same album or playlist, on their side. */
@@ -853,8 +878,8 @@ function errorMessage(body: unknown, status: number): string {
     if (first) return first;
     if (typeof detail === "string") return detail;
   }
-  if (status === 429) return "Too many attempts. Wait a minute and try again.";
-  return status >= 500 ? "The server had a problem. Try again in a moment." : "Something went wrong.";
+  if (status === 429) return t("Too many attempts. Wait a minute and try again.");
+  return status >= 500 ? t("The server had a problem. Try again in a moment.") : t("Something went wrong.");
 }
 
 /** `URLSearchParams` is not whole on a phone. */
@@ -862,8 +887,8 @@ const ahead = (params: Record<string, string>, waiting: string[]) =>
   [...Object.entries(params), ...waiting.map((duel) => ["waiting", duel] as const)].map((pair) => pair.join("=")).join("&");
 
 async function request<T>(method: string, path: string, body?: unknown, token = session.get()): Promise<T> {
-  const headers: Record<string, string> = {};
-  if (token) headers.Authorization = `Bearer ${token}`;
+  const headers: Record<string, string> = { "Accept-Language": language() };
+  if (token) headers.Authorization = `Bearer ${token}`; // not shown
   const { site, version, model, onOutdated } = device();
   if (version) headers["X-App-Version"] = version;
   if (model) headers["X-Device-Model"] = model;
@@ -878,7 +903,7 @@ async function request<T>(method: string, path: string, body?: unknown, token = 
       body: body === undefined || file ? body : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError("Can't reach the server. Check your connection.", 0);
+    throw new ApiError(t("Can't reach the server. Check your connection."), 0);
   }
 
   // The same session goes on, with a younger token. Nobody is told: nothing changes on screen.
@@ -937,7 +962,8 @@ export const api = {
 
   changePassword: (body: Confirmation & { new_password: string }) => request<Token>("POST", "/users/me/password", body),
   /** The address that Apple gave to this phone. `is_test`: an app built to be tried. `utc_offset`: minutes its clock is ahead of UTC. */
-  rememberDevice: (device: { token: string; is_test: boolean; utc_offset: number }) => request<null>("PUT", "/users/me/devices", device),
+  /** `language`: that of the notices there. */
+  rememberDevice: (device: { token: string; is_test: boolean; utc_offset: number; language: Language }) => request<null>("PUT", "/users/me/devices", device),
   forgetDevice: (token: string) => request<null>("DELETE", `/users/me/devices/${token}`),
   deleteAccount: (confirmation: Confirmation) => request<null>("DELETE", "/users/me", confirmation),
 
@@ -1009,10 +1035,13 @@ export const api = {
   searchPeople: (q: string) => request<Person[]>("GET", `/friends/search?q=${encodeURIComponent(q)}`),
   friends: () => request<Friends>("GET", "/friends"),
   friendTastes: () => request<FriendTaste[]>("GET", "/friends/tastes"),
-  /** The latest first. */
+  /** The latest first, with how alike we are on the music I rank too. */
   friendActivity: () => request<FriendActivity[]>("GET", "/friends/activity"),
-  /** Among the music I rank too. */
-  friendActivityInMine: () => request<FriendActivity[]>("GET", "/friends/activity?mine=true"),
+  putAway: () => request<PutAway[]>("GET", "/put-away"),
+  /** No longer suggested. */
+  addPutAway: (what: PutAway) => request<PutAway[]>("POST", "/put-away", what),
+  /** I changed my mind. */
+  removePutAway: ({ kind, target_id, friend_id }: PutAway) => request<PutAway[]>("DELETE", `/put-away/${kind}/${target_id}?friend_id=${friend_id}`),
   friendRankings: (kind: Playlist["kind"], deezerId: number) =>
     request<FriendRanking[]>("GET", `/friends/rankings?kind=${kind}&deezer_id=${deezerId}`),
   together: (kind: Playlist["kind"], deezerId: number) => request<TogetherRanking>("GET", `/friends/together?kind=${kind}&deezer_id=${deezerId}`),
@@ -1058,6 +1087,7 @@ export const api = {
   /** Ends the friendship too. */
   block: (code: string) => request<null>("POST", "/blocks", { code }),
   unblock: (userId: number) => request<null>("DELETE", `/blocks/${userId}`),
+  sendFeedback: (body: { kind: FeedbackKind; words: string }) => request<null>("POST", "/feedback", body),
   report: (body: { code: string; reason: ReportReason; details: string }) => request<null>("POST", "/reports", body),
 
   adminOverview: (days: AdminDays) => request<AdminOverview>("GET", `/admin/overview?days=${days}`),
@@ -1071,6 +1101,9 @@ export const api = {
   adminReports: () => request<ReportedPerson[]>("GET", "/admin/reports"),
   /** Handled: erases what was said of this person. */
   dismissReports: (code: string) => request<null>("DELETE", `/admin/reports/${encodeURIComponent(code)}`),
+  adminFeedback: () => request<Feedback[]>("GET", "/admin/feedback"),
+  /** Handled: erases it. */
+  closeFeedback: (id: number) => request<null>("DELETE", `/admin/feedback/${id}`),
   suspend: (code: string) => request<null>("PUT", `/admin/suspended/${encodeURIComponent(code)}`),
   restore: (code: string) => request<null>("DELETE", `/admin/suspended/${encodeURIComponent(code)}`),
 

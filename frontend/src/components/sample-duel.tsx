@@ -3,9 +3,10 @@ import { cn } from "@/lib/cn";
 import { reducedMotion } from "@/lib/motion";
 import { SONGS, type Duels, type SampleSong, type Side } from "@/lib/sample-duels";
 import { coverUrl } from "@choosy/shared/cover-size";
+import { phrase, t } from "@choosy/shared/i18n";
 import { clamp, fade, placePicture, step, type Framing, type Spring } from "@/lib/seam";
 
-const QUESTION = ["This song,", "or that one?"] as const;
+const QUESTION = [phrase("This song,"), phrase("or that one?")] as const;
 
 /** Only the pixels the screen needs. `sizes`: a cover is as wide as its column, or as high as the window. */
 const bigCover = (song: SampleSong) => ({
@@ -75,7 +76,7 @@ export function SampleDuel({ duels, onPick, onApproach, className }: SampleDuelP
   };
   return (
     <div ref={stage} className={cn("@container relative flex min-h-56 flex-1 overflow-hidden", className)}>
-      <h1 className="sr-only">{QUESTION.join(" ")}</h1>
+      <h1 className="sr-only">{QUESTION.map((words) => t(words)).join(" ")}</h1>
       {SONGS.map((song, index) => {
         const role = roleOf(index);
         if (role === "waiting" && !ready) return null;
@@ -109,7 +110,7 @@ export function SampleDuel({ duels, onPick, onApproach, className }: SampleDuelP
                     )}
                   >
                     <p className="font-display text-[min(6.8cqi,5rem)] leading-none font-extrabold tracking-tight whitespace-nowrap sm:leading-12">
-                      {QUESTION[side]}
+                      {t(QUESTION[side])}
                     </p>
                     <p className="mt-3 text-sm leading-5 sm:mt-7 sm:truncate sm:text-base sm:leading-6">
                       <span className="font-medium max-sm:block max-sm:truncate">{song.title}</span>{" "}
@@ -152,7 +153,7 @@ export function SampleDuel({ duels, onPick, onApproach, className }: SampleDuelP
               // A click takes the focus away from the other cover: the hover of this one stays.
               setLeaning((now) => (now === side ? null : now));
             }}
-            aria-label={`Prefer ${song.title} by ${song.artist}`}
+            aria-label={t("Prefer {title} by {artist}", { title: song.title, artist: song.artist })}
             className="relative z-10 min-w-0 flex-1 outline-none"
           />
         );

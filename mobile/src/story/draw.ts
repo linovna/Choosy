@@ -10,8 +10,8 @@ import { recordImage } from "@/records/picture";
 import { fontAs, Repeated, SkiaPen } from "@/story/pen";
 
 /** The letters of the titles come with the app, the others are those of the phone. */
-const TITLES = "Titles";
-const SYSTEM = [".AppleSystemUIFont", "System"];
+const TITLES = "Titles"; // not shown
+const SYSTEM = [".AppleSystemUIFont", "System"]; // not shown
 
 let fonts: Promise<SkTypefaceFontProvider> | undefined;
 const loadFonts = (): Promise<SkTypefaceFontProvider> =>
@@ -66,7 +66,7 @@ async function draw(height: number, paint: (pen: Pen) => Promise<void>): Promise
   // The name shows in the menu. A folder of its own each time: a picture kept under the same address would be the one before.
   const folder = new Directory(Paths.cache, "stories", String(++count));
   folder.create({ intermediates: true, idempotent: true });
-  const file = new File(folder, "Choosy.jpg");
+  const file = new File(folder, "Choosy.jpg"); // not shown
   file.create({ overwrite: true });
   file.write(surface.makeImageSnapshot().encodeToBytes(ImageFormat.JPEG, 93));
   return file.uri;

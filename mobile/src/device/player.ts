@@ -140,7 +140,7 @@ function phoneSound() {
           waiting = undefined;
           then();
         };
-        const timer = setTimeout(() => waiting?.fail(new Error("Nothing was heard.")), TIMEOUT);
+        const timer = setTimeout(() => waiting?.fail(new Error("Nothing was heard.")), TIMEOUT); // not shown
         waiting = { done: () => end(resolve), fail: (error) => end(() => reject(error)) };
         audio.play();
       });

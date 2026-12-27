@@ -10,4 +10,5 @@ test("anyone can read about privacy without an account", async () => {
   renderApp("/privacy");
   expect(await screen.findByRole("heading", { name: "Privacy" })).toBeInTheDocument();
   expect(screen.getByText(/“Delete my account”/)).toBeInTheDocument();
+  expect(screen.getByText(/The ideas and problems you write to us/)).toBeInTheDocument();
 });

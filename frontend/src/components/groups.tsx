@@ -10,6 +10,7 @@ import { SwitchField } from "@/components/ui/switch";
 import { api, MAX_GROUP_NAME_LENGTH, type GroupCard, type GroupPage, type Playlist } from "@choosy/shared/api";
 import { thumbnail } from "@choosy/shared/cover-size";
 import { plural } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { useGroupMutation } from "@choosy/shared/queries";
 import { groupPagePath } from "@/lib/groups";
 
@@ -56,8 +57,8 @@ export function GroupDialog({ open, onOpenChange, group, about }: GroupDialogPro
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title={group ? "Edit the group" : "New group"}
-      description={!group && (about ? `Everyone ranks ${about.title}, and your duels make one ranking.` : "Everyone ranks on their side, and what you have in common makes one ranking.")}
+      title={group ? t("Edit the group") : t("New group")}
+      description={!group && (about ? t("Everyone ranks {title}, and your duels make one ranking.", { title: about.title }) : t("Everyone ranks on their side, and what you have in common makes one ranking."))}
     >
       {open && <GroupForm group={group} about={about} onDone={() => onOpenChange(false)} />}
     </Dialog>
@@ -83,17 +84,17 @@ function GroupForm({ group, about, onDone }: Pick<GroupDialogProps, "group" | "a
   };
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
-      <Field label="Name" name="group" value={name} onChange={(e) => setName(e.target.value)} maxLength={MAX_GROUP_NAME_LENGTH} autoComplete="off" required />
+      <Field label={t("Name")} name="group" value={name} onChange={(e) => setName(e.target.value)} maxLength={MAX_GROUP_NAME_LENGTH} autoComplete="off" required />
       <SwitchField
-        label="Open to everyone"
-        description={isOpen ? "Anyone finds it and joins" : "Only people with the link join"}
+        label={t("Open to everyone")}
+        description={isOpen ? t("Anyone finds it and joins") : t("Only people with the link join")}
         checked={isOpen}
         onCheckedChange={setIsOpen}
       />
       {save.error && <ErrorText>{save.error.message}</ErrorText>}
       <DialogFooter>
         <Button type="submit" busy={save.isPending} disabled={!name.trim()}>
-          {group ? "Save" : "Create the group"}
+          {group ? t("Save") : t("Create the group")}
         </Button>
       </DialogFooter>
     </form>

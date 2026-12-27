@@ -1,3 +1,5 @@
+import { t } from "@choosy/shared/i18n";
+
 /**
  * What each page of this tab was, by its place in the history: the back arrow can then say where it leads. The title is that of the
  * `<title>` of the page. Kept for the tab, as the history is.
@@ -19,7 +21,7 @@ function read(): Record<number, string> {
 export function titleOf(documentTitle: string) {
   const parts = documentTitle.split(" · ").filter((part) => part !== "Choosy");
   // The home page is only called Choosy.
-  return parts.at(-1) ?? "Home";
+  return parts.at(-1) ?? t("Home");
 }
 
 /** Once, when the app starts: each new title is that of the page now open. */

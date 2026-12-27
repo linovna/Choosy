@@ -1,3 +1,4 @@
+import { t } from "@choosy/shared/i18n";
 import { NUMBERS } from "@choosy/shared/sign-up";
 import { StyleSheet, View } from "react-native";
 import { Button } from "@/design/button";
@@ -13,7 +14,7 @@ export function NumbersQuestion({ onAnswer }: { onAnswer: () => void }) {
   };
   return (
     <>
-      <View style={styles.example} accessible accessibilityLabel={`For example: ${NUMBERS.example.map(([title, rating]) => `${title}, ${rating}`).join(". ")}`}>
+      <View style={styles.example} accessible accessibilityLabel={t("For example: {list}", { list: NUMBERS.example.map(([title, rating]) => `${title}, ${rating}`).join(". ") })}>
         {NUMBERS.example.map(([title, rating], i) => (
           <View key={title} style={styles.line}>
             <Words style={styles.place}>{i + 1}</Words>
@@ -24,10 +25,10 @@ export function NumbersQuestion({ onAnswer }: { onAnswer: () => void }) {
           </View>
         ))}
       </View>
-      <Button title={NUMBERS.yes} onPress={answer(true)} />
-      <Button title={NUMBERS.no} kind="calm" onPress={answer(false)} />
+      <Button title={t(NUMBERS.yes)} onPress={answer(true)} />
+      <Button title={t(NUMBERS.no)} kind="calm" onPress={answer(false)} />
       <Words kind="small" quiet style={styles.later}>
-        {NUMBERS.later}
+        {t(NUMBERS.later)}
       </Words>
     </>
   );

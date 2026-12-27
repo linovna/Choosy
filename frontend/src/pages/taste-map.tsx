@@ -11,7 +11,8 @@ import { TasteMapView } from "@/components/taste-map";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { FullScreen } from "@/components/ui/full-screen";
 import type { FriendOnMap, TasteMap, TastePlace } from "@choosy/shared/api";
-import { exact } from "@choosy/shared/format";
+import { exact, tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { profilePath } from "@choosy/shared/profile-path";
 import { tasteMapQuery, useMe } from "@choosy/shared/queries";
 import { rarityVerdict } from "@choosy/shared/rarity";
@@ -31,8 +32,8 @@ export function TasteMapPage() {
   if (!data) return <Skeleton data-fills className="min-h-56 flex-1 rounded-3xl" />;
   if (data.crowd.length === 0)
     return (
-      <NoOne title="The map needs a crowd">
-        It opens once {exact(data.people_needed)} people have ranked something. There are {exact(data.nb_people)} so far.
+      <NoOne title={t("The map needs a crowd")}>
+        {t("It opens once {needed} people have ranked something. There are {people} so far.", { needed: exact(data.people_needed), people: exact(data.nb_people) })}
       </NoOne>
     );
   const { me } = data;
@@ -42,7 +43,7 @@ export function TasteMapPage() {
     ? () => (
         <>
           <p className="font-display text-2xl font-extrabold">{rarityVerdict(me.rarity)}</p>
-          <p className="mt-1 text-sm text-muted-foreground">Among {exact(data.nb_people)} people</p>
+          <p className="mt-1 text-sm text-muted-foreground">{tn(data.nb_people, "Among {n} person", "Among {n} people", {}, exact)}</p>
         </>
       )
     : undefined;
@@ -56,18 +57,20 @@ export function TasteMapPage() {
           corner={
             <div className="flex gap-2">
               {me && (
-                <Button variant="secondary" size="icon" className="bg-elevated hover:bg-muted" aria-label="Make a story" data-tip="Make a story" onClick={() => setMaking(true)}>
+                <Button variant="secondary" size="icon" className="bg-elevated hover:bg-muted" aria-label={t("Make a story")} data-tip={t("Make a story")} onClick={() => setMaking(true)}>
                   <ImageIcon />
                 </Button>
               )}
               <Button variant="light" onClick={full.open}>
-                <MaximizeIcon aria-hidden /> Full screen
+                <MaximizeIcon aria-hidden /> {t("Full screen")}
               </Button>
             </div>
           }
         />
         <figcaption className="mt-3 text-center text-sm text-muted-foreground">
-          Come closer: each dot is someone. The closer two dots, <HowWord to={`${TASTES_PATH}#map`}>the closer their tastes</HowWord>.
+          {t("Come closer: each dot is someone. The closer two dots, <how>the closer their tastes</how>.", {
+            how: (words) => <HowWord to={`${TASTES_PATH}#map`}>{words}</HowWord>,
+          })}
         </figcaption>
       </figure>
       {me && account && (
@@ -78,13 +81,13 @@ export function TasteMapPage() {
           stories={[tasteStory({ me: account, rarity: me.rarity })]}
         />
       )}
-      <FullScreen open={full.isOpen} onClose={full.close} title="Taste map">
+      <FullScreen open={full.isOpen} onClose={full.close} title={t("Taste map")}>
         <TasteMapView
           full
           map={data}
           title={isWide ? title : titleAlone}
           corner={
-            <Button variant="secondary" size="icon" className="bg-elevated hover:bg-muted" aria-label="Leave the full screen" onClick={full.close}>
+            <Button variant="secondary" size="icon" className="bg-elevated hover:bg-muted" aria-label={t("Leave the full screen")} onClick={full.close}>
               <XIcon />
             </Button>
           }
@@ -105,18 +108,18 @@ interface RarityProps {
 function Rarity({ me, map, onFriend }: RarityProps) {
   const { friends, mine } = onLine(me, map.friends);
   return (
-    <section aria-label="How rare my taste is" className="flex flex-col gap-x-12 gap-y-5 sm:flex-row sm:justify-between">
+    <section aria-label={t("How rare my taste is")} className="flex flex-col gap-x-12 gap-y-5 sm:flex-row sm:justify-between">
       <div className="shrink-0">
         <h2 className="max-w-md text-2xl text-balance sm:text-3xl">{rarityVerdict(me.rarity)}</h2>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
-          {me.is_sure ? "Among" : "An early guess, among"} {exact(map.nb_people)} people.
+          {me.is_sure ? tn(map.nb_people, "Among {n} person.", "Among {n} people.", {}, exact) : tn(map.nb_people, "An early guess, among {n} person.", "An early guess, among {n} people.", {}, exact)}
         </p>
       </div>
       {/* Side by side, the line is level with the title, and the words of its ends with the sentence. */}
       <div className="sm:w-68">
         <div className="relative isolate mx-4 my-[0.9375rem] h-1.5 rounded-full bg-elevated">
           <span className="absolute inset-y-0 -inset-x-4 -z-10 rounded-full bg-elevated" aria-hidden />
-          <ul aria-label="Your friends, from mainstream to niche">
+          <ul aria-label={t("Your friends, from mainstream to niche")}>
             {friends.map(({ friend, left }) => (
               <li key={friend.user_id} style={{ left }} className="absolute top-1/2 -translate-1/2 hover:z-10">
                 <Link
@@ -138,8 +141,8 @@ function Rarity({ me, map, onFriend }: RarityProps) {
           <Me left={mine} />
         </div>
         <p className="flex justify-between pt-1 text-sm leading-6 text-muted-foreground" aria-hidden>
-          <span>Mainstream</span>
-          <span>Niche</span>
+          <span>{t("Mainstream")}</span>
+          <span>{t("Niche")}</span>
         </p>
       </div>
     </section>
@@ -166,7 +169,7 @@ function Me({ left }: { left: string }) {
   const { data: me } = useMe();
   return (
     me && (
-      <span role="img" aria-label="You" style={{ left }} className="pointer-events-none absolute top-1/2 z-20 -translate-1/2">
+      <span role="img" aria-label={t("You")} style={{ left }} className="pointer-events-none absolute top-1/2 z-20 -translate-1/2">
         <Avatar person={me} className="size-8 ring-3 ring-foreground" />
       </span>
     )
@@ -176,8 +179,8 @@ function Me({ left }: { left: string }) {
 function NotPlaced() {
   return (
     <div className="flex flex-wrap items-center justify-between gap-4">
-      <p className="text-muted-foreground">Rank an album or two to find your place among them.</p>
-      <Link to="/music" className={buttonVariants({ variant: "secondary" })}>Your music</Link>
+      <p className="text-muted-foreground">{t("Rank an album or two to find your place among them.")}</p>
+      <Link to="/music" className={buttonVariants({ variant: "secondary" })}>{t("Your music")}</Link>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import type { Playlist } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { recordOf } from "@choosy/shared/ranking";
 import { useRouter } from "expo-router";
 import { memo } from "react";
@@ -34,7 +35,7 @@ export function Rings({ begun, waiting, coming, mixed }: RingsProps) {
   return (
     <Shelf>
       {mixed.length > 0 && (
-        <Pressable accessibilityRole="button" accessibilityLabel="Your mix: duels from all your music" onPress={() => router.push("/mix")} style={({ pressed }) => [styles.ring, pressed && styles.pressed]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Your mix: duels from all your music")} onPress={() => router.push("/mix")} style={({ pressed }) => [styles.ring, pressed && styles.pressed]}>
           <Ring record={undefined} done={1} size={RING}>
             <Four music={mixed} size={COVER} corner={COVER / 2} isSpread />
             <View style={styles.sign}>
@@ -42,7 +43,7 @@ export function Rings({ begun, waiting, coming, mixed }: RingsProps) {
             </View>
           </Ring>
           <Words maxFontSizeMultiplier={1.2} style={[styles.name, styles.strong]}>
-            Mix
+            {t("Mix")}
           </Words>
         </Pressable>
       )}
@@ -61,7 +62,7 @@ export function Rings({ begun, waiting, coming, mixed }: RingsProps) {
 
 function Coming({ pick: { title, cover } }: { pick: Pick }) {
   return (
-    <View accessible accessibilityLabel={`${title}, being added`} accessibilityState={{ busy: true }} style={styles.ring}>
+    <View accessible accessibilityLabel={t("{title}, being added", { title })} accessibilityState={{ busy: true }} style={styles.ring}>
       <Ring record={undefined} done={0} size={RING}>
         <Cover url={cover ?? null} size={COVER} corner={COVER / 2} style={styles.pale} />
         <ActivityIndicator color={colors.text} style={styles.wait} />

@@ -14,6 +14,7 @@ import type { Album } from "@choosy/shared/api";
 import { invitePath } from "@/lib/invites";
 import { remember, useRecent } from "@/lib/recent";
 import { thumbnail } from "@choosy/shared/cover-size";
+import { phrase, t } from "@choosy/shared/i18n";
 import { authorOf, deezerLinkIn, inviteIn } from "@choosy/shared/kinds";
 import { searched } from "@choosy/shared/music-list";
 import { albumSearchQuery, deezerSearchQuery, groupSearchQuery, peopleSearchQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
@@ -83,12 +84,12 @@ export function SearchPage() {
 
   return (
     <>
-      <title>Search · Choosy</title>
-      <PageHead title="Search" />
+      <title>{t("{page} · Choosy", { page: t("Search // a page") })}</title>
+      <PageHead title={t("Search // a page")} />
       <form role="search" onSubmit={submit} className="mt-2 mb-8">
         <SearchField
-          label="Search, or paste a link of Deezer"
-          placeholder={me?.is_guest ? "Album, artist or link of Deezer" : "Album, artist, person or link of Deezer"}
+          label={t("Search, or paste a link of Deezer")}
+          placeholder={me?.is_guest ? t("Album, artist or link of Deezer") : t("Album, artist, person or link of Deezer")}
           value={typed}
           onChange={type}
           maxLength={100}
@@ -100,7 +101,7 @@ export function SearchPage() {
       </form>
 
       {q !== "" && (
-        <div role="group" aria-label="Show" className="-mx-4 -mt-3 mb-7 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        <div role="group" aria-label={t("Show")} className="-mx-4 -mt-3 mb-7 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           {SCOPES.filter(({ scope }) => scope !== "people" || me?.is_guest === false).map(({ scope, name }) => (
             <button
               key={scope}
@@ -109,7 +110,7 @@ export function SearchPage() {
               onClick={() => setParams({ q, ...(scope !== "all" && { only: scope }) }, { replace: true, preventScrollReset: true })}
               className="shrink-0 cursor-pointer rounded-full bg-foreground/8 px-4 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground aria-pressed:bg-foreground aria-pressed:text-page"
             >
-              {name}
+              {t(name)}
             </button>
           ))}
         </div>
@@ -121,15 +122,15 @@ export function SearchPage() {
         <Loading />
       ) : (
         <>
-          {here.data.length > 0 && <Results title={q ? "Ranked on Choosy" : "Most ranked"} albums={here.data} />}
+          {here.data.length > 0 && <Results title={q ? t("Ranked on Choosy") : t("Most ranked")} albums={here.data} />}
           {q === "" ? (
-            here.data.length === 0 && <p className="text-muted-foreground">No album has been ranked yet. Look for one to be the first.</p>
+            here.data.length === 0 && <p className="text-muted-foreground">{t("No album has been ranked yet. Look for one to be the first.")}</p>
           ) : asked === q && deezer.error ? (
             <ErrorState error={deezer.error} onRetry={() => void deezer.refetch()} />
           ) : others?.length === 0 ? (
-            known.size === 0 && <p className="text-muted-foreground">No album matches “{q}”.</p>
+            known.size === 0 && <p className="text-muted-foreground">{t("No album matches “{text}”.", { text: q })}</p>
           ) : (
-            (others || asked === q || q.length >= DEEZER_MIN_LENGTH) && <Results title={known.size > 0 ? "More albums" : "Albums"} albums={others} />
+            (others || asked === q || q.length >= DEEZER_MIN_LENGTH) && <Results title={known.size > 0 ? t("More albums") : t("Albums")} albums={others} />
           )}
         </>
       )}
@@ -138,11 +139,11 @@ export function SearchPage() {
 }
 
 const SCOPES = [
-  { scope: "all", name: "All" },
-  { scope: "albums", name: "Albums" },
-  { scope: "mine", name: "Your music" },
-  { scope: "people", name: "People" },
-  { scope: "groups", name: "Groups" },
+  { scope: "all", name: phrase("All") },
+  { scope: "albums", name: phrase("Albums") },
+  { scope: "mine", name: phrase("Your music") },
+  { scope: "people", name: phrase("People") },
+  { scope: "groups", name: phrase("Groups") },
 ] as const;
 type Scope = (typeof SCOPES)[number]["scope"];
 const scopeOf = (asked: string | null): Scope => SCOPES.find(({ scope }) => scope === asked)?.scope ?? "all";
@@ -162,13 +163,17 @@ function Known({ q, only }: { q: string; only: Scope }) {
   const groups = shown("groups", foundGroups);
   if (mine.length + people.length + groups.length === 0) {
     if (only === "all" || (only === "people" && findingPeople) || (only === "groups" && findingGroups)) return null;
-    return <p className="text-muted-foreground">{{ mine: "Nothing in your music", people: "Nobody", groups: "No group", albums: "" }[only]} matches “{q}”.</p>;
+    return (
+      <p className="text-muted-foreground">
+        {only === "mine" ? t("Nothing in your music matches “{text}”.", { text: q }) : only === "people" ? t("Nobody matches “{text}”.", { text: q }) : t("No group matches “{text}”.", { text: q })}
+      </p>
+    );
   }
   return (
     <div className="mb-10 grid gap-x-10 gap-y-8 md:grid-cols-2">
       {mine.length > 0 && (
-        <section aria-label="In your music">
-          <h2 className="mb-2 text-2xl">In your music</h2>
+        <section aria-label={t("In your music")}>
+          <h2 className="mb-2 text-2xl">{t("In your music")}</h2>
           <ul>
             {mine.map(({ playlist: p }) => (
               <li key={p.playlist_id} className="relative -mx-3 flex items-center gap-3 rounded-2xl px-3 py-2 transition-colors hover:bg-foreground/10">
@@ -177,7 +182,7 @@ function Known({ q, only }: { q: string; only: Scope }) {
                   <Link to={`/playlists/${p.playlist_id}`} className="block truncate font-medium after:absolute after:inset-0 after:rounded-2xl">
                     {p.title}
                   </Link>
-                  <p className="truncate text-sm text-muted-foreground">{authorOf(p) ?? "Playlist"}</p>
+                  <p className="truncate text-sm text-muted-foreground">{authorOf(p) ?? t("Playlist")}</p>
                 </div>
               </li>
             ))}
@@ -185,14 +190,14 @@ function Known({ q, only }: { q: string; only: Scope }) {
         </section>
       )}
       {groups.length > 0 && (
-        <section aria-label="Groups" className="order-last">
-          <h2 className="mb-2 text-2xl">Groups</h2>
-          <GroupList label="Groups found" groups={groups} />
+        <section aria-label={t("Groups")} className="order-last">
+          <h2 className="mb-2 text-2xl">{t("Groups")}</h2>
+          <GroupList label={t("Groups found")} groups={groups} />
         </section>
       )}
       {people.length > 0 && (
-        <section aria-label="People">
-          <h2 className="mb-2 text-2xl">People</h2>
+        <section aria-label={t("People")}>
+          <h2 className="mb-2 text-2xl">{t("People")}</h2>
           <ul>
             {people.map((person) => (
               <PersonRow key={person.code} person={person} onOpen={() => remember({ person })} />
@@ -211,8 +216,8 @@ function Lately() {
   const people = recent.flatMap((r) => ("person" in r ? [r.person] : []));
   if (recent.length === 0) return null;
   return (
-    <section aria-label="Lately" className="mb-12">
-      <h2 className="mb-5 text-2xl">Lately</h2>
+    <section aria-label={t("Lately")} className="mb-12">
+      <h2 className="mb-5 text-2xl">{t("Lately")}</h2>
       {people.length > 0 && (
         <ul className="mb-6 flex flex-wrap gap-x-10">
           {people.map((person) => (
@@ -238,7 +243,7 @@ function Results({ title, albums }: { title: string; albums?: Album[] }) {
         <ul className={GRID}>
           {albums.map((album) => {
             const isRanked = album.nb_people + album.nb_friends > 0;
-            return <AlbumCard key={album.album_id} album={album} toEveryone={isRanked} onOpen={() => remember({ album })} detail={isRanked ? <RankedBy album={album} /> : "Not ranked yet"} />;
+            return <AlbumCard key={album.album_id} album={album} toEveryone={isRanked} onOpen={() => remember({ album })} detail={isRanked ? <RankedBy album={album} /> : t("Not ranked yet")} />;
           })}
         </ul>
       ) : (
@@ -249,13 +254,12 @@ function Results({ title, albums }: { title: string; albums?: Album[] }) {
 }
 
 /** A friend may rank it without counting for everyone. */
-const RankedBy = ({ album }: { album: Album }) => (
-  <>Ranked by {album.nb_people > 0 ? <Count n={album.nb_people} one="person" many="people" /> : <Count n={album.nb_friends} one="friend" />}</>
-);
+const RankedBy = ({ album }: { album: Album }) =>
+  t("Ranked by {people}", { people: album.nb_people > 0 ? <Count n={album.nb_people} one="person" many="people" /> : <Count n={album.nb_friends} one="friend" /> });
 
 function Loading() {
   return (
-    <div className={GRID} aria-label="Loading">
+    <div className={GRID} aria-label={t("Loading")}>
       {Array.from({ length: 6 }, (_, i) => (
         <div key={i}>
           <Skeleton className="aspect-square" />

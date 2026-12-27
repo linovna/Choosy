@@ -7,6 +7,7 @@ import { EYES_GRID, EyesDetails, MixedDetails, ShutEyes, SKIN_GRID, SkinDetails,
 import { Button } from "@/components/ui/button";
 import { api, type Skin } from "@choosy/shared/api";
 import { areEyes } from "@choosy/shared/eyes/names";
+import { t } from "@choosy/shared/i18n";
 import { demoQuery } from "@choosy/shared/queries";
 import { isKnown, ONE_OF_EACH } from "@choosy/shared/trophies/skins";
 import { useWardrobe, useWorn, type SkinKind } from "@choosy/shared/wardrobe";
@@ -17,7 +18,7 @@ export function SkinList() {
     <Wardrobe
       kind="records"
       grid={SKIN_GRID}
-      label="Skin of your records"
+      label={t("Skin of my records")}
       isMine={isKnown}
       details={(name, how) => <SkinDetails name={name} how={how} />}
       // Its outline only: the colours are the surprise.
@@ -32,7 +33,7 @@ export function EyesList() {
     <Wardrobe
       kind="eyes"
       grid={EYES_GRID}
-      label="Skin of the eyes"
+      label={t("Skin of the eyes")}
       isMine={areEyes}
       details={(name, how) => <EyesDetails name={name} how={how} />}
       hidden={() => <ShutEyes />}
@@ -64,7 +65,7 @@ function Wardrobe<Name extends string>({ kind, grid, label, isMine, details, hid
   if (error && !mine) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (!mine || !toFind)
     return (
-      <div className={grid} aria-label="Loading">
+      <div className={grid} aria-label={t("Loading")}>
         {Array.from({ length: 4 }, (_, i) => (
           <Skeleton key={i} className="h-28 rounded-2xl" />
         ))}
@@ -73,7 +74,7 @@ function Wardrobe<Name extends string>({ kind, grid, label, isMine, details, hid
   return (
     <>
       <div className="mb-4 flex items-center justify-between gap-4">
-        <h2 className="text-2xl">Yours</h2>
+        <h2 className="text-2xl">{t("Yours")}</h2>
         <TestUnlock all={toFind.length > 0} />
       </div>
       <div role="radiogroup" aria-label={label} className={grid}>
@@ -88,7 +89,7 @@ function Wardrobe<Name extends string>({ kind, grid, label, isMine, details, hid
           >
             {name === worn && <CheckIcon className="absolute top-3 right-3 size-4 text-primary-text" aria-hidden />}
             {fresh?.includes(name) && (
-              <span className="absolute -top-2 left-3 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">New</span>
+              <span className="absolute -top-2 left-3 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">{t("New")}</span>
             )}
             {look}
           </button>
@@ -96,7 +97,7 @@ function Wardrobe<Name extends string>({ kind, grid, label, isMine, details, hid
       </div>
       {toFind.length > 0 && (
         <>
-          <h2 className="mt-10 mb-4 text-2xl">To find</h2>
+          <h2 className="mt-10 mb-4 text-2xl">{t("To find")}</h2>
           <ul className={grid}>
             {named(toFind).map(({ name, how }) => (
               <li key={name} className="group flex flex-col items-center gap-3 rounded-2xl border border-border px-2 py-4 text-center">
@@ -124,7 +125,7 @@ function TestUnlock({ all }: { all: boolean }) {
   if (!inTestMode) return null;
   return (
     <Button size="sm" variant="secondary" onClick={() => unlock.mutate(all)} busy={unlock.isPending}>
-      {all ? "Test: unlock all" : "Test: only mine"}
+      {all ? t("Test: unlock all") : t("Test: only mine")}
     </Button>
   );
 }

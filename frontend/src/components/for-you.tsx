@@ -3,6 +3,7 @@ import { PlusIcon } from "lucide-react";
 import { AlbumCard } from "@/components/album-card";
 import { Count } from "@/components/count";
 import { Faces } from "@/components/faces";
+import { NotInterested } from "@/components/not-interested";
 import { PlaylistCard } from "@/components/playlist-card";
 import { PlaylistMenu } from "@/components/playlist-menu";
 import { Shelf, SHELF_ITEM } from "@/components/shelf";
@@ -10,9 +11,12 @@ import { Button } from "@/components/ui/button";
 import type { FriendActivity, Playlist, Reason, Suggestions } from "@choosy/shared/api";
 import { FIRST_ALBUMS } from "@choosy/shared/first-albums";
 import { forYou } from "@choosy/shared/for-you";
+import { tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { authorOf } from "@choosy/shared/kinds";
 import { moreFromArtistQuery } from "@choosy/shared/queries";
 import { albumOfTheWeek } from "@choosy/shared/weekly-album";
+import { useDismiss } from "@/lib/put-away";
 
 /** Of those imported and never played, before the albums one does not have. The others are in "Your music". */
 const MAX_UNTOUCHED = 4;
@@ -32,16 +36,22 @@ interface SomethingNewProps {
 
 /** What to start: some of what waits in one's music, then albums that should please. Loaded apart, for its list of albums. */
 export function SomethingNew({ playlists, untouched, found, friends, onImport }: SomethingNewProps) {
+  const { isAway, dismiss } = useDismiss();
   // What the page shows already.
   const shown = new Set([albumOfTheWeek().id, ...friends.filter((f) => f.kind === "album").map((f) => f.deezer_id)]);
   const waiting = untouched.filter((p) => p.kind !== "album" || p.deezer_id !== albumOfTheWeek().id).slice(0, MAX_UNTOUCHED);
-  const picks = forYou(playlists, found, FIRST_ALBUMS).filter((p) => !shown.has(p.album_id));
+  // What is put away leaves its place to another.
+  const picks = forYou(
+    playlists,
+    found.filter((a) => !isAway("album", a.album_id)),
+    FIRST_ALBUMS.filter((a) => !isAway("album", a.id)),
+  ).filter((p) => !shown.has(p.album_id));
   return (
     <Shelf
-      title="Something new"
+      title={t("Something new")}
       action={
         <Button variant="ghost" size="sm" onClick={onImport}>
-          <PlusIcon /> Import
+          <PlusIcon /> {t("Import")}
         </Button>
       }
     >
@@ -55,7 +65,13 @@ export function SomethingNew({ playlists, untouched, found, friends, onImport }:
         />
       ))}
       {picks.map((album) => (
-        <AlbumCard key={album.album_id} album={album} detail={album.reason && <Why reason={album.reason} />} className={SHELF_ITEM} />
+        <AlbumCard
+          key={album.album_id}
+          album={album}
+          detail={album.reason && <Why reason={album.reason} />}
+          action={<NotInterested title={album.title} onPutAway={() => dismiss("album", album.album_id)} />}
+          className={SHELF_ITEM}
+        />
       ))}
     </Shelf>
   );
@@ -64,13 +80,14 @@ export function SomethingNew({ playlists, untouched, found, friends, onImport }:
 /** The albums one does not have, by an artist one ranks a lot. */
 export function MoreFromArtist({ playlists }: { playlists: Playlist[] }) {
   const { data: more } = useQuery(moreFromArtistQuery);
+  const { isAway, dismiss } = useDismiss();
   const mine = new Set(playlists.filter((p) => p.kind === "album").map((p) => p.deezer_id));
-  const albums = more?.albums.filter((a) => !mine.has(a.album_id)) ?? [];
+  const albums = more?.albums.filter((a) => !mine.has(a.album_id) && !isAway("album", a.album_id)) ?? [];
   if (!more || albums.length < MIN_BY_ARTIST) return null;
   return (
-    <Shelf title={`More from ${more.artist}`}>
+    <Shelf title={t("More from {artist}", { artist: more.artist })}>
       {albums.map((album) => (
-        <AlbumCard key={album.album_id} album={album} className={SHELF_ITEM} />
+        <AlbumCard key={album.album_id} album={album} action={<NotInterested title={album.title} onPutAway={() => dismiss("album", album.album_id)} />} className={SHELF_ITEM} />
       ))}
     </Shelf>
   );
@@ -79,9 +96,9 @@ export function MoreFromArtist({ playlists }: { playlists: Playlist[] }) {
 /** In a few words, since a cover is narrow. */
 export function Why({ reason }: { reason: Reason }) {
   if (reason.kind === "friends") {
-    const text = reason.nb_friends > 1 ? `${reason.nb_friends} friends rank it` : `${reason.friends[0]?.username} ranks it`;
+    const text = reason.nb_friends > 1 ? tn(reason.nb_friends, "{n} friend ranks it", "{n} friends rank it") : t("{name} ranks it", { name: reason.friends[0]!.username });
     return <Faces people={reason.friends}>{text}</Faces>;
   }
-  if (reason.kind === "taste") return <>Goes with {reason.title}</>;
-  return "You rank this artist";
+  if (reason.kind === "taste") return t("Goes with {title}", { title: reason.title! });
+  return t("You rank this artist");
 }

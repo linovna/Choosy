@@ -12,6 +12,7 @@ import { Field } from "@/components/ui/field";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { SwitchField } from "@/components/ui/switch";
 import { api, type Person, type ReportReason } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { blockedQuery, useFriendsMutation } from "@choosy/shared/queries";
 import { REPORT_REASONS } from "@choosy/shared/report";
 
@@ -24,7 +25,7 @@ export function ProfileMenu({ person, isFriend }: { person: Person; isFriend: bo
   return (
     <>
       <Menu>
-        <MenuTrigger render={<Button variant="ghost" size="icon" aria-label="More" data-tip="More" className="max-sm:-mr-2.5 sm:-my-2" />}>
+        <MenuTrigger render={<Button variant="ghost" size="icon" aria-label={t("More")} data-tip={t("More")} className="max-sm:-mr-2.5 sm:-my-2" />}>
           <EllipsisIcon />
         </MenuTrigger>
         <MenuContent>
@@ -35,7 +36,7 @@ export function ProfileMenu({ person, isFriend }: { person: Person; isFriend: bo
                 setAsking("remove");
               }}
             >
-              <UserMinusIcon /> Remove friend
+              <UserMinusIcon /> {t("Remove friend")}
             </MenuItem>
           )}
           <MenuItem
@@ -44,32 +45,36 @@ export function ProfileMenu({ person, isFriend }: { person: Person; isFriend: bo
               setAsking("block");
             }}
           >
-            <BanIcon /> Block
+            <BanIcon /> {t("Block")}
           </MenuItem>
           <MenuItem destructive onClick={() => setAsking("report")}>
-            <FlagIcon /> Report
+            <FlagIcon /> {t("Report")}
           </MenuItem>
         </MenuContent>
       </Menu>
       <ConfirmDialog
         {...dialog("remove")}
-        title={`Remove ${person.username}?`}
-        description="The rankings you already share stay shared."
-        confirmLabel="Remove"
+        title={t("Remove {name}?", { name: person.username })}
+        description={t("The rankings you already share stay shared.")}
+        confirmLabel={t("Remove")}
         busy={remove.isPending}
         error={remove.error?.message}
         onConfirm={() => remove.mutate(person.user_id, { onSuccess: () => setAsking(null) })}
       />
       <ConfirmDialog
         {...dialog("block")}
-        title={`Block ${person.username}?`}
-        description={`You will no longer find each other on Choosy${isFriend ? ", and will no longer be friends" : ""}. They are not told. You can undo it in your settings.`}
-        confirmLabel="Block"
+        title={t("Block {name}?", { name: person.username })}
+        description={t(
+          isFriend
+            ? "You will no longer find each other on Choosy, and will no longer be friends. They are not told. You can undo it in your settings."
+            : "You will no longer find each other on Choosy. They are not told. You can undo it in your settings.",
+        )}
+        confirmLabel={t("Block")}
         busy={block.isPending}
         error={block.error?.message}
         onConfirm={() => block.mutate()}
       />
-      <Dialog {...dialog("report")} title={`Report ${person.username}`} description="They will not know. What is wrong?">
+      <Dialog {...dialog("report")} title={t("Report {name}", { name: person.username })} description={t("They will not know. What is wrong?")}>
         <ReportForm person={person} onDone={() => setAsking(null)} />
       </Dialog>
     </>
@@ -83,7 +88,7 @@ function useBlock(person: Person) {
   return useMutation({
     mutationFn: () => api.block(person.code),
     onSuccess: async () => {
-      toast.success(`${person.username} is blocked`);
+      toast.success(t("{name} is blocked", { name: person.username }));
       await navigate("/friends", { replace: true });
       client.removeQueries({ queryKey: ["profile", person.code] });
       // They may be in any list: friends, suggestions, rankings, the map.
@@ -102,7 +107,7 @@ function ReportForm({ person, onDone }: { person: Person; onDone: () => void }) 
     mutationFn: (reason: ReportReason) => api.report({ code: person.code, reason, details }),
     onSuccess: () => {
       if (blocksToo) return block.mutate();
-      toast.success("Thank you, we will look into it");
+      toast.success(t("Thank you, we will look into it"));
       onDone();
     },
   });
@@ -116,7 +121,7 @@ function ReportForm({ person, onDone }: { person: Person; onDone: () => void }) 
       }}
       className="flex flex-col gap-5"
     >
-      <RadioGroup aria-label="What is wrong?" value={reason} onValueChange={(value) => setReason(value as ReportReason)} className="-mx-3 flex flex-col">
+      <RadioGroup aria-label={t("What is wrong?")} value={reason} onValueChange={(value) => setReason(value as ReportReason)} className="-mx-3 flex flex-col">
         {(Object.keys(REPORT_REASONS) as ReportReason[]).map((value) => (
           <label key={value} className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors hover:bg-foreground/10">
             <Radio.Root
@@ -125,16 +130,16 @@ function ReportForm({ person, onDone }: { person: Person; onDone: () => void }) 
             >
               <Radio.Indicator className="size-2.5 rounded-full bg-primary-text" />
             </Radio.Root>
-            {REPORT_REASONS[value]}
+            {t(REPORT_REASONS[value])}
           </label>
         ))}
       </RadioGroup>
-      <Field label="Details, if they help" value={details} onChange={(event) => setDetails(event.target.value)} maxLength={500} autoComplete="off" />
-      <SwitchField label={`Block ${person.username} too`} checked={blocksToo} onCheckedChange={setBlocksToo} />
+      <Field label={t("Details, if they help")} value={details} onChange={(event) => setDetails(event.target.value)} maxLength={500} autoComplete="off" />
+      <SwitchField label={t("Block {name} too", { name: person.username })} checked={blocksToo} onCheckedChange={setBlocksToo} />
       {error && <ErrorText>{error.message}</ErrorText>}
       <DialogFooter>
         <Button type="submit" busy={report.isPending || block.isPending} disabled={!reason}>
-          Send
+          {t("Send")}
         </Button>
       </DialogFooter>
     </form>
@@ -156,8 +161,8 @@ export function BlockedPeople() {
   if (!people?.length) return null;
   return (
     <div>
-      <h3 className="font-sans text-sm font-medium tracking-normal">Blocked</h3>
-      <ul aria-label="Blocked" className="mt-1 max-h-80 overflow-y-auto">
+      <h3 className="font-sans text-sm font-medium tracking-normal">{t("Blocked")}</h3>
+      <ul aria-label={t("Blocked")} className="mt-1 max-h-80 overflow-y-auto">
         {people.map((person) => (
           <li key={person.user_id} className="flex items-center gap-3 py-2">
             <Avatar person={person} className="size-10" />
@@ -165,11 +170,11 @@ export function BlockedPeople() {
             <Button
               variant="secondary"
               size="sm"
-              aria-label={`Unblock ${person.username}`}
+              aria-label={t("Unblock {name}", { name: person.username })}
               busy={unblock.isPending && unblock.variables.user_id === person.user_id}
               onClick={() => unblock.mutate(person)}
             >
-              Unblock
+              {t("Unblock")}
             </Button>
           </li>
         ))}

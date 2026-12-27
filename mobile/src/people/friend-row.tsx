@@ -1,4 +1,5 @@
 import { percent } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { useRouter } from "expo-router";
 import { memo } from "react";
 import { StyleSheet } from "react-native";
@@ -17,7 +18,7 @@ export const FriendRow = memo(function FriendRow({ friend: { person, line, score
       ? router.push({ pathname: "/reveal/[token]", params: { token: toReveal, person: person.user_id } })
       : router.push({ pathname: "/person/[code]", params: { code: person.code } });
   const after = toReveal ? (
-    <LittleButton title="Reveal" onPress={open} />
+    <LittleButton title={t("Reveal")} onPress={open} />
   ) : (
     score !== null && (
       <Words kind={isTight ? "strong" : "heading"} maxFontSizeMultiplier={1.2} style={isTight ? styles.figure : styles.large}>
@@ -31,7 +32,7 @@ export const FriendRow = memo(function FriendRow({ friend: { person, line, score
       title={person.username}
       detail={line}
       after={after}
-      state={score === null ? undefined : `${percent(score)} the same taste`}
+      state={score === null ? undefined : t("{share} the same taste", { share: percent(score) })}
       isTight={isTight}
       onPress={open}
       onPressIn={toReveal ? undefined : () => ahead.person(person)}

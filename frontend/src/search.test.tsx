@@ -142,8 +142,9 @@ test("too few people: the tracks, without any score", async () => {
     "GET /albums/302127": () => ranking({ nb_people: 1, tracks: [{ track: track(1), score: null, tie_group: null }] }),
   });
   renderApp("/albums/302127");
-  expect(await screen.findByText("Ranked by 1 person")).toBeInTheDocument();
-  expect(screen.getByText(/appears once 5 people/)).toBeInTheDocument();
+  expect(await screen.findByText(/appears once 5 people/)).toBeInTheDocument();
+  // How many they are shows from two on.
+  expect(screen.queryByText(/ranks? this album/)).not.toBeInTheDocument();
   expect(await screen.findByRole("link", { name: "Your ranking" })).toHaveAttribute("href", "/playlists/2");
 });
 

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { api } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { signOut } from "@/lib/sign-out";
 
 export function DeleteAccountButton() {
@@ -12,14 +13,14 @@ export function DeleteAccountButton() {
   return (
     <>
       <Button variant="ghost" onClick={() => setOpen(true)} className="text-destructive hover:bg-destructive/10 hover:text-destructive">
-        Delete account
+        {t("Delete account")}
       </Button>
       <Dialog
         alert
         open={open}
         onOpenChange={setOpen}
-        title="Delete your account?"
-        description="Your rankings, playlists and friends are erased for good. The playlists you share disappear for the others too."
+        title={t("Delete your account?")}
+        description={t("Your rankings, playlists and friends are erased for good. The playlists you share disappear for the others too.")}
       >
         <DeleteAccountForm onCancel={() => setOpen(false)} />
       </Dialog>
@@ -33,7 +34,7 @@ function DeleteAccountForm({ onCancel }: { onCancel: () => void }) {
     mutationFn: (current_password: string) => api.deleteAccount({ current_password }),
     onSuccess: () => {
       signOut();
-      toast.success("Account deleted");
+      toast.success(t("Account deleted"));
     },
   });
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -42,14 +43,14 @@ function DeleteAccountForm({ onCancel }: { onCancel: () => void }) {
   };
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-5">
-      <Field label="Current password" name="current_password" type="password" autoComplete="current-password" required />
+      <Field label={t("Current password")} name="current_password" type="password" autoComplete="current-password" required />
       {remove.error && <ErrorText>{remove.error.message}</ErrorText>}
       <DialogFooter>
         <Button variant="secondary" onClick={onCancel} disabled={remove.isPending}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button type="submit" variant="destructive" busy={remove.isPending}>
-          Delete my account
+          {t("Delete my account")}
         </Button>
       </DialogFooter>
     </form>

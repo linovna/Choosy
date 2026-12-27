@@ -2,7 +2,8 @@ from fastapi import APIRouter, Depends, Path, Query, status
 from sqlalchemy.orm import Session
 
 from app.api.v1.endpoints.playlists import ranked_public
-from app.core.dependencies import get_current_user, get_registered_user, limit_by_user, limit_by_visitor
+from app.core.dependencies import get_current_user, get_registered_user, limited
+from app.core.limits import FIND_GROUPS, JOIN_GROUP, NEW_ACCOUNT, NEW_GROUP
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.schemas.groups import (
@@ -30,7 +31,7 @@ def list_groups(db: Session = Depends(get_db), current_user: AppUser = Depends(g
     return GroupService().list_mine(db, user=current_user)
 
 
-@router.post("", response_model=GroupPage, dependencies=[Depends(limit_by_user("group", 20, seconds=60 * 60))])
+@router.post("", response_model=GroupPage, dependencies=[Depends(limited(NEW_GROUP))])
 def create_group(
     payload: GroupRequest,
     db: Session = Depends(get_db),
@@ -40,7 +41,7 @@ def create_group(
     return GroupService().create(db, user=current_user, wanted=payload)
 
 
-@router.get("/search", response_model=list[GroupCard])
+@router.get("/search", response_model=list[GroupCard], dependencies=[Depends(limited(FIND_GROUPS))])
 def search_groups(
     q: str = Query(..., min_length=1, max_length=50),
     db: Session = Depends(get_db),
@@ -96,14 +97,14 @@ def end_group(
     "/{code}/guest",
     response_model=GroupJoined,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(limit_by_visitor("new-account", 20))],
+    dependencies=[Depends(limited(NEW_ACCOUNT))],
 )
 def join_as_guest(code: str = Code, db: Session = Depends(get_db)) -> GroupJoined:
     """A guest account in the group, for someone signed out."""
     return GroupService().join_as_guest(db, code=code)
 
 
-@router.post("/{code}/join", response_model=GroupJoined)
+@router.post("/{code}/join", response_model=GroupJoined, dependencies=[Depends(limited(JOIN_GROUP))])
 def join_group(
     code: str = Code, db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)
 ) -> GroupJoined:

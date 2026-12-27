@@ -1,6 +1,6 @@
 import { isStatus } from "@choosy/shared/account";
+import { t } from "@choosy/shared/i18n";
 import { albumQuery, playlistsQuery, useAsks } from "@choosy/shared/queries";
-import { rankedBy } from "@choosy/shared/ranking";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo } from "react";
@@ -13,6 +13,7 @@ import { AskedLine, useAnswer } from "@/invite/asked";
 import { useAdd } from "@/music/bring";
 import { Over } from "@/pages/over";
 import { COVER, TopOf } from "@/ranking/header";
+import { HowMany } from "@/ranking/how-many";
 import { RankingPage } from "@/ranking/page";
 import { useVersions } from "@choosy/shared/versions";
 
@@ -38,9 +39,9 @@ export default function AlbumByEveryone() {
   const picture = album?.picture_big ?? cover ?? null;
   const isUnknown = isStatus(error, 404);
   if (!name) {
-    return <Over><Missing of={[asked]} message="Nobody shows a ranking of this album yet." /></Over>;
+    return <Over><Missing of={[asked]} message={t("Nobody shows a ranking of this album yet.")} /></Over>;
   }
-  const people = album && album.nb_people > 0 ? rankedBy(album.nb_people) : isUnknown || album ? "Not ranked yet: you would be the first" : null;
+  const isFirst = isUnknown || album?.nb_people === 0;
   return (
     <RankingPage
       title={name}
@@ -50,7 +51,8 @@ export default function AlbumByEveryone() {
       header={
         <>
           <TopOf title={name} by={[by, album?.release_date?.slice(0, 4)].filter(Boolean).join(", ")} sleeve={<Cover url={picture} size={COVER} corner={6} />}>
-            {people && <Words quiet>{people}</Words>}
+            {isFirst && <Words quiet>{t("Not ranked yet: you would be the first")}</Words>}
+            {album && <HowMany people={album.nb_people} kind="album" />}
           </TopOf>
           {ask && <AskedLine ask={ask} />}
         </>
@@ -59,15 +61,15 @@ export default function AlbumByEveryone() {
       // My own opinion first: that of everyone only shows by itself to someone who already has one.
       startsOn={mine && mine.nb_comparisons > 0 ? "everyone" : undefined}
       choices={[]}
-      none={isUnknown ? "Its songs come with the first duel" : undefined}
+      none={isUnknown ? t("Its songs come with the first duel") : undefined}
       foot={
         <Foot>
           {reply ? (
             <Button title={reply.title} isBusy={reply.isBusy} onPress={reply.answer} />
           ) : mine ? (
-            <Button title="My ranking" onPress={() => router.push({ pathname: "/ranking/[id]", params: { id: mine.playlist_id } })} />
+            <Button title={t("My ranking")} onPress={() => router.push({ pathname: "/ranking/[id]", params: { id: mine.playlist_id } })} />
           ) : (
-            <Button title="Rank it" isBusy={add.isPending} onPress={() => add.mutate({ kind: "album", id, title: name })} />
+            <Button title={t("Rank it")} isBusy={add.isPending} onPress={() => add.mutate({ kind: "album", id, title: name })} />
           )}
         </Foot>
       }

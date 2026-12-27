@@ -6,16 +6,18 @@ import { Clearest } from "@/components/clearest";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { HomeLead, LeadSkeleton } from "@/components/home-lead";
 import { FromFriends, KeepRanking } from "@/components/home-shelves";
-import { NewAnswers, NewAsk } from "@/components/new-answers";
+import { NewAnswers } from "@/components/new-answers";
 import { NewSkins } from "@/components/new-skins";
 import { SHELF_ITEM } from "@/components/shelf";
-import type { Playlist, Suggestions } from "@choosy/shared/api";
+import type { FriendActivity, Playlist, Suggestions } from "@choosy/shared/api";
 import { doses } from "@choosy/shared/doses";
 import { useEyesWon } from "@/lib/eyes-won";
 import { homeRows, type HomeRow } from "@/lib/home-rows";
 import { orReload } from "@/lib/load-app";
+import { useDismiss } from "@/lib/put-away";
+import { t } from "@choosy/shared/i18n";
 import { nextUp } from "@choosy/shared/next-up";
-import { playlistsQuery, toRankQuery, useAsks, useFriendActivity, useInviteNews } from "@choosy/shared/queries";
+import { playlistsQuery, toRankQuery, useFriendActivity, useInviteNews } from "@choosy/shared/queries";
 
 // With its long list of albums, only for those who have none. Imported from here, it shares the code already loaded.
 const FirstAlbums = lazy(async () => ({ default: (await orReload(import("@/components/first-albums"))).FirstAlbums }));
@@ -46,7 +48,7 @@ export function HomePage() {
           <EyesWon eyes={eyesWon.eyes} how={eyesWon.how} onClose={eyesWon.done} />
         </Suspense>
       )}
-      {!picking && <h1 className="sr-only">Home</h1>}
+      {!picking && <h1 className="sr-only">{t("Home")}</h1>}
       {error && !playlists ? (
         <ErrorState error={error} onRetry={() => void refetch()} />
       ) : picking ? (
@@ -66,8 +68,10 @@ export function HomePage() {
 function Suggested({ playlists, toRank }: { playlists: Playlist[]; toRank: Suggestions }) {
   const { openImport } = useShell();
   const news = useInviteNews();
-  const asked = useAsks()?.received[0];
-  const friends = useFriendActivity();
+  const activity = useFriendActivity();
+  const { isAway, isKnown, dismiss } = useDismiss();
+  const isMine = ({ kind, deezer_id }: FriendActivity) => playlists.some((p) => p.kind === kind && p.deezer_id === deezer_id);
+  const friends = isKnown ? activity?.filter((music) => isMine(music) || !isAway(music.kind, music.deezer_id)) : undefined;
   const next = nextUp(playlists, toRank.to_start, doses.isResting);
   // Shown large: nowhere else.
   const single = playlists.filter((p) => p.nb_tracks >= 2).length === 1 ? (next.started[0] ?? next.untouched[0]) : undefined;
@@ -75,15 +79,15 @@ function Suggested({ playlists, toRank }: { playlists: Playlist[]; toRank: Sugge
   const untouched = next.untouched.filter((p) => p !== single);
   const rows: Record<HomeRow, () => ReactNode> = {
     keep: () => <KeepRanking started={started} playlists={playlists} />,
-    friends: () => <FromFriends friends={friends ?? []} />,
+    friends: () => <FromFriends friends={friends ?? []} playlists={playlists} onPutAway={({ kind, deezer_id }) => dismiss(kind, deezer_id)} />,
     new: () => <SomethingNew playlists={playlists} untouched={untouched} found={toRank.albums} friends={friends ?? []} onImport={() => openImport()} />,
     artist: () => <MoreFromArtist playlists={playlists} />,
   };
   return (
     <div className="pt-4 lg:pt-0">
       {/* One piece of news at a time, the friends first: the others wait. */}
-      <div className="mb-4 empty:hidden">{news.length > 0 ? <NewAnswers latest={news[0]!} /> : asked ? <NewAsk latest={asked} /> : <NewSkins />}</div>
-      <HomeLead started={started} playlists={playlists} single={single} friends={friends} />
+      <div className="mb-4 empty:hidden">{news.length > 0 ? <NewAnswers latest={news[0]!} /> : <NewSkins />}</div>
+      <HomeLead started={started} playlists={playlists} single={single} friends={activity} />
       {/* The rows depend on what friends did: they come together rather than move. */}
       {friends && homeRows(started, friends, doses.isResting).map((row) => <Suspense key={row}>{rows[row]()}</Suspense>)}
       {friends && playlists.some((p) => p.nb_comparisons > 0) && <Clearest />}
@@ -93,7 +97,7 @@ function Suggested({ playlists, toRank }: { playlists: Playlist[]; toRank: Sugge
 
 function HomeSkeleton() {
   return (
-    <div aria-label="Loading" className="pt-4 lg:pt-0">
+    <div aria-label={t("Loading")} className="pt-4 lg:pt-0">
       <LeadSkeleton />
       <div className="flex gap-5 overflow-hidden">
         {Array.from({ length: 6 }, (_, i) => (

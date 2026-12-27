@@ -342,7 +342,7 @@ class FinalService:
         )
         db.add(saved)
         counted = (result != SKIPPED) - (erased is not None and erased.result != SKIPPED)
-        activity_service.played(db, user_id=user_id, duels=counted)
+        activity_service.answered(db, user_id=user_id, duels=counted)
         db.flush()
         comparison_id = saved.comparison_id
         db.commit()

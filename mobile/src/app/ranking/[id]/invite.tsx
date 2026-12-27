@@ -1,5 +1,6 @@
 import type { Person, Playlist } from "@choosy/shared/api";
-import { plural } from "@choosy/shared/format";
+import { tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { friendRankingsQuery, friendsQuery, inviteLinkQuery, useMe, usePlaylist } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -28,10 +29,10 @@ export default function Invite() {
   if (me.is_guest) {
     return (
       <View style={styles.sheet}>
-        <Words kind="heading" style={styles.side}>Rank it with a friend</Words>
-        <Words quiet style={styles.side}>They rank the same songs, then you see how much you agree. It takes an account, so that your ranking is still there when they answer.</Words>
+        <Words kind="heading" style={styles.side}>{t("Rank it with a friend")}</Words>
+        <Words quiet style={styles.side}>{t("They rank the same songs, then you see how much you agree. It takes an account, so that your ranking is still there when they answer.")}</Words>
         <View style={styles.side}>
-          <Button title="Create an account" onPress={() => { goBack(router); router.push("/account"); }} />
+          <Button title={t("Create an account")} onPress={() => { goBack(router); router.push("/account"); }} />
         </View>
         <MakeStory playlist={playlist} />
       </View>
@@ -64,12 +65,12 @@ function ToInvite({ id }: { id: number }) {
   return (
     <View style={styles.sheet}>
       <Words kind="heading" style={styles.side}>
-        Who else should rank it?
+        {t("Who else should rank it?")}
       </Words>
       {toAsk.length > 0 && (
         <>
           <Words quiet style={styles.side}>
-            Ask a friend: once they ranked it too, you both see how much you agree.
+            {t("Ask a friend: once they ranked it too, you both see how much you agree.")}
           </Words>
           <View collapsable={false}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.faces}>
@@ -80,7 +81,7 @@ function ToInvite({ id }: { id: number }) {
                     {friend.username}
                   </Words>
                   {ranks(friend) ? (
-                    <LittleButton title="See" label={`See how ${friend.username} ranks it`} kind="calm" onPress={() => see(friend)} />
+                    <LittleButton title={t("See")} label={t("See how {name} ranks it", { name: friend.username })} kind="calm" onPress={() => see(friend)} />
                   ) : (
                     <AskToRank friend={friend} id={id} title={title} onAsked={() => setAsked(true)} />
                   )}
@@ -91,21 +92,23 @@ function ToInvite({ id }: { id: number }) {
         </>
       )}
       <Words quiet style={styles.side}>
-        {error ? `${error.message}.` : `${toAsk.length > 0 ? "Or a link, for anyone" : "Send a link"}: they rank it without seeing yours, then you compare. No account needed.`}
+        {error
+          ? `${error.message}.`
+          : t(toAsk.length > 0 ? "Or a link, for anyone: they rank it without seeing yours, then you compare. No account needed." : "Send a link: they rank it without seeing yours, then you compare. No account needed.")}
       </Words>
-      {!error && <OnOff title="Become friends too" value={befriends} onChange={setBefriends} />}
+      {!error && <OnOff title={t("Become friends too")} value={befriends} onChange={setBefriends} />}
       <View style={styles.side}>
         {error ? (
-          <Button title="Keep ranking" onPress={() => { goBack(router); router.push({ pathname: "/duel/[id]", params: { id } }); }} />
+          <Button title={t("Keep ranking")} onPress={() => { goBack(router); router.push({ pathname: "/duel/[id]", params: { id } }); }} />
         ) : (
-          <Button title="Send the link" isBusy={!link} onPress={() => link && void sendInvite(link.token, playlist).then(setSent)} />
+          <Button title={t("Send the link")} isBusy={!link} onPress={() => link && void sendInvite(link.token, playlist).then(setSent)} />
         )}
       </View>
-      {(isSent || hasAsked) && permission === "unasked" && <Deed icon="bell" title="Tell me when they answer" onPress={() => void askNotices().then((agreed) => agreed && say("You will know at once. The rest is in the settings"))} />}
+      {(isSent || hasAsked) && permission === "unasked" && <Deed icon="bell" title={t("Tell me when they answer")} onPress={() => void askNotices().then((agreed) => agreed && say(t("You will know at once. The rest is in the settings")))} />}
       {(link?.answers.length ?? 0) > 0 && (
-        <Deed icon="people" title={`${plural(link!.answers.length, "person", "people")} answered`} onPress={() => { goBack(router); router.push({ pathname: "/answers/[token]", params: { token: link!.token } }); }} />
+        <Deed icon="people" title={tn(link!.answers.length, "{n} person answered", "{n} people answered")} onPress={() => { goBack(router); router.push({ pathname: "/answers/[token]", params: { token: link!.token } }); }} />
       )}
-      <Deed icon="people" title="Rank it as a group" onPress={() => { goBack(router); router.push({ pathname: "/group/new", params: { playlist: id } }); }} />
+      <Deed icon="people" title={t("Rank it as a group")} onPress={() => { goBack(router); router.push({ pathname: "/group/new", params: { playlist: id } }); }} />
       <MakeStory playlist={playlist} />
     </View>
   );
@@ -115,7 +118,7 @@ function ToInvite({ id }: { id: number }) {
 function MakeStory({ playlist }: { playlist: Playlist }) {
   const router = useRouter();
   const show = useRankingStories(playlist);
-  return show && <Deed icon="story" title="Make a story" onPress={() => { goBack(router); show(); }} />;
+  return show && <Deed icon="story" title={t("Make a story")} onPress={() => { goBack(router); show(); }} />;
 }
 
 const styles = StyleSheet.create({

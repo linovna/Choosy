@@ -1,3 +1,4 @@
+import { t } from "@choosy/shared/i18n";
 import { friendsQuery, peopleSearchQuery, relationIn } from "@choosy/shared/queries";
 import { useDebounced } from "@choosy/shared/use-debounced";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -27,8 +28,8 @@ export default function Find() {
   return (
     <View style={[styles.all, { paddingTop: top }]}>
       <View style={[styles.search, inRoom]}>
-        <Seek value={typed} onChange={setTyped} hint="Name of a friend" label="Find someone by name" opensKeyboard style={styles.field} />
-        <GlassButtons buttons={[{ icon: "cross", label: "Close", onPress: () => goBack(router) }]} />
+        <Seek value={typed} onChange={setTyped} hint={t("Name of a friend")} label={t("Find someone by name")} opensKeyboard style={styles.field} />
+        <GlassButtons buttons={[{ icon: "cross", label: t("Close"), onPress: () => goBack(router) }]} />
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={{ ...inRoom, paddingTop: 8, paddingBottom: bottom + 24 }}>
         {text ? <Found text={text} /> : <Before />}
@@ -41,10 +42,10 @@ function Before() {
   const meetings = useMeetings();
   return (
     <>
-      <SendLink detail="They rank the same music, then you compare" />
+      <SendLink detail={t("They rank the same music, then you compare")} />
       {meetings.length > 0 && (
         <Words kind="heading" style={styles.part}>
-          You could get along
+          {t("You could get along")}
         </Words>
       )}
       {meetings.map(({ person, why }) => (
@@ -63,7 +64,7 @@ function SendLink({ detail }: { detail: string }) {
           <Icon name="send" size={24} />
         </View>
       }
-      title="Invite with a link"
+      title={t("Invite with a link")}
       detail={detail}
       onPress={challenge}
     />
@@ -83,13 +84,13 @@ function Found({ text }: { text: string }) {
     return (
       <>
         <Words kind="heading" style={styles.message}>
-          No one called “{text}”
+          {t("No one called “{name}”", { name: text })}
         </Words>
-        <SendLink detail="Not on Choosy yet? They can play without an account" />
+        <SendLink detail={t("Not on Choosy yet? They can play without an account")} />
       </>
     );
   }
-  const said = { friends: "Your friend", received: "Wants to be your friend", sent: undefined, none: undefined, self: undefined };
+  const said = { friends: t("Your friend"), received: t("Wants to be your friend"), sent: undefined, none: undefined, self: undefined };
   return people.map((person) => <PersonRow key={person.user_id} person={person} detail={said[relationIn(friends, person.user_id)]} />);
 }
 

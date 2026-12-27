@@ -1,3 +1,4 @@
+import { t } from "@choosy/shared/i18n";
 import { use, useImperativeHandle, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { scrollTo, type AnimatedRef, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
@@ -131,7 +132,7 @@ export function Page({ title, buttons = [], onRefresh, head: instead, children, 
   return (
     <View style={styles.all}>
       {canRefresh && (
-        <Animated.View style={[styles.wheel, { top: above }, wheel]} accessible={isPulled} accessibilityLabel="Updating" accessibilityElementsHidden={!isPulled}>
+        <Animated.View style={[styles.wheel, { top: above }, wheel]} accessible={isPulled} accessibilityLabel={t("Updating")} accessibilityElementsHidden={!isPulled}>
           <ActivityIndicator color={colors.text} animating={isPulled} hidesWhenStopped={false} />
         </Animated.View>
       )}

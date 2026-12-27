@@ -7,6 +7,7 @@ import type { Final } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { thumbnail } from "@choosy/shared/cover-size";
 import { describe, FAVOURITES, invitationTo, isWaiting, playersOf, titleOf, toOpen } from "@choosy/shared/final";
+import { t } from "@choosy/shared/i18n";
 import { finalQuery } from "@choosy/shared/queries";
 
 interface FinalInvitationProps {
@@ -25,7 +26,7 @@ export function FinalInvitation({ from, explain = false, className }: FinalInvit
 
   const shown = playersOf(final).slice(0, FAVOURITES);
   return (
-    <section aria-label="The final" className={cn("flex flex-wrap items-center gap-x-6 gap-y-5 rounded-3xl bg-card p-5 sm:p-6", className)}>
+    <section aria-label={t("The final")} className={cn("flex flex-wrap items-center gap-x-6 gap-y-5 rounded-3xl bg-card p-5 sm:p-6", className)}>
       <div className="flex -space-x-5" aria-hidden>
         {shown.map(({ track }, i) => (
           <div key={track.track_id} className="relative rounded-xl shadow-lg ring-3 ring-card" style={{ zIndex: shown.length - i }}>
@@ -47,7 +48,7 @@ export function FinalInvitation({ from, explain = false, className }: FinalInvit
 function Locked({ final, className }: { final: Final; className?: string }) {
   return (
     <p className={cn("text-muted-foreground", className)}>
-      Rank {toOpen(final)} to play the final of your favourite songs.
+      {t("Rank {albums} to play the final of your favourite songs.", { albums: toOpen(final) })}
     </p>
   );
 }

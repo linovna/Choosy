@@ -1,5 +1,6 @@
 import { normalize } from "@choosy/shared/format";
 import { FRIEND_ORDERS, type FriendOrderName } from "@choosy/shared/friends";
+import { t } from "@choosy/shared/i18n";
 import { friendsQuery } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
@@ -35,11 +36,11 @@ export default function Friends() {
   const onScroll = useAnimatedScrollHandler(({ contentOffset }) => scrolled.set(contentOffset.y));
   return (
     <Over
-      title="My friends"
+      title={t("My friends")}
       scrolled={scrolled}
       buttons={[
-        { icon: "search", label: "Search my friends", onPress: () => setTyped("") },
-        { icon: "add", label: "Add a friend", onPress: () => router.push("/find") },
+        { icon: "search", label: t("Search my friends"), onPress: () => setTyped("") },
+        { icon: "add", label: t("Add a friend"), onPress: () => router.push("/find") },
       ]}
     >
       <Animated.FlatList
@@ -55,17 +56,17 @@ export default function Friends() {
           typed === null ? (
             <>
               <Words kind="title" style={styles.title}>
-                My friends
+                {t("My friends")}
               </Words>
               <View style={styles.order}>
                 <Menu
-                  label={`Order: ${FRIEND_ORDERS[order].label}`}
-                  choices={ORDER_NAMES.map((name) => ({ title: FRIEND_ORDERS[name].label, symbol: name === order ? "checkmark" : undefined, onPress: () => setOrder(name) }))}
+                  label={t("Order: {label}", { label: t(FRIEND_ORDERS[order].label) })}
+                  choices={ORDER_NAMES.map((name) => ({ title: t(FRIEND_ORDERS[name].label), symbol: name === order ? "checkmark" : undefined, onPress: () => setOrder(name) }))}
                 >
                   <View style={styles.by}>
                     <Icon name="order" size={20} color={order === "closest" ? colors.quiet : colors.text} />
                     <Words quiet={order === "closest"} style={styles.byWords}>
-                      {FRIEND_ORDERS[order].label}
+                      {t(FRIEND_ORDERS[order].label)}
                     </Words>
                   </View>
                 </Menu>
@@ -73,8 +74,8 @@ export default function Friends() {
             </>
           ) : (
             <View style={styles.search}>
-              <Seek value={typed} onChange={setTyped} hint="Name of a friend" label="Search my friends" opensKeyboard style={styles.field} />
-              <GlassButtons buttons={[{ icon: "cross", label: "Close the search", onPress: () => setTyped(null) }]} />
+              <Seek value={typed} onChange={setTyped} hint={t("Name of a friend")} label={t("Search my friends")} opensKeyboard style={styles.field} />
+              <GlassButtons buttons={[{ icon: "cross", label: t("Close the search"), onPress: () => setTyped(null) }]} />
             </View>
           )
         }
@@ -84,9 +85,9 @@ export default function Friends() {
           ) : (
             <View style={styles.none}>
               <Words kind="heading" style={styles.center}>
-                None of your friends is called “{typed?.trim()}”
+                {t("None of your friends is called “{name}”", { name: typed?.trim() ?? "" })}
               </Words>
-              <Button title="Search on Choosy" kind="calm" onPress={() => router.push({ pathname: "/find", params: { name: typed?.trim() } })} />
+              <Button title={t("Search on Choosy")} kind="calm" onPress={() => router.push({ pathname: "/find", params: { name: typed?.trim() } })} />
             </View>
           )
         }

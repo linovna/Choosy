@@ -1,3 +1,4 @@
+import { t } from "@choosy/shared/i18n";
 import { profileQuery } from "@choosy/shared/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
@@ -15,16 +16,16 @@ export default function TheirSkins() {
   if (!profile) return <Over><Missing of={[asked]} /></Over>;
   const { username } = profile.user;
   return (
-    <Over title={`${username}${username.endsWith("s") ? "’" : "’s"} skins`}>
+    <Over title={t(username.endsWith("s") ? "{name}’ skins" : "{name}’s skins", { name: username })}>
       {theirs && theirs.missing.length > 0 && (
-        <Part title="You don’t have these yet">
+        <Part title={t("You don’t have these yet")}>
           {theirs.missing.map((skin) => (
             <SkinRow key={skin.name} {...skin} />
           ))}
         </Part>
       )}
       {theirs && theirs.both.length > 0 && (
-        <Part title="You both have these">
+        <Part title={t("You both have these")}>
           {theirs.both.map((skin) => (
             <SkinRow key={skin.name} {...skin} />
           ))}

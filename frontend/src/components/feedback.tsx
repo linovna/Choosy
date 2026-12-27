@@ -1,3 +1,4 @@
+import { t } from "@choosy/shared/i18n";
 import { CloudOffIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -29,7 +30,7 @@ export function EmptyState({ icon, title, children, action }: EmptyStateProps) {
 export function ErrorState({ error, onRetry }: { error: Error; onRetry: () => void }) {
   return (
     <div role="alert">
-      <EmptyState icon={<CloudOffIcon />} title="That didn't load" action={<Button onClick={onRetry}>Try again</Button>}>
+      <EmptyState icon={<CloudOffIcon />} title={t("That didn't load")} action={<Button onClick={onRetry}>{t("Try again")}</Button>}>
         {error.message}
       </EmptyState>
     </div>
@@ -39,7 +40,7 @@ export function ErrorState({ error, onRetry }: { error: Error; onRetry: () => vo
 const TOWARDS: Record<RecordName, string> = { gold: "bg-primary", platinum: "bg-platinum", diamond: "bg-diamond" };
 
 /** Share of the way to the next record, 0 to 1. After the first one, in the colour of the next, as on the covers. */
-export function RankingProgress({ value, towards = "gold", label = "Ranking progress", className }: { value: number; label?: string; towards?: RecordName; className?: string }) {
+export function RankingProgress({ value, towards = "gold", label = t("Ranking progress"), className }: { value: number; label?: string; towards?: RecordName; className?: string }) {
   return (
     <div
       role="progressbar"

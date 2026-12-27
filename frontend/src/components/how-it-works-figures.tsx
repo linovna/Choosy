@@ -1,51 +1,53 @@
 import { useMemo, useState } from "react";
-import { apart, Choice, Figure, GREEN, ORANGE, PURPLE, Result, Results, rounded, Setting } from "@/components/how-it-works-figure";
+import { apart, Choice, Figure, GREEN, hundredths, asTick, ORANGE, PURPLE, Result, Results, rounded, Setting } from "@/components/how-it-works-figure";
 import { Curves, PlotFrame } from "@/components/plot";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { ANSWERS, chanceOf, hold, information, quality, rarity, SIMULATED, simulate } from "@/lib/rating-maths";
+import { decimal, plural, tn } from "@choosy/shared/format";
+import { phrase, t } from "@choosy/shared/i18n";
 import { RULES } from "@choosy/shared/rules";
 
 const BANDS = [
-  ["Much better", "bg-line-1", "fill-line-1"],
-  ["Better", "bg-line-1/50", "fill-line-1/50"],
-  ["Can't choose", "bg-foreground/25", "fill-foreground/25"],
-  ["Worse", "bg-line-2/50", "fill-line-2/50"],
-  ["Much worse", "bg-line-2", "fill-line-2"],
+  [phrase("Much better"), "bg-line-1", "fill-line-1"],
+  [phrase("Better"), "bg-line-1/50", "fill-line-1/50"],
+  [phrase("Can't choose"), "bg-foreground/25", "fill-foreground/25"],
+  [phrase("Worse"), "bg-line-2/50", "fill-line-2/50"],
+  [phrase("Much worse"), "bg-line-2", "fill-line-2"],
 ] as const;
 
 export function AnswersFigure() {
   const [strong, setStrong] = useState<number>(RULES.STRONG_GAP);
   return (
-    <Figure title="What someone answers, by the real gap">
+    <Figure title={t("What someone answers, by the real gap")}>
       <Curves
         stacked
-        label="The chance of each answer for a gap from -800 to 800 points: the wider the gap, the more often the answer is much better."
-        x={{ title: "Real gap between the two songs, in points", from: -800, to: 800, ticks: [-800, -400, 0, 400, 800] }}
-        y={{ title: "Chance of each answer", from: 0, to: 1, ticks: [0, 0.5, 1], format: rounded }}
-        curves={BANDS.map(([name, fill, line], i) => ({ name, fill, line, value: (gap) => chanceOf(ANSWERS[i]!, gap, strong, 35) }))}
+        label={t("The chance of each answer for a gap from -800 to 800 points: the wider the gap, the more often the answer is much better.")}
+        x={{ title: t("Real gap between the two songs, in points"), from: -800, to: 800, ticks: [-800, -400, 0, 400, 800] }}
+        y={{ title: t("Chance of each answer"), from: 0, to: 1, ticks: [0, 0.5, 1], format: rounded }}
+        curves={BANDS.map(([name, fill, line], i) => ({ name: t(name), fill, line, value: (gap) => chanceOf(ANSWERS[i]!, gap, strong, 35) }))}
         at={200}
         format={rounded}
         place={apart}
       />
-      <Setting text={`“Much better” from ${strong}`} label="Gap from which this person says much better" value={strong} onChange={setStrong} min={100} max={900} />
+      <Setting text={t("“Much better” from {gap}", { gap: strong })} label={t("Gap from which this person says much better")} value={strong} onChange={setStrong} min={100} max={900} />
     </Figure>
   );
 }
 
 export function InformationFigure() {
   return (
-    <Figure title="What one duel teaches" note="An even duel with only a winner counts as 1.">
+    <Figure title={t("What one duel teaches")} note={t("An even duel with only a winner counts as 1.")}>
       <Curves
-        label="The information of a duel falls as the gap grows. With much better as an answer, it stays near 1 up to 400 points."
-        x={{ title: "Real gap between the two songs, in points", from: 0, to: 1000, ticks: [0, 200, 400, 600, 800, 1000] }}
-        y={{ title: "Information on the gap", from: 0, to: 1.25, ticks: [0, 0.5, 1] }}
+        label={t("The information of a duel falls as the gap grows. With much better as an answer, it stays near 1 up to 400 points.")}
+        x={{ title: t("Real gap between the two songs, in points"), from: 0, to: 1000, ticks: [0, 200, 400, 600, 800, 1000] }}
+        y={{ title: t("Information on the gap"), from: 0, to: 1.25, ticks: [0, 0.5, 1], format: asTick }}
         curves={[
-          { name: "With “much better”", ...PURPLE, value: (gap) => information(gap, RULES.STRONG_GAP) },
-          { name: "Only a winner", ...ORANGE, value: (gap) => information(gap) },
+          { name: t("With “much better”"), ...PURPLE, value: (gap) => information(gap, RULES.STRONG_GAP) },
+          { name: t("Only a winner"), ...ORANGE, value: (gap) => information(gap) },
         ]}
         at={400}
-        format={(value) => value.toFixed(2)}
+        format={(value) => decimal(value, 2)}
         place={apart}
       />
     </Figure>
@@ -56,17 +58,17 @@ export function HoldFigure() {
   const spread = RULES.SPREAD;
   const unit = 1 / spread;
   return (
-    <Figure title="How hard a rating is pulled back" note={`For a spread of ${spread} points. The pull of the normal law at ${spread} points counts as 1.`}>
+    <Figure title={t("How hard a rating is pulled back")} note={t("For a spread of {spread} points. The pull of the normal law at {spread} points counts as 1.", { spread })}>
       <Curves
-        label="With a normal law the pull grows without end. With a Student law it peaks near 600 points, then weakens."
-        x={{ title: "Distance from the start, in points", from: 0, to: 1500, ticks: [0, 300, 600, 900, 1200, 1500] }}
-        y={{ title: "Pull towards 800", from: 0, to: 5, ticks: [0, 1, 2, 3, 4, 5] }}
+        label={t("With a normal law the pull grows without end. With a Student law it peaks near 600 points, then weakens.")}
+        x={{ title: t("Distance from the start, in points"), from: 0, to: 1500, ticks: [0, 300, 600, 900, 1200, 1500] }}
+        y={{ title: t("Pull towards 800"), from: 0, to: 5, ticks: [0, 1, 2, 3, 4, 5] }}
         curves={[
-          { name: "Student, used here", ...PURPLE, value: (away) => (hold(away, spread) * away) / unit },
-          { name: "Normal", ...ORANGE, value: (away) => away / spread },
+          { name: t("Student, used here"), ...PURPLE, value: (away) => (hold(away, spread) * away) / unit },
+          { name: t("Normal"), ...ORANGE, value: (away) => away / spread },
         ]}
         at={900}
-        format={(value) => value.toFixed(1)}
+        format={(value) => decimal(value)}
         place={apart}
       />
     </Figure>
@@ -75,19 +77,19 @@ export function HoldFigure() {
 
 export function RarityFigure() {
   return (
-    <Figure title="How rare a lead is">
+    <Figure title={t("How rare a lead is")}>
       <Curves
-        label="The chance that an ordinary list has a first song this far ahead. The same lead is rarer in a short list, except at the far end."
-        x={{ title: "Lead of the first over the mean of the others, in standard deviations", from: 1, to: 6, ticks: [1, 2, 3, 4, 5, 6] }}
-        y={{ title: "Ordinary lists with such a lead", from: 0, to: 1, ticks: [0, 0.25, 0.5, 0.75, 1], format: rounded }}
+        label={t("The chance that an ordinary list has a first song this far ahead. The same lead is rarer in a short list, except at the far end.")}
+        x={{ title: t("Lead of the first over the mean of the others, in standard deviations"), from: 1, to: 6, ticks: [1, 2, 3, 4, 5, 6] }}
+        y={{ title: t("Ordinary lists with such a lead"), from: 0, to: 1, ticks: [0, 0.25, 0.5, 0.75, 1], format: rounded }}
         curves={[
-          { name: "12 songs", ...PURPLE, value: (lead) => rarity(lead, 12) },
-          { name: "30 songs", ...ORANGE, value: (lead) => rarity(lead, 30) },
-          { name: "100 songs", ...GREEN, value: (lead) => rarity(lead, 100) },
+          { name: plural(12, "song"), ...PURPLE, value: (lead) => rarity(lead, 12) },
+          { name: plural(30, "song"), ...ORANGE, value: (lead) => rarity(lead, 30) },
+          { name: plural(100, "song"), ...GREEN, value: (lead) => rarity(lead, 100) },
         ]}
         at={2.5}
-        format={(share) => (share < 0.1 ? `${(share * 100).toFixed(1)}%` : rounded(share))}
-        place={(lead) => `${lead.toFixed(1)} deviations`}
+        format={(share) => (share < 0.1 ? hundredths(decimal(share * 100)) : rounded(share))}
+        place={(lead) => t("{lead} deviations", { lead: decimal(lead) })}
       />
     </Figure>
   );
@@ -100,24 +102,24 @@ export function VoicesFigure() {
   const [apartness, setApartness] = useState<number>(RULES.PERSONAL_SPREAD);
   const limit = 1 / (USUAL_INFORMATION * apartness ** 2);
   return (
-    <Figure title="What one person's duels count for">
+    <Figure title={t("What one person's duels count for")}>
       <Curves
-        label="The duels of one person on a song count less and less for the group, and never reach a limit of a few duels."
-        x={{ title: "Duels played by one person on a song", from: 0, to: 60, ticks: [0, 20, 40, 60] }}
-        y={{ title: "Duels they count for", from: 0, to: 20, ticks: [0, 5, 10, 15, 20] }}
-        curves={[{ name: "Count for", ...PURPLE, value: (n) => n / (1 + n / limit) }]}
+        label={t("The duels of one person on a song count less and less for the group, and never reach a limit of a few duels.")}
+        x={{ title: t("Duels played by one person on a song"), from: 0, to: 60, ticks: [0, 20, 40, 60] }}
+        y={{ title: t("Duels they count for"), from: 0, to: 20, ticks: [0, 5, 10, 15, 20] }}
+        curves={[{ name: t("Count for"), ...PURPLE, value: (n) => n / (1 + n / limit) }]}
         at={20}
-        format={(value) => value.toFixed(1)}
-        place={(n) => `${Math.round(n)} duels`}
+        format={(value) => decimal(value)}
+        place={(n) => plural(Math.round(n), "duel")}
       />
-      <Setting text={`Tastes ${apartness} points apart`} label="How far apart the tastes of the group are" value={apartness} onChange={setApartness} min={90} max={400} />
+      <Setting text={t("Tastes {gap} points apart", { gap: apartness })} label={t("How far apart the tastes of the group are")} value={apartness} onChange={setApartness} min={90} max={400} />
     </Figure>
   );
 }
 
 const READINGS = [
-  ["choosy", "Choosy"],
-  ["elo", "Elo of chess"],
+  ["choosy", null],
+  ["elo", phrase("Elo of chess")],
 ] as const;
 
 /** Someone whose real tastes are known, and what the app understands of them, duel after duel. */
@@ -143,19 +145,19 @@ export function ListenerFigure() {
 
   return (
     <Figure
-      title="A simulated listener, whose real tastes are known"
-      note={`Each dot is one of ${SIMULATED.tracks} songs. On the diagonal, its rating is exact; the bars are the margins. Both readings see the same duels. The Elo has K = ${SIMULATED.step} and takes “much better” as a win.`}
+      title={t("A simulated listener, whose real tastes are known")}
+      note={t("Each dot is one of {songs} songs. On the diagonal, its rating is exact; the bars are the margins. Both readings see the same duels. The Elo has K = {step} and takes “much better” as a win.", { songs: SIMULATED.tracks, step: SIMULATED.step })}
     >
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <Choice label="Reading of the duels" options={READINGS} value={reading} onChange={setReading} />
+        <Choice label={t("Reading of the duels")} options={READINGS.map(([id, name]) => [id, name ? t(name) : "Choosy"] as const)} value={reading} onChange={setReading} />
         <Button variant="secondary" size="sm" onClick={() => setSeed(seed + 1)}>
-          Another listener
+          {t("Another listener")}
         </Button>
       </div>
       <PlotFrame
-        x={{ title: "Real rating, hidden from the app", ...axis }}
-        y={{ title: "Rating found", ...axis }}
-        label={`After ${rounds} duels per song, ${rounded(order)} of the pairs are in the right order, with a typical error of ${Math.round(error)} points.`}
+        x={{ title: t("Real rating, hidden from the app"), ...axis }}
+        y={{ title: t("Rating found"), ...axis }}
+        label={t("After {rounds} duels per song, {share} of the pairs are in the right order, with a typical error of {error} points.", { rounds, share: rounded(order), error: Math.round(error) })}
       >
         <svg viewBox="0 0 1 1" preserveAspectRatio="none" className="absolute inset-0 size-full" aria-hidden>
           <path d="M0 1L1 0" strokeWidth={1} vectorEffect="non-scaling-stroke" className="stroke-foreground/30" />
@@ -175,10 +177,10 @@ export function ListenerFigure() {
           </div>
         ))}
       </PlotFrame>
-      <Setting text={`${rounds} duels per song`} label="Duels per song" value={rounds} onChange={setRounds} max={SIMULATED.rounds} />
+      <Setting text={tn(rounds, "{n} duel per song", "{n} duels per song", {}, String)} label={t("Duels per song")} value={rounds} onChange={setRounds} max={SIMULATED.rounds} />
       <Results>
-        <Result name="Pairs in the right order">{rounded(order)}</Result>
-        <Result name="Typical error, in points">{Math.round(error)}</Result>
+        <Result name={t("Pairs in the right order")}>{rounded(order)}</Result>
+        <Result name={t("Typical error, in points")}>{Math.round(error)}</Result>
       </Results>
     </Figure>
   );

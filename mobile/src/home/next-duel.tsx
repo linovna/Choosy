@@ -1,7 +1,8 @@
 import type { Playlist } from "@choosy/shared/api";
 import { rankingLine, useLine } from "@choosy/shared/duel-line";
-import { plural } from "@choosy/shared/format";
-import { duelsLeft, recordOf } from "@choosy/shared/ranking";
+import { t } from "@choosy/shared/i18n";
+import { duelsToNext } from "@choosy/shared/next-up";
+import { recordOf } from "@choosy/shared/ranking";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -40,7 +41,7 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
   const { next } = recordOf(playlist);
   if (error && !duel) return null;
   return (
-    <Part title={playlist.nb_comparisons === 0 && isFirst ? "Your first duel" : "Your next duel"}>
+    <Part title={playlist.nb_comparisons === 0 && isFirst ? t("Your first duel") : t("Your next duel")}>
       <Tile url={playlist.picture_med} style={styles.tile}>
         <View style={styles.deck}>
           {duel && !isPaused ? (
@@ -49,7 +50,7 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
             <Cover url={playlist.picture_big} size={SIZE} corner={cornerOf(SIZE)} />
           )}
         </View>
-        <Pressable accessibilityRole="button" accessibilityHint="Opens its duels" onPress={() => router.push({ pathname: "/duel/[id]", params: { id } })} style={styles.beside}>
+        <Pressable accessibilityRole="button" accessibilityHint={t("Opens its duels")} onPress={() => router.push({ pathname: "/duel/[id]", params: { id } })} style={styles.beside}>
           <Words kind="strong" numberOfLines={4} maxFontSizeMultiplier={1.2}>
             {playlist.title}
           </Words>
@@ -57,7 +58,7 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
             <RingedRecord playlist={playlist} size={54} />
             {next && (
               <Words kind="small" quiet maxFontSizeMultiplier={1.2}>
-                {plural(duelsLeft(playlist), "duel")} to {next.name}
+                {duelsToNext(playlist)}
               </Words>
             )}
           </View>

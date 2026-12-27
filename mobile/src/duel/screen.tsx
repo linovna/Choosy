@@ -1,5 +1,6 @@
 import type { Playlist } from "@choosy/shared/api";
 import { useLine, type DuelLine } from "@choosy/shared/duel-line";
+import { t } from "@choosy/shared/i18n";
 import { useIsFocused, useRouter } from "expo-router";
 import { useNavigationState } from "expo-router/react-navigation";
 import { useEffect, type ReactNode } from "react";
@@ -88,7 +89,7 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, isTit
   const place = useAnimatedStyle(() => ({ transform: [{ translateY: pulled.value }] }));
 
   const waits = !duel && !error;
-  const second = knows ? about : "Tap to listen, swipe to choose";
+  const second = knows ? about : t("Tap to listen, swipe to choose");
   return (
     <GestureDetector gesture={pull}>
       <Animated.View style={[styles.all, place]}>
@@ -107,7 +108,7 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, isTit
             {error && !duel && (
               <View style={[StyleSheet.absoluteFill, styles.error]}>
                 <Words style={styles.center}>{error.message}</Words>
-                <Button title="Try again" kind="calm" onPress={line.tryAgain} />
+                <Button title={t("Try again")} kind="calm" onPress={line.tryAgain} />
               </View>
             )}
           </View>
@@ -115,12 +116,12 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, isTit
             {duel && (climb ? <Climb key={climb.of} {...climb} /> : under)}
           </View>
           <Low bottom={Math.max(insets.bottom - 4, 16)}>
-            <Round icon="undo" name="Undo" isOff={answers.length === 0} isDim={answers.length === 0} onPress={() => (feel.touch(), line.undo())} />
-            <Round icon="equal" name="Equal" isOff={!duel || !!outcome} isDim={!duel} onPress={() => (feel.touch(), line.decide("D"))} />
-            <Round icon="skip" name="Skip" isOff={!duel || !!outcome} isDim={!duel} onPress={() => (feel.touch(), line.decide("S"))} />
+            <Round icon="undo" name={t("Undo")} isOff={answers.length === 0} isDim={answers.length === 0} onPress={() => (feel.touch(), line.undo())} />
+            <Round icon="equal" name={t("Equal")} isOff={!duel || !!outcome} isDim={!duel} onPress={() => (feel.touch(), line.decide("D"))} />
+            <Round icon="skip" name={t("Skip")} isOff={!duel || !!outcome} isDim={!duel} onPress={() => (feel.touch(), line.decide("S"))} />
           </Low>
           <View style={[styles.strip, { height: insets.top + HEAD, paddingTop: insets.top }]}>
-            {isTitleBack ? <View style={styles.balance} /> : <GlassButtons buttons={[{ icon: "down", label: "Back", onPress: () => goBack(router) }]} />}
+            {isTitleBack ? <View style={styles.balance} /> : <GlassButtons buttons={[{ icon: "down", label: t("Back"), onPress: () => goBack(router) }]} />}
             <View style={styles.names}>
               {title}
               {typeof second === "string" ? (
@@ -155,12 +156,12 @@ export function RankingName({ playlist: { playlist_id: id, title }, isUnder = fa
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={title}
-      accessibilityHint="Opens its ranking"
+      accessibilityHint={t("Opens its ranking")}
       onPress={() => (isBack ? goBack(router) : router.replace({ pathname: "/ranking/[id]", params: { id } }))}
       style={({ pressed }) => [styles.opens, isUnder ? styles.lower : styles.upper, pressed && styles.dim]}
     >
       <Words kind={isUnder ? "small" : "strong"} quiet={isUnder} numberOfLines={1} style={styles.shrinks}>
-        {isUnder ? `From ${title}` : title}
+        {isUnder ? t("From {title}", { title }) : title}
       </Words>
       <Icon name="next" size={isUnder ? 13 : 15} width={2.4} color={colors.quiet} />
     </Pressable>

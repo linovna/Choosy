@@ -15,6 +15,8 @@ import { cn } from "@/lib/cn";
 import { thumbnail } from "@choosy/shared/cover-size";
 import { TOP_THREE } from "@/lib/top-three";
 import { usePreview } from "@/lib/player";
+import { tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { formatMark, movesFrom, popularityOf, tiesOf } from "@choosy/shared/ranking";
 import { ofEveryone, useSongs } from "@choosy/shared/versions";
 
@@ -34,7 +36,7 @@ export function CommonRanking({ album, subject, base }: CommonRankingProps) {
   const rival = useRival(subject, "everyone");
   const { data: mySongs } = useSongs(isChart && subject.mine?.nb_comparisons ? { source: { from: "playlist", id: subject.mine.playlist_id } } : undefined);
   const songs = ofEveryone(album);
-  const moves = rival?.tracks && movesFrom(rival.tracks, songs);
+  const moves = rival?.tracks && movesFrom(rival.tracks.filter((row) => row.matches_played > 0), songs);
   // The favourites have their own place, above the list.
   const others = album.tracks.slice(album.nb_favourites);
   const ties = tiesOf(others);
@@ -50,10 +52,10 @@ export function CommonRanking({ album, subject, base }: CommonRankingProps) {
         </div>
         {isRated && (
           <Ways
-            label="Views of the common ranking"
+            label={t("Views of the common ranking")}
             ways={[
-              { to: base, name: "Ranking", active: !isChart },
-              { to: `${base}/chart`, name: "Track by track", active: isChart },
+              { to: base, name: t("Ranking"), active: !isChart },
+              { to: `${base}/chart`, name: t("Track by track"), active: isChart },
             ]}
           />
         )}
@@ -64,20 +66,20 @@ export function CommonRanking({ album, subject, base }: CommonRankingProps) {
         <>
           {!isRated && (
             <p className="mb-4 text-sm text-muted-foreground">
-              The common ranking appears once {album.people_needed === 1 ? "someone has" : `${album.people_needed} people have`} ranked this album.
+              {tn(album.people_needed, "The common ranking appears once someone has ranked this album.", "The common ranking appears once {n} people have ranked this album.")}
             </p>
           )}
-          <Favourites album={album} movedOf={rival && ((id) => <Moved move={moves?.get(id)} whose={rival.whose} />)} />
-          <section aria-label="Tracks" className={rival ? "[--first:2.75rem] sm:[--first:5.5rem]" : "[--first:1.75rem] sm:[--first:2rem]"}>
+          <Favourites album={album} movedOf={rival && ((id) => <Moved move={moves?.get(id)} ranking={rival.ranking} />)} />
+          <section aria-label={t("Tracks")} className={rival ? "[--first:2.75rem] sm:[--first:5.5rem]" : "[--first:1.75rem] sm:[--first:2rem]"}>
             {isRated && (
               <div className={cn(ROW, "border-b py-2 text-xs font-medium text-muted-foreground")} aria-hidden>
                 <span className={cn("text-center", rival && WITH_MOVE)}>
                   <span>#</span>
-                  {rival && <span className="max-sm:hidden" data-tip={`Places above or below ${rival.whose} ranking`}>Moved</span>}
+                  {rival && <span className="max-sm:hidden" data-tip={t("Places above or below {ranking}", { ranking: rival.ranking })}>{t("Moved")}</span>}
                 </span>
-                <span className="col-span-2">Track</span>
-                <span className="text-right" data-tip="How often it is preferred to the other tracks of the album">
-                  Popularity
+                <span className="col-span-2">{t("Track")}</span>
+                <span className="text-right" data-tip={t("How often it is preferred to the other tracks of the album")}>
+                  {t("Popularity")}
                 </span>
               </div>
             )}
@@ -88,15 +90,17 @@ export function CommonRanking({ album, subject, base }: CommonRankingProps) {
                   row={row}
                   {...ties[i]!}
                   rank={row.score === null ? null : album.nb_favourites + i + 1}
-                  moved={rival && row.score !== null && <Moved move={moves?.get(row.track.track_id)} whose={rival.whose} />}
+                  isWaiting={isRated && row.score === null}
+                  isApart={i > 0 && row.score === null && others[i - 1]!.score !== null}
+                  moved={rival && row.score !== null && <Moved move={moves?.get(row.track.track_id)} ranking={rival.ranking} />}
                   onOpen={setOpened}
                 />
               ))}
             </ol>
-            <TieLegend rows={others}>Tied for now: more rankings will tell them apart.</TieLegend>
+            <TieLegend rows={others}>{t("Tied for now: more rankings will tell them apart.")}</TieLegend>
             {isRated && (
               <HowLink section="everyone" className="mt-6 ml-3 inline-block">
-                How is this calculated?
+                {t("How is this calculated?")}
               </HowLink>
             )}
           </section>
@@ -118,12 +122,16 @@ interface RowProps {
   rank: number | null;
   tiedAbove: boolean;
   tiedBelow: boolean;
+  /** Ranked by too few people, among others that have a place. */
+  isWaiting: boolean;
+  /** The first of those: a little space tells them from the others. */
+  isApart: boolean;
   /** How far it is from its place in another ranking. */
   moved: ReactNode;
   onOpen: (track: Track) => void;
 }
 
-function Row({ row: { track, score }, rank, tiedAbove, tiedBelow, moved, onOpen }: RowProps) {
+function Row({ row: { track, score }, rank, tiedAbove, tiedBelow, isWaiting, isApart, moved, onOpen }: RowProps) {
   const { status } = usePreview(track.track_id);
   const playing = status === "playing";
   return (
@@ -132,11 +140,12 @@ function Row({ row: { track, score }, rank, tiedAbove, tiedBelow, moved, onOpen 
         ROW,
         "group relative rounded-xl py-1.5 transition-colors hover:bg-foreground/5",
         status !== "idle" && "bg-foreground/5",
+        isApart && "mt-3",
       )}
     >
       <TieBracket tiedAbove={tiedAbove} tiedBelow={tiedBelow} />
       <span className={cn("text-sm tabular-nums", moved ? WITH_MOVE : "flex items-center justify-center")}>
-        <span className={cn("flex justify-center text-muted-foreground", rank && rank <= 3 && TOP_THREE)}>{playing ? <Equalizer className="text-primary-text" /> : (rank ?? "–")}</span>
+        <span className={cn("flex justify-center text-muted-foreground", rank && rank <= 3 && TOP_THREE)}>{playing ? <Equalizer className="text-primary-text" /> : (rank ?? <span role="img" aria-label={t("Too few people ranked it yet")} data-tip={t("Too few people ranked it yet")}>–</span>)}</span>
         {moved}
       </span>
       <div className="relative">
@@ -151,7 +160,7 @@ function Row({ row: { track, score }, rank, tiedAbove, tiedBelow, moved, onOpen 
         />
       </div>
       <button type="button" aria-haspopup="dialog" onClick={() => onOpen(track)} className="min-w-0 cursor-pointer rounded-lg text-left">
-        <span className={cn("block truncate font-medium", playing && "text-primary-text")} data-tip={track.title}>
+        <span className={cn("block truncate font-medium", isWaiting && "text-muted-foreground", playing && "text-primary-text")} data-tip={track.title}>
           {track.title}
         </span>
         <span className="block truncate text-sm text-muted-foreground">{track.artist}</span>
@@ -161,7 +170,7 @@ function Row({ row: { track, score }, rank, tiedAbove, tiedBelow, moved, onOpen 
         {score !== null && <PopularityDots mark={popularityOf(score)} className="h-1.5 sm:h-2.5" />}
         <span className="text-right leading-none font-semibold tabular-nums sm:w-9 sm:text-lg sm:leading-none">
           {score === null ? "–" : formatMark(popularityOf(score))}
-          {score !== null && <span className="sr-only"> out of 10</span>}
+          {score !== null && <span className="sr-only"> {t("out of 10")}</span>}
         </span>
       </div>
     </li>

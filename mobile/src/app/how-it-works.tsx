@@ -1,4 +1,7 @@
+import { tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { MIX_DUELS } from "@choosy/shared/mix";
+import { nameOf } from "@choosy/shared/record-names";
 import { duelsForRecords, RULES } from "@choosy/shared/rules";
 import type { ReactNode } from "react";
 import { Linking, StyleSheet, View } from "react-native";
@@ -8,7 +11,6 @@ import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { SITE } from "@/device/site";
 import { Over } from "@/pages/over";
-import { nameOf } from "@/records/names";
 import { Record } from "@/records/record";
 
 /** For the example: an album of an ordinary length. */
@@ -20,66 +22,64 @@ const SONGS = 12;
  */
 export default function HowItWorks() {
   return (
-    <Over title="How it works">
-      <Said title="Your answers">
-        <Words>You never give a song a mark. You only say which of two you prefer.</Words>
+    <Over title={t("How it works")}>
+      <Said title={t("Your answers")}>
+        <Words>{t("You never give a song a mark. You only say which of two you prefer.")}</Words>
         <View style={styles.card}>
-          <Answer name="A swipe">This song goes above the other.</Answer>
-          <Answer name="A longer swipe">It goes far above.</Answer>
-          <Answer name="Equal">They are worth about the same.</Answer>
-          <Answer name="Skip">You don’t know one of them. Nothing changes, and both stay away for {RULES.SKIP_REST} duels.</Answer>
+          <Answer name={t("A swipe")}>{t("This song goes above the other.")}</Answer>
+          <Answer name={t("A longer swipe")}>{t("It goes far above.")}</Answer>
+          <Answer name={t("Equal")}>{t("They are worth about the same.")}</Answer>
+          <Answer name={t("Skip")}>{t("You don’t know one of them. Nothing changes, and both stay away for {duels} duels.", { duels: RULES.SKIP_REST })}</Answer>
         </View>
       </Said>
-      <Said title="Ratings">
-        <Words>Every song starts at {RULES.START_RATING}. The app looks for the ratings that best explain all your answers at once: your last duel counts as much as your first.</Words>
-        <Words>The gap between two ratings says how likely you are to prefer one to the other.</Words>
+      <Said title={t("Ratings")}>
+        <Words>{t("Every song starts at {start}. The app looks for the ratings that best explain all your answers at once: your last duel counts as much as your first.", { start: RULES.START_RATING })}</Words>
+        <Words>{t("The gap between two ratings says how likely you are to prefer one to the other.")}</Words>
       </Said>
-      <Said title="Choice of the duels">
-        <Words>Each duel is chosen to teach as much as possible: the song that has played least, against the one with the closest rating. One in {1 / RULES.SURPRISE_CHANCE} is a surprise.</Words>
-        <Words>Hearing the same songs over and over is tiring, so a pause comes once each has played {RULES.DUELS_PER_DOSE} duels, or after {RULES.DUELS_BEFORE_PAUSE} duels of a long playlist. You can always keep going.</Words>
+      <Said title={t("Choice of the duels")}>
+        <Words>{t("Each duel is chosen to teach as much as possible: the song that has played least, against the one with the closest rating. One in {often} is a surprise.", { often: 1 / RULES.SURPRISE_CHANCE })}</Words>
+        <Words>{t("Hearing the same songs over and over is tiring, so a pause comes once each has played {duels} duels, or after {long} duels of a long playlist. You can always keep going.", { duels: RULES.DUELS_PER_DOSE, long: RULES.DUELS_BEFORE_PAUSE })}</Words>
       </Said>
-      <Said title="Records">
-        <Words>A ranking wins a record once every one of its songs has played enough.</Words>
+      <Said title={t("Records")}>
+        <Words>{t("A ranking wins a record once every one of its songs has played enough.")}</Words>
         <View style={styles.card}>
           {duelsForRecords(SONGS).map(({ name, rounds, duels }) => (
-            <View key={name} accessible accessibilityLabel={`${nameOf(name)}: ${rounds} duels for each song, ${duels} in all for ${SONGS} songs`} style={styles.record}>
+            <View key={name} accessible accessibilityLabel={t("{record}: {rounds} duels for each song, {duels} in all for {songs} songs", { record: nameOf(name), rounds, duels, songs: SONGS })} style={styles.record}>
               <Record record={name} skin="classic" size={44} />
               <View style={styles.grows}>
                 <Words kind="strong">{nameOf(name)}</Words>
                 <Words kind="small" quiet>
-                  {rounds} duels for each song
+                  {tn(rounds, "{n} duel for each song", "{n} duels for each song")}
                 </Words>
               </View>
               <View style={styles.many}>
                 <Words kind="heading">{duels}</Words>
                 <Words kind="small" quiet>
-                  for {SONGS} songs
+                  {tn(SONGS, "for {n} song", "for {n} songs")}
                 </Words>
               </View>
             </View>
           ))}
         </View>
       </Said>
-      <Said title="Everyone">
-        <Words>The popularity of a song is how often someone taken at random prefers it to another song of the album, out of ten. 5 is as often as not, and a 10 is rare.</Words>
+      <Said title={t("Everyone")}>
+        <Words>{t("The popularity of a song is how often someone taken at random prefers it to another song of the album, out of ten. 5 is as often as not, and a 10 is rare.")}</Words>
       </Said>
-      <Said title="With friends">
-        <Words>When friends and you have played enough on the same album or playlist, “Friends” puts all your duels together, and says who counts. Each has one voice: playing ten times more does not weigh ten times more.</Words>
-        <Words>A ranking that is hidden, or of someone whose page nobody sees, never counts for the others.</Words>
-        <Words>A group works the same way with whoever is in it, friends or not. Joining is agreeing to count there, even if nobody sees your page.</Words>
-        <Words>How much you are the same is the chance that you would both pick the same of two songs. At 50%, your tastes have nothing to do with each other.</Words>
-        <Words>Your friends see what you ranked lately, unless you hid it or nobody sees your page.</Words>
+      <Said title={t("With friends")}>
+        <Words>{t("When friends and you have played enough on the same album or playlist, “Friends” puts all your duels together, and says who counts. Each has one voice: playing ten times more does not weigh ten times more.")}</Words>
+        <Words>{t("A ranking that is hidden, or of someone whose page nobody sees, never counts for the others.")}</Words>
+        <Words>{t("A group works the same way with whoever is in it, friends or not. Joining is agreeing to count there, even if nobody sees your page.")}</Words>
+        <Words>{t("How much you are the same is the chance that you would both pick the same of two songs. At 50%, your tastes have nothing to do with each other.")}</Words>
+        <Words>{t("Your friends see what you ranked lately, unless you hid it or nobody sees your page.")}</Words>
       </Said>
-      <Said title="The mix">
-        <Words>
-          {MIX_DUELS} duels from everything you rank, each between two songs of the same album or playlist. Each answer counts there, as if you had opened it.
-        </Words>
+      <Said title={t("The mix")}>
+        <Words>{t("{duels} duels from everything you rank, each between two songs of the same album or playlist. Each answer counts there, as if you had opened it.", { duels: MIX_DUELS })}</Words>
       </Said>
-      <Said title="The final">
-        <Words>A rating only means something inside its own album. So the songs that stand out most in your rankings meet in a final, and the first {RULES.FAVOURITES} are your favourites.</Words>
+      <Said title={t("The final")}>
+        <Words>{t("A rating only means something inside its own album. So the songs that stand out most in your rankings meet in a final, and the first {favourites} are your favourites.", { favourites: RULES.FAVOURITES })}</Words>
       </Said>
       <View style={styles.more}>
-        <Button title="The details, on the site" kind="calm" onPress={() => void Linking.openURL(`${SITE}/how-it-works`)} />
+        <Button title={t("The details, on the site")} kind="calm" onPress={() => void Linking.openURL(`${SITE}/how-it-works`)} />
       </View>
     </Over>
   );

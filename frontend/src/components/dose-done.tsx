@@ -11,6 +11,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import type { Playlist } from "@choosy/shared/api";
 import { doses } from "@choosy/shared/doses";
 import { invitationTo, isWaiting } from "@choosy/shared/final";
+import { t } from "@choosy/shared/i18n";
 import { authorOf } from "@choosy/shared/kinds";
 import { finalQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 import { drawSuggestions } from "@choosy/shared/suggestions";
@@ -60,8 +61,8 @@ export function DoseDone({ playlistId, onKeepGoing }: DoseDoneProps) {
     >
       <BigMascot ref={eyes} className="h-24 sm:h-32" />
       <div>
-        <h1 className="text-3xl sm:text-5xl">Time for something else?</h1>
-        <p className="mt-3 line-clamp-2 min-h-6 text-muted-foreground">{title && `You've had your dose of ${title} for now.`}</p>
+        <h1 className="text-3xl sm:text-5xl">{t("Time for something else?")}</h1>
+        <p className="mt-3 line-clamp-2 min-h-6 text-muted-foreground">{title && t("You've had your dose of {title} for now.", { title })}</p>
       </div>
       <NewSkins className="-my-2" />
       {suggestions && suggestions.length > 0 && (
@@ -91,11 +92,11 @@ export function DoseDone({ playlistId, onKeepGoing }: DoseDoneProps) {
         )}
         {suggestions?.length === 0 && !(final && isWaiting(final)) && (
           <Link to="/music" className={buttonVariants({ size: "lg" })}>
-            Your music
+            {t("Your music")}
           </Link>
         )}
         <Button variant="secondary" size="lg" onClick={onKeepGoing}>
-          Keep going
+          {t("Keep going")}
         </Button>
         {playlist && me?.is_guest === false && (
           <OpenShare onClick={() => setSharing(true)} />

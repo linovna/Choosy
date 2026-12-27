@@ -1,3 +1,5 @@
+import { tn } from "@choosy/shared/format";
+import { t, type Phrase } from "@choosy/shared/i18n";
 import { useMe, useWaiting } from "@choosy/shared/queries";
 import { useIsFocused } from "expo-router";
 import { createContext, startTransition, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type NamedExoticComponent } from "react";
@@ -16,7 +18,8 @@ import { feel } from "@/device/feel";
 import { PageScroll, type ScrollToTop } from "@/pages/page-scroll";
 
 export interface PageOf {
-  name: string;
+  id: string;
+  title: Phrase;
   /** Null: my face. */
   icon: IconName | null;
   /** Where one finds those who wait for me: its icon has their number. */
@@ -24,8 +27,8 @@ export interface PageOf {
   Page: ComponentType | NamedExoticComponent;
 }
 
-/** Goes to one of the pages from another one, by its name. */
-export const OpenPage = createContext<(name: string) => void>(() => undefined);
+/** Goes to one of the pages from another one. */
+export const OpenPage = createContext<(id: string) => void>(() => undefined);
 
 /** Whether the page this is in is the one on screen. */
 const IsCurrent = createContext(true);
@@ -37,10 +40,10 @@ export function useIsShown() {
 }
 
 /** The pages side by side. A swipe goes from one to the next, each keeps its place, and the bar follows the finger. */
-export function Pager({ pages, first }: { pages: PageOf[]; /** The one to open on, by its name: the first one without it. */ first?: string }) {
+export function Pager({ pages, first }: { pages: PageOf[]; /** The `id` of the one to open on: the first one without it. */ first?: string }) {
   const { width } = useWindowDimensions();
   const pager = useAnimatedRef<Animated.ScrollView>();
-  const [opening] = useState(() => Math.max(0, pages.findIndex(({ name }) => name === first)));
+  const [opening] = useState(() => Math.max(0, pages.findIndex(({ id }) => id === first)));
   const [current, setCurrent] = useState(opening);
   const [drawn, draw] = useDrawn(pages.length, opening);
   // Between two pages while the finger moves: 1.5 is halfway from the second to the third.
@@ -77,7 +80,7 @@ export function Pager({ pages, first }: { pages: PageOf[]; /** The one to open o
     before.current = width;
   }, [width, current, pager]);
 
-  const openNamed = useCallback((name: string) => open(pages.findIndex((page) => page.name === name)), [open, pages]);
+  const openNamed = useCallback((id: string) => open(pages.findIndex((page) => page.id === id)), [open, pages]);
 
   return (
     <OpenPage value={openNamed}>
@@ -98,8 +101,8 @@ export function Pager({ pages, first }: { pages: PageOf[]; /** The one to open o
         onMomentumScrollEnd={stop}
         style={styles.all}
       >
-        {pages.map(({ name, Page }, i) => (
-          <View key={name} style={{ width }} accessibilityElementsHidden={i !== current} importantForAccessibility={i === current ? "auto" : "no-hide-descendants"}>
+        {pages.map(({ id, Page }, i) => (
+          <View key={id} style={{ width }} accessibilityElementsHidden={i !== current} importantForAccessibility={i === current ? "auto" : "no-hide-descendants"}>
             <PageScroll value={toTop[i]!}>
               <IsCurrent value={i === current}>{drawn.includes(i) && <Page />}</IsCurrent>
             </PageScroll>
@@ -150,16 +153,16 @@ function PagesBar({ pages, current, place, onOpen }: PagesBarProps) {
   return (
     <Glass style={[styles.bar, { width: width - 2 * BAR.side, marginLeft: marginLeft + BAR.side, bottom: Math.max(BAR.bottom, bottom - 12) }]}>
       <Animated.View style={[styles.light, { width: each }, light]} />
-      {pages.map(({ name, icon, waits }, i) => {
+      {pages.map(({ id, title, icon, waits }, i) => {
         const count = (waits && waiting?.[waits]) ?? 0;
         return (
-          <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name} accessibilityState={{ selected: i === current }} accessibilityValue={count > 0 ? { text: `${count} new` } : undefined} onPress={() => onOpen(i)} style={styles.tab}>
+          <Pressable key={id} accessibilityRole="tab" accessibilityLabel={t(title)} accessibilityState={{ selected: i === current }} accessibilityValue={count > 0 ? { text: tn(count, "{n} new", "{n} new") } : undefined} onPress={() => onOpen(i)} style={styles.tab}>
             <View>
               {icon ? <Icon name={icon} /> : <MyFace />}
               <Badge count={count} />
             </View>
             <Words maxFontSizeMultiplier={1} style={styles.name}>
-              {name}
+              {t(title)}
             </Words>
           </Pressable>
         );

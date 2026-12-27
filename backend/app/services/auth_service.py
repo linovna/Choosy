@@ -5,6 +5,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.language import Said
 from app.core.security import create_access_token, get_password_hash, verify_password
 from app.core.usernames import draw_username
 from app.models.app_user import AppUser
@@ -18,7 +19,7 @@ from app.services import activity_service, figures_service
 PHONE_GUEST_TTL = timedelta(days=60)
 
 # To whoever types its address, on the site above all, which has no button of Apple.
-OPENS_WITH_APPLE = (
+OPENS_WITH_APPLE = Said(
     "You made this account with Apple: it opens in the iPhone app, with the Apple button. "
     "To sign in here too, choose a password there, in the settings."
 )

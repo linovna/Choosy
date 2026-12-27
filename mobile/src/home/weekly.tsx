@@ -1,7 +1,8 @@
 import type { Playlist } from "@choosy/shared/api";
 import { coverUrl } from "@choosy/shared/cover-size";
 import type { FirstAlbum } from "@choosy/shared/first-albums";
-import { plural } from "@choosy/shared/format";
+import { tn } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { albumQuery, friendRankingsQuery, tracksQuery, useMe } from "@choosy/shared/queries";
 import { recordOf } from "@choosy/shared/ranking";
 import { useQuery } from "@tanstack/react-query";
@@ -37,7 +38,7 @@ export function Weekly({ album, mine }: { album: FirstAlbum; mine: Playlist | un
   const see = () => router.push({ pathname: "/album/[id]", params: { id: album.id, title: album.title, artist: album.artist, cover } });
   const [first, ...others] = friends;
   return (
-    <Part title="Album of the week" note="Until Sunday">
+    <Part title={t("Album of the week")} note={t("Until Sunday")}>
       <Pressable
         // Its button says what it does: read as one, it would hide it.
         accessible={false}
@@ -53,24 +54,24 @@ export function Weekly({ album, mine }: { album: FirstAlbum; mine: Playlist | un
           <Words style={styles.artist}>{album.artist}</Words>
           {isRanked && favourite && (
             <View style={styles.both}>
-              <Favourite whose="Your favourite" title={favourite} />
-              {theirs && <Favourite whose="Everyone’s" title={theirs} />}
+              <Favourite whose={t("Your favourite")} title={favourite} />
+              {theirs && <Favourite whose={t("Everyone’s")} title={theirs} />}
             </View>
           )}
           {!isRanked && first && (
             <View style={styles.they}>
               <Faces people={friends.slice(0, 3)} size={30} around="#17141d" />
               <Words kind="small" style={styles.grows}>
-                {others.length ? `${first.username} and ${plural(others.length, "other")}` : first.username} ranked it
+                {others.length ? tn(others.length, "{name} and {n} other ranked it", "{name} and {n} others ranked it", { name: first.username }) : t("{name} ranked it", { name: first.username })}
               </Words>
             </View>
           )}
           {!isRanked && mine && mine.nb_comparisons > 0 && <Bar record={undefined} done={Math.max(0.03, progress)} />}
           {isRanked ? (
-            <Button title="What everyone thinks" kind="calm" onPress={see} />
+            <Button title={t("What everyone thinks")} kind="calm" onPress={see} />
           ) : (
             <Button
-              title={mine && mine.nb_comparisons > 0 ? "Keep ranking" : "Rank it"}
+              title={mine && mine.nb_comparisons > 0 ? t("Keep ranking") : t("Rank it")}
               kind="white"
               isBusy={add.isPending}
               onPress={() => (mine ? toDuel(mine) : add.mutate({ kind: "album", id: album.id, title: album.title }))}

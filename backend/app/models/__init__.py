@@ -8,6 +8,7 @@ from app.models.block import Block
 from app.models.comparison import Comparison
 from app.models.deezer_playlist import DeezerPlaylist
 from app.models.device import Device
+from app.models.feedback import Feedback
 from app.models.final_comparison import FinalComparison
 from app.models.friendship import Friendship
 from app.models.group import Group, GroupMember
@@ -18,6 +19,7 @@ from app.models.playlist import Playlist
 from app.models.playlist_cover import PlaylistCover
 from app.models.playlist_track import PlaylistTrack
 from app.models.playlist_voice import PlaylistVoice
+from app.models.put_away import PutAway
 from app.models.rate_limit import RateLimit
 from app.models.report import Report
 from app.models.taste import TastePerson, TasteSpace, TasteTrack
@@ -37,6 +39,7 @@ __all__ = [
     "DeezerOpening",
     "DeezerPlaylist",
     "Device",
+    "Feedback",
     "FinalComparison",
     "Friendship",
     "Group",
@@ -50,6 +53,7 @@ __all__ = [
     "PlaylistCover",
     "PlaylistTrack",
     "PlaylistVoice",
+    "PutAway",
     "RateLimit",
     "Report",
     "TastePerson",

@@ -20,8 +20,10 @@ from app.schemas.admin import (
     System,
     Visits,
 )
+from app.schemas.feedback import FeedbackPublic
 from app.services.admin_service import AdminService
 from app.services.evolution_service import EvolutionService
+from app.services.feedback_service import FeedbackService
 from app.services.moderation_service import ModerationService
 from app.services.visits_service import VisitsService
 
@@ -83,6 +85,16 @@ def reports(db: Session = Depends(get_db)) -> list[ReportedPerson]:
 @router.delete("/reports/{code}", status_code=status.HTTP_204_NO_CONTENT)
 def dismiss(code: str, db: Session = Depends(get_db)) -> None:
     ModerationService().dismiss(db, code=code)
+
+
+@router.get("/feedback", response_model=list[FeedbackPublic])
+def feedback(db: Session = Depends(get_db)) -> list[FeedbackPublic]:
+    return FeedbackService().to_read(db)
+
+
+@router.delete("/feedback/{feedback_id}", status_code=status.HTTP_204_NO_CONTENT)
+def close_feedback(feedback_id: int, db: Session = Depends(get_db)) -> None:
+    FeedbackService().close(db, feedback_id=feedback_id)
 
 
 @router.put("/suspended/{code}", status_code=status.HTTP_204_NO_CONTENT)

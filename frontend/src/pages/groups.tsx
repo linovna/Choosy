@@ -23,6 +23,7 @@ import { api, ApiError, session, type GroupMusic, type GroupPage as Group, type 
 import { thumbnail } from "@choosy/shared/cover-size";
 import { plural } from "@choosy/shared/format";
 import { leavingText, MANAGING, powersOver, roleText } from "@choosy/shared/groups";
+import { t } from "@choosy/shared/i18n";
 import { groupPreviewQuery, groupQuery, groupsQuery, playlistsQuery, useGroupMutation, useIsSignedIn, useMe } from "@choosy/shared/queries";
 import { groupMusicPath, groupPagePath, joinText, joinUrl } from "@/lib/groups";
 import { cn } from "@/lib/cn";
@@ -39,20 +40,20 @@ export function GroupsTab() {
   if (!data) return <PeopleLoading />;
   const create = me?.is_guest === false && (
     <Button onClick={() => setMaking(true)}>
-      <PlusIcon /> New group
+      <PlusIcon /> {t("New group")}
     </Button>
   );
   return (
     <>
       {data.length === 0 ? (
-        <NoOne title="Rank as a group">
-          <p>Flatmates, a team, a class: friends or not, your duels make one ranking.</p>
+        <NoOne title={t("Rank as a group")}>
+          <p>{t("Flatmates, a team, a class: friends or not, your duels make one ranking.")}</p>
           <div className="mt-6">{create}</div>
         </NoOne>
       ) : (
         <div className="max-w-2xl">
           <div className="mb-4 flex justify-end">{create}</div>
-          <GroupList label="Your groups" groups={data} />
+          <GroupList label={t("Your groups")} groups={data} />
         </div>
       )}
       <GroupDialog open={making} onOpenChange={setMaking} />
@@ -64,8 +65,8 @@ const isGone = (error: unknown) => error instanceof ApiError && error.status ===
 
 function GroupGone() {
   return (
-    <EmptyState icon={<UsersIcon />} title="This group is gone" action={<Link to="/" className={buttonVariants()}>Go home</Link>}>
-      It ended, or the link is wrong.
+    <EmptyState icon={<UsersIcon />} title={t("This group is gone")} action={<Link to="/" className={buttonVariants()}>{t("Go home")}</Link>}>
+      {t("It ended, or the link is wrong.")}
     </EmptyState>
   );
 }
@@ -79,7 +80,7 @@ export function GroupPage() {
   if (!group) return <Skeleton className="h-72 rounded-3xl" />;
   return (
     <>
-      <title>{`${group.name} · Choosy`}</title>
+      <title>{t("{page} · Choosy", { page: group.name })}</title>
       <Head group={group} />
       <div className="grid gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0">{group.music ? <MusicTogether group={group} music={group.music} path={groupPagePath(code)} /> : <Rankings group={group} />}</div>
@@ -106,18 +107,18 @@ function Head({ group }: { group: Group }) {
           <h1 className="text-3xl leading-[1.1] wrap-break-word sm:text-4xl xl:text-[2.75rem]">{name}</h1>
           {music && <p className="mt-2 font-semibold wrap-break-word">{[music.title, music.artist].filter(Boolean).join(", ")}</p>}
           <p className="mt-1 text-sm text-muted-foreground">
-            {plural(group.nb_people, "member")}, {group.is_open ? "open to everyone" : "by invitation"}
+            {group.is_open ? t("{members}, open to everyone", { members: plural(group.nb_people, "member") }) : t("{members}, by invitation", { members: plural(group.nb_people, "member") })}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {role === null ? (
             <Button size="lg" busy={join.isPending} disabled={isFull} onClick={() => join.mutate(undefined, { onError: (error) => toast.error(error.message) })}>
-              {isFull ? "This group is full" : "Join"}
+              {isFull ? t("This group is full") : t("Join")}
             </Button>
           ) : (
             !isFull && (
-              <SendButton size="lg" copied="Link copied" icon={hasShareMenu() ? <ShareIcon /> : <LinkIcon />} message={{ text: joinText(group), url: joinUrl(group.code) }}>
-                Invite with a link
+              <SendButton size="lg" copied={t("Link copied")} icon={hasShareMenu() ? <ShareIcon /> : <LinkIcon />} message={{ text: joinText(group), url: joinUrl(group.code) }}>
+                {t("Invite with a link")}
               </SendButton>
             )
           )}
@@ -139,24 +140,24 @@ function GroupMenu({ group }: { group: Group }) {
   return (
     <>
       <Menu>
-        <MenuTrigger render={<Button variant="ghost" size="icon" />} aria-label={`Options for ${group.name}`}>
+        <MenuTrigger render={<Button variant="ghost" size="icon" />} aria-label={t("Options for {name}", { name: group.name })}>
           <EllipsisIcon />
         </MenuTrigger>
         <MenuContent>
           {isManager && (
             <MenuItem onClick={() => setDialog("edit")}>
-              <PencilIcon /> Edit
+              <PencilIcon /> {t("Edit")}
             </MenuItem>
           )}
           {/* A guest left alone deletes nothing: they leave, and the group ends. */}
           {!(isLast && isManager) && (
             <MenuItem onClick={() => setDialog("leave")}>
-              <LogOutIcon /> Leave
+              <LogOutIcon /> {t("Leave")}
             </MenuItem>
           )}
           {isManager && (
             <MenuItem destructive onClick={() => setDialog("end")}>
-              <Trash2Icon /> Delete
+              <Trash2Icon /> {t("Delete")}
             </MenuItem>
           )}
         </MenuContent>
@@ -165,9 +166,9 @@ function GroupMenu({ group }: { group: Group }) {
       <ConfirmDialog
         open={dialog === "leave"}
         onOpenChange={(open) => setDialog(open ? "leave" : null)}
-        title={`Leave ${group.name}?`}
+        title={t("Leave {name}?", { name: group.name })}
         description={leavingText(group)}
-        confirmLabel="Leave"
+        confirmLabel={t("Leave")}
         busy={leave.isPending}
         error={leave.error?.message}
         onConfirm={() => leave.mutate(undefined, away)}
@@ -175,9 +176,9 @@ function GroupMenu({ group }: { group: Group }) {
       <ConfirmDialog
         open={dialog === "end"}
         onOpenChange={(open) => setDialog(open ? "end" : null)}
-        title={`Delete ${group.name}?`}
-        description="The group ends for everyone. Each of you keeps your own rankings."
-        confirmLabel="Delete"
+        title={t("Delete {title}?", { title: group.name })}
+        description={t("The group ends for everyone. Each of you keeps your own rankings.")}
+        confirmLabel={t("Delete")}
         busy={end.isPending}
         error={end.error?.message}
         onConfirm={() => end.mutate(undefined, away)}
@@ -193,8 +194,8 @@ function Members({ group }: { group: Group }) {
   const setManager = useGroupMutation((member: Member) => api.setManager(group.code, member.user_id, !member.is_manager));
   const hidden = group.nb_people - group.members.length;
   return (
-    <section aria-label="Members">
-      <h2 className="mb-3 text-2xl">Members</h2>
+    <section aria-label={t("Members")}>
+      <h2 className="mb-3 text-2xl">{t("Members")}</h2>
       <ul>
         {group.members.map((member) => {
           const isMe = member.user_id === me?.user_id;
@@ -203,7 +204,7 @@ function Members({ group }: { group: Group }) {
           const manage = () => setManager.mutate(member, { onError: (error) => toast.error(error.message) });
           const more = (canName || canUnname || canRemove) && (
             <Menu>
-              <MenuTrigger render={<Button variant="ghost" size="icon-sm" busy={setManager.isPending && setManager.variables?.user_id === member.user_id} />} aria-label={`Options for ${member.username}`}>
+              <MenuTrigger render={<Button variant="ghost" size="icon-sm" busy={setManager.isPending && setManager.variables?.user_id === member.user_id} />} aria-label={t("Options for {name}", { name: member.username })}>
                 <EllipsisIcon />
               </MenuTrigger>
               <MenuContent className="max-w-72">
@@ -211,19 +212,19 @@ function Members({ group }: { group: Group }) {
                   <MenuItem onClick={manage} className="items-start">
                     <ShieldIcon className="mt-0.5 shrink-0" />
                     <span>
-                      Make manager
-                      <span className="block text-xs font-normal text-muted-foreground">{MANAGING}</span>
+                      {t("Make manager")}
+                      <span className="block text-xs font-normal text-muted-foreground">{t(MANAGING)}</span>
                     </span>
                   </MenuItem>
                 )}
                 {canUnname && (
                   <MenuItem onClick={manage}>
-                    <ShieldOffIcon /> {isMe ? "Stop managing" : "No longer a manager"}
+                    <ShieldOffIcon /> {isMe ? t("Stop managing") : t("No longer a manager")}
                   </MenuItem>
                 )}
                 {canRemove && (
                   <MenuItem destructive onClick={() => setLeaving(member)}>
-                    <XIcon /> Remove
+                    <XIcon /> {t("Remove")}
                   </MenuItem>
                 )}
               </MenuContent>
@@ -246,13 +247,13 @@ function Members({ group }: { group: Group }) {
           );
         })}
       </ul>
-      {hidden > 0 && <p className="mt-2 text-sm text-muted-foreground">{group.role === null ? `And ${plural(hidden, "private member")}` : `And ${plural(hidden, "other")}`}</p>}
+      {hidden > 0 && <p className="mt-2 text-sm text-muted-foreground">{t("And {others}", { others: plural(hidden, group.role === null ? "private member" : "other") })}</p>}
       <ConfirmDialog
         open={leaving !== null}
         onOpenChange={(open) => !open && setLeaving(null)}
-        title={`Remove ${leaving?.username ?? ""}?`}
-        description="Their duels no longer count, and the link won’t let them in again. They are not told."
-        confirmLabel="Remove"
+        title={t("Remove {name}?", { name: leaving?.username ?? "" })}
+        description={t("Their duels no longer count, and the link won’t let them in again. They are not told.")}
+        confirmLabel={t("Remove")}
         busy={remove.isPending}
         error={remove.error?.message}
         onConfirm={() => leaving && remove.mutate(leaving.user_id, { onSuccess: () => setLeaving(null) })}
@@ -264,10 +265,10 @@ function Members({ group }: { group: Group }) {
 /** Of a group about all music: everything that at least two of them rank. */
 function Rankings({ group }: { group: Group }) {
   return (
-    <section aria-label="Rankings">
-      <h2 className="mb-3 text-2xl">Rankings</h2>
+    <section aria-label={t("Rankings")}>
+      <h2 className="mb-3 text-2xl">{t("Rankings")}</h2>
       {group.rankings.length === 0 ? (
-        <p className="max-w-md text-muted-foreground">Nothing in common yet. As soon as two members rank the same album or playlist, its ranking is here.</p>
+        <p className="max-w-md text-muted-foreground">{t("Nothing in common yet. As soon as two members rank the same album or playlist, its ranking is here.")}</p>
       ) : (
         <ul className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
           {group.rankings.map((music) => (
@@ -276,7 +277,7 @@ function Rankings({ group }: { group: Group }) {
               <Link to={groupMusicPath(group.code, music)} data-tip={music.title} className="mt-3 block truncate font-semibold after:absolute after:inset-0">
                 {music.title}
               </Link>
-              <p className="truncate text-sm text-muted-foreground">By {plural(music.nb_people, "member")}</p>
+              <p className="truncate text-sm text-muted-foreground">{t("By {members}", { members: plural(music.nb_people, "member") })}</p>
             </li>
           ))}
         </ul>
@@ -297,7 +298,7 @@ export function GroupMusicPage() {
   if (!music) return <Navigate to={groupPagePath(code)} replace />;
   return (
     <>
-      <title>{`${music.title}, by ${group.name} · Choosy`}</title>
+      <title>{t("{page} · Choosy", { page: t("{title}, by {name}", { title: music.title, name: group.name }) })}</title>
       <header className="relative isolate pt-5 pb-8 lg:pt-0">
         <div className="pointer-events-none absolute inset-x-[-50vw] -top-8 -bottom-10 -z-10 overflow-hidden mask-b-from-20%" aria-hidden>
           <Halo src={thumbnail(music.picture_med)} opacity={0.25} className="scale-150 saturate-150" />
@@ -342,16 +343,16 @@ function ToMine({ music, mine, path }: { music: GroupMusic; mine: Playlist | und
   if (!mine)
     return (
       <Button busy={isStarting} onClick={start}>
-        <DuelIcon className="size-6" /> Rank it too
+        <DuelIcon className="size-6" /> {t("Rank it too")}
       </Button>
     );
   return (
     <>
       <Link to={`/playlists/${mine.playlist_id}/duel`} state={{ from: path }} viewTransition className={buttonVariants()}>
-        <DuelIcon className="size-6" /> Rank
+        <DuelIcon className="size-6" /> {t("Rank")}
       </Link>
       <Link to={`/playlists/${mine.playlist_id}`} className={buttonVariants({ variant: "secondary" })}>
-        Your ranking
+        {t("Your ranking")}
       </Link>
     </>
   );
@@ -385,22 +386,22 @@ export function JoinPage() {
   const { music, name, people, nb_people: nbPeople } = group;
   return (
     <InviteFrame cover={music?.picture_med}>
-      <title>{`${name} · Choosy`}</title>
+      <title>{t("{page} · Choosy", { page: name })}</title>
       <div className="flex w-full max-w-md animate-in flex-col items-center text-center duration-500 ease-out-soft fade-in slide-in-from-bottom-4">
         {music ? <Cover src={music.picture_big ?? music.picture_med} className="w-44 shadow-2xl sm:w-56" /> : <GroupPicture music={null} className="size-28" />}
-        <ul className="mt-6 flex -space-x-2" aria-label="Members">
+        <ul className="mt-6 flex -space-x-2" aria-label={t("Members")}>
           {people.map((person) => (
             <li key={person.user_id} className="rounded-full ring-2 ring-page">
               <Avatar person={person} className="size-9" />
             </li>
           ))}
         </ul>
-        <h1 className="mt-4 text-3xl leading-[1.1] wrap-break-word sm:text-5xl">{music ? `Rank ${music.title} with ${name}` : `Join ${name}`}</h1>
+        <h1 className="mt-4 text-3xl leading-[1.1] wrap-break-word sm:text-5xl">{music ? t("Rank {title} with {name}", { title: music.title, name }) : t("Join {name}", { name })}</h1>
         <p className="mt-4 text-balance text-muted-foreground">
-          {plural(nbPeople, "member")}. Pick your favourites two songs at a time, and your duels count in the ranking of the group.
+          {t("{members}. Pick your favourites two songs at a time, and your duels count in the ranking of the group.", { members: plural(nbPeople, "member") })}
         </p>
         {signingIn ? (
-          <section aria-label="Sign in" className="mt-8 w-full text-left">
+          <section aria-label={t("Sign in")} className="mt-8 w-full text-left">
             <SignInForm
               draft={draft}
               onDraftChange={setDraft}
@@ -408,7 +409,7 @@ export function JoinPage() {
               buttons={({ label, busy, back }) => (
                 <div className="mt-5 flex flex-col gap-2">
                   <Button type="submit" size="lg" busy={busy}>{label}</Button>
-                  <Button variant="ghost" onClick={back ?? undefined} disabled={busy}>Back</Button>
+                  <Button variant="ghost" onClick={back ?? undefined} disabled={busy}>{t("Back")}</Button>
                 </div>
               )}
             />
@@ -416,10 +417,10 @@ export function JoinPage() {
         ) : (
           <div className="mt-8 flex w-full flex-col gap-2">
             <Button size="lg" busy={join.isPending} disabled={group.is_full} onClick={() => join.mutate()}>
-              {group.is_full ? "This group is full" : music ? "Start" : "Join"}
+              {group.is_full ? t("This group is full") : music ? t("Start") : t("Join")}
             </Button>
             <Button variant="ghost" onClick={() => setSigningIn(true)} disabled={join.isPending}>
-              I have an account
+              {t("I have an account")}
             </Button>
           </div>
         )}

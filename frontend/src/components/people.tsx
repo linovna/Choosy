@@ -6,6 +6,7 @@ import { BigMascot } from "@/components/mascot";
 import { PocketProfile } from "@/components/profile";
 import type { Person } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
+import { t } from "@choosy/shared/i18n";
 import { profilePath } from "@choosy/shared/profile-path";
 import { isWide } from "@/lib/wide-screen";
 
@@ -71,7 +72,7 @@ export function PersonCard({ person, detail, line, onPreview, current = false, c
 /** It stays in sight while the page scrolls. Remounted for each person: give it a key. */
 export function PersonPreview({ person }: { person: Person }) {
   return (
-    <section aria-label={`Preview of ${person.username}`} className="sticky top-8 min-w-0 rounded-3xl bg-card">
+    <section aria-label={t("Preview of {name}", { name: person.username })} className="sticky top-8 min-w-0 rounded-3xl bg-card">
       <PocketProfile code={person.code} songs className="p-6" />
     </section>
   );
@@ -90,7 +91,7 @@ export function NoOne({ title, children }: { title: string; children: ReactNode 
 
 export function PeopleLoading() {
   return (
-    <div className={CARDS} aria-label="Loading">
+    <div className={CARDS} aria-label={t("Loading")}>
       {Array.from({ length: 4 }, (_, i) => (
         <Skeleton key={i} className="h-40 rounded-3xl" />
       ))}

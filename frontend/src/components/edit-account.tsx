@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { api, MAX_NAME_LENGTH, type User } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { cn } from "@/lib/cn";
 import { useProfileMutation } from "@choosy/shared/queries";
 
@@ -18,7 +19,7 @@ export function EditAccountButton({ user }: { user: User }) {
   return (
     <>
       <Button variant="secondary" onClick={edit}>
-        <PencilIcon aria-hidden /> Edit account
+        <PencilIcon aria-hidden /> {t("Edit account")}
       </Button>
       {dialog}
     </>
@@ -30,7 +31,7 @@ export function EditableAvatar({ user, className }: { user: User; className?: st
   const { edit, dialog } = useEditAccount(user, "picture");
   return (
     <>
-      <button type="button" aria-label="Edit picture" onClick={edit} className="group relative w-fit shrink-0 self-start rounded-full">
+      <button type="button" aria-label={t("Edit picture")} onClick={edit} className="group relative w-fit shrink-0 self-start rounded-full">
         <Avatar person={user} className={className} />
         <span
           className="absolute right-0 bottom-0 grid size-[28%] min-h-7 min-w-7 place-items-center rounded-full bg-elevated ring-4 ring-page transition-colors group-hover:bg-foreground group-hover:text-page"
@@ -91,14 +92,14 @@ function EditAccountDialog({ user, start, ...dialog }: { user: User; start: Star
     save.mutate(undefined, {
       onSuccess: () => {
         dialog.onOpenChange(false);
-        toast.success(renamed ? "Account saved" : "Picture saved");
+        toast.success(t(renamed ? "Account saved" : "Picture saved"));
       },
     });
   };
   return (
     <Dialog
       {...dialog}
-      title={whole ? "Your account" : "Your picture"}
+      title={t(whole ? "Your account" : "Your picture")}
       wide={whole}
       action={
         start === "picture" && (
@@ -111,7 +112,7 @@ function EditAccountDialog({ user, start, ...dialog }: { user: User; start: Star
               setWhole(!whole);
             }}
           >
-            Account <ChevronDownIcon className={cn("transition-transform", whole ? "rotate-180 md:rotate-90" : "md:-rotate-90")} aria-hidden />
+            {t("Account")} <ChevronDownIcon className={cn("transition-transform", whole ? "rotate-180 md:rotate-90" : "md:-rotate-90")} aria-hidden />
           </Button>
         )
       }
@@ -126,13 +127,13 @@ function EditAccountDialog({ user, start, ...dialog }: { user: User; start: Star
             ref={start === "picture" ? showFields : undefined}
             className={cn("flex min-w-0 flex-col gap-5", start === "picture" && "animate-in fill-mode-backwards delay-100 duration-300 fade-in")}
           >
-            <Field label="Name" name="name" autoComplete="nickname" value={username} onChange={(e) => setUsername(e.target.value)} maxLength={MAX_NAME_LENGTH} required />
-            <Field label="Email" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <Field label={t("Name")} name="name" autoComplete="nickname" value={username} onChange={(e) => setUsername(e.target.value)} maxLength={MAX_NAME_LENGTH} required />
+            <Field label={t("Email")} name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             {/* The same place for both: one password at a time. */}
             {newEmail ? (
               <Field
-                label="Current password"
-                hint="To confirm your new email."
+                label={t("Current password")}
+                hint={t("To confirm your new email.")}
                 name="current_password"
                 type="password"
                 autoComplete="current-password"
@@ -150,7 +151,7 @@ function EditAccountDialog({ user, start, ...dialog }: { user: User; start: Star
           {save.error && <ErrorText>{save.error.message}</ErrorText>}
           <DialogFooter>
             <Button type="submit" busy={save.isPending} disabled={!(renamed || picture.changed) || (whole && !username.trim()) || picture.opening}>
-              Save
+              {t("Save")}
             </Button>
           </DialogFooter>
         </div>

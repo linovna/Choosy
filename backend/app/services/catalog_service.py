@@ -12,12 +12,13 @@ from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.language import Said, say, spoken
 from app.models.album import Album
 from app.models.track import Track
 from app.services.deezer_service import DeezerService
 from app.services.preview_service import expires_at, media_of
 
-NO_PREVIEW = "No audio preview on Deezer"
+NO_PREVIEW = Said("No audio preview on Deezer")
 
 
 @dataclass
@@ -67,14 +68,14 @@ def catalog_tracks(payload: list[dict[str, Any]], issues: ImportIssues) -> dict[
         label = _label(t)
         if not isinstance(track_id, int) or track_id <= 0:
             # Files a user uploaded to their own Deezer library are not in the public catalog.
-            issues.skipped.append(ImportIssue(**label, reason="Not in Deezer's public catalog"))
+            issues.skipped.append(ImportIssue(**label, reason=say("Not in Deezer's public catalog", spoken())))
             continue
         if track_id in rows:
-            issues.skipped.append(ImportIssue(**label, reason="Duplicate in the list"))
+            issues.skipped.append(ImportIssue(**label, reason=say("Duplicate in the list", spoken())))
             continue
         rows[track_id] = t
         if not t.get("preview") or t.get("readable") is False:
-            issues.without_preview.append(ImportIssue(**label, reason=NO_PREVIEW))
+            issues.without_preview.append(ImportIssue(**label, reason=say(NO_PREVIEW, spoken())))
     if not rows:
         # Never replaces a ranking by nothing, whether the list is really empty or Deezer has a problem.
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="There is no track to rank in it")
@@ -159,6 +160,8 @@ def get_album(db: Session, album_id: int, *, deezer: DeezerService, issues: Impo
                 ) from exc
         return db.get(Album, album_id, with_for_update=in_use, populate_existing=True)
     issues.without_preview += [
-        ImportIssue(title=t.title, artist=t.artist, reason=NO_PREVIEW) for t in album.tracks if not t.preview_url
+        ImportIssue(title=t.title, artist=t.artist, reason=say(NO_PREVIEW, spoken()))
+        for t in album.tracks
+        if not t.preview_url
     ]
     return album

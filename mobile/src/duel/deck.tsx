@@ -1,4 +1,5 @@
 import { useLine, type Answerable, type LineAnswer, type LineDuel } from "@choosy/shared/duel-line";
+import { t } from "@choosy/shared/i18n";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -149,7 +150,7 @@ export function Deck({ size, line, isEmpty = false, isAlone = false, hasArtists,
             onChoose={onChoose}
           />
         ))}
-        <Says words={isStrong ? "Much better" : told === 1 ? "This one" : null} isStrong={isStrong} />
+        <Says words={isStrong ? t("Much better") : told === 1 ? t("This one") : null} isStrong={isStrong} />
       </View>
     </GestureDetector>
   );

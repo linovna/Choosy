@@ -1,5 +1,6 @@
 import { emailError } from "@choosy/shared/account";
 import { api, type User } from "@choosy/shared/api";
+import { t } from "@choosy/shared/i18n";
 import { useMe, useProfileMutation } from "@choosy/shared/queries";
 import { useRouter } from "expo-router";
 import { useState } from "react";
@@ -15,9 +16,9 @@ export default function EditEmail() {
   if (!me) return null;
   if (me.has_password !== false) return <Another me={me} />;
   return (
-    <FormSheet title="My email">
-      <Words quiet>To change it, choose a password first: it confirms that it is you.</Words>
-      <Button title="Choose a password" onPress={() => router.replace("/settings/password")} />
+    <FormSheet title={t("My email")}>
+      <Words quiet>{t("To change it, choose a password first: it confirms that it is you.")}</Words>
+      <Button title={t("Choose a password // in the settings")} onPress={() => router.replace("/settings/password")} />
     </FormSheet>
   );
 }
@@ -30,10 +31,10 @@ function Another({ me }: { me: User }) {
   const isNew = email.trim().toLowerCase() !== me.email;
   const save = useProfileMutation(() => api.updateMe({ email: email.trim(), current_password: password }));
   return (
-    <FormSheet title="My email">
-      <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" autoFocus clearButtonMode="while-editing" error={save.error ? (emailError(save.error) ?? save.error.message) : undefined} />
-      {isNew && <Field label="Current password, to confirm" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" />}
-      <Button title="Save" isBusy={save.isPending} isOff={!isNew || !email.trim() || !password} onPress={() => save.mutate(undefined, { onSuccess: () => goBack(router) })} />
+    <FormSheet title={t("My email")}>
+      <Field label={t("Email")} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" autoFocus clearButtonMode="while-editing" error={save.error ? (emailError(save.error) ?? save.error.message) : undefined} />
+      {isNew && <Field label={t("Current password, to confirm")} value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" />}
+      <Button title={t("Save")} isBusy={save.isPending} isOff={!isNew || !email.trim() || !password} onPress={() => save.mutate(undefined, { onSuccess: () => goBack(router) })} />
     </FormSheet>
   );
 }

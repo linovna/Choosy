@@ -1,5 +1,6 @@
 import type { Playlist } from "@choosy/shared/api";
 import { nth } from "@choosy/shared/format";
+import { t } from "@choosy/shared/i18n";
 import { useQueries } from "@tanstack/react-query";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { colors } from "@/design/theme";
@@ -30,7 +31,7 @@ export function Places({ playlist, trackId }: { playlist: Playlist; trackId: num
     <View collapsable={false}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.line}>
         {known.map(({ key, name, title, people, place, figure }) => (
-          <View key={key} accessible accessibilityLabel={`${title}: ${nth(place)}${hasNumbers ? `, rating: ${figure}` : ""}`} style={styles.one}>
+          <View key={key} accessible accessibilityLabel={hasNumbers ? t("{ranking}: {place}, rating: {rating}", { ranking: title, place: nth(place), rating: figure }) : t("{ranking}: {place}", { ranking: title, place: nth(place) })} style={styles.one}>
             <Whose people={people} size={44} />
             <Words kind="strong">{nth(place)}</Words>
             {hasNumbers && (
