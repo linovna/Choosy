@@ -1,18 +1,19 @@
+import type { ReactNode } from "react";
 import { PauseIcon, PlayIcon, TriangleAlertIcon } from "lucide-react";
 import { Halo } from "@/components/halo";
 import { Equalizer } from "@/components/media";
 import { PopularityDots } from "@/components/popularity";
-import type { AlbumRanking, Track } from "@/lib/api";
+import type { AlbumRanking, Track } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { thumbnail } from "@/lib/cover-size";
+import { thumbnail } from "@choosy/shared/cover-size";
 import { player, usePreview } from "@/lib/player";
-import { formatMark, popularityOf } from "@/lib/ranking";
+import { formatMark, popularityOf } from "@choosy/shared/ranking";
 
 /**
  * The one, two or three tracks of an album that everyone puts far above the others, in its colours. They share one banner
  * and the same size: nobody is the second of a tribute.
  */
-export function Favourites({ album }: { album: AlbumRanking }) {
+export function Favourites({ album, movedOf }: { album: AlbumRanking; /** How far one is from its place in another ranking. */ movedOf?: (trackId: number) => ReactNode }) {
   const favourites = album.tracks.slice(0, album.nb_favourites);
   const [first] = favourites;
   if (!first) return null;
@@ -27,11 +28,11 @@ export function Favourites({ album }: { album: AlbumRanking }) {
         {title}
       </p>
       {alone ? (
-        <OnlyFavourite row={first} />
+        <OnlyFavourite row={first} moved={movedOf?.(first.track.track_id)} />
       ) : (
         <ol className={cn("mt-4 grid gap-x-8 gap-y-5", favourites.length === 2 ? "md:grid-cols-2" : "xl:grid-cols-3")}>
           {favourites.map((row) => (
-            <Favourite key={row.track.track_id} row={row} />
+            <Favourite key={row.track.track_id} row={row} moved={movedOf?.(row.track.track_id)} />
           ))}
         </ol>
       )}
@@ -41,23 +42,27 @@ export function Favourites({ album }: { album: AlbumRanking }) {
 
 interface FavouriteProps {
   row: AlbumRanking["tracks"][number];
+  moved?: ReactNode;
 }
 
 /** Alone, it has the whole width: its mark ends the banner, with nothing beside it to be taken for its own. */
-function OnlyFavourite({ row: { track, score } }: FavouriteProps) {
+function OnlyFavourite({ row: { track, score }, moved }: FavouriteProps) {
   const mark = popularityOf(score ?? 0);
   return (
     <div className="group flex items-end justify-between gap-5">
       <div className="min-w-0">
         <PlayableTitle track={track} className="mt-1 font-display text-2xl leading-tight font-extrabold tracking-tight md:text-4xl" />
-        <PopularityDots mark={mark} className="mt-4 h-3.5 md:mt-5 md:h-4.5" />
+        <div className="mt-4 flex items-center gap-4 md:mt-5">
+          <PopularityDots mark={mark} className="h-3.5 md:h-4.5" />
+          {moved}
+        </div>
       </div>
       <Mark mark={mark} className="text-7xl leading-[0.74] tracking-tighter md:text-[6.5rem]" />
     </div>
   );
 }
 
-function Favourite({ row: { track, score } }: FavouriteProps) {
+function Favourite({ row: { track, score }, moved }: FavouriteProps) {
   const mark = popularityOf(score ?? 0);
   return (
     <li className="group relative min-w-0">
@@ -65,6 +70,7 @@ function Favourite({ row: { track, score } }: FavouriteProps) {
       <div className="mt-1.5 flex items-center gap-3">
         <Mark mark={mark} className="text-4xl leading-none tracking-tight md:text-5xl" />
         <PopularityDots mark={mark} className="h-2.5 shrink-0 md:h-3" />
+        {moved}
       </div>
     </li>
   );

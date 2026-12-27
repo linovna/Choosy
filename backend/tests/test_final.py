@@ -190,6 +190,20 @@ def test_it_opens_with_enough_rankings(client, auth, rankings):
     assert final_of(client, sign_up(client, "max"))["rankings_needed"] == 3
 
 
+def test_the_clearest_favourite(client, auth, rankings, session_factory):
+    clearest = lambda: client.get(f"{API}/final/clearest", headers=auth).json()  # noqa: E731
+    ids_of = lambda n: range(n * 10 + 1, n * 10 + 9)  # noqa: E731
+    first, ids = rankings[0], ids_of(1)
+    assert clearest()["playlist_id"] == rankings[2]
+    rate(session_factory, first, {t: 2900 if t == ids[2] else 800 - i for i, t in enumerate(ids)})
+    found = clearest()
+    assert (found["track"]["track_id"], found["playlist_id"]) == (ids[2], first)
+    assert len(found["ratings"]) == len(ids) and found["ratings"] == sorted(found["ratings"], reverse=True)
+    for n, ranking in enumerate(rankings, 1):
+        rate(session_factory, ranking, {t: 800 - 40 * i for i, t in enumerate(ids_of(n))})
+    assert clearest() is None
+
+
 def test_the_profile_shows_the_winners(client, auth, rankings):
     zoe = sign_up(client, "zoe")
     body = profile(client, zoe, "lea")
@@ -233,6 +247,19 @@ def test_the_last_answer_can_become_much_better(client, auth, rankings):
     assert submit(client, auth, first["next"], replaces=second["comparison_id"]).status_code == 400
     assert client.delete(f"{API}/final/{second['comparison_id']}", headers=auth).status_code == 200
     assert client.get(f"{API}/final", headers=auth).json()["progress"] == 0
+
+
+def test_a_final_ready_ahead_counts_each_answer_once(client, auth, rankings):
+    ask = lambda *waiting: client.get(f"{API}/final/next", params={"waiting": waiting}, headers=auth).json()  # noqa: E731
+    text = lambda duel: "-".join(str(duel[side]["track"]["track_id"]) for side in ("track_a", "track_b"))  # noqa: E731
+    first = ask()
+    second = ask(text(first))
+    assert not set(text(first).split("-")) & set(text(second).split("-"))
+    saved = [submit(client, auth, first, key="from-the-phone", waiting=[text(second)]).json() for _ in range(2)]
+    assert saved[0]["comparison_id"] == saved[1]["comparison_id"]
+    assert saved[0]["progress"] == saved[1]["progress"]
+    for answer in saved:
+        assert not set(text(second).split("-")) & set(text(answer["next"]).split("-"))
 
 
 def test_an_answer_tells_what_the_final_then_shows(client, auth, rankings):

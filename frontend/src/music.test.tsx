@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
-import { session, type Suggestions } from "@/lib/api";
+import { session, type Suggestions } from "@choosy/shared/api";
 import { preferences } from "@/lib/preferences";
 import { fakeApi, playlist, renderApp } from "@/test/render";
 
@@ -9,7 +9,7 @@ const album = (playlist_id: number, title: string, artist: string, over = {}) =>
   playlist({ playlist_id, kind: "album", deezer_id: playlist_id, title, artist, ...over });
 const blonde = album(1, "Blonde", "Frank Ocean", { nb_comparisons: 20, placement_progress: 0.6, last_duel_at: "2026-12-10T10:00:00Z" });
 const sos = album(2, "SOS", "SZA");
-const am = album(3, "AM", "Arctic Monkeys", { nb_comparisons: 60, placement_progress: 1, nb_rounds: 5, last_duel_at: "2026-12-12T10:00:00Z" });
+const am = album(3, "AM", "Arctic Monkeys", { nb_comparisons: 60, placement_progress: 1, nb_rounds: 5, record_progress: 0, last_duel_at: "2026-12-12T10:00:00Z" });
 const trip = playlist({ playlist_id: 4, title: "Road trip", creator: "lea", nb_comparisons: 2, placement_progress: 0.1, last_duel_at: "2026-12-11T10:00:00Z" });
 
 const person = { user_id: 2, code: "maxcode", username: "max", avatar_url: null, avatar_design: null, record_skin: null };
@@ -17,6 +17,8 @@ const suggested: Suggestions = {
   to_start: [],
   albums: [{ album_id: 50, title: "Ctrl", artist: "SZA", picture_med: null, picture_big: null, nb_people: 0, nb_friends: 1, reason: { kind: "friends", title: null, friends: [person], nb_friends: 1 } }],
 };
+
+const frank = ["channel ORANGE", "Endless", "nostalgia, ULTRA", "Live"].map((title, i) => ({ ...suggested.albums[0]!, album_id: 60 + i, title, artist: "Frank Ocean" }));
 
 function open(path: string, over: Parameters<typeof fakeApi>[0] = {}) {
   const calls = fakeApi({
@@ -27,7 +29,7 @@ function open(path: string, over: Parameters<typeof fakeApi>[0] = {}) {
     "GET /final": () => ({ rankings_needed: 3, is_decided: false, is_over: false, progress: 0, finalists: [] }),
     "GET /friends/activity": () => [],
     "GET /suggestions": () => suggested,
-    "GET /suggestions/artist": () => ({ artist: "Frank Ocean", albums: [{ ...suggested.albums[0], album_id: 60, title: "channel ORANGE", artist: "Frank Ocean" }] }),
+    "GET /suggestions/artist": () => ({ artist: "Frank Ocean", albums: frank }),
     ...over,
   });
   return { calls, router: renderApp(path) };

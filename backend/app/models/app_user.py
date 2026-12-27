@@ -19,6 +19,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.config import get_settings
+from app.core.security import NO_PASSWORD
 from app.db.base import Base
 
 if TYPE_CHECKING:
@@ -65,7 +66,7 @@ class AppUser(Base):
     instagram: Mapped[str | None] = mapped_column(Text, nullable=True)
     tiktok: Mapped[str | None] = mapped_column(Text, nullable=True)
     snapchat: Mapped[str | None] = mapped_column(Text, nullable=True)
-    # What their records look like, among the skins they earned: `core/skins.py`. Null: the classic one.
+    # What their records look like: a skin they earned, or `ONE_OF_EACH`, of `core/skins.py`. Null: the classic one.
     record_skin: Mapped[str | None] = mapped_column(Text, nullable=True)
     # The same for the eyes of the app, which only they see.
     eyes_skin: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -93,6 +94,10 @@ class AppUser(Base):
     )
 
     playlists: Mapped[list["Playlist"]] = relationship("Playlist", back_populates="user", cascade="all, delete-orphan")
+
+    @property
+    def has_password(self) -> bool:
+        return not self.password_hash.startswith(NO_PASSWORD)
 
     @property
     def is_admin(self) -> bool:

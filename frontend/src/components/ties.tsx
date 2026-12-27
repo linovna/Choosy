@@ -1,11 +1,5 @@
 import { cn } from "@/lib/cn";
 
-/** For each row, whether it is in the same group of ties as the one above, and as the one below. */
-export function tiesOf(rows: { tie_group: number | null }[]) {
-  const tied = (i: number, j: number) => rows[i]?.tie_group != null && rows[i].tie_group === rows[j]?.tie_group;
-  return rows.map((_, i) => ({ tiedAbove: tied(i, i - 1), tiedBelow: tied(i, i + 1) }));
-}
-
 /** A bracket along a group of ties, on the left of each of its rows. */
 export function TieBracket({ tiedAbove, tiedBelow }: { tiedAbove: boolean; tiedBelow: boolean }) {
   if (!tiedAbove && !tiedBelow) return null;

@@ -1,20 +1,22 @@
-import { useQuery, type QueryKey, type UseQueryOptions } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { ChartColumnIcon, ChevronDownIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState } from "react";
 import { Link, Navigate, Outlet, useLocation } from "react-router";
-import { Bars, DayColumns, Panel, Tile, tileOf, Tiles } from "@/components/admin-charts";
+import { Answer } from "@/components/admin-answer";
+import { Bars, DayColumns, DeezerColumns, Panel, Tile, tileOf, Tiles } from "@/components/admin-charts";
+import { Evolution, Figures, FigureTile, OneFigure, useFigure } from "@/components/admin-evolution";
 import { AdminReports } from "@/components/admin-reports";
 import { Cover } from "@/components/cover";
-import { EmptyState, ErrorState, Skeleton } from "@/components/feedback";
+import { EmptyState } from "@/components/feedback";
 import { PageHead } from "@/components/page-head";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { Tab, Tabs } from "@/components/ui/tabs";
 import { PERIODS, periodName, usePeriod } from "@/lib/admin";
-import type { AdminCohort, AdminVisitShare } from "@/lib/api";
+import type { AdminCohort, AdminFigureName, AdminGrowth as Growth, AdminPeopleShare, AdminVisitShare } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { exact, formatDaysAgo, formatShortDay, percent, plural } from "@/lib/format";
-import { adminGrowthQuery, adminMusicQuery, adminOverviewQuery, adminReportsQuery, adminSystemQuery, adminVisitsQuery, useMe } from "@/lib/queries";
+import { exact, formatDaysAgo, formatShortDay, percent, plural } from "@choosy/shared/format";
+import { adminDeezerQuery, adminGrowthQuery, adminMusicQuery, adminOriginsQuery, adminOverviewQuery, adminReportsQuery, adminSystemQuery, adminVisitsQuery, useMe } from "@choosy/shared/queries";
 
 const TABS = { "": "Overview", growth: "Growth", music: "Music", visits: "Visits", reports: "Reports", system: "System" };
 /** These say how things are now. */
@@ -66,40 +68,30 @@ export function AdminPage() {
   );
 }
 
-/** While the figures of another period arrive, those shown stay. */
-function Answer<T, K extends QueryKey>({ query, children }: { query: UseQueryOptions<T, Error, T, K>; children: (data: T) => ReactNode }) {
-  const { data, error, refetch, isPlaceholderData } = useQuery({ ...query, placeholderData: (before) => before });
-  if (error && !data) return <ErrorState error={error} onRetry={() => void refetch()} />;
-  if (!data)
-    return (
-      <div className="flex flex-col gap-4">
-        <Skeleton className="h-32 rounded-3xl" />
-        <Skeleton className="h-96 rounded-3xl" />
-      </div>
-    );
-  return <div className={cn("flex flex-col gap-3 transition-opacity sm:gap-4", isPlaceholderData && "opacity-50")}>{children(data as T)}</div>;
-}
-
 export function AdminOverview() {
   const [days] = usePeriod();
+  const [chosen, choose] = useState<AdminFigureName>("active");
   return (
     <Answer query={adminOverviewQuery(days)}>
       {(data) => {
-        const of = (name: "active" | "accounts" | "duels") => data.days.map((d) => ({ day: d.day, value: d[name] }));
+        const small = (["active", "duels", "accounts"] as const).filter((name) => name !== chosen);
+        const daysOf = (name: AdminFigureName) => (name === "active" || name === "accounts" || name === "duels" ? data.days.map((d) => ({ day: d.day, value: d[name] })) : undefined);
         return (
-          <>
+          <OneFigure chosen={chosen} onChoose={choose}>
             <Tiles>
-              <Tile label="Active people" {...tileOf(data.active)} />
-              <Tile label="New accounts" {...tileOf(data.accounts)} />
-              <Tile label="Duels" {...tileOf(data.duels)} />
-              <Tile label="Came back within a week" {...tileOf(data.came_back)} isShare />
+              <FigureTile figure="active" {...tileOf(data.active)} />
+              <FigureTile figure="accounts" {...tileOf(data.accounts)} />
+              <FigureTile figure="duels" {...tileOf(data.duels)} />
+              <FigureTile figure="came_back" {...tileOf(data.came_back)} isShare />
             </Tiles>
-            <DayColumns title="Active people" unit="People with an account" days={of("active")} />
+            <Evolution figure={chosen} days={daysOf(chosen)} />
             <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
-              <DayColumns title="Duels" unit="Duels, with those of guests" days={of("duels")} />
-              <DayColumns title="New accounts" unit={`Accounts, ${exact(data.nb_accounts)} in all`} days={of("accounts")} />
+              {small.map((name) => (
+                <Evolution key={name} figure={name} days={daysOf(name)} />
+              ))}
             </div>
-          </>
+            <p className="px-1 text-sm text-muted-foreground">{plural(data.nb_accounts, "account")} in all.</p>
+          </OneFigure>
         );
       }}
     </Answer>
@@ -114,38 +106,51 @@ export function AdminGrowth() {
     <Answer query={adminGrowthQuery(days)}>
       {(data) => (
         <>
-          <Tiles>
-            <Tile label="Accounts from guests" value={data.guests_joining} />
-            <Tile label="Accounts created directly" value={data.direct_accounts} />
-            <Tile label="Accounts from links" value={data.links_joining} detail="Among those from guests" />
-            <Tile label="New friendships" value={data.friendships} />
-          </Tiles>
-          <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
-            <Panel title="Guests">
-              <Bars
-                bars={[
-                  { name: "Tried Choosy", value: data.guests },
-                  { name: "Played a duel", value: data.guests_playing, detail: shareOf(data.guests_playing, data.guests) },
-                  { name: "Created an account", value: data.guests_joining, detail: shareOf(data.guests_joining, data.guests) },
-                ]}
-              />
-            </Panel>
-            <Panel title="Links to compare">
-              <Bars
-                bars={[
-                  { name: "Links created", value: data.links_sent },
-                  { name: "People who started from one", value: data.links_opened },
-                  { name: "Answered", value: data.links_answered, detail: shareOf(data.links_answered, data.links_opened) },
-                ]}
-              />
-            </Panel>
-          </div>
+          <Figures>
+            <Tiles>
+              <FigureTile figure="guests_joining" value={data.guests_joining} />
+              <FigureTile figure="direct_accounts" value={data.direct_accounts} />
+              <FigureTile figure="links_joining" value={data.links_joining} detail="Among those from guests" />
+              <FigureTile figure="friendships" value={data.friendships} />
+            </Tiles>
+          </Figures>
+          <Figures>
+            <Steps data={data} />
+          </Figures>
           <Panel title="Who comes back">
             <Cohorts cohorts={data.cohorts} />
           </Panel>
         </>
       )}
     </Answer>
+  );
+}
+
+/** From trying to staying: each step next to the one before. */
+function Steps({ data }: { data: Growth }) {
+  const [guests, guestsPlaying, guestsJoining] = [useFigure("guests"), useFigure("guests_playing"), useFigure("guests_joining")];
+  const [sent, opened, answered] = [useFigure("links_sent"), useFigure("links_opened"), useFigure("links_answered")];
+  return (
+    <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
+      <Panel title="Guests">
+        <Bars
+          bars={[
+            { name: "Tried Choosy", value: data.guests, button: guests },
+            { name: "Played a duel", value: data.guests_playing, detail: shareOf(data.guests_playing, data.guests), button: guestsPlaying },
+            { name: "Created an account", value: data.guests_joining, detail: shareOf(data.guests_joining, data.guests), button: guestsJoining },
+          ]}
+        />
+      </Panel>
+      <Panel title="Links to compare">
+        <Bars
+          bars={[
+            { name: "Links created", value: data.links_sent, button: sent },
+            { name: "People who started from one", value: data.links_opened, button: opened },
+            { name: "Answered", value: data.links_answered, detail: shareOf(data.links_answered, data.links_opened), button: answered },
+          ]}
+        />
+      </Panel>
+    </div>
   );
 }
 
@@ -194,14 +199,18 @@ function Cohorts({ cohorts }: { cohorts: AdminCohort[] }) {
 export function AdminMusic() {
   const [days] = usePeriod();
   return (
+    <div className="flex flex-col gap-3 sm:gap-4">
+    <ToDeezer />
     <Answer query={adminMusicQuery(days)}>
       {(data) => (
         <>
-          <Tiles>
-            <Tile label="Albums being ranked" {...tileOf(data.nb_albums)} />
-            <Tile label="Playlists being ranked" {...tileOf(data.nb_playlists)} />
-            <Tile label="Of them, finished" {...tileOf(data.nb_finished)} />
-          </Tiles>
+          <Figures>
+            <Tiles>
+              <FigureTile figure="nb_albums" {...tileOf(data.nb_albums)} />
+              <FigureTile figure="nb_playlists" {...tileOf(data.nb_playlists)} />
+              <FigureTile figure="nb_finished" {...tileOf(data.nb_finished)} />
+            </Tiles>
+          </Figures>
           <Panel title="Most ranked albums" aside="Public rankings only">
             {data.top.length === 0 && <p className="text-muted-foreground">None in this period.</p>}
             <ol className="grid gap-x-8 lg:grid-flow-col lg:grid-cols-2 lg:grid-rows-5">
@@ -224,14 +233,98 @@ export function AdminMusic() {
         </>
       )}
     </Answer>
+    </div>
   );
+}
+
+/** What Choosy brings to Deezer. */
+function ToDeezer() {
+  const [days] = usePeriod();
+  return <Answer query={adminDeezerQuery(days)}>{(data) => <DeezerColumns {...data} />}</Answer>;
 }
 
 const countries = new Intl.DisplayNames("en", { type: "region", fallback: "code" });
 const countryOf = (code: string) => (/^[A-Z]{2}$/.test(code) ? (countries.of(code) ?? code) : code);
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
+/** The letters of a country, as the two halves of its flag. Where there are no flags, they are read as letters. */
+const flagOf = (code: string) => String.fromCodePoint(...[...code].map((letter) => 0x1f1a5 + letter.charCodeAt(0)));
+const withFlag = (code: string) => (/^[A-Z]{2}$/.test(code) ? `${flagOf(code)} ${countryOf(code)}` : code || "Unknown");
+
+/** Countries shown one by one; the others together. */
+const SHOWN = 10;
+/** Safari never tells its model, and Chrome hides that of the phone. */
+const UNTOLD = "Model not told";
+
+function PeopleBars({ shares, whole, nameOf }: { shares: AdminPeopleShare[]; whole: number; nameOf: (name: string) => string }) {
+  return <Bars bars={shares.map(({ name, people }) => ({ name: nameOf(name), value: people, detail: shareOf(people, whole) }))} of={whole} />;
+}
+
+/** The largest ones, then a last one for all the others, whose name says how many they are. */
+function largest(shares: AdminPeopleShare[]): AdminPeopleShare[] {
+  const others = shares.slice(SHOWN);
+  if (others.length < 2) return shares;
+  return [...shares.slice(0, SHOWN), { name: `${others.length} others`, people: others.reduce((sum, { people }) => sum + people, 0) }];
+}
+
+/** Counted here, whether Vercel answers or not. */
+function Origins() {
+  const [days] = usePeriod();
+  return (
+    <Answer query={adminOriginsQuery(days)}>
+      {({ people, by_app, by_site, countries, devices }) => {
+        const whole = by_app + by_site;
+        const nobody = <p className="text-muted-foreground">Nobody yet.</p>;
+        return (
+          <>
+            <Figures>
+              <Tiles>
+                <FigureTile figure="visits" {...tileOf(people)} />
+                <FigureTile figure="by_app" value={by_app} detail={shareOf(by_app, whole)} />
+                <FigureTile figure="by_site" value={by_site} detail={shareOf(by_site, whole)} />
+              </Tiles>
+            </Figures>
+            <div className="grid items-start gap-3 sm:gap-4 lg:grid-cols-2">
+              <Panel title="Countries">{whole === 0 ? nobody : <PeopleBars shares={largest(countries)} whole={whole} nameOf={withFlag} />}</Panel>
+              <Panel title="Devices">
+                {whole === 0 && nobody}
+                <ul className="flex flex-col gap-6">
+                  {devices.map(({ name, people: owners, models }) => (
+                    <li key={name}>
+                      <PeopleBars shares={[{ name, people: owners }]} whole={whole} nameOf={(family) => family || "Unknown"} />
+                      {models.some((model) => model.name) && (
+                        <div className="mt-4 border-l border-border pl-4">
+                          <PeopleBars shares={models} whole={whole} nameOf={(model) => model || UNTOLD} />
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
+            </div>
+            <p className="px-1 text-sm text-muted-foreground">
+              Each person counts once a day, with or without an account, by the first device they open. A browser does not tell which iPhone it is on, and an iPad often says that it is a Mac.
+            </p>
+          </>
+        );
+      }}
+    </Answer>
+  );
+}
+
 export function AdminVisits() {
+  return (
+    <div className="flex flex-col gap-10">
+      <Origins />
+      <section aria-labelledby="site-visitors" className="flex flex-col gap-4">
+        <h2 id="site-visitors" className="text-2xl">Everyone who saw the site</h2>
+        <SiteVisitors />
+      </section>
+    </div>
+  );
+}
+
+function SiteVisitors() {
   const [days] = usePeriod();
   return (
     <Answer query={adminVisitsQuery(days)}>
@@ -279,11 +372,13 @@ export function AdminSystem() {
     <Answer query={adminSystemQuery}>
       {(data) => (
         <>
-          <Tiles>
-            <Tile label="Duels since the beginning" value={data.nb_duels} />
-            <Tile label="Guests now" value={data.nb_guests} />
-            <Tile label="People on the taste map" value={data.tastes_people} detail={data.tastes_learned_at ? `Drawn ${formatDaysAgo(data.tastes_learned_at)}` : "Not drawn yet"} />
-          </Tiles>
+          <Figures>
+            <Tiles>
+              <FigureTile figure="all_duels" value={data.nb_duels} />
+              <Tile label="Guests now" value={data.nb_guests} />
+              <Tile label="People on the taste map" value={data.tastes_people} detail={data.tastes_learned_at ? `Drawn ${formatDaysAgo(data.tastes_learned_at)}` : "Not drawn yet"} />
+            </Tiles>
+          </Figures>
           {data.database_mb !== null && (
             <Panel title="Database" aside={`${megabytes(data.database_mb)} of ${megabytes(data.database_limit_mb)}`}>
               <Bars

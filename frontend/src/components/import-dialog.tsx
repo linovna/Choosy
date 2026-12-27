@@ -7,22 +7,24 @@ import { Cover } from "@/components/cover";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
-import { api, type ImportIssue, type ImportReport } from "@/lib/api";
-import { exact, plural } from "@/lib/format";
-import { deezerLink } from "@/lib/kinds";
-import { deezerProfileQuery, keep, meQuery, usePlaylistMutation, useMe } from "@/lib/queries";
+import { api, type ImportIssue, type ImportReport } from "@choosy/shared/api";
+import { exact, plural } from "@choosy/shared/format";
+import { deezerLink } from "@choosy/shared/kinds";
+import { deezerProfileQuery, keep, meQuery, usePlaylistMutation, useMe } from "@choosy/shared/queries";
 
 interface ImportDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Already pasted elsewhere. */
+  pasted?: string;
 }
 
 /**
  * Link of an album or a playlist → (already there? replace or open it) → playlist, or a report when tracks are missing.
  * Link of a profile → the page where one picks among what it holds.
  */
-export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
-  const [link, setLink] = useState("");
+export function ImportDialog({ open, onOpenChange, pasted = "" }: ImportDialogProps) {
+  const [link, setLink] = useState(pasted);
   const [report, setReport] = useState<ImportReport | null>(null);
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -87,7 +89,7 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
   if (report?.status === "exists") {
     const { playlist } = report;
     return (
-      <Dialog {...common} title={`You already have this ${playlist.kind}`} description={`Starting over erases its ranking${playlist.nb_members > 0 ? " for everyone" : ""}.${playlist.kind === "playlist" ? " To get the latest tracks and keep it, open it and update." : ""}`}>
+      <Dialog {...common} title={`You already have this ${playlist.kind}`} description={`Starting over erases its ranking.${playlist.kind === "playlist" ? " To get the latest tracks and keep it, open it and update." : ""}`}>
         <div className="flex items-center gap-4 rounded-2xl bg-foreground/5 p-3">
           <Cover src={playlist.picture_med} className="size-16" />
           <div className="min-w-0">

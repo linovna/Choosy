@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
-import { api } from "@/lib/api";
+import { api } from "@choosy/shared/api";
 import { signOut } from "@/lib/sign-out";
 
 export function DeleteAccountButton() {
@@ -30,7 +30,7 @@ export function DeleteAccountButton() {
 /** Mounted with the dialog only: the password does not stay after closing. */
 function DeleteAccountForm({ onCancel }: { onCancel: () => void }) {
   const remove = useMutation({
-    mutationFn: api.deleteAccount,
+    mutationFn: (current_password: string) => api.deleteAccount({ current_password }),
     onSuccess: () => {
       signOut();
       toast.success("Account deleted");

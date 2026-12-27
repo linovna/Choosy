@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { thumbnail } from "@/lib/cover-size";
+import { thumbnail } from "@choosy/shared/cover-size";
 
 /** The cover is read at this size: only its colours count. */
 const SIZE = 24;

@@ -5,11 +5,11 @@ from urllib.parse import urlsplit
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from app.schemas.social import UserSummary
-from app.schemas.text import PlaylistTitle
+from app.schemas.text import MaybeSameTitle
 
 Kind = Literal["playlist", "album"]
 LinkKind = Literal["playlist", "album", "profile"]
-Role = Literal["owner", "member", "viewer"]
+Role = Literal["owner", "viewer"]
 
 
 def _deezer_image(url: str) -> str:
@@ -43,12 +43,13 @@ class PlaylistPublic(BaseModel):
     role: Role = Field(default="owner", description="What the current user is in this playlist; a viewer only looks")
     is_hidden: bool = Field(description="Left out of the profile of its owner")
     record_skin: str | None = Field(default=None, description="Of its record, for all; null: the one its owner wears")
-    nb_members: int = Field(default=0, description="People who rank it with the owner; 0 for a personal playlist")
+    mixed_skin: str | None = Field(default=None, description="Of its record, when its owner wears `mixed`: one of each")
     synced_at: datetime = Field(description="Last time the tracks were taken from Deezer")
     nb_comparisons: int = 0
     placement_progress: float = Field(default=0, description="Share of the placement matches played, 0 to 1")
     nb_rounds: int = Field(default=0, description="Duels played by the track that played least; they give the record")
-    last_duel_at: datetime | None = Field(default=None, description="Of anyone who ranks it; null without any duel")
+    record_progress: float = Field(default=0, description="From the last record to the next one, 0 to 1")
+    last_duel_at: datetime | None = Field(default=None, description="Null without any duel")
 
     model_config = {"from_attributes": True}
 
@@ -65,10 +66,17 @@ class PlaylistHistory(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class SongFound(BaseModel):
+    playlist_id: int
+    title: str
+    artist: str
+    place: int | None = Field(description="In the ranking; null before its first duel")
+
+
 class PlaylistUpdateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    title: PlaylistTitle | None = None
+    title: MaybeSameTitle | None = None
     cover_url: DeezerImage | None = Field(
         default=None, description="An image of Deezer; null goes back to the cover the playlist has there"
     )

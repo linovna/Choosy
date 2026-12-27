@@ -4,15 +4,14 @@ import { Link } from "react-router";
 import { DuelIcon } from "@/components/brand";
 import { Cover } from "@/components/cover";
 import { Skeleton } from "@/components/feedback";
-import { describe } from "@/components/final-invitation";
 import { FirstRanking } from "@/components/first-ranking";
 import { Halo } from "@/components/halo";
 import { buttonVariants } from "@/components/ui/button";
-import type { FriendActivity, Playlist } from "@/lib/api";
+import type { FriendActivity, Playlist } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { invitationTo, isWaiting } from "@/lib/final";
+import { describe, invitationTo, isWaiting } from "@choosy/shared/final";
 import { orReload } from "@/lib/load-app";
-import { finalQuery } from "@/lib/queries";
+import { finalQuery } from "@choosy/shared/queries";
 
 // With the list of albums that take their turn each week.
 const Highlights = lazy(async () => ({ default: (await orReload(import("@/components/highlights"))).Highlights }));

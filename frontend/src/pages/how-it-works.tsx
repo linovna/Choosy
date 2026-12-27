@@ -3,10 +3,10 @@ import { useState, type ReactNode } from "react";
 import { HowWord, MATHS_PATH } from "@/components/how-link";
 import { RecordDisc } from "@/components/ranking-badge";
 import { Slider } from "@/components/ui/slider";
-import type { RecordName } from "@/lib/api";
-import { percent } from "@/lib/format";
-import { MIX_DUELS } from "@/lib/mix";
-import { chanceToWin, doseOf, duelsForRecords, RULES } from "@/lib/rules";
+import type { RecordName } from "@choosy/shared/api";
+import { percent } from "@choosy/shared/format";
+import { MIX_DUELS } from "@choosy/shared/mix";
+import { chanceToWin, doseOf, duelsForRecords, RULES } from "@choosy/shared/rules";
 
 const SECTIONS = [
   ["answers", "Your answers"],
@@ -152,7 +152,7 @@ export function HowItWorksPage() {
               when someone likes all the songs about the same, higher when their tastes are clear-cut.
             </p>
             <p>From gold to diamond, the order gains a little, and the ratings come about twice as close to the real ones. Even a diamond is not perfect.</p>
-            <p>A song added to a playlist takes the record back until it has caught up. In a shared ranking, the duels of everyone count.</p>
+            <p>A song added to a playlist takes the record back until it has caught up.</p>
           </Details>
         </Section>
 
@@ -173,15 +173,20 @@ export function HowItWorksPage() {
               {RULES.COMPARABLE_FROM} duels. A song has no mark until enough people have ranked it.
             </p>
             <p>
-              Only public profiles count. Hidden rankings, shared ones and those of guests are left out. The page says how many people, never who.
+              Only public profiles count. Hidden rankings and those of guests are left out. The page says who ranks it.
             </p>
           </Details>
         </Section>
 
         <Section id="friends">
           <p>
-            <Term>Ranking together.</Term> One person, one voice. Each has their own rating of each song, and the ranking shows the average. Playing
-            ten times more does not weigh ten times more. You can also look at the ranking of each person, made from their duels only.
+            <Term>The ranking of friends.</Term> Everyone has their own ranking. When friends and you have played enough on the same album or playlist,
+            “Friends” puts all your duels together, and says who counts. One person, one voice: playing ten times more does not weigh ten times more.
+            Of a playlist, only the songs that all of you have are ranked. A hidden ranking or a private profile never counts for the others.
+          </p>
+          <p>
+            <Term>Groups.</Term> A group does the same with people of your choice, friends or not: flatmates, a team, a class. Its ranking is the same for whoever
+            looks. Joining is agreeing to count in it, even with a private profile, whose name only the members see. Someone who leaves no longer counts.
           </p>
           <p>
             <Term>Compatibility.</Term> The chance that you and someone else would pick the same of two songs. At 50%, your tastes have nothing to do

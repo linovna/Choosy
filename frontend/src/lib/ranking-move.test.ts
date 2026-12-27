@@ -1,4 +1,4 @@
-import { sinceBefore, stepsOf } from "@/lib/ranking-move";
+import { sinceBefore, stepsOf } from "@choosy/shared/ranking-move";
 import { move } from "@/test/render";
 
 const seen = (steps: ReturnType<typeof stepsOf>) => steps.map(({ track, from, to }) => [track.track_id, from, to]);

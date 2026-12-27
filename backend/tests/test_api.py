@@ -489,7 +489,6 @@ def test_a_skipped_duel_changes_nothing_and_its_pair_waits(client, auth, playlis
     assert res["rating_a_after"] == res["rating_a_before"]
     assert ranking(client, auth, playlist_id) == before
     assert client.get(f"{API}/playlists/{playlist_id}", headers=auth).json()["nb_comparisons"] == 0
-    assert client.get(f"{API}/playlists/{playlist_id}/members", headers=auth).json()[0]["nb_comparisons"] == 0
     skipped = {pair[side]["track"]["track_id"] for side in ("track_a", "track_b")}
     for _ in range(20):
         duel = next_duel(client, auth, playlist_id)
@@ -568,6 +567,71 @@ def test_an_answer_brings_the_next_duel(client, auth, deezer, playlist_id, sessi
     deezer.calls.clear()
     assert client.post(f"{API}/matchups/result", json=body, headers=auth).json()["next"] is None
     assert deezer.calls == [], "the answer does not wait for Deezer"
+
+
+def test_an_answer_sent_twice_counts_once(client, auth, playlist_id):
+    body = {"playlist_id": playlist_id, "track_a_id": 101, "track_b_id": 102, "result": "A", "key": "made-by-a-phone"}
+    send = lambda headers=auth, **more: client.post(f"{API}/matchups/result", json=body | more, headers=headers)  # noqa: E731
+    first, again = send().json(), send().json()
+    # What it changed is told once: by then, the ranking may have moved on.
+    assert first == again | {"next": first["next"], "move": first["move"]}
+    assert again["nb_comparisons"] == 1
+    assert figures(ranking(client, auth, playlist_id))[101] == (1, 1, 0, 0)
+
+    better = {"result": "A+", "replaces": first["comparison_id"], "key": "much-better"}
+    assert send(**better).json()["comparison_id"] == send(**better).json()["comparison_id"]
+    assert figures(ranking(client, auth, playlist_id))[101] == (1, 1, 0, 0)
+
+    # The keys of two phones have nothing to do with each other.
+    max_ = sign_up(client, "max")
+    other = import_playlist(client, max_).json()["playlist"]["playlist_id"]
+    assert send(max_, playlist_id=other).json()["nb_comparisons"] == 1
+
+
+def test_duels_ready_ahead_do_not_repeat_the_songs_of_those_before(client, auth, deezer):
+    deezer.tracks = [deezer_track(i) for i in range(1, 13)]
+    playlist_id = import_playlist(client, auth).json()["playlist"]["playlist_id"]
+    sides = lambda duel: tuple(duel[s]["track"]["track_id"] for s in ("track_a", "track_b"))  # noqa: E731
+    text = lambda pair: "-".join(map(str, pair))  # noqa: E731
+
+    line = [sides(next_duel(client, auth, playlist_id))]
+    for _ in range(2):
+        params = {"playlist_id": playlist_id, "waiting": [text(pair) for pair in line]}
+        line.append(sides(client.get(f"{API}/matchups/next", params=params, headers=auth).json()))
+    assert len({track_id for pair in line for track_id in pair}) == 6
+    for _ in range(10):
+        a, b = line.pop(0)
+        body = {"playlist_id": playlist_id, "track_a_id": a, "track_b_id": b, "result": "A"}
+        waiting = [text(pair) for pair in line]
+        res = client.post(f"{API}/matchups/result", json=body | {"waiting": waiting}, headers=auth).json()
+        line.append(sides(res["next"]))
+        assert len({track_id for pair in line for track_id in pair}) == 6
+
+
+def test_the_pause_counts_the_duels_ready_ahead(client, auth, playlist_id):
+    """It comes before the first duel of a dose, not again before the one after, asked for with that one on screen."""
+
+    def ahead(*waiting):
+        params = {"playlist_id": playlist_id, "waiting": waiting}
+        return client.get(f"{API}/matchups/next", params=params, headers=auth).json()
+
+    for _ in range(12):
+        if (duel := ahead())["dose_done"]:
+            break
+        play(client, auth, playlist_id)
+    assert duel["dose_done"]
+    assert not ahead("-".join(str(duel[side]["track"]["track_id"]) for side in ("track_a", "track_b")))["dose_done"]
+
+
+def test_a_recent_track_may_wait(client, auth, playlist_id):
+    params = {"playlist_id": playlist_id, "waiting": "4464705112-3000000001"}
+    assert client.get(f"{API}/matchups/next", params=params, headers=auth).status_code == 200
+
+
+@pytest.mark.parametrize("waiting", ["1", "a-b", "1-2-3", "1-2;"])
+def test_what_is_not_a_duel_is_refused(client, auth, playlist_id, waiting):
+    params = {"playlist_id": playlist_id, "waiting": waiting}
+    assert client.get(f"{API}/matchups/next", params=params, headers=auth).status_code == 422
 
 
 def test_the_ranking_tells_what_the_duels_do_not_say_yet(client, auth, playlist_id, session_factory):
@@ -673,7 +737,9 @@ def test_an_answer_comes_back_with_the_next_duel(client, auth, playlist_id):
         played += 1
         page = client.get(f"{API}/playlists/{playlist_id}", headers=auth).json()
         assert res.json()["nb_comparisons"] == played
-        assert all(res.json()[figure] == page[figure] for figure in ("placement_progress", "nb_rounds"))
+        assert all(
+            res.json()[figure] == page[figure] for figure in ("placement_progress", "nb_rounds", "record_progress")
+        )
         pair = res.json()["next"]
         shown = ranking(client, auth, playlist_id)
         for side in ("track_a", "track_b"):
@@ -872,6 +938,21 @@ def test_demo_remembers_a_failure_and_survives_with_an_old_list(client, deezer, 
     monkeypatch.setattr(demo_service, "DEMO_CACHE_SECONDS", 0)
     deezer.down = True
     assert client.post(f"{API}/auth/demo").status_code == 201
+
+
+def test_finds_the_songs_of_ones_own_music(client, auth, deezer):
+    deezer.tracks = [deezer_track(i, title=t) for i, t in ((1, "Été 90"), (2, "Cet été"), (3, "Hiver"))]
+    mine = import_playlist(client, auth).json()["playlist"]["playlist_id"]
+    songs = lambda q, headers=auth: client.get(f"{API}/playlists/songs", params={"q": q}, headers=headers).json()  # noqa: E731
+    assert songs("ete") == [{"playlist_id": mine, "title": "Été 90", "artist": "Artist 1", "place": None}]
+    assert songs("  ") == songs("zzz") == [], "nothing to look for, and nothing found"
+    pair, _ = play(client, auth, mine)
+    winner = pair["track_a"]["track"]
+    [found] = songs(winner["title"])
+    assert (found["title"], found["place"]) == (winner["title"], 1)
+    assert songs("ete", sign_up(client, "tom")) == [], "nobody else's"
+    client.delete(f"{API}/playlists/{mine}/tracks/1", headers=auth)
+    assert [s["title"] for s in songs("ete")] == ["Cet été"], "not one taken out of the ranking"
 
 
 def test_track_preview(client, auth, playlist_id):

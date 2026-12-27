@@ -17,9 +17,10 @@ import "@/pages/how-it-works";
 import "@/pages/how-it-works-layout";
 import "@/pages/how-it-works-maths";
 import "@/pages/how-it-works-tastes";
+import "@/pages/privacy";
 import { createRoutes } from "@/app-routes";
-import type { Contender, Playlist, RankingMove, Track } from "@/lib/api";
-import { createQueryClient } from "@/lib/queries";
+import type { Contender, Playlist, RankingMove, Track } from "@choosy/shared/api";
+import { createQueryClient } from "@choosy/shared/queries";
 
 export function track(id: number, over: Partial<Track> = {}): Track {
   return {
@@ -64,11 +65,13 @@ export const playlist = (over: Partial<Playlist> = {}): Playlist => ({
   role: "owner",
   is_hidden: false,
   record_skin: null,
-  nb_members: 0,
+  mixed_skin: null,
   synced_at: new Date().toISOString(),
   nb_comparisons: 0,
   placement_progress: 0,
   nb_rounds: 0,
+  // Up to the first record, both are the same.
+  record_progress: over.placement_progress ?? 0,
   last_duel_at: null,
   ...over,
 });

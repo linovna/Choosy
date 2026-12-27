@@ -2,19 +2,20 @@ import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import { useShell } from "@/components/app-shell";
+import { Clearest } from "@/components/clearest";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { HomeLead, LeadSkeleton } from "@/components/home-lead";
 import { FromFriends, KeepRanking } from "@/components/home-shelves";
-import { NewAnswers } from "@/components/new-answers";
+import { NewAnswers, NewAsk } from "@/components/new-answers";
 import { NewSkins } from "@/components/new-skins";
 import { SHELF_ITEM } from "@/components/shelf";
-import type { Playlist, Suggestions } from "@/lib/api";
-import { doses } from "@/lib/doses";
+import type { Playlist, Suggestions } from "@choosy/shared/api";
+import { doses } from "@choosy/shared/doses";
 import { useEyesWon } from "@/lib/eyes-won";
 import { homeRows, type HomeRow } from "@/lib/home-rows";
 import { orReload } from "@/lib/load-app";
-import { nextUp } from "@/lib/next-up";
-import { playlistsQuery, toRankQuery, useFriendActivity, useInviteNews } from "@/lib/queries";
+import { nextUp } from "@choosy/shared/next-up";
+import { playlistsQuery, toRankQuery, useAsks, useFriendActivity, useInviteNews } from "@choosy/shared/queries";
 
 // With its long list of albums, only for those who have none. Imported from here, it shares the code already loaded.
 const FirstAlbums = lazy(async () => ({ default: (await orReload(import("@/components/first-albums"))).FirstAlbums }));
@@ -50,7 +51,7 @@ export function HomePage() {
         <ErrorState error={error} onRetry={() => void refetch()} />
       ) : picking ? (
         <Suspense fallback={<HomeSkeleton />}>
-          <FirstAlbums onImport={openImport} onLeave={() => setLeft(visit)} />
+          <FirstAlbums onImport={() => openImport()} onLeave={() => setLeft(visit)} />
         </Suspense>
       ) : !playlists || isPending ? (
         <HomeSkeleton />
@@ -65,6 +66,7 @@ export function HomePage() {
 function Suggested({ playlists, toRank }: { playlists: Playlist[]; toRank: Suggestions }) {
   const { openImport } = useShell();
   const news = useInviteNews();
+  const asked = useAsks()?.received[0];
   const friends = useFriendActivity();
   const next = nextUp(playlists, toRank.to_start, doses.isResting);
   // Shown large: nowhere else.
@@ -74,16 +76,17 @@ function Suggested({ playlists, toRank }: { playlists: Playlist[]; toRank: Sugge
   const rows: Record<HomeRow, () => ReactNode> = {
     keep: () => <KeepRanking started={started} playlists={playlists} />,
     friends: () => <FromFriends friends={friends ?? []} />,
-    new: () => <SomethingNew playlists={playlists} untouched={untouched} found={toRank.albums} friends={friends ?? []} onImport={openImport} />,
+    new: () => <SomethingNew playlists={playlists} untouched={untouched} found={toRank.albums} friends={friends ?? []} onImport={() => openImport()} />,
     artist: () => <MoreFromArtist playlists={playlists} />,
   };
   return (
     <div className="pt-4 lg:pt-0">
       {/* One piece of news at a time, the friends first: the others wait. */}
-      <div className="mb-4 empty:hidden">{news.length > 0 ? <NewAnswers latest={news[0]!} /> : <NewSkins />}</div>
+      <div className="mb-4 empty:hidden">{news.length > 0 ? <NewAnswers latest={news[0]!} /> : asked ? <NewAsk latest={asked} /> : <NewSkins />}</div>
       <HomeLead started={started} playlists={playlists} single={single} friends={friends} />
       {/* The rows depend on what friends did: they come together rather than move. */}
       {friends && homeRows(started, friends, doses.isResting).map((row) => <Suspense key={row}>{rows[row]()}</Suspense>)}
+      {friends && playlists.some((p) => p.nb_comparisons > 0) && <Clearest />}
     </div>
   );
 }

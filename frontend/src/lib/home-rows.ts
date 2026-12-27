@@ -1,4 +1,4 @@
-import type { FriendActivity, Playlist } from "@/lib/api";
+import type { FriendActivity, Playlist } from "@choosy/shared/api";
 
 export type HomeRow = "keep" | "friends" | "new" | "artist";
 

@@ -1,16 +1,19 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Path, status
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_current_user, limit_by_user
+from app.core.dependencies import coming, get_current_user, get_registered_user, limit_by_user
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.schemas.auth import TokenResponse
 from app.schemas.deezer_profile import DeezerProfileChoice, DeezerProfilePublic
+from app.schemas.devices import DeviceRequest
 from app.schemas.users import AccountDeleteRequest, PasswordChangeRequest, Socials, UserPublic, UserUpdateRequest
 from app.services import activity_service
+from app.services.apple_service import AppleService
 from app.services.auth_service import AuthService
 from app.services.deezer_profile_service import DeezerProfileService
 from app.services.deezer_service import DeezerService
+from app.services.push_service import PushService
 from app.services.user_service import UserService
 
 router = APIRouter()
@@ -22,11 +25,15 @@ limit_deezer_profile = limit_by_user("deezer-profile", 10)
 
 
 @router.get("/me", response_model=UserPublic)
-def get_me(db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)) -> UserPublic:
+def get_me(
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+    coming: activity_service.Coming | None = Depends(coming),
+) -> UserPublic:
     """Asked for each time the app opens, which counts as a visit of the day."""
     # Before the visit is saved, after which the account would be read again.
     me = UserPublic.model_validate(current_user)
-    activity_service.came(db, user_id=me.user_id)
+    activity_service.came(db, user_id=me.user_id, coming=coming)
     return me
 
 
@@ -53,10 +60,14 @@ def update_me(
 @router.delete("/me", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(limit_passwords)])
 def delete_me(
     payload: AccountDeleteRequest,
+    background: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
 ) -> None:
-    UserService().delete_me(db, user=current_user, current_password=payload.current_password)
+    UserService.confirm(db, user=current_user, password=payload.current_password, apple=payload.apple)
+    tokens = UserService().delete_me(db, user=current_user)
+    if tokens or payload.apple:
+        background.add_task(AppleService.forget, tokens, payload.apple.code if payload.apple else None)
 
 
 @router.post("/me/password", response_model=TokenResponse, dependencies=[Depends(limit_passwords)])
@@ -66,10 +77,26 @@ def change_password(
     current_user: AppUser = Depends(get_current_user),
 ) -> TokenResponse:
     """Signs out everywhere else. Here, the new token replaces the one in use."""
-    token = AuthService().change_password(
-        db, user=current_user, current=payload.current_password, new=payload.new_password
-    )
-    return TokenResponse(access_token=token)
+    UserService.confirm(db, user=current_user, password=payload.current_password, apple=payload.apple)
+    return TokenResponse(access_token=AuthService().change_password(db, user=current_user, new=payload.new_password))
+
+
+@router.put("/me/devices", status_code=status.HTTP_204_NO_CONTENT)
+def remember_device(
+    payload: DeviceRequest, db: Session = Depends(get_db), current_user: AppUser = Depends(get_registered_user)
+) -> None:
+    """This phone agrees to be told what others did. Sent at each opening: Apple changes its address now and then."""
+    PushService().remember(db, user_id=current_user.user_id, **payload.model_dump())
+
+
+@router.delete("/me/devices/{token}", status_code=status.HTTP_204_NO_CONTENT)
+def forget_device(
+    token: str = Path(..., max_length=200),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+) -> None:
+    """Before signing out there."""
+    PushService().forget(db, user_id=current_user.user_id, token=token)
 
 
 @router.get("/me/deezer-profile", response_model=DeezerProfilePublic, dependencies=[Depends(limit_deezer_profile)])

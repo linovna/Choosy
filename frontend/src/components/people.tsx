@@ -4,9 +4,9 @@ import { Avatar } from "@/components/avatar";
 import { Skeleton } from "@/components/feedback";
 import { BigMascot } from "@/components/mascot";
 import { PocketProfile } from "@/components/profile";
-import type { Person } from "@/lib/api";
+import type { Person } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { profilePath } from "@/lib/profile-path";
+import { profilePath } from "@choosy/shared/profile-path";
 import { isWide } from "@/lib/wide-screen";
 
 /** People on the left, the one chosen among them on the right. On a small screen, the people alone. */
@@ -25,6 +25,8 @@ interface PersonCardProps {
   person: Person;
   /** Why this person is here, or how compatible we are. */
   detail?: ReactNode;
+  /** What there is to say of them, on two lines at most. */
+  line?: string;
   /** On a large screen, shows the person beside the cards instead of leaving the page. */
   onPreview?: () => void;
   /** The one shown there. */
@@ -41,7 +43,7 @@ const previewInstead = (preview: () => void) => (event: MouseEvent) => {
 };
 
 /** With room for the face. The whole card leads to the profile. */
-export function PersonCard({ person, detail, onPreview, current = false, children }: PersonCardProps) {
+export function PersonCard({ person, detail, line, onPreview, current = false, children }: PersonCardProps) {
   return (
     <li
       className={cn(
@@ -60,6 +62,7 @@ export function PersonCard({ person, detail, onPreview, current = false, childre
         {person.username}
       </Link>
       {detail && <p className="w-full truncate text-sm text-muted-foreground">{detail}</p>}
+      {line && <p className="mt-0.5 line-clamp-2 w-full text-sm text-balance text-muted-foreground">{line}</p>}
       {children && <div className="relative z-10 mt-3 flex items-center gap-1">{children}</div>}
     </li>
   );

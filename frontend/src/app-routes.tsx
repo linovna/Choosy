@@ -3,9 +3,9 @@ import { usePrefetchQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useState, type ReactNode } from "react";
 import { Link, Navigate, Outlet, useLocation, type RouteObject } from "react-router";
 import { EmptyState, ErrorState } from "@/components/feedback";
-import { HOW_PATH, HOW_PATHS } from "@/components/how-link";
+import { HOW_PATH, OPEN_PATHS, PRIVACY_PATH } from "@/components/how-link";
 import { buttonVariants } from "@/components/ui/button";
-import { finalQuery, meQuery, playlistsQuery, toRankQuery, useIsSignedIn, useMe } from "@/lib/queries";
+import { finalQuery, meQuery, playlistsQuery, toRankQuery, useIsSignedIn, useMe } from "@choosy/shared/queries";
 import { loadApp, orReload } from "@/lib/load-app";
 import { WornEyes, WornSkin } from "@/lib/worn-skin";
 import { LandingPage } from "@/pages/landing";
@@ -22,6 +22,9 @@ const SearchPage = lazy(async () => ({ default: (await orReload(loadApp())).Sear
 const AlbumPage = lazy(async () => ({ default: (await orReload(loadApp())).AlbumPage }));
 const DeezerProfilePage = lazy(async () => ({ default: (await orReload(loadApp())).DeezerProfilePage }));
 const FriendsPage = lazy(async () => ({ default: (await orReload(loadApp())).FriendsPage }));
+const GroupsTab = lazy(async () => ({ default: (await orReload(loadApp())).GroupsTab }));
+const GroupPage = lazy(async () => ({ default: (await orReload(loadApp())).GroupPage }));
+const GroupMusicPage = lazy(async () => ({ default: (await orReload(loadApp())).GroupMusicPage }));
 const FriendList = lazy(async () => ({ default: (await orReload(loadApp())).FriendList }));
 const AddFriends = lazy(async () => ({ default: (await orReload(loadApp())).AddFriends }));
 const TasteMapPage = lazy(async () => ({ default: (await orReload(loadApp())).TasteMapPage }));
@@ -38,6 +41,7 @@ const SettingsPage = lazy(async () => ({ default: (await orReload(loadApp())).Se
 
 // On its own: whoever opens a link from a message waits for this page only.
 const InviteGroupPage = lazy(async () => ({ default: (await orReload(import("@/pages/invite-group"))).InviteGroupPage }));
+const JoinPage = lazy(async () => ({ default: (await orReload(import("@/pages/groups"))).JoinPage }));
 const InvitePage = lazy(async () => ({ default: (await orReload(import("@/pages/invite"))).InvitePage }));
 
 function Shell() {
@@ -77,7 +81,7 @@ function SignedIn() {
   const signedIn = useIsSignedIn();
   const { data: me } = useMe();
   const { pathname } = useLocation();
-  if (signedIn || HOW_PATHS.includes(pathname))
+  if (signedIn || OPEN_PATHS.includes(pathname))
     return (
       <WornSkin value={me?.record_skin ?? null}>
         <OwnEyes>
@@ -132,6 +136,18 @@ export const createRoutes = (): RouteObject[] => [
     children: [{ path: "open" }],
   },
   {
+    path: "/g/:code",
+    errorElement: <Crash />,
+    element: (
+      <Suspense>
+        <OwnEyes>
+          <JoinPage />
+        </OwnEyes>
+      </Suspense>
+    ),
+    children: [{ path: "open" }],
+  },
+  {
     path: "/i/:token/everyone",
     errorElement: <Crash />,
     element: (
@@ -149,10 +165,12 @@ export const createRoutes = (): RouteObject[] => [
         children: [
           { path: "/", element: <HomePage /> },
           { path: "/music", element: <MusicPage /> },
-          { path: "/playlists/:playlistId", element: <PlaylistPage />, children: [{ path: "chart" }, { path: "history" }, { path: "everyone" }] },
+          { path: "/playlists/:playlistId", element: <PlaylistPage />, children: [{ path: "chart" }, { path: "history" }, { path: "friends/:as?" }, { path: "groups/:code/:as?" }, { path: "everyone/chart?" }] },
           { path: "/import", element: <DeezerProfilePage /> },
           { path: "/albums", element: <SearchPage /> },
-          { path: "/albums/:albumId", element: <AlbumPage /> },
+          { path: "/albums/:albumId", element: <AlbumPage />, children: [{ path: "chart" }, { path: "friends/:as?" }, { path: "groups/:code/:as?" }] },
+          { path: "/groups/:code/:as?", element: <GroupPage /> },
+          { path: "/groups/:code/:kind/:deezerId/:as?", element: <GroupMusicPage /> },
           {
             path: "/friends",
             element: <FriendsPage />,
@@ -160,6 +178,7 @@ export const createRoutes = (): RouteObject[] => [
               { index: true, element: <FriendList /> },
               { path: "add", element: <AddFriends /> },
               { path: "map", element: <TasteMapPage /> },
+              { path: "groups", element: <GroupsTab /> },
             ],
           },
           {
@@ -193,6 +212,7 @@ export const createRoutes = (): RouteObject[] => [
               { path: "tastes", lazy: { Component: async () => (await orReload(import("@/pages/how-it-works-tastes"))).HowItWorksTastesPage } },
             ],
           },
+          { path: PRIVACY_PATH, lazy: { Component: async () => (await orReload(import("@/pages/privacy"))).PrivacyPage } },
           {
             path: "/admin",
             lazy: { Component: async () => (await orReload(import("@/pages/admin"))).AdminPage },

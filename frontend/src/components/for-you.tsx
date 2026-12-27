@@ -7,15 +7,18 @@ import { PlaylistCard } from "@/components/playlist-card";
 import { PlaylistMenu } from "@/components/playlist-menu";
 import { Shelf, SHELF_ITEM } from "@/components/shelf";
 import { Button } from "@/components/ui/button";
-import type { FriendActivity, Playlist, Reason, Suggestions } from "@/lib/api";
-import { FIRST_ALBUMS } from "@/lib/first-albums";
-import { forYou } from "@/lib/for-you";
-import { authorOf } from "@/lib/kinds";
-import { moreFromArtistQuery } from "@/lib/queries";
-import { albumOfTheWeek } from "@/lib/weekly-album";
+import type { FriendActivity, Playlist, Reason, Suggestions } from "@choosy/shared/api";
+import { FIRST_ALBUMS } from "@choosy/shared/first-albums";
+import { forYou } from "@choosy/shared/for-you";
+import { authorOf } from "@choosy/shared/kinds";
+import { moreFromArtistQuery } from "@choosy/shared/queries";
+import { albumOfTheWeek } from "@choosy/shared/weekly-album";
 
 /** Of those imported and never played, before the albums one does not have. The others are in "Your music". */
 const MAX_UNTOUCHED = 4;
+
+/** Fewer albums of one artist would leave most of the line empty. */
+const MIN_BY_ARTIST = 4;
 
 interface SomethingNewProps {
   playlists: Playlist[];
@@ -63,7 +66,7 @@ export function MoreFromArtist({ playlists }: { playlists: Playlist[] }) {
   const { data: more } = useQuery(moreFromArtistQuery);
   const mine = new Set(playlists.filter((p) => p.kind === "album").map((p) => p.deezer_id));
   const albums = more?.albums.filter((a) => !mine.has(a.album_id)) ?? [];
-  if (!more || albums.length === 0) return null;
+  if (!more || albums.length < MIN_BY_ARTIST) return null;
   return (
     <Shelf title={`More from ${more.artist}`}>
       {albums.map((album) => (
@@ -74,7 +77,7 @@ export function MoreFromArtist({ playlists }: { playlists: Playlist[] }) {
 }
 
 /** In a few words, since a cover is narrow. */
-function Why({ reason }: { reason: Reason }) {
+export function Why({ reason }: { reason: Reason }) {
   if (reason.kind === "friends") {
     const text = reason.nb_friends > 1 ? `${reason.nb_friends} friends rank it` : `${reason.friends[0]?.username} ranks it`;
     return <Faces people={reason.friends}>{text}</Faces>;

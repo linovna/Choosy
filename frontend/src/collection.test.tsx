@@ -1,9 +1,9 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
-import { type RecordName, session, type Skin, type User } from "@/lib/api";
-import { nextAct, SKINS, skinOf, trophyFacets, trophyScene, trophyUrl, wallSkins, type SkinName } from "@/lib/trophies";
-import { MOTIONS } from "@/lib/trophies/motions";
+import { type RecordName, session, type Skin, type User } from "@choosy/shared/api";
+import { dressOf, nextAct, ONE_OF_EACH, SKINS, skinOf, someOf, trophyFacets, trophyScene, trophyUrl, wallSkins, type SkinName } from "@choosy/shared/trophies/skins";
+import { MOTIONS } from "@choosy/shared/trophies/motions";
 import { fakeApi, playlist, renderApp } from "@/test/render";
 
 const lea: User = { user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_admin: false, is_suggested: true, visibility: "public", deezer_profile_id: null, instagram: null, tiktok: null, snapchat: null };
@@ -48,7 +48,7 @@ test("a new skin is announced at home, worn in the collection, and shown on the 
   let skins = [skin("classic", { how: null }), skin("doughnut", { is_new: true }), skin("gem", { is_earned: false }), skin("unknown")];
   const calls = fakeApi({
     "GET /users/me": () => me,
-    "GET /playlists": () => [playlist({ placement_progress: 1, nb_rounds: 5 })],
+    "GET /playlists": () => [playlist({ placement_progress: 1, nb_rounds: 5, record_progress: 0 })],
     "GET /skins": () => skins,
     "POST /skins/seen": () => {
       skins = skins.map((s) => ({ ...s, is_new: false }));
@@ -63,7 +63,8 @@ test("a new skin is announced at home, worn in the collection, and shown on the 
   expect(within(doughnut).getByText("New")).toBeInTheDocument();
   expect(screen.getByRole("radio", { name: /^Classic/ })).toBeChecked();
   expect(screen.getByText("How to get gem")).toBeInTheDocument();
-  expect(screen.getAllByRole("radio")).toHaveLength(2);
+  // With "One of each", which has nothing to earn, and without the one that this version does not know.
+  expect(screen.getAllByRole("radio")).toHaveLength(3);
   // What each one was earned for stays there.
   expect(within(doughnut).getByText("How to get doughnut")).toBeInTheDocument();
   await waitFor(() => expect(calls.map((c) => c.key)).toContain("POST /skins/seen"));
@@ -210,8 +211,8 @@ test("the records hang on the wall, the rarest first, with the closest one to ea
     "GET /users/me": () => ({ ...lea, record_skin: "doughnut" }),
     "GET /skins": () => [skin("classic"), skin("doughnut", { is_new: true })],
     "GET /playlists": () => [
-      playlist({ playlist_id: 1, title: "Blonde", placement_progress: 1, nb_rounds: 5, nb_comparisons: 40 }),
-      playlist({ playlist_id: 2, title: "SOS", placement_progress: 1, nb_rounds: 20, nb_comparisons: 1 }),
+      playlist({ playlist_id: 1, title: "Blonde", placement_progress: 1, nb_rounds: 5, record_progress: 0, nb_comparisons: 40 }),
+      playlist({ playlist_id: 2, title: "SOS", placement_progress: 1, nb_rounds: 20, record_progress: 1, nb_comparisons: 1 }),
       playlist({ playlist_id: 3, title: "AM", placement_progress: 0.9 }),
       playlist({ playlist_id: 4, title: "IGOR", placement_progress: 0.1 }),
     ],
@@ -237,9 +238,9 @@ test("a profile shows the skins of its owner, who alone can change them", async 
   const profile = {
     hidden: false, user: { ...lea, record_skin: "heart" }, relation: "none", socials: { instagram: null, tiktok: null, snapchat: null }, member_since: "2026-01-01T00:00:00Z", nb_friends: 0, nb_comparisons: 10, nb_albums: 0,
     nb_playlists: 0, records: { gold: 1, platinum: 2, diamond: 0 }, skins: ["heart", "gem", "unknown"], mutual_friends: [], albums: [], playlists: [], favourites: [],
-    favourites_are_chosen: false, compatibility: null,
+    favourites_are_chosen: false, groups: [], compatibility: null,
   };
-  const lists = [[playlist({ playlist_id: 4, title: "SOS", placement_progress: 1, nb_rounds: 12 })], [playlist({ playlist_id: 5, title: "Mix", placement_progress: 0.5 })]];
+  const lists = [[playlist({ playlist_id: 4, title: "SOS", placement_progress: 1, nb_rounds: 12, record_progress: 0.2 })], [playlist({ playlist_id: 5, title: "Mix", placement_progress: 0.5 })]];
   fakeApi({ "GET /users/me": () => ({ ...lea, user_id: 2 }), "GET /playlists": () => [], "GET /profiles": () => profile,
     "GET /skins": () => [skin("classic", { how: null }), skin("heart", { is_earned: false })],
     // Albums, then playlists.
@@ -298,7 +299,7 @@ test("in test mode only, a button unlocks every skin, then goes back", async () 
 });
 
 test("one record wears its own skin, chosen on the wall", async () => {
-  let blonde = playlist({ playlist_id: 1, title: "Blonde", placement_progress: 1, nb_rounds: 5, nb_comparisons: 40 });
+  let blonde = playlist({ playlist_id: 1, title: "Blonde", placement_progress: 1, nb_rounds: 5, record_progress: 0, nb_comparisons: 40 });
   const calls = fakeApi({
     "GET /users/me": () => ({ ...lea, record_skin: "doughnut" }),
     "GET /skins": () => [skin("classic"), skin("doughnut"), skin("gem"), skin("eyes-vinyl")],
@@ -324,4 +325,45 @@ test("one record wears its own skin, chosen on the wall", async () => {
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   choice = await open();
   expect(choice.getByRole("radio", { name: "Cut stone" })).toBeChecked();
+});
+
+test("a record wears its own skin first, then the one its owner wears, or its share of one of each", () => {
+  const given = { record_skin: null, mixed_skin: "neon" };
+  expect(dressOf(given, "gem")).toBe("gem");
+  expect(dressOf(given, ONE_OF_EACH)).toBe("neon");
+  expect(dressOf({ ...given, record_skin: "holo" }, ONE_OF_EACH)).toBe("holo");
+  // Before its first duel, or with a skin that this version does not know.
+  expect(dressOf({ record_skin: null, mixed_skin: null }, ONE_OF_EACH)).toBe("classic");
+  expect(dressOf({ record_skin: null, mixed_skin: "from the future" }, ONE_OF_EACH)).toBe("classic");
+  expect(someOf(["classic", "neon", "unknown", "gem"], 3)).toEqual(["gem", "neon", "classic"]);
+});
+
+test("one of each: worn in one touch, and each cover has its own", async () => {
+  let me = lea;
+  const calls = fakeApi({
+    "GET /users/me": () => me,
+    "GET /playlists": () => [
+      playlist({ playlist_id: 1, title: "First", placement_progress: 1, nb_rounds: 5, record_progress: 0, mixed_skin: "doughnut" }),
+      playlist({ playlist_id: 2, title: "Second", placement_progress: 1, nb_rounds: 5, record_progress: 0, mixed_skin: "neon" }),
+    ],
+    "GET /skins": () => [skin("classic", { how: null }), skin("doughnut"), skin("neon")],
+    "PUT /users/me/skin": (body) => (me = { ...me, record_skin: (body as { skin: string }).skin }),
+  });
+  const { navigate } = renderApp("/collection");
+  const mixed = await screen.findByRole("radio", { name: /^One of each/ });
+  await userEvent.click(mixed);
+  expect(mixed).toBeChecked();
+  expect(screen.getByRole("radio", { name: /^Classic/ })).not.toBeChecked();
+  await waitFor(() => expect(calls.find((c) => c.key === "PUT /users/me/skin")?.body).toEqual({ skin: "mixed" }));
+
+  await navigate("/music");
+  const badges = await screen.findAllByRole("img", { name: "gold record" });
+  expect(new Set(badges.map((badge) => badge.querySelector("img")!.getAttribute("src")))).toEqual(new Set([trophyUrl("doughnut", "gold"), trophyUrl("neon", "gold")]));
+});
+
+test("with the classic skin alone, there is nothing to mix", async () => {
+  fakeApi({ "GET /users/me": () => lea, "GET /playlists": () => [], "GET /skins": () => [skin("classic", { how: null }), skin("gem", { is_earned: false })] });
+  renderApp("/collection");
+  await screen.findByRole("radio", { name: /^Classic/ });
+  expect(screen.queryByRole("radio", { name: /^One of each/ })).not.toBeInTheDocument();
 });

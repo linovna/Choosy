@@ -5,15 +5,16 @@ import { RankingProgress } from "@/components/feedback";
 import { MixDone } from "@/components/mix-done";
 import { RecordWon } from "@/components/record-won";
 import { Menu, MenuChoice, MenuContent, MenuRadioGroup, MenuTrigger } from "@/components/ui/menu";
-import type { MixKind } from "@/lib/api";
+import type { MixKind } from "@choosy/shared/api";
+import { duelTools } from "@/lib/duel-tools";
 import { useEyesWon } from "@/lib/eyes-won";
-import { createMix, MIX_DUELS, MIX_KINDS, MIXES, playedIn, useMix } from "@/lib/mix";
-import { usePlaylist } from "@/lib/queries";
+import { createMix, MIX_DUELS, MIX_KINDS, MIXES, playedIn, useMix } from "@choosy/shared/mix";
+import { usePlaylist } from "@choosy/shared/queries";
 import { DuelScreen } from "@/pages/duel";
 
 /** Duels from everything one ranks: another ranking each time. */
 export function MixPage() {
-  const [mix] = useState(createMix);
+  const [mix] = useState(() => createMix(duelTools));
   const state = useMix(mix);
   const [kind, setKind] = useState<MixKind>("classic");
   const source = useMemo(() => mix.source(kind), [mix, kind]);

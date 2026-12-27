@@ -1,8 +1,9 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, LayoutGridIcon, ListFilterIcon, ListIcon, MusicIcon, PlusIcon, UsersIcon } from "lucide-react";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, LayoutGridIcon, ListFilterIcon, ListIcon, MusicIcon, PlusIcon } from "lucide-react";
 import { memo, useDeferredValue, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useShell } from "@/components/app-shell";
+import { Cover } from "@/components/cover";
 import { EmptyState, ErrorState, RankingProgress, Skeleton } from "@/components/feedback";
 import { PageHead } from "@/components/page-head";
 import { PlaylistCard } from "@/components/playlist-card";
@@ -15,15 +16,18 @@ import { SearchField } from "@/components/ui/search-field";
 import { Tab, Tabs } from "@/components/ui/tabs";
 import { Tooltip } from "@/components/ui/tooltip";
 import { HiddenSign } from "@/components/visibility";
-import type { Playlist } from "@/lib/api";
+import type { Playlist, SongFound } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { compact, exact, formatDaysAgo, percent } from "@/lib/format";
+import { compact, exact, formatDaysAgo, nth, percent } from "@choosy/shared/format";
 import { onIntent } from "@/lib/intent";
-import { authorOf, byKind } from "@/lib/kinds";
-import { found, readFilters, sorted, SORTS, STATUSES, writeFilters, type Filters, type Sort, type Status } from "@/lib/music-list";
+import { authorOf, byKind } from "@choosy/shared/kinds";
+import { found, sorted, SORTS, STATUSES, type Sort, type Status } from "@choosy/shared/music-list";
+import { readFilters, writeFilters, type Filters } from "@/lib/music-filters";
 import { preferences, usePreference } from "@/lib/preferences";
-import { playlistsQuery, prefetchPlaylist } from "@/lib/queries";
-import { recordOf } from "@/lib/ranking";
+import { thumbnail } from "@choosy/shared/cover-size";
+import { useDebounced } from "@choosy/shared/use-debounced";
+import { playlistsQuery, prefetchPlaylist, songSearchQuery } from "@choosy/shared/queries";
+import { recordOf } from "@choosy/shared/ranking";
 
 /** Everything one ranks, with its figures: to look over, to sort, and to find something in. */
 export function MusicPage() {
@@ -54,7 +58,7 @@ export function MusicPage() {
 function ImportButton() {
   const { openImport } = useShell();
   return (
-    <Button variant="secondary" onClick={openImport}>
+    <Button variant="secondary" onClick={() => openImport()}>
       <PlusIcon /> Import
     </Button>
   );
@@ -72,6 +76,9 @@ function Music({ playlists }: { playlists: Playlist[] }) {
   const view = usePreference("musicView");
 
   const { status } = filters;
+  const sought = useDebounced(typed.trim(), 250);
+  const { data: songs } = useQuery({ ...songSearchQuery(sought), enabled: sought !== "", placeholderData: keepPreviousData });
+  const heard = sought && typed.trim() ? (songs ?? []) : [];
   const kinds = byKind(playlists).map(({ title, items }) => ({ title, value: items[0]!.kind }));
   // Someone who has only playlists sees them, whatever the address says.
   const kind = (kinds.find((k) => k.value === filters.kind) ?? kinds[0]!).value;
@@ -99,7 +106,7 @@ function Music({ playlists }: { playlists: Playlist[] }) {
       <PageHead title="Your music">
         <SearchField
           label="Search your music"
-          placeholder="Title or artist"
+          placeholder="Title, artist or song"
           value={typed}
           onChange={(search) => {
             setTyped(search);
@@ -159,7 +166,7 @@ function Music({ playlists }: { playlists: Playlist[] }) {
         </div>
       </div>
 
-      {shown.length === 0 && <p className="py-12 text-center text-muted-foreground">{typed ? `Nothing matches “${typed}”.` : "Nothing here."}</p>}
+      {shown.length === 0 && heard.length === 0 && <p className="py-12 text-center text-muted-foreground">{typed ? `Nothing matches “${typed}”.` : "Nothing here."}</p>}
       {shown.length > 0 && (
         <section aria-label={byKind(shown)[0]!.title} className="mb-8">
           {view === "covers" ? (
@@ -176,7 +183,38 @@ function Music({ playlists }: { playlists: Playlist[] }) {
           )}
         </section>
       )}
+      {heard.length > 0 && <Songs songs={heard} playlists={playlists} />}
     </>
+  );
+}
+
+/** The songs of that name, each with its place where it is ranked. */
+function Songs({ songs, playlists }: { songs: SongFound[]; playlists: Playlist[] }) {
+  return (
+    <section aria-label="Songs" className="mb-8">
+      <h2 className="mb-3 text-xl">Songs</h2>
+      <ul>
+        {songs.map((song) => {
+          const playlist = playlists.find((p) => p.playlist_id === song.playlist_id);
+          return (
+            playlist && (
+              <li key={`${song.playlist_id} ${song.title}`} className="relative flex items-center gap-3 rounded-xl px-2 py-1 transition-colors hover:bg-foreground/5">
+                <Cover src={thumbnail(playlist.picture_med)} className="size-10 rounded-lg" />
+                <div className="min-w-0 flex-1">
+                  <Link to={`/playlists/${playlist.playlist_id}`} className="block truncate leading-snug font-medium after:absolute after:inset-0 after:rounded-xl">
+                    {song.title}
+                  </Link>
+                  <p className="truncate text-sm leading-snug text-muted-foreground">
+                    {song.artist}, in {playlist.title}
+                  </p>
+                </div>
+                <span className="shrink-0 text-sm font-semibold tabular-nums">{song.place ? nth(song.place) : <span className="font-normal text-muted-foreground">Not ranked yet</span>}</span>
+              </li>
+            )
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -265,7 +303,6 @@ const Row = memo(function Row({ playlist: p }: { playlist: Playlist }) {
             {p.title}
           </Link>
           <p className="truncate text-sm leading-snug text-muted-foreground">
-            {p.nb_members > 0 && <UsersIcon className="mr-1.5 inline size-3.5 align-[-0.125em]" aria-label="Shared" />}
             {p.is_hidden && <HiddenSign iconOnly className="mr-1.5" />}
             {authorOf(p)}
             {p.release_date && <span className="tabular-nums">, {p.release_date.slice(0, 4)}</span>}
@@ -296,7 +333,7 @@ function Progress({ playlist }: { playlist: Playlist }) {
         <span className="flex w-22 shrink-0 items-center gap-1.5 text-sm text-muted-foreground tabular-nums">
           {record ? (
             <>
-              <RecordDisc record={record} skin={playlist.record_skin ?? undefined} ranking={playlist.playlist_id} cover={playlist.picture_med} className="size-5 shrink-0" />
+              <RecordDisc record={record} of={playlist} ranking={playlist.playlist_id} cover={playlist.picture_med} className="size-5 shrink-0" />
               <span className="first-letter:uppercase">{record}</span>
             </>
           ) : (

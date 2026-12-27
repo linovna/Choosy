@@ -76,8 +76,8 @@ def test_pages_take_few_statements(client, auth, deezer, playlist_id, session_fa
     assert statements("GET", "/friends", auth) == statements("GET", "/friends/suggestions", auth) == 2
     assert statements("GET", "/friends/similar", auth) <= 8
     code = code_of("lea")
-    assert statements("GET", f"/profiles?code={code}", auth) <= 9
-    assert statements("GET", f"/profiles?code={code}", max_) <= 14
+    assert statements("GET", f"/profiles?code={code}", auth) <= 10
+    assert statements("GET", f"/profiles?code={code}", max_) <= 15
     assert statements("GET", "/suggestions", auth) <= 10
     assert statements("GET", "/final", auth) <= 5
     assert statements("GET", f"/profiles/playlists?code={code}&kind=playlist", max_) <= 4
@@ -111,6 +111,8 @@ def test_no_page_reads_the_rankings_of_everyone(client, auth, deezer, playlist_i
         "/suggestions",
         "/albums?q=album",
         "/albums/7",
+        "/friends/together?kind=album&deezer_id=7",
+        "/friends/together/history?kind=album&deezer_id=7",
         "/playlists",
         f"/playlists/{playlist_id}/tracks",
         f"/matchups/next?playlist_id={playlist_id}",
@@ -118,6 +120,9 @@ def test_no_page_reads_the_rankings_of_everyone(client, auth, deezer, playlist_i
         "/friends",
         "/friends/suggestions",
         "/friends/tastes",
+        "/friends/activity",
+        "/friends/activity?mine=true",
+        "/final/clearest",
         "/skins",
         "/final",
         f"/profiles?code={code_of('max')}",

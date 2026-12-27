@@ -1,5 +1,5 @@
 import { act, cleanup, screen } from "@testing-library/react";
-import { session } from "@/lib/api";
+import { session } from "@choosy/shared/api";
 import { fakeApi, playlist, renderApp } from "@/test/render";
 
 /** The code of the signed-in pages arrives when the test says so. */
@@ -43,5 +43,5 @@ test("the profile and the list are asked for without waiting for the code, only 
   code.arrive();
   expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument();
   await wait(100);
-  expect(asked().sort()).toEqual(["GET /final", "GET /friends", "GET /friends/activity", "GET /invites", "GET /playlists", "GET /skins", "GET /suggestions", "GET /suggestions/artist", "GET /users/me"]);
+  expect(asked().sort()).toEqual(["GET /final", "GET /friends", "GET /friends/activity", "GET /invites", "GET /invites/asks", "GET /playlists", "GET /skins", "GET /suggestions", "GET /suggestions/artist", "GET /users/me"]);
 });

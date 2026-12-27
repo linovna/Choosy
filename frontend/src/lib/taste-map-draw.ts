@@ -1,9 +1,9 @@
-import type { Frame } from "@/lib/taste-map";
-import type { Camera } from "@/lib/taste-map-camera";
+import type { Frame } from "@choosy/shared/taste-map";
+import type { Camera } from "@choosy/shared/taste-map-camera";
 import { square, type Canvas } from "@/lib/taste-map-cloud";
 import { paintOf, pathOf, type Pictures } from "@/lib/taste-map-pictures";
-import { dotsShown, type Square } from "@/lib/taste-squares";
-import { cellOf, EDGE, GRID, toCell } from "@/lib/taste-terrain";
+import { dotsShown, type Square } from "@choosy/shared/taste-squares";
+import { cellOf, EDGE, GRID, toCell } from "@choosy/shared/taste-terrain";
 
 /** Draws the part of the map that a camera sees. Everything slow is done once, in `taste-map-pictures`, so that each picture only copies images and follows ready lines. */
 export type Draw = (camera: Camera, squares: Square[]) => void;

@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field
 
-from app.schemas.matchups import RankingMove, Result, TrackInMatchup
+from app.schemas.matchups import MAX_WAITING, RankingMove, Result, TrackInMatchup, Waiting
 from app.schemas.tracks import TrackPublic
 
 
@@ -21,6 +21,15 @@ class FinalPublic(BaseModel):
     finalists: list[FinalistPublic] = Field(description="Best first, once they have played")
 
 
+class ClearestFavouritePublic(BaseModel):
+    """The first track that stands out most of all the rankings of the current user."""
+
+    track: TrackPublic
+    playlist_id: int
+    playlist_title: str
+    ratings: list[float] = Field(description="Of all the tracks of its ranking, this one first")
+
+
 class FinalMatchup(BaseModel):
     track_a: TrackInMatchup
     track_b: TrackInMatchup
@@ -33,6 +42,12 @@ class SubmitFinalResultRequest(BaseModel):
     result: Result
     replaces: int | None = Field(
         None, gt=0, description="The duel just answered, for the same pair: this answer takes its place"
+    )
+    key: str | None = Field(
+        None, min_length=8, max_length=64, description="Made by the device for this answer: sent twice, it counts once"
+    )
+    waiting: list[Waiting] = Field(
+        [], max_length=MAX_WAITING, description="The duels already on the device, oldest first: `next` comes after them"
     )
 
 

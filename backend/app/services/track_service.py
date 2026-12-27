@@ -5,7 +5,7 @@ from app.models.app_user import AppUser
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
 from app.models.track import Track
-from app.services.access import counted_for_everyone, visible_to
+from app.services.access import counted_for_everyone, played_in_groups_of, visible_to
 from app.services.deezer_service import DeezerService
 from app.services.preview_service import PreviewService, is_stale
 
@@ -18,7 +18,7 @@ class TrackService:
             .join(PlaylistTrack, PlaylistTrack.playlist_id == Playlist.playlist_id)
             .where(
                 PlaylistTrack.track_id == track_id,
-                or_(visible_to(viewer), counted_for_everyone()),
+                or_(visible_to(viewer), counted_for_everyone(), played_in_groups_of(viewer)),
                 PlaylistTrack.hidden.is_(None),
             )
             # Enough to ask Deezer for it.

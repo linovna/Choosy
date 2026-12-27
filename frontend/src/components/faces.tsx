@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Avatar } from "@/components/avatar";
-import type { Person } from "@/lib/api";
+import type { Person } from "@choosy/shared/api";
 
 /** A few friends, then what they did, on one line. */
 export function Faces({ people, children }: { people: Person[]; children: ReactNode }) {

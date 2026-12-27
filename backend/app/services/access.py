@@ -2,24 +2,20 @@
 
 from collections.abc import Collection
 
-from sqlalchemy import ColumnElement, and_, false, or_, select, union
+from sqlalchemy import ColumnElement, and_, false, or_, select
+from sqlalchemy.orm import InstrumentedAttribute
 
 from app.models.app_user import AppUser
+from app.models.group import Group, GroupMember
 from app.models.invite import Invite
+from app.models.invite_ask import InviteAsk
 from app.models.playlist import Playlist
-from app.models.playlist_member import PlaylistMember
 from app.services.friend_service import blocked_with, friends_of
 
 
 def accessible_to(user_id: int) -> ColumnElement[bool]:
-    """The playlists someone ranks: their own, and those shared with them."""
-    # One list of ids rather than two conditions: with an OR, the database reads the playlists of everyone.
-    return Playlist.playlist_id.in_(
-        union(
-            select(Playlist.playlist_id).where(Playlist.user_id == user_id),
-            select(PlaylistMember.playlist_id).where(PlaylistMember.user_id == user_id),
-        )
-    )
+    """The playlists someone ranks: their own, and no others."""
+    return Playlist.user_id == user_id
 
 
 def open_to(viewer: AppUser) -> ColumnElement[bool]:
@@ -45,21 +41,21 @@ def visible_to(viewer: AppUser) -> ColumnElement[bool]:
     )
 
 
-def opened_by_link(token: str) -> ColumnElement[bool]:
+def opened_by_link(token: str | InstrumentedAttribute[str]) -> ColumnElement[bool]:
     """
     The playlist of this link, as long as its sender ranks it: having the link is enough to compare with the sender,
-    whatever the profiles show. Nothing else opens: neither its page nor its duels.
+    whatever the profiles show. Nothing else opens: neither its page nor its duels. ``token``: also the column of
+    `InviteAsk`, for the asks that still lead somewhere.
     """
-    is_member = select(PlaylistMember.user_id).where(PlaylistMember.playlist_id == Playlist.playlist_id)
     return (
         select(Invite.token)
         .where(
             Invite.token == token,
             Invite.playlist_id == Playlist.playlist_id,
             Invite.user.has(AppUser.is_active),
-            or_(Invite.user_id == Playlist.user_id, Invite.user_id.in_(is_member.correlate(Playlist))),
+            Invite.user_id == Playlist.user_id,
         )
-        .correlate(Playlist)
+        .correlate(Playlist, InviteAsk)
         .exists()
     )
 
@@ -82,7 +78,7 @@ def counted_for_everyone() -> ColumnElement[bool]:
 
 
 def shown_to_everyone() -> ColumnElement[bool]:
-    """The rankings anyone with an account may see, each made by one person: what may be used without naming them."""
+    """The rankings anyone with an account may see: what may be used without naming the people behind them."""
     return and_(drawn_without_a_name(), Playlist.user.has(AppUser.visibility == "public"))
 
 
@@ -93,20 +89,56 @@ def drawn_without_a_name() -> ColumnElement[bool]:
     """
     return and_(
         Playlist.is_hidden.is_(False),
-        ~Playlist.members.any(),
         Playlist.user_id.in_(select(AppUser.user_id).where(AppUser.is_guest.is_(False), AppUser.is_active)),
     )
 
 
 def ranked_by_friends(viewer: AppUser) -> ColumnElement[bool]:
     """
-    The rankings of someone's friends they may know of: those on the profiles they may see, each made by one person,
-    from the first duel. A hidden one stays out, even for someone it is shared with.
+    The rankings of someone's friends they may know of: those on the profiles they may see, from the first duel.
+    A hidden one stays out.
     """
     return and_(
         Playlist.user_id.in_(friends_of(viewer.user_id)),
         Playlist.user.has(open_to(viewer)),
         Playlist.is_hidden.is_(False),
-        ~Playlist.members.any(),
         Playlist.nb_comparisons > 0,
+    )
+
+
+def member_of(user_id: int) -> ColumnElement[bool]:
+    """The groups someone is in."""
+    return Group.group_id.in_(
+        select(GroupMember.group_id).where(GroupMember.user_id == user_id, GroupMember.removed_at.is_(None))
+    )
+
+
+def group_listed_to(viewer: AppUser) -> ColumnElement[bool]:
+    """The groups someone may come across: the open ones, and theirs. Having the link of another one opens it too."""
+    return or_(Group.is_open, member_of(viewer.user_id))
+
+
+def played_in_groups_of(viewer: AppUser) -> ColumnElement[bool]:
+    """The rankings behind those of the groups someone is in, to listen to their songs."""
+    mine = select(GroupMember.group_id).where(GroupMember.user_id == viewer.user_id, GroupMember.removed_at.is_(None))
+    return and_(
+        Playlist.is_hidden.is_(False),
+        Playlist.user_id.in_(
+            select(GroupMember.user_id).where(GroupMember.group_id.in_(mine), GroupMember.removed_at.is_(None))
+        ),
+    )
+
+
+def counted_in_group(group_id: int) -> ColumnElement[bool]:
+    """
+    The rankings that a group puts together, the same whoever looks. Joining is agreeing to it, whatever the profile
+    shows; a hidden ranking still stays out.
+    """
+    return and_(
+        Playlist.is_hidden.is_(False),
+        Playlist.user_id.in_(
+            select(GroupMember.user_id)
+            .join(AppUser, AppUser.user_id == GroupMember.user_id)
+            .where(GroupMember.group_id == group_id, GroupMember.removed_at.is_(None), AppUser.is_active)
+        ),
     )

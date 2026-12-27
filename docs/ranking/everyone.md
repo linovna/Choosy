@@ -21,7 +21,7 @@ one settled for long.
 | Mean place | The former score |
 | Mean of the ratings | One rating per track, the mean of those of the people, then the chances it gives |
 | Mean of the chances | The chances that the ratings of each person give, then their mean |
-| All the duels at once | Every duel of everyone, as in a [shared playlist](time-and-people.md#several-people-one-ranking) |
+| All the duels at once | Every duel of everyone, as in the [ranking of several people](time-and-people.md#several-people-one-ranking) |
 | **Meta-analysis** | The ratings of each person as a measure of the common one, with its doubt |
 
 Error on the score, in points of percentage, then pairs of tracks in the right order. 300 albums per column:

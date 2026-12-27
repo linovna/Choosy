@@ -1,4 +1,5 @@
 import { ArrowLeftIcon, ChevronsUpIcon, EqualIcon, HeadphonesIcon, KeyboardIcon, Undo2Icon, Volume1Icon, Volume2Icon, VolumeXIcon } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion, useDragControls, useMotionValue, useReducedMotion, useTransform, type DragControls, type MotionValue, type PanInfo } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router";
@@ -12,6 +13,7 @@ import { Takeover, type Point } from "@/components/takeover";
 import { RecordDisc } from "@/components/ranking-badge";
 import { EyesWon } from "@/components/eyes-won";
 import { RecordWon } from "@/components/record-won";
+import { duelTools } from "@/lib/duel-tools";
 import { useEyesWon } from "@/lib/eyes-won";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Popover } from "@/components/ui/popover";
@@ -19,17 +21,17 @@ import { SwitchField } from "@/components/ui/switch";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Volume } from "@/components/ui/volume";
 import { Perch } from "@/components/visits";
-import type { Contender, Pair, RecordName, Track, Verdict } from "@/lib/api";
+import type { Contender, Pair, RecordName, Track, Verdict } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { blurredCover } from "@/lib/cover-blur";
 import { invitePath, pendingInvite } from "@/lib/invites";
 import { player, usePreviewStatus } from "@/lib/player";
 import { preferences, usePreference } from "@/lib/preferences";
-import { usePlaylist } from "@/lib/queries";
-import { RECORD_NAMES, recordOf } from "@/lib/ranking";
+import { stakesQuery, usePlaylist } from "@choosy/shared/queries";
+import { PODIUM_FROM, RECORD_NAMES, recordOf, stakesOf } from "@choosy/shared/ranking";
 import { useSpaceToggle } from "@/lib/space";
 import { DUEL_CHANCE, maybeSurprise } from "@/lib/surprises";
-import { playlistDuels, sideOf, useDuel, type Duel, type DuelSource, type Outcome } from "@/lib/use-duel";
+import { playlistDuels, sideOf, useDuel, type Duel, type DuelSource, type Outcome } from "@choosy/shared/use-duel";
 
 /** How far the finger goes to choose, in pixels; a quick flick can be shorter. */
 const SWIPE_DISTANCE = 60;
@@ -63,6 +65,8 @@ function PlaylistDuel({ playlistId }: { playlistId: number }) {
     setWon(known !== undefined && rank > known ? record : undefined);
   }
 
+  const { data: rows } = useQuery({ ...stakesQuery(playlistId, playlist?.nb_comparisons ?? 0), enabled: playlist !== undefined && playlist.placement_progress >= PODIUM_FROM });
+
   // Eyes earned with a record come after it.
   const [afterRecord, setAfterRecord] = useState(false);
   const eyesWon = useEyesWon(afterRecord);
@@ -75,6 +79,7 @@ function PlaylistDuel({ playlistId }: { playlistId: number }) {
       source={source}
       title={playlist?.title ?? "Choosy"}
       back={`/playlists/${playlistId}`}
+      stake={(duel) => playlist && rows && stakesOf(playlist, rows, duel)}
       interlude={
         playlist && won ? (
           <RecordWon
@@ -90,12 +95,13 @@ function PlaylistDuel({ playlistId }: { playlistId: number }) {
         )
       }
       pause={(keepGoing) => (invite ? <Navigate to={invitePath(invite)} replace /> : <DoseDone playlistId={playlistId} onKeepGoing={keepGoing} />)}
+      titleTo={playlist && `/playlists/${playlistId}`}
       header={
         playlist && (
           // To its ranking, which a cover does not open: the way there for someone who came by a cover.
           <Link to={`/playlists/${playlistId}`} className="block rounded-lg py-1.5">
             <p className="truncate text-sm font-semibold">
-              {record && <RecordDisc record={record} skin={playlist.record_skin ?? undefined} ranking={playlistId} cover={playlist.picture_med} className="mr-2 inline-block size-4 align-[-0.15em]" />}
+              {record && <RecordDisc record={record} of={playlist} ranking={playlistId} cover={playlist.picture_med} className="mr-2 inline-block size-4 align-[-0.15em]" />}
               {playlist.title}
             </p>
             <RankingProgress value={progress} className="mt-1.5" />
@@ -114,8 +120,12 @@ interface DuelScreenProps {
   back: string;
   /** What is being ranked, and how far it is. A function is told whether an answer is on its way. */
   header: ReactNode | ((isAnswering: boolean) => ReactNode);
+  /** Where the header leads, if it is a link. */
+  titleTo?: string;
   /** One line under the question, about this pair, and over the ranking, about the last one. */
   caption?: (duel: Duel) => ReactNode;
+  /** One line under the question, when this pair matters more than another. */
+  stake?: (duel: Duel) => ReactNode;
   /** Over everything once the result has been seen. The next pair waits in silence behind it. */
   interlude?: ReactNode;
   /** Instead of the next pair, when it waits. */
@@ -123,13 +133,15 @@ interface DuelScreenProps {
 }
 
 /** Two covers over the whole window, whatever they are chosen for. */
-export function DuelScreen({ source, title, back, header, caption, interlude, pause }: DuelScreenProps) {
+export function DuelScreen({ source, title, back, header, titleTo, caption, stake, interlude, pause }: DuelScreenProps) {
   const { matchup, paused, keepGoing, outcome, decide: answer, insist, moved, undo, canUndo, undoing, error, retry } =
-    useDuel(source);
+    useDuel(source, duelTools);
   /** The pair one hears and answers: none behind an interlude. */
   const heard = interlude ? undefined : matchup;
   const dragControls = useDragControls();
   const from = (useLocation().state as { from?: string } | null)?.from ?? back;
+  // The title leads there already: an arrow next to it would say the same thing twice.
+  const isSame = titleTo !== undefined && from.split(/[?#]/)[0] === titleTo;
   // How far the pair is dragged; shared with the backdrop, which follows it.
   const x = useMotionValue(0);
   const lean = useTransform(x, [-STRONG_LEAN, -FULL_LEAN, 0, FULL_LEAN, STRONG_LEAN], [-2, -1, 0, 1, 2]);
@@ -195,9 +207,11 @@ export function DuelScreen({ source, title, back, header, caption, interlude, pa
       </AnimatePresence>
 
       <header className="flex items-center gap-3 p-3 sm:p-5">
-        <Link to={from} viewTransition aria-label="Back" className={buttonVariants({ variant: "ghost", size: "icon" })}>
-          <ArrowLeftIcon />
-        </Link>
+        {!isSame && (
+          <Link to={from} viewTransition aria-label="Back" className={buttonVariants({ variant: "ghost", size: "icon" })}>
+            <ArrowLeftIcon />
+          </Link>
+        )}
         <div className="min-w-0 flex-1 sm:max-w-56">
           {typeof header === "function" ? header(outcome !== null || undoing) : header}
         </div>
@@ -217,6 +231,7 @@ export function DuelScreen({ source, title, back, header, caption, interlude, pa
         {!paused && (
           <div className="max-w-full text-center">
             <h1 className="text-3xl sm:text-5xl">Which do you prefer?</h1>
+            {stake && <p className="mt-1 h-6 truncate font-semibold text-primary-text sm:mt-2">{matchup && stake(matchup)}</p>}
             {caption && <p className="mt-1 h-6 truncate text-muted-foreground sm:mt-2">{matchup && caption(matchup)}</p>}
           </div>
         )}

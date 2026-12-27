@@ -12,7 +12,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import InstrumentedAttribute
 
 from app.core.config import get_settings
-from app.models.activity import Activity, PastDay
+from app.core.devices import family_and_model
+from app.models.activity import Activity, DeezerOpening, Origin, PastDay
 from app.models.album import Album
 from app.models.app_user import AppUser
 from app.models.friendship import Friendship
@@ -20,7 +21,22 @@ from app.models.invite import Invite
 from app.models.invite_answer import InviteAnswer
 from app.models.playlist import Playlist
 from app.models.taste import TasteSpace
-from app.schemas.admin import Cohort, Day, Figure, Growth, Music, Overview, PopularAlbum, System, TableSize
+from app.schemas.admin import (
+    Cohort,
+    Day,
+    DeezerDay,
+    DeezerOpenings,
+    DeviceFamily,
+    Figure,
+    Growth,
+    Music,
+    Origins,
+    Overview,
+    PeopleShare,
+    PopularAlbum,
+    System,
+    TableSize,
+)
 from app.services.activity_service import today
 
 WEEK = timedelta(days=7)
@@ -32,7 +48,7 @@ TABLES_SHOWN = 6
 HAS_ACCOUNT = AppUser.is_guest.is_(False)
 
 
-def _start(day: date) -> datetime:
+def start_of(day: date) -> datetime:
     return datetime.combine(day, time(), UTC)
 
 
@@ -42,11 +58,52 @@ def _days_after(db: Session, later: InstrumentedAttribute, earlier: Instrumented
     return cast(later - earlier, Integer)
 
 
+def came_back(db: Session) -> ColumnElement[bool]:
+    """This account came another day within a week."""
+    return (
+        select(Activity.user_id)
+        .where(
+            Activity.user_id == AppUser.user_id,
+            Activity.day > AppUser.joined_on,
+            _days_after(db, Activity.day, AppUser.joined_on) <= WEEK.days,
+        )
+        .exists()
+    )
+
+
+def has_played() -> ColumnElement[bool]:
+    return select(Activity.user_id).where(Activity.user_id == AppUser.user_id, Activity.nb_duels > 0).exists()
+
+
 def _past(db: Session, column: InstrumentedAttribute, first: date, last: date) -> int:
     return db.scalar(select(func.coalesce(func.sum(column), 0)).where(PastDay.day.between(first, last)))
 
 
+def _shares(counts: Counter[str]) -> list[PeopleShare]:
+    """The largest first; then by name, to be the same each time."""
+    return [PeopleShare(name=name, people=n) for name, n in sorted(counts.items(), key=lambda c: (-c[1], c[0]))]
+
+
 class AdminService:
+    def deezer(self, db: Session, *, days: int) -> DeezerOpenings:
+        last = today()
+        first = last - timedelta(days=days - 1)
+        before = 0
+        by_day: dict[date, dict[str, int]] = {first + timedelta(days=n): {} for n in range(days)}
+        for day, kind, times in db.execute(
+            select(DeezerOpening.day, DeezerOpening.kind, DeezerOpening.times).where(
+                DeezerOpening.day >= first - timedelta(days=days)
+            )
+        ):
+            if day < first:
+                before += times
+            elif day in by_day:
+                by_day[day][kind] = times
+        shown = [DeezerDay(day=day, **times) for day, times in by_day.items()]
+        return DeezerOpenings(
+            all=Figure(now=sum(d.album + d.playlist + d.track for d in shown), before=before), days=shown
+        )
+
     def overview(self, db: Session, *, days: int) -> Overview:
         last = today()
         first = last - timedelta(days=days - 1)
@@ -104,27 +161,17 @@ class AdminService:
     @staticmethod
     def _came_back(db: Session, first: date, last: date) -> float | None:
         """Of the accounts created between these days, the share that came another day within a week."""
-        again = (
-            select(Activity.user_id)
-            .where(
-                Activity.user_id == AppUser.user_id,
-                Activity.day > AppUser.joined_on,
-                _days_after(db, Activity.day, AppUser.joined_on) <= WEEK.days,
-            )
-            .exists()
-        )
         people, back = db.execute(
-            select(func.count(), func.count().filter(again)).where(AppUser.joined_on.between(first, last))
+            select(func.count(), func.count().filter(came_back(db))).where(AppUser.joined_on.between(first, last))
         ).one()
         return back / people if people else None
 
     def growth(self, db: Session, *, days: int) -> Growth:
         last = today()
         first = last - timedelta(days=days - 1)
-        since = _start(first)
-        has_played = select(Activity.user_id).where(Activity.user_id == AppUser.user_id, Activity.nb_duels > 0).exists()
+        since = start_of(first)
         guests, playing, joining = db.execute(
-            select(func.count(), func.count().filter(has_played), func.count().filter(AppUser.was_guest)).where(
+            select(func.count(), func.count().filter(has_played()), func.count().filter(AppUser.was_guest)).where(
                 AppUser.created_at >= since, AppUser.is_guest | AppUser.was_guest
             )
         ).one()
@@ -190,7 +237,7 @@ class AdminService:
 
     def music(self, db: Session, *, days: int) -> Music:
         first = today() - timedelta(days=days - 1)
-        since, before = _start(first), _start(first - timedelta(days=days))
+        since, before = start_of(first), start_of(first - timedelta(days=days))
         in_period, is_album = Playlist.created_at >= since, Playlist.album_id.is_not(None)
         is_finished = Playlist.placement_progress >= 1
         counts = db.execute(
@@ -235,6 +282,35 @@ class AdminService:
                     nb_people=album.nb_people,
                 )
                 for album, n in top
+            ],
+        )
+
+    def origins(self, db: Session, *, days: int) -> Origins:
+        first = today() - timedelta(days=days - 1)
+        is_now = Origin.day >= first
+        by_kind: dict[str, Counter[str]] = {"country": Counter(), "app": Counter(), "site": Counter()}
+        before = 0
+        for kind, name, in_period, people in db.execute(
+            select(Origin.kind, Origin.name, is_now, func.sum(Origin.people))
+            .where(Origin.day >= first - timedelta(days=days))
+            .group_by(Origin.kind, Origin.name, is_now)
+        ):
+            if in_period:
+                by_kind[kind][name] += people
+            elif kind == "country":
+                before += people
+        families: dict[str, Counter[str]] = {}
+        for device, people in (by_kind["app"] + by_kind["site"]).items():
+            family, model = family_and_model(device)
+            families.setdefault(family, Counter())[model] += people
+        return Origins(
+            people=Figure(now=by_kind["country"].total(), before=before),
+            by_app=by_kind["app"].total(),
+            by_site=by_kind["site"].total(),
+            countries=_shares(by_kind["country"]),
+            devices=[
+                DeviceFamily(**family.model_dump(), models=_shares(families[family.name]))
+                for family in _shares(Counter({name: models.total() for name, models in families.items()}))
             ],
         )
 

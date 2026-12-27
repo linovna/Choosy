@@ -1,9 +1,10 @@
 import { memo, useState } from "react";
-import type { RankedTrack } from "@/lib/api";
+import type { RankedTrack } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { player, usePlayingTrackId } from "@/lib/player";
-import { PLACEMENT_MATCHES } from "@/lib/ranking";
-import { ratingScale } from "@/lib/rating-scale";
+import { usePreference } from "@/lib/preferences";
+import { formatMark, PLACEMENT_MATCHES } from "@choosy/shared/ranking";
+import { ratingScale } from "@choosy/shared/rating-scale";
 
 /** Narrowest column, in pixels, that still has room for a slanted title. Same value in the `@min-[15px]` below. */
 const TITLE_COLUMN = 15;
@@ -11,8 +12,30 @@ const TITLE_COLUMN = 15;
 /** On large screens, the chart shows without scrolling, down to the titles. */
 const HEIGHT = "h-44 sm:h-[clamp(11rem,100dvh-31rem,28rem)]";
 
+type Rated = Pick<RankedTrack, "track" | "position" | "elo_rating" | "matches_played">;
+
+interface AlbumChartProps {
+  tracks: Rated[];
+  /** My own ratings, dotted behind those of someone else. */
+  mine?: Rated[];
+  /** Everyone's: marks out of ten, a hundred times. */
+  isPopularity?: boolean;
+}
+
+/** One unit per track across, 0 to 1 down. The line stops at a track without any duel. */
+const lineOf = (heights: (number | null)[]) =>
+  heights.map((height, i) => (height === null ? "" : `${heights[i - 1] == null ? "M" : "L"}${i + 0.5} ${1 - height}`)).join("");
+
+function ownLineOf(rows: Rated[], own: Map<number, number>) {
+  const { place } = ratingScale([...own.values()]);
+  return lineOf(rows.map(({ track }) => (own.has(track.track_id) ? place(own.get(track.track_id)!) : null)));
+}
+
 /** The ratings in the order of the album: where it peaks, where it dips. */
-export function AlbumChart({ tracks }: { tracks: RankedTrack[] }) {
+export function AlbumChart({ tracks, mine, isPopularity = false }: AlbumChartProps) {
+  // The marks of everyone are not ratings: they are never hidden.
+  const showRatings = usePreference("showRatings") || isPopularity;
+  const figureOf = (rating: number) => (isPopularity ? formatMark(rating / 100) : String(Math.round(rating)));
   const [pointedId, setPointedId] = useState<number | null>(null);
   const activeId = usePlayingTrackId();
   const shownId = pointedId ?? activeId;
@@ -27,10 +50,10 @@ export function AlbumChart({ tracks }: { tracks: RankedTrack[] }) {
   const lowest = ranked[ratings.indexOf(Math.min(...ratings))];
   const shown = rows.find(({ track }) => track.track_id === shownId);
 
-  // One unit per track across, 0 to 1 down. The line stops at a track without any duel.
-  const line = rows
-    .map((row, i) => (row.matches_played > 0 ? `${rows[i - 1]?.matches_played ? "L" : "M"}${i + 0.5} ${1 - place(row.elo_rating)}` : ""))
-    .join("");
+  const line = lineOf(rows.map((row) => (row.matches_played > 0 ? place(row.elo_rating) : null)));
+  const own = new Map(mine?.filter((row) => row.matches_played > 0).map((row) => [row.track.track_id, row.elo_rating]));
+  // On its own scale: the ratings of a few duels are closer to each other than those of many.
+  const ownLine = own.size > 1 && ownLineOf(rows, own);
 
   return (
     <section aria-label="Track by track" className="mb-10">
@@ -38,7 +61,7 @@ export function AlbumChart({ tracks }: { tracks: RankedTrack[] }) {
         {shown && (
           <>
             <span className="truncate font-medium">{shown.track.title}</span>{" "}
-            <span className="text-muted-foreground tabular-nums">{shown.matches_played > 0 ? Math.round(shown.elo_rating) : "–"}</span>
+            <span className="text-muted-foreground tabular-nums">{shown.matches_played === 0 ? "–" : showRatings && figureOf(shown.elo_rating)}</span>
           </>
         )}
       </p>
@@ -49,10 +72,11 @@ export function AlbumChart({ tracks }: { tracks: RankedTrack[] }) {
           <div className={cn("absolute inset-x-0 top-8", HEIGHT)} aria-hidden>
             {ticks.map((tick) => (
               <div key={tick} className="absolute inset-x-0 border-t border-foreground/8" style={{ bottom: `${place(tick) * 100}%` }}>
-                <span className="absolute right-full mr-2 -translate-y-1/2 text-xs text-muted-foreground tabular-nums">{tick}</span>
+                <span className="absolute right-full mr-2 -translate-y-1/2 text-xs text-muted-foreground tabular-nums">{showRatings && figureOf(tick)}</span>
               </div>
             ))}
             <svg viewBox={`0 0 ${rows.length} 1`} preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
+              {ownLine && <path d={ownLine} fill="none" strokeWidth={2} strokeLinecap="round" strokeDasharray="1 6" vectorEffect="non-scaling-stroke" className="stroke-primary-text" />}
               <path d={line} fill="none" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="stroke-foreground/30" />
             </svg>
           </div>
@@ -65,6 +89,7 @@ export function AlbumChart({ tracks }: { tracks: RankedTrack[] }) {
                 number={i + 1}
                 count={rows.length}
                 height={place(row.elo_rating)}
+                rating={showRatings ? figureOf(row.elo_rating) : undefined}
                 active={row.track.track_id === shownId}
                 figure={row === highest ? "above" : row === lowest ? "below" : undefined}
                 onPoint={setPointedId}
@@ -73,32 +98,35 @@ export function AlbumChart({ tracks }: { tracks: RankedTrack[] }) {
           </ol>
         </div>
       </div>
+      {ownLine && <p className="mt-4 text-center text-xs text-muted-foreground">Dotted: your ranking</p>}
     </section>
   );
 }
 
 interface PointProps {
-  row: RankedTrack;
+  row: Rated;
   number: number;
   count: number;
   /** 0 to 1. */
   height: number;
   active: boolean;
+  /** As it is read, unless the ratings are hidden. */
+  rating: string | undefined;
   /** Where its rating is always written, if it is. */
   figure?: "above" | "below";
   onPoint: (trackId: number | null) => void;
 }
 
 /** A whole column, so that it is easy to point at. The pointer moving along the chart draws two of them again. */
-const Point = memo(function Point({ row, number, count, height, active, figure, onPoint }: PointProps) {
-  const { track, elo_rating, matches_played } = row;
+const Point = memo(function Point({ row, number, count, height, rating, active, figure, onPoint }: PointProps) {
+  const { track, matches_played } = row;
   const ranked = matches_played > 0;
   const placing = matches_played < PLACEMENT_MATCHES;
   return (
     <li className="@container min-w-0 flex-1">
       <button
         type="button"
-        aria-label={`Play ${track.title}, ${ranked ? `rated ${Math.round(elo_rating)}` : "not ranked yet"}`}
+        aria-label={`Play ${track.title}, ${ranked ? (rating ? `rated ${rating}` : "ranked") : "not ranked yet"}`}
         onClick={() => {
           onPoint(track.track_id);
           player.toggle(track.track_id);
@@ -121,14 +149,14 @@ const Point = memo(function Point({ row, number, count, height, active, figure, 
                   active && !placing && "bg-primary-text",
                 )}
               />
-              {(figure || active) && (
+              {rating && (figure || active) && (
                 <span
                   className={cn(
                     "absolute -translate-x-1/2 text-sm font-semibold tabular-nums",
                     figure === "below" ? "top-2.5" : "bottom-2.5",
                   )}
                 >
-                  {Math.round(elo_rating)}
+                  {rating}
                 </span>
               )}
             </span>

@@ -162,6 +162,23 @@ track at most and a pair only once, for about one duel per track. Balanced duels
 once before anyone plays twice and pairs that met are pushed back; a dose is then about one round, which is also the
 pace of the full refit. Favourites at × 1.5 stay within two duels per dose. The two together have not been simulated.
 
+## Duels chosen before the last answers
+
+What a device has ready was chosen without the answers in between. In the application as it is, that costs nothing one can
+measure: over 300 to 400 simulated rankings, the share of pairs in the right order after 10 duels a track is, with 0, 1, 2 and 3 duels
+ahead (`simulations/ahead.py`):
+
+| Tracks | Tastes | 0 | 1 | 2 | 3 |
+| --- | --- | --- | --- | --- | --- |
+| 8 | narrow | 85.1% | 84.9% | 85.4% | 84.7% |
+| 8 | wide | 93.4% | 93.0% | 93.0% | 93.8% |
+| 12 | narrow | 85.1% | 85.6% | 84.6% | 85.3% |
+| 12 | wide | 93.6% | 93.4% | 93.7% | 93.2% |
+
+The choice rests on who played least and on ratings that one answer hardly moves. One trap: keeping the songs of the duels
+ahead apart in a short list. With 8 tracks and 3 duels ahead, the same four pairs then come back for ever, and the order
+stops at 76%. They are kept apart only while half of the tracks are left.
+
 ## Limits of the rules in force
 
 Kept here for [`ranking-rules.md`](../ranking-rules.md) and for `backend/tests/test_convergence.py`, which watches them.

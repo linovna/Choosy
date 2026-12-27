@@ -30,6 +30,7 @@ from app.services.access import open_to
 from app.services.compatibility_service import SharedTrack
 from app.services.final_service import FinalService
 from app.services.friend_service import FriendService, blocked_with, friends_of
+from app.services.group_service import GroupService
 from app.services.skin_service import SkinService
 from app.services.taste_service import InCommon, TasteService
 
@@ -76,6 +77,7 @@ class ProfileService:
             playlists=self._cards(db, by_kind["playlist"][:PREVIEW]),
             favourites=[favourites[track_id] for track_id in final.favourites],
             favourites_are_chosen=final.is_decided and bool(final.placed),
+            groups=GroupService().list_of(db, viewer=viewer, person=person),
             compatibility=None if is_me else self._compatibility(db, viewer=viewer, playlists=playlists),
         )
 

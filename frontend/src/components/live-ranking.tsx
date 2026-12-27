@@ -1,10 +1,11 @@
 import { motion, useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
 import { Cover } from "@/components/cover";
-import type { Pair, RankingMove } from "@/lib/api";
+import type { Pair, RankingMove } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { thumbnail } from "@/lib/cover-size";
-import { stepsOf, type Step } from "@/lib/ranking-move";
+import { usePreference } from "@/lib/preferences";
+import { thumbnail } from "@choosy/shared/cover-size";
+import { stepsOf, type Step } from "@choosy/shared/ranking-move";
 import { useLargeScreen } from "@/lib/wide-screen";
 
 interface LiveRankingProps {
@@ -38,6 +39,7 @@ export function LiveRanking({ last, title }: LiveRankingProps) {
 }
 
 function Row({ duel, move, reach }: { duel: Pair; move: RankingMove; reach: number }) {
+  const showRatings = usePreference("showRatings");
   const [a, b] = [duel.track_a.track.track_id, duel.track_b.track.track_id];
   const other = move.track_id === a ? b : a;
   const steps = stepsOf(move, other, reach);
@@ -45,7 +47,7 @@ function Row({ duel, move, reach }: { duel: Pair; move: RankingMove; reach: numb
   return (
     <>
       <p className="sr-only" role="status">
-        {`${chosen.track.title}: number ${chosen.place}, ${Math.round(chosen.elo_rating)} points`}
+        {`${chosen.track.title}: number ${chosen.place}${showRatings ? `, ${Math.round(chosen.elo_rating)} points` : ""}`}
       </p>
       <ol>
         {steps.map((step) => (
@@ -58,6 +60,7 @@ function Row({ duel, move, reach }: { duel: Pair; move: RankingMove; reach: numb
 
 function Place({ step, isChosen, isPlaying }: { step: Step; isChosen: boolean; isPlaying: boolean }) {
   const reduced = useReducedMotion();
+  const showRatings = usePreference("showRatings");
   const { track, matches_played, place, place_before, rating_before, elo_rating } = step;
   // Before its first duel, a track has no place of its own.
   const climbed = isPlaying && matches_played > 1 ? place_before - place : 0;
@@ -84,9 +87,11 @@ function Place({ step, isChosen, isPlaying }: { step: Step; isChosen: boolean; i
           <p className="truncate font-semibold" data-tip={track.title}>
             {track.title}
           </p>
-          <p className="font-medium text-muted-foreground tabular-nums">
-            {isKnown ? Math.round(elo_rating) : "–"} {isPlaying && <Gain before={rating_before} after={elo_rating} />}
-          </p>
+          {showRatings && (
+            <p className="font-medium text-muted-foreground tabular-nums">
+              {isKnown ? Math.round(elo_rating) : "–"} {isPlaying && <Gain before={rating_before} after={elo_rating} />}
+            </p>
+          )}
         </div>
         {climbed !== 0 && (
           <span

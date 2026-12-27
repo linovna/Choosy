@@ -1,24 +1,26 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode } from "react";
+import { Link } from "react-router";
 import { toast } from "sonner";
 import { useShell } from "@/components/app-shell";
 import { Avatar } from "@/components/avatar";
 import { DeleteAccountButton } from "@/components/delete-account";
 import { EditAccountButton } from "@/components/edit-account";
-import { HowLink } from "@/components/how-link";
+import { HowLink, PRIVACY_PATH } from "@/components/how-link";
 import { NetworksField } from "@/components/networks";
 import { PageHead } from "@/components/page-head";
 import { BlockedPeople } from "@/components/profile-menu";
 import { Button } from "@/components/ui/button";
 import { SwitchField } from "@/components/ui/switch";
 import { VisibilityField } from "@/components/visibility";
-import { api, type User } from "@/lib/api";
+import { api, type User } from "@choosy/shared/api";
 import { preferences, usePreference } from "@/lib/preferences";
-import { meQuery, useMe } from "@/lib/queries";
+import { meQuery, useMe } from "@choosy/shared/queries";
 import { signOut } from "@/lib/sign-out";
 
 export function SettingsPage() {
   const { data: me } = useMe();
+  const showRatings = usePreference("showRatings");
   const showMargins = usePreference("showMargins");
   const { openSignUp } = useShell();
 
@@ -63,11 +65,19 @@ export function SettingsPage() {
         )}
         <Section title="Rankings">
           <SwitchField
-            label="Show the margin of each rating"
-            description="1240 ±90: the real rating is almost surely within 90 points. It shrinks as you play."
-            checked={showMargins}
-            onCheckedChange={(showMargins) => preferences.set({ showMargins })}
+            label="Show the ratings"
+            description="The rating of each song, and what each duel changes. Without them, only the order is left."
+            checked={showRatings}
+            onCheckedChange={(showRatings) => preferences.set({ showRatings })}
           />
+          {showRatings && (
+            <SwitchField
+              label="Show the margin of each rating"
+              description="1240 ±90: the real rating is almost surely within 90 points. It shrinks as you play."
+              checked={showMargins}
+              onCheckedChange={(showMargins) => preferences.set({ showMargins })}
+            />
+          )}
         </Section>
         {/* Last and apart: nobody comes for it often, nor should press it by mistake. */}
         {me && !me.is_guest && (
@@ -75,7 +85,12 @@ export function SettingsPage() {
             <DeleteAccountButton />
           </div>
         )}
-        <HowLink className="self-center">How it works</HowLink>
+        <div className="flex justify-center gap-6">
+          <HowLink>How it works</HowLink>
+          <Link to={PRIVACY_PATH} className="rounded-sm text-xs text-muted-foreground/80 underline-offset-4 transition-colors hover:text-foreground hover:underline">
+            Privacy
+          </Link>
+        </div>
       </div>
     </div>
   );

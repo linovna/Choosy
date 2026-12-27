@@ -5,11 +5,11 @@ import { Link } from "react-router";
 import { Avatar } from "@/components/avatar";
 import { PersonRow } from "@/components/person-row";
 import { Dialog } from "@/components/ui/dialog";
-import type { FriendRanking, Playlist } from "@/lib/api";
+import type { FriendRanking, Playlist } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { percent, plural } from "@/lib/format";
+import { percent, plural } from "@choosy/shared/format";
 import { onIntent } from "@/lib/intent";
-import { friendRankingsQuery, friendsQuery, prefetchPlaylist, useMe } from "@/lib/queries";
+import { friendRankingsQuery, friendsQuery, prefetchPlaylist, useMe } from "@choosy/shared/queries";
 import { useSameSection } from "@/lib/use-section";
 
 const SHOWN = 5;

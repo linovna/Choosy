@@ -8,9 +8,9 @@ import { EmptyState, ErrorState, Skeleton } from "@/components/feedback";
 import { DENSE, PickTile, PicksBar, useImportPicks, WALL, WallBadge, WallBadges } from "@/components/picks";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
-import { api, type DeezerList, type DeezerProfile } from "@/lib/api";
-import { compact, normalize } from "@/lib/format";
-import { deezerProfileQuery, meQuery, playlistsQuery, useMe } from "@/lib/queries";
+import { api, type DeezerList, type DeezerProfile } from "@choosy/shared/api";
+import { compact, normalize } from "@choosy/shared/format";
+import { deezerProfileQuery, meQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 
 /** Some at a time: each one asks Deezer, for half a minute in all. The server allows a few more in a minute. */
 export const MAX_PICKS = 20;
@@ -31,7 +31,7 @@ export function DeezerProfilePage() {
     <>
       <title>Import from Deezer · Choosy</title>
       {me && !known ? (
-        <EmptyState icon={<DiscAlbumIcon />} title="No Deezer profile yet" action={<Button onClick={openImport}>Import from Deezer</Button>} />
+        <EmptyState icon={<DiscAlbumIcon />} title="No Deezer profile yet" action={<Button onClick={() => openImport()}>Import from Deezer</Button>} />
       ) : error && !profile ? (
         <>
           <ErrorState error={error} onRetry={() => void refetch()} />
@@ -142,7 +142,7 @@ function ProfileActions({ disabled }: { disabled?: boolean }) {
   });
   return (
     <>
-      <Button variant="ghost" size="sm" onClick={openImport} disabled={disabled}>
+      <Button variant="ghost" size="sm" onClick={() => openImport()} disabled={disabled}>
         Change
       </Button>
       <Button variant="ghost" size="sm" onClick={() => forget.mutate()} busy={forget.isPending} disabled={disabled}>

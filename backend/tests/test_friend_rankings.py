@@ -7,7 +7,7 @@ from test_albums import ALBUM, PLAYLIST
 from test_api import API, guest, import_playlist, play
 from test_common_ranking import album, search
 from test_profiles import befriend, hide, rate, show_to
-from test_social import add, ask, my_id
+from test_social import ask, my_id
 
 from app.models import Comparison
 
@@ -68,23 +68,15 @@ def test_the_most_duels_come_first_and_the_number_alone_is_not_enough(client, fr
     assert [(a["album_id"], a["nb_friends"]) for a in search(client, lea).json()] == [(12345, 3)]
 
 
-@pytest.mark.parametrize("case", ["hidden", "private", "shared", "shared with me, then hidden", "ended"])
+@pytest.mark.parametrize("case", ["hidden", "private", "ended"])
 def test_who_does_not_show(client, friends, case):
     lea, maxime, playlist_id = friends
     if case == "hidden":
         hide(client, maxime, playlist_id)
     elif case == "private":
         show_to(client, maxime, "private")
-    elif case == "ended":
-        client.delete(f"{API}/friends/{my_id(client, maxime)}", headers=lea)
     else:
-        someone = lea
-        if case == "shared":
-            someone = sign_up(client, "zoe")
-            befriend(client, maxime, someone)
-        add(client, maxime, playlist_id, my_id(client, someone))
-        if case != "shared":
-            hide(client, maxime, playlist_id)
+        client.delete(f"{API}/friends/{my_id(client, maxime)}", headers=lea)
     assert names(client, lea) == []
     assert [a["nb_friends"] for a in search(client, lea, "discovery").json()] == []
 
@@ -138,8 +130,36 @@ def test_what_friends_ranked_lately(client, friends, session_factory):
     assert (first, opened) == (["zoe"], others[1])
     assert (both, album_of) == (["zoe", "max"], others[0])
     assert client.get(f"{API}/playlists/{opened}", headers=lea).status_code == 200
+    # A duel skipped since is not one played: the order stays. An answer puts its music first.
+    with session_factory() as db:
+        for n, ranking in enumerate((playlist_id, *others)):
+            earlier = datetime.now(UTC) - timedelta(days=3 - n)
+            db.execute(update(Comparison).where(Comparison.playlist_id == ranking).values(created_at=earlier))
+        db.commit()
+    play(client, maxime, playlist_id, result="S")
+    assert [opened for *_, opened in activity(client, lea)] == [others[1], others[0]]
+    play(client, maxime, playlist_id)
+    rate(session_factory, playlist_id, dict.fromkeys(TRACKS, 800))
+    assert [(both, opened) for _, both, opened in activity(client, lea)] == [
+        (["max", "zoe"], playlist_id),
+        (["zoe"], others[1]),
+    ]
+    play(client, zoe, others[0])
+    rate(session_factory, others[0], dict.fromkeys(TRACKS, 800))
     # Only those of friends, and not one's own.
     assert [names for _, names, _ in activity(client, maxime)] == []
+
+    # Among my own music, how alike we are there: only the album, which I also rank.
+    mine = import_playlist(client, lea, ref=ALBUM).json()["playlist"]["playlist_id"]
+    play(client, lea, mine)
+    ask_mine = lambda: client.get(f"{API}/friends/activity", params={"mine": True}, headers=lea).json()  # noqa: E731
+    best = {t: 1000 - 100 * i for i, t in enumerate(TRACKS)}
+    rate(session_factory, mine, best)
+    rate(session_factory, others[0], best)
+    [same] = ask_mine()
+    assert same["playlist_id"] == others[0] and same["compatibility"] > 0.65
+    rate(session_factory, others[0], {t: 1700 - rating for t, rating in best.items()})
+    assert ask_mine()[0]["compatibility"] < 0.35
 
     # What a friend hides, or did long ago, does not show.
     hide(client, zoe, others[1])
@@ -150,3 +170,15 @@ def test_what_friends_ranked_lately(client, friends, session_factory):
         db.commit()
     assert activity(client, lea) == []
     assert client.get(f"{API}/friends/activity", headers=guest(client)).status_code == 403
+
+
+def test_how_alike_we_are_on_this_music(client, friends, session_factory):
+    lea, _, playlist_id = friends
+    assert faces(client, lea)[0]["compatibility"] is None
+    mine = import_playlist(client, lea, ref=ALBUM).json()["playlist"]["playlist_id"]
+    same = {track: 1000 - 100 * track for track in TRACKS}
+    rate(session_factory, mine, same)
+    rate(session_factory, playlist_id, same)
+    alike = faces(client, lea)[0]["compatibility"]
+    rate(session_factory, playlist_id, {track: -rating for track, rating in same.items()})
+    assert faces(client, lea)[0]["compatibility"] < 0.5 < alike

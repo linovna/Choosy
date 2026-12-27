@@ -1,0 +1,331 @@
+# The mobile app: how it is designed
+
+The phone app is thought again from what a person does with a phone, not drawn from the pages of the site. It shares the rules and the
+logic of the web ([`mobile-plan.md`](mobile-plan.md)), never a layout. [`pages.md`](pages.md) says what a feature does; how it looks and is used on a phone is decided
+here, then in the description of each screen.
+
+## Before building a screen
+
+Five questions, whether it was drawn or not. What may change while building, and what Lino decides first, is in the [plan](mobile-plan.md#how-we-build).
+
+1. What does the person come here for, in one sentence? That takes the first screen, without scrolling.
+2. What of the web page does not serve it? It goes one level deeper, or away. Leaving something out is a normal answer.
+3. What is the gesture, and which visible control does the same for someone who does not guess it?
+4. What shows in the first instant, before the network answers?
+5. What does a phone allow here that a computer does not: a thumb, a vibration, a tilt, the share menu, a notification?
+
+A screen that looks like its web page, only narrower, has not been thought: start again.
+
+## Less on the screen
+
+- One main action for each screen, and one subject.
+- What is secondary opens on demand: a sheet, a menu held under the finger, the next screen.
+- A figure stays only if it changes what one does next. The others are in the detail.
+- The content reaches the edges of the screen. Titles and bars shrink while scrolling.
+
+## Made for fingers
+
+- Nothing to touch is smaller than 44 × 44 points, and two of them never touch each other.
+- What is used all the time is at the bottom, under the thumb. What is rare or destructive is far from it, and can be undone or asks first.
+- **The action buttons at the top of a screen are in glass, in the style of Apple**: back, close, search, add, settings, more. One button is a round, two that go together share one longer piece. The app takes the glass of the system, not a copy
+  of it. A title, a field or a filter up there is not a button of this kind.
+- Gestures of the system keep their meaning: from the left edge to go back, down to close a sheet, held for a menu. A swipe of Choosy never takes their place.
+- A gesture is never the only way, for VoiceOver and for whoever does not find it.
+- There is no hover and no shortcut: what the web says that way is visible, or not said.
+- A vibration confirms what matters, a choice, "much better", a record, and nothing else.
+- **Nothing is wider than a phone**: on one that unfolds, a page is a column in the middle, and only covers, the map and the duels take it all. What the system keeps at the sides, such as a clock, stays clear.
+- Texts follow the size chosen on the phone. Reading text starts at 17 points, and nothing is under 11.
+
+## The keyboard costs half of the screen
+
+- Typing is the last resort: choosing, pasting a link, and what was searched lately come first.
+- The field and its results stay above the keyboard; the main button too. Scrolling the results puts the keyboard away.
+- A search opens in its own screen, with the field ready and useful things to touch before the first letter.
+- One question at a time in a form, with the right keyboard, and the passwords and codes that the phone can fill in.
+
+## It answers at once
+
+| What | Target, on a real phone in a release version |
+|---|---|
+| A touch gets an answer: a press, a movement, a vibration | under 100 ms, whatever the network does |
+| What follows the finger | 60 images a second at least, 120 where the screen can |
+| Opening the app, until something useful shows | under a second, with what was there last time |
+| Going to a screen already seen | at once, with what is known; it is refreshed behind |
+| The next duel, after the result | already there: never a wait |
+
+- **The network never holds the finger.** The app shows the result of an action, sends it behind, and says so only if it failed. On 2026-12-24, the site
+  of `dev` took 1.4 to 4 seconds to save an answer, from far away: on a phone, that wait will be common.
+- Lists only draw what is on screen, pictures come at the size they are shown, and heavy calculations leave the thread that draws.
+- **A screen opens on what is known.** The answers of the server are kept on the phone one by one (`mobile/src/device/answers.ts`) and read before the first drawing: a new
+  request that a screen opens on goes in the list of `mobile/src/device/queries.ts`. What leads to a screen asks for it as the finger lands (`mobile/src/device/ahead.ts`),
+  and what a list knows, a name, a face, a cover, is on the next screen at once. A wheel is only for what this phone has never seen.
+- **Opening pays only for Home.** The other pages are drawn after it, one at a time, and a module runs when something first uses it. What must run at the start, such as
+  the answers left to send, is imported for that by `mobile/src/app/_layout.tsx`.
+- Drawing with Skia into a picture, decoding a cover and reading a large answer hold the thread of the app: after a transition or between two, never during one.
+- A version too old for the server says so, over everything, and opens the App Store.
+- The app stays usable when the connection drops, and cold in the hand: what moves stops when nobody looks at it.
+
+## What people come for
+
+A proposal, to discuss with Lino, like all that follows. The site is a place where one settles down; a phone is taken out for a moment, with one hand, often without sound.
+
+| The moment | What the app owes them |
+|---|---|
+| Two minutes to fill, standing, one hand | a duel at once, without choosing anything first; stopping at any time loses nothing |
+| An album just listened to, or loved for years | find it in a few touches, then go to the end of its ranking |
+| A friend sent a link | playing within seconds, without an account, then "do we hear the same thing?" |
+| Side by side with someone | a ranking or an agreement that reads at arm's length, and passes from hand to hand |
+| A friend answered | straight to the result, from the [notification](social-rules.md#what-a-phone-is-told). "Tell me when they answer" shows in the sheet of the invitation once the link is sent or a friend asked: the question of the system only comes after it |
+| Curiosity, at night | wander: a person, their favourites, the map |
+
+The first one is probably the most frequent on a phone, which only its use will tell, and the site serves it least: it opens on a page of covers, where one has to choose. The shape of the
+app starts from it.
+
+## The shape of the app
+
+**It opens on a home page**, not on a duel: Lino's decision, on 2026-12-24. The two minutes above still hold, so that page has one duty before all others: a duel is one touch
+away, under the thumb, on music that needs no choosing. 
+
+**Five pages side by side**: the home page scrolls down, a swipe to the side goes to the next page. Lino likes both in Instagram, which is an inspiration and not a pattern: the first drawing
+copied it piece by piece, and an independent critique showed what that cost. To try in [`mobile/app.html`](mobile/app.html), with four cases: every day, alone without news, the first
+opening, the link of a friend.
+
+| Page | What it is | What it gathers from the site |
+|---|---|---|
+| **Home** | the album that everyone ranks at the moment, then only what has something to say | Home, the final when it is ready, the album of the week, who answered my link |
+| **Music** | my records and how far each one is | Your music |
+| **Search** | one field, what others rank | Search, Import, Import from a Deezer profile |
+| **People** | those who hear like me | Friends, Add friends, Compatibility, Invitations, the map |
+| **Me** | what I would show of myself | Profile, Collection, Settings |
+
+**A cover opens its ranking, and "Rank" opens the duel.** The ranking is what Choosy makes, so it is one touch away from everywhere. Before being ranked, an album shows its tracks, and
+"Everyone" for who wants it: the first button is always to rank, so that the opinion of others does not come before one's own.
+
+What a borrowing is worth is not that Instagram has it, but what one would do if Instagram did not exist:
+
+| There | Here | Why |
+|---|---|---|
+| a swipe between pages | kept | one hand reaches everything |
+| a home page that scrolls | kept, with an end | it asks for [as little as possible](product-vision.md#ranking), and must be good without a friend and without news |
+| the same square for each post | dropped: each thing has its own shape | a duel, a record, an answer and an album do not ask for the same thing |
+| the ring of a story | kept at the top of Home, around what is left to finish: it shows how far the next record is | a story expires, a ranking goes on; a touch opens its duel |
+| two touches to like, and to keep | dropped | nothing here is liked; the second touch means "much better" |
+| the comments, in a sheet | dropped, for a ranking whose tracks move from my order to that of a friend | the difference is what one looks at |
+| send, under every post | only on what is mine | the [social rules](social-rules.md#inviting-by-link) |
+| a wall of covers to explore | kept in Search only, without a word; held, a cover says its name | Music keeps its titles and progress: there, one looks for something precise |
+| holding a picture | kept, with the same menu behind three dots, on the ranking and at the end of each line of Music | a gesture is never the only way |
+
+- **On the five pages, a swipe to the side changes page.** One level down, on a ranking, a swipe to the right goes back, as everywhere in iOS. Rows that scroll sideways never change page at their end.
+- **A result is a moment.** What someone answered says "Do you hear the same thing?", never the figure: the score comes on its own screen. A record and the end of a [dose](ranking-rules.md#dose) take the
+  whole screen too, and both lead to the ranking.
+- **One search instead of four.** Typed text finds albums and people; a link pasted in the same field is recognised, whatever it leads to. No button offers to paste: an album is found
+  faster by its name, and a playlist comes from Deezer itself, by its share menu, where Choosy is one of the apps. The "+" of Music opens this search, without a menu.
+- **Two levels at most** under each place. Beyond, it is a sheet over what one was looking at, so that one never wonders how to come back.
+- **Whose ranking it is replaces the tabs of a ranking**: mine, a friend's, ours, everyone's. That is what people compare. The charts are one level deeper.
+
+A red dot on Home or on People, with a number from two on, says that [someone waits for me](social-rules.md#what-a-phone-is-told) there; the icon of the app has their sum. Nothing else is ever a red dot or a red number.
+
+The duel has no place at the bottom: it takes the whole screen, over any of the five, and gives back the page it came from.
+
+## What changes the most
+
+**Home.** The rings of the rankings begun stay at the very top, as stories do. Right under them, the final, when there is something to play: the first one, one left halfway, or new songs that want a place in the five. It is rare, so it goes before the rest: the covers of its songs, one question, one button. Otherwise it is not there, and I play it again from my page. Then someone who answered me, to reveal. Then a friend who [asks me to rank an album](social-rules.md#asking-a-friend): the cover, our two faces, "Rank it" and "Not now"; one at a time, the others are in People. Then, large, the album of the week: the same for everyone, a rendezvous rather than a suggestion. It says which friends ranked it; once mine is
+ranked, it puts my favourite next to everyone's and leads to what everyone thinks. Under it, "Your next duel" on the music closest to its next record, or on one that waits for its first duel when nothing is under way: the same card in small, still square, with how far the record is beside it. The first answer counts, and the rest goes on over the whole screen. Then the [mixes](#what-changes-the-most), what friends just ranked, albums that I might like and a favourite that stands out. A part with nothing to say is not there. Under its end hide the eyes that I wear: they come up with the finger when one pulls beyond it, over "That’s all for now", and go back under after a while, or as soon as one leaves the page or the app. Each pull, or each touch, plays another of their moods, all of them before one comes back. Nothing explains it, it is there to be found. Without any music, a way to pick some comes after the album of the week. Until
+the first record, what was picked waits in the rings, next to what is begun, and the duel comes right under them, before the rest: see [the first minute](#what-changes-the-most). To
+decide: an album of the day instead, drawn as a case of its own. Earlier directions, [a poster, a
+shelf and a page of the day](mobile/home.html), were set aside.
+
+"New from your friends" keeps to what I rank too, [the latest first](social-rules.md#what-friends-ranked-lately), three lines at most: a touch opens their ranking, compared with mine. "You might like" is the row [of the site](pages.md#home), with its reasons. What only looks at the past, such as figures, days in a row or memories, stays out: one would look at it once. A row that goes on to the side needs enough to fill the screen; a single mix takes the whole width instead.
+
+Each part has a heading, all in one size, then something to look at that is already what it opens: the cover, its record, and beside them what there is to say. A favourite that stands out is seen on a line, where the songs of its album are points close together and its cover is alone at the end,
+before a word is read. A sentence alone never opens anything.
+
+**The duel.** A square card, as a cover is, so that no picture loses its proportions: cut in two by a seam that leans one way, then the other, a song on each side, its title in the corner. On an album both sides are the
+same cover, and the choice makes it whole again. On a playlist, two covers meet there. The next card already waits behind.
+
+Lino's rule: a touch plays, a swipe chooses.
+
+| Gesture | What it does |
+|---|---|
+| touch a cover | plays it, or stops it; never chooses |
+| swipe towards a song | the seam follows the finger, the other song goes dark; let go past "This one", or with a quick flick, it is chosen |
+| swipe further, or touch the chosen cover while the result shows | much better |
+| move up | nothing in the duel; scrolls Home |
+| pull down from anywhere, or the arrow | leaves: the screen follows the finger and shows the page it came from. The same for a record won, a pause and the end of a mix |
+
+On Home, the small card is swiped in the same way; a swipe anywhere else on the page still goes to the next one. With VoiceOver, a cover offers "Play" and "Choose" apart.
+
+**The duels are played in music.** One of the two songs starts by itself, with the first duel and with each one after it, in a mix, in the final and in the very first duels too. The side is drawn, since [the song heard first may have an advantage](ranking/answers.md). When it ends, the
+other one plays, back and forth. The song chosen goes on while its result shows, the other one stops at once; the next duel then brings its own, loaded ahead. A touch on the cover that plays stops it, and the next duels stay silent until a cover is touched again: headphones unplugged
+or a call count as that touch. A new session, an hour later, plays again. A song without an excerpt leaves its turn to the other one. Nothing starts by itself on the small card of Home, which nobody asked for, nor with VoiceOver, whose voice it would cover.
+
+The name of the album or of the playlist, at the top, leads to its page, the whole one: a small arrow says so. When the duels were opened from that page, it goes back to it, and there is no arrow to leave beside it, which would do the same. In a mix, the title keeps its list, and the
+name under it opens the ranking. The first duels and the final have no such name.
+
+"Much better" is felt in the cover itself: it is struck, rings of light leave the finger like the grooves of a record, and the title jumps.
+
+What makes one want another one, without points nor a streak to keep:
+
+- **The next record comes closer** with each duel. Everywhere, a bar or a ring is in the colour of what one has, not of what comes next: purple until gold, then gold until platinum. Only the word names the metal to come.
+- **Each answer says what it changed**, once the ranking means something: the winner takes its place among its neighbours, under the card.
+- **What is at stake is said before**: "First place at stake". Never which of the two is ahead, which would weigh on the choice.
+
+**The bottom of the duel.** Three round buttons, each with its sign and one word: "Undo", always in its place and pale when there is nothing to undo, "Equal" in the middle as between the two songs, and "Skip".
+
+**Nobody waits.** The next two duels are ready behind the card, and the answers leave on their own: without a network, one goes on with those two, and nothing is lost. The result shows for a second; a new
+swipe during that time goes on at once.
+
+Left to test on a real phone: the distances of the swipe, and whether the movement stays smooth.
+
+Above them, how far the next record is: a sentence and a short bar, both centred, with nothing at the end of the bar that would pull it to one side. After an answer, in a ranking as in a mix, the three places around the winner take
+their place, and it climbs there: Lino loves this short animation, it stays. No record under the duel: Lino tried it with and without.
+
+**The wall of Search.** Covers edge to edge, some twice as large, and never cut. Those I have begun to rank have a ring over their bottom right corner for the progress and, in it, the last record in its skin, on a dark
+round that keeps them clear on any picture. The site cuts the corner out instead (`cover-notch`): on a wall this tight, whole covers look better. The others have nothing on them, even once in my music.
+
+Touching the field opens the search in its own state: the field ready, what was opened lately, and bringing one's music from Deezer. What is found comes in one list: my music, people, groups, the albums ranked here, then those of Deezer. A row of choices above it, "All", "Albums", "My music", "People" and "Groups", keeps one kind only, with more of it. A cover touched opens
+the album: its songs in their order, and everyone's ranking only when asked, so that it does not weigh on mine. It comes by itself once I have begun to rank the album.
+
+**Bringing music from Deezer.** The link of a profile, asked once, then the same wall as the first minute, with the names under the covers: albums, playlists and followed playlists. One touches what one wants to rank, and one button starts with the first while the others are added behind.
+
+**The top of Music.** Albums and playlists are in one list, what one played last first: one mostly opens this page to go on with something. So there is no choice between the two up there, only the title, *Music*, and the glass with the search
+and the button that adds music. They stay when one goes down the list. A playlist says that it is one under its name.
+
+Under the title, one line goes up with the list: the order, what is shown, and the covers. The first two are a word with an icon, which opens its list; the word turns white when it is not the usual one.
+What is shown is albums or playlists only, and one step: not started, started, gold, platinum, diamond. A step follows the colour of the bars, so that each album is in one place only: *started* stops at the first record.
+
+Dropped, after a drawing of each: a button of two states, or the two words, to go from albums to playlists; the two as the title with two menus under it, too much in little room; everything behind a touch on the title, which someone new
+would not find; the filters all written on a line; one panel with the filter and the order side by side; a bar of choices above the tabs, a second menu on top of the first; and the list in groups by record.
+
+The search is in my own music only, albums and playlists together: titles first, then artists, then songs with the place I gave them, and a way to the search of everything when nothing is found. The other button opens the search of everything.
+
+The icons of an [album](brand/aside/kind-album.svg) and of a [playlist](brand/aside/kind-playlist.svg) are kept aside, here and in the design system with the button of two states, which was not chosen for Music.
+
+**The corners of a cover.** Nearly square, as a real one is: 4 px in a line, 6 px among the covers of Music. A large round cuts the picture and makes it look like the icon of an app. What is touched stays round: the two are told apart at once. The card of
+the duels keeps its own corners, since it is held and thrown.
+
+**The lines of Music.** As compact as in Deezer, which Lino gave as an example: a small cover, the title, the artist or the number of songs, the bar of progress, the record won in its skin, if there is one, and three dots for what else can be done. The page is the same
+whatever the filter, which only takes lines away: an earlier version opened on a shelf of large covers and changed its shape with each filter, and the filters were hard to understand. The button of the order turns
+the lines into covers, three to a row and close to each other, with the bar on them and the name on one line, so that all the rows are as high. Lino chose it among seven looks.
+
+**No record behind a cover.** Nowhere, in the app, on the site or in a picture that is sent: a cover is shown alone, and nothing slides out of it as from a sleeve. A record is only seen for itself: in its ring, at the end of a line of Music, or on the screen that gives it.
+
+**The eyes.** On a phone they come only when they have something to say, and leave: at the pause, on the link of a friend, on a page with nothing yet. Never on an answer, which comes too often. The [mascot](brand/mascot.md#intention) is
+a presence that must never be in the way; the site has room for that at all times, a phone has not, and eyes that are always there are no longer seen. The icon of the app already says whose it is.
+
+**The sound.** On a phone it is never sure. Opening the app cuts nothing: the music of another app stops with the first duel, or the first preview touched, once, and comes back when one leaves. In silent mode, what starts by itself says nothing, and a preview that is touched is heard. A song
+never starts nor stops dead, two are never heard together, and it stops when headphones are unplugged, when a call comes and when one leaves the screen. A duel must be as good without any sound: the title, then the cover, are enough to remember a song one loves.
+
+**Show the numbers.** The app shows no rating, since the order says enough. For those who like figures, a switch in the settings, off at first, adds them: the rating at the right of each song in every ranking, that of the moment under the finger on the chart, and under each place in the sheet of a song.
+For everyone, whose ranking has no rating, it is how popular the song is out of ten, as on the site. After an answer, the line of the winner says how many places it went up and how many points it won: "↑ 2 +14", or "=" when it stays where it was. Never on the two cards before the choice. It is kept on the phone, not in the account. It is also asked once, [right after an account is made](pages.md#the-numbers).
+
+**A ranking**, the page of an album or a playlist. The cover at the top left with the ring of the progress and the record on its corner, its name large beside it, then in words what I have and what comes next. A touch takes [the record in the hand](#what-changes-the-most). "Keep ranking"
+stays at the bottom, under the thumb.
+
+- **Whose ranking it is**, as a face each: mine, the one we make together, the friends who rank it, the closest taste first, then everyone's, under a globe. From me to the whole world: what is mine comes first, and nobody I know comes after strangers. A touch changes the order, and each song goes to its new place. A
+  friend whose answer I have not seen yet has a purple ring, and opens the reveal instead. The page opens on mine.
+- **A music that friends rank too has a ranking of ours, by itself**, album or playlist: nobody is asked, since they already show me theirs. "Friends", next to mine, is one [common ranking made from all our duels](social-rules.md#the-ranking-friends-make-together), not an average of our rankings. Its title is the names of those who count, "Bob, Chloé and me", since they differ with who looks. It has its chart over time, as mine does, without a date nor who played which duel. A friend with too few duels to count only has their face, and joins by playing.
+- **Nothing to launch to compare.** On the ranking of someone else, an arrow under each rank says how many places the song is above or below where I have it, as in the charts. The line under the title says so, "Compared with me", and a touch on it changes whom, or takes the arrows away. The choice stays from one face to the next.
+- **At the top, no word for what the page already shows**: neither "playlist", nor how many duels are left before the next record, which the ring says, nor the names of those who rank it with me, whose faces are right under. A screen reader still hears how far the record is. This is for this page only: the lists keep these words.
+- **The songs**: rows of one size, whatever the place, since the order says enough, and the numbers of the first three are only bolder. A playlist shows the cover and the artist of each song; an album, whose songs share one cover, only their titles. No other column, unless two rankings are compared or [the numbers](#what-changes-the-most) are shown. A favourite that stands out
+  says "Far ahead of the others" under its name. The songs that no duel has met yet are at the end, without a number.
+- **A group that ranks it** is a face too, after "Friends", with [its picture](pages.md#group). "Rank it as a group" is in the sheet that invites.
+- **"Deezer"** is under the name, always in sight: one touch opens the whole album or playlist there. The first time, a bubble says so, and any touch puts it away.
+- **The three dots of a song**: the place each of us gives it, the duels it won, and whether it is too close to another to be sure. The site joins the [tied songs](ranking-rules.md#tied-for-now) with a bracket; here it is a sentence, since the sign had to be explained.
+- **The chart** opens over the list, with the button beside the title, and the list follows the finger. "Over time" takes the ranking back to any moment, from the first duel; let go, it is today again. "Track by track" has the songs in the order of the album, with my ranking dotted behind that of someone else.
+- **Not ranked yet**: the songs in the order of the album, without numbers, and "Rank it". The opinion of the others is a touch away, never shown first.
+- **Inviting** is at the end of the faces, a "+" that stays in sight while the row scrolls, the faces melting away before it: the friends, to ask, and a link for anyone. Each friend has "Ask", which becomes "Asked" and is taken back when touched again; one who already ranks it has "See" instead, at the end of the row. Who answered the link is in the same sheet. No button to send at the bottom. When nobody else ranks it, there is no row of faces, since mine alone says nothing: the "+" says "Rank it with a friend" instead. Without a friend yet, it only offers the link. The other actions are in the three dots at the top, the ones that lose something apart from the rest. A playlist, which can be long, has a search beside them.
+
+**The page of an album** says who [asks me to rank it](social-rules.md#asking-a-friend), and its button answers them. One that I do not rank is the same page: the same faces, on the songs in their order, and "Rank it".
+
+**A link from a friend.** Their face, the cover and one button that starts the duels, without an account. The answer comes at the first pause of the duels: a guest first says their name, so that the sender recognises them. Then the two faces, a second of silence, the figure that climbs quickly, then more and more slowly, and the songs that say why. The sender sees the same moment, from Home or from the face with a purple ring.
+
+In Music, a playlist is known by its first four covers.
+
+**People.** One comes for one's friends, so the page is their list, the closest taste first, each with a line and the figure. The line is what is most worth saying of them: a song that both love, a diamond of theirs, an album that divides, or "Rank something in common"; two in a row are never of the same kind. Nothing is written above the figure. Five of them; "See all 14", at the right of the title, opens the others: it is in sight at once, and the rest of the page stays within reach. No tabs.
+
+- All my friends have a screen of their own: the same lines, tighter. An order to choose, never a filter, so that nobody disappears: closest taste, most different, most music in common, best records, newest, name. The line under each name then says what the order looks at: "6 albums in common", "1 diamond, 2 platinum", "Friends since March". A name that no friend has is searched on Choosy in one touch. In both lists come first who answered my link, then the friends of this week whom nothing compares yet, the latest first.
+- What waits for an answer is above the list, and only then: a request, with "Decline" and "Accept" in sight, or an album that a friend asks me to rank, with "Not now" and "Rank it". Someone who answered my link is the first of the list, with "Reveal" in place of the figure.
+- The map of tastes is a card with its name, and what it says of me in a sentence. It opens the whole map. The sentence says plainly whether many or few people share my taste, the [same words as on the site](../shared/src/rarity.ts), and never as a reproach: niche is not better than mainstream, and no figure ranks one against the other here.
+- At the end of the list, people one could get along with: those with friends in common first, then those with the same taste. "Add" is on each one; touched again, it takes the request back.
+- The button at the top adds someone: a field for a name and, before the first letter, a link to send, then the same people. A name that finds nobody offers the link again, since they can play without an account.
+- Without a friend yet: the eyes, "Challenge a friend", then the people one could get along with.
+
+**A person.** Their picture and their name first, large, at the top left, in line: where anyone looks for them, whatever the case, a closed profile included. The name goes up into the bar once it is out of sight.
+
+Then "do we hear the same thing?", in one card: the figure, and a few words that say what it feels like, from "Opposites attract" to "Wanna get married?", the [same as on the site](../shared/src/compatibility.ts). Under it, one song that both love and one that divides, each under its title in words, with the place each of us gives
+it. A touch plays it; "More songs" opens the others in place. When we hardly agree, what divides comes first; when nothing really does, it is not there. The card has the colours of the two pictures.
+
+Then their favourites, their records, their skins, and all their music in covers, with the record they have on each. Those I ranked too come first and say how much we agree on them; a cover opens the ranking of this person, next to mine.
+
+- To a friend, one album to [ask for](social-rules.md#asking-a-friend): the one I ranked best among those they do not rank, "Would Ines agree?".
+- Their records: as on my own page, each in their skin and hung on its cover, but one row only, the rarest three, then "See all 8". A touch takes one in the hand, and leads to their ranking.
+- Their skins: one card, with those I don't have yet in front and how many they are. It opens the list of what they found, each with the feat that earns it: first "You don't have these yet", then "You both have these". Someone else's skin is a reason to play, once one knows how to get it.
+
+- Two buttons at the top: write to them, on the networks they gave, and the three dots, to remove a friend, block or report.
+- Not a friend yet: the same page, with "Add friend" right under the name. Touched again, it takes the request back.
+- Nothing in common: one thing to rank too, in place of the card, or a word when they ranked nothing yet. "3 friends in common" is under the name of someone I don't know. A closed profile: "Private profile" and "Add friend".
+
+Dropped, after a drawing of each: the songs spread between the two faces, what both love in the middle, since someone new had to work out why each cover was where it was, and it took the whole screen; and the five favourites as large as the screen, before
+the person.
+
+**Me.** What I would show of myself. It starts as the page of someone else does, my picture and my name large at the top left, so that I know what others see. My music is not there: it has its own tab.
+
+- The picture changes with a touch; a small pencil says so. Under the name, one figure only, how many duels since when. In the glass, sharing my page, or a story of my favourites, and the settings.
+- My favourites: the number one large, in the light of its cover, and the four others under it, all in sight. A touch plays them. "Replay the final" is at the right of the title. As long as the final is closed, one line says how many rankings open it.
+- My records: the rarest six, each hung on its cover, which stays in sight: the skin says what I won, the cover on what. Then "See all 15". A touch takes one in the hand, as large as the screen: it leans under the finger, leads to its ranking,
+  and changes its skin.
+- My skins: one card that says what they are for, and opens [them all](#what-changes-the-most). A row of them, drawn first, looked like the records a second time.
+- Without a record yet: the way to the first one, and nothing else. Without an account, the button to create one is under the name, only once there are duels to keep.
+
+**The map of tastes.** The whole screen, opened on me and those around me rather than on everyone. The words about niche and mainstream come first, over the top of it, with the line where my friends are, and a button to share them. They leave as soon as a finger moves the map,
+and come back with "Find me". Two fingers go from the cloud of everyone to each person; one touch does it too when nobody can be told apart yet. A person touched comes at the bottom, while the map stays alive behind: how much we agree, the song that says why, and the way to
+their page. Pulled down, they go. The map never shows only the void above or under the crowd.
+
+**My skins.** What I wear, large, at the top: the gold, the diamond and the platinum, with the name of the skin and the feat that earned it, ticked. Under it, all I have, four in a row: a touch wears one, at once, everywhere, and the records above change. Then "To find", the outline of each other skin and how to get it, from the easiest to the hardest, as [on the site](pages.md#collection): no count, no progress.
+
+- First among them, "One of each": four skins in the room of one, and [a different skin on each record](ranking-rules.md#skins). The three at the top are then of three skins.
+- The records and the eyes are two halves of the same screen. The eyes still to find sleep.
+- One record can have its own skin: from the record in the hand, "Change its skin" lays them out under it, to try on. The first one, "Like the others" or "One of each", has it follow what is worn again.
+- In the app, the record in the hand turns with the finger, and the metal catches the light as the phone tilts. A touch on it plays the animation of its skin; a touch beside it closes it, as the cross does. Mine has a button to share it, at the top right.
+
+**The stories.** The same images as [on the site](pages.md#stories), drawn by the phone. The button is where there is something to show: at the top right of a record in the hand, of the answers to a link, of an agreement just revealed, of the five favourites and of the map; in the sheet that invites, for a
+ranking. The image takes the screen, with one button under it that opens the menu of the phone; the link is copied along. A challenge after a record carries the picture of the record.
+
+**The widget.** On the home screen of the phone, small or medium: the next duel, on the same music as "Your next duel", its card as large as it can be. A touch opens that very duel, first in line, the app closed or open. The medium one adds the question, the music and how far the next record is. It never plays nor
+answers: a widget knows no swipe, and a touch by mistake would count. On the lock screen, a ring: how many duels are left before the next record.
+
+- It lives without the app: five duels take turns, a new one every three hours, and the app renews them when it opens, after duels and when one leaves it. A duel answered is not shown again.
+- With nothing to rank, the album of the week, which changes by itself on Monday for four weeks. Signed out, nothing of the account stays: the eyes, the question, and a way in.
+- Dark, as the app. When the phone gives a tint or glass to its widgets, the ground goes away and the covers keep their colours.
+
+**How it works.** The short version: what each answer does, where the ratings come from, how a duel is chosen, what a record takes, and a word on the rest, then a button to the site for the details. It opens from the settings and from the end of a ranking.
+
+**The mix.** It is the first of the rings at the top of Home, made of my own covers: always at the same place, one touch. Lower on the page, each kind of mix has its covers in a row, so that one sees that there are several. Both are there from two rankings on. The duels start at once, each from another album, named under the title. The title opens the other kinds of mix, the same as [on
+the site](pages.md#mix). It ends on what it moved: how far each ranking is from its next record, and another mix.
+
+**The first minute.** Before there is anything to put on a home page, the app shows a duel between two songs that everyone knows: no welcome, no explanation, no account. After a few, it asks which albums one knows by heart, to touch, not to type. One then arrives on Home, not in a duel: the albums picked are there, in the rings, those still being added pale until they are ready, each in its place, and "Your first duel" on the first one is the only thing to do. Music picked
+from Deezer arrives in the same way when there was none before; for whoever already has some, the first duel of what was added opens. The
+account is only offered when there is something to keep: on the first record, on Me, and in the settings. The first duels are only a taste: nothing keeps them, except the albums of the songs preferred, which come first on the wall.
+
+**Creating an account.** The first real meeting with the eyes: large, in the middle, they stand on the edge of the page and [keep company](brand/mascot.md#creating-an-account). They become smaller when the keyboard comes, so that the question, its field and its button all stay in sight.
+
+- Under them, everything is centred, one question to a page, with one large field and one button, which turns purple once there is something to send.
+- First, what an account is for, then the button of Apple, drawn by the phone, here and where one signs in: then only the name is missing, already filled with the one that Apple gives. Then the email. "I have an account" is at the bottom of the page.
+- Then the password, then the name, with dots that count them. The account exists once the password is given, so that closing the last question loses nothing. The end asks about [the numbers](pages.md#the-numbers).
+- An address already taken offers "Sign in instead", right under the button.
+- Signing in from a guest's phone says in one sentence that what the guest ranked [comes along](social-rules.md#guests).
+
+**Groups.** "My groups" is on People, after the friends, with a way to make one: a name, one music or all, open or by invitation. [Its page](pages.md#group) has the look of a ranking: its picture and its name at the top left, what the members rank, who they are, and one button at the bottom, "Join" or "Invite". A person shows theirs on their page.
+
+**The settings.** Name and email, password, who sees my page, the networks, the [notifications](social-rules.md#what-a-phone-is-told) in two switches ("My friends", "My music"; a guest only has the second), the people blocked, signing out, and deleting the account, which asks for the password, or for Apple when there is [none](social-rules.md#signing-in-with-apple). [Show the numbers](#what-changes-the-most) is there too, for guests as well. The margin of the ratings is a setting of the site only.
+
+## What stays on the site
+
+The formulas of the maths and their figures, sorting one's music by columns, reading long lists with all their columns. The app has the short version, and a link.
+
+## To decide
+
+| Question | Why it matters | Proposed |
+|---|---|---|
+| Dark only, as on the site? | the covers bring the colour, and it is the character of Choosy | yes |

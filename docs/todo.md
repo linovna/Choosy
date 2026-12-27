@@ -12,12 +12,19 @@ Devenir la référence que l'on consulte pour savoir quelle musique est populair
 titres entre eux. Aujourd'hui, la [vision](product-vision.md) s'arrête au goût de chacun et de ses amis : la mettre à jour
 quand ce cap sera cadré.
 
+## Application mobile
+
+Sur iPhone d'abord, puis sur Android : le [plan](mobile-plan.md), étape par étape.
+
+### Ce que l'app a, et pas encore le site
+
+- Se connecter avec Apple, une fois la clé créée chez Apple.
+
 ## Dimension sociale
 
 Ce qui existe est dans [`social-rules.md`](social-rules.md). La suite, à cadrer :
 
-- **Le goût de chacun dans une playlist partagée.** Le calcul le trouve déjà
-  (`rating_service.py`), mais ne garde que le classement commun.
+- **Prévenir un groupe** : rien n'est dit aux membres quand quelqu'un arrive ou que le classement change. À voir à l'usage, sans multiplier les notifications.
 
 ## Donner envie de revenir
 
@@ -82,7 +89,7 @@ et les duels font près de la moitié du total.
 
 ## Emails : mot de passe oublié et vérification de l'adresse
 
-Pour plus tard : il faut d'abord un **nom de domaine**, car une adresse en `vercel.app` ne permet pas d'envoyer des emails.
+Sur le site et dans l'app. Il faut d'abord un **nom de domaine**, que Lino n'a pas encore : une adresse en `vercel.app` ne permet pas d'envoyer des emails.
 Il faut aussi un service d'envoi (Resend est proposé, quotas à vérifier). Il recevra les adresses des utilisateurs : demander
 l'accord de Lino avant de le brancher.
 
@@ -101,7 +108,7 @@ Les [conditions](https://developers.deezer.com/termsofuse) (27 octobre 2026)
 n'autorisent l'écoute des extraits que par le widget Deezer (III.3) et interdisent toute copie locale du contenu (III.4).
 L'application lit les extraits avec son propre lecteur, et garde titres, artistes et liens en base.
 
-- demander à Deezer ce qui est accepté pour un projet personnel non commercial
+- **écrire à Deezer** pour demander ce qui est accepté, quand Lino jugera le prototype terminé. L'App Store attend leur réponse
 - sinon, étudier le widget officiel pour l'écoute
 
 ## Interface d'administration

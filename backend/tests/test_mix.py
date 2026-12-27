@@ -15,7 +15,7 @@ DUELS = 30
 
 
 def started(playlist_id, progress=0.5, idle_days=5.0, **over) -> Source:
-    return Source(playlist_id, over.pop("nb_tracks", 12), placement_progress=progress, idle_days=idle_days, **over)
+    return Source(playlist_id, over.pop("nb_tracks", 12), record_progress=progress, idle_days=idle_days, **over)
 
 
 def new(playlist_id, **over) -> Source:
@@ -99,8 +99,8 @@ def test_each_kind_keeps_to_its_rankings():
     [
         (started(1, 0.0), 30),
         (started(1, 0.5), 15),
-        (started(1, 1.0, nb_rounds=5), 30),
-        (started(1, 1.0, nb_rounds=12), 48),
+        (started(1, 0.0, nb_rounds=5), 30),
+        (started(1, 0.2, nb_rounds=12), 48),
     ],
 )
 def test_the_duels_left_are_those_that_the_app_shows(source, left):
@@ -152,6 +152,16 @@ def test_a_mix_goes_from_one_ranking_to_another(client, auth, library):
         assert saved["nb_comparisons"] == seen[duel["playlist_id"]], "the figures of the ranking just played"
         duel = ahead
     assert set(seen) == set(library)
+
+
+def test_a_mix_ready_ahead_never_plays_a_ranking_twice_in_a_row(client, auth, library):
+    line = []
+    for _ in range(3):
+        duel = next_in_mix(client, auth, waiting=line).json()
+        ids = [duel[side]["track"]["track_id"] for side in ("track_a", "track_b")]
+        assert not line or not line[-1].startswith(f"{duel['playlist_id']}-")
+        assert not any(str(i) in pair.split("-")[1:] for i in ids for pair in line)
+        line.append("-".join(map(str, [duel["playlist_id"], *ids])))
 
 
 def test_a_new_ranking_stays_new_for_the_session(client, auth, library, session_factory):

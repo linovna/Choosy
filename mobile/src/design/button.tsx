@@ -1,0 +1,79 @@
+import { ActivityIndicator, Pressable, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import { colors, spring } from "@/design/theme";
+import { Words } from "@/design/words";
+
+interface ButtonProps {
+  title: string;
+  /** Said instead of the title, when it is not enough alone. */
+  label?: string;
+  onPress: () => void;
+  /** `main`: the one thing to do. `white`: the same, over a picture. `calm`: another one. `plain`: without a ground, to leave things as they are. `danger`: what cannot be undone. */
+  kind?: "main" | "white" | "calm" | "plain" | "danger";
+  isBusy?: boolean;
+  isOff?: boolean;
+}
+
+const Touch = Animated.createAnimatedComponent(Pressable);
+
+export function Button({ title, label = title, onPress, kind = "main", isBusy = false, isOff = false }: ButtonProps) {
+  const scale = useSharedValue(1);
+  const pressed = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  return (
+    <Touch
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ busy: isBusy, disabled: isOff || isBusy }}
+      disabled={isOff || isBusy}
+      onPress={onPress}
+      onPressIn={() => scale.set(withSpring(0.97, spring))}
+      onPressOut={() => scale.set(withSpring(1, spring))}
+      style={[styles.button, styles[kind], isOff && styles.off, pressed]}
+    >
+      {isBusy ? <ActivityIndicator color={kind === "white" ? colors.page : colors.text} /> : <Words style={[styles.words, kind === "plain" && styles.quiet, kind === "white" && styles.dark]}>{title}</Words>}
+    </Touch>
+  );
+}
+
+interface LittleButtonProps extends Pick<ButtonProps, "title" | "label" | "onPress" | "isBusy"> {
+  kind?: "main" | "calm";
+  /** Already done: it can only be undone. */
+  isQuiet?: boolean;
+  style?: StyleProp<ViewStyle>;
+}
+
+/** Beside what it is about, in a list. */
+export function LittleButton({ title, label = title, onPress, kind = "main", isBusy = false, isQuiet = false, style }: LittleButtonProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ busy: isBusy }}
+      disabled={isBusy}
+      hitSlop={4}
+      onPress={onPress}
+      style={({ pressed }) => [styles.little, styles[kind], pressed && styles.pressed, style]}
+    >
+      <Words maxFontSizeMultiplier={1.2} style={[styles.littleWords, (isQuiet || isBusy) && styles.quietly]}>
+        {title}
+      </Words>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  little: { minHeight: 40, minWidth: 74, paddingHorizontal: 18, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  littleWords: { fontSize: 15, lineHeight: 20, fontWeight: "600" },
+  quietly: { color: colors.quiet },
+  pressed: { opacity: 0.6 },
+  button: { minHeight: 56, borderRadius: 28, paddingHorizontal: 24, alignItems: "center", justifyContent: "center" },
+  main: { backgroundColor: colors.purple },
+  white: { backgroundColor: colors.text },
+  calm: { backgroundColor: colors.line },
+  plain: { minHeight: 48 },
+  danger: { backgroundColor: "#8f2f38" },
+  off: { opacity: 0.4 },
+  words: { fontSize: 18, fontWeight: "600" },
+  dark: { color: colors.page },
+  quiet: { fontSize: 17, color: colors.quiet },
+});

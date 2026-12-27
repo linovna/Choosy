@@ -11,6 +11,7 @@ from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
+from app.services.group_service import GroupService
 from app.services.invite_card import CARD_SIZE
 from app.services.invite_service import InviteService
 
@@ -27,29 +28,58 @@ def _site(request: Request) -> str:
     return f"{scheme}://{request.headers.get('host', '')}"
 
 
+GENERAL = {"og:title": "Choosy", "og:description": "Rank the songs you love, two at a time."}
+
+
 @router.get("/i/{token}", response_class=HTMLResponse)
 def preview_invite(request: Request, token: str = Path(..., max_length=64), db: Session = Depends(get_db)):
     site = _site(request)
-    tags = {"og:site_name": "Choosy", "og:type": "website"}
     try:
         invite = InviteService().show(db, token=token)
     except HTTPException:
-        title, description, code = "Choosy", "Rank the songs you love, two at a time.", 404
-        tags["og:image"] = f"{site}/share.png"
-    else:
-        title = f"{invite.sender.username} ranked {invite.title}. Would you agree?"
-        description = "Pick your favourites two songs at a time, then see how alike your tastes are. No account needed."
-        code = 200
-        width, height = CARD_SIZE
-        tags |= {
-            "og:url": f"{site}/i/{token}",
+        return _page(site, f"/i/{token}", None)
+    width, height = CARD_SIZE
+    return _page(
+        site,
+        f"/i/{token}",
+        {
+            "og:title": f"{invite.sender.username} ranked {invite.title}. Would you agree?",
+            "og:description": "Pick your favourites two songs at a time, then see how alike your tastes are."
+            " No account needed.",
             "og:image": f"{site}/api/v1/invites/{token}/card.jpg",
             "og:image:type": "image/jpeg",
             "og:image:width": str(width),
             "og:image:height": str(height),
             "og:image:alt": f"The cover of {invite.title}",
-        }
-    tags |= {"og:title": title, "og:description": description}
+        },
+    )
+
+
+@router.get("/g/{code}", response_class=HTMLResponse)
+def preview_group(request: Request, code: str = Path(..., max_length=64), db: Session = Depends(get_db)):
+    site = _site(request)
+    try:
+        group = GroupService().preview(db, code=code)
+    except HTTPException:
+        return _page(site, f"/g/{code}", None)
+    music = group.music
+    return _page(
+        site,
+        f"/g/{code}",
+        {
+            "og:title": f"Rank {music.title} with {group.name}" if music else f"Join {group.name} on Choosy",
+            "og:description": "Pick your favourites two songs at a time: together, you make one ranking."
+            " No account needed.",
+            "og:image": (music and music.picture_big) or f"{site}/share.png",
+        },
+    )
+
+
+def _page(site: str, path: str, about: dict[str, str] | None) -> HTMLResponse:
+    """`about`: nothing when the link leads nowhere any more."""
+    tags = {"og:site_name": "Choosy", "og:type": "website"}
+    tags |= {"og:url": f"{site}{path}", **about} if about else {**GENERAL, "og:image": f"{site}/share.png"}
+    title, description = tags["og:title"], tags["og:description"]
     metas = "".join(f'<meta property="{name}" content="{escape(value)}">' for name, value in tags.items())
     page = (
         f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{escape(title)}</title>'
@@ -59,7 +89,7 @@ def preview_invite(request: Request, token: str = Path(..., max_length=64), db: 
         '<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png">'
         '<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2"></head>'
         # For a person taken for a robot: this address is always the app.
-        f'<body><a href="/i/{escape(token)}/open">{escape(title)}</a></body></html>'
+        f'<body><a href="{escape(path)}/open">{escape(title)}</a></body></html>'
     )
     headers = {"Content-Security-Policy": "default-src 'none'; img-src 'self'", "Cache-Control": "no-store"}
-    return HTMLResponse(page, status_code=code, headers=headers)
+    return HTMLResponse(page, status_code=200 if about else 404, headers=headers)

@@ -1,11 +1,11 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { session } from "@/lib/api";
+import { session } from "@choosy/shared/api";
 import { preferences } from "@/lib/preferences";
 import { contender, fakeApi, playlist, renderApp } from "@/test/render";
 
 // The next pair comes at once, between the two clicks.
-vi.mock("@/lib/result-pause", () => ({ RESULT_MS: 0, LAST_RESULT_MS: 0, LATE_CLICK_MS: 60_000 }));
+vi.mock("@choosy/shared/result-pause", () => ({ RESULT_MS: 0, LAST_RESULT_MS: 0, LATE_CLICK_MS: 60_000 }));
 
 const me = { user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false };
 const rated = { rating_a_before: 800, rating_b_before: 800, rating_a_after: 832, rating_b_after: 768, move: null };

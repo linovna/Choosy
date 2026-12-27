@@ -1,5 +1,5 @@
 import { useSearchParams } from "react-router";
-import type { AdminDays } from "@/lib/api";
+import type { AdminDays } from "@choosy/shared/api";
 
 export const PERIODS: AdminDays[] = [7, 30, 90];
 export const periodName = (days: AdminDays) => `Last ${days} days`;

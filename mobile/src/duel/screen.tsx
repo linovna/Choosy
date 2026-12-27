@@ -1,0 +1,212 @@
+import type { Playlist } from "@choosy/shared/api";
+import { useLine, type DuelLine, type LineAnswer } from "@choosy/shared/duel-line";
+import { useIsFocused, useRouter } from "expo-router";
+import { useNavigationState } from "expo-router/react-navigation";
+import { useEffect, type ReactNode } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { scheduleOnRN } from "react-native-worklets";
+import { Button } from "@/design/button";
+import { GlassButtons } from "@/design/glass";
+import { Haze } from "@/design/haze";
+import { Icon, type IconName } from "@/design/icon";
+import { colors, spring } from "@/design/theme";
+import { Words } from "@/design/words";
+import { feel } from "@/device/feel";
+import { useSound } from "@/device/player";
+import { useAnswers } from "@/duel/answers";
+import { Deck } from "@/duel/deck";
+import { GOAL_HEIGHT } from "@/duel/goal";
+import { useMusic } from "@/duel/music";
+
+/** Pulled down by this many points, or this fast, in points a second, the screen leaves. */
+const LEAVES = 90;
+const FAST = 900;
+/** Further than a card needs to follow a finger to the side: what goes down on a card is not a choice that starts badly. */
+const PULLS = 16;
+
+const HEAD = 56;
+/** What is touched at the top of the duels goes on above its words. */
+export const UPPER = { paddingTop: 22, marginTop: -22 };
+/** Under the card: what it changed, and the other answers. */
+const REST = 240;
+
+/** The place of a card, square, on this screen. */
+export function useCardSize() {
+  const { width, height } = useWindowDimensions();
+  const { top, left, right } = useSafeAreaInsets();
+  const size = Math.min(width - left - right - 20, height - top - 316, 560);
+  return { size, top: top + 60 + Math.max(0, (height - top - 60 - REST - size) / 2) };
+}
+
+interface ScreenProps {
+  line: DuelLine;
+  title: ReactNode;
+  /** One quiet line under the title. Until one has chosen once, how to do it is there instead. */
+  about?: ReactNode;
+  /** Under the card. `outcome`: the answer whose result is on screen. */
+  under: (outcome: LineAnswer | null) => ReactNode;
+  hasArtists: boolean;
+  /** Behind everything. */
+  cover: string | null | undefined;
+  /** A touch on the title goes back where the arrow would: it is not drawn. */
+  isTitleBack?: boolean;
+  /** What takes the place of the duels for a while: a pause, a record. */
+  over?: ReactNode;
+}
+
+/** The duels over the whole screen, wherever they come from. */
+export function DuelScreen({ line, title, about, under, hasArtists, cover, isTitleBack = false, over }: ScreenProps) {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { size, top } = useCardSize();
+  const { duel, outcome, answers, isPaused, error } = useLine(line);
+  const { knows, choose, insist } = useAnswers(line);
+
+  // Under another screen, such as the ranking it opens, it waits as it is.
+  const isFocused = useIsFocused();
+  useSound(isFocused);
+  useEffect(() => (isFocused ? line.open() : undefined), [isFocused, line]);
+  useMusic(line, isFocused && !over);
+
+  const pulled = useSharedValue(0);
+  // From anywhere: the very top of the phone belongs to the notices of the system.
+  const pull = Gesture.Pan()
+    .activeOffsetY(PULLS)
+    .failOffsetX([-PULLS, PULLS])
+    .onUpdate(({ translationY }) => pulled.set(Math.max(0, translationY - PULLS)))
+    .onEnd(({ translationY, velocityY }) => {
+      if (translationY > LEAVES || velocityY > FAST) scheduleOnRN(router.back);
+      else pulled.set(withSpring(0, spring));
+    });
+  const place = useAnimatedStyle(() => ({ transform: [{ translateY: pulled.value }] }));
+
+  const waits = !duel && !error;
+  const second = knows ? about : "Tap to listen, swipe to choose";
+  return (
+    <GestureDetector gesture={pull}>
+      <Animated.View style={[styles.all, place]}>
+        <Haze url={cover} />
+        <View pointerEvents="box-none" style={[styles.free, { left: insets.left, right: insets.right }]}>
+          <View style={[styles.deck, { top, width: size, height: size, marginLeft: -size / 2 }]}>
+            <Deck
+              size={size}
+              line={line}
+              isEmpty={isPaused && !!over}
+              hasArtists={hasArtists}
+              isHint={!knows}
+              onChoose={choose}
+              onInsist={insist}
+            />
+            {waits && <ActivityIndicator size="large" style={StyleSheet.absoluteFill} />}
+            {error && !duel && (
+              <View style={[StyleSheet.absoluteFill, styles.error]}>
+                <Words style={styles.center}>{error.message}</Words>
+                <Button title="Try again" kind="calm" onPress={line.tryAgain} />
+              </View>
+            )}
+          </View>
+          <View style={[styles.under, { top: top + size + 18, width: size, marginLeft: -size / 2 }]} pointerEvents="none">
+            {duel && under(outcome)}
+          </View>
+          <Low bottom={Math.max(insets.bottom - 4, 16)}>
+            <Round icon="undo" name="Undo" isOff={answers.length === 0} isDim={answers.length === 0} onPress={() => (feel.touch(), line.undo())} />
+            <Round icon="equal" name="Equal" isOff={!duel || !!outcome} isDim={!duel} onPress={() => (feel.touch(), line.decide("D"))} />
+            <Round icon="skip" name="Skip" isOff={!duel || !!outcome} isDim={!duel} onPress={() => (feel.touch(), line.decide("S"))} />
+          </Low>
+          <View style={[styles.strip, { height: insets.top + HEAD, paddingTop: insets.top }]}>
+            {isTitleBack ? <View style={styles.balance} /> : <GlassButtons buttons={[{ icon: "down", label: "Back", onPress: router.back }]} />}
+            <View style={styles.names}>
+              {title}
+              {typeof second === "string" ? (
+                <Words kind="small" quiet numberOfLines={1}>
+                  {second}
+                </Words>
+              ) : (
+                second
+              )}
+            </View>
+            <View style={styles.balance} />
+          </View>
+        </View>
+        {over}
+      </Animated.View>
+    </GestureDetector>
+  );
+}
+
+/** Whether the page of this ranking is right under the duels. */
+export function useIsOverRanking(id: number) {
+  return useNavigationState(({ routes }) => {
+    const under = routes[routes.map(({ name }) => name).lastIndexOf("duel/[id]") - 1];
+    return under?.name === "ranking/[id]/index" && Number((under.params as { id?: string } | undefined)?.id) === id;
+  });
+}
+
+/** The name of what a duel comes from: a touch leaves the duels for the page of its ranking. `isUnder`: another button. `isBack`: this page is right under. */
+export function RankingName({ playlist: { playlist_id: id, title }, isUnder = false, isBack = false }: { playlist: Pick<Playlist, "playlist_id" | "title">; isUnder?: boolean; isBack?: boolean }) {
+  const router = useRouter();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityHint="Opens its ranking"
+      onPress={() => (isBack ? router.back() : router.replace({ pathname: "/ranking/[id]", params: { id } }))}
+      style={({ pressed }) => [styles.opens, isUnder ? styles.lower : styles.upper, pressed && styles.dim]}
+    >
+      <Words kind={isUnder ? "small" : "strong"} quiet={isUnder} numberOfLines={1} style={styles.shrinks}>
+        {isUnder ? `From ${title}` : title}
+      </Words>
+      <Icon name="next" size={isUnder ? 13 : 15} width={2.4} color={colors.quiet} />
+    </Pressable>
+  );
+}
+
+function Low({ bottom, children }: { bottom: number; children: ReactNode }) {
+  return <View style={[styles.low, { bottom }]}>{children}</View>;
+}
+
+/** `isDim`: not while a result shows, where they would blink. */
+function Round({ icon, name, isOff, isDim, onPress }: { icon: IconName; name: string; isOff: boolean; isDim: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={name} accessibilityState={{ disabled: isOff }} disabled={isOff} onPress={onPress} style={[styles.answer, isDim && styles.off]}>
+      {({ pressed }) => (
+        <>
+          <View style={[styles.round, pressed && styles.pressed]}>
+            <Icon name={icon} />
+          </View>
+          <Words maxFontSizeMultiplier={1.2} style={styles.name}>
+            {name}
+          </Words>
+        </>
+      )}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  all: { flex: 1 },
+  /** Between what the system keeps at the sides. */
+  free: { position: "absolute", top: 0, bottom: 0 },
+  deck: { position: "absolute", left: "50%" },
+  error: { alignItems: "center", justifyContent: "center", gap: 20, padding: 24 },
+  center: { textAlign: "center" },
+  under: { position: "absolute", left: "50%", height: GOAL_HEIGHT },
+  strip: { position: "absolute", top: 0, left: 0, right: 0, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  names: { flex: 1, alignItems: "center", paddingHorizontal: 6 },
+  balance: { width: 44 },
+  opens: { flexDirection: "row", alignItems: "center", gap: 3, maxWidth: "100%", paddingHorizontal: 10 },
+  // Two names one over the other: the place that a finger needs is above the first one and under the second one.
+  upper: UPPER,
+  lower: { paddingTop: 2, paddingBottom: 23, marginBottom: -23 },
+  shrinks: { flexShrink: 1 },
+  dim: { opacity: 0.6 },
+  low: { position: "absolute", left: 0, right: 0, flexDirection: "row", justifyContent: "center", gap: 28 },
+  answer: { width: 88, alignItems: "center", gap: 5 },
+  off: { opacity: 0.35 },
+  round: { width: 58, height: 58, borderRadius: 29, alignItems: "center", justifyContent: "center", backgroundColor: "#38343f", boxShadow: "inset 0 0.5px 0 rgba(255, 255, 255, 0.3)" },
+  pressed: { backgroundColor: "#55505e" },
+  name: { fontSize: 13, lineHeight: 16, fontWeight: "600" },
+});

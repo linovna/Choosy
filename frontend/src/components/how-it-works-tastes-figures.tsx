@@ -4,7 +4,7 @@ import { Curves } from "@/components/plot";
 import { Button } from "@/components/ui/button";
 import { inBackground } from "@/lib/background";
 import { cn } from "@/lib/cn";
-import { TASTES } from "@/lib/rules";
+import { TASTES } from "@choosy/shared/rules";
 import { ALBUMS, kept, smallWorld, SONGS_PER_ALBUM, TURNS, walk, type Spot } from "@/lib/taste-maths";
 
 /** The figures of the tastes. Everyone in them is made up. */

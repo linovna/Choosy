@@ -1,27 +1,19 @@
-import { useQuery } from "@tanstack/react-query";
 import { ArrowLeftIcon } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import { Avatar } from "@/components/avatar";
+import { ComparedWith } from "@/components/compare";
 import { buttonVariants } from "@/components/ui/button";
-import type { Person, Playlist } from "@/lib/api";
+import type { Person, Playlist } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { profilePath } from "@/lib/profile-path";
-import { playlistsQuery } from "@/lib/queries";
+import { profilePath } from "@choosy/shared/profile-path";
+import { keyOf } from "@choosy/shared/versions";
 import { useSameSection } from "@/lib/use-section";
 
 const SPRING = { type: "spring", stiffness: 260, damping: 24 } as const;
 /** What the way back leaves for the page of my ranking: it comes in from the other side. */
 const BACK = { back: true };
-
-/** My own ranking of the music on the page, when the page shows that of someone else. */
-export function useMine({ kind, deezer_id, role }: Playlist) {
-  const { data } = useQuery(playlistsQuery);
-  if (role !== "viewer") return undefined;
-  const same = data?.filter((p) => p.kind === kind && p.deezer_id === deezer_id) ?? [];
-  return same.find((p) => p.role === "owner") ?? same[0];
-}
 
 /** A picture and a few words over the page, in the colours of the picture. */
 export function RankingBanner({ person, title, detail, children }: { person: Person; title: ReactNode; detail?: ReactNode; children?: ReactNode }) {
@@ -56,7 +48,7 @@ export function RankingBanner({ person, title, detail, children }: { person: Per
         </motion.span>
         <div className="min-w-0">
           <p className="line-clamp-2 leading-tight font-bold wrap-break-word sm:text-lg">{title}</p>
-          {detail && <p className="mt-0.5 text-[0.8125rem] leading-tight text-foreground/80 sm:text-sm">{detail}</p>}
+          {detail && <div className="mt-0.5 text-[0.8125rem] leading-tight text-foreground/80 empty:hidden sm:text-sm">{detail}</div>}
         </div>
       </div>
       {children}
@@ -65,8 +57,10 @@ export function RankingBanner({ person, title, detail, children }: { person: Per
 }
 
 /** Says whose ranking this is, and leads back to mine: in white, which goes with all the colours. */
-export function WhoseRanking({ playlist: { owner }, mine }: { playlist: Playlist; mine: Playlist | undefined }) {
+export function WhoseRanking({ playlist, playlist: { owner }, mine }: { playlist: Playlist; mine: Playlist | undefined }) {
   const to = useSameSection();
+  // Only a list has a column for it.
+  const { pathname } = useLocation();
   return (
     <RankingBanner
       person={owner}
@@ -75,6 +69,7 @@ export function WhoseRanking({ playlist: { owner }, mine }: { playlist: Playlist
           <Link to={profilePath(owner)} className="hover:underline">{owner.username}</Link>’s ranking
         </>
       }
+      detail={!pathname.split("/")[3] && playlist.nb_comparisons > 0 && <ComparedWith subject={{ music: playlist, mine, theirs: playlist }} shown={keyOf(owner.user_id)} />}
     >
       {mine && (
         <Link to={to(mine.playlist_id)} state={BACK} aria-label="Back to mine" className={cn(buttonVariants({ variant: "light" }), "max-sm:px-4")}>

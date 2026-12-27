@@ -22,7 +22,7 @@ class Invite(Base):
     playlist_id: Mapped[int] = mapped_column(
         ForeignKey("playlist.playlist_id", ondelete="CASCADE", name="fk_invite_playlist"), nullable=False
     )
-    # The sender: the owner of the playlist, or a member.
+    # The sender: the owner of the playlist.
     user_id: Mapped[int] = mapped_column(
         ForeignKey("app_user.user_id", ondelete="CASCADE", name="fk_invite_user"), nullable=False
     )

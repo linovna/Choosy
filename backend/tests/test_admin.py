@@ -13,7 +13,8 @@ from test_profiles import befriend
 from test_queries import statements  # noqa: F401  (a fixture)
 
 from app.core import config
-from app.models import Activity, Album, AppUser, PastDay, Playlist
+from app.core.devices import device_of_site, family_and_model
+from app.models import Activity, Album, AppUser, DeezerOpening, Origin, PastDay, Playlist
 from app.services import activity_service, visits_service
 from app.services.user_service import delete_users
 
@@ -27,7 +28,12 @@ def settings(monkeypatch):
 
     def change(**values):
         changed = config.get_settings().__class__(**{**config.get_settings().__dict__, **values})
-        for module in ("app.models.app_user", "app.services.moderation_service", "app.services.visits_service"):
+        for module in (
+            "app.core.dependencies",
+            "app.models.app_user",
+            "app.services.moderation_service",
+            "app.services.visits_service",
+        ):
             monkeypatch.setattr(f"{module}.get_settings", lambda: changed)
 
     return change
@@ -65,6 +71,9 @@ def live(session_factory, name, *days_ago, joined=None) -> None:
         ("GET", "growth"),
         ("GET", "music"),
         ("GET", "visits"),
+        ("GET", "origins"),
+        ("GET", "evolution?figure=visits"),
+        ("GET", "deezer"),
         ("GET", "system"),
         ("GET", "reports"),
         ("DELETE", "reports/{code}"),
@@ -205,6 +214,20 @@ def test_music(client, auth, admin, deezer, session_factory):
     assert read(client, admin, "music")["top"] == [], "a hidden ranking is not told, even here"
 
 
+def test_openings_of_deezer(client, auth, admin, session_factory):
+    with session_factory() as db:
+        db.add(DeezerOpening(day=TODAY - 7 * DAY, kind="track", times=4))
+        db.add(DeezerOpening(day=TODAY - 20 * DAY, kind="track", times=9))
+        db.commit()
+    for kind in ("album", "album", "track"):
+        assert client.post(f"{API}/tracks/deezer/{kind}", headers=auth).status_code == 204
+    assert client.post(f"{API}/tracks/deezer/artist", headers=auth).status_code == 422
+    shown = read(client, admin, "deezer", days=7)
+    assert shown["all"] == {"now": 3, "before": 4} and len(shown["days"]) == 7
+    assert shown["days"][-1] == {"day": str(TODAY), "album": 2, "playlist": 0, "track": 1}
+    assert shown["days"][0] == {"day": str(TODAY - 6 * DAY), "album": 0, "playlist": 0, "track": 0}
+
+
 def test_system(client, admin, playlist_id, auth):
     answer(client, auth, playlist_id, 101, 102, "A")
     page = read(client, admin, "system")
@@ -276,9 +299,193 @@ def test_visits_come_from_vercel(client, admin, settings, monkeypatch):
     assert client.get(f"{API}/admin/visits", headers=admin).status_code == 502
 
 
+IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)"
+CHROME = "(KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36"
+
+
+@pytest.mark.parametrize(
+    ("user_agent", "device"),
+    [
+        (IPHONE, "iPhone"),
+        ("Mozilla/5.0 (iPad; CPU OS 27_0 like Mac OS X) AppleWebKit/605.1.15", "iPad"),
+        ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15", "Mac"),
+        ("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0", "Windows"),
+        ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/142.0.0.0 Safari/537.36", "Linux"),
+        ("Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 Chrome/142.0.0.0", "Chromebook"),
+        (f"Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 {CHROME}", "Android"),
+        ("Mozilla/5.0 (Android 15; Mobile; rv:140.0) Gecko/140.0 Firefox/140.0", "Android"),
+        ("Mozilla/5.0 (Android 15; Mobile) Gecko", "Android"),
+        (f"Mozilla/5.0 (Linux; Android 14; SM-S911B Build/UP1A.231005.007; wv) {CHROME}", "Android SM-S911B"),
+        (f"Mozilla/5.0 (Linux; Android 13; CUBOT X20 Pro) AppleWebKit/537.36 {CHROME}", "Android CUBOT X20 Pro"),
+        (f"Mozilla/5.0 (Linux; Android 14; <script>x</script>) {CHROME}", "Android"),
+        (f"Mozilla/5.0 (Linux; Android 14; {'A' * 60}) {CHROME}", "Android"),
+        ("something else", ""),
+        ("Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", None),
+        ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 HeadlessChrome/142.0.0.0 Safari/537.36", None),
+        ("curl/8.7.1", None),
+        ("", None),
+    ],
+)
+def test_what_a_browser_says_of_its_device(user_agent, device):
+    assert device_of_site(user_agent) == device
+
+
+@pytest.mark.parametrize(
+    ("device", "shown"),
+    [
+        ("iPhone18,1", ("iPhone", "iPhone 17 Pro")),
+        ("iPhone19,2", ("iPhone", "iPhone 18 Pro")),
+        ("iPhone19,4", ("iPhone", "iPhone Duo")),
+        ("iPhone99,9", ("iPhone", "iPhone99,9")),
+        ("iPhone", ("iPhone", "")),
+        ("iPad19,1", ("iPad", "iPad19,1")),
+        ("Android SM-S911B", ("Android", "SM-S911B")),
+        ("Android", ("Android", "")),
+        ("Windows", ("Computer", "Windows")),
+        ("Mac16,1", ("Computer", "Mac")),
+        ("", ("", "")),
+    ],
+)
+def test_a_device_has_a_name_or_its_number(device, shown):
+    assert family_and_model(device) == shown
+
+
+def origins(session_factory) -> dict[tuple[str, str], int]:
+    with session_factory() as db:
+        return {(o.kind, o.name): o.people for o in db.scalars(select(Origin))}
+
+
+def opens(client, who, **headers) -> None:
+    headers = {name.replace("_", "-"): value for name, value in headers.items()}
+    assert client.get(f"{API}/users/me", headers={"User-Agent": IPHONE, **who, **headers}).status_code == 200
+
+
+def test_a_person_counts_once_a_day_with_their_first_device(client, auth, playlist_id, settings, session_factory):
+    # An app left open plays before it asks who one is.
+    answer(client, auth, playlist_id, 101, 102, "A")
+    assert origins(session_factory) == {}
+    settings(app_env="production")
+    opens(client, auth, X_Device_Model="iPhone19,4", X_App_Version="1.0.0", X_Vercel_IP_Country="FR")
+    opens(client, auth, X_Vercel_IP_Country="BE")
+    first = {("country", "FR"): 1, ("app", "iPhone19,4"): 1}
+    assert origins(session_factory) == first
+    opens(client, sign_up(client, "max"), X_Vercel_IP_Country="FR")
+    assert origins(session_factory) == first | {("country", "FR"): 2, ("site", "iPhone"): 1}
+    assert delete_account(client, auth).status_code == 204
+    assert origins(session_factory)["country", "FR"] == 2, "a total does not know who left"
+
+
+def test_only_what_has_the_right_shape_is_kept(client, settings, session_factory):
+    opens(client, sign_up(client, "ana"), X_Vercel_IP_Country="FR")
+    assert origins(session_factory) == {("country", ""): 1, ("site", "iPhone"): 1}, "written by anyone, out of Vercel"
+    settings(app_env="production")
+    forged = ("<b>iPhone</b>", "iPhone19,4\t", "iPhone" * 50 + "1,1", "lea@example.com", "")
+    for n, model in enumerate(forged):
+        opens(
+            client, sign_up(client, f"bob{n}"), X_Device_Model=model, X_App_Version="1.0.0", X_Vercel_IP_Country="fr'--"
+        )
+    opens(client, sign_up(client, "cid"), User_Agent="Googlebot/2.1", X_Vercel_IP_Country="FR")
+    assert origins(session_factory) == {("country", ""): 6, ("site", "iPhone"): 1, ("app", ""): 5}
+
+
+def test_countries_and_devices(client, admin, session_factory):
+    empty = {"people": {"now": 0, "before": 0}, "by_app": 0, "by_site": 0, "countries": [], "devices": []}
+    assert read(client, admin, "origins") == empty
+    counted = [
+        (0, "country", "FR", 5),
+        (6, "country", "BE", 1),
+        (7, "country", "FR", 3),
+        (14, "country", "FR", 9),
+        (0, "app", "iPhone19,3", 1),
+        (6, "app", "iPhone19,7", 2),
+        (7, "app", "iPhone19,7", 3),
+        (0, "site", "iPhone", 1),
+        (0, "site", "Mac", 1),
+        (0, "site", "Windows", 1),
+    ]
+    with session_factory() as db:
+        db.add_all(
+            Origin(day=TODAY - n * DAY, kind=kind, name=name, people=people) for n, kind, name, people in counted
+        )
+        db.commit()
+    page = read(client, admin, "origins", days=7)
+    assert page["people"] == {"now": 6, "before": 3}
+    assert (page["by_app"], page["by_site"]) == (3, 3)
+    assert page["countries"] == [{"name": "FR", "people": 5}, {"name": "BE", "people": 1}]
+    assert page["devices"] == [
+        {
+            "name": "iPhone",
+            "people": 4,
+            "models": [{"name": "iPhone 18 Pro Max", "people": 3}, {"name": "", "people": 1}],
+        },
+        {"name": "Computer", "people": 2, "models": [{"name": "Mac", "people": 1}, {"name": "Windows", "people": 1}]},
+    ]
+
+
+def evolution(client, admin, figure, days=30) -> list:
+    res = client.get(f"{API}/admin/evolution", params={"figure": figure, "days": days}, headers=admin)
+    assert res.status_code == 200, res.text
+    assert [row["day"] for row in res.json()] == [str(TODAY - n * DAY) for n in reversed(range(days))]
+    return [row["value"] for row in res.json()]
+
+
+def test_each_figure_day_by_day_adds_up_to_it(client, auth, admin, deezer, session_factory):
+    album = import_playlist(client, auth, ref="https://www.deezer.com/album/302127").json()["playlist"]["playlist_id"]
+    answer(client, auth, album, 101, 102, "A")
+    gone = guest(client)
+    answer(client, gone, import_playlist(client, gone).json()["playlist"]["playlist_id"], 101, 102, "A")
+    befriend(client, auth, admin)
+    with session_factory() as db:
+        guest_id = db.scalar(select(AppUser.user_id).where(AppUser.is_guest))
+        delete_users(db, [guest_id])
+        db.add(PastDay(day=TODAY - 40 * DAY, duels=7))
+        db.add(Origin(day=TODAY - 3 * DAY, kind="country", name="FR", people=5))
+        db.add(Origin(day=TODAY - 3 * DAY, kind="app", name="iPhone19,3", people=5))
+        db.commit()
+    pages = {
+        "overview": ["accounts", "duels"],
+        "growth": ["guests", "guests_playing", "guests_joining", "direct_accounts", "links_sent", "links_opened"]
+        + ["links_answered", "links_joining", "friendships"],
+        "music": ["nb_albums", "nb_playlists", "nb_finished"],
+        "origins": ["by_app", "by_site"],
+    }
+    for name, figures in pages.items():
+        page = read(client, admin, name)
+        for figure in figures:
+            whole = page[figure]["now"] if isinstance(page[figure], dict) else page[figure]
+            assert sum(evolution(client, admin, figure)) == whole, figure
+    assert sum(evolution(client, admin, "visits")) == read(client, admin, "origins")["people"]["now"]
+    assert evolution(client, admin, "visits", days=7)[3] == 5
+    assert evolution(client, admin, "active", days=7)[-1] == 2
+    assert evolution(client, admin, "all_duels", days=7) == [7] * 6 + [9], "with those of who left, and of before"
+    assert evolution(client, admin, "duels")[-1] == 2
+
+
+def test_the_share_that_came_back_is_that_of_a_week(client, admin, deezer, session_factory):
+    sign_up(client, "max")
+    sign_up(client, "zoe")
+    live(session_factory, "admin", 0, joined=60)
+    live(session_factory, "max", 10, 8, joined=10)
+    live(session_factory, "zoe", 9, joined=9)
+    shares = evolution(client, admin, "came_back", days=7)
+    # Their week was over three and two days ago.
+    assert shares == [None, None, None, 1, 0.5, 0.5, 0.5]
+
+
+def test_origins_are_kept_for_a_year(client, session_factory):
+    with session_factory() as db:
+        db.add_all(Origin(day=TODAY - n * DAY, kind="country", name=str(n), people=1) for n in (0, 365, 366))
+        db.commit()
+    clean(session_factory)
+    assert set(origins(session_factory)) == {("country", "0"), ("country", "365")}
+
+
 def test_pages_take_few_statements(client, admin, statements):  # noqa: F811
+    assert statements("GET", "/users/me", admin) == 3, "the first time of the day"
     assert statements("GET", "/users/me", admin) == 2
     assert statements("GET", "/admin/overview", admin) <= 9
     assert statements("GET", "/admin/growth", admin) <= 14
     assert statements("GET", "/admin/music", admin) <= 3
     assert statements("GET", "/admin/reports", admin) <= 3
+    assert statements("GET", "/admin/origins", admin) <= 2
+    assert statements("GET", "/admin/evolution?figure=links_opened", admin) <= 3

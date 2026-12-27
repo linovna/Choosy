@@ -1,7 +1,7 @@
 """The figures kept on the rankings and on the albums, so that no page counts them again over everyone.
 
 They are saved along with what changes them, in the same transaction: a figure late by a minute would show a ranking
-that was just hidden. Whoever changes the tracks of a ranking, who ranks it, or who sees it, calls one of these.
+that was just hidden. Whoever changes the tracks of a ranking, or who sees it, calls one of these.
 Each test ends by comparing the figures with a full count (`tests/conftest.py`).
 
 Locks are always taken in the same order, the ranking, its owner, then the album: two changes at once wait for each
@@ -15,7 +15,7 @@ from collections.abc import Collection, Iterable
 from sqlalchemy import ColumnElement, Float, ScalarSelect, case, cast, func, select, update
 from sqlalchemy.orm import Session
 
-from app.core.ranking import PLACEMENT_MATCH_THRESHOLD, PODIUM_FROM
+from app.core.ranking import PLACEMENT_MATCH_THRESHOLD, PODIUM_FROM, RECORDS, record_progress
 from app.models.album import Album
 from app.models.app_user import AppUser
 from app.models.playlist import Playlist
@@ -35,6 +35,7 @@ def duels_played(db: Session, playlist: Playlist, tracks: Iterable[PlaylistTrack
     placed = sum(min(played, PLACEMENT_MATCH_THRESHOLD) for played in shown)
     playlist.placement_progress = placed / (PLACEMENT_MATCH_THRESHOLD * len(shown)) if shown else 0.0
     playlist.nb_rounds = min(shown, default=0)
+    playlist.record_progress = record_progress(shown)
     # Only what crosses the line can change who counts: most duels stop here.
     if (before >= PODIUM_FROM) != (playlist.placement_progress >= PODIUM_FROM):
         recount(db, Playlist.playlist_id == playlist.playlist_id)
@@ -63,17 +64,28 @@ def computed_figures() -> dict[str, ScalarSelect]:
             func.coalesce(func.avg(cast(settled, Float)) / PLACEMENT_MATCH_THRESHOLD, 0.0), shown
         ),
         "nb_rounds": over_tracks(func.coalesce(func.min(played), 0), shown),
+        "record_progress": over_tracks(func.coalesce(_record_progress(played), 0.0), shown),
     }
 
 
+def _record_progress(played: ColumnElement[int]) -> ColumnElement[float]:
+    """`record_progress`, over the tracks of a ranking."""
+    since, steps = 0, []
+    for until in sorted(RECORDS.values()):
+        share = func.avg(cast(case((played >= until, until), else_=played) - since, Float)) / (until - since)
+        steps.append((func.min(played) < until, share))
+        since = until
+    return case(*steps, (func.min(played) >= since, 1.0))
+
+
 def should_count() -> ColumnElement[bool]:
-    """The rule behind `Playlist.is_counted`: an album ranked by one person, far enough, that anyone with an account may
-    see. Guests see the common ratings but do not count in them."""
+    """The rule behind `Playlist.is_counted`: an album ranked far enough, that anyone with an account may see.
+    Guests see the common ratings but do not count in them."""
     return Playlist.album_id.is_not(None) & shown_to_everyone() & (Playlist.placement_progress >= PODIUM_FROM)
 
 
 def recount(db: Session, *which: ColumnElement[bool]) -> None:
-    """Who counts for everyone, among these rankings: after what they show, to whom or with whom has changed."""
+    """Who counts for everyone, among these rankings: after what they show, or to whom, has changed."""
     db.flush()
     owners = select(Playlist.user_id).where(*which)
     # Someone closing their profile right now goes first, or waits.
@@ -104,7 +116,7 @@ def recount_albums(db: Session, album_ids: Collection[int | None]) -> None:
     )
 
 
-def lock_rankings_of(db: Session, user_id: int) -> None:
+def lock_rankings_of(db: Session, *user_ids: int) -> None:
     """Before a change to the account that changes who counts: see the order of the locks above."""
-    mine = select(Playlist.playlist_id).where(Playlist.user_id == user_id).order_by(Playlist.playlist_id)
-    db.execute(mine.with_for_update(key_share=True))
+    theirs = select(Playlist.playlist_id).where(Playlist.user_id.in_(user_ids)).order_by(Playlist.playlist_id)
+    db.execute(theirs.with_for_update(key_share=True))

@@ -1,6 +1,6 @@
 from datetime import date
 
-from sqlalchemy import Date, ForeignKey, Index, Integer
+from sqlalchemy import Boolean, Date, ForeignKey, Index, Integer, String, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -19,6 +19,23 @@ class Activity(Base):
     day: Mapped[date] = mapped_column(Date, primary_key=True)
     # Without those skipped or taken back. Zero for someone who only looked.
     nb_duels: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    # The app was opened, which counted this person in `Origin`. A duel may come first: an app stays open for days.
+    has_come: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
+
+
+class Origin(Base):
+    """How many people came on a day from a country, or with a device: totals only, which name nobody. The two are never
+    crossed: a rare phone in a rare country would be someone. Each person counts once a day, with the first device
+    they opened: counting the others would mean remembering who has which."""
+
+    __tablename__ = "origin"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    # "country", then either "app" or "site", for the device.
+    kind: Mapped[str] = mapped_column(String(8), primary_key=True)
+    # A code of two letters; for a device, what `app/core/devices.py` made of what it said. Empty: not known.
+    name: Mapped[str] = mapped_column(String(40), primary_key=True)
+    people: Mapped[int] = mapped_column(Integer, nullable=False)
 
 
 class PastDay(Base):
@@ -40,3 +57,14 @@ class PastDay(Base):
     # Links to compare that were opened that day, then those of them that got an answer.
     links_opened: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     links_answered: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+
+
+class DeezerOpening(Base):
+    """How many times Deezer was opened from here on a day, to listen. Totals only: neither who nor what."""
+
+    __tablename__ = "deezer_opening"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    # "album", "playlist" or "track".
+    kind: Mapped[str] = mapped_column(String(8), primary_key=True)
+    times: Mapped[int] = mapped_column(Integer, nullable=False)

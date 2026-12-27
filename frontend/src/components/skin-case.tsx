@@ -1,16 +1,17 @@
 import { useEffect, useRef } from "react";
 import { MascotSymbol, type MascotHandle } from "@/components/mascot";
 import { RecordDisc } from "@/components/ranking-badge";
-import type { Profile } from "@/lib/api";
+import type { Profile } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { EYES, type EyesName } from "@/lib/eyes/names";
-import { RECORD_NAMES } from "@/lib/ranking";
-import { isKnown, skinNamed, skinOf, type SkinName } from "@/lib/trophies";
+import { EYES, type EyesName } from "@choosy/shared/eyes/names";
+import { RECORD_NAMES } from "@choosy/shared/ranking";
+import { EACH_ITS_OWN } from "@choosy/shared/wardrobe";
+import { isKnown, ONE_OF_EACH, skinNamed, someOf, titleOfWorn, wornOf, type SkinName } from "@choosy/shared/trophies/skins";
 
 /** The skins someone has found, each in the best metal they own. The one they wear is framed. */
 export function SkinCase({ profile }: { profile: Profile }) {
   const metal = RECORD_NAMES.findLast((name) => profile.records[name] > 0) ?? "gold";
-  const worn = skinOf(profile.user.record_skin);
+  const worn = wornOf(profile.user.record_skin);
   return (
     <ul className="flex flex-wrap gap-2 sm:gap-3">
       {["classic", ...profile.skins].filter(isKnown).map((name) => {
@@ -42,27 +43,44 @@ export function Trio({ skin, className }: { skin: SkinName; className?: string }
   );
 }
 
-/** A skin found, and what was done to deserve it, to look back on. */
-export function SkinDetails({ name, how }: { name: SkinName; how: string | null | undefined }) {
+/** The same in three of the skins found, as what "One of each" looks like. */
+export function MixedDetails({ found }: { found: readonly string[] }) {
+  const some = someOf(found, RECORD_NAMES.length);
   return (
     <>
-      <Trio skin={name} />
-      <Feat title={skinNamed(name).title} how={how} isFirst={name === "classic"} />
+      <span className="flex gap-1.5">
+        {RECORD_NAMES.map((record, i) => (
+          <RecordDisc key={record} record={record} skin={some[i]} delay={i * 80} className="size-10 sm:size-11" />
+        ))}
+      </span>
+      <Feat title={titleOfWorn(ONE_OF_EACH)} how={EACH_ITS_OWN} isFirst={false} />
     </>
   );
 }
 
-function Feat({ title, how, isFirst }: { title: string; how: string | null | undefined; isFirst: boolean }) {
+/** A skin found, and what was done to deserve it, to look back on. */
+export function SkinDetails({ name, how, isMissing }: { name: SkinName; how: string | null | undefined; isMissing?: boolean }) {
+  return (
+    <>
+      <Trio skin={name} />
+      <Feat title={skinNamed(name).title} how={how} isFirst={name === "classic"} isMissing={isMissing} />
+    </>
+  );
+}
+
+/** `isMissing`: on the page of someone else, one that I have not found yet. */
+function Feat({ title, how, isFirst, isMissing }: { title: string; how: string | null | undefined; isFirst: boolean; isMissing?: boolean }) {
   return (
     <span className="text-center">
       <span className="block text-sm font-semibold">{title}</span>
       <span className="mt-0.5 block text-xs text-balance text-muted-foreground">{how ?? (isFirst && "There from the start")}</span>
+      {isMissing && <span className="mt-1.5 inline-block rounded-full bg-primary/20 px-2 py-0.5 text-xs font-semibold text-primary-text">You don’t have it yet</span>}
     </span>
   );
 }
 
 /** The same for the eyes: they do nothing, so that a page may show them all, until the pointer enters the `group` around them. */
-export function EyesDetails({ name, how }: { name: EyesName; how: string | null | undefined }) {
+export function EyesDetails({ name, how, isMissing }: { name: EyesName; how: string | null | undefined; isMissing?: boolean }) {
   const place = useRef<HTMLSpanElement>(null);
   const eyes = useRef<MascotHandle>(null);
   useEffect(() => {
@@ -77,7 +95,7 @@ export function EyesDetails({ name, how }: { name: EyesName; how: string | null 
       <span ref={place} aria-hidden className="pointer-events-none">
         <MascotSymbol ref={eyes} skin={name} life="asked" className="h-16 sm:h-24" />
       </span>
-      <Feat title={EYES[name]} how={how} isFirst={name === "eyes"} />
+      <Feat title={EYES[name]} how={how} isFirst={name === "eyes"} isMissing={isMissing} />
     </>
   );
 }

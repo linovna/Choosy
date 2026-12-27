@@ -6,31 +6,43 @@ from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.models.playlist_track import PlaylistTrack
 from app.schemas.matchups import (
+    MAX_WAITING,
     NextMatchupResponse,
     NextMixMatchupResponse,
     RankingMove,
     SubmitMatchupResultRequest,
     SubmitMatchupResultResponse,
     TrackInMatchup,
+    Waiting,
+    WaitingInMix,
 )
 from app.schemas.tracks import TrackPublic
+from app.services.ask_service import AskService
 from app.services.deezer_service import DeezerService
 from app.services.matchup_service import MatchupService, NextDuel
 from app.services.mix_service import MixKind
 from app.services.preview_service import DEEZER_TIMEOUT_SECONDS
+from app.services.push_service import Tell, get_tell
 
 router = APIRouter()
+
+AHEAD = "The duels already on the device, oldest first: this one comes after them"
 
 
 @router.get("/next", response_model=NextMatchupResponse)
 def next_matchup(
     playlist_id: int = Query(..., gt=0),
+    waiting: list[Waiting] = Query([], max_length=MAX_WAITING, description=AHEAD),
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
 ) -> NextMatchupResponse:
     """The two tracks of the next duel, with previews that play now."""
     duel = MatchupService().get_next_matchup(
-        db, user_id=current_user.user_id, playlist_id=playlist_id, deezer=DeezerService(timeout=DEEZER_TIMEOUT_SECONDS)
+        db,
+        user_id=current_user.user_id,
+        playlist_id=playlist_id,
+        deezer=DeezerService(timeout=DEEZER_TIMEOUT_SECONDS),
+        waiting=waiting,
     )
     return _next_matchup(duel)
 
@@ -39,12 +51,18 @@ def next_matchup(
 def next_in_mix(
     kind: MixKind = "classic",
     after: int | None = Query(None, ge=1, description="The ranking of the duel on screen, when asking ahead"),
+    waiting: list[WaitingInMix] = Query([], max_length=MAX_WAITING, description=AHEAD),
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
 ) -> NextMixMatchupResponse:
     """The next duel, from any of one's rankings. A kind without anything to play gives the classic mix."""
     duel, kinds = MatchupService().get_next_in_mix(
-        db, user_id=current_user.user_id, kind=kind, after=after, deezer=DeezerService(timeout=DEEZER_TIMEOUT_SECONDS)
+        db,
+        user_id=current_user.user_id,
+        kind=kind,
+        after=after,
+        deezer=DeezerService(timeout=DEEZER_TIMEOUT_SECONDS),
+        waiting=[(ranking, (a, b)) for ranking, a, b in waiting],
     )
     return NextMixMatchupResponse(**_next_matchup(duel).model_dump(), kinds=kinds)
 
@@ -71,6 +89,7 @@ def submit_matchup_result(
     payload: SubmitMatchupResultRequest,
     db: Session = Depends(get_db),
     current_user: AppUser = Depends(get_current_user),
+    tell: Tell = Depends(get_tell),
 ) -> SubmitMatchupResultResponse:
     """Saves the answer, then gives the next duel in the same trip."""
     # Read once: the commit would have the user loaded again.
@@ -85,8 +104,11 @@ def submit_matchup_result(
         result=payload.result,
         first_heard=payload.first_heard,
         replaces=payload.replaces,
+        key=payload.key,
     )
-    after = service.after_answer(db, user_id=user_id, playlist_id=playlist_id, move=saved.move)
+    if saved.is_finished:
+        AskService().tell_who_ranks_it_too(db, user=current_user, playlist_id=playlist_id, tell=tell)
+    after = service.after_answer(db, user_id=user_id, playlist_id=playlist_id, move=saved.move, waiting=payload.waiting)
     comparison = saved.comparison
     return SubmitMatchupResultResponse(
         comparison_id=comparison.comparison_id,
@@ -101,6 +123,7 @@ def submit_matchup_result(
         nb_comparisons=after.nb_comparisons,
         placement_progress=after.placement_progress,
         nb_rounds=after.nb_rounds,
+        record_progress=after.record_progress,
         move=RankingMove.of(saved.move, after.moved_tracks),
         next=after.next_duel and _next_matchup(after.next_duel),
     )

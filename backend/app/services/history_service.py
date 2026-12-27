@@ -14,6 +14,7 @@ from typing import NamedTuple
 from sqlalchemy import func, or_, select, union_all
 from sqlalchemy.orm import Session
 
+from app.models.app_user import AppUser
 from app.models.comparison import Comparison
 from app.models.playlist_track import PlaylistTrack
 from app.services.playlist_service import PlaylistService
@@ -40,9 +41,9 @@ class History:
 
 
 class HistoryService:
-    def get_history(self, db: Session, *, user_id: int, playlist_id: int) -> History:
-        """For those who rank the playlist: its duels are not shown to a visitor."""
-        PlaylistService().get_playlist(db, user_id=user_id, playlist_id=playlist_id)
+    def get_history(self, db: Session, *, user: AppUser, playlist_id: int) -> History:
+        """For whoever may see the ranking."""
+        PlaylistService().get_visible_playlist(db, user=user, playlist_id=playlist_id)
         numbered = (
             select(
                 Comparison,

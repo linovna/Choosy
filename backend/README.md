@@ -12,20 +12,23 @@ this diagram in the same commit.
 ```mermaid
 erDiagram
     app_user ||--o{ playlist : owns
-    app_user ||--o{ playlist_member : "joins as"
     app_user |o--o{ comparison : plays
     app_user ||--o{ friendship : "is in"
     app_user ||--o{ block : "blocks, is blocked"
     app_user ||--o{ report : "sends, receives"
+    app_user ||--o{ device : "is told on"
+    app_user ||--o{ apple_account : "opens with"
+    app_user ||--o{ told_notice : "was told"
     app_user ||--o{ invite : sends
     album |o--o{ playlist : "is ranked in"
     album |o--o{ track : contains
     album ||--o| album_ranking : "is ranked by all"
-    playlist ||--o{ playlist_member : "is shared with"
     playlist ||--o| playlist_cover : "may have"
     playlist ||--o{ invite : "is sent with"
     invite ||--o{ invite_answer : "is answered by"
     app_user ||--o{ invite_answer : answers
+    invite ||--o{ invite_ask : "is sent in the app by"
+    app_user ||--o{ invite_ask : "is asked"
     app_user ||--o| user_photo : "may have"
     app_user ||--o{ user_skin : earned
     app_user ||--o{ activity : "came on"
@@ -107,6 +110,25 @@ erDiagram
         text details "nullable"
         timestamptz created_at
     }
+    device {
+        text token PK
+        int user_id FK
+        boolean is_test
+        smallint utc_offset "null for an app that does not say it"
+        timestamptz created_at
+    }
+    apple_account {
+        text sub PK
+        int user_id FK
+        text refresh_token "nullable"
+        timestamptz created_at
+    }
+    told_notice {
+        int user_id PK, FK
+        text key PK "the news"
+        text thread "the notice that shows it"
+        timestamptz told_at
+    }
     album_ranking {
         bigint album_id PK, FK
         timestamptz computed_at
@@ -151,7 +173,8 @@ erDiagram
         boolean is_hidden
         int nb_comparisons
         float placement_progress
-        float nb_rounds
+        int nb_rounds
+        float record_progress
         boolean is_counted "by the common ranking"
         timestamptz created_at
         timestamptz synced_at
@@ -204,10 +227,12 @@ erDiagram
         timestamptz answered_at "null until they see the result"
         timestamptz seen_at "by the sender"
     }
-    playlist_member {
-        int playlist_id PK, FK
-        int user_id PK, FK
-        timestamptz joined_at
+    invite_ask {
+        text token PK, FK
+        int user_id PK, FK "the friend"
+        timestamptz asked_at
+        timestamptz taken_back_at "by the sender"
+        timestamptz put_away_at "by the friend"
     }
     playlist_track {
         int playlist_id PK, FK
@@ -246,12 +271,14 @@ erDiagram
   the rankings of everyone.
 - `activity` has one row for each person and each day they came, with their duels: the admin pages count these instead of the duels. Whatever
   adds or takes back a duel calls `activity_service.py`. `past_day` keeps the totals of the people deleted since, added by
-  `user_service.delete_users`: delete accounts through it only ([ADR-017](../docs/adr/017-activity-by-day.md)).
+  `user_service.delete_users`: delete accounts through it only ([ADR-017](../docs/adr/017-activity-by-day.md)). `origin` has the countries and the
+  devices of a day, as totals from the start, and `deezer_opening` how many times Deezer was opened from here.
 - A guest's `playlist` is created without its `playlist_track` rows, so that the demo opens quickly. They come the first
   time someone opens it or plays a duel: `nb_tracks` above zero without any row means "not loaded yet".
 - A track or an album that no playlist uses any more is deleted, like the guests of the day before (a month for those who answered a link): a few at a time, when a
   new guest arrives (`cleanup_service.py`). Without the demo, nothing is cleaned.
 - `comparison` is one duel, with both ratings before and after: the ratings can be rebuilt from the history.
+- `people_group` and `people_group_member` hold only who is in what: the rankings of a group are computed from those of its members, and nothing of them is stored.
 - `final_comparison` is one duel of the [final](../docs/ranking-rules.md#the-final). Neither its ratings nor its finalists are saved.
 
 ## API conventions
@@ -260,10 +287,14 @@ With the development stack running, all routes are on <http://localhost:8000/doc
 
 - An error is `{"detail": "..."}`, a message the interface can show. A `422` also has an `errors` list.
 - A playlist the user does not rank answers `404`, as if it did not exist, except to look at one its owner shows them.
-  A member who tries what is reserved for the owner gets `403` ([social rules](../docs/social-rules.md)).
+  What only its owner may do answers `404` to anyone else, a visitor included ([social rules](../docs/social-rules.md)).
 - The `/playlists` and `/matchups` routes also serve albums. A `deezer_id` means nothing without its `kind`: an album and
   a playlist can have the same number.
-- `/i/{token}` is outside `/api`: it is the page that messaging apps read to draw a link ([ADR-011](../docs/adr/011-link-previews.md)).
+- `/i/{token}` and `/g/{code}` are outside `/api`: they are the pages that messaging apps read to draw a link ([ADR-011](../docs/adr/011-link-previews.md)).
+- The mobile app says the model of the phone in `X-Device-Model`. The country comes from a header that Vercel writes: unknown in development.
+- `426`: the mobile app, which says its version in `X-App-Version`, is older than `OLDEST_APP`.
+- The versions of the app already installed keep calling these routes: a route only grows. `tests/test_app_contract.py` compares them with those of the
+  last version published, kept in `app_contract.json` by `python -m app.core.app_contract` the day it is sent.
 - `429`: too many sign-ins, email checks, new accounts, imports, searches on Deezer, covers, photos, passwords or reports in a
   minute, or friend requests in an hour. Counted in `rate_limit`, by account or by hashed address.
 - `/admin` answers `404` to anyone but the [administrators](../docs/social-rules.md#administrators).
@@ -285,7 +316,7 @@ python -m simulations.convergence --sizes 50 --spreads narrow
 ```
 
 Compares the matchmaking with other strategies on simulated playlists; `simulations.application` measures the real
-services, as the app plays them; `simulations.early` compares whole
+services, as the app plays them, and `simulations.ahead` with duels chosen before the last answers; `simulations.early` compares whole
 algorithms on the first duels, and `simulations.strong` for duels with strong choices. `simulations.regimes` adds
 the distance to the hidden ratings and the long run; `simulations.compatibility` compares two people; `simulations.product` plays tastes that move, several people on
 one playlist, a track far ahead, albums linked by a few duels and the cost of the calculation. `--help` lists the

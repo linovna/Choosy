@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import type { FriendActivity, Playlist } from "@/lib/api";
+import type { FriendActivity, Playlist } from "@choosy/shared/api";
 import { homeRows } from "@/lib/home-rows";
 
 const started = [{ playlist_id: 1 }, { playlist_id: 2 }] as Playlist[];

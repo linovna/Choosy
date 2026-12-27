@@ -22,6 +22,11 @@
       "has": [{ "type": "header", "key": "user-agent", "value": ".*([Bb]ot|[Cc]rawler|[Ss]pider|facebookexternalhit|facebookcatalog|WhatsApp/|Iframely|[Ee]mbedly).*" }],
       "destination": { "service": "backend" }
     },
+    {
+      "source": "/g/:code",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*([Bb]ot|[Cc]rawler|[Ss]pider|facebookexternalhit|facebookcatalog|WhatsApp/|Iframely|[Ee]mbedly).*" }],
+      "destination": { "service": "backend" }
+    },
     { "source": "/api/(.*)", "destination": { "service": "backend" } },
     { "source": "/(.*)", "destination": { "service": "frontend" } }
   ],

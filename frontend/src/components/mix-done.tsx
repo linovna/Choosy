@@ -8,9 +8,9 @@ import { NewSkins } from "@/components/new-skins";
 import { RankCover } from "@/components/rank-cover";
 import { RankingBadge } from "@/components/ranking-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { plural } from "@/lib/format";
-import { recapOf, type MixAnswer, type MixRanking } from "@/lib/mix";
-import { duelsLeft, recordOf } from "@/lib/ranking";
+import { plural } from "@choosy/shared/format";
+import { recapOf, type MixAnswer, type MixRanking } from "@choosy/shared/mix";
+import { duelsLeft, recordOf } from "@choosy/shared/ranking";
 
 /** The others did not move much. */
 const MOST_RANKINGS = 6;

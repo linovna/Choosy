@@ -98,6 +98,7 @@ class AlbumService:
         common = self._common(db, album)
         # The sort keeps the order of the album between equal scores.
         tracks = sorted(album.tracks, key=lambda t: -common[t.track_id].score if t.track_id in common else 1)
+        places = {t.track_id: i for i, t in enumerate(album.tracks, start=1)}
         ranked = [common[t.track_id] for t in tracks if t.track_id in common]
         ties = tie_groups([c.track for c in ranked])
         # Not before every track has its score: the missing one may be a favourite.
@@ -109,7 +110,10 @@ class AlbumService:
             nb_favourites=nb_favourites,
             tracks=[
                 AlbumTrackPublic(
-                    track=TrackPublic.model_validate(t), score=c.score if c else None, tie_group=tie if c else None
+                    track=TrackPublic.model_validate(t),
+                    position=places[t.track_id],
+                    score=c.score if c else None,
+                    tie_group=tie if c else None,
                 )
                 for t, c, tie in zip_longest(tracks, ranked, ties)
             ],
