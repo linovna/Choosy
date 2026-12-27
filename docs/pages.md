@@ -499,11 +499,12 @@ and a press anywhere opens their profile. On a smaller one, it leads to the prof
 What [people rank together](social-rules.md#groups), friends or not.
 
 - "New group", in the tab of the groups or "Rank it as a group" in the window that shares a ranking: a name, one music or all, and open to everyone or by invitation.
-- Its page: the cover of its music, or its own picture, its name, how many members; then one button, "Join" for a visitor, "Invite" for a member, which sends the link.
+- Its page: the cover of its music, or its own picture, its name, how many members; then one button, "Join" for a visitor, "Invite with a link" for a member.
 - About one music, the ranking is there, with the same views and the same comparison with mine as that of ["Friends"](#around-the-ranking), and the way to my own duels. About all music, a
   wall of what at least two members rank, the most shared first; each cover opens that ranking.
 - The members, beside it or under it, each leading to their profile. A [manager](social-rules.md#groups) is called so under their name, and has three dots on each line: "Make manager", "No longer a manager" ("Stop managing" for
   oneself, once there is another one), "Remove". Editing, leaving and ending the group are behind the three dots at the top.
+- A guest finds the groups they joined under "Groups", in the menu, and leads to nobody's profile.
 - Its link, signed out: the cover, the faces, what one joins, and "Start", without an account. In a message, it shows the name of the group and the cover.
 
 ## Profile

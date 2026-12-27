@@ -5,9 +5,9 @@ import { AccessibilityInfo } from "react-native";
 import { feel } from "@/device/feel";
 import type { Side } from "@/duel/card";
 
-/** How long the result stays, in ms, for whoever does not swipe before: time to read it, and to say "much better". */
-const RESULT = 1100;
-const STRONG_RESULT = 1200;
+/** How long an answer stays on its card, in ms: the cover chosen becomes whole, or is struck, and leaves. The next swipe does not wait for it. */
+const RESULT = 280;
+const STRONG_RESULT = 560;
 
 const LEARNT = "duel-learnt";
 let isLearnt = kept.getItemSync(LEARNT) !== null;
@@ -17,7 +17,7 @@ export function useAnswers(line: Answerable) {
   const { outcome } = useLine(line);
   const [knows, setKnows] = useState(isLearnt);
 
-  // The result goes by itself. "Much better" starts its time again.
+  // The result goes by itself.
   const verdict = outcome?.verdict;
   const answeredId = outcome?.duel.id;
   useEffect(() => {
@@ -42,10 +42,5 @@ export function useAnswers(line: Answerable) {
     },
     [line],
   );
-  const insist = useCallback(() => {
-    const isDone = line.insist();
-    if (isDone) feel.choice();
-    return isDone;
-  }, [line]);
-  return { knows, choose, insist };
+  return { knows, choose };
 }

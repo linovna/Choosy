@@ -31,7 +31,7 @@ type Item = Match | Playlist[];
 /** All that I rank, and how far each one is. */
 export function Music() {
   const asked = useQuery(playlistsQuery);
-  const { data: playlists, refetch, isRefetching } = asked;
+  const { data: playlists, refetch } = asked;
   const openPage = use(OpenPage);
   const width = useRoom();
   const [shown, setShown] = useState<Shown>({ order: "last", kind: null, step: null });
@@ -71,7 +71,6 @@ export function Music() {
         )
       }
       onRefresh={refetch}
-      isRefreshing={isRefetching}
     >
       {(list) => (
         <Animated.FlatList

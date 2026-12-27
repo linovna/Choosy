@@ -70,9 +70,13 @@ class GroupJoined(BaseModel):
     access_token: str | None = Field(default=None, description="Of the guest account, for someone signed out")
 
 
+class Voice(UserSummary):
+    is_guest: bool = Field(description='Without a profile, called "Guest"')
+
+
 class GroupRanking(BaseModel):
     """One ranking from all the duels of the members on this music: the same for whoever looks."""
 
-    people: list[UserSummary] = Field(description="Whose duels count, among those that the reader may see")
+    people: list[Voice] = Field(description="Whose duels count, among those that the reader may see")
     nb_people: int = Field(description="All those whose duels count; none with fewer than two, like the tracks")
     tracks: list[PlaylistTrackPublic]

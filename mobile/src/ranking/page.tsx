@@ -1,6 +1,6 @@
 import type { Playlist } from "@choosy/shared/api";
 import { normalize, nth, plural } from "@choosy/shared/format";
-import { historyQuery, useMe } from "@choosy/shared/queries";
+import { groupRankingQuery, historyQuery, useMe } from "@choosy/shared/queries";
 import { orderAt } from "@choosy/shared/rating-history";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, type Href } from "expo-router";
@@ -166,6 +166,15 @@ export function RankingPage({ title, kind, picture, header, versions, startsOn =
         ? { label: "See who ranks it", href: { pathname: "/album/[id]/people", params: { id: source.album } } }
         : undefined;
 
+  // Of a group, not everyone ranks this music.
+  const { data: counted } = useQuery({
+    ...groupRankingQuery(source?.from === "group" ? source.code : "", kind, source?.from === "group" ? source.deezerId : 0),
+    enabled: source?.from === "group",
+    select: ({ nb_people }) => nb_people,
+  });
+  const members = version?.told;
+  const about = counted !== undefined && members && !members.startsWith(`${counted} `) ? `${counted} of ${members}` : members;
+
   const under = chart === "tracks" ? disc[stop ?? -1] : undefined;
   const told = under
     ? `${under.track.title}, ${nth(places.get(under.track.track_id)!)}${hasNumbers ? `, ${under.figure}` : ""}`
@@ -187,7 +196,7 @@ export function RankingPage({ title, kind, picture, header, versions, startsOn =
           <>
             {compared} <Words kind="small" style={styles.of}>{rival!.of}</Words>
           </>
-        ) : (told ?? version?.told ?? " ")}
+        ) : (told ?? about ?? " ")}
       </Words>
       {canCompare && !told && <Icon name="down" size={17} color={colors.quiet} />}
     </View>

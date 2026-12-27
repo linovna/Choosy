@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { colors } from "@/design/theme";
 
 /** Apple writes in proportion to the height it is given: at this one, its words are as large as those of the other buttons. */
-const DRAWN = 42;
+const DRAWN = 47;
 
 /** The words and the sign are drawn by Apple, as it asks, in a button of our size. */
 export function AppleButton({ isBusy, onPress }: { isBusy: boolean; onPress: () => void }) {

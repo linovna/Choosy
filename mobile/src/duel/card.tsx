@@ -107,7 +107,7 @@ export function DuelCard({ duel, size, place, outcome, drag, spot, hasArtists, i
     }
     if (isLeaving) {
       isLoose.set(true);
-      thrown.set(withTiming(1, { duration: place === "away" || isStill ? 260 : 420, easing: place === "away" ? Easing.out(Easing.quad) : Easing.bezier(0.5, 0, 0.8, 0.6) }));
+      thrown.set(withTiming(1, { duration: place === "away" || isStill ? 220 : 320, easing: place === "away" ? Easing.out(Easing.quad) : Easing.bezier(0.5, 0, 0.8, 0.6) }));
     }
   }, [place, isLeaving, isStill, front, slip, isLoose, thrown]);
 
@@ -121,13 +121,13 @@ export function DuelCard({ duel, size, place, outcome, drag, spot, hasArtists, i
     drag.set(0);
     own.set(withSpring(0, FORWARD));
     slip.set(withTiming(0, { duration: 500, easing: soft }));
-    seamWon.set(withTiming(won ? -20 : 120, { duration: 500, easing: soft }));
+    seamWon.set(withTiming(won ? -20 : 120, { duration: 320, easing: soft }));
   }, [won, drag, own, seamWon, isLoose, isWon, slip]);
 
   useEffect(() => {
     if (!isStrong) return;
-    struck.set(isStill ? 0 : withSequence(withTiming(0.0001, { duration: 0 }), withTiming(1, { duration: 900, easing: soft })));
-    ring.set(isStill ? 0 : withSequence(withTiming(0, { duration: 0 }), withTiming(1, { duration: 1000, easing: Easing.linear })));
+    struck.set(isStill ? 0 : withSequence(withTiming(0.0001, { duration: 0 }), withTiming(1, { duration: 700, easing: soft })));
+    ring.set(isStill ? 0 : withSequence(withTiming(0, { duration: 0 }), withTiming(1, { duration: 800, easing: Easing.linear })));
   }, [isStrong, isStill, struck, ring]);
 
   // One that is heard beats, and the other one steps back.

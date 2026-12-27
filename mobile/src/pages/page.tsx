@@ -1,5 +1,5 @@
-import { use, useImperativeHandle, useState, type ComponentProps, type ComponentType, type ReactElement, type ReactNode } from "react";
-import { RefreshControl, StyleSheet, useWindowDimensions, View, type RefreshControlProps } from "react-native";
+import { use, useImperativeHandle, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { scrollTo, type AnimatedRef, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
@@ -7,19 +7,22 @@ import { useInRoom } from "@/design/room";
 import { GlassButtons, type GlassButton } from "@/design/glass";
 import { colors, SIDE, soft, UNDER_BAR } from "@/design/theme";
 import { Words } from "@/design/words";
+import { feel } from "@/device/feel";
 import { PageScroll } from "@/pages/page-scroll";
 
 /** The height of the title and its buttons, under the clock. */
 const HEAD = 56;
 /** A finger that moves less than this, in points, hesitates. */
 const HESITATES = 6;
+/** Pulled down by this many points, the page asks for what is new. */
+const PULLED = 70;
 
 interface PageProps {
   /** Without one, it begins right under the clock. */
   title?: string;
   buttons?: GlassButton[];
+  /** Pulled down from its top. What is known stays in its place meanwhile. */
   onRefresh?: () => Promise<unknown>;
-  isRefreshing?: boolean;
   /** In place of the title, which then stays: the field of a search, and what closes it. */
   head?: ReactNode;
   /** What it shows, or a list that takes these props, when it may be long. */
@@ -40,11 +43,10 @@ export interface PageEnd {
 
 type ListProps = Pick<ComponentProps<typeof Animated.ScrollView>, "onScroll" | "scrollEventThrottle" | "showsVerticalScrollIndicator" | "contentContainerStyle" | "keyboardDismissMode" | "keyboardShouldPersistTaps"> & {
   ref: AnimatedRef<never>;
-  refreshControl?: ReactElement<RefreshControlProps>;
 };
 
 /** One of the five pages: its title goes as one reads down, and comes back as soon as one goes up. */
-export function Page({ title, buttons = [], onRefresh, isRefreshing = false, head: instead, children, end: EndOf }: PageProps) {
+export function Page({ title, buttons = [], onRefresh, head: instead, children, end: EndOf }: PageProps) {
   const { top } = useSafeAreaInsets();
   const inRoom = useInRoom();
   const above = top + (title === undefined && instead === undefined ? 8 : HEAD);
@@ -54,6 +56,11 @@ export function Page({ title, buttons = [], onRefresh, isRefreshing = false, hea
   const beyond = useSharedValue(0);
   const isHeld = useSharedValue(false);
   const away = useSharedValue(0);
+  const refresh = () => {
+    if (!onRefresh) return;
+    feel.touch();
+    void onRefresh().catch(() => undefined);
+  };
   const onScroll = useAnimatedScrollHandler({
     onScroll: ({ contentOffset: { y }, contentSize, layoutMeasurement }) => {
       at.value = y;
@@ -71,8 +78,9 @@ export function Page({ title, buttons = [], onRefresh, isRefreshing = false, hea
     onBeginDrag: () => {
       isHeld.value = true;
     },
-    onEndDrag: () => {
+    onEndDrag: ({ contentOffset: { y } }) => {
       isHeld.value = false;
+      if (y < -PULLED) scheduleOnRN(refresh);
     },
   });
   const stays = instead !== undefined;
@@ -96,7 +104,6 @@ export function Page({ title, buttons = [], onRefresh, isRefreshing = false, hea
     keyboardDismissMode: "on-drag",
     keyboardShouldPersistTaps: "handled",
     contentContainerStyle: [inRoom, { paddingTop: above, paddingBottom: UNDER_BAR }],
-    refreshControl: onRefresh && <RefreshControl refreshing={isRefreshing} onRefresh={() => void onRefresh()} tintColor={colors.text} progressViewOffset={above} />,
   } as const;
   return (
     <View style={styles.all}>

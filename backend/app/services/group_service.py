@@ -26,6 +26,7 @@ from app.schemas.groups import (
     GroupRequest,
     GroupUpdate,
     Member,
+    Voice,
 )
 from app.schemas.playlists import Kind
 from app.schemas.social import UserSummary
@@ -106,7 +107,9 @@ class GroupService:
         close = [(near, -group_id) for group_id, name in names if (near := closeness(typed, name)) is not None]
         best = [-group_id for _, group_id in sorted(close)[:MAX_FOUND]]
         by_id = {g.group_id: g for g in db.scalars(select(Group).where(Group.group_id.in_(best)))}
-        return self._cards(db, viewer, [by_id[i] for i in best if i in by_id])
+        cards = self._cards(db, viewer, [by_id[i] for i in best if i in by_id])
+        # Only suspended accounts are left in the others.
+        return [card for card in cards if card.nb_people > 0]
 
     def list_about(self, db: Session, *, user: AppUser, kind: Kind, deezer_id: int) -> list[GroupCard]:
         """The groups someone is in where enough people rank this music."""
@@ -116,7 +119,9 @@ class GroupService:
             for group_id, nb_people in db.execute(
                 select(GroupMember.group_id, func.count())
                 .join(Playlist, Playlist.user_id == GroupMember.user_id)
+                .join(AppUser, AppUser.user_id == GroupMember.user_id)
                 .where(
+                    AppUser.is_active,
                     GroupMember.group_id.in_([g.group_id for g in groups]),
                     GroupMember.removed_at.is_(None),
                     same_music(kind, deezer_id),
@@ -126,15 +131,11 @@ class GroupService:
                 .group_by(GroupMember.group_id)
             )
         }
-        return self._cards(
-            db,
-            user,
-            [
-                g
-                for g in groups
-                if counts.get(g.group_id, 0) >= FROM and (not g.kind or (g.kind, g.deezer_id) == (kind, deezer_id))
-            ],
-        )
+        found = [g for g in groups if counts.get(g.group_id, 0) >= FROM and _is_about(g, kind, deezer_id)]
+        if kind == "playlist":
+            count = TogetherService().nb_people_of_group
+            found = [g for g in found if count(db, group_id=g.group_id, kind=kind, deezer_id=deezer_id) >= FROM]
+        return self._cards(db, user, found)
 
     def preview(self, db: Session, *, code: str) -> GroupPreview:
         """For someone signed out: of the people, only those whom anyone may see."""
@@ -157,7 +158,7 @@ class GroupService:
                 Member(**_named(p).model_dump(), is_manager=p.user_id in managers, is_guest=p.is_guest)
                 for p in people.shown
             ],
-            rankings=[] if group.kind else self._rankings(db, group),
+            rankings=[] if group.kind else self._rankings(db, group, viewer=viewer, shown=people.shown),
         )
 
     def update(self, db: Session, *, user: AppUser, code: str, wanted: GroupUpdate) -> GroupPage:
@@ -205,6 +206,8 @@ class GroupService:
     def leave(self, db: Session, *, user: AppUser, code: str) -> None:
         """Their duels leave the ranking too, its past included."""
         group = self.read(db, code=code)
+        # The last two may leave at once: the second must see that nobody is left.
+        db.scalar(select(Group.group_id).where(Group.group_id == group.group_id).with_for_update())
         member = db.get(GroupMember, (group.group_id, user.user_id))
         if member and not member.removed_at:
             db.delete(member)
@@ -241,17 +244,24 @@ class GroupService:
 
     def ranking(
         self, db: Session, *, viewer: AppUser, code: str, kind: Kind, deezer_id: int
-    ) -> tuple[Together, list[UserSummary]]:
+    ) -> tuple[Together, list[Voice]]:
         """The ranking, and the people behind it whom the viewer may know of."""
-        group = self.read(db, code=code)
+        group = self._about(db, code=code, kind=kind, deezer_id=deezer_id)
         found = TogetherService().get_of_group(db, group_id=group.group_id, kind=kind, deezer_id=deezer_id)
         counted = {p.user_id for p in found.people}
         shown = self._people(db, viewer, [group])[group.group_id].shown
-        return found, [_named(p) for p in shown if p.user_id in counted]
+        return found, [Voice(**_named(p).model_dump(), is_guest=p.is_guest) for p in shown if p.user_id in counted]
 
     def history(self, db: Session, *, code: str, kind: Kind, deezer_id: int) -> TogetherHistory:
-        group = self.read(db, code=code)
+        group = self._about(db, code=code, kind=kind, deezer_id=deezer_id)
         return TogetherService().history_of_group(db, group_id=group.group_id, kind=kind, deezer_id=deezer_id)
+
+    def _about(self, db: Session, *, code: str, kind: Kind, deezer_id: int) -> Group:
+        """Its members agreed to count in what the group is about, and in nothing else."""
+        group = self.read(db, code=code)
+        if not _is_about(group, kind, deezer_id):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="This group doesn't rank this music")
+        return group
 
     def _managed(self, db: Session, *, user: AppUser, code: str) -> tuple[Group, Seen]:
         group = self.read(db, code=code)
@@ -278,11 +288,17 @@ class GroupService:
         return ranking and PlaylistService().same_for(db, source=ranking, user_id=user.user_id).playlist_id
 
     @staticmethod
-    def _rankings(db: Session, group: Group) -> list[GroupRanked]:
+    def _rankings(db: Session, group: Group, *, viewer: AppUser, shown: Sequence[AppUser]) -> list[GroupRanked]:
         """What enough of them rank for it to make one, the most shared first."""
         nb_people = func.count()
+        # Its owner may have renamed a playlist: the title is mine, or that of someone I may see, before any other.
+        example = func.coalesce(
+            func.min(Playlist.playlist_id).filter(Playlist.user_id == viewer.user_id),
+            func.min(Playlist.playlist_id).filter(Playlist.user_id.in_([p.user_id for p in shown])),
+            func.min(Playlist.playlist_id),
+        )
         shared = db.execute(
-            select(func.min(Playlist.playlist_id), nb_people)
+            select(example, nb_people)
             .where(counted_in_group(group.group_id), Playlist.placement_progress >= PODIUM_FROM)
             .group_by(Playlist.album_id, Playlist.deezer_playlist_id)
             .having(nb_people >= FROM)
@@ -291,7 +307,12 @@ class GroupService:
         ).all()
         examples = db.scalars(select(Playlist).where(Playlist.playlist_id.in_([i for i, _ in shared])))
         by_id = {p.playlist_id: p for p in examples}
-        return [GroupRanked(**_music(by_id[i]).model_dump(), nb_people=n) for i, n in shared if i in by_id]
+        found = [GroupRanked(**_music(by_id[i]).model_dump(), nb_people=n) for i, n in shared if i in by_id]
+        count = TogetherService().nb_people_of_group
+        for music in found:
+            if music.kind == "playlist":
+                music.nb_people = count(db, group_id=group.group_id, kind=music.kind, deezer_id=music.deezer_id)
+        return sorted((music for music in found if music.nb_people >= FROM), key=lambda music: -music.nb_people)
 
     def _cards(self, db: Session, viewer: AppUser, groups: Sequence[Group]) -> list[GroupCard]:
         people = self._people(db, viewer, groups)
@@ -330,8 +351,16 @@ def _named(person: AppUser) -> UserSummary:
     return summary.model_copy(update={"username": "Guest"}) if person.is_guest else summary
 
 
+def _is_about(group: Group, kind: Kind, deezer_id: int) -> bool:
+    return not group.kind or (group.kind, group.deezer_id) == (kind, deezer_id)
+
+
 def _music(source: Playlist | Group) -> GroupMusic:
-    return GroupMusic.model_validate(source, from_attributes=True)
+    music = GroupMusic.model_validate(source, from_attributes=True)
+    if isinstance(source, Playlist) and source.cover_url:
+        # A cover that someone chose is theirs, and goes with their ranking.
+        music.picture_med, music.picture_big = source.own_picture_med, source.own_picture_big
+    return music
 
 
 def _card(group: Group, people: Seen) -> GroupCard:

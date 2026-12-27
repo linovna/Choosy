@@ -67,7 +67,7 @@ export default function Group() {
         {role === null ? (
           <Button title={isFull ? "This group is full" : "Join"} isOff={isFull} isBusy={join.isPending} onPress={() => join.mutate(undefined, failed)} />
         ) : (
-          !isFull && <Button title="Invite" onPress={() => void inviteTo(group)} />
+          !isFull && <Button title="Invite with a link" onPress={() => void inviteTo(group)} />
         )}
       </Foot>
     </Over>
@@ -84,7 +84,8 @@ function useButtons(group: GroupPage | undefined): GlassButton[] {
   const away = { ...failed, onSuccess: () => goBack(router) };
   const choices: Choice[] = [
     ...(role === "manager" ? [{ title: "Edit", symbol: "pencil", onPress: () => router.push({ pathname: "/group/[code]/edit", params: { code } }) } satisfies Choice] : []),
-    ...(isLast
+    // A guest left alone deletes nothing: they leave, and the group ends.
+    ...(isLast && role === "manager"
       ? []
       : [
           {
@@ -168,6 +169,8 @@ function Members({ group }: { group: GroupPage }) {
         const { user_id, username, code } = member;
         const isMe = user_id === me?.user_id;
         const { canName, canUnname, canRemove } = powersOver(group, member, isMe);
+        // A guest has no page, and sees that of nobody.
+        const hasPage = !member.is_guest && !isMe && me?.is_guest === false;
         const manage = () => setManager.mutate(member, failed);
         const choices: Choice[] = [
           ...(canName ? [{ title: "Make manager", detail: "Can edit and delete the group", symbol: "shield", onPress: manage } satisfies Choice] : []),
@@ -180,9 +183,8 @@ function Members({ group }: { group: GroupPage }) {
             before={<Face person={member} size={46} />}
             title={username}
             detail={roleText(member, isMe)}
-            onPressIn={member.is_guest || isMe ? undefined : () => ahead.person(member)}
-            // A guest has no page.
-            onPress={member.is_guest || isMe ? undefined : () => router.push({ pathname: "/person/[code]", params: { code } })}
+            onPressIn={!hasPage ? undefined : () => ahead.person(member)}
+            onPress={!hasPage ? undefined : () => router.push({ pathname: "/person/[code]", params: { code } })}
             aside={
               choices.length > 0 ? (
                 <Menu label={`Options for ${username}`} choices={choices}>

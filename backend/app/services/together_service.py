@@ -77,6 +77,10 @@ class TogetherService:
     def get_of_group(self, db: Session, *, group_id: int, kind: Kind, deezer_id: int) -> Together:
         return self._rank(db, *self._of_group(db, group_id, kind, deezer_id))
 
+    def nb_people_of_group(self, db: Session, *, group_id: int, kind: Kind, deezer_id: int) -> int:
+        """Without computing anything: of a playlist, those whose copy is too different do not count."""
+        return len(self._of_group(db, group_id, kind, deezer_id)[0])
+
     def _rank(self, db: Session, rankings: list[Playlist], songs: list[Track]) -> Together:
         if not rankings:
             return Together([], [])

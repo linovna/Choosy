@@ -119,12 +119,12 @@ def group_listed_to(viewer: AppUser) -> ColumnElement[bool]:
 
 
 def played_in_groups_of(viewer: AppUser) -> ColumnElement[bool]:
-    """The rankings behind those of the groups someone is in, to listen to their songs."""
-    mine = select(GroupMember.group_id).where(GroupMember.user_id == viewer.user_id, GroupMember.removed_at.is_(None))
+    """The rankings behind those of the groups someone is in or may come across, to listen to their songs."""
+    listed = select(Group.group_id).where(group_listed_to(viewer))
     return and_(
         Playlist.is_hidden.is_(False),
         Playlist.user_id.in_(
-            select(GroupMember.user_id).where(GroupMember.group_id.in_(mine), GroupMember.removed_at.is_(None))
+            select(GroupMember.user_id).where(GroupMember.group_id.in_(listed), GroupMember.removed_at.is_(None))
         ),
     )
 

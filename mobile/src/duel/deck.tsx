@@ -16,19 +16,19 @@ const HESITATES = 8;
 const FLICK = 30;
 const FAST = 500;
 /** How long a card takes to leave. */
-const LEAVES = 480;
+const LEAVES = 380;
 
 interface DeckProps {
   size: number;
   line: Answerable;
   /** Nothing on screen for now, such as during a pause. */
   isEmpty?: boolean;
+  /** The next card does not show behind: in small, it only blurs the edge of this one. */
+  isAlone?: boolean;
   hasArtists: boolean;
   isHint?: boolean;
-  /** Always the same function, as the next one. */
+  /** Always the same function. */
   onChoose: (side: Side, isStrong: boolean) => void;
-  /** The chosen cover was touched while its result shows. False when nothing comes of it. */
-  onInsist: () => boolean;
 }
 
 interface Leaving {
@@ -44,7 +44,7 @@ function wayOut(outcome: LineAnswer | null): Place {
 }
 
 /** The pile of cards: the duel, the next one behind, and the last one as it leaves. */
-export function Deck({ size, line, isEmpty = false, hasArtists, isHint, onChoose, onInsist }: DeckProps) {
+export function Deck({ size, line, isEmpty = false, isAlone = false, hasArtists, isHint, onChoose }: DeckProps) {
   const { duel, behind, outcome } = { ...useLine(line), ...(isEmpty && { duel: undefined, behind: undefined }) };
   const drag = useSharedValue(0);
   const spot = useSharedValue({ x: 0.5, y: 0.5 });
@@ -91,9 +91,9 @@ export function Deck({ size, line, isEmpty = false, hasArtists, isHint, onChoose
       if (!line.get().duel || line.get().outcome) drag.set(withSpring(0));
       else onChoose(side, isStrong);
     };
+    /** On a card that leaves, it comes too late for its song, and too soon for the next one. */
     const touch = (side: Side) => {
-      if (line.get().outcome) onInsist();
-      else listen(side);
+      if (!line.get().outcome) listen(side);
     };
     const swipe = Gesture.Pan()
       .activeOffsetX([-HESITATES, HESITATES])
@@ -128,12 +128,11 @@ export function Deck({ size, line, isEmpty = false, hasArtists, isHint, onChoose
         scheduleOnRN(touch, x > size / 2 ? 1 : 0);
       });
     return Gesture.Race(swipe, tap);
-  }, [size, line, listen, onChoose, onInsist, drag, spot, step]);
+  }, [size, line, listen, onChoose, drag, spot, step]);
 
-  const cards = [...(behind ? [{ duel: behind, place: "behind" as Place, outcome: null }] : []), ...(duel ? [{ duel, place: "now" as Place, outcome }] : []), ...leaving];
+  const cards = [...(behind && !isAlone ? [{ duel: behind, place: "behind" as Place, outcome: null }] : []), ...(duel ? [{ duel, place: "now" as Place, outcome }] : []), ...leaving];
   const { verdict } = outcome ?? {};
-  const isFlipped = (duel?.id ?? 0) % 2 === 1;
-  const isChosen = verdict !== undefined && verdict !== "D" && verdict !== "S";
+  const isStrong = verdict?.endsWith("+") || told === 2;
   return (
     <GestureDetector gesture={gesture}>
       <View style={{ width: size, height: size }}>
@@ -150,14 +149,7 @@ export function Deck({ size, line, isEmpty = false, hasArtists, isHint, onChoose
             onChoose={onChoose}
           />
         ))}
-        <Says
-          size={size}
-          // In the corner that the title of the song chosen leaves free.
-          isLow={isFlipped !== verdict?.startsWith("A")}
-          isFollowing={!isChosen}
-          words={isChosen ? (verdict.endsWith("+") ? "Much better" : "Much better?") : told === 2 ? "Much better" : told === 1 ? "This one" : null}
-          isStrong={isChosen ? verdict.endsWith("+") : told === 2}
-        />
+        <Says words={isStrong ? "Much better" : told === 1 ? "This one" : null} isStrong={isStrong} />
       </View>
     </GestureDetector>
   );
@@ -165,25 +157,13 @@ export function Deck({ size, line, isEmpty = false, hasArtists, isHint, onChoose
 
 const isSamePair = (a: LineDuel, b: LineDuel | undefined) => a.track_a.track.track_id === b?.track_a.track.track_id && a.track_b.track.track_id === b.track_b.track.track_id;
 
-interface SaysProps {
-  size: number;
-  words: string | null;
-  isStrong: boolean;
-  isLow: boolean;
-  /** The finger is still there. */
-  isFollowing: boolean;
-}
-
-function Says({ size, words, isStrong, isLow, isFollowing }: SaysProps) {
+/** What letting go would answer, between both titles: next to one of them, it would seem to be about it. */
+function Says({ words, isStrong }: { words: string | null; isStrong: boolean }) {
   const shown = useSharedValue(0);
   const [kept, setKept] = useState({ words, isStrong });
   if (words && (words !== kept.words || isStrong !== kept.isStrong)) setKept({ words, isStrong });
   useEffect(() => shown.set(words ? withSpring(1, { stiffness: 420, damping: 18 }) : withTiming(0, { duration: 160 })), [words, shown]);
-  const place = useAnimatedStyle(() => {
-    // Between both titles while the finger is there: next to the other one, it would seem to be about it.
-    const y = isFollowing ? 0 : (isLow ? 0.24 : -0.24) * size;
-    return { opacity: Math.min(1, shown.value), transform: [{ translateY: withTiming(y, { duration: 160 }) }, { scale: 0.8 + 0.2 * shown.value }] };
-  });
+  const place = useAnimatedStyle(() => ({ opacity: Math.min(1, shown.value), transform: [{ scale: 0.8 + 0.2 * shown.value }] }));
   return (
     <View style={[StyleSheet.absoluteFill, styles.middle]} pointerEvents="none">
       <Animated.View style={[styles.says, kept.isStrong && styles.strong, place]}>

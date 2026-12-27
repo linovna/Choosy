@@ -1,7 +1,6 @@
 import { isStatus } from "@choosy/shared/account";
-import { api, MAX_NAME_LENGTH, session, type SignedIn } from "@choosy/shared/api";
-import { meQuery } from "@choosy/shared/queries";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { api, MAX_NAME_LENGTH, type SignedIn } from "@choosy/shared/api";
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { askApple, hasApple, type FromApple } from "@/device/apple";
 import { outbox } from "@/device/outbox";
@@ -9,13 +8,12 @@ import { outbox } from "@/device/outbox";
 interface UseApple {
   onEntered: (entered: SignedIn) => void;
   /** The account was just made: only its name is missing. */
-  onNew: (name: string) => void;
+  onNew: (name: string, token: string) => void;
 }
 
 /** Signs in, or creates an account: the person does not have to know which. */
 export function useApple({ onEntered, onNew }: UseApple) {
   const isThere = hasApple();
-  const client = useQueryClient();
   // Kept while the password is asked: Apple is not asked twice.
   const [given, setGiven] = useState<FromApple | null>(null);
   const [isAsked, setAsked] = useState(false);
@@ -28,10 +26,7 @@ export function useApple({ onEntered, onNew }: UseApple) {
       await outbox.emptied();
       const entered = await api.signInWithApple({ ...from.proof, password });
       if (!entered.is_new) return onEntered(entered);
-      session.set(entered.access_token);
-      // No longer a guest, even for whoever leaves without a name.
-      void client.invalidateQueries({ queryKey: meQuery.queryKey });
-      onNew((from.name ?? "").slice(0, MAX_NAME_LENGTH).trim());
+      onNew((from.name ?? "").slice(0, MAX_NAME_LENGTH).trim(), entered.access_token);
     },
   });
   return {

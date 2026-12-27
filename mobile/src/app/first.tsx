@@ -20,7 +20,7 @@ export default function First() {
   const { size, top } = useCardSize();
   const [line, setLine] = useState(() => new FirstLine());
   const { duel } = useLine(line);
-  const { choose, insist } = useAnswers(line);
+  const { choose } = useAnswers(line);
   const [hasChosen, setHasChosen] = useState(false);
 
   const isFocused = useIsFocused();
@@ -53,7 +53,6 @@ export default function First() {
             setHasChosen(true);
             choose(side, isStrong);
           }}
-          onInsist={insist}
         />
       </View>
       <Words quiet style={[styles.how, { top: top + size + 26 }]}>

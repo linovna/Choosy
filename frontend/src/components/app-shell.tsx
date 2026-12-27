@@ -16,7 +16,7 @@ import { authorOf, byKind } from "@choosy/shared/kinds";
 import { onIntent } from "@/lib/intent";
 import { preloadDuel } from "@/lib/load-app";
 import { profilePath } from "@choosy/shared/profile-path";
-import { playlistsQuery, prefetchPlaylist, useMe } from "@choosy/shared/queries";
+import { groupsQuery, playlistsQuery, prefetchPlaylist, useMe } from "@choosy/shared/queries";
 import { signOut } from "@/lib/sign-out";
 import { maybeSurprise, PAGE_CHANCE } from "@/lib/surprises";
 import { useLargeScreen } from "@/lib/wide-screen";
@@ -39,6 +39,7 @@ export function AppShell() {
   const [openings, setOpenings] = useState(0);
   const { data: me } = useMe();
   const { data: playlists } = useQuery(playlistsQuery);
+  const isGrouped = useIsGroupedGuest();
   const isLarge = useLargeScreen();
   const navigate = useNavigate();
   // On the home page the mascot is at its liveliest; elsewhere it leaves room to the content.
@@ -77,6 +78,11 @@ export function AppShell() {
             <NavLink to="/friends" className={navClass}>
               <UsersIcon className="size-5" aria-hidden /> Friends
               <WaitingAtFriends className="ml-auto" />
+            </NavLink>
+          )}
+          {isGrouped && (
+            <NavLink to="/friends/groups" className={navClass}>
+              <UsersIcon className="size-5" aria-hidden /> Groups
             </NavLink>
           )}
           <NavLink to="/collection" className={navClass}>
@@ -198,9 +204,17 @@ function musicClass({ isActive }: { isActive: boolean }) {
   return cn("flex items-center gap-3 rounded-xl px-3 py-1.5 transition-colors", isActive ? "bg-foreground/10" : "group-hover/item:bg-foreground/5");
 }
 
+/** A guest has no friend, only the groups whose link they opened: a way back to them. */
+function useIsGroupedGuest() {
+  const { data: me } = useMe();
+  const { data: groups } = useQuery({ ...groupsQuery, enabled: me?.is_guest === true });
+  return me?.is_guest === true && (groups?.length ?? 0) > 0;
+}
+
 function UserMenu({ user, onSignUp, compact, side }: { user: User; onSignUp: () => void; compact?: boolean; side?: "top" }) {
   const navigate = useNavigate();
   const name = user.is_guest ? "Guest" : user.username;
+  const isGrouped = useIsGroupedGuest();
   return (
     <Menu>
       <MenuTrigger
@@ -233,6 +247,11 @@ function UserMenu({ user, onSignUp, compact, side }: { user: User; onSignUp: () 
           <MenuItem onClick={() => void navigate("/friends")}>
             <UsersIcon /> Friends
             <WaitingAtFriends className="ml-auto" />
+          </MenuItem>
+        )}
+        {compact && isGrouped && (
+          <MenuItem onClick={() => void navigate("/friends/groups")}>
+            <UsersIcon /> Groups
           </MenuItem>
         )}
         {compact && (

@@ -1,8 +1,7 @@
 import type { PlacedTrack, RecordName } from "@choosy/shared/api";
 import type { LineAnswer } from "@choosy/shared/duel-line";
 import { plural } from "@choosy/shared/format";
-import { PODIUM_FROM } from "@choosy/shared/ranking";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { Easing, FadeInDown, FadeOut, FadeOutUp, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { Icon } from "@/design/icon";
@@ -42,13 +41,12 @@ interface Changed {
 }
 
 const ROW = 38;
-const MOVES = { duration: 620, easing: Easing.bezier(0.3, 1.3, 0.5, 1) } as const;
+const MOVES = { duration: 520, easing: Easing.bezier(0.3, 1.3, 0.5, 1) } as const;
 
 /** The three places around the winner of an answer, itself among them. Null for an answer without a winner, or when the server said nothing. */
-export function climbOf({ verdict, change, after }: LineAnswer): ClimbOf | null {
+function climbOf({ verdict, change }: LineAnswer): ClimbOf | null {
   const move = change?.move;
-  // Before the podium means something, the places jump at every duel.
-  if (!move || verdict === "D" || (after && after.placement_progress < PODIUM_FROM)) return null;
+  if (!move || verdict === "D") return null;
   const { place, place_before, rating_before, elo_rating, matches_played } = move.around.find(({ track }) => track.track_id === move.track_id)!;
   // Before its first duel, it had no place of its own. The points are those between the two ratings as they are read.
   const up = matches_played > 1 ? place_before - place : 0;
@@ -60,6 +58,28 @@ export function climbOf({ verdict, change, after }: LineAnswer): ClimbOf | null 
   return null;
 }
 
+/** How long the places stay, in ms: they go on under the next duel, and whoever is faster sees those of each answer in turn. */
+const STAYS = 1600;
+
+/** What the last answer changed, for as long as it shows. Undo does not bring back that of the answer before. */
+export function useClimb(answers: LineAnswer[]) {
+  const [seen, setSeen] = useState(() => answers.map(({ key }) => key));
+  // The server has not said yet what the very last one changes: the one before stays meanwhile.
+  const last = answers.filter(({ change }) => change !== null).at(-1);
+  const climb = useMemo(() => last && climbOf(last), [last]);
+  const key = climb && !seen.includes(last!.key) ? last!.key : undefined;
+  useEffect(() => {
+    if (key === undefined) return;
+    const leave = () => setSeen((all) => (all.includes(key) ? all : [...all, key]));
+    const timer = setTimeout(leave, STAYS);
+    return () => {
+      clearTimeout(timer);
+      leave();
+    };
+  }, [key]);
+  return key === undefined ? null : { ...climb!, of: key };
+}
+
 /** The winner takes its place among its neighbours. Only after the answer: it would weigh on the choice before. */
 export function Climb({ rows, winner, rose, up, points }: ClimbOf) {
   const hasNumbers = useNumbers();
@@ -68,7 +88,7 @@ export function Climb({ rows, winner, rose, up, points }: ClimbOf) {
   return (
     <Animated.View entering={FadeInDown.duration(300).easing(soft)} exiting={FadeOut.duration(200)} style={[styles.box, styles.climb]} accessible accessibilityLabel={`${track.title} is now number ${place}${hasNumbers ? `. ${inWords({ up, points })}` : ""}`}>
       {rows.map((row) => (
-        <Place key={row.track.track_id} place={row.place} title={row.track.title} isUp={row.place === place} changed={hasNumbers && row.place === place ? { up, points } : undefined} from={row.place === place ? by * ROW : by && row.place > place ? -ROW : 0} />
+        <Place key={row.track.track_id} place={row.place} title={row.track.title} isUp={row.place === place} rating={hasNumbers && row.matches_played > 0 ? row.elo_rating : undefined} changed={hasNumbers && row.place === place ? { up, points } : undefined} from={row.place === place ? by * ROW : by && row.place > place ? -ROW : 0} />
       ))}
     </Animated.View>
   );
@@ -77,7 +97,7 @@ export function Climb({ rows, winner, rose, up, points }: ClimbOf) {
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "=");
 const inWords = ({ up, points }: Changed) => `${up === 0 ? "Same place" : `${plural(Math.abs(up), "place")} ${up > 0 ? "up" : "down"}`}, ${plural(Math.abs(points), "point")} ${points < 0 ? "less" : "more"}`;
 
-function Place({ place, title, isUp, from, changed }: { place: number; title: string; isUp: boolean; from: number; changed?: Changed }) {
+function Place({ place, title, isUp, from, rating, changed }: { place: number; title: string; isUp: boolean; from: number; rating?: number; changed?: Changed }) {
   const isStill = useReducedMotion();
   const y = useSharedValue(isStill ? 0 : from);
   useEffect(() => y.set(withDelay(120, withTiming(0, MOVES))), [y]);
@@ -93,18 +113,44 @@ function Place({ place, title, isUp, from, changed }: { place: number; title: st
       </Words>
       {changed && (
         <>
-          <View style={styles.by}>
-            {changed.up !== 0 && <Icon name={changed.up > 0 ? "rose" : "fell"} size={13} width={3.6} color={changed.up > 0 ? ROSE : FELL} />}
-            <Words maxFontSizeMultiplier={1.2} style={[styles.figure, { color: changed.up > 0 ? ROSE : changed.up < 0 ? FELL : FAINT }]}>
-              {changed.up === 0 ? "=" : Math.abs(changed.up)}
-            </Words>
-          </View>
-          <Words maxFontSizeMultiplier={1.2} style={[styles.figure, styles.points, { color }]}>
+          {changed.up !== 0 && (
+            <View style={styles.by}>
+              <Icon name={changed.up > 0 ? "rose" : "fell"} size={13} width={3.6} color={changed.up > 0 ? ROSE : FELL} />
+              <Words maxFontSizeMultiplier={1.2} style={[styles.figure, { color: changed.up > 0 ? ROSE : FELL }]}>
+                {Math.abs(changed.up)}
+              </Words>
+            </View>
+          )}
+          <Words maxFontSizeMultiplier={1.2} style={[styles.figure, { color: changed.points > 0 ? ROSE : changed.points < 0 ? FELL : FAINT }]}>
             {signed(changed.points)}
           </Words>
         </>
       )}
+      {rating !== undefined && <Rating value={rating} from={rating - (changed?.points ?? 0)} color={color} />}
     </Animated.View>
+  );
+}
+
+/** In ms: the rating goes from what it was to what it is, while its song climbs. */
+const COUNTS = 600;
+
+function Rating({ value, from, color }: { value: number; from: number; color: string }) {
+  const isStill = useReducedMotion();
+  const [shown, setShown] = useState(isStill ? value : from);
+  useEffect(() => {
+    if (isStill || from === value) return;
+    const start = performance.now();
+    let frame = requestAnimationFrame(function count(now) {
+      const done = Math.min(1, Math.max(0, (now - start) / COUNTS));
+      setShown(from + (value - from) * (1 - (1 - done) ** 3));
+      if (done < 1) frame = requestAnimationFrame(count);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [value, from, isStill]);
+  return (
+    <Words maxFontSizeMultiplier={1.2} style={[styles.figure, styles.rating, { color }]}>
+      {Math.round(shown)}
+    </Words>
   );
 }
 
@@ -125,5 +171,5 @@ const styles = StyleSheet.create({
   title: { flex: 1 },
   by: { flexDirection: "row", alignItems: "center", gap: 2 },
   figure: { fontSize: 16, fontWeight: "700", fontVariant: ["tabular-nums"] },
-  points: { minWidth: 40, textAlign: "right" },
+  rating: { minWidth: 42, textAlign: "right" },
 });

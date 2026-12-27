@@ -24,7 +24,7 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
   const id = playlist.playlist_id;
   const [line] = useState(() => lineOf(rankingLine(id)));
   const { duel, outcome, answers, error, isPaused } = useLine(line);
-  const { knows, choose, insist } = useAnswers(line);
+  const { knows, choose } = useAnswers(line);
   const isShown = useIsShown();
   useSound(isShown);
   useEffect(() => (isShown ? line.open() : undefined), [isShown, line]);
@@ -44,7 +44,7 @@ export function NextDuel({ playlist, isFirst = false }: { playlist: Playlist; /*
       <Tile url={playlist.picture_med} style={styles.tile}>
         <View style={styles.deck}>
           {duel && !isPaused ? (
-            <Deck size={SIZE} line={line} hasArtists={playlist.kind !== "album"} isHint={!knows} onChoose={choose} onInsist={insist} />
+            <Deck isAlone size={SIZE} line={line} hasArtists={playlist.kind !== "album"} isHint={!knows} onChoose={choose} />
           ) : (
             <Cover url={playlist.picture_big} size={SIZE} corner={cornerOf(SIZE)} />
           )}

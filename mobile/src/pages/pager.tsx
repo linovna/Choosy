@@ -10,6 +10,7 @@ import { Badge } from "@/design/badge";
 import { Face } from "@/design/face";
 import { Glass } from "@/design/glass";
 import { Icon, type IconName } from "@/design/icon";
+import { Late } from "@/design/late";
 import { BAR, colors } from "@/design/theme";
 import { Words } from "@/design/words";
 import { feel } from "@/device/feel";
@@ -84,6 +85,7 @@ export function Pager({ pages, first }: { pages: PageOf[]; /** The one to open o
           </View>
         ))}
       </Sliding>
+      <Late />
       <PagesBar pages={pages} current={current} place={place} onOpen={open} />
     </View>
     </OpenPage>

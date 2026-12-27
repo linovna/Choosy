@@ -116,7 +116,7 @@ function Duels({ final }: { final: FinalOf }) {
         </Words>
       }
       about={final.is_over ? "Between your favourites" : null}
-      under={() => <Goal words={final.progress < 1 ? `${percent(final.progress)} of the final` : "Your five are chosen"} done={final.progress} />}
+      under={<Goal words={final.progress < 1 ? `${percent(final.progress)} of the final` : "Your five are chosen"} done={final.progress} />}
       hasArtists
       cover={duel?.track_a.track.cover_url ?? final.finalists[0]?.track.cover_url}
       over={isOver && !goesOn ? <Result final={final} onKeepGoing={() => setGoesOn(true)} /> : null}

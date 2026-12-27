@@ -5,7 +5,7 @@ import { Menu, MenuChoice, MenuContent, MenuRadioGroup, MenuTrigger } from "@/co
 import type { Playlist } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 import { plural } from "@choosy/shared/format";
-import { friendRankingsQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
+import { friendRankingsQuery, groupsAboutQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 import type { Move } from "@choosy/shared/ranking";
 import { useSongs, useVersions, type Version } from "@choosy/shared/versions";
 
@@ -102,7 +102,8 @@ function Others({ subject: { music, mine, theirs }, shown }: { subject: Subject;
 export function useHasOthers({ kind, deezer_id }: Subject["music"]) {
   const { data: me } = useMe();
   const { data: friends } = useQuery({ ...friendRankingsQuery(kind, deezer_id), enabled: me !== undefined && !me.is_guest });
-  return kind === "album" || (friends?.length ?? 0) > 0;
+  const { data: groups } = useQuery({ ...groupsAboutQuery(kind, deezer_id), enabled: me !== undefined });
+  return kind === "album" || (friends?.length ?? 0) > 0 || (groups?.length ?? 0) > 0;
 }
 
 /** How many places a track is above or below where the other ranking has it. */

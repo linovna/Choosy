@@ -26,7 +26,17 @@ export function FriendsPage() {
   const { data: me } = useMe();
   const { pathname } = useLocation();
   if (!me) return null;
-  if (me.is_guest) return <Navigate to="/" replace />;
+  // A guest has no friend, and may be in a group.
+  if (me.is_guest) {
+    if (pathname !== GROUPS) return <Navigate to="/" replace />;
+    return (
+      <>
+        <title>Groups · Choosy</title>
+        <PageHead title="Groups" />
+        <Outlet />
+      </>
+    );
+  }
   return (
     <>
       <title>Friends · Choosy</title>

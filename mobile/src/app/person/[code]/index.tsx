@@ -17,6 +17,7 @@ import { Cover } from "@/design/cover";
 import { Face } from "@/design/face";
 import type { GlassButton } from "@/design/glass";
 import type { Choice } from "@/design/menu";
+import { LargeName } from "@/design/large-name";
 import { Missing } from "@/design/missing";
 import { say } from "@/design/message";
 import { Pair } from "@/design/pair";
@@ -88,9 +89,7 @@ export default function PersonPage() {
             <View style={styles.who}>
               <Face person={user} size={84} />
               <View style={styles.name}>
-                <Words kind="title" style={styles.large}>
-                  {user.username}
-                </Words>
+                <LargeName name={user.username} />
                 {about && <Words quiet>{about}</Words>}
               </View>
             </View>
@@ -309,7 +308,6 @@ const styles = StyleSheet.create({
   nothing: { paddingTop: 34, paddingHorizontal: SIDE },
   who: { flexDirection: "row", alignItems: "center", gap: 16, paddingTop: 10, paddingHorizontal: SIDE },
   name: { flex: 1, minWidth: 0, gap: 4 },
-  large: { fontSize: 36, lineHeight: 40, letterSpacing: -0.9 },
   ask: { paddingTop: 22, paddingHorizontal: 16 },
   rankToo: { paddingTop: 22 },
   tile: { flexDirection: "row", alignItems: "center", gap: 20, padding: 20 },

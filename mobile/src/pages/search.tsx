@@ -6,9 +6,10 @@ import { searched } from "@choosy/shared/music-list";
 import { albumSearchQuery, deezerSearchQuery, groupSearchQuery, peopleSearchQuery, playlistsQuery, useMe } from "@choosy/shared/queries";
 import { useDebounced } from "@choosy/shared/use-debounced";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
 import { memo, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Keyboard, Pressable, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useRoom } from "@/design/room";
 import { Chips } from "@/design/chips";
@@ -18,6 +19,7 @@ import { GlassButtons } from "@/design/glass";
 import { Held } from "@/design/held";
 import { Icon } from "@/design/icon";
 import type { Choice } from "@/design/menu";
+import { say } from "@/design/message";
 import { Row } from "@/design/row";
 import { Seek } from "@/design/seek";
 import { colors, SIDE } from "@/design/theme";
@@ -42,7 +44,7 @@ const FEW = 3;
 type Found = Extract<Recent, { album: unknown }>["album"];
 
 /** Guests look for nobody, and nobody finds them. */
-const useHint = () => (useMe().data?.is_guest ? "Album, artist" : "Album, artist, person");
+const useHint = () => (useMe().data?.is_guest ? "Album, artist or link" : "Album, artist, person or link");
 
 /** One field for everything, and what others rank. */
 export function Search() {
@@ -67,7 +69,7 @@ export function Search() {
           <Wall list={list} onSearch={() => setTyped("")} />
         ) : (
           <Animated.ScrollView {...list} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
-            {!typed.trim() ? <Before /> : isLink(typed) ? <FromLink key={typed.trim()} link={typed.trim()} /> : <Results text={typed.trim()} only={only} onOnly={setOnly} />}
+            {!typed.trim() ? <Before onPaste={setTyped} /> : isLink(typed) ? <FromLink key={typed.trim()} link={typed.trim()} /> : <Results text={typed.trim()} only={only} onOnly={setOnly} />}
           </Animated.ScrollView>
         )
       }
@@ -83,14 +85,23 @@ function useOpenAlbum() {
   };
 }
 
-/** Before the first letter: what was opened lately, and another way to bring music. */
-function Before() {
+/** Before the first letter: what was opened lately, and the other ways to bring music. */
+function Before({ onPaste }: { onPaste: (link: string) => void }) {
   const router = useRouter();
   const recent = useRecent();
   const { data: playlists } = useQuery(playlistsQuery);
+  const paste = async () => {
+    // A link that was copied as one is not a text for the system.
+    const text = ((await Clipboard.getStringAsync().catch(() => "")) || (await Clipboard.getUrlAsync().catch(() => null)) || "").trim();
+    if (isLink(text)) return onPaste(text);
+    // Nothing copied, or the phone refused to read it. The message is under the keyboard.
+    Keyboard.dismiss();
+    say("No link found. Copy one on Deezer, or hold the field to paste it");
+  };
   return (
     <>
       <Row before={<Side icon="music" />} title="Bring my music from Deezer" detail="Pick among my albums and playlists" after={<Icon name="next" size={20} color={colors.quiet} />} onPress={() => router.push("/deezer")} />
+      <Row before={<Side icon="link" />} title="Paste a link" detail="Of an album or a playlist on Deezer" onPress={() => void paste()} />
       {recent.length > 0 && <Words style={styles.part}>Lately</Words>}
       {recent.map((r) => {
         if ("person" in r) return <Someone key={`person ${r.person.code}`} person={r.person} />;
@@ -101,7 +112,7 @@ function Before() {
   );
 }
 
-const Side = ({ icon }: { icon: "music" }) => (
+const Side = ({ icon }: { icon: "music" | "link" }) => (
   <View style={styles.side}>
     <Icon name={icon} size={24} />
   </View>
@@ -216,7 +227,7 @@ function Wall({ list, onSearch }: { list: object; onSearch: () => void }) {
       initialNumToRender={6}
       windowSize={5}
       ListHeaderComponent={
-        <Pressable accessibilityRole="search" accessibilityLabel={`Search: ${hint}. Or paste a link of Deezer`} onPress={onSearch} style={({ pressed }) => [styles.field, pressed && styles.pressed]}>
+        <Pressable accessibilityRole="search" accessibilityLabel={`Search: ${hint} of Deezer`} onPress={onSearch} style={({ pressed }) => [styles.field, pressed && styles.pressed]}>
           <Icon name="search" size={21} color={colors.quiet} />
           <Words quiet>{hint}</Words>
         </Pressable>

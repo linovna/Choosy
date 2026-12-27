@@ -294,6 +294,8 @@ export function useGroupMutation<TVariables = void>(mutationFn: (variables: TVar
     mutationFn,
     onSuccess: (group) => {
       if (group) client.setQueryData(groupQuery(group.code).queryKey, group);
+      // Whoever joins a group about one music has it to rank.
+      void client.invalidateQueries({ queryKey: playlistsQuery.queryKey, exact: true });
       void client.invalidateQueries({ queryKey: ["groups"], predicate: ({ queryKey }) => queryKey[2] !== group?.code || queryKey[1] !== "page" });
       void client.invalidateQueries({ queryKey: ["profile"] });
     },

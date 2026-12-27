@@ -8,6 +8,7 @@ import { Button } from "@/design/button";
 import { Cover } from "@/design/cover";
 import { Foot } from "@/design/foot";
 import { Missing } from "@/design/missing";
+import { inviteTo } from "@/groups/links";
 import { useAdd } from "@/music/bring";
 import { Over } from "@/pages/over";
 import { DeezerPill } from "@/ranking/deezer-pill";
@@ -47,7 +48,7 @@ export default function GroupRanking() {
       versions={versions}
       startsOn={keyOfGroup(code)}
       isOfGroup
-      choices={[]}
+      choices={group.role && !group.is_full ? [{ title: "Invite with a link", symbol: "person.badge.plus", onPress: () => void inviteTo(group) }] : []}
       none="Two members have to rank enough of the same songs first"
       foot={
         <Foot>

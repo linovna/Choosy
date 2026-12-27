@@ -8,7 +8,7 @@ import { recordOf } from "@choosy/shared/ranking";
 import { albumOfTheWeek } from "@choosy/shared/weekly-album";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { Button } from "@/design/button";
 import { Part } from "@/design/part";
@@ -46,12 +46,7 @@ export function Home() {
   const asks = useAsks();
   const { data: clearest } = useQuery({ ...clearestQuery, enabled: hasBegun });
   const { data: final } = useQuery({ ...finalQuery, enabled: hasBegun });
-  const [isRefreshing, setRefreshing] = useState(false);
-  const refresh = async () => {
-    setRefreshing(true);
-    await client.refetchQueries({ type: "active" }).catch(() => undefined);
-    setRefreshing(false);
-  };
+  const refresh = () => client.refetchQueries({ type: "active" });
 
   const album = albumOfTheWeek();
   const ofTheWeek = playlists?.find((p) => p.kind === "album" && p.deezer_id === album.id && p.role === "owner");
@@ -71,7 +66,7 @@ export function Home() {
   const hasRings = begun.length + waiting.length + coming.length + mixed.length > 0;
   const duel = next && <NextDuel key={next.playlist_id} playlist={next} isFirst={!hasBegun} />;
   return (
-    <Page onRefresh={refresh} isRefreshing={isRefreshing} end={playlists && TheEnd}>
+    <Page onRefresh={refresh} end={playlists && TheEnd}>
       {hasRings && <Rings begun={begun.slice(0, MAX_RINGS)} waiting={waiting.slice(0, MAX_RINGS)} coming={coming} mixed={mixed} />}
       <View style={hasRings ? styles.afterRings : styles.first}>
         {isNew && duel}

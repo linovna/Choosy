@@ -20,7 +20,7 @@ import { colors, SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
 import { useNotices } from "@/device/notices";
 import { showNumbers, useNumbers } from "@/device/numbers";
-import { noticeSwitches, useNoticeSwitches } from "@/device/own-notices";
+import { useNoticeSwitches } from "@/device/own-notices";
 import { signOut } from "@/device/sign-out";
 import { SITE } from "@/device/site";
 import { Over } from "@/pages/over";
@@ -76,7 +76,7 @@ export default function Settings() {
           </Part>
         </>
       )}
-      <Notified isGuest={me.is_guest} />
+      <Notified />
       {!me.is_guest && <Blocked />}
       <View style={styles.part}>
         <OnOff title="Show the ratings" detail="The rating of each song, and what each duel changes." value={hasNumbers} onChange={showNumbers} />
@@ -136,22 +136,17 @@ function Privacy({ me }: { me: User }) {
   );
 }
 
-function Notified({ isGuest }: { isGuest: boolean }) {
-  const { permission, ask: askNotices } = useNotices();
+/** One line: what they are about has its own page. */
+function Notified() {
+  const router = useRouter();
+  const { permission } = useNotices();
   const { friends, music } = useNoticeSwitches();
   if (!permission) return null;
-  if (permission !== "yes") {
-    return (
-      <View style={styles.part}>
-        <Row title="Notifications" detail={isGuest ? "Now and then, about your music" : "Your friends, and now and then your music"} state="Off" after={<View style={styles.state}><Words quiet>Off</Words>{next}</View>} onPress={() => void askNotices()} />
-      </View>
-    );
-  }
+  const state = permission === "yes" && (friends || music) ? "On" : "Off";
   return (
-    <Part title="Notifications">
-      {!isGuest && <OnOff title="My friends" detail="Requests, answers, the same albums" value={friends} onChange={(on) => noticeSwitches.set({ friends: on })} />}
-      <OnOff title="My music" detail="One every three days at most" value={music} onChange={(on) => noticeSwitches.set({ music: on })} />
-    </Part>
+    <View style={styles.part}>
+      <Row title="Notifications" state={state} after={<View style={styles.state}><Words quiet>{state}</Words>{next}</View>} onPress={() => router.push("/settings/notifications")} />
+    </View>
   );
 }
 

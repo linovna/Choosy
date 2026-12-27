@@ -155,6 +155,29 @@ test("an account asks one thing at a time, and exists before the name", async ()
   await act(async () => undefined);
 });
 
+test("for someone who was nobody here, the app only opens at the end: before, its pages would take the place of this one", async () => {
+  jest.spyOn(api, "demoStatus").mockResolvedValue({ enabled: false });
+  jest.spyOn(api, "me").mockResolvedValue({ is_guest: false, user_id: 1 } as never);
+  jest.spyOn(api, "playlists").mockResolvedValue([]);
+  jest.spyOn(api, "checkEmail").mockResolvedValue(null as never);
+  jest.spyOn(api, "register").mockResolvedValue({ access_token: "account" } as never);
+  const name = jest.spyOn(api, "chooseName").mockResolvedValue({ is_guest: false, user_id: 1, username: "Nova" } as never);
+  await inApp(<SignIn />);
+  await userEvent.press(await screen.findByRole("button", { name: "Continue with email" }));
+  await userEvent.type(screen.getByLabelText("Your email"), "nova@example.com");
+  await userEvent.press(screen.getByRole("button", { name: "Continue" }));
+  await userEvent.press(await screen.findByRole("button", { name: "Create an account with it" }));
+  await userEvent.type(await screen.findByLabelText("Your password"), "long enough");
+  await userEvent.press(screen.getByRole("button", { name: "Continue" }));
+  await userEvent.type(await screen.findByLabelText("Your name"), "Nova");
+  expect(session.get()).toBeNull();
+  await userEvent.press(screen.getByRole("button", { name: "Done" }));
+  await userEvent.press(await screen.findByRole("button", { name: "Just the order" }));
+  await waitFor(() => expect(session.get()).toBe("account"));
+  expect(name).toHaveBeenCalledWith("Nova", "account");
+  expect(mockRouter.push).toHaveBeenLastCalledWith("/by-heart");
+});
+
 test("a guest signs in with what they ranked, once their last answer is saved", async () => {
   session.set("guest");
   jest.spyOn(api, "me").mockResolvedValue({ is_guest: true, user_id: 1 } as never);

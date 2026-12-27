@@ -1,8 +1,7 @@
 import { api, type Person } from "@choosy/shared/api";
-import { friendsQuery, friendTastesQuery, groupsQuery, useAsks, useFriendsMutation, useMe } from "@choosy/shared/queries";
+import { friendsQuery, groupsQuery, useAsks, useFriendsMutation, useMe } from "@choosy/shared/queries";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Button, LittleButton } from "@/design/button";
 import { Face } from "@/design/face";
@@ -24,7 +23,7 @@ import { FriendRow } from "@/people/friend-row";
 import { MapCard } from "@/people/map-card";
 import { Meetings } from "@/people/meetings";
 
-/** The closest ones only, so that the page has an end. One more is simply shown: the way to it would take as much room. */
+/** Of my friends, the closest ones only, and the latest of my groups, so that the page has an end. One more is simply shown: the way to it would take as much room. */
 const CLOSEST = 5;
 
 /** My friends, how much we hear the same thing, and those who could become some. */
@@ -38,12 +37,7 @@ export function People() {
   const { data } = known;
   const friends = useFriendLines();
   const asks = useAsks();
-  const [isRefreshing, setRefreshing] = useState(false);
-  const refresh = async () => {
-    setRefreshing(true);
-    await Promise.all([client.refetchQueries({ type: "active" }), client.refetchQueries({ queryKey: friendTastesQuery.queryKey })]).catch(() => undefined);
-    setRefreshing(false);
-  };
+  const refresh = () => client.refetchQueries({ type: "active" });
   if (!me) return <Page title="People"><Missing of={[asked]} /></Page>;
   if (me.is_guest) {
     return (
@@ -55,7 +49,7 @@ export function People() {
   }
   const isLong = (friends?.length ?? 0) > CLOSEST + 1;
   return (
-    <Page title="People" buttons={[{ icon: "add", label: "Add a friend", onPress: () => router.push("/find") }]} onRefresh={refresh} isRefreshing={isRefreshing}>
+    <Page title="People" buttons={[{ icon: "add", label: "Add a friend", onPress: () => router.push("/find") }]} onRefresh={refresh}>
       {data?.received.map((person) => <Request key={person.user_id} person={person} />)}
       {asks?.received.map((ask) => <AskedRow key={ask.token} ask={ask} />)}
       {!friends ? (
@@ -83,9 +77,10 @@ function Groups({ canMake = false }: { canMake?: boolean }) {
   const router = useRouter();
   const { data: groups } = useQuery(groupsQuery);
   if (!groups || (groups.length === 0 && !canMake)) return null;
+  const isLong = groups.length > CLOSEST + 1;
   return (
-    <Part title="My groups">
-      {groups.map((group) => (
+    <Part title="My groups" more={isLong ? { title: `See all ${groups.length}`, onPress: () => router.push("/groups") } : undefined}>
+      {(isLong ? groups.slice(0, CLOSEST) : groups).map((group) => (
         <GroupRow key={group.code} group={group} />
       ))}
       {canMake && (

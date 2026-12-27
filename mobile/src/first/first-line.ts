@@ -83,12 +83,6 @@ export class FirstLine implements Answerable {
     if (side !== null) this.liked.unshift(DUELS[duel.id]![side].album);
     this.set({ outcome: { duel, key: String(duel.id), verdict, change: null, before: null, after: null } });
   };
-  insist = () => {
-    const { outcome } = this.state;
-    if (outcome?.verdict !== "A" && outcome?.verdict !== "B") return false;
-    this.set({ outcome: { ...outcome, verdict: `${outcome.verdict}+` } });
-    return true;
-  };
   goOn = () => {
     if (!this.state.outcome) return;
     player.stop();

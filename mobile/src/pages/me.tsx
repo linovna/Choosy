@@ -6,12 +6,13 @@ import { favouritesStory } from "@choosy/shared/story";
 import { isKnown } from "@choosy/shared/trophies/skins";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Pressable, Share, StyleSheet, View } from "react-native";
 import { Button } from "@/design/button";
 import { Face } from "@/design/face";
 import type { GlassButton } from "@/design/glass";
 import { Icon } from "@/design/icon";
+import { LargeName } from "@/design/large-name";
 import { Missing } from "@/design/missing";
 import { Part, Pill } from "@/design/part";
 import { colors, SIDE } from "@/design/theme";
@@ -38,12 +39,7 @@ export function Me() {
   const { data: found } = useQuery({ ...profileQuery(me?.code ?? ""), enabled: me?.is_guest === false });
   const profile = found?.hidden === false ? found : undefined;
   const records = useMemo(() => recordsAmong((playlists ?? []).filter((p) => p.role !== "viewer")), [playlists]);
-  const [isRefreshing, setRefreshing] = useState(false);
-  const refresh = async () => {
-    setRefreshing(true);
-    await client.refetchQueries({ type: "active" }).catch(() => undefined);
-    setRefreshing(false);
-  };
+  const refresh = () => client.refetchQueries({ type: "active" });
   // Whoever has no account has no page, only rankings.
   const duels = me?.is_guest ? playlists?.reduce((sum, p) => sum + p.nb_comparisons, 0) : profile?.nb_comparisons;
   const since = profile && ` since ${formatSince(profile.member_since)}`;
@@ -59,14 +55,12 @@ export function Me() {
     { icon: "gear", label: "Settings", onPress: () => router.push("/settings") },
   ];
   return (
-    <Page title="" buttons={buttons} onRefresh={refresh} isRefreshing={isRefreshing}>
+    <Page title="" buttons={buttons} onRefresh={refresh}>
       {me && (
         <View style={styles.who}>
           <Picture me={me} />
           <View style={styles.name}>
-            <Words kind="title" style={styles.large}>
-              {me.is_guest ? "You" : me.username}
-            </Words>
+            <LargeName name={me.is_guest ? "You" : me.username} />
             {duels !== undefined && <Words quiet>{duels === 0 ? "No duel yet" : `${plural(duels, "duel", "duels", exact)}${since ?? " so far"}`}</Words>}
           </View>
         </View>
@@ -141,7 +135,6 @@ function Skins() {
 const styles = StyleSheet.create({
   who: { flexDirection: "row", alignItems: "center", gap: 16, paddingTop: 4, paddingHorizontal: SIDE },
   name: { flex: 1, minWidth: 0, gap: 4 },
-  large: { fontSize: 36, lineHeight: 40, letterSpacing: -0.9 },
   pencil: { position: "absolute", right: -4, bottom: -4, width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: colors.raised, boxShadow: `0 0 0 3px ${colors.page}` },
   pressed: { opacity: 0.6 },
   keep: { paddingTop: 22, paddingHorizontal: SIDE },

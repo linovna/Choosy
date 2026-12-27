@@ -4,7 +4,7 @@ import { demoQuery, meQuery, playlistsQuery, useMe } from "@choosy/shared/querie
 import { NUMBERS, SIGN_UP_STEPS, useCompany, type SignUpStep } from "@choosy/shared/sign-up";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View, type TextInputProps } from "react-native";
 import { useApple } from "@/account/apple";
 import { AppleButton } from "@/account/apple-button";
@@ -60,10 +60,43 @@ export function Enter({ isNew: comesForNew, ...cameBy }: { isNew: boolean } & Ca
     enter(access_token);
     if (guest_came_along === false) say(LEFT_BEHIND);
     goHome(router);
-    if (cameBy.invite) router.push({ pathname: "/i/[token]", params: { token: cameBy.invite } });
-    if (cameBy.group) router.push({ pathname: "/group/[code]", params: { code: cameBy.group } });
+    follow();
   };
+  /** Opens the link again. False without one. */
+  const follow = () => {
+    if (cameBy.invite) router.push({ pathname: "/i/[token]", params: { token: cameBy.invite } });
+    else if (cameBy.group) router.push({ pathname: "/group/[code]", params: { code: cameBy.group } });
+    else return false;
+    return true;
+  };
+  /**
+   * Of the account just made, for someone who was nobody here: with a session, the pages of the app take the place of those before it, this one
+   * included. So it only opens at the end, whichever way one leaves.
+   */
+  const token = useRef<string | null>(null);
+  const isMade = (made: string) => {
+    if (session.get() === null) token.current = made;
+    else {
+      // At once: the token of the guest is worth nothing any more. And no longer a guest, even for whoever leaves without a name.
+      session.set(made);
+      void client.invalidateQueries({ queryKey: meQuery.queryKey });
+    }
+    go("name");
+  };
+  useEffect(
+    () => () => {
+      if (token.current !== null) enter(token.current);
+    },
+    [],
+  );
   const finish = async () => {
+    if (token.current !== null) {
+      enter(token.current);
+      token.current = null;
+      goHome(router);
+      if (!follow()) router.push("/by-heart");
+      return;
+    }
     const playlists = await client.ensureQueryData(playlistsQuery).catch(() => []);
     // What was ranked before is there, and one goes on from where one was.
     if (playlists.length > 0) {
@@ -76,10 +109,10 @@ export function Enter({ isNew: comesForNew, ...cameBy }: { isNew: boolean } & Ca
 
   const apple = useApple({
     onEntered: arrive,
-    onNew: (name) => {
+    onNew: (name, made) => {
       setNew(true);
       setTyped((all) => ({ ...all, name }));
-      go("name");
+      isMade(made);
     },
   });
   const signIn = useMutation({
@@ -110,14 +143,13 @@ export function Enter({ isNew: comesForNew, ...cameBy }: { isNew: boolean } & Ca
         const problem = passwordProblem(typed.password);
         if (problem) throw new Error(problem);
         const isGuest = session.get() !== null && (await client.ensureQueryData(meQuery)).is_guest;
-        // At once: the token of the guest is worth nothing any more.
-        session.set(await createAccount(typed, isGuest));
-        // No longer a guest, even for whoever leaves without a name.
-        void client.invalidateQueries({ queryKey: meQuery.queryKey });
-        return go("name");
+        return isMade(await createAccount(typed, isGuest));
       }
-      client.setQueryData(meQuery.queryKey, await api.chooseName(typed.name.trim(), session.get()!));
-      void client.invalidateQueries();
+      const me = await api.chooseName(typed.name.trim(), token.current ?? session.get()!);
+      if (token.current === null) {
+        client.setQueryData(meQuery.queryKey, me);
+        void client.invalidateQueries();
+      }
       go("numbers");
     },
     onError: company.onRefused,
@@ -159,9 +191,9 @@ export function Enter({ isNew: comesForNew, ...cameBy }: { isNew: boolean } & Ca
     } else if (step === "password") {
       setNew(cameForNew);
       go("email", "back");
-    } else if (step === "numbers") void finish();
-    // At the name, the account is there: the settings can give what is missing.
-    else goBack(router);
+    }
+    // At the name too, the account is there: the settings can give what is missing.
+    else void finish();
   };
   const [reason, setReason] = useState("");
   if (isStatus(apple.error, 409) && apple.error!.message !== reason) setReason(apple.error!.message);

@@ -1,11 +1,19 @@
 """Groups: people, friends or not, whose rankings of the same music make one."""
 
+from datetime import UTC, datetime, timedelta
+
 import pytest
 from conftest import code_of, deezer_track, sign_up
+from sqlalchemy import update
 from test_api import API, guest
 from test_profiles import hide, show_to
 from test_social import my_id
 from test_together import ALBUM_ID, LINK, TRACKS, rank
+
+from app.models import AppUser, Playlist
+from app.services.auth_service import PHONE_GUEST_TTL
+from app.services.cleanup_service import CleanupService
+from app.services.demo_service import INVITED_GUEST_TTL
 
 MUSIC = {"kind": "album", "deezer_id": ALBUM_ID}
 
@@ -26,6 +34,10 @@ def join(client, who, code, expected=200):
 
 def page(client, who, code):
     return ask(client, who, "GET", f"/{code}")
+
+
+def bearer(token: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {token}"}
 
 
 def names(people) -> list[str]:
@@ -260,3 +272,85 @@ def test_messaging_apps_draw_its_link(client, three):
     assert page.status_code == 200
     assert "Join Les &lt;colocs&gt; on Choosy" in page.text
     assert client.get("/g/nothing").status_code == 404
+
+
+def test_a_guest_of_a_group_is_kept_a_month(client, three, session_factory):
+    """Like whoever answered a link: the others would lose them the next day."""
+    lea, *_ = three
+    code = create(client, lea)
+    guest_id = my_id(client, bearer(ask(client, None, "POST", f"/{code}/guest", 201)["access_token"]))
+    for days, left in ((2, ["lea", "Guest"]), (31, ["lea"])):
+        with session_factory() as db:
+            made = datetime.now(UTC) - timedelta(days=days)
+            db.execute(update(AppUser).where(AppUser.user_id == guest_id).values(created_at=made))
+            db.commit()
+            CleanupService().run(
+                db, guest_ttl=timedelta(days=1), invited_ttl=INVITED_GUEST_TTL, phone_ttl=PHONE_GUEST_TTL
+            )
+        assert names(page(client, lea, code)["members"]) == left
+
+
+def test_a_group_about_one_music_ranks_nothing_else(client, three):
+    """Its members agreed to count in this music only."""
+    lea, max_, zoe = three
+    playlist = rank(client, lea, [1, 2, 3, 4, 5, 6], ref=LINK)
+    for who in (lea, max_):
+        rank(client, who, [1, 2, 3, 4, 5, 6])
+    code = create(client, lea, playlist_id=playlist)
+    join(client, max_, code)
+    for path in ("/ranking", "/ranking/history"):
+        ask(client, zoe, "GET", f"/{code}{path}", 404, params=MUSIC)
+
+
+def test_a_cover_of_ones_own_stays_out_of_the_group(client, three, session_factory):
+    lea, *_ = three
+    mine = rank(client, lea, [1, 2, 3, 4, 5, 6], ref=LINK)
+    with session_factory() as db:
+        db.execute(update(Playlist).where(Playlist.playlist_id == mine).values(cover_url="/api/v1/covers/mine"))
+        db.commit()
+    assert page(client, lea, create(client, lea, playlist_id=mine))["music"]["picture_big"] != "/api/v1/covers/mine"
+
+
+def test_the_title_someone_hidden_gave_does_not_show(client, three):
+    lea, max_, zoe = three
+    renamed = rank(client, lea, [1, 2, 3, 4, 5, 6], ref=LINK)
+    client.patch(f"{API}/playlists/{renamed}", json={"title": "My secret"}, headers=lea)
+    show_to(client, lea, "private")
+    rank(client, max_, [1, 2, 3, 4, 5, 6], ref=LINK)
+    code = create(client, lea)
+    join(client, max_, code)
+    titles = [page(client, who, code)["rankings"][0]["title"] for who in three]
+    assert titles[0] == "My secret" and "My secret" not in titles[1:]
+
+
+def test_nothing_leads_to_an_empty_ranking(client, three, deezer):
+    """Two copies of a playlist that are too different make no ranking."""
+    lea, max_, _ = three
+    code = create(client, lea)
+    join(client, max_, code)
+    for who, songs in ((lea, [1, 2, 3, 4]), (max_, [5, 6, 7, 8])):
+        deezer.tracks = [deezer_track(i) for i in songs]
+        rank(client, who, songs, ref=LINK)
+    assert page(client, lea, code)["rankings"] == []
+    assert ask(client, lea, "GET", "/about", params={**MUSIC, "kind": "playlist"}) == []
+
+
+def test_a_group_of_suspended_accounts_is_not_found(client, three, session_factory):
+    _, max_, zoe = three
+    create(client, max_)
+    assert len(ask(client, zoe, "GET", "/search?q=colocs")) == 1
+    with session_factory() as db:
+        db.execute(update(AppUser).where(AppUser.username == "max").values(is_active=False))
+        db.commit()
+    assert ask(client, zoe, "GET", "/search?q=colocs") == []
+
+
+def test_a_visitor_hears_the_songs_of_an_open_group(client, three):
+    lea, max_, zoe = three
+    for who in (lea, max_):
+        rank(client, who, [1, 2, 3, 4, 5, 6], ref=LINK)
+        show_to(client, who, "private")
+    preview = f"{API}/tracks/1/preview"
+    assert client.get(preview, headers=zoe).status_code == 404
+    create(client, lea)
+    assert client.get(preview, headers=zoe).status_code == 200

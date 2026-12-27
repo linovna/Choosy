@@ -30,6 +30,8 @@ import { Row } from "@/design/row";
 import { Seek } from "@/design/seek";
 import { Chips } from "@/design/chips";
 import { Missing } from "@/design/missing";
+import { LargeName } from "@/design/large-name";
+import { Turning } from "@/design/late";
 import { OnOff } from "@/design/on-off";
 import { SIDE } from "@/design/theme";
 import { Words } from "@/design/words";
@@ -107,6 +109,13 @@ export default function Pieces() {
       <FacesRow versions={[]} shown="me" onShow={nothing} onInvite={nothing} />
       <View style={styles.part}>{tracks[0] && <ComparedSong song={{ track: tracks[0].track, my_place: 1, their_place: 7 }} name="Sofia" />}</View>
       <Row before={<Cover url={cover} size={50} corner={4} />} title="A row" detail="With its detail" under={<Bar record="gold" done={0.4} width={128} />} aside={<Icon name="more" size={22} />} onPress={nothing} />
+      <Part title="Names, and late news">
+        <View style={{ paddingHorizontal: SIDE, gap: 8, minHeight: 170 }}>
+          <LargeName name="Alice" />
+          <LargeName name="Roaming Troubadour" />
+          <Turning bottom={0} />
+        </View>
+      </Part>
       <Part title="A part" note="With a note">
         <Tile url={cover} onPress={nothing} style={styles.tile}>
           <Four music={playlists} size={114} isSpread />

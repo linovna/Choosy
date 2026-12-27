@@ -66,6 +66,7 @@ export default function HowItWorks() {
       <Said title="With friends">
         <Words>When friends and you have played enough on the same album or playlist, “Friends” puts all your duels together, and says who counts. Each has one voice: playing ten times more does not weigh ten times more.</Words>
         <Words>A ranking that is hidden, or of someone whose page nobody sees, never counts for the others.</Words>
+        <Words>A group works the same way with whoever is in it, friends or not. Joining is agreeing to count there, even if nobody sees your page.</Words>
         <Words>How much you are the same is the chance that you would both pick the same of two songs. At 50%, your tastes have nothing to do with each other.</Words>
         <Words>Your friends see what you ranked lately, unless you hid it or nobody sees your page.</Words>
       </Said>

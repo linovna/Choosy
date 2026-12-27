@@ -56,6 +56,20 @@ test("someone who only looks joins with one button", async () => {
   expect(screen.queryByRole("button", { name: "Join" })).not.toBeInTheDocument();
 });
 
+test("a guest alone in a group can leave it, and opens no profile", async () => {
+  fakeApi({
+    ...base,
+    "GET /users/me": () => ({ ...lea, is_guest: true }),
+    "GET /groups": () => [group()],
+    "GET /groups/coloc": () => group({ nb_people: 1, members: [{ ...lea, is_manager: false, is_guest: true }] }),
+  });
+  renderApp("/groups/coloc");
+  await userEvent.click(await screen.findByRole("button", { name: "Options for Les colocs" }));
+  expect(await screen.findByRole("menuitem", { name: "Leave" })).toBeInTheDocument();
+  expect(screen.queryByRole("menuitem", { name: "Delete" })).not.toBeInTheDocument();
+  expect(within(screen.getByRole("region", { name: "Members", hidden: true })).queryByRole("link", { hidden: true })).not.toBeInTheDocument();
+});
+
 test("a manager removes someone", async () => {
   const calls = fakeApi({ ...base, "GET /groups/coloc": () => group({ role: "manager" }), "DELETE /groups/coloc/members/2": () => ({ ok: true }) });
   renderApp("/groups/coloc");

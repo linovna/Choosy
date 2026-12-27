@@ -84,6 +84,7 @@ export default function Layout() {
               <Stack.Screen name="answers/[token]" />
               <Stack.Screen name="album/[id]/index" />
               <Stack.Screen name="album/[id]/people" />
+              <Stack.Screen name="groups" />
               <Stack.Screen name="group/new" options={SHEET} />
               <Stack.Screen name="group/[code]/index" />
               <Stack.Screen name="group/[code]/edit" options={SHEET} />
@@ -103,6 +104,7 @@ export default function Layout() {
               <Stack.Screen name="skins" />
               <Stack.Screen name="how-it-works" />
               <Stack.Screen name="settings/index" />
+              <Stack.Screen name="settings/notifications" />
               <Stack.Screen name="settings/picture" options={SHEET} />
               <Stack.Screen name="settings/account" options={SHEET} />
               <Stack.Screen name="settings/password" options={SHEET} />

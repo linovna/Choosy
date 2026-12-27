@@ -1,5 +1,5 @@
 import type { Playlist } from "@choosy/shared/api";
-import { useLine, type DuelLine, type LineAnswer } from "@choosy/shared/duel-line";
+import { useLine, type DuelLine } from "@choosy/shared/duel-line";
 import { useIsFocused, useRouter } from "expo-router";
 import { useNavigationState } from "expo-router/react-navigation";
 import { useEffect, type ReactNode } from "react";
@@ -18,7 +18,7 @@ import { feel } from "@/device/feel";
 import { useSound } from "@/device/player";
 import { useAnswers } from "@/duel/answers";
 import { Deck } from "@/duel/deck";
-import { GOAL_HEIGHT } from "@/duel/goal";
+import { Climb, GOAL_HEIGHT, useClimb } from "@/duel/goal";
 import { useMusic } from "@/duel/music";
 import { goBack, useGoBack } from "@/pages/go-home";
 
@@ -47,8 +47,8 @@ interface ScreenProps {
   title: ReactNode;
   /** One quiet line under the title. Until one has chosen once, how to do it is there instead. */
   about?: ReactNode;
-  /** Under the card. `outcome`: the answer whose result is on screen. */
-  under: (outcome: LineAnswer | null) => ReactNode;
+  /** Under the card, except while the last answer changes the ranking there. */
+  under: ReactNode;
   hasArtists: boolean;
   /** Behind everything. */
   cover: string | null | undefined;
@@ -64,13 +64,15 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, isTit
   const insets = useSafeAreaInsets();
   const { size, top } = useCardSize();
   const { duel, outcome, answers, isPaused, error } = useLine(line);
-  const { knows, choose, insist } = useAnswers(line);
+  const { knows, choose } = useAnswers(line);
 
   // Under another screen, such as the ranking it opens, it waits as it is.
   const isFocused = useIsFocused();
   useSound(isFocused);
   useEffect(() => (isFocused ? line.open() : undefined), [isFocused, line]);
   useMusic(line, isFocused && !over);
+
+  const climb = useClimb(answers);
 
   const leave = useGoBack();
   const pulled = useSharedValue(0);
@@ -100,7 +102,6 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, isTit
               hasArtists={hasArtists}
               isHint={!knows}
               onChoose={choose}
-              onInsist={insist}
             />
             {waits && <ActivityIndicator size="large" style={StyleSheet.absoluteFill} />}
             {error && !duel && (
@@ -111,7 +112,7 @@ export function DuelScreen({ line, title, about, under, hasArtists, cover, isTit
             )}
           </View>
           <View style={[styles.under, { top: top + size + 18, width: size, marginLeft: -size / 2 }]} pointerEvents="none">
-            {duel && under(outcome)}
+            {duel && (climb ? <Climb key={climb.of} {...climb} /> : under)}
           </View>
           <Low bottom={Math.max(insets.bottom - 4, 16)}>
             <Round icon="undo" name="Undo" isOff={answers.length === 0} isDim={answers.length === 0} onPress={() => (feel.touch(), line.undo())} />
@@ -170,7 +171,7 @@ function Low({ bottom, children }: { bottom: number; children: ReactNode }) {
   return <View style={[styles.low, { bottom }]}>{children}</View>;
 }
 
-/** `isDim`: not while a result shows, where they would blink. */
+/** `isDim`: not while a card leaves, where they would blink. */
 function Round({ icon, name, isOff, isDim, onPress }: { icon: IconName; name: string; isOff: boolean; isDim: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={name} accessibilityState={{ disabled: isOff }} disabled={isOff} onPress={onPress} style={[styles.answer, isDim && styles.off]}>

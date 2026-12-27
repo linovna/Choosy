@@ -15,6 +15,7 @@ from app.models.album import Album
 from app.models.app_user import AppUser
 from app.models.comparison import Comparison
 from app.models.final_comparison import FinalComparison
+from app.models.group import GroupMember
 from app.models.invite_answer import InviteAnswer
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
@@ -89,7 +90,12 @@ class CleanupService:
                 or_(AppUser.last_login_at.is_(None), AppUser.last_login_at < seen_before),
                 or_(
                     AppUser.created_at < invited_before,
-                    ~select(InviteAnswer.token).where(InviteAnswer.user_id == AppUser.user_id).exists(),
+                    and_(
+                        ~select(InviteAnswer.token).where(InviteAnswer.user_id == AppUser.user_id).exists(),
+                        ~select(GroupMember.group_id)
+                        .where(GroupMember.user_id == AppUser.user_id, GroupMember.removed_at.is_(None))
+                        .exists(),
+                    ),
                 ),
             )
             .limit(GUESTS_AT_ONCE)

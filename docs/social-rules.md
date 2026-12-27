@@ -224,10 +224,10 @@ People, friends or not, whose rankings of the same music make one, the same for 
 about all music: it then has a ranking of everything that at least two of its members rank.
 
 - Anyone with an account makes one. **Open to everyone**, as it is at first, it is found by its name, shows on the profiles of its members, and anyone joins it. **By
-  invitation**, it shows to its members only, and its link opens it. Whoever sees a group sees its rankings.
+  invitation**, it shows to its members only, and its link opens it. Whoever sees a group sees its rankings, and plays their songs.
 - Every member may send the link. Someone without an account joins as a [guest](#guests), and plays at once when the group is about one music.
-- Joining is agreeing to count: a closed profile counts too. A hidden ranking never does.
-- The members know each other by name. To the others, a closed profile is only a number, and so is a guest, whom the members see as "Guest". Two people who
+- Joining is agreeing to count: a closed profile counts too. A hidden ranking never does, and a group about one music gives no other ranking.
+- The members know each other by name. To the others, a closed profile is only a number, and so is a guest, whom the members see as "Guest". A playlist has the title it has for whoever looks, or for a member they may see: someone may have renamed theirs. A cover that someone chose for their own never shows. Two people who
   [blocked](#blocking-and-reporting) each other do not see each other there, and both still count.
 - It is computed as the ranking of [friends](#the-ranking-friends-make-together): one voice each, from a top three on, from two people on, with a chart that names nobody. Of a playlist that changed on
   Deezer, the version closest to those of the most members is ranked.

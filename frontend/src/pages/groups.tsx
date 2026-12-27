@@ -25,17 +25,19 @@ import { plural } from "@choosy/shared/format";
 import { leavingText, MANAGING, powersOver, roleText } from "@choosy/shared/groups";
 import { groupPreviewQuery, groupQuery, groupsQuery, playlistsQuery, useGroupMutation, useIsSignedIn, useMe } from "@choosy/shared/queries";
 import { groupMusicPath, groupPagePath, joinText, joinUrl } from "@/lib/groups";
+import { cn } from "@/lib/cn";
 import { hasShareMenu } from "@/lib/invites";
 import { loadApp } from "@/lib/load-app";
 import { useStartRanking } from "@/lib/use-my-album";
 
-/** The groups I am in, under Friends. */
+/** The groups I am in, under Friends. A guest only joins. */
 export function GroupsTab() {
   const { data, error, refetch } = useQuery(groupsQuery);
+  const { data: me } = useMe();
   const [making, setMaking] = useState(false);
   if (error && !data) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (!data) return <PeopleLoading />;
-  const create = (
+  const create = me?.is_guest === false && (
     <Button onClick={() => setMaking(true)}>
       <PlusIcon /> New group
     </Button>
@@ -115,7 +117,7 @@ function Head({ group }: { group: Group }) {
           ) : (
             !isFull && (
               <SendButton size="lg" copied="Link copied" icon={hasShareMenu() ? <ShareIcon /> : <LinkIcon />} message={{ text: joinText(group), url: joinUrl(group.code) }}>
-                Invite
+                Invite with a link
               </SendButton>
             )
           )}
@@ -146,7 +148,8 @@ function GroupMenu({ group }: { group: Group }) {
               <PencilIcon /> Edit
             </MenuItem>
           )}
-          {!isLast && (
+          {/* A guest left alone deletes nothing: they leave, and the group ends. */}
+          {!(isLast && isManager) && (
             <MenuItem onClick={() => setDialog("leave")}>
               <LogOutIcon /> Leave
             </MenuItem>
@@ -226,10 +229,14 @@ function Members({ group }: { group: Group }) {
               </MenuContent>
             </Menu>
           );
-          return member.is_guest ? (
+          // A guest has no profile, and sees that of nobody.
+          return member.is_guest || me?.is_guest ? (
             <li key={member.user_id} className="flex items-center gap-3 py-2">
               <Avatar person={member} className="size-10" />
-              <span className="min-w-0 flex-1 truncate font-medium text-muted-foreground">{detail ?? member.username}</span>
+              <span className="min-w-0 flex-1">
+                <span className={cn("block truncate font-medium", member.is_guest && "text-muted-foreground")}>{member.username}</span>
+                {detail && <span className="block truncate text-sm text-muted-foreground">{detail}</span>}
+              </span>
               {more}
             </li>
           ) : (

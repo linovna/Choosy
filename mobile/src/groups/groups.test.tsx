@@ -3,6 +3,7 @@ import { act, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { Alert, Share } from "react-native";
 import JoinGroup from "@/app/g/[code]";
 import NewGroup from "@/app/group/new";
+import Groups from "@/app/groups";
 import Group from "@/app/group/[code]/index";
 import GroupRanking from "@/app/group/[code]/[kind]/[id]";
 import { queries } from "@/device/queries";
@@ -53,7 +54,7 @@ test("a manager invites, removes someone and ends it", async () => {
   const end = jest.spyOn(api, "endGroup").mockResolvedValue(null);
   const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
   await inApp(<Group />);
-  await userEvent.press(await screen.findByRole("button", { name: "Invite" }));
+  await userEvent.press(await screen.findByRole("button", { name: "Invite with a link" }));
   expect(share).toHaveBeenCalledWith({ message: expect.stringContaining("/g/g") });
   await userEvent.press(screen.getByRole("button", { name: "An album, by 2 members" }));
   expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/group/[code]/[kind]/[id]", params: { code: "g", kind: "album", id: 70 } });
@@ -85,11 +86,26 @@ test("anyone looks at an open group, and joins it", async () => {
   const join = jest.spyOn(api, "joinGroup").mockResolvedValue({ playlist_id: null } as never);
   await inApp(<Group />);
   await userEvent.press(await screen.findByRole("button", { name: "Join" }));
-  await waitFor(() => expect(screen.getByRole("button", { name: "Invite" })).toBeOnTheScreen());
+  await waitFor(() => expect(screen.getByRole("button", { name: "Invite with a link" })).toBeOnTheScreen());
   expect(join).toHaveBeenCalledWith("g");
   expect(screen.getByRole("menuitem", { name: "Leave" })).toBeOnTheScreen();
   expect(screen.queryByRole("menuitem", { name: "Delete" })).toBeNull();
   expect(screen.queryByRole("menuitem", { name: "Remove" })).toBeNull();
+});
+
+test("a guest left alone leaves, and deletes nothing", async () => {
+  jest.spyOn(api, "me").mockResolvedValue({ ...ALICE, is_guest: true } as never);
+  jest.spyOn(api, "group").mockResolvedValue({ ...GROUP, role: "member", nb_people: 1, members: [member(1, "Guest", { is_guest: true })] });
+  await inApp(<Group />);
+  expect(await screen.findByRole("menuitem", { name: "Leave" })).toBeOnTheScreen();
+  expect(screen.queryByRole("menuitem", { name: "Delete" })).toBeNull();
+});
+
+test("all my groups have their page", async () => {
+  jest.spyOn(api, "groups").mockResolvedValue(Array.from({ length: 9 }, (_, i) => ({ ...GROUP, code: `g${i}`, name: `Group ${i}` })));
+  await inApp(<Groups />);
+  await userEvent.press(await screen.findByRole("button", { name: /^Group 8/ }));
+  expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/group/[code]", params: { code: "g8" } });
 });
 
 test("a group starts with a name", async () => {

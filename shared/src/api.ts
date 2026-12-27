@@ -225,6 +225,7 @@ export interface GroupPage extends GroupPreview {
 }
 
 export interface GroupRanking extends TogetherRanking {
+  people: (Person & { is_guest: boolean })[];
   /** All those whose duels count, even those I may not see. */
   nb_people: number;
 }
@@ -640,7 +641,7 @@ export interface AlbumRanking extends Album {
 /** One ranking of an album or a playlist from all my duels and those of my friends. */
 export interface TogetherRanking {
   /** Whose duels count, me first if mine do. Empty with fewer than two, like the tracks. */
-  people: Person[];
+  people: (Person & { is_guest?: boolean })[];
   tracks: RankedTrack[];
 }
 
