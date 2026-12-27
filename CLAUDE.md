@@ -119,9 +119,11 @@ Every fact is written in one place. Read the source for your task, not all of th
 | How to use colours, type, states | [`docs/design-system.md`](docs/design-system.md); values in `frontend/src/index.css` |
 | Tables and columns | `backend/app/models/`; overview in [`backend/README.md`](backend/README.md) |
 | Routes, requests, responses | `backend/app/api/v1/endpoints/`, `backend/app/schemas/`; conventions in [`backend/README.md`](backend/README.md) |
-| Libraries and versions | `backend/requirements.txt`, `frontend/package.json` |
+| Libraries and versions | `backend/requirements.txt`, `frontend/package.json`, `mobile/package.json`, `shared/package.json` |
 | Commands to run and check the app | [`README.md`](README.md) |
 | What is planned | [`docs/todo.md`](docs/todo.md) |
+| The mobile app: its steps, and the rules it follows | [`docs/mobile-plan.md`](docs/mobile-plan.md) |
+| How a screen of the mobile app is thought, and how fast it must be | [`docs/mobile-design.md`](docs/mobile-design.md) |
 | What was done | `git log` |
 | Why a past choice was made, before questioning it | [`docs/adr/`](docs/adr), not needed otherwise |
 
@@ -135,7 +137,7 @@ fix it in the same change. If that is a product choice, ask.
   cannot show goes in a comment or a docstring next to it.
 - A change of behaviour updates its document in the same commit.
 - A change of the ranking or social rules also updates the page that tells them to the users, `frontend/src/pages/how-it-works.tsx`,
-  and those with the formulas, `how-it-works-maths.tsx` and `how-it-works-tastes.tsx`.
+  those with the formulas, `how-it-works-maths.tsx` and `how-it-works-tastes.tsx`, and the short version of the app, `mobile/src/app/how-it-works.tsx`.
 - No activity log: the commit message says what changed and why.
 - An ADR keeps one thing: the reason for a choice that is costly to reverse (schema, infrastructure, a major
   library), and what was rejected. Most changes need none. Twenty lines at most, from
@@ -148,7 +150,7 @@ fix it in the same change. If that is a product choice, ask.
 - Ratings, matchmaking and compatibility are pure functions, without database access.
 - Deezer is only called from `services/deezer_service.py`, which protects a quota shared by all visitors.
   Tests fake it; never trigger the quota on purpose. One exception: the browser asks for a preview that the server does not
-  have, from `frontend/src/lib/deezer-preview.ts` ([ADR-003](docs/adr/003-matchmaking-and-previews.md)).
+  have, from `frontend/src/lib/deezer-preview.ts`, and so does the phone, from `mobile/src/device/deezer-preview.ts` ([ADR-003](docs/adr/003-matchmaking-and-previews.md)).
 - Access to a playlist goes through `accessible_to`, `visible_to`, `open_to`, `get_owned_playlist` (in `services/playlist_service.py`), or
   `opened_by_link` for an invitation, `compared_by_link` for those who answered it, `shown_to_everyone` for what is used without a name, `drawn_without_a_name` for the map of tastes, `counted_for_everyone` for common rankings and `ranked_by_friends` for those of friends, in
   `services/access.py`. Do not write another access rule elsewhere.
@@ -157,7 +159,12 @@ fix it in the same change. If that is a product choice, ask.
 - Rust is for a calculation that grows with the number of people or duels, once measured as slow; not for what waits for the database
   ([ADR-013](docs/adr/013-rust-module.md)).
 - The schema changes only through an Alembic migration.
-- The frontend calls the API only from `frontend/src/lib/api.ts`, whose types mirror the schemas: change both.
+- The site and the mobile app call the API only from `shared/src/api.ts`, whose types mirror the schemas: change both.
+- `shared/` holds the logic that every app needs, and runs without a browser: its types and its linter refuse the rest. What depends on
+  the device is given to it by each app: `connect` in `shared/src/device.ts`, `DuelTools` in `shared/src/use-duel.ts`. A file goes there when the
+  [mobile app](docs/mobile-plan.md) needs it, not before.
+- The mobile app only takes the versions of the native libraries that Expo Go has: add one with `npx expo install`, from `mobile/`. A new piece of
+  its screens goes in `mobile/src/design/`, and is shown in `mobile/src/app/workshop/pieces.tsx`. React has the same version in the site and in the app.
 - Prefer the simple, usual solution. Not wanted: microservices, GraphQL, server-side rendering, a global state
   library, Kubernetes. Docker Compose runs the app in development, Vercel and Neon host it (`vercel.json`).
 - No server draws a page when it is visited. A page that is the same for everyone may be drawn once, during the build, as the
@@ -168,7 +175,8 @@ fix it in the same change. If that is a product choice, ask.
 
 Checks are what takes the most time in a session, so run each one once:
 
-- While you work, run only the tests of what you change: `pytest tests/test_x.py`, `npx vitest run src/x.test.tsx`.
+- While you work, run only the tests of what you change: `pytest tests/test_x.py`, `npx vitest run src/x.test.tsx`
+  from `frontend/` or `shared/`.
 - Once the work is finished, run the checks of the README for the sides you changed. Run them again only if you, or a
   merge of `dev`, changed the code since.
 - Wait for a page or a server with a condition (`waitFor`, `curl --retry`), not a fixed `sleep`.

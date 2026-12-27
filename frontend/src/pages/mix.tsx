@@ -5,15 +5,16 @@ import { RankingProgress } from "@/components/feedback";
 import { MixDone } from "@/components/mix-done";
 import { RecordWon } from "@/components/record-won";
 import { Menu, MenuChoice, MenuContent, MenuRadioGroup, MenuTrigger } from "@/components/ui/menu";
-import type { MixKind } from "@/lib/api";
+import type { MixKind } from "@choosy/shared/api";
+import { duelTools } from "@/lib/duel-tools";
 import { useEyesWon } from "@/lib/eyes-won";
-import { createMix, MIX_DUELS, MIX_KINDS, MIXES, playedIn, useMix } from "@/lib/mix";
-import { usePlaylist } from "@/lib/queries";
+import { createMix, MIX_DUELS, MIX_KINDS, MIXES, playedIn, useMix } from "@choosy/shared/mix";
+import { usePlaylist } from "@choosy/shared/queries";
 import { DuelScreen } from "@/pages/duel";
 
 /** Duels from everything one ranks: another ranking each time. */
 export function MixPage() {
-  const [mix] = useState(createMix);
+  const [mix] = useState(() => createMix(duelTools));
   const state = useMix(mix);
   const [kind, setKind] = useState<MixKind>("classic");
   const source = useMemo(() => mix.source(kind), [mix, kind]);
@@ -83,7 +84,7 @@ interface KindMenuProps {
 function KindMenu({ kind, kinds, onChange, disabled }: KindMenuProps) {
   return (
     <Menu>
-      {/* It keeps its look for the second that the result of a duel lasts. */}
+      {/* It keeps its look for the moment that the result of a duel lasts. */}
       <MenuTrigger disabled={disabled} aria-label={`Change mix: ${MIXES[kind].name}`} className="-ml-2 flex min-w-0 cursor-pointer items-center gap-1 rounded-lg px-2 py-1 font-semibold transition-colors hover:bg-foreground/10">
         <span className="truncate">{MIXES[kind].name}</span>
         <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" />

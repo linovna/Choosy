@@ -1,30 +1,34 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 from itertools import chain
 from typing import Any, Protocol
 
 from fastapi import HTTPException, status
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import ColumnElement, delete, func, or_, select, true
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
-from app.core.ranking import is_provisional
+from app.core.moderation import why_not_titled
+from app.core.names import plain
+from app.core.ranking import PODIUM_FROM, is_provisional
 from app.models.album import Album
 from app.models.app_user import AppUser
+from app.models.comparison import Comparison
 from app.models.invite import Invite
 from app.models.invite_answer import InviteAnswer
+from app.models.invite_ask import InviteAsk
 from app.models.playlist import Playlist
-from app.models.playlist_member import PlaylistMember
 from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
 from app.models.taste import TastePerson
 from app.models.track import Track
-from app.schemas.playlists import Kind, Role
-from app.schemas.social import FriendRanking, UserSummary
+from app.schemas.playlists import Kind, Role, SongFound
+from app.schemas.social import FriendActivity, FriendRanking, UserSummary
 from app.services import figures_service
-from app.services.access import accessible_to, ranked_by_friends, visible_to
+from app.services.access import accessible_to, open_to, ranked_by_friends, visible_to
 from app.services.catalog_service import (
     ImportIssue,
     ImportIssues,
@@ -38,6 +42,17 @@ from app.services.deezer_service import DeezerService
 from app.services.rating_service import TrackRating, standout_one_in, tie_groups
 
 logger = logging.getLogger(__name__)
+
+# What friends ranked "lately".
+LATELY = timedelta(days=30)
+# Rankings read for it, then what a page shows: one row, and a few faces on each.
+MAX_LATELY = 60
+MAX_ACTIVITY = 12
+MAX_FACES = 3
+# Of those who rank an album in public.
+MAX_PEOPLE = 100
+# Songs found in one's own music.
+MAX_SONGS = 30
 
 
 @dataclass
@@ -54,6 +69,10 @@ class SyncResult:
     added: list[Track]
     returned: list[Track]
     gone: list[Track]
+
+
+def same_music(kind: Kind, deezer_id: int) -> ColumnElement[bool]:
+    return (Playlist.album_id if kind == "album" else Playlist.deezer_playlist_id) == deezer_id
 
 
 def _creator(info: dict[str, Any]) -> str | None:
@@ -77,14 +96,67 @@ class PlaylistService:
     def list_playlists(self, db: Session, *, user_id: int) -> list[Playlist]:
         return list(db.scalars(select(Playlist).where(accessible_to(user_id)).order_by(Playlist.playlist_id.desc())))
 
+    def search_songs(self, db: Session, *, user_id: int, text: str) -> list[SongFound]:
+        """
+        The songs with every word in their title, one per ranking, those that start with the text first. The music of
+        one person is small enough to be read whole: the database could not ignore accents without a column for it.
+        """
+        words = plain(text).split()
+        if not words:
+            return []
+        # Those without any duel come last, as in the interface.
+        place = func.row_number().over(
+            partition_by=PlaylistTrack.playlist_id, order_by=(PlaylistTrack.matches_played == 0, *RANKING_ORDER)
+        )
+        rows = db.execute(
+            select(PlaylistTrack.playlist_id, Track.title, Track.artist, PlaylistTrack.matches_played, place)
+            .join(Playlist, Playlist.playlist_id == PlaylistTrack.playlist_id)
+            .join(Track, Track.track_id == PlaylistTrack.track_id)
+            .where(accessible_to(user_id), PlaylistTrack.hidden.is_(None))
+        )
+        found: dict[int, SongFound] = {}
+        for playlist_id, title, artist, played, at in rows:
+            name = plain(title)
+            if not all(word in name for word in words):
+                continue
+            song = SongFound(playlist_id=playlist_id, title=title, artist=artist, place=at if played else None)
+            best = found.get(playlist_id)
+            if best is None or self._closeness(song, words) < self._closeness(best, words):
+                found[playlist_id] = song
+        return sorted(found.values(), key=lambda s: self._closeness(s, words))[:MAX_SONGS]
+
+    @staticmethod
+    def _closeness(song: SongFound, words: list[str]) -> tuple[bool, int, int]:
+        """The smallest first."""
+        return not plain(song.title).startswith(" ".join(words)), song.place or 10_000, song.playlist_id
+
     def list_friend_rankings(self, db: Session, *, viewer: AppUser, kind: Kind, deezer_id: int) -> list[FriendRanking]:
         """The friends who rank the same music on their side, most duels first."""
-        source = Playlist.album_id if kind == "album" else Playlist.deezer_playlist_id
         rankings = db.scalars(
             select(Playlist)
-            .where(source == deezer_id, ranked_by_friends(viewer))
+            .where(same_music(kind, deezer_id), ranked_by_friends(viewer))
             .order_by(Playlist.nb_comparisons.desc(), Playlist.playlist_id)
         )
+        return self._rankings_of(rankings)
+
+    def list_public_rankings(self, db: Session, *, viewer: AppUser, kind: Kind, deezer_id: int) -> list[FriendRanking]:
+        """The others who rank this music on a profile that the viewer may see, most duels first."""
+        rankings = db.scalars(
+            select(Playlist)
+            .where(
+                same_music(kind, deezer_id),
+                Playlist.user_id != viewer.user_id,
+                Playlist.is_hidden.is_(False),
+                Playlist.nb_comparisons > 0,
+                Playlist.user.has(open_to(viewer) & AppUser.is_active),
+            )
+            .order_by(Playlist.nb_comparisons.desc(), Playlist.playlist_id)
+            .limit(MAX_PEOPLE)
+        )
+        return self._rankings_of(rankings)
+
+    @staticmethod
+    def _rankings_of(rankings: Iterable[Playlist]) -> list[FriendRanking]:
         return [
             FriendRanking(
                 **UserSummary.model_validate(p.owner).model_dump(),
@@ -95,29 +167,59 @@ class PlaylistService:
             for p in rankings
         ]
 
-    def get_playlist(self, db: Session, *, user_id: int, playlist_id: int) -> Playlist:
+    def list_friend_activity(
+        self, db: Session, *, viewer: AppUser, among: ColumnElement[bool] | None = None
+    ) -> list[FriendActivity]:
+        """What friends ranked lately, far enough to have a top three: the latest first, each music once.
+        ``among``: only the rankings that meet this condition."""
+        # Not `last_duel_at`: skipping a duel says nothing new about the ranking.
+        last_answer = (
+            select(func.max(Comparison.created_at))
+            .where(Comparison.playlist_id == Playlist.playlist_id, Comparison.result != "S")
+            .correlate(Playlist)
+            .scalar_subquery()
+        )
+        rankings = db.scalars(
+            select(Playlist)
+            .where(
+                ranked_by_friends(viewer),
+                Playlist.placement_progress >= PODIUM_FROM,
+                last_answer > datetime.now(UTC) - LATELY,
+                true() if among is None else among,
+            )
+            .order_by(last_answer.desc(), Playlist.playlist_id.desc())
+            .limit(MAX_LATELY)
+        )
+        by_music: dict[tuple[Kind, int], list[Playlist]] = {}
+        for ranking in rankings:
+            by_music.setdefault((ranking.kind, ranking.deezer_id), []).append(ranking)
+        return [
+            FriendActivity(
+                kind=latest.kind,
+                deezer_id=latest.deezer_id,
+                title=latest.title,
+                artist=latest.artist,
+                picture_med=latest.picture_med,
+                picture_big=latest.picture_big,
+                playlist_id=latest.playlist_id,
+                friends=[UserSummary.model_validate(p.owner) for p in (latest, *others)[:MAX_FACES]],
+                nb_friends=1 + len(others),
+            )
+            for latest, *others in list(by_music.values())[:MAX_ACTIVITY]
+        ]
+
+    def get_owned_playlist(self, db: Session, *, user_id: int, playlist_id: int) -> Playlist:
         playlist = db.scalar(select(Playlist).where(accessible_to(user_id), Playlist.playlist_id == playlist_id))
         if not playlist:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Playlist not found")
         return playlist
 
     def get_visible_playlist(self, db: Session, *, user: AppUser, playlist_id: int) -> tuple[Playlist, Role]:
-        """To look at only. Anything else goes through get_playlist or get_owned_playlist."""
-        row = db.execute(
-            select(Playlist, accessible_to(user.user_id)).where(visible_to(user), Playlist.playlist_id == playlist_id)
-        ).one_or_none()
-        if not row:
+        """To look at only. Anything else goes through get_owned_playlist."""
+        playlist = db.scalar(select(Playlist).where(visible_to(user), Playlist.playlist_id == playlist_id))
+        if not playlist:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Playlist not found")
-        playlist, ranks_it = row
-        if playlist.user_id == user.user_id:
-            return playlist, "owner"
-        return playlist, "member" if ranks_it else "viewer"
-
-    def get_owned_playlist(self, db: Session, *, user_id: int, playlist_id: int) -> Playlist:
-        playlist = self.get_playlist(db, user_id=user_id, playlist_id=playlist_id)
-        if playlist.user_id != user_id:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the owner can do this")
-        return playlist
+        return playlist, "owner" if playlist.user_id == user.user_id else "viewer"
 
     def update_playlist(
         self,
@@ -134,7 +236,10 @@ class PlaylistService:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail="An album has the same title and cover for everyone"
             )
-        if title is not None:
+        # The title brought from Deezer is taken as it is.
+        if title is not None and title != " ".join((playlist.own_title or "").split()):
+            if refusal := why_not_titled(title):
+                raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=refusal)
             playlist.own_title = title
         if is_hidden is not None:
             playlist.is_hidden = is_hidden
@@ -164,8 +269,7 @@ class PlaylistService:
         deezer: DeezerService,
     ) -> ImportResult:
         kind, deezer_id = deezer.parse_link(link)
-        source = Playlist.album_id if kind == "album" else Playlist.deezer_playlist_id
-        same = select(Playlist).where(Playlist.user_id == user_id, source == deezer_id)
+        same = select(Playlist).where(Playlist.user_id == user_id, same_music(kind, deezer_id))
         existing = db.scalar(same)
         if existing and not overwrite:
             return ImportResult(status="exists", playlist=existing)
@@ -190,11 +294,9 @@ class PlaylistService:
 
         try:
             existing = db.scalar(same) if overwrite else None
-            # Starting over erases the duels of everyone, but those who share the playlist stay in it.
             is_hidden = existing.is_hidden if existing else False
-            member_ids = [m.user_id for m in existing.members] if existing else []
-            # Nor do the links already sent stop working, or forget who answered.
-            links, answers = self._links(db, existing.playlist_id) if existing else ([], [])
+            # The links already sent still work, and remember who was asked and who answered.
+            links, answers, asks = self._links(db, existing.playlist_id) if existing else ([], [], [])
             if existing:
                 db.delete(existing)
                 figures_service.recount_albums(db, [existing.album_id])
@@ -215,10 +317,10 @@ class PlaylistService:
                 PlaylistTrack(playlist_id=playlist.playlist_id, track_id=track_id, position=position)
                 for position, track_id in enumerate(durations, start=1)
             )
-            db.add_all(PlaylistMember(playlist_id=playlist.playlist_id, user_id=member_id) for member_id in member_ids)
             db.add_all(Invite(playlist_id=playlist.playlist_id, **link) for link in links)
             db.flush()
             db.add_all(InviteAnswer(**answer) for answer in answers)
+            db.add_all(InviteAsk(**ask) for ask in asks)
             db.commit()
         except IntegrityError as exc:
             db.rollback()
@@ -242,28 +344,26 @@ class PlaylistService:
         )
 
     @staticmethod
-    def _links(db: Session, playlist_id: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-        """Those of a playlist, and their answers."""
+    def _links(db: Session, playlist_id: int) -> tuple[list[dict[str, Any]], ...]:
+        """Those of a playlist, their answers, and the friends asked."""
         links = db.execute(
             select(Invite.token, Invite.user_id, Invite.befriends, Invite.created_at).where(
                 Invite.playlist_id == playlist_id
             )
         )
-        answers = db.execute(
-            select(*InviteAnswer.__table__.columns)
-            .join(Invite, Invite.token == InviteAnswer.token)
-            .where(Invite.playlist_id == playlist_id)
+        answers, asks = (
+            db.execute(
+                select(*model.__table__.columns)
+                .join(Invite, Invite.token == model.token)
+                .where(Invite.playlist_id == playlist_id)
+            )
+            for model in (InviteAnswer, InviteAsk)
         )
-        return [dict(row) for row in links.mappings()], [dict(row) for row in answers.mappings()]
+        return tuple([dict(row) for row in rows.mappings()] for rows in (links, answers, asks))
 
     def same_for(self, db: Session, *, source: Playlist, user_id: int) -> Playlist:
         """Someone's own ranking of the same music, not started yet, or the one they have. Deezer is not asked."""
-        same = select(Playlist).where(
-            Playlist.user_id == user_id,
-            Playlist.album_id == source.album_id
-            if source.album_id is not None
-            else Playlist.deezer_playlist_id == source.deezer_playlist_id,
-        )
+        same = select(Playlist).where(Playlist.user_id == user_id, same_music(source.kind, source.deezer_id))
         if existing := db.scalar(same):
             return existing
         columns = (
@@ -468,7 +568,7 @@ class PlaylistService:
 
 
 class RankedRow(Protocol):
-    """A track in a ranking: that of a playlist, or of one of the people who rank it together."""
+    """A track in a ranking: that of a playlist, or the one that friends make together."""
 
     track_id: Any
     elo_rating: Any

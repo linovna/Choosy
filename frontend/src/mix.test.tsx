@@ -1,10 +1,10 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { session, type MatchupResult, type MixKind, type MixMatchup } from "@/lib/api";
-import { recapOf } from "@/lib/mix";
+import { session, type MatchupResult, type MixKind, type MixMatchup } from "@choosy/shared/api";
+import { recapOf } from "@choosy/shared/mix";
 import { contender, fakeApi, playlist, renderApp, track } from "@/test/render";
 
-vi.mock("@/lib/result-pause", () => ({ RESULT_MS: 0, LATE_CLICK_MS: 0 }));
+vi.mock("@choosy/shared/result-pause", () => ({ RESULT_MS: 0, LAST_RESULT_MS: 0, LATE_CLICK_MS: 0 }));
 
 const lea = { user_id: 1, code: "leacode", username: "lea", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, email: "lea@example.com", is_guest: false, is_suggested: true, visibility: "public" };
 const discovery = playlist({ playlist_id: 1, title: "Discovery", nb_comparisons: 9, placement_progress: 0.9 });
@@ -27,7 +27,8 @@ const result = (n: number, over: Partial<MatchupResult> = {}): MatchupResult => 
   rating_b_after: 750,
   nb_comparisons: n + 1,
   placement_progress: 0.5,
-  nb_rounds: 0,
+  nb_rounds: 0, record_progress: 0,
+  move: null,
   next: null,
   ...over,
 });
@@ -94,7 +95,7 @@ test("a skipped duel does not count, and a record is celebrated", async () => {
     "POST /matchups/result": () =>
       n++ === 0
         ? result(0, { result: "S", nb_comparisons: 9, placement_progress: 0.9 })
-        : result(2, { nb_comparisons: 10, placement_progress: 1, nb_rounds: 5 }),
+        : result(2, { nb_comparisons: 10, placement_progress: 1, nb_rounds: 5, record_progress: 0 }),
   });
   renderApp("/mix");
   await userEvent.click(await screen.findByRole("button", { name: /Skip/ }));
@@ -106,7 +107,7 @@ test("a skipped duel does not count, and a record is celebrated", async () => {
 
 test("the recap counts a song once in each ranking, and puts new records first", () => {
   const pair = (a: number, b: number) => ({ track_a: contender(a), track_b: contender(b) });
-  const gold = { ...homework, placement_progress: 1, nb_rounds: 5 };
+  const gold = { ...homework, placement_progress: 1, nb_rounds: 5, record_progress: 0 };
   const { rankings, risers } = recapOf([
     { duel: pair(1, 2), change: result(0), before: discovery, after: discovery },
     { duel: pair(1, 3), change: result(1), before: discovery, after: discovery },
@@ -122,9 +123,10 @@ test("the recap counts a song once in each ranking, and puts new records first",
 test("the home page offers a mix to those who have several things to rank", async () => {
   fakeApi(base);
   renderApp("/");
-  expect(await screen.findByRole("link", { name: "Mix" })).toHaveAttribute("href", "/mix");
+  expect(await screen.findByRole("link", { name: "Start your mix" })).toHaveAttribute("href", "/mix");
+  cleanup();
   fakeApi({ ...base, "GET /playlists": () => [discovery] });
   renderApp("/");
-  await waitFor(() => expect(screen.getAllByRole("button", { name: "Import" })).toHaveLength(2));
-  expect(screen.getAllByRole("link", { name: "Mix" })).toHaveLength(1);
+  expect(await screen.findByRole("heading", { name: "Discovery" })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Start your mix" })).not.toBeInTheDocument();
 });

@@ -2,7 +2,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.schemas.text import Email, Handle, NewPassword, Username
+from app.schemas.auth import AppleProof
+from app.schemas.text import Email, Handle, MaybeSameUsername, NewPassword
 
 Visibility = Literal["private", "friends", "public"]
 
@@ -24,6 +25,8 @@ class UserPublic(Socials):
     # Plain str: already validated on input, and guest accounts use a reserved domain.
     email: str
     is_guest: bool = False
+    has_password: bool = Field(default=True, description="False for an account that only opens with Apple")
+    is_admin: bool = False
     is_suggested: bool = True
     visibility: Visibility = "public"
     avatar_url: str | None = None
@@ -36,7 +39,7 @@ class UserPublic(Socials):
 
 
 class UserUpdateRequest(BaseModel):
-    username: Username | None = None
+    username: MaybeSameUsername | None = None
     email: Email | None = None
     current_password: str | None = Field(default=None, description="Needed to change the email")
     is_suggested: bool | None = Field(default=None, description="Suggest this person to the friends of their friends")
@@ -53,10 +56,16 @@ class AvatarChoice(BaseModel):
     design: str = Field(pattern=r"^[a-z]{1,20}\.[a-z]{1,20}\.[0-9]{1,4}$", description="motif.colours.number")
 
 
-class AccountDeleteRequest(BaseModel):
-    current_password: str
+class Confirmed(BaseModel):
+    """That the person is there: one of the two."""
+
+    current_password: str | None = None
+    apple: AppleProof | None = None
 
 
-class PasswordChangeRequest(BaseModel):
-    current_password: str
+class AccountDeleteRequest(Confirmed):
+    pass
+
+
+class PasswordChangeRequest(Confirmed):
     new_password: NewPassword

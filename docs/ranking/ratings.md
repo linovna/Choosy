@@ -239,17 +239,21 @@ But pairs that are not settled are not all ties. At first, "tied" was said of ev
 the tracks not settled with its first one. A real ranking then joined two tracks at 406 and 68, and left out the one at 483. Two causes, two
 changes:
 
-- Just under the limit, the order is already right about 98 times out of 100. "Tied" now stops at half of it, one joint doubt, where the order
-  is right five times out of six.
 - The groups were cut wherever the limit fell. Now the closest tracks are put together first, as long as all those of a group are tied.
+- Just under the limit, the order is already right about 98 times out of 100. One doubt instead of two still tied nine tracks out of ten:
+  a sign that is everywhere says nothing. Lino wants ties to be the exception, so the limit is a twentieth of the doubt, where the order is a toss-up.
 
-On the 7,500 rankings of the development database, nearly all simulated:
+On the 7,500 rankings of the development database, nearly all simulated albums with 3 to 15 duels per track, closest first:
 
-| Groups of ties | From the top, two doubts | Closest first, one doubt |
-| --- | --- | --- |
-| Track apart from a neighbour, and grouped with the other one, more than twice as far | one ranking in three | one in 140 |
-| Points between the ends of a group, median | 290 to 370 | 105 |
-| Tracks in a group | 97% | 93% |
+| Limit, in doubts on the gap | 1 | 0.5 | 0.25 | 0.1 | 0.05 | 0.02 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Tracks in a group | 93% | 83% | 65% | 39% | 23% | 10% |
+| Rankings without any tie | 0% | 0% | 0% | 5% | 20% | 50% |
+| Groups in a ranking | 3.7 | 4.2 | 3.9 | 2.6 | 1.6 | 0.7 |
+
+In simulations of the application, close and marked tastes together, tracks tied at 0.05 after 1 / 2 / 5 / 10 duels per track: 88 / 31 / 18 / 13% of an album
+of 12, 90 / 63 / 37 / 28% of 30 tracks, 94 / 92 / 78 / 64% of 100. A long list packs its ratings within a few points of each other: there, ties
+stay common until late.
 
 ## Stability
 

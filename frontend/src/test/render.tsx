@@ -6,6 +6,7 @@ import { Toaster } from "sonner";
 import "@/app-pages";
 import "@/components/first-albums";
 import "@/components/for-you";
+import "@/pages/admin";
 import "@/pages/duel";
 import "@/pages/final";
 import "@/pages/mix";
@@ -16,9 +17,10 @@ import "@/pages/how-it-works";
 import "@/pages/how-it-works-layout";
 import "@/pages/how-it-works-maths";
 import "@/pages/how-it-works-tastes";
+import "@/pages/privacy";
 import { createRoutes } from "@/app-routes";
-import type { Contender, Playlist, Track } from "@/lib/api";
-import { createQueryClient } from "@/lib/queries";
+import type { Contender, Playlist, RankingMove, Track } from "@choosy/shared/api";
+import { createQueryClient } from "@choosy/shared/queries";
 
 export function track(id: number, over: Partial<Track> = {}): Track {
   return {
@@ -39,6 +41,12 @@ export const contender = (id: number): Contender => ({
   matches_played: 0,
 });
 
+/** A change in a ranking, from [song, place before, place, rating before, rating]. */
+export const move = (track_id: number, rows: [number, number, number, number, number][]): RankingMove => ({
+  track_id,
+  around: rows.map(([id, place_before, place, rating_before, elo_rating]) => ({ track: track(id), place_before, place, rating_before, elo_rating, matches_played: 5 })),
+});
+
 export const playlist = (over: Partial<Playlist> = {}): Playlist => ({
   playlist_id: 1,
   kind: "playlist",
@@ -57,11 +65,13 @@ export const playlist = (over: Partial<Playlist> = {}): Playlist => ({
   role: "owner",
   is_hidden: false,
   record_skin: null,
-  nb_members: 0,
+  mixed_skin: null,
   synced_at: new Date().toISOString(),
   nb_comparisons: 0,
   placement_progress: 0,
   nb_rounds: 0,
+  // Up to the first record, both are the same.
+  record_progress: over.placement_progress ?? 0,
   last_duel_at: null,
   ...over,
 });

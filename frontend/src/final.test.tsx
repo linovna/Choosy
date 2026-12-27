@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { session, type Final, type FinalMatchup, type FinalResult, type Profile } from "@/lib/api";
+import { session, type Final, type FinalMatchup, type FinalResult, type Profile } from "@choosy/shared/api";
 import { contender, fakeApi, playlist, renderApp, track } from "@/test/render";
 
 const lea = { user_id: 1, code: "leacode", username: "lea", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, email: "lea@example.com", is_guest: false, is_suggested: true, visibility: "public" };
@@ -23,7 +23,7 @@ const result = (over: Partial<FinalResult>): FinalResult => ({
   rating_a_before: 800,
   rating_b_before: 800,
   rating_a_after: 850,
-  rating_b_after: 750,
+  rating_b_after: 750, move: null,
   progress: 0.5,
   next: duel(3, 4),
   ...over,
@@ -119,7 +119,7 @@ test.each([
 test("a profile numbers the favourites that were chosen, and only its owner is invited", async () => {
   const profile: Profile = {
     hidden: false, user: lea, relation: "self", socials: { instagram: null, tiktok: null, snapchat: null }, member_since: "2026-01-01T00:00:00Z", nb_friends: 0, nb_comparisons: 10, nb_albums: 0, skins: [], nb_playlists: 0,
-    records: { gold: 0, platinum: 0, diamond: 0 }, mutual_friends: [], albums: [], playlists: [], favourites: [track(1), track(2)], favourites_are_chosen: true, compatibility: null,
+    records: { gold: 0, platinum: 0, diamond: 0 }, mutual_friends: [], albums: [], playlists: [], favourites: [track(1), track(2)], favourites_are_chosen: true, groups: [], compatibility: null,
   };
   let shown = profile;
   const calls = fakeApi({ ...base, "GET /profiles": () => shown, "GET /final": () => final({ rankings_needed: 1 }) });

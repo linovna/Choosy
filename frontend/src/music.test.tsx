@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
-import { session, type Suggestions } from "@/lib/api";
+import { session, type Suggestions } from "@choosy/shared/api";
 import { preferences } from "@/lib/preferences";
 import { fakeApi, playlist, renderApp } from "@/test/render";
 
@@ -9,7 +9,7 @@ const album = (playlist_id: number, title: string, artist: string, over = {}) =>
   playlist({ playlist_id, kind: "album", deezer_id: playlist_id, title, artist, ...over });
 const blonde = album(1, "Blonde", "Frank Ocean", { nb_comparisons: 20, placement_progress: 0.6, last_duel_at: "2026-12-10T10:00:00Z" });
 const sos = album(2, "SOS", "SZA");
-const am = album(3, "AM", "Arctic Monkeys", { nb_comparisons: 60, placement_progress: 1, nb_rounds: 5, last_duel_at: "2026-12-12T10:00:00Z" });
+const am = album(3, "AM", "Arctic Monkeys", { nb_comparisons: 60, placement_progress: 1, nb_rounds: 5, record_progress: 0, last_duel_at: "2026-12-12T10:00:00Z" });
 const trip = playlist({ playlist_id: 4, title: "Road trip", creator: "lea", nb_comparisons: 2, placement_progress: 0.1, last_duel_at: "2026-12-11T10:00:00Z" });
 
 const person = { user_id: 2, code: "maxcode", username: "max", avatar_url: null, avatar_design: null, record_skin: null };
@@ -18,6 +18,8 @@ const suggested: Suggestions = {
   albums: [{ album_id: 50, title: "Ctrl", artist: "SZA", picture_med: null, picture_big: null, nb_people: 0, nb_friends: 1, reason: { kind: "friends", title: null, friends: [person], nb_friends: 1 } }],
 };
 
+const frank = ["channel ORANGE", "Endless", "nostalgia, ULTRA", "Live"].map((title, i) => ({ ...suggested.albums[0]!, album_id: 60 + i, title, artist: "Frank Ocean" }));
+
 function open(path: string, over: Parameters<typeof fakeApi>[0] = {}) {
   const calls = fakeApi({
     "GET /users/me": () => ({ ...person, user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", is_guest: false }),
@@ -25,8 +27,9 @@ function open(path: string, over: Parameters<typeof fakeApi>[0] = {}) {
     "GET /friends": () => ({ friends: [], received: [], sent: [] }),
     "GET /skins": () => [],
     "GET /final": () => ({ rankings_needed: 3, is_decided: false, is_over: false, progress: 0, finalists: [] }),
+    "GET /friends/activity": () => [],
     "GET /suggestions": () => suggested,
-    "GET /suggestions/artist": () => ({ artist: "Frank Ocean", albums: [{ ...suggested.albums[0], album_id: 60, title: "channel ORANGE", artist: "Frank Ocean" }] }),
+    "GET /suggestions/artist": () => ({ artist: "Frank Ocean", albums: frank }),
     ...over,
   });
   return { calls, router: renderApp(path) };
@@ -38,24 +41,57 @@ beforeEach(() => {
   preferences.set({ musicView: "list" });
 });
 
-test("home puts forward one ranking to go on with, then what is waiting, then new albums", async () => {
+const region = async (name: string) => within(await screen.findByRole("region", { name }));
+const finalist = (n: number, is_settled: boolean) => ({
+  track: { track_id: n, title: `Song ${n}`, artist: "SZA", album: "SOS", duration_sec: 200, preview_url: null, cover_url: null, preview_expires_at: null },
+  is_settled,
+});
+const final = { rankings_needed: 0, is_decided: false, is_over: false, progress: 0, finalists: [finalist(1, true), finalist(2, false)] };
+
+test("home starts with the mix, then what is under way, then new things, then an artist", async () => {
   open("/");
-  const next = within(await screen.findByRole("region", { name: "Up next" }));
-  expect(next.getByRole("heading", { name: "Blonde" })).toBeInTheDocument();
-  expect(next.getByRole("link", { name: "Rank Road trip" })).toHaveAttribute("href", "/playlists/4/duel");
-  expect(next.queryByText("SOS")).not.toBeInTheDocument();
-  expect(within(screen.getByRole("region", { name: "Ready to rank" })).getByRole("link", { name: "SOS" })).toBeInTheDocument();
-  const picks = within(await screen.findByRole("region", { name: "You might like" }));
-  expect(picks.getByRole("button", { name: "Rank Ctrl" })).toBeInTheDocument();
-  expect(picks.getByText("max ranks it")).toBeInTheDocument();
-  expect(within(await screen.findByRole("region", { name: "More from Frank Ocean" })).getByRole("button", { name: "Rank channel ORANGE" })).toBeInTheDocument();
+  expect((await region("Your mix")).getByRole("link", { name: "Start your mix" })).toHaveAttribute("href", "/mix");
+  expect(await region("Album of the week")).toBeDefined();
+  expect(screen.queryByRole("region", { name: "The final" })).not.toBeInTheDocument();
+  const keep = await region("Keep ranking");
+  expect(keep.getByRole("link", { name: "Rank Road trip" })).toHaveAttribute("href", "/playlists/4/duel");
+  expect(keep.queryByText("SOS")).not.toBeInTheDocument();
+  // What waits in one's music comes with the new albums.
+  const news = await region("Something new");
+  expect(news.getByRole("link", { name: "SOS" })).toBeInTheDocument();
+  expect(news.getByRole("button", { name: "Rank Ctrl" })).toBeInTheDocument();
+  expect(news.getByText("max ranks it")).toBeInTheDocument();
+  expect((await region("More from Frank Ocean")).getByRole("button", { name: "Rank channel ORANGE" })).toBeInTheDocument();
 });
 
-test("home still works without the suggestions", async () => {
+test("a final to play takes the first place, and the mix goes next to it", async () => {
+  open("/", { "GET /final": () => final });
+  expect((await region("The final")).getByRole("link", { name: "Play your final" })).toHaveAttribute("href", "/final");
+  expect(await screen.findByRole("link", { name: "Start your mix" })).toBeInTheDocument();
+  expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label")).slice(0, 3)).toEqual(["The final", "Your mix", "Album of the week"]);
+});
+
+test("the challengers of a final already played stay next to the mix", async () => {
+  open("/", { "GET /final": () => ({ ...final, is_decided: true }) });
+  expect((await region("The final")).getByRole("heading", { name: "A new challenger" })).toBeInTheDocument();
+  expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label")).slice(0, 3)).toEqual(["Your mix", "The final", "Album of the week"]);
+});
+
+test("what friends ranked takes the place of the artist, and is not suggested twice", async () => {
+  const activity = { kind: "album", deezer_id: 50, title: "Ctrl", artist: "SZA", picture_med: null, picture_big: null, playlist_id: 77, friends: [person], nb_friends: 1 };
+  const { calls } = open("/", { "GET /friends/activity": () => [activity] });
+  const friends = await region("From your friends");
+  expect(friends.getByRole("link", { name: "Ctrl" })).toHaveAttribute("href", "/playlists/77");
+  expect(friends.getByText("max")).toBeInTheDocument();
+  expect((await region("Something new")).queryByText("Ctrl")).not.toBeInTheDocument();
+  expect(calls.some((c) => c.key === "GET /suggestions/artist")).toBe(false);
+});
+
+test("home still works without the suggestions, the final and the friends", async () => {
   const refused = () => Response.json({ detail: "No" }, { status: 400 });
-  open("/", { "GET /suggestions": refused, "GET /suggestions/artist": refused });
-  expect(await screen.findByRole("heading", { name: "Blonde" })).toBeInTheDocument();
-  expect(screen.getByRole("region", { name: "Ready to rank" })).toBeInTheDocument();
+  open("/", { "GET /suggestions": refused, "GET /suggestions/artist": refused, "GET /final": refused, "GET /friends/activity": refused });
+  expect(await region("Your mix")).toBeDefined();
+  expect((await region("Something new")).getByRole("link", { name: "SOS" })).toBeInTheDocument();
 });
 
 test("a suggested album is imported, then its first duel opens", async () => {
@@ -105,7 +141,7 @@ test("a link opens a part of the music, and the covers are remembered", async ()
 });
 
 test.each([
-  ["/", "list", "Up next"],
+  ["/", "list", "Keep ranking"],
   ["/music", "list", "Albums"],
   ["/music", "covers", "Albums"],
 ] as const)("on %s in %s, a cover starts a duel, its title opens the ranking, and the duel leads to it too", async (path, musicView, name) => {
@@ -122,7 +158,7 @@ test.each([
 test("the title of a suggestion opens what everyone thinks of it, once someone ranks it", async () => {
   const ranked = { ...suggested.albums[0]!, nb_people: 4 };
   open("/", { "GET /suggestions": () => ({ to_start: [], albums: [ranked] }) });
-  const picks = within(await screen.findByRole("region", { name: "You might like" }));
+  const picks = within(await screen.findByRole("region", { name: "Something new" }));
   expect(picks.getByRole("link", { name: "Ctrl" })).toHaveAttribute("href", "/albums/50");
   expect(picks.getByRole("button", { name: "Rank Ctrl" })).toBeInTheDocument();
 });

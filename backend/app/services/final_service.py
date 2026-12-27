@@ -24,9 +24,12 @@ from app.models.final_comparison import FinalComparison
 from app.models.playlist import Playlist
 from app.models.playlist_track import RANKING_ORDER, PlaylistTrack
 from app.models.track import Track
+from app.services import activity_service
 from app.services.deezer_service import DeezerService
-from app.services.matchmaking_service import DuelSession, MatchmakingCandidate, MatchmakingService
+from app.services.matchmaking_service import DuelSession, MatchmakingCandidate, MatchmakingService, PairKey, to_rest
 from app.services.matchup_service import ANSWERS, SKIPPED
+from app.services.move_service import Move, Standing, find_move
+from app.services.playlist_service import precision_of
 from app.services.preview_service import PreviewService, is_playable
 from app.services.rating_service import Ranking, Tally, TrackRating, keep_direction, refit
 from app.services.standout_service import Contender, choose_finalists, guess_favourites, standout_chance
@@ -61,7 +64,8 @@ class Final:
         known = answered & {c.track_id for c in contenders}
         self.ratings = {c.track_id: TrackRating() for c in contenders}
         refit(
-            Ranking(self.ratings),
+            # Without those that have not played: another ranking would move the favourites without a duel.
+            Ranking({t: self.ratings[t] for t in self.ratings if t in known}),
             [Tally(0, *d.pair, ANSWERS[d.result]) for d in duels if d.result != SKIPPED],
             sweeps=SWEEPS,
         )
@@ -92,6 +96,9 @@ class Final:
         playing = self._by_rating(t for t in self.finalists if self.played[t])
         return playing + [t for t in self.finalists if not self.played[t]]
 
+    def standing(self) -> Standing:
+        return [(t, self.ratings[t].rating) for t in self.order()]
+
     @cached_property
     def favourites(self) -> list[int]:
         """The first five of the final. Without one played to its end, or with too few of them left, a guess."""
@@ -103,8 +110,11 @@ class Final:
     def _by_rating(self, track_ids: Iterable[int]) -> list[int]:
         return sorted(track_ids, key=lambda t: (-self.ratings[t].rating, t))
 
-    def choose_duel(self, rng: random.Random | None = None) -> tuple[int, int]:
-        latest = self.duels[-2 * len(self.finalists) :]
+    def choose_duel(self, rng: random.Random | None = None, waiting: Sequence[PairKey] = ()) -> tuple[int, int]:
+        """``waiting``: duels on the device, not answered yet, oldest first. They count as played."""
+        waiting = [pair for pair in waiting if self.finalists.keys() >= {*pair}]
+        latest = [*(d.pair for d in self.duels[-2 * len(self.finalists) :]), *waiting]
+        played = self.played + Counter(track_id for pair in waiting for track_id in pair)
         meetings = Counter(frozenset(d.pair) for d in self.duels)
 
         def meetings_of(track_id: int) -> dict[int, int]:
@@ -115,11 +125,15 @@ class Final:
             }
 
         pair = MatchmakingService.select_matchup(
-            [MatchmakingCandidate(t, self.ratings[t].rating, self.played[t]) for t in self.finalists],
+            [MatchmakingCandidate(t, self.ratings[t].rating, played[t]) for t in self.finalists],
             meetings_of,
             rng,
-            session=DuelSession([d.pair for d in latest], {t: self.played[t] for t in self.finalists}),
-            resting={t for d in self.duels[-SKIP_REST:] if d.result == SKIPPED for t in d.pair},
+            session=DuelSession(latest, {t: played[t] for t in self.finalists}),
+            resting=to_rest(
+                (t for d in self.duels[-SKIP_REST:] if d.result == SKIPPED for t in d.pair),
+                waiting,
+                len(self.finalists),
+            ),
         )
         assert pair, "an open final has enough tracks"
         # The side is drawn: the choice above always gives the track that is due first.
@@ -142,6 +156,22 @@ class SavedAnswer:
     final: Final
     # None when its previews have to be renewed first: the result is not on screen yet, and must not wait for that.
     next_duel: FinalDuel | None
+    # In the order of the finalists. None for a skipped duel.
+    move: Move | None
+    # Its tracks and those of the next duel, by id.
+    moved_tracks: dict[int, Track]
+
+
+# Two ways of measuring a lead may disagree on which comes first, seldom beyond the first few.
+MAX_CLEAREST = 3
+
+
+@dataclass(frozen=True)
+class ClearestFavourite:
+    track: Track
+    playlist: Playlist
+    # Of all the tracks of the ranking, best first.
+    ratings: list[float]
 
 
 class FinalService:
@@ -166,8 +196,7 @@ class FinalService:
     def _contenders(db: Session, *, user_id: int, known: Collection[int]) -> list[Contender]:
         """The first tracks of each ranking, enough to fill a profile, and those ``known`` from the final.
 
-        Only the rankings that the profile shows and that this person made alone: the favourites are shown to everyone
-        who sees the profile, and the order of a shared ranking is the taste of a group.
+        Only the rankings that the profile shows: the favourites are shown to everyone who sees it.
         """
         of_ranking = {"partition_by": PlaylistTrack.playlist_id}
         rating, doubt = PlaylistTrack.elo_rating, PlaylistTrack.doubt
@@ -188,7 +217,6 @@ class FinalService:
             .where(
                 Playlist.user_id == user_id,
                 Playlist.is_hidden.is_(False),
-                Playlist.nb_members == 0,
                 Playlist.placement_progress >= PODIUM_FROM,
                 PlaylistTrack.hidden.is_(None),
             )
@@ -220,25 +248,48 @@ class FinalService:
             for row in rows
         ]
 
+    def clearest_favourite(self, db: Session, *, user_id: int) -> ClearestFavourite | None:
+        """Of all the first tracks, the one that stands out most, if any of them does."""
+        firsts: dict[int, Contender] = {}
+        for c in sorted(self._contenders(db, user_id=user_id, known=()), key=lambda c: (c.chance, c.track_id)):
+            firsts.setdefault(c.playlist_id, c)
+        for c in list(firsts.values())[:MAX_CLEAREST]:
+            rows = db.scalars(
+                select(PlaylistTrack)
+                .where(PlaylistTrack.playlist_id == c.playlist_id, PlaylistTrack.hidden.is_(None))
+                .order_by(*RANKING_ORDER)
+            ).all()
+            # What its page says too.
+            _, one_in = precision_of(rows)
+            if one_in and rows[0].track_id == c.track_id:
+                ratings = [row.elo_rating for row in rows]
+                return ClearestFavourite(db.get(Track, c.track_id), db.get(Playlist, c.playlist_id), ratings)
+        return None
+
     @staticmethod
     def rankings_needed(final: Final) -> int:
         if final.is_open:
             return 0
         return max(1, RANKINGS_FOR_A_FINAL - len({c.playlist_id for c in final.contenders}))
 
-    def get_next_duel(self, db: Session, *, user_id: int, deezer: DeezerService) -> FinalDuel:
+    def get_next_duel(
+        self, db: Session, *, user_id: int, deezer: DeezerService, waiting: Sequence[PairKey] = ()
+    ) -> FinalDuel:
         """With previews that play now: it may wait for Deezer."""
-        duel = self._next_duel(db, self._open_final(db, user_id))
+        duel, _ = self._next_duel(db, self._open_final(db, user_id), waiting)
         for track in (duel.track_a, duel.track_b):
             source = db.get(Playlist, duel.final.finalists[track.track_id].playlist_id)
             PreviewService().ensure_playable(db, source=(source.kind, source.deezer_id), tracks=(track,), deezer=deezer)
         return duel
 
     @staticmethod
-    def _next_duel(db: Session, final: Final) -> FinalDuel:
-        a_id, b_id = final.choose_duel()
-        tracks = {t.track_id: t for t in db.scalars(select(Track).where(Track.track_id.in_((a_id, b_id))))}
-        return FinalDuel(tracks[a_id], tracks[b_id], final)
+    def _next_duel(
+        db: Session, final: Final, waiting: Sequence[PairKey] = (), *, also: Collection[int] = ()
+    ) -> tuple[FinalDuel, dict[int, Track]]:
+        """With its tracks, and those asked for in ``also``: one trip for all of them."""
+        a_id, b_id = final.choose_duel(waiting=waiting)
+        tracks = {t.track_id: t for t in db.scalars(select(Track).where(Track.track_id.in_({a_id, b_id, *also})))}
+        return FinalDuel(tracks[a_id], tracks[b_id], final), tracks
 
     def _open_final(self, db: Session, user_id: int) -> Final:
         final = self.load(db, user_id=user_id)
@@ -247,10 +298,25 @@ class FinalService:
         return final
 
     def submit_result(
-        self, db: Session, *, user_id: int, track_a_id: int, track_b_id: int, result: str, replaces: int | None = None
+        self,
+        db: Session,
+        *,
+        user_id: int,
+        track_a_id: int,
+        track_b_id: int,
+        result: str,
+        replaces: int | None = None,
+        key: str | None = None,
+        waiting: Sequence[PairKey] = (),
     ) -> SavedAnswer:
-        """``replaces``: the last duel of this person, which this answer takes the place of, or nothing changes."""
-        pair = (track_a_id, track_b_id)
+        """``replaces``: the last duel of this person, which this answer takes the place of, or nothing changes.
+        ``key``: made by the device for this answer. With one already saved, the ratings no longer move.
+        ``waiting``: see `Final.choose_duel`."""
+        if key and (known := self._id_of(db, user_id=user_id, key=key)):
+            final = self._open_final(db, user_id)
+            now = tuple(final.ratings.get(t, TrackRating()).rating for t in (track_a_id, track_b_id))
+            return self._answer(db, known, now, now, final, None, waiting)
+        pair, erased = (track_a_id, track_b_id), None
         if track_a_id == track_b_id:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Tracks must be distinct")
         if replaces is not None:
@@ -271,26 +337,53 @@ class FinalService:
             track_a_id=track_a_id,
             track_b_id=track_b_id,
             result=result,
+            key=key,
             is_last=after.duels[-1].is_last,
         )
         db.add(saved)
+        counted = (result != SKIPPED) - (erased is not None and erased.result != SKIPPED)
+        activity_service.played(db, user_id=user_id, duels=counted)
         db.flush()
         comparison_id = saved.comparison_id
         db.commit()
 
         before = [final.ratings[t].rating for t in pair]
+        move = None
         if result == SKIPPED:
             shown = before
         else:
+            # Before the ratings of the pair are held back: the final shows them as they are.
+            move = find_move(final.standing(), after.standing(), after.played, pair, ANSWERS[result])
             keep_direction(Ranking(after.ratings), pair, ANSWERS[result], before)
             shown = [after.ratings[t].rating for t in pair]
-        following = self._next_duel(db, after)
-        playable = is_playable(following.track_a) and is_playable(following.track_b)
-        return SavedAnswer(comparison_id, tuple(before), tuple(shown), after, following if playable else None)
+        return self._answer(db, comparison_id, before, shown, after, move, waiting)
+
+    def _answer(
+        self,
+        db: Session,
+        comparison_id: int,
+        before: Sequence[float],
+        shown: Sequence[float],
+        final: Final,
+        move: Move | None,
+        waiting: Sequence[PairKey],
+    ) -> SavedAnswer:
+        """With the next duel, unless one of its previews would have to be asked for."""
+        duel, tracks = self._next_duel(db, final, waiting, also=[p.track_id for p in move.around] if move else ())
+        playable = is_playable(duel.track_a) and is_playable(duel.track_b)
+        return SavedAnswer(comparison_id, tuple(before), tuple(shown), final, duel if playable else None, move, tracks)
+
+    @staticmethod
+    def _id_of(db: Session, *, user_id: int, key: str) -> int | None:
+        return db.scalar(
+            select(FinalComparison.comparison_id).where(FinalComparison.user_id == user_id, FinalComparison.key == key)
+        )
 
     def undo_result(self, db: Session, *, user_id: int, comparison_id: int) -> None:
         """Erase the last duel of this person in their final."""
-        self._erase(db, user_id=user_id, comparison_id=comparison_id)
+        erased = self._erase(db, user_id=user_id, comparison_id=comparison_id)
+        if erased.result != SKIPPED:
+            activity_service.played(db, user_id=user_id, duels=-1, day=activity_service.day_of(erased.created_at))
         db.commit()
 
     @staticmethod

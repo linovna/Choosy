@@ -25,10 +25,39 @@ class InviteNews(BaseModel):
     """Answers that the sender has not seen yet, to one ranking."""
 
     token: str
+    playlist_id: int = Field(description="The ranking they answered")
     kind: Kind
     title: str
     picture_med: str | None = None
     people: list[UserSummary] = Field(description="Latest first")
+
+
+class AskRequest(BaseModel):
+    user_id: int = Field(gt=0, description="A friend")
+
+
+class AskReceived(BaseModel):
+    """A friend asks to rank an album or a playlist. The token is that of their link, which answers."""
+
+    token: str
+    sender: UserSummary
+    kind: Kind
+    deezer_id: int = Field(description="Of the album or of the playlist")
+    title: str
+    artist: str | None = None
+    picture_med: str | None = None
+    playlist_id: int | None = Field(description="The current user's ranking of this music, if there is one")
+    is_ready: bool = Field(description="They have played enough duels on it: only their agreement is missing")
+
+
+class AskSent(BaseModel):
+    user_id: int = Field(description="The friend")
+    playlist_id: int
+
+
+class InviteAsks(BaseModel):
+    received: list[AskReceived] = Field(description="Not answered nor put away, latest first")
+    sent: list[AskSent] = Field(description="Not taken back. One that was put away is still there: nobody is told")
 
 
 class InvitePublic(BaseModel):

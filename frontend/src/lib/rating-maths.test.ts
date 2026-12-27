@@ -46,8 +46,8 @@ test("the simulated listener is understood, and better than by the Elo of chess"
 
 test("the ties are those of the server", () => {
   const song = ([rating, margin]: [number, number]) => ({ rating, doubt: margin / 2 });
-  const real: [number, number][] = [[806, 224], [646, 248], [517, 261], [483, 247], [406, 304], [68, 309]];
-  expect(tiePlaces(real.map(song))).toEqual([0, 0, 2, 2, 2, 5]);
-  expect(tiePlaces(([[1000, 500], [950, 120], [760, 120]] as [number, number][]).map(song))).toEqual([0, 0, 2]);
+  const real: [number, number][] = [[811, 250], [806, 224], [646, 248], [517, 261], [483, 247], [406, 304], [68, 309]];
+  expect(tiePlaces(real.map(song))).toEqual([0, 0, 2, 3, 4, 5, 6]);
+  expect(tiePlaces(([[1000, 500], [997, 120], [990, 120]] as [number, number][]).map(song))).toEqual([0, 0, 2]);
   expect(tiePlaces([])).toEqual([]);
 });

@@ -6,8 +6,11 @@ from typing import Annotated
 
 from pydantic import AfterValidator, EmailStr
 
-# Short enough to fit wherever a name is written. Also in frontend/src/lib/api.ts.
+from app.core.moderation import why_not_named
+
+# Short enough to fit wherever a name is written. Also in shared/src/api.ts.
 MAX_NAME_LENGTH = 20
+MAX_GROUP_NAME_LENGTH = 40
 
 
 def _one_line(text: str, name: str, max_length: int) -> str:
@@ -23,6 +26,19 @@ def _one_line(text: str, name: str, max_length: int) -> str:
 def clean_username(username: str) -> str:
     """In ordinary letters, as people look for them: "ｌｅａ" is "lea"."""
     return _one_line(unicodedata.normalize("NFKC", username), "name", MAX_NAME_LENGTH)
+
+
+def clean_group_name(name: str) -> str:
+    name = _one_line(name, "name", MAX_GROUP_NAME_LENGTH)
+    if refusal := why_not_named(name):
+        raise ValueError(refusal)
+    return name
+
+
+def _allowed(username: str) -> str:
+    if refusal := why_not_named(username):
+        raise ValueError(refusal)
+    return username
 
 
 def _new_password(password: str) -> str:
@@ -52,7 +68,9 @@ def _handle(text: str) -> str:
 
 # Stored and compared in lower case: one address is one account.
 Email = Annotated[EmailStr, AfterValidator(str.lower)]
-Username = Annotated[str, AfterValidator(clean_username)]
-PlaylistTitle = Annotated[str, AfterValidator(lambda title: _one_line(title, "title", 200))]
+Username = Annotated[str, AfterValidator(clean_username), AfterValidator(_allowed)]
+# Sent along with what is changed beside them: the service refuses the hurtful ones, and only when they are new.
+MaybeSameUsername = Annotated[str, AfterValidator(clean_username)]
+MaybeSameTitle = Annotated[str, AfterValidator(lambda title: _one_line(title, "title", 200))]
 Handle = Annotated[str, AfterValidator(_handle)]
 NewPassword = Annotated[str, AfterValidator(_new_password)]

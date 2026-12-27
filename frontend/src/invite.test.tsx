@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { session, type InviteComparison } from "@/lib/api";
+import { session, type InviteComparison } from "@choosy/shared/api";
 import { pendingInvite } from "@/lib/invites";
 import { contender, fakeApi, playlist, renderApp, track } from "@/test/render";
 
@@ -49,7 +49,7 @@ test("a new visitor plays at once, sees the agreement at the first pause, and th
   renderApp("/i/abc");
   expect(await screen.findByRole("heading", { name: "I ranked Discovery. Would you agree?" })).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Start" }));
-  expect(await screen.findByRole("heading", { name: "On the same wavelength" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Sharing headphones?" })).toBeInTheDocument();
   expect(screen.getByText("78%")).toBeInTheDocument();
   expect(session.get()).toBe("guest-token");
   await waitFor(() => expect(pendingInvite.of(7)).toBeUndefined());
@@ -177,14 +177,41 @@ describe("everyone who answered", () => {
       },
     });
     const router = renderApp("/");
-    await userEvent.click(await screen.findByRole("link", { name: "2 new answers" }));
+    await userEvent.click(await screen.findByRole("link", { name: /answered you/ }));
     expect(await screen.findByRole("heading", { name: "zoe agrees with you most" })).toBeInTheDocument();
     expect(screen.getByText("3 people ranked Discovery.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "tom" })).toHaveAttribute("href", "/i/abc?with=4");
     expect(screen.getByText("What divides you").nextSibling).toHaveTextContent("Song 6");
     await router.navigate("/");
-    await screen.findByRole("heading", { name: "Up next" });
-    await waitFor(() => expect(screen.queryByRole("link", { name: /new answers/ })).not.toBeInTheDocument());
+    await screen.findByRole("heading", { name: "Home" });
+    await waitFor(() => expect(screen.queryByRole("link", { name: /answered you/ })).not.toBeInTheDocument());
+  });
+
+  test("a friend asks to rank an album: their link answers, or it is put away", async () => {
+    session.set("token");
+    const ask = { token: "abc", sender: lea, deezer_id: 302127, title: "Discovery", artist: "Daft Punk", picture_med: null, playlist_id: null, is_ready: false };
+    let isAway = false;
+    const asks = () => ({ received: isAway ? [] : [ask], sent: [] });
+    fakeApi({
+      "GET /users/me": () => account,
+      "GET /playlists": () => [mine],
+      "GET /invites": () => [],
+      "GET /friends": () => ({ friends: [], received: [], sent: [] }),
+      "GET /invites/asks": asks,
+      "DELETE /invites/abc/ask": () => {
+        isAway = true;
+        return asks();
+      },
+    });
+    renderApp("/");
+    expect(await screen.findByRole("link", { name: /lea asks you to rank ?Discovery, Daft Punk/ })).toHaveAttribute("href", "/i/abc");
+    // On a phone, the account button says it, and its menu says what: a dot without a number, for only one.
+    expect(await screen.findByLabelText("1 waiting for you")).toBeEmptyDOMElement();
+    await userEvent.click(screen.getAllByRole("button", { name: /Your account/ }).at(-1)!);
+    expect(within(await screen.findByRole("menuitem", { name: /^Friends/ })).getByLabelText("1 from your friends")).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(await screen.findByRole("button", { name: "Not now, Discovery" }));
+    await waitFor(() => expect(screen.queryByRole("link", { name: /asks you to rank/ })).not.toBeInTheDocument());
   });
 
   test("the page of a link nobody answered yet is the ranking", async () => {
@@ -224,7 +251,6 @@ describe("sharing", () => {
       "GET /playlists": () => [mine],
       "GET /playlists/7": () => mine,
       "GET /playlists/7/tracks": () => [],
-      "GET /playlists/7/members": () => [],
       "GET /friends": () => ({ friends: [], received: [], sent: [] }),
       "POST /playlists/7/invites": (body) => ({ token: (body as { befriends: boolean }).befriends ? "friend" : "plain", answers: [] }),
       ...over,
@@ -254,16 +280,14 @@ describe("sharing", () => {
     expect(await screen.findByText("Play 2 more duels first.")).toBeInTheDocument();
   });
 
-  test("ranking together is a second view, and the window opens again on the link", async () => {
+  test("the window opens again on the link", async () => {
     const user = userEvent.setup();
-    setup({ "GET /friends": () => ({ friends: [lea], received: [], sent: [] }), "GET /playlists/7/members": () => [{ ...account, is_owner: true, nb_comparisons: 8 }] });
+    setup();
     await user.click(await screen.findByRole("button", { name: "Share" }));
-    await user.click(await screen.findByRole("button", { name: /Rank together/ }));
-    expect(await screen.findByRole("button", { name: "Add lea" })).toBeInTheDocument();
+    // Nobody is added to a ranking: there is only a link to send, or an image.
+    expect(screen.queryByRole("button", { name: /Rank together/ })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: /Make a story/ }));
     expect(screen.queryByRole("button", { name: "Copy the link" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Back" }));
-    expect(await screen.findByRole("button", { name: "Copy the link" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Rank together/ }));
     await user.keyboard("{Escape}");
     await user.click(await screen.findByRole("button", { name: "Share" }));
     expect(await screen.findByRole("button", { name: "Copy the link" })).toBeInTheDocument();

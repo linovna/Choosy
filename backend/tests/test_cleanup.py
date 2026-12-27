@@ -25,7 +25,7 @@ def every_time(monkeypatch):
 
 def clean(session_factory) -> None:
     with session_factory() as db:
-        CleanupService().run(db, guest_ttl=DAY, invited_ttl=30 * DAY)
+        CleanupService().run(db, guest_ttl=DAY, invited_ttl=30 * DAY, phone_ttl=60 * DAY)
 
 
 def ids(session_factory, column) -> set[int]:

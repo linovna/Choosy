@@ -8,7 +8,7 @@ least favourite.
 - **Import** any album or public playlist from Deezer, or pick among those of your own Deezer profile. Tracks that cannot be imported are listed with the reason.
 - **Albums first**: everyone ranks the same ones, so friends can compare. Playlists work the same way.
 - **Update** a playlist when it changes on Deezer, without losing its ranking.
-- **Rank together**: add friends and share an album or a playlist with them; everyone's duels move the same ranking.
+- **Friends**: when friends rank the same album or playlist as you, a common ranking made from all your duels appears by itself. Each keeps their own.
 - **Play the final**: the songs that stand out most in all your rankings meet, and your five favourites go on your profile.
 - **Share** a ranking by link: your friend ranks the same music at once, without an account, then you see how compatible you are.
 - **Compare**: profiles show the albums and playlists people rank, and how compatible you are with them.
@@ -20,7 +20,7 @@ least favourite.
 ## How the ranking works
 
 The ratings are those that best explain all the answers at once, "much better" counting for more than "better", and each
-comes with its margin of error. When friends rank together, each person has one voice, however much they play. The next
+comes with its margin of error. In the ranking of several friends, each person has one voice, however much they play. The next
 pair is chosen to teach as much as possible. The rules are in
 [`docs/ranking-rules.md`](docs/ranking-rules.md).
 
@@ -30,6 +30,7 @@ pair is chosen to teach as much as possible. The rules are in
 |---|---|
 | Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic, NumPy, Rust for the slowest calculations, PostgreSQL with pgvector |
 | Frontend | TypeScript, React, Vite, Tailwind CSS, Base UI, TanStack Query, Motion |
+| Mobile app | TypeScript, React Native, Expo, Skia, Reanimated, TanStack Query |
 | Data | public Deezer API: albums, playlists, covers, previews |
 | Delivery | Vercel, Neon, Docker Compose, GitHub Actions |
 
@@ -41,6 +42,14 @@ docker compose up -d
 ```
 
 The app is on <http://localhost:5173>. The database is migrated when the backend starts.
+
+The mobile app opens on an iPhone with [Expo Go](https://expo.dev/go), on the same Wi-Fi as the computer, while the backend runs:
+
+```bash
+npm ci && npm start --workspace mobile    # then scan the code with the camera of the phone
+```
+
+The phone only talks to this program, which passes the requests to the backend: `API_PROXY_TARGET` is its address, <http://127.0.0.1:8000> without one.
 
 The public site is on Vercel, with its database on Neon. Each push to `main` builds a new version, which goes public once
 both jobs of the CI pass. Its migrations run before that, during the build. A version sent with `vercel deploy --prod`
@@ -56,6 +65,9 @@ echo '{"name":"choosy","project":"choosy","gitSource":{"type":"github","repoId":
   vercel api /v13/deployments --scope lean-8040 --input -
 ```
 
+The [admin pages](docs/pages.md#admin) open to the accounts named in `ADMIN_CODES`, on each site apart. That setting and those of
+the visits are described in [`.env.example`](.env.example); on Vercel, they are environment variables of the project.
+
 On a server of your own instead, one container serves the app and the API on
 port 8080 of the host, for an HTTPS proxy to expose:
 
@@ -70,7 +82,7 @@ In a Python virtual environment:
 
 ```bash
 cd backend  && pip install -r requirements-dev.txt ./native && ruff check . && ruff format --check . && pytest
-cd frontend && npm ci && npm run lint && npm test && npm run build
+npm ci && npm run lint && npm test && npm run build    # frontend, shared and mobile, from the root
 ```
 
 `./native` needs [Rust](https://rustup.rs); without it, [take the module from Docker](backend/native/README.md#install-it).
@@ -82,7 +94,9 @@ The [CI](.github/workflows/ci.yml) runs them on every pull request, and the migr
 | Path | Content |
 |---|---|
 | `backend/` | FastAPI app: `api/` (routes), `services/` (ratings, matchmaking, Deezer), `models/`, `schemas/`, and the migrations |
-| `frontend/` | React app: `pages/`, `components/`, `lib/` (API client, audio player, duel logic) |
+| `frontend/` | React app: `pages/`, `components/`, `lib/` (audio player, drawings, what only a browser has) |
+| `mobile/` | iPhone app, in progress ([plan](docs/mobile-plan.md)): `app/` (routes), `pages/`, `design/` (pieces of the screens), `device/` (what only a phone has), `records/` |
+| `shared/` | logic without a browser, for the site and the mobile app: API client, queries, duels, rules, drawings of the records |
 | `docs/` | specification: product, ranking and social rules, pages, design system, decision records |
 | `CLAUDE.md` | rules for the AI coding agents, and where each piece of information lives |
 
@@ -123,6 +137,10 @@ The vectors of tastes and the map of everyone (December 2026) are my idea, as a 
 sending the map in parts, as the maps of the world do. Claude Code
 chose the method, measured it on simulated people and wrote it. The study is in [`docs/ranking/vectors.md`](docs/ranking/vectors.md).
 Rewriting the slowest part of it in Rust, to learn that language, is my wish; Claude Code wrote it. The calculation of the ratings followed: Claude Code measured what was worth moving, and wrote it too.
+
+The mobile app (December 2026, in progress) is my idea. Claude Code proposed the technologies and drew the screens, which I had reworked until they suited me, and writes the code.
+
+The admin pages (December 2026) are my idea; Claude Code proposed the figures they show, except the countries and the devices, which I asked for, and wrote them.
 
 The name Choosy, its mascot, the two eyes of the logo, and the description of the mascot's character (December 2026)
 come from proposals drawn and written by Claude Code, among which I chose. The app was called Music Rankings

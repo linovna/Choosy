@@ -3,8 +3,9 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.schemas.groups import GroupCard
 from app.schemas.playlists import Kind
-from app.schemas.social import Relation, UserSummary
+from app.schemas.social import Records, Relation, UserSummary
 from app.schemas.tracks import TrackPublic
 from app.schemas.users import Socials
 
@@ -20,6 +21,7 @@ class PodiumTrack(BaseModel):
 class ProfilePlaylist(BaseModel):
     playlist_id: int
     kind: Kind
+    deezer_id: int
     title: str
     artist: str | None = None
     creator: str | None = None
@@ -27,26 +29,19 @@ class ProfilePlaylist(BaseModel):
     picture_big: str | None = None
     is_hidden: bool
     record_skin: str | None = Field(default=None, description="Of its record; null: the one its owner wears")
+    mixed_skin: str | None = Field(default=None, description="Of its record, when its owner wears `mixed`: one of each")
     created_at: datetime
     nb_tracks: int
-    nb_members: int
     nb_comparisons: int
     placement_progress: float
     nb_rounds: int
+    record_progress: float
     podium: list[PodiumTrack] = Field(
         default_factory=list,
         description="First three tracks, once reliable. None for an album, whose tracks all have the same cover",
     )
 
     model_config = {"from_attributes": True}
-
-
-class Records(BaseModel):
-    """Rankings that earned each record, every one counted once, for its best."""
-
-    diamond: int = 0
-    platinum: int = 0
-    gold: int = 0
 
 
 class ComparedTrack(BaseModel):
@@ -124,6 +119,7 @@ class ProfileResponse(BaseModel):
     playlists: list[ProfilePlaylist]
     favourites: list[TrackPublic] = Field(description="Best first, from what the profile shows to everyone")
     favourites_are_chosen: bool = Field(description="By the final of this person; otherwise guessed from the rankings")
+    groups: list[GroupCard] = Field(description="Those they are in, without the ones that only a link opens")
     compatibility: CompatibilityPublic | None = Field(
         default=None, description="Null on one's own profile, and without enough in common"
     )

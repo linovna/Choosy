@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<!-- Three directions for the home page of the mobile app, to try with a finger: docs/mobile-design.md. A drawing: nothing here is used by an app. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f0d13">
+<title>Home on the phone, three directions</title>
+<style>
+@font-face { font-family: Bricolage; src: url(bricolage.woff2); font-weight: 200 800; }
+:root {
+  --page: #0f0d13; --card: #1b191f; --text: #fdfcfe; --quiet: rgb(253 252 254 / .66); --purple: #a238ff;
+  --gold: #f2b93b; --platinum: #a7b1bf; --diamond: #4fc9f5;
+  --spring: linear(0, .009, .035 2.1%, .141 4.4%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, .991, .977 51%, .974 53.8%, .975 57.1%, .997 69.8%, 1.003 76.9%, 1);
+  --soft: cubic-bezier(.22, 1, .36, 1);
+}
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+body { background: #050407; color: var(--text); font: 17px/1.35 -apple-system, "SF Pro Text", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: inherit; cursor: pointer; }
+img { display: block; -webkit-user-drag: none; user-select: none; }
+h1, h2, .big { font-family: Bricolage, system-ui; font-weight: 750; letter-spacing: -.025em; line-height: .98; text-wrap: balance; }
+:focus-visible { outline: 3px solid #c78bff; outline-offset: 3px; }
+
+/* Three phones on a computer, one at a time on a phone. */
+.trial { display: flex; justify-content: center; gap: 56px; padding: 40px; min-height: 100dvh; align-items: center; }
+.trial > section { flex: none; }
+.trial h3 { font: 600 15px/1 -apple-system, system-ui; color: var(--quiet); text-align: center; margin-bottom: 18px; }
+.phone { position: relative; width: 393px; height: 852px; overflow: hidden; background: var(--page); border-radius: 55px; box-shadow: 0 0 0 10px #17151b, 0 0 0 12px #35323b; isolation: isolate; container-type: size; user-select: none; -webkit-user-select: none; }
+.switch { display: none; }
+@media (max-width: 700px) {
+  body { position: fixed; inset: 0; overflow: hidden; }
+  .trial { zoom: 1 !important; display: block; padding: 0; }
+  .trial h3 { display: none; }
+  .trial > section { display: none; }
+  .trial > section.shown { display: block; }
+  .phone { width: 100vw; height: 100dvh; border-radius: 0; box-shadow: none; }
+  .switch { display: flex; position: fixed; z-index: 50; top: max(env(safe-area-inset-top), 6px); left: 50%; translate: -50%; gap: 2px; background: rgb(0 0 0 / .5); border-radius: 99px; padding: 2px; }
+  .switch button { width: 44px; height: 30px; text-align: center; border-radius: 99px; font-weight: 600; font-size: 13px; }
+  .switch button[aria-pressed=true] { background: rgb(255 255 255 / .24); }
+}
+
+/* What the three share. */
+.back { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+.back img { position: absolute; left: -30%; top: -22%; width: 160%; height: 110%; object-fit: cover; filter: blur(56px) saturate(1.5) brightness(.62); opacity: 0; transition: opacity .7s var(--soft); }
+.back img.on { opacity: 1; }
+.back::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 30%, rgb(15 13 19 / .88) 82%, var(--page)); }
+.top { position: absolute; z-index: 5; inset: 59px 20px auto; height: 44px; display: flex; align-items: center; justify-content: space-between; }
+.top .eyes { width: 44px; height: 44px; }
+.me { width: 44px; height: 44px; display: grid; place-items: center; }
+.me svg, .face { border-radius: 50%; }
+.glass { background: rgb(60 56 68 / .5); backdrop-filter: blur(26px) saturate(1.7); -webkit-backdrop-filter: blur(26px) saturate(1.7); box-shadow: inset 0 .5px 0 rgb(255 255 255 / .28), inset 0 0 0 .5px rgb(255 255 255 / .1), 0 10px 30px rgb(0 0 0 / .3); }
+.tabs { position: absolute; z-index: 6; inset: auto 20px 24px; display: flex; gap: 10px; height: 60px; }
+.tabs > div { flex: 1; border-radius: 99px; display: flex; padding: 4px; }
+.tabs > div button { flex: 1; display: grid; justify-items: center; align-content: center; gap: 2px; border-radius: 99px; font-size: 11px; font-weight: 600; }
+.tabs button[aria-current] { background: rgb(255 255 255 / .14); }
+.tabs .find { width: 60px; flex: none; border-radius: 50%; display: grid; place-items: center; }
+.tabs svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.go { display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 99px; background: var(--purple); font-weight: 650; font-size: 18px; transition: scale .3s var(--spring), background .2s; }
+.go:active { scale: .96; background: #8a24e6; }
+.disc { display: inline-block; width: 1em; height: 1em; border-radius: 50%; background: radial-gradient(circle, var(--page) 0 13%, transparent 14%), conic-gradient(from 20deg, #fff9, transparent 12% 45%, #fff9 55%, transparent 68%), var(--metal); vertical-align: -.12em; }
+.gold { --metal: var(--gold); } .platinum { --metal: var(--platinum); } .diamond { --metal: var(--diamond); }
+.quiet { color: var(--quiet); }
+
+/* A. One at a time: a poster as large as the screen. */
+.row { position: absolute; inset: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.row::-webkit-scrollbar { display: none; }
+.one { position: relative; flex: none; width: 100cqw; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; }
+.one img { position: absolute; inset: 0 0 auto; width: 100%; height: 76%; object-fit: cover; }
+.one::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(15 13 19 / .5), transparent 20% 34%, rgb(15 13 19 / .8) 58%, var(--page) 75%); }
+.one .words { position: absolute; z-index: 1; inset: auto 24px 194px; }
+.one .why { font-weight: 600; }
+.one h1 { font-size: 60px; margin: 8px 0 10px; padding-bottom: .06em; }
+.one h1.long { font-size: 46px; }
+.a .dots { position: absolute; z-index: 5; left: 24px; bottom: 170px; display: flex; gap: 6px; }
+.a .dots i { width: 6px; height: 6px; border-radius: 9px; background: rgb(255 255 255 / .34); transition: width .3s var(--soft), background .3s; }
+.a .dots i.on { width: 20px; background: #fff; }
+.a .go { position: absolute; z-index: 5; inset: auto 20px 98px; }
+
+/* B. The shelf. */
+.b .pick { position: absolute; inset: 112px 20px auto; height: calc(100cqh - 112px - 306px); display: flex; flex-direction: column; }
+.b .stage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; }
+.b .stage button { position: absolute; height: 100%; max-width: 100%; aspect-ratio: 1; border-radius: 16px; overflow: hidden; box-shadow: 0 24px 60px rgb(0 0 0 / .45); transition: scale .3s var(--spring); }
+.b .stage button:active { scale: .97; }
+.b .stage img { width: 100%; height: 100%; object-fit: cover; }
+.b h1 { font-size: 32px; margin-top: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-bottom: .12em; }
+.b .meta { height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shelf { position: absolute; z-index: 5; inset: auto 20px 178px; height: 118px; display: flex; align-items: flex-end; touch-action: none; cursor: ew-resize; }
+.shelf::after { content: ""; position: absolute; inset: auto -20px -5px; height: 5px; background: linear-gradient(rgb(255 255 255 / .22), rgb(255 255 255 / .05)); }
+.spine { position: relative; min-width: 0; height: 100px; flex: 1 1 0; border-radius: 3px 3px 1px 1px; overflow: hidden; background-size: 1400% 118%; background-position: 8% 50%; box-shadow: inset 1px 0 rgb(255 255 255 / .22), inset -1px 0 rgb(0 0 0 / .5); transition: flex-grow .28s var(--soft), height .28s var(--soft); }
+.shelf.held .spine { transition-duration: .1s; }
+.spine::before { content: ""; position: absolute; inset: 0; background: rgb(0 0 0 / .28); transition: opacity .2s; }
+.spine.near::before { background: linear-gradient(90deg, rgb(0 0 0 / .2), rgb(0 0 0 / .55) 40% 60%, rgb(0 0 0 / .2)); }
+.spine.on { height: 118px; }
+.spine.away { box-shadow: none; }
+.spine span { position: absolute; left: 50%; bottom: 30px; transform-origin: 0 100%; transform: translateX(10px) rotate(-90deg); white-space: nowrap; font-size: 12px; font-weight: 700; text-shadow: 0 1px 4px #000; opacity: 0; transition: opacity .15s; max-width: 84px; overflow: hidden; text-overflow: ellipsis; line-height: 20px; }
+.spine.near span { opacity: 1; }
+.spine i { position: absolute; left: 50%; translate: -50%; bottom: 7px; font-size: 13px; }
+.b .go { position: absolute; z-index: 5; inset: auto 20px 104px; }
+
+/* C. Today. */
+.c .page { position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none; padding: 116px 16px 116px; }
+.c .page::-webkit-scrollbar { display: none; }
+.c .page > h1 { font-size: 38px; margin: 0 4px 18px; padding-bottom: .1em; }
+.c .top { z-index: 5; }
+.c .veil { position: absolute; z-index: 4; inset: 0 0 auto; height: 136px; background: linear-gradient(var(--page) 78%, transparent); pointer-events: none; opacity: 0; transition: opacity .2s; }
+.c .veil.on { opacity: 1; }
+.block { position: relative; display: block; width: 100%; border-radius: 28px; overflow: hidden; margin-bottom: 14px; background: var(--card); isolation: isolate; }
+.block > img.fill { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; filter: blur(26px) brightness(.62) saturate(1.5); scale: 1.3; }
+.ask { height: 474px; display: flex; flex-direction: column; }
+.ask .half { flex: 1; min-height: 0; padding: 0 24px; display: flex; align-items: center; position: relative; transition: background .2s; }
+.ask .half .big { font-size: 38px; }
+.ask .half:active { background: rgb(255 255 255 / .12); }
+.ask .half + .half { border-top: 1px solid rgb(255 255 255 / .24); }
+.ask .from { height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 24px; background: rgb(15 13 19 / .45); font-size: 15px; font-weight: 550; }
+.ask .from span { display: flex; align-items: center; gap: 12px; }
+.ask .from img { width: 40px; height: 40px; border-radius: 6px; margin-left: -10px; }
+.ask .from button { height: 44px; padding: 0 12px; font-weight: 650; }
+.answer { display: grid; grid-template-columns: 1fr auto; align-items: end; padding: 22px 24px; min-height: 178px; }
+.answer .face { align-self: start; }
+.answer .big { font-size: 76px; grid-column: 2; grid-row: 1 / 3; line-height: .8; }
+.week { display: flex; gap: 16px; align-items: center; padding: 14px; }
+.week img { width: 96px; height: 96px; border-radius: 14px; }
+.week .big { font-size: 23px; margin: 3px 0 2px; }
+.end { display: grid; justify-items: center; gap: 12px; padding: 26px 0 30px; }
+.end img { width: 52px; }
+
+/* The duel, only to feel the way in and out. */
+.duel { position: absolute; z-index: 20; inset: 0; visibility: hidden; border-radius: inherit; overflow: hidden; }
+.duel.open { visibility: visible; }
+.duel .bg { position: absolute; width: 100%; height: 100%; object-fit: cover; transform-origin: 0 0; border-radius: 16px; transition: transform .5s var(--soft), border-radius .5s, filter .5s; }
+.duel.in .bg { transform: none !important; filter: brightness(.45); border-radius: 0; }
+.duel .half { position: absolute; inset: 0 0 50%; display: grid; align-items: center; padding: 50px 28px 0; width: 100%; opacity: 0; translate: 0 26px; transition: opacity .35s .16s, translate .55s .16s var(--soft); }
+.duel .half + .half { inset: 50% 0 0; padding: 0 28px 50px; transition-delay: .22s; }
+.duel .half .big { font-size: 54px; }
+.duel.in .half { opacity: 1; translate: 0; }
+.duel .half:active .big { color: #d9b0ff; }
+.duel::after { content: ""; position: absolute; inset: 50% 28px auto; height: 1px; background: rgb(255 255 255 / .28); opacity: 0; transition: opacity .4s .2s; }
+.duel.in::after { opacity: 1; }
+.duel .close { position: absolute; z-index: 2; top: 59px; left: 16px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; }
+.duel .close svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: .01s !important; transition-delay: 0s !important; } }
+</style>
+</head>
+<body>
+<nav class="switch" aria-label="Direction"></nav>
+<main class="trial">
+  <section class="shown"><h3>A. One at a time</h3><div class="phone a"></div></section>
+  <section><h3>B. The shelf</h3><div class="phone b"></div></section>
+  <section><h3>C. Today</h3><div class="phone c"></div></section>
+</main>
+<script>
+const cover = (id, size = 500) => `https://cdn-images.dzcdn.net/images/cover/${id}/${size}x${size}-000000-80-0-0.webp`;
+/* Made-up rankings: `left` duels before the next record. */
+const music = [
+  { title: "Thriller", artist: "Michael Jackson", id: "f01e09ceb8ad1e96707c1b4aadb5911b", left: 8, next: "gold", songs: ["Billie Jean", "Human Nature"] },
+  { title: "Melodrama", artist: "Lorde", id: "0c424dbe627530cd06a6fd408baba3f3", left: 14, next: "gold", songs: ["Green Light", "Supercut"] },
+  { title: "Discovery", artist: "Daft Punk", id: "5718f7c81c27e0b2417e2a4c45224f8a", left: 21, next: "platinum", record: "gold", songs: ["Digital Love", "Something About Us"] },
+  { title: "Currents", artist: "Tame Impala", id: "de5b9b704cd4ec36f8bf49beb3e17ba2", left: 26, next: "platinum", record: "gold", songs: ["Let It Happen", "The Less I Know the Better"] },
+  { title: "Brol", artist: "Angèle", id: "4a2360324af313f73b56fd1f7faaac88", left: 33, next: "diamond", record: "platinum", songs: ["Balance ton quoi", "Tout oublier"] },
+  { title: "Abbey Road", artist: "The Beatles", id: "aa94ab293730bb7845d2aa8c672b2c29", record: "diamond", songs: ["Something", "Here Comes the Sun"] },
+  { title: "AM", artist: "Arctic Monkeys", id: "64e54e307bd5e2bdb27ffeb662fd910d", songs: ["Do I Wanna Know?", "R U Mine?"] },
+  { title: "Rumours", artist: "Fleetwood Mac", id: "9732751ce91d786dcf30069853697078", songs: ["Dreams", "The Chain"] },
+  { title: "Brat", artist: "Charli xcx", id: "de9e79511cda59914de9add50946e43c", songs: ["360", "Von dutch"] },
+  { title: "Igor", artist: "Tyler, The Creator", id: "041ab5ceb6fb6ebf9512966835be9e1b", songs: ["EARFQUAKE", "NEW MAGIC WAND"] },
+  { title: "Back to Black", artist: "Amy Winehouse", id: "5772b495f0dcdf660d0fc88c4c38a3fa", songs: ["You Know I'm No Good", "Tears Dry on Their Own"] },
+  { title: "La fête est finie", artist: "Orelsan", id: "a73297e3ab7ccacfba29d7b958a28fe6", songs: ["Basique", "Tout va bien"] },
+  { title: "Renaissance", artist: "Beyoncé", id: "2242a8d11b770d4d617afc02553510a8", songs: ["CUFF IT", "ALIEN SUPERSTAR"] },
+  { title: "Nevermind", artist: "Nirvana", id: "f0282817b697279e56df13909962a54a", songs: ["Come as You Are", "Lithium"] },
+  { title: "After Hours", artist: "The Weeknd", id: "fd00ebd6d30d7253f813dba3bb1c66a9", songs: ["Blinding Lights", "Save Your Tears"] },
+  { title: "Demon Days", artist: "Gorillaz", id: "3dc29a565149240729afc08e1f251b46", songs: ["Feel Good Inc.", "DARE"] },
+  { title: "In Rainbows", artist: "Radiohead", id: "a175af9b7d329bc678cb4d26fc13d6de", songs: ["Nude", "Reckoner"] },
+  { title: "Purple Rain", artist: "Prince", id: "526d2d27a16da94b6f46fa4e786a34c9", songs: ["When Doves Cry", "Purple Rain"] },
+  { title: "Moon Safari", artist: "Air", id: "1ccd5dc034bd7ad4f59ab540378ae1f5", songs: ["Sexy Boy", "All I Need"] },
+  { title: "Mezzanine", artist: "Massive Attack", id: "85abbdc3ed4a7b94ace97f868fe70f63", songs: ["Teardrop", "Angel"] },
+  { title: "Blonde", artist: "Frank Ocean", id: "f798a866107715dd6dc1049e498ce21f", songs: ["Nights", "Ivy"] },
+  { title: "Sour", artist: "Olivia Rodrigo", id: "e68da86fd7976135c2d2d1715afaef7c", songs: ["drivers license", "good 4 u"] },
+  { title: "The Dark Side of the Moon", artist: "Pink Floyd", id: "e635a8510c1a74bc089b3566ebbb9cb8", songs: ["Time", "Money"] },
+  { title: "Racine carrée", artist: "Stromae", id: "914db9146f330d0a2969d157872da5eb", songs: ["Papaoutai", "Formidable"] },
+  { title: "Legend", artist: "Bob Marley & The Wailers", id: "c43e3b1d83e0107dfff7e4238096fe5b", songs: ["Is This Love", "Jamming"] },
+  { title: "Born to Die", artist: "Lana Del Rey", id: "29d25102cd063abf1affa69143966918", songs: ["Video Games", "Summertime Sadness"] },
+];
+const week = { title: "Hit Me Hard and Soft", artist: "Billie Eilish", id: "5d284b31cb9ddeb1a0c79aede5a94e1c", songs: ["BIRDS OF A FEATHER", "CHIHIRO"] };
+const $ = (root, query) => root.querySelector(query);
+const disc = (metal) => (metal ? `<i class="disc ${metal}"></i>` : "");
+const state = (m) => (m.next ? `${m.left} duels to ${m.next}` : m.record ? "Diamond, nothing left to earn" : "Not started");
+
+/* A face in pixels, as in the app: the same for the same number. */
+function face(seed, size, colour, ground) {
+  let n = seed, cells = "";
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) {
+    n = (n * 1103515245 + 12345) & 0x7fffffff;
+    if ((n >> 16) % 5 < 2) cells += `<path d="M${x} ${y}h1v1h-1zM${7 - x} ${y}h1v1h-1z"/>`;
+  }
+  return `<svg class="face" width="${size}" height="${size}" viewBox="0 0 8 8" shape-rendering="crispEdges" style="background:${ground}" fill="${colour}" aria-hidden="true">${cells}</svg>`;
+}
+const top_ = `<header class="top"><img class="eyes" src="../brand/choosy-icon.svg" alt="Choosy"><button class="me" aria-label="Me">${face(7, 36, "#7df0ff", "#1d49d8")}</button></header>`;
+const tabs = `<nav class="tabs"><div class="glass">
+  <button aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5V20h-5.5v-5h-5v5H4z"/></svg>Home</button>
+  <button><svg viewBox="0 0 24 24"><path d="M5 4v16M10 4v16M14.5 4.6l4.7 15"/></svg>Music</button>
+  <button><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.4-4 2.900-6 6.500-6s6.100 2 6.500 6M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.600 3.500 5.500"/></svg>People</button>
+</div><button class="find glass" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/></svg></button></nav>`;
+
+/* The colours of the cover behind everything, one melting into the next. */
+function backdrop(phone) {
+  const box = document.createElement("div");
+  box.className = "back";
+  phone.prepend(box);
+  let shown;
+  return (id) => {
+    if (id === shown) return;
+    shown = id;
+    let image = [...box.children].find((i) => i.dataset.id === id);
+    if (!image) {
+      image = Object.assign(new Image(), { src: cover(id, 250), alt: "" });
+      image.dataset.id = id;
+      box.append(image);
+    }
+    requestAnimationFrame(() => [...box.children].forEach((i) => i.classList.toggle("on", i === image)));
+  };
+}
+
+/* The cover that was touched grows until it is the duel; back, it returns to its place. */
+function duelOver(phone) {
+  const duel = document.createElement("div");
+  duel.className = "duel";
+  duel.innerHTML = `<img class="bg" alt=""><button class="half"><span class="big"></span></button><button class="half"><span class="big"></span></button>
+    <button class="close glass" aria-label="Back"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>`;
+  phone.append(duel);
+  let from;
+  const place = () => {
+    const a = from.getBoundingClientRect(), b = phone.getBoundingClientRect(), scale = b.width / phone.offsetWidth;
+    $(duel, ".bg").style.transform = `translate(${(a.left - b.left) / scale}px, ${(a.top - b.top) / scale}px) scale(${a.width / b.width}, ${a.height / b.height})`;
+  };
+  const close = () => {
+    place();
+    duel.classList.remove("in");
+    setTimeout(() => duel.classList.remove("open"), 420);
+  };
+  $(duel, ".close").onclick = close;
+  duel.querySelectorAll(".half").forEach((half) => (half.onclick = close));
+  return (m, element) => {
+    from = element;
+    $(duel, ".bg").src = cover(m.id);
+    duel.querySelectorAll(".big").forEach((title, i) => (title.textContent = m.songs[i]));
+    place();
+    duel.classList.add("open");
+    duel.offsetWidth;
+    duel.classList.add("in");
+  };
+}
+
+/* A. One at a time. */
+{
+  const phone = $(document, ".a");
+  const cards = [
+    { ...music[0], why: "Almost gold", go: "Keep ranking" },
+    { ...music[2], why: "Sofia answered you", agree: 82, go: "See what you share" },
+    { ...week, why: "Album of the week", go: "Rank it" },
+    { ...music[1], why: "Left yesterday", go: "Keep ranking" },
+    { ...music[6], why: "Ready when you are", go: "Start" },
+  ];
+  phone.innerHTML = `<div class="row">${cards.map((c) => `<article class="one"><img src="${cover(c.id, 1000)}" alt="">
+    <div class="words"><p class="why">${c.why}</p><h1 class="${c.title.length > 12 ? "long" : ""}">${c.agree ? `${c.agree}% the same` : c.title}</h1>
+    <p class="quiet">${c.agree ? `On ${c.title}, 14 songs` : c.next ? state(c) : c.artist}</p></div></article>`).join("")}</div>
+    ${top_}<div class="dots">${cards.map(() => "<i></i>").join("")}</div><button class="go"></button>${tabs}`;
+  const row = $(phone, ".row"), go = $(phone, ".go"), open = duelOver(phone);
+  let at = 0;
+  const settle = () => {
+    at = Math.max(0, Math.min(cards.length - 1, Math.round(row.scrollLeft / row.clientWidth)));
+    go.textContent = cards[at].go;
+    phone.querySelectorAll(".dots i").forEach((dot, i) => dot.classList.toggle("on", i === at));
+  };
+  row.addEventListener("scroll", settle, { passive: true });
+  settle();
+  go.onclick = () => open(cards[at], row.children[at].querySelector("img"));
+  row.onclick = go.onclick;
+}
+
+/* B. The shelf. */
+{
+  const phone = $(document, ".b");
+  phone.innerHTML = `${top_}<div class="pick"><div class="stage"><button aria-label="Rank it"><img alt=""></button></div><h1></h1><p class="meta quiet"></p></div>
+    <div class="shelf" role="slider" tabindex="0" aria-label="My records" aria-valuemin="1" aria-valuemax="${music.length}">${music.map((m) => `<div class="spine" style="background-image:url(${cover(m.id, 250)})"><span>${m.title}</span>${disc(m.record)}</div>`).join("")}</div>
+    <button class="go"></button>${tabs}`;
+  const shelf = $(phone, ".shelf"), spines = [...shelf.children], show = backdrop(phone), open = duelOver(phone);
+  const stage = $(phone, ".stage button"), image = $(stage, "img"), go = $(phone, ".go");
+  music.forEach((m) => (new Image().src = cover(m.id)));
+  /** Records on the shelf at once: a thumb cannot aim at thinner ones. The others slide in at its ends. */
+  const SHOWN = 14;
+  let at = -1, first = 0, start, lifted = 0, sliding, thumb;
+  function choose(i) {
+    i = Math.max(0, Math.min(music.length - 1, i));
+    if (i === at) return;
+    at = i;
+    const m = music[i];
+    image.src = cover(m.id);
+    $(phone, "h1").textContent = m.title;
+    $(phone, ".meta").innerHTML = m.record || m.next ? `${disc(m.record)} ${state(m)}` : m.artist;
+    go.textContent = m.next || m.record ? "Keep ranking" : "Start";
+    shelf.ariaValueNow = i + 1;
+    shelf.ariaValueText = m.title;
+    show(m.id);
+    first = Math.max(0, Math.min(music.length - SHOWN, i < first ? i : i >= first + SHOWN ? i - SHOWN + 1 : first));
+    // As if the record under the thumb pushed the others aside.
+    spines.forEach((s, j) => {
+      const near = Math.exp(-((j - i) ** 2) / 1.6);
+      const away = j < first || j >= first + SHOWN;
+      s.style.flexGrow = away ? 0 : 1 + 2.1 * near;
+      s.classList.toggle("away", away);
+      s.classList.toggle("on", j === i);
+      s.classList.toggle("near", Math.abs(j - i) < 2);
+    });
+  }
+  const under = (x) => {
+    thumb = x;
+    const box = shelf.getBoundingClientRect(), part = (x - box.left) / box.width;
+    choose(Math.max(first, Math.min(first + SHOWN - 1, first + Math.floor(part * SHOWN))));
+    const way = part < 0.06 ? -1 : part > 0.94 ? 1 : 0;
+    if (!way) sliding = clearInterval(sliding);
+    else sliding ??= setInterval(() => choose(at + (thumb < box.left + box.width / 2 ? -1 : 1)), 130);
+  };
+  const lift = (y) => {
+    lifted = Math.max(0, y);
+    stage.style.transform = lifted ? `translateY(${-lifted * 0.12}px) scale(${1 + lifted / 1400})` : "";
+    spines[at].style.transform = lifted ? `translateY(${-Math.min(lifted, 70)}px)` : "";
+  };
+  const start_ = () => open(music[at], stage);
+  shelf.onpointerdown = (e) => {
+    shelf.setPointerCapture(e.pointerId);
+    shelf.classList.add("held");
+    start = e.clientY;
+    under(e.clientX);
+  };
+  shelf.onpointermove = (e) => {
+    if (start === undefined) return;
+    const up = start - e.clientY;
+    // Going up holds the record: the thumb may drift sideways.
+    if (up < 22) under(e.clientX);
+    else sliding = clearInterval(sliding);
+    lift(up - 14);
+  };
+  shelf.onpointerup = shelf.onpointercancel = (e) => {
+    const pulled = lifted > 56 && e.type === "pointerup";
+    start = undefined;
+    sliding = clearInterval(sliding);
+    lift(0);
+    shelf.classList.remove("held");
+    if (pulled) start_();
+  };
+  shelf.onkeydown = ({ key }) => (key === "ArrowRight" ? choose(at + 1) : key === "ArrowLeft" ? choose(at - 1) : key === "Enter" && start_());
+  stage.onclick = go.onclick = start_;
+  choose(0);
+}
+
+/* C. Today. */
+{
+  const phone = $(document, ".c"), m = music[0];
+  phone.innerHTML = `<div class="veil"></div>${top_}<div class="page"><h1>Thursday</h1>
+    <div class="block ask"><img class="fill" src="${cover(m.id)}" alt="">
+      <button class="half"><span class="big">${m.songs[0]}</span></button><button class="half"><span class="big">${m.songs[1]}</span></button>
+      <div class="from"><span><img src="${cover(m.id, 250)}" alt="">${m.title}, ${state(m)}</span><button>Change</button></div></div>
+    <button class="block answer"><img class="fill" src="${cover(music[2].id)}" alt=""><span>${face(23, 48, "#ffd9a0", "#d8431d")}</span><span class="big">82%</span><span><b>Sofia</b> answered<br><span class="quiet">Discovery</span></span></button>
+    <button class="block week"><img src="${cover(week.id, 250)}" alt=""><span><span class="quiet">Album of the week</span><span class="big" style="display:block">${week.title}</span><span class="quiet">${week.artist}</span></span></button>
+    <div class="end quiet"><img src="../brand/choosy-icon.svg" alt=""><span>That's all for today</span></div></div>${tabs}`;
+  const open = duelOver(phone);
+  phone.querySelectorAll(".ask .half").forEach((half) => (half.onclick = () => open(m, $(phone, ".ask"))));
+  $(phone, ".page").addEventListener("scroll", (e) => $(phone, ".veil").classList.toggle("on", e.target.scrollTop > 12), { passive: true });
+  $(phone, ".week").onclick = () => open(week, $(phone, ".week img"));
+}
+
+/* The three fit in the window, whatever its size. */
+const fit = () => ($(document, ".trial").style.zoom = Math.min(1, innerWidth / 1400, innerHeight / 970));
+addEventListener("resize", fit);
+fit();
+
+/* On a phone: which one is shown. */
+{
+  const bar = $(document, ".switch"), sections = [...document.querySelectorAll(".trial > section")];
+  const show = (i) => {
+    sections.forEach((s, j) => s.classList.toggle("shown", i === j));
+    [...bar.children].forEach((b, j) => b.setAttribute("aria-pressed", i === j));
+  };
+  bar.innerHTML = "<button>A</button><button>B</button><button>C</button>";
+  [...bar.children].forEach((b, i) => (b.onclick = () => show(i)));
+  show(Math.max(0, ["#a", "#b", "#c"].indexOf(location.hash)));
+}
+</script>
+</body>
+</html>

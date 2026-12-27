@@ -1,0 +1,5 @@
+.expo/
+expo-env.d.ts
+# Made by Expo from app.json, when a build needs them.
+/ios
+/android

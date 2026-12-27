@@ -1,10 +1,13 @@
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, Path, status
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_current_user
+from app.core.dependencies import get_current_user, limit_by_user
 from app.db.session import get_db
 from app.models.app_user import AppUser
 from app.schemas.tracks import TrackPreview
+from app.services import activity_service
 from app.services.deezer_service import DeezerService
 from app.services.preview_service import DEEZER_TIMEOUT_SECONDS
 from app.services.track_service import TrackService
@@ -24,3 +27,14 @@ def get_track_preview(
     if not url:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No preview for this track")
     return TrackPreview(preview_url=url)
+
+
+@router.post(
+    "/deezer/{kind}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    # More is a machine, which would spoil the figure.
+    dependencies=[Depends(limit_by_user("deezer", 60, seconds=60 * 60))],
+)
+def open_deezer(kind: Literal["album", "playlist", "track"], db: Session = Depends(get_db)) -> None:
+    """The current user goes to Deezer to listen to something. Only counted: neither who nor what is kept."""
+    activity_service.opened_deezer(db, kind=kind)

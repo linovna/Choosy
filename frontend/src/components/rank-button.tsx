@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { PeepingEyes } from "@/components/peeping-eyes";
 
 /** For the button or the link: as high as the buttons next to it. */
-export const RANK_BUTTON = "relative h-12 rounded-2xl px-9 font-display text-xl font-extrabold tracking-tight";
+export const RANK_BUTTON = "relative h-12 rounded-2xl px-7 sm:px-9 font-display text-xl font-extrabold tracking-tight";
 
 /** How close the mouse comes before the eyes do, then how far it goes before they leave, in pixels from the button. */
 const COMES = 130;

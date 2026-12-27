@@ -1,0 +1,99 @@
+import { api, session, type Playlist } from "@choosy/shared/api";
+import { deezerLink } from "@choosy/shared/kinds";
+import { finalQuery, keep, playlistsQuery, playlistQuery } from "@choosy/shared/queries";
+import { useMutation } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
+import { say } from "@/design/message";
+import { queries } from "@/device/queries";
+import { came, willCome, type Pick } from "@/music/coming";
+import { goHome } from "@/pages/go-home";
+
+/** Whether there is nothing of theirs to rank yet. Unknown, it comes to the same: Home is where one is sent. */
+export const isEmpty = () => !queries.getQueryData(playlistsQuery.queryKey)?.some((p) => p.role === "owner");
+
+/** Whoever has no account ranks as a guest, whom the phone remembers. */
+export async function beSomeone() {
+  if (session.get() === null) session.set((await api.startAsGuest()).access_token);
+}
+
+async function bring({ kind, id }: Pick) {
+  const report = await api.importPlaylist(deezerLink(kind, id), false);
+  queries.setQueryData(playlistQuery(report.playlist.playlist_id).queryKey, report.playlist);
+  return report;
+}
+
+/** In my music at once, before the server is asked for it again. */
+async function show(playlist: Playlist) {
+  await queries.cancelQueries({ queryKey: playlistsQuery.queryKey, exact: true });
+  queries.setQueryData(playlistsQuery.queryKey, (all = []) => (all.some((p) => p.playlist_id === playlist.playlist_id) ? all : [...all, playlist]));
+  reload();
+}
+
+const reload = () => {
+  void queries.invalidateQueries({ queryKey: playlistsQuery.queryKey });
+  void queries.invalidateQueries({ queryKey: finalQuery.queryKey });
+};
+
+/** One after the other, to spare Deezer, while something else is done. */
+async function bringRest(picks: Pick[]) {
+  const missing: string[] = [];
+  for (const pick of picks) {
+    try {
+      const { playlist } = await bring(pick);
+      await show(playlist);
+    } catch {
+      missing.push(pick.title);
+    }
+    came(pick);
+    if (session.get() === null) return;
+  }
+  if (missing.length > 0) say(`Not added: ${missing.join(", ")}. Try again later.`);
+}
+
+/**
+ * Adds what was picked: the others come behind the first one. Someone new arrives on Home, where it all waits for them. Whoever
+ * already has music comes for more of it: the first duel opens.
+ */
+export function useStartWith() {
+  const router = useRouter();
+  return useMutation({
+    mutationFn: async (picks: Pick[]) => {
+      const isNew = isEmpty();
+      await beSomeone();
+      for (const [i, pick] of picks.entries()) {
+        try {
+          const { playlist } = await bring(pick);
+          return { playlist, isNew, rest: picks.slice(i + 1) };
+        } catch (error) {
+          if (i === picks.length - 1) throw error;
+        }
+      }
+      throw new Error("Nothing to add");
+    },
+    onSuccess: async ({ playlist, isNew, rest }) => {
+      willCome(rest);
+      await show(playlist);
+      goHome(router);
+      if (!isNew) router.push({ pathname: "/duel/[id]", params: { id: playlist.playlist_id } });
+      void bringRest(rest);
+    },
+  });
+}
+
+/** Adds one album or playlist, or finds it in my music. `open`: what shows it then. */
+export function useAdd(open: (playlist: Playlist) => void) {
+  return useMutation({
+    mutationFn: async (pick: Pick) => {
+      await beSomeone();
+      return bring(pick);
+    },
+    onSuccess: async ({ playlist, status, skipped }) => {
+      await keep.playlist(queries, playlist);
+      reload();
+      open(playlist);
+      const [first] = skipped;
+      if (status === "imported" && first) say(skipped.length === 1 ? `Left out: ${first.title}. ${first.reason}` : `${skipped.length} songs were left out. ${first.reason}`);
+    },
+    onError: (error) => say(error.message),
+  });
+}

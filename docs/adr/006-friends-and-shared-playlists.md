@@ -1,6 +1,6 @@
 # ADR-006: A shared playlist is a playlist with members
 
-2026-12-15 · Accepted. The rules are in [`social-rules.md`](../social-rules.md).
+2026-12-15 · Replaced by [ADR-018](018-one-ranking-each.md), except for the friendships.
 
 **Problem.** A playlist belonged to one account, and only its owner could rank it.
 

@@ -3,11 +3,11 @@ import { CheckIcon } from "lucide-react";
 import { toast } from "sonner";
 import { RecordDisc } from "@/components/ranking-badge";
 import { Dialog } from "@/components/ui/dialog";
-import { api, type Playlist } from "@/lib/api";
-import { areEyes } from "@/lib/eyes/names";
-import { keep, skinsQuery, useMe, usePlaylistMutation } from "@/lib/queries";
-import { recordOf } from "@/lib/ranking";
-import { isKnown, skinNamed, skinOf } from "@/lib/trophies";
+import { api, type Playlist } from "@choosy/shared/api";
+import { areEyes } from "@choosy/shared/eyes/names";
+import { keep, skinsQuery, useMe, usePlaylistMutation } from "@choosy/shared/queries";
+import { recordOf } from "@choosy/shared/ranking";
+import { dressOf, isKnown, skinNamed, titleOfNone } from "@choosy/shared/trophies/skins";
 
 /**
  * The skin of one record, for everyone who sees it, among those its owner found. Without a choice, it wears the skin chosen in
@@ -21,7 +21,7 @@ export function RecordSkinDialog({ playlist, open, onOpenChange }: { playlist: P
   const chosen = dress.isPending ? dress.variables : playlist.record_skin;
   const found = ["classic", ...(skins ?? []).filter((s) => s.is_earned && !areEyes(s.name)).map((s) => s.name)].filter(isKnown);
   const options = [
-    { value: null, title: "Like the others", skin: skinOf(me?.record_skin) },
+    { value: null, title: titleOfNone(me?.record_skin), skin: dressOf({ mixed_skin: playlist.mixed_skin }, me?.record_skin) },
     ...[...new Set(found)].map((name) => ({ value: name, title: skinNamed(name).title, skin: name })),
   ];
   const choose = (value: string | null) => {
@@ -34,7 +34,7 @@ export function RecordSkinDialog({ playlist, open, onOpenChange }: { playlist: P
       onOpenChange={onOpenChange}
       wide
       title={`The record of ${playlist.title}`}
-      description="Its skin, wherever it shows, for everyone. The others keep the one you wear."
+      description="Its skin, wherever it shows, for everyone. The others keep theirs."
     >
       <div role="radiogroup" aria-label="Skin of this record" className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5">
         {options.map(({ value, title, skin }) => (

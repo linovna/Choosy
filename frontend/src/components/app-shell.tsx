@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronsUpDownIcon, Disc3Icon, HouseIcon, LibraryIcon, LogOutIcon, PlusIcon, SearchIcon, SettingsIcon, UserIcon, UserPlusIcon, UsersIcon } from "lucide-react";
+import { ChartColumnIcon, ChevronsUpDownIcon, Disc3Icon, HouseIcon, LibraryIcon, LogOutIcon, PlusIcon, SearchIcon, SettingsIcon, UserIcon, UserPlusIcon, UsersIcon } from "lucide-react";
 import { memo, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useOutletContext } from "react-router";
 import { Avatar } from "@/components/avatar";
@@ -7,23 +7,23 @@ import { Logo } from "@/components/brand";
 import { CreateAccountDialog } from "@/components/create-account-dialog";
 import { ImportDialog } from "@/components/import-dialog";
 import { RankCover } from "@/components/rank-cover";
-import { NewAnswersDot } from "@/components/new-answers";
-import { PendingRequests } from "@/components/pending-requests";
+import { AllWaiting, WaitingAtFriends, WaitingAtHome, WaitingRows } from "@/components/waiting";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
-import type { Playlist, User } from "@/lib/api";
+import type { Playlist, User } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { authorOf, byKind } from "@/lib/kinds";
+import { authorOf, byKind } from "@choosy/shared/kinds";
 import { onIntent } from "@/lib/intent";
 import { preloadDuel } from "@/lib/load-app";
-import { profilePath } from "@/lib/profile-path";
-import { playlistsQuery, prefetchPlaylist, useMe } from "@/lib/queries";
+import { profilePath } from "@choosy/shared/profile-path";
+import { playlistsQuery, prefetchPlaylist, useMe } from "@choosy/shared/queries";
 import { signOut } from "@/lib/sign-out";
 import { maybeSurprise, PAGE_CHANCE } from "@/lib/surprises";
 import { useLargeScreen } from "@/lib/wide-screen";
 
 interface ShellContext {
-  openImport: () => void;
+  /** With the link of Deezer that was pasted elsewhere, if one was. */
+  openImport: (pasted?: string) => void;
   /** For a guest: the account that keeps their rankings. */
   openSignUp: () => void;
 }
@@ -31,6 +31,7 @@ interface ShellContext {
 export const useShell = () => useOutletContext<ShellContext>();
 
 export function AppShell() {
+  const [pasted, setPasted] = useState<string>();
   const [importing, setImporting] = useState(false);
   const [signingUp, setSigningUp] = useState(false);
   const openSignUp = () => setSigningUp(true);
@@ -39,6 +40,7 @@ export function AppShell() {
   const { data: me } = useMe();
   const { data: playlists } = useQuery(playlistsQuery);
   const isLarge = useLargeScreen();
+  const navigate = useNavigate();
   // On the home page the mascot is at its liveliest; elsewhere it leaves room to the content.
   const { pathname } = useLocation();
   // Before the first album, bigger eyes have the page to themselves (`FirstAlbums`).
@@ -50,7 +52,8 @@ export function AppShell() {
     const timer = setTimeout(preloadDuel, 1000);
     return () => clearTimeout(timer);
   }, []);
-  const openImport = () => {
+  const openImport = (pasted?: string) => {
+    setPasted(pasted);
     setOpenings((n) => n + 1);
     setImporting(true);
   };
@@ -65,7 +68,7 @@ export function AppShell() {
         <nav className="flex min-h-0 flex-1 flex-col gap-1" aria-label="Main">
           <NavLink to="/" end className={navClass}>
             <HouseIcon className="size-5" aria-hidden /> Home
-            <NewAnswersDot className="ml-auto" />
+            <WaitingAtHome className="ml-auto" />
           </NavLink>
           <NavLink to="/albums" className={navClass}>
             <SearchIcon className="size-5" aria-hidden /> Search
@@ -73,7 +76,7 @@ export function AppShell() {
           {me && !me.is_guest && (
             <NavLink to="/friends" className={navClass}>
               <UsersIcon className="size-5" aria-hidden /> Friends
-              <PendingRequests className="ml-auto" />
+              <WaitingAtFriends className="ml-auto" />
             </NavLink>
           )}
           <NavLink to="/collection" className={navClass}>
@@ -83,7 +86,7 @@ export function AppShell() {
             <NavLink to="/music" className={navClass}>
               <LibraryIcon className="size-5" aria-hidden /> Your music
             </NavLink>
-            <Button variant="ghost" size="icon-sm" onClick={openImport} aria-label="Import music" className="absolute top-1/2 right-1 -translate-y-1/2">
+            <Button variant="ghost" size="icon-sm" onClick={() => openImport()} aria-label="Import music" className="absolute top-1/2 right-1 -translate-y-1/2">
               <PlusIcon />
             </Button>
           </div>
@@ -93,15 +96,14 @@ export function AppShell() {
       </aside>
 
       <header ref={useScrollAway(playlists?.length !== 0 && pathname !== "/import")} className="sticky top-0 z-30 flex items-center justify-between bg-page/95 px-4 py-3 lg:hidden">
-        <Link to="/" className="relative">
+        <Link to="/">
           <Logo life={lively ? "lively" : "calm"} follow />
-          <NewAnswersDot className="absolute top-0 -right-3" />
         </Link>
         <div className="flex items-center gap-2">
           <Link to="/music" aria-label="Your music" className={buttonVariants({ variant: "ghost", size: "icon" })}>
             <LibraryIcon />
           </Link>
-          <Link to="/albums" aria-label="Search albums" className={buttonVariants({ variant: "ghost", size: "icon" })}>
+          <Link to="/albums" aria-label="Search" className={buttonVariants({ variant: "ghost", size: "icon" })}>
             <SearchIcon />
           </Link>
           {me && <UserMenu user={me} onSignUp={openSignUp} compact />}
@@ -115,9 +117,9 @@ export function AppShell() {
         </main>
       </div>
 
-      <ImportDialog key={openings} open={importing} onOpenChange={setImporting} />
+      <ImportDialog key={openings} pasted={pasted} open={importing} onOpenChange={setImporting} />
       {/* Not only for a guest: the account exists before its last question. */}
-      <CreateAccountDialog open={signingUp} onOpenChange={setSigningUp} />
+      <CreateAccountDialog open={signingUp} onOpenChange={setSigningUp} onSignedIn={() => void navigate("/")} />
       <ScrollRestoration />
     </div>
   );
@@ -138,7 +140,6 @@ const MusicList = memo(function MusicList({ playlists = [] }: { playlists?: Play
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[0.8125rem] font-semibold">{p.title}</span>
               <span className="block truncate text-xs text-muted-foreground">
-                {p.nb_members > 0 && <UsersIcon className="mr-1.5 inline size-3.5 align-[-0.125em]" aria-label="Shared" />}
                 {authorOf(p)}
               </span>
             </span>
@@ -208,8 +209,7 @@ function UserMenu({ user, onSignUp, compact, side }: { user: User; onSignUp: () 
       >
         <span className="relative">
           <Avatar person={user} />
-          {/* The menu is the only way to the requests on small screens. */}
-          {compact && <PendingRequests className="absolute -top-0.5 -right-0.5 size-3 ring-2 ring-page" />}
+          {compact && <AllWaiting className="absolute top-0 right-0 translate-x-1/4 -translate-y-1/4 ring-2 ring-page" />}
         </span>
         {!compact && (
           <>
@@ -222,6 +222,7 @@ function UserMenu({ user, onSignUp, compact, side }: { user: User; onSignUp: () 
         )}
       </MenuTrigger>
       <MenuContent side={side}>
+        {compact && <WaitingRows />}
         {!user.is_guest && (
           <MenuItem onClick={() => void navigate(profilePath(user))}>
             <UserIcon /> Your profile
@@ -231,6 +232,7 @@ function UserMenu({ user, onSignUp, compact, side }: { user: User; onSignUp: () 
         {compact && !user.is_guest && (
           <MenuItem onClick={() => void navigate("/friends")}>
             <UsersIcon /> Friends
+            <WaitingAtFriends className="ml-auto" />
           </MenuItem>
         )}
         {compact && (
@@ -246,6 +248,11 @@ function UserMenu({ user, onSignUp, compact, side }: { user: User; onSignUp: () 
         <MenuItem onClick={() => void navigate("/settings")}>
           <SettingsIcon /> Settings
         </MenuItem>
+        {user.is_admin && (
+          <MenuItem onClick={() => void navigate("/admin")}>
+            <ChartColumnIcon /> Admin
+          </MenuItem>
+        )}
         <MenuItem onClick={signOut}>
           <LogOutIcon /> Sign out
         </MenuItem>

@@ -1,0 +1,19 @@
+{
+  // Neither the DOM nor Node: anything that only exists in a browser is an error here. What every app has is in runtime.d.ts.
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "types": [],
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noUncheckedIndexedAccess": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["src", "runtime.d.ts"],
+  "exclude": ["src/**/*.test.ts"]
+}

@@ -1,0 +1,103 @@
+import { api, session, type MatchupResult, type Pair, type Playlist, type RankedTrack } from "@choosy/shared/api";
+import { act, fireEvent, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { rankingLine } from "@choosy/shared/duel-line";
+import { inApp } from "@/test/in-app";
+import { lineOf } from "@/duel/lines";
+import { showNumbers } from "@/device/numbers";
+import Duel from "@/app/duel/[id]";
+
+// Drawn by the graphics card, or heard.
+jest.mock("@/duel/picture", () => ({ CardPicture: () => null, cornerOf: () => 30 }));
+jest.mock("@/duel/covers", () => ({ coverImage: async () => null, useCoverImage: () => null }));
+jest.mock("@/mascot/eyes", () => ({ Eyes: () => null }));
+jest.mock("@/records/record-in-hand", () => ({ RecordInHand: () => null }));
+jest.mock("@/device/player", () => ({
+  player: { toggle: jest.fn(), stop: jest.fn(), play: jest.fn(), prepare: jest.fn(), subscribe: () => () => undefined, onEnded: () => () => undefined, getState: () => ({ trackId: null, status: "idle" }), getPlayingTrackId: () => null },
+  usePreviewStatus: () => "idle",
+  useSound: jest.fn(),
+}));
+jest.mock("@/story/draw", () => ({ drawChallenge: async () => "file:///record.jpg" }));
+jest.mock("@/device/deezer-preview", () => ({ previewFromDeezer: async () => null }));
+jest.mock("@/device/feel", () => ({ feel: { touch: jest.fn(), choice: jest.fn(), win: jest.fn() } }));
+let mockRoutes: { name: string; params?: object }[] = [];
+const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn() };
+jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({ id: "7" }), useIsFocused: () => true }));
+jest.mock("expo-router/react-navigation", () => ({ useNavigationState: (select: (state: object) => unknown) => select({ routes: mockRoutes }) }));
+
+const song = (track_id: number) => ({ track: { track_id, title: `Song ${track_id}`, artist: "Someone", preview_url: "https://p.test", cover: null }, elo_rating: 1000, matches_played: 1 }) as unknown as RankedTrack;
+const pair = (a: number, b: number) => ({ track_a: song(a), track_b: song(b) }) as unknown as Pair;
+const ALBUM = { playlist_id: 7, title: "An album", kind: "album", nb_tracks: 8, nb_comparisons: 4, placement_progress: 0.2, nb_rounds: 0, record_progress: 0.2, picture_med: null } as unknown as Playlist;
+
+const sent = jest.spyOn(api, "submitResult");
+beforeEach(() => {
+  session.set("a-token");
+  let count = 0;
+  jest.spyOn(api, "playlists").mockResolvedValue([ALBUM]);
+  jest.spyOn(api, "playlist").mockResolvedValue(ALBUM);
+  jest.spyOn(api, "playlistTracks").mockResolvedValue([1, 2, 3].map(song));
+  jest.spyOn(api, "me").mockResolvedValue({ is_guest: true } as never);
+  jest.spyOn(api, "nextMatchup").mockImplementation(async (id) => {
+    count++;
+    return { ...pair(count * 2 - 1, count * 2), playlist_id: id, dose_done: count === 3 };
+  });
+  sent.mockReset().mockResolvedValue({ comparison_id: 1, result: "A", nb_comparisons: 5, placement_progress: 0.25, nb_rounds: 0, record_progress: 0.25, next: null } as unknown as MatchupResult);
+});
+
+const choose = (title: string, how: "choose" | "strong") => fireEvent(screen.getByRole("button", { name: title }), "accessibilityAction", { nativeEvent: { actionName: how } });
+
+test("a song chosen leaves for the server, the next duel comes, and the pause suggests something else", async () => {
+  await inApp(<Duel />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Song 1" })).toBeOnTheScreen());
+  expect(screen.getByText("Tap to listen, swipe to choose")).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
+
+  await choose("Song 2", "strong");
+  await waitFor(() => expect(sent).toHaveBeenCalledWith(expect.objectContaining({ track_a_id: 1, track_b_id: 2, result: "B+" })));
+  // The result goes by itself.
+  await waitFor(() => expect(screen.getByRole("button", { name: "Song 3" })).toBeOnTheScreen(), { timeout: 3000 });
+  expect(screen.queryByText("Tap to listen, swipe to choose")).toBeNull();
+
+  const user = userEvent.setup();
+  await user.press(screen.getByRole("button", { name: "Equal" }));
+  await waitFor(() => expect(screen.getByText("Let An album rest")).toBeOnTheScreen(), { timeout: 3000 });
+  await user.press(screen.getByRole("button", { name: "Keep going" }));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Song 5" })).toBeOnTheScreen());
+  await act(async () => undefined);
+});
+
+test("the name of the album goes back to its page when it is right under, and there is then no other way out", async () => {
+  mockRoutes = [{ name: "index" }, { name: "ranking/[id]/index", params: { id: "7" } }, { name: "duel/[id]", params: { id: "7" } }];
+  await inApp(<Duel />);
+  await userEvent.press(await screen.findByRole("button", { name: "An album" }));
+  expect(mockRouter.back).toHaveBeenCalled();
+  expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+  mockRoutes = [];
+  await act(async () => undefined);
+});
+
+test("the name of the album leaves the duels for its page", async () => {
+  await inApp(<Duel />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "An album" })).toBeOnTheScreen());
+  await userEvent.press(screen.getByRole("button", { name: "An album" }));
+  expect(mockRouter.replace).toHaveBeenCalledWith({ pathname: "/ranking/[id]", params: { id: 7 } });
+  expect(screen.getByRole("button", { name: "Back" })).toBeOnTheScreen();
+  await act(async () => undefined);
+});
+
+test("for who likes figures, the climb says the places and the points", async () => {
+  // The duels go on from one test to the next.
+  const line = lineOf(rankingLine(7));
+  await inApp(<Duel />);
+  await waitFor(() => expect(line.get().duel).toBeDefined());
+  const first = line.get().duel!.track_a.track.track_id;
+  const at = (track_id: number, place: number, place_before: number, rating_before: number, elo_rating: number) => ({ ...song(track_id), place, place_before, rating_before, elo_rating, matches_played: 4 });
+  sent.mockResolvedValue({ comparison_id: 1, result: "A", nb_comparisons: 5, placement_progress: 0.9, nb_rounds: 0, record_progress: 0.9, next: null, move: { track_id: first, around: [at(first, 1, 3, 1000.4, 1014.6), at(901, 2, 1, 1010, 1001), at(902, 3, 2, 1005, 1000)] } } as unknown as MatchupResult);
+  await act(async () => showNumbers(true));
+  await waitFor(() => expect(screen.getByRole("button", { name: `Song ${first}` })).toBeOnTheScreen());
+  await choose(`Song ${first}`, "choose");
+  await waitFor(() => expect(screen.getByLabelText(`Song ${first} is now number 1. 2 places up, 15 points more`)).toBeOnTheScreen());
+  expect(screen.getByText("+15")).toBeOnTheScreen();
+  await act(async () => showNumbers(false));
+  expect(screen.queryByText("+15")).toBeNull();
+  await act(async () => undefined);
+});

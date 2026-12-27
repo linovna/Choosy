@@ -9,13 +9,13 @@ import { RecordFrames, WALL_GRID } from "@/components/record-frames";
 import { EYES_GRID, EyesDetails, SKIN_GRID, SkinDetails } from "@/components/skin-case";
 import { SearchField } from "@/components/ui/search-field";
 import { Tab, Tabs } from "@/components/ui/tabs";
-import type { Profile, ProfilePlaylist } from "@/lib/api";
+import type { Profile, ProfilePlaylist } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { compact, compareNames, normalize } from "@/lib/format";
-import { codeIn, profilePath } from "@/lib/profile-path";
-import { comparisonQuery, profilePlaylistsQuery, profileQuery, skinsQuery } from "@/lib/queries";
-import { areEyes } from "@/lib/eyes/names";
-import { isKnown, skinOf } from "@/lib/trophies";
+import { compact, compareNames, normalize } from "@choosy/shared/format";
+import { codeIn, profilePath } from "@choosy/shared/profile-path";
+import { comparisonQuery, profilePlaylistsQuery, profileQuery, skinsQuery } from "@choosy/shared/queries";
+import { areEyes } from "@choosy/shared/eyes/names";
+import { isKnown, wornOf } from "@choosy/shared/trophies/skins";
 import { WornSkin } from "@/lib/worn-skin";
 
 export function ProfilePage() {
@@ -114,9 +114,12 @@ export function ProfileCollection() {
   const playlists = useQuery(profilePlaylistsQuery(user.code, "playlist"));
   // What earns a skin is the same for everyone.
   const { data: feats } = useQuery(skinsQuery);
-  const found = ["classic", ...skins].filter(isKnown);
-  const eyes = skins.filter(areEyes);
-  const worn = skinOf(user.record_skin);
+  // Those I lack first: a reason to play, once one knows how to get them.
+  const isMissing = (name: string) => relation !== "self" && feats?.find((skin) => skin.name === name)?.is_earned === false;
+  const missingFirst = <T extends string>(names: T[]) => names.toSorted((a, b) => Number(isMissing(b)) - Number(isMissing(a)));
+  const found = missingFirst(["classic", ...skins].filter(isKnown));
+  const eyes = missingFirst(skins.filter(areEyes));
+  const worn = wornOf(user.record_skin);
   const howOf = (name: string) => feats?.find((skin) => skin.name === name)?.how;
   const failed = [albums, playlists].find((list) => list.error && !list.data);
   const hasRecords = Object.values(records).some((n) => n > 0);
@@ -134,7 +137,7 @@ export function ProfileCollection() {
         <ul className={SKIN_GRID}>
           {found.map((name) => (
             <li key={name} className={cn("group flex flex-col items-center gap-3 rounded-2xl bg-card px-3 py-4", name === worn && "ring-2 ring-primary")}>
-              <SkinDetails name={name} how={howOf(name)} />
+              <SkinDetails name={name} how={howOf(name)} isMissing={isMissing(name)} />
             </li>
           ))}
         </ul>
@@ -145,7 +148,7 @@ export function ProfileCollection() {
           <ul className={EYES_GRID}>
             {eyes.map((name) => (
               <li key={name} className="group flex flex-col items-center gap-3 rounded-2xl bg-card px-3 py-4">
-                <EyesDetails name={name} how={howOf(name)} />
+                <EyesDetails name={name} how={howOf(name)} isMissing={isMissing(name)} />
               </li>
             ))}
           </ul>

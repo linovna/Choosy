@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "Choosy",
+    "slug": "choosy",
+    "scheme": "choosy",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0f0d13",
+    "icon": "./assets/icon.png",
+    "ios": {
+      "bundleIdentifier": "app.choosy.mobile",
+      "supportsTablet": false,
+      "usesAppleSignIn": true,
+      "icon": { "light": "./assets/icon.png", "dark": "./assets/icon-dark.png", "tinted": "./assets/icon-tinted.png" },
+      "infoPlist": { "ITSAppUsesNonExemptEncryption": false, "NSPhotoLibraryAddUsageDescription": "Choosy saves the image you made among your photos, when you ask for it." }
+    },
+    "plugins": [
+      "expo-router",
+      ["expo-font", { "ios": { "fonts": ["../node_modules/@expo-google-fonts/bricolage-grotesque/700Bold/BricolageGrotesque_700Bold.ttf"] } }],
+      "expo-secure-store",
+      "expo-sqlite",
+      "expo-audio",
+      ["expo-sharing", { "ios": { "enabled": true, "activationRule": { "supportsText": true, "supportsWebUrlWithMaxCount": 1 } } }],
+      ["expo-image-picker", { "photosPermission": "Choosy uses the photo you choose, as a cover or as your picture.", "cameraPermission": false, "microphonePermission": false }],
+      "./modules/home-widget/plugin",
+      ["expo-splash-screen", { "backgroundColor": "#0f0d13", "image": "./assets/splash.png", "imageWidth": 160 }]
+    ],
+    "experiments": { "typedRoutes": true }
+  }
+}

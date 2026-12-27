@@ -1,35 +1,62 @@
+import { ChevronRightIcon, XIcon } from "lucide-react";
 import { Link } from "react-router";
 import { Avatar } from "@/components/avatar";
-import { cn } from "@/lib/cn";
-import { plural } from "@/lib/format";
-import { groupPath } from "@/lib/invites";
-import { useInviteNews } from "@/lib/queries";
+import { Cover } from "@/components/cover";
+import { api, type AskReceived, type InviteNews, type Playlist } from "@choosy/shared/api";
+import { namesOf } from "@choosy/shared/format";
+import { groupPath, invitePath } from "@/lib/invites";
+import { useAsks, useAsksMutation } from "@choosy/shared/queries";
 
-/** Friends answered a link of mine: leads to how much we agree, until I look. The score is for that page to tell. */
-export function NewAnswers() {
-  const [latest] = useInviteNews();
-  if (!latest) return null;
-  const { people, token } = latest;
+/** Friends ranked what I sent them: leads to how much we agree, until I look. The score is for that page to tell. */
+export function NewAnswers({ latest: { people, token, title, picture_med } }: { latest: InviteNews }) {
   return (
     <Link
       to={groupPath(token)}
-      className="inline-flex max-w-full items-center gap-2.5 rounded-full bg-primary/20 py-1.5 pr-4 pl-2 text-sm font-semibold text-primary-text transition-colors hover:bg-primary/30"
+      className="flex w-full items-center gap-3 rounded-2xl bg-primary/20 p-3 transition-colors hover:bg-primary/30 sm:gap-4 sm:px-4"
     >
-      <span className="flex shrink-0 -space-x-2">
+      <span className="flex shrink-0 -space-x-3">
         {people.slice(0, 3).map((person) => (
-          <Avatar key={person.user_id} person={person} className="size-6" />
+          <Avatar key={person.user_id} person={person} className="size-10" />
         ))}
       </span>
-      <span className="truncate">
-        {people.length === 1 ? `${people[0]!.username} answered` : plural(people.length, "new answer")}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold">{namesOf(people.map((p) => p.username))} answered you</span>
+        <span className="block truncate text-sm text-foreground/75">Do you agree on {title}?</span>
       </span>
+      <Cover src={picture_med} className="size-10 rounded-lg" />
+      <ChevronRightIcon className="size-5 shrink-0 text-foreground/75" aria-hidden />
     </Link>
   );
 }
 
-/** Next to the way to Home, where `NewAnswers` is. */
-export function NewAnswersDot({ className }: { className?: string }) {
-  const news = useInviteNews();
-  if (news.length === 0) return null;
-  return <span role="img" aria-label="New answers" className={cn("size-2 shrink-0 rounded-full bg-primary", className)} />;
+/** On the page of a music that a friend asks me to rank. */
+export function AskedHere({ music: { kind, deezer_id } }: { music: Pick<Playlist, "kind" | "deezer_id"> }) {
+  const ask = useAsks()?.received.find((a) => a.kind === kind && a.deezer_id === deezer_id);
+  return ask ? <div className="mb-5"><NewAsk latest={ask} /></div> : null;
+}
+
+/** A friend asks me to rank an album: their link answers. Putting it away tells them nothing. */
+export function NewAsk({ latest: { sender, token, title, artist, picture_med } }: { latest: AskReceived }) {
+  const away = useAsksMutation(api.putAskAway);
+  return (
+    <div className="flex items-center rounded-2xl bg-primary/20 transition-colors hover:bg-primary/30">
+      <Link to={invitePath(token)} className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl p-3 sm:gap-4 sm:pl-4">
+        <Avatar person={sender} className="size-10 shrink-0" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-semibold">{sender.username} asks you to rank</span>
+          <span className="block truncate text-sm text-foreground/75">{artist ? `${title}, ${artist}` : title}</span>
+        </span>
+        <Cover src={picture_med} className="size-10 rounded-lg" />
+      </Link>
+      <button
+        type="button"
+        aria-label={`Not now, ${title}`}
+        disabled={away.isPending}
+        onClick={() => away.mutate(token)}
+        className="mr-1 grid size-10 shrink-0 place-items-center rounded-full text-foreground/75 hover:text-foreground sm:mr-2"
+      >
+        <XIcon className="size-5" aria-hidden />
+      </button>
+    </div>
+  );
 }

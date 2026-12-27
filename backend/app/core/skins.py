@@ -1,15 +1,19 @@
 """How each skin is earned, for the records and for the eyes.
 
-What they look like, by the same names: frontend/src/lib/trophies and frontend/src/lib/eyes.
+What they look like, by the same names: shared/src/trophies and shared/src/eyes.
 """
 
-from collections.abc import Callable
+import hashlib
+from collections import Counter
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 # The one everybody has, and the only one that is not earned.
 CLASSIC = "classic"
 # The same for the eyes, whose skins all start with this: both kinds share one table and one route.
 CLASSIC_EYES = "eyes"
+# Not a skin: worn instead of one, it gives each record its own. An app that does not know it yet shows the classic one.
+ONE_OF_EACH = "mixed"
 # An album that came out before this year is an old one.
 OLD = 1990
 # Wins that a track needs, without a loss, to be unbeaten.
@@ -33,7 +37,8 @@ class Feats:
     platinum: int = 0
     diamond: int = 0
     # Among the gold records:
-    shared: int = 0
+    # That a friend ranks too, far enough to have a ranking of theirs.
+    gold_with_friends: int = 0
     albums: int = 0
     artists: int = 0
     # Of the artist with the most.
@@ -60,8 +65,8 @@ class Feats:
     favourites_in_common: int = 0
     # With how many different friends.
     friends_alike: int = 0
-    # The most people who rank something with them.
-    partners: int = 0
+    # The most friends in one ranking of "Friends", which this person is in.
+    friends_on_one: int = 0
     friends: int = 0
     has_final: bool = False
     has_unbeaten: bool = False
@@ -95,7 +100,7 @@ SKINS: dict[str, Skin] = {
     "dahlia": Skin("Earn gold on an album where every song wins a duel", lambda f: f.has_all_winners),
     "ghost": Skin("Earn gold on 20 tracks or more", lambda f: f.most_tracks >= 20),
     "glass": Skin("Earn a platinum record", lambda f: f.platinum >= 1),
-    "cherries": Skin("Earn gold with someone else", lambda f: f.shared >= 1),
+    "cherries": Skin("Earn gold on something you rank with a friend", lambda f: f.gold_with_friends >= 1),
     "owl": Skin("Play between 2 and 6 in the morning", lambda f: f.played_at_night),
     "flame": Skin("Play 100 duels in a day", lambda f: f.duels_in_a_day >= 100),
     "crown": Skin(f"Have a song win {UNBEATEN} duels without losing one", lambda f: f.has_unbeaten),
@@ -107,7 +112,7 @@ SKINS: dict[str, Skin] = {
     "cat": Skin("Earn gold with 5 artists", lambda f: f.artists >= 5),
     "tarot": Skin("Have the same favourite as a friend on a gold record", lambda f: f.has_shared_favourite),
     "wave": Skin("Answer “Much better” 100 times", lambda f: f.much_better >= 100),
-    "disco": Skin("Rank something with 3 other people", lambda f: f.partners >= 3),
+    "disco": Skin("Make a “Friends” ranking with 5 friends", lambda f: f.friends_on_one >= 5),
     "cup": Skin("Finish your final", lambda f: f.has_final),
     "saturn": Skin("Earn 3 diamond records", lambda f: f.diamond >= 3),
     "jellyfish": Skin("Make 5 friends", lambda f: f.friends >= 5),
@@ -145,3 +150,60 @@ def is_for_eyes(name: str) -> bool:
 
 def earned(feats: Feats) -> list[str]:
     return [name for name, skin in (SKINS | EYES).items() if skin.is_earned(feats)]
+
+
+@dataclass(frozen=True)
+class Dressed:
+    """A ranking, for `one_of_each`."""
+
+    playlist_id: int
+    # Chosen by its owner for this record alone.
+    own: str | None
+    # What this function gave it last time.
+    given: str | None
+    has_record: bool
+
+
+def one_of_each(rankings: Sequence[Dressed], found: Sequence[str]) -> dict[int, str]:
+    """A skin for each ranking, among those found, for whoever wears `ONE_OF_EACH`.
+
+    The records keep theirs. Only a skin that serves less than another by more than one, most often because it was just
+    found, takes the place of a repeated one. ``rankings``: as the profile shows them, so that two neighbours differ.
+    Those without a record yet, after the others, already have the skin they will come with: nobody sees it, and it may
+    still change.
+    """
+    worn: list[str | None] = [r.own or (r.given if r.has_record and r.given in found else None) for r in rankings]
+    served = Counter({name: 0 for name in found})
+    served.update(name for name in worn if name in served)
+
+    def liking(ranking: Dressed, name: str) -> str:
+        """Any order, but always the same: each ranking has its own."""
+        return hashlib.md5(f"{ranking.playlist_id}.{name}".encode(), usedforsecurity=False).hexdigest()
+
+    def alike(i: int, name: str) -> tuple[bool, bool]:
+        """Whether its neighbours wear it, then those in the row above or below, three to a row."""
+        near = [worn[j] if 0 <= j < len(worn) else None for j in (i - 1, i + 1, i - 3, i + 3, i - 2, i + 2)]
+        return name in near[:2], name in near[2:]
+
+    def least_served(i: int) -> str:
+        return min(found, key=lambda name: (served[name], *alike(i, name), liking(rankings[i], name)))
+
+    def fill(places: list[int]) -> None:
+        for i in places:
+            if worn[i] is None:
+                worn[i] = least_served(i)
+                served[worn[i]] += 1
+
+    records = [i for i, r in enumerate(rankings) if r.has_record]
+    fill(records)
+    while places := [i for i in records if not rankings[i].own and served[worn[i]] - min(served.values()) > 1]:
+        last = max(places, key=lambda i: (served[worn[i]], i))
+        served[worn[last]] -= 1
+        worn[last] = least_served(last)
+        served[worn[last]] += 1
+    fill([i for i, r in enumerate(rankings) if not r.has_record])
+    # One with its own skin has another ready, for when that choice is taken back.
+    return {
+        r.playlist_id: name if not r.own else r.given if r.given in found else least_served(i)
+        for i, (r, name) in enumerate(zip(rankings, worn, strict=True))
+    }

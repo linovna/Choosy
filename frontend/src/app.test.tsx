@@ -1,10 +1,10 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { session, type RankedTrack } from "@/lib/api";
+import { session, type RankedTrack, type Verdict } from "@choosy/shared/api";
 import { player } from "@/lib/player";
 import { preferences } from "@/lib/preferences";
 import { SONGS } from "@/lib/sample-duels";
-import { contender, fakeApi, playlist, renderApp, track } from "@/test/render";
+import { contender, fakeApi, move, playlist, renderApp, track } from "@/test/render";
 
 const me = { user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false };
 const base = { "GET /users/me": () => me, "GET /auth/demo": () => ({ enabled: true }), "POST /auth/email-check": () => null };
@@ -16,6 +16,17 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("duel", () => {
+  /** The song on the left goes from the third place to the first. */
+  const moveAfter = ({ track_a_id, track_b_id, result }: { track_a_id: number; track_b_id: number; result: Verdict }) =>
+    result === "S"
+      ? null
+      : move(track_a_id, [
+          [track_a_id, 3, 1, 800, 832],
+          [91, 1, 2, 820, 820],
+          [92, 2, 3, 810, 810],
+          [track_b_id, 4, 4, 800, 768],
+        ]);
+
   function setup(undone: () => unknown = () => ({ ok: true })) {
     let round = 0;
     const calls = fakeApi({
@@ -25,13 +36,14 @@ describe("duel", () => {
         round++;
         return { playlist_id: 1, track_a: contender(round * 10 + 1), track_b: contender(round * 10 + 2) };
       },
-      "POST /matchups/result": () => ({
+      "POST /matchups/result": (body) => ({
         comparison_id: round,
         result: "A",
         rating_a_before: 800,
         rating_b_before: 800,
         rating_a_after: 832,
         rating_b_after: 768,
+        move: moveAfter(body as Parameters<typeof moveAfter>[0]),
       }),
       "DELETE /matchups/1": undone,
       "DELETE /matchups/2": undone,
@@ -43,12 +55,30 @@ describe("duel", () => {
     };
   }
 
-  test("clicking a song saves the choice, shows the ratings, then brings the next pair", async () => {
+  test("clicking a song saves the choice, brings the next pair, and shows what it changed in the ranking", async () => {
     const { answers } = setup();
     await userEvent.click(await screen.findByRole("button", { name: "Prefer Song 12 by Artist 12" }));
     expect(answers()).toEqual([{ playlist_id: 1, track_a_id: 11, track_b_id: 12, result: "B" }]);
-    expect(await screen.findByText("+32")).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: /Prefer Song 21/ }, { timeout: 3000 })).toBeInTheDocument();
+    // Still there, under the next pair, until another choice.
+    const ranking = screen.getByRole("region", { name: "Your ranking" });
+    const places = within(ranking).getAllByRole("listitem").map((place) => place.textContent);
+    expect(places).toEqual(["1Song 11832 +32▲ 2", "2Song 91820 ", "4Song 12768 −32"]);
+    expect(within(ranking).getByRole("status")).toHaveTextContent("Song 11: number 1, 832 points");
+    await userEvent.click(undoButton()!);
+    await pairOf(11);
+    expect(within(ranking).queryByRole("listitem")).not.toBeInTheDocument();
+  });
+
+  test.each([
+    ["Left one is much better", "A+"],
+    ["Right one is much better", "B+"],
+  ])("the button under a cover, %s, answers %s in one click", async (name, result) => {
+    const { answers } = setup();
+    await pairOf(11);
+    await userEvent.dblClick(screen.getByRole("button", { name }));
+    await pairOf(21);
+    expect(answers()).toMatchObject([{ result }]);
   });
 
   test("a record just earned takes the window, once, and the next pair waits behind it", async () => {
@@ -62,7 +92,7 @@ describe("duel", () => {
       "GET /matchups/next": () => (round++, { playlist_id: 1, track_a: contender(round * 10 + 1), track_b: contender(round * 10 + 2) }),
       "POST /matchups/result": () => {
         rounds = 5;
-        return { comparison_id: round, result: "A", rating_a_before: 800, rating_b_before: 800, rating_a_after: 832, rating_b_after: 768, nb_comparisons: 9, placement_progress: 1, nb_rounds: 5, next: null };
+        return { comparison_id: round, result: "A", rating_a_before: 800, rating_b_before: 800, rating_a_after: 832, rating_b_after: 768, nb_comparisons: 9, placement_progress: 1, nb_rounds: 5, record_progress: 0, next: null };
       },
     });
     renderApp("/playlists/1/duel");
@@ -103,9 +133,7 @@ describe("duel", () => {
       way === "key" ? userEvent.keyboard("{ArrowRight}") : userEvent.click(screen.getByRole("button", { name }));
     await pairOf(11);
     await choose(/Prefer Song 12/);
-    expect(screen.getByText("Much better?")).toBeInTheDocument();
     await choose(/Song 12 is much better/);
-    expect(screen.queryByText("Much better?")).not.toBeInTheDocument();
     await pairOf(21);
     expect(answers()).toMatchObject([{ result: "B" }, { result: "B+", replaces: 1, track_b_id: 12 }]);
 
@@ -208,7 +236,7 @@ describe("duel", () => {
       return answer;
     };
     const pair = () => ({ playlist_id: 1, track_a: contender(duels * 10 + 11), track_b: contender(duels * 10 + 12), dose_done: false });
-    const figures = () => ({ nb_comparisons: 7 + duels, placement_progress: 0.5 + duels / 10, nb_rounds: 1 });
+    const figures = () => ({ nb_comparisons: 7 + duels, placement_progress: 0.5 + duels / 10, nb_rounds: 1, record_progress: 0.5 + duels / 10 });
     const calls = fakeApi({
       ...base,
       "GET /playlists": () => [playlist(figures())],
@@ -890,7 +918,7 @@ describe("session", () => {
     const account = within(await screen.findByRole("region", { name: "Sign in" }));
     await userEvent.type(account.getByLabelText("Email"), "lea@example.com");
     await userEvent.type(account.getByLabelText("Password"), "password123{Enter}");
-    expect(await screen.findByRole("heading", { name: "Up next" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument();
     expect(calls.find((c) => c.key === "POST /auth/login")?.body).toEqual({ email: "lea@example.com", password: "password123" });
   });
 
@@ -918,7 +946,11 @@ describe("session", () => {
     expect(session.get()).toBeNull();
 
     await userEvent.keyboard("lea{Enter}");
-    expect(await screen.findByRole("heading", { name: "Up next" })).toBeInTheDocument();
+    // One last question, and the answer opens the app.
+    expect(await screen.findByRole("heading", { name: /^Nice to meet you/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Show me the numbers" }));
+    expect(preferences.get().showRatings).toBe(true);
+    expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument();
     expect(calls.filter((c) => c.key === "PATCH /users/me").at(-1)?.body).toEqual({ username: "lea" });
     expect(session.get()).toBe("mine");
   });
@@ -947,11 +979,57 @@ describe("session", () => {
     expect(await screen.findByLabelText("Your name")).toHaveFocus();
     await userEvent.keyboard("lea{Enter}");
     expect(await screen.findByRole("dialog", { name: "Nice to meet you, lea" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Keep ranking" }));
+    await userEvent.click(screen.getByRole("button", { name: "Just the music" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(preferences.get().showRatings).toBe(false);
+    preferences.set({ showRatings: true });
     expect(screen.getAllByText("lea@example.com")[0]).toBeInTheDocument();
     expect(session.get()).toBe("mine");
     expect(calls.find((c) => c.key === "POST /auth/convert")?.body).toEqual({ email: "lea@example.com", password: "password123" });
+  });
+
+  test("an account made with Apple says how to enter here", async () => {
+    session.clear();
+    const detail = "You made this account with Apple: it opens in the iPhone app.";
+    fakeApi({ ...base, "POST /auth/login": () => Response.json({ detail }, { status: 403 }) });
+    renderApp("/");
+    await userEvent.click((await screen.findAllByRole("button", { name: "Sign in" }))[0]!);
+    await userEvent.type(screen.getByLabelText("Email"), "lea@example.com");
+    await userEvent.type(screen.getByLabelText("Password"), "password123{Enter}");
+    expect(await screen.findByText(detail)).toBeInTheDocument();
+  });
+
+  test("a guest whose address has an account signs in to it, and their session goes along", async () => {
+    let user = { ...me, username: "guest-1", email: "guest-1@guest.invalid", is_guest: true };
+    session.set("guest");
+    const answers = [
+      () => Response.json({ detail: "Invalid credentials" }, { status: 401 }),
+      () => {
+        user = me;
+        return { access_token: "mine", guest_came_along: true };
+      },
+    ];
+    const calls = fakeApi({
+      ...base,
+      "GET /users/me": () => user,
+      "GET /playlists": () => [playlist()],
+      "POST /auth/email-check": () => Response.json({ detail: "Email already in use" }, { status: 409 }),
+      "POST /auth/login": () => answers.shift()!(),
+    });
+    const router = renderApp("/settings");
+    await userEvent.click(await screen.findByRole("button", { name: "Create an account" }));
+    await userEvent.type(await screen.findByLabelText("Your email"), "lea@example.com{Enter}");
+    await userEvent.click(await screen.findByRole("button", { name: "Sign in" }));
+    expect(await screen.findByRole("dialog", { name: "Welcome back" })).toHaveTextContent("What you ranked here comes with you.");
+    await userEvent.type(screen.getByLabelText("Password"), "wrong{Enter}");
+    expect(await screen.findByText("Wrong email or password.")).toBeInTheDocument();
+    expect(session.get()).toBe("guest");
+    await userEvent.type(screen.getByLabelText("Password"), "{Enter}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(session.get()).toBe("mine");
+    expect(router.state.location.pathname).toBe("/");
+    expect(calls.findLast((c) => c.key === "POST /auth/login")?.body).toEqual({ email: "lea@example.com", password: "wrong", guest: "guest" });
+    expect((await screen.findAllByText("lea@example.com"))[0]).toBeInTheDocument();
   });
 
   test("a guest who leaves before giving a name has an account all the same", async () => {
@@ -1008,7 +1086,7 @@ describe("session", () => {
     fakeApi({ ...base, "GET /playlists": () => [playlist()], "POST /auth/demo": () => ({ access_token: "guest" }) });
     renderApp("/");
     await userEvent.click(await screen.findByRole("button", { name: "Try it without an account" }));
-    expect(await screen.findByRole("heading", { name: "Up next" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument();
     expect(session.get()).toBe("guest");
   });
 
@@ -1022,7 +1100,7 @@ describe("session", () => {
     });
     renderApp("/");
     await userEvent.click(await screen.findByRole("button", { name: "Bob" }));
-    expect(await screen.findByRole("heading", { name: "Up next" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument();
     expect(session.get()).toBe("bob");
     expect(calls.find((c) => c.key === "POST /auth/test-login")?.body).toEqual({ username: "Bob" });
   });

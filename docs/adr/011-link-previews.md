@@ -5,8 +5,8 @@
 **Problem.** A share link is opened for the picture and the sentence a messaging app shows with it. These apps do not run
 JavaScript: they would see the same empty page for every link, while no server draws pages here.
 
-**Decision.** For their robots only, recognised by their user agent, `/i/{token}` goes to the backend, which answers a page without
-content: a title, a sentence, and a picture drawn with Pillow. Everyone else gets the app. Someone mistaken for a robot finds a link.
+**Decision.** For their robots only, recognised by their user agent, `/i/{token}` and `/g/{code}` go to the backend, which answers a page without
+content: a title, a sentence, and a picture, drawn with Pillow for a ranking. Everyone else gets the app. Someone mistaken for a robot finds a link.
 
 **Price.** The list of robots is written twice, in `vercel.json` and `frontend/nginx.conf`, and one that is missing shows the
 general preview. The routing can only be tested once online.

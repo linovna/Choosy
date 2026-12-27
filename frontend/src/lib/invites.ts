@@ -1,8 +1,15 @@
 import { toast } from "sonner";
+import type { Playlist } from "@choosy/shared/api";
+import { authorOf } from "@choosy/shared/kinds";
 
 export const invitePath = (token: string) => `/i/${encodeURIComponent(token)}`;
 /** Everyone who answered it. */
 export const groupPath = (token: string) => `${invitePath(token)}/everyone`;
+/** Goes with the link. */
+export const inviteText = (playlist: Playlist) => {
+  const by = authorOf(playlist);
+  return `I ranked ${playlist.title}${playlist.kind === "album" && by ? ` by ${by}` : ""}. Would you agree?`;
+};
 export const inviteUrl = (token: string) => window.location.origin + invitePath(token);
 
 const KEY = "choosy_pending_invites";

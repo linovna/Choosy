@@ -1,44 +1,43 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { XIcon } from "lucide-react";
-import { type CSSProperties, memo, useCallback, useDeferredValue, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
-import { toast } from "sonner";
 import { AlbumChart } from "@/components/album-chart";
 import { useShell } from "@/components/app-shell";
 import { CommonRanking } from "@/components/common-ranking";
+import { ComparedWith, type Subject, useHasOthers, useMine, useRival } from "@/components/compare";
 import { Count } from "@/components/count";
+import { DeezerButton } from "@/components/deezer-button";
 import { ErrorState, Skeleton } from "@/components/feedback";
 import { FriendFaces } from "@/components/friend-faces";
-import { HowLink, HowWord, MATHS_PATH } from "@/components/how-link";
+import { GroupTogether, Together, useTogether } from "@/components/friends-together";
+import { HowWord, MATHS_PATH } from "@/components/how-link";
 import { Halo } from "@/components/halo";
 import { Cover } from "@/components/cover";
-import { Equalizer, PreviewButton } from "@/components/media";
 import { PlaylistMenu } from "@/components/playlist-menu";
 import { RatingHistoryChart } from "@/components/rating-history";
 import { ShareButton } from "@/components/share-button";
 import { RecordSkinDialog } from "@/components/record-skin-dialog";
-import { SharedRanking, useTogether } from "@/components/shared-ranking";
 import { RankCover } from "@/components/rank-cover";
 import { RANK_BUTTON, RankEyes } from "@/components/rank-button";
 import { COVER_NOTCH, NOTCH_BADGE, RankingBadge } from "@/components/ranking-badge";
-import { TieBracket, TieLegend, tiesOf } from "@/components/ties";
+import { AskedHere } from "@/components/new-answers";
+import { TrackList } from "@/components/track-list";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/dialog";
 import { SearchField } from "@/components/ui/search-field";
 import { Tab, Tabs } from "@/components/ui/tabs";
 import { Tooltip, TooltipLines } from "@/components/ui/tooltip";
 import { HiddenSign } from "@/components/visibility";
 import { Perch } from "@/components/visits";
-import { ComesIn, useMine, WhoseRanking } from "@/components/whose-ranking";
-import { api, ApiError, type Playlist, type RankedTrack } from "@/lib/api";
+import { ComesIn, WhoseRanking } from "@/components/whose-ranking";
+import { ApiError, type Playlist, type RankedTrack } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
-import { thumbnail } from "@/lib/cover-size";
-import { compact, exact, formatPlaylistDuration, formatTrackDuration, normalize, percent } from "@/lib/format";
-import { authorOf } from "@/lib/kinds";
-import { usePlayingTrackId, usePreviewStatus } from "@/lib/player";
-import { usePreference } from "@/lib/preferences";
-import { albumQuery, historyQuery, keep, memberTracksQuery, tracksQuery, usePlaylist, usePlaylistMutation } from "@/lib/queries";
-import { PLACEMENT_MATCHES, placementOf, PODIUM_FROM, rarityOf, recordOf, TOP_THREE } from "@/lib/ranking";
+import { thumbnail } from "@choosy/shared/cover-size";
+import { formatPlaylistDuration, percent } from "@choosy/shared/format";
+import { authorOf } from "@choosy/shared/kinds";
+import { usePlayingTrackId } from "@/lib/player";
+import { albumQuery, groupsAboutQuery, historyQuery, tracksQuery, usePlaylist } from "@choosy/shared/queries";
+import { PODIUM_FROM, rarityOf, recordOf } from "@choosy/shared/ranking";
+import { keyOf, useSongs } from "@choosy/shared/versions";
 import { useStartRanking } from "@/lib/use-my-album";
 
 export function PlaylistPage() {
@@ -64,36 +63,46 @@ export function PlaylistPage() {
 }
 
 /** The ranking, and the other ways to look at it. */
-function Views({ playlist, tracks: all }: { playlist: Playlist; tracks: RankedTrack[] | undefined }) {
+function Views({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[] | undefined }) {
   const { playlist_id: id, deezer_id: deezerId, kind, role, nb_comparisons } = playlist;
-  const { chosen } = useTogether(playlist);
-  const own = useQuery({ ...memberTracksQuery(id, chosen?.user_id ?? 0), enabled: chosen !== undefined });
-  const tracks = chosen ? own.data : all;
-  const placement = chosen ? placementOf(own.data ?? []) : playlist.placement_progress;
-  const by = chosen ? `?by=${chosen.user_id}` : "";
+  const isMine = role !== "viewer";
+  const own = useMine(playlist);
+  const subject: Subject = isMine ? { music: playlist, mine: playlist } : { music: playlist, mine: own, theirs: playlist };
+  const together = useTogether(subject);
   const client = useQueryClient();
   const [search, setSearch] = useState("");
   const [corner, setCorner] = useState<HTMLElement | null>(null);
-  const view = useLocation().pathname.split("/")[3];
-  const hasPodium = placement >= PODIUM_FROM && tracks !== undefined && tracks.length >= 3;
+  const [, , , view, way] = useLocation().pathname.split("/");
+  const hasPodium = playlist.placement_progress >= PODIUM_FROM && tracks !== undefined && tracks.length >= 3;
   const hasChart = hasPodium && kind === "album";
-  // The duels are shown to those who play them only.
-  const hasHistory = nb_comparisons > 0 && role !== "viewer";
+  const { data: groups } = useQuery(groupsAboutQuery(kind, deezerId));
+  const group = view === "groups" ? groups?.find((g) => g.code === way) : undefined;
+  const hasHistory = nb_comparisons > 0;
   const hasEveryone = kind === "album";
-  const shown =
-    hasChart && view === "chart" ? "chart" : hasHistory && view === "history" ? "history" : hasEveryone && view === "everyone" ? "everyone" : "ranking";
+  const views = { chart: hasChart, history: hasHistory, friends: together !== undefined, groups: group !== undefined, everyone: hasEveryone };
+  const shown = view !== undefined && view in views && views[view as keyof typeof views] ? (view as keyof typeof views) : "ranking";
+  const whose = shown === "friends" ? "us" : isMine ? "me" : keyOf(playlist.owner.user_id);
+  const rival = useRival(subject, whose);
+  const hasOthers = useHasOthers(playlist);
+  const { data: mySongs } = useSongs(!isMine && shown === "chart" && own && own.nb_comparisons > 0 ? { source: { from: "playlist", id: own.playlist_id } } : undefined);
   return (
     <>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
-        {(hasEveryone || hasHistory) && (
+        {Object.values(views).some(Boolean) && (
           <Tabs label="Views" className="mb-0">
-            <Tab to={`/playlists/${id}${by}`} active={shown === "ranking"}>Ranking</Tab>
-            {hasChart && <Tab to={`/playlists/${id}/chart${by}`} active={shown === "chart"}>Track by track</Tab>}
+            <Tab to={`/playlists/${id}`} active={shown === "ranking"}>Ranking</Tab>
+            {hasChart && <Tab to={`/playlists/${id}/chart`} active={shown === "chart"}>Track by track</Tab>}
             {hasHistory && (
               <Tab to={`/playlists/${id}/history`} active={shown === "history"} load={() => void client.prefetchQuery(historyQuery(id))}>
                 History
               </Tab>
             )}
+            {together && <Tab to={`/playlists/${id}/friends`} active={shown === "friends"}>Friends</Tab>}
+            {groups?.map(({ code, name }) => (
+              <Tab key={code} to={`/playlists/${id}/groups/${code}`} active={group?.code === code}>
+                <span className="block max-w-40 truncate">{name}</span>
+              </Tab>
+            ))}
             {hasEveryone && (
               <Tab to={`/playlists/${id}/everyone`} active={shown === "everyone"} load={() => void client.prefetchQuery(albumQuery(deezerId))}>
                 Everyone
@@ -101,7 +110,7 @@ function Views({ playlist, tracks: all }: { playlist: Playlist; tracks: RankedTr
             )}
           </Tabs>
         )}
-        {shown === "ranking" && (
+        {(shown === "ranking" || (shown === "friends" && !way)) && (
           <SearchField
             label={`Search in this ${kind}`}
             placeholder={`Search in this ${kind}`}
@@ -112,22 +121,29 @@ function Views({ playlist, tracks: all }: { playlist: Playlist; tracks: RankedTr
         )}
         <div ref={setCorner} className="empty:hidden max-sm:w-full" />
       </div>
-      {chosen && own.error && !tracks ? (
-        <ErrorState error={own.error} onRetry={() => void own.refetch()} />
-      ) : !tracks ? (
+      {!tracks ? (
         <TracksSkeleton />
-      ) : chosen?.nb_comparisons === 0 && shown === "ranking" ? (
-        <p className="py-12 text-center text-muted-foreground">No duel here yet.</p>
       ) : shown === "chart" ? (
-        <AlbumChart tracks={tracks} />
+        <AlbumChart tracks={tracks} mine={mySongs} />
       ) : shown === "history" ? (
         <HistoryView playlist={playlist} tracks={tracks} corner={corner} />
       ) : shown === "everyone" ? (
-        <EveryoneView albumId={deezerId} />
+        <EveryoneView subject={subject} base={`/playlists/${id}/everyone`} />
+      ) : shown === "friends" && together ? (
+        <Together subject={subject} title={playlist.title} path={`/playlists/${id}/friends`} together={together} corner={corner}>
+          <TrackList subject={subject} tracks={together.tracks} search={search} hasPodium rival={rival} />
+        </Together>
+      ) : group ? (
+        <GroupTogether key={group.code} code={group.code} name={group.name} subject={subject} title={playlist.title} path={`/playlists/${id}/groups/${group.code}`} corner={corner} />
       ) : (
         <>
           <Standout kind={kind} tracks={tracks} />
-          <TrackList playlist={playlist} tracks={tracks} search={search} hasPodium={hasPodium} canRemove={role === "owner" && !chosen} />
+          {isMine && nb_comparisons > 0 && hasOthers && (
+            <div className="mb-3 flex text-sm text-muted-foreground">
+              <ComparedWith subject={subject} shown="me" />
+            </div>
+          )}
+          <TrackList subject={subject} tracks={tracks} search={search} hasPodium={hasPodium} isMine={isMine} rival={rival} />
         </>
       )}
     </>
@@ -135,19 +151,9 @@ function Views({ playlist, tracks: all }: { playlist: Playlist; tracks: RankedTr
 }
 
 /** The same album as everyone ranks it, next to one's own ranking. */
-function EveryoneView({ albumId }: { albumId: number }) {
-  const { data, error, refetch } = useQuery(albumQuery(albumId));
-  if (data)
-    return (
-      <>
-        {data.nb_people > 0 && (
-          <p className="mb-1 font-semibold">
-            Ranked by <Count n={data.nb_people} one="person" many="people" />
-          </p>
-        )}
-        <CommonRanking album={data} />
-      </>
-    );
+function EveryoneView({ subject, base }: { subject: Subject; base: string }) {
+  const { data, error, refetch } = useQuery(albumQuery(subject.music.deezer_id));
+  if (data) return <CommonRanking album={data} subject={subject} base={base} />;
   if (error instanceof ApiError && error.status === 404) return <p className="py-12 text-center text-muted-foreground">Nobody shows a ranking of this album yet.</p>;
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
   return <TracksSkeleton />;
@@ -186,8 +192,8 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
       <div className="pointer-events-none absolute inset-x-[-50vw] -top-8 -bottom-10 -z-10 overflow-hidden mask-b-from-20%" aria-hidden>
         <Halo src={thumbnail(playing?.track.cover_url ?? playlist.picture_med)} opacity={0.25} className="scale-150 saturate-150" />
       </div>
+      {role === "viewer" && !mine && <AskedHere music={playlist} />}
       {role === "viewer" && <WhoseRanking key={playlist.playlist_id} playlist={playlist} mine={mine} />}
-      <SharedRanking key={`shared-${playlist.playlist_id}`} playlist={playlist} />
       {/* The title is level with the top of the cover, what is under it with the bottom. */}
       <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-5 sm:grid-rows-[1fr_auto] sm:gap-x-7 sm:gap-y-3 xl:grid-cols-[auto_minmax(0,1fr)_auto]">
         <Tooltip
@@ -245,7 +251,8 @@ function Header({ playlist, tracks }: { playlist: Playlist; tracks: RankedTrack[
             ) : (
               mine && <ShareButton key={`share-${mine.playlist_id}`} playlist={mine} title="Share your ranking" onSignUp={openSignUp} />
             )}
-            <PlaylistMenu key={`menu-${playlist.playlist_id}`} playlist={playlist} onGone={() => void navigate("/")} />
+            <DeezerButton kind={playlist.kind} deezer_id={playlist.deezer_id} />
+            <PlaylistMenu key={`menu-${playlist.playlist_id}`} playlist={playlist} onGone={() => void navigate("/")} isOnPage />
           </div>
           <FriendFaces key={playlist.playlist_id} kind={playlist.kind} deezerId={playlist.deezer_id} except={playlist.playlist_id} />
         </div>
@@ -277,225 +284,6 @@ function RankItToo({ playlist }: { playlist: Playlist }) {
     <Button busy={isStarting} onClick={start} className={RANK_BUTTON}>
       <RankEyes /> Rank it too
     </Button>
-  );
-}
-
-/** The rank and W / D / L columns grow with their figures, see `figures`. An album would repeat its title on every row. */
-const ROW = {
-  playlist:
-    "grid grid-cols-[max(1.75rem,var(--rank-width))_minmax(0,1fr)_auto_2rem] items-center gap-x-3 px-2 sm:grid-cols-[max(2rem,var(--rank-width))_minmax(0,5fr)_4.5rem_4rem_2rem] sm:gap-x-4 sm:px-3 xl:grid-cols-[max(2rem,var(--rank-width))_minmax(0,5fr)_minmax(0,3fr)_max(5.5rem,var(--record-width))_4.5rem_4rem_2rem]",
-  album:
-    "grid grid-cols-[max(1.75rem,var(--rank-width))_minmax(0,1fr)_auto_2rem] items-center gap-x-3 px-2 sm:grid-cols-[max(2rem,var(--rank-width))_minmax(0,1fr)_4.5rem_4rem_2rem] sm:gap-x-4 sm:px-3 xl:grid-cols-[max(2rem,var(--rank-width))_minmax(0,1fr)_max(5.5rem,var(--record-width))_4.5rem_4rem_2rem]",
-};
-
-/** On a phone, the titles take the room of the button that removes a track, for those who have none. */
-const ROW_TO_READ = "max-sm:grid-cols-[max(1.75rem,var(--rank-width))_minmax(0,1fr)_auto]";
-
-/** Room for that many figures. `ch` is measured on the list, in the base size; the figures are in `text-sm`. */
-const figures = (count: number) => `${count * 0.875}ch`;
-const record = (row: RankedTrack, format = compact) => [row.wins, row.draws, row.losses].map(format).join(" / ");
-
-const FIRST_ROWS = 20;
-/** The height of a row, in rem, until it is drawn: a guess is enough. */
-const ROW_REM = 3.75;
-
-interface TrackListProps {
-  playlist: Playlist;
-  tracks: RankedTrack[];
-  search: string;
-  /** The first three are sure enough to stand out. */
-  hasPodium: boolean;
-  canRemove: boolean;
-}
-
-function TrackList({ playlist, tracks, search, hasPodium, canRemove }: TrackListProps) {
-  const needle = normalize(useDeferredValue(search));
-  const [toRemove, setToRemove] = useState<RankedTrack | null>(null);
-  const remove = usePlaylistMutation(
-    (trackId: number) => api.removeTrack(playlist.playlist_id, trackId),
-    keep.withoutTrack,
-    `remove-${playlist.playlist_id}`,
-  );
-
-  // `isPending` comes a little after the click: a double click could be faster.
-  const sent = useRef(false);
-  const confirmRemoval = ({ track }: RankedTrack) => {
-    if (sent.current) return;
-    sent.current = true;
-    remove.mutate(track.track_id, {
-      onSuccess: () => {
-        setToRemove(null);
-        toast.success(`${track.title} removed`);
-      },
-      onSettled: () => {
-        sent.current = false;
-      },
-    });
-  };
-
-  const { reset } = remove;
-  // The same function from one render to the next: the rows depend on it.
-  const askRemoval = useCallback(
-    (row: RankedTrack) => {
-      // A removal still on its way goes on, but no longer answers here.
-      reset();
-      sent.current = false;
-      setToRemove(row);
-    },
-    [reset, setToRemove],
-  );
-
-  const ties = tiesOf(tracks);
-  const rows = tracks
-    .map((row, i) => ({
-      row,
-      rank: row.matches_played > 0 ? i + 1 : null,
-      ...ties[i]!,
-    }))
-    .filter(({ row: { track } }) => !needle || normalize(`${track.title} ${track.artist} ${track.album}`).includes(needle));
-
-  const columns = {
-    "--rank-width": figures(String(tracks.length).length),
-    // The two " / " are about as wide as three figures.
-    "--record-width": figures(tracks.reduce((longest, row) => Math.max(longest, record(row).length), 0) - 3),
-  } as CSSProperties;
-
-  // The first screen at once, the others just after, little by little: hundreds of rows together would freeze the page.
-  const drawn = useDeferredValue(rows.length, FIRST_ROWS);
-
-  return (
-    <section aria-label="Tracks" style={columns}>
-      <div className={cn(ROW[playlist.kind], "border-b py-2 text-xs font-medium text-muted-foreground max-sm:hidden")} aria-hidden>
-        <span className="text-center">#</span>
-        <span>Track</span>
-        {playlist.kind === "playlist" && <span className="max-xl:hidden">Album</span>}
-        <span className="text-right max-xl:hidden" data-tip="Wins, draws, losses">
-          W / D / L
-        </span>
-        <span className="text-right">Length</span>
-        <span className="text-right">Rating</span>
-      </div>
-      {/* As tall as the whole list from the start: Back returns to where one was in it. */}
-      <ol className="pt-1" style={drawn < rows.length ? { minHeight: `${rows.length * ROW_REM}rem` } : undefined}>
-        {rows.slice(0, drawn).map(({ row, ...place }) => (
-          <TrackRow
-            key={row.track.track_id}
-            kind={playlist.kind}
-            row={row}
-            {...place}
-            onPodium={hasPodium && place.rank !== null && place.rank <= 3}
-            onRemove={canRemove ? askRemoval : undefined}
-          />
-        ))}
-      </ol>
-      <TieLegend rows={tracks}>Tied for now: more duels will tell them apart.</TieLegend>
-      {playlist.nb_comparisons > 0 && rows.length > 0 && (
-        <HowLink section="ratings" className="mt-6 ml-3 inline-block">
-          How is this calculated?
-        </HowLink>
-      )}
-      {rows.length === 0 && <p className="py-12 text-center text-muted-foreground">No track matches “{search}”.</p>}
-
-      <ConfirmDialog
-        open={toRemove !== null}
-        onOpenChange={(open) => !open && setToRemove(null)}
-        title={`Remove ${toRemove?.track.title ?? "this track"}?`}
-        description={`It comes back at the next update if it is still in the Deezer ${playlist.kind}.`}
-        confirmLabel="Remove"
-        busy={remove.isPending}
-        error={remove.error?.message}
-        onConfirm={() => toRemove && confirmRemoval(toRemove)}
-      />
-    </section>
-  );
-}
-
-interface TrackRowProps {
-  kind: Playlist["kind"];
-  row: RankedTrack;
-  rank: number | null;
-  /** In the same group of ties as the track above, or below. */
-  tiedAbove: boolean;
-  tiedBelow: boolean;
-  onPodium: boolean;
-  onRemove?: (row: RankedTrack) => void;
-}
-
-/** There may be hundreds: a search or a dialog does not draw them again. */
-const TrackRow = memo(function TrackRow({ kind, row, rank, tiedAbove, tiedBelow, onPodium, onRemove }: TrackRowProps) {
-  const { track } = row;
-  const status = usePreviewStatus(track.track_id);
-  const playing = status === "playing";
-  return (
-    // Not drawn out of sight. On its own element: it cuts what it holds to its shape, and the rounded corners would cut the brackets of the ties.
-    <li className="[contain-intrinsic-size:auto_3.75rem] [content-visibility:auto]">
-      <div className={cn(ROW[kind], !onRemove && ROW_TO_READ, "group relative rounded-xl py-1.5 transition-colors hover:bg-foreground/5", status !== "idle" && "bg-foreground/5")}>
-        <TieBracket tiedAbove={tiedAbove} tiedBelow={tiedBelow} />
-        <span className={cn("flex items-center justify-center text-sm text-muted-foreground tabular-nums", onPodium && TOP_THREE)}>
-          {playing ? <Equalizer className="text-primary-text" /> : (rank ?? <span role="img" aria-label="Not ranked yet" data-tip="Not ranked yet">–</span>)}
-        </span>
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="relative shrink-0">
-            <Cover src={thumbnail(track.cover_url)} className="size-12 rounded-lg" />
-            <PreviewButton
-              trackId={track.track_id}
-              title={track.title}
-              className={cn(
-                "absolute inset-0 m-auto transition-opacity",
-                status === "idle" && "pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100",
-              )}
-            />
-          </div>
-          <div className="min-w-0">
-            <p className={cn("truncate font-medium", playing && "text-primary-text")} data-tip={track.title}>
-              {track.title}
-            </p>
-            <p className="truncate text-sm text-muted-foreground">{track.artist}</p>
-          </div>
-        </div>
-        {kind === "playlist" && (
-          <span className="truncate text-sm text-muted-foreground max-xl:hidden" data-tip={track.album}>
-            {track.album}
-          </span>
-        )}
-        <span
-          className="text-right text-sm text-muted-foreground tabular-nums max-xl:hidden"
-          data-tip={record(row) === record(row, exact) ? undefined : record(row, exact)}
-        >
-          {row.matches_played > 0 && record(row)}
-        </span>
-        <span className="text-right text-sm text-muted-foreground tabular-nums max-sm:hidden">{formatTrackDuration(track.duration_sec)}</span>
-        <Rating row={row} />
-        {onRemove && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => onRemove(row)}
-            aria-label={`Remove ${track.title}`}
-            className="pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100"
-          >
-            <XIcon />
-          </Button>
-        )}
-      </div>
-    </li>
-  );
-});
-
-/** The rating, dimmed while the track is still being placed. */
-function Rating({ row }: { row: RankedTrack }) {
-  const placing = row.matches_played < PLACEMENT_MATCHES;
-  const showMargins = usePreference("showMargins");
-  return (
-    <span
-      className={cn("text-right font-semibold tabular-nums", placing && "font-normal text-muted-foreground")}
-      data-tip={placing ? `${row.matches_played} of ${PLACEMENT_MATCHES} placement duels` : undefined}
-    >
-      {row.matches_played > 0 ? Math.round(row.elo_rating) : "–"}
-      {showMargins && row.matches_played > 0 && (
-        <span className="block text-xs font-normal text-muted-foreground">±{Math.round(2 * row.doubt)}</span>
-      )}
-    </span>
   );
 }
 

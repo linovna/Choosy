@@ -20,14 +20,12 @@ from app.models.app_user import AppUser
 from app.models.comparison import Comparison
 from app.models.playlist import Playlist
 from app.models.playlist_track import PlaylistTrack
-from app.services import figures_service
-from app.services.auth_service import token_of
+from app.services import activity_service, figures_service
 from app.services.demo_service import DemoDeezer
 from app.services.final_service import FinalService
 from app.services.friend_service import FriendService
-from app.services.matchup_service import MatchupService
+from app.services.matchup_service import SKIPPED, MatchupService
 from app.services.playlist_service import PlaylistService
-from app.services.sharing_service import SharingService
 from app.services.skin_service import SkinService
 from app.services.user_service import delete_users
 
@@ -43,9 +41,8 @@ GOLD, PLATINUM, DIAMOND = (RECORDS[record] for record in ("gold", "platinum", "d
 @dataclass(frozen=True)
 class DevList:
     link: str
-    # How many duels every track plays at least, with each person who ranks the list.
+    # How many duels every track plays at least.
     rounds: int
-    shared_with: tuple[str, ...] = ()
     hidden: bool = False
 
 
@@ -145,7 +142,7 @@ TEST_ACCOUNTS = {
                 DevList(BACK_TO_BLACK, GOLD),
                 DevList(NEVERMIND, 4),
                 DevList(RANDOM_ACCESS_MEMORIES, 6),
-                DevList(ABBEY_ROAD, 2, shared_with=("Alice", "Bob")),
+                DevList(ABBEY_ROAD, 2),
             ),
             like_alice=0.8,
             skin="doughnut",
@@ -207,8 +204,8 @@ class DevAccountService:
     def names() -> list[str]:
         return list(WITH_BUTTON) if get_settings().test_mode else []
 
-    def sign_in(self, db: Session, *, username: str, deezer: DemoDeezer) -> str:
-        """Creates the missing accounts first, with their friends and duels. Returns a token."""
+    def sign_in(self, db: Session, *, username: str, deezer: DemoDeezer) -> AppUser:
+        """Creates the missing accounts first, with their friends and duels."""
         if username not in self.names():
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Test account not found")
         with _creating:
@@ -239,7 +236,7 @@ class DevAccountService:
                     delete_users(db, [ids[name] for name in missing if name in ids])
                     db.commit()
                     raise
-        return token_of(db.get(AppUser, ids[username]))
+        return db.get(AppUser, ids[username])
 
     @staticmethod
     def _create(db: Session, account: DevAccount, password_hash: str) -> int:
@@ -256,19 +253,16 @@ class DevAccountService:
 
     @staticmethod
     def _ask(db: Session, asking_id: int, asked_id: int) -> None:
-        FriendService().request(db, user_id=asking_id, code=db.get(AppUser, asked_id).code)
+        FriendService().request(db, user=db.get(AppUser, asking_id), code=db.get(AppUser, asked_id).code)
 
     def _befriend(self, db: Session, first_id: int, second_id: int) -> None:
         self._ask(db, first_id, second_id)
         FriendService().accept(db, user_id=second_id, other_id=first_id)
 
     def _fill(self, db: Session, ids: dict[str, int], new: Set[str], *, deezer: DemoDeezer) -> None:
-        """The lists of the new accounts, and their place in those that others share with them."""
-        for name, account in TEST_ACCOUNTS.items():
-            for source in account.lists:
-                members = [m for m in source.shared_with if name in new or m in new]
-                if name not in new and not members:
-                    continue
+        """The lists of the new accounts."""
+        for name in (n for n in TEST_ACCOUNTS if n in new):
+            for source in TEST_ACCOUNTS[name].lists:
                 # One that exists already comes back as it is.
                 result = PlaylistService().import_from_deezer(
                     db, user_id=ids[name], link=source.link, overwrite=False, deezer=deezer
@@ -277,15 +271,11 @@ class DevAccountService:
                 playlist.is_hidden = source.hidden
                 figures_service.recount(db, Playlist.playlist_id == playlist.playlist_id)
                 db.commit()
-                for member in members:
-                    SharingService().add_member(
-                        db, user_id=ids[name], playlist_id=playlist.playlist_id, member_id=ids[member]
-                    )
                 if result.status == "imported":
-                    self._play(db, {n: ids[n] for n in (name, *members)}, playlist=playlist, source=source)
+                    self._play(db, name, user_id=ids[name], playlist=playlist, source=source)
 
     @staticmethod
-    def _play(db: Session, players: dict[str, int], *, playlist: Playlist, source: DevList) -> None:
+    def _play(db: Session, name: str, *, user_id: int, playlist: Playlist, source: DevList) -> None:
         """Plays real duels, so that everything computed from them is right. Always the same ones for a given list."""
         if not source.rounds:
             return
@@ -297,25 +287,28 @@ class DevAccountService:
                 .order_by(PlaylistTrack.position)
             )
         )
-        order = random.Random(f"{' '.join(players)} {source.link}")
+        order = random.Random(f"{name} {source.link}")
         # One round a day, up to yesterday: duels of today would make the app say that the dose is done.
         first_duel = datetime.now(UTC) - timedelta(days=source.rounds)
         played: list[tuple[int, datetime]] = []
-        for name, user_id in players.items():
-            taste = {track_id: _taste(TEST_ACCOUNTS[name], track_id) for track_id in track_ids}
-            for number, (a_id, b_id) in enumerate(_pairs(track_ids, source.rounds, order)):
-                day, rank = divmod(2 * number, len(track_ids))
-                comparison = MatchupService().submit_result(
-                    db,
-                    user_id=user_id,
-                    playlist_id=playlist_id,
-                    track_a_id=a_id,
-                    track_b_id=b_id,
-                    result=_answer(taste[a_id] - taste[b_id], order),
-                )
-                played.append((comparison.comparison_id, first_duel + timedelta(days=day, seconds=5 * rank)))
+        taste = {track_id: _taste(TEST_ACCOUNTS[name], track_id) for track_id in track_ids}
+        for number, (a_id, b_id) in enumerate(_pairs(track_ids, source.rounds, order)):
+            day, rank = divmod(2 * number, len(track_ids))
+            saved = MatchupService().submit_result(
+                db,
+                user_id=user_id,
+                playlist_id=playlist_id,
+                track_a_id=a_id,
+                track_b_id=b_id,
+                result=_answer(taste[a_id] - taste[b_id], order),
+            )
+            played.append((saved.comparison.comparison_id, first_duel + timedelta(days=day, seconds=5 * rank)))
         for comparison_id, moment in played:
-            db.get(Comparison, comparison_id).created_at = moment
+            comparison = db.get(Comparison, comparison_id)
+            comparison.created_at = moment
+            if comparison.result != SKIPPED:
+                activity_service.played(db, user_id=comparison.user_id, duels=-1)
+                activity_service.played(db, user_id=comparison.user_id, day=activity_service.day_of(moment))
         playlist.created_at = first_duel - timedelta(minutes=5)
         playlist.period_started_at = first_duel
         db.commit()

@@ -11,8 +11,9 @@ import { ConfirmDialog, Dialog, DialogFooter, ErrorText } from "@/components/ui/
 import { Field } from "@/components/ui/field";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { SwitchField } from "@/components/ui/switch";
-import { api, type Person, type ReportReason } from "@/lib/api";
-import { blockedQuery, useFriendsMutation } from "@/lib/queries";
+import { api, type Person, type ReportReason } from "@choosy/shared/api";
+import { blockedQuery, useFriendsMutation } from "@choosy/shared/queries";
+import { REPORT_REASONS } from "@choosy/shared/report";
 
 /** What is rarely done to someone: it stays out of sight, behind three dots. */
 export function ProfileMenu({ person, isFriend }: { person: Person; isFriend: boolean }) {
@@ -91,14 +92,6 @@ function useBlock(person: Person) {
   });
 }
 
-const REASONS: Record<ReportReason, string> = {
-  content: "Offensive name, picture or title",
-  harassment: "Harassment",
-  impersonation: "Pretends to be someone else",
-  spam: "Spam or fake account",
-  other: "Something else",
-};
-
 /** Mounted with the dialog only: nothing of it stays after closing. */
 function ReportForm({ person, onDone }: { person: Person; onDone: () => void }) {
   const [reason, setReason] = useState<ReportReason | null>(null);
@@ -124,7 +117,7 @@ function ReportForm({ person, onDone }: { person: Person; onDone: () => void }) 
       className="flex flex-col gap-5"
     >
       <RadioGroup aria-label="What is wrong?" value={reason} onValueChange={(value) => setReason(value as ReportReason)} className="-mx-3 flex flex-col">
-        {(Object.keys(REASONS) as ReportReason[]).map((value) => (
+        {(Object.keys(REPORT_REASONS) as ReportReason[]).map((value) => (
           <label key={value} className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors hover:bg-foreground/10">
             <Radio.Root
               value={value}
@@ -132,7 +125,7 @@ function ReportForm({ person, onDone }: { person: Person; onDone: () => void }) 
             >
               <Radio.Indicator className="size-2.5 rounded-full bg-primary-text" />
             </Radio.Root>
-            {REASONS[value]}
+            {REPORT_REASONS[value]}
           </label>
         ))}
       </RadioGroup>

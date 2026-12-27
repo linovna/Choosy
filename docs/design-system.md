@@ -11,7 +11,7 @@ pages is in [`pages.md`](pages.md).
   from the artwork. The `Halo` component draws it: the cover itself, blurred until only its colours are
   left, fading into the next one when it changes.
 - **People bring colour too.** Their avatars are drawn in pixel art with their own colours, the only ones outside the
-  tokens (`lib/pixel-avatar.ts`). A new pattern is a function there: a smooth shade, which the dithering turns into pixels.
+  tokens (`shared/src/pixel-avatar.ts`). A new pattern is a function there: a smooth shade, which the dithering turns into pixels.
 - **Motion stays in the background.** What moves by itself is slow, soft-edged and dim, behind the content
   (`Takeover`): no effect covers the page, shines or calls for attention.
 - **Space and few words.** No sentence that explains the interface, no filler content, no crowded page.
@@ -21,7 +21,7 @@ pages is in [`pages.md`](pages.md).
 - **Two covers side by side** (`DuelIcon`) mark every button that starts a duel, except the main one of a playlist, which has the eyes behind it (`RankEyes`).
 - Ratings, counters and durations use tabular figures.
 - Counters stay short: exact up to 999, then three figures at most, one of them after the point when
-  there is room: `4.2K`, `23.6K`, `460K`, `1.2M` (`compact` in `lib/format.ts`), with the exact figure
+  there is room: `4.2K`, `23.6K`, `460K`, `1.2M` (`compact` in `shared/src/format.ts`), with the exact figure
   on hover. This covers wins, draws and losses. Ranks and ratings are never shortened: their columns widen
   instead. Sentences in dialogs give the exact figure.
 
@@ -36,7 +36,7 @@ is drawn and how it moves: [`brand/mascot.md`](brand/mascot.md). On a page:
 - `calm` next to content, `lively` where the mascot is the show. The eyes follow the pointer when it
   comes close. A click on the logo makes them react.
 - A page directs them through a ref: `play("delight")` plays a mood, `hold([x, y])` keeps them on something
-  until `hold(null)`. A new mood goes in `lib/mascot.ts`, not in a page.
+  until `hold(null)`. A new mood goes in `shared/src/mascot.ts`, not in a page.
 - Where nothing can move, the resting pose as files: `docs/brand/` holds the symbol and the name in SVG
   (white letters for dark surfaces, `-on-light` for the others); `frontend/public/` holds the icon of the
   browser tab (`favicon.svg`) and the PNG icons of the app, two overlapping eyes without ground, drawn
@@ -70,13 +70,15 @@ Names follow shadcn, so its recipes work unchanged.
 | `primary-shade`, `primary-deep` | the reflection at the bottom of the eyes; nothing else |
 | `primary-text` | purple **text**: lighter, readable on every surface |
 | `destructive`, `success` | deletion and errors; rating gains |
+| `waits` | the number of people who wait for me, and nothing else |
 | `line-1` to `line-6` | curves of a chart, in this order, always with the title next to the colour; the first two are me and the other person in a comparison; never anything else |
 | `region-1` to `region-8` | the wheel that the regions of the map of tastes take their colours from: muted, one colour for each region, at equal distances around the wheel, whatever their number; always with names of artists on them; never anything else |
-| `gold`, `platinum`, `diamond` | the [records](ranking-rules.md#records) of finished rankings; nothing else: they stay a reward. Their skins have their own shades of each (`frontend/src/lib/trophies/draw.ts`): whatever the drawing, one must tell gold, platinum and diamond apart at 24 pixels |
+| `gold`, `platinum`, `diamond` | the [records](ranking-rules.md#records) of finished rankings; nothing else: they stay a reward. Their skins have their own shades of each (`shared/src/trophies/draw.ts`): whatever the drawing, one must tell gold, platinum and diamond apart at 24 pixels |
 | `ring` | keyboard focus |
 
 - Titles: `font-display`, extra bold. Text: `font-sans`.
 - The main pages open with `PageHead`: one size of title, low, with the tabs right under it, at the same place on every page.
+- A record never shows [behind a cover](mobile-design.md#what-changes-the-most), as from a sleeve.
 - Radii: `rounded-cover` for covers, `rounded-3xl` for panels and dialogs, `rounded-full` for buttons and search.
 - No hard-coded colour in components. Neutral overlays use `foreground` with an opacity.
 

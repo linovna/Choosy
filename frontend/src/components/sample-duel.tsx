@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { cn } from "@/lib/cn";
 import { reducedMotion } from "@/lib/motion";
-import { coverUrl, SONGS, type Duels, type SampleSong, type Side } from "@/lib/sample-duels";
+import { SONGS, type Duels, type SampleSong, type Side } from "@/lib/sample-duels";
+import { coverUrl } from "@choosy/shared/cover-size";
 import { clamp, fade, placePicture, step, type Framing, type Spring } from "@/lib/seam";
 
 const QUESTION = ["This song,", "or that one?"] as const;

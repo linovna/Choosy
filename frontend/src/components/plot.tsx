@@ -42,7 +42,7 @@ export function PlotFrame({ x, y, label, onPoint, children }: PlotFrameProps) {
         </div>
         <div className="relative mt-2 h-4">
           {x.ticks.map((tick) => (
-            <span key={tick} className="absolute -translate-x-1/2" style={{ left: `${share(x, tick) * 100}%` }}>
+            <span key={tick} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${share(x, tick) * 100}%` }}>
               {text(x, tick)}
             </span>
           ))}

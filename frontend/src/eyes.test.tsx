@@ -4,14 +4,14 @@ import { expect, test, vi } from "vitest";
 import { Logo } from "@/components/brand";
 import { BigMascot } from "@/components/mascot";
 import { PeepingEyes } from "@/components/peeping-eyes";
-import { session, type Skin, type User } from "@/lib/api";
-import { EYE_SKINS } from "@/lib/eyes";
-import { EYES, eyesOf } from "@/lib/eyes/names";
-import { MOODS, type Look } from "@/lib/mascot";
+import { session, type Skin, type User } from "@choosy/shared/api";
+import { EYE_SKINS } from "@choosy/shared/eyes/index";
+import { EYES, eyesOf } from "@choosy/shared/eyes/names";
+import { MOODS, type Look } from "@choosy/shared/mascot";
 import { WornEyes } from "@/lib/worn-skin";
 import { fakeApi, playlist, renderApp } from "@/test/render";
 
-const lea: User = { user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_suggested: true, visibility: "public", deezer_profile_id: null, instagram: null, tiktok: null, snapchat: null };
+const lea: User = { user_id: 1, code: "leacode", username: "lea", email: "lea@example.com", avatar_url: null, avatar_design: null, record_skin: null, eyes_skin: null, is_guest: false, is_admin: false, is_suggested: true, visibility: "public", deezer_profile_id: null, instagram: null, tiktok: null, snapchat: null };
 const skin = (name: string, over: Partial<Skin> = {}): Skin => ({ name, how: `How to get ${name}`, is_earned: true, is_new: false, ...over });
 
 test.each(Object.entries(EYE_SKINS))("%s draws every mood with real numbers", (_, { body, animate }) => {

@@ -22,9 +22,6 @@ export const SONGS: SampleSong[] = [
   { title: "One More Time", artist: "Daft Punk", cover: "5718f7c81c27e0b2417e2a4c45224f8a", framing: { y: 0.3, zoom: 0.9, whole: true } },
 ];
 
-export const coverUrl = (song: { cover: string; quality?: number }, size: number) =>
-  `https://cdn-images.dzcdn.net/images/cover/${song.cover}/${size}x${size}-000000-${song.quality ?? 80}-0-0.webp`;
-
 export type Side = 0 | 1;
 const opposite = (side: Side): Side => (side === 0 ? 1 : 0);
 

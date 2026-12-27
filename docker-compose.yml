@@ -32,6 +32,9 @@ services:
       DEMO_ALBUM_IDS: ${DEMO_ALBUM_IDS:-}
       DEMO_PLAYLIST_IDS: ${DEMO_PLAYLIST_IDS:-}
       TEST_MODE: ${TEST_MODE:-}
+      ADMIN_CODES: ${ADMIN_CODES:-}
+      ANALYTICS_TOKEN: ${ANALYTICS_TOKEN:-}
+      ANALYTICS_TEAM: ${ANALYTICS_TEAM:-}
       MIN_PEOPLE_FOR_COMMON_SCORES: ${MIN_PEOPLE_FOR_COMMON_SCORES:-}
     ports:
       - "127.0.0.1:8000:8000"
@@ -43,7 +46,8 @@ services:
 
   frontend:
     build:
-      context: ./frontend
+      context: .
+      dockerfile: frontend/Dockerfile
       target: dev
     container_name: choosy-frontend
     restart: unless-stopped
@@ -52,8 +56,9 @@ services:
     ports:
       - "127.0.0.1:5173:5173"
     volumes:
-      - ./frontend:/app
-      - /app/node_modules
+      - ./frontend:/app/frontend
+      - ./shared:/app/shared
+      - /app/frontend/node_modules
     depends_on:
       - backend
 

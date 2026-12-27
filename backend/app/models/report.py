@@ -7,7 +7,7 @@ from app.db.base import Base
 
 
 class Report(Base):
-    """What someone says is wrong with a person, for `scripts/reports.py`. One for each pair: the latest."""
+    """What someone says is wrong with a person, for `moderation_service`. One for each pair: the latest."""
 
     __tablename__ = "report"
     __table_args__ = (

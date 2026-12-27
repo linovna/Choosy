@@ -1,5 +1,6 @@
-import { EllipsisIcon, EyeIcon, EyeOffIcon, LogOutIcon, PaletteIcon, PencilIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
+import { EllipsisIcon, ExternalLinkIcon, EyeIcon, EyeOffIcon, PaletteIcon, PencilIcon, RefreshCwIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Cover } from "@/components/cover";
 import { RecordSkinDialog } from "@/components/record-skin-dialog";
@@ -8,22 +9,26 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog, Dialog, DialogFooter, ErrorText } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
-import { api, type Playlist } from "@/lib/api";
-import { exact, formatDaysAgo, plural } from "@/lib/format";
-import { keep, useMe, usePlaylistMutation } from "@/lib/queries";
-import { recordOf } from "@/lib/ranking";
+import { api, type Playlist } from "@choosy/shared/api";
+import { exact, formatDaysAgo, plural } from "@choosy/shared/format";
+import { goesToDeezer, keep, useMe, usePlaylistMutation } from "@choosy/shared/queries";
+import { deezerLink } from "@choosy/shared/kinds";
+import { recordOf } from "@choosy/shared/ranking";
 
 interface PlaylistMenuProps {
   playlist: Playlist;
-  /** The playlist is no longer theirs to see: deleted or left. */
+  /** The playlist was deleted. */
   onGone?: () => void;
+  /** Its page has a button for Deezer already. */
+  isOnPage?: boolean;
 }
 
-/** "…" button of a playlist: its owner edits, updates or deletes it, a member leaves it. */
+/** "…" button of a playlist: everyone opens it in Deezer, its owner edits, updates or deletes it. */
 export function PlaylistMenu(props: PlaylistMenuProps) {
   const { data: me } = useMe();
-  if (!me || props.playlist.role === "viewer") return null;
-  return props.playlist.role === "owner" ? <OwnerMenu {...props} canHide={!me.is_guest} /> : <MemberMenu {...props} userId={me.user_id} />;
+  if (!me) return null;
+  if (props.playlist.role === "viewer") return props.isOnPage ? null : <ListenMenu {...props.playlist} />;
+  return <OwnerMenu {...props} canHide={!me.is_guest} />;
 }
 
 function OptionsTrigger({ title }: { title: string }) {
@@ -34,39 +39,29 @@ function OptionsTrigger({ title }: { title: string }) {
   );
 }
 
-function MemberMenu({ playlist, onGone, userId }: PlaylistMenuProps & { userId: number }) {
-  const [leaving, setLeaving] = useState(false);
-  const leave = usePlaylistMutation(
-    () => api.removeMember(playlist.playlist_id, userId),
-    (client) => keep.gone(client, playlist.playlist_id),
-  );
+type Music = Pick<Playlist, "title" | "kind" | "deezer_id">;
+
+/** The "…" button of music that is not one's own. */
+function ListenMenu(music: Music) {
   return (
-    <>
-      <Menu>
-        <OptionsTrigger title={playlist.title} />
-        <MenuContent>
-          <MenuItem destructive onClick={() => setLeaving(true)}>
-            <LogOutIcon /> Leave
-          </MenuItem>
-        </MenuContent>
-      </Menu>
-      <ConfirmDialog
-        open={leaving}
-        onOpenChange={setLeaving}
-        title={`Leave ${playlist.title}?`}
-        description={`Your duels stay in the ranking. Only ${playlist.owner.username} can add you again.`}
-        confirmLabel="Leave"
-        busy={leave.isPending}
-        error={leave.error?.message}
-        onConfirm={() => leave.mutate(undefined, { onSuccess: onGone })}
-      />
-    </>
+    <Menu>
+      <OptionsTrigger title={music.title} />
+      <MenuContent>
+        <Listen {...music} />
+      </MenuContent>
+    </Menu>
   );
 }
 
+const Listen = ({ kind, deezer_id }: Music) => (
+  <MenuItem render={<a href={deezerLink(kind, deezer_id)} target="_blank" rel="noreferrer" />} onClick={() => goesToDeezer(kind)}>
+    <ExternalLinkIcon /> Listen on Deezer
+  </MenuItem>
+);
+
 /** `canHide`: a guest has no profile to hide it from. */
-function OwnerMenu({ playlist, onGone, canHide }: PlaylistMenuProps & { canHide: boolean }) {
-  const [dialog, setDialog] = useState<"edit" | "delete" | "skin" | null>(null);
+function OwnerMenu({ playlist, onGone, isOnPage, canHide }: PlaylistMenuProps & { canHide: boolean }) {
+  const [dialog, setDialog] = useState<"edit" | "delete" | "restart" | "skin" | null>(null);
   // A new dialog each time: it must not keep what was typed and left without saving.
   const [openings, setOpenings] = useState(0);
   const edit = () => {
@@ -75,6 +70,8 @@ function OwnerMenu({ playlist, onGone, canHide }: PlaylistMenuProps & { canHide:
   };
   const sync = useSync(playlist.playlist_id);
   const hide = usePlaylistMutation((is_hidden: boolean) => api.updatePlaylist(playlist.playlist_id, { is_hidden }), keep.playlist);
+  const navigate = useNavigate();
+  const startOver = usePlaylistMutation(() => api.importPlaylist(deezerLink(playlist.kind, playlist.deezer_id), true));
   const remove = usePlaylistMutation(
     () => api.deletePlaylist(playlist.playlist_id),
     (client) => keep.gone(client, playlist.playlist_id),
@@ -85,6 +82,7 @@ function OwnerMenu({ playlist, onGone, canHide }: PlaylistMenuProps & { canHide:
       <Menu>
         <OptionsTrigger title={playlist.title} />
         <MenuContent>
+          {!isOnPage && <Listen {...playlist} />}
           {/* The title and the cover of an album are the same for everyone. */}
           {playlist.kind === "playlist" && (
             <MenuItem onClick={edit}>
@@ -111,6 +109,11 @@ function OwnerMenu({ playlist, onGone, canHide }: PlaylistMenuProps & { canHide:
               {playlist.is_hidden ? <EyeIcon /> : <EyeOffIcon />} {playlist.is_hidden ? "Show on profile" : "Hide from profile"}
             </MenuItem>
           )}
+          {playlist.nb_comparisons > 0 && (
+            <MenuItem onClick={() => setDialog("restart")}>
+              <RotateCcwIcon /> Start over
+            </MenuItem>
+          )}
           <MenuItem destructive onClick={() => setDialog("delete")}>
             <Trash2Icon /> Delete
           </MenuItem>
@@ -126,10 +129,20 @@ function OwnerMenu({ playlist, onGone, canHide }: PlaylistMenuProps & { canHide:
         onOpenChange={(open) => setDialog(open ? "edit" : null)}
       />
       <ConfirmDialog
+        open={dialog === "restart"}
+        onOpenChange={(open) => setDialog(open ? "restart" : null)}
+        title={`Start ${playlist.title} over?`}
+        description={`Its ranking and ${plural(playlist.nb_comparisons, "duel", "duels", exact)} will be forgotten. This cannot be undone.`}
+        confirmLabel="Start over"
+        busy={startOver.isPending}
+        error={startOver.error?.message}
+        onConfirm={() => startOver.mutate(undefined, { onSuccess: ({ playlist: fresh }) => void navigate(`/playlists/${fresh.playlist_id}`, { replace: true }) })}
+      />
+      <ConfirmDialog
         open={dialog === "delete"}
         onOpenChange={(open) => setDialog(open ? "delete" : null)}
         title={`Delete ${playlist.title}?`}
-        description={`Its ranking and ${plural(playlist.nb_comparisons, "duel", "duels", exact)} will be lost${playlist.nb_members > 0 ? " for everyone" : ""}. The ${playlist.kind} on Deezer is not touched.`}
+        description={`Its ranking and ${plural(playlist.nb_comparisons, "duel", "duels", exact)} will be lost. The ${playlist.kind} on Deezer is not touched.`}
         confirmLabel="Delete"
         busy={remove.isPending}
         error={remove.error?.message}

@@ -113,7 +113,9 @@ def test_the_neighbours_are_those_of_the_formula(families):
     np.fill_diagonal(close, -np.inf)
     for person, theirs, share in zip(range(first, first + 5), others, shares.astype(np.float64), strict=True):
         near = np.argsort(-close[person])[:100]
-        assert set(theirs) == set(near[np.argsort(-link[person, near])][:60])
+        # Two people as close as each other may take the last place: which one depends on the processor.
+        assert len(set(theirs)) == 60 and set(theirs) <= set(near)
+        assert np.sort(link[person, theirs]) == pytest.approx(np.sort(link[person, near])[-60:], abs=1e-6)
         assert share.sum() == pytest.approx(1)
         assert np.exp(-(share * np.log(share)).sum()) == pytest.approx(20, rel=0.01)
         # The attraction is divided by the same each time the link weakens by the same.

@@ -2,7 +2,7 @@ import { LoaderCircleIcon } from "lucide-react";
 import { Link, useLocation } from "react-router";
 import { DuelIcon } from "@/components/brand";
 import { Cover } from "@/components/cover";
-import type { Playlist } from "@/lib/api";
+import type { Playlist } from "@choosy/shared/api";
 import { cn } from "@/lib/cn";
 
 /** Around `CoverFace`: a link or a button. */

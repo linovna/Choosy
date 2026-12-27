@@ -57,7 +57,7 @@ figure("settled", {
     const box = slot(plot, "pair"), W = box.clientWidth, X = (v) => W / 2 + (v / 1450) * W, need = 2 * Math.SQRT2 * s.doubt, done = s.gap > need;
     const track = (at, y, color) => `<line x1="${Math.max(2, X(at - 2 * s.doubt))}" x2="${Math.min(W - 2, X(at + 2 * s.doubt))}" y1="${y}" y2="${y}" stroke="${color}" stroke-width="8" stroke-linecap="round" opacity=".28"/><circle cx="${X(at)}" cy="${y}" r="8" fill="${color}" stroke="#fff" stroke-width="2"/>`;
     box.innerHTML = `<svg height="134" role="img" aria-label="Two ratings with their doubts"><text class="ink" x="${X(-s.gap / 2)}" y="16" text-anchor="middle">track B</text>${track(-s.gap / 2, 36, C.grey)}${track(s.gap / 2, 74, C.blue)}<text class="ink" x="${X(s.gap / 2)}" y="103" text-anchor="middle">track A</text><line x1="0" x2="${W}" y1="112" y2="112" stroke="#191919"/><text class="title" x="${W}" y="130" text-anchor="end">rating, in points</text></svg>`;
-    tiles(plot, [[done ? "A is above B" : s.gap > need / 2 ? "A is likely above B" : "Tied for now", done ? "settled" : s.gap > need / 2 ? "not settled yet" : "the gap is within the doubt"], [points(need), "needed to settle it"]]);
+    tiles(plot, [[done ? "A is above B" : s.gap > need / 40 ? "A is more likely above B" : "Tied for now", done ? "settled" : s.gap > need / 40 ? "not settled yet" : "next to no gap"], [points(need), "needed to settle it"]]);
   },
 });
 figure("covered", {

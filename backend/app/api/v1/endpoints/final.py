@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -8,13 +8,14 @@ from app.models.app_user import AppUser
 from app.models.playlist import Playlist
 from app.models.track import Track
 from app.schemas.final import (
+    ClearestFavouritePublic,
     FinalistPublic,
     FinalMatchup,
     FinalPublic,
     SubmitFinalResultRequest,
     SubmitFinalResultResponse,
 )
-from app.schemas.matchups import TrackInMatchup
+from app.schemas.matchups import MAX_WAITING, RankingMove, TrackInMatchup, Waiting
 from app.schemas.tracks import TrackPublic
 from app.services.deezer_service import DeezerService
 from app.services.final_service import FinalDuel, FinalService
@@ -48,11 +49,33 @@ def get_final(db: Session = Depends(get_db), current_user: AppUser = Depends(get
     )
 
 
+@router.get("/clearest", response_model=ClearestFavouritePublic | None)
+def clearest_favourite(
+    db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)
+) -> ClearestFavouritePublic | None:
+    """`null` when no favourite stands out yet."""
+    found = FinalService().clearest_favourite(db, user_id=current_user.user_id)
+    return found and ClearestFavouritePublic(
+        track=TrackPublic.model_validate(found.track),
+        playlist_id=found.playlist.playlist_id,
+        playlist_title=found.playlist.title,
+        ratings=found.ratings,
+    )
+
+
 @router.get("/next", response_model=FinalMatchup)
-def next_duel(db: Session = Depends(get_db), current_user: AppUser = Depends(get_current_user)) -> FinalMatchup:
+def next_duel(
+    waiting: list[Waiting] = Query(
+        [],
+        max_length=MAX_WAITING,
+        description="The duels already on the device, oldest first: this one comes after them",
+    ),
+    db: Session = Depends(get_db),
+    current_user: AppUser = Depends(get_current_user),
+) -> FinalMatchup:
     """The next duel, with previews that play now. `409` until enough rankings are far enough."""
     duel = FinalService().get_next_duel(
-        db, user_id=current_user.user_id, deezer=DeezerService(timeout=DEEZER_TIMEOUT_SECONDS)
+        db, user_id=current_user.user_id, deezer=DeezerService(timeout=DEEZER_TIMEOUT_SECONDS), waiting=waiting
     )
     return _matchup(duel)
 
@@ -71,6 +94,8 @@ def submit_result(
         track_b_id=payload.track_b_id,
         result=payload.result,
         replaces=payload.replaces,
+        key=payload.key,
+        waiting=payload.waiting,
     )
     return SubmitFinalResultResponse(
         comparison_id=saved.comparison_id,
@@ -80,6 +105,7 @@ def submit_result(
         rating_a_after=saved.after[0],
         rating_b_after=saved.after[1],
         progress=saved.final.progress,
+        move=RankingMove.of(saved.move, saved.moved_tracks),
         next=saved.next_duel and _matchup(saved.next_duel),
     )
 

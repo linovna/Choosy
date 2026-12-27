@@ -29,13 +29,15 @@ services:
       DEMO_ALBUM_IDS: ${DEMO_ALBUM_IDS:-}
       DEMO_PLAYLIST_IDS: ${DEMO_PLAYLIST_IDS:-}
       MIN_PEOPLE_FOR_COMMON_SCORES: ${MIN_PEOPLE_FOR_COMMON_SCORES:-}
+      ADMIN_CODES: ${ADMIN_CODES:-}
     depends_on:
       postgres:
         condition: service_healthy
 
   web:
     build:
-      context: ./frontend
+      context: .
+      dockerfile: frontend/Dockerfile
       target: prod
     restart: unless-stopped
     ports:

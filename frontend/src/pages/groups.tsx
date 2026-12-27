@@ -1,0 +1,394 @@
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { ArrowLeftIcon, EllipsisIcon, LinkIcon, LogOutIcon, PencilIcon, PlusIcon, ShareIcon, Trash2Icon, UsersIcon, XIcon } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, Navigate, useNavigate, useParams } from "react-router";
+import { toast } from "sonner";
+import { SignInForm } from "@/components/account-form";
+import { Avatar } from "@/components/avatar";
+import { DuelIcon } from "@/components/brand";
+import { Cover } from "@/components/cover";
+import { DeezerButton } from "@/components/deezer-button";
+import { EmptyState, ErrorState, Skeleton } from "@/components/feedback";
+import { GroupTogether } from "@/components/friends-together";
+import { GroupDialog, GroupList, GroupPicture } from "@/components/groups";
+import { Halo } from "@/components/halo";
+import { InviteFrame } from "@/components/invite-frame";
+import { NoOne, PeopleLoading } from "@/components/people";
+import { PersonRow } from "@/components/person-row";
+import { SendButton } from "@/components/send-button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/dialog";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
+import { api, ApiError, session, type GroupMusic, type GroupPage as Group, type Member, type Playlist } from "@choosy/shared/api";
+import { thumbnail } from "@choosy/shared/cover-size";
+import { plural } from "@choosy/shared/format";
+import { groupPreviewQuery, groupQuery, groupsQuery, playlistsQuery, useGroupMutation, useIsSignedIn, useMe } from "@choosy/shared/queries";
+import { groupMusicPath, groupPagePath, joinText, joinUrl } from "@/lib/groups";
+import { hasShareMenu } from "@/lib/invites";
+import { loadApp } from "@/lib/load-app";
+import { useStartRanking } from "@/lib/use-my-album";
+
+/** The groups I am in, under Friends. */
+export function GroupsTab() {
+  const { data, error, refetch } = useQuery(groupsQuery);
+  const [making, setMaking] = useState(false);
+  if (error && !data) return <ErrorState error={error} onRetry={() => void refetch()} />;
+  if (!data) return <PeopleLoading />;
+  const create = (
+    <Button onClick={() => setMaking(true)}>
+      <PlusIcon /> New group
+    </Button>
+  );
+  return (
+    <>
+      {data.length === 0 ? (
+        <NoOne title="Rank as a group">
+          <p>Flatmates, a team, a class: friends or not, your duels make one ranking.</p>
+          <div className="mt-6">{create}</div>
+        </NoOne>
+      ) : (
+        <div className="max-w-2xl">
+          <div className="mb-4 flex justify-end">{create}</div>
+          <GroupList label="Your groups" groups={data} />
+        </div>
+      )}
+      <GroupDialog open={making} onOpenChange={setMaking} />
+    </>
+  );
+}
+
+const isGone = (error: unknown) => error instanceof ApiError && error.status === 404;
+
+function GroupGone() {
+  return (
+    <EmptyState icon={<UsersIcon />} title="This group is gone" action={<Link to="/" className={buttonVariants()}>Go home</Link>}>
+      It ended, or the link is wrong.
+    </EmptyState>
+  );
+}
+
+/** A group: its ranking, or all those it has, and who is in it. */
+export function GroupPage() {
+  const { code = "" } = useParams();
+  const { data: group, error, refetch } = useQuery(groupQuery(code));
+  if (isGone(error)) return <GroupGone />;
+  if (error && !group) return <ErrorState error={error} onRetry={() => void refetch()} />;
+  if (!group) return <Skeleton className="h-72 rounded-3xl" />;
+  return (
+    <>
+      <title>{`${group.name} · Choosy`}</title>
+      <Head group={group} />
+      <div className="grid gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="min-w-0">{group.music ? <MusicTogether group={group} music={group.music} path={groupPagePath(code)} /> : <Rankings group={group} />}</div>
+        <Members group={group} />
+      </div>
+    </>
+  );
+}
+
+function Head({ group }: { group: Group }) {
+  const { music, name, role, is_full: isFull } = group;
+  const join = useGroupMutation(async () => {
+    await api.joinGroup(group.code);
+    return api.group(group.code);
+  });
+  return (
+    <header className="relative isolate pt-5 pb-8 lg:pt-0">
+      <div className="pointer-events-none absolute inset-x-[-50vw] -top-8 -bottom-10 -z-10 overflow-hidden mask-b-from-20%" aria-hidden>
+        <Halo src={thumbnail(music?.picture_med ?? null)} opacity={0.25} className="scale-150 saturate-150" />
+      </div>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-5">
+        {music ? <Cover src={music.picture_big ?? music.picture_med} className="w-28 sm:w-36" /> : <GroupPicture music={null} className="size-20 sm:size-28" />}
+        <div className="min-w-0 flex-1 basis-60">
+          <h1 className="text-3xl leading-[1.1] wrap-break-word sm:text-4xl xl:text-[2.75rem]">{name}</h1>
+          {music && <p className="mt-2 font-semibold wrap-break-word">{[music.title, music.artist].filter(Boolean).join(", ")}</p>}
+          <p className="mt-1 text-sm text-muted-foreground">
+            {plural(group.nb_people, "member")}, {group.is_open ? "open to everyone" : "by invitation"}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {role === null ? (
+            <Button size="lg" busy={join.isPending} disabled={isFull} onClick={() => join.mutate(undefined, { onError: (error) => toast.error(error.message) })}>
+              {isFull ? "This group is full" : "Join"}
+            </Button>
+          ) : (
+            !isFull && (
+              <SendButton size="lg" copied="Link copied" icon={hasShareMenu() ? <ShareIcon /> : <LinkIcon />} message={{ text: joinText(group), url: joinUrl(group.code) }}>
+                Invite
+              </SendButton>
+            )
+          )}
+          {role !== null && <GroupMenu group={group} />}
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function GroupMenu({ group }: { group: Group }) {
+  const navigate = useNavigate();
+  const [dialog, setDialog] = useState<"edit" | "leave" | "end" | null>(null);
+  const isOwner = group.role === "owner";
+  const isLast = group.nb_people === 1;
+  const leave = useGroupMutation(() => api.leaveGroup(group.code));
+  const end = useGroupMutation(() => api.endGroup(group.code));
+  const away = { onSuccess: () => void navigate("/friends/groups", { replace: true }) };
+  return (
+    <>
+      <Menu>
+        <MenuTrigger render={<Button variant="ghost" size="icon" />} aria-label={`Options for ${group.name}`}>
+          <EllipsisIcon />
+        </MenuTrigger>
+        <MenuContent>
+          {isOwner && (
+            <MenuItem onClick={() => setDialog("edit")}>
+              <PencilIcon /> Edit
+            </MenuItem>
+          )}
+          {!isLast && (
+            <MenuItem onClick={() => setDialog("leave")}>
+              <LogOutIcon /> Leave
+            </MenuItem>
+          )}
+          {isOwner && (
+            <MenuItem destructive onClick={() => setDialog("end")}>
+              <Trash2Icon /> Delete
+            </MenuItem>
+          )}
+        </MenuContent>
+      </Menu>
+      <GroupDialog group={group} open={dialog === "edit"} onOpenChange={(open) => setDialog(open ? "edit" : null)} />
+      <ConfirmDialog
+        open={dialog === "leave"}
+        onOpenChange={(open) => setDialog(open ? "leave" : null)}
+        title={`Leave ${group.name}?`}
+        description="Your duels leave its rankings too, their past included. You keep your own."
+        confirmLabel="Leave"
+        busy={leave.isPending}
+        error={leave.error?.message}
+        onConfirm={() => leave.mutate(undefined, away)}
+      />
+      <ConfirmDialog
+        open={dialog === "end"}
+        onOpenChange={(open) => setDialog(open ? "end" : null)}
+        title={`Delete ${group.name}?`}
+        description="The group ends for everyone. Each of you keeps your own rankings."
+        confirmLabel="Delete"
+        busy={end.isPending}
+        error={end.error?.message}
+        onConfirm={() => end.mutate(undefined, away)}
+      />
+    </>
+  );
+}
+
+function Members({ group }: { group: Group }) {
+  const { data: me } = useMe();
+  const [leaving, setLeaving] = useState<Member | null>(null);
+  const remove = useGroupMutation((userId: number) => api.removeMember(group.code, userId));
+  const hidden = group.nb_people - group.members.length;
+  return (
+    <section aria-label="Members">
+      <h2 className="mb-3 text-2xl">Members</h2>
+      <ul>
+        {group.members.map((member) => {
+          const detail = member.user_id === me?.user_id ? "You" : member.is_owner ? "Looks after the group" : undefined;
+          const out = group.role === "owner" && member.user_id !== me?.user_id && (
+            <Button variant="ghost" size="icon-sm" aria-label={`Remove ${member.username}`} data-tip="Remove" onClick={() => setLeaving(member)}>
+              <XIcon />
+            </Button>
+          );
+          return member.is_guest ? (
+            <li key={member.user_id} className="flex items-center gap-3 py-2">
+              <Avatar person={member} className="size-10" />
+              <span className="min-w-0 flex-1 truncate font-medium text-muted-foreground">{detail ?? member.username}</span>
+              {out}
+            </li>
+          ) : (
+            <PersonRow key={member.user_id} person={member} detail={detail}>
+              {out}
+            </PersonRow>
+          );
+        })}
+      </ul>
+      {hidden > 0 && <p className="mt-2 text-sm text-muted-foreground">{group.role === null ? `And ${plural(hidden, "private member")}` : `And ${plural(hidden, "other")}`}</p>}
+      <ConfirmDialog
+        open={leaving !== null}
+        onOpenChange={(open) => !open && setLeaving(null)}
+        title={`Remove ${leaving?.username ?? ""}?`}
+        description="Their duels no longer count, and the link won’t let them in again. They are not told."
+        confirmLabel="Remove"
+        busy={remove.isPending}
+        error={remove.error?.message}
+        onConfirm={() => leaving && remove.mutate(leaving.user_id, { onSuccess: () => setLeaving(null) })}
+      />
+    </section>
+  );
+}
+
+/** Of a group about all music: everything that at least two of them rank. */
+function Rankings({ group }: { group: Group }) {
+  return (
+    <section aria-label="Rankings">
+      <h2 className="mb-3 text-2xl">Rankings</h2>
+      {group.rankings.length === 0 ? (
+        <p className="max-w-md text-muted-foreground">Nothing in common yet. As soon as two members rank the same album or playlist, its ranking is here.</p>
+      ) : (
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
+          {group.rankings.map((music) => (
+            <li key={`${music.kind} ${music.deezer_id}`} className="group relative min-w-0">
+              <Cover src={music.picture_big ?? music.picture_med} className="w-full" />
+              <Link to={groupMusicPath(group.code, music)} data-tip={music.title} className="mt-3 block truncate font-semibold after:absolute after:inset-0">
+                {music.title}
+              </Link>
+              <p className="truncate text-sm text-muted-foreground">By {plural(music.nb_people, "member")}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** One of those rankings, on its own page. */
+export function GroupMusicPage() {
+  const { code = "", kind, deezerId } = useParams();
+  const { data: group, error, refetch } = useQuery(groupQuery(code));
+  if (isGone(error)) return <GroupGone />;
+  if (error && !group) return <ErrorState error={error} onRetry={() => void refetch()} />;
+  if (!group) return <Skeleton className="h-72 rounded-3xl" />;
+  const music = group.rankings.find((m) => m.kind === kind && m.deezer_id === Number(deezerId));
+  // Too few of them rank it now.
+  if (!music) return <Navigate to={groupPagePath(code)} replace />;
+  return (
+    <>
+      <title>{`${music.title}, by ${group.name} · Choosy`}</title>
+      <header className="relative isolate pt-5 pb-8 lg:pt-0">
+        <div className="pointer-events-none absolute inset-x-[-50vw] -top-8 -bottom-10 -z-10 overflow-hidden mask-b-from-20%" aria-hidden>
+          <Halo src={thumbnail(music.picture_med)} opacity={0.25} className="scale-150 saturate-150" />
+        </div>
+        <Link to={groupPagePath(code)} className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground">
+          <ArrowLeftIcon className="size-4" /> {group.name}
+        </Link>
+        <div className="flex items-center gap-5 sm:gap-7">
+          <Cover src={music.picture_big ?? music.picture_med} className="w-28 shrink-0 sm:w-36" />
+          <div className="min-w-0">
+            <h1 className="text-2xl leading-[1.1] wrap-break-word sm:text-4xl">{music.title}</h1>
+            {music.artist && <p className="mt-2 font-semibold">{music.artist}</p>}
+          </div>
+        </div>
+      </header>
+      <MusicTogether group={group} music={music} path={groupMusicPath(code, music)} />
+    </>
+  );
+}
+
+function MusicTogether({ group, music, path }: { group: Group; music: GroupMusic; path: string }) {
+  const { data: playlists } = useQuery(playlistsQuery);
+  const [corner, setCorner] = useState<HTMLElement | null>(null);
+  const mine = playlists?.find((p) => p.role === "owner" && p.kind === music.kind && p.deezer_id === music.deezer_id);
+  const subject = { music, mine };
+  return (
+    <>
+      <div className="mb-5 flex flex-wrap items-center gap-2">
+        <ToMine music={music} mine={mine} path={path} />
+        <DeezerButton kind={music.kind} deezer_id={music.deezer_id} size="md" />
+        <div ref={setCorner} className="ml-auto empty:hidden" />
+      </div>
+      <GroupTogether code={group.code} name={group.name} subject={subject} title={music.title} path={path} corner={corner} />
+    </>
+  );
+}
+
+/** What I do for this ranking: my duels. */
+function ToMine({ music, mine, path }: { music: GroupMusic; mine: Playlist | undefined; path: string }) {
+  const navigate = useNavigate();
+  const { start, isStarting } = useStartRanking(music, ({ playlist_id }) => void navigate(`/playlists/${playlist_id}/duel`, { state: { from: path } }));
+  if (!mine)
+    return (
+      <Button busy={isStarting} onClick={start}>
+        <DuelIcon className="size-6" /> Rank it too
+      </Button>
+    );
+  return (
+    <>
+      <Link to={`/playlists/${mine.playlist_id}/duel`} state={{ from: path }} viewTransition className={buttonVariants()}>
+        <DuelIcon className="size-6" /> Rank
+      </Link>
+      <Link to={`/playlists/${mine.playlist_id}`} className={buttonVariants({ variant: "secondary" })}>
+        Your ranking
+      </Link>
+    </>
+  );
+}
+
+/** Where the link of a group leads: its page for someone signed in, an invitation for the others. */
+export function JoinPage() {
+  const { code = "" } = useParams();
+  const signedIn = useIsSignedIn();
+  const navigate = useNavigate();
+  const { data: group, error, refetch } = useQuery({ ...groupPreviewQuery(code), enabled: !signedIn });
+  const [signingIn, setSigningIn] = useState(false);
+  const [draft, setDraft] = useState({ email: "", password: "" });
+  useEffect(() => void loadApp().catch(() => {}), []);
+  const join = useMutation({
+    mutationFn: async () => {
+      const joined = await api.joinGroupAsGuest(code);
+      session.set(joined.access_token);
+      return joined;
+    },
+    onSuccess: ({ playlist_id }) => {
+      if (playlist_id) void navigate(`/playlists/${playlist_id}/duel`, { state: { from: groupPagePath(code) }, viewTransition: true });
+      else void navigate(groupPagePath(code));
+    },
+    onError: (failure) => toast.error(failure.message),
+  });
+  if (signedIn && !join.isPending && !join.isSuccess) return <Navigate to={groupPagePath(code)} replace />;
+  if (isGone(error)) return <InviteFrame><GroupGone /></InviteFrame>;
+  if (error && !group) return <InviteFrame><ErrorState error={error} onRetry={() => void refetch()} /></InviteFrame>;
+  if (!group) return <InviteFrame />;
+  const { music, name, people, nb_people: nbPeople } = group;
+  return (
+    <InviteFrame cover={music?.picture_med}>
+      <title>{`${name} · Choosy`}</title>
+      <div className="flex w-full max-w-md animate-in flex-col items-center text-center duration-500 ease-out-soft fade-in slide-in-from-bottom-4">
+        {music ? <Cover src={music.picture_big ?? music.picture_med} className="w-44 shadow-2xl sm:w-56" /> : <GroupPicture music={null} className="size-28" />}
+        <ul className="mt-6 flex -space-x-2" aria-label="Members">
+          {people.map((person) => (
+            <li key={person.user_id} className="rounded-full ring-2 ring-page">
+              <Avatar person={person} className="size-9" />
+            </li>
+          ))}
+        </ul>
+        <h1 className="mt-4 text-3xl leading-[1.1] wrap-break-word sm:text-5xl">{music ? `Rank ${music.title} with ${name}` : `Join ${name}`}</h1>
+        <p className="mt-4 text-balance text-muted-foreground">
+          {plural(nbPeople, "member")}. Pick your favourites two songs at a time, and your duels count in the ranking of the group.
+        </p>
+        {signingIn ? (
+          <section aria-label="Sign in" className="mt-8 w-full text-left">
+            <SignInForm
+              draft={draft}
+              onDraftChange={setDraft}
+              onLeave={() => setSigningIn(false)}
+              buttons={({ label, busy, back }) => (
+                <div className="mt-5 flex flex-col gap-2">
+                  <Button type="submit" size="lg" busy={busy}>{label}</Button>
+                  <Button variant="ghost" onClick={back ?? undefined} disabled={busy}>Back</Button>
+                </div>
+              )}
+            />
+          </section>
+        ) : (
+          <div className="mt-8 flex w-full flex-col gap-2">
+            <Button size="lg" busy={join.isPending} disabled={group.is_full} onClick={() => join.mutate()}>
+              {group.is_full ? "This group is full" : music ? "Start" : "Join"}
+            </Button>
+            <Button variant="ghost" onClick={() => setSigningIn(true)} disabled={join.isPending}>
+              I have an account
+            </Button>
+          </div>
+        )}
+      </div>
+    </InviteFrame>
+  );
+}
